@@ -59,6 +59,7 @@ their history is in the commit log and the GitHub release notes.
 - `anthorum export` and the editors' PDF export never leave a broken or outdated PDF: when the note has an error, or writing fails, the last good file stays as it was.
 - The page preview always shows the newest text: a slow older version no longer replaces it.
 - `datetime.today()` in a note gives today's date where you are, also around midnight.
+- Joining lines at a list no longer writes the bullet or number into the text, and cutting the first line of a page works from the keyboard.
 - A fault inside the Typst engine shows as an error on the page and no longer closes the app.
 - The last moment of a voice recording is kept, and a damaged sound file no longer breaks its page.
 - Removing a paired device ends its connection at once, also one in the middle of a transfer.

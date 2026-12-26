@@ -549,6 +549,8 @@ class AnthorumEditingController extends TextEditingController {
           }
           if (prev.isProtected ||
               document.blocks[i].isProtected ||
+              // A task is no text to join: it keeps its date and id.
+              document.blocks[i].style == AnthorumBlockStyle.taskLine ||
               !mergeable.contains(prev.style)) {
             // Boundary backspace that can't merge (next to a protected node or
             // a task line) — consume it as a no-op instead of falling through
@@ -567,6 +569,16 @@ class AnthorumEditingController extends TextEditingController {
           snapshotBefore();
           final offset = document.mergeBackward(i);
           _commitEdit(before!, caret: offset);
+          return;
+        }
+      }
+      // The same inside a list, where the newline belongs to the block.
+      if (change.replacement.isEmpty &&
+          change.oldEnd - change.start == 1 &&
+          _lastValue.text.codeUnitAt(change.start) == 10) {
+        snapshotBefore();
+        if (document.joinListLines(change.start)) {
+          _commitEdit(before!, caret: change.start);
           return;
         }
       }
@@ -1367,8 +1379,8 @@ class AnthorumEditingController extends TextEditingController {
     if (block.style != AnthorumBlockStyle.paragraph || block.isProtected) {
       return;
     }
-    final lineStart =
-        text.lastIndexOf('\n', (caret - 1).clamp(0, text.length)) + 1;
+    // At 0 there is no line before, also when the text starts with a newline.
+    final lineStart = caret == 0 ? 0 : text.lastIndexOf('\n', caret - 1) + 1;
     final marker = RegExp(
       r'^(?:[-*] |1\. )',
     ).matchAsPrefix(text.substring(lineStart, caret));
