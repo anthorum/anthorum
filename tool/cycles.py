@@ -30,12 +30,12 @@ ROOT = Path(__file__).resolve().parents[1]
 # import its own layer and the ones below. packages/ cannot import the app.
 LAYERS = [
     ("base", """
-        anthorum_assets.dart anthorum_home.dart app_version.dart article_status.dart audio_path.dart battery_mode.dart diagnostics
+        anthorum_assets.dart app_version.dart article_status.dart audio_path.dart battery_mode.dart diagnostics
         entity_kinds.dart extensions.dart
-        flutter_typst_inspector.dart folder_secrets.dart heal_card.dart keychain_fallback.dart
+        flutter_typst_inspector.dart heal_card.dart
         models.dart nfc.dart play_build.dart
         typst_body_check.dart typst_brackets.dart
-        http_limits.dart index_views.dart scanner.dart secure_storage.dart short_command_registry.dart stay_awake.dart
+        index_views.dart scanner.dart short_command_registry.dart stay_awake.dart
         vault_lock.dart"""),
     ("services", """
         ai android_updater.dart article_jobs.dart audio bibliography.dart bot_vault

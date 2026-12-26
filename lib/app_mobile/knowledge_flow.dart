@@ -100,7 +100,6 @@ abstract interface class KnowledgeHost implements HomeHost {
   });
 
   Future<List<PkmsSearchResult>> searchNotes(
-    VaultIndex fallbackIndex,
     String query, {
     String? tag,
     String? status,
@@ -248,7 +247,7 @@ class KnowledgeFlow extends HomeFlow<KnowledgeHost> {
                         : null,
                     index: ix,
                     search: (query, tag, status) =>
-                        home.searchNotes(ix, query, tag: tag, status: status),
+                        home.searchNotes(query, tag: tag, status: status),
                     searchState: workspace,
                     // The worker loads its search index on the first query,
                     // so the screen only waits for the note index itself.

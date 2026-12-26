@@ -13,14 +13,14 @@ import 'package:file_picker/file_picker.dart';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../anthorum_home.dart';
+import 'package:anthorum_ui/anthorum_home.dart';
 import '../battery_mode.dart';
 import 'package:anthorum_ui/ds/constants.dart';
 import 'package:anthorum_ui/ds/dialogs.dart';
 import 'package:anthorum_ui/ds/remove_asks.dart';
 import 'package:anthorum_ui/ds/snack.dart';
 import 'package:anthorum_ui/error_text.dart';
-import '../folder_secrets.dart';
+import 'package:anthorum_ui/folder_secrets.dart';
 import '../knowledge_screen.dart';
 import '../module_pack_io.dart';
 import '../nextcloud_sync.dart';

@@ -150,7 +150,7 @@ import 'sync_notices.dart';
 import 'vault_registry.dart';
 import 'package:anthorum_ui/vault_storage.dart';
 import 'widgets/start_page.dart';
-import 'anthorum_home.dart';
+import 'package:anthorum_ui/anthorum_home.dart';
 
 import 'sample_vault.dart';
 import 'package:anthorum_ui/ds/constants.dart';
@@ -807,12 +807,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   VaultIndex? get index => workspace.index;
   set index(VaultIndex? value) => workspace.index = value;
 
-  List<NoteRef>? _pagedLibraryNotes;
-  int _pagedLibraryRevision = -1;
-  @visibleForTesting
-  int get pagedLibraryRevisionForTest => _pagedLibraryRevision;
-  Vault? _pagedLibraryVault;
-  bool _pagedLibraryLoading = false;
+  Vault? _favoritesVault;
   String? get note => workspace.note;
   set note(String? value) => workspace.note = value;
   String get status => workspace.status;
@@ -1542,7 +1537,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
       unawaited(_handlePendingShares());
     }
     _maybeSnackNewSyncTrouble();
-    _refreshPagedLibraryNotes();
+    _loadFavorites();
     setState(() {});
   }
 
@@ -1584,49 +1579,27 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     if (mounted) setState(() {});
   }
 
-  void _refreshPagedLibraryNotes() {
+  /// Reads the favorites once another vault is open.
+  void _loadFavorites() {
     final opened = vault;
-    if (!identical(opened, _pagedLibraryVault)) {
-      _pagedLibraryVault = opened;
-      _favoriteIds = const [];
-      if (opened != null) {
-        final initialIds = _favoriteIds;
-        unawaited(
-          FavoritesStore(opened.storage)
-              .load()
-              .then((ids) {
-                if (mounted &&
-                    identical(vault, opened) &&
-                    identical(_favoriteIds, initialIds)) {
-                  setState(() => _favoriteIds = ids);
-                }
-              })
-              .catchError((_) {}),
-        );
-      }
-      _pagedLibraryNotes = null;
-      _pagedLibraryRevision = -1;
+    if (identical(opened, _favoritesVault)) return;
+    _favoritesVault = opened;
+    _favoriteIds = const [];
+    if (opened != null) {
+      final initialIds = _favoriteIds;
+      unawaited(
+        FavoritesStore(opened.storage)
+            .load()
+            .then((ids) {
+              if (mounted &&
+                  identical(vault, opened) &&
+                  identical(_favoriteIds, initialIds)) {
+                setState(() => _favoriteIds = ids);
+              }
+            })
+            .catchError((_) {}),
+      );
     }
-    // Hidden Library: skip the 270 ms page decode; the pane build calls this again.
-    if (mode != 'library') return;
-    final revision = workspace.indexRevision;
-    if (_pagedLibraryLoading || revision == _pagedLibraryRevision) return;
-    _pagedLibraryRevision = revision;
-    _pagedLibraryLoading = true;
-    unawaited(() async {
-      final notes = await _magic.pagedPickerNotes();
-      if (mounted &&
-          identical(opened, vault) &&
-          revision == workspace.indexRevision &&
-          notes != null) {
-        setState(() => _pagedLibraryNotes = notes);
-      }
-      _pagedLibraryLoading = false;
-      if (mounted &&
-          (revision != workspace.indexRevision || !identical(opened, vault))) {
-        _refreshPagedLibraryNotes();
-      }
-    }());
   }
 
   void _maybeSnackNewSyncTrouble() {
@@ -3298,7 +3271,6 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     }
     if ((_navDay ?? _dailyDateOf(current)) != null) _loadOltForToday();
     _loadLinkStatuses(v, current, index);
-    if (mode == 'library') _refreshPagedLibraryNotes();
   }
 
   @override

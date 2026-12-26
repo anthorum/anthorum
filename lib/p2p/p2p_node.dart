@@ -8,7 +8,7 @@ import 'package:typst_flutter/typst_flutter.dart' as native;
 
 import 'package:anthorum_ui/diagnostics/app_log.dart';
 import 'package:anthorum_ui/error_text.dart';
-import '../secure_storage.dart';
+import 'package:anthorum_ui/secure_storage.dart';
 import 'vault_dav_server.dart';
 import 'package:anthorum/stay_awake.dart';
 

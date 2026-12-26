@@ -239,34 +239,6 @@ class ImportItems extends Table {
   ];
 }
 
-class NodeSummary {
-  const NodeSummary({
-    required this.id,
-    required this.type,
-    required this.title,
-    required this.attributesJson,
-    required this.updatedAtMs,
-  });
-
-  final String id;
-  final String type;
-  final String title;
-  final String attributesJson;
-  final int updatedAtMs;
-}
-
-class NodeSummaryPage {
-  const NodeSummaryPage({
-    required this.nodes,
-    required this.nextCursor,
-    required this.complete,
-  });
-
-  final List<NodeSummary> nodes;
-  final String? nextCursor;
-  final bool complete;
-}
-
 typedef PendingRevisionUpload = ({
   RevisionData revision,
   NodeData? node,
@@ -666,50 +638,6 @@ class AnthorumDatabase extends _$AnthorumDatabase {
             ..orderBy([(t) => OrderingTerm.asc(t.sourcePath)])
             ..limit(limit))
           .get();
-
-  Future<NodeSummaryPage> pageNodeSummaries({
-    String? afterId,
-    String? type,
-    int limit = 50,
-  }) async {
-    if (limit < 1 || limit > 100) {
-      throw ArgumentError.value(limit, 'limit', 'must be between 1 and 100');
-    }
-    final conditions = <String>[];
-    final variables = <Variable<Object>>[];
-    if (afterId != null) {
-      conditions.add('id > ?');
-      variables.add(Variable.withString(afterId));
-    }
-    if (type != null) {
-      conditions.add('type = ?');
-      variables.add(Variable.withString(type));
-    }
-    variables.add(Variable.withInt(limit));
-    final where = conditions.isEmpty ? '' : 'WHERE ${conditions.join(' AND ')}';
-    final rows = await customSelect('''
-      SELECT id, type, title, attributes_json, updated_at_ms
-      FROM nodes
-      $where
-      ORDER BY id ASC
-      LIMIT ?
-      ''', variables: variables).get();
-    final nodes = [
-      for (final row in rows)
-        NodeSummary(
-          id: row.read<String>('id'),
-          type: row.read<String>('type'),
-          title: row.read<String>('title'),
-          attributesJson: row.read<String>('attributes_json'),
-          updatedAtMs: row.read<int>('updated_at_ms'),
-        ),
-    ];
-    return NodeSummaryPage(
-      nodes: nodes,
-      nextCursor: nodes.length == limit ? nodes.last.id : null,
-      complete: await nodeProjectionComplete(),
-    );
-  }
 
   Future<bool> nodeProjectionComplete() async {
     final row = await (select(
@@ -1180,24 +1108,6 @@ class AnthorumDatabase extends _$AnthorumDatabase {
       variables: [Variable.withString(terms), Variable.withInt(limit)],
     ).get();
     return [for (final row in rows) row.read<String>('node_id')];
-  }
-
-  /// Resolves durable graph IDs back to vault paths for imported notes.
-  Future<Map<String, String>> nodePathsForIds(Iterable<String> nodeIds) async {
-    final ids = nodeIds.toSet().toList();
-    if (ids.isEmpty) return const {};
-    final placeholders = List.filled(ids.length, '?').join(', ');
-    final rows = await customSelect(
-      "SELECT id, json_extract(attributes_json, '\$.path') AS path "
-      'FROM nodes WHERE id IN ($placeholders)',
-      variables: [for (final id in ids) Variable.withString(id)],
-    ).get();
-    final paths = <String, String>{};
-    for (final row in rows) {
-      final path = row.readNullable<String>('path');
-      if (path != null) paths[row.read<String>('id')] = path;
-    }
-    return paths;
   }
 
   Future<Map<String, String>> sourceLocatorsForIds(

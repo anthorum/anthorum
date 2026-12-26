@@ -1,7 +1,7 @@
 import 'dart:async';
 import 'dart:io';
 
-import '../http_limits.dart';
+import 'package:anthorum_ui/http_limits.dart';
 
 class ChunkUploadException implements Exception {
   final int chunkNumber;

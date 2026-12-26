@@ -1059,6 +1059,9 @@ Iterable<String> _words(String text) =>
 
 final _word = RegExp(r'[\p{L}\p{N}\u0300-\u036f]+', unicode: true);
 
+/// The different words of [text] as the search index keeps them.
+Set<String> searchWords(String text) => _tokens(text).toSet();
+
 Iterable<String> _tokens(String text) =>
     _words(text).map(foldSearch).where((word) => word.isNotEmpty);
 

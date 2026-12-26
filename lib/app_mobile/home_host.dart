@@ -146,10 +146,6 @@ class _HomeHost
   );
 
   @override
-  Future<List<NoteRef>?> pagedPickerNotes({String? kind}) =>
-      _s._magic.pagedPickerNotes(kind: kind);
-
-  @override
   Map<String, File> get pendingAttach => _s._pendingAttach;
 
   @override
@@ -803,11 +799,10 @@ class _HomeHost
 
   @override
   Future<List<PkmsSearchResult>> searchNotes(
-    VaultIndex fallbackIndex,
     String query, {
     String? tag,
     String? status,
-  }) => _s._search.searchNotes(fallbackIndex, query, tag: tag, status: status);
+  }) => workspace.searchNotes(query, tag: tag, status: status);
 
   @override
   Future<void> selectDestination(int destination, {Surface? tab}) =>

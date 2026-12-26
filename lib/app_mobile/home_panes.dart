@@ -51,7 +51,6 @@ extension _HomePanes on _HomeScreenState {
     onTabChanged: (tab) => _rebuild(() => _libraryTab = tab),
     articleJobs: _articleJobs,
     index: index,
-    pagedNotes: _pagedLibraryNotes,
     calendar: workspace.calendar,
     dayMarks: workspace.calendarDayMarks,
     indexing: _awaitingNotes,

@@ -8,7 +8,7 @@ import 'package:html/parser.dart' as html;
 import 'package:html2md/html2md.dart' as html2md;
 import 'package:html_readability/html_readability.dart';
 
-import 'http_limits.dart';
+import 'package:anthorum_ui/http_limits.dart';
 
 /// A page that has no article in it, or that can't be read at all. The link
 /// is kept; trying again would give the same answer.

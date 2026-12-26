@@ -8,7 +8,7 @@ import 'package:anthorum_core/anthorum_core.dart';
 import 'package:flutter/foundation.dart' show debugPrint;
 
 import 'package:anthorum_ui/error_text.dart' show errorCause;
-import '../http_limits.dart' show basicAuth, sendBody;
+import 'package:anthorum_ui/http_limits.dart' show basicAuth, sendBody;
 import 'vault_dav_server.dart';
 
 /// Live shares over P2P (docs/sharing.md → Deliveries): the owner's device

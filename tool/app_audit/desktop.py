@@ -5,7 +5,7 @@ Flutter window's semantics, plus clicks, typing and screenshots of that window o
 
 The app under test is a TEST COPY beside the real Anthorum: started with ANTHORUM_INSTANCE (own
 single-instance lock, window title, keychain prefix, no login start; windows/runner/main.cpp,
-lib/secure_storage.dart), ANTHORUM_HOME (own app folder) and ANTHORUM_VAULT_DIR (the made-up seed
+packages/anthorum_ui/lib/secure_storage.dart), ANTHORUM_HOME (own app folder) and ANTHORUM_VAULT_DIR (the made-up seed
 vault). Run without the launcher, so it never self-updates. Every click first checks that the
 test copy's window is in front: the real app and other windows are never clicked.
 
