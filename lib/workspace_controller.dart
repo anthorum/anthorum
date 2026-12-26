@@ -99,6 +99,7 @@ import 'database/note_persistence.dart';
 import 'database/revision_publisher.dart';
 import 'database/anthorum_database.dart';
 import 'diagnostics/startup_trace.dart';
+import 'index_views.dart';
 import 'models.dart';
 import 'nextcloud_sync.dart';
 import 'sync_notices.dart';
@@ -521,6 +522,12 @@ class WorkspaceController extends ChangeNotifier {
   /// derived from the index — see [_retainIndex]. Distinct from
   /// [indexedRevision], which tracks *editor* revisions, not index content.
   int indexRevision = 0;
+
+  /// After the index was changed: every view of it is worked out again.
+  void _indexChanged() {
+    indexRevision++;
+    index?.viewsChanged();
+  }
 
   /// Community assignment for the current index, or null until the first one
   /// finishes. Computed once per index in a background isolate rather than per
@@ -1271,7 +1278,7 @@ class WorkspaceController extends ChangeNotifier {
       // minute in a very large vault.
       final current = index;
       if (current != null && _dropNotes(current, [path])) {
-        indexRevision++;
+        _indexChanged();
         notifyListeners();
       }
       if (id != null && id.isNotEmpty) {
@@ -1331,7 +1338,7 @@ class WorkspaceController extends ChangeNotifier {
   /// Something learned was forgotten or put back: every suggestion that was
   /// worked out for the current index is worked out again.
   void lessonsChanged() {
-    indexRevision++;
+    _indexChanged();
     notifyListeners();
   }
 
@@ -1471,7 +1478,7 @@ class WorkspaceController extends ChangeNotifier {
     ];
     if (fresh.isEmpty && before.isEmpty) {
       if (updated) {
-        indexRevision++;
+        _indexChanged();
         notifyListeners();
       }
       return;
@@ -1486,7 +1493,7 @@ class WorkspaceController extends ChangeNotifier {
     _shownTasks
       ..removeAll(before.map((task) => task.id))
       ..addAll(fresh.map((task) => task.id));
-    indexRevision++;
+    _indexChanged();
     notifyListeners();
   }
 

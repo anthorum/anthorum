@@ -57,18 +57,21 @@ Stream<List<int>> bodyOf(HttpClientResponse response, Uri uri) =>
 Future<String> textOf(HttpClientResponse response, Uri uri) =>
     bodyOf(response, uri).transform(utf8.decoder).join();
 
-/// Writes the answer into [target], for as long as bytes keep coming.
+/// Writes the answer into [target], for as long as bytes keep coming. [hash]
+/// gets the same bytes, so that a big file is not read again to check it.
 Future<void> saveBody(
   HttpClientResponse response,
   Uri uri,
   File target, {
   void Function(int received)? onReceived,
+  Sink<List<int>>? hash,
 }) async {
   final out = await target.open(mode: FileMode.write);
   var received = 0;
   try {
     await for (final chunk in bodyOf(response, uri)) {
       await out.writeFrom(chunk);
+      hash?.add(chunk);
       received += chunk.length;
       onReceived?.call(received);
     }

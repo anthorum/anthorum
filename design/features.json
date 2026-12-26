@@ -1486,7 +1486,9 @@
       ],
       "files": [
         "lib/database/revision_publisher.dart",
+        "lib/day_events.dart",
         "lib/desktop.dart",
+        "lib/index_views.dart",
         "lib/models.dart",
         "lib/scanner.dart",
         "lib/vault_worker.dart",
