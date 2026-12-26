@@ -3,7 +3,7 @@ import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:anthorum/ai/ai_settings.dart';
 import 'package:anthorum/audio/processing_policy.dart';
-import 'package:anthorum/settings_path.dart';
+import 'package:anthorum_ui/settings_path.dart';
 import 'package:anthorum_core/storage.dart';
 
 void main() {

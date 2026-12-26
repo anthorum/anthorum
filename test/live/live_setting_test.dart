@@ -1,7 +1,7 @@
 import 'dart:io';
 
 import 'package:anthorum/live/live_setting.dart';
-import 'package:anthorum/vault_storage.dart';
+import 'package:anthorum_ui/vault_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {

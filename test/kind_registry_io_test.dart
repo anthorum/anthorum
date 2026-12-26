@@ -3,8 +3,8 @@ import 'dart:io';
 
 import 'package:anthorum_core/anthorum_core.dart' show UnreadableSettings;
 import 'package:flutter_test/flutter_test.dart';
-import 'package:anthorum/kind_registry.dart';
-import 'package:anthorum/settings_path.dart';
+import 'package:anthorum_ui/kind_registry.dart';
+import 'package:anthorum_ui/settings_path.dart';
 import 'package:anthorum_core/storage.dart';
 
 void main() {

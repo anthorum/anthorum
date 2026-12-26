@@ -533,7 +533,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   dependencies: (),
   assignees: (),
   tags: ("roadmap",),
-  properties: (exit: "Checks under 15 minutes; a new cloud session has map, tests and decisions; next task in one command", open-items: "21"),
+  properties: (exit: "Checks under 15 minutes; a new cloud session has map, tests and decisions; next task in one command", open-items: "20"),
 )
 
 #tylog.task(
@@ -3592,7 +3592,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
 #tylog.task(
   id: "FZ.4",
   text: "The home screen object loses one flow at a time to controllers with a narrow interface, under the import...",
-  status: "todo",
+  status: "done",
   tags: ("g11",),
 )
 

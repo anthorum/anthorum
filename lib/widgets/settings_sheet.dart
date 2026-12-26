@@ -10,9 +10,9 @@ import '../workspace_controller.dart';
 import '../github/github_auth.dart' show githubToken;
 import '../ai/ai_settings.dart';
 import '../audio/processing_policy.dart';
-import '../ds/constants.dart';
-import '../ds/app_search_field.dart';
-import '../surfaces.dart';
+import 'package:anthorum_ui/ds/constants.dart';
+import 'package:anthorum_ui/ds/app_search_field.dart';
+import 'package:anthorum_ui/surfaces.dart';
 
 /// Route name prefix of Settings and its pages ([_closeSettings] in the app).
 const kSettingsRoute = 'settings';

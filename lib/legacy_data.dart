@@ -4,7 +4,7 @@ import 'dart:isolate';
 import 'package:anthorum_core/anthorum_core.dart'
     show AppPaths, applyLegacyMoves, legacyMoves;
 
-import 'diagnostics/app_log.dart';
+import 'package:anthorum_ui/diagnostics/app_log.dart';
 
 /// Renames TyLog's app-data folder to Anthorum's on the first desktop start
 /// after the rename. Never deletes data; a failure leaves the old folder as is.

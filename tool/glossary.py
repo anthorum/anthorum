@@ -100,7 +100,9 @@ def uses(root, words):
     """word -> meaning (None: not in the glossary) -> [(path, line, text)]"""
     out = {word: {name: [] for name in entry["meanings"]} for word, entry in words.items()}
     match = {w: re.compile(rf"\b(?:{e['match']})\b", re.I) for w, e in words.items()}
-    for file in sorted((root / "lib").rglob("*.dart")):
+    # The app, and the packages that draw screens for it.
+    drawn = [root / "lib", *(p / "lib" for p in (root / "packages").glob("anthorum_*") if p.name != "anthorum_core")]
+    for file in sorted(file for folder in drawn for file in folder.rglob("*.dart")):
         path = file.relative_to(root).as_posix()
         code = file.read_text(encoding="utf-8")
         if not any(m.search(code) for m in match.values()):

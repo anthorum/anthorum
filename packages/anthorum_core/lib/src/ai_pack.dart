@@ -15,7 +15,7 @@ import 'storage.dart';
 const aiSettingsPiecePath = 'settings/ai.json';
 
 /// The vault file a piece merges into, and its device-only twin, used when
-/// it exists (lib/settings_path.dart).
+/// it exists (packages/anthorum_ui/lib/settings_path.dart).
 const aiSettingsFile = '_system/settings/ai.json';
 const aiSettingsLocalFile = '_system/settings/ai.local.json';
 

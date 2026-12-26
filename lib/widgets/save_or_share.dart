@@ -5,8 +5,8 @@ import 'package:file_picker/file_picker.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:share_plus/share_plus.dart';
 
-import '../ds/snack.dart';
-import '../desktop.dart';
+import 'package:anthorum_ui/ds/snack.dart';
+import 'package:anthorum_ui/desktop.dart';
 
 /// Computer: a save dialog (the macOS share sheet has no "save to file"), then
 /// Share on the message for AirDrop, Mail, Messages or Telegram. Phone: the

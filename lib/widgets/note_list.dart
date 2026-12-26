@@ -9,11 +9,11 @@ import 'package:material_ui/material_ui.dart';
 
 import '../index_views.dart';
 import '../models.dart';
-import '../table/content_list.dart';
-import '../table/content_picture.dart';
-import '../table/display_sheet.dart' show viewWith;
-import '../ds/constants.dart';
-import '../date_format.dart';
+import 'package:anthorum_ui/table/content_list.dart';
+import 'package:anthorum_ui/table/content_picture.dart';
+import 'package:anthorum_ui/table/display_sheet.dart' show viewWith;
+import 'package:anthorum_ui/ds/constants.dart';
+import 'package:anthorum_ui/date_format.dart';
 import 'entity_tree.dart';
 
 /// Library's Notes: pages, projects, people and every other kind in one list.

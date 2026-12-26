@@ -4,7 +4,7 @@ import 'dart:math';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import '../live/live_text.dart' show mergedText, movedValue;
-import '../ds/constants.dart';
+import 'package:anthorum_ui/ds/constants.dart';
 
 /// Plain-note editor that keeps only visible rows in the render tree.
 ///

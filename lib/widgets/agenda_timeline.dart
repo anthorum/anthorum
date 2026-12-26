@@ -2,7 +2,7 @@ import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
 
-import '../ds/constants.dart';
+import 'package:anthorum_ui/ds/constants.dart';
 
 const kAgendaRowHeight = 56.0;
 const _timeWidth = 48.0;

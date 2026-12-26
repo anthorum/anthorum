@@ -1,8 +1,8 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:anthorum_core/anthorum_core.dart'
     show TaskRef, isOpenLoan, loanEquipmentIds, loanOutFor;
-import '../ds/constants.dart';
-import '../ds/app_sheet.dart';
+import 'package:anthorum_ui/ds/constants.dart';
+import 'package:anthorum_ui/ds/app_sheet.dart';
 
 class LoanList extends StatelessWidget {
   const LoanList({

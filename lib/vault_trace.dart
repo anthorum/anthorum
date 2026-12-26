@@ -5,7 +5,7 @@ import 'dart:convert';
 
 import 'p2p/serial_runner.dart';
 import 'vault.dart';
-import 'vault_storage.dart';
+import 'package:anthorum_ui/vault_storage.dart';
 
 /// Appends diagnostic events to `.anthorum/sync_trace.jsonl`, trimming the file
 /// when it grows past half a megabyte.

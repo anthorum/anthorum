@@ -110,7 +110,7 @@ void main() {
           for (final m in RegExp(
             r'^  (\w+)\(\s*SurfacePlace',
             multiLine: true,
-          ).allMatches(text('lib/surfaces.dart')!))
+          ).allMatches(text('packages/anthorum_ui/lib/surfaces.dart')!))
             m[1]!,
           ...(map['unlisted'] as Map).keys.cast<String>(),
           ...(map['parts'] as Map).keys.cast<String>(),

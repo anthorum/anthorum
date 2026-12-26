@@ -1,6 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:anthorum/ds/constants.dart' show kMotionDock;
+import 'package:anthorum_ui/ds/constants.dart' show kMotionDock;
 import 'package:anthorum/widgets/today_dock.dart';
 
 void main() {

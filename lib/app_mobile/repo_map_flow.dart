@@ -5,13 +5,13 @@ import 'package:anthorum_core/anthorum_core.dart'
 import 'package:anthorum_core/anthorum_core.dart' show RepoMap;
 import 'package:material_ui/material_ui.dart';
 
-import '../desktop.dart';
-import '../ds/constants.dart';
+import 'package:anthorum_ui/desktop.dart';
+import 'package:anthorum_ui/ds/constants.dart';
 import '../github/github_client.dart' show GitHubClient;
 import '../models.dart';
 import '../repo_map_follow.dart';
 import '../repo_map_service.dart';
-import '../surfaces.dart';
+import 'package:anthorum_ui/surfaces.dart';
 import '../vault.dart';
 import '../widgets/repo_map_view.dart';
 import 'home_flow.dart';

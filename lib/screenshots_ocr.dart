@@ -1,9 +1,9 @@
 import 'dart:convert';
 import 'dart:io';
 
-import 'date_format.dart' show shortStamp;
+import 'package:anthorum_ui/date_format.dart' show shortStamp;
 import 'package:anthorum_core/storage.dart';
-import 'vault_storage.dart' show userHome;
+import 'package:anthorum_ui/vault_storage.dart' show userHome;
 
 String screenshotLaunchAgentPlist({
   required String home,

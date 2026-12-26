@@ -1,8 +1,8 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../controlled_editor.dart';
-import '../ds/constants.dart';
-import '../ds/app_sheet.dart';
+import 'package:anthorum_ui/ds/constants.dart';
+import 'package:anthorum_ui/ds/app_sheet.dart';
 
 /// Preview sheet for turning selected lines into a table: separator picker,
 /// "First line is header" switch, preview, Insert. Returns the Typst table

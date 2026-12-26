@@ -19,26 +19,26 @@ import 'package:anthorum_core/anthorum_core.dart'
 import 'package:anthorum_core/values.dart' show slugify;
 
 import '../../bot_vault/decisions.dart';
-import '../../diagnostics/app_log.dart';
+import 'package:anthorum_ui/diagnostics/app_log.dart';
 import '../../play_build.dart';
 import '../../short_command_registry.dart';
-import '../../surfaces.dart' show Surface;
+import 'package:anthorum_ui/surfaces.dart' show Surface;
 import '../../workspace_controller.dart';
-import '../../ds/app_section.dart';
-import '../../ds/app_tile.dart';
+import 'package:anthorum_ui/ds/app_section.dart';
+import 'package:anthorum_ui/ds/app_tile.dart';
 import '../settings_sheet.dart' show kSettingsRoute;
-import '../../date_format.dart' show shortStamp;
+import 'package:anthorum_ui/date_format.dart' show shortStamp;
 import 'bot_items_dialog.dart';
 import 'settings_page.dart';
 import 'github_sign_in.dart';
 import 'olt_page.dart';
 import 'commands_page.dart';
 import 'extensions_browse_page.dart';
-import '../../ds/app_icons.dart';
-import '../../ds/constants.dart';
+import 'package:anthorum_ui/ds/app_icons.dart';
+import 'package:anthorum_ui/ds/constants.dart';
 import '../extension_error.dart';
-import '../../ds/dialogs.dart';
-import '../../desktop.dart';
+import 'package:anthorum_ui/ds/dialogs.dart';
+import 'package:anthorum_ui/desktop.dart';
 
 export '../extension_error.dart' show extensionErrorText, showExtensionError;
 

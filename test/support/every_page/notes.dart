@@ -6,7 +6,7 @@ import 'dart:typed_data';
 import 'package:anthorum/knowledge_screen.dart';
 import 'package:anthorum/review/review_store.dart';
 import 'package:anthorum/rich_editor/block_palette.dart';
-import 'package:anthorum/table/cell_editor.dart';
+import 'package:anthorum_ui/table/cell_editor.dart';
 import 'package:anthorum/widgets/add_to_note_sheet.dart';
 import 'package:anthorum/widgets/ai_setup_share_sheet.dart';
 import 'package:anthorum/widgets/document_sheet.dart';

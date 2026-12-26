@@ -2,9 +2,9 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:anthorum/table/database_screen.dart';
+import 'package:anthorum_ui/table/database_screen.dart';
 import 'package:anthorum/table/table_entry.dart';
-import 'package:anthorum/vault_storage.dart';
+import 'package:anthorum_ui/vault_storage.dart';
 import 'package:anthorum_core/table.dart';
 import '../support/choose_layout.dart';
 

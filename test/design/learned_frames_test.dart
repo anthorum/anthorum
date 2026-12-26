@@ -4,7 +4,7 @@ import 'dart:ui' as ui;
 
 import 'package:anthorum/task_scheduler.dart';
 import 'package:anthorum/vault.dart';
-import 'package:anthorum/ds/constants.dart';
+import 'package:anthorum_ui/ds/constants.dart';
 import 'package:anthorum/widgets/settings/learned_page.dart';
 import 'package:anthorum/workspace_controller.dart';
 import 'package:anthorum_core/anthorum_core.dart'

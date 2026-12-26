@@ -7,7 +7,7 @@ import 'package:anthorum/nextcloud_sync.dart';
 import 'package:anthorum/p2p/peer_entry.dart';
 import 'package:anthorum/vault.dart';
 import 'package:anthorum/vault_registry.dart';
-import 'package:anthorum/vault_storage.dart';
+import 'package:anthorum_ui/vault_storage.dart';
 import 'support/temp_dir.dart';
 
 void main() {

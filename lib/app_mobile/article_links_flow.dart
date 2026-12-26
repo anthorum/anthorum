@@ -5,7 +5,7 @@ import 'package:anthorum_core/enrich.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../article_jobs.dart';
-import '../ds/snack.dart';
+import 'package:anthorum_ui/ds/snack.dart';
 import '../models.dart';
 import '../rich_editor.dart';
 import '../vault.dart';

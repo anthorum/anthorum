@@ -1,6 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:anthorum/ds/ds.dart';
+import 'package:anthorum_ui/ds/ds.dart';
 import 'package:anthorum/widgets/text_note_widgets.dart';
 
 Future<void> _open(WidgetTester tester, String? current) async {

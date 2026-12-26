@@ -3,7 +3,7 @@ import 'dart:convert';
 import 'package:anthorum_core/anthorum_core.dart';
 import 'package:anthorum_core/values.dart';
 
-import 'diagnostics/app_log.dart';
+import 'package:anthorum_ui/diagnostics/app_log.dart';
 
 enum ReviewQueueType {
   mentions('Enrich mentions'),

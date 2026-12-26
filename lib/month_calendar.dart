@@ -2,10 +2,10 @@ import 'dart:math' as math;
 
 import 'package:flutter/gestures.dart' show kDoubleTapTimeout;
 import 'package:material_ui/material_ui.dart';
-import 'ds/app_icons.dart';
-import 'ds/constants.dart';
+import 'package:anthorum_ui/ds/app_icons.dart';
+import 'package:anthorum_ui/ds/constants.dart';
 
-import 'date_format.dart';
+import 'package:anthorum_ui/date_format.dart';
 
 /// Logseq-style month grid: days carrying journal entries or references are
 /// marked, tapping any day opens (or creates) that day's journal file.

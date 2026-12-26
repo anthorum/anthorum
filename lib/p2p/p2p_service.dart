@@ -9,13 +9,13 @@ import 'package:anthorum_core/anthorum_core.dart'
     show listShareRecords, readDropResults, saveDrop, shareReadsScreenshots;
 import 'package:typst_flutter/typst_flutter.dart' as native;
 
-import '../diagnostics/app_log.dart';
+import 'package:anthorum_ui/diagnostics/app_log.dart';
 import '../http_limits.dart';
 import '../live/live_link.dart';
 import '../nextcloud_sync.dart';
 import '../secure_storage.dart';
 import '../vault.dart';
-import '../vault_storage.dart';
+import 'package:anthorum_ui/vault_storage.dart';
 import 'live_share.dart';
 import 'p2p_node.dart';
 import 'pairing_code.dart';

@@ -4,8 +4,8 @@ import 'dart:convert';
 import 'package:crypto/crypto.dart';
 import 'package:drift/drift.dart';
 import 'package:anthorum/database/anthorum_database.dart';
-import 'package:anthorum/diagnostics/app_log.dart';
-import 'package:anthorum/error_text.dart';
+import 'package:anthorum_ui/diagnostics/app_log.dart';
+import 'package:anthorum_ui/error_text.dart';
 import 'package:anthorum/import/legacy_import_plan.dart';
 import 'package:anthorum_core/storage.dart';
 

@@ -6,10 +6,10 @@ import 'package:anthorum/retrieval/hybrid_search.dart';
 import 'package:anthorum/retrieval/cosine_search.dart';
 import 'package:anthorum_core/models.dart';
 import 'package:anthorum_core/search_index.dart';
-import 'package:anthorum/date_format.dart';
+import 'package:anthorum_ui/date_format.dart';
 import 'package:anthorum/saved_searches.dart';
 import 'package:anthorum/widgets/entity_tree.dart';
-import 'package:anthorum/ds/ds.dart';
+import 'package:anthorum_ui/ds/ds.dart';
 import 'package:anthorum/widgets/task_row.dart';
 
 PkmsProblem _broken(String subject, String target) => PkmsProblem(

@@ -1,5 +1,5 @@
 import 'package:anthorum/unused_pictures.dart';
-import 'package:anthorum/vault_storage.dart';
+import 'package:anthorum_ui/vault_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'support/journal_vault.dart';

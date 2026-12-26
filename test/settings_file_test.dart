@@ -6,9 +6,9 @@ import 'package:anthorum/ai/api_keys.dart';
 import 'package:anthorum/atlas.dart';
 import 'package:anthorum/atlas_views.dart';
 import 'package:anthorum/favorites.dart';
-import 'package:anthorum/kind_registry.dart';
+import 'package:anthorum_ui/kind_registry.dart';
 import 'package:anthorum/saved_searches.dart';
-import 'package:anthorum/vault_storage.dart';
+import 'package:anthorum_ui/vault_storage.dart';
 import 'package:anthorum_core/anthorum_core.dart'
     show AgentWrites, UnreadableSettings, agentWritesPath, writeAgentWrites;
 import 'package:flutter_test/flutter_test.dart';

@@ -12,7 +12,7 @@ import 'package:anthorum_core/anthorum_core.dart'
         CliSync;
 
 import 'anthorum_home.dart';
-import 'diagnostics/app_log.dart';
+import 'package:anthorum_ui/diagnostics/app_log.dart';
 
 /// Copies the command-line tool from the app bundle into `System/bin` and
 /// makes `anthorum` a terminal command (docs/app-folders.md → Command line);

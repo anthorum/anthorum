@@ -2,9 +2,9 @@
 import 'dart:async';
 import 'dart:io';
 
-import 'package:anthorum/table/add_field_dialog.dart';
-import 'package:anthorum/table/database_controller.dart';
-import 'package:anthorum/table/database_screen.dart';
+import 'package:anthorum_ui/table/add_field_dialog.dart';
+import 'package:anthorum_ui/table/database_controller.dart';
+import 'package:anthorum_ui/table/database_screen.dart';
 import 'package:anthorum/widgets/screenshot_strip.dart';
 import 'package:anthorum/widgets/boards_tab.dart';
 import 'package:anthorum/widgets/whiteboard_pictures.dart';

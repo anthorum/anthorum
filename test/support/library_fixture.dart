@@ -1,4 +1,4 @@
-import 'package:anthorum/surfaces.dart';
+import 'package:anthorum_ui/surfaces.dart';
 import 'package:anthorum/models.dart';
 import 'package:anthorum/widgets/work_surface.dart';
 import 'package:material_ui/material_ui.dart';

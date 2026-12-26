@@ -6,13 +6,13 @@ import 'dart:isolate';
 import 'package:material_ui/material_ui.dart';
 
 import '../article_jobs.dart';
-import '../date_format.dart';
-import '../desktop.dart';
-import '../diagnostics/app_log.dart';
-import '../ds/snack.dart';
+import 'package:anthorum_ui/date_format.dart';
+import 'package:anthorum_ui/desktop.dart';
+import 'package:anthorum_ui/diagnostics/app_log.dart';
+import 'package:anthorum_ui/ds/snack.dart';
 import '../markdown_article_import.dart';
 import '../models.dart';
-import '../surfaces.dart';
+import 'package:anthorum_ui/surfaces.dart';
 import '../vault.dart';
 import '../web_article.dart';
 import '../web_clip_server.dart';

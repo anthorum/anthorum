@@ -5,11 +5,11 @@ import 'dart:ui' as ui;
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:anthorum/table/database_controller.dart';
-import 'package:anthorum/table/database_screen.dart';
-import 'package:anthorum/table/record_peek.dart';
+import 'package:anthorum_ui/table/database_controller.dart';
+import 'package:anthorum_ui/table/database_screen.dart';
+import 'package:anthorum_ui/table/record_peek.dart';
 import 'package:anthorum/table/relation_picker.dart';
-import 'package:anthorum/ds/constants.dart';
+import 'package:anthorum_ui/ds/constants.dart';
 import 'package:anthorum/widgets/entity_header.dart';
 import 'package:anthorum/widgets/entity_relationships.dart';
 import 'package:anthorum_core/table.dart';

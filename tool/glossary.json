@@ -8,19 +8,19 @@
     "meanings": {
       "GitHub project board": [
         "lib/github/*",
-        "lib/surfaces.dart :: GitHub",
+        "packages/anthorum_ui/lib/surfaces.dart :: GitHub",
         "lib/widgets/entity_board.dart :: GitHub|reconciled",
         "lib/widgets/work_surface.dart :: GitHub"
       ],
-      "Board layout of a list or table": ["lib/table/*"],
+      "Board layout of a list or table": ["lib/table/*", "packages/anthorum_ui/lib/table/*"],
       "Board of a page: its tasks as cards, table or Gantt": [
-        "lib/surfaces.dart :: ^Board$",
-        "lib/table/board_filter.dart",
+        "packages/anthorum_ui/lib/surfaces.dart :: ^Board$",
+        "packages/anthorum_ui/lib/table/board_filter.dart",
         "lib/widgets/entity_board.dart",
         "lib/widgets/entity_header.dart",
         "lib/widgets/unified_board.dart"
       ],
-      "Boards, the Library list of whiteboards and boards": ["lib/surfaces.dart :: ^Boards$", "lib/widgets/boards_tab.dart"]
+      "Boards, the Library list of whiteboards and boards": ["packages/anthorum_ui/lib/surfaces.dart :: ^Boards$", "lib/widgets/boards_tab.dart"]
     }
   },
   "review": {
@@ -30,7 +30,7 @@
         "lib/app_mobile.dart",
         "lib/app_mobile/home_panes.dart",
         "lib/app_mobile/incoming_sheet.dart",
-        "lib/surfaces.dart",
+        "packages/anthorum_ui/lib/surfaces.dart",
         "lib/widgets/enrich_review.dart",
         "lib/widgets/proposed_entities.dart"
       ],
@@ -56,7 +56,7 @@
     "ignore": ["lib/widgets/settings/settings_catalog.dart"],
     "meanings": {
       "Mend a broken link or formatting in a note, logged and with undo": [
-        "lib/surfaces.dart :: ^Repairs$",
+        "packages/anthorum_ui/lib/surfaces.dart :: ^Repairs$",
         "lib/review_queue.dart",
         "lib/widgets/heal_cards.dart",
         "lib/widgets/settings/maintenance_page.dart",
@@ -78,7 +78,7 @@
       "Draft note: a remark in a chapter that the PDF leaves out": ["* :: ^Draft notes?\\b"],
       "Note: a kind of block, beside Tip and Warning; a footnote": ["lib/rich_editor/block_palette.dart"],
       "Remarks on a scanned form": ["lib/scan/scan_review.dart :: ^Notes$"],
-      "The name vaults carry for the plain kind of page": ["lib/ds/constants.dart :: ^Note$"],
+      "The name vaults carry for the plain kind of page": ["packages/anthorum_ui/lib/ds/constants.dart :: ^Note$"],
       "To write down (a verb)": ["lib/widgets/github_project_board.dart :: ^note the move"]
     }
   },

@@ -1,7 +1,7 @@
 import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
-import '../ds/constants.dart';
+import 'package:anthorum_ui/ds/constants.dart';
 
 import '../models.dart';
 

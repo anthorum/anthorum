@@ -9,13 +9,13 @@ import 'package:material_ui/material_ui.dart';
 import 'package:anthorum_core/anthorum_core.dart';
 import 'package:anthorum_scan/anthorum_scan.dart';
 
-import '../ds/app_icons.dart';
-import '../ds/constants.dart';
-import '../ds/loading.dart';
-import '../widgets/picture_split.dart';
-import '../widgets/picture_viewer.dart';
-import '../ds/snack.dart';
-import '../ds/unsaved_guard.dart';
+import 'package:anthorum_ui/ds/app_icons.dart';
+import 'package:anthorum_ui/ds/constants.dart';
+import 'package:anthorum_ui/ds/loading.dart';
+import 'package:anthorum_ui/widgets/picture_split.dart';
+import 'package:anthorum_ui/widgets/picture_viewer.dart';
+import 'package:anthorum_ui/ds/snack.dart';
+import 'package:anthorum_ui/ds/unsaved_guard.dart';
 import 'scan_keep.dart';
 import 'scan_words.dart';
 

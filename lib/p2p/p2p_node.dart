@@ -6,8 +6,8 @@ import 'dart:math';
 import 'package:flutter/services.dart';
 import 'package:typst_flutter/typst_flutter.dart' as native;
 
-import '../diagnostics/app_log.dart';
-import '../error_text.dart';
+import 'package:anthorum_ui/diagnostics/app_log.dart';
+import 'package:anthorum_ui/error_text.dart';
 import '../secure_storage.dart';
 import 'vault_dav_server.dart';
 import 'package:anthorum/stay_awake.dart';

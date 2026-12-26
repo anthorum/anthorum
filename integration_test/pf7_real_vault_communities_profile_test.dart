@@ -9,7 +9,7 @@ import 'package:anthorum/workspace_controller.dart';
 import 'package:anthorum_core/anthorum_core.dart' show CommunityMap;
 import 'package:anthorum/vault.dart';
 import 'package:anthorum/vault_registry.dart';
-import 'package:anthorum/vault_storage.dart';
+import 'package:anthorum_ui/vault_storage.dart';
 import 'package:anthorum/voronoi_view.dart';
 
 // On P30, run with:

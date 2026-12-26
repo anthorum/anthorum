@@ -13,8 +13,8 @@ import 'package:anthorum_core/anthorum_core.dart'
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../ds/app_sheet.dart';
-import '../ds/snack.dart';
+import 'package:anthorum_ui/ds/app_sheet.dart';
+import 'package:anthorum_ui/ds/snack.dart';
 import '../group_spaces.dart';
 import '../vault_registry.dart';
 import '../widgets/group_sheet.dart';

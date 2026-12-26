@@ -1,8 +1,8 @@
-import 'package:anthorum/table/database_board.dart';
-import 'package:anthorum/table/database_controller.dart';
-import 'package:anthorum/table/database_screen.dart';
-import 'package:anthorum/table/display_sheet.dart';
-import 'package:anthorum/ds/property_field.dart';
+import 'package:anthorum_ui/table/database_board.dart';
+import 'package:anthorum_ui/table/database_controller.dart';
+import 'package:anthorum_ui/table/database_screen.dart';
+import 'package:anthorum_ui/table/display_sheet.dart';
+import 'package:anthorum_ui/ds/property_field.dart';
 import 'package:anthorum_core/table.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';

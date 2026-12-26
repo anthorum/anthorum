@@ -1,6 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
-import '../ds/dialogs.dart';
+import 'package:anthorum_ui/ds/dialogs.dart';
 
 // Questions a computer asks before it sends screenshots or runs scripts. Each
 // has its FigCraft frame (test/design/screenshot_asks_frames_test.dart).

@@ -8,11 +8,11 @@ import 'package:flutter/services.dart' show LogicalKeyboardKey;
 import 'package:material_ui/material_ui.dart';
 import 'package:anthorum_scan/anthorum_scan.dart';
 
-import '../ds/app_icons.dart';
-import '../ds/constants.dart';
-import '../ds/app_empty_state.dart';
-import '../ds/loading.dart';
-import '../ds/snack.dart';
+import 'package:anthorum_ui/ds/app_icons.dart';
+import 'package:anthorum_ui/ds/constants.dart';
+import 'package:anthorum_ui/ds/app_empty_state.dart';
+import 'package:anthorum_ui/ds/loading.dart';
+import 'package:anthorum_ui/ds/snack.dart';
 import 'scan_camera.dart';
 
 /// Paints a page outline given in frame-relative coordinates (0..1).

@@ -1,8 +1,8 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:anthorum_core/anthorum_core.dart';
 
-import '../ds/app_icons.dart';
-import '../ds/constants.dart';
+import 'package:anthorum_ui/ds/app_icons.dart';
+import 'package:anthorum_ui/ds/constants.dart';
 
 /// The second line of a decision tile: why it waits, who wrote it, where it
 /// came from, when it holds and what it cites, as

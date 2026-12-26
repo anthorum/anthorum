@@ -2,7 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:anthorum_core/anthorum_core.dart' show HealRecord;
 
 import '../heal_card.dart';
-import '../ds/constants.dart';
+import 'package:anthorum_ui/ds/constants.dart';
 
 export '../heal_card.dart';
 

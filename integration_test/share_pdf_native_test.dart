@@ -8,7 +8,7 @@ import 'package:anthorum/models.dart';
 import 'package:anthorum/report.dart';
 import 'package:anthorum/anthorum_assets.dart';
 import 'package:anthorum/vault.dart';
-import 'package:anthorum/vault_storage.dart';
+import 'package:anthorum_ui/vault_storage.dart';
 
 class CountingLocalStorage extends LocalVaultStorage {
   CountingLocalStorage(super.root);

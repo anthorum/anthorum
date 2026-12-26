@@ -3,7 +3,7 @@ import 'dart:io';
 
 import 'package:anthorum/p2p/sync_history.dart';
 import 'package:anthorum/vault.dart';
-import 'package:anthorum/ds/constants.dart';
+import 'package:anthorum_ui/ds/constants.dart';
 import 'package:anthorum/widgets/settings/sync_changes_page.dart';
 import 'package:anthorum/widgets/settings/sync_overview_page.dart';
 import 'package:anthorum/widgets/settings/sync_versions_page.dart';

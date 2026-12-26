@@ -8,7 +8,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:share_plus/share_plus.dart';
 
 import '../atlas.dart';
-import '../desktop.dart';
+import 'package:anthorum_ui/desktop.dart';
 import '../graph.dart';
 import '../graph_export.dart';
 import '../widgets/share_sheets.dart';

@@ -1,7 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:anthorum/ds/edge_fade.dart';
-import 'package:anthorum/ds/library_toolbar.dart';
+import 'package:anthorum_ui/ds/edge_fade.dart';
+import 'package:anthorum_ui/ds/library_toolbar.dart';
 import 'package:anthorum/widgets/entity_tree.dart';
 
 void main() {

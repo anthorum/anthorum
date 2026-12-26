@@ -5,8 +5,8 @@ import 'package:anthorum_core/anthorum_core.dart'
 import 'package:anthorum_core/enrich.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../ds/dialogs.dart';
-import '../ds/snack.dart';
+import 'package:anthorum_ui/ds/dialogs.dart';
+import 'package:anthorum_ui/ds/snack.dart';
 import '../enrich_support.dart';
 import '../models.dart';
 import '../scanner.dart';

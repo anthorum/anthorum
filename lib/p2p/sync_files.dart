@@ -1,7 +1,7 @@
 import '../sync_paths.dart'
     show isDeviceScopedVaultPath, isSyncInternalPath, isSyncableVaultPath;
 import '../nfc.dart';
-import '../vault_storage.dart';
+import 'package:anthorum_ui/vault_storage.dart';
 import 'sync_history.dart' show isAppOwnSyncPath;
 
 /// One file a vault syncs, as it is on the disk now.

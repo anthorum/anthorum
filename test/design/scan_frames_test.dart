@@ -9,8 +9,8 @@ import 'package:anthorum/scan/scan_camera.dart';
 import 'package:anthorum/scan/scan_capture.dart';
 import 'package:anthorum/scan/scan_review.dart';
 import 'package:anthorum/scan/scan_screens.dart';
-import 'package:anthorum/ds/constants.dart';
-import 'package:anthorum/widgets/picture_split.dart';
+import 'package:anthorum_ui/ds/constants.dart';
+import 'package:anthorum_ui/widgets/picture_split.dart';
 import 'package:anthorum_core/anthorum_core.dart';
 import 'package:anthorum_scan/anthorum_scan.dart';
 

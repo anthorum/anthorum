@@ -12,14 +12,14 @@ import 'package:anthorum_core/anthorum_core.dart'
         listDocumentTemplates;
 import 'package:material_ui/material_ui.dart';
 
-import '../diagnostics/app_log.dart';
-import '../ds/app_sheet.dart';
-import '../ds/snack.dart';
+import 'package:anthorum_ui/diagnostics/app_log.dart';
+import 'package:anthorum_ui/ds/app_sheet.dart';
+import 'package:anthorum_ui/ds/snack.dart';
 import '../models.dart';
 import '../scanner.dart';
 import '../thesis/project_bibliography.dart';
 import '../thesis/project_build.dart';
-import '../vault_storage.dart';
+import 'package:anthorum_ui/vault_storage.dart';
 import '../widgets/document_sheet.dart';
 import '../widgets/new_document_sheet.dart';
 import 'home_flow.dart';

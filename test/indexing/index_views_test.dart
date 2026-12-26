@@ -2,7 +2,7 @@
 // each change of the index, not on each redraw. The vault is made up.
 import 'dart:collection';
 
-import 'package:anthorum/surfaces.dart';
+import 'package:anthorum_ui/surfaces.dart';
 import 'package:anthorum/index_views.dart';
 import 'package:anthorum/models.dart';
 import 'package:anthorum/widgets/work_surface.dart';

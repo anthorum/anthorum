@@ -14,11 +14,11 @@ import 'package:anthorum_core/vault.dart';
 import 'package:anthorum_core/daily_note.dart';
 import 'package:anthorum_core/values.dart' show slugify;
 import 'flutter_typst_inspector.dart';
-import 'date_format.dart';
+import 'package:anthorum_ui/date_format.dart';
 import 'anthorum_assets.dart';
-import 'diagnostics/app_log.dart';
+import 'package:anthorum_ui/diagnostics/app_log.dart';
 import 'marking_storage.dart';
-import 'vault_storage.dart' show deviceLocalStorage;
+import 'package:anthorum_ui/vault_storage.dart' show deviceLocalStorage;
 
 export 'package:anthorum_core/daily_note.dart';
 

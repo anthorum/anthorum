@@ -603,6 +603,52 @@ void main() {
       expect(isSharedPath(record, 'mine/comment.typ'), isFalse);
     });
 
+    test('an update that was stopped is finished by the next one', () async {
+      final dir = await _dir('share-space-');
+      final space = _StopsStorage(dir);
+      await installShare(
+        space,
+        version(1, {'notes/a.typ': 'a1', 'notes/b.typ': 'b1'}),
+      );
+      await space.writeText('notes/b.typ', 'edited here');
+      for (final (v, writes) in [(2, 1), (3, 2)]) {
+        space.left = writes;
+        await expectLater(
+          installShare(
+            space,
+            version(v, {
+              'notes/a.typ': 'a$v',
+              'notes/b.typ': 'b$v',
+              'notes/c$v.typ': 'c$v',
+              'notes/z.typ': 'z$v',
+            }),
+          ),
+          throwsA(isA<FileSystemException>()),
+        );
+      }
+      space.left = null;
+      final last = await installShare(
+        space,
+        version(4, {
+          'notes/a.typ': 'a4',
+          'notes/b.typ': 'b4',
+          'notes/z.typ': 'z4',
+        }),
+      );
+      expect(last.keptEdited, ['notes/b.typ']);
+      expect(await space.readText('notes/a.typ'), 'a4');
+      expect(await space.readText('notes/b.typ'), 'edited here');
+      expect(await space.readText('notes/z.typ'), 'z4');
+      expect(await space.exists('notes/c3.typ'), isFalse);
+      // Nothing is left over: a later edit is an edit again.
+      await space.writeText('notes/a.typ', 'a3');
+      final after = await installShare(
+        space,
+        version(5, {'notes/a.typ': 'a5'}),
+      );
+      expect(after.keptEdited, contains('notes/a.typ'));
+    });
+
     test('refuses an older version or another share', () async {
       final space = LocalVaultStorage(await _dir('share-space-'));
       await installShare(space, version(2, {'notes/a.typ': 'a'}));
@@ -677,4 +723,19 @@ void main() {
     expect(a, matches(RegExp(r'^[0-9a-f]{32}$')));
     expect(b, a);
   });
+}
+
+/// Fails when more than [left] shared files are written, as when the app ends.
+class _StopsStorage extends LocalVaultStorage {
+  _StopsStorage(super.root);
+  int? left;
+
+  @override
+  Future<void> writeBytes(String path, List<int> bytes) async {
+    if (left case final n? when path.startsWith('notes/')) {
+      if (n == 0) throw FileSystemException('stopped', path);
+      left = n - 1;
+    }
+    return super.writeBytes(path, bytes);
+  }
 }

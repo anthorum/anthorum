@@ -9,7 +9,7 @@ import 'package:anthorum_core/scanner.dart'
 
 import 'audio/audio_note_actions.dart' show audioTypstText;
 import 'audio/audio_note_doc.dart';
-import 'error_text.dart';
+import 'package:anthorum_ui/error_text.dart';
 import 'models.dart';
 import 'platform_file_actions.dart';
 import 'vault.dart';

@@ -11,7 +11,7 @@ import 'scanner.dart';
 import 'vault.dart';
 import 'vault_lock.dart';
 import 'vault_registry.dart';
-import 'vault_storage.dart';
+import 'package:anthorum_ui/vault_storage.dart';
 
 /// Headless entrypoint: one closed-app sync+reindex pass, then exit.
 ///

@@ -1,6 +1,6 @@
 import 'dart:convert';
 import 'dart:io';
-import 'desktop.dart';
+import 'package:anthorum_ui/desktop.dart';
 
 import 'package:anthorum_core/storage.dart' show writeFileAtomic;
 

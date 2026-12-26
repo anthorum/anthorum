@@ -4,10 +4,10 @@ import 'dart:io';
 import 'package:anthorum_core/anthorum_core.dart' show UnreadableSettings;
 import 'package:material_ui/material_ui.dart';
 
-import '../diagnostics/app_log.dart';
-import '../error_text.dart';
+import 'package:anthorum_ui/diagnostics/app_log.dart';
+import 'package:anthorum_ui/error_text.dart';
 import '../github/github_client.dart' show GitHubAuthError, GitHubHttpError;
-import '../ds/snack.dart';
+import 'package:anthorum_ui/ds/snack.dart';
 
 /// What went wrong with an extension or its source, in words: never an
 /// exception's class name.

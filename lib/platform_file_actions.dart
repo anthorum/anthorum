@@ -3,7 +3,7 @@ import 'dart:io';
 
 import 'package:url_launcher/url_launcher.dart';
 
-import 'vault_storage.dart';
+import 'package:anthorum_ui/vault_storage.dart';
 
 Future<void> importPlatformFile(
   VaultStorage storage,

@@ -1,7 +1,7 @@
 import 'dart:async';
 import 'dart:io';
 
-import 'diagnostics/app_log.dart';
+import 'package:anthorum_ui/diagnostics/app_log.dart';
 
 /// Watches a local vault folder for notes that other tools create, edit,
 /// move or delete while the app runs (agents writing work logs, the

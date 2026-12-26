@@ -7,7 +7,7 @@ import 'package:url_launcher/url_launcher.dart';
 
 import '../../github/github_auth.dart';
 import '../../github/github_client.dart';
-import '../../ds/constants.dart';
+import 'package:anthorum_ui/ds/constants.dart';
 
 String _reason(Object error) => switch (error) {
   GitHubAuthError() => 'GitHub no longer accepts this sign-in. Sign in again.',

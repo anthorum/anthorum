@@ -6,8 +6,8 @@ import 'package:path_provider/path_provider.dart';
 
 import '../android_updater.dart' as apk_updater;
 import '../desktop_updater.dart' as updater;
-import '../ds/progress_dialog.dart';
-import '../ds/snack.dart';
+import 'package:anthorum_ui/ds/progress_dialog.dart';
+import 'package:anthorum_ui/ds/snack.dart';
 import '../widgets/update_available_dialog.dart';
 import 'home_flow.dart';
 

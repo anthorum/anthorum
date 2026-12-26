@@ -7,8 +7,8 @@ import 'package:anthorum_core/page_format.dart';
 import 'package:flutter/foundation.dart'
     show TargetPlatform, compute, defaultTargetPlatform;
 
-import '../diagnostics/app_log.dart';
-import '../ds/snack.dart';
+import 'package:anthorum_ui/diagnostics/app_log.dart';
+import 'package:anthorum_ui/ds/snack.dart';
 import '../enrich_support.dart';
 import '../models.dart';
 import '../review_queue.dart';

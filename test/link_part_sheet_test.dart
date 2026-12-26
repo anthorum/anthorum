@@ -1,6 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:anthorum/ds/app_sheet.dart';
+import 'package:anthorum_ui/ds/app_sheet.dart';
 import 'package:anthorum/widgets/link_part_sheet.dart';
 import 'package:anthorum_core/scanner.dart' show PagePart, Passage;
 

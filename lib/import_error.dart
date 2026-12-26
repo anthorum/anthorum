@@ -3,7 +3,7 @@ import 'dart:io';
 
 import 'package:flutter/services.dart' show PlatformException;
 
-import 'error_text.dart';
+import 'package:anthorum_ui/error_text.dart';
 
 /// Why an import stopped, in plain words. Importing the same file again goes
 /// on where it stopped.

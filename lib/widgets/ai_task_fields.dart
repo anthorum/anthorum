@@ -1,7 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../ai/ai_settings.dart';
-import '../ds/constants.dart';
+import 'package:anthorum_ui/ds/constants.dart';
 
 /// Which server does a job and with which model.
 class AiServerModelFields extends StatelessWidget {

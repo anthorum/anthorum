@@ -5,7 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:anthorum/sync_notices.dart';
 import 'package:anthorum/widgets/background_sync_notice.dart';
-import 'package:anthorum/ds/constants.dart';
+import 'package:anthorum_ui/ds/constants.dart';
 
 import 'design/support/frame_digest.dart';
 import 'design/support/screen_compare.dart';

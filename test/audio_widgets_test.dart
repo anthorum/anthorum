@@ -12,7 +12,7 @@ import 'package:anthorum/widgets/audio_note_screen.dart';
 import 'package:anthorum/widgets/ai_processing_settings.dart';
 import 'package:anthorum/widgets/audio_shelf.dart';
 import 'package:anthorum/widgets/ai_connections_settings.dart';
-import 'package:anthorum/ds/constants.dart';
+import 'package:anthorum_ui/ds/constants.dart';
 
 NoteRef note(String id, String kind, {Map<String, Object?> p = const {}}) =>
     NoteRef(

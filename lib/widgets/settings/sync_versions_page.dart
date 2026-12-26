@@ -7,14 +7,14 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../nextcloud_sync.dart' show isTextSyncPath;
 import '../../sync_versions.dart';
-import '../../table/content_list.dart';
+import 'package:anthorum_ui/table/content_list.dart';
 import '../../vault.dart';
-import '../../ds/constants.dart';
-import '../../date_format.dart';
-import '../../ds/app_empty_state.dart';
-import '../../ds/app_sheet.dart';
-import '../../ds/app_tile.dart';
-import '../../ds/snack.dart';
+import 'package:anthorum_ui/ds/constants.dart';
+import 'package:anthorum_ui/date_format.dart';
+import 'package:anthorum_ui/ds/app_empty_state.dart';
+import 'package:anthorum_ui/ds/app_sheet.dart';
+import 'package:anthorum_ui/ds/app_tile.dart';
+import 'package:anthorum_ui/ds/snack.dart';
 
 /// A longer text is cut here: one text widget does not scroll a whole book.
 const _shownCharacters = 20000;

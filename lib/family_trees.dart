@@ -9,7 +9,7 @@ import 'package:anthorum_core/anthorum_core.dart';
 import 'package:crypto/crypto.dart';
 import 'package:flutter/widgets.dart';
 
-import 'diagnostics/app_log.dart';
+import 'package:anthorum_ui/diagnostics/app_log.dart';
 
 /// What the Family tree button needs; a header without it has no button.
 class FamilyTreeHost {

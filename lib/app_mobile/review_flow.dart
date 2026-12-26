@@ -5,9 +5,9 @@ import 'package:anthorum_core/anthorum_core.dart'
     show Annotation, annotationFromSelection, AnnotationKind, newAnnotationId;
 
 import '../controlled_editor.dart';
-import '../diagnostics/app_log.dart';
-import '../ds/app_sheet.dart';
-import '../ds/snack.dart';
+import 'package:anthorum_ui/diagnostics/app_log.dart';
+import 'package:anthorum_ui/ds/app_sheet.dart';
+import 'package:anthorum_ui/ds/snack.dart';
 import '../models.dart';
 import '../review/review_store.dart';
 import '../rich_editor.dart';
