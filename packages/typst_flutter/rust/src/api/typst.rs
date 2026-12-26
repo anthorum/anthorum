@@ -217,6 +217,7 @@ impl TypstEngine {
     /// the process on memory-constrained Android devices. `first` starts a
     /// new generation, `last` drops base entries the generation didn't
     /// mention; unchanged bytes are preserved to keep the comemo cache warm.
+    /// The same path twice in a row is one file in parts.
     /// A single call with `first` and `last` set and no files clears the
     /// layer.
     pub fn add_base_files(&mut self, files: Vec<VirtualFile>, first: bool, last: bool) {
@@ -334,6 +335,8 @@ struct SimpleWorld {
     base_files: HashMap<String, Bytes>,
     /// Keys staged by the in-progress `add_base_files` generation.
     staged_base_keys: std::collections::HashSet<String>,
+    /// The base file that came last; the next message may go on with it.
+    staged_base_file: Option<String>,
     /// Canonical non-main VFS keys requested by Typst since the last drain.
     requested_files: Mutex<BTreeSet<String>>,
     sys_time: Option<i64>,
@@ -373,6 +376,7 @@ impl SimpleWorld {
             files: HashMap::new(),
             base_files: HashMap::new(),
             staged_base_keys: std::collections::HashSet::new(),
+            staged_base_file: None,
             requested_files: Mutex::new(BTreeSet::new()),
             sys_time: None,
             inputs: HashMap::new(),
@@ -426,22 +430,31 @@ impl SimpleWorld {
     fn add_base_files(&mut self, virtual_files: Vec<VirtualFile>, first: bool, last: bool) {
         if first {
             self.staged_base_keys.clear();
+            self.staged_base_file = None;
         }
         for vf in virtual_files {
             let normalised = vf.path.replace('\\', "/");
+            let mut new_bytes = vf.bytes;
+            if self.staged_base_file.as_ref() == Some(&normalised) {
+                // The next part of a file too large for one message.
+                if let Some(start) = self.base_files.get(&normalised) {
+                    new_bytes = [start.as_slice(), &new_bytes].concat();
+                }
+            }
             self.staged_base_keys.insert(normalised.clone());
+            self.staged_base_file = Some(normalised.clone());
 
-            let new_bytes = Bytes::new(vf.bytes);
             if self
                 .base_files
                 .get(&normalised)
-                .is_some_and(|existing| existing.as_slice() == new_bytes.as_slice())
+                .is_some_and(|existing| existing.as_slice() == new_bytes)
             {
                 continue; // Skip if bytes are identical to preserve cache
             }
-            self.base_files.insert(normalised, new_bytes);
+            self.base_files.insert(normalised, Bytes::new(new_bytes));
         }
         if last {
+            self.staged_base_file = None;
             let staged = std::mem::take(&mut self.staged_base_keys);
             self.base_files.retain(|k, _| staged.contains(k));
         }
@@ -718,6 +731,31 @@ mod tests {
         assert!(has(FontWeight::BOLD, FontStyle::Normal));
         assert!(has(FontWeight::REGULAR, FontStyle::Italic));
         assert!(has(FontWeight::BOLD, FontStyle::Italic));
+    }
+
+    #[test]
+    fn test_a_base_file_in_parts_is_joined() {
+        let mut engine = TypstEngine::new();
+        let part = |path: &str, text: &str| VirtualFile {
+            path: path.into(),
+            bytes: text.into(),
+        };
+        let text = |engine: &TypstEngine, path: &str| {
+            let bytes = engine.world.vfs_get(path).unwrap();
+            String::from_utf8(bytes.as_slice().to_vec()).unwrap()
+        };
+        for _ in 0..2 {
+            // The second time over what the first one left.
+            engine.add_base_files(vec![part("a.csv", "1"), part("big.csv", "one,")], true, false);
+            engine.add_base_files(vec![part("big.csv", "two,")], false, false);
+            engine.add_base_files(vec![part("big.csv", "three"), part("b.csv", "2")], false, false);
+            engine.add_base_files(vec![], false, true);
+            assert_eq!(text(&engine, "big.csv"), "one,two,three");
+            assert_eq!(text(&engine, "a.csv") + &text(&engine, "b.csv"), "12");
+        }
+        engine.add_base_files(vec![part("big.csv", "new")], true, true);
+        assert_eq!(text(&engine, "big.csv"), "new");
+        assert!(engine.world.vfs_get("a.csv").is_none());
     }
 
     #[test]

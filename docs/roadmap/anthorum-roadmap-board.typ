@@ -1435,7 +1435,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
 #tylog.task(
   id: "AUD.46.10",
   text: "Tools, builds, Windows parts and guides: what the second check left (12 rows)",
-  status: "todo",
+  status: "done",
   tags: ("g1",),
 )
 

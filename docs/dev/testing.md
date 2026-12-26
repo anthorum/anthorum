@@ -33,6 +33,7 @@ Run them by hand, with made-up data or a copy, never on a live vault. Without th
 `integration_test/` holds the tests that need the real engine or a device:
 
 - `ci/`: run on a Mac every night and before a release (`integration.yml`), by `make verify` and, on a phone, by `make verify-android`. A new file runs by itself, so it must need no account, no phone and no file of yours.
+- The Kotlin tests in `android/app/src/androidTest` run on an emulator every night and when `android/` changes (`android-test.yml`), and with `make verify-android` on a phone.
 - `device/`: `make verify-android` only. Frames, the graph's speed, the worker and Android's folder access. `editor_frames_test` and `plain_editor_frames_test` need `--dart-define=P12_FRAME_GATE=true`; `vault_worker_saf_shutdown_test` needs `--dart-define=AUDIT_VAULT=true` and a throwaway vault named `AnthorumAuditVault` open in the test app.
 - `private/`: started by hand with files of your own: a model (`P21_MODEL_DIR`), a vault copy (`P21_VAULT_ROOT`, `ANTHORUM_PRIVATE_GRAPH_ROOT`) or PDFs (`ANTHORUM_PRIVATE_PDF_ROOT`). The head of each file says how. On Android the test waits until the computer has pushed the files.
 - `every_button_test.dart`: [every-button.md](every-button.md).

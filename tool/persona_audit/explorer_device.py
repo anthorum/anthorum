@@ -4,6 +4,7 @@ import json
 import re
 import shlex
 import shutil
+import subprocess
 import sys
 import tempfile
 import time
@@ -206,17 +207,43 @@ def relaunch():
         run.timing["relaunch_s"] += time.time() - t
 
 
-def animations(scale):
+SCALES = ("window_animation_scale", "transition_animation_scale", "animator_duration_scale")
+
+
+def animations():
     """Android's animation scales; Flutter skips its animations too when they are 0. On the desktop
     the Windows setting is the owner's: left alone (--settle covers the animations)."""
     if run.DESK:
         return None
-    old = [run.crawl.adb("shell", "settings", "get", "global", k).strip() or "1"
-           for k in ("window_animation_scale", "transition_animation_scale", "animator_duration_scale")]
-    for k, v in zip(("window_animation_scale", "transition_animation_scale", "animator_duration_scale"),
-                    scale if isinstance(scale, list) else [scale] * 3):
-        run.crawl.adb("shell", "settings", "put", "global", k, str(v))
-    return old
+    found = [run.crawl.adb("shell", "settings", "get", "global", k).strip() for k in SCALES]
+    if not all(re.fullmatch(r"[\d.]+|null", v) for v in found):  # what is not known can't be put back
+        sys.exit("the phone does not say how its animations are set; nothing was changed")
+    return ["1" if v == "null" else v for v in found]
+
+
+def animate(scales):
+    if not run.DESK:
+        for k, v in zip(SCALES, scales):
+            run.crawl.adb("shell", "settings", "put", "global", k, v)
+
+
+def put_back(scales, rotate):
+    """The phone's own settings at the end of a run. adb says nothing when it fails, so they are read again."""
+    if run.DESK:
+        return
+    for _ in range(3):
+        try:
+            animate(scales)
+            upright(rotate)
+            if animations() == scales:
+                return
+        except (OSError, subprocess.SubprocessError, SystemExit):
+            pass
+        time.sleep(2)
+    print("explorer: the phone did not answer, so its animations are still off. Connect it, then:", *(
+        f"  adb shell settings put global {k} {v}" for k, v in zip(SCALES, scales)),
+        f"  adb shell settings put system accelerometer_rotation {1 if rotate == '1' else 0}",
+        sep="\n", file=sys.stderr, flush=True)
 
 
 def auto_rotate():

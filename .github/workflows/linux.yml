@@ -55,6 +55,7 @@ jobs:
       # the slowest part of the script.
       - run: ANTHORUM_SKIP_ANDROID=1 ./tool/setup_typst_native.sh
       - run: ./tool/assert_source_built.sh linux
+      - run: ./tool/prefetch_pdfium.sh linux x64
       - run: flutter build linux --release
       - name: Check the bundle runs on glibc 2.35
         run: ./tool/assert_glibc.sh build/linux/x64/release/bundle 2.35
@@ -88,8 +89,11 @@ jobs:
           ln -s org.anthorum.app.png AppDir/.DirIcon
           curl -fL --retry 5 --retry-all-errors -o appimagetool https://github.com/AppImage/appimagetool/releases/download/1.9.1/appimagetool-x86_64.AppImage
           echo "ed4ce84f0d9caff66f50bcca6ff6f35aae54ce8135408b3fa33abfc3cb384eb0  appimagetool" | sha256sum -c -
+          # The start of the AppImage itself; appimagetool would fetch the newest one, unchecked.
+          curl -fL --retry 5 --retry-all-errors -o runtime https://github.com/AppImage/type2-runtime/releases/download/20251108/runtime-x86_64
+          echo "2fca8b443c92510f1483a883f60061ad09b46b978b2631c807cd873a47ec260d  runtime" | sha256sum -c -
           chmod +x appimagetool
-          ARCH=x86_64 ./appimagetool --appimage-extract-and-run AppDir Anthorum-x86_64.AppImage
+          ARCH=x86_64 ./appimagetool --appimage-extract-and-run --runtime-file runtime AppDir Anthorum-x86_64.AppImage
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: anthorum-linux
