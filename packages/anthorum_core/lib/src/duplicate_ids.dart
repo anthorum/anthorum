@@ -54,11 +54,13 @@ Map<String, String> duplicateIdRenames(Iterable<NoteRef> notes) {
 /// (`duplicate-note-id`): a read-only vault, a mounted folder (`ext/`), a
 /// project file, a sync conflict copy or a group keep-both copy (taking that
 /// copy would carry the new id over the original). A note whose bytes
-/// changed since [index] read them is left for the next scan.
+/// changed since [index] read them is left for the next scan, and the paths in
+/// [keep] are left as they are.
 Future<List<String>> giveDuplicateIdsNewIds(
   VaultStorage storage,
-  VaultIndex index,
-) async {
+  VaultIndex index, {
+  Set<String> keep = const {},
+}) async {
   if (storage is ReadOnlyVaultStorage) return const [];
   final renames = duplicateIdRenames(index.notes);
   if (renames.isEmpty) return const [];
@@ -73,7 +75,8 @@ Future<List<String>> giveDuplicateIdsNewIds(
     if (path.startsWith('ext/') ||
         path.contains('.remote-conflict-') ||
         note.metadataSource == 'project-file' ||
-        copies.contains(path)) {
+        copies.contains(path) ||
+        keep.contains(path)) {
       continue;
     }
     // Gone or locked since the scan: the next one sees it again.

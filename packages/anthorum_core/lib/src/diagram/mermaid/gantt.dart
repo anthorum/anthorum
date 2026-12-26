@@ -36,13 +36,8 @@ String mermaidStatement(String line) {
 }
 
 /// A label as drawn: quotes off, breaks as [br], entities as characters.
-String mermaidPlainText(String label, {String br = ' '}) {
-  var t = label.trim();
-  if (t.length > 1 && t.startsWith('"') && t.endsWith('"')) {
-    t = t.substring(1, t.length - 1);
-  }
-  return mermaidDecode(t, br: br);
-}
+String mermaidPlainText(String label, {String br = ' '}) =>
+    mermaidDecode(mermaidUnquote(label), br: br);
 
 /// Reads [value] in a dayjs-like [format]; null when it does not fit.
 DateTime? _parseDate(String value, String format) {

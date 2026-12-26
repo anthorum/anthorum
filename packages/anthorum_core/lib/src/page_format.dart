@@ -8,7 +8,7 @@ import 'dart:convert';
 import 'package:crypto/crypto.dart';
 
 import 'helper_name.dart';
-import 'scanner.dart' show refNoteCalls;
+import 'scanner.dart' show refNoteCalls, typstCommentEnd, typstRawEnd;
 import 'storage.dart';
 import 'values.dart';
 
@@ -303,7 +303,9 @@ List<PageFormatFinding> pageFormatFindings(
       i++;
       continue;
     }
-    if (RegExp(r'^\s*\*\s+\S').hasMatch(m) && '*'.allMatches(m).length.isOdd) {
+    if (_isStarBullet(m) &&
+        !_insideStrong(masked, i, 0) &&
+        !_strongEndsLater(masked, i)) {
       add(
         'star-bullet',
         i,
@@ -319,6 +321,8 @@ List<PageFormatFinding> pageFormatFindings(
     final inline = _inlineFix(
       raw[i],
       m,
+      (column) => _insideStrong(masked, i, column),
+      (name) => _labelUsed(source, name),
       linkResolves,
       suggestTarget,
       links[i] ?? const {},
@@ -328,6 +332,48 @@ List<PageFormatFinding> pageFormatFindings(
   }
   return findings;
 }
+
+/// Bold as Markdown writes it: exactly two stars, tight around the text, and
+/// not inside a word, where Typst would show a single star as text.
+final _markdownBold = RegExp(
+  r'(?<![*\p{L}\p{N}])\*\*(?![\s*])([^*\n]+)(?<!\s)\*\*(?![*\p{L}\p{N}])',
+  unicode: true,
+);
+
+/// An address as Typst reads it: stars and underscores belong to it.
+final _url = RegExp(r"https?://[0-9A-Za-z!#$%&*+,\-./:;=?@_~'()\[\]]*");
+
+bool _isStarBullet(String line) =>
+    RegExp(r'^\s*\*\s+\S').hasMatch(line) && '*'.allMatches(line).length.isOdd;
+
+/// Whether [column] of line [line] is inside `*bold*` that opened earlier in
+/// the same paragraph. Lines that are themselves * bullets don't count.
+bool _insideStrong(List<String> masked, int line, int column) {
+  var start = line;
+  while (start > 0 && masked[start - 1].trim().isNotEmpty) {
+    start--;
+  }
+  final before = [
+    for (var k = start; k < line; k++)
+      if (!_isStarBullet(masked[k]) || _strongEndsLater(masked, k)) masked[k],
+    masked[line].substring(0, column),
+  ].join('\n');
+  return RegExp(r'(?<!\*)\*(?!\*)').allMatches(before).length.isOdd;
+}
+
+/// Whether the star that starts [line] is closed on a later line of the same
+/// paragraph: bold text over several lines, not a bullet.
+bool _strongEndsLater(List<String> masked, int line) {
+  var stars = 0;
+  for (var k = line + 1; k < masked.length; k++) {
+    if (masked[k].trim().isEmpty || _isStarBullet(masked[k])) break;
+    stars += '*'.allMatches(masked[k]).length;
+  }
+  return stars.isOdd;
+}
+
+bool _labelUsed(String source, String name) =>
+    RegExp('@$name(?![\\w:-])|[(,]\\s*<$name>').hasMatch(source);
 
 final _plusBullet = RegExp(r'^\s*\+\s+\S');
 final _task = RegExp(
@@ -415,6 +461,8 @@ String _tableFix(List<String> raw, List<String> masked, int start, int end) {
 (String, String)? _inlineFix(
   String raw,
   String masked,
+  bool Function(int column) insideStrong,
+  bool Function(String name) labelUsed,
   bool Function(String)? linkResolves,
   String? Function(String)? suggestTarget,
   Set<int> links,
@@ -425,9 +473,21 @@ String _tableFix(List<String> raw, List<String> masked, int start, int end) {
     edits.add((start, end, text, code));
   }
 
+  final urls = [
+    for (final match in _url.allMatches(masked)) (match.start, match.end),
+  ];
+  bool inUrl(int column) =>
+      urls.any((url) => url.$1 <= column && column < url.$2);
+
   for (final match in RegExp(
     r'(?<!!)\[([^\[\]\n]+)\]\((https?://[^()\s]+)\)',
   ).allMatches(masked)) {
+    // `#text(red)[a](https://...)`: the brackets belong to the call.
+    if (match.start > 0 &&
+        (masked[match.start - 1] == ']' ||
+            masked[match.start - 1] == ' ' && raw[match.start - 1] != ' ')) {
+      continue;
+    }
     // Group positions follow from the pattern: `[` text `](` url `)`.
     final textStart = match.start + 1;
     final textEnd = textStart + match[1]!.length;
@@ -440,7 +500,14 @@ String _tableFix(List<String> raw, List<String> masked, int start, int end) {
       'markdown-inline',
     );
   }
-  for (final match in RegExp(r'\*\*([^*\n]+)\*\*').allMatches(masked)) {
+  for (final match in _markdownBold.allMatches(masked)) {
+    // A star that Typst reads as part of an address, or that would end the
+    // bold text around it, is not Markdown to repair.
+    if (inUrl(match.start) ||
+        inUrl(match.end - 2) ||
+        insideStrong(match.start)) {
+      continue;
+    }
     edit(
       match.start,
       match.end,
@@ -452,6 +519,9 @@ String _tableFix(List<String> raw, List<String> masked, int start, int end) {
     r'<br\s*/?>',
     caseSensitive: false,
   ).allMatches(masked)) {
+    // `<br>` is also how Typst writes a label named br.
+    final name = RegExp(r'^<(\w+)>$').firstMatch(match[0]!)?[1];
+    if (name != null && labelUsed(name)) continue;
     edit(match.start, match.end, r'\ ', 'markdown-inline');
   }
   if (suggestTarget != null) {
@@ -505,8 +575,8 @@ String _tableFix(List<String> raw, List<String> masked, int start, int end) {
 }
 
 /// [source] with code (`#call(...)`, `#let ...` statements), strings inside
-/// code, raw text and escapes replaced by spaces; newlines are kept so lines
-/// still line up with the source.
+/// code, raw text, math, comments and escapes replaced by spaces; newlines are
+/// kept so lines still line up with the source.
 String _maskCode(String source) {
   final out = StringBuffer();
   final n = source.length;
@@ -518,23 +588,29 @@ String _maskCode(String source) {
 
   final ident = RegExp(r'[A-Za-z_]');
   final identPart = RegExp(r'[\w.\-]');
+  final call = RegExp(r'#[A-Za-z_][\w.\-]*\(');
   var i = 0;
   while (i < n) {
     final c = source[i];
-    if (c == r'\' && i + 1 < n) {
+    final skipped = _skipEnd(source, i);
+    if (skipped != null) {
+      mask(i, skipped);
+      i = skipped;
+    } else if (c == r'\' && i + 1 < n) {
       mask(i, i + 2);
       i += 2;
-    } else if (source.startsWith('```', i)) {
-      final close = source.indexOf('```', i + 3);
-      final end = close < 0 ? n : close + 3;
+    } else if (_url.matchAsPrefix(source, i) case final url?) {
+      // `//` and `/*` in an address are no comment; a call glued to it is code.
+      final glued = source.substring(i, url.end + 1 < n ? url.end + 1 : n);
+      final end = i + (call.firstMatch(glued)?.start ?? url.end - i);
+      out.write(source.substring(i, end));
+      i = end;
+    } else if (c == r'$' && _mathEnd(source, i) != null) {
+      final end = _mathEnd(source, i)!;
       mask(i, end);
       i = end;
-    } else if (c == '`') {
-      final close = source.indexOf('`', i + 1);
-      final newline = source.indexOf('\n', i + 1);
-      final end = close > 0 && (newline < 0 || close < newline)
-          ? close + 1
-          : i + 1;
+    } else if (c == '#' && i + 1 < n && '({'.contains(source[i + 1])) {
+      final end = _codeEnd(source, i + 1, stopAtNewline: false);
       mask(i, end);
       i = end;
     } else if (c == '#' && i + 1 < n && ident.hasMatch(source[i + 1])) {
@@ -567,8 +643,29 @@ String _maskCode(String source) {
   return out.toString();
 }
 
-/// End of code starting at [start]: the parenthesis group that opens there,
-/// or (with [stopAtNewline]) the rest of the line plus any group it opens.
+/// End of the raw text or comment that starts at [i], or null.
+int? _skipEnd(String source, int i) =>
+    source[i] == '`' ? typstRawEnd(source, i) : typstCommentEnd(source, i);
+
+/// End of the `$math$` that starts at [start], or null when nothing closes it.
+int? _mathEnd(String source, int start) {
+  for (var k = start + 1; k < source.length; k++) {
+    final c = source[k];
+    if (c == r'\') {
+      k++;
+    } else if (c == '"') {
+      final close = RegExp(r'"(?:\\.|[^"\\])*"').matchAsPrefix(source, k);
+      if (close == null) return null;
+      k = close.end - 1;
+    } else if (c == r'$') {
+      return k + 1;
+    }
+  }
+  return null;
+}
+
+/// End of code starting at [start]: the group that opens there, or (with
+/// [stopAtNewline]) the rest of the line plus any group it opens.
 int _codeEnd(String source, int start, {required bool stopAtNewline}) {
   var depth = 0;
   var inString = false;
@@ -582,11 +679,13 @@ int _codeEnd(String source, int start, {required bool stopAtNewline}) {
       }
       continue;
     }
-    if (c == '"') {
+    if (_skipEnd(source, k) case final end?) {
+      k = end - 1;
+    } else if (c == '"') {
       inString = true;
-    } else if (c == '(') {
+    } else if (c == '(' || c == '{') {
       depth++;
-    } else if (c == ')') {
+    } else if (c == ')' || c == '}') {
       depth--;
       if (!stopAtNewline && depth == 0) return k + 1;
     } else if (c == '\n' && stopAtNewline && depth <= 0) {

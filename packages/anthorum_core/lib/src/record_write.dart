@@ -142,11 +142,15 @@ class VaultRecord {
 
 /// Makes or updates [record] and returns its path. An existing page must have
 /// the same owner; what the user added to it stays. Throws with a reason.
+///
+/// With [create] the record is a new one: a [PathExistsException] says that the
+/// path is taken, also when another writer took it a moment ago.
 Future<String> writeRecord(
   Directory root,
   VaultRecord record,
   NoteWrites writes, {
   required NoteLookup notes,
+  bool create = false,
 }) async {
   final VaultRecord(:kind, :id, :title, :owner, :path) = record;
   if (!record.isValid) throw const FormatException('Invalid record');
@@ -160,7 +164,9 @@ Future<String> writeRecord(
     throw const FormatException('Note ID already exists');
   }
   final file = File('${root.path}/$path');
-  final before = await file.exists() ? await file.readAsString() : null;
+  final before = !create && await file.exists()
+      ? await file.readAsString()
+      : null;
   final merged = <String, Object?>{};
   if (before != null) {
     guardNoteWrite(path, utf8.encode(before));

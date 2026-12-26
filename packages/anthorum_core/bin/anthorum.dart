@@ -790,6 +790,12 @@ Future<int> _heal(List<String> args) async {
   }
   final root = Directory(vault).absolute;
   final storage = LocalVaultStorage(root);
+  // Before anything is written: a mistyped path stays as it is.
+  if ((await inspectVaultStorage(storage)).kind !=
+      VaultStorageKind.validVault) {
+    stderr.writeln('heal: ${root.path} is not an Anthorum vault');
+    return 1;
+  }
   final host = healHost();
   if (claim) {
     await claimHealer(storage, host: host, now: DateTime.now());
@@ -871,6 +877,7 @@ Future<int> _heal(List<String> args) async {
         storage.readText,
         await loadHealLedger(storage),
         only: only == null ? null : {only},
+        redirects: await loadRedirects(storage),
       ),
     );
   } on HealRefused catch (error) {
@@ -2505,6 +2512,13 @@ Future<int> _dedupe(List<String> args) async {
   var skipped = 0;
   var failed = 0;
 
+  /// Pages left for the user: the reindex below must not touch them.
+  final leftAlone = <String>{};
+  void skip(List<NoteRef> notes) {
+    leftAlone.addAll(notes.map((note) => note.path));
+    skipped++;
+  }
+
   /// Moves what only [copies] say into [keep], then deletes them. Every page
   /// is backed up first, and one that changed meanwhile is left alone.
   Future<void> mergeInto(
@@ -2562,14 +2576,14 @@ Future<int> _dedupe(List<String> args) async {
       // written in the page since.
       final sources = await read(owners);
       final texts = {
-        for (final note in owners) _textBelowHeader(note, sources[note.path]!),
+        for (final note in owners) _textAroundHeader(note, sources[note.path]!),
       };
       if (texts.length > 1 || texts.contains(null)) {
         stdout.writeln(
           '$id | skipped: same import but the text differs, merge by hand: '
           '${owners.map((note) => note.path).join(', ')}',
         );
-        skipped++;
+        skip(owners);
         return;
       }
       if (apply) {
@@ -2601,11 +2615,15 @@ Future<int> _dedupe(List<String> args) async {
       final bodies = <String>[];
       String? bodyError;
       for (final twin in twins) {
-        final body = _textBelowHeader(twin, sources[twin.path]!);
-        if (body == null) {
+        final text = _textAroundHeader(twin, sources[twin.path]!);
+        if (text == null) {
           bodyError = '${twin.path} has no note header';
           break;
         }
+        final body = [
+          text.above,
+          text.below,
+        ].where((part) => part.isNotEmpty).join('\n\n');
         if (body.isNotEmpty) bodies.add(body);
       }
       if (bodyError == null) {
@@ -2625,7 +2643,7 @@ Future<int> _dedupe(List<String> args) async {
         return;
       }
       stdout.writeln('$id | skipped: $bodyError');
-      skipped++;
+      skip(owners);
       return;
     }
 
@@ -2727,7 +2745,7 @@ Future<int> _dedupe(List<String> args) async {
         ? 'ambiguous daily layout'
         : 'duplicate layout is not safely deduplicatable';
     stdout.writeln('$id | skipped: $reason');
-    skipped++;
+    skip(owners);
   }
 
   for (final group in duplicates) {
@@ -2735,6 +2753,7 @@ Future<int> _dedupe(List<String> args) async {
       await handle(group);
     } on Exception catch (error) {
       failed++;
+      leftAlone.addAll(group.value.map((note) => note.path));
       stderr.writeln('${group.key} | failed: $error');
     }
   }
@@ -2749,7 +2768,11 @@ Future<int> _dedupe(List<String> args) async {
     // ids that moved — and the donor *syncs*, so leaving them stale propagates
     // the lie to every phone. Every other mutating path in the app reindexes
     // after writing; this one returned straight to the shell.
-    await _republishIndexArtifacts(storage, Directory(args.single).absolute);
+    await _republishIndexArtifacts(
+      storage,
+      Directory(args.single).absolute,
+      keepIds: leftAlone,
+    );
   }
   return failed > 0 ? 1 : 0;
 }
@@ -2764,6 +2787,7 @@ Future<int> _republishIndexArtifacts(
   bool announce = true,
   bool force = true,
   Set<String> stale = const {},
+  Set<String> keepIds = const {},
 }) async {
   final deviceId = await _cliDeviceId(storage);
   var notes = 0;
@@ -2772,6 +2796,7 @@ Future<int> _republishIndexArtifacts(
     inspector: CliTypstInspector(root),
     force: force,
     stale: stale,
+    keepIds: keepIds,
     deviceId: deviceId,
     validate: false,
   )) {
@@ -2823,9 +2848,10 @@ String? _dailyCanonicalPath(String id) {
   return 'daily/${id.substring(0, 4)}/${id.substring(5, 7)}/$id.typ';
 }
 
-/// What stands below the header of [note], without the heading that repeats
-/// its title; null when [source] has no header.
-String? _textBelowHeader(NoteRef note, String source) {
+/// What is written in [source] around the header of [note]: above it without
+/// the helper's import line, below it without the heading that repeats the
+/// title. Null when [source] has no header.
+({String above, String below})? _textAroundHeader(NoteRef note, String source) {
   final String head;
   try {
     head = replaceNoteBody(source, '');
@@ -2834,11 +2860,18 @@ String? _textBelowHeader(NoteRef note, String source) {
   }
   final text = source.substring(head.length - 2);
   final title = RegExp(r'^= ([^\r\n]*)\r?$', multiLine: true).firstMatch(text);
-  return (title != null && {note.title, note.id}.contains(title[1]!.trim())
+  String clean(String part) => part.replaceAll('\r\n', '\n').trim();
+  final header = source.indexOf(
+    RegExp(r'#show\s*:\s*(?:tylog|anthorum)\.note\.with\s*\('),
+  );
+  return (
+    above: clean(source.substring(0, header).replaceAll(helperImport, '')),
+    below: clean(
+      title != null && {note.title, note.id}.contains(title[1]!.trim())
           ? text.replaceRange(title.start, title.end, '')
-          : text)
-      .replaceAll('\r\n', '\n')
-      .trim();
+          : text,
+    ),
+  );
 }
 
 /// [source], the page of [keep], with the tags, other names, project, date and

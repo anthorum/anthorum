@@ -1,9 +1,15 @@
 import 'dart:async';
 import 'dart:io';
 
-import 'package:anthorum_core/anthorum_core.dart' show NewerVaultFormat, UnreadableSettings;
+import 'package:anthorum_core/anthorum_core.dart'
+    show NewerVaultFormat, UnreadableSettings;
 
 import 'diagnostics/app_log.dart';
+
+/// The vault the recording was made in is not the one that is open.
+class OtherVaultOpen implements Exception {
+  const OtherVaultOpen();
+}
 
 /// What a person reads when something failed: "Could not save the note. The
 /// disk is full. Free some space, then try again."
@@ -36,6 +42,9 @@ String? errorCause(Object error) {
     return 'The disk is full. Free some space, then try again.';
   }
   return switch (error) {
+    OtherVaultOpen() =>
+      'The recording is kept and belongs to the other vault. '
+          'Open that vault, then try again.',
     // Their texts are written for the person.
     UnreadableSettings() || NewerVaultFormat() => '$error',
     PathNotFoundException() => 'The file or folder is no longer there.',

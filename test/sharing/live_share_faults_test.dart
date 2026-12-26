@@ -4,6 +4,7 @@ import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:anthorum/p2p/live_share.dart';
+import 'package:anthorum/p2p/peer_entry.dart';
 import 'package:anthorum/p2p/vault_dav_server.dart';
 import 'package:anthorum/share_spaces.dart';
 import 'package:anthorum_core/anthorum_core.dart';
@@ -120,6 +121,29 @@ void main() {
       expect(fetched.status, LiveShareStatus.upToDate);
     },
   );
+
+  test('a closed link says that the owner may not share any more', () async {
+    final server = await ServerSocket.bind(InternetAddress.loopbackIPv4, 0);
+    addTearDown(server.close);
+    server.listen((socket) => socket.destroy());
+    final fetched = await fetchLiveShare(
+      space: await space(),
+      baseUrl: 'http://127.0.0.1:${server.port}',
+      user: 'u',
+      password: 'p',
+    );
+    expect(fetched.error, contains('no longer shares with this device'));
+  });
+
+  test('messages name the person, not their computer', () async {
+    final source = PeerEntry(
+      nodeId: 'n',
+      name: 'Desk.local',
+      pairedAt: DateTime.utc(2026),
+    );
+    expect(ownerName(await readShareSpace(await space()), source), 'Ana');
+    expect(ownerName(null, source), 'Desk.local');
+  });
 
   test('says how many files arrived before the sending stopped', () async {
     var asked = 0;

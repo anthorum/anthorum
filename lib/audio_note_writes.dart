@@ -9,6 +9,7 @@ import 'package:anthorum_core/scanner.dart'
 
 import 'audio/audio_note_actions.dart' show audioTypstText;
 import 'audio/audio_note_doc.dart';
+import 'error_text.dart';
 import 'models.dart';
 import 'platform_file_actions.dart';
 import 'vault.dart';
@@ -37,6 +38,17 @@ AudioNotePlace audioNotePlace(
   );
 }
 
+/// Where a recording made in [first] is written: the same vault as it is open
+/// now, also after it was closed and opened anew for a later try.
+Vault Function() vaultOfTake(WorkspaceController workspace, Vault first) {
+  final id = workspace.entry?.id;
+  var last = first;
+  return () {
+    if (id != null && workspace.entry?.id == id) last = workspace.vault!;
+    return last;
+  };
+}
+
 /// Writes the recording and its `kind: audio` note into [opened]; returns the
 /// note's path. Throws when any part did not get there. Safe to call again
 /// after that: it goes on from what the first try wrote.
@@ -54,7 +66,7 @@ Future<String> writeAudioNote(
   final (:asset, :stamp, :title, :id) = place;
   void sameVault() {
     if (!identical(workspace.vault, opened)) {
-      throw StateError('Another vault is open now');
+      throw const OtherVaultOpen();
     }
   }
 

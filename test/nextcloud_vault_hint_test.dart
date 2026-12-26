@@ -111,6 +111,24 @@ void main() {
       isFalse,
     );
     expect((await readNextcloudHint(storage))!.deviceName, 'MacBook');
+    // The phone was given the address with a "/" at the end (26 Dec 2026): the
+    // two devices rewrote the file at every sync.
+    expect(
+      await writeNextcloudHint(
+        storage,
+        NextcloudConfig(
+          serverUrl: '${_cloud.serverUrl}/',
+          username: _cloud.username,
+          password: _cloud.password,
+          remoteFolder: _cloud.remoteFolder,
+          kind: _cloud.kind,
+        ),
+        deviceName: 'Phone',
+        nodeId: 'node-phone',
+      ),
+      isFalse,
+    );
+    expect((await readNextcloudHint(storage))!.deviceName, 'MacBook');
     // The recording device's own new id is still written.
     expect(
       await writeNextcloudHint(

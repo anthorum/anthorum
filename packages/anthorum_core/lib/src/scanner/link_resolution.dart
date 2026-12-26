@@ -24,6 +24,19 @@ class RefNoteCall {
 /// [source] and code samples are not links.
 String linkMarkupText(String source) => _markupText(source);
 
+/// End of the raw text whose first backtick is at [start].
+int typstRawEnd(String source, int start) => _skipRaw(source, start);
+
+/// End of the comment that starts at [start], or null when none does.
+int? typstCommentEnd(String source, int start) {
+  if (source.startsWith('/*', start)) return _skipBlockComment(source, start);
+  if (!source.startsWith('//', start) || _isUrlSlash(source, start)) {
+    return null;
+  }
+  final end = source.indexOf('\n', start);
+  return end < 0 ? source.length : end;
+}
+
 /// `#tylog.ref-note("...")` calls in markup (not in raw spans or comments), in source order.
 List<RefNoteCall> refNoteCalls(String source) {
   final calls = <RefNoteCall>[];

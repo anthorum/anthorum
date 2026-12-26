@@ -369,7 +369,7 @@ moves a damaged file to `<name>.corrupt-<time>` beside it.
 | `_system/health/typst-cursor.json` | Resumable cursor for bounded Typst compile checks. |
 | `_system/heal/healer.json` | The device the owner chose to repair by itself: `host` (a computer's host name, a phone's device id), `name`, `claimed_at`, and `off: true` when automatic repairs are off. Sync keeps the newer choice. |
 | `_system/heal/auto-healer.json` | A phone's own claim, same fields, used only without a `healer.json`. The phone waits 10 minutes before it repairs; another phone takes over after 7 days without a finished run. |
-| `_system/heal/<device>.jsonl` | Append-only ledger of repairs: a line only when something is proposed, applied or decided. Formatting fixes are in it too. Three `rejected` rows of one `detector` in a row stop its cards; a row in `_system/decisions/` with `source: heal-check` and the detector as `item` turns it on again. |
+| `_system/heal/<device>.jsonl` | Append-only ledger of repairs: a line only when something is proposed, applied or decided. Formatting fixes are in it too; they never touch raw text, math, comments, code or addresses. Three `rejected` rows of one `detector` in a row stop its cards; a row in `_system/decisions/` with `source: heal-check` and the detector as `item` turns it on again. |
 | `_system/heal/last-run.json` | The latest healer run, replaced each time: `at`, `host`, `found`, `applied`, `undone`, `refused` (reason or null), `completed_at` (last run that was not refused). Sync keeps the newer copy. |
 | `_index/` | Rebuildable scanner, search, and graph caches; never authoritative note data. |
 
