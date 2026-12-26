@@ -8,7 +8,7 @@ Code: `lib/database/`. `anthorum_database.dart` has the tables (Drift) and the r
 
 The first vault that claims it owns `tylog.db` in the app's support folder (`database_owner_vault_id` in `database_metadata`); every other vault has `tylog-<sha256 of the vault id>.db`. The names are kept from before the rename, so an update finds its data. `openDatabaseForVault` picks the file. When a vault is disconnected, a separate file is deleted and the shared one is emptied (`eraseForNewOwner`).
 
-A file that SQLite cannot open because it is damaged or no database is renamed to `<name>.corrupt-<time>` with its side files, and a new empty one is opened, which the index fills. Rows that exist only there (marks not yet moved to their page, unwritten revisions, drafts) stay in the copy. A busy file, a full disk, missing permission or a newer schema leave the file as it is.
+A file that SQLite cannot open because it is damaged or no database is renamed to `<name>.corrupt-<time>` with its side files, and a new empty one is opened, which the index fills. Rows that exist only there (marks not yet moved to their page, unwritten revisions, drafts) stay in the copy. A busy file, a full disk, missing permission or a newer schema leave the file as it is. Damage further inside shows only when a query reads that part: the query fails and leaves a file `<name>-damaged`, and the next open does the same as above.
 
 The connection runs in a background isolate, in WAL mode, with foreign keys on. Always `await db.close()`; do not kill the isolate.
 
@@ -19,7 +19,7 @@ The connection runs in a background isolate, in WAL mode, with foreign keys on. 
 | `database_metadata` | Small key and value rows: owner, `note-draft:<revision>`, `note-envelope:<revision>`, `revision-fork:<revision>` |
 | `nodes`, with a full-text table | One row per page: kind, title, text, header as JSON |
 | `edges` | Links between nodes |
-| `sources`, `source_versions` | A PDF or note used for passages, and each version of its bytes, extracted or not |
+| `sources`, `source_versions` | A PDF or note used for passages, and each version of its bytes, extracted or not. A note's `stamp` is the hash of the content its passages were cut from |
 | `annotations` | Marks and comments on a source |
 | `chunks` | Passages for semantic search with their vector: pending, complete or failed |
 | `revisions` | The history: each saved version of a node or an annotation, with its parent |

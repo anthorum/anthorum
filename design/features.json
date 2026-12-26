@@ -125,6 +125,7 @@
       ],
       "files": [
         "lib/database/note_persistence.dart",
+        "lib/exit_request.dart",
         "lib/typst_body_check.dart",
         "lib/unsaved_text.dart",
         "lib/vault_watcher.dart",

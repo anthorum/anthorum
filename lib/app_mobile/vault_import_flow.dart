@@ -216,6 +216,9 @@ class VaultImportFlow extends HomeFlow<VaultImportHost> {
                 Text('Unchanged, left out: ${report.unchanged}'),
                 Text('Changed, imported as a copy: ${report.changedCopies}'),
                 Text('Pictures and files copied: ${report.assetsCopied}'),
+                Text(
+                  'Pictures and files already here: ${report.assetsPresent}',
+                ),
                 Text('Pictures and files left out: ${report.assetsSkipped}'),
                 Text('Pictures and files not found: ${report.assetsMissing}'),
                 Text('Links with no page: ${report.unresolvedWikilinks}'),

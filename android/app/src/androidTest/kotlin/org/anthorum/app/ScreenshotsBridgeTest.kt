@@ -70,12 +70,14 @@ class ScreenshotsBridgeTest {
         }
         val seen = mutableListOf<String>()
         var since = start
+        var after = 0L
         while (true) {
-            val part = bridge.newScreenshots(since, 20)
+            val part = bridge.newScreenshots(since, after, 20)
             if (part.isEmpty()) break
             assertTrue(part.sumOf { (it["bytes"] as ByteArray).size.toLong() } <= ScreenshotsBridge.MAX_REPLY_BYTES)
             seen += part.map { it["name"] as String }.filter { it in names }
-            since = part.maxOf { it["added"] as Long }
+            since = part.last()["added"] as Long
+            after = part.last()["id"] as Long
         }
         bridge.dispose()
         assertEquals(names.sorted(), seen.sorted())

@@ -15,6 +15,7 @@ import 'package:anthorum_core/anthorum_core.dart';
 
 import '../board_pdf.dart';
 import '../anthorum_assets.dart';
+import '../write_turns.dart';
 import 'package:anthorum_ui/extension.dart';
 import 'package:anthorum_ui/table/database_controller.dart';
 import 'package:anthorum_ui/table/database_view_store.dart';
@@ -899,68 +900,71 @@ class _WhiteboardState extends State<Whiteboard>
     final snapshot = board;
     final saveGeneration = generation;
     writes = writes
-        .then((_) async {
-          await hashReady;
-          if (saveGeneration != generation) return;
-          final path = boardPath(snapshot.id);
-          final currentHash = await widget.storage.exists(path)
-              ? await widget.storage.hash(path)
-              : null;
-          if (currentHash != null && currentHash != savedHash) {
-            var copyId = '${snapshot.id}.conflict-${widget.deviceId}';
-            if (await widget.storage.exists(boardPath(copyId))) {
-              copyId = '$copyId-${DateTime.now().microsecondsSinceEpoch}';
-            }
-            late Board kept;
-            late String text;
-            // What is changed while this runs goes into the copy too.
-            do {
-              timer?.cancel();
-              timer = null;
-              kept = board;
-              await writeBoard(
-                widget.storage,
-                Board.fromJson({...kept.toJson(), 'id': copyId}),
-              );
-              text = await widget.storage.readText(path);
-            } while (!_sameContent(kept, board));
-            final synced = parseBoard(text);
-            savedHash = sha256.convert(utf8.encode(text)).toString();
-            generation++;
-            saveFailed = false;
-            if (mounted) {
-              setState(() {
-                board = _drawn(synced);
-                selection.clear();
-                history.clear();
-              });
-              final v = readableViewport(synced.viewport);
-              transform.removeListener(viewportChanged);
-              transform.value = Matrix4.identity()
-                ..translateByDouble(
-                  v.x.toDouble() - origin * v.zoom,
-                  v.y.toDouble() - origin * v.zoom,
-                  0,
-                  1,
-                )
-                ..scaleByDouble(
-                  v.zoom.toDouble(),
-                  v.zoom.toDouble(),
-                  v.zoom.toDouble(),
-                  1,
+        .then((_) => hashReady)
+        // Removing the board, and a sync, wait for the save and it for them.
+        .then(
+          (_) => inWriteTurn(widget.storage, boardPath(snapshot.id), () async {
+            if (saveGeneration != generation) return;
+            final path = boardPath(snapshot.id);
+            final currentHash = await widget.storage.exists(path)
+                ? await widget.storage.hash(path)
+                : null;
+            if (currentHash != null && currentHash != savedHash) {
+              var copyId = '${snapshot.id}.conflict-${widget.deviceId}';
+              if (await widget.storage.exists(boardPath(copyId))) {
+                copyId = '$copyId-${DateTime.now().microsecondsSinceEpoch}';
+              }
+              late Board kept;
+              late String text;
+              // What is changed while this runs goes into the copy too.
+              do {
+                timer?.cancel();
+                timer = null;
+                kept = board;
+                await writeBoard(
+                  widget.storage,
+                  Board.fromJson({...kept.toJson(), 'id': copyId}),
                 );
-              transform.addListener(viewportChanged);
-              showSnack(
-                context,
-                'Whiteboard changed on another device - your version saved as a copy',
-              );
+                text = await widget.storage.readText(path);
+              } while (!_sameContent(kept, board));
+              final synced = parseBoard(text);
+              savedHash = sha256.convert(utf8.encode(text)).toString();
+              generation++;
+              saveFailed = false;
+              if (mounted) {
+                setState(() {
+                  board = _drawn(synced);
+                  selection.clear();
+                  history.clear();
+                });
+                final v = readableViewport(synced.viewport);
+                transform.removeListener(viewportChanged);
+                transform.value = Matrix4.identity()
+                  ..translateByDouble(
+                    v.x.toDouble() - origin * v.zoom,
+                    v.y.toDouble() - origin * v.zoom,
+                    0,
+                    1,
+                  )
+                  ..scaleByDouble(
+                    v.zoom.toDouble(),
+                    v.zoom.toDouble(),
+                    v.zoom.toDouble(),
+                    1,
+                  );
+                transform.addListener(viewportChanged);
+                showSnack(
+                  context,
+                  'Whiteboard changed on another device - your version saved as a copy',
+                );
+              }
+              return;
             }
-            return;
-          }
-          await writeBoard(widget.storage, snapshot);
-          saveFailed = false;
-          savedHash = await widget.storage.hash(path);
-        })
+            await writeBoard(widget.storage, snapshot);
+            saveFailed = false;
+            savedHash = await widget.storage.hash(path);
+          }),
+        )
         .catchError((Object error, StackTrace stack) {
           if (mounted) {
             showError(
@@ -1196,7 +1200,11 @@ class _WhiteboardState extends State<Whiteboard>
       const Offset(origin, origin);
 
   void addCard(String type, {String? ref, String? text}) {
-    final point = centre;
+    var corner = centre - const Offset(120, 60);
+    // Not exactly on another card: the one below would look gone.
+    while (board.cards.any((c) => c.x == corner.dx && c.y == corner.dy)) {
+      corner += const Offset(kSpace24, kSpace24);
+    }
     change(
       board.addCard(
         BoardCard(
@@ -1204,8 +1212,8 @@ class _WhiteboardState extends State<Whiteboard>
           type: type,
           ref: ref,
           text: text,
-          x: point.dx - 120,
-          y: point.dy - 60,
+          x: corner.dx,
+          y: corner.dy,
         ),
       ),
     );

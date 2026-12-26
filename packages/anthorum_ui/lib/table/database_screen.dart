@@ -12,6 +12,7 @@ import 'package:anthorum_core/anthorum_core.dart'
         Board,
         NoteRef,
         Ontology,
+        UnreadableSettings,
         VaultIndex,
         VaultStorage,
         boardPath,
@@ -191,11 +192,23 @@ class _DatabaseScreenState extends State<DatabaseScreen> {
     _layout = widget.initialLayout ?? ViewLayout.cards;
     _c.addListener(_onController);
     _showOpeningChip();
+    _tellDamagedViews();
+  }
+
+  /// Says that the views file is damaged, with "Start again"; the list opens
+  /// without its saved views.
+  void _tellDamagedViews() {
+    final problem = widget.store?.problem;
+    if (problem is! UnreadableSettings) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) showSettingsError(context, 'Views not read', problem);
+    });
   }
 
   @override
   void didUpdateWidget(DatabaseScreen old) {
     super.didUpdateWidget(old);
+    if (old.store != widget.store) _tellDamagedViews();
     if (old.controller != widget.controller) {
       old.controller.removeListener(_onController);
       widget.controller.addListener(_onController);
@@ -611,7 +624,7 @@ class _DatabaseScreenState extends State<DatabaseScreen> {
       case ViewSaveResult.unchanged:
         return false;
       case ViewSaveResult.blocked:
-        showSnack(context, 'Views file is unreadable. Not saved.');
+        showSettingsError(context, 'Views not saved', store.problem!);
       case ViewSaveResult.changedOnDisk:
         await store.load();
         if (!mounted) return false;

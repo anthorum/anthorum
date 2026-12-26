@@ -45,6 +45,10 @@ Future<void> appendDecisions(
 }
 
 const redirectDecisionSource = 'redirect';
+
+/// A page (`target`) that keeps the id (`item`) it shares with another page:
+/// `anthorum dedupe` left the two for a person to sort out.
+const sharedIdDecisionSource = 'shared-id';
 const decisionActions = [
   'sent',
   'seen',

@@ -1,3 +1,4 @@
+import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:anthorum/app_mobile.dart';
@@ -70,9 +71,14 @@ class _MemoryStorage extends VaultStorage {
   final Map<String, Uint8List> _files = {};
   final Set<String> _directories = {''};
 
+  /// Refuses every write, as a full disk does.
+  bool full = false;
+
   @override
-  Future<void> writeBytes(String path, List<int> bytes) async =>
-      _files[path] = Uint8List.fromList(bytes);
+  Future<void> writeBytes(String path, List<int> bytes) async {
+    if (full) throw const FileSystemException('No space left on device');
+    _files[path] = Uint8List.fromList(bytes);
+  }
 
   @override
   Future<Uint8List> readBytes(String path) async => _files[path]!;

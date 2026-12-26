@@ -428,7 +428,8 @@ const cliCommandGroups = <String, List<CliCommand>>{
       [
         'Finds notes that share an ID and, with `--apply`, merges, removes or '
             'renumbers the copies. Quit the app first; each changed page is '
-            "copied to the app's backup folder.",
+            "copied to the app's backup folder. Copies it cannot merge are "
+            'listed and keep their ID.',
       ],
     ),
     CliCommand(

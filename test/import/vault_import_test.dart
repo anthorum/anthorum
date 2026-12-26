@@ -5,6 +5,7 @@ import 'package:anthorum/import/vault_import.dart';
 import 'package:anthorum/import/vault_import_assets.dart';
 import 'package:anthorum/models.dart';
 import 'package:anthorum/vault.dart';
+import 'package:anthorum_core/anthorum_core.dart' show scanNote;
 import 'package:anthorum_core/storage.dart';
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -67,12 +68,13 @@ void main() {
   Future<VaultImportReport> run(
     String dialect, {
     VaultNoteConverter? converter,
+    List<NoteRef> notes = const [],
   }) => importVault(
     opened: Vault.withStorage(target),
     source: source,
     dialect: dialect,
     database: database,
-    notes: const <NoteRef>[],
+    notes: notes,
     onProgress: (_) {},
     cancelled: () => false,
     converter: converter ?? convert,
@@ -214,5 +216,72 @@ void main() {
     );
     expect((report.pages, report.complete), (1, false));
     expect(report.details.join(), contains('pages/Bad.md'));
+  });
+
+  /// The pages of the vault as the app knows them.
+  Future<List<NoteRef>> pages() async => [
+    for (final entry in await target.list(recursive: true))
+      if (entry.path.endsWith('.typ'))
+        scanNote(entry.path, await target.readText(entry.path)),
+  ];
+
+  test('equal pages of two folders are both imported, once', () async {
+    await source.writeText('a/Plan.md', 'Same.');
+    await source.writeText('b/Plan.md', 'Same.');
+    await source.writeText('c/Plan.md', 'Other.');
+    final first = await run('obsidian');
+    expect((first.pages, first.unchanged, first.changedCopies), (3, 0, 0));
+    expect(await target.exists('notes/Plan (3).typ'), isTrue);
+
+    // One more page makes it a new import, which knows all three.
+    await source.writeText('New.md', 'New.');
+    final second = await run('obsidian', notes: await pages());
+    expect((second.pages, second.unchanged), (1, 3));
+    expect(await target.exists('notes/Plan (4).typ'), isFalse);
+  });
+
+  test('a second import of the same files says that nothing is new', () async {
+    await source.writeText('pic.png', 'A');
+    await source.writeText('One.md', '![](pic.png)');
+    await run('obsidian');
+    final again = await run('obsidian', notes: await pages());
+    expect((again.pages, again.unchanged, again.skippedEmpty), (0, 1, 0));
+    expect(
+      (again.assetsCopied, again.assetsPresent, again.assetsSkipped),
+      (0, 1, 0),
+    );
+  });
+
+  test('a link counts as without a page only when it finds none', () async {
+    await target.writeText(
+      'notes/kept.typ',
+      '#import "/_system/tylog.typ" as tylog\n'
+          '#show: tylog.note.with(id: "k", title: "Trip/Plan", '
+          'aliases: ("Journey",))\n= Trip/Plan\n',
+    );
+    await source.writeText('One.md', 'x');
+    final report = await run(
+      'obsidian',
+      notes: await pages(),
+      converter: (dialect, path, text) async {
+        final note = (await convert(dialect, path, text))!;
+        return (
+          relPath: note.relPath,
+          typst: note.typst,
+          title: note.title,
+          kind: note.kind,
+          date: note.date,
+          aliases: note.aliases,
+          referencedAssets: note.referencedAssets,
+          wikilinkTargets: ['Trip/Plan', 'Journey', 'kept', 'One', 'one', 'Go'],
+          diagnostics: note.diagnostics,
+        );
+      },
+    );
+    // A page link looks at letter case, so `one` finds no page.
+    expect(
+      report.details.where((line) => line.startsWith('Link with no page')),
+      ['Link with no page: one', 'Link with no page: Go'],
+    );
   });
 }

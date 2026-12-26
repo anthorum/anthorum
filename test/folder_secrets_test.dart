@@ -91,4 +91,18 @@ void main() {
     );
     expect(kept.single.readAsStringSync(), '{"old":"sk-1"');
   });
+
+  test('a saved password is named by what it opens', () {
+    expect(
+      secretInWords('ai-key:home-server'),
+      'the key of the AI server "home-server"',
+    );
+    expect(
+      secretInWords('nextcloud-password-v1'),
+      'the password of your sync server',
+    );
+    expect(secretInWords('p2p-share-v1-a'), 'the key of a share');
+    expect(secretInWords('p2p-dav-v1-a'), 'the key of a paired device');
+    expect(secretInWords('github_token'), 'your GitHub sign-in');
+  });
 }

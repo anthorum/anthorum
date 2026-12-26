@@ -43,6 +43,23 @@ Knows #tylog.ref-note("secret")[a secret].
       expect((await _cli(['index', vault])).exitCode, 0);
 
       final out = '${tmp.path}/family.anthorumshare';
+      final dry = await _cli([
+        'share-build',
+        vault,
+        'family',
+        out,
+        '--dry-run',
+      ]);
+      expect(dry.exitCode, 0, reason: '${dry.stderr}');
+      expect(dry.stdout, contains('family v1: 1 notes'));
+      expect(
+        Directory(
+          '$vault/_system/shares',
+        ).listSync().map((f) => f.uri.pathSegments.last),
+        ['family.json'],
+      );
+      expect(await File(out).exists(), isFalse);
+
       final build = await _cli([
         'share-build',
         vault,

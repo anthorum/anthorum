@@ -62,6 +62,24 @@ void main() {
     );
   });
 
+  test('a chapter may import the page helper of the vault, no other page', () {
+    const dir = 'projects/book';
+    expect(
+      projectFilePath(dir, '/_system/anthorum.typ'),
+      '_system/anthorum.typ',
+    );
+    expect(
+      projectFilePath(dir, '_system/packages/a/lib.typ'),
+      '_system/packages/a/lib.typ',
+    );
+    expect(projectFilePath(dir, 'chapters/one.typ'), '$dir/chapters/one.typ');
+    expect(
+      projectFilePath(dir, '_system/settings/a.typ'),
+      '$dir/_system/settings/a.typ',
+    );
+    expect(projectFilePath(dir, '_system/../notes/a.typ'), isNull);
+  });
+
   test('the fixture compiles; the final build drops draft notes', () async {
     if ((await Process.run('typst', ['--version'])).exitCode != 0) return;
     final dir = await Directory.systemTemp.createTemp('typst-project');

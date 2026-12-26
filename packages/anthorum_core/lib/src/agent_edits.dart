@@ -25,19 +25,21 @@ Future<void> replaceNoteIfUnchanged(
   String? before,
   String after,
 ) {
-  final done = _noteReplacements.then((_) async {
-    final now = await storage.exists(path)
-        ? await storage.readText(path)
-        : null;
-    if (now != before) {
-      throw FormatException(
-        before == null
-            ? 'The note was made meanwhile. Read it, then try again.'
-            : 'The note changed meanwhile. Read it again, then try again.',
-      );
-    }
-    await storage.writeText(path, after);
-  });
+  final done = _noteReplacements.then(
+    (_) => storage.alone(() async {
+      final now = await storage.exists(path)
+          ? await storage.readText(path)
+          : null;
+      if (now != before) {
+        throw FormatException(
+          before == null
+              ? 'The note was made meanwhile. Read it, then try again.'
+              : 'The note changed meanwhile. Read it again, then try again.',
+        );
+      }
+      await storage.writeText(path, after);
+    }),
+  );
   _noteReplacements = done.onError((_, _) {});
   return done;
 }

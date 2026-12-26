@@ -3,6 +3,8 @@
 /// inside a web address starts no comment.
 library;
 
+import 'storage.dart' show isSafeVaultPath;
+
 /// A level of nesting: markup (`[`), code in parentheses (`(`) or in braces
 /// (`{`), the rest of a `#let` line (`line`) or maths (`$`).
 class _Frame {
@@ -243,4 +245,23 @@ final _word = RegExp(r'[\p{L}_][\p{L}\p{N}_-]*', unicode: true);
     }
   }
   return (text: String.fromCharCodes(out), images: images);
+}
+
+/// The vault file an `image` call in the note at [notePath] opens: a leading
+/// `/` is the vault root, anything else starts at the note's folder. Null when
+/// it is not under `assets/`.
+String? imageAssetPath(String written, String notePath) {
+  final parts = written.startsWith('/')
+      ? <String>[]
+      : (notePath.split('/')..removeLast());
+  for (final part in written.split('/')) {
+    if (part == '..') {
+      if (parts.isEmpty) return null;
+      parts.removeLast();
+    } else if (part.isNotEmpty && part != '.') {
+      parts.add(part);
+    }
+  }
+  final path = parts.join('/');
+  return path.startsWith('assets/') && isSafeVaultPath(path) ? path : null;
 }
