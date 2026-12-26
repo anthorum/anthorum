@@ -4235,7 +4235,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
 
 #tylog.task(
   id: "FAST.68",
-  text: "The saved FigCraft file is rebuilt before each release: 26 frames wait again half a day after a full rebuild",
+  text: "The saved FigCraft file is rebuilt before each release: 24 frames wait again half a day after a full rebuild",
   status: "todo",
   tags: ("g11",),
 )
