@@ -54,6 +54,7 @@ their history is in the commit log and the GitHub release notes.
 - Mac: the space-bar preview and the file icons read only the files a note uses, not the whole vault, and leave no copy of the note behind. Double-clicking a `.typ` file no longer opens Anthorum only to refuse it.
 - iPhone and iPad: the camera question names page scanning too, the app asks for the local network with a reason, and a background sync that failed is no longer reported as done.
 - Windows: two shared files opened at the same moment both arrive.
+- Renaming a page keeps text that another program or a sync adds to it meanwhile, and links keep opening if the rename stops half way.
 - A paired device in the same home shows "on this network" also when both use public IPv6 addresses; it showed "direct" before.
 - A news bot's decision list that was cut off by a crash takes new decisions again.
 - `anthorum dedupe --apply` no longer throws away what you wrote: imported articles are removed only when their text is the same, a second page of a day keeps its tags, properties and the text above its title, and every changed page is copied to the app's backup folder first. Like `migrate-mentions --apply`, it asks you to quit Anthorum first.
@@ -73,6 +74,7 @@ their history is in the commit log and the GitHub release notes.
 - `anthorum export` and the editors' PDF export never leave a broken or outdated PDF: when the note has an error, or writing fails, the last good file stays as it was.
 - The page preview always shows the newest text: a slow older version no longer replaces it.
 - `datetime.today()` in a note gives today's date where you are, also around midnight.
+- Mac: previews and file icons follow a link inside the vault only to files a note may read, and a note that is in no vault is previewed with the files beside it.
 - A fault inside the Typst engine shows as an error on the page and no longer closes the app.
 - The last moment of a voice recording is kept, and a damaged sound file no longer breaks its page.
 - Removing a paired device ends its connection at once, also one in the middle of a transfer.

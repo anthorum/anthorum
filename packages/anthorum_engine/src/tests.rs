@@ -17,6 +17,7 @@ fn engine_with(files: &[(&str, &str)]) -> (Engine, tempdir::Dir) {
     let packages = PackageOptions {
         paths: Vec::new(),
         offline: true,
+        ..Default::default()
     };
     (Engine::new(EngineWorld::new(root, &fonts, &packages)), dir)
 }
@@ -25,10 +26,13 @@ mod tempdir {
     pub struct Dir(pub std::path::PathBuf);
     impl Dir {
         pub fn new() -> Self {
-            let n = std::time::SystemTime::now()
-                .duration_since(std::time::UNIX_EPOCH)
-                .unwrap()
-                .as_nanos();
+            // The clock alone gives two tests at once the same folder.
+            static NEXT: std::sync::atomic::AtomicU32 = std::sync::atomic::AtomicU32::new(0);
+            let n = NEXT.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+            let n = format!(
+                "{}_{n}",
+                std::time::UNIX_EPOCH.elapsed().unwrap().as_nanos()
+            );
             let path =
                 std::env::temp_dir().join(format!("anthorum_engine_{n}_{}", std::process::id()));
             std::fs::create_dir_all(&path).unwrap();
@@ -263,6 +267,7 @@ fn package_path_folders_are_searched() {
     let options = PackageOptions {
         paths: vec![packages.0.clone()],
         offline: true,
+        ..Default::default()
     };
     let mut engine = Engine::new(EngineWorld::new(root, &fonts, &options));
     let result = req(
@@ -376,4 +381,48 @@ fn file_list_does_not_follow_linked_folders() {
 fn a_vault_with_the_old_marker_folder_is_a_vault() {
     let (_, dir) = engine_with(&[(".tylog/x.json", "{}"), ("notes/a.typ", "x")]);
     assert_eq!(thumbnail::vault_root(&dir.0.join("notes/a.typ")), dir.0);
+}
+
+#[test]
+fn a_home_folder_is_no_vault() {
+    for dir in ["/", "/Users", "/Users/sam", "/home", "/home/sam"] {
+        assert!(
+            thumbnail::is_home_or_above(std::path::Path::new(dir)),
+            "{dir}"
+        );
+    }
+    for dir in ["/Users/sam/Notes", "/data", "/home/sam/a/b", "notes", ""] {
+        assert!(
+            !thumbnail::is_home_or_above(std::path::Path::new(dir)),
+            "{dir}"
+        );
+    }
+}
+
+#[cfg(unix)]
+#[test]
+fn a_thumbnail_reads_only_what_a_note_may() {
+    let (_, outside) = engine_with(&[("secret.txt", "secret")]);
+    let (_, dir) = engine_with(&[
+        ("_system/x", ""),
+        (".hidden/key.txt", "key"),
+        ("a.txt", "fine"),
+    ]);
+    let link =
+        |to: std::path::PathBuf, name| std::os::unix::fs::symlink(to, dir.0.join(name)).unwrap();
+    link(outside.0.join("secret.txt"), "out.txt");
+    link(dir.0.join(".hidden/key.txt"), "key.txt");
+    link("/dev/zero".into(), "zero.txt");
+    link(dir.0.join("a.txt"), "inside.txt");
+    let thumbnail = |path: &str| {
+        let note = dir.0.join("note.typ");
+        std::fs::write(&note, format!("#read(\"{path}\")")).unwrap();
+        thumbnail::thumbnail(&note, &dir.0.join("out.png"), 64, None, &Default::default())
+    };
+    for path in ["a.txt", "inside.txt"] {
+        thumbnail(path).unwrap();
+    }
+    for path in ["out.txt", "key.txt", ".hidden/key.txt", "zero.txt"] {
+        assert!(thumbnail(path).is_err(), "{path}");
+    }
 }

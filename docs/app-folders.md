@@ -93,7 +93,9 @@ system has one. One renderer does it on every OS: `anthorum-engine thumbnail
 <note.typ> <out.png> --size N` (`packages/anthorum_engine/src/thumbnail.rs`;
 offline, embedded and vault fonts only; the vault root is the nearest folder
 above the note with `.anthorum`, the old `.tylog` or `_system`, the same on every
-system).
+system). A home folder is never a vault.
+Previews and icons read only plain files inside the vault, never hidden
+ones, also where a link leads to one.
 
 | | Quick preview | File icons |
 |---|---|---|
