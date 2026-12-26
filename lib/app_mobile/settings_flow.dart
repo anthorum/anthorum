@@ -1,13 +1,224 @@
-part of '../app_mobile.dart';
+import 'dart:async';
+import 'dart:io';
 
-extension _SettingsFlow on _HomeScreenState {
+import 'package:anthorum_core/anthorum_core.dart'
+    show
+        aiSettingsPieceFrom,
+        buildAiSettingsPack,
+        InstalledModule,
+        RegistryEntry;
+import 'package:anthorum_core/helper_name.dart';
+import 'package:anthorum_core/search_index.dart';
+import 'package:anthorum_core/validation.dart';
+import 'package:anthorum_core/values.dart';
+import 'package:flutter/services.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:pdfrx/pdfrx.dart' show PdfDocument;
+
+import '../ai/ai_settings.dart';
+import '../anthorum_home.dart';
+import '../audio/processing_policy.dart';
+import '../battery_mode.dart';
+import '../controlled_editor.dart';
+import '../database/anthorum_database.dart';
+import '../desktop_updater.dart' as updater;
+import '../ds/app_sheet.dart';
+import '../ds/constants.dart';
+import '../ds/snack.dart';
+import '../knowledge_screen.dart';
+import '../models.dart';
+import '../nextcloud_sync.dart';
+import '../pdf/paper_link.dart';
+import '../pdf/pdf_reader_screen.dart';
+import '../platform_file_actions.dart';
+import '../retrieval/hybrid_search.dart';
+import '../scanner.dart';
+import '../screenshots_ocr.dart';
+import '../sync_status.dart';
+import '../table/csv_row_counts.dart';
+import '../table/table_entry.dart';
+import '../task_scheduler.dart';
+import '../vault.dart';
+import '../vault_registry.dart';
+import '../widgets/ai_setup_share_sheet.dart';
+import '../widgets/audio_note_screen.dart' show AudioTab;
+import '../widgets/audio_sheets.dart';
+import '../widgets/settings/settings_catalog.dart';
+import 'home_flow.dart';
+
+/// What [SettingsFlow] needs from the home screen besides [HomeHost].
+abstract interface class SettingsHost implements HomeHost {
+  VaultEntry? get activeRegistryEntry;
+
+  bool get androidSelfUpdatable;
+
+  Map<String, Future<void>> get attachTasks;
+
+  BatteryMode? get batteryMode;
+
+  bool get bookImportOn;
+
+  Future<void> checkForUpdates({required bool silent});
+
+  Future<bool> convertPdfFile(
+    NoteRef paper,
+    PdfDocument document, {
+    required void Function() closeReader,
+  });
+
+  CsvRowCounts get csvRowCounts;
+
+  Future<AnthorumDatabase?> databaseForVault(VaultEntry entry);
+
+  int get destinationGeneration;
+
+  set destinationGeneration(int value);
+
+  void enterView(String next);
+
+  Future<void> exportCalendar();
+
+  Future<void> importBookFile();
+
+  Future<void> importHighlights();
+
+  Future<void> importVaultFolder();
+
+  Future<void> installRegistryPack(RegistryEntry entry);
+
+  void loadSource(String source);
+
+  Directory? get localVaultDirectory;
+
+  Future<void> migrateNamespaces({String? noteId});
+
+  void Function(ThemeMode)? get onThemeModeChanged;
+
+  Future<void> openAudioAsset(
+    String assetPath, {
+    AudioTab? tab,
+    bool open,
+    bool shared,
+    String? sourceApp,
+  });
+
+  Future<bool> openNote(
+    String path, {
+    String? heading,
+    String? passage,
+    int? generation,
+    bool rememberView,
+    String? searchQuery,
+    int? searchOffset,
+  });
+
+  int get pairedDeviceCount;
+
+  int get primaryDestination;
+
+  set primaryDestination(int value);
+
+  void processingJobWritten(Vault currentVault, String path);
+
+  void queueAutosave();
+
+  Future<void> rebuildIndex({bool force});
+
+  Future<void> relinkVault();
+
+  void rememberView({
+    KnowledgeView? knowledge,
+    String? searchQuery,
+    bool today,
+    String? page,
+  });
+
+  Set<String> get reservedTaskIds;
+
+  Future<void> runBulkRewrite({
+    required String title,
+    required String confirmLabel,
+    required String pastTense,
+    required String nothingToDo,
+    required String Function(String) transform,
+  });
+
+  Future<bool> shareFileBytes(
+    String name,
+    Uint8List bytes, {
+    required String extension,
+    required String mimeType,
+  });
+
+  Future<void> showKnowledge({KnowledgeView initialView, String? initialQuery});
+
+  Future<void> showModules({void Function()? onChosen});
+
+  Future<void> showProcessing();
+
+  Future<void> showSemanticSearch();
+
+  Future<void> showShares();
+
+  Future<void> showSyncDashboard();
+
+  Future<void> showSyncOverview();
+
+  void showVaults({void Function()? onAction});
+
+  Future<void> syncNow({String trigger, bool prompt});
+
+  TaskScheduler get taskScheduler;
+
+  ThemeMode get themeMode;
+
+  Future<void> updateModule(InstalledModule module);
+}
+
+/// Settings, search over notes and the files a page opens.
+class SettingsFlow extends HomeFlow<SettingsHost> {
+  SettingsFlow(super.home);
+
+  /// One-off maintenance action: folds the legacy `properties["type"]`
+  /// entity classifier into `kind` across every note in the vault (see
+  /// [migrateEntityTypeToKind]). Safe to run multiple times.
+  Future<void> _migrateEntityTypes() => home.runBulkRewrite(
+    title: 'Update old kinds',
+    confirmLabel: 'Update',
+    pastTense: 'Updated',
+    nothingToDo: 'All kinds are up to date',
+    transform: migrateEntityTypeToKind,
+  );
+
+  /// One-off maintenance: drops the *empty* org-mode drawers and trailing
+  /// empty blocks that Logseq exports carry into a note (see
+  /// [stripLogseqNoise]). A drawer holding CLOCK: records is left alone — those
+  /// are the user's time tracking, and this rewrites in bulk. The converter
+  /// strips these now, but a re-import cannot repair the notes already on disk
+  /// — the wizard skips a source whose SHA is unchanged. Safe to run more than
+  /// once.
+  Future<void> _stripImportNoise() => home.runBulkRewrite(
+    title: 'Clean up imported pages',
+    confirmLabel: 'Clean up',
+    pastTense: 'Cleaned',
+    nothingToDo: 'No imported pages needed cleaning',
+    transform: stripLogseqNoise,
+  );
+
+  void _insertTypstSnippet(String snippet) {
+    final source = currentSource();
+    home.loadSource('${source.trimRight()}\n\n$snippet\n');
+    home.enterView('source');
+    home.queueAutosave();
+  }
+
   /// Leaves Settings entirely (home and any group page) before an action
   /// that opens something else; one pop only closed the top page.
   void _closeSettings(BuildContext context) => Navigator.of(context).popUntil(
     (route) => !(route.settings.name?.startsWith(kSettingsRoute) ?? false),
   );
 
-  Future<List<PkmsSearchResult>> _searchNotes(
+  Future<List<PkmsSearchResult>> searchNotes(
     VaultIndex fallbackIndex,
     String query, {
     String? tag,
@@ -22,7 +233,7 @@ extension _SettingsFlow on _HomeScreenState {
     Future<List<PkmsSearchResult>>? workerResults;
     if (activeEntry != null) {
       try {
-        final db = await _databaseForVault(activeEntry);
+        final db = await home.databaseForVault(activeEntry);
         if (db != null && await db.nodeProjectionComplete()) {
           // SQLite FTS and the worker's index answer side by side.
           workerResults = workspace.searchNotes(
@@ -75,20 +286,22 @@ extension _SettingsFlow on _HomeScreenState {
     ];
   }
 
-  void _showSettings() {
-    final initialStorageHealth = vault == null ? false : storageHealthy;
+  void showSettings() {
+    final initialStorageHealth = vault == null
+        ? false
+        : workspace.storageHealthy;
     final storageHealth = initialStorageHealth == null
         ? workspace.probeStorage()
         : Future.value(initialStorageHealth);
     final registry = vaultRegistry;
-    final activeLocation = vaultEntryLocation(_activeRegistryEntry);
-    final openError = status.startsWith('Open failed:');
+    final activeLocation = vaultEntryLocation(home.activeRegistryEntry);
+    final openError = workspace.status.startsWith('Open failed:');
     final vaultPath = openError
-        ? [activeLocation, status].whereType<String>().join('\n')
-        : activeLocation ?? status;
+        ? [activeLocation, workspace.status].whereType<String>().join('\n')
+        : activeLocation ?? workspace.status;
     // The folder for programs; [vaultPath] is text for the person.
     String vaultFolder() =>
-        _localVaultDirectory?.path ??
+        home.localVaultDirectory?.path ??
         (throw StateError('The vault is not open in a folder'));
 
     Navigator.of(context)
@@ -106,17 +319,19 @@ extension _SettingsFlow on _HomeScreenState {
                         syncStatusKind(
                           vaultOpen: vault != null,
                           storageHealthy: healthy,
-                          cloudConfigured: cloud?.isReady ?? false,
+                          cloudConfigured: workspace.cloud?.isReady ?? false,
                           desktopManaged:
-                              _localVaultDirectory != null &&
-                              isNextcloudManagedVault(_localVaultDirectory!),
-                          syncing: syncing,
-                          error: syncError,
-                          conflicts: syncConflicts.length,
-                          result: lastSync,
-                          pairedDevices: _pairedDeviceCount,
+                              home.localVaultDirectory != null &&
+                              isNextcloudManagedVault(
+                                home.localVaultDirectory!,
+                              ),
+                          syncing: workspace.syncing,
+                          error: workspace.syncError,
+                          conflicts: workspace.syncConflicts.length,
+                          result: workspace.lastSync,
+                          pairedDevices: home.pairedDeviceCount,
                         ),
-                        conflicts: syncConflicts.length,
+                        conflicts: workspace.syncConflicts.length,
                       );
                 return SettingsSheet(
                   entries: settingsSearchEntries,
@@ -124,15 +339,15 @@ extension _SettingsFlow on _HomeScreenState {
                   onOpenPath: (path) {
                     // Open the note in front, not behind the Settings pages.
                     _closeSettings(context);
-                    unawaited(_openPath(path));
+                    unawaited(openPath(path));
                   },
-                  onOpenProcessing: () => unawaited(_showProcessing()),
+                  onOpenProcessing: () => unawaited(home.showProcessing()),
                   storage: vault?.storage,
                   calendarSettings: workspace.calendarSettings,
                   onConfigureCalendars: workspace.configureCalendars,
                   onExportCalendar: vault == null || index == null
                       ? null
-                      : _exportCalendar,
+                      : home.exportCalendar,
                   vaultPath: vaultPath,
                   syncStatusSubtitle: syncStatusSubtitle,
                   vaultCount: registry?.entries.length ?? 0,
@@ -148,7 +363,7 @@ extension _SettingsFlow on _HomeScreenState {
                             device: registry?.deviceId,
                             deviceName: aiDeviceName(),
                           );
-                          unawaited(_syncNow(prompt: false));
+                          unawaited(home.syncNow(prompt: false));
                         },
                   readWorkers: vault == null
                       ? null
@@ -163,15 +378,18 @@ extension _SettingsFlow on _HomeScreenState {
                       ? null
                       : (policy) async {
                           await writeAudioPolicy(vault!.storage, policy);
-                          unawaited(_syncNow(prompt: false));
+                          unawaited(home.syncNow(prompt: false));
                         },
                   onProcessAudio: vault == null
                       ? null
                       : () async {
                           final currentVault = vault!;
                           await requestProcessNow(currentVault.storage);
-                          _processingJobWritten(currentVault, processNowPath);
-                          unawaited(_syncNow(prompt: false));
+                          home.processingJobWritten(
+                            currentVault,
+                            processNowPath,
+                          );
+                          unawaited(home.syncNow(prompt: false));
                         },
                   screenshotsMode: registry?.screenshotsMode ?? 'off',
                   screenshotsTime: registry?.screenshotsTime ?? '03:00',
@@ -203,7 +421,7 @@ extension _SettingsFlow on _HomeScreenState {
                       );
                       await registry?.setScreenshotsOcr(mode, time);
                     } else {
-                      unawaited(_syncNow(prompt: false));
+                      unawaited(home.syncNow(prompt: false));
                     }
                   },
                   readScreenshotsWanted: () async {
@@ -235,7 +453,7 @@ extension _SettingsFlow on _HomeScreenState {
                             registry?.screenshotsTime ?? '03:00',
                             scriptsDir: folder,
                           );
-                          if (mounted) _rebuild(() {});
+                          if (mounted) rebuild(() {});
                         },
                   onProcessScreenshots: () async {
                     if (Platform.isMacOS) {
@@ -245,48 +463,50 @@ extension _SettingsFlow on _HomeScreenState {
                       );
                     } else {
                       await requestScreenshotsRun(vault!.storage);
-                      unawaited(_syncNow(prompt: false));
+                      unawaited(home.syncNow(prompt: false));
                     }
                   },
                   pdfPaper: registry?.pdfPaper ?? 'a4',
                   onPdfPaperChanged: (paper) {
                     unawaited(registry?.setPdfPaper(paper) ?? Future.value());
                   },
-                  batteryMode: _batteryMode,
+                  batteryMode: home.batteryMode,
                   onBatteryModeChanged: (setting) {
                     unawaited(
                       registry?.setBatteryMode(setting.name) ?? Future.value(),
                     );
                   },
-                  themeMode: widget.themeMode,
+                  themeMode: home.themeMode,
                   onThemeModeChanged: (mode) {
-                    widget.onThemeModeChanged?.call(mode);
+                    home.onThemeModeChanged?.call(mode);
                     unawaited(
                       registry?.setThemeMode(themeModeName(mode)) ??
                           Future.value(),
                     );
                   },
-                  onManageVaults: () => _showVaults(
+                  onManageVaults: () => home.showVaults(
                     onAction: () {
                       if (context.mounted) _closeSettings(context);
                     },
                   ),
                   onNextcloud: () {
                     _closeSettings(context);
-                    unawaited(_showSyncDashboard());
+                    unawaited(home.showSyncDashboard());
                   },
                   onDevices: () {
                     _closeSettings(context);
-                    unawaited(_showSyncOverview());
+                    unawaited(home.showSyncOverview());
                   },
                   onShares: () {
                     _closeSettings(context);
-                    unawaited(_showShares());
+                    unawaited(home.showShares());
                   },
                   folderLock: AnthorumHome.active,
                   onEnableReminders: () async {
-                    await taskScheduler.requestPermission();
-                    await taskScheduler.reconcile(index?.tasks ?? const []);
+                    await home.taskScheduler.requestPermission();
+                    await home.taskScheduler.reconcile(
+                      index?.tasks ?? const [],
+                    );
                     if (context.mounted) {
                       showSnack(context, 'Task reminders enabled');
                     }
@@ -297,7 +517,7 @@ extension _SettingsFlow on _HomeScreenState {
                   },
                   onMigrateNamespaces: () async {
                     _closeSettings(context);
-                    await _migrateNamespaces();
+                    await home.migrateNamespaces();
                   },
                   onStripImportNoise: () async {
                     _closeSettings(context);
@@ -305,28 +525,28 @@ extension _SettingsFlow on _HomeScreenState {
                   },
                   onImportVault: () async {
                     _closeSettings(context);
-                    await _importVault();
+                    await home.importVaultFolder();
                   },
                   onUpdateModule: (module) async {
                     _closeSettings(context);
-                    await _updateModule(module);
+                    await home.updateModule(module);
                   },
                   onInstallPack: (entry) async {
                     _closeSettings(context);
-                    await _installRegistryPack(entry);
+                    await home.installRegistryPack(entry);
                   },
                   onImportBook: () async {
                     _closeSettings(context);
-                    await _importBook();
+                    await home.importBookFile();
                   },
                   onImportHighlights: () async {
                     _closeSettings(context);
-                    await _importHighlights();
+                    await home.importHighlights();
                   },
                   // Sheets open over Settings, so Back returns there instead
                   // of dropping the whole Settings stack (AU.3).
                   onInstallModule: () async {
-                    await _showModules(
+                    await home.showModules(
                       onChosen: () {
                         if (context.mounted) _closeSettings(context);
                       },
@@ -335,35 +555,35 @@ extension _SettingsFlow on _HomeScreenState {
                   onProblems: () {
                     _closeSettings(context);
                     unawaited(
-                      _showKnowledge(initialView: KnowledgeView.problems),
+                      home.showKnowledge(initialView: KnowledgeView.problems),
                     );
                   },
                   onRebuildIndex: () {
                     _closeSettings(context);
-                    unawaited(_rebuildIndex(force: true));
+                    unawaited(home.rebuildIndex(force: true));
                   },
                   onRelinkVault: () {
                     _closeSettings(context);
-                    unawaited(_markdownImport.relinkVault());
+                    unawaited(home.relinkVault());
                   },
-                  onSemanticSearch: () => unawaited(_showSemanticSearch()),
+                  onSemanticSearch: () => unawaited(home.showSemanticSearch()),
                   // Insert formatting adds snippets into the open note, so it
                   // opens over the editor, not over Settings.
                   onTypstHelp: () {
                     _closeSettings(context);
-                    unawaited(_showTypstHelp());
+                    unawaited(showTypstHelp());
                   },
                   onCheckForUpdates:
                       Platform.isMacOS ||
                           updater.windowsSelfUpdatable() ||
-                          _androidSelfUpdatable
+                          home.androidSelfUpdatable
                       ? () {
                           _closeSettings(context);
-                          unawaited(_checkForUpdates(silent: false));
+                          unawaited(home.checkForUpdates(silent: false));
                         }
                       : null,
                   autoUpdate: registry?.autoUpdate ?? true,
-                  onAutoUpdateChanged: _androidSelfUpdatable
+                  onAutoUpdateChanged: home.androidSelfUpdatable
                       ? (enabled) => unawaited(
                           registry?.setAutoUpdate(enabled) ?? Future.value(),
                         )
@@ -374,11 +594,11 @@ extension _SettingsFlow on _HomeScreenState {
           ),
         )
         .then((_) {
-          if (mounted) _rebuild(() {});
+          if (mounted) rebuild(() {});
         });
   }
 
-  Future<void> _showTypstHelp({String? error}) async {
+  Future<void> showTypstHelp({String? error}) async {
     if (!mounted) return;
     if (typstEngineMissing(error ?? '') case final missing?) {
       // in place of a stale "Building PDF…", not queued behind it
@@ -401,7 +621,7 @@ extension _SettingsFlow on _HomeScreenState {
               children: [
                 if (error != null) ...[
                   SelectableText(error),
-                  if (deterministicTypstFix(error, _currentSource())
+                  if (deterministicTypstFix(error, currentSource())
                       case final fix?)
                     Padding(
                       padding: const EdgeInsets.symmetric(vertical: kSpace8),
@@ -427,7 +647,7 @@ extension _SettingsFlow on _HomeScreenState {
                               ? taskSnippet(
                                   id: await opened.nextTaskId(
                                     'Task',
-                                    reserved: _reservedTaskIds,
+                                    reserved: home.reservedTaskIds,
                                   ),
                                   text: 'Task',
                                 )
@@ -436,7 +656,7 @@ extension _SettingsFlow on _HomeScreenState {
                             return;
                           }
                           if (entry.key == 'Task') {
-                            _reservedTaskIds.add(taskField(snippet, 'id')!);
+                            home.reservedTaskIds.add(taskField(snippet, 'id')!);
                           }
                           Navigator.pop(context);
                           _insertTypstSnippet(snippet);
@@ -460,7 +680,7 @@ extension _SettingsFlow on _HomeScreenState {
 
   /// Opens a vault file. A PDF opens with its paper page, so highlights
   /// save there; [asPaper] false (a built project PDF) opens it read-only.
-  Future<void> _openAttachment(
+  Future<void> openAttachment(
     String path, {
     Passage? initialPassage,
     bool asPaper = true,
@@ -469,14 +689,14 @@ extension _SettingsFlow on _HomeScreenState {
     final v = vault;
     if (v == null || !isSafeVaultPath(path)) return;
     try {
-      await _attachTasks[path];
+      await home.attachTasks[path];
       if (path.toLowerCase().endsWith('.csv')) {
-        if (!mounted || vault != v) return;
+        if (!context.mounted || vault != v) return;
         if (await openTableForAttachment(
           context,
           v.storage,
           path,
-          onClosed: () => _csvRowCounts.refresh(path),
+          onClosed: () => home.csvRowCounts.refresh(path),
         )) {
           return;
         }
@@ -484,8 +704,8 @@ extension _SettingsFlow on _HomeScreenState {
       if (path.toLowerCase().endsWith('.pdf')) {
         final entry = workspace.entry;
         final bytes = await v.storage.readBytes(path);
-        final db = entry == null ? null : await _databaseForVault(entry);
-        if (!mounted || vault != v) return;
+        final db = entry == null ? null : await home.databaseForVault(entry);
+        if (!context.mounted || vault != v) return;
         Future<void> readOnly() => Navigator.of(context).push<void>(
           MaterialPageRoute(
             builder: (_) =>
@@ -523,7 +743,7 @@ extension _SettingsFlow on _HomeScreenState {
                     ],
                   ),
                 );
-          if (!mounted || create == null || vault != v) return;
+          if (!context.mounted || create == null || vault != v) return;
           if (!create) return await readOnly();
           final title = path
               .split('/')
@@ -572,7 +792,7 @@ extension _SettingsFlow on _HomeScreenState {
               ],
             ),
           );
-          if (!mounted || paper == null || vault != v) return;
+          if (!context.mounted || paper == null || vault != v) return;
           final primaryPath = path.replaceFirst(RegExp(r'^/+'), '');
           if (!await workspace.mutateNote(
             paper.path,
@@ -599,15 +819,15 @@ extension _SettingsFlow on _HomeScreenState {
             notePath,
             (source) => '${source.trimRight()}\n\n$body\n',
           );
-          if (!mounted) return;
+          if (!context.mounted) return;
           // Close the reader so the new note is what the reader sees next.
           if (readerRoute.isActive) {
             Navigator.of(context).removeRoute(readerRoute);
           }
-          await _openPath(notePath);
+          await openPath(notePath);
         }
 
-        if (!mounted) return;
+        if (!context.mounted) return;
         readerRoute = MaterialPageRoute(
           builder: (_) => PdfReaderScreen(
             bytes: bytes,
@@ -632,10 +852,10 @@ extension _SettingsFlow on _HomeScreenState {
             onNewNoteFromPassage: (passage) => createNoteFromPassage(passage),
             // Pages of this PDF are listed on the paper page already.
             onConvert:
-                !_bookImportOn ||
+                !home.bookImportOn ||
                     paperSource.contains(typstString('${selectedPaper.id}-001'))
                 ? null
-                : (document) => _convertPdf(
+                : (document) => home.convertPdfFile(
                     selectedPaper,
                     document,
                     closeReader: () {
@@ -655,25 +875,22 @@ extension _SettingsFlow on _HomeScreenState {
         );
         await Navigator.of(context).push<void>(readerRoute);
       } else if (isAudioPath(path)) {
-        await _audio.openAudioAsset(path);
+        await home.openAudioAsset(path);
       } else {
         await openPlatformFile(
           v.storage,
           path,
-          localRoot: _localVaultDirectory,
+          localRoot: home.localVaultDirectory,
         );
       }
     } catch (error, stack) {
-      _failed('open the file', error, stack);
+      failed('open the file', error, stack);
     }
   }
 
-  Future<String?> _resolveCitationPath(
-    ChunkCitation citation,
-    VaultIndex ix,
-  ) async {
+  Future<String?> citationPath(ChunkCitation citation, VaultIndex ix) async {
     final entry = workspace.entry;
-    final db = entry == null ? null : await _databaseForVault(entry);
+    final db = entry == null ? null : await home.databaseForVault(entry);
     final pathsById = db == null
         ? const <String, String>{}
         : await db.nodePathsForIds([citation.sourceId]);
@@ -690,26 +907,26 @@ extension _SettingsFlow on _HomeScreenState {
     );
   }
 
-  Future<void> _openSearchNote(
+  Future<void> openSearchNote(
     String path,
     int previousDestination, {
     required String query,
     required int offset,
   }) async {
-    final selection = ++_destinationGeneration;
+    final selection = ++home.destinationGeneration;
     Navigator.of(context).pop();
-    _rebuild(() => primaryDestination = previousDestination);
+    rebuild(() => home.primaryDestination = previousDestination);
     await workspace.materializeEvent(path);
-    if (!mounted || selection != _destinationGeneration) return;
-    if (await _openNote(
+    if (!mounted || selection != home.destinationGeneration) return;
+    if (await home.openNote(
           path,
           rememberView: false,
           searchQuery: query,
           searchOffset: offset,
         ) &&
         mounted) {
-      _rememberView(knowledge: KnowledgeView.search);
-      _rebuild(() {});
+      home.rememberView(knowledge: KnowledgeView.search);
+      rebuild(() {});
     }
   }
 
@@ -759,7 +976,7 @@ extension _SettingsFlow on _HomeScreenState {
       name: choice.name,
       piece: piece,
     );
-    await _shareFileBytes(
+    await home.shareFileBytes(
       choice.name,
       bytes,
       extension: 'anthorumpack',

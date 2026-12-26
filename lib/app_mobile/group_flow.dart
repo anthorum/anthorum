@@ -10,9 +10,9 @@ extension _GroupFlow on _HomeScreenState {
     final registry = vaultRegistry;
     if (registry == null) return;
     if (dirty && !await _save(syncAfter: false)) return;
-    final name = (await _askText('Name of the group space'))?.trim();
+    final name = (await _magic.askText('Name of the group space'))?.trim();
     if (name == null || name.isEmpty || !mounted) return;
-    final you = (await _askText('Your name, shown to the group'))?.trim();
+    final you = (await _magic.askText('Your name, shown to the group'))?.trim();
     if (you == null || you.isEmpty || !mounted) return;
     final VaultEntry entry;
     try {
@@ -73,7 +73,7 @@ extension _GroupFlow on _HomeScreenState {
     if (me == null || !mounted) return;
     Future<bool> share(Uint8List bytes) async =>
         mounted &&
-        await _shareFileBytes(
+        await _share.shareFileBytes(
           '${space.name} ${file == GroupFile.invite ? 'invite' : 'changes'}',
           bytes,
           extension: 'anthorumsync',
@@ -112,7 +112,7 @@ extension _GroupFlow on _HomeScreenState {
         registry,
         bytes,
         peek: peek,
-        askName: () => _askText('Your name, shown to the group'),
+        askName: () => _magic.askText('Your name, shown to the group'),
       );
       if (!mounted) return;
       if (registry.activeId != opened.entry.id) {

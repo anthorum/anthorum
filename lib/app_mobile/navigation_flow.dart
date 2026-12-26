@@ -191,12 +191,12 @@ extension _NavigationFlow on _HomeScreenState {
   }) async {
     source = source.trim();
     if (source.startsWith('#draft[') && allowEdit && protectedId != null) {
-      await _editDraftNote(protectedId);
+      await _magic.editDraftNote(protectedId);
       return;
     }
     if (startsWithHelperCall(source, 'passage')) {
       final passage = parsePassages(source).firstOrNull;
-      final paper = _currentNoteRef();
+      final paper = _magic.currentNoteRef();
       if (passage == null || paper == null || paper.kind != 'paper') return;
       final primary = paper.properties['pdf-primary'];
       final pdfPath =
@@ -207,13 +207,13 @@ extension _NavigationFlow on _HomeScreenState {
                         .firstOrNull)
               ?.replaceFirst(RegExp(r'^/+'), '');
       if (pdfPath != null) {
-        await _openAttachment(pdfPath, initialPassage: passage);
+        await _settings.openAttachment(pdfPath, initialPassage: passage);
       }
       return;
     }
     final attachment = tappedAttachmentPath(source);
     if (attachment != null) {
-      await _openAttachment(attachment);
+      await _settings.openAttachment(attachment);
       return;
     }
     final match = RegExp(
@@ -321,7 +321,9 @@ extension _NavigationFlow on _HomeScreenState {
       await _openNote(paper.path);
       return;
     }
-    final entry = (await _bibEntries()).where((e) => e.key == key).firstOrNull;
+    final entry = (await _share.bibEntries())
+        .where((e) => e.key == key)
+        .firstOrNull;
     if (!mounted) return;
     final create = await showDialog<bool>(
       context: context,
@@ -613,7 +615,7 @@ extension _NavigationFlow on _HomeScreenState {
       unawaited(
         vaultRegistry!
             .recordOpen(entry, path, fallbackProgress: synced)
-            .then((_) => _writeReadingFile()),
+            .then((_) => _reading.writeReadingFile()),
       );
     }
     return true;

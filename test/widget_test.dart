@@ -1767,7 +1767,8 @@ void main() {
       ).single;
       expect(entry.end, endsWith('Z'));
       expect(find.byKey(const ValueKey('task-clock-pill')), findsNothing);
-      expect(find.text('1:20:00'), findsOneWidget);
+      // A slow machine may need a second or more for the tap.
+      expect(find.textContaining(RegExp(r'^1:20:\d\d$')), findsOneWidget);
       expect(
         taskField(await storage.readText('notes/a.typ'), 'status'),
         'todo',

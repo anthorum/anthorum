@@ -87,7 +87,7 @@ extension _KnowledgeFlow on _HomeScreenState {
                     onNavigate: navigate,
                     readSource: v.readText,
                     repairLine: () => healRunLine(v.storage),
-                    recentPaths: _recentPaths(),
+                    recentPaths: _reading.recentPaths(),
                     shelfPrefs: vaultRegistry?.shelfPrefs ?? const {},
                     onShelfPrefsChanged: (prefs) {
                       final registry = vaultRegistry;
@@ -118,8 +118,12 @@ extension _KnowledgeFlow on _HomeScreenState {
                           }
                         : null,
                     index: ix,
-                    search: (query, tag, status) =>
-                        _searchNotes(ix, query, tag: tag, status: status),
+                    search: (query, tag, status) => _settings.searchNotes(
+                      ix,
+                      query,
+                      tag: tag,
+                      status: status,
+                    ),
                     searchState: workspace,
                     // The worker loads its search index on the first query,
                     // so the screen only waits for the note index itself.
@@ -166,7 +170,7 @@ extension _KnowledgeFlow on _HomeScreenState {
                         openFromSearch(path, query),
                     onOpenSearchCitation: (citation, query) async {
                       if (citation.sourceKind == 'note') {
-                        final path = await _resolveCitationPath(citation, ix);
+                        final path = await _settings.citationPath(citation, ix);
                         if (path == null) {
                           if (mounted) {
                             showSnack(
@@ -176,7 +180,7 @@ extension _KnowledgeFlow on _HomeScreenState {
                           }
                           return;
                         }
-                        await _openSearchNote(
+                        await _settings.openSearchNote(
                           path,
                           previousDestination,
                           query: query,
@@ -283,7 +287,7 @@ extension _KnowledgeFlow on _HomeScreenState {
       case 'ambiguous-link':
         return _pickLinkTarget(toFix.first);
       case 'app-sync-failed':
-        await _showSyncDashboard();
+        await _sync.showSyncDashboard();
         return _knowledgeProblems();
       case 'app-index-failed':
         await workspace.refreshIndex(always: true);
