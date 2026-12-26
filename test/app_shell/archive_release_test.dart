@@ -30,15 +30,13 @@ void main() {
       addTearDown(snapshot.close);
       final first = entries.first;
       expect(first.content, bytes);
-      expect(first.isCompressed, isFalse, reason: 'content is cached');
+      // A mark in the cached copy shows whether it is still the one in use.
+      first.content[0] = 66;
+      expect(first.content[0], 66, reason: 'content is cached');
+      snapshot.read('a.txt');
+      expect(first.content, bytes, reason: 'the cached copy was let go');
       expect(snapshot.read('a.txt'), bytes);
-      expect(
-        first.isCompressed,
-        isTrue,
-        reason: 'only compressed raw content remains',
-      );
       expect(snapshot.read('b.txt'), bytes);
-      expect(entries.last.isCompressed, isTrue);
     },
   );
 }
