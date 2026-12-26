@@ -4,7 +4,6 @@ import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
 
-
 import 'index_donor.dart';
 import 'models.dart';
 import 'page_reads.dart';
@@ -41,6 +40,9 @@ bool sameIndexContents(VaultIndex previous, VaultIndex index) {
 
   return previous.version == index.version &&
       previous.queryVersion == index.queryVersion &&
+      // Not kept, a stamp would make every later scan do its work again.
+      previous.synonymsStamp == index.synonymsStamp &&
+      jsonEncode(previous.supportStamps) == jsonEncode(index.supportStamps) &&
       previous.notesByPath.length == index.notesByPath.length &&
       index.notesByPath.entries.every((entry) {
         final before = previous.notesByPath[entry.key];

@@ -38,7 +38,14 @@ String mermaidUnquote(String text) {
 final _cssClass = RegExp(r':::\w+(?:-\w+)*');
 final _wordEnd = RegExp(r'\w$');
 
-/// [line] without its `:::cssClass` suffixes. Text in quotes or brackets
+/// The arrows of a flowchart; groups 1 to 3 hold a label written inside one.
+final mermaidFlowArrow = RegExp(
+  r'--\s+(.+?)\s+-->|-\.\s+(.+?)\s+\.->|==\s+(.+?)\s+==>'
+  r'|-\.->|-\.-|-->|---|==>|===',
+);
+
+/// [line] without its `:::cssClass` suffixes. Text in quotes, brackets or an
+/// arrow (`-- text -->`)
 /// stays as written, as does what follows the `:` of a member or a label.
 /// In a [flowchart] that is instead the text between `|` and in `>flags]`.
 String mermaidDropClasses(String line, {bool flowchart = false}) {
@@ -56,6 +63,13 @@ String mermaidDropClasses(String line, {bool flowchart = false}) {
         depth++;
       } else if ('])}'.contains(char)) {
         if (depth > 0) depth--;
+      } else if (depth == 0 && !piped && '-='.contains(char)) {
+        final arrow = mermaidFlowArrow.matchAsPrefix(line, i);
+        if (arrow != null) {
+          out.write(arrow[0]);
+          i = arrow.end - 1;
+          continue;
+        }
       } else if (flowchart && depth == 0 && char == '|') {
         piped = !piped;
       } else if (flowchart &&

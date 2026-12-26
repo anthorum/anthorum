@@ -30,6 +30,7 @@ Future<RenameVaultResult> renameVaultHelper(
   Directory? backup,
   List<int>? helper,
 }) async {
+  root = withoutEndSlash(root);
   final result = RenameVaultResult();
   final storage = LocalVaultStorage(root);
   if (backup != null &&

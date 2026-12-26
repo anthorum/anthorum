@@ -33,6 +33,11 @@ their history is in the commit log and the GitHub release notes.
 - Boards, Timeline and Linked from: they show the new state after a scan. Before, a moved card could jump back to its old column.
 - Timeline: when some of the moved tasks could not be saved, a message says how many were moved, and Undo takes back those.
 - Tables in a page: the buttons no longer cover the header of a narrow column.
+- Pages and headers: adding a tag works when the list has no last comma, and removing a property next to a comment no longer breaks the page. Property names in other alphabets work. A header or task whose properties are made by code is refused instead of cut.
+- A page that takes a header value from another Typst file shows the new value after that file changed.
+- Save links as articles leaves code blocks alone and keeps addresses with brackets whole.
+- The calendar link keeps repeating tasks such as "last weekday of the month", and is ready sooner.
+- Smaller faults: bold around code or math is repaired, a one-line code block no longer hides loans typed below it, a chapter with a quote in its name previews, arrow labels in diagrams keep `:::word`, a huge column span is refused, a kinds folder that can't be read no longer stops the index, and commands accept a vault path that ends with a slash.
 - Import from Logseq: a page that holds only values (an address, other names, tags) comes along, `std::vector` and `$((count))` in code stay as they are, a picture on a task line is copied and shown below the task, and a list inside a list keeps the number it starts with. In the terminal, a second graph adds its own days.
 - Books: a very long list, such as an index, goes over several pages.
 - Group spaces: two people who join at the same time are both in the member list, "Take theirs" on that list no longer removes you from it, and two names in Cyrillic are two members. Your search index no longer goes out with your changes, and a file saved while you make an invite no longer breaks it.

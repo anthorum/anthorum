@@ -103,4 +103,46 @@ void main() {
     final after = await scan(project);
     expect(after.notesByPath['projects/t/ch/one.typ']!.isProjectFile, isFalse);
   });
+
+  test('a page follows the Typst file it takes a value from', () async {
+    Future<void> kind(String text) =>
+        storage.writeText('templates/kind.typ', '#let kind = "$text"\n');
+    await kind('one');
+    await storage.writeText('templates/all.typ', '#import "kind.typ": kind\n');
+    await storage.writeText('templates/other.typ', '#let x = 1\n');
+    await storage.writeText('_system/tylog.typ', '#let note = 1\n');
+    await storage.writeText(
+      'notes/c.typ',
+      '#import "../templates/all.typ": kind\n'
+          '#show: tylog.note.with(id: "c", kind: kind)\n',
+    );
+    var index = await scan();
+    Future<List<String>> again() async {
+      inspector.inspected.clear();
+      index = await scan(index);
+      return inspector.inspected;
+    }
+
+    expect(await again(), isEmpty);
+    await kind('three');
+    // A scan that reads no page leaves the change for the next one.
+    index = await scanVaultStorage(storage, previous: index, syntaxOnly: true);
+    expect(await again(), ['notes/c.typ']);
+    expect(await again(), isEmpty);
+
+    await storage.writeText('templates/other.typ', '#let x = 1000\n');
+    await storage.writeText('_system/tylog.typ', '#let note = 1000\n');
+    expect(await again(), isEmpty);
+  });
+
+  test('new synonyms and stamps are a change worth saving', () async {
+    final index = await scan();
+    final same = VaultIndex.fromJson(index.toJson());
+    expect(sameIndexContents(index, same), isTrue);
+    await storage.writeText(_synonyms, '{"synonyms": {"boat": "ship"}}');
+    final stamped = await scan(index);
+    expect(sameIndexContents(index, stamped), isFalse);
+    await storage.writeText('templates/x.typ', '#let x = 1\n');
+    expect(sameIndexContents(stamped, await scan(stamped)), isFalse);
+  });
 }
