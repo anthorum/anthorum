@@ -188,6 +188,30 @@ void main() {
     await tester.tap(undo);
     await tester.pumpAndSettle();
     expect(home.richController.text, source);
+
+    // Letters on the empty line between two paragraphs.
+    await tester.enterText(find.byType(EditableText).at(1), 'between');
+    await handedOn();
+    final between = source.replaceFirst('\n\n', '\nbetween\n');
+    expect(home.richController.text, between);
+    expect(home.workspace.source, between);
+
+    // Two lines joined, then Ctrl+Z: the page's undo, not the line's.
+    final second = tester.widget<EditableText>(find.byType(EditableText).at(1));
+    second.controller.selection = const TextSelection.collapsed(offset: 0);
+    await tester.sendKeyEvent(LogicalKeyboardKey.backspace);
+    await handedOn();
+    expect(home.richController.text, source.replaceFirst('\n\n', 'between\n'));
+    await tester.sendKeyDownEvent(LogicalKeyboardKey.controlLeft);
+    await tester.sendKeyEvent(LogicalKeyboardKey.keyZ);
+    await tester.sendKeyUpEvent(LogicalKeyboardKey.controlLeft);
+    await tester.pumpAndSettle();
+    expect(home.richController.text, between);
+    // The cursor is back at the start of the second line.
+    final back = tester.widget<EditableText>(find.byType(EditableText).at(1));
+    expect(back.controller.text, 'between');
+    expect(back.focusNode.hasFocus, isTrue);
+    expect(back.controller.selection.extentOffset, 0);
     await tester.pumpWidget(const SizedBox());
   });
 

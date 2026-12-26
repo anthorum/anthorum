@@ -3,29 +3,8 @@ import 'dart:math';
 
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
-import '../live/live_text.dart' show mergedText, movedValue;
+import '../live/live_text.dart' show editedValue, mergedText, movedValue;
 import 'package:anthorum_ui/ds/constants.dart';
-
-/// [after] with the caret where it differs from [before]. The page reads a new
-/// line at the caret, so one at the end of the text put every Enter there.
-TextEditingValue editedValue(String before, String after) {
-  final shortest = min(before.length, after.length);
-  var start = 0;
-  while (start < shortest &&
-      before.codeUnitAt(start) == after.codeUnitAt(start)) {
-    start++;
-  }
-  var end = 0;
-  while (end < shortest - start &&
-      before.codeUnitAt(before.length - 1 - end) ==
-          after.codeUnitAt(after.length - 1 - end)) {
-    end++;
-  }
-  return TextEditingValue(
-    text: after,
-    selection: TextSelection.collapsed(offset: after.length - end),
-  );
-}
 
 /// Plain-note editor that keeps only visible rows in the render tree.
 ///
@@ -71,6 +50,9 @@ class VirtualPlainEditorState extends State<VirtualPlainEditor> {
   final _redo = <String>[];
   late List<TextEditingController> _controllers;
   late String _source;
+
+  /// The line the keyboard is on, or was on last.
+  TextEditingController? _active;
 
   @override
   void initState() {
@@ -126,7 +108,9 @@ class VirtualPlainEditorState extends State<VirtualPlainEditor> {
     widget.onHistoryChanged?.call();
   }
 
-  void _show(String source) {
+  /// With [caret], a place in [source], the active line moves there, so the
+  /// keyboard stays and the next letters land where the text changed.
+  void _show(String source, {int? caret}) {
     final next = source.split('\n');
     final old = _controllers;
     final shortest = min(old.length, next.length);
@@ -148,6 +132,23 @@ class VirtualPlainEditorState extends State<VirtualPlainEditor> {
       );
     }
     kept.addAll(old.skip(old.length - end));
+    final active = _active;
+    if (caret != null && active != null && old.contains(active)) {
+      final line = '\n'.allMatches(source.substring(0, caret)).length;
+      final from = kept.indexOf(active);
+      if (from >= 0) {
+        kept[from] = kept[line]..value = TextEditingValue(text: next[from]);
+      }
+      kept[line] = active
+        ..value = TextEditingValue(
+          text: next[line],
+          selection: TextSelection.collapsed(
+            offset: caret == 0
+                ? 0
+                : caret - source.lastIndexOf('\n', caret - 1) - 1,
+          ),
+        );
+    }
     final gone = [...old]..removeWhere(kept.toSet().contains);
     setState(() {
       _source = source;
@@ -188,7 +189,10 @@ class VirtualPlainEditorState extends State<VirtualPlainEditor> {
   }
 
   void _restore(String source) {
-    _show(source);
+    _show(
+      source,
+      caret: editedValue(_readSource(), source).selection.extentOffset,
+    );
     _emitTimer?.cancel();
     _emitPending = false;
     widget.onChanged(source);
@@ -236,7 +240,17 @@ class VirtualPlainEditorState extends State<VirtualPlainEditor> {
   }
 
   @override
-  Widget build(BuildContext context) => CustomScrollView(
+  Widget build(BuildContext context) => Actions(
+    // A line's own undo knows only that line: Ctrl+Z after joining two lines
+    // took the upper one away.
+    actions: {
+      UndoTextIntent: CallbackAction<UndoTextIntent>(onInvoke: (_) => undo()),
+      RedoTextIntent: CallbackAction<RedoTextIntent>(onInvoke: (_) => redo()),
+    },
+    child: _page(context),
+  );
+
+  Widget _page(BuildContext context) => CustomScrollView(
     controller: widget.pageScroll ?? _scrollController,
     keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.manual,
     slivers: [
@@ -308,6 +322,9 @@ class VirtualPlainEditorState extends State<VirtualPlainEditor> {
     key: ObjectKey(_controllers[index]),
     canRequestFocus: false,
     skipTraversal: true,
+    onFocusChange: (focused) {
+      if (focused) _active = _controllers[index];
+    },
     onKeyEvent: (_, event) => _joinKey(index, event),
     child: _field(context, index),
   );

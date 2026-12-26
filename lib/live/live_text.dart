@@ -102,6 +102,12 @@ String mergedText({
   return text.text;
 }
 
+/// [after] with the caret behind what differs from [before].
+TextEditingValue editedValue(String before, String after) => TextEditingValue(
+  text: after,
+  selection: TextSelection.collapsed(offset: _Span(before, after).newEnd),
+);
+
 /// [old] with its text changed to [text]: the caret, the selection and the word
 /// being composed stay on their characters.
 TextEditingValue movedValue(TextEditingValue old, String text) {

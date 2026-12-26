@@ -186,6 +186,7 @@
         "lineHints"
       ],
       "files": [
+        "lib/rich_editor/plain_page.dart",
         "lib/widgets/virtual_plain_editor.dart"
       ]
     },

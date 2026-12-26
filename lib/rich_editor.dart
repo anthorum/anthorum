@@ -35,7 +35,7 @@ import 'package:anthorum_core/anthorum_core.dart'
 import 'package:anthorum_core/values.dart';
 
 import 'controlled_editor.dart';
-import 'live/live_text.dart' show mergedText, movedValue;
+import 'live/live_text.dart' show editedValue, mergedText, movedValue;
 import 'table/to_table_sheet.dart';
 import 'processing_jobs.dart';
 import 'widgets/failed_article_row.dart';
@@ -80,16 +80,12 @@ part 'rich_editor/editor_embeds.dart';
 part 'rich_editor/editor_parse.dart';
 part 'rich_editor/editor_serialize.dart';
 part 'rich_editor/editor_spans.dart';
+part 'rich_editor/plain_page.dart';
 part 'rich_editor/window_controller.dart';
 
 bool shouldUseVirtualPlainEditor(AnthorumEditingController controller) {
   final document = controller.document;
   return (controller.text.length >= 32 * 1024 ||
           document.blocks.length >= 200) &&
-      document.blocks.every(
-        (block) =>
-            block.style == AnthorumBlockStyle.paragraph &&
-            block.parts.length == 1 &&
-            !block.parts.single.isAtom,
-      );
+      _onlyPlainText(document);
 }

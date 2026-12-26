@@ -3529,10 +3529,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
           source: richController.text,
           onChanged: (visibleText) {
             if (!identical(vault, v) || note != current) return;
-            richController.value = editedValue(
-              richController.text,
-              visibleText,
-            );
+            richController.takePlainText(visibleText);
           },
         );
         // The Journal is as wide with a long page as with a short one.
