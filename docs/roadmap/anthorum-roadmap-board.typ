@@ -2342,7 +2342,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
 #tylog.task(
   id: "FZ.7",
   text: "Extensions become packages a build can leave out, first the self-contained ones",
-  status: "todo",
+  status: "done",
   tags: ("g7",),
   properties: (column: "backlog"),
 )
@@ -4075,7 +4075,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
 #tylog.task(
   id: "FZ.5.7",
   text: "Page picker and @ rank names in one way",
-  status: "todo",
+  status: "done",
   tags: ("g11",),
 )
 
