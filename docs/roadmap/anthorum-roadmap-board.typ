@@ -1050,7 +1050,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
 #tylog.task(
   id: "AUD.45.10",
   text: "Owner's choice, how much memory or time one page may take in preview and PDF, then the limit is built...",
-  status: "todo",
+  status: "done",
   tags: ("g1",),
 )
 
@@ -1317,6 +1317,34 @@ This is the one list of planned work. Every planned task is on it, under its goa
   id: "AUD.44.1",
   text: "The eight rows the closing check of 26 Dec 2026 left open are settled, each fixed or kept with a written...",
   status: "done",
+  tags: ("g1",),
+)
+
+#tylog.task(
+  id: "AUD.45.51",
+  text: "Dragging a selection past the lower edge scrolls the page, on pages with headings (row D.81 of the device...",
+  status: "todo",
+  tags: ("g1",),
+)
+
+#tylog.task(
+  id: "AUD.45.52",
+  text: "The preview does not start again when the background index finishes, so the message that it takes too long...",
+  status: "todo",
+  tags: ("g1",),
+)
+
+#tylog.task(
+  id: "AUD.45.53",
+  text: "Share of a very long document does not freeze the app on the Mac (row D.83, a 300-page document froze it...",
+  status: "todo",
+  tags: ("g1",),
+)
+
+#tylog.task(
+  id: "AUD.45.54",
+  text: "Search does not say Indexing for half a minute at first start when a slow page is open (row D.84, small)",
+  status: "todo",
   tags: ("g1",),
 )
 
