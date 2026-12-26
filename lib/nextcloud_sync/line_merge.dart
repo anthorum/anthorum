@@ -67,7 +67,8 @@ Uint8List? mergeAddedLines({
       (a.isNotEmpty && a.last.isEmpty) || (b.isNotEmpty && b.last.isEmpty);
   if (a.isNotEmpty && a.last.isEmpty) a.removeLast();
   if (b.isNotEmpty && b.last.isEmpty) b.removeLast();
-  if (a.length * b.length > _maxCells) return null;
+  final pairs = _pairLines(a, b);
+  if (pairs == null) return null;
   // Which lines each side still has from the base. A base in other line
   // endings, or not text, is no base.
   var fromBaseA = List.filled(a.length, false);
@@ -88,10 +89,11 @@ Uint8List? mergeAddedLines({
         baseText.contains('\r\n') == crlf) {
       final o = baseText.split(newline);
       if (o.isNotEmpty && o.last.isEmpty) o.removeLast();
-      if (o.length * a.length <= _maxCells &&
-          o.length * b.length <= _maxCells) {
-        fromBaseA = _keptFrom(o, a);
-        fromBaseB = _keptFrom(o, b);
+      final keptA = _keptFrom(o, a);
+      final keptB = _keptFrom(o, b);
+      if (keptA != null && keptB != null) {
+        fromBaseA = keptA;
+        fromBaseB = keptB;
       }
     }
   }
@@ -99,7 +101,6 @@ Uint8List? mergeAddedLines({
   final merged = <String>[];
   var i = 0;
   var j = 0;
-  final lcs = _lcsTable(a, b);
   final localOnly = <String>[];
   final remoteOnly = <String>[];
   bool flush() {
@@ -124,15 +125,13 @@ Uint8List? mergeAddedLines({
   }
 
   while (i < a.length || j < b.length) {
-    if (i < a.length && j < b.length && a[i] == b[j]) {
+    final pair = i < a.length ? pairs[i] : -1;
+    if (pair == j) {
       if (!flush()) return null;
       merged.add(a[i]);
       i++;
       j++;
-    } else if (j >= b.length ||
-        (i < a.length &&
-            lcs[(i + 1) * (b.length + 1) + j] >=
-                lcs[i * (b.length + 1) + j + 1])) {
+    } else if (i < a.length && pair < 0) {
       localOnly.add(fromBaseA[i] ? _dropped : a[i]);
       i++;
     } else {
@@ -206,30 +205,101 @@ List<int>? baseBeforeRename(List<List<int>> sides, String hash) {
 final String _dropped = String.fromCharCodes([0]);
 
 /// For each line of [side], whether it is a line of [base] that [side]
-/// kept (on the longest common subsequence of the two).
-List<bool> _keptFrom(List<String> base, List<String> side) {
+/// kept (on the longest common subsequence of the two). Null when the two
+/// differ too much to say.
+List<bool>? _keptFrom(List<String> base, List<String> side) {
+  final pairs = _pairLines(base, side);
+  if (pairs == null) return null;
   final kept = List.filled(side.length, false);
-  final lcs = _lcsTable(base, side);
-  final width = side.length + 1;
+  for (final j in pairs) {
+    if (j >= 0) kept[j] = true;
+  }
+  return kept;
+}
+
+/// Line pairs compared at most in a table. A longer page is compared by its
+/// differences instead ([_pairFewChanges]).
+const _maxCells = 4000000;
+
+/// Added plus removed lines a long page may have; past this the files are not
+/// notes two people typed into, and a conflict is the honest answer.
+const _maxChanges = 1500;
+
+/// For each line of [a], the index of the line of [b] it is paired with on a
+/// longest common subsequence, or -1. Null when two long texts differ in more
+/// than [_maxChanges] lines.
+Int32List? _pairLines(List<String> a, List<String> b) {
+  if (a.length * b.length > _maxCells) return _pairFewChanges(a, b);
+  final pairs = Int32List(a.length)..fillRange(0, a.length, -1);
+  final lcs = _lcsTable(a, b);
+  final width = b.length + 1;
   var i = 0;
   var j = 0;
-  while (i < base.length && j < side.length) {
-    if (base[i] == side[j]) {
-      kept[j] = true;
-      i++;
-      j++;
+  while (i < a.length && j < b.length) {
+    if (a[i] == b[j]) {
+      pairs[i++] = j++;
     } else if (lcs[(i + 1) * width + j] >= lcs[i * width + j + 1]) {
       i++;
     } else {
       j++;
     }
   }
-  return kept;
+  return pairs;
 }
 
-/// Line pairs compared at most; past this the files are not notes two
-/// people typed into, and a conflict is the honest answer.
-const _maxCells = 4000000;
+/// [_pairLines] for long texts with few differences (Myers' greedy diff): the
+/// work grows with the number of changes, not with the square of the length.
+Int32List? _pairFewChanges(List<String> a, List<String> b) {
+  final n = a.length;
+  final m = b.length;
+  final limit = n + m < _maxChanges ? n + m : _maxChanges;
+  // reach[k + offset]: the furthest line of [a] on diagonal k = i - j.
+  final offset = limit + 1;
+  final reach = Int32List(2 * limit + 3);
+  final steps = <Int32List>[];
+  for (var d = 0; d <= limit; d++) {
+    // Diagonals -d-1..d+1 as they were before this step, to walk back.
+    steps.add(
+      Int32List.sublistView(reach, offset - d - 1, offset + d + 2).sublist(0),
+    );
+    for (var k = -d; k <= d; k += 2) {
+      final down =
+          k == -d || (k != d && reach[offset + k - 1] < reach[offset + k + 1]);
+      var i = down ? reach[offset + k + 1] : reach[offset + k - 1] + 1;
+      var j = i - k;
+      while (i < n && j < m && a[i] == b[j]) {
+        i++;
+        j++;
+      }
+      reach[offset + k] = i;
+      if (i < n || j < m) continue;
+      return _walkBack(steps, n, m);
+    }
+  }
+  return null;
+}
+
+/// The pairs on the path that [_pairFewChanges] found, from its last step.
+Int32List _walkBack(List<Int32List> steps, int n, int m) {
+  final pairs = Int32List(n)..fillRange(0, n, -1);
+  var i = n;
+  var j = m;
+  for (var d = steps.length - 1; d >= 0; d--) {
+    final before = steps[d];
+    int reached(int k) => before[k + d + 1];
+    final k = i - j;
+    final down = k == -d || (k != d && reached(k - 1) < reached(k + 1));
+    final fromK = down ? k + 1 : k - 1;
+    final fromI = d == 0 ? 0 : reached(fromK);
+    final fromJ = d == 0 ? 0 : fromI - fromK;
+    while (i > fromI && j > fromJ) {
+      pairs[--i] = --j;
+    }
+    i = fromI;
+    j = fromJ;
+  }
+  return pairs;
+}
 
 final _timedEntry = RegExp(r'^\s*[-+*] (\d{1,2}):(\d{2})\b');
 

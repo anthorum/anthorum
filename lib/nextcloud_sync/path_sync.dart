@@ -514,6 +514,30 @@ extension _PathSync on NextcloudSync {
           unresolvedConflict = null;
           adoptRemoteConflict = true;
         }
+        // The same for a note an older build could not merge (a long page), when
+        // the text both sides last agreed on is still here. A question between
+        // this device and another remote is not this pass's to settle.
+        if (unresolvedConflict != null &&
+            unresolvedConflict.peerId ==
+                (config.isPeer ? config.peerId : null) &&
+            previous?.localSha256 != null) {
+          final base = await vault.localRevisionBytes(
+            path,
+            previous!.localSha256!,
+          );
+          if (base != null &&
+              await _mergeBothChanged(
+                    local: bytes,
+                    remote: remoteBytes,
+                    path: path,
+                    base: base,
+                  ) !=
+                  null) {
+            await _discardConflictsForPath(vault, path);
+            unresolvedConflict = null;
+            adoptRemoteConflict = true;
+          }
+        }
         final winner = fastForwardWinner(
           local: bytes,
           remote: await captured.file.readAsBytes(),

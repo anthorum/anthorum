@@ -229,6 +229,51 @@ void main() {
     expect(result.conflicts, 1);
   });
 
+  test('a waiting conflict on a long page settles by a merge', () async {
+    // 2026-12-26: a board of 3,560 lines stopped for its length and then
+    // waited, while its edits no longer reached the server.
+    const path = 'projects/board.typ';
+    String board({String first = 'todo', String last = 'todo'}) => [
+      for (var i = 0; i < 2600; i++)
+        'task $i ${i == 100
+            ? first
+            : i == 2500
+            ? last
+            : 'todo'}',
+      '',
+    ].join('\n');
+    final remote = <String, RemoteFile>{};
+    final server = await webDavServer(remote);
+    final root = await Directory.systemTemp.createTemp('long-conflict-');
+    addTearDown(() => server.close(force: true));
+    addTearDown(() => deleteTempDir(root));
+    final vault = Vault(root);
+    await vault.ensureCreated();
+    await vault.saveNote(path, board());
+    await NextcloudSync(nextcloudConfig(server)).sync(vault);
+    await NextcloudSync(nextcloudConfig(server)).sync(vault);
+
+    final theirs = utf8.encode(board(last: 'moved'));
+    remote[path] = RemoteFile(
+      bytes: theirs,
+      etag: '"phone"',
+      modified: DateTime.now().toUtc(),
+    );
+    await vault.saveNote(path, board(first: 'doing'));
+    await createSyncConflict(
+      vault,
+      path,
+      localBytes: utf8.encode(board(first: 'doing')),
+      remoteBytes: theirs,
+    );
+    final result = await NextcloudSync(nextcloudConfig(server)).sync(vault);
+    expect(result.conflicts, 0);
+    expect(await loadSyncConflicts(vault), isEmpty);
+    final both = board(first: 'doing', last: 'moved');
+    expect(await vault.storage.readText(path), both);
+    expect(utf8.decode(remote[path]!.bytes), both);
+  });
+
   test('conflict replacement treats NFC and NFD as the same path', () async {
     final root = await Directory.systemTemp.createTemp(
       'tylog-conflict-unicode-',
@@ -621,7 +666,10 @@ void main() {
     );
 
     await expectLater(
-      NextcloudSync(nextcloudConfig(server), canReplaceLocal: (_) => false).sync(vault),
+      NextcloudSync(
+        nextcloudConfig(server),
+        canReplaceLocal: (_) => false,
+      ).sync(vault),
       throwsA(isA<SyncDeferred>()),
     );
 
@@ -765,9 +813,7 @@ void main() {
     const base = '#import "/_system/tylog.typ" as tylog\n\n= 2026-08-19\n';
     const extended = '$base\n== Reading\n- something\n';
 
-    Future<
-      ({Vault vault, HttpServer server, Map<String, RemoteFile> remote})
-    >
+    Future<({Vault vault, HttpServer server, Map<String, RemoteFile> remote})>
     setup({required String local, required String remoteText}) async {
       final remote = <String, RemoteFile>{
         'notes/day.typ': RemoteFile(
@@ -1150,7 +1196,9 @@ void main() {
         'them', () async {
       final s = await setup(remoteAfter: 'remote note, rewritten');
       // The dialog is open with the old text; a sync brings the new one.
-      await NextcloudSync(nextcloudConfig(s.server)).sync(s.vault, trigger: 'poll');
+      await NextcloudSync(
+        nextcloudConfig(s.server),
+      ).sync(s.vault, trigger: 'poll');
 
       await expectLater(
         () => NextcloudSync(nextcloudConfig(s.server)).resolveConflict(
