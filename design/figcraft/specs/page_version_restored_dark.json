@@ -1,0 +1,145 @@
+{
+ "name": "Older version brought back · Dark",
+ "page": "Main pages",
+ "mode": "dark",
+ "source": "lib/widgets/page_versions_page.dart",
+ "slot": 955,
+ "top": [
+  {
+   "t": "appbar",
+   "leading": "arrow_back",
+   "v": "Garden plan",
+   "actions": [
+    "edit",
+    "cloud_done",
+    "more_vert"
+   ]
+  }
+ ],
+ "body": [
+  {
+   "t": "col",
+   "name": "Page text",
+   "gap": "s12",
+   "pad": [
+    "s8",
+    "editorInset",
+    "s24",
+    "editorInset"
+   ],
+   "c": [
+    {
+     "t": "text",
+     "v": "Garden plan",
+     "style": "headlineSmall",
+     "color": "onSurface",
+     "w": "fill"
+    },
+    {
+     "t": "text",
+     "v": "What to plant this spring, bed by bed.",
+     "style": "bodyLarge",
+     "color": "onSurface",
+     "w": "fill"
+    },
+    {
+     "t": "text",
+     "v": "Beds",
+     "style": "titleMedium",
+     "color": "onSurface",
+     "w": "fill"
+    },
+    {
+     "t": "row",
+     "gap": "s12",
+     "c": [
+      {
+       "t": "text",
+       "v": "•",
+       "style": "bodyLarge",
+       "color": "onSurface"
+      },
+      {
+       "t": "text",
+       "v": "Tomatoes by the south wall",
+       "style": "bodyLarge",
+       "color": "onSurface",
+       "w": "fill"
+      }
+     ]
+    },
+    {
+     "t": "row",
+     "gap": "s12",
+     "c": [
+      {
+       "t": "text",
+       "v": "•",
+       "style": "bodyLarge",
+       "color": "onSurface"
+      },
+      {
+       "t": "text",
+       "v": "Beans along the fence",
+       "style": "bodyLarge",
+       "color": "onSurface",
+       "w": "fill"
+      }
+     ]
+    },
+    {
+     "t": "row",
+     "gap": "s12",
+     "c": [
+      {
+       "t": "text",
+       "v": "•",
+       "style": "bodyLarge",
+       "color": "onSurface"
+      },
+      {
+       "t": "text",
+       "v": "Herbs near the kitchen door",
+       "style": "bodyLarge",
+       "color": "onSurface",
+       "w": "fill"
+      }
+     ]
+    },
+    {
+     "t": "text",
+     "v": "Care",
+     "style": "titleMedium",
+     "color": "onSurface",
+     "w": "fill"
+    },
+    {
+     "t": "text",
+     "v": "Mulch in April. Check the frost dates first.",
+     "style": "bodyLarge",
+     "color": "onSurface",
+     "w": "fill"
+    },
+    {
+     "t": "text",
+     "v": "Water early, before nine.",
+     "style": "bodyLarge",
+     "color": "onSurface",
+     "w": "fill"
+    }
+   ]
+  }
+ ],
+ "overlay": [
+  {
+   "x": 16,
+   "y": 728,
+   "node": {
+    "t": "snackbar",
+    "v": "Brought back 21 Dec 18:40",
+    "action": "Undo",
+    "w": 328
+   }
+  }
+ ]
+}

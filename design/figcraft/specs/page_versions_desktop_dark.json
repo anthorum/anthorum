@@ -1,0 +1,419 @@
+{
+ "name": "Older versions, desktop · Dark",
+ "page": "Main pages",
+ "mode": "dark",
+ "size": "desktop",
+ "source": "lib/widgets/page_versions_page.dart",
+ "slot": 957,
+ "top": [
+  {
+   "t": "appbar",
+   "leading": "arrow_back",
+   "v": "Older versions",
+   "sub": "Garden plan"
+  }
+ ],
+ "body": [
+  {
+   "t": "row",
+   "name": "Panes",
+   "h": "fill",
+   "w": "fill",
+   "c": [
+    {
+     "t": "col",
+     "name": "List pane",
+     "w": 360,
+     "h": "fill",
+     "c": [
+      {
+       "t": "col",
+       "name": "Versions",
+       "gap": 0,
+       "pad": [
+        0,
+        "s8"
+       ],
+       "c": [
+        {
+         "t": "row",
+         "name": "Day",
+         "pad": [
+          "s16",
+          "s8",
+          "s4",
+          "s8"
+         ],
+         "c": [
+          {
+           "t": "text",
+           "v": "Today",
+           "style": "labelMedium",
+           "color": "onSurfaceVariant",
+           "w": "fill"
+          }
+         ]
+        },
+        {
+         "t": "tile",
+         "name": "Version",
+         "title": "14:20",
+         "sub": "3 lines removed",
+         "pad": [
+          "s8",
+          "s8"
+         ],
+         "radius": 0,
+         "trail": [
+          {
+           "t": "pill",
+           "v": "Now",
+           "tone": "neutral"
+          }
+         ]
+        },
+        {
+         "t": "tile",
+         "name": "Version",
+         "title": "09:05",
+         "sub": "1 line added",
+         "pad": [
+          "s8",
+          "s8"
+         ],
+         "radius": 0
+        },
+        {
+         "t": "row",
+         "name": "Day",
+         "pad": [
+          "s16",
+          "s8",
+          "s4",
+          "s8"
+         ],
+         "c": [
+          {
+           "t": "text",
+           "v": "Mon 21 Dec",
+           "style": "labelMedium",
+           "color": "onSurfaceVariant",
+           "w": "fill"
+          }
+         ]
+        },
+        {
+         "t": "tile",
+         "name": "Version",
+         "title": "18:40",
+         "sub": "3 lines added, 1 removed",
+         "pad": [
+          "s8",
+          "s8"
+         ],
+         "radius": "medium",
+         "selected": true
+        },
+        {
+         "t": "tile",
+         "name": "Version",
+         "title": "18:32",
+         "sub": "1 line added, in a second copy of the page",
+         "pad": [
+          "s8",
+          "s8"
+         ],
+         "radius": 0
+        },
+        {
+         "t": "row",
+         "name": "Day",
+         "pad": [
+          "s16",
+          "s8",
+          "s4",
+          "s8"
+         ],
+         "c": [
+          {
+           "t": "text",
+           "v": "Sat 19 Dec",
+           "style": "labelMedium",
+           "color": "onSurfaceVariant",
+           "w": "fill"
+          }
+         ]
+        },
+        {
+         "t": "tile",
+         "name": "Version",
+         "title": "11:15",
+         "sub": "5 lines added",
+         "pad": [
+          "s8",
+          "s8"
+         ],
+         "radius": 0
+        },
+        {
+         "t": "tile",
+         "name": "Version",
+         "title": "10:50",
+         "sub": "First version",
+         "pad": [
+          "s8",
+          "s8"
+         ],
+         "radius": 0
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "t": "divider"
+    },
+    {
+     "t": "col",
+     "name": "Version pane",
+     "w": "fill",
+     "h": "fill",
+     "c": [
+      {
+       "t": "row",
+       "name": "Version bar",
+       "cross": "center",
+       "pad": [
+        "s8",
+        "s16"
+       ],
+       "c": [
+        {
+         "t": "text",
+         "v": "Mon 21 Dec, 18:40",
+         "style": "titleMedium",
+         "color": "onSurface",
+         "w": "fill"
+        },
+        {
+         "t": "iconbtn",
+         "v": "article"
+        },
+        {
+         "t": "button",
+         "v": "Bring back this version",
+         "kind": "filled",
+         "icon": "history"
+        }
+       ]
+      },
+      {
+       "t": "col",
+       "name": "Changes",
+       "pad": [
+        "s8",
+        "s16"
+       ],
+       "gap": "s8",
+       "c": [
+        {
+         "t": "text",
+         "v": "Compared with the page now. Tick lines to bring back only those.",
+         "style": "bodyMedium",
+         "color": "onSurfaceVariant",
+         "w": "fill"
+        },
+        {
+         "t": "row",
+         "name": "Same lines",
+         "minH": 48,
+         "cross": "center",
+         "c": [
+          {
+           "t": "text",
+           "v": "3 lines the same",
+           "style": "bodyMedium",
+           "color": "onSurfaceVariant",
+           "w": "fill"
+          },
+          {
+           "t": "icon",
+           "v": "unfold_more",
+           "color": "onSurfaceVariant"
+          }
+         ]
+        },
+        {
+         "t": "row",
+         "name": "Only in this version",
+         "gap": "s16",
+         "pad": [
+          "s12",
+          "s16"
+         ],
+         "radius": "medium",
+         "bg": "primaryContainer",
+         "w": "fill",
+         "c": [
+          {
+           "t": "checkbox",
+           "on": false
+          },
+          {
+           "t": "col",
+           "w": "fill",
+           "gap": "s4",
+           "c": [
+            {
+             "t": "text",
+             "v": "Only in this version",
+             "style": "labelMedium",
+             "color": "onPrimaryContainer",
+             "w": "fill"
+            },
+            {
+             "t": "text",
+             "v": "- Tomatoes by the south wall\n- Beans along the fence",
+             "style": "bodyMedium",
+             "color": "onPrimaryContainer",
+             "w": "fill"
+            }
+           ]
+          }
+         ]
+        },
+        {
+         "t": "row",
+         "name": "Same lines",
+         "minH": 48,
+         "cross": "center",
+         "c": [
+          {
+           "t": "text",
+           "v": "1 line the same",
+           "style": "bodyMedium",
+           "color": "onSurfaceVariant",
+           "w": "fill"
+          },
+          {
+           "t": "icon",
+           "v": "unfold_more",
+           "color": "onSurfaceVariant"
+          }
+         ]
+        },
+        {
+         "t": "row",
+         "name": "Added since",
+         "pad": [
+          "s12",
+          "s16"
+         ],
+         "radius": "medium",
+         "border": "outlineVariant",
+         "w": "fill",
+         "c": [
+          {
+           "t": "box",
+           "bg": "none",
+           "w": 18,
+           "h": 18,
+           "name": "Inset"
+          },
+          {
+           "t": "box",
+           "bg": "none",
+           "w": 16,
+           "h": 18,
+           "name": "Gap"
+          },
+          {
+           "t": "col",
+           "w": "fill",
+           "gap": "s4",
+           "c": [
+            {
+             "t": "text",
+             "v": "Added since",
+             "style": "labelMedium",
+             "color": "onSurfaceVariant",
+             "w": "fill"
+            },
+            {
+             "t": "text",
+             "v": "- Order seeds before February",
+             "style": "bodyMedium",
+             "color": "onSurface",
+             "w": "fill"
+            }
+           ]
+          }
+         ]
+        },
+        {
+         "t": "row",
+         "name": "Same lines",
+         "minH": 48,
+         "cross": "center",
+         "c": [
+          {
+           "t": "text",
+           "v": "2 lines the same",
+           "style": "bodyMedium",
+           "color": "onSurfaceVariant",
+           "w": "fill"
+          },
+          {
+           "t": "icon",
+           "v": "unfold_more",
+           "color": "onSurfaceVariant"
+          }
+         ]
+        },
+        {
+         "t": "row",
+         "name": "Only in this version",
+         "gap": "s16",
+         "pad": [
+          "s12",
+          "s16"
+         ],
+         "radius": "medium",
+         "bg": "primaryContainer",
+         "w": "fill",
+         "c": [
+          {
+           "t": "checkbox",
+           "on": false
+          },
+          {
+           "t": "col",
+           "w": "fill",
+           "gap": "s4",
+           "c": [
+            {
+             "t": "text",
+             "v": "Only in this version",
+             "style": "labelMedium",
+             "color": "onPrimaryContainer",
+             "w": "fill"
+            },
+            {
+             "t": "text",
+             "v": "Water early, before nine.",
+             "style": "bodyMedium",
+             "color": "onPrimaryContainer",
+             "w": "fill"
+            }
+           ]
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}

@@ -318,7 +318,12 @@ void main() {
       expect(find.byTooltip('Add to favorites'), findsOneWidget);
       await tester.tap(find.byTooltip('Page actions'));
       await tester.pumpAndSettle();
-      expect(menu(), ['Linked pages', 'Share as PDF', 'Delete page…']);
+      expect(menu(), [
+        'Linked pages',
+        'Share as PDF',
+        'Older versions',
+        'Delete page…',
+      ]);
       await tester.tapAt(const Offset(200, 500));
       await tester.pumpAndSettle();
 
