@@ -992,6 +992,76 @@ This is the one list of planned work. Every planned task is on it, under its goa
   tags: ("g1",),
 )
 
+#tylog.task(
+  id: "AUD.45.1",
+  text: "dedupe --apply compares the whole file, so two pages that differ only above the page header are not taken...",
+  status: "todo",
+  tags: ("g1",),
+)
+
+#tylog.task(
+  id: "AUD.45.2",
+  text: "dedupe leaves the pages it skips as they are, with no new id (found by the device check of 26 Dec 2026)",
+  status: "todo",
+  tags: ("g1",),
+)
+
+#tylog.task(
+  id: "AUD.45.3",
+  text: "share-build row D.3 of the device check (detail in the private list) (found by the device check of 26 Dec...",
+  status: "todo",
+  tags: ("g1",),
+)
+
+#tylog.task(
+  id: "AUD.45.4",
+  text: "share-build sends a picture that the page shows with plain #image() (found by the device check of 26 Dec 2026)",
+  status: "todo",
+  tags: ("g1",),
+)
+
+#tylog.task(
+  id: "AUD.45.5",
+  text: "Several facts add in the same second all stay (found by the device check of 26 Dec 2026)",
+  status: "todo",
+  tags: ("g1",),
+)
+
+#tylog.task(
+  id: "AUD.45.6",
+  text: "heal --apply and --claim with a wrong path stop with a message and make no folder (found by the device...",
+  status: "todo",
+  tags: ("g1",),
+)
+
+#tylog.task(
+  id: "AUD.45.7",
+  text: "A table cell, code line or formula that changed on disk while the page is open is shown, and typing does...",
+  status: "todo",
+  tags: ("g1",),
+)
+
+#tylog.task(
+  id: "AUD.45.8",
+  text: "After a quit with unsaved text on two pages, a page that can't be written does not hold back the other,...",
+  status: "todo",
+  tags: ("g1",),
+)
+
+#tylog.task(
+  id: "AUD.45.9",
+  text: "Owner's choice, which side wins when unsaved text comes back and the page is newer (today the unsaved text...",
+  status: "todo",
+  tags: ("g1",),
+)
+
+#tylog.task(
+  id: "AUD.45.10",
+  text: "Owner's choice, how much memory or time one page may take in preview and PDF, then the limit is built...",
+  status: "todo",
+  tags: ("g1",),
+)
+
 == G2 Plan in the app
 
 #tylog.task(
