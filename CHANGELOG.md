@@ -65,6 +65,7 @@ their history is in the commit log and the GitHub release notes.
 - When an agent starts the clock of a new task, the running task is stopped only after the new one is saved.
 - At start, a page that cannot be written yet no longer holds back the text kept for other pages; a message names the page that waits.
 - `anthorum preview` follows changes in a project that lies in a hidden folder.
+- A page that names a picture your vault does not hold is shown in Preview and shared as PDF again; only the picture is left empty.
 - Connected agents get answers faster in a big vault: pages that did not change are not read again for each question.
 - A page that never finishes compiling no longer hangs the health report, `anthorum export` or `repair-merges`; it is stopped after a minute and named.
 - What is typed in an open record, a table row or a scan form is now written when you quit the app.

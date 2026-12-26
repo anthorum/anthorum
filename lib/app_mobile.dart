@@ -2111,8 +2111,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
         key == _loadedAssetKey &&
         identical(vault, _loadedAssetVault) &&
         referencedAssetPaths(source).every(
-          (p) =>
-              _noteAssetFiles.containsKey(p.replaceFirst(RegExp(r'^/+'), '')),
+          (p) => _noteAssetFiles.containsKey(p.startsWith('/') ? p : '/$p'),
         )) {
       return _assetLoadFuture!;
     }
@@ -2135,17 +2134,17 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
       }
       return;
     }
-    final paths = referencedAssetPaths(source);
-    for (final path in paths) {
+    for (final path in referencedAssetPaths(source)) {
       final relative = path.replaceFirst(RegExp(r'^/+'), '');
       try {
         final bytes = await v.storage.readBytes(relative);
         loaded[relative] = bytes;
         loaded['/$relative'] = bytes;
       } catch (_) {
-        // Missing asset: leave it out; the compiler reports file-not-found.
+        // Left out. A picture the vault lacks gets its stand-in below.
       }
     }
+    loaded.addAll(await missingPictureStandIns(v.storage, source, note ?? ''));
     if (!mounted || revision != _assetRevision || vault != v) return;
     _noteAssetFiles
       ..clear()
