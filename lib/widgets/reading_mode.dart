@@ -5,9 +5,9 @@ import 'package:flutter/services.dart';
 import 'package:anthorum_core/anthorum_core.dart' show Annotation;
 
 import '../rich_editor.dart';
-import 'constants.dart';
-import 'ds/app_sheet.dart';
-import 'app_icons.dart';
+import '../ds/constants.dart';
+import '../ds/app_sheet.dart';
+import '../ds/app_icons.dart';
 
 class ReadingMode extends StatefulWidget {
   /// Every article has a state of its own: its place in the text, its rating.

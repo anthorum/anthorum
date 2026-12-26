@@ -1,8 +1,8 @@
 import 'package:material_ui/material_ui.dart';
 
-import '../app_icons.dart';
-import '../constants.dart';
-import '../loading.dart';
+import 'app_icons.dart';
+import 'constants.dart';
+import 'loading.dart';
 
 /// What a whole surface shows when it has nothing to list: icon, title, a
 /// one-line [hint] that says what would fill it, and up to two actions.

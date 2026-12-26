@@ -1,7 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
-import '../app_icons.dart';
-import '../constants.dart';
+import 'app_icons.dart';
+import 'constants.dart';
 
 /// The one search field: outlined, dense, a search icon in front and a clear
 /// button once there is text.

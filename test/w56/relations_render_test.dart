@@ -17,7 +17,7 @@ import 'package:anthorum/table/database_controller.dart';
 import 'package:anthorum/table/database_screen.dart';
 import 'package:anthorum/table/record_peek.dart';
 import 'package:anthorum/table/relation_picker.dart';
-import 'package:anthorum/widgets/constants.dart';
+import 'package:anthorum/ds/constants.dart';
 import 'package:anthorum/widgets/entity_header.dart';
 import 'package:anthorum/widgets/entity_relationships.dart';
 import 'package:anthorum_core/table.dart';

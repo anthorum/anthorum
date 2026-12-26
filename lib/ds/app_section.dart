@@ -1,6 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
-import '../constants.dart';
+import 'constants.dart';
 
 /// A titled group of rows in a settings page or sheet: a divider, a small
 /// `labelMedium` header announced as a heading, then [children] (usually

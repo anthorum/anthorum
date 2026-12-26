@@ -1,6 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
-import '../constants.dart';
+import 'constants.dart';
 
 /// Fades the trailing edge of a horizontal scroller while more of it lies
 /// past that edge, so a cut-off chip or tab reads as "scroll for more"

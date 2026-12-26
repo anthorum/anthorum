@@ -1,14 +1,14 @@
 import 'dart:async';
 import 'dart:typed_data';
 import 'package:material_ui/material_ui.dart';
-import 'app_icons.dart';
-import 'constants.dart';
+import '../ds/app_icons.dart';
+import '../ds/constants.dart';
 import '../date_format.dart';
 import '../models.dart';
 import '../controlled_editor.dart' show localTime;
 import '../incoming_day.dart';
-import 'kept_picture.dart';
-import 'ds/app_sheet.dart';
+import '../ds/kept_picture.dart';
+import '../ds/app_sheet.dart';
 
 /// `28 Dec 23:59`, or only the day.
 String _eventWhen(NoteRef note) {

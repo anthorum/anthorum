@@ -9,8 +9,8 @@ import 'package:anthorum_core/table.dart';
 
 import '../rich_editor.dart';
 import '../diagnostics/app_log.dart';
-import '../widgets/app_icons.dart';
-import '../widgets/guarded.dart';
+import '../ds/app_icons.dart';
+import '../ds/guarded.dart';
 import 'csv_table_source.dart';
 import 'note_table_source.dart';
 import 'database_controller.dart';

@@ -3,8 +3,8 @@ import 'dart:async';
 import 'package:flutter/semantics.dart' show CustomSemanticsAction;
 import 'package:material_ui/material_ui.dart';
 
-import '../../desktop.dart';
-import '../constants.dart';
+import '../desktop.dart';
+import 'constants.dart';
 
 /// What stands in a [KanbanColumn], from top to bottom.
 sealed class KanbanItem {

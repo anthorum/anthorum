@@ -1,7 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
-import '../app_icons.dart';
-import '../constants.dart';
+import 'app_icons.dart';
+import 'constants.dart';
 
 /// The color treatment used by a property pill.
 enum PropertyPillTone { neutral, primary, tertiary }

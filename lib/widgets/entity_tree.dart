@@ -1,7 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../models.dart';
-import 'constants.dart';
+import '../ds/constants.dart';
 
 class EntityTreeNode {
   const EntityTreeNode(this.note, this.children, this.matched);

@@ -19,19 +19,19 @@ import 'package:anthorum_core/anthorum_core.dart'
         erSchemaBoard,
         writeBoard;
 
-import '../widgets/app_icons.dart';
-import '../widgets/board_filter.dart' show activeFilterChips;
-import '../widgets/constants.dart';
-import '../widgets/ds/app_section.dart';
-import '../widgets/ds/app_empty_state.dart';
-import '../widgets/ds/app_search_field.dart';
-import '../widgets/ds/app_sheet.dart';
-import '../widgets/ds/kind_menu.dart';
-import '../widgets/ds/library_toolbar.dart';
-import '../widgets/ds/record_card.dart';
-import '../widgets/dialogs.dart';
-import '../widgets/snack.dart';
-import '../widgets/loading.dart';
+import '../ds/app_icons.dart';
+import 'board_filter.dart' show activeFilterChips;
+import '../ds/constants.dart';
+import '../ds/app_section.dart';
+import '../ds/app_empty_state.dart';
+import '../ds/app_search_field.dart';
+import '../ds/app_sheet.dart';
+import '../ds/kind_menu.dart';
+import '../ds/library_toolbar.dart';
+import '../ds/record_card.dart';
+import '../ds/dialogs.dart';
+import '../ds/snack.dart';
+import '../ds/loading.dart';
 import 'add_field_dialog.dart';
 import 'column_menu.dart';
 import 'cell_editor.dart';

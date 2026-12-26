@@ -1,6 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
-import '../constants.dart';
+import 'constants.dart';
 
 /// The one row style for settings pages, the More drawer and other padded
 /// containers: leading icon, title, optional subtitle and trailing widget.

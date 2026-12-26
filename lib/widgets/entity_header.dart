@@ -9,14 +9,14 @@ import 'package:anthorum_core/table.dart';
 import 'package:anthorum_core/anthorum_core.dart'
     show Board, notePicture, picturePaths, picturesField, parseGitHubRepo;
 
-import 'app_icons.dart';
+import '../ds/app_icons.dart';
 import '../family_trees.dart';
 import '../calendar_feeds.dart' show googleCalendarTemplateUrl;
 import '../models.dart';
-import 'constants.dart';
-import 'ds/property_pill.dart';
-import 'ds/record_properties.dart';
-import 'snack.dart';
+import '../ds/constants.dart';
+import '../ds/property_pill.dart';
+import '../ds/record_properties.dart';
+import '../ds/snack.dart';
 import 'task_pictures.dart';
 import 'whiteboard.dart';
 

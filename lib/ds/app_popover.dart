@@ -4,7 +4,7 @@ import 'package:flutter/gestures.dart';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../constants.dart';
+import 'constants.dart';
 
 /// From this window width (Material 3 "expanded") a short choice opens next to
 /// what was pressed instead of at the bottom edge.

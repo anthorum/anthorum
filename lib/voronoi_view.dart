@@ -2,16 +2,16 @@ import 'dart:math' as math;
 
 import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
-import 'widgets/constants.dart';
+import 'ds/constants.dart';
 import 'package:flutter/semantics.dart';
 import 'package:anthorum_core/anthorum_core.dart';
 
 import 'graph.dart' show colorForSlot;
 import 'widgets/graph_label.dart';
-import 'widgets/guarded.dart';
-import 'widgets/app_icons.dart';
-import 'widgets/ds/app_empty_state.dart';
-import 'widgets/loading.dart';
+import 'ds/guarded.dart';
+import 'ds/app_icons.dart';
+import 'ds/app_empty_state.dart';
+import 'ds/loading.dart';
 
 /// A cell's fill: [base] lerped toward the surface by `0.35 + t`, where
 /// `t = (0.18 * depth + (oddSibling ? 0.07 : 0)).clamp(0, 0.6)`.

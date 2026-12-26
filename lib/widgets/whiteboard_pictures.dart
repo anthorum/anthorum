@@ -8,9 +8,9 @@ import 'package:flutter/services.dart' show MissingPluginException;
 import 'package:material_ui/material_ui.dart';
 import 'package:pasteboard/pasteboard.dart';
 
-import 'constants.dart';
-import 'ds/app_sheet.dart';
-import 'snack.dart';
+import '../ds/constants.dart';
+import '../ds/app_sheet.dart';
+import '../ds/snack.dart';
 import 'whiteboard_colors.dart';
 import 'whiteboard_selection.dart';
 import '../desktop.dart';

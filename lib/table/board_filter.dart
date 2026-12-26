@@ -4,11 +4,11 @@ import 'package:material_ui/material_ui.dart';
 import 'package:anthorum_core/anthorum_core.dart';
 import 'package:anthorum_core/table.dart';
 
-import '../table/database_controller.dart';
-import '../table/display_sheet.dart' show viewWith;
-import '../table/filter_ops.dart';
-import 'constants.dart';
-import 'ds/edge_fade.dart';
+import 'database_controller.dart';
+import 'display_sheet.dart' show viewWith;
+import 'filter_ops.dart';
+import '../ds/constants.dart';
+import '../ds/edge_fade.dart';
 
 /// A board's tasks as a [TableSource], so the filter, sort and group sheet of
 /// tables works on a board. Read only: tasks change through the board.

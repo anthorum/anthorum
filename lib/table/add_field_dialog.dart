@@ -3,9 +3,9 @@ import 'package:anthorum_core/table.dart' show ColumnType;
 import 'package:anthorum_core/anthorum_core.dart'
     show AddFieldStatus, scanCollectionSlug, transliterationVariants;
 
-import '../widgets/constants.dart';
-import '../widgets/ds/field_type_icons.dart';
-import '../widgets/snack.dart';
+import '../ds/constants.dart';
+import '../ds/field_type_icons.dart';
+import '../ds/snack.dart';
 
 typedef _Type = ({String label, String slot, ColumnType column});
 

@@ -1,7 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../processing_jobs.dart';
-import 'guarded.dart';
+import '../ds/guarded.dart';
 
 class FailedArticleRow extends StatelessWidget {
   const FailedArticleRow({super.key, required this.jobs, required this.job});

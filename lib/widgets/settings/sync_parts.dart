@@ -12,11 +12,11 @@ import '../../p2p/sync_attention.dart';
 import '../../p2p/sync_overview.dart';
 import '../../p2p/sync_record.dart';
 import '../../sync_notices.dart';
-import '../app_icons.dart';
-import '../constants.dart';
-import '../ds/app_sheet.dart';
-import '../ds/app_tile.dart';
-import '../snack.dart';
+import '../../ds/app_icons.dart';
+import '../../ds/constants.dart';
+import '../../ds/app_sheet.dart';
+import '../../ds/app_tile.dart';
+import '../../ds/snack.dart';
 import 'sync_waiting_page.dart';
 
 /// Tags offered on every device even before one is used.

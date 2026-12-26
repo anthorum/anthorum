@@ -209,7 +209,7 @@
       "files": [
         "lib/image_crop.dart",
         "lib/unused_pictures.dart",
-        "lib/widgets/kept_picture.dart",
+        "lib/ds/kept_picture.dart",
         "lib/widgets/picture_split.dart",
         "lib/widgets/picture_viewer.dart",
         "packages/anthorum_core/lib/src/pictures.dart"
@@ -259,7 +259,7 @@
         "lib/widgets/link_part_sheet.dart",
         "lib/widgets/linked_references.dart",
         "lib/widgets/links_panel.dart",
-        "lib/widgets/note_picker_sheet.dart",
+        "lib/ds/note_picker_sheet.dart",
         "lib/widgets/pick_link_target_sheet.dart",
         "packages/anthorum_core/lib/src/scanner/link_resolution.dart"
       ]
@@ -314,7 +314,7 @@
         "lib/knowledge_screen.dart",
         "lib/saved_searches.dart",
         "lib/search_match_label.dart",
-        "lib/widgets/debounced_search_paths.dart",
+        "lib/ds/debounced_search_paths.dart",
         "lib/widgets/search_reveal.dart",
         "packages/anthorum_core/lib/search_index.dart",
         "packages/anthorum_core/lib/src/query_needles.dart",
@@ -382,7 +382,7 @@
       ],
       "files": [
         "lib/table/database_board.dart",
-        "lib/widgets/board_filter.dart",
+        "lib/table/board_filter.dart",
         "lib/widgets/board_levels.dart",
         "lib/widgets/board_removal.dart",
         "lib/widgets/boards_tab.dart",
@@ -1739,7 +1739,7 @@
     "design_assets": {
       "name": "Design system and frames",
       "group": "shared",
-      "where": "lib/widgets/ds, design/",
+      "where": "lib/ds, design/",
       "surfaces": [
         "design system"
       ],
@@ -1747,18 +1747,18 @@
         "docs/design-system.md"
       ],
       "files": [
-        "lib/widgets/app_icons.dart",
-        "lib/widgets/constants.dart",
-        "lib/widgets/dialogs.dart",
-        "lib/widgets/ds/",
-        "lib/widgets/guarded.dart",
-        "lib/widgets/loading.dart",
+        "lib/ds/app_icons.dart",
+        "lib/ds/constants.dart",
+        "lib/ds/dialogs.dart",
+        "lib/ds/",
+        "lib/ds/guarded.dart",
+        "lib/ds/loading.dart",
         "lib/widgets/on_shown.dart",
-        "lib/widgets/progress_dialog.dart",
-        "lib/widgets/remove_asks.dart",
+        "lib/ds/progress_dialog.dart",
+        "lib/ds/remove_asks.dart",
         "lib/widgets/save_or_share.dart",
-        "lib/widgets/snack.dart",
-        "lib/widgets/unsaved_guard.dart",
+        "lib/ds/snack.dart",
+        "lib/ds/unsaved_guard.dart",
         "tool/design_tokens_gen.dart",
         "tool/diagram_goldens.sh"
       ]

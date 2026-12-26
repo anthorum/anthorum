@@ -5,11 +5,11 @@ import 'package:material_ui/material_ui.dart';
 import 'package:two_dimensional_scrollables/two_dimensional_scrollables.dart';
 import 'package:anthorum_core/table.dart';
 
-import '../widgets/app_icons.dart';
-import '../widgets/constants.dart';
+import '../ds/app_icons.dart';
+import '../ds/constants.dart';
 import '../date_format.dart';
-import '../widgets/ds/field_type_icons.dart';
-import '../widgets/ds/property_pill.dart';
+import '../ds/field_type_icons.dart';
+import '../ds/property_pill.dart';
 
 const _kMinColumnWidth = 96.0;
 const _kMaxColumnWidth = 280.0;

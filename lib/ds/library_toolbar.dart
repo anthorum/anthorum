@@ -1,6 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
-import '../constants.dart';
+import 'constants.dart';
 import 'app_search_field.dart';
 import 'edge_fade.dart';
 

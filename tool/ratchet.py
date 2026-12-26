@@ -80,7 +80,7 @@ def direct_writes(text):
 RULES = {
     "Raw errors on screen": (
         IN_LIB, raw_errors,
-        "Say it in plain words: guarded() or showError() (lib/widgets/guarded.dart, snack.dart), errorText() for a "
+        "Say it in plain words: guarded() or showError() (lib/ds/guarded.dart, snack.dart), errorText() for a "
         "text of your own, LoadView for something that loads. They keep the raw error in the log and behind Details."),
     "Errors swallowed whole": (
         IN_CORE, matches(r"(?<!\w )\bcatch \(_|\bcatchError\(\(_|\bon Object \{"),

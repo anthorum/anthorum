@@ -6,8 +6,8 @@ import 'package:anthorum_core/anthorum_core.dart'
 
 import 'app_icons.dart';
 import 'constants.dart';
-import 'ds/app_search_field.dart';
-import 'ds/app_sheet.dart';
+import 'app_search_field.dart';
+import 'app_sheet.dart';
 
 /// Returned by [NotePickerSheet] when its typed-text create row is tapped.
 class NotePickerCreate {

@@ -7,11 +7,11 @@ import 'package:material_ui/material_ui.dart';
 import '../../p2p/sync_history.dart';
 import '../../table/content_list.dart';
 import '../../table/filter_ops.dart';
-import '../app_icons.dart';
+import '../../ds/app_icons.dart';
 import '../../date_format.dart';
-import '../ds/app_empty_state.dart';
-import '../ds/app_tile.dart';
-import '../snack.dart';
+import '../../ds/app_empty_state.dart';
+import '../../ds/app_tile.dart';
+import '../../ds/snack.dart';
 import 'sync_parts.dart' show shortDeviceId;
 
 /// One line of the history: what happened, in which vault, and the note's

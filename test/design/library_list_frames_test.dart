@@ -16,7 +16,7 @@ import 'dart:ui' as ui;
 import 'package:anthorum/models.dart';
 import 'package:anthorum/table/content_list.dart';
 import 'package:anthorum/widgets/audio_shelf.dart';
-import 'package:anthorum/widgets/constants.dart';
+import 'package:anthorum/ds/constants.dart';
 import 'package:anthorum/widgets/library_add_dialogs.dart';
 import 'package:anthorum/widgets/work_surface.dart';
 import 'package:anthorum_core/storage.dart' show LocalVaultStorage;

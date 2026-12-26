@@ -1,8 +1,8 @@
 import 'package:material_ui/material_ui.dart';
 
-import 'dialogs.dart';
-import 'progress_dialog.dart';
-import 'snack.dart';
+import '../ds/dialogs.dart';
+import '../ds/progress_dialog.dart';
+import '../ds/snack.dart';
 import '../workspace_controller.dart';
 
 /// Rewrites every note the [transform] changes, but only after saying how

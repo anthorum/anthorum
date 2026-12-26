@@ -2,10 +2,10 @@
 """List import cycles, imports against the layers and the biggest Dart libraries.
 
     python3 tool/cycles.py               # the report (also tool/explore.sh --cycles)
-    python3 tool/cycles.py --base HEAD^1 # CI: fails when a number is higher than at that commit
+    python3 tool/cycles.py --base HEAD^1 # CI: fails on any cycle or upward import, and on a bigger biggest library
 
-The commit before is the ceiling, so there is no list of old faults to keep up
-to date and the numbers can only go down. Reads the files only: no Dart needed.
+Cycles and upward imports are at 0 and stay there (CON.8). For the biggest
+library the commit before is the ceiling, so it can only get smaller. Reads the files only: no Dart needed.
 
 - A library is a file with its `part` files; tests and generated files are left out.
 - A file cycle: libraries that reach each other through imports and exports.
@@ -57,7 +57,7 @@ LAYERS = [
         web_clip_server.dart write_turns.dart"""),
     ("state", "audio_note_writes.dart incoming_writes.dart screenshot_import.dart vault_service.dart vault_worker.dart workspace_controller.dart"),
     ("ui", """
-        atlas.dart atlas_views.dart board_pdf.dart graph.dart graph_export.dart graph_layout.dart image_crop.dart knowledge_screen.dart month_calendar.dart
+        atlas.dart atlas_views.dart board_pdf.dart ds graph.dart graph_export.dart graph_layout.dart image_crop.dart knowledge_screen.dart month_calendar.dart
         news pdf/pdf_reader_screen.dart pdf/pdf_text_view.dart review rich_editor.dart
         rich_editor/block_palette.dart rich_editor/math_view.dart scan table voronoi_view.dart widgets"""),
     ("app", "app_mobile app_mobile.dart cli_setup.dart main.dart"),
@@ -165,19 +165,18 @@ def arrow(edge):
 
 
 def problems(now, before):
-    """What is worse than before; empty when nothing is."""
+    """What must not be there, and what is worse than before; empty when nothing is."""
     out = []
 
-    def check(what, new, old, how):
-        if len(new) > len(old):
-            out.append("\n".join([f"{what}: {len(old)} before, {len(new)} now. {how}"]
-                                 + [f"  new: {line}" for line in sorted(set(new) - set(old))]))
+    def check(what, found, how):
+        if found:
+            out.append("\n".join([f"{what}: {len(found)}, must be 0. {how}"] + [f"  {line}" for line in sorted(found)]))
 
-    check("Imports inside file cycles", {arrow(e) for e in now.cyclic}, {arrow(e) for e in before.cyclic},
+    check("Imports inside file cycles", {arrow(e) for e in now.cyclic},
           "Move what both files need into a third file.")
-    check("Folder cycles", {" <-> ".join(p) for p in now.pairs}, {" <-> ".join(p) for p in before.pairs},
+    check("Folder cycles", {" <-> ".join(p) for p in now.pairs},
           "Two folders import each other; let one of them know nothing of the other.")
-    check("Upward imports", {arrow(e) for e in now.upward}, {arrow(e) for e in before.upward},
+    check("Upward imports", {arrow(e) for e in now.upward},
           "A lower layer (LAYERS in tool/cycles.py) must not import a higher one: pass the value in, "
           "or move the shared code down.")
     if now.lines and before.lines:
@@ -219,7 +218,7 @@ def by_file(g):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("--base", metavar="COMMIT", help="fail when a number is higher than at COMMIT")
+    parser.add_argument("--base", metavar="COMMIT", help="fail on a cycle, an upward import, or a biggest library bigger than at COMMIT")
     parser.add_argument("--files", action="store_true", help="one line per file: its cycle and its upward imports")
     args = parser.parse_args()
     now = Graph(from_disk())
@@ -230,9 +229,8 @@ def main():
         print(report(now))
         return 0
     found = problems(now, Graph(from_commit(args.base)))
-    print("\n".join(found) or f"No worse than {args.base}: {len(now.cyclic)} imports in file cycles, "
-          f"{len(now.pairs)} folder cycles, {len(now.upward)} upward imports, "
-          f"biggest library {now.biggest()[0][1]:,} lines.")
+    print("\n".join(found) or f"No cycles, no upward imports, biggest library {now.biggest()[0][1]:,} lines, "
+          f"no bigger than at {args.base}.")
     return 1 if found else 0
 
 

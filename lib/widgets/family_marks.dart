@@ -2,7 +2,7 @@ import 'dart:math' as math;
 
 import 'package:material_ui/material_ui.dart';
 
-import 'constants.dart';
+import '../ds/constants.dart';
 
 /// The genealogy shape before a name: square (male), circle (female),
 /// diamond (not given).

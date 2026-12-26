@@ -2,7 +2,7 @@
  "name": "Library kind menu · Light",
  "page": "Main pages",
  "mode": "light",
- "source": "lib/widgets/ds/kind_menu.dart",
+ "source": "lib/ds/kind_menu.dart",
  "slot": 144,
  "top": [
   {

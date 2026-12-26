@@ -2,9 +2,9 @@ import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
 
-import '../../diagnostics/app_log.dart';
-import '../../error_text.dart';
-import '../loading.dart';
+import '../diagnostics/app_log.dart';
+import '../error_text.dart';
+import 'loading.dart';
 import 'app_empty_state.dart';
 
 /// Loads something once and shows it: a spinner, then [builder], or an error

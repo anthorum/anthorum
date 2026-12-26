@@ -1,10 +1,10 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:anthorum_core/table.dart';
 
-import '../widgets/constants.dart';
-import '../widgets/ds/app_empty_state.dart';
-import '../widgets/ds/kanban.dart';
-import '../widgets/ds/record_card.dart';
+import '../ds/constants.dart';
+import '../ds/app_empty_state.dart';
+import '../ds/kanban.dart';
+import '../ds/record_card.dart';
 
 /// The records of a database as columns: one per group of the view's group
 /// field, in the given order.

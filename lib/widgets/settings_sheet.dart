@@ -10,8 +10,8 @@ import '../workspace_controller.dart';
 import '../github/github_auth.dart' show githubToken;
 import '../ai/ai_settings.dart';
 import '../audio/processing_policy.dart';
-import 'constants.dart';
-import 'ds/app_search_field.dart';
+import '../ds/constants.dart';
+import '../ds/app_search_field.dart';
 import '../surfaces.dart';
 
 /// Route name prefix of Settings and its pages ([_closeSettings] in the app).

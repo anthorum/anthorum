@@ -1,4 +1,4 @@
-"""The import check: cycles, layers and library sizes may only get better."""
+"""The import check: no cycles, no upward imports, and the biggest library may only get smaller."""
 import subprocess
 
 import cycles
@@ -38,7 +38,7 @@ def test_parts_count_as_their_library():
 def test_a_new_upward_import_fails():
     g = changed(lib__ai__ask="import '../app_mobile.dart' as app;\n")
     assert g.upward == {("lib/ai/ask.dart", "lib/app_mobile.dart")}
-    assert any(p.startswith("Upward imports: 0 before, 1 now") and "lib/ai/ask.dart -> lib/app_mobile.dart" in p
+    assert any(p.startswith("Upward imports: 1, must be 0") and "lib/ai/ask.dart -> lib/app_mobile.dart" in p
                for p in problems(g, Graph(CLEAN)))
 
 
@@ -49,11 +49,12 @@ def test_the_longest_name_gives_the_layer():
 def test_a_file_cycle_and_a_bigger_one_fail():
     two = changed(lib__widgets__card="import 'b.dart';\n", lib__widgets__b="export 'card.dart';\n")
     assert two.cycles == [["lib/widgets/b.dart", "lib/widgets/card.dart"]]
-    assert "Imports inside file cycles: 0 before, 2 now" in only(problems(two, Graph(CLEAN)))
+    assert "Imports inside file cycles: 2, must be 0" in only(problems(two, Graph(CLEAN)))
     three = changed(lib__widgets__card="import 'b.dart';\n", lib__widgets__b="export 'card.dart';\nimport 'c.dart';\n",
                     lib__widgets__c="import 'card.dart';\n")
-    assert "2 before, 4 now" in only(problems(three, two))
-    assert problems(two, three) == []
+    # An old cycle is no excuse for one.
+    assert "4, must be 0" in only(problems(three, two))
+    assert "2, must be 0" in only(problems(two, three))
 
 
 def test_a_folder_cycle_without_a_file_cycle_fails():
@@ -105,3 +106,8 @@ def test_the_report_reads_this_repository():
     g = Graph(cycles.from_disk())
     assert len(g.imports) > 1000
     assert g.biggest()[0][0] in cycles.report(g)
+
+
+def test_this_repository_has_no_cycles_and_no_upward_imports():
+    g = Graph(cycles.from_disk())
+    assert problems(g, g) == []

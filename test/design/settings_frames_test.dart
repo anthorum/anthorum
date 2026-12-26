@@ -22,8 +22,8 @@ import 'package:anthorum_core/anthorum_core.dart'
         readHealer;
 import 'package:anthorum/vault.dart';
 import 'package:anthorum/vault_registry.dart';
-import 'package:anthorum/widgets/constants.dart';
-import 'package:anthorum/widgets/ds/app_sheet.dart';
+import 'package:anthorum/ds/constants.dart';
+import 'package:anthorum/ds/app_sheet.dart';
 import 'package:anthorum/widgets/settings/about_page.dart';
 import 'package:anthorum/widgets/settings/ai_page.dart';
 import 'package:anthorum/widgets/settings/calendars_page.dart';

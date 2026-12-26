@@ -3,8 +3,8 @@
 /// Reference: `docs/design-system.md`. Guards: `test/design_tokens_test.dart`.
 library;
 
-export '../app_icons.dart';
-export '../constants.dart'
+export 'app_icons.dart';
+export 'constants.dart'
     show
         kEditorInset,
         kElevation0,
@@ -58,12 +58,12 @@ export '../constants.dart'
         anthorumColorScheme,
         anthorumTheme,
         warningColor;
-export '../dialogs.dart';
-export '../guarded.dart';
-export '../loading.dart';
-export '../progress_dialog.dart';
-export '../snack.dart';
-export '../unsaved_guard.dart';
+export 'dialogs.dart';
+export 'guarded.dart';
+export 'loading.dart';
+export 'progress_dialog.dart';
+export 'snack.dart';
+export 'unsaved_guard.dart';
 export 'app_empty_state.dart';
 export 'app_popover.dart';
 export 'app_search_field.dart';

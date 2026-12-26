@@ -2,7 +2,7 @@
  "name": "Vault did not open \u00b7 Dark",
  "page": "Sheets & Dialogs",
  "mode": "dark",
- "source": "lib/widgets/dialogs.dart",
+ "source": "lib/ds/dialogs.dart",
  "slot": 109,
  "top": [],
  "body": [],

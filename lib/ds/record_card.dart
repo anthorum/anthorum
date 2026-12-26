@@ -1,8 +1,8 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:anthorum_core/table.dart';
 
-import '../constants.dart';
-import '../../date_format.dart';
+import 'constants.dart';
+import '../date_format.dart';
 import 'property_field.dart';
 
 /// A flat card showing a record title and its fields.

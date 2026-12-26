@@ -3,10 +3,10 @@ import 'package:material_ui/material_ui.dart';
 import 'package:anthorum/table/add_field_dialog.dart';
 import 'package:anthorum/table/database_controller.dart';
 import 'package:anthorum/table/database_screen.dart';
-import 'package:anthorum/widgets/ds/field_type_icons.dart';
+import 'package:anthorum/ds/field_type_icons.dart';
 import 'package:anthorum_core/table.dart';
 import 'package:anthorum_core/anthorum_core.dart';
-import 'package:anthorum/widgets/constants.dart';
+import 'package:anthorum/ds/constants.dart';
 
 class _Source implements TableSource {
   @override

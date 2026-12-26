@@ -13,7 +13,7 @@ import 'package:anthorum/vault_storage.dart';
 import 'package:anthorum_core/scanner.dart';
 import 'package:anthorum_core/anthorum_core.dart' show kFamilyOntology, partOfWritesLinks;
 
-import 'package:anthorum/widgets/constants.dart' show ontologyDomains;
+import 'package:anthorum/ds/constants.dart' show ontologyDomains;
 
 import '../support/settle.dart';
 import '../w48/typst_compile.dart';

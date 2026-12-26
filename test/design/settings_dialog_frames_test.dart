@@ -7,7 +7,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:anthorum/lab_results.dart';
 import 'package:anthorum/github/github_auth.dart';
 import 'package:anthorum/table/display_sheet.dart';
-import 'package:anthorum/widgets/constants.dart';
+import 'package:anthorum/ds/constants.dart';
 import 'package:anthorum/widgets/kind_icon_picker.dart';
 import 'package:anthorum/widgets/nextcloud_connect_dialog.dart';
 import 'package:anthorum/widgets/settings/calendars_page.dart';

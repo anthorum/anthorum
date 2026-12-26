@@ -10,10 +10,10 @@ import '../ai/connection_probe.dart' as connection_probe;
 import '../ai/provider_presets.dart';
 import '../ai/server_reach.dart';
 import '../diagnostics/app_log.dart';
-import 'ds/app_sheet.dart';
-import 'constants.dart';
-import 'remove_asks.dart';
-import 'snack.dart';
+import '../ds/app_sheet.dart';
+import '../ds/constants.dart';
+import '../ds/remove_asks.dart';
+import '../ds/snack.dart';
 
 typedef ServerProbe =
     Future<connection_probe.ProbeResult> Function(

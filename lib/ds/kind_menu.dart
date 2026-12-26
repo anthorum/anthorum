@@ -1,7 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
-import '../app_icons.dart';
-import '../constants.dart';
+import 'app_icons.dart';
+import 'constants.dart';
 
 /// One choice of a [KindMenu]; [key] names its menu row for tests.
 typedef KindChoice<T> = ({T value, String label, IconData icon, Key? key});

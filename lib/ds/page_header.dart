@@ -1,6 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
-import '../constants.dart';
+import 'constants.dart';
 
 /// A page's own title in an app bar. A long one takes a second line before it
 /// is cut: on a phone one line holds only a few words.

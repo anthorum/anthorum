@@ -6,7 +6,7 @@ import 'package:anthorum/table/database_controller.dart';
 import 'package:anthorum/table/database_screen.dart';
 import 'package:anthorum/table/table_entry.dart';
 import 'package:anthorum/vault_storage.dart';
-import 'package:anthorum/widgets/ds/record_card.dart';
+import 'package:anthorum/ds/record_card.dart';
 import 'package:anthorum_core/table.dart';
 import 'package:anthorum/table/typed_property.dart';
 import 'package:anthorum/models.dart';

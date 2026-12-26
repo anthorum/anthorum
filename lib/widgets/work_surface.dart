@@ -7,7 +7,7 @@ import 'agenda_timeline.dart';
 import 'article_list.dart';
 import 'screenshot_list.dart';
 import 'audio_shelf.dart' show ListHost;
-import 'app_icons.dart';
+import '../ds/app_icons.dart';
 import 'note_list.dart';
 
 import 'package:material_ui/material_ui.dart';
@@ -20,8 +20,8 @@ import '../surfaces.dart' show Surface;
 import '../table/list_shell.dart'
     show ListAction, ListActionsButton, ListHeading, listActionItems;
 import 'calendar_tab.dart';
-import 'constants.dart';
-import 'ds/kind_menu.dart';
+import '../ds/constants.dart';
+import '../ds/kind_menu.dart';
 import '../date_format.dart';
 import 'task_row.dart';
 import '../task_agenda.dart';

@@ -3,7 +3,7 @@ import 'dart:async';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:anthorum/widgets/task_edit_sheet.dart';
-import 'package:anthorum/widgets/ds/property_field.dart';
+import 'package:anthorum/ds/property_field.dart';
 import 'package:anthorum_core/anthorum_core.dart';
 import 'package:anthorum_core/table.dart' show ColumnType, TableColumn;
 

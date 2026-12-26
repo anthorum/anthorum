@@ -1,7 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:anthorum_core/table.dart';
 
-import '../app_icons.dart';
+import 'app_icons.dart';
 
 /// Returns the icon associated with a table column type.
 IconData fieldTypeIcon(ColumnType type, {bool locked = false}) {

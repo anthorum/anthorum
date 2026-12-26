@@ -7,7 +7,7 @@ import 'package:material_ui/material_ui.dart';
 import '../diagnostics/app_log.dart';
 import '../error_text.dart';
 import '../github/github_client.dart' show GitHubAuthError, GitHubHttpError;
-import 'snack.dart';
+import '../ds/snack.dart';
 
 /// What went wrong with an extension or its source, in words: never an
 /// exception's class name.

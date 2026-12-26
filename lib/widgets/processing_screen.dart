@@ -1,12 +1,12 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../processing_jobs.dart';
-import 'constants.dart';
+import '../ds/constants.dart';
 import '../date_format.dart';
-import 'snack.dart';
-import 'ds/app_empty_state.dart';
-import 'app_icons.dart';
-import 'loading.dart';
+import '../ds/snack.dart';
+import '../ds/app_empty_state.dart';
+import '../ds/app_icons.dart';
+import '../ds/loading.dart';
 
 void showProcessingQueued(BuildContext context, VoidCallback? onOpen) =>
     showSnack(

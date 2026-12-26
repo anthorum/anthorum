@@ -2,10 +2,10 @@ import 'dart:math' as math;
 
 import 'package:material_ui/material_ui.dart';
 
-import '../app_icons.dart';
-import '../constants.dart';
+import 'app_icons.dart';
+import 'constants.dart';
 import 'app_popover.dart';
-import '../../desktop.dart';
+import '../desktop.dart';
 
 /// Material 3 stops a bottom sheet here; on a wider window it is centred.
 const kSheetMaxWidth = 640.0;

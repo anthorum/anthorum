@@ -4,7 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import '../table/database_controller.dart';
 import '../table/database_screen.dart';
 import '../table/database_view_store.dart';
-import 'app_icons.dart';
+import '../ds/app_icons.dart';
 
 /// The people of a family tree, read for a table. Nothing is written: a
 /// person is changed on their own page.
