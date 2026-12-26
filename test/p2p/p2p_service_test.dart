@@ -4,6 +4,7 @@ import 'dart:io';
 import 'package:anthorum_ui/http_limits.dart';
 import 'package:anthorum/p2p/p2p_node.dart';
 import 'package:anthorum/p2p/p2p_service.dart';
+import 'package:anthorum/p2p/partial_files.dart';
 import 'package:anthorum/p2p/peer_entry.dart';
 import 'package:anthorum/p2p/vault_dav_server.dart';
 import 'package:anthorum/vault.dart';
@@ -138,8 +139,19 @@ void main() {
     expect(await status(note, user: 'b', password: 'secret-b'), 200);
     const state = '.anthorum/sync_state.peer-b.json';
     await vault.storage.writeText(state, '{}');
+    final parts = await Directory.systemTemp.createTemp('p2p_parts');
+    addTearDown(() => deleteTempDir(parts));
+    final folder = PartialFiles.folder;
+    PartialFiles.folder = () async => parts;
+    addTearDown(() => PartialFiles.folder = folder);
+    final part = await PartialFiles.of('b', 'half');
+    await part.writeAsString('half a file');
+    final other = await PartialFiles.of('c', 'half');
+    await other.writeAsString('half a file');
 
     await service.removePeer('b');
+    expect(await part.exists(), isFalse);
+    expect(await other.exists(), isTrue);
     expect(peers, isEmpty);
     expect(await status(note, user: 'b', password: 'secret-b'), 401);
     expect(await vault.storage.exists(state), isFalse);
