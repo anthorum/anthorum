@@ -10,6 +10,7 @@ import zipfile
 from datetime import date
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
+from urllib.error import HTTPError
 
 import pytest
 
@@ -269,6 +270,34 @@ def test_a_sender_hears_when_a_file_cannot_be_read(vault, ollama):
         assert not note.exists() and file.exists()
         local_ai.answer_drops(vault, CONFIG, state)
     assert 'title: "Not read: photo"' in note.read_text(encoding="utf-8") and not file.exists() and not state
+
+
+def test_a_file_sent_again_after_a_failure_is_read_again(vault, ollama):
+    file, note = sent(vault, "Shot 1.png")
+    note.parent.mkdir(parents=True)
+    note.write_text(local_ai.drop_note(file, "Not read: Shot 1", "note", "x"), encoding="utf-8")
+    assert local_ai.answer_drops(vault, CONFIG, {}) == 1
+    assert "LOJA AZUL" in note.read_text(encoding="utf-8") and not file.exists()
+
+
+def test_an_error_answer_about_one_file_does_not_hold_up_the_others(vault, ollama, monkeypatch):
+    def answer(file, _):
+        if file.name == "a.png":
+            raise HTTPError("http://127.0.0.1", 500, "no", None, None)
+        return local_ai.drop_note(file, "Fine", "note", "x")
+
+    monkeypatch.setattr(local_ai, "answer_drop", answer)
+    sent(vault, "a.png")
+    _, note = sent(vault, "b.png")
+    assert local_ai.answer_drops(vault, CONFIG, {}) == 1 and note.exists()
+
+
+def test_the_model_saying_no_is_not_speech(monkeypatch):
+    monkeypatch.setattr(local_ai, "samples_of", lambda path: tone(5))
+    monkeypatch.setattr(local_ai, "hear", lambda *_: "I'm sorry, but I cannot process audio input.")
+    with pytest.raises(ValueError, match="No speech"):
+        local_ai.words_of(Path("a.m4a"), CONFIG)
+    assert not local_ai.REFUSAL.match("I'm sorry, I can't come on Friday.")
 
 
 def test_the_words_come_back_when_the_translation_fails(vault, ollama, monkeypatch):

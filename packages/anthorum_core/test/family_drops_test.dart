@@ -2,10 +2,15 @@ import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:anthorum_core/anthorum_core.dart';
-import 'package:anthorum_core/storage.dart';
 import 'package:test/test.dart';
 
 void main() {
+  Future<LocalVaultStorage> madeUpSpace() async {
+    final folder = await Directory.systemTemp.createTemp('drops');
+    addTearDown(() => folder.delete(recursive: true));
+    return LocalVaultStorage(folder);
+  }
+
   final bytes = Uint8List.fromList([1, 2, 3]);
 
   test('a sent file gets a name every device takes', () {
@@ -29,9 +34,7 @@ void main() {
   });
 
   test('a note shows the recording it was made from', () async {
-    final folder = await Directory.systemTemp.createTemp('drops');
-    addTearDown(() => folder.delete(recursive: true));
-    final space = LocalVaultStorage(folder);
+    final space = await madeUpSpace();
     await keepSentDrop(space, 'Voice-1.M4A', bytes);
     await keepSentDrop(space, 'a.sh', bytes);
     expect(await space.exists('$dropResultsDir/a.sh'), isFalse);
@@ -43,6 +46,29 @@ void main() {
       'kind: "audio")[Recording]\n',
     );
     expect(await space.readText('$dropResultsDir/b.typ'), note);
+  });
+
+  test('a deleted note stays deleted, until its file is sent again', () async {
+    final space = await madeUpSpace();
+    const results = {'a.typ': 'text'};
+    expect(await importDropResults(space, results), hasLength(1));
+    await space.delete('$dropResultsDir/a.typ');
+    expect(await importDropResults(space, results), isEmpty);
+    await keepSentDrop(space, 'a.png', Uint8List.fromList([1]));
+    expect(await importDropResults(space, results), hasLength(1));
+  });
+
+  test('a note replaces the one that said "Not read"', () async {
+    final space = await madeUpSpace();
+    const failed =
+        '#show: tylog.note.with(\n  title: "Not read: a",\n)\n\n'
+        'This file could not be read: no\n';
+    await importDropResults(space, {'a.typ': failed, 'b.typ': failed});
+    await space.writeText('$dropResultsDir/b.typ', '$failed\nMy own words');
+    expect(await importDropResults(space, {'a.typ': 'read', 'b.typ': 'read'}), [
+      '$dropResultsDir/a.typ',
+    ]);
+    expect(await space.readText('$dropResultsDir/a.typ'), 'read');
   });
 
   test('the notes that came back are in the index', () async {

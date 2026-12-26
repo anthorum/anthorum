@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
+import 'dart:ui' as ui;
 
 import 'package:anthorum_core/anthorum_core.dart';
 
@@ -10,6 +11,88 @@ import 'vault_registry.dart';
 
 /// Said when live updates need the direct link and it does not run.
 const kDeviceSyncOff = 'Direct device sync is off. Turn it on in Settings';
+
+/// Uses of the direct link by a shared space. The link goes when the last one
+/// ends, so that a check never cuts a sending that still runs.
+class LiveShareTurns {
+  var _running = 0;
+
+  Future<void> run(
+    Future<void> Function() use, {
+    required Future<void> Function() idle,
+  }) async {
+    _running++;
+    try {
+      await use();
+    } finally {
+      if (--_running == 0) await idle();
+    }
+  }
+}
+
+/// What a check for updates found, for the person; null when there is nothing
+/// to say. [back] are the notes that came back, null when they could not be
+/// fetched; [quiet] leaves out that nothing is new.
+String? liveShareNews(
+  String name,
+  LiveShareFetch fetched,
+  List<String>? back, {
+  required bool quiet,
+}) {
+  if (fetched.status == LiveShareStatus.unavailable) {
+    return quiet
+        ? null
+        : 'Could not reach $name: ${fetched.error ?? 'offline'}';
+  }
+  final news = [
+    if (fetched.status == LiveShareStatus.updated)
+      'Updated to version ${fetched.version}',
+    if (back == null && !quiet)
+      'Could not get the notes from $name. Check again later',
+    if (back != null && back.isNotEmpty)
+      '${back.length} ${back.length == 1 ? 'note' : 'notes'} '
+          'back from $name, in Library',
+  ];
+  if (news.isNotEmpty) return news.join('. ');
+  return quiet ? null : 'Up to date, version ${fetched.version}';
+}
+
+/// Why pictures or recordings did not go, or not all, to [name].
+String notSentText(Exception error, int total, String name) => switch (error) {
+  DropRefused(:final message) => 'Not sent: $message',
+  DropsCut(:final sent, cause: DropRefused(:final message)) =>
+    'Sent $sent of $total: $message',
+  DropsCut(:final sent) =>
+    'Sent $sent of $total, then $name went away. Send the others again',
+  _ => 'Not sent: $name is off or no longer takes your files',
+};
+
+/// A HEIC picture as PNG: the models that read pictures don't take HEIC, and
+/// a phone that makes such pictures can open them. Others stay as they are,
+/// and so does one that this device can't open.
+Future<(String, Uint8List)> pictureToSend(String name, Uint8List bytes) async {
+  const longest = 2560;
+  if (!name.toLowerCase().endsWith('.heic')) return (name, bytes);
+  try {
+    final codec = await ui.instantiateImageCodecWithSize(
+      await ui.ImmutableBuffer.fromUint8List(bytes),
+      getTargetSize: (width, height) => width >= height
+          ? ui.TargetImageSize(width: width > longest ? longest : width)
+          : ui.TargetImageSize(height: height > longest ? longest : height),
+    );
+    final image = (await codec.getNextFrame()).image;
+    final png = await image.toByteData(format: ui.ImageByteFormat.png);
+    image.dispose();
+    codec.dispose();
+    if (png == null) return (name, bytes);
+    return (
+      '${name.substring(0, name.length - 5)}.png',
+      png.buffer.asUint8List(png.offsetInBytes, png.lengthInBytes),
+    );
+  } on Exception {
+    return (name, bytes);
+  }
+}
 
 /// App side of sharing (docs/sharing.md): shared spaces on the recipient's
 /// device and building a file to send on the owner's.

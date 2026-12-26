@@ -101,6 +101,7 @@ Future<LiveShareFetch> fetchLiveShare({
   required String user,
   required String password,
   Duration timeout = const Duration(seconds: 20),
+  Duration knock = const Duration(seconds: 1),
 }) async {
   final installed = await readShareSpace(space);
   if (installed == null) {
@@ -121,8 +122,24 @@ Future<LiveShareFetch> fetchLiveShare({
       return request.close().timeout(timeout);
     }
 
-    final head = await send('HEAD');
+    var head = await send('HEAD');
     await head.drain<void>();
+    // Right after joining, the owner's device may not have saved this one yet.
+    for (
+      var tries = 0;
+      tries < 5 && head.statusCode == HttpStatus.unauthorized;
+      tries++
+    ) {
+      await Future<void>.delayed(knock);
+      head = await send('HEAD');
+      await head.drain<void>();
+    }
+    if (head.statusCode == HttpStatus.unauthorized) {
+      return const LiveShareFetch(
+        LiveShareStatus.unavailable,
+        error: 'It no longer shares with this device. Ask for a new code',
+      );
+    }
     if (head.statusCode != HttpStatus.ok) {
       return LiveShareFetch(
         LiveShareStatus.unavailable,
@@ -190,6 +207,17 @@ class DropRefused extends HttpException {
   const DropRefused(super.message);
 }
 
+/// The sending stopped after [sent] files had arrived.
+class DropsCut implements Exception {
+  const DropsCut(this.sent, this.cause);
+
+  final int sent;
+  final Exception cause;
+
+  @override
+  String toString() => 'Stopped after $sent: $cause';
+}
+
 /// What the file picker offers for [sendLiveShareDrops].
 final dropPickExtensions = [
   for (final extension in [...dropImageExtensions, ...dropAudioExtensions])
@@ -200,7 +228,7 @@ final dropPickExtensions = [
 /// owner's device at [baseUrl] for its AI to read. Returns how many it took;
 /// throws [DropRefused] with the answer when the owner refuses (the share
 /// does not take screenshots) or another error when its device fails, so that
-/// the caller tries again. A file it will never take (too big, another type)
+/// the caller tries again; [DropsCut] when some had arrived by then. A file it will never take (too big, another type)
 /// is left out.
 Future<int> sendLiveShareDrops({
   required VaultStorage space,
@@ -244,6 +272,9 @@ Future<int> sendLiveShareDrops({
         );
       }
     }
+  } on Exception catch (error) {
+    if (sent == 0) rethrow;
+    throw DropsCut(sent, error);
   } finally {
     client.close(force: true);
   }
@@ -252,8 +283,9 @@ Future<int> sendLiveShareDrops({
 
 /// Fetches notes the owner's AI finished for this device and writes the new
 /// ones into the space's `mine/screenshots/`. Returns the paths written;
-/// an empty list when the owner's device is offline or has none.
-Future<List<String>> fetchLiveShareDropResults({
+/// an empty list when there are none, null when the owner's device did not
+/// give them.
+Future<List<String>?> fetchLiveShareDropResults({
   required VaultStorage space,
   required String baseUrl,
   required String user,
@@ -275,14 +307,14 @@ Future<List<String>> fetchLiveShareDropResults({
     );
     final response = await request.close().timeout(timeout);
     final body = await utf8.decodeStream(response).timeout(timeout);
-    if (response.statusCode != HttpStatus.ok) return const [];
+    if (response.statusCode != HttpStatus.ok) return null;
     return await importDropResults(space, decodeDropResults(body));
   } on IOException {
-    return const [];
+    return null;
   } on TimeoutException {
-    return const [];
+    return null;
   } on FormatException {
-    return const [];
+    return null;
   } finally {
     client.close(force: true);
   }

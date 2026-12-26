@@ -90,7 +90,13 @@ Future<void> keepSentDrop(
   Uint8List bytes,
 ) async {
   final path = '$dropResultsDir/$name';
-  if (dropFileName(name) == null || await space.exists(path)) return;
+  if (dropFileName(name) == null) return;
+  // Sent again: its note may come back even when it was deleted here.
+  final seen = await _seenResults(space);
+  if (seen.remove('${_stem(name)}.typ') != null) {
+    await space.writeText(_seenPath, jsonEncode(seen));
+  }
+  if (await space.exists(path)) return;
   await space.createDirectory(dropResultsDir);
   await space.writeBytes(path, bytes);
 }
@@ -177,8 +183,28 @@ String _stem(String name) {
   return dot < 0 ? name : name.substring(0, dot);
 }
 
+/// The notes that came back before, with a checksum: one the person deleted
+/// stays deleted.
+const _seenPath = 'mine/notes-received.json';
+
+Future<Map<String, Object?>> _seenResults(VaultStorage space) async {
+  if (!await space.exists(_seenPath)) return {};
+  try {
+    final data = jsonDecode(await space.readText(_seenPath));
+    return data is Map<String, Object?> ? data : {};
+  } on FormatException catch (_) {
+    return {}; // damaged: at worst a deleted note comes back once
+  }
+}
+
+/// A "Not read: …" note as Local AI wrote it, with nothing added to it.
+final _notRead = RegExp(
+  r'\)\n\nThis file could not be read: [^\n]*\n(?:\n#\w+\.attachment\([^\n]*\n)?\s*$',
+);
+
 /// Writes fetched [results] into a shared space's [dropResultsDir]; a note
-/// already there (maybe edited) is kept. A note shows the file it was made
+/// already there (maybe edited) is kept, unless it only says that the file
+/// could not be read. One that was deleted stays deleted. A note shows the file it was made
 /// from when that is still in the space ([keepSentDrop]). Returns the paths
 /// written.
 Future<List<String>> importDropResults(
@@ -186,17 +212,32 @@ Future<List<String>> importDropResults(
   Map<String, String> results,
 ) async {
   final written = <String>[];
+  final seen = await _seenResults(space);
+  final before = jsonEncode(seen);
   for (final entry in results.entries) {
     final name = entry.key;
     if (!_namePattern.hasMatch(name) || !name.endsWith('.typ')) continue;
     final path = '$dropResultsDir/$name';
-    if (await space.exists(path)) continue;
+    final mark = sha1.convert(utf8.encode(entry.value)).toString();
+    final known = seen[name] == mark;
+    seen[name] = mark;
+    if (known) continue;
+    if (await space.exists(path) &&
+        (_notRead.hasMatch(entry.value) ||
+            !_notRead.hasMatch(await space.readText(path)))) {
+      continue;
+    }
     await space.createDirectory(dropResultsDir);
     await space.writeText(
       path,
       '${entry.value}${await _sentFile(space, _stem(name), entry.value)}',
     );
     written.add(path);
+  }
+  final after = jsonEncode(seen);
+  if (after != before) {
+    await space.createDirectory('mine');
+    await space.writeText(_seenPath, after);
   }
   return written;
 }

@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
@@ -97,6 +98,82 @@ void main() {
       await expectLater(send(), throwsA(isA<HttpException>()));
     },
   );
+
+  test(
+    'a check waits for the owner to save a device that just joined',
+    () async {
+      var asked = 0;
+      final base = await serve((request) {
+        if (++asked < 3) {
+          request.response.statusCode = HttpStatus.unauthorized;
+        } else {
+          request.response.headers.set(VaultDavServer.shareVersionHeader, '1');
+        }
+      });
+      final fetched = await fetchLiveShare(
+        space: await space(),
+        baseUrl: base,
+        user: 'u',
+        password: 'p',
+        knock: Duration.zero,
+      );
+      expect(fetched.status, LiveShareStatus.upToDate);
+    },
+  );
+
+  test('says how many files arrived before the sending stopped', () async {
+    var asked = 0;
+    final base = await serve((request) {
+      request.response.statusCode = ++asked == 1
+          ? HttpStatus.created
+          : HttpStatus.internalServerError;
+    });
+    final one = Uint8List.fromList([1]);
+    final Exception error;
+    try {
+      await sendLiveShareDrops(
+        space: await space(),
+        baseUrl: base,
+        user: 'u',
+        password: 'p',
+        files: [('a.png', one), ('b.png', one), ('c.png', one)],
+      );
+      fail('nothing thrown');
+    } on DropsCut catch (cut) {
+      error = cut;
+    }
+    expect(notSentText(error, 3, 'Desk'), startsWith('Sent 1 of 3, then Desk'));
+    expect(
+      notSentText(const DropsCut(1, DropRefused('Full')), 3, 'Desk'),
+      'Sent 1 of 3: Full',
+    );
+  });
+
+  test('a check never cuts a sending that still runs', () async {
+    final turns = LiveShareTurns();
+    final sending = Completer<void>();
+    var stopped = 0;
+    Future<void> idle() async => stopped++;
+    final sent = turns.run(() => sending.future, idle: idle);
+    await turns.run(() async {}, idle: idle);
+    expect(stopped, 0);
+    sending.complete();
+    await sent;
+    expect(stopped, 1);
+  });
+
+  test('a check says when the notes could not be fetched', () {
+    const same = LiveShareFetch(LiveShareStatus.upToDate, version: 2);
+    expect(
+      liveShareNews('Desk', same, null, quiet: false),
+      startsWith('Could not get the notes from Desk'),
+    );
+    expect(
+      liveShareNews('Desk', same, ['a'], quiet: true),
+      '1 note back from Desk, in Library',
+    );
+    expect(liveShareNews('Desk', same, const [], quiet: true), isNull);
+  });
 
   test('a check and the download after it build the package once', () async {
     final storage = _Counting(await temp('live-owner-'));

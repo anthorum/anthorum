@@ -382,7 +382,7 @@ void main() {
         await pendingDrops(storage, share: record.id, recipient: 'mama'),
         1,
       );
-      Future<List<String>> fetch() => fetchLiveShareDropResults(
+      Future<List<String>?> fetch() => fetchLiveShareDropResults(
         space: opened.entry.storage,
         baseUrl: base,
         user: 'mama',
