@@ -571,8 +571,8 @@ void main() {
     );
     await tester.pump(const Duration(milliseconds: 600));
     await gesture.moveTo(
-      tester.getBottomLeft(find.byKey(const ValueKey('board-column-todo'))) +
-          const Offset(100, -30),
+      // Under the last card.
+      tester.getCenter(find.byKey(const ValueKey('board-todo-2'))),
     );
     await tester.pump();
     await gesture.up();
@@ -1398,7 +1398,9 @@ void main() {
         tester.getCenter(
           find.ancestor(
             of: find.text('#123'),
-            matching: find.byType(LongPressDraggable<Object>),
+            matching: find.byWidgetPredicate(
+              (widget) => widget is LongPressDraggable,
+            ),
           ),
         ),
       );

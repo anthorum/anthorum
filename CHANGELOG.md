@@ -258,6 +258,8 @@ their history is in the commit log and the GitHub release notes.
 
 ### Changed
 
+- Task boards, GitHub project boards and the board view of a table are the same Kanban now: columns on a ground with the number of their cards, cards that tilt while you hold them, and a screen reader can move a card to another column. On a computer a card of a table's board moves at once when you drag it.
+- The picture of a whiteboard, and its small preview in a note, show the cards as the board does: the same size, shadow, icon and words, with the first lines of a page, the state of a task, the address of a link and the picture of a person. Frames have the same colours.
 - The handbook starts with **First steps**: seven short steps for a new person. What the files look like stands at the end now. Developers find new guides on the database, search, sync between paired devices, the packages, the tools and which Mermaid text is understood in `docs/`.
 - Settings > "Devices and backup" is now "Devices and sync". The Sync page says things in plain words and keeps the log under "Technical details".
 - A new Nextcloud setup uses the folder `Anthorum`. When the server already has your vault in `TyLogVault`, that folder stays in use.

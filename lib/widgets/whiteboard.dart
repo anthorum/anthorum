@@ -32,11 +32,11 @@ import 'note_picker_sheet.dart';
 import 'app_icons.dart';
 import 'save_or_share.dart';
 import 'snack.dart';
-import 'edge_marks.dart';
 import 'ds/page_header.dart' show BarTitle;
 import 'ds/app_sheet.dart';
 import 'loading.dart';
 import 'whiteboard_card_look.dart';
+import 'whiteboard_card_text.dart';
 import 'whiteboard_export.dart';
 import 'whiteboard_find.dart';
 import 'whiteboard_frames.dart';
@@ -44,6 +44,7 @@ import 'whiteboard_history.dart';
 import 'whiteboard_colors.dart';
 import 'whiteboard_ink.dart';
 import 'whiteboard_names.dart';
+import 'whiteboard_paint.dart';
 import 'whiteboard_pictures.dart';
 import 'whiteboard_selection.dart';
 import 'whiteboard_selection_bar.dart';
@@ -1020,6 +1021,13 @@ class _WhiteboardState extends State<Whiteboard>
             shownBoard,
             titleOf: _cardWords,
             readPicture: imageContent,
+            portraitOf: (card) =>
+                switch (BoardNames.of(widget.index)?.note(card.ref)) {
+                  final person? => _pictureOf(person),
+                  null => null,
+                },
+            index: widget.index,
+            previewOf: notePreview,
           ),
         );
     }
@@ -1798,16 +1806,9 @@ class _WhiteboardState extends State<Whiteboard>
         // Large text sizes: the line gives way, never the name.
         Flexible(
           child: FutureBuilder<String>(
-            future: noteContent(note),
+            future: notePreview(note),
             builder: (_, s) {
-              final line = s.data == null
-                  ? ''
-                  : boardNotePreview(s.data!, title: note.title)
-                        .split('\n')
-                        .firstWhere(
-                          (l) => l.trim().isNotEmpty,
-                          orElse: () => '',
-                        );
+              final line = boardPersonLines(card, s.data).firstOrNull ?? '';
               return line.isEmpty
                   ? const SizedBox.shrink()
                   : Text(
@@ -1825,41 +1826,6 @@ class _WhiteboardState extends State<Whiteboard>
 
   Widget content(BoardCard card) {
     final ref = card.ref;
-    if (card.type == 'text') {
-      final swatch = card.extra['swatch'] == true
-          ? cardTint(context, card)
-          : null;
-      return Text(
-        card.text ?? '',
-        maxLines: 6,
-        overflow: TextOverflow.ellipsis,
-        style: swatch == null
-            ? null
-            : TextStyle(
-                color: swatch.computeLuminance() > 0.5
-                    ? Colors.black
-                    : Colors.white,
-              ),
-      );
-    }
-    if (card.type == 'url' &&
-        ref != null &&
-        Uri.tryParse(ref)?.host.isNotEmpty == true) {
-      return Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            Uri.parse(ref).host,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-          ),
-          // On a low card the address gives way instead of overflowing.
-          Flexible(
-            child: Text(ref, maxLines: 3, overflow: TextOverflow.ellipsis),
-          ),
-        ],
-      );
-    }
     if (card.type == 'asset' && ref != null) {
       return FutureBuilder<Uint8List?>(
         future: imageContent(ref),
@@ -1936,91 +1902,20 @@ class _WhiteboardState extends State<Whiteboard>
         ],
       );
     }
-    if (card.type == 'note' && ref == null && card.text != null) {
-      return Text(card.text!, maxLines: 6, overflow: TextOverflow.ellipsis);
-    }
-    if (card.type == 'person') {
-      final note = BoardNames.of(widget.index)?.note(ref);
-      if (note != null) return _personCard(note, card);
-    }
-    if (card.type == 'note' || card.type == 'entity' || card.type == 'person') {
-      final note = BoardNames.of(widget.index)?.note(ref);
-      if (note != null) {
-        return Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              children: [
-                Icon(iconForKind(note.kind), size: kIconDense),
-                const SizedBox(width: 6),
-                Expanded(
-                  child: Text(
-                    note.title,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                ),
-              ],
-            ),
-            if (note.path.startsWith('olt:')) ...[
-              const Text('OpenLabTwin'),
-              for (final row in (note.properties['stock'] as List? ?? const []))
-                if (note.path.startsWith('olt:asset:') &&
-                    row is Map &&
-                    row['qty'] != null)
-                  Builder(
-                    builder: (context) {
-                      final qty = row['qty'];
-                      final low = qty is num && qty <= 0;
-                      final colors = Theme.of(context).colorScheme;
-                      return Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 6,
-                          vertical: 2,
-                        ),
-                        decoration: BoxDecoration(
-                          color: low
-                              ? colors.errorContainer
-                              : colors.surfaceContainerHighest,
-                          borderRadius: BorderRadius.circular(kRadiusSmall),
-                        ),
-                        child: Text(
-                          'Stock: $qty${row['unit'] == null ? '' : ' ${row['unit']}'}',
-                          style: TextStyle(
-                            color: low
-                                ? colors.onErrorContainer
-                                : colors.onSurface,
-                          ),
-                        ),
-                      );
-                    },
-                  ),
-            ] else
-              FutureBuilder<String>(
-                future: notePreview(note),
-                builder: (_, s) => Text(
-                  s.data ?? '',
-                  maxLines: 3,
-                  overflow: TextOverflow.ellipsis,
-                ),
-              ),
-          ],
-        );
-      }
-    }
-    if (card.type == 'task') {
-      final task = BoardNames.of(widget.index)?.task(ref);
-      if (task != null) {
-        return Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(task.text, maxLines: 3, overflow: TextOverflow.ellipsis),
-            Text(task.status),
-          ],
-        );
-      }
-    }
-    return const Text('missing');
+    final note = BoardNames.of(widget.index)?.note(ref);
+    if (note != null && card.type == 'person') return _personCard(note, card);
+    Widget words(String? preview) => BoardLinesView(
+      boardCardLines(card, widget.index, preview: preview),
+      color: boardWordsColor(card),
+    );
+    return note != null &&
+            (card.type == 'note' || card.type == 'entity') &&
+            !note.path.startsWith('olt:')
+        ? FutureBuilder<String>(
+            future: notePreview(note),
+            builder: (_, preview) => words(preview.data),
+          )
+        : words(null);
   }
 
   @override
@@ -2553,14 +2448,10 @@ class _WhiteboardState extends State<Whiteboard>
                       child: CustomPaint(
                         painter: _EdgePainter(
                           visibleEdges,
-                          rects,
+                          {for (final c in displayBoard.cards) c.id: c},
                           selection.edge,
                           Theme.of(context).colorScheme,
                           Theme.of(context).textTheme.bodySmall,
-                          {
-                            for (final c in displayBoard.cards)
-                              c.id: ?cardShape(c),
-                          },
                         ),
                       ),
                     ),
@@ -2645,46 +2536,12 @@ class _WhiteboardState extends State<Whiteboard>
                                     : cardTint(context, card),
                                 shape: selection.contains(card.id)
                                     ? selectedCardOutline(context, card)
-                                    : card.extra['focus'] == true
-                                    ? familyFocusOutline(context)
-                                    : cardOutline(context, card),
+                                    : boardCardShape(context, card),
                                 child: Stack(
                                   children: [
                                     Positioned.fill(
                                       child: Padding(
-                                        // A record fills its card edge to edge, like the print.
-                                        padding: isBoardShape(card)
-                                            ? boardShapePadding(card)
-                                            : card.type == 'record'
-                                            ? EdgeInsets.zero
-                                            : card.type == 'person'
-                                            // Two lines of name and one below fit.
-                                            ? const EdgeInsets.symmetric(
-                                                horizontal: 10,
-                                                vertical: kSpace8,
-                                              )
-                                            : switch (cardShape(card)) {
-                                                // A diamond's label sits in its middle half.
-                                                'diamond' =>
-                                                  EdgeInsets.symmetric(
-                                                    horizontal: card.w * 0.25,
-                                                    vertical: card.h * 0.25,
-                                                  ),
-                                                'stadium' || 'circle' =>
-                                                  EdgeInsets.symmetric(
-                                                    horizontal: card.h * 0.25,
-                                                    vertical: math.min(
-                                                      6,
-                                                      textMargin(card),
-                                                    ),
-                                                  ),
-                                                _ => EdgeInsets.symmetric(
-                                                  horizontal: isPlainText(card)
-                                                      ? 0
-                                                      : 10,
-                                                  vertical: textMargin(card),
-                                                ),
-                                              },
+                                        padding: boardCardPadding(card),
                                         child: ClipRect(
                                           child: cardShape(card) == null
                                               ? content(card)
@@ -2885,97 +2742,27 @@ class _WhiteboardState extends State<Whiteboard>
 class _EdgePainter extends CustomPainter {
   _EdgePainter(
     this.edges,
-    this.rects,
+    this.cards,
     this.selected,
     this.colors,
-    this.labelStyle, [
-    this.shapes = const {},
-  ]);
-  final Map<String, String> shapes;
+    this.labelStyle,
+  );
   final List<BoardEdge> edges;
-  final Map<String, Rect> rects;
+  final Map<String, BoardCard> cards;
   final String? selected;
   final ColorScheme colors;
   final TextStyle? labelStyle;
   @override
   void paint(Canvas canvas, Size size) {
-    // Labels go over every line, so no line runs through a text.
-    final labels = <VoidCallback>[];
-    for (final edge in edges) {
-      final a = rects[edge.from];
-      final b = rects[edge.to];
-      if (a == null || b == null) continue;
-      const o = Offset(_WhiteboardState.origin, _WhiteboardState.origin);
-      EdgeBox box(Rect r) => (x: r.left, y: r.top, w: r.width, h: r.height);
-      final route = edgeRoute(
-        edge,
-        box(a),
-        box(b),
-        fromShape: shapes[edge.from],
-        toShape: shapes[edge.to],
-      );
-      if (route == null) continue;
-      final points = [for (final (x, y) in route) Offset(x, y) + o];
-      final tail = points.first;
-      final tip = points.last;
-      final style = edgeStyleOf(edge);
-      final color = edge.id == selected ? colors.primary : colors.outline;
-      final paint = Paint()
-        ..color = color
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = edge.id == selected ? 3 : 2;
-      paintEdgeLine(canvas, points, style.style, paint);
-      for (final (kind, end, from) in [
-        (style.head, tip, points[points.length - 2]),
-        (style.tail, tail, points[1]),
-      ]) {
-        paintEdgeEnd(
-          canvas,
-          kind,
-          end,
-          from,
-          color: color,
-          surface: colors.surface,
-        );
-      }
-      if (edge.extra['sign'] case final String sign) {
-        labels.add(
-          familySignLabel(
-            canvas,
-            sign: sign,
-            label: edge.label,
-            style: labelStyle ?? const TextStyle(),
-            middle: switch (routeMidpoint(route, at: edgeLabelAt(edge))) {
-              (final x, final y) => Offset(x, y) + o,
-            },
-            from: tail,
-            to: tip,
-            colors: colors,
-          ),
-        );
-      } else if (edge.label.isNotEmpty) {
-        final text = TextPainter(
-          text: TextSpan(
-            text: edge.label,
-            style: labelStyle?.copyWith(color: colors.onSurface),
-          ),
-          textDirection: TextDirection.ltr,
-          maxLines: 1,
-          ellipsis: '…',
-        )..layout(maxWidth: 160);
-        final (mx, my) = routeMidpoint(route, at: edgeLabelAt(edge));
-        final mid = Offset(mx, my) + o;
-        final box = Rect.fromCenter(
-          center: mid,
-          width: text.width + 8,
-          height: text.height + 4,
-        );
-        labels.add(() {
-          canvas.drawRect(box, Paint()..color = colors.surface);
-          text.paint(canvas, box.topLeft + const Offset(4, 2));
-        });
-      }
-    }
+    canvas.translate(_WhiteboardState.origin, _WhiteboardState.origin);
+    final labels = paintBoardEdges(
+      canvas,
+      edges,
+      cards,
+      colors: colors,
+      labelStyle: labelStyle ?? const TextStyle(),
+      selected: selected,
+    );
     for (final label in labels) {
       label();
     }

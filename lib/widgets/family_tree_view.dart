@@ -633,12 +633,6 @@ Future<void> showFamilyPath(
   ),
 );
 
-/// The focus person's card outline: the primary colour, 2 px.
-ShapeBorder familyFocusOutline(BuildContext context) => RoundedRectangleBorder(
-  borderRadius: BorderRadius.circular(kRadiusMedium),
-  side: BorderSide(color: Theme.of(context).colorScheme.primary, width: 2),
-);
-
 /// A family tree board as Family tree draws it: pinned to a person, only
 /// person cards and connector points. A tree that Family tree saved (its
 /// scope has `familyLinks`) stays one with another card on it: a pasted
