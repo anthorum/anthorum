@@ -32,7 +32,7 @@ A **share** is a named selection of vault content that other people open in Anth
 - `from`: the owner's name as recipients see it ("Shared by Ana"); written into the package's `owner`.
 - `select`: a note is in the share when it matches any listed tag, kind, id prefix or vault-path prefix. Rules, not a hand-picked list, so a person added later joins the next version.
 - `boards` and `ontologies`: board ids and ontology pack ids the notes need to draw (the family board needs the `family` ontology).
-- `fields.drop`: header properties removed from every shared note (for example `email`).
+- `fields.drop`: header properties removed from every shared note (for example `email`), in every spelling of the name: case, spaces, `-` and `_` make no difference.
 - `living`: `full` or `limited`. `limited` keeps only the title, `born` year, `parents`, `adoptive_parents`, `spouse` and `partners` (their dates cut to the year) of a person with no `died` and drops the body. The UI default is `full` for a share whose selection is family notes and `limited` for others; the owner switches it per share.
 - `password`: the per-share checkbox. `true` encrypts packages (see Encryption). `false` sends them in the clear, for any content, and `share-build` then refuses `--recipient` and `--passphrase` instead of writing an open file. Anthorum never blocks either; when person or family notes would leave without a password, or go to GitHub or a public link, the preview warns and asks to confirm.
 - `deliveries`: any of `file`, `p2p`, `nextcloud`, `github`.
