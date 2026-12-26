@@ -382,7 +382,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   dependencies: (),
   assignees: (),
   tags: ("roadmap",),
-  properties: (exit: "Phone, Mac and Linux sync one vault for 3 days with no \"no server\", crash or freeze; release", open-items: "13"),
+  properties: (exit: "Phone, Mac and Linux sync one vault for 3 days with no \"no server\", crash or freeze; release", open-items: "24"),
 )
 
 #tylog.task(
@@ -447,7 +447,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   dependencies: ("g1",),
   assignees: (),
   tags: ("roadmap",),
-  properties: (exit: "Devices view of the 19 Dec concept in the app; jobs fall back from PC to Mac", open-items: "35"),
+  properties: (exit: "Devices view of the 19 Dec concept in the app; jobs fall back from PC to Mac", open-items: "36"),
 )
 
 #tylog.task(
@@ -486,7 +486,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   dependencies: ("g7",),
   assignees: (),
   tags: ("roadmap",),
-  properties: (exit: "anthorum.org download, @preview/anthorum, VS Code / Zed extension, forum post", open-items: "56"),
+  properties: (exit: "anthorum.org download, @preview/anthorum, VS Code / Zed extension, forum post", open-items: "57"),
 )
 
 #tylog.task(
@@ -525,7 +525,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   dependencies: (),
   assignees: (),
   tags: ("roadmap",),
-  properties: (exit: "Checks under 15 minutes; a new cloud session has map, tests and decisions; next task in one command", open-items: "6"),
+  properties: (exit: "Checks under 15 minutes; a new cloud session has map, tests and decisions; next task in one command", open-items: "14"),
 )
 
 #tylog.task(
@@ -1369,6 +1369,83 @@ This is the one list of planned work. Every planned task is on it, under its goa
   tags: ("g1",),
 )
 
+#tylog.task(
+  id: "AUD.46",
+  text: "Nothing from the audit is left open before the next release (owner, 2026-12-26)",
+  status: "todo",
+  tags: ("g1",),
+)
+
+#tylog.task(
+  id: "AUD.46.1",
+  text: "Notes and headers: what the second check of the audit repairs left in the core library (17 rows)",
+  status: "todo",
+  tags: ("g1",),
+)
+
+#tylog.task(
+  id: "AUD.46.2",
+  text: "Agents, commands and paths: what the second check left (20 rows)",
+  status: "todo",
+  tags: ("g1",),
+)
+
+#tylog.task(
+  id: "AUD.46.4",
+  text: "Sync, conflicts, rename and backup: what the second check left (25 rows)",
+  status: "todo",
+  tags: ("g1",),
+)
+
+#tylog.task(
+  id: "AUD.46.5",
+  text: "Import and books: what the second check left (7 rows)",
+  status: "done",
+  tags: ("g1",),
+)
+
+#tylog.task(
+  id: "AUD.46.6",
+  text: "Tables, boards, Gantt and timeline: what the second check left (16 rows)",
+  status: "todo",
+  tags: ("g1",),
+)
+
+#tylog.task(
+  id: "AUD.46.7",
+  text: "Editor, whiteboards and PDF: what the second check left (16 rows)",
+  status: "todo",
+  tags: ("g1",),
+)
+
+#tylog.task(
+  id: "AUD.46.8",
+  text: "Audio, scans, Incoming and suggestions: what the second check left (22 rows)",
+  status: "todo",
+  tags: ("g1",),
+)
+
+#tylog.task(
+  id: "AUD.46.9",
+  text: "Calendars, settings and the app around the pages: what the second check left (25 rows)",
+  status: "todo",
+  tags: ("g1",),
+)
+
+#tylog.task(
+  id: "AUD.46.10",
+  text: "Tools, builds, Windows parts and guides: what the second check left (12 rows)",
+  status: "todo",
+  tags: ("g1",),
+)
+
+#tylog.task(
+  id: "AUD.46.11",
+  text: "The release version is made from main after AUD.46.1 to AUD.46.10 and tested again as a whole",
+  status: "todo",
+  tags: ("g1",),
+)
+
 == G2 Plan in the app
 
 #tylog.task(
@@ -2150,6 +2227,28 @@ This is the one list of planned work. Every planned task is on it, under its goa
   id: "LV.6",
   text: "Group space members reach each other over the live link, and their changes travel by themselves instead of...",
   status: "todo",
+  priority: "high",
+  scheduled: "2027-01-22",
+  tags: ("g5",),
+  properties: (column: "backlog"),
+)
+
+#tylog.task(
+  id: "ID.58",
+  text: "Mesh sync: phones exchange a shared vault with no router and no internet, over Bluetooth or Wi-Fi Direct,...",
+  status: "todo",
+  priority: "high",
+  scheduled: "2027-01-22",
+  tags: ("g5",),
+  properties: (column: "backlog"),
+)
+
+#tylog.task(
+  id: "LV.8",
+  text: "A group space's Shares offers \"Sync by itself\": a code that pairs that space only, whichever vault is open...",
+  status: "todo",
+  priority: "high",
+  scheduled: "2027-01-22",
   tags: ("g5",),
   properties: (column: "backlog"),
 )
@@ -2181,6 +2280,22 @@ This is the one list of planned work. Every planned task is on it, under its goa
 #tylog.task(
   id: "AIP.14",
   text: "phone and computer on one Wi-Fi: files went through a relay at 100 to 150 KB/s",
+  status: "todo",
+  tags: ("g5",),
+  properties: (column: "backlog"),
+)
+
+#tylog.task(
+  id: "LV.7",
+  text: "Two devices paired on one group space share the space's private bookkeeping (_system/group/: who I am,...",
+  status: "todo",
+  tags: ("g5",),
+  properties: (column: "backlog"),
+)
+
+#tylog.task(
+  id: "LV.9",
+  text: "The words for sending notes say what happens: a person cannot tell a read-only copy (.anthorumshare), a...",
   status: "todo",
   tags: ("g5",),
   properties: (column: "backlog"),
@@ -3218,6 +3333,14 @@ This is the one list of planned work. Every planned task is on it, under its goa
   properties: (column: "backlog"),
 )
 
+#tylog.task(
+  id: "SL.13",
+  text: "Healing is seen to work on the owner's Mac: the last repair in the log is of 8 December and the note of...",
+  status: "todo",
+  tags: ("g8",),
+  properties: (column: "backlog"),
+)
+
 == G9 Thesis evaluation and writing
 
 #tylog.task(
@@ -4173,6 +4296,62 @@ This is the one list of planned work. Every planned task is on it, under its goa
   id: "FZ.5.7",
   text: "Page picker and @ rank names in one way",
   status: "done",
+  tags: ("g11",),
+)
+
+#tylog.task(
+  id: "FAST.61",
+  text: "One set of library versions for the app and its packages, as a Dart workspace: today anthorum_core,...",
+  status: "todo",
+  tags: ("g11",),
+)
+
+#tylog.task(
+  id: "FAST.62",
+  text: "tool/ratchet.py counts places that compare a VaultIndex object or keep a value per index object: the index...",
+  status: "todo",
+  tags: ("g11",),
+)
+
+#tylog.task(
+  id: "FAST.63",
+  text: "Tests start the command line from one compiled file: each start from source takes about 7 seconds, a...",
+  status: "todo",
+  tags: ("g11",),
+)
+
+#tylog.task(
+  id: "FAST.64",
+  text: "Planted faults show what the tests miss: a script changes one line at a time in the code that writes,...",
+  status: "todo",
+  tags: ("g11",),
+)
+
+#tylog.task(
+  id: "FAST.65",
+  text: "One shared list of difficult names (long Cyrillic names, over 100 bytes, й in both forms, only capitals...",
+  status: "todo",
+  tags: ("g11",),
+)
+
+#tylog.task(
+  id: "FAST.66",
+  text: "Random sync runs with a seed, as Dropbox tests its sync: two or three made-up devices edit, rename,...",
+  status: "todo",
+  tags: ("g11",),
+)
+
+#tylog.task(
+  id: "FAST.67",
+  text: "A repair brings its test: tool/pr_notes.py asks a pull request that changes app code and no test for No...",
+  status: "todo",
+  tags: ("g11",),
+)
+
+#tylog.task(
+  id: "FAST.68",
+  text: "The saved FigCraft file is rebuilt before each release: 24 frames wait again half a day after a full rebuild",
+  status: "todo",
   tags: ("g11",),
 )
 

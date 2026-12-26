@@ -7,6 +7,7 @@ import 'dart:ui' as ui;
 import 'package:anthorum_core/anthorum_core.dart';
 import 'package:anthorum_core/values.dart' show slugify;
 
+import 'index_views.dart';
 import 'p2p/live_share.dart';
 import 'p2p/p2p_service.dart';
 import 'p2p/peer_entry.dart';
@@ -333,9 +334,10 @@ Future<ShareFile> buildShareFile(
   return ShareFile(bytes, version, passphrase);
 }
 
-/// What the stored packages were last found equal to, by share id. An index is
-/// never changed in place, so a changed note comes with a new one.
-final _unchanged = Expando<Map<String, ({String from, DateTime at})>>();
+/// What the stored packages were last found equal to, by share id, and at
+/// which revision of the index: a changed note comes with another one.
+final _unchanged =
+    Expando<Map<String, ({String from, int revision, DateTime at})>>();
 
 /// The parts of a share the index does not hold: its rules and its boards.
 Future<String> _livePackageSource(
@@ -356,9 +358,9 @@ Future<String> _livePackageSource(
 }
 
 /// The package a live recipient gets: the stored one while the share's
-/// content is the same, otherwise a new version built now. A check and the
-/// download after it build once: within a minute, nothing is built again for
-/// the same notes, rules and boards.
+/// content is the same, otherwise a new version built now. For the same notes,
+/// rules and boards nothing is built again within ten minutes, so many checks
+/// cost one; only a picture replaced under its name waits that long.
 Future<LivePackage?> currentLivePackage(
   VaultStorage storage,
   VaultIndex index,
@@ -375,10 +377,12 @@ Future<LivePackage?> currentLivePackage(
   final from = await _livePackageSource(storage, record);
   final known = _unchanged[index] ??= {};
   final last = known[id];
+  final revision = index.viewsRevision;
   if (stored != null &&
       last != null &&
       last.from == from &&
-      when.difference(last.at).abs() < const Duration(minutes: 1)) {
+      last.revision == revision &&
+      when.difference(last.at).abs() < const Duration(minutes: 10)) {
     return stored;
   }
   final shared = record;
@@ -395,7 +399,7 @@ Future<LivePackage?> currentLivePackage(
   );
   final digest = liveDigest(package.manifest);
   if (stored != null && stored.digest == digest) {
-    known[id] = (from: from, at: when);
+    known[id] = (from: from, revision: revision, at: when);
     return stored;
   }
   if (package.plan.notes.isEmpty) return stored;
@@ -405,7 +409,7 @@ Future<LivePackage?> currentLivePackage(
     record.copyWith(version: version, builtAt: when.toIso8601String()),
   );
   await storeLivePackage(storage, id, version, package.zip, digest: digest);
-  known[id] = (from: from, at: when);
+  known[id] = (from: from, revision: revision, at: when);
   return LivePackage(version, package.zip, digest);
 }
 
