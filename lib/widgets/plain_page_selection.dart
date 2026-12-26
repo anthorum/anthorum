@@ -49,6 +49,14 @@ mixin PlainPageSelection<T extends StatefulWidget> on State<T> {
   final _keyboard = TextEditingController();
   final _menu = ContextMenuController();
   late final SelectionDragScroll _dragScroll;
+  late final _resized = _Resized(_screenChanges);
+
+  /// Waits until the screen keyboard stands still.
+  Timer? _settled;
+
+  /// The menu went for a moment and comes back.
+  bool _menuBack = false;
+  bool _endOnScreen = false;
 
   /// Where each line starts in the page; the text rests while it is selected.
   List<int>? _starts;
@@ -69,6 +77,7 @@ mixin PlainPageSelection<T extends StatefulWidget> on State<T> {
   void initState() {
     super.initState();
     GestureBinding.instance.pointerRouter.addGlobalRoute(_onPointer);
+    WidgetsBinding.instance.addObserver(_resized);
     _dragScroll = SelectionDragScroll(
       selection: () =>
           pageSelection.value ?? const TextSelection.collapsed(offset: -1),
@@ -85,6 +94,8 @@ mixin PlainPageSelection<T extends StatefulWidget> on State<T> {
   @override
   void dispose() {
     GestureBinding.instance.pointerRouter.removeGlobalRoute(_onPointer);
+    WidgetsBinding.instance.removeObserver(_resized);
+    _settled?.cancel();
     _dragScroll.dispose();
     _menu.remove();
     _keyboardFocus.dispose();
@@ -169,7 +180,7 @@ mixin PlainPageSelection<T extends StatefulWidget> on State<T> {
   // ── Start, change, end ────────────────────────────────────────────────────
 
   void _select(int base, int extent) {
-    _menu.remove();
+    _hideMenu();
     final begins = !selectsPage;
     if (begins) _starts = _lineStarts();
     pageSelection.value = TextSelection(baseOffset: base, extentOffset: extent);
@@ -208,7 +219,7 @@ mixin PlainPageSelection<T extends StatefulWidget> on State<T> {
   /// Call it when the text changes from elsewhere.
   void clearPageSelection() {
     _starts = null;
-    _menu.remove();
+    _hideMenu();
     if (!selectsPage) return;
     pageSelection.value = null;
     if (mounted) setState(() {});
@@ -229,7 +240,7 @@ mixin PlainPageSelection<T extends StatefulWidget> on State<T> {
   Future<void> _copy({bool cut = false}) async {
     final selection = pageSelection.value;
     if (selection == null) return;
-    _menu.remove();
+    _hideMenu();
     unawaited(
       Clipboard.setData(ClipboardData(text: selection.textInside(_text))),
     );
@@ -237,7 +248,7 @@ mixin PlainPageSelection<T extends StatefulWidget> on State<T> {
   }
 
   Future<void> _paste() async {
-    _menu.remove();
+    _hideMenu();
     final data = await Clipboard.getData(Clipboard.kTextPlain);
     if (data?.text case final text? when mounted) _replace(text);
   }
@@ -252,7 +263,7 @@ mixin PlainPageSelection<T extends StatefulWidget> on State<T> {
     } else if (event is PointerMoveEvent) {
       if (_anchor != null) {
         _mouseMoved(event.position);
-      } else if (_touched != null) {
+      } else {
         _touchMoved(event.position);
       }
     } else if (event is PointerUpEvent || event is PointerCancelEvent) {
@@ -321,6 +332,7 @@ mixin PlainPageSelection<T extends StatefulWidget> on State<T> {
     _grabbedBase = null;
     _anchor = null;
     if (_pointer != null || selectsPage) return;
+    _byTouch = true;
     _pointer = event.pointer;
     _down = event.position;
     for (final (index, line) in lines.indexed) {
@@ -367,7 +379,6 @@ mixin PlainPageSelection<T extends StatefulWidget> on State<T> {
     final index = lines.indexOf(line);
     if (to == null || _lineOf(starts, to) == index) return;
     final movesStart = grabbed ?? to < starts[index];
-    _byTouch = true;
     _select(
       starts[index] + (movesStart ? line.selection.end : line.selection.start),
       to,
@@ -483,12 +494,11 @@ mixin PlainPageSelection<T extends StatefulWidget> on State<T> {
 
   void _bringIntoView(int offset) {
     final caret = _caretAt(offset);
-    final view = _viewKey.currentContext?.findRenderObject() as RenderBox?;
-    if (caret == null || view == null || !scroll.hasClients) return;
-    final top = view.globalToLocal(caret.topLeft).dy;
-    final past = top < 0
-        ? top
-        : max(0.0, top + caret.height - view.size.height);
+    final area = _area();
+    if (caret == null || area == null || !scroll.hasClients) return;
+    final past = caret.top < area.top
+        ? caret.top - area.top
+        : max(0.0, caret.bottom - area.bottom);
     if (past == 0) return;
     scroll.jumpTo(
       (scroll.offset + past).clamp(
@@ -519,10 +529,7 @@ mixin PlainPageSelection<T extends StatefulWidget> on State<T> {
             ? item.copyWith(
                 onPressed: () {
                   state.hideToolbar();
-                  selectWholePage();
-                  WidgetsBinding.instance.addPostFrameCallback(
-                    (_) => _showMenu(null),
-                  );
+                  _selectAllFromMenu();
                 },
               )
             : item,
@@ -533,11 +540,74 @@ mixin PlainPageSelection<T extends StatefulWidget> on State<T> {
     );
   }
 
+  void _hideMenu() {
+    _menuBack = false;
+    _menu.remove();
+  }
+
+  void _showMenuNextFrame() {
+    WidgetsBinding.instance
+      ..addPostFrameCallback((_) => _showMenu(null))
+      ..scheduleFrame();
+  }
+
+  void _selectAllFromMenu() {
+    selectWholePage();
+    _showMenuNextFrame();
+  }
+
+  /// A finger has no other way to the menu, so it comes back after the page
+  /// scrolled or the screen keyboard came or went.
+  void _screenChanges() {
+    if (!mounted || !selectsPage || !_byTouch) return;
+    if (!(_settled?.isActive ?? false)) {
+      _menuBack = _menu.isShown;
+      _menu.remove();
+      final end = _caretAt(pageSelection.value!.extentOffset);
+      _endOnScreen = end != null && (_area()?.overlaps(end) ?? false);
+    }
+    _settled?.cancel();
+    _settled = Timer(const Duration(milliseconds: 120), () {
+      final selection = pageSelection.value;
+      if (!mounted || selection == null) return;
+      final back = _menuBack;
+      if (_endOnScreen) _bringIntoView(selection.extentOffset);
+      if (back) _showMenuNextFrame();
+    });
+  }
+
+  bool _onScroll(ScrollNotification scroll) {
+    if (scroll is ScrollStartNotification) {
+      _menuBack = _menuBack || (_byTouch && _menu.isShown);
+      _menu.remove();
+    } else if (scroll is ScrollEndNotification && _menuBack) {
+      _menuBack = false;
+      _showMenuNextFrame();
+    }
+    return false;
+  }
+
+  /// The part of the screen that shows the page, without the screen keyboard.
+  Rect? _area() {
+    final box = _viewKey.currentContext?.findRenderObject() as RenderBox?;
+    if (box == null || !box.hasSize) return null;
+    final area = box.localToGlobal(Offset.zero) & box.size;
+    final view = View.of(context);
+    final free =
+        (view.physicalSize.height - view.viewInsets.bottom) /
+        view.devicePixelRatio;
+    return Rect.fromLTRB(
+      area.left,
+      area.top,
+      area.right,
+      max(area.top, min(area.bottom, free)),
+    );
+  }
+
   void _showMenu(Offset? at) {
     if (!mounted || !selectsPage) return;
-    final view = _viewKey.currentContext?.findRenderObject() as RenderBox?;
-    if (view == null) return;
-    final screen = view.localToGlobal(Offset.zero) & view.size;
+    final screen = _area();
+    if (screen == null) return;
     final caret = _caretAt(pageSelection.value!.start);
     final last = _caretAt(pageSelection.value!.end);
     Offset inView(Offset point) => Offset(
@@ -545,15 +615,22 @@ mixin PlainPageSelection<T extends StatefulWidget> on State<T> {
       point.dy.clamp(screen.top, screen.bottom),
     );
     final place = at ?? caret?.topCenter ?? screen.topCenter;
+    // The menu hangs from this point and must end above the screen keyboard.
+    final lowest = max(
+      screen.top,
+      screen.bottom - 2 * kMinInteractiveDimension,
+    );
+    final under = inView(
+      (last?.bottomCenter ?? place) + const Offset(0, kSpace24),
+    );
+    final below = Offset(under.dx, min(under.dy, lowest));
     _menu.show(
       context: context,
       contextMenuBuilder: (_) => AdaptiveTextSelectionToolbar.buttonItems(
         anchors: TextSelectionToolbarAnchors(
           primaryAnchor: inView(place),
           // Without room above the text it stands below, under the handle.
-          secondaryAnchor: at != null || last == null
-              ? null
-              : inView(last.bottomCenter + const Offset(0, kSpace24)),
+          secondaryAnchor: at != null || last == null ? null : below,
         ),
         buttonItems: [
           if (canEdit)
@@ -572,7 +649,7 @@ mixin PlainPageSelection<T extends StatefulWidget> on State<T> {
             ),
           ContextMenuButtonItem(
             type: ContextMenuButtonType.selectAll,
-            onPressed: selectWholePage,
+            onPressed: _selectAllFromMenu,
           ),
         ],
       ),
@@ -646,11 +723,18 @@ mixin PlainPageSelection<T extends StatefulWidget> on State<T> {
                     final at = _offsetAt(details.globalPosition);
                     if (at != null) _caretTo(at);
                   },
-            child: NotificationListener<ScrollStartNotification>(
-              onNotification: (_) {
-                _menu.remove();
-                return false;
-              },
+            onLongPressStart: !selectsPage
+                ? null
+                : (details) {
+                    final at = _offsetAt(details.globalPosition);
+                    final selection = pageSelection.value;
+                    if (at == null || selection == null) return;
+                    selection.start <= at && at <= selection.end
+                        ? _showMenu(details.globalPosition)
+                        : _caretTo(at);
+                  },
+            child: NotificationListener<ScrollNotification>(
+              onNotification: _onScroll,
               child: child,
             ),
           ),
@@ -724,6 +808,15 @@ mixin PlainPageSelection<T extends StatefulWidget> on State<T> {
       ),
     ),
   );
+}
+
+class _Resized with WidgetsBindingObserver {
+  _Resized(this.changed);
+
+  final VoidCallback changed;
+
+  @override
+  void didChangeMetrics() => changed();
 }
 
 RenderEditable? _fieldIn(RenderObject object) {

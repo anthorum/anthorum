@@ -282,4 +282,69 @@ void main() {
     await tester.pumpAndSettle();
     expect(page.state.selectsPage, isFalse);
   });
+
+  /// Selects with one press, from the third line down to the line [to].
+  Future<_Page> selectByFinger(WidgetTester tester, String to) async {
+    final page = await _pump(tester);
+    final toY = _at(tester, to).dy;
+    final from = _at(tester, l2, 20);
+    final finger = await tester.startGesture(from);
+    await tester.pump(const Duration(milliseconds: 600));
+    for (var i = 1; i <= 10; i++) {
+      await finger.moveTo(Offset(from.dx, from.dy + (toY - from.dy) * i / 10));
+      await tester.pump(const Duration(milliseconds: 16));
+    }
+    await finger.up();
+    await tester.pumpAndSettle();
+    expect(page.state.selectsPage, isTrue);
+    return page;
+  }
+
+  testWidgets(
+    'the menu and the end of a selection stay above the screen keyboard',
+    variant: android,
+    (tester) async {
+      addTearDown(tester.view.resetViewInsets);
+      const low = 'line 10 has some words';
+      final page = await selectByFinger(tester, low);
+      expect(tester.getRect(_line(low)).top, greaterThan(300));
+      expect(find.text('Copy'), findsOneWidget);
+      for (final height in [100.0, 200.0, 300.0]) {
+        tester.view.viewInsets = FakeViewPadding(
+          bottom: height * tester.view.devicePixelRatio,
+        );
+        await tester.pump(const Duration(milliseconds: 16));
+      }
+      await tester.pump(const Duration(milliseconds: 200));
+      await tester.pumpAndSettle();
+      expect(tester.getRect(find.text('Copy')).bottom, lessThan(300));
+      expect(tester.getRect(_line(low)).bottom, lessThan(301));
+      await tester.tap(find.text('Copy'));
+      expect(page.clipboard, page.selected);
+    },
+  );
+
+  testWidgets('the menu comes back after Select all and after a scroll', (
+    tester,
+  ) async {
+    final page = await selectByFinger(tester, l6);
+    await tester.tap(find.text('Select all'));
+    await tester.pumpAndSettle();
+    expect(page.selected, _source);
+    await tester.tap(find.text('Copy'));
+    await tester.pumpAndSettle();
+    expect(page.clipboard, _source);
+    expect(find.text('Copy'), findsNothing);
+
+    // A long press on the selection asks for it again.
+    await tester.longPressAt(const Offset(200, 300));
+    await tester.pumpAndSettle();
+    expect(page.selected, _source);
+    expect(find.text('Copy'), findsOneWidget);
+
+    await tester.drag(find.byType(CustomScrollView), const Offset(0, -90));
+    await tester.pumpAndSettle();
+    expect(page.scroll.offset, greaterThan(20));
+    expect(find.text('Copy'), findsOneWidget);
+  }, variant: android);
 }
