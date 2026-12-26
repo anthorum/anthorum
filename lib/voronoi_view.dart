@@ -432,16 +432,19 @@ class _VoronoiViewState extends State<VoronoiView>
       context: context,
       builder: (context) => AlertDialog(
         title: Text('Rename group "${_name(label)}"'),
-        content: TextFormField(
-          key: const Key('voronoi-rename-field'),
-          initialValue: text,
-          decoration: const InputDecoration(
-            border: kFieldBorder,
-            helperText: 'Leave empty to restore the automatic name',
-            helperMaxLines: 2,
+        content: Semantics(
+          label: 'Name',
+          child: TextFormField(
+            key: const Key('voronoi-rename-field'),
+            initialValue: text,
+            decoration: const InputDecoration(
+              border: kFieldBorder,
+              helperText: 'Leave empty to restore the automatic name',
+              helperMaxLines: 2,
+            ),
+            autofocus: true,
+            onChanged: (value) => text = value,
           ),
-          autofocus: true,
-          onChanged: (value) => text = value,
         ),
         actions: [
           TextButton(
@@ -539,6 +542,8 @@ class _VoronoiViewState extends State<VoronoiView>
               maxScale: 8,
               boundaryMargin: const EdgeInsets.all(80),
               child: GestureDetector(
+                // The painter names each page; a tap without a place is no button.
+                excludeFromSemantics: true,
                 behavior: HitTestBehavior.opaque,
                 onTapUp: (details) => _onTap(details.localPosition, viewport),
                 child: CustomPaint(

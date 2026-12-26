@@ -60,6 +60,7 @@ Future<String> textOf(HttpClientResponse response, Uri uri) =>
 /// Writes the answer into [target], for as long as bytes keep coming. [hash]
 /// gets the same bytes, so that a big file is not read again to check it.
 /// [body] stands in for [bodyOf], for a caller that can also be stopped.
+/// [append] adds to what [target] holds already.
 Future<void> saveBody(
   HttpClientResponse response,
   Uri uri,
@@ -67,8 +68,11 @@ Future<void> saveBody(
   void Function(int received)? onReceived,
   Sink<List<int>>? hash,
   Stream<List<int>>? body,
+  bool append = false,
 }) async {
-  final out = await target.open(mode: FileMode.write);
+  final out = await target.open(
+    mode: append ? FileMode.append : FileMode.write,
+  );
   var received = 0;
   try {
     await for (final chunk in body ?? bodyOf(response, uri)) {

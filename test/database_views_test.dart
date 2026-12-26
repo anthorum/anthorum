@@ -17,6 +17,7 @@ import 'package:anthorum_core/storage.dart';
 import 'package:anthorum_core/table.dart';
 
 import 'support/filter_editor.dart';
+import 'support/unnamed.dart';
 
 class _Source implements TableSource {
   _Source({this.checkbox = false});
@@ -627,6 +628,28 @@ void main() {
       expect(saved.single.toJson()..remove('id'), expected);
     },
   );
+
+  testWidgets('a screen reader has a name for each view and each cell', (
+    tester,
+  ) async {
+    final semantics = tester.ensureSemantics();
+    final storage = await _storage();
+    await storage.writeText(
+      DatabaseViewStore.pathFor('people'),
+      '{"schema":1,"views":[{"id":"all","name":"All"},'
+      '{"id":"team","name":"Team","layout":"table"}]}',
+    );
+    final store = DatabaseViewStore(storage, 'people');
+    await store.load();
+    await _pump(tester, await _controller(checkbox: true), store: store);
+    await tester.tap(find.byKey(const Key('database-chip-team')));
+    await tester.pumpAndSettle();
+    expect(find.bySemanticsLabel(RegExp('^Role: no value')), findsNWidgets(3));
+    expect(find.bySemanticsLabel('Active: yes'), findsOneWidget);
+    expect(find.bySemanticsLabel('Active: no'), findsNWidgets(5));
+    expect(unnamed(tester), isEmpty);
+    semantics.dispose();
+  });
 
   testWidgets(
     'screen saves, renames and deletes views while preserving unknown keys',

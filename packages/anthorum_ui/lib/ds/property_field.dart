@@ -105,10 +105,13 @@ Future<String?> _askNewValue(BuildContext context) {
     context: context,
     builder: (context) => AlertDialog(
       title: const Text('New value'),
-      content: TextField(
-        autofocus: true,
-        decoration: const InputDecoration(border: kFieldBorder),
-        onChanged: (text) => value = text,
+      content: Semantics(
+        label: 'New value',
+        child: TextField(
+          autofocus: true,
+          decoration: const InputDecoration(border: kFieldBorder),
+          onChanged: (text) => value = text,
+        ),
       ),
       actions: [
         TextButton(

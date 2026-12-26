@@ -125,11 +125,14 @@ Future<String?> _askName(BuildContext context, String title, String initial) {
     context: context,
     builder: (dialog) => AlertDialog(
       title: Text(title),
-      content: TextFormField(
-        initialValue: initial,
-        autofocus: true,
-        onChanged: (value) => name = value,
-        decoration: const InputDecoration(border: kFieldBorder),
+      content: Semantics(
+        label: title,
+        child: TextFormField(
+          initialValue: initial,
+          autofocus: true,
+          onChanged: (value) => name = value,
+          decoration: const InputDecoration(border: kFieldBorder),
+        ),
       ),
       actions: [
         TextButton(

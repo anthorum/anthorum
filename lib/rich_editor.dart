@@ -68,7 +68,6 @@ export 'editor_autocomplete.dart'
         MentionSuggestion,
         MentionKind,
         AutocompleteTriggerKind,
-        mentionScore,
         mentionSubtitle;
 
 part 'rich_editor/document_model.dart';

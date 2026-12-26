@@ -138,7 +138,7 @@ Future<String?> editCellInPlace(
           pageBuilder: (_, _, _) => _TextEditor(
             cell: area.globalToLocal(cell.topLeft) & cell.size,
             bounds: area.size,
-            type: column.type,
+            column: column,
             value: value,
           ),
         ),
@@ -150,7 +150,7 @@ class _TextEditor extends StatefulWidget {
   const _TextEditor({
     required this.cell,
     required this.bounds,
-    required this.type,
+    required this.column,
     required this.value,
   });
 
@@ -158,7 +158,7 @@ class _TextEditor extends StatefulWidget {
 
   /// The size of the area the route fills; the box stays inside it.
   final Size bounds;
-  final ColumnType type;
+  final TableColumn column;
   final String value;
 
   @override
@@ -204,9 +204,12 @@ class _TextEditorState extends State<_TextEditor> {
       child: Stack(
         children: [
           Positioned.fill(
-            child: GestureDetector(
-              behavior: HitTestBehavior.opaque,
-              onTap: () => _close(_controller.text),
+            child: Semantics(
+              label: 'Done',
+              child: GestureDetector(
+                behavior: HitTestBehavior.opaque,
+                onTap: () => _close(_controller.text),
+              ),
             ),
           ),
           Positioned(
@@ -220,29 +223,35 @@ class _TextEditorState extends State<_TextEditor> {
               borderRadius: BorderRadius.circular(kRadiusSmall),
               child: Align(
                 alignment: Alignment.centerLeft,
-                child: TextField(
-                  key: const Key('cell-edit'),
-                  controller: _controller,
-                  autofocus: true,
-                  // The cell's own text size, so the text does not jump.
-                  style: Theme.of(context).textTheme.bodyMedium,
-                  keyboardType: switch (widget.type) {
-                    ColumnType.number => const TextInputType.numberWithOptions(
-                      decimal: true,
-                      signed: true,
+                child: Semantics(
+                  label: widget.column.title,
+                  child: TextField(
+                    key: const Key('cell-edit'),
+                    controller: _controller,
+                    autofocus: true,
+                    // The cell's own text size, so the text does not jump.
+                    style: Theme.of(context).textTheme.bodyMedium,
+                    keyboardType: switch (widget.column.type) {
+                      ColumnType.number =>
+                        const TextInputType.numberWithOptions(
+                          decimal: true,
+                          signed: true,
+                        ),
+                      ColumnType.email => TextInputType.emailAddress,
+                      ColumnType.url => TextInputType.url,
+                      _ => TextInputType.text,
+                    },
+                    // A field of one line would glue the lines of its text together.
+                    maxLines: widget.value.contains('\n') ? null : 1,
+                    textInputAction: TextInputAction.done,
+                    decoration: const InputDecoration(
+                      isDense: true,
+                      contentPadding: EdgeInsets.symmetric(
+                        horizontal: kSpace12,
+                      ),
                     ),
-                    ColumnType.email => TextInputType.emailAddress,
-                    ColumnType.url => TextInputType.url,
-                    _ => TextInputType.text,
-                  },
-                  // A field of one line would glue the lines of its text together.
-                  maxLines: widget.value.contains('\n') ? null : 1,
-                  textInputAction: TextInputAction.done,
-                  decoration: const InputDecoration(
-                    isDense: true,
-                    contentPadding: EdgeInsets.symmetric(horizontal: kSpace12),
+                    onSubmitted: _close,
                   ),
-                  onSubmitted: _close,
                 ),
               ),
             ),

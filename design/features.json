@@ -319,6 +319,7 @@
         "packages/anthorum_ui/lib/ds/debounced_search_paths.dart",
         "lib/widgets/search_reveal.dart",
         "packages/anthorum_core/lib/search_index.dart",
+        "packages/anthorum_core/lib/src/name_match.dart",
         "packages/anthorum_core/lib/src/query_needles.dart",
         "packages/anthorum_core/lib/src/search_index.dart"
       ]

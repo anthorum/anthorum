@@ -1,6 +1,10 @@
+import 'package:anthorum_core/anthorum_core.dart' show NameQuery, PageNames;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:anthorum/editor_autocomplete.dart';
 import 'package:anthorum_core/models.dart';
+
+int mentionScore(NoteRef note, String query, Map<String, int> recency) =>
+    NameQuery(query, recency: recency).score(PageNames(note));
 
 void main() {
   const shot = NoteRef(

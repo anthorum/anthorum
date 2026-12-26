@@ -28,6 +28,7 @@ their history is in the commit log and the GitHub release notes.
 - The Library finds everything that Search finds, also a page saved a moment ago. Lists for choosing a page open complete at once.
 - Search by meaning no longer shows pages that a sync removed, and a start reads only the pages that changed.
 - Agents (MCP `search`) find the same pages as the app, best one first. A query in quotes finds that exact text.
+- Lists for choosing a page, `@` and `[[` put matching pages in one order, and all find a name without its accents or in the other script.
 - Search and the Library find words with or without accents: "acao" finds "Ação". They also find a page by its file name.
 - Search puts a short page about a word before a long day that mentions it often.
 - Sync: two devices whose Nextcloud address differs only by a "/" at the end no longer send one small settings file back and forth at every sync.
@@ -44,6 +45,8 @@ their history is in the commit log and the GitHub release notes.
 - Cancel in the recorder asks before it throws the recording away, as Back does.
 - A chapter with the normal page header builds in the PDF of its project.
 - New cards on a whiteboard no longer lie exactly on top of each other, and older versions of a whiteboard show its title.
+- Paired devices: a big file goes on where it stopped when the connection breaks, instead of starting again. Both devices need this version.
+- Devices: while a big file is on its way, the page names that file, not a small one that is done. A removed device is no longer counted as online.
 - Android: when a shared file can't be read, the text shared with it still arrives. Many big screenshots taken in the same second are all sent.
 - Importing a Logseq or Obsidian vault: a `#tag` in the text becomes a tag. Pages with the same name and text in two folders are both imported. The report counts right: files that were here already are not "left out", a second import of the same files says "Unchanged", and a link counts as having a page only when it really finds one.
 - A whiteboard removed while its last change is still being saved stays removed, and Undo and Older versions have that last change.
@@ -121,6 +124,7 @@ their history is in the commit log and the GitHub release notes.
 - Arduino library: `millis()` can be added as it is, and a number that is too long is refused instead of cut.
 - Graph: a deleted saved view has Undo, and tags that name no topic (journal, inbox, a number) are no longer hubs.
 - Settings > Extensions says when the installed packs could not be read or the update check failed, and Allow editing comes back by itself after a moment without a network.
+- Screen readers: the text of a page, saved views, empty table cells, ticks, the switch in Repairs and every text field now have a name, also when there is text in the field.
 - Vaults: when the list of vaults cannot be read, the first start now opens the default folder at once and says how to add your other vaults again.
 - Errors of extensions, GitHub sources, repo maps and OpenLabTwin are said in plain words.
 - An issue sent to GitHub no longer names the page it came from.

@@ -5,6 +5,7 @@ library;
 
 import 'package:anthorum_core/models.dart';
 import 'package:anthorum_core/scanner.dart' show PagePart;
+import 'package:anthorum_core/anthorum_core.dart' show NameQuery, PageNames;
 import 'package:anthorum_core/values.dart' show foldAccents;
 
 enum AutocompleteTriggerKind { mention, command, wikiLink, tag }
@@ -168,70 +169,11 @@ List<NoteRef> pagesForPart(Iterable<NoteRef> notes, String page) {
   return prefixes.take(5).toList();
 }
 
-/// How strongly a note answers a mention query. Tiers are lifted from
-/// `PkmsSearchIndex.searchPrefix`, which was written for this feature but was
-/// never wired up; matching them keeps `@` and the Search screen consistent.
-///
-/// Sorting by title alone put two scraped articles above the page the user
-/// meant. A tier always outranks a kind bonus — an exactly-titled article
-/// still beats a merely prefix-matching project — but among equally good
-/// matches an entity outranks a note, and a note outranks an imported article.
-///
-/// [recencyByPath] maps a note path to its position in the recently-opened
-/// list (0 = most recent); build it once per query, not per candidate.
-int mentionScore(NoteRef note, String query, Map<String, int> recencyByPath) {
-  return _mentionScore(
-    note,
-    foldAccents(query.trim()),
-    foldAccents(note.title),
-    foldAccents(note.id),
-    note.aliases.map(foldAccents).toList(),
-    recencyByPath,
-  );
-}
-
-int _mentionScore(
-  NoteRef note,
-  String q,
-  String title,
-  String id,
-  List<String> aliases,
-  Map<String, int> recencyByPath,
-) {
-  if (q.isEmpty) return 0;
-  final tier = title == q
-      ? 1000
-      : title.startsWith(q)
-      ? 500
-      : aliases.any((alias) => alias.startsWith(q))
-      ? 300
-      : id.startsWith(q)
-      ? 200
-      // Substring last: "assistant" must reach "Home Assistant", but any
-      // prefix match still outranks it.
-      : title.contains(q)
-      ? 100
-      : aliases.any((alias) => alias.contains(q))
-      ? 80
-      : 0;
-  if (tier == 0) return 0;
-  final kindBonus = switch (note.kind) {
-    'person' || 'place' || 'organization' || 'event' || 'website' => 120,
-    'project' => 120,
-    'article' || 'screenshot' => 0,
-    _ => 60,
-  };
-  final position = recencyByPath[note.path];
-  final recencyBonus = position == null ? 0 : 50 - position;
-  return tier + kindBonus + (recencyBonus < 0 ? 0 : recencyBonus);
-}
-
 /// Fold note fields once per index snapshot, then score each match once.
 class MentionQueryCache {
   VaultIndex? _index;
   int _revision = -1;
-  List<({NoteRef note, String title, String id, List<String> aliases})>
-  _fields = [];
+  List<PageNames> _fields = [];
 
   /// Yield during folding and matching so typing can cancel a large-vault scan.
   Future<List<NoteRef>> queryAsync(
@@ -242,8 +184,8 @@ class MentionQueryCache {
     int revision = 0,
     required bool Function() isCancelled,
   }) async {
-    final q = foldAccents(query.trim());
-    if (q.isEmpty || isCancelled()) return [];
+    final wanted = NameQuery(query, recency: recencyByPath);
+    if (wanted.isEmpty || isCancelled()) return [];
     var fields = _fields;
     if (!identical(index, _index) || revision != _revision) {
       fields = [];
@@ -253,12 +195,7 @@ class MentionQueryCache {
           await Future<void>.delayed(Duration.zero);
           if (isCancelled()) return [];
         }
-        fields.add((
-          note: note,
-          title: foldAccents(note.title),
-          id: foldAccents(note.id),
-          aliases: note.aliases.map(foldAccents).toList(),
-        ));
+        fields.add(PageNames(note));
       }
       if (isCancelled()) return [];
       _index = index;
@@ -273,29 +210,12 @@ class MentionQueryCache {
         await Future<void>.delayed(Duration.zero);
         if (isCancelled()) return [];
       }
-      if (excludedIds.contains(field.note.id) ||
-          (!field.title.contains(q) &&
-              !field.id.contains(q) &&
-              !field.aliases.any((alias) => alias.contains(q)))) {
-        continue;
-      }
-      best.add((
-        score: _mentionScore(
-          field.note,
-          q,
-          field.title,
-          field.id,
-          field.aliases,
-          recencyByPath,
-        ),
-        note: field.note,
-      ));
-      best.sort((a, b) {
-        final score = b.score.compareTo(a.score);
-        if (score != 0) return score;
-        final title = a.note.title.compareTo(b.note.title);
-        return title != 0 ? title : a.note.path.compareTo(b.note.path);
-      });
+      if (excludedIds.contains(field.note.id)) continue;
+      final score = wanted.score(field);
+      if (score == 0) continue;
+      best
+        ..add((score: score, note: field.note))
+        ..sort(NameQuery.compare);
       if (best.length > 8) best.removeLast();
     }
     return isCancelled() ? [] : best.map((match) => match.note).toList();
