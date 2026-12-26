@@ -790,6 +790,12 @@ Future<int> _heal(List<String> args) async {
   }
   final root = Directory(vault).absolute;
   final storage = LocalVaultStorage(root);
+  // Before anything is written: a mistyped path stays as it is.
+  if ((await inspectVaultStorage(storage)).kind !=
+      VaultStorageKind.validVault) {
+    stderr.writeln('heal: ${root.path} is not an Anthorum vault');
+    return 1;
+  }
   final host = healHost();
   if (claim) {
     await claimHealer(storage, host: host, now: DateTime.now());
