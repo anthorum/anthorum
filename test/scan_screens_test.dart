@@ -6,6 +6,7 @@ import 'dart:typed_data';
 import 'package:flutter/services.dart' show LogicalKeyboardKey;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:anthorum/widgets/unsaved_guard.dart';
 import 'package:anthorum/scan/scan_capture.dart';
 import 'package:anthorum/scan/scan_review.dart';
 import 'package:anthorum/scan/scan_screens.dart';
@@ -809,6 +810,14 @@ void main() {
     await open();
     await shown('');
     await tester.enterText(name, 'Ana Example');
+    // A desktop app that quits now keeps what was typed.
+    final kept = File(
+      '${root.path}/.anthorum/scan-unsaved/${forms.id}/'
+      '${scans.first.id}.draft.json',
+    );
+    unawaited(saveBeforeExit());
+    await settleUntil(tester, kept.existsSync);
+    expect(kept.existsSync(), isTrue);
     await tester.tap(find.byIcon(Icons.chevron_right));
     await tester.pump();
     await shown('');

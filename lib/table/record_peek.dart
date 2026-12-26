@@ -13,6 +13,7 @@ import '../widgets/ds/app_sheet.dart';
 import '../widgets/ds/record_properties.dart';
 import '../widgets/remove_asks.dart';
 import '../widgets/snack.dart';
+import '../widgets/unsaved_guard.dart';
 import 'cell_editor.dart';
 import 'database_controller.dart';
 
@@ -257,6 +258,7 @@ class _PeekState extends State<_Peek> implements OpenRecord {
   void dispose() {
     _lifecycle.dispose();
     widget.controller.openRecords.remove(this);
+    exitSavers.remove(_commitOnClose);
     super.dispose();
   }
 
@@ -275,6 +277,7 @@ class _PeekState extends State<_Peek> implements OpenRecord {
       _draft = List.of(draft);
     }
     widget.controller.openRecords.add(this);
+    exitSavers.add(_commitOnClose);
     widget.onReady(this);
   }
 
