@@ -77,7 +77,7 @@ flows:
     verb: add
     why: "a course or a .anthorumpack is something I install, not something I configure"
     expect: "Extension packs"
-    on: [settings_maintenance]
+    on: [settings_extensions]
   - id: SET-CLEANUP
     verb: act
     expect: "Clean up imported pages"
@@ -98,7 +98,7 @@ flows:
   - id: SET-SEMANTIC
     verb: edit
     expect: "Semantic search"
-    on: [settings_maintenance]
+    on: [settings_ai]
   - id: SET-UNDO
     verb: undo
     why: "a migration or a cleanup touches many notes at once; it must be reversible"
@@ -108,7 +108,7 @@ flows:
     verb: remove
     why: "an installed module I stopped using has to go away, not just stay listed"
     expect: "Remove module"
-    on: [settings_maintenance]
+    on: [settings_extensions]
   - id: SET-IMPORT-ERROR
     verb: error
     expect: "Import failed"
@@ -138,6 +138,11 @@ flows:
     on: [settings_commands]
 # missing = not on every frame it is expected on (not yet checked against code).
 known_gaps:
+  # The Developer extension shows these four; the frame is a new vault.
+  SET-DISK-SPACE: unframed
+  SET-REBUILD: unframed
+  SET-RELINK: unframed
+  SET-MIGRATE-TYPES: unframed
   SET-SEARCH-EMPTY: missing
   SET-COMMANDS: unframed
   SET-UNDO: missing

@@ -500,9 +500,9 @@ entry or page fails the test until it has an owner:
 
 - a new feature: add it to `enum Surface` in `lib/surfaces.dart` and name it;
 - more of a feature that is there: name that surface;
-- `unlisted` holds the features that shipped before the check and that
-  `lib/surfaces.dart` does not list yet. It only shrinks: when one is listed or
-  removed, take it out and lower `baseline.unlisted`.
+- a feature has one name: the entry shows the `label` of its surface. The
+  handbook's table "Where everything is" is made from the same list; when the
+  test says that it is old, paste the table the test prints.
 
 The test reads fixed names. A plain button, and a menu whose names all come from
 data, are not seen; the page they open is.

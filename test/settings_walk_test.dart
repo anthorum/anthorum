@@ -70,18 +70,10 @@ void main() {
       'What Anthorum learned',
       'Duplicates',
       'Import vault',
-      'Extension packs',
       'Clean up imported pages',
-      'Rebuild index',
-      'Relink vault',
-      'Update old kinds',
     ]);
-    await tester.tap(find.text('Maintenance'));
-    await tester.pumpAndSettle();
-    await tester.scrollUntilVisible(find.text('Semantic search'), 200);
-    expect(find.text('Semantic search'), findsOneWidget);
-    await tester.pageBack();
-    await tester.pumpAndSettle();
+    await openGroup('Extensions', ['Extension packs']);
+    await openGroup('AI', ['Semantic search']);
     await openGroup('About', [
       'App version',
       'Check for updates',

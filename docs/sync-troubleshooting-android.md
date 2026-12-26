@@ -83,7 +83,8 @@ Safety rules that look like "nothing happens" but are on purpose:
    **Open Sync** / **Re-index**.
 4. **Long first index:** leave the app open and charging. The Library fills when it
    finishes. Do not force-stop it; it resumes from checkpoints but restarts the slow part.
-5. **Index looks wrong** (missing notes that are on disk): Maintenance → **Rebuild index**.
+5. **Index looks wrong** (missing notes that are on disk): turn on
+   Settings → Extensions → Developer, then Maintenance → **Rebuild index**.
 6. **After a reinstall:** pick the same vault folder again. Nothing was lost, and the
    Nextcloud account must be entered again.
 7. **A deleted note came back:** delete it again after a successful sync. If it keeps

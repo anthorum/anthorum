@@ -198,7 +198,7 @@ Future<void> _tellWritten(
   if (written) return tell();
   showSnack(
     snackContext,
-    'Could not save your note. Your edits are still here.',
+    'Could not save your page. Your edits are still here.',
     action: SnackBarAction(
       label: 'Retry',
       onPressed: () => unawaited(_tellWritten(snackContext, controller, tell)),

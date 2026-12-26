@@ -1,5 +1,6 @@
 import 'dart:convert';
 
+import 'package:anthorum/surfaces.dart';
 import 'package:anthorum_core/table.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -31,7 +32,7 @@ Widget _library({
 }) => MaterialApp(
   home: Scaffold(
     body: LibraryView(
-      initialTab: 2,
+      initialTab: Surface.libraryScreenshots,
       index: VaultIndex(
         notesByPath: {_safari.path: _safari, _photos.path: _photos},
         backlinksByTarget: const {},

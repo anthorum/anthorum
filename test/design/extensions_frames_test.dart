@@ -117,6 +117,7 @@ void main() {
               home: ExtensionsPage(
                 workspace: workspace,
                 only: only,
+                onManagePacks: () async {},
                 githubSignIn: (_) => const AppTile(
                   icon: Icons.account_circle_outlined,
                   title: 'Sign in with GitHub',
