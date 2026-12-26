@@ -1048,7 +1048,8 @@
         "lib/github/",
         "lib/widgets/github_project_board.dart",
         "lib/widgets/settings/github_sign_in.dart",
-        "packages/anthorum_core/lib/src/scanner/issues.dart"
+        "packages/anthorum_core/lib/src/scanner/issues.dart",
+        "packages/anthorum_ui/lib/github_client.dart"
       ]
     },
     "repo_map": {
