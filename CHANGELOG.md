@@ -87,6 +87,15 @@ their history is in the commit log and the GitHub release notes.
 - Incoming: a formatting problem without a repair card (rejected, put off, or not loaded) is listed under Vault health again. A repair card shows the text before and after once.
 - One answer log that cannot be read no longer brings back everything you decided on your other devices.
 - What Anthorum learned names the decisions that agents do not get now, because the text under them changed.
+- Search: a tag is found whatever its capitals, a passage shows its text instead of character numbers, and the line under a result belongs to the results shown, not to what you are still typing. A search that failed is tried again next time.
+- Search by meaning: a broken model download goes on with the files that are already here, Cancel works while the server is silent, and notes changed during preparation are included. Anthorum's own developer documents no longer turn up in the results.
+- Incoming: a health report that arrived only half, or one page that can't be read, no longer hides the rest. A suggestion that changes several pages changes all of them or none.
+- Incoming: "Regroup topics" replaces "Recluster now", and "Still holds" says so when the page changed again meanwhile.
+- The day's incoming items also open their actions with a right click, and a tap on a GitHub conflict asks which text to keep.
+- A repair that can't be written in the repair log is not made, and undoing one never changes another line with the same words. A phone that was lost gives up the repair job after a week.
+- Settings > AI: a server on the internet needs an https address. Settings that a newer version added stay in the file.
+- Renaming a topic no longer drops the other names when the file with names is damaged.
+- Error messages in search, Incoming, news and AI settings say in plain words what went wrong.
 - Settings > AI: Save no longer removes a server's stored key that was not loaded yet, and Test model waits up to two minutes for a model that has to load first.
 - A setup pack that brings a server with a name you already use adds it as a server of its own.
 - Search by meaning goes past text it cannot read instead of stopping there, and says how many passages it left out.

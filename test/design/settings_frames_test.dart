@@ -73,6 +73,9 @@ SettingsSheet _settings({
   BatteryMode? batteryMode,
   VaultStorage? storage,
 }) => SettingsSheet(
+  // The AI rows are live, as in the app; the frames open none of them.
+  audioPolicyRead: () => throw UnimplementedError(),
+  readScreenshotsStatus: () => throw UnimplementedError(),
   workspace: workspace,
   storage: storage,
   onShareAiSetup: onShareAiSetup,

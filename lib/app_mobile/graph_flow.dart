@@ -392,7 +392,11 @@ extension _GraphFlow on _HomeScreenState {
             Theme.of(context).colorScheme,
           ),
     clusterNames: workspace.clusterNames,
-    onRenameCluster: workspace.renameCluster,
+    onRenameCluster: (label, name) => guarded(
+      context,
+      'save the name',
+      () => workspace.renameCluster(label, name),
+    ),
     initialSelectedPath: _graphSelectedPath,
     onSelectionChanged: (path) => _rebuild(() => _graphSelectedPath = path),
     onOpenPath: (path) => unawaited(_openPath(path)),

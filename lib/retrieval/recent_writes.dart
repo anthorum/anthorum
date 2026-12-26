@@ -9,7 +9,7 @@ class RecentWrites {
   /// A bulk import must not keep a second copy of the vault in memory.
   static const maxPages = 100;
 
-  final _pages = <String, ({int stamp, String source})>{};
+  final _pages = <String, _Page>{};
   final _deleted = <String, int>{};
   int _stamp = 0;
 
@@ -24,7 +24,7 @@ class RecentWrites {
     }
     _deleted.remove(path);
     if (!path.endsWith('.typ')) return;
-    _pages[path] = (stamp: ++_stamp, source: source);
+    _pages[path] = _Page(path, ++_stamp, source);
     if (_pages.length > maxPages) _pages.remove(_pages.keys.first);
   }
 
@@ -66,16 +66,12 @@ class RecentWrites {
     final hits = <PkmsSearchResult>[];
     for (final MapEntry(key: path, value: page)
         in _pages.entries.toList().reversed) {
-      final note = scanNote(path, page.source);
+      final note = page.note;
       if (tag != null && !note.tags.contains(tag)) continue;
       if (status != null && note.properties['status'] != status) continue;
-      final words = _words(
-        '${note.title} ${note.aliases.join(' ')} ${note.tags.join(' ')} '
-        '${page.source}',
-      );
       final found = variants.any(
         (wanted) => wanted.every(
-          (word) => words.any((candidate) => candidate.startsWith(word)),
+          (word) => page.words.any((candidate) => candidate.startsWith(word)),
         ),
       );
       if (!found) continue;
@@ -93,12 +89,23 @@ class RecentWrites {
     }
     return hits;
   }
-
-  static Set<String> _words(String text) => {
-    for (final match in RegExp(
-      r'[\p{L}\p{N}]+',
-      unicode: true,
-    ).allMatches(text.toLowerCase()))
-      match.group(0)!,
-  };
 }
+
+/// One written page; read once, however many queries follow.
+class _Page {
+  _Page(this.path, this.stamp, this.source);
+  final String path, source;
+  final int stamp;
+  late final note = scanNote(path, source);
+  late final words = _words(
+    '${note.title} ${note.aliases.join(' ')} ${note.tags.join(' ')} $source',
+  );
+}
+
+Set<String> _words(String text) => {
+  for (final match in RegExp(
+    r'[\p{L}\p{N}]+',
+    unicode: true,
+  ).allMatches(text.toLowerCase()))
+    match.group(0)!,
+};

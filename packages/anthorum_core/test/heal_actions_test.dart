@@ -189,4 +189,22 @@ void main() {
     expect(memory.ledger, isEmpty);
     expect(memory.files.keys, [path]);
   });
+
+  test('a repair that cannot be written down is not made', () async {
+    final memory = Memory();
+    Future<void> full(List<HealRecord> rows) => Future.error('disk full');
+    expect(
+      await applyHealRecord(record(), read: memory.read, write: memory.write,
+          append: full, status: 'applied', device: 'devA', now: now),
+      HealOutcome.failed,
+    );
+    expect(memory.files[path], 'old');
+    await memory.apply(record());
+    expect(
+      await undoHealRecord(memory.ledger.single, read: memory.read,
+          write: memory.write, append: full, device: 'devA', now: now),
+      HealOutcome.failed,
+    );
+    expect(memory.files[path], 'new');
+  });
 }

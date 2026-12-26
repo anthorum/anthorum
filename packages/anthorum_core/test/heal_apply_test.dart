@@ -102,4 +102,18 @@ void main() {
       expect(created.after, '${'x' * 80}…');
     });
   });
+
+  test('undoing a line leaves the same words in another line alone', () {
+    final r = HealRecord.proposed(
+      detector: 'star-bullet',
+      tier: 1,
+      at: '2026-01-01T00:00:00Z',
+      device: 'fake',
+      subject: 'notes/a.typ',
+      edits: [edit(0, '* tea', '- tea'), edit(6, '* milk', '- milk')],
+    );
+    expect(revertEdits('- tea\n- milk\nmore\n', r), '* tea\n* milk\nmore\n');
+    // The repaired line was changed since; the other one was never repaired.
+    expect(revertEdits('- cake\nsee - tea\n- milk\n', r), isNull);
+  });
 }

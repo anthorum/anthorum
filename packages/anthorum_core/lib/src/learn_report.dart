@@ -86,8 +86,12 @@ class LearnRecheck {
 
   String get line =>
       'Check again: $accepted of $answered answers in the last $recheckWeeks '
-      'weeks were a yes (${(accepted / answered * 100).round()}%). Are these '
-      '${sample.length} links right?';
+      'weeks were a yes (${(accepted / answered * 100).round()}%).'
+      '${switch (sample.length) {
+        0 => '',
+        1 => ' Is this link right?',
+        final count => ' Are these $count links right?',
+      }}';
 
   Map<String, Object?> toJson() => {
     'accepted': accepted,

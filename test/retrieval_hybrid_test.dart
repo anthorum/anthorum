@@ -26,6 +26,29 @@ void main() {
     expect(merged.length, 43);
   });
 
+  test('tasks with the same id on two pages are both found', () {
+    PkmsSearchResult task(String page) => PkmsSearchResult(
+      id: 't1',
+      path: page,
+      title: 'Water the plants',
+      kind: 'task',
+      tags: const [],
+      score: 1,
+    );
+    final one = task('daily/a.typ'), two = task('daily/b.typ');
+    final keyword = mergeKeywordResults([one], [two, task('daily/a.typ')]);
+    expect(keyword.map((r) => r.path), ['daily/a.typ', 'daily/b.typ']);
+    final merged = mergeHybridSearchResults(
+      keywordResults: keyword,
+      vectorHits: const [VectorHit(id: 'daily/c.typ', score: 0.9)],
+      query: 'water',
+    );
+    expect(
+      merged.map((r) => r.path),
+      unorderedEquals(['daily/a.typ', 'daily/b.typ']),
+    );
+  });
+
   test('every task of a page is found, beside the page itself', () {
     PkmsSearchResult r(String id, String title, String kind) =>
         PkmsSearchResult(

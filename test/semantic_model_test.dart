@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 
 import 'package:crypto/crypto.dart';
@@ -12,6 +13,7 @@ void main() {
     'tokenizer.json': [4, 5, 6],
   };
   late List<SemanticModelFile> manifest;
+  final asked = <String>[];
 
   setUp(() async {
     server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
@@ -26,6 +28,7 @@ void main() {
     ];
     server.listen((request) async {
       final name = request.uri.pathSegments.last;
+      asked.add(name);
       final bytes = files[name]!;
       request.response.add(bytes.sublist(0, 1));
       await request.response.flush();
@@ -85,5 +88,40 @@ void main() {
       '${root.path}/tokenizer.json',
     ).writeAsBytes(files['tokenizer.json']!);
     expect(await store().installed(), isNull);
+  });
+
+  test('a broken download keeps the files that are whole', () async {
+    final good = manifest;
+    manifest = [good.first, const SemanticModelFile('tokenizer.json', 3, 'x')];
+    await expectLater(store().download(), throwsStateError);
+    expect(await store().installed(), isNull);
+    manifest = good;
+    asked.clear();
+    await store().download();
+    expect(asked, ['tokenizer.json']);
+    expect(await store().installed(), isNotNull);
+  });
+
+  test('cancel works while the server sends nothing', () async {
+    final silent = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
+    addTearDown(() => silent.close(force: true));
+    final started = Completer<void>();
+    silent.listen((request) async {
+      request.response
+        ..contentLength = 3
+        ..add([1]);
+      await request.response.flush();
+      if (!started.isCompleted) started.complete();
+    });
+    var cancel = false;
+    final download = SemanticModelStore(
+      root,
+      manifest: manifest,
+      baseUrl: 'http://${silent.address.host}:${silent.port}',
+    ).download(cancelled: () => cancel);
+    final ended = expectLater(download, throwsA(anything));
+    await started.future;
+    cancel = true;
+    await ended.timeout(const Duration(seconds: 10));
   });
 }

@@ -74,8 +74,15 @@ class _AiConnectionsSectionState extends State<AiConnectionsSection> {
   Future<void> _forgetKey(String id) async {
     try {
       await writeApiKey(id, null);
-    } catch (error) {
-      if (mounted) showSnack(context, 'The saved key was not removed: $error');
+    } catch (error, stack) {
+      if (mounted) {
+        showError(
+          ScaffoldMessenger.of(context),
+          'remove the saved key',
+          error,
+          stack: stack,
+        );
+      }
     }
   }
 

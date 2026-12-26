@@ -30,6 +30,7 @@ import 'package:anthorum_core/anthorum_core.dart'
         HealOutcome,
         PageFormatFinding,
         applyPageFix,
+        readSettingsMap,
         askForOutsideText,
         applyPageFixes,
         formatDetectorOf,
@@ -2071,6 +2072,8 @@ class WorkspaceController extends ChangeNotifier {
     final opened = vault;
     if (opened == null) return;
     final trimmed = name.trim();
+    // A damaged file read as no names at all; saving would drop them.
+    await readSettingsMap(opened.storage, '_system/clusters/names.json');
     final next = <String, String>{..._clusterNames};
     if (trimmed.isEmpty) {
       next.remove(label);

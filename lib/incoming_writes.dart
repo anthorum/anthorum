@@ -5,6 +5,7 @@ import 'package:anthorum_core/anthorum_core.dart';
 import 'package:anthorum_core/values.dart';
 
 import 'controlled_editor.dart' show taskSnippet;
+import 'diagnostics/app_log.dart';
 import 'review_queue.dart';
 import 'screenshot_events.dart';
 import 'vault.dart';
@@ -16,11 +17,19 @@ typedef AgentEditRow = ({AgentProposal proposal, bool open});
 
 Future<List<AgentEditRow>> waitingAgentEdits(VaultStorage storage) async => [
   for (final proposal in await waitingAgentProposals(storage))
-    (
-      proposal: proposal,
-      open: await planAgentProposal(storage, proposal) != null,
-    ),
+    (proposal: proposal, open: await _fits(storage, proposal)),
 ];
+
+/// False as well when a page can't be read: one bad page must not hide the
+/// suggestions for the others.
+Future<bool> _fits(VaultStorage storage, AgentProposal proposal) async {
+  try {
+    return await planAgentProposal(storage, proposal) != null;
+  } catch (error, stack) {
+    AppLog.instance?.record('agent suggestion', error, stack);
+    return false;
+  }
+}
 
 /// Writes an agent's suggestion into its pages through [workspace], so an open
 /// editor and the sync see it, or drops it. False when it no longer fits.

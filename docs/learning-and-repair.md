@@ -35,19 +35,19 @@ Code without a folder is in `packages/anthorum_core/lib/src/`.
 | Leave a suggestion that was on your screen for 7 days while you answered others | A weak no |
 | Take an accepted link out of the text again, a day or more later | A weak no |
 
-A weak no forbids nothing. An ignored page only moves down the list; a link you took out is not made automatically again until you accept it once more. Only suggestions that were really on the screen count as ignored.
+A weak no forbids nothing. An ignored page only moves down the list; a link you took out is not made automatically again until you accept it once more. Only suggestions that were really on the screen count as ignored, and only when you answered another one later. Suggested new pages ("New pages?") are logged when Incoming loads them, seen or not, so they never count as ignored.
 
-**Whose text it is.** Links, tags and calendar events are accepted automatically only in text from your own devices. Text from a share, an extension pack, a feed or an agent always waits for you (`proposal_origin.dart`).
+**Whose text it is.** Links, tags and calendar events are accepted automatically only in text from your own devices. Text from a share, an extension pack, a feed or an agent always waits for you (`proposal_origin.dart`). It goes by where the page is: text of someone else that you saved or imported into your own notes counts as yours.
 
 **Checking itself.** If you accept more than 90% of at least 20 suggestions in four weeks, the report picks 10 of those links for a second look, because saying yes to everything teaches nothing.
 
 ## Repair
 
-**One device repairs, all devices ask.** Settings > Maintenance > Repairs says which device makes the automatic repairs, or turns them off. If you choose none, a phone may take the job. The page also shows the last run, even when nothing needed fixing.
+**One device repairs, all devices ask.** Settings > Maintenance > Repairs says which device makes the automatic repairs, or turns them off. If you choose none, a phone may take the job; with sync set up it waits for one sync first, so that another device's claim can arrive. If the choice can't be read, repairs stay off until you choose again. The page also shows the last run, even when nothing needed fixing.
 
 **What it checks.** Broken links in the whole vault, and formatting leftovers (such as Markdown headings or star bullets) on daily pages. Sure repairs are made; where Anthorum would have to guess, you get a card. A formatting problem whose card you rejected or put off stays in the list Vault health. In text from someone else every repair is a card.
 
-**Safety.** The repair is logged before the file changes. A run that leaves more broken links than before is taken back. Each automatic repair can be undone under "Recently auto-fixed" in Incoming.
+**Safety.** The repair is logged before the file changes; when it can't be logged, it is not made. A run that leaves more broken links than before is taken back. Each automatic repair can be undone under "Recently auto-fixed" in Incoming.
 
 **It learns to stop.** If you decline the same check three times in a row, that check is switched off until you turn it on again on the Repairs page.
 

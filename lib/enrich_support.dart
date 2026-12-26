@@ -2,7 +2,6 @@ import 'dart:async';
 import 'dart:convert';
 
 import 'package:anthorum_core/anthorum_core.dart';
-import 'package:flutter/foundation.dart';
 
 import 'diagnostics/app_log.dart';
 import 'vault.dart';
@@ -41,10 +40,6 @@ EnrichMemory buildEnrichMemory(
   (VaultIndex, List<EnrichFeedback>, Ontology) input,
 ) => EnrichMemory.build(input.$1, input.$2, input.$3);
 
-EnrichDayResolution enrichDayWork(
-  (EnrichMentions, NoteRef, EnrichMemory, VaultIndex, String) input,
-) => resolveEnrichDay(input.$1, input.$2, input.$3, input.$4, input.$5);
-
 typedef EnrichPageWork = ({
   String path,
   NoteRef ref,
@@ -58,6 +53,93 @@ List<EnrichDayResolution> resolveEnrichPage(
   for (final work in input.$1)
     resolveEnrichDay(work.mentions, work.ref, input.$2, input.$3, work.source),
 ];
+
+/// What a page shows: the worker's [found], and the loans typed in [source].
+/// Without [found] (nothing read, or the text changed since) only the loans.
+({
+  List<EnrichDecision> decisions,
+  List<String> tags,
+  List<EnrichMarkerOffer> markers,
+  List<EnrichLoanOffer> loans,
+  List<EnrichArticleTag> articleTags,
+  String source,
+})
+enrichView(
+  NoteRef ref,
+  String source,
+  EnrichDayResolution? found,
+  EnrichMemory memory,
+  VaultIndex index,
+) {
+  final typed = typedLoanOffers(
+    source,
+    ref.id,
+    index,
+    noteDate: DateTime.tryParse(dailyDayOf(ref) ?? ref.date ?? ''),
+  );
+  bool isTyped(int line) => typed.any((loan) => loan.line == line);
+  return (
+    decisions: [
+      for (final d in found?.decisions ?? const <EnrichDecision>[])
+        if (!isTyped(d.mention.line)) d,
+    ],
+    tags: found?.tags ?? const [],
+    markers: found?.markers ?? const [],
+    loans: [
+      for (final offer in found?.loans ?? const <EnrichLoanOffer>[])
+        if (!isTyped(offer.line)) offer,
+      ...typed,
+    ],
+    articleTags: found == null
+        ? const []
+        : enrichArticleTags(source.split('\n'), index, memory: memory),
+    source: source,
+  );
+}
+
+typedef ProposalInputs = ({
+  Map<String, EnrichMentions> mentions,
+  List<EnrichFeedback> ledger,
+});
+
+final _proposalInputs = Expando<(String, ProposalInputs)>();
+
+/// What new pages are suggested from: every mention and answer. Read again
+/// only when one of those files changed; the index changes at every save.
+Future<ProposalInputs> readProposalInputs(VaultStorage storage) async {
+  final files = <String>[];
+  var known = true;
+  for (final dir in const [
+    enrichBundlesDir,
+    enrichMentionsDir,
+    enrichFeedbackDir,
+    enrichShownDir,
+  ]) {
+    if (!await storage.exists(dir)) continue;
+    for (final file in await storage.list(path: dir, recursive: true)) {
+      if (file.isDirectory) continue;
+      known &= file.size != null && file.modified != null;
+      files.add('${file.path} ${file.size} ${file.modified}');
+    }
+  }
+  final state = (files..sort()).join('\n');
+  if (_proposalInputs[storage] case (
+    final old,
+    final inputs,
+  ) when known && old == state) {
+    return inputs;
+  }
+  final inputs = (
+    mentions: await loadAllEnrichMentions(storage),
+    ledger: [
+      for (final row in await loadEnrichLessons(storage))
+        if (row.signal == null) row,
+      ...await loadEnrichShown(storage),
+    ],
+  );
+  _proposalInputs[storage] = (state, inputs);
+  return inputs;
+}
 
 /// The origin of a suggestion made from the note at [path].
 Future<String> mentionOrigin(
@@ -91,9 +173,9 @@ Future<List<EnrichFeedback>> dueEnrichSignals(
       device: device,
       now: now,
     );
-  } catch (error) {
+  } catch (error, stack) {
     // Advisory, like the suggestions: it never stops opening a note.
-    debugPrint('Could not look for ignored suggestions: $error');
+    AppLog.instance?.record('look for ignored suggestions', error, stack);
     return [];
   }
 }

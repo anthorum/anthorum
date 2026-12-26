@@ -341,7 +341,11 @@ bool factIsMemoryOn(
   if (!fact.validOn(day)) return false;
   if (!asOf) return factStatus(fact, decisions) == 'accepted';
   final rows = decisions.where(
-    (d) => d.fact == fact.id && d.at.substring(0, 10).compareTo(day) <= 0,
+    // `at` starts with its day; a row without a full one is later than any.
+    (d) =>
+        d.fact == fact.id &&
+        d.at.length >= 10 &&
+        d.at.substring(0, 10).compareTo(day) <= 0,
   );
   if (rows.isEmpty || rows.last.decision != 'accepted') return false;
   // A record edited since that decision is not what was accepted then.
