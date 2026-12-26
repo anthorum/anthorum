@@ -966,22 +966,9 @@ Future<Object> callMcpTool(
         throw const FormatException('Target is not a daily note');
       }
       final sidecar = enrichMentionsPath(note.path);
-      for (final path in [note.path, sidecar, agentLogPath]) {
-        final parts = path.split('/');
-        for (var i = 1; i <= parts.length; i++) {
-          final actual = await FileSystemEntity.type(
-            '${root.path}/${parts.take(i).join('/')}',
-            followLinks: false,
-          );
-          final expected = i == parts.length
-              ? FileSystemEntityType.file
-              : FileSystemEntityType.directory;
-          if (actual != expected &&
-              (path == note.path || actual != FileSystemEntityType.notFound)) {
-            throw const FileSystemException('Unsafe path');
-          }
-        }
-      }
+      await checkVaultPath(root, note.path);
+      await checkVaultPath(root, sidecar, mayBeMissing: true);
+      await checkAgentLog(root);
       final source = await storage.readText(note.path);
       guardNoteWrite(note.path, utf8.encode(source));
       if (!noteHeaderCall.hasMatch(source) ||
@@ -1052,46 +1039,15 @@ Future<Object> callMcpTool(
       return reply('Invalid arguments', error: true);
     }
     try {
-      final (:path, :source) = await notes.single(id);
-      await checkAgentLog(root);
-      final storage = LocalVaultStorage(root);
-      guardNoteWrite(path, utf8.encode(source));
-      final header = noteHeaderCall.firstMatch(source);
-      final before = scanNote(path, source);
-      if (header == null || before.id != id) {
-        throw const FormatException('Target is not a note');
-      }
-      final String updated;
-      if (mode == 'append') {
-        updated = appendAboveAutoBlock(
-          source,
-          '\n${markdownToTypst(text, headingOffset: 1)}',
-        );
-      } else {
-        final level = noteSectionLevel(source, heading as String) ?? 2;
-        updated = replaceNoteSection(
-          source,
-          heading,
-          markdownToTypst(text, headingOffset: level),
-          headerEnd: header.end,
-        );
-      }
-      final after = scanNote(path, updated);
-      if (!updated.startsWith(source.substring(0, header.end)) ||
-          after.id != before.id ||
-          after.kind != before.kind ||
-          after.title != before.title) {
-        throw const FormatException('The edit would change the note header');
-      }
-      guardNoteWrite(path, utf8.encode(updated));
-      await writes.note(path, source, updated);
-      if (writes.propose) return reply(await writes.send(before.title));
-      await logAgentWrite(
-        storage,
-        item: id,
-        action: mode == 'append' ? 'appended-to-note' : 'replaced-section',
-        target: path,
+      final (:path, :title) = await editNoteText(
+        root,
+        id,
+        text,
+        writes,
+        notes: notes,
+        heading: heading as String?,
       );
+      if (writes.propose) return reply(await writes.send(title));
       return reply(jsonEncode({'path': path, 'id': id}));
     } catch (error) {
       return reply('Unable to edit note: $error', error: true);
@@ -1875,28 +1831,17 @@ Future<Object> _recall(
               .where((f) => repoKey == null || f.concerns(repoKey))
               .where((f) => f.matches(text))
               .length;
-    // One pass over the notes: ids (for note citations) and query matches.
     final ids = {...(await notes.ids()).values};
-    final hits = <({String id, String title, String path})>[];
     final words = text
         .toLowerCase()
         .split(RegExp(r'\s+'))
         .where((w) => w.isNotEmpty)
         .toList();
-    final unreadable = <String>[];
-    await for (final (:path, :source) in readNoteFiles(
-      root,
-      unreadable: unreadable,
-    )) {
-      if (words.isEmpty || path.startsWith('notes/records/$factKind/')) {
-        continue;
-      }
-      final lower = source.toLowerCase();
-      if (words.every(lower.contains)) {
-        final note = scanNote(path, source);
-        hits.add((id: note.id, title: note.title, path: path));
-      }
-    }
+    final hits = [
+      for (final hit in await notes.containing(words))
+        if (!hit.path.startsWith('notes/records/$factKind/')) hit,
+    ];
+    final unreadable = notes.unreadable;
     // An exported copy (`facts export`) holds no notes, so it can't say that
     // a cited one is gone.
     final factIds = {for (final f in facts) f.id};

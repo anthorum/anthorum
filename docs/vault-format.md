@@ -354,8 +354,9 @@ moves a damaged file to `<name>.corrupt-<time>` beside it.
 | `_system/settings/ai.local.json` | Device-local override; keep private and do not sync as shared settings. |
 | `_system/settings/agents.json` | Whether agents write directly or only propose ([MCP](mcp.md#agents-only-suggest-changes)). |
 | `_system/settings/junk-urls.jsonl` | Addresses of articles rated Junk. |
-| `_system/proposals/<id>.json` | Changes an agent proposed, waiting for the user. |
+| `_system/proposals/<id>.json` | Changes an agent proposed, waiting for the user. `had` in an edit: how often the note held the new lines before, so that a second yes adds nothing. |
 | `_system/corrections/<device>.jsonl` | What the user corrected that something rests on. |
+| `notes/records/fact/<id>.typ` | A decision. Its property `cites` lists its sources. For a cited note, `cite_shas` holds the fingerprint of the cited paragraph and `cite_places` the fingerprints of the paragraphs before and after it, with a space between, both in the order of `cites` and empty for other sources. |
 | `_system/decisions/facts-copied.txt` | Date of the exported copy of facts, written into that copy. |
 | `_system/reading/<deviceId>.json` | One device's recently read pages and reading progress. |
 | `_system/tag-synonyms.json` | Shared tag normalization data. |
@@ -369,7 +370,7 @@ moves a damaged file to `<name>.corrupt-<time>` beside it.
 | `_system/health/typst-cursor.json` | Resumable cursor for bounded Typst compile checks. |
 | `_system/heal/healer.json` | The device the owner chose to repair by itself: `host` (a computer's host name, a phone's device id), `name`, `claimed_at`, and `off: true` when automatic repairs are off. Sync keeps the newer choice. |
 | `_system/heal/auto-healer.json` | A phone's own claim, same fields, used only without a `healer.json`. The phone waits 10 minutes before it repairs; another phone takes over after 7 days without a finished run. |
-| `_system/heal/<device>.jsonl` | Append-only ledger of repairs: a line only when something is proposed, applied or decided. Formatting fixes are in it too; they never touch raw text, math, comments, code or addresses. Three `rejected` rows of one `detector` in a row stop its cards; a row in `_system/decisions/` with `source: heal-check` and the detector as `item` turns it on again. |
+| `_system/heal/<device>.jsonl` | Append-only ledger of repairs: a line only when something is proposed, applied or decided. `evidence.lines` holds, for each edit, the sha1 of the repaired line and where in it the edit starts, so that an undo finds it on a page that changed. Formatting fixes are in it too; they never touch raw text, math, comments, code or addresses. Three `rejected` rows of one `detector` in a row stop its cards; a row in `_system/decisions/` with `source: heal-check` and the detector as `item` turns it on again. |
 | `_system/heal/last-run.json` | The latest healer run, replaced each time: `at`, `host`, `found`, `applied`, `undone`, `refused` (reason or null), `completed_at` (last run that was not refused). Sync keeps the newer copy. |
 | `_index/` | Rebuildable scanner, search, and graph caches; never authoritative note data. |
 

@@ -369,6 +369,13 @@ their history is in the commit log and the GitHub release notes.
 - A picture on the clipboard that cannot be read, a link that does not open and a board that cannot be made now say so, in plain words with the technical text behind Details. The same goes for every message of the boards.
 - GitHub task boards: one issue that cannot be read no longer stops the others, and a card of a GitHub project moves from its own menu, without dragging. In a database shown as a board, a screen reader can move a card to another column. The menu of a saved view also opens with a right click or from a screen reader.
 - `anthorum lsp` follows notes made, moved or deleted outside the editor without a restart.
+- An API key belongs to one server address. When a server gets another address on another device, enter the key again. After the update, open a server in Settings > AI to enter its key again; on a Mac the keys move by themselves. Install the Mac's background workers again after this update.
+- Settings > AI: a saved key that can't be read says so, and stays.
+- Agents' changes: accepting a change twice adds its text once, a line is never changed inside a longer one you wrote, and the same change asked for again waits once.
+- Undoing a repair on a page that changed since finds the repaired line, never the same words elsewhere.
+- A vault that can't be moved to another disk stays whole where it is, and opens there.
+- Windows: an Anthorum folder with letters of any alphabet in its path is found again.
+- Command line: `--csv /dev/stdout >> file` adds to the file, repairs stop while the app runs on Linux and Windows too, two computers never share a name, and a page that couldn't be written leaves no empty one. Searching decisions reads only pages that changed.
 
 ### Changed
 

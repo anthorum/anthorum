@@ -263,8 +263,7 @@ def connection_credentials(connection=None):
         env_name = "ANTHORUM_KEY_" + re.sub(r"[^A-Z0-9]", "_", provider_id.upper())
         key = os.environ.get(env_name)
         if not key:
-            local_key = files._read_json(KEYS_PATH).get(provider_id)
-            key = local_key if isinstance(local_key, str) else None
+            key = app_paths.server_key(files._read_json(KEYS_PATH), provider_id, base)
     return base, key or provider.get("apiKey")
 
 

@@ -65,8 +65,8 @@ def screenshots_connection(vault):
 
 def connection_key(connection):
     name = "ANTHORUM_KEY_" + re.sub(r"[^A-Z0-9]", "_", connection["id"].upper())
-    key = os.environ.get(name) or _read_json(KEYS_PATH).get(connection["id"])
-    return key if isinstance(key, str) and key else None
+    return os.environ.get(name) or app_paths.server_key(
+        _read_json(KEYS_PATH), connection["id"], connection.get("url", ""))
 
 
 def pending(vault):

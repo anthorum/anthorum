@@ -62,6 +62,10 @@ class AppPaths {
   /// `machine/keys.json`: API keys mirrored for the workers (owner-only).
   String get keys => join(machine, 'keys.json');
 
+  /// The name this computer's command line signs its shared index with. In the
+  /// machine folder: a copy of the Anthorum folder is another computer.
+  String get cliDeviceId => join(supportOverride ?? machine, 'cli-device-id');
+
   /// `machine/workers`: installed worker scripts and their state.
   String get workers => join(machine, 'workers');
 
@@ -203,7 +207,16 @@ String? readHomePointer({
         final match = RegExp(
           r'Home\s+REG_SZ\s+(.+)',
         ).firstMatch('${result.stdout}');
-        return match?.group(1)?.trim();
+        final path = match?.group(1)?.trim();
+        if (path == null) return null;
+        // `reg` prints letters outside this computer's old code page as others
+        // or as `?`. A plain name of a folder that is there needs no second
+        // look, which takes half a second.
+        if (!RegExp(r'[^\x20-\x7e]|\?').hasMatch(path) &&
+            Directory(path).existsSync()) {
+          return path;
+        }
+        return _registryHome(run) ?? path;
       case 'macos':
         final result = run('defaults', [
           'read',
@@ -223,6 +236,24 @@ String? readHomePointer({
     return null;
   }
   return null;
+}
+
+/// The remembered folder letter by letter: PowerShell hands it over as bytes.
+String? _registryHome(RunProcess run) {
+  try {
+    final result = run('powershell', [
+      '-NoProfile',
+      '-NonInteractive',
+      '-Command',
+      r"$v = (Get-ItemProperty 'HKCU:\Software\Anthorum').Home; "
+          r'[Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes($v))',
+    ]);
+    if (result.exitCode != 0) return null;
+    final path = utf8.decode(base64.decode('${result.stdout}'.trim())).trim();
+    return path.isEmpty ? null : path;
+  } on Exception {
+    return null; // No PowerShell, or not its answer.
+  }
 }
 
 /// Remembers [path] as the Anthorum folder; null forgets it (the default).
@@ -405,7 +436,14 @@ List<String> applyLegacyMoves(List<LegacyMove> moves, AppPaths paths) {
   return report;
 }
 
-void _move(String from, String to) {
+/// [whole] are folders that are never mixed with one that has their name
+/// already; [moved] gets the folders that are now complete at their new place.
+void _move(
+  String from,
+  String to, {
+  Set<String> whole = const {},
+  Set<String>? moved,
+}) {
   final type = FileSystemEntity.typeSync(from, followLinks: false);
   if (type == FileSystemEntityType.directory) {
     final target = Directory(to);
@@ -413,20 +451,36 @@ void _move(String from, String to) {
       target.parent.createSync(recursive: true);
       try {
         Directory(from).renameSync(to);
-        return;
       } on FileSystemException {
-        target.createSync();
+        _copyFolder(from, to);
       }
+      moved?.add(from);
+      return;
     }
+    if (whole.contains(from)) {
+      throw FileSystemException('target exists', to);
+    }
+    FileSystemException? kept;
     for (final child in Directory(from).listSync(followLinks: false)) {
       final name = child.uri.pathSegments.lastWhere((p) => p.isNotEmpty);
-      _move(child.path, '$to${Platform.pathSeparator}$name');
+      try {
+        _move(
+          child.path,
+          '$to${Platform.pathSeparator}$name',
+          whole: whole,
+          moved: moved,
+        );
+      } on FileSystemException catch (error) {
+        kept ??= error;
+      }
     }
+    if (kept != null) throw kept;
     Directory(from).deleteSync();
     return;
   }
   final target = File(to);
-  if (target.existsSync()) {
+  if (FileSystemEntity.typeSync(to, followLinks: false) !=
+      FileSystemEntityType.notFound) {
     throw FileSystemException('target exists', to);
   }
   target.parent.createSync(recursive: true);
@@ -447,6 +501,45 @@ void _move(String from, String to) {
       rethrow;
     }
     File(from).deleteSync();
+  }
+}
+
+/// Moves the folder [from] to another volume, whole or not at all: it gets the
+/// name [to] when every file is there, and only then the old one goes.
+void _copyFolder(String from, String to) {
+  final part = Directory('$to.part');
+  void copy(Directory source, String target) {
+    Directory(target).createSync();
+    for (final child in source.listSync(followLinks: false)) {
+      final name = child.uri.pathSegments.lastWhere((p) => p.isNotEmpty);
+      final path = '$target${Platform.pathSeparator}$name';
+      switch (child) {
+        case Link():
+          Link(path).createSync(child.targetSync());
+        case Directory():
+          copy(child, path);
+        case File():
+          child.copySync(path);
+          if (File(path).lengthSync() != child.lengthSync()) {
+            throw FileSystemException('copy size differs', path);
+          }
+      }
+    }
+  }
+
+  try {
+    // Left by a move that was cut short.
+    if (part.existsSync()) part.deleteSync(recursive: true);
+    copy(Directory(from), part.path);
+    part.renameSync(to);
+  } on FileSystemException {
+    if (part.existsSync()) part.deleteSync(recursive: true);
+    rethrow;
+  }
+  try {
+    Directory(from).deleteSync(recursive: true);
+  } on FileSystemException {
+    // The new one is whole and in use; what stays is only a copy.
   }
 }
 
@@ -503,7 +596,33 @@ List<String> _setAsideEarlyDatabase(AppPaths paths) {
 
 /// Files in the OS app folder that stay there: they must not travel with a
 /// copy of the Anthorum folder, or only developer tooling uses them.
-const machineOnly = {'keys.json', 'secrets.json', 'workers', 'typst', 'dev'};
+const machineOnly = {
+  'keys.json',
+  'secrets.json',
+  'cli-device-id',
+  'workers',
+  'typst',
+  'dev',
+};
+
+/// The folders of the vaults in the first of [registries] that is there.
+List<String> _vaultPaths(List<File> registries) {
+  for (final file in registries) {
+    if (!file.existsSync()) continue;
+    try {
+      final json = jsonDecode(file.readAsStringSync());
+      return [
+        if (json is Map && json['vaults'] is List)
+          for (final vault in json['vaults'] as List)
+            if (vault is Map && vault['path'] is String)
+              vault['path'] as String,
+      ];
+    } on FormatException {
+      return const []; // The app reports a broken vaults.json itself.
+    }
+  }
+  return const [];
+}
 
 /// Moves the app state Flutter kept in the OS app-support folder (and
 /// `vaults.json` from Documents) into the Anthorum folder's `System`, once.
@@ -513,6 +632,17 @@ List<String> adoptPreviousSupport(AppPaths paths, {String? documents}) {
   final report = <String>[];
   final old = Directory(paths.previousSupport);
   final s = paths.separator;
+  final oldVaults = '${paths.previousSupport}${s}vaults$s';
+  final registry = File('${paths.support}${s}vaults.json');
+  final oldRegistry = documents == null
+      ? null
+      : File('$documents${Platform.pathSeparator}vaults.json');
+  final inUse = _vaultPaths([
+    registry,
+    File('${paths.previousSupport}${s}vaults.json'),
+    ?oldRegistry,
+  ]).where((path) => path.startsWith(oldVaults)).toSet();
+  final moved = <String>{};
   if (old.existsSync() && old.path != paths.support) {
     try {
       report.addAll(_setAsideEarlyDatabase(paths));
@@ -526,7 +656,12 @@ List<String> adoptPreviousSupport(AppPaths paths, {String? documents}) {
         continue;
       }
       try {
-        _move(child.path, '${paths.support}$s$name');
+        _move(
+          child.path,
+          '${paths.support}$s$name',
+          whole: inUse,
+          moved: moved,
+        );
         report.add('moved ${child.path}');
       } on FileSystemException catch (error) {
         report.add('kept ${child.path}: ${error.message}');
@@ -543,10 +678,6 @@ List<String> adoptPreviousSupport(AppPaths paths, {String? documents}) {
       // Still in use; left for the next start.
     }
   }
-  final registry = File('${paths.support}${s}vaults.json');
-  final oldRegistry = documents == null
-      ? null
-      : File('$documents${Platform.pathSeparator}vaults.json');
   if (oldRegistry != null &&
       oldRegistry.existsSync() &&
       !registry.existsSync()) {
@@ -561,10 +692,14 @@ List<String> adoptPreviousSupport(AppPaths paths, {String? documents}) {
         for (final vault in json['vaults'] as List) {
           if (vault is! Map) continue;
           final path = vault['path'];
-          final prefix = '${paths.previousSupport}${s}vaults$s';
-          if (path is String && path.startsWith(prefix)) {
+          // A vault that could not move is still opened where it is.
+          if (path is String &&
+              path.startsWith(oldVaults) &&
+              (!Directory(path).existsSync() ||
+                  moved.any((m) => path == m || path.startsWith('$m$s')))) {
             vault['path'] =
-                '${paths.support}${s}vaults$s${path.substring(prefix.length)}';
+                '${paths.support}${s}vaults$s'
+                '${path.substring(oldVaults.length)}';
             changed = true;
           }
         }
