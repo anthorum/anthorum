@@ -246,6 +246,7 @@ import 'app_mobile/share_flow.dart';
 import 'app_mobile/p2p_flow.dart';
 
 import 'app_mobile/enrich_flow.dart';
+import 'app_mobile/enrich_view.dart';
 
 import 'app_mobile/incoming_flow.dart';
 

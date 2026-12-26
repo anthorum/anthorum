@@ -33,6 +33,7 @@ import '../widgets/enrich_review.dart';
 import '../widgets/work_surface.dart';
 import '../workspace_controller.dart';
 import 'enrich_flow.dart';
+import 'enrich_view.dart';
 import 'home_flow.dart';
 
 /// A built map: the bounded graph, how many nodes it had before the bound,

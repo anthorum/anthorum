@@ -56,36 +56,8 @@ import '../widgets/heal_cards.dart';
 import '../widgets/proposed_entities.dart';
 import '../widgets/slm_card.dart';
 import '../widgets/topic_change_tile.dart';
+import 'enrich_view.dart';
 import 'home_flow.dart';
-
-/// What the Mentions strip shows for one day.
-typedef EnrichView = ({
-  List<EnrichDecision> decisions,
-  List<String> tags,
-  List<EnrichMarkerOffer> markers,
-  List<EnrichLoanOffer> loans,
-  List<EnrichArticleTag> articleTags,
-  String source,
-});
-
-const EnrichView _noEnrich = (
-  decisions: [],
-  tags: [],
-  markers: [],
-  loans: [],
-  articleTags: [],
-  source: '',
-);
-
-typedef ProposalData = ({
-  List<ProposedEntity> proposals,
-  List<ProposedEntity> candidates,
-  Map<String, EnrichMentions> mentions,
-  Map<String, List<ProposedMention>> lines,
-});
-
-const _notSaved = 'Nothing was saved. It is still here.';
-const _stillSaving = 'Your last answer was still being saved. Tap again.';
 
 /// What [EnrichFlow] needs from the home screen besides [HomeHost].
 abstract interface class EnrichHost implements HomeHost {
@@ -181,7 +153,7 @@ class EnrichFlow extends HomeFlow<EnrichHost> {
 
   final _enrichRetry = EnrichLedgerRetry();
 
-  Future<void> _loadEnrichSkipped(Vault v) {
+  Future<void> loadEnrichSkipped(Vault v) {
     if (identical(_enrichSkippedVault, v)) return _enrichSkippedLoad!;
     _enrichSkippedVault = v;
     final generation = ++_enrichSkippedGeneration;
@@ -199,7 +171,7 @@ class EnrichFlow extends HomeFlow<EnrichHost> {
     }();
   }
 
-  void _saveEnrichSkipped(Vault v) {
+  void saveEnrichSkipped(Vault v) {
     final device = vaultRegistry?.deviceId;
     if (device == null) return;
     final contents = enrichSkipped.serialize();
@@ -213,13 +185,13 @@ class EnrichFlow extends HomeFlow<EnrichHost> {
     });
   }
 
-  void _pruneEnrichSkipped(Vault v, String path, EnrichView view) {
+  void pruneEnrichSkipped(Vault v, String path, EnrichView view) {
     final keys = enrichLineCards(
       decisions: view.decisions,
       loans: view.loans,
       lines: view.source.split('\n'),
     ).map((card) => card.key).toSet();
-    if (enrichSkipped.prune(path, keys)) _saveEnrichSkipped(v);
+    if (enrichSkipped.prune(path, keys)) saveEnrichSkipped(v);
   }
 
   bool get enrichAutoWrite =>
@@ -266,7 +238,7 @@ class EnrichFlow extends HomeFlow<EnrichHost> {
     }
     final ref = currentIndex.notesByPath[path];
     if (ref == null) return;
-    final mentions = await _readMentions(v, path);
+    final mentions = await readMentions(v, path);
     if (mentions == null ||
         !identical(vault, v) ||
         note == path ||
@@ -278,7 +250,7 @@ class EnrichFlow extends HomeFlow<EnrichHost> {
     if (enrichContentSha(source) != mentions.contentSha) return;
     final origin = await mentionOrigin(v, path, mentions);
     if (!mayAcceptAutomatically(origin)) return;
-    final memory = await _enrichMemory(v, currentIndex);
+    final memory = await enrichMemory(v, currentIndex);
     if (!identical(vault, v) ||
         note == path ||
         _enrichRevision != navigation ||
@@ -327,7 +299,7 @@ class EnrichFlow extends HomeFlow<EnrichHost> {
         automaticFeedback(path, at, origin, links, written, tags),
       );
     }
-    final latest = await _readMentions(v, path);
+    final latest = await readMentions(v, path);
     if (latest == null || latest.contentSha != mentions.contentSha) return;
     await retargetMentions(v.storage, path, updated);
   }
@@ -337,7 +309,7 @@ class EnrichFlow extends HomeFlow<EnrichHost> {
     final currentIndex = index;
     final currentIndexRevision = workspace.indexRevision;
     if (v == null || currentIndex == null) return;
-    await _loadEnrichSkipped(v);
+    await loadEnrichSkipped(v);
     if (!mounted || !identical(vault, v)) return;
     unawaited(_refreshHealthFindings(v));
     unawaited(_recordEnrichSignals(v, currentIndex));
@@ -348,7 +320,7 @@ class EnrichFlow extends HomeFlow<EnrichHost> {
     }
     final clock = Stopwatch()..start();
     try {
-      final memory = await _enrichMemory(v, currentIndex);
+      final memory = await enrichMemory(v, currentIndex);
       final memoryMs = clock.elapsedMilliseconds;
       if (workspace.indexRevision != currentIndexRevision) return;
       final view = await _applyEnrichment(
@@ -369,7 +341,7 @@ class EnrichFlow extends HomeFlow<EnrichHost> {
           workspace.indexRevision != currentIndexRevision) {
         return;
       }
-      if (!identical(view, _noEnrich)) _pruneEnrichSkipped(v, path, view);
+      if (!identical(view, noEnrich)) pruneEnrichSkipped(v, path, view);
       rebuild(() => enrichDecisions = (path, view));
     } catch (error) {
       // Enrichment is advisory: never break opening a note.
@@ -380,7 +352,7 @@ class EnrichFlow extends HomeFlow<EnrichHost> {
   Future<void> _recordEnrichSignals(Vault v, VaultIndex currentIndex) async {
     final device = vaultRegistry?.deviceId;
     if (device == null) return;
-    await _writeWaitingAnswers(v, device);
+    await writeWaitingAnswers(v, device);
     final signals = await dueEnrichSignals(v, currentIndex, device);
     if (signals.isEmpty || !mounted || !identical(vault, v)) return;
     await appendEnrichLedger(v, enrichFeedbackDir, device, signals);
@@ -441,7 +413,13 @@ class EnrichFlow extends HomeFlow<EnrichHost> {
   /// barely move between saves.
   // ponytail: time-based staleness; key on entity/link changes if new pages
   // must resolve within the 10 minutes.
-  Future<EnrichMemory> _enrichMemory(Vault v, VaultIndex currentIndex) async {
+  /// The next look reads the ledger again, with [pages] also each page.
+  void forgetEnrichMemory({bool pages = false}) {
+    _enrichMemoryCache = null;
+    if (pages) _enrichMemo.clear();
+  }
+
+  Future<EnrichMemory> enrichMemory(Vault v, VaultIndex currentIndex) async {
     final currentIndexRevision = workspace.indexRevision;
     final cached = _enrichMemoryCache;
     if (cached != null &&
@@ -465,7 +443,7 @@ class EnrichFlow extends HomeFlow<EnrichHost> {
     return memory;
   }
 
-  Future<EnrichMentions?> _readMentions(Vault v, String path) async {
+  Future<EnrichMentions?> readMentions(Vault v, String path) async {
     try {
       final record = await readEnrichRecord(v.storage, path);
       return record == null ? null : EnrichMentions.tryParse(record);
@@ -481,15 +459,15 @@ class EnrichFlow extends HomeFlow<EnrichHost> {
     VaultIndex currentIndex,
     int currentIndexRevision,
   ) async =>
-      (await _applyEnrichmentPage(
+      (await applyEnrichmentPage(
         [path],
         memory,
         currentIndex,
         currentIndexRevision,
       ))[path] ??
-      _noEnrich;
+      noEnrich;
 
-  Future<Map<String, EnrichView>> _applyEnrichmentPage(
+  Future<Map<String, EnrichView>> applyEnrichmentPage(
     List<String> paths,
     EnrichMemory memory,
     VaultIndex currentIndex,
@@ -502,7 +480,7 @@ class EnrichFlow extends HomeFlow<EnrichHost> {
         final ref = currentIndex.notesByPath[path];
         final v = vault;
         if (v == null || ref == null) continue;
-        final mentions = await _readMentions(v, path);
+        final mentions = await readMentions(v, path);
         final source = path == note
             ? workspace.source
             : await v.storage.readText(path);
@@ -562,7 +540,7 @@ class EnrichFlow extends HomeFlow<EnrichHost> {
     return results;
   }
 
-  Future<void> _recordEnrichFeedback(
+  Future<void> recordEnrichFeedback(
     EnrichMention mention,
     String entity, {
     required String path,
@@ -576,8 +554,8 @@ class EnrichFlow extends HomeFlow<EnrichHost> {
       return;
     }
     final ref = currentIndex.notesByPath[path];
-    final memory = await _enrichMemory(v, currentIndex);
-    final mentions = await _readMentions(v, path);
+    final memory = await enrichMemory(v, currentIndex);
+    final mentions = await readMentions(v, path);
     final event = EnrichFeedback(
       surface: mention.surface,
       entity: entity,
@@ -602,7 +580,7 @@ class EnrichFlow extends HomeFlow<EnrichHost> {
     }
   }
 
-  Future<void> _recordEnrichShown(
+  Future<void> recordEnrichShown(
     Vault v,
     String path,
     String surface,
@@ -611,7 +589,7 @@ class EnrichFlow extends HomeFlow<EnrichHost> {
     final device = vaultRegistry?.deviceId;
     final currentIndex = index;
     if (device == null || currentIndex == null) return;
-    final memory = await _enrichMemory(v, currentIndex);
+    final memory = await enrichMemory(v, currentIndex);
     final ref = currentIndex.notesByPath[path];
     if (!_enrichShown.add((v, path, surface, entity))) return;
     await appendEnrichLedger(v, enrichShownDir, device, [
@@ -621,7 +599,7 @@ class EnrichFlow extends HomeFlow<EnrichHost> {
         accepted: false,
         shown: true,
         onScreen: true,
-        origin: await mentionOrigin(v, path, await _readMentions(v, path)),
+        origin: await mentionOrigin(v, path, await readMentions(v, path)),
         note: path,
         at: DateTime.now().toUtc().toIso8601String(),
         context: ref == null
@@ -669,22 +647,27 @@ class EnrichFlow extends HomeFlow<EnrichHost> {
         }
       }
       if (events.isEmpty && wrote) {
-        _enrichMemoryCache = null;
-        _enrichMemo.clear();
+        forgetEnrichMemory(pages: true);
       }
     });
   }
 
   String _answerOwner(Vault v, String? id) => id ?? '${identityHashCode(v)}';
 
+  /// Whether an answer about [v] still waits to be written.
+  bool answersWait(Vault v) => _enrichRetry.waiting(
+    _answerOwner(v, workspace.entry?.id),
+    enrichFeedbackDir,
+  );
+
   /// Answers that an earlier try, or an earlier start, could not write.
-  Future<void> _writeWaitingAnswers(Vault v, String device) async {
+  Future<void> writeWaitingAnswers(Vault v, String device) async {
     for (final directory in [enrichFeedbackDir, enrichShownDir]) {
       await appendEnrichLedger(v, directory, device, const []);
     }
   }
 
-  Future<void> _refreshEnrichDay(String path) async {
+  Future<void> refreshEnrichDay(String path) async {
     if (path == note) await _refreshEnrichment();
   }
 
@@ -698,12 +681,12 @@ class EnrichFlow extends HomeFlow<EnrichHost> {
     if (v == null) return;
     // The new or renamed page must be in the memory for the next pass. A batch
     // clears it once at the end: rebuilding it per mention cost ~1 s each.
-    if (refresh) _enrichMemoryCache = null;
-    final mentions = await _readMentions(v, path);
+    if (refresh) forgetEnrichMemory();
+    final mentions = await readMentions(v, path);
     final source = path == note
         ? workspace.source
         : await v.storage.readText(path);
-    await _recordEnrichFeedback(
+    await recordEnrichFeedback(
       mention,
       target.id,
       path: path,
@@ -781,7 +764,7 @@ class EnrichFlow extends HomeFlow<EnrichHost> {
       });
     }
     if (refresh) {
-      await _refreshEnrichDay(path);
+      await refreshEnrichDay(path);
       unawaited(workspace.refreshIndex(always: true));
     }
   }
@@ -791,27 +774,27 @@ class EnrichFlow extends HomeFlow<EnrichHost> {
     EnrichMention mention,
     NoteRef target,
   ) async {
-    await _recordEnrichFeedback(
+    await recordEnrichFeedback(
       mention,
       target.id,
       path: path,
       accepted: false,
     );
-    await _refreshEnrichDay(path);
+    await refreshEnrichDay(path);
   }
 
-  Future<void> _ignoreEnrich(String path, EnrichMention mention) async {
-    await _recordEnrichFeedback(
+  Future<void> ignoreEnrich(String path, EnrichMention mention) async {
+    await recordEnrichFeedback(
       mention,
       enrichIgnoreEntity,
       path: path,
       accepted: false,
     );
-    await _refreshEnrichDay(path);
+    await refreshEnrichDay(path);
   }
 
-  Future<void> _acceptEnrichTag(String path, String tag) async {
-    await _recordEnrichFeedback(
+  Future<void> acceptEnrichTag(String path, String tag) async {
+    await recordEnrichFeedback(
       EnrichMention(surface: tag, type: 'topic', line: 0),
       enrichTagEntity(tag),
       path: path,
@@ -821,15 +804,15 @@ class EnrichFlow extends HomeFlow<EnrichHost> {
       path,
       (source) => updateNoteTags(source, add: [tag]),
     );
-    await _refreshEnrichDay(path);
+    await refreshEnrichDay(path);
     unawaited(workspace.refreshIndex(always: true));
   }
 
-  Future<void> _acceptEnrichArticleTag(
+  Future<void> acceptEnrichArticleTag(
     String dayPath,
     EnrichArticleTag t,
   ) async {
-    await _recordEnrichFeedback(
+    await recordEnrichFeedback(
       EnrichMention(surface: t.tag, type: 'topic', line: t.line),
       enrichTagEntity(t.tag),
       path: dayPath,
@@ -839,21 +822,21 @@ class EnrichFlow extends HomeFlow<EnrichHost> {
       t.article.path,
       (current) => addEnrichHeaderTags(current, t.article.path, [t.tag]),
     );
-    await _refreshEnrichDay(dayPath);
+    await refreshEnrichDay(dayPath);
     unawaited(workspace.refreshIndex(always: true));
   }
 
-  Future<void> _rejectEnrichArticleTag(
+  Future<void> rejectEnrichArticleTag(
     String dayPath,
     EnrichArticleTag t,
   ) async {
-    await _recordEnrichFeedback(
+    await recordEnrichFeedback(
       EnrichMention(surface: t.tag, type: 'topic', line: t.line),
       enrichTagEntity(t.tag),
       path: dayPath,
       accepted: false,
     );
-    await _refreshEnrichDay(dayPath);
+    await refreshEnrichDay(dayPath);
   }
 
   /// A header tag edit is the user's own answer, not new text: re-stamp the
@@ -868,7 +851,7 @@ class EnrichFlow extends HomeFlow<EnrichHost> {
     final before = path == note
         ? workspace.source
         : await v.storage.readText(path);
-    final mentions = await _readMentions(v, path);
+    final mentions = await readMentions(v, path);
     final after = edit(before);
     if (after == before ||
         !await workspace.mutateNote(
@@ -883,8 +866,8 @@ class EnrichFlow extends HomeFlow<EnrichHost> {
     await retargetMentions(v.storage, path, after);
   }
 
-  Future<void> _rejectEnrichTag(String path, String tag) async {
-    await _recordEnrichFeedback(
+  Future<void> rejectEnrichTag(String path, String tag) async {
+    await recordEnrichFeedback(
       EnrichMention(surface: tag, type: 'topic', line: 0),
       enrichTagEntity(tag),
       path: path,
@@ -894,16 +877,16 @@ class EnrichFlow extends HomeFlow<EnrichHost> {
       path,
       (source) => updateNoteTags(source, remove: tag),
     );
-    await _refreshEnrichDay(path);
+    await refreshEnrichDay(path);
   }
 
   /// Files the line under the marker page (the user's own convention, e.g.
   /// fixit) and remembers it; the line text goes to the ledger so the worker
   /// can learn from it.
-  Future<void> _acceptEnrichMarker(String path, EnrichMarkerOffer offer) async {
+  Future<void> acceptEnrichMarker(String path, EnrichMarkerOffer offer) async {
     final v = vault;
     if (v == null) return;
-    await _recordEnrichFeedback(
+    await recordEnrichFeedback(
       EnrichMention(surface: offer.text, type: 'topic', line: offer.line),
       enrichMarkerEntity(offer.marker.id),
       path: path,
@@ -912,7 +895,7 @@ class EnrichFlow extends HomeFlow<EnrichHost> {
     final source = path == note
         ? workspace.source
         : await v.storage.readText(path);
-    final mentions = await _readMentions(v, path);
+    final mentions = await readMentions(v, path);
     final marked = markLine(source, offer.line, offer.marker);
     if (marked != source &&
         await workspace.mutateNote(
@@ -925,20 +908,20 @@ class EnrichFlow extends HomeFlow<EnrichHost> {
       // Same lines: keep the worker from re-reading what the user just filed.
       await retargetMentions(v.storage, path, marked);
     }
-    await _refreshEnrichDay(path);
+    await refreshEnrichDay(path);
   }
 
-  Future<void> _rejectEnrichMarker(String path, EnrichMarkerOffer offer) async {
-    await _recordEnrichFeedback(
+  Future<void> rejectEnrichMarker(String path, EnrichMarkerOffer offer) async {
+    await recordEnrichFeedback(
       EnrichMention(surface: offer.text, type: 'topic', line: offer.line),
       enrichMarkerEntity(offer.marker.id),
       path: path,
       accepted: false,
     );
-    await _refreshEnrichDay(path);
+    await refreshEnrichDay(path);
   }
 
-  Future<bool> _acceptEnrichLoan(String path, EnrichLoanOffer offer) async {
+  Future<bool> acceptEnrichLoan(String path, EnrichLoanOffer offer) async {
     final v = vault;
     if (v == null) return false;
     final currentIndex = index;
@@ -1000,7 +983,7 @@ class EnrichFlow extends HomeFlow<EnrichHost> {
         }
         return false;
       }
-      await _recordEnrichFeedback(
+      await recordEnrichFeedback(
         EnrichMention(
           surface: offer.ledgerSurface,
           type: 'topic',
@@ -1010,7 +993,7 @@ class EnrichFlow extends HomeFlow<EnrichHost> {
         path: path,
         accepted: true,
       );
-      await _refreshEnrichDay(path);
+      await refreshEnrichDay(path);
       return true;
     }
     final conflict = currentIndex == null
@@ -1033,7 +1016,7 @@ class EnrichFlow extends HomeFlow<EnrichHost> {
         );
         return confirmed && context.mounted && identical(vault, v);
       },
-      recordFeedback: () => _recordEnrichFeedback(
+      recordFeedback: () => recordEnrichFeedback(
         EnrichMention(
           surface: offer.ledgerSurface,
           type: 'topic',
@@ -1045,7 +1028,7 @@ class EnrichFlow extends HomeFlow<EnrichHost> {
       ),
       readSource: () async =>
           path == note ? workspace.source : await v.storage.readText(path),
-      readMentions: () => _readMentions(v, path),
+      readMentions: () => readMentions(v, path),
       mutateNote: (transform) => workspace.mutateNote(path, transform),
       mutationIsCurrent: (tracked) =>
           path != note || workspace.source == tracked,
@@ -1054,12 +1037,12 @@ class EnrichFlow extends HomeFlow<EnrichHost> {
           (throw StateError('No enrichment record for $path')),
       writeSidecar: (json) => writeEnrichRecord(v.storage, path, json),
     );
-    if (accepted) await _refreshEnrichDay(path);
+    if (accepted) await refreshEnrichDay(path);
     return accepted;
   }
 
-  Future<void> _rejectEnrichLoan(String path, EnrichLoanOffer offer) async {
-    await _recordEnrichFeedback(
+  Future<void> rejectEnrichLoan(String path, EnrichLoanOffer offer) async {
+    await recordEnrichFeedback(
       EnrichMention(
         surface: offer.ledgerSurface,
         type: 'topic',
@@ -1069,7 +1052,7 @@ class EnrichFlow extends HomeFlow<EnrichHost> {
       path: path,
       accepted: false,
     );
-    await _refreshEnrichDay(path);
+    await refreshEnrichDay(path);
   }
 
   Future<void> enrichOnce(
@@ -1080,10 +1063,10 @@ class EnrichFlow extends HomeFlow<EnrichHost> {
     action,
     onBusy: wait
         ? null
-        : onBusy ?? () => mounted ? showSnack(context, _stillSaving) : null,
+        : onBusy ?? () => mounted ? showSnack(context, enrichStillSaving) : null,
   );
 
-  Future<void> _createFromEnrich(String path, EnrichMention mention) async {
+  Future<void> createFromEnrich(String path, EnrichMention mention) async {
     final created = await home.createEntity(
       initialName: mention.surface,
       initialKind: mention.type,
@@ -1142,6 +1125,15 @@ class EnrichFlow extends HomeFlow<EnrichHost> {
     return future;
   }
 
+  /// Whether a proposal was answered since the last [loadProposals].
+  bool get proposalAnswered => _proposalCache == null;
+
+  /// Writes to the ledger that [entity] was on the screen, once.
+  Future<void> recordProposalShown(Vault v, ProposedEntity entity) async {
+    if (!_proposalShown.add((v, entity.key))) return;
+    await _recordProposal(v, entity, accepted: false, shown: true);
+  }
+
   Future<void> _recordProposal(
     Vault v,
     ProposedEntity entity, {
@@ -1173,7 +1165,7 @@ class EnrichFlow extends HomeFlow<EnrichHost> {
     );
   }
 
-  Future<bool> _createProposal(
+  Future<bool> createProposedPage(
     Vault v,
     ProposalData proposalData,
     ProposedEntity entity,
@@ -1222,9 +1214,9 @@ class EnrichFlow extends HomeFlow<EnrichHost> {
           }
         }
       });
-      _enrichMemoryCache = null;
+      forgetEnrichMemory();
       for (final path in paths) {
-        await _refreshEnrichDay(path);
+        await refreshEnrichDay(path);
       }
     } finally {
       progress?.close();
@@ -1235,7 +1227,7 @@ class EnrichFlow extends HomeFlow<EnrichHost> {
     return true;
   }
 
-  Future<void> _rejectProposal(Vault v, ProposedEntity entity) async {
+  Future<void> rejectProposedPage(Vault v, ProposedEntity entity) async {
     await _recordProposal(v, entity, accepted: false);
     _proposalCache = null;
   }
@@ -1254,13 +1246,13 @@ class EnrichFlow extends HomeFlow<EnrichHost> {
       mentions: proposalData.lines[entity.key] ?? const [],
       onCreate: (type) async {
         if (await (createProposal?.call(entity, type) ??
-                _createProposal(v, proposalData, entity, type)) &&
+                createProposedPage(v, proposalData, entity, type)) &&
             sheetContext.mounted) {
           Navigator.pop(sheetContext);
         }
       },
       onReject: () async {
-        await _rejectProposal(v, entity);
+        await rejectProposedPage(v, entity);
         if (sheetContext.mounted) Navigator.pop(sheetContext);
       },
     ),
@@ -1270,7 +1262,7 @@ class EnrichFlow extends HomeFlow<EnrichHost> {
     final v = vault;
     final currentIndex = index;
     if (v == null || currentIndex == null) return;
-    await _loadEnrichSkipped(v);
+    await loadEnrichSkipped(v);
     if (!context.mounted || !identical(vault, v)) return;
     var proposalData = (
       proposals: <ProposedEntity>[],
@@ -1286,7 +1278,7 @@ class EnrichFlow extends HomeFlow<EnrichHost> {
       updateProposals?.call();
       var created = false;
       try {
-        created = await _createProposal(v, proposalData, entity, type);
+        created = await createProposedPage(v, proposalData, entity, type);
         return created;
       } finally {
         if (!created) {
@@ -1297,7 +1289,7 @@ class EnrichFlow extends HomeFlow<EnrichHost> {
     }
 
     Future<void> rejectProposal(ProposedEntity entity) async {
-      await _rejectProposal(v, entity);
+      await rejectProposedPage(v, entity);
       removedProposals.add(entity.key);
     }
 
@@ -1306,7 +1298,7 @@ class EnrichFlow extends HomeFlow<EnrichHost> {
       BuildContext context,
     ) async {
       await showProposalSheet(v, proposalData, entity, context, createProposal);
-      if (_proposalCache == null) removedProposals.add(entity.key);
+      if (proposalAnswered) removedProposals.add(entity.key);
     }
 
     List<String>? paths;
@@ -1353,9 +1345,9 @@ class EnrichFlow extends HomeFlow<EnrichHost> {
             path: views[path]!,
         };
       }
-      final memory = await _enrichMemory(v, currentIndex);
+      final memory = await enrichMemory(v, currentIndex);
       if (workspace.indexRevision != indexRevision) return {};
-      final pageViews = await _applyEnrichmentPage(
+      final pageViews = await applyEnrichmentPage(
         eligiblePage,
         memory,
         currentIndex,
@@ -1364,9 +1356,9 @@ class EnrichFlow extends HomeFlow<EnrichHost> {
       if (workspace.indexRevision != indexRevision) return {};
       for (final path in eligiblePage) {
         views.remove(path);
-        final view = pageViews[path] ?? _noEnrich;
+        final view = pageViews[path] ?? noEnrich;
         if (!identical(vault, v)) return {};
-        if (pageViews.containsKey(path)) _pruneEnrichSkipped(v, path, view);
+        if (pageViews.containsKey(path)) pruneEnrichSkipped(v, path, view);
         if (view.decisions.isEmpty &&
             view.tags.isEmpty &&
             view.markers.isEmpty &&
@@ -1400,7 +1392,7 @@ class EnrichFlow extends HomeFlow<EnrichHost> {
     loadQueue({bool next = false, String? refreshPath}) async {
       try {
         final device = vaultRegistry?.deviceId;
-        if (device != null) await _writeWaitingAnswers(v, device);
+        if (device != null) await writeWaitingAnswers(v, device);
         final proposalsFuture = loadProposals(v, currentIndex);
         final mentionsFuture = load(next: next, refreshPath: refreshPath);
         final decisionsFuture = decisionSnapshot == null
@@ -1411,11 +1403,9 @@ class EnrichFlow extends HomeFlow<EnrichHost> {
               )
             : Future.value(decisionSnapshot!);
         proposalData = await proposalsFuture;
-        final shown = _proposalShown;
         for (final entity in proposalData.proposals) {
-          if (!removedProposals.contains(entity.key) &&
-              shown.add((v, entity.key))) {
-            await _recordProposal(v, entity, accepted: false, shown: true);
+          if (!removedProposals.contains(entity.key)) {
+            await recordProposalShown(v, entity);
           }
         }
         final mentions = await mentionsFuture;
@@ -1543,12 +1533,12 @@ class EnrichFlow extends HomeFlow<EnrichHost> {
             unawaited(
               enrichOnce(
                 onBusy: () {
-                  problem = _stillSaving;
+                  problem = enrichStillSaving;
                   updateProposals?.call();
                 },
                 () async {
                   var notSaved = true;
-                  var failed = _notSaved;
+                  var failed = enrichNotSaved;
                   problem = null;
                   try {
                     final Future<Object?> done = action();
@@ -1745,10 +1735,7 @@ class EnrichFlow extends HomeFlow<EnrichHost> {
                           ),
                           if (problem case final text?)
                             ListTile(title: Text(text)),
-                          if (_enrichRetry.waiting(
-                            _answerOwner(v, workspace.entry?.id),
-                            enrichFeedbackDir,
-                          ))
+                          if (answersWait(v))
                             const ListTile(title: Text(answerWaitsText)),
                           if (unreadLogs)
                             const ListTile(
@@ -2092,7 +2079,7 @@ class EnrichFlow extends HomeFlow<EnrichHost> {
                               for (final entry in views.entries)
                                 EnrichReview(
                                   onShown: (surface, entity) => unawaited(
-                                    _recordEnrichShown(
+                                    recordEnrichShown(
                                       v,
                                       entry.key,
                                       surface,
@@ -2109,9 +2096,9 @@ class EnrichFlow extends HomeFlow<EnrichHost> {
                                   loans: entry.value.loans,
                                   articleTags: entry.value.articleTags,
                                   onAcceptArticleTag: (t) =>
-                                      _acceptEnrichArticleTag(entry.key, t),
+                                      acceptEnrichArticleTag(entry.key, t),
                                   onRejectArticleTag: (t) =>
-                                      _rejectEnrichArticleTag(entry.key, t),
+                                      rejectEnrichArticleTag(entry.key, t),
                                   openLoans: openLoansByEquipment(currentIndex),
                                   skipped:
                                       enrichSkipped.notes[entry.key] ??
@@ -2119,7 +2106,7 @@ class EnrichFlow extends HomeFlow<EnrichHost> {
                                   onSkipLine: (key) => rebuild(() {
                                     if (!identical(vault, v)) return;
                                     enrichSkipped.skip(entry.key, key);
-                                    _saveEnrichSkipped(v);
+                                    saveEnrichSkipped(v);
                                   }),
                                   batch: (body) =>
                                       enrichOnce(wait: true, () async {
@@ -2132,7 +2119,7 @@ class EnrichFlow extends HomeFlow<EnrichHost> {
                                             error,
                                             stack,
                                           );
-                                          problem = _notSaved;
+                                          problem = enrichNotSaved;
                                         }
                                         if (context.mounted) {
                                           setSheetState(() {
@@ -2143,17 +2130,17 @@ class EnrichFlow extends HomeFlow<EnrichHost> {
                                         }
                                       }),
                                   onAcceptLoan: (offer) =>
-                                      _acceptEnrichLoan(entry.key, offer),
+                                      acceptEnrichLoan(entry.key, offer),
                                   onRejectLoan: (offer) =>
-                                      _rejectEnrichLoan(entry.key, offer),
+                                      rejectEnrichLoan(entry.key, offer),
                                   onAcceptMarker: (offer) =>
-                                      _acceptEnrichMarker(entry.key, offer),
+                                      acceptEnrichMarker(entry.key, offer),
                                   onRejectMarker: (offer) =>
-                                      _rejectEnrichMarker(entry.key, offer),
+                                      rejectEnrichMarker(entry.key, offer),
                                   onRejectTag: (tag) =>
-                                      _rejectEnrichTag(entry.key, tag),
+                                      rejectEnrichTag(entry.key, tag),
                                   onAcceptTag: (tag) =>
-                                      _acceptEnrichTag(entry.key, tag),
+                                      acceptEnrichTag(entry.key, tag),
                                   appliedTags:
                                       currentIndex.notesByPath[entry.key]?.tags
                                           .toSet() ??
@@ -2163,9 +2150,9 @@ class EnrichFlow extends HomeFlow<EnrichHost> {
                                   onReject: (mention, target) =>
                                       rejectEnrich(entry.key, mention, target),
                                   onIgnore: (mention) =>
-                                      _ignoreEnrich(entry.key, mention),
+                                      ignoreEnrich(entry.key, mention),
                                   onCreate: (mention) =>
-                                      _createFromEnrich(entry.key, mention),
+                                      createFromEnrich(entry.key, mention),
                                 ),
                             ],
                             if (type == ReviewQueueType.audio &&
