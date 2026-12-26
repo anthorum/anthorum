@@ -22,7 +22,7 @@ import 'package:archive/archive.dart';
 import 'package:crypto/crypto.dart';
 
 import 'storage.dart';
-import 'values.dart' show slugify;
+import 'values.dart' show foldAccents, slugify;
 
 /// Bundles made before 0.49.1 say `tylogsync`.
 const _groupBundleKinds = {'anthorumsync', 'tylogsync'};
@@ -343,7 +343,19 @@ Future<GroupBundle> buildGroupBundle(
   final space = await readGroupSpace(storage);
   if (space == null) throw StateError('Not a group space');
   if (space.member(memberId) == null) {
-    throw StateError('$memberId is not a member of ${space.name}');
+    if (await readGroupMe(storage) != memberId) {
+      throw StateError('$memberId is not a member of ${space.name}');
+    }
+    // "Take theirs" of versions up to 0.50.1 dropped you from your own list.
+    final back = GroupSpace(
+      id: space.id,
+      name: space.name,
+      members: [
+        ...space.members,
+        GroupMember(id: memberId, name: memberId),
+      ],
+    );
+    await _writeJson(storage, groupSpacePath, back.toJson());
   }
   final applied = await _appliedIds(storage);
   final changes = <GroupChange>[];
@@ -746,8 +758,12 @@ Future<GroupSpace> joinGroupSpace(
   await storage.writeBytes(groupSpacePath, record.content as List<int>);
   await _writeJson(storage, groupStatePath, <String, Object?>{});
   await applyGroupBundle(storage, bundle, now: now);
-  await storage.writeText(groupMePath, '${jsonEncode({'id': me.id})}\n');
-  if (space.member(me.id) != null) return space;
+  // Someone the list names already joins as that member.
+  final known = space.members
+      .where((m) => _sameName(m.name) == _sameName(me.name))
+      .firstOrNull;
+  await writeGroupMe(storage, known?.id ?? me.id);
+  if (known != null || space.member(me.id) != null) return space;
   final joined = GroupSpace(
     id: space.id,
     name: space.name,
@@ -769,9 +785,19 @@ Future<String?> readGroupMe(VaultStorage storage) async {
 Future<void> writeGroupMe(VaultStorage storage, String id) =>
     storage.writeText(groupMePath, '${jsonEncode({'id': id})}\n');
 
-/// A member id from a display name: lowercase letters, digits and dashes.
-String groupMemberId(String name) =>
-    slugify(name, max: 40, fold: true, fallback: 'member');
+/// A member id from a display name: lowercase letters, digits and dashes. A
+/// name in another alphabet ends in a short code made from it: without one
+/// every such name was `member`, and two people shared one place in the list.
+String groupMemberId(String name) {
+  final id = slugify(name, max: 40, fold: true, fallback: 'member');
+  final folded = _sameName(name);
+  if (!folded.codeUnits.any((code) => code > 127)) return id;
+  return '$id-${_digest(utf8.encode(folded)).substring(0, 6)}';
+}
+
+/// [name] as it is compared: without capitals, accents and outer spaces.
+String _sameName(String name) =>
+    foldAccents(name.trim()).toLowerCase().replaceAll('ø', 'o');
 
 /// A keep-both copy and the file it sits beside.
 typedef GroupCopy = ({String copy, String of, String from});
@@ -804,7 +830,10 @@ Future<void> resolveGroupCopy(
   final entry = conflicts[copy];
   if (entry is! Map) throw StateError('Not a kept copy: $copy');
   final of = entry['of'];
-  if (takeTheirs && of is String && isSafeVaultPath(of)) {
+  if (takeTheirs && of == groupSpacePath) {
+    // The list of members is joined: theirs alone would drop you from it.
+    await _mergeMembers(storage, await storage.readBytes(copy));
+  } else if (takeTheirs && of is String && isSafeVaultPath(of)) {
     await storage.writeBytes(of, await storage.readBytes(copy));
   }
   if (await storage.exists(copy)) await storage.delete(copy);

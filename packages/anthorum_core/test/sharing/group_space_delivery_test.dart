@@ -173,6 +173,56 @@ void main() {
     }
   });
 
+  test('taking their list of members keeps you in it', () async {
+    final joana = await member();
+    const copy = '_system/group (from Bo).json';
+    // As 0.50.1 left it: Bo's list without Joana, waiting as a second copy.
+    const theirs = GroupSpace(
+      id: 'ux-group',
+      name: 'UX group',
+      members: [GroupMember(id: 'bo', name: 'Bo')],
+    );
+    await writeGroupMe(joana, 'joana');
+    await joana.writeText(copy, jsonEncode(theirs.toJson()));
+    await joana.writeText(
+      groupConflictsPath,
+      jsonEncode({
+        copy: {'of': groupSpacePath, 'from': 'bo'},
+      }),
+    );
+    await resolveGroupCopy(joana, copy, takeTheirs: true);
+    Future<List<String>> members() async => [
+      for (final m in (await readGroupSpace(joana))!.members) m.id,
+    ];
+    expect(await members(), unorderedEquals(['joana', 'ana', 'bo']));
+
+    // A list that lost you in an earlier version gets you back.
+    await joana.writeText(groupSpacePath, jsonEncode(theirs.toJson()));
+    await buildGroupBundle(joana, memberId: 'joana', now: now);
+    expect(await members(), unorderedEquals(['joana', 'bo']));
+    await expectLater(
+      buildGroupBundle(joana, memberId: 'cy', now: now),
+      throwsStateError,
+    );
+  });
+
+  test('names in another alphabet are different people', () async {
+    expect(groupMemberId('Мария'), isNot(groupMemberId('Иван')));
+    expect(groupMemberId('Мария'), groupMemberId(' мария '));
+    // Someone the list names already joins as that member.
+    final joana = await member();
+    final invite = await buildGroupInvite(joana, memberId: 'joana', now: now);
+    final storage = await folder();
+    final joined = await joinGroupSpace(
+      storage,
+      invite.zip,
+      me: const GroupMember(id: 'other', name: 'ANA '),
+      now: now,
+    );
+    expect(joined.members, hasLength(2));
+    expect(await readGroupMe(storage), 'ana');
+  });
+
   test(
     "a member's own folders stay at home, however they are spelled",
     () async {
