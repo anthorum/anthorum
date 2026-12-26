@@ -1,6 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:anthorum/app_mobile.dart';
+import 'package:anthorum/app_mobile/vault_import_flow.dart';
 import 'package:anthorum_core/namespace_plan.dart';
 
 void main() {

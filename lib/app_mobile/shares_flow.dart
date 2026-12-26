@@ -133,8 +133,12 @@ extension _SharesFlow on _HomeScreenState {
           for (final r in vaultRegistry?.active.shareRecipients ?? const [])
             if (r.shares.contains(initial.id)) (id: r.nodeId, name: r.name),
         ],
-        onRemoveDevice: (id) =>
-            removeShareDevices(vaultRegistry!, _p2p, initial.id, [id]),
+        onRemoveDevice: (id) => removeShareDevices(
+          vaultRegistry!,
+          _p2p.p2pService,
+          initial.id,
+          [id],
+        ),
         canRemove: !isNew,
       ),
     );
@@ -164,7 +168,7 @@ extension _SharesFlow on _HomeScreenState {
         await _inviteToShare(record);
         return;
       }
-      _magicFeedback('Building ${record.name}…');
+      _magic.magicFeedback('Building ${record.name}…');
       final file = await buildShareFile(v.storage, idx, record);
       if (!mounted) return;
       if (file.passphrase case final phrase?) {
@@ -181,7 +185,7 @@ extension _SharesFlow on _HomeScreenState {
         );
         if (!mounted) return;
       }
-      await _shareFileBytes(
+      await _share.shareFileBytes(
         '${record.name} v${file.version}',
         file.bytes,
         extension: 'anthorumshare',
@@ -212,7 +216,7 @@ extension _SharesFlow on _HomeScreenState {
       return;
     }
     try {
-      await removeShareDevices(registry, _p2p, share.id, [
+      await removeShareDevices(registry, _p2p.p2pService, share.id, [
         for (final r in recipients) r.nodeId,
       ]);
       await v.storage.delete(shareRecordPath(share.id));
@@ -229,10 +233,10 @@ extension _SharesFlow on _HomeScreenState {
     final v = vault;
     final idx = index;
     if (v == null || idx == null) return;
-    _magicFeedback('Preparing ${record.name}…');
+    _magic.magicFeedback('Preparing ${record.name}…');
     await currentLivePackage(v.storage, idx, record.id);
-    await _startP2p(force: true);
-    final service = _p2p;
+    await _p2p.startP2p(force: true);
+    final service = _p2p.p2pService;
     if (!mounted || service == null) return;
     if (!service.running) {
       showSnack(context, service.unavailable ?? kDeviceSyncOff);
@@ -271,8 +275,8 @@ extension _SharesFlow on _HomeScreenState {
         ),
       );
       if (code == null || !mounted) return;
-      await _startP2p(force: true);
-      final service = _p2p;
+      await _p2p.startP2p(force: true);
+      final service = _p2p.p2pService;
       if (!mounted || service == null) return;
       if (!service.running) {
         showSnack(context, service.unavailable ?? kDeviceSyncOff);
@@ -296,7 +300,7 @@ extension _SharesFlow on _HomeScreenState {
     space,
     name,
   ) async {
-    if (!quiet) _magicFeedback('Asking $name…');
+    if (!quiet) _magic.magicFeedback('Asking $name…');
     final fetched = await service.fetchShare(source);
     List<String>? back;
     if (fetched.status != LiveShareStatus.unavailable) {
@@ -333,8 +337,8 @@ extension _SharesFlow on _HomeScreenState {
     final name = ownerName(workspace.shareSpace, source);
     await _shareTurns.run(
       () async {
-        await _startP2p(force: true);
-        final service = _p2p;
+        await _p2p.startP2p(force: true);
+        final service = _p2p.p2pService;
         if (service != null && service.running) {
           await use(service, source, entry.storage, name);
         } else if (mounted && !quiet) {
@@ -345,7 +349,7 @@ extension _SharesFlow on _HomeScreenState {
         if (registry.active.id == entry.id &&
             registry.active.peers.isEmpty &&
             registry.active.shareRecipients.isEmpty) {
-          await _stopP2p();
+          await _p2p.stopP2p();
         }
       },
     );
@@ -362,7 +366,7 @@ extension _SharesFlow on _HomeScreenState {
     if (picked.isEmpty || !mounted) return;
     await _withShareSource((service, source, _, name) async {
       String message;
-      _magicFeedback('Sending ${picked.length} to $name…');
+      _magic.magicFeedback('Sending ${picked.length} to $name…');
       try {
         final files = [
           for (final file in picked)
@@ -438,7 +442,7 @@ extension _SharesFlow on _HomeScreenState {
       }
     } catch (_) {}
     if (!mounted) return;
-    final name = (await _askText(
+    final name = (await _magic.askText(
       'Your name, shown to ${space.owner.isEmpty ? 'the sender' : space.owner}',
       initialValue: saved,
     ))?.trim();
@@ -453,7 +457,7 @@ extension _SharesFlow on _HomeScreenState {
         builtAt: DateTime.now(),
       );
       if (!mounted) return;
-      await _shareFileBytes(
+      await _share.shareFileBytes(
         '${space.name} review',
         package.zip,
         extension: 'anthorumreview',

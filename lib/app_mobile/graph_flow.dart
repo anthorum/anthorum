@@ -90,7 +90,9 @@ extension _GraphFlow on _HomeScreenState {
       focusPath: graphFocus,
       pending: pending,
       proposed: proposals,
-      readDays: {for (final r in _mergedRecent()) r.path: isoDay(r.openedAt)},
+      readDays: {
+        for (final r in _reading.mergedRecent()) r.path: isoDay(r.openedAt),
+      },
     );
     final filtered = applyAtlasFilter(built, _atlas);
     final result = (
@@ -310,7 +312,7 @@ extension _GraphFlow on _HomeScreenState {
                   onAtlasChanged: _setAtlas,
                   communities: communities,
                   clusterNames: workspace.clusterNames,
-                  onExportSvg: _shareGraphSvg,
+                  onExportSvg: _share.shareGraphSvg,
                   currentPath: _graphFocusPath ?? current,
                   initialSelectedPath: _graphSelectedPath,
                   onSelectionChanged: (path) =>
@@ -430,11 +432,11 @@ extension _GraphFlow on _HomeScreenState {
                 onSetReadStatus: _setReadStatus,
                 onSetRelevance: _setRelevance,
                 onCreateNote: (kind) => unawaited(_newPage(kind: kind)),
-                onCreateEntity: () => unawaited(_createEntity()),
+                onCreateEntity: () => unawaited(_magic.createEntity()),
                 onImportMarkdownArticles:
                     _markdownImport.importMarkdownArticles,
-                onReadPath: _readPath,
-                onDeleteArticle: _deleteArticle,
+                onReadPath: _reading.readPath,
+                onDeleteArticle: _reading.deleteArticle,
               );
               final adds = library.adds(tab);
               return Scaffold(

@@ -1,13 +1,108 @@
-part of '../app_mobile.dart';
+import 'dart:async';
+import 'dart:io';
 
-extension _MagicFlow on _HomeScreenState {
-  Future<String?> _askText(String title, {String? initialValue}) async {
+import 'package:anthorum_core/anthorum_core.dart'
+    show partOfTargets, partOfValue, partOfWritesLinks;
+import 'package:anthorum_core/table.dart'
+    show ColumnType, TableColumn, linkAdded;
+import 'package:flutter/services.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../controlled_editor.dart';
+import '../database/anthorum_database.dart';
+import '../database/paged_notes.dart';
+import '../date_format.dart';
+import '../ds/app_sheet.dart';
+import '../ds/constants.dart';
+import '../ds/note_picker_sheet.dart';
+import '../ds/snack.dart';
+import '../entity_kinds.dart';
+import '../metadata_lines.dart';
+import '../models.dart';
+import '../project_file_guard.dart';
+import '../rich_editor.dart';
+import '../rich_editor/block_palette.dart';
+import '../rich_editor/block_write.dart';
+import '../scanner.dart';
+import '../table/create_table.dart';
+import '../table/csv_row_counts.dart';
+import '../table/record_peek.dart' show PickRelation;
+import '../table/table_entry.dart';
+import '../table/to_table_sheet.dart';
+import '../table/typed_property.dart';
+import '../thesis/draft_notes.dart';
+import '../vault_registry.dart';
+import '../vault_storage.dart';
+import '../widgets/kind_icon_picker.dart';
+import '../widgets/link_part_sheet.dart';
+import '../widgets/vaults_sheet.dart';
+import 'home_flow.dart';
+import 'note_text.dart';
+
+/// What [MagicFlow] needs from the home screen besides [HomeHost].
+abstract interface class MagicHost implements HomeHost {
+  Future<String?> chooseCitation();
+
+  Future<void> createReport();
+
+  CsvRowCounts get csvRowCounts;
+
+  Future<AnthorumDatabase?> databaseForVault(VaultEntry entry);
+
+  Widget dialogField(
+    TextEditingController controller, {
+    required String label,
+    String? hint,
+    String? helper,
+    bool autofocus,
+    bool obscureText,
+    TextInputType? keyboardType,
+    TextInputAction? textInputAction,
+    List<String>? autofillHints,
+    void Function(String)? onChanged,
+    void Function(String)? onSubmitted,
+    bool plain,
+  });
+
+  Future<void> insertAttachment();
+
+  Future<void> insertAudio();
+
+  void loadSource(String source);
+
+  String get mode;
+
+  Future<bool> mutateNoteHeader(
+    NoteRef note,
+    String Function(String) transform,
+  );
+
+  ({Map<String, Uint8List> files, String mainRel, String path, String rel})?
+  get projectPreview;
+
+  void queueAutosave();
+
+  AnthorumEditingController get richController;
+
+  Future<void> saveLinksAsArticles();
+
+  TextEditingController get sourceController;
+}
+
+/// The Magic menu: makes pages, people and blocks, and asks for the names they need.
+class MagicFlow extends HomeFlow<MagicHost> {
+  MagicFlow(super.home);
+
+  /// The open person as last saved, until the scan has read the page.
+  (NoteRef, String, NoteRef)? _savedPersonMemo;
+
+  Future<String?> askText(String title, {String? initialValue}) async {
     final input = TextEditingController(text: initialValue);
     final value = await showDialog<String>(
       context: context,
       builder: (context) => AlertDialog(
         title: Text(title),
-        content: _dialogField(
+        content: home.dialogField(
           input,
           label: title,
           autofocus: true,
@@ -29,31 +124,31 @@ extension _MagicFlow on _HomeScreenState {
   }
 
   String _selectedText() {
-    if (mode == 'normal') return richController.selectedPlainText;
-    final editor = sourceController;
+    if (home.mode == 'normal') return home.richController.selectedPlainText;
+    final editor = home.sourceController;
     final selection = editor.selection;
     if (!selection.isValid || selection.isCollapsed) return '';
     return editor.text.substring(selection.start, selection.end);
   }
 
-  void _applyMagic(MagicRequest request) {
-    final current = _currentNoteRef();
+  void applyMagic(MagicRequest request) {
+    final current = currentNoteRef();
     if (current?.isProjectFile == true &&
         !magicActionAllowedInProjectFile(request.action)) {
       showSnack(context, kProjectFileLinkHint);
       return;
     }
-    if (mode == 'normal') {
-      richController.applyMagic(request);
+    if (home.mode == 'normal') {
+      home.richController.applyMagic(request);
       return;
     }
-    final editor = sourceController;
+    final editor = home.sourceController;
     final edit = applyMagicEdit(editor.text, editor.selection, request);
     editor.value = TextEditingValue(text: edit.text, selection: edit.selection);
-    _queueAutosave();
+    home.queueAutosave();
   }
 
-  Future<NoteRef?> _chooseNote({
+  Future<NoteRef?> chooseNote({
     String? kind,
     bool create = false,
     String? heading,
@@ -67,14 +162,14 @@ extension _MagicFlow on _HomeScreenState {
       context,
       builder: (context) => NotePickerSheet(
         notes: notes,
-        pendingNotes: _pagedPickerNotes(kind: kind),
+        pendingNotes: pagedPickerNotes(kind: kind),
         heading: heading,
         createLabel: create ? 'Create ${kind ?? 'page'}' : null,
       ),
     );
     if (chosen is NoteRef) return chosen;
     if (chosen != NotePickerSheet.createSentinel) return null;
-    final title = await _askText(
+    final title = await askText(
       'New ${kind ?? 'page'}',
       initialValue: _selectedText(),
     );
@@ -83,7 +178,7 @@ extension _MagicFlow on _HomeScreenState {
       title,
       kind: kind ?? 'note',
     );
-    if (result.existed && mounted) {
+    if (result.existed && context.mounted) {
       showSnack(
         context,
         'Using existing page ${workspace.index?.notesByPath[result.path]?.title ?? title}',
@@ -99,12 +194,12 @@ extension _MagicFlow on _HomeScreenState {
           .toList()
         ..sort((a, b) => a.title.compareTo(b.title));
 
-  Future<NoteRef?> _chooseEntity({String? initialName}) async {
+  Future<NoteRef?> chooseEntity({String? initialName}) async {
     final chosen = await showAppSheet<Object>(
       context,
       builder: (context) => NotePickerSheet(
         notes: _entities,
-        pendingNotes: _pagedPickerNotes().then(
+        pendingNotes: pagedPickerNotes().then(
           (paged) => paged == null
               ? null
               : [
@@ -119,13 +214,13 @@ extension _MagicFlow on _HomeScreenState {
     );
     if (chosen is NoteRef) return chosen;
     return chosen == NotePickerSheet.createSentinel
-        ? _createEntity(initialName: initialName)
+        ? createEntity(initialName: initialName)
         : null;
   }
 
   /// The move-to-app-storage backup, or null once the user deleted it (the
   /// sync screen kept showing a folder that no longer existed).
-  Future<String?> _existingBackup(String? location) async {
+  Future<String?> existingBackup(String? location) async {
     if (location == null) return null;
     try {
       final exists = location.startsWith('content://')
@@ -143,11 +238,11 @@ extension _MagicFlow on _HomeScreenState {
   /// Reads picker candidates in bounded pages when the SQLite projection is
   /// complete. An incomplete projection falls back to the live index so a
   /// background scan never makes a picker appear empty.
-  Future<List<NoteRef>?> _pagedPickerNotes({String? kind}) async {
+  Future<List<NoteRef>?> pagedPickerNotes({String? kind}) async {
     final activeEntry = workspace.entry;
     if (activeEntry == null) return null;
     try {
-      final db = await _databaseForVault(activeEntry);
+      final db = await home.databaseForVault(activeEntry);
       if (db == null || !await db.nodeProjectionComplete()) return null;
       final notes = <String, NoteRef>{};
       // Sync deletes files without touching their rows (W45.21), so a row
@@ -174,7 +269,7 @@ extension _MagicFlow on _HomeScreenState {
     }
   }
 
-  Future<NoteRef?> _createEntity({
+  Future<NoteRef?> createEntity({
     String? initialName,
     String? initialKind,
     List<String> partOf = const [],
@@ -214,7 +309,7 @@ extension _MagicFlow on _HomeScreenState {
             content: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                _dialogField(title, label: 'Name', autofocus: true),
+                home.dialogField(title, label: 'Name', autofocus: true),
                 const SizedBox(height: kSpace12),
                 DropdownMenu<String>(
                   key: const ValueKey('entity-kind'),
@@ -244,7 +339,7 @@ extension _MagicFlow on _HomeScreenState {
                   ),
                   const SizedBox(height: kSpace12),
                 ],
-                _dialogField(aliases, label: 'Aliases, comma-separated'),
+                home.dialogField(aliases, label: 'Aliases, comma-separated'),
                 const SizedBox(height: kSpace12),
                 for (final field in fields)
                   KeyedSubtree(
@@ -253,7 +348,7 @@ extension _MagicFlow on _HomeScreenState {
                       padding: EdgeInsets.only(
                         bottom: field == fields.last ? 0 : kSpace12,
                       ),
-                      child: _dialogField(
+                      child: home.dialogField(
                         fieldControllers[field]!,
                         label: entityFieldLabel(field),
                         keyboardType: field == 'email'
@@ -288,7 +383,9 @@ extension _MagicFlow on _HomeScreenState {
     }
     final existing = findExistingPage(index?.notes ?? const [], name);
     if (existing != null) {
-      if (mounted) showSnack(context, 'Using existing page ${existing.title}');
+      if (context.mounted) {
+        showSnack(context, 'Using existing page ${existing.title}');
+      }
       return existing;
     }
     if (!kindRegistry.value.containsKey(entityKind)) {
@@ -307,15 +404,15 @@ extension _MagicFlow on _HomeScreenState {
               : labelForKind(entityKind),
         );
       } catch (error, stack) {
-        _failed('save the icon', error, stack);
+        failed('save the icon', error, stack);
         return null;
       }
       if (!identical(vault, v)) return null;
     }
-    return _writeEntityNote(
+    return writeEntityNote(
       name,
       entityKind,
-      aliases: _csvValues(aliases.text),
+      aliases: csvValues(aliases.text),
       fields: {
         for (final field in entityFieldsForKind(entityKind, kindRegistry.value))
           if (fieldControllers[field]?.text.trim().isNotEmpty ?? false)
@@ -325,7 +422,7 @@ extension _MagicFlow on _HomeScreenState {
     );
   }
 
-  Future<NoteRef?> _writeEntityNote(
+  Future<NoteRef?> writeEntityNote(
     String name,
     String kind, {
     List<String> aliases = const [],
@@ -361,10 +458,10 @@ extension _MagicFlow on _HomeScreenState {
     return scanNote(file, updated);
   }
 
-  void _updatePartOf(String parentId, {bool remove = false}) {
-    final current = _currentNoteRef();
+  void updatePartOf(String parentId, {bool remove = false}) {
+    final current = currentNoteRef();
     if (current == null) return;
-    final source = _currentSource();
+    final source = currentSource();
     final fresh = scanNote(current.path, source);
     final resolve = partOfResolver(index?.notes ?? const []);
     String idOf(String item) {
@@ -399,27 +496,27 @@ extension _MagicFlow on _HomeScreenState {
             : parents,
       );
     }
-    _loadSource(updated);
-    _queueAutosave();
-    _rebuild(() {});
+    home.loadSource(updated);
+    home.queueAutosave();
+    rebuild(() {});
   }
 
-  Future<void> _addParent() async {
+  Future<void> addParent() async {
     final path = note;
     final opened = vault;
-    final parent = await _chooseEntity();
+    final parent = await chooseEntity();
     if (!mounted ||
         parent == null ||
         note != path ||
         !identical(vault, opened)) {
       return;
     }
-    _updatePartOf(parent.id);
+    updatePartOf(parent.id);
   }
 
   /// Links a mother or father of [person] in the Parents field, the one the
   /// family tree reads.
-  Future<void> _addFamilyParent(
+  Future<void> addFamilyParent(
     NoteRef person,
     List<TableColumn> columns,
     PickRelation pick,
@@ -453,13 +550,13 @@ extension _MagicFlow on _HomeScreenState {
       links(person.properties[column.name]),
       rowPath: person.path,
     );
-    if (!mounted ||
+    if (!context.mounted ||
         parent == null ||
         parent.id.isEmpty ||
         !identical(vault, opened)) {
       return;
     }
-    final added = await _mutateNoteHeader(
+    final added = await home.mutateNoteHeader(
       person,
       (source) => applyTypedProperty(
         source,
@@ -473,7 +570,7 @@ extension _MagicFlow on _HomeScreenState {
         ),
       ),
     );
-    if (added && mounted) {
+    if (added && context.mounted) {
       showSnack(context, 'Added ${parent.title} as a parent');
     }
   }
@@ -481,7 +578,7 @@ extension _MagicFlow on _HomeScreenState {
   /// Asks for a draft note and inserts `#draft[...]` at the caret; adds the
   /// template's `draft` import to the file when it is missing.
   Future<void> _insertDraftNote() async {
-    final project = _projectPreview;
+    final project = home.projectPreview;
     final path = note;
     if (project == null || project.path != path) {
       showSnack(context, 'Draft notes work in project chapters');
@@ -492,31 +589,38 @@ extension _MagicFlow on _HomeScreenState {
       showSnack(context, 'Add #let draft(body) to the project template first');
       return;
     }
-    final body = await _askText('Draft note', initialValue: _selectedText());
-    if (!mounted || note != path || body == null || body.isEmpty) return;
+    final body = await askText('Draft note', initialValue: _selectedText());
+    if (!context.mounted || note != path || body == null || body.isEmpty) {
+      return;
+    }
     if (!draftBodyBalanced(body)) {
       showSnack(context, 'Draft note brackets [ ] do not match');
       return;
     }
-    _applyMagic(MagicRequest(action: MagicAction.draft, value: body));
-    final source = _currentSource();
+    applyMagic(MagicRequest(action: MagicAction.draft, value: body));
+    final source = currentSource();
     final imported = withDraftImport(
       source,
       draftImportPath(project.rel, template),
     );
     if (imported != source) {
-      _loadSource(imported);
-      _queueAutosave();
+      home.loadSource(imported);
+      home.queueAutosave();
     }
   }
 
   /// Edits a draft note's text in place.
-  Future<void> _editDraftNote(String protectedId) async {
-    final source = richController.protectedSource(protectedId).trim();
+  Future<void> editDraftNote(String protectedId) async {
+    final source = home.richController.protectedSource(protectedId).trim();
     final body = source.substring('#draft['.length, source.length - 1);
-    final edit = BlockWrite(context, workspace, richController, protectedId);
-    final updated = await _askText('Draft note', initialValue: body);
-    if (!mounted || updated == null || updated == body) return;
+    final edit = BlockWrite(
+      context,
+      workspace,
+      home.richController,
+      protectedId,
+    );
+    final updated = await askText('Draft note', initialValue: body);
+    if (!context.mounted || updated == null || updated == body) return;
     if (!draftBodyBalanced(updated)) {
       showSnack(context, 'Draft note brackets [ ] do not match');
       return;
@@ -525,8 +629,8 @@ extension _MagicFlow on _HomeScreenState {
     await edit.block(source, next, updated);
   }
 
-  Future<void> _runMagic(MagicAction action) async {
-    final current = _currentNoteRef();
+  Future<void> runMagic(MagicAction action) async {
+    final current = currentNoteRef();
     if (current?.isProjectFile == true &&
         !magicActionAllowedInProjectFile(action)) {
       showSnack(context, kProjectFileLinkHint);
@@ -542,7 +646,7 @@ extension _MagicFlow on _HomeScreenState {
       case MagicAction.strike:
       case MagicAction.underline:
       case MagicAction.mono:
-        _applyMagic(MagicRequest(action: action));
+        applyMagic(MagicRequest(action: action));
         return;
       case MagicAction.highlight:
         // The four highlight colours used to be reachable only by long-
@@ -572,22 +676,23 @@ extension _MagicFlow on _HomeScreenState {
             ],
           ),
         );
-        if (!mounted) return;
+        if (!context.mounted) return;
         if (chosen == null) return;
-        _applyMagic(MagicRequest(action: MagicAction.highlight, value: chosen));
+        applyMagic(MagicRequest(action: MagicAction.highlight, value: chosen));
         return;
       case MagicAction.equation:
         final selected = _selectedText();
-        final value = selected.isEmpty ? await _askText('Equation') : selected;
+        final value = selected.isEmpty ? await askText('Equation') : selected;
         if (value == null || value.isEmpty) return;
-        _applyMagic(MagicRequest(action: action, value: value));
+        applyMagic(MagicRequest(action: action, value: value));
         return;
       case MagicAction.table:
-        if (mode == 'normal' && richController.selectedPlainLines != null) {
-          final lines = richController.selectedPlainLines!;
+        if (home.mode == 'normal' &&
+            home.richController.selectedPlainLines != null) {
+          final lines = home.richController.selectedPlainLines!;
           final table = await showToTableSheet(context, lines);
           if (table != null) {
-            richController.convertSelectionToTable(source: table);
+            home.richController.convertSelectionToTable(source: table);
           }
           return;
         }
@@ -598,7 +703,7 @@ extension _MagicFlow on _HomeScreenState {
           await _insertDataTable(tableName, size.$2);
           return;
         }
-        _applyMagic(
+        applyMagic(
           MagicRequest(
             action: MagicAction.table,
             rows: size.$1,
@@ -607,13 +712,13 @@ extension _MagicFlow on _HomeScreenState {
         );
         return;
       case MagicAction.noteLink:
-        final target = await _chooseNote(create: true);
+        final target = await chooseNote(create: true);
         if (target == null) return;
         final parts = pageParts(
           await vault?.storage.readText(target.path).catchError((_) => '') ??
               '',
         );
-        final choice = parts.isEmpty || !mounted
+        final choice = parts.isEmpty || !context.mounted
             ? (null,)
             : await showAppSheet<(PagePart?,)>(
                 context,
@@ -624,7 +729,7 @@ extension _MagicFlow on _HomeScreenState {
         if (choice == null) return;
         final part = choice.$1;
         final passage = part?.passage;
-        _applyMagic(
+        applyMagic(
           MagicRequest(
             action: action,
             id: target.id,
@@ -639,20 +744,20 @@ extension _MagicFlow on _HomeScreenState {
         );
         return;
       case MagicAction.mention:
-        final target = await _chooseEntity();
+        final target = await chooseEntity();
         if (target != null) {
-          _applyMagic(
+          applyMagic(
             MagicRequest(action: action, id: target.id, value: target.title),
           );
         }
         return;
       case MagicAction.project:
-        await _addParent();
+        await addParent();
         return;
       case MagicAction.tag:
-        final value = await _askText('Tag', initialValue: _selectedText());
+        final value = await askText('Tag', initialValue: _selectedText());
         if (value != null && value.isNotEmpty) {
-          _applyMagic(MagicRequest(action: action, value: value));
+          applyMagic(MagicRequest(action: action, value: value));
         }
         return;
       case MagicAction.task:
@@ -675,13 +780,13 @@ extension _MagicFlow on _HomeScreenState {
               reserved.add(id);
               tasks.add((id: id, text: line));
             }
-            if (mode == 'normal') {
-              richController.insertTasks(tasks);
+            if (home.mode == 'normal') {
+              home.richController.insertTasks(tasks);
             } else {
               final snippets = tasks
                   .map((t) => taskSnippet(id: t.id, text: t.text))
                   .join('\n\n');
-              final editor = sourceController;
+              final editor = home.sourceController;
               final selection = editor.selection;
               final start = selection.isValid
                   ? selection.start
@@ -707,22 +812,22 @@ extension _MagicFlow on _HomeScreenState {
                   offset: start + inserted.length,
                 ),
               );
-              _queueAutosave();
+              home.queueAutosave();
             }
             return;
           }
         }
-        if (mode == 'normal') {
-          if (!await richController.createTaskLine() && mounted) {
+        if (home.mode == 'normal') {
+          if (!await home.richController.createTaskLine() && context.mounted) {
             showSnack(
               context,
-              richController.onTaskLine
+              home.richController.onTaskLine
                   ? 'This line is a task already.'
                   : 'Put the cursor on a line of text or a list to make a task.',
             );
           }
         } else {
-          final editor = sourceController;
+          final editor = home.sourceController;
           final caret = editor.selection.isValid
               ? editor.selection.extentOffset
               : editor.text.length;
@@ -738,7 +843,7 @@ extension _MagicFlow on _HomeScreenState {
           final opened = vault!;
           final text = original.substring(start, end);
           final taskId = await vault!.nextTaskId(text);
-          if (!mounted ||
+          if (!context.mounted ||
               !identical(vault, opened) ||
               editor.text != original) {
             return;
@@ -748,11 +853,11 @@ extension _MagicFlow on _HomeScreenState {
             text: editor.text.replaceRange(start, end, snippet),
             selection: TextSelection.collapsed(offset: start + snippet.length),
           );
-          _queueAutosave();
+          home.queueAutosave();
         }
         return;
       case MagicAction.time:
-        _applyMagic(
+        applyMagic(
           MagicRequest(action: action, value: localTime(DateTime.now())),
         );
         return;
@@ -768,26 +873,26 @@ extension _MagicFlow on _HomeScreenState {
               initialDate: DateTime.now(),
             );
         if (date != null) {
-          _applyMagic(MagicRequest(action: action, value: isoDay(date)));
+          applyMagic(MagicRequest(action: action, value: isoDay(date)));
         }
         return;
       case MagicAction.citation:
-        final key = await _chooseCitation();
+        final key = await home.chooseCitation();
         if (key != null) {
-          _applyMagic(MagicRequest(action: action, value: key));
+          applyMagic(MagicRequest(action: action, value: key));
         }
         return;
       case MagicAction.attachment:
-        await _insertAttachment();
+        await home.insertAttachment();
         return;
       case MagicAction.audio:
-        await _audio.insertAudio();
+        await home.insertAudio();
         return;
       case MagicAction.report:
-        await _createReport();
+        await home.createReport();
         return;
       case MagicAction.articles:
-        await _saveLinksAsArticles();
+        await home.saveLinksAsArticles();
         return;
       case MagicAction.block:
         final id = await showAppSheet<String>(
@@ -795,13 +900,13 @@ extension _MagicFlow on _HomeScreenState {
           isScrollControlled: true,
           builder: (_) => const BlockPaletteSheet(),
         );
-        if (!mounted || id == null) return;
+        if (!context.mounted || id == null) return;
         final tile = kBlockTiles.firstWhere((t) => t.id == id);
         if (tile.action != null) {
-          await _runMagic(tile.action!);
+          await runMagic(tile.action!);
           return;
         }
-        _applyMagic(
+        applyMagic(
           MagicRequest(
             action: MagicAction.block,
             value: kBlockSnippets[id],
@@ -812,7 +917,7 @@ extension _MagicFlow on _HomeScreenState {
     }
   }
 
-  NoteRef? _currentNoteRef() {
+  NoteRef? currentNoteRef() {
     final v = vault;
     final file = note;
     if (v == null || file == null) return null;
@@ -856,17 +961,17 @@ extension _MagicFlow on _HomeScreenState {
     try {
       path = await createDataTable(storage, name, columns);
     } catch (error, stack) {
-      _failed('make the table', error, stack);
+      failed('make the table', error, stack);
       return;
     }
-    _applyMagic(
+    applyMagic(
       MagicRequest(
         action: MagicAction.attachment,
         value: '/$path',
         kind: 'file',
       ),
     );
-    if (!mounted) return;
+    if (!context.mounted) return;
     final closed = Completer<void>();
     await openTableForAttachment(
       context,
@@ -875,7 +980,7 @@ extension _MagicFlow on _HomeScreenState {
       onClosed: closed.complete,
     );
     await closed.future;
-    _csvRowCounts.refresh(path);
+    home.csvRowCounts.refresh(path);
   }
 
   /// (rows, columns, name): a non-null name means a data table in assets/.
@@ -904,14 +1009,14 @@ extension _MagicFlow on _HomeScreenState {
               ),
               const SizedBox(height: kSpace12),
               if (dataTable) ...[
-                _dialogField(name, label: 'Name', autofocus: true),
+                home.dialogField(name, label: 'Name', autofocus: true),
                 const SizedBox(height: kSpace12),
               ],
               Row(
                 children: [
                   if (!dataTable) ...[
                     Expanded(
-                      child: _dialogField(
+                      child: home.dialogField(
                         rows,
                         label: 'Rows',
                         autofocus: true,
@@ -921,7 +1026,7 @@ extension _MagicFlow on _HomeScreenState {
                     const SizedBox(width: kSpace12),
                   ],
                   Expanded(
-                    child: _dialogField(
+                    child: home.dialogField(
                       columns,
                       label: 'Columns',
                       keyboardType: TextInputType.number,
@@ -973,7 +1078,7 @@ extension _MagicFlow on _HomeScreenState {
     return result;
   }
 
-  void _magicFeedback(String message) {
+  void magicFeedback(String message) {
     if (!mounted) return;
     showSnack(context, message);
   }

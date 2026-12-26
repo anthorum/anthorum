@@ -1,4 +1,20 @@
-part of '../app_mobile.dart';
+import 'dart:async';
+import 'dart:io';
+
+import 'package:file_picker/file_picker.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../database/anthorum_database.dart';
+import '../diagnostics/app_log.dart';
+import '../ds/dialogs.dart';
+import '../ds/guarded.dart';
+import '../ds/progress_dialog.dart';
+import '../error_text.dart';
+import '../import/vault_import.dart';
+import '../namespace_migration.dart';
+import '../vault_registry.dart';
+import '../vault_storage.dart';
+import 'home_flow.dart';
 
 Widget namespaceImportDialog(
   BuildContext context,
@@ -30,17 +46,27 @@ Widget namespaceImportDialog(
   ],
 );
 
-extension _VaultImportFlow on _HomeScreenState {
-  Future<void> _importVault() =>
+/// What [VaultImportFlow] needs from the home screen besides [HomeHost].
+abstract interface class VaultImportHost implements HomeHost {
+  VaultEntry? get activeRegistryEntry;
+
+  Future<AnthorumDatabase?> databaseForVault(VaultEntry entry);
+}
+
+/// Brings another app's vault in.
+class VaultImportFlow extends HomeFlow<VaultImportHost> {
+  VaultImportFlow(super.home);
+
+  Future<void> importVaultFolder() =>
       guarded(context, 'import the vault', _pickAndImportVault);
 
   Future<void> _pickAndImportVault() async {
-    if (dirty && !await _save(syncAfter: false)) return;
+    if (dirty && !await save(syncAfter: false)) return;
     final opened = vault;
-    if (!mounted || opened == null) return;
+    if (!context.mounted || opened == null) return;
 
     final source = await _pickVaultImportSource();
-    if (source == null || !mounted || vault != opened) return;
+    if (source == null || !context.mounted || vault != opened) return;
 
     var dialect = detectVaultDialect(
       hasObsidianDir: await source.exists('.obsidian'),
@@ -50,12 +76,12 @@ extension _VaultImportFlow on _HomeScreenState {
     if (dialect.isEmpty) {
       dialect = await _chooseVaultDialect() ?? '';
     }
-    if (dialect.isEmpty || !mounted || vault != opened) return;
+    if (dialect.isEmpty || !context.mounted || vault != opened) return;
 
-    final activeEntry = _activeRegistryEntry;
+    final activeEntry = home.activeRegistryEntry;
     if (activeEntry == null) return;
-    final db = await _databaseForVault(activeEntry);
-    if (db == null || !mounted || vault != opened) return;
+    final db = await home.databaseForVault(activeEntry);
+    if (db == null || !context.mounted || vault != opened) return;
     var cancelled = false;
     final report = await withProgress(
       context,
@@ -73,11 +99,11 @@ extension _VaultImportFlow on _HomeScreenState {
       ),
       onCancel: () => cancelled = true,
     );
-    if (!mounted || vault != opened) return;
+    if (!context.mounted || vault != opened) return;
 
     final writtenPaths = report.writtenPaths;
     await workspace.refreshIndex(updateStatus: false, always: true);
-    if (!mounted || vault != opened) return;
+    if (!context.mounted || vault != opened) return;
     if (dialect == 'logseq' && index != null && writtenPaths.isNotEmpty) {
       final notes = index!.notes.toList();
       final full = namespacePlan(notes);
@@ -105,7 +131,7 @@ extension _VaultImportFlow on _HomeScreenState {
               builder: (context) => namespaceImportDialog(context, plan),
             )
           : false;
-      if (!mounted || vault != opened) return;
+      if (!context.mounted || vault != opened) return;
       try {
         if (confirmed == true) {
           await applyNamespacePlan(
@@ -122,9 +148,9 @@ extension _VaultImportFlow on _HomeScreenState {
         report.details.add(errorText(error, doing: 'change all titles'));
       }
     }
-    _queueCloudSync();
-    _rebuild(
-      () => status = report.complete
+    queueCloudSync();
+    rebuild(
+      () => workspace.status = report.complete
           ? 'Vault import: ${report.notes} pages'
           : 'Vault import paused: ${report.notes} pages',
     );

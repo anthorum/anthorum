@@ -37,7 +37,7 @@ extension _VaultLifecycle on _HomeScreenState {
       if (mounted) showLoadWarning(context, AnthorumHome.moveWarning);
       workspace.deviceId = registry.deviceId;
       workspace.deviceName = P2pNode.instance.deviceName;
-      widget.onThemeModeChanged?.call(themeModeFromName(registry.themeMode));
+      _onThemeModeChanged?.call(themeModeFromName(registry.themeMode));
       _batteryMode?.setting = BatteryModeSetting.parse(registry.batteryMode);
       if (Platform.isAndroid) {
         if (registry.entries.isEmpty) {
@@ -166,9 +166,9 @@ extension _VaultLifecycle on _HomeScreenState {
     try {
       while (true) {
         if (way == StartWay.device) {
-          await _showDevices();
+          await _p2p.showDevices();
         } else {
-          await _showSyncSettings();
+          await _sync.showSyncSettings();
         }
         final now = registry.active;
         if (now.id != first.id || now.peers.isNotEmpty || now.cloud != null) {
@@ -324,13 +324,13 @@ extension _VaultLifecycle on _HomeScreenState {
     // Closed vaults first, so the open one's service takes over its own
     // vault from the background one.
     unawaited(
-      _syncClosedP2p().then(
+      _p2p.syncClosedP2p().then(
         (_) => entry.shareSource != null
             ? _checkLiveShare(quiet: true)
-            : _startP2p(),
+            : _p2p.startP2p(),
       ),
     );
-    unawaited(_askKeepSyncingOnce());
+    unawaited(_p2p.askKeepSyncingOnce());
     if (mounted) {
       _rebuild(() {
         selectedTag = null;

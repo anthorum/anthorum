@@ -1,20 +1,55 @@
-part of '../app_mobile.dart';
+import 'dart:async';
+import 'dart:convert';
+import 'dart:io';
 
-extension _ModuleFlow on _HomeScreenState {
+import 'package:anthorum_core/anthorum_core.dart'
+    show
+        appSatisfies,
+        InstalledModule,
+        listInstalledModules,
+        moduleProgress,
+        ModuleProgress,
+        RegistryEntry,
+        rescheduleModule;
+import 'package:file_picker/file_picker.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../app_version.dart';
+import '../ds/app_icons.dart';
+import '../ds/app_sheet.dart';
+import '../ds/app_tile.dart';
+import '../ds/constants.dart';
+import '../ds/dialogs.dart';
+import '../ds/progress_dialog.dart';
+import '../ds/snack.dart';
+import '../github/module_updates.dart';
+import '../module_pack_io.dart';
+import '../widgets/settings/extensions_page.dart';
+import 'home_flow.dart';
+
+/// What [ModuleFlow] needs from the home screen besides [HomeHost].
+abstract interface class ModuleHost implements HomeHost {
+  Future<void> openPackVault(ModulePack pack);
+}
+
+/// Modules: the list, their files and their updates.
+class ModuleFlow extends HomeFlow<ModuleHost> {
+  ModuleFlow(super.home);
+
   /// [onChosen] runs once the sheet closes with a choice: Settings passes
   /// its close there, so dismissing the sheet returns to Settings (AU.3).
-  Future<void> _showModules({VoidCallback? onChosen}) async {
-    if (dirty && !await _save(syncAfter: false)) return;
+  Future<void> showModules({VoidCallback? onChosen}) async {
+    if (dirty && !await save(syncAfter: false)) return;
     final v = vault;
-    if (!mounted || v == null) return;
+    if (!context.mounted || v == null) return;
     try {
       final modules = await listInstalledModules(v.storage);
-      if (!mounted) return;
+      if (!context.mounted) return;
       final progress = <String, ModuleProgress>{};
       for (final module in modules) {
         progress[module.id] = await moduleProgress(v.storage, module.id);
       }
-      if (!mounted) return;
+      if (!context.mounted) return;
       final choice = await showAppSheet<({String action, InstalledModule? module})>(
         context,
         isScrollControlled: true,
@@ -93,7 +128,7 @@ extension _ModuleFlow on _HomeScreenState {
           ],
         ),
       );
-      if (choice == null || !mounted) return;
+      if (choice == null || !context.mounted) return;
       onChosen?.call();
       if (choice.action == 'install') {
         await _installModule();
@@ -101,17 +136,17 @@ extension _ModuleFlow on _HomeScreenState {
       }
       if (choice.action == 'check') {
         await workspace.checkModuleUpdates();
-        if (mounted) await _showModules();
+        if (context.mounted) await showModules();
         return;
       }
       if (choice.action == 'github') {
         final repo = await _moduleRepoDialog('Install from GitHub');
-        if (repo == null || !mounted) return;
+        if (repo == null || !context.mounted) return;
         final pack = await downloadGitHubModule(
           await workspace.githubClient(),
           repo,
         );
-        if (mounted) await _installModulePack(pack, github: repo);
+        if (context.mounted) await _installModulePack(pack, github: repo);
         return;
       }
       final module = choice.module!;
@@ -146,11 +181,11 @@ extension _ModuleFlow on _HomeScreenState {
         record.remove('updateAvailableVersion');
         await v.storage.writeText(path, jsonEncode(record));
         workspace.moduleUpdates.remove(module.id);
-        if (mounted) await _showModules();
+        if (context.mounted) await showModules();
         return;
       }
       if (choice.action == 'update') {
-        await _updateModule(module);
+        await updateModule(module);
         return;
       }
       String message;
@@ -164,7 +199,7 @@ extension _ModuleFlow on _HomeScreenState {
           helpText: 'First lesson on',
           confirmText: 'Reschedule',
         );
-        if (start == null || !mounted) return;
+        if (start == null || !context.mounted) return;
         await _withModuleProgress(
           'Rescheduling extension',
           () => rescheduleModule(v.storage, module.id, start, oldStart),
@@ -179,7 +214,7 @@ extension _ModuleFlow on _HomeScreenState {
           confirmLabel: 'Uninstall',
           destructive: true,
         );
-        if (!confirmed || !mounted) return;
+        if (!confirmed || !context.mounted) return;
         final result = await _withModuleProgress(
           'Removing extension',
           () => uninstallModule(v.storage, module.id),
@@ -188,9 +223,9 @@ extension _ModuleFlow on _HomeScreenState {
             'Removed ${result.written.length} files'
             '${result.skipped.isEmpty ? '' : ', ${result.skipped.length} kept (edited)'}';
       }
-      if (mounted) showSnack(context, message);
+      if (context.mounted) showSnack(context, message);
     } catch (error, stack) {
-      if (mounted) {
+      if (context.mounted) {
         showExtensionError(context, 'change the extension', error, stack);
       }
     }
@@ -198,22 +233,22 @@ extension _ModuleFlow on _HomeScreenState {
 
   /// Extensions > Browse: a listed pack goes through the start-date and
   /// install steps, a listed vault opens as a vault of its own.
-  Future<void> _installRegistryPack(RegistryEntry entry) async {
+  Future<void> installRegistryPack(RegistryEntry entry) async {
     try {
-      if (mounted) showSnack(context, 'Downloading ${entry.name}');
+      if (context.mounted) showSnack(context, 'Downloading ${entry.name}');
       final pack = await downloadRegistryPack(
         await workspace.githubClient(),
         entry,
       );
       await _installModulePack(pack, github: entry.repo);
     } catch (error, stack) {
-      if (mounted) {
+      if (context.mounted) {
         showExtensionError(context, 'install ${entry.name}', error, stack);
       }
     }
   }
 
-  Future<void> _updateModule(InstalledModule module) async {
+  Future<void> updateModule(InstalledModule module) async {
     try {
       final pack = await downloadGitHubModuleUpdate(
         await workspace.githubClient(),
@@ -221,7 +256,7 @@ extension _ModuleFlow on _HomeScreenState {
       );
       await _installModulePack(pack, github: module.github);
     } catch (error, stack) {
-      if (mounted) {
+      if (context.mounted) {
         showExtensionError(context, 'change the extension', error, stack);
       }
     }
@@ -229,16 +264,16 @@ extension _ModuleFlow on _HomeScreenState {
 
   /// Settings -> Modules: pick a `.anthorumpack`, choose a start date, install.
   Future<void> _installModule() async {
-    if (dirty && !await _save(syncAfter: false)) return;
+    if (dirty && !await save(syncAfter: false)) return;
     final v = vault;
-    if (!mounted || v == null) return;
+    if (!context.mounted || v == null) return;
     final picked = await FilePicker.pickFiles();
     final path = picked.isEmpty ? null : picked.single.path;
-    if (path == null || !mounted) return;
+    if (path == null || !context.mounted) return;
     try {
       await _installModulePack(await readModulePack(File(path)));
     } catch (error, stack) {
-      if (mounted) {
+      if (context.mounted) {
         showExtensionError(context, 'install the file', error, stack);
       }
     }
@@ -246,20 +281,20 @@ extension _ModuleFlow on _HomeScreenState {
 
   Future<void> _installModulePack(ModulePack pack, {String? github}) async {
     if (!appSatisfies(pack.requiresApp, await appVersion())) {
-      if (!mounted) return;
+      if (!context.mounted) return;
       showSnack(
         context,
         '${pack.name} needs Anthorum ${pack.requiresApp}. Update the app first.',
       );
       return;
     }
-    if (pack.isVault) return _openPackVault(pack);
+    if (pack.isVault) return home.openPackVault(pack);
     final v = vault;
-    if (v == null || !mounted) return;
+    if (v == null || !context.mounted) return;
     final size = pack.files.values.fold<int>(0, (sum, b) => sum + b.length);
     final notes = pack.files.keys.where((p) => p.startsWith('notes/')).length;
     final installed = await v.storage.exists(moduleRecordPath(pack.id));
-    if (!mounted) return;
+    if (!context.mounted) return;
     if (installed) {
       final action = await showDialog<String>(
         context: context,
@@ -297,13 +332,13 @@ extension _ModuleFlow on _HomeScreenState {
           ],
         ),
       );
-      if (action == null || !mounted) return;
+      if (action == null || !context.mounted) return;
       if (action == 'uninstall') {
         final result = await _withModuleProgress(
           'Removing extension',
           () => uninstallModule(v.storage, pack.id),
         );
-        if (mounted) {
+        if (context.mounted) {
           showSnack(
             context,
             'Removed ${result.written.length} files'
@@ -338,7 +373,7 @@ extension _ModuleFlow on _HomeScreenState {
       ].join('\n\n'),
       confirmLabel: pack.hasDates ? 'Choose day' : confirmLabel,
     );
-    if (!confirmed || !mounted) return;
+    if (!confirmed || !context.mounted) return;
     final now = DateTime.now();
     final start = !pack.hasDates
         ? now
@@ -350,7 +385,7 @@ extension _ModuleFlow on _HomeScreenState {
             helpText: 'Starts on',
             confirmText: confirmLabel,
           );
-    if (start == null || !mounted) return;
+    if (start == null || !context.mounted) return;
     String message;
     try {
       final result = await _withModuleProgress(
@@ -364,12 +399,12 @@ extension _ModuleFlow on _HomeScreenState {
                 '${result.written.length == 1 ? 'file' : 'files'}'
                 '${result.skipped.isEmpty ? '' : ', ${result.skipped.length} kept (edited)'}';
     } catch (error, stack) {
-      if (mounted) {
+      if (context.mounted) {
         showExtensionError(context, 'install ${pack.name}', error, stack);
       }
       return;
     }
-    if (mounted) showSnack(context, message);
+    if (context.mounted) showSnack(context, message);
   }
 
   Future<String?> _moduleRepoDialog(String title, {String? initial}) async {

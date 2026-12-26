@@ -109,3 +109,23 @@ bool _hasLlmLinks(NoteRef note) {
   final provider = note.properties['llm_provider'];
   return provider is String && provider.isNotEmpty;
 }
+
+/// Whether the page's ⋮ offers Delete page… for [path]: regular pages only.
+/// Daily pages, app files and the protected thesis folder are kept; articles
+/// and screenshots have their own delete in the Library.
+bool canDeletePage(String path) =>
+    path.endsWith('.typ') &&
+    !path.startsWith('daily/') &&
+    !path.startsWith('_system/') &&
+    !path.startsWith('projects/thesis/') &&
+    !path.startsWith('articles/') &&
+    !path.startsWith('screenshots/');
+
+List<String> csvValues(String value) =>
+    value
+        .split(',')
+        .map((item) => item.trim())
+        .where((item) => item.isNotEmpty)
+        .toSet()
+        .toList()
+      ..sort();

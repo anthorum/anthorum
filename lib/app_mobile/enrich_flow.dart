@@ -918,7 +918,7 @@ extension _EnrichFlow on _HomeScreenState {
   );
 
   Future<void> _createFromEnrich(String path, EnrichMention mention) async {
-    final created = await _createEntity(
+    final created = await _magic.createEntity(
       initialName: mention.surface,
       initialKind: mention.type,
     );
@@ -1051,7 +1051,7 @@ extension _EnrichIncoming on _HomeScreenState {
     ProposedEntity entity,
     String type,
   ) async {
-    final created = await _createEntity(
+    final created = await _magic.createEntity(
       initialName: entity.name,
       initialKind: type,
     );

@@ -1,12 +1,48 @@
-part of '../app_mobile.dart';
+import 'dart:async';
+import 'dart:convert';
 
-String _counted(int count, String noun) =>
+import 'package:anthorum_core/anthorum_core.dart'
+    show
+        addHighlights,
+        bookPage,
+        HighlightedBook,
+        HighlightsFile,
+        highlightsSeenPath,
+        parseHighlights,
+        readHighlightsSeen,
+        writeHighlightsSeen;
+import 'package:anthorum_core/safe_file_name.dart' show exportFileStem;
+import 'package:file_picker/file_picker.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../diagnostics/app_log.dart';
+import '../ds/dialogs.dart';
+import '../ds/snack.dart';
+import '../import_error.dart';
+import '../models.dart';
+import '../reading_log.dart';
+import '../vault.dart';
+import 'home_flow.dart';
+
+String counted(int count, String noun) =>
     '$count $noun${count == 1 ? '' : 's'}';
+
+/// What [HighlightsFlow] needs from the home screen besides [HomeHost].
+abstract interface class HighlightsHost implements HomeHost {
+  Future<void> logReading(
+    String title, {
+    String? rating,
+    String? url,
+    String verb,
+  });
+}
 
 /// Book highlights (ID.44): a reader's export becomes one page per book. The
 /// reading and merging rules are in `anthorum_core/highlights_import.dart`.
-extension _HighlightsFlow on _HomeScreenState {
-  Future<void> _importHighlights() async {
+class HighlightsFlow extends HomeFlow<HighlightsHost> {
+  HighlightsFlow(super.home);
+
+  Future<void> importHighlights() async {
     final opened = vault;
     if (opened == null) return;
     // Without the list of notes every book would get a second page.
@@ -21,12 +57,12 @@ extension _HighlightsFlow on _HomeScreenState {
       type: FileType.custom,
       allowedExtensions: const ['txt', 'json', 'csv'],
     );
-    if (picked.isEmpty || !mounted || vault != opened) return;
+    if (picked.isEmpty || !context.mounted || vault != opened) return;
     try {
       await _importHighlightsFrom(opened, picked.first);
     } catch (error, stack) {
       unawaited(AppLog.instance?.record('highlights-import', error, stack));
-      if (mounted) {
+      if (context.mounted) {
         showSnack(
           context,
           'Could not import the highlights. ${importErrorText(error)}',
@@ -42,11 +78,13 @@ extension _HighlightsFlow on _HomeScreenState {
         utf8.decode(await picked.readAsBytes(), allowMalformed: true),
       );
     } on FormatException {
-      if (mounted) showSnack(context, 'No highlights found in ${picked.name}');
+      if (context.mounted) {
+        showSnack(context, 'No highlights found in ${picked.name}');
+      }
       return;
     }
-    if (dirty && !await _save(syncAfter: false)) return;
-    if (!mounted || vault != opened) return;
+    if (dirty && !await save(syncAfter: false)) return;
+    if (!context.mounted || vault != opened) return;
 
     // Count first: an old Kindle holds hundreds of books, and pages can't be
     // taken back in one step.
@@ -71,10 +109,10 @@ extension _HighlightsFlow on _HomeScreenState {
       if (page == null) pages++;
       plan.add((book: book, path: page, seen: seen));
     }
-    if (!mounted || vault != opened) return;
+    if (!context.mounted || vault != opened) return;
     final cut = file.cut == 0
         ? ''
-        : ' ${_counted(file.cut, 'passage')} left out: the book\'s copying '
+        : ' ${counted(file.cut, 'passage')} left out: the book\'s copying '
               'limit was reached.';
     if (plan.isEmpty) {
       showSnack(
@@ -87,22 +125,22 @@ extension _HighlightsFlow on _HomeScreenState {
     }
     final confirmed = await showConfirmDialog(
       context,
-      title: 'Import ${_counted(highlights, 'highlight')}?',
+      title: 'Import ${counted(highlights, 'highlight')}?',
       message:
-          'From ${_counted(plan.length, 'book')}, '
-          '${pages == 0 ? 'added to their pages' : '${_counted(pages, 'new page')} in Pages'}.'
+          'From ${counted(plan.length, 'book')}, '
+          '${pages == 0 ? 'added to their pages' : '${counted(pages, 'new page')} in Pages'}.'
           '$cut',
       confirmLabel: 'Import',
       confirmKey: const ValueKey('highlights-import-confirm'),
     );
-    if (!confirmed || !mounted || vault != opened) return;
+    if (!confirmed || !context.mounted || vault != opened) return;
 
     for (final (:book, :path, :seen) in plan) {
       var after = seen;
       if (path == null) {
         final page = addHighlights(null, book, seen);
         after = page.seen;
-        final created = await _newBookPath(opened, book);
+        final created = await newBookPath(opened, book);
         await opened.saveNote(created, page.source);
         await workspace.persistCreatedNote(created);
         workspace.recentNotePaths[book.id] = created;
@@ -124,21 +162,21 @@ extension _HighlightsFlow on _HomeScreenState {
     // The day's Reading list names the books, not a whole library.
     if (plan.length <= kAddedBulkLimit) {
       for (final (:book, path: _, seen: _) in plan) {
-        await _logReading(book.title, verb: 'Highlights');
+        await home.logReading(book.title, verb: 'Highlights');
       }
     }
     await workspace.refreshIndex(updateStatus: false, always: true);
-    _queueCloudSync();
-    if (!mounted) return;
+    queueCloudSync();
+    if (!context.mounted) return;
     showSnack(
       context,
-      '${_counted(highlights, 'highlight')} from '
-      '${_counted(plan.length, 'book')} added',
+      '${counted(highlights, 'highlight')} from '
+      '${counted(plan.length, 'book')} added',
     );
   }
 
   /// A free file name for [book], also when only its case differs.
-  Future<String> _newBookPath(Vault opened, HighlightedBook book) async {
+  Future<String> newBookPath(Vault opened, HighlightedBook book) async {
     final stem = 'notes/${exportFileStem(book.title, fallback: book.id)}';
     final taken = {
       for (final note in index?.notes ?? const <NoteRef>[])
