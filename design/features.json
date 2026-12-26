@@ -158,6 +158,7 @@
         "lib/typst_brackets.dart",
         "lib/metadata_lines.dart",
         "lib/rich_editor/drag_scroll.dart",
+        "lib/rich_editor/steady_span.dart",
         "lib/rich_editor.dart",
         "lib/rich_editor/",
         "lib/widgets/editor_panel.dart"
@@ -189,6 +190,7 @@
       ],
       "files": [
         "lib/rich_editor/plain_page.dart",
+        "lib/widgets/plain_page_selection.dart",
         "lib/widgets/virtual_plain_editor.dart"
       ]
     },

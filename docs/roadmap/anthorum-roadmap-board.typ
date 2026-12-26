@@ -980,7 +980,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
 #tylog.task(
   id: "AUD.28.2",
   text: "Text can be selected across lines on a very long page (from AUD.28",
-  status: "todo",
+  status: "done",
   tags: ("g1",),
 )
 
@@ -1337,7 +1337,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
 #tylog.task(
   id: "AUD.45.53",
   text: "Share of a very long document does not freeze the app on the Mac (row D.83, a 300-page document froze it...",
-  status: "todo",
+  status: "done",
   tags: ("g1",),
 )
 
@@ -1358,6 +1358,13 @@ This is the one list of planned work. Every planned task is on it, under its goa
 #tylog.task(
   id: "SR.3o",
   text: "packing the page index holds the worker in one piece (3.9 s on 15,000 made-up pages, at most every 5...",
+  status: "todo",
+  tags: ("g1",),
+)
+
+#tylog.task(
+  id: "AUD.45.55",
+  text: "In an unlocked table the enlarge icon does not cover the header of a narrow last column (seen on the Mac,...",
   status: "todo",
   tags: ("g1",),
 )

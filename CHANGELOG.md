@@ -26,7 +26,10 @@ their history is in the commit log and the GitHub release notes.
 
 ### Fixed
 
-- A selection dragged to the upper or lower edge of a page scrolls it and goes on, with the mouse and with the handles on a phone. Very long pages of plain text still select one line at a time.
+- On a very long page of plain text a selection goes over several lines: with the mouse, with Shift and the arrows, with the handles on a phone, and with "Select all" for the whole page. Copy, cut, paste, delete and typing work on it, each as one step of Undo. Before, every line could only be selected by itself.
+- A selection dragged to the upper or lower edge of a page scrolls it and goes on, with the mouse and with the handles on a phone.
+- A very long page with links or formulas no longer freezes for a moment when a menu opens or closes, and while its formulas are drawn it stops far less often.
+- Sharing a very long page as PDF no longer lays the whole page out again first, which froze the app, and the Mac no longer slows the work down when the window is covered.
 - Preview no longer starts drawing again when something else on the screen changes, such as the index being ready. A slow page shows sooner, and so does the message that it takes too long.
 - Search says what it waits for while your pages are read for the first time.
 - Search answers sooner: it no longer waits until its own file is written after each change, a phone keeps the search index for 5 minutes instead of one, and opening Search or typing one letter is about twice as fast.

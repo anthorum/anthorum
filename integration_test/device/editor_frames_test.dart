@@ -15,9 +15,6 @@ const _p12Gate = bool.fromEnvironment('P12_FRAME_GATE');
 
 void main() {
   final binding = IntegrationTestWidgetsFlutterBinding.ensureInitialized();
-  // P12k: run the same workload through the bounded editing window.
-  debugEnableEditorWindow = const bool.fromEnvironment('P12_WINDOW');
-  debugWindowScrollCompensation = !const bool.fromEnvironment('P12_NO_COMP');
 
   testWidgets('formatted long-note five-minute stage-budget diagnostic', (
     tester,
@@ -35,7 +32,10 @@ void main() {
     await tester.pumpWidget(
       MaterialApp(
         home: Scaffold(
-          body: AnthorumRichEditor(controller: controller, onInsert: () async {}),
+          body: AnthorumRichEditor(
+            controller: controller,
+            onInsert: () async {},
+          ),
         ),
       ),
     );

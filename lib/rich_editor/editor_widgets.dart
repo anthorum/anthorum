@@ -267,7 +267,7 @@ class _AnthorumRichEditorState extends State<AnthorumRichEditor>
   final GlobalKey _pageKey = GlobalKey();
 
   /// The note is part of a longer page, see [AnthorumRichEditor.below].
-  bool get _inPage => widget.below != null && _window == null;
+  bool get _inPage => widget.below != null;
 
   /// What the reader sees of the note: popups stay inside it.
   RenderBox get _visibleBox =>
@@ -286,10 +286,6 @@ class _AnthorumRichEditorState extends State<AnthorumRichEditor>
   bool _popupLayoutPending = false;
   final GlobalKey _headingButtonKey = GlobalKey();
   final GlobalKey _moreButtonKey = GlobalKey();
-  AnthorumWindowController? _window;
-  final ScrollController _windowScroll = ScrollController();
-  final GlobalKey _windowFieldKey = GlobalKey();
-  int _renderedWindowStart = 0;
   String? _taskField;
   String? _taskFieldBlock;
   int _taskFieldOffset = 0;
@@ -306,10 +302,8 @@ class _AnthorumRichEditorState extends State<AnthorumRichEditor>
     _autocomplete.addListener(_schedulePopupLayout);
     _autocomplete.addListener(_offerEnter);
     _taskScroll.addListener(_schedulePopupLayout);
-    _windowScroll.addListener(_schedulePopupLayout);
-    if (debugEnableEditorWindow) _attachWindow();
     _dragScroll = SelectionDragScroll(
-      selection: () => focusNode.hasFocus && _window == null
+      selection: () => focusNode.hasFocus
           ? widget.controller.selection
           : const TextSelection.collapsed(offset: -1),
       select: (selection) => widget.controller.selection = selection,
@@ -441,7 +435,7 @@ class _AnthorumRichEditorState extends State<AnthorumRichEditor>
         Overlay.of(context).context.findRenderObject()! as RenderBox;
     final range = widget.controller.document._ranges[index];
     final local = editable.getLocalRectForCaret(
-      TextPosition(offset: range.start - (_window?.start ?? 0)),
+      TextPosition(offset: range.start),
     );
     final anchor =
         editable.localToGlobal(local.topLeft, ancestor: overlay) & local.size;
@@ -783,65 +777,10 @@ class _AnthorumRichEditorState extends State<AnthorumRichEditor>
   @override
   void didUpdateWidget(AnthorumRichEditor oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (_window != null &&
-        !identical(oldWidget.controller, widget.controller)) {
-      _window!.dispose();
-      _attachWindow();
-    }
     if (widget.revealQuery != oldWidget.revealQuery ||
         widget.revealOffset != oldWidget.revealOffset ||
         widget.revealGeneration != oldWidget.revealGeneration) {
       WidgetsBinding.instance.addPostFrameCallback((_) => _revealSearchMatch());
-    }
-  }
-
-  void _attachWindow() {
-    final window = AnthorumWindowController(widget.controller);
-    _window = window;
-    _renderedWindowStart = window.start;
-    window.windowRevision.addListener(_windowMoved);
-  }
-
-  RenderEditable? _windowEditable() =>
-      editableIn(_windowFieldKey.currentContext);
-
-  /// Keeps the text under the viewport still when lines move between the
-  /// window and the static text above it (the window is the scroll centre).
-  void _windowMoved() {
-    final window = _window!;
-    final oldStart = _renderedWindowStart;
-    final newStart = window.start;
-    _renderedWindowStart = newStart;
-    if (!debugWindowScrollCompensation) return;
-    if (!_windowScroll.hasClients || oldStart == newStart) return;
-    final offset = _windowScroll.offset;
-    if (newStart > oldStart) {
-      // Lines [oldStart, newStart) left the top of the old window: measure
-      // them there before the field shows the new text.
-      final editable = _windowEditable();
-      final moved = newStart - oldStart;
-      if (editable == null || moved > editable.plainText.length) return;
-      final height = editable
-          .getLocalRectForCaret(TextPosition(offset: moved))
-          .top;
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (_windowScroll.hasClients) _windowScroll.jumpTo(offset - height);
-      });
-    } else {
-      // Lines [newStart, oldStart) joined the top of the window.
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        final editable = _windowEditable();
-        final moved = oldStart - newStart;
-        if (editable == null ||
-            !_windowScroll.hasClients ||
-            moved > editable.plainText.length) {
-          return;
-        }
-        final height = editable
-            .getLocalRectForCaret(TextPosition(offset: moved))
-            .top;
-        _windowScroll.jumpTo(offset + height);
-      });
     }
   }
 
@@ -854,8 +793,6 @@ class _AnthorumRichEditorState extends State<AnthorumRichEditor>
     _invalidateMentionQuery();
     _taskMenu.remove();
     _taskScroll.dispose();
-    _windowScroll.dispose();
-    _window?.dispose();
     _debounce?.cancel();
     _revealTimer?.cancel();
     _removeOverlay();
@@ -869,19 +806,6 @@ class _AnthorumRichEditorState extends State<AnthorumRichEditor>
     if (focusNode.onKeyEvent == _handleKey) focusNode.onKeyEvent = null;
     if (widget.focusNode == null) focusNode.dispose();
     super.dispose();
-  }
-
-  void _selectAll(EditableTextState state) {
-    final window = _window;
-    if (window == null) {
-      state.selectAll(SelectionChangedCause.toolbar);
-      return;
-    }
-    // The field holds only a window: select the whole document instead.
-    widget.controller.selection = TextSelection(
-      baseOffset: 0,
-      extentOffset: widget.controller.text.length,
-    );
   }
 
   Map<String, ProcessingJob> _failedArticleJobs() {
@@ -962,23 +886,12 @@ class _AnthorumRichEditorState extends State<AnthorumRichEditor>
             strutStyle: textStyle == null
                 ? null
                 : StrutStyle.fromTextStyle(textStyle, forceStrutHeight: false),
-            decoration: expands || _inPage
-                ? InputDecoration(
-                    hintText: widget.hintText,
-                    contentPadding: const EdgeInsets.all(
-                      kEditorInset,
-                    ).copyWith(bottom: bottom()),
-                  )
-                // The windowed field has no decorator: InputDecorator asks for a
-                // dry baseline, a second full text layout on every keystroke
-                // (P12). Its hint is painted by _windowedField instead.
-                : controller is AnthorumWindowController
-                ? null
-                : InputDecoration.collapsed(
-                    hintText: widget.controller.text.isEmpty
-                        ? widget.hintText
-                        : null,
-                  ),
+            decoration: InputDecoration(
+              hintText: widget.hintText,
+              contentPadding: const EdgeInsets.all(
+                kEditorInset,
+              ).copyWith(bottom: bottom()),
+            ),
             onTap: _editorTapped,
             onTapOutside: (_) => focusNode.unfocus(),
             contextMenuBuilder: (context, state) {
@@ -1079,7 +992,7 @@ class _AnthorumRichEditorState extends State<AnthorumRichEditor>
                     ContextMenuButtonItem(
                       type: ContextMenuButtonType.selectAll,
                       onPressed: () {
-                        _selectAll(state);
+                        state.selectAll(SelectionChangedCause.toolbar);
                       },
                     ),
                   ],
@@ -1088,179 +1001,6 @@ class _AnthorumRichEditorState extends State<AnthorumRichEditor>
             },
           ),
         ),
-      ),
-    );
-  }
-
-  /// Static text above and below a bounded editing window (P12k): 20-line
-  /// chunks laid out once; only the window's lines are re-laid out per edit.
-  Widget _windowedField(TextStyle? textStyle) {
-    final window = _window!;
-    final strut = textStyle == null
-        ? null
-        : StrutStyle.fromTextStyle(textStyle, forceStrutHeight: false);
-    Widget chunk(BuildContext context, int start, int end) => _StaticChunk(
-      span: widget.controller.rangeSpan(
-        context,
-        textStyle,
-        start: start,
-        end: end,
-        withComposing: false,
-      ),
-      strutStyle: strut,
-      onTapOffset: (offset) {
-        window.placeCaret((start + offset).clamp(start, end));
-        focusNode.requestFocus();
-      },
-    );
-    return Actions(
-      actions: {
-        // The field holds only a window: select-all means the document.
-        SelectAllTextIntent: CallbackAction<SelectAllTextIntent>(
-          onInvoke: (_) {
-            widget.controller.selection = TextSelection(
-              baseOffset: 0,
-              extentOffset: widget.controller.text.length,
-            );
-            return null;
-          },
-        ),
-      },
-      child: ValueListenableBuilder<int>(
-        valueListenable: window.windowRevision,
-        builder: (context, _, _) {
-          final text = widget.controller.text;
-          // Window edges are unit breaks: a line end, or a space inside a
-          // long line. A chunk drops its final line break only; the next
-          // widget starts on its own line anyway.
-          int chunkEnd(int end) =>
-              end > 0 && text.codeUnitAt(end - 1) == 0x0A ? end - 1 : end;
-          // Line starts of the chunks before the window, and of the chunks
-          // after it relative to window.end (stable while typing inside).
-          final before = _chunkStarts(text, 0, window.start);
-          final afterBase = window.end;
-          final afterFrom =
-              afterBase < text.length && text.codeUnitAt(afterBase) == 0x0A
-              ? afterBase + 1
-              : afterBase;
-          final after = afterFrom < text.length
-              ? _chunkStarts(
-                  text,
-                  afterFrom,
-                  text.length,
-                ).map((offset) => offset - afterBase).toList()
-              : const <int>[];
-          // The window is the scroll centre: it is always built (so the
-          // field exists for the IME) and static text above it grows upwards.
-          return CustomScrollView(
-            controller: _windowScroll,
-            center: const ValueKey('editing-window'),
-            slivers: [
-              if (widget.above case final above?)
-                SliverToBoxAdapter(child: above),
-              const SliverToBoxAdapter(child: SizedBox(height: kEditorInset)),
-              SliverPadding(
-                padding: const EdgeInsets.symmetric(horizontal: kEditorInset),
-                sliver: SliverList.builder(
-                  itemCount: before.length,
-                  // Built from the window upwards: item 0 is the last chunk.
-                  // Stable keys: re-centring shifts indices, not content;
-                  // reuse chunks by offset.
-                  findChildIndexCallback: (key) {
-                    if (key is! ValueKey<int>) return null;
-                    final at = before.indexOf(key.value);
-                    return at < 0 ? null : before.length - 1 - at;
-                  },
-                  itemBuilder: (context, i) {
-                    final at = before.length - 1 - i;
-                    return KeyedSubtree(
-                      key: ValueKey<int>(before[at]),
-                      child: chunk(
-                        context,
-                        before[at],
-                        chunkEnd(
-                          at + 1 < before.length
-                              ? before[at + 1]
-                              : window.start,
-                        ),
-                      ),
-                    );
-                  },
-                ),
-              ),
-              SliverPadding(
-                key: const ValueKey('editing-window'),
-                padding: const EdgeInsets.symmetric(horizontal: kEditorInset),
-                sliver: SliverToBoxAdapter(
-                  child: KeyedSubtree(
-                    key: _windowFieldKey,
-                    child: Stack(
-                      children: [
-                        _field(window, textStyle, expands: false),
-                        ListenableBuilder(
-                          listenable: window,
-                          builder: (context, _) => window.main.text.isEmpty
-                              ? IgnorePointer(
-                                  child: Text(
-                                    widget.hintText,
-                                    style: textStyle?.copyWith(
-                                      color: Theme.of(context).hintColor,
-                                    ),
-                                  ),
-                                )
-                              : const SizedBox.shrink(),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-              ),
-              SliverPadding(
-                padding: const EdgeInsets.symmetric(horizontal: kEditorInset),
-                sliver: SliverList.builder(
-                  itemCount: after.length,
-                  // Stable keys: reuse the "after" chunks by their negative
-                  // offset so they survive re-centre shifts.
-                  findChildIndexCallback: (key) {
-                    if (key is! ValueKey<int>) return null;
-                    final at = after.indexOf(-1 - key.value);
-                    return at < 0 ? null : at;
-                  },
-                  itemBuilder: (context, i) {
-                    final base = window.end;
-                    final length = widget.controller.text.length;
-                    return KeyedSubtree(
-                      key: ValueKey<int>(-1 - after[i]),
-                      child: chunk(
-                        context,
-                        base + after[i],
-                        i + 1 < after.length
-                            ? chunkEnd(base + after[i + 1])
-                            : length,
-                      ),
-                    );
-                  },
-                ),
-              ),
-              if (widget.below case final below?)
-                ...below
-              else
-                SliverFillRemaining(
-                  hasScrollBody: false,
-                  child: GestureDetector(
-                    behavior: HitTestBehavior.opaque,
-                    // The text field above has the name; this is empty room.
-                    excludeFromSemantics: true,
-                    onTap: () {
-                      window.placeCaret(widget.controller.text.length);
-                      focusNode.requestFocus();
-                    },
-                    child: const SizedBox(height: kEditorInset),
-                  ),
-                ),
-            ],
-          );
-        },
       ),
     );
   }
@@ -1433,7 +1173,7 @@ class _AnthorumRichEditorState extends State<AnthorumRichEditor>
               child: LayoutBuilder(
                 builder: (context, constraints) {
                   widget.controller.imageContentWidth =
-                      constraints.maxWidth - (_window == null ? 36 : 0);
+                      constraints.maxWidth - 36;
                   widget.controller.lineWidth =
                       constraints.maxWidth - 2 * kEditorInset;
                   Widget editorBody() => ListenableBuilder(
@@ -1448,13 +1188,11 @@ class _AnthorumRichEditorState extends State<AnthorumRichEditor>
                       );
                       final field = SizedBox(
                         key: _editorKey,
-                        child: _window == null
-                            ? _field(
-                                widget.controller,
-                                textStyle,
-                                expands: !_inPage,
-                              )
-                            : _windowedField(textStyle),
+                        child: _field(
+                          widget.controller,
+                          textStyle,
+                          expands: !_inPage,
+                        ),
                       );
                       return Stack(
                         clipBehavior: Clip.hardEdge,
@@ -1465,7 +1203,6 @@ class _AnthorumRichEditorState extends State<AnthorumRichEditor>
                               delegate: _TaskStripFlow(
                                 controller: widget.controller,
                                 failedJobs: failedJobs,
-                                window: _window,
                                 editable: () =>
                                     editableIn(_editorKey.currentContext),
                                 origin: () =>
