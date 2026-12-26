@@ -4,6 +4,7 @@ import 'dart:typed_data';
 import 'package:anthorum_core/scanner.dart' show missingImagePlaceholders;
 import 'package:typst_flutter/typst_flutter.dart';
 
+import 'diagnostics/app_log.dart';
 import 'vault_storage.dart';
 import 'package:anthorum/stay_awake.dart';
 
@@ -54,8 +55,9 @@ Future<Map<String, Uint8List>> missingPictureStandIns(
       if (await storage.exists(name) || await storage.exists('$folder$name')) {
         found.add(name);
       }
-    } catch (_) {
+    } catch (error, stack) {
       // Not known to be missing: the compiler says what is wrong.
+      AppLog.instance?.record('look for a picture', error, stack);
       found.add(name);
     }
   }
