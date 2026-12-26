@@ -26,6 +26,7 @@ import 'package:anthorum/workspace_controller.dart';
 import 'package:anthorum/kind_registry.dart';
 import 'package:anthorum/ds/constants.dart';
 import 'package:anthorum/vault.dart' show Vault, emptyDailyTemplate;
+import 'support/awake_calls.dart';
 import 'support/temp_dir.dart';
 
 Future<void> _waitUntil(
@@ -392,6 +393,44 @@ void main() {
     await controller.refreshIndex(always: true);
     expect(controller.index!.notesByPath, contains('ext/bot/item.typ'));
   });
+  test('an index scan and a sync run keep the computer at work', () async {
+    final directory = await Directory.systemTemp.createTemp('awake-');
+    addTearDown(() => deleteTempDir(directory));
+    final controller = WorkspaceController(
+      taskScheduler: TaskScheduler(),
+      inspector: _FakeInspector(),
+      reconcileTasks: (_) async {},
+      databaseForVault: (_) async => null,
+      useForegroundService: false,
+    );
+    addTearDown(controller.dispose);
+    await controller.openVault(
+      VaultEntry(id: 'local', name: 'Local', path: directory.path),
+      storage: LocalVaultStorage(directory),
+    );
+    await controller.refreshIndex(always: true);
+    final calls = recordAwakeCalls();
+
+    await controller.refreshIndex(always: true);
+    await pumpEventQueue();
+    expect(calls, ['begin Indexing', 'end']);
+
+    calls.clear();
+    controller.cloud = const NextcloudConfig(
+      serverUrl: 'https://example.invalid/remote.php/dav/files/alice/Vault',
+      username: 'alice',
+      password: 'secret',
+    );
+    await controller.syncNow();
+    await pumpEventQueue();
+    expect(calls.first, 'begin Syncing');
+    expect(calls.last, 'end');
+    expect(
+      calls.where((c) => c.startsWith('begin')).length,
+      calls.where((c) => c == 'end').length,
+    );
+  });
+
   test('sync download rechecks bot vault compatibility', () async {
     final previousOverrides = HttpOverrides.current;
     HttpOverrides.global = null;

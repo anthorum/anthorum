@@ -94,7 +94,6 @@ import 'package:anthorum_core/anthorum_core.dart'
         RepoFileMention,
         repoNodePrefix,
         repoOfProperties,
-        RepoPathIndex,
         rescheduleModule,
         resolveGroupCopy,
         reviewerIdFromName,
@@ -106,7 +105,6 @@ import 'package:anthorum_core/anthorum_core.dart'
         shareRecordPath,
         ShareSelect,
         ShareSpaceRecord,
-        tasksNamingFiles,
         vaultIsFresh,
         WaitingFact,
         waitingFacts,
@@ -166,7 +164,6 @@ import 'diagnostics/redact.dart';
 import 'error_text.dart';
 
 import 'package:typst_flutter/typst_flutter.dart';
-import 'package:anthorum_audio/anthorum_audio.dart' show audioDurationMs;
 import 'package:anthorum_core/enrich.dart';
 import 'package:anthorum_core/table.dart'
     show
@@ -185,6 +182,7 @@ import 'table/typed_property.dart';
 import 'package:anthorum_core/values.dart';
 
 import 'widgets/pick_link_target_sheet.dart';
+import 'ds/unsaved_guard.dart';
 
 import 'package:anthorum_core/safe_file_name.dart'
     show exportFileStem, safeNoteFileName;
@@ -268,13 +266,6 @@ import 'pdf/paper_link.dart';
 import 'report.dart';
 import 'audio_note_writes.dart';
 import 'incoming_writes.dart';
-import 'repo_map_service.dart';
-
-import 'widgets/repo_map_view.dart';
-import 'repo_map_follow.dart';
-import 'github/github_client.dart' show GitHubClient;
-
-import 'package:anthorum_core/anthorum_core.dart' show RepoMap;
 
 import 'package:anthorum_core/book_import.dart'
     show BookPages, BookProblem, bookFileExtensions, bookPages, readBook;
@@ -330,7 +321,6 @@ import 'widgets/sync_conflict_dialog.dart';
 import 'p2p/peer_entry.dart';
 import 'date_format.dart';
 import 'ds/note_picker_sheet.dart';
-import 'widgets/share_from_sheet.dart';
 import 'widgets/entity_header.dart';
 import 'widgets/family_tree_view.dart' show isFamilyBoard;
 import 'widgets/loan_list.dart';
@@ -356,20 +346,13 @@ import 'widgets/links_panel.dart';
 import 'ds/loading.dart';
 import 'widgets/reading_mode.dart';
 import 'widgets/screenshot_view.dart';
-import 'audio/audio_note_doc.dart';
-import 'audio/audio_note_actions.dart';
 import 'audio/processing_policy.dart';
-import 'audio/take_spool.dart';
-import 'audio/audio_notes.dart';
 import 'audio/transcript_jobs.dart';
 import 'module_pack_io.dart';
 import 'github/module_updates.dart';
 
 import 'usage_counter.dart';
 import 'widgets/year_recap_page.dart';
-import 'widgets/audio_inline_card.dart';
-import 'widgets/audio_note_screen.dart';
-import 'widgets/audio_shelf.dart';
 import 'widgets/audio_sheets.dart';
 import 'widgets/settings/settings_catalog.dart';
 import 'ds/app_empty_state.dart';
@@ -412,21 +395,26 @@ import 'due_phrase.dart';
 import 'widgets/compact_date_title.dart';
 import 'desktop.dart';
 import 'widgets/proposed_entities.dart';
+import 'app_mobile/home_flow.dart';
+import 'app_mobile/note_text.dart';
+import 'app_mobile/audio_flow.dart';
+import 'app_mobile/markdown_import_flow.dart';
+import 'app_mobile/repo_map_flow.dart';
 
+export 'app_mobile/note_text.dart';
 export 'app_version.dart';
 export 'date_format.dart';
 export 'sync_status.dart';
 export 'widgets/work_surface.dart'
     show TodayPage, continueReadingEligible, isTaskInTodayAgenda, isTaskOverdue;
 
+part 'app_mobile/home_host.dart';
 part 'app_mobile/update_flow.dart';
 part 'app_mobile/enrich_flow.dart';
 part 'app_mobile/incoming_flow.dart';
 part 'app_mobile/article_links_flow.dart';
-part 'app_mobile/audio_flow.dart';
 part 'app_mobile/book_import_flow.dart';
 part 'app_mobile/highlights_flow.dart';
-part 'app_mobile/markdown_import_flow.dart';
 part 'app_mobile/module_flow.dart';
 part 'app_mobile/vault_import_flow.dart';
 part 'app_mobile/vault_lifecycle.dart';
@@ -440,7 +428,6 @@ part 'app_mobile/reading_flow.dart';
 part 'app_mobile/graph_flow.dart';
 part 'app_mobile/home_panes.dart';
 part 'app_mobile/library_add_flow.dart';
-part 'app_mobile/repo_map_flow.dart';
 part 'app_mobile/p2p_flow.dart';
 part 'app_mobile/shares_flow.dart';
 part 'app_mobile/group_flow.dart';
@@ -455,118 +442,6 @@ String? _equipmentLoanSummary(VaultIndex index, String equipmentId) {
   final date = returned == null ? '' : ' · last returned ${dayMonth(returned)}';
   return '${usage.loans} loans · ${usage.hoursOut.round()} h out$date';
 }
-
-const _autoRelatedMarker = '// tylog:auto-related';
-
-/// Removes the generated `// tylog:auto-related` block so a relink pass can
-/// write a fresh one without duplicating.
-///
-/// Consumes only the block itself — its `== Related` heading and the
-/// `#tylog.ref-note(...)` items — and keeps anything that follows. article-pipeline
-/// writes the block last, so today nothing follows it in any of the 159 notes
-/// that carry one; truncating to EOF was correct only for as long as that
-/// holds. The moment a user types below their Related section, a relink would
-/// delete what they wrote, with no error and nothing to undo.
-/// Asset paths a note's source needs to compile, as written: its images
-/// (`"assets/…png"`) and the data files it [referencedDataPaths] reads.
-Set<String> referencedAssetPaths(String source) => {
-  ...RegExp(
-    r'"(/?assets/[^"]+\.(?:png|jpe?g|gif|svg|webp|bmp))"',
-    caseSensitive: false,
-  ).allMatches(source).map((m) => m.group(1)!),
-  ...referencedDataPaths(source),
-};
-
-/// Files a note's own Typst code reads, such as a chart's
-/// `csv("/assets/data/x.csv")`.
-Set<String> referencedDataPaths(String source) => RegExp(
-  r'\b(?:csv|json|toml|yaml|xml|read)\(\s*"(/?assets/[^"]+)"',
-).allMatches(source).map((m) => m.group(1)!).toSet();
-
-/// Stable key of [referencedAssetPaths]: equal keys mean no asset to reload.
-String referencedAssetKey(String source) =>
-    (referencedAssetPaths(source).toList()..sort()).join('\n');
-
-String stripAutoRelated(String source) {
-  final marker = RegExp(
-    '(?:^|\\n)${RegExp.escape(_autoRelatedMarker)}(?:\\r?\\n|\$)',
-  ).firstMatch(source);
-  if (marker == null) return source;
-  final before = source
-      .substring(0, marker.start)
-      .replaceFirst(RegExp(r'[\r\n]+$'), '');
-  final lines = source.substring(marker.end).split('\n');
-  final relatedHeading = RegExp(r'^\s*=+\s');
-  final refItem = RegExp(r'^\s*(?:[-+*]\s*)?#(?:tylog|anthorum)\.ref-note\(');
-  var i = 0;
-  if (i < lines.length && relatedHeading.hasMatch(lines[i])) i++;
-  while (i < lines.length &&
-      (lines[i].trim().isEmpty || refItem.hasMatch(lines[i]))) {
-    i++;
-  }
-  final tail = lines
-      .sublist(i)
-      .join('\n')
-      .replaceFirst(RegExp(r'^[\r\n]+'), '')
-      .trimRight();
-  return tail.isEmpty ? before : '$before\n\n$tail';
-}
-
-/// Typst for the screen: a formula wider than the page is made smaller, where
-/// it would run off both sides of a phone. On one line, without a line break.
-const shrinkWideFormulas =
-    '#show math.equation.where(block: true): it => layout(size => { '
-    'let wide = measure(it).width; '
-    'if wide <= size.width { it } '
-    'else { scale(size.width / wide * 100%, reflow: true, it) } })';
-
-/// [source] with a `#bibliography` of [paths] appended when it cites
-/// anything, so `@key` and `#cite(<key>)` resolve in a preview.
-String withBibliography(String source, List<String> paths) {
-  if (paths.isEmpty ||
-      !RegExp(r'(^|[\s\[(])@[A-Za-z0-9_.:-]+|#cite\(').hasMatch(source)) {
-    return source;
-  }
-  final files = paths.map((path) => '"$path"');
-  final directive = paths.length == 1
-      ? '#bibliography(${files.single})'
-      : '#bibliography((${files.join(', ')}))';
-  return '$source\n$directive\n';
-}
-
-String? refNoteHeading(String source) => _refNoteField(source, 'heading');
-
-/// The passage id a `label:` link points at.
-String? refNoteLabel(String source) => _refNoteField(source, 'label');
-
-String? _refNoteField(String source, String name) {
-  final match = RegExp(
-    '(?:^|[(,\\s])$name'
-    r'\s*:\s*"((?:\\.|[^"\\])*)"',
-  ).firstMatch(source);
-  return match == null ? null : unescapeTypstString(match.group(1)!);
-}
-
-/// The articles a "Relink vault" pass may rewrite.
-///
-/// An `llm_provider` property means article-pipeline generated that note's
-/// auto-related block from a language model. Those suggestions beat
-/// [suggestLinkTargets], which only matches tags/citations/titles exactly, and
-/// both write the same `// tylog:auto-related` block — so relinking such a
-/// note would silently replace better links with worse ones. Leave them alone.
-List<NoteRef> relinkCandidates(Iterable<NoteRef> notes) => [
-  for (final note in notes)
-    if (note.kind == 'article' && !_hasLlmLinks(note)) note,
-];
-
-bool _hasLlmLinks(NoteRef note) {
-  final provider = note.properties['llm_provider'];
-  return provider is String && provider.isNotEmpty;
-}
-
-String? vaultEntryLocation(VaultEntry? entry) =>
-    entry?.treeUri ??
-    (entry == null || entry.path.isEmpty ? entry?.name : entry.path);
 
 class AnthorumApp extends StatefulWidget {
   const AnthorumApp({super.key});
@@ -664,16 +539,14 @@ class HomeScreen extends StatefulWidget {
 }
 
 class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
+  late final _host = _HomeHost(this);
+  late final _repoMap = RepoMapFlow(_host);
+  late final _markdownImport = MarkdownImportFlow(_host);
+  late final _audio = AudioFlow(_host);
   late final Future<AnthorumDatabase?> database;
   final Map<String, Future<AnthorumDatabase?>> _vaultDatabases = {};
   List<String> _favoriteIds = const [];
   bool _favoriteSaving = false;
-
-  /// Recordings whose chip is already in the note but whose file/note are
-  /// still being written (startup index and sync can delay SAF writes for
-  /// minutes): playback and the waveform read from memory meanwhile.
-  final Map<String, ({Uint8List bytes, List<int> peaks})> _pendingAudio = {};
-  final Map<String, Future<void>> _audioNoteTasks = {};
 
   /// Attachments picked but still being copied into the vault: [_readAsset]
   /// serves them from the picked file, and opening waits on the copy.
@@ -751,18 +624,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   (Vault?, String)? _readAnnotationsOf;
   int _readAnnotationsRevision = 0;
 
-  /// Paths of the repositories mapped in [vault], for the files a note names
-  /// (Repo map); loaded once per vault and after a map update.
-  RepoPathIndex? _repoPaths;
-  final _repoMapFollower = RepoMapFollower(desktop: isDesktopPlatform);
   Timer? _repoMapTimer;
-  Object? _repoPathsVault;
-
-  Future<void> _loadRepoPaths(Vault v) async {
-    final index = await loadRepoPathIndex(v.storage);
-    if (!mounted || !identical(_repoPathsVault, v)) return;
-    setState(() => _repoPaths = index);
-  }
 
   String? _searchRevealQuery;
   int? _searchRevealOffset;
@@ -891,7 +753,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
       _handleAtomSource(source, allowEdit: false);
 
   @visibleForTesting
-  Future<void> insertAudioForTesting() => _insertAudio();
+  Future<void> insertAudioForTesting() => _audio.insertAudio();
 
   @visibleForTesting
   Future<NoteRef?> createEntityForTesting() => _createEntity();
@@ -910,10 +772,11 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   Future<void> saveLinksAsArticlesForTesting() => _saveLinksAsArticles();
 
   @visibleForTesting
-  Future<void> relinkVaultForTesting() => _relinkVault();
+  Future<void> relinkVaultForTesting() => _markdownImport.relinkVault();
 
   @visibleForTesting
-  Future<void> importMarkdownForTesting() => _importMarkdownArticles();
+  Future<void> importMarkdownForTesting() =>
+      _markdownImport.importMarkdownArticles();
 
   /// Stands in for the native converter, which tests don't have.
   @visibleForTesting
@@ -1302,7 +1165,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
             setState(() => primaryDestination = kJournalPlace);
           }
           _keptShare = null;
-          await _recordAudioNote(inline: inToday);
+          await _audio.recordAudioNote(inline: inToday);
           continue;
         }
         final path = data['path'];
@@ -1382,7 +1245,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
           _processingJobWritten(targetVault, article.path);
           if (mounted) _showPageQueued();
         } else if (choice == 'audio' && path != null) {
-          await _saveSharedAudio(
+          await _audio.saveSharedAudio(
             File(path),
             sourceApp: shareSourceApp(data['referrer']),
           );
@@ -1393,7 +1256,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
           if (!mounted || !identical(vault, targetVault)) continue;
           final asset = await _attachFile(File(path));
           if (asset != null && isSharedAudio(asset, mime)) {
-            await _openAudioAsset(
+            await _audio.openAudioAsset(
               asset,
               open: false,
               shared: true,
@@ -1456,6 +1319,20 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   final _enrichRetry = EnrichLedgerRetry();
   DateTime? _articleRelinkAt;
 
+  /// The page as a PDF; a test puts its own compiler here.
+  Future<Uint8List> _compilePdf({
+    required String source,
+    required Map<String, Uint8List> files,
+    String paper = 'a4',
+  }) => (widget.onCompilePdf ?? compileSourcePdf)(
+    source: source,
+    files: files,
+    paper: paper,
+  );
+
+  Future<void> _handOutPdf(String name, Uint8List pdf) =>
+      (widget.onSharePdf ?? _sharePdfBytes)(name, pdf);
+
   // setState is @protected; this shim lets the flow extensions in
   // app_mobile/*.dart trigger rebuilds without tripping the analyzer.
   void _rebuild(VoidCallback fn) => setState(fn);
@@ -1481,7 +1358,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
         : Platform.environment.containsKey('FLUTTER_TEST')
         ? Future.value(null)
         : openDatabase();
-    AnthorumEditingController.audioBuilder = _audioCard;
+    AnthorumEditingController.audioBuilder = _audio.audioCard;
     BoardPreview.index = () => index;
     HardwareKeyboard.instance.addHandler(_searchKey);
     _batteryMode
@@ -1648,11 +1525,11 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     // the next test (appVersion hangs).
     // Repo maps follow their default branch (FAST.9). The first tick is well
     // after startup; a tick asks GitHub only for a map not checked in 6 hours.
-    if (_repoMapFollower.desktop &&
+    if (_repoMap.repoMapFollower.desktop &&
         !Platform.environment.containsKey('FLUTTER_TEST')) {
       _repoMapTimer = Timer.periodic(
         const Duration(minutes: 5),
-        (_) => unawaited(_followRepoMaps()),
+        (_) => unawaited(_repoMap.followRepoMaps()),
       );
     }
     if ((Platform.isMacOS || updater.windowsSelfUpdatable()) &&
@@ -1712,9 +1589,10 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     // The app closes after three seconds, also when the vault is slower.
     if (_shutdownFuture == null) _keepUnsaved();
     try {
-      await (_shutdownFuture ??= _shutdown()).timeout(
-        const Duration(seconds: 3),
-      );
+      await (_shutdownFuture ??= saveBeforeExit().then((_) {
+        _keepUnsaved();
+        return _shutdown();
+      })).timeout(const Duration(seconds: 3));
     } catch (error, stack) {
       debugPrint('Desktop shutdown did not finish: $error\n$stack');
     }
@@ -2109,8 +1987,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
         key == _loadedAssetKey &&
         identical(vault, _loadedAssetVault) &&
         referencedAssetPaths(source).every(
-          (p) =>
-              _noteAssetFiles.containsKey(p.replaceFirst(RegExp(r'^/+'), '')),
+          (p) => _noteAssetFiles.containsKey(p.startsWith('/') ? p : '/$p'),
         )) {
       return _assetLoadFuture!;
     }
@@ -2133,17 +2010,17 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
       }
       return;
     }
-    final paths = referencedAssetPaths(source);
-    for (final path in paths) {
+    for (final path in referencedAssetPaths(source)) {
       final relative = path.replaceFirst(RegExp(r'^/+'), '');
       try {
         final bytes = await v.storage.readBytes(relative);
         loaded[relative] = bytes;
         loaded['/$relative'] = bytes;
       } catch (_) {
-        // Missing asset: leave it out; the compiler reports file-not-found.
+        // Left out. A picture the vault lacks gets its stand-in below.
       }
     }
+    loaded.addAll(await missingPictureStandIns(v.storage, source, note ?? ''));
     if (!mounted || revision != _assetRevision || vault != v) return;
     _noteAssetFiles
       ..clear()
@@ -4106,14 +3983,14 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
       final dev = workspace.shows(Surface.todayRepoMap);
       final own = dev ? repoOfProperties(currentNote.properties) : null;
       final named = dev
-          ? _filesNamedInNote(v, richController.text)
+          ? _repoMap.filesNamedInNote(v, richController.text)
           : const <RepoFileMention>[];
       if (own != null || named.isNotEmpty) {
         documentContent = Column(
           children: [
-            if (own != null) _repoMapStrip(own),
+            if (own != null) _repoMap.repoMapStrip(own),
             for (final repo in {for (final m in named) m.repo})
-              _namedFilesStrip(
+              _repoMap.namedFilesStrip(
                 GitHubRepoRef(repo.split('/').first, repo.split('/').last),
                 [
                   for (final m in named)

@@ -4,11 +4,7 @@ extension _NavigationFlow on _HomeScreenState {
   Future<void> _tapProtected(String id) async {
     final divider = dividerSpec(richController.protectedSource(id));
     if (divider != null) return _editDivider(id, divider);
-    final path = note;
-    if (path != null &&
-        await openNoteTable(context, richController, id, path)) {
-      return;
-    }
+    if (await openPageTable(context, richController, id, workspace)) return;
     return _handleAtomSource(
       richController.protectedSource(id),
       allowEdit: true,
@@ -544,7 +540,7 @@ extension _NavigationFlow on _HomeScreenState {
     if (!mounted || request != _openGeneration || vault != v) return false;
     final openedNote = scanNote(path, snapshot.source);
     if (openedNote.kind == 'audio') {
-      await _openAudioNote(openedNote, generation: request);
+      await _audio.openAudioNote(openedNote, generation: request);
       return mounted && request == _openGeneration && vault == v;
     }
     final noteChanged = path != note;

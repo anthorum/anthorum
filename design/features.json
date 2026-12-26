@@ -1576,6 +1576,7 @@
         "linux/runner/my_application.cc",
         "linux/runner/my_application.h",
         "macos/Runner/AppDelegate.swift",
+        "lib/stay_awake.dart",
         "macos/TypstQuickLook/",
         "macos/TypstThumbnail/",
         "packages/anthorum_core/lib/src/app_paths.dart",
@@ -1733,7 +1734,10 @@
       "where": "whole app",
       "files": [
         "lib/app_mobile.dart",
+        "lib/app_mobile/home_flow.dart",
+        "lib/app_mobile/home_host.dart",
         "lib/app_mobile/navigation_flow.dart",
+        "lib/app_mobile/note_text.dart",
         "lib/http_limits.dart",
         "lib/main.dart"
       ]

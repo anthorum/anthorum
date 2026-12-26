@@ -1,9 +1,12 @@
 import 'dart:convert';
 import 'dart:typed_data';
 
+import 'package:anthorum_core/scanner.dart' show missingImagePlaceholders;
 import 'package:typst_flutter/typst_flutter.dart';
 
+import 'diagnostics/app_log.dart';
 import 'vault_storage.dart';
+import 'package:anthorum/stay_awake.dart';
 
 export 'package:anthorum_core/report.dart'
     show
@@ -31,6 +34,38 @@ class ReportPreparationException implements Exception {
 /// ahead of the source; templated notes get the same page from the theme.
 String withPaper(String source, String paper) =>
     '#set page(paper: "$paper", margin: 2cm)\n$source';
+
+/// A stand-in for each picture [source] shows that the vault holds neither from
+/// its root nor beside the page at [path], so the page can still be shown. Each
+/// is named without a leading slash, unlike a file that was read.
+Future<Map<String, Uint8List>> missingPictureStandIns(
+  VaultStorage storage,
+  String source,
+  String path,
+) async {
+  final folder = path.substring(0, path.lastIndexOf('/') + 1);
+  final standIns = missingImagePlaceholders(
+    source: source,
+    notePath: '',
+    available: const {},
+  );
+  final found = <String>{};
+  for (final name in standIns.keys) {
+    try {
+      if (await storage.exists(name) || await storage.exists('$folder$name')) {
+        found.add(name);
+      }
+    } catch (error, stack) {
+      // Not known to be missing: the compiler says what is wrong.
+      AppLog.instance?.record('look for a picture', error, stack);
+      found.add(name);
+    }
+  }
+  return {
+    for (final entry in standIns.entries)
+      if (!found.contains(entry.key)) entry.key: entry.value,
+  };
+}
 
 /// Compiles Typst [source] straight to PDF bytes, without writing anything.
 ///
@@ -110,6 +145,32 @@ Future<
   })
 >
 compilePdfLoadingRequested(
+  VaultStorage storage,
+  String source, {
+  Map<String, String>? inputs,
+  String Function(String requested)? resolve,
+  String Function(String text)? prepare,
+}) => StayAwake.during(
+  'Exporting',
+  () => _compilePdf(
+    storage,
+    source,
+    inputs: inputs,
+    resolve: resolve,
+    prepare: prepare,
+  ),
+);
+
+Future<
+  ({
+    Uint8List bytes,
+    int pages,
+    List<String> loadedPaths,
+    int loadedBytes,
+    int attempts,
+  })
+>
+_compilePdf(
   VaultStorage storage,
   String source, {
   Map<String, String>? inputs,

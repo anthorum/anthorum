@@ -360,7 +360,7 @@ extension _GraphFlow on _HomeScreenState {
                       final slug = path.substring(repoNodePrefix.length);
                       if (parseGitHubRepo('https://github.com/$slug')
                           case final repo?) {
-                        unawaited(_openRepoMap(repo));
+                        unawaited(_repoMap.openRepoMap(repo));
                       }
                     } else {
                       unawaited(_openPath(path));
@@ -431,7 +431,8 @@ extension _GraphFlow on _HomeScreenState {
                 onSetRelevance: _setRelevance,
                 onCreateNote: (kind) => unawaited(_newPage(kind: kind)),
                 onCreateEntity: () => unawaited(_createEntity()),
-                onImportMarkdownArticles: _importMarkdownArticles,
+                onImportMarkdownArticles:
+                    _markdownImport.importMarkdownArticles,
                 onReadPath: _readPath,
                 onDeleteArticle: _deleteArticle,
               );

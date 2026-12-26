@@ -14,6 +14,25 @@ Future<bool> _askDiscard(BuildContext context) => showConfirmDialog(
   destructive: true,
 );
 
+/// What holds typed values until it closes: each is asked to write them before
+/// a desktop app quits. Add in `initState`, remove when it goes.
+final exitSavers = <Future<void> Function()>{};
+
+/// Writes what is still only on screen. The focused field hands its text over
+/// first, which is all a field that writes on focus loss needs.
+Future<void> saveBeforeExit() async {
+  FocusManager.instance.primaryFocus?.unfocus();
+  await Future<void>.microtask(() {});
+  for (final save in List.of(exitSavers)) {
+    try {
+      await save();
+    } catch (error, stack) {
+      // The others are still written.
+      unawaited(AppLog.instance?.record('save on quit', error, stack));
+    }
+  }
+}
+
 /// Keeps a page, dialog or sheet open while it holds something unsaved: Back,
 /// the back arrow, Escape and a tap outside save first ([save]) or ask before
 /// they throw it away.

@@ -327,7 +327,7 @@
     "_GraphFlow._territory()": "moreGraph",
     "_PairingScanner": "settingsSync",
     "_PickerPopover": "design system",
-    "_RepoMapFlow._openRepoMap()": "todayRepoMap",
+    "RepoMapFlow.openRepoMap()": "todayRepoMap",
     "_SettingsSheetState._open()": "moreSettings",
     "_TextEditor": "tables",
     "_ask()": "firstStart",

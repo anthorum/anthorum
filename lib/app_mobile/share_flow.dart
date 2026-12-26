@@ -48,7 +48,7 @@ extension _ShareFlow on _HomeScreenState {
     _magicFeedback('Building PDF…');
     final Uint8List pdf;
     try {
-      pdf = await (widget.onCompilePdf ?? compileSourcePdf)(
+      pdf = await _compilePdf(
         source: exportSource,
         files: exportFiles,
         paper: vaultRegistry?.pdfPaper ?? 'a4',
@@ -71,7 +71,7 @@ extension _ShareFlow on _HomeScreenState {
       index?.notesByPath[exportPath]?.title ?? '',
       fallback: exportPath.split('/').last.replaceFirst(RegExp(r'\.typ$'), ''),
     );
-    await (widget.onSharePdf ?? _sharePdfBytes)(name, pdf);
+    await _handOutPdf(name, pdf);
   }
 
   /// More -> Document (DV.4): the open file's Document with its chapters,
@@ -452,7 +452,11 @@ extension _ShareFlow on _HomeScreenState {
             : 'file',
       ),
     );
-    _trackSave(base, target, importPlatformFile(v.storage, target, source));
+    _audio.trackSave(
+      base,
+      target,
+      importPlatformFile(v.storage, target, source),
+    );
     return target;
   }
 

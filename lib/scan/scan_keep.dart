@@ -2,18 +2,32 @@ import 'dart:convert';
 import 'dart:typed_data';
 
 import 'package:anthorum_core/anthorum_core.dart';
+import 'package:anthorum_scan/anthorum_scan.dart' show Pt, Quad;
+import 'package:flutter/foundation.dart' show visibleForTesting;
 
 import '../vault_storage.dart' show deviceLocalStorage;
 
 /// A scanned page on its way into the collection.
 class KeptPage {
-  KeptPage._(this.original, this.page, this._name);
+  KeptPage._(this.id, this.original, this.corners, this.page, this._name);
 
+  /// The scan it becomes, so storing it again adds nothing.
+  final String? id;
+
+  /// The photo as taken.
   final Uint8List original;
-  final Uint8List page;
+
+  /// The page's corners in [original].
+  final Quad? corners;
+
+  /// The flat page; null until it is made.
+  Uint8List? page;
 
   /// Its files on this device; null when they could not be written.
   final String? _name;
+
+  /// Whether it would still be here after the app stops.
+  bool get onDevice => _name != null;
 }
 
 /// What a person scanned or typed and the vault does not have yet, kept on
@@ -29,29 +43,44 @@ class ScanKeep {
   /// Pages a screen of this run holds, so another one does not store them too.
   static final _held = <String>{};
 
+  /// As after a new start of the app: no screen holds a page.
+  @visibleForTesting
+  static void newRun() => _held.clear();
+
   /// Read before the files, which a quick return can be ahead of.
   static final _drafts = <String, Map<String, String>>{};
 
   static int _count = 0;
 
+  /// Keeps a taken page, before it is made flat.
   Future<KeptPage> page(
     String collection,
     Uint8List original,
-    Uint8List page,
+    Quad corners,
   ) async {
     final name =
         '$_dir/$collection/${DateTime.now().microsecondsSinceEpoch}-${_count++}';
+    final id = newScanId(DateTime.now());
     _held.add(name);
     try {
       final storage = await _storage;
       await storage.createDirectory('$_dir/$collection');
-      await storage.writeBytes('$name.page.jpg', page);
+      await storage.writeText(
+        '$name.kept.json',
+        jsonEncode({
+          'scan': id,
+          'corners': [
+            for (final p in corners.points) ...[p.x, p.y],
+          ],
+        }),
+      );
       // Last: a page counts as kept once its photo is there.
       await storage.writeBytes('$name.photo.jpg', original);
-      return KeptPage._(original, page, name);
+      return KeptPage._(id, original, corners, null, name);
     } catch (_) {
       _held.remove(name);
-      return KeptPage._(original, page, null); // the screen has it in memory
+      // The screen has it in memory.
+      return KeptPage._(id, original, corners, null, null);
     }
   }
 
@@ -70,10 +99,26 @@ class ScanKeep {
       for (final name in names) {
         if (!_held.add(name)) continue;
         try {
+          String? id;
+          Quad? corners;
+          if (await storage.existsNow('$name.kept.json')) {
+            final json = jsonDecode(
+              utf8.decode(await storage.readBytesNow('$name.kept.json')),
+            );
+            id = (json as Map)['scan'] as String;
+            final at = (json['corners'] as List).cast<num>();
+            Pt pt(int i) => Pt(at[i].toDouble(), at[i + 1].toDouble());
+            corners = Quad(pt(0), pt(2), pt(4), pt(6));
+          }
           out.add(
             KeptPage._(
+              id,
               await storage.readBytesNow('$name.photo.jpg'),
-              await storage.readBytesNow('$name.page.jpg'),
+              corners,
+              // Kept flat by an earlier version.
+              await storage.existsNow('$name.page.jpg')
+                  ? await storage.readBytesNow('$name.page.jpg')
+                  : null,
               name,
             ),
           );
@@ -96,8 +141,11 @@ class ScanKeep {
     if (name == null) return;
     try {
       final storage = await _storage;
+      // The photo first: without it the rest is no page.
       await storage.delete('$name.photo.jpg');
-      await storage.delete('$name.page.jpg');
+      for (final rest in ['$name.kept.json', '$name.page.jpg']) {
+        if (await storage.existsNow(rest)) await storage.delete(rest);
+      }
       _held.remove(name);
     } catch (_) {
       // Stays held: this run does not store it a second time.

@@ -781,7 +781,7 @@ extension _MagicFlow on _HomeScreenState {
         await _insertAttachment();
         return;
       case MagicAction.audio:
-        await _insertAudio();
+        await _audio.insertAudio();
         return;
       case MagicAction.report:
         await _createReport();

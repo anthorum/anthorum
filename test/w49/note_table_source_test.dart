@@ -1,8 +1,17 @@
+import 'dart:io';
+
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:anthorum/rich_editor.dart';
+import 'package:anthorum/task_scheduler.dart';
+import 'package:anthorum/vault_registry.dart';
+import 'package:anthorum/vault_storage.dart';
+import 'package:anthorum/workspace_controller.dart';
 import 'package:anthorum/table/note_table_source.dart';
+import 'package:anthorum/table/table_entry.dart';
 import 'package:anthorum_core/table.dart';
 
+import '../support/temp_dir.dart';
 import '../w48/typst_compile.dart';
 
 const _source =
@@ -15,15 +24,18 @@ const _mixedBoldSource = '''#table(
   [Bob], [2],
 )''';
 
-AnthorumEditingController _controller(String source) => AnthorumEditingController(
-  source: source,
-  onSourceChanged: (_) {},
-  onError: (_) {},
-  onProtectedTap: (_) {},
-);
+AnthorumEditingController _controller(String source) =>
+    AnthorumEditingController(
+      source: source,
+      onSourceChanged: (_) {},
+      onError: (_) {},
+      onProtectedTap: (_) {},
+    );
 
 // A `#table(...)` is a whole protected block (see editing_controller.dart:1931).
-String _tableId(AnthorumEditingController controller) => controller.document.blocks
+String _tableId(AnthorumEditingController controller) => controller
+    .document
+    .blocks
     .firstWhere(
       (block) =>
           block.isProtected &&
@@ -322,5 +334,76 @@ void main() {
     final text = controller.document.toSource();
     expect(text, contains('[apples], [4]'));
     expect(text, contains('[pears], [9]'));
+  });
+
+  testWidgets('a record says Saved only once the page is written', (
+    tester,
+  ) async {
+    final controller = _controller(_source);
+    addTearDown(controller.dispose);
+    var writes = false;
+    await tester.pumpWidget(
+      MaterialApp(
+        home: TableHost(
+          desktop: false,
+          source: NoteTableSource(
+            controller: controller,
+            blockId: _tableId(controller),
+            notePath: 'notes/groceries.typ',
+            writePage: () async => writes,
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('apples'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('3').last);
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byKey(const Key('property-edit')), '4');
+    await tester.tapAt(const Offset(10, 10));
+    await tester.pumpAndSettle();
+
+    expect(find.textContaining('Saved 1 change'), findsNothing);
+    expect(
+      find.text('Could not save your page. Your edits are still here.'),
+      findsOneWidget,
+    );
+    expect(controller.document.toSource(), contains('[apples], [4]'));
+    expect(find.text('4'), findsOneWidget);
+
+    writes = true;
+    await tester.tap(find.text('Retry'));
+    await tester.pumpAndSettle();
+    expect(find.text('Saved 1 change'), findsOneWidget);
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  test('a page table writes its page file at once', () async {
+    final directory = await Directory.systemTemp.createTemp('table-page-');
+    addTearDown(() => deleteTempDir(directory));
+    final storage = LocalVaultStorage(directory);
+    final workspace = WorkspaceController(
+      taskScheduler: TaskScheduler(),
+      reconcileTasks: (_) async {},
+      databaseForVault: (_) async => null,
+      useForegroundService: false,
+    );
+    addTearDown(workspace.dispose);
+    await workspace.openVault(
+      VaultEntry(id: 'local', name: 'Local', path: directory.path),
+      storage: storage,
+    );
+    workspace.note = 'notes/groceries.typ';
+    workspace.edit(_source);
+    expect(await writeOpenPage(workspace), isTrue);
+    expect(await storage.readText('notes/groceries.typ'), contains('[apples]'));
+
+    // The folder of the page takes no more writes.
+    await Process.run('chmod', ['500', '${directory.path}/notes']);
+    addTearDown(() => Process.run('chmod', ['700', '${directory.path}/notes']));
+    workspace.edit('$_source more');
+    expect(await writeOpenPage(workspace), isFalse);
+    expect(workspace.dirty, isTrue);
   });
 }

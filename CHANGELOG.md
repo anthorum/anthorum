@@ -65,8 +65,11 @@ their history is in the commit log and the GitHub release notes.
 - When an agent starts the clock of a new task, the running task is stopped only after the new one is saved.
 - At start, a page that cannot be written yet no longer holds back the text kept for other pages; a message names the page that waits.
 - `anthorum preview` follows changes in a project that lies in a hidden folder.
+- A page that names a picture your vault does not hold is shown in Preview and shared as PDF again; only the picture is left empty.
 - Connected agents get answers faster in a big vault: pages that did not change are not read again for each question.
 - A page that never finishes compiling no longer hangs the health report, `anthorum export` or `repair-merges`; it is stopped after a minute and named.
+- What is typed in an open record, a table row or a scan form is now written when you quit the app.
+- Two slashes typed in a table cell or a field stay text, and the page compiles.
 - The health report looks for written passwords in every project folder.
 - Two computers with the same name no longer overwrite each other's shared index.
 - `anthorum facts add` says when the cited note has several paragraphs and none is named.
@@ -76,15 +79,20 @@ their history is in the commit log and the GitHub release notes.
 - `datetime.today()` in a note gives today's date where you are, also around midnight.
 - Mac: previews and file icons follow a link inside the vault only to files a note may read, and a note that is in no vault is previewed with the files beside it.
 - A fault inside the Typst engine shows as an error on the page and no longer closes the app.
+- A scanned or imported page is kept from the moment you press Save page, and comes back if the app closes before it is stored.
 - The last moment of a voice recording is kept, and a damaged sound file no longer breaks its page.
 - Removing a paired device ends its connection at once, also one in the middle of a transfer.
 - Windows: starting a new version no longer takes files from an older one that still runs, and two starts at once don't get in each other's way. The preview pane in Explorer says in plain words when it can't show a note.
+- On a Mac, indexing, sync, saving and export keep their full speed while the Anthorum window is hidden.
 - Workers on a computer (transcripts, screenshots, AI suggestions, drafts, feeds, readings, contact book): what you type while a model works stays, a stopped worker never leaves half a file, one broken file no longer stops the others, and an older worker stops for a vault of a newer version. After the update run `tool/install_worker.sh`, and `tool/install_lab.sh` for the lab.
 - "Fill info" writes in the language of the page, and a request waits for a page that sync has not brought yet.
 - The browser button says so when the app does not answer within a minute.
+- A table inside a page says Saved only once the page is written, and offers Retry when it is not.
+- Search: the app now makes its search database again from your notes when the database file cannot be read.
 - Arduino library: `millis()` can be added as it is, and a number that is too long is refused instead of cut.
 - Graph: a deleted saved view has Undo, and tags that name no topic (journal, inbox, a number) are no longer hubs.
 - Settings > Extensions says when the installed packs could not be read or the update check failed, and Allow editing comes back by itself after a moment without a network.
+- Vaults: when the list of vaults cannot be read, the first start now opens the default folder at once and says how to add your other vaults again.
 - Errors of extensions, GitHub sources, repo maps and OpenLabTwin are said in plain words.
 - An issue sent to GitHub no longer names the page it came from.
 - A GitHub source says how many files over 20 MB it left out.

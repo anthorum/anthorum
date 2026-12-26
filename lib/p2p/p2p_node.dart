@@ -10,6 +10,7 @@ import '../diagnostics/app_log.dart';
 import '../error_text.dart';
 import '../secure_storage.dart';
 import 'vault_dav_server.dart';
+import 'package:anthorum/stay_awake.dart';
 
 /// One vault served through the node: its DAV server and the devices it lets
 /// in. [P2pService] is the one implementation.
@@ -193,7 +194,12 @@ class P2pNode {
   /// Hands [request] to the vault whose credentials it carries.
   Future<void> _route(HttpRequest request) async {
     final server = routeFor(request, _hosts.values);
-    if (server != null) return server.handle(request);
+    if (server != null) {
+      return StayAwake.during(
+        'Transferring to a paired device',
+        () => server.handle(request),
+      );
+    }
     final response = request.response;
     try {
       await request.drain<void>();

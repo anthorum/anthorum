@@ -184,5 +184,83 @@ void main() {
       // Attempting to open should fail (throws DriftRemoteException wrapping UnsupportedError)
       expect(() => openDatabaseWithFile(file), throwsException);
     });
+
+    group('a file that cannot be read as a database', () {
+      Future<File> filled(String name) async {
+        final file = File('${tempDir.path}/$name');
+        final db = await openDatabaseWithFile(file);
+        for (var i = 0; i < 400; i++) {
+          await db.writeMetadata('key$i', 'x' * 500);
+        }
+        await db.close();
+        return file;
+      }
+
+      List<File> copies() => tempDir
+          .listSync()
+          .whereType<File>()
+          .where((f) => f.path.contains('.corrupt-'))
+          .where((f) => !f.path.endsWith('-wal') && !f.path.endsWith('-shm'))
+          .toList();
+
+      Future<void> opensEmpty(File file) async {
+        final db = await openDatabaseWithFile(file);
+        expect(await db.select(db.databaseMetadata).get(), isEmpty);
+        await db.writeMetadata('after', 'ok');
+        expect(await db.readMetadata('after'), 'ok');
+        await db.close();
+      }
+
+      void cut(File file) {
+        final bytes = file.readAsBytesSync();
+        file.writeAsBytesSync(bytes.sublist(0, bytes.length ~/ 2));
+      }
+
+      test('a shortened file is kept aside and a new one opens', () async {
+        final file = await filled('short.db');
+        cut(file);
+        final before = file.readAsBytesSync();
+        await opensEmpty(file);
+        expect(copies().single.readAsBytesSync(), before);
+      });
+
+      test('other bytes are kept aside, with a stray side file too', () async {
+        final file = File('${tempDir.path}/other.db')
+          ..writeAsStringSync('not a database ' * 500);
+        File('${file.path}-wal').writeAsStringSync('side');
+        await opensEmpty(file);
+        final copy = copies().single;
+        expect(copy.readAsStringSync(), 'not a database ' * 500);
+      });
+
+      test('a second damaged file leaves the first copy', () async {
+        final file = File('${tempDir.path}/again.db');
+        file.writeAsStringSync('first ' * 500);
+        await opensEmpty(file);
+        file.writeAsStringSync('second ' * 500);
+        await opensEmpty(file);
+        expect(copies(), hasLength(2));
+      });
+
+      test('a file from a newer version stays where it is', () async {
+        final file = await filled('newer.db');
+        final raw = sqlite3.open(file.path);
+        raw.execute('PRAGMA user_version = 10');
+        raw.close();
+        cut(file);
+        final before = file.readAsBytesSync();
+        await expectLater(openDatabaseWithFile(file), throwsException);
+        expect(file.readAsBytesSync(), before);
+        expect(copies(), isEmpty);
+      });
+
+      test('a file that may not be read stays where it is', () async {
+        final file = await filled('closed.db');
+        Process.runSync('chmod', ['000', file.path]);
+        addTearDown(() => Process.runSync('chmod', ['600', file.path]));
+        await expectLater(openDatabaseWithFile(file), throwsException);
+        expect(copies(), isEmpty);
+      }, skip: Platform.isWindows);
+    });
   });
 }

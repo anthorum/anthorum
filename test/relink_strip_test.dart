@@ -15,7 +15,7 @@ NoteRef _article(String id, {Map<String, Object?> properties = const {}}) =>
     );
 
 void main() {
-  // Must match the private _autoRelatedMarker in app_mobile.dart.
+  // Must match autoRelatedMarker in note_text.dart.
   const marker = '// tylog:auto-related';
   const body = '#import "x"\n\n= Title\n\nBody text.';
 

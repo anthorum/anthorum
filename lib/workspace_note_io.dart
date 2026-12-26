@@ -16,7 +16,10 @@ extension _WorkspaceNoteIo on WorkspaceController {
         : source;
   }
 
-  Future<bool> _save({bool syncAfter = true}) async {
+  Future<bool> _save({bool syncAfter = true}) =>
+      StayAwake.during('Saving', () => _saveNow(syncAfter: syncAfter));
+
+  Future<bool> _saveNow({required bool syncAfter}) async {
     _autosave?.cancel();
     final opened = vault;
     final path = note;

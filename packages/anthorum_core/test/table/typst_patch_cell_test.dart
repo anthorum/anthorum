@@ -50,6 +50,16 @@ Future<void> expectAccepted(
 }
 
 void main() {
+  test('slashes typed in a cell are not a comment', () async {
+    await expectAccepted(
+      t,
+      replaceOnce(t, '[Rui]', r'[see \// later]'),
+      2,
+      1,
+      'see // later',
+    );
+  });
+
   test('patches one cell while preserving all other source bytes', () async {
     await expectAccepted(
       t,

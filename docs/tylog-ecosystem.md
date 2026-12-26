@@ -98,8 +98,11 @@ contract.
 
 `WorkspaceController` owns vault lifecycle, note source and autosave,
 indexing, sync and conflicts, search, validation, and task reconciliation.
-`app_mobile.dart` retains dialogs, navigation, file pickers, editor widgets,
-and view state. No additional state-management package or speculative service
+`app_mobile.dart` is the home screen: navigation, the editor and view state.
+Each job of the screen (audio, import, the repository map) is a class of its
+own in `lib/app_mobile/`: a `HomeFlow` with the state only that job has, which
+sees the screen through a small interface it names itself (`home_flow.dart`).
+`home_host.dart` is the screen's side of those interfaces. No additional state-management package or speculative service
 layer is involved.
 
 ## Command line
