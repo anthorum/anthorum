@@ -291,7 +291,7 @@ String? _pageTitle(String source) {
     r'^\s*title:\s*"((?:\\.|[^"\\])*)"',
     multiLine: true,
   ).firstMatch(source);
-  return match?[1]!.replaceAll(r'\"', '"').replaceAll(r'\\', r'\');
+  return match == null ? null : unescapeTypstString(match[1]!);
 }
 
 ({String key, String label, String value})? _parse(String line) {

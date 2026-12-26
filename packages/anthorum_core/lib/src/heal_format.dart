@@ -6,6 +6,7 @@ import 'heal_apply.dart';
 import 'heal_record.dart';
 import 'models.dart';
 import 'page_format.dart';
+import 'values.dart' show unescapeTypstString;
 
 /// The formatting checks that look a page up in the index; the others read
 /// only the note itself.
@@ -72,11 +73,7 @@ bool mayNeedLinks(String source, FormatLinks links) =>
     source.contains('[[') ||
     _refTarget
         .allMatches(source)
-        .any(
-          (m) => !links.resolves(
-            m[1]!.replaceAllMapped(RegExp(r'\\(.)'), (c) => c[1]!),
-          ),
-        );
+        .any((m) => !links.resolves(unescapeTypstString(m[1]!)));
 
 final _refTarget = RegExp(
   r'#(?:tylog|anthorum)\.ref-note\(\s*"((?:\\.|[^"\\])*)"',

@@ -16,6 +16,7 @@ import 'package:anthorum_core/anthorum_core.dart'
         optionalBuiltInExtensions,
         builtInExtensionSummaries,
         setNewsPublishMode;
+import 'package:anthorum_core/values.dart' show slugify;
 
 import '../../bot_vault/decisions.dart';
 import '../../diagnostics/app_log.dart';
@@ -26,7 +27,7 @@ import '../../workspace_controller.dart';
 import '../ds/app_section.dart';
 import '../ds/app_tile.dart';
 import '../settings_sheet.dart' show kSettingsRoute;
-import '../date_format.dart' show shortStamp;
+import '../../date_format.dart' show shortStamp;
 import 'bot_items_dialog.dart';
 import 'settings_page.dart';
 import 'github_sign_in.dart';
@@ -37,6 +38,7 @@ import '../app_icons.dart';
 import '../constants.dart';
 import '../extension_error.dart';
 import '../dialogs.dart';
+import '../../desktop.dart';
 
 export '../extension_error.dart' show extensionErrorText, showExtensionError;
 
@@ -46,10 +48,7 @@ const kBrowserButtonGuide =
 
 /// An id for a new source called [name] that none of [taken] has.
 String mountIdFor(String name, Iterable<Mount> taken) {
-  String trimmed(String text) => text.replaceAll(RegExp(r'^-+|-+$'), '');
-  var base = trimmed(name.toLowerCase().replaceAll(RegExp('[^a-z0-9]+'), '-'));
-  if (base.length > 35) base = trimmed(base.substring(0, 35));
-  if (base.isEmpty) base = 'extension';
+  final base = slugify(name, max: 35, fallback: 'extension');
   var id = base;
   for (var n = 2; taken.any((mount) => mount.id == id); n++) {
     id = '$base-$n';
@@ -534,7 +533,7 @@ class _ExtensionsPageState extends State<ExtensionsPage> {
     final workspace = widget.workspace;
     final mounts = workspace?.mounts ?? const <Mount>[];
     bool isBot(Mount m) => m.source.extra['botVault'] == true;
-    final desktop = Platform.isLinux || Platform.isMacOS || Platform.isWindows;
+    final desktop = isDesktopPlatform;
     // Settings show while the extension is on, or while it still has
     // sources (a bot vault or repo added before it was switched off).
     final hasSources =

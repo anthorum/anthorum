@@ -16,6 +16,7 @@ import 'package:path_provider/path_provider.dart';
 import 'package:path_provider_platform_interface/path_provider_platform_interface.dart';
 
 import 'diagnostics/app_log.dart';
+import 'desktop.dart';
 
 /// The one Anthorum folder on a computer (docs/app-folders.md): settings,
 /// database, backups and logs in `System`, the first vault in `Vault`.
@@ -42,9 +43,6 @@ abstract final class AnthorumHome {
   static String? get moveWarning => _moveWarning;
   static String? _moveWarning;
 
-  static bool get _desktop =>
-      Platform.isWindows || Platform.isMacOS || Platform.isLinux;
-
   /// The folder offered first: `Documents/Anthorum`.
   static String get defaultFolder =>
       AppPaths.resolve(
@@ -55,7 +53,7 @@ abstract final class AnthorumHome {
 }
 
 void prepareAnthorumHome() {
-  if (!AnthorumHome._desktop) {
+  if (!isDesktopPlatform) {
     AnthorumHome._ready.complete();
     return;
   }

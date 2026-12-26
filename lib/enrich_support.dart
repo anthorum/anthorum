@@ -5,6 +5,7 @@ import 'package:anthorum_core/anthorum_core.dart';
 
 import 'diagnostics/app_log.dart';
 import 'vault.dart';
+import 'date_format.dart';
 
 /// `Thu 22 Oct` for a day page, else the file's name.
 String enrichDayLabel(String path) {
@@ -16,22 +17,7 @@ String enrichDayLabel(String path) {
   final day = int.parse(match[3]!);
   final date = DateTime(year, month, day);
   if (date.year != year || date.month != month || date.day != day) return name;
-  const weekdays = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
-  const months = [
-    'Jan',
-    'Feb',
-    'Mar',
-    'Apr',
-    'May',
-    'Jun',
-    'Jul',
-    'Aug',
-    'Sep',
-    'Oct',
-    'Nov',
-    'Dec',
-  ];
-  return '${weekdays[date.weekday - 1]} $day ${months[month - 1]}';
+  return '${weekdayName(date.weekday, short: true)} ${dayMonth(date)}';
 }
 
 // One argument each, so that `compute` can run them off the UI isolate.

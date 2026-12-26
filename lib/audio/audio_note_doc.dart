@@ -2,7 +2,8 @@ import 'dart:convert';
 import 'dart:typed_data';
 
 import 'package:anthorum_core/helper_name.dart';
-import 'package:anthorum_core/values.dart' show escapeMarkup;
+import 'package:anthorum_core/values.dart'
+    show escapeMarkup, unescapeTypstString;
 
 /// An audio recording is a normal Anthorum note (`kind: audio`): header, one
 /// `#tylog.attachment(..., kind: "audio")` call, and timestamped comments as
@@ -202,7 +203,7 @@ String? audioPathOf(String source) {
     r'#(?:tylog|anthorum)\.attachment\(\s*"((?:\\.|[^"])*)"\s*,\s*kind:\s*"audio"',
   ).firstMatch(source);
   if (m == null) return null;
-  final path = m[1]!.replaceAll(r'\"', '"').replaceAll(r'\\', r'\');
+  final path = unescapeTypstString(m[1]!);
   return path.replaceFirst(RegExp(r'^/+'), '');
 }
 

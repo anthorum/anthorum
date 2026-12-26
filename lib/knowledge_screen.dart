@@ -23,7 +23,7 @@ import 'widgets/snack.dart';
 import 'widgets/task_row.dart';
 import 'widgets/task_agenda.dart';
 import 'diagnostics/app_log.dart';
-import 'widgets/date_format.dart';
+import 'date_format.dart';
 import 'widgets/dialogs.dart';
 import 'search_match_label.dart';
 

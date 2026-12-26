@@ -390,9 +390,7 @@ _DictEntry? _locateDictEntry(String dictSource, String key) {
     final match = quoted ?? barePattern.firstMatch(code);
     if (match != null) {
       final rawKey = match.group(2)!;
-      final decodedKey = quoted != null
-          ? rawKey.replaceAllMapped(RegExp(r'\\(.)'), (m) => m.group(1)!)
-          : rawKey;
+      final decodedKey = quoted != null ? unescapeTypstString(rawKey) : rawKey;
       if (decodedKey == key) {
         var valueStart = skipped + match.end;
         while (valueStart < part.length &&
@@ -539,10 +537,7 @@ Map<String, Object?> _parseProperties(String callSource) {
     if (entry.trim().isEmpty) continue;
     final match = entryKeyValue.firstMatch(entry);
     if (match == null) continue;
-    final key = (match.group(1) ?? match.group(2)!).replaceAllMapped(
-      RegExp(r'\\(.)'),
-      (m) => m.group(1)!,
-    );
+    final key = unescapeTypstString(match.group(1) ?? match.group(2)!);
     final raw = match.group(3)!.trim();
     if (key == 'part_of' && raw.startsWith('(') && raw.endsWith(')')) {
       result[key] = _splitTopLevel(raw.substring(1, raw.length - 1))
@@ -625,21 +620,7 @@ Object? _parsePropertyValue(String raw) {
   if (trimmed == 'false') return false;
   final quoted = RegExp(r'^"((?:\\.|[^"\\])*)"$').firstMatch(trimmed);
   if (quoted != null) {
-    return quoted
-        .group(1)!
-        .replaceAllMapped(
-          RegExp(r'\\(?:u\{([0-9a-fA-F]{1,6})\}|(.))'),
-          (m) => switch (m[2]) {
-            'n' => '\n',
-            't' => '\t',
-            'r' => '\r',
-            null => switch (int.parse(m[1]!, radix: 16)) {
-              final code when code <= 0x10FFFF => String.fromCharCode(code),
-              _ => m[0]!,
-            },
-            final character => character,
-          },
-        );
+    return unescapeTypstString(quoted.group(1)!);
   }
   final number = num.tryParse(trimmed);
   if (number != null) return number;

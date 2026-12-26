@@ -5,6 +5,7 @@ import 'package:anthorum/controlled_editor.dart';
 import 'package:anthorum/rich_editor.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:anthorum/typst_brackets.dart';
 
 AnthorumEditingController _editor(String source, {List<String>? out}) {
   final editor = AnthorumEditingController(

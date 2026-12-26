@@ -10,7 +10,7 @@ import '../../sync_versions.dart';
 import '../../table/content_list.dart';
 import '../../vault.dart';
 import '../constants.dart';
-import '../date_format.dart';
+import '../../date_format.dart';
 import '../ds/app_empty_state.dart';
 import '../ds/app_sheet.dart';
 import '../ds/app_tile.dart';

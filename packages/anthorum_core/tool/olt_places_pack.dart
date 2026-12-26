@@ -9,6 +9,7 @@ import 'dart:io';
 import 'package:archive/archive.dart';
 import 'package:crypto/crypto.dart';
 import 'package:anthorum_core/anthorum_core.dart';
+import 'package:anthorum_core/values.dart' show slugify;
 
 const _id = 'iade-techlab';
 
@@ -24,17 +25,6 @@ String? _kindOf(String name) {
   if (lower.startsWith('edifício')) return 'place';
   return null;
 }
-
-String _slug(String name) => name
-    .toLowerCase()
-    .replaceAll(RegExp(r'[áàâã]'), 'a')
-    .replaceAll(RegExp(r'[éê]'), 'e')
-    .replaceAll('í', 'i')
-    .replaceAll(RegExp(r'[óôõ]'), 'o')
-    .replaceAll('ú', 'u')
-    .replaceAll('ç', 'c')
-    .replaceAll(RegExp(r'[^a-z0-9]+'), '-')
-    .replaceAll(RegExp(r'^-|-$'), '');
 
 void main(List<String> args) {
   if (args.length != 3) {
@@ -81,7 +71,7 @@ void main(List<String> args) {
       skipped.add(entry.key);
       continue;
     }
-    final id = 'iade-${_slug(entry.key)}';
+    final id = 'iade-${slugify(entry.key, fold: true)}';
     notes[id] = NoteMetadataDraft(
       id: id,
       title: entry.key,

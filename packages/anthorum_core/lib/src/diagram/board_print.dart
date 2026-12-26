@@ -1,6 +1,7 @@
 import '../board.dart';
 import '../board_ink.dart';
 import 'edge_style.dart';
+import '../board_palette.dart';
 
 Map<String, Object?> diagramNode(
   BoardCard card, {
@@ -127,9 +128,7 @@ Map<String, Object?> _diagramStroke(BoardStroke stroke) {
       for (final p in stroke.points) [p.x, p.y],
     ],
     'width': stroke.width,
-    'color': color != null && RegExp(r'^#[0-9a-fA-F]{6}$').hasMatch(color)
-        ? color
-        : (highlight ? '#fbc02d' : '#141414'),
+    'color': paletteHex(color) ?? (highlight ? '#fbc02d' : '#141414'),
     'highlight': highlight,
     'dash': stroke.dash,
   };

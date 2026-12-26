@@ -478,7 +478,7 @@ String _tableFix(List<String> raw, List<String> masked, int start, int end) {
       r'#(?:tylog|anthorum)\.ref-note\(\s*"((?:\\.|[^"\\])*)"',
     ).allMatches(raw)) {
       if (!links.contains(match.start)) continue;
-      final target = match[1]!.replaceAllMapped(RegExp(r'\\(.)'), (m) => m[1]!);
+      final target = unescapeTypstString(match[1]!);
       if (linkResolves(target)) continue;
       final id = suggestTarget(target);
       if (id == null || id == target) continue;

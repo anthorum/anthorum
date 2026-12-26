@@ -6,7 +6,7 @@ import 'screenshot_strip.dart';
 import '../index_views.dart';
 import '../models.dart';
 import '../month_calendar.dart';
-import 'date_format.dart';
+import '../date_format.dart';
 import 'loading.dart';
 import 'task_row.dart';
 import 'constants.dart';

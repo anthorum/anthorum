@@ -1,9 +1,9 @@
 import 'dart:io';
 
-import 'package:anthorum_core/src/diagram/board_source.dart';
 import 'package:anthorum_core/src/diagram/mermaid/chart.dart';
 import 'package:anthorum_core/src/diagram/mermaid/flowchart.dart';
 import 'package:test/test.dart';
+import 'package:anthorum_core/src/values.dart' show typstLineString;
 
 void main() {
   final examples = <String>[
@@ -43,9 +43,7 @@ void main() {
     expect(
       out,
       contains(
-        typstStringLiteral(
-          'Ação Русский # \$ * "ok"\na\nb\nc <x> & ;: 33.3%',
-        ),
+        typstLineString('Ação Русский # \$ * "ok"\na\nb\nc <x> & ;: 33.3%'),
       ),
     );
   });

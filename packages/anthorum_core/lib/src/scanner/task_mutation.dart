@@ -193,7 +193,7 @@ String _appendTaskStringList(String value, String id) {
   }
   final ids = _quoted
       .allMatches(value)
-      .map((m) => m.group(1)!.replaceAllMapped(RegExp(r'\\(.)'), (m) => m[1]!));
+      .map((m) => unescapeTypstString(m.group(1)!));
   if (ids.contains(id)) return value;
   final close = value.lastIndexOf(')');
   return value.replaceRange(close, close, '${typstString(id)},');
@@ -597,7 +597,7 @@ String stopTaskClock(String source, String id, String endIso) {
 
 String replaceTaskText(String source, String id, String text) {
   final call = _locateTaskCall(source, id);
-  final quoted = '"${text.replaceAll('\\', '\\\\').replaceAll('"', '\\"')}"';
+  final quoted = typstString(text);
   final field = _locateTopLevelField(call.source, 'text');
   final replacement = field == null
       ? _appendCallField(
@@ -620,9 +620,7 @@ String? taskField(String callSource, String name) {
   final value = callSource.substring(field.valueStart, field.valueEnd);
   final quoted = RegExp(r'^"((?:\\.|[^"\\])*)"$').firstMatch(value);
   if (quoted == null) return null;
-  return quoted
-      .group(1)!
-      .replaceAllMapped(RegExp(r'\\(.)'), (m) => m.group(1)!);
+  return unescapeTypstString(quoted.group(1)!);
 }
 
 /// Locates the single `tylog.task(...)` call whose `id` field equals [id].

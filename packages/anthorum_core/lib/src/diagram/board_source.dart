@@ -1,7 +1,5 @@
 import 'dart:convert';
-
-String typstStringLiteral(String text) =>
-    '"${text.replaceAll('\\', '\\\\').replaceAll('"', '\\"').replaceAll('\n', '\\n').replaceAll('\r', '\\r').replaceAll('\t', '\\t')}"';
+import '../values.dart' show typstLineString;
 
 /// Typst source that draws [data] with the bundled anthorum-diagram package.
 ///
@@ -17,11 +15,11 @@ String boardTypstSource(
   // Read here: the package cannot read the files of the document.
   final read = [
     for (final MapEntry(:key, :value) in pictures.entries)
-      '${typstStringLiteral(key)}: '
-          'read(${typstStringLiteral('/$value')}, encoding: none)',
+      '${typstLineString(key)}: '
+          'read(${typstLineString('/$value')}, encoding: none)',
   ].join(', ');
   return '#import "@preview/anthorum-diagram:0.1.0": board\n'
-      '#board(json(bytes(${typstStringLiteral(jsonEncode(data))}))'
-      '${fit == null ? '' : ', fit: ${typstStringLiteral(fit)}'}'
+      '#board(json(bytes(${typstLineString(jsonEncode(data))}))'
+      '${fit == null ? '' : ', fit: ${typstLineString(fit)}'}'
       '${read.isEmpty ? '' : ', pictures: ($read)'})\n';
 }

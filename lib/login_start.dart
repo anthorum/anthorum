@@ -1,5 +1,6 @@
 import 'dart:convert';
 import 'dart:io';
+import 'desktop.dart';
 
 import 'package:anthorum_core/storage.dart' show writeFileAtomic;
 
@@ -36,7 +37,7 @@ class LoginStart {
   /// test copy beside the real app: `ANTHORUM_INSTANCE`, whose login entry
   /// would replace the real app's).
   static LoginStart? forPlatform([Map<String, String>? environment]) =>
-      (Platform.isMacOS || Platform.isWindows || Platform.isLinux) &&
+      isDesktopPlatform &&
           ((environment ?? Platform.environment)['ANTHORUM_INSTANCE']?.trim() ??
                   '')
               .isEmpty

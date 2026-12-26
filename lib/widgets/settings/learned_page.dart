@@ -23,7 +23,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../workspace_controller.dart';
 import '../app_icons.dart';
 import '../constants.dart';
-import '../date_format.dart';
+import '../../date_format.dart';
 import '../ds/app_empty_state.dart';
 import '../ds/app_section.dart';
 import '../ds/app_tile.dart';

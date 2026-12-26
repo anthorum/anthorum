@@ -34,9 +34,8 @@ double textMargin(BoardCard card) {
 /// tint of the card surface, so text keeps its contrast in both themes.
 Color? cardTint(BuildContext context, BoardCard card) {
   if (isPlainText(card)) return Colors.transparent;
-  final hex = card.color;
-  if (hex == null || !RegExp(r'^#[0-9a-fA-F]{6}$').hasMatch(hex)) return null;
-  final colour = Color(int.parse(hex.substring(1), radix: 16) | 0xFF000000);
+  final colour = boardHexColor(card.color);
+  if (colour == null) return null;
   // A palette colour is shown as it is, not as a tint.
   if (card.extra['swatch'] == true) return colour;
   return Color.alphaBlend(

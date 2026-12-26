@@ -39,6 +39,7 @@ import 'package:anthorum/widgets/screenshot_view.dart';
 import 'package:anthorum/widgets/sync_dashboard.dart';
 import 'package:anthorum/widgets/work_surface.dart';
 import 'package:anthorum/widgets/journal_feed.dart';
+import 'package:anthorum/widgets/compact_date_title.dart';
 
 import 'support/main_places.dart';
 

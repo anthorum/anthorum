@@ -4,6 +4,7 @@ import 'typst_projects.dart';
 import 'validation.dart' show isSafeVaultPath;
 import 'settings_file.dart';
 import 'storage.dart';
+import 'values.dart' show slugify;
 
 /// Folder of document templates in a vault (DV.2): `templates/<name>/`, one
 /// folder per institution or kind (IADE dissertation in `templates/iade/`).
@@ -108,13 +109,8 @@ Future<List<String>> _filesUnder(VaultStorage storage, String folder) async {
 
 /// A folder-safe slug for a document name: `Final report` -> `final-report`.
 /// Letters of every script stay: `Мой отчёт` -> `мой-отчёт`.
-String documentSlug(String name) {
-  final slug = name
-      .toLowerCase()
-      .replaceAll(RegExp(r'[^\p{L}\p{M}\p{N}]+', unicode: true), '-')
-      .replaceAll(RegExp(r'^-+|-+$'), '');
-  return slug.isEmpty ? 'document' : slug;
-}
+String documentSlug(String name) =>
+    slugify(name, anyScript: true, fallback: 'document');
 
 /// New document from [template]: copies the template folder (without
 /// `template.json`) into `projects/<slug>/` and adds a Document entry to the

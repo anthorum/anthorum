@@ -296,7 +296,7 @@ import 'widgets/constants.dart';
 import 'widgets/add_to_note_sheet.dart';
 import 'widgets/sync_conflict_dialog.dart';
 import 'p2p/peer_entry.dart';
-import 'widgets/date_format.dart';
+import 'date_format.dart';
 import 'widgets/note_picker_sheet.dart';
 import 'widgets/share_from_sheet.dart';
 import 'widgets/entity_header.dart';
@@ -424,9 +424,12 @@ import 'workspace_controller.dart';
 import 'atlas.dart';
 import 'widgets/atlas_bar.dart';
 import 'due_phrase.dart';
+import 'widgets/compact_date_title.dart';
+import 'desktop.dart';
+import 'widgets/proposed_entities.dart';
 
 export 'widgets/app_version.dart';
-export 'widgets/date_format.dart';
+export 'date_format.dart';
 export 'widgets/sync_status.dart';
 export 'widgets/work_surface.dart'
     show TodayPage, continueReadingEligible, isTaskInTodayAgenda, isTaskOverdue;
@@ -551,10 +554,13 @@ String? refNoteHeading(String source) => _refNoteField(source, 'heading');
 /// The passage id a `label:` link points at.
 String? refNoteLabel(String source) => _refNoteField(source, 'label');
 
-String? _refNoteField(String source, String name) => RegExp(
-  '(?:^|[(,\\s])$name'
-  r'\s*:\s*"((?:\\.|[^"\\])*)"',
-).firstMatch(source)?.group(1)?.replaceAll(r'\"', '"').replaceAll(r'\\', r'\');
+String? _refNoteField(String source, String name) {
+  final match = RegExp(
+    '(?:^|[(,\\s])$name'
+    r'\s*:\s*"((?:\\.|[^"\\])*)"',
+  ).firstMatch(source);
+  return match == null ? null : unescapeTypstString(match.group(1)!);
+}
 
 /// The articles a "Relink vault" pass may rewrite.
 ///
@@ -774,9 +780,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   /// Paths of the repositories mapped in [vault], for the files a note names
   /// (Repo map); loaded once per vault and after a map update.
   RepoPathIndex? _repoPaths;
-  final _repoMapFollower = RepoMapFollower(
-    desktop: Platform.isMacOS || Platform.isWindows || Platform.isLinux,
-  );
+  final _repoMapFollower = RepoMapFollower(desktop: isDesktopPlatform);
   Timer? _repoMapTimer;
   Object? _repoPathsVault;
 
@@ -1523,7 +1527,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
         ),
       );
     }
-    if ((Platform.isMacOS || Platform.isWindows || Platform.isLinux) &&
+    if (isDesktopPlatform &&
         !Platform.environment.containsKey('FLUTTER_TEST')) {
       // A desktop whose owner said yes sends its own new screenshots to the
       // one inbox (InstantUpload/Screenshots, as the phone does). A PC named
@@ -1541,7 +1545,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
         ),
       );
     }
-    if ((Platform.isMacOS || Platform.isWindows || Platform.isLinux) &&
+    if (isDesktopPlatform &&
         !Platform.environment.containsKey('FLUTTER_TEST')) {
       // Old one-file-per-note enrichment records go into folder bundles, so
       // a first sync fetches a few hundred files instead of ten thousand.
@@ -2869,7 +2873,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
       }
       // Desktop: other tools write into the vault folder while the app runs.
       // The folder watcher covers changes while the window is in front.
-      if (Platform.isMacOS || Platform.isWindows || Platform.isLinux) {
+      if (isDesktopPlatform) {
         unawaited(workspace.refreshOnFocus());
       } else if (Platform.isAndroid &&
           workspace.entry?.storageKind == 'android-tree') {

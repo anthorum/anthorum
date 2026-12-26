@@ -3,7 +3,8 @@ import 'dart:io';
 import 'dart:math';
 
 import 'package:anthorum_core/anthorum_core.dart';
-import 'package:anthorum_core/values.dart' show typstString, escapeMarkup;
+import 'package:anthorum_core/values.dart'
+    show escapeMarkup, slugify, typstString;
 import 'package:anthorum_core/src/task_tools.dart';
 import 'package:anthorum_core/src/fact_write.dart';
 import 'package:anthorum_core/src/health_report.dart';
@@ -1359,10 +1360,7 @@ Future<Object> callMcpTool(
       final stampTime = now.add(Duration(seconds: number - 1));
       final stamp =
           '${stampTime.year.toString().padLeft(4, '0')}${two(stampTime.month)}${two(stampTime.day)}-${two(stampTime.hour)}${two(stampTime.minute)}${two(stampTime.second)}';
-      final slug = title
-          .toLowerCase()
-          .replaceAll(RegExp(r'[^a-z0-9]+'), '-')
-          .replaceAll(RegExp(r'^-+|-+$'), '');
+      final slug = slugify(title);
       final id = slug.isEmpty ? stamp : '$stamp-$slug';
       final header = serializeNoteHeader(
         NoteMetadataDraft(
