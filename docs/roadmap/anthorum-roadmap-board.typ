@@ -1076,6 +1076,13 @@ This is the one list of planned work. Every planned task is on it, under its goa
   tags: ("g1",),
 )
 
+#tylog.task(
+  id: "AUD.45.13",
+  text: "A page renamed only in letter case gets the same file name on every paired device (found by the device...",
+  status: "todo",
+  tags: ("g1",),
+)
+
 == G2 Plan in the app
 
 #tylog.task(
