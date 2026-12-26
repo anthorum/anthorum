@@ -960,7 +960,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
 #tylog.task(
   id: "AUD.42",
   text: "Platforms and engine, the 51 findings of the total audit in this area are closed (total audit of 25 Dec...",
-  status: "todo",
+  status: "done",
   tags: ("g1",),
 )
 
@@ -1275,7 +1275,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
 #tylog.task(
   id: "AUD.45.44",
   text: "The sync status does not say \"Synced\" or \"Not reachable\" while a big file is still on its way (row D.72 of...",
-  status: "todo",
+  status: "done",
   tags: ("g1",),
 )
 
@@ -1289,28 +1289,28 @@ This is the one list of planned work. Every planned task is on it, under its goa
 #tylog.task(
   id: "AUD.45.46",
   text: "Search finds a word written with й when the question has и, and the other way round (row D.74 of the...",
-  status: "todo",
+  status: "done",
   tags: ("g1",),
 )
 
 #tylog.task(
   id: "AUD.45.47",
   text: "The last places without a name for a screen reader are checked on main and named (row D.75 of the device...",
-  status: "todo",
+  status: "done",
   tags: ("g1",),
 )
 
 #tylog.task(
   id: "AUD.45.48",
   text: "Device test p21 runs to its end on the phone (row D.76 of the device check of 26 Dec 2026, detail in the...",
-  status: "todo",
+  status: "done",
   tags: ("g1",),
 )
 
 #tylog.task(
   id: "AUD.45.49",
   text: "A search result found by meaning shows text of the page, not code from its top (row D.77 of the device...",
-  status: "todo",
+  status: "done",
   tags: ("g1",),
 )
 
