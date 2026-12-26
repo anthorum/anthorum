@@ -291,14 +291,6 @@ This is the one list of planned work. Every planned task is on it, under its goa
 )
 
 #tylog.task(
-  id: "ID.46",
-  text: "Linux without a password store (no keyring service running)",
-  status: "todo",
-  tags: ("idea",),
-  properties: (column: "ideas"),
-)
-
-#tylog.task(
   id: "RN.4",
   text: "Note format upgrades that the app runs by itself, with a backup and a way back, for the next change of the...",
   status: "todo",
@@ -390,7 +382,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   dependencies: (),
   assignees: (),
   tags: ("roadmap",),
-  properties: (exit: "Phone, Mac and Linux sync one vault for 3 days with no \"no server\", crash or freeze; release", open-items: "17"),
+  properties: (exit: "Phone, Mac and Linux sync one vault for 3 days with no \"no server\", crash or freeze; release", open-items: "16"),
 )
 
 #tylog.task(
@@ -533,7 +525,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   dependencies: (),
   assignees: (),
   tags: ("roadmap",),
-  properties: (exit: "Checks under 15 minutes; a new cloud session has map, tests and decisions; next task in one command", open-items: "10"),
+  properties: (exit: "Checks under 15 minutes; a new cloud session has map, tests and decisions; next task in one command", open-items: "7"),
 )
 
 #tylog.task(
@@ -974,7 +966,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
 #tylog.task(
   id: "AUD.44",
   text: "Closing check of the total audit, every finding (about 1,006) is fixed, gone, or has a task and a written...",
-  status: "todo",
+  status: "done",
   tags: ("g1",),
 )
 
@@ -1318,6 +1310,13 @@ This is the one list of planned work. Every planned task is on it, under its goa
   id: "AUD.45.50",
   text: "The tries the device check could not make are made on the release build, with the list in the private...",
   status: "todo",
+  tags: ("g1",),
+)
+
+#tylog.task(
+  id: "AUD.44.1",
+  text: "The eight rows the closing check of 26 Dec 2026 left open are settled, each fixed or kept with a written...",
+  status: "done",
   tags: ("g1",),
 )
 
@@ -2365,8 +2364,8 @@ This is the one list of planned work. Every planned task is on it, under its goa
   id: "MV.2",
   text: "List the Portuguese course in the market",
   status: "done",
-  scheduled: "2026-12-28",
-  due: "2026-12-28",
+  scheduled: "2026-12-26",
+  due: "2026-12-26",
   dependencies: ("MV.1",),
   tags: ("g7",),
   properties: (column: "backlog"),
@@ -2869,8 +2868,8 @@ This is the one list of planned work. Every planned task is on it, under its goa
   id: "MV.1",
   text: "Move the Portuguese course to anthorum/course-pt-pt, as a rehearsal",
   status: "done",
-  scheduled: "2026-12-28",
-  due: "2026-12-28",
+  scheduled: "2026-12-26",
+  due: "2026-12-26",
   tags: ("g8",),
   properties: (column: "backlog"),
 )
@@ -2879,8 +2878,8 @@ This is the one list of planned work. Every planned task is on it, under its goa
   id: "MV.3",
   text: "Move the app to anthorum/anthorum",
   status: "done",
-  scheduled: "2026-12-28",
-  due: "2026-12-28",
+  scheduled: "2026-12-26",
+  due: "2026-12-26",
   dependencies: ("MV.1",),
   tags: ("g8",),
   properties: (column: "backlog"),
@@ -2890,8 +2889,8 @@ This is the one list of planned work. Every planned task is on it, under its goa
   id: "MV.4",
   text: "After the move, same day: new addresses, website and signing checks",
   status: "done",
-  scheduled: "2026-12-28",
-  due: "2026-12-28",
+  scheduled: "2026-12-26",
+  due: "2026-12-26",
   dependencies: ("MV.3",),
   tags: ("g8",),
   properties: (column: "backlog"),
@@ -3364,8 +3363,8 @@ This is the one list of planned work. Every planned task is on it, under its goa
   id: "RC.74",
   text: "Accept agent memory proposals quickly",
   status: "done",
-  scheduled: "2027-01-02",
-  due: "2027-01-02",
+  scheduled: "2026-12-26",
+  due: "2026-12-26",
   tags: ("g11",),
 )
 
@@ -3423,8 +3422,8 @@ This is the one list of planned work. Every planned task is on it, under its goa
   id: "FAST.6",
   text: "One command shows the next task",
   status: "done",
-  scheduled: "2026-12-27",
-  due: "2026-12-27",
+  scheduled: "2026-12-26",
+  due: "2026-12-26",
   dependencies: (),
   tags: ("g11",),
 )
@@ -3433,8 +3432,8 @@ This is the one list of planned work. Every planned task is on it, under its goa
   id: "FAST.7",
   text: "A task says when it is done and which files it touches",
   status: "done",
-  scheduled: "2026-12-27",
-  due: "2026-12-28",
+  scheduled: "2026-12-26",
+  due: "2026-12-26",
   dependencies: (),
   tags: ("g11",),
 )
@@ -3443,8 +3442,8 @@ This is the one list of planned work. Every planned task is on it, under its goa
   id: "FAST.8",
   text: "Cards open their code, and code shows its cards",
   status: "done",
-  scheduled: "2026-12-28",
-  due: "2026-12-29",
+  scheduled: "2026-12-26",
+  due: "2026-12-26",
   dependencies: ("FAST.7",),
   tags: ("g11",),
 )
@@ -3453,8 +3452,8 @@ This is the one list of planned work. Every planned task is on it, under its goa
   id: "FAST.9",
   text: "The repo map in the vault updates itself",
   status: "done",
-  scheduled: "2026-12-29",
-  due: "2026-12-30",
+  scheduled: "2026-12-26",
+  due: "2026-12-26",
   dependencies: (),
   tags: ("g11",),
 )
@@ -3463,8 +3462,8 @@ This is the one list of planned work. Every planned task is on it, under its goa
   id: "FAST.10",
   text: "The map names the tests for a change",
   status: "done",
-  scheduled: "2026-12-30",
-  due: "2026-12-30",
+  scheduled: "2026-12-26",
+  due: "2026-12-26",
   dependencies: (),
   tags: ("g11",),
 )
@@ -3513,8 +3512,8 @@ This is the one list of planned work. Every planned task is on it, under its goa
   id: "FAST.15",
   text: "Measure again and remove what did not help",
   status: "done",
-  scheduled: "2027-01-10",
-  due: "2027-01-10",
+  scheduled: "2026-12-26",
+  due: "2026-12-26",
   dependencies: (),
   tags: ("g11",),
 )
@@ -3584,8 +3583,8 @@ This is the one list of planned work. Every planned task is on it, under its goa
   text: "Answers are kept",
   status: "done",
   tags: ("g11",),
-  scheduled: "2027-01-08",
-  due: "2027-01-08",
+  scheduled: "2026-12-26",
+  due: "2026-12-26",
   properties: (
     "done-when": "The same question about the code is answered from the vault the second time",
     files: "tool/worker.py, tool/brief.py",
@@ -3998,7 +3997,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
 #tylog.task(
   id: "CON.12",
   text: "Tests say what they test and all of them run",
-  status: "todo",
+  status: "done",
   tags: ("g11",),
 )
 
