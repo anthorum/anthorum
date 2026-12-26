@@ -25,6 +25,9 @@ class KeptPage {
 
   /// Its files on this device; null when they could not be written.
   final String? _name;
+
+  /// Whether it would still be here after the app stops.
+  bool get onDevice => _name != null;
 }
 
 /// What a person scanned or typed and the vault does not have yet, kept on

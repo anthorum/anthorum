@@ -471,8 +471,12 @@ class _CollectionScreenState extends State<CollectionScreen> {
     if (_unsaved.isNotEmpty) {
       showSnack(
         context,
-        'Could not save ${pages(_unsaved.length)}. '
-        '${_unsaved.length == 1 ? 'It is' : 'They are'} kept on this device.',
+        _unsaved.every((page) => page.onDevice)
+            ? 'Could not save ${pages(_unsaved.length)}. '
+                  '${_unsaved.length == 1 ? 'It is' : 'They are'} kept on this '
+                  'device.'
+            : 'Could not save ${pages(_unsaved.length)}. Keep this screen open, '
+                  'free some space and try again.',
         action: SnackBarAction(
           label: 'Try again',
           onPressed: () => unawaited(_storeUnsaved()),

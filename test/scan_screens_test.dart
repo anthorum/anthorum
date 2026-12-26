@@ -736,7 +736,10 @@ void main() {
       () => again.evaluate().isNotEmpty,
       pump: const Duration(milliseconds: 50),
     );
-    expect(find.textContaining('Could not save 1 page.'), findsOneWidget);
+    expect(
+      find.text('Could not save 1 page. It is kept on this device.'),
+      findsOneWidget,
+    );
 
     // Leaving the collection, or a new start of the app, does not lose it.
     await tester.pumpWidget(const SizedBox());
@@ -759,6 +762,69 @@ void main() {
     final kept = Directory('${root.path}/.anthorum/scan-unsaved/${forms.id}');
     await settleUntil(tester, () => kept.listSync().isEmpty);
     expect(kept.listSync(), isEmpty);
+    await tester.pumpWidget(const SizedBox());
+    await _summariesSaved(tester, archive);
+    await tester.runAsync(() => deleteTempDir(root));
+  });
+
+  testWidgets('a page with no file on this device is not called kept', (
+    tester,
+  ) async {
+    late Directory root;
+    late _FullStorage storage;
+    late ScanArchive archive;
+    late ScanCollection forms;
+    final photo = encodeJpeg(
+      RgbaImage(Uint8List.fromList(List.filled(64 * 64 * 4, 200)), 64, 64),
+    );
+    await tester.runAsync(() async {
+      root = await Directory.systemTemp.createTemp('scan-nowhere');
+      storage = _FullStorage(root)..broken = false;
+      archive = ScanArchive(storage);
+      forms = await archive.createCollection('Forms');
+      storage.broken = true;
+      // The folder for kept pages cannot be made.
+      File('${root.path}/.anthorum/scan-unsaved')
+        ..createSync(recursive: true)
+        ..writeAsStringSync('');
+    });
+    await tester.pumpWidget(
+      MaterialApp(
+        home: CollectionScreen(
+          archive: archive,
+          collection: forms,
+          pickPhotos: () async => [photo],
+        ),
+      ),
+    );
+    await settleUntil(
+      tester,
+      () => find.text('No scans yet').evaluate().isNotEmpty,
+    );
+    await tester.tap(find.byTooltip('Import photos'));
+    await tester.pump();
+    final save = find.byWidgetPredicate(
+      (w) => w is IconButton && w.tooltip == 'Save page' && w.onPressed != null,
+    );
+    await settleUntil(tester, () => save.evaluate().isNotEmpty);
+    await tester.pump(const Duration(milliseconds: 500));
+    await tester.tap(save);
+    final again = find.text('Try again');
+    await settleUntil(
+      tester,
+      () => again.evaluate().isNotEmpty,
+      pump: const Duration(milliseconds: 50),
+    );
+    expect(find.textContaining('kept on this device'), findsNothing);
+    expect(find.textContaining('Keep this screen open'), findsWidgets);
+
+    storage.broken = false;
+    await tester.pump(const Duration(seconds: 1));
+    await tester.tap(again);
+    await settleUntilAsync(
+      tester,
+      () async => (await archive.scans(forms.id)).isNotEmpty,
+    );
     await tester.pumpWidget(const SizedBox());
     await _summariesSaved(tester, archive);
     await tester.runAsync(() => deleteTempDir(root));
