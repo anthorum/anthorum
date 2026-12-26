@@ -15,6 +15,9 @@ abstract interface class HomeHost {
 
   WorkspaceController get workspace;
 
+  /// The app a person runs, not a test of it.
+  bool get onDevice;
+
   VaultRegistry? get vaultRegistry;
 
   /// The open note has text that is not on disk yet.

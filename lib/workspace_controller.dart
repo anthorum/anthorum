@@ -162,9 +162,14 @@ class WorkspaceController extends ChangeNotifier {
     this.mountCacheDirectory,
     this.unsavedFolder,
     this.hasOltSession,
+    this.onDevice = false,
   }) : _reconcileTasks = reconcileTasks ?? taskScheduler.reconcile,
        _now = now ?? DateTime.now,
        _useForegroundService = useForegroundService ?? Platform.isAndroid;
+
+  /// The app a person runs: it watches the vault folder, looks for newer packs
+  /// and does its upkeep by itself. A test turns on the one it needs.
+  final bool onDevice;
 
   final Map<String, ModulePack> moduleUpdates = {};
   Future<void>? _moduleCheck;
@@ -569,8 +574,7 @@ class WorkspaceController extends ChangeNotifier {
   int _vaultGeneration = 0;
   bool _autoClusterStarted = false;
   @visibleForTesting
-  bool autoCluster =
-      !Platform.environment.containsKey('FLUTTER_TEST') && isDesktopPlatform;
+  late bool autoCluster = onDevice && isDesktopPlatform;
   // Read at vault open and after a recluster, never per edit: refreshDerived
   // runs on every change and must not do file I/O.
   Map<String, List<String>>? _clusterSnapshot;
@@ -1553,6 +1557,16 @@ class WorkspaceController extends ChangeNotifier {
     return changed;
   }
 
+  /// Indexes again, for a failed index and for "Try again" on pages that are
+  /// kept from the engine.
+  Future<void> readAgain(List<PkmsProblem> problems) async {
+    await vault?.retryPageReads([
+      for (final problem in problems)
+        if (problem.code == 'metadata-query-skipped') problem.subject,
+    ]);
+    await refreshIndex(always: true);
+  }
+
   /// [always] runs the scan even when the editor-revision guard says nothing
   /// was saved — for vault mutations the editor never sees (imports, deletes,
   /// bulk repairs). It does *not* disable the mtime+size scan cache: an
@@ -1570,7 +1584,7 @@ class WorkspaceController extends ChangeNotifier {
       status = _mountWarning!;
       notifyListeners();
     }
-    if (updateStatus && !Platform.environment.containsKey('FLUTTER_TEST')) {
+    if (updateStatus && onDevice) {
       unawaited(healTier1IfDue().then<void>((_) {}, onError: (_, _) {}));
     }
   }
@@ -1580,7 +1594,7 @@ class WorkspaceController extends ChangeNotifier {
   /// Desktop apps watch the vault folder so notes written by other tools
   /// show up while the window stays in front. Off in widget tests, which
   /// open many short-lived vaults; a test that needs it turns it on.
-  bool watchVaultFolder = !Platform.environment.containsKey('FLUTTER_TEST');
+  late bool watchVaultFolder = onDevice;
 
   void _startVaultWatch(Vault opened, VaultStorage storage, int generation) {
     _stopVaultWatch();

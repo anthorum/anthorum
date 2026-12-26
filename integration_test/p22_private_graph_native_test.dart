@@ -61,6 +61,7 @@ void main() {
       await tester.pumpWidget(
         MaterialApp(
           home: HomeScreen(
+            onDevice: true,
             startup: () async {},
             databaseOpener: () async => database,
             databaseCloser: (database) async {

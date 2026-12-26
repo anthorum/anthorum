@@ -76,6 +76,7 @@ void main() {
         await storage.writeBytes(path, Uint8List.fromList([i & 255, 10, 13]));
       }
       final controller = WorkspaceController(
+        onDevice: true,
         taskScheduler: TaskScheduler(),
         reconcileTasks: (_) async {},
       );

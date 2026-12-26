@@ -8,41 +8,28 @@ import 'package:anthorum_core/anthorum_core.dart'
         InstalledModule,
         RegistryEntry;
 import 'package:anthorum_core/helper_name.dart';
-import 'package:anthorum_core/search_index.dart';
-import 'package:anthorum_core/validation.dart';
 import 'package:anthorum_core/values.dart';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:pdfrx/pdfrx.dart' show PdfDocument;
 
 import '../ai/ai_settings.dart';
 import '../anthorum_home.dart';
 import '../audio/processing_policy.dart';
 import '../battery_mode.dart';
 import '../controlled_editor.dart';
-import '../database/anthorum_database.dart';
 import '../desktop_updater.dart' as updater;
 import '../ds/app_sheet.dart';
 import '../ds/constants.dart';
 import '../ds/snack.dart';
 import '../knowledge_screen.dart';
-import '../models.dart';
 import '../nextcloud_sync.dart';
-import '../pdf/paper_link.dart';
-import '../pdf/pdf_reader_screen.dart';
-import '../platform_file_actions.dart';
-import '../retrieval/hybrid_search.dart';
 import '../scanner.dart';
 import '../screenshots_ocr.dart';
 import '../sync_status.dart';
-import '../table/csv_row_counts.dart';
-import '../table/table_entry.dart';
 import '../task_scheduler.dart';
 import '../vault.dart';
 import '../vault_registry.dart';
 import '../widgets/ai_setup_share_sheet.dart';
-import '../widgets/audio_note_screen.dart' show AudioTab;
-import '../widgets/audio_sheets.dart';
 import '../widgets/settings/settings_catalog.dart';
 import 'home_flow.dart';
 
@@ -52,27 +39,9 @@ abstract interface class SettingsHost implements HomeHost {
 
   bool get androidSelfUpdatable;
 
-  Map<String, Future<void>> get attachTasks;
-
   BatteryMode? get batteryMode;
 
-  bool get bookImportOn;
-
   Future<void> checkForUpdates({required bool silent});
-
-  Future<bool> convertPdfFile(
-    NoteRef paper,
-    PdfDocument document, {
-    required void Function() closeReader,
-  });
-
-  CsvRowCounts get csvRowCounts;
-
-  Future<AnthorumDatabase?> databaseForVault(VaultEntry entry);
-
-  int get destinationGeneration;
-
-  set destinationGeneration(int value);
 
   void enterView(String next);
 
@@ -94,29 +63,7 @@ abstract interface class SettingsHost implements HomeHost {
 
   void Function(ThemeMode)? get onThemeModeChanged;
 
-  Future<void> openAudioAsset(
-    String assetPath, {
-    AudioTab? tab,
-    bool open,
-    bool shared,
-    String? sourceApp,
-  });
-
-  Future<bool> openNote(
-    String path, {
-    String? heading,
-    String? passage,
-    int? generation,
-    bool rememberView,
-    String? searchQuery,
-    int? searchOffset,
-  });
-
   int get pairedDeviceCount;
-
-  int get primaryDestination;
-
-  set primaryDestination(int value);
 
   void processingJobWritten(Vault currentVault, String path);
 
@@ -125,13 +72,6 @@ abstract interface class SettingsHost implements HomeHost {
   Future<void> rebuildIndex({bool force});
 
   Future<void> relinkVault();
-
-  void rememberView({
-    KnowledgeView? knowledge,
-    String? searchQuery,
-    bool today,
-    String? page,
-  });
 
   Set<String> get reservedTaskIds;
 
@@ -175,7 +115,7 @@ abstract interface class SettingsHost implements HomeHost {
   Future<void> updateModule(InstalledModule module);
 }
 
-/// Settings, search over notes and the files a page opens.
+/// Settings, and the help for a Typst error.
 class SettingsFlow extends HomeFlow<SettingsHost> {
   SettingsFlow(super.home);
 
@@ -217,74 +157,6 @@ class SettingsFlow extends HomeFlow<SettingsHost> {
   void _closeSettings(BuildContext context) => Navigator.of(context).popUntil(
     (route) => !(route.settings.name?.startsWith(kSettingsRoute) ?? false),
   );
-
-  Future<List<PkmsSearchResult>> searchNotes(
-    VaultIndex fallbackIndex,
-    String query, {
-    String? tag,
-    String? status,
-  }) async {
-    final recent = workspace.recentWrites.search(
-      query,
-      tag: tag,
-      status: status,
-    );
-    final activeEntry = workspace.entry;
-    Future<List<PkmsSearchResult>>? workerResults;
-    if (activeEntry != null) {
-      try {
-        final db = await home.databaseForVault(activeEntry);
-        if (db != null && await db.nodeProjectionComplete()) {
-          // SQLite FTS and the worker's index answer side by side.
-          workerResults = workspace.searchNotes(
-            query,
-            tag: tag,
-            status: status,
-          );
-          final ids = await db.searchNodeIds(query);
-          final byId = {for (final note in fallbackIndex.notes) note.id: note};
-          final pathsById = await db.nodePathsForIds(ids);
-          return [
-            ...mergeKeywordResults(
-              [
-                for (var i = 0; i < ids.length; i++)
-                  if ((byId[ids[i]] ??
-                          fallbackIndex.notesByPath[pathsById[ids[i]]])
-                      case final NoteRef note)
-                    if ((tag == null || note.tags.contains(tag)) &&
-                        (status == null || note.properties['status'] == status))
-                      PkmsSearchResult(
-                        id: note.id,
-                        path: note.path,
-                        title: note.title,
-                        kind: note.kind,
-                        tags: note.tags,
-                        score: ids.length - i,
-                      ),
-              ],
-              // A worker that failed costs its half, not what SQLite found.
-              ids.isEmpty
-                  ? await workerResults
-                  : await workerResults.onError((_, _) => const []),
-              recent: recent,
-              query: query,
-            ),
-          ];
-        }
-      } catch (_) {
-        // The derived index is optional; preserve the existing search path.
-      }
-    }
-    return [
-      ...mergeKeywordResults(
-        const [],
-        await (workerResults ??
-            workspace.searchNotes(query, tag: tag, status: status)),
-        recent: recent,
-        query: query,
-      ),
-    ];
-  }
 
   void showSettings() {
     final initialStorageHealth = vault == null
@@ -676,258 +548,6 @@ class SettingsFlow extends HomeFlow<SettingsHost> {
         ],
       ),
     );
-  }
-
-  /// Opens a vault file. A PDF opens with its paper page, so highlights
-  /// save there; [asPaper] false (a built project PDF) opens it read-only.
-  Future<void> openAttachment(
-    String path, {
-    Passage? initialPassage,
-    bool asPaper = true,
-    bool createPaper = false,
-  }) async {
-    final v = vault;
-    if (v == null || !isSafeVaultPath(path)) return;
-    try {
-      await home.attachTasks[path];
-      if (path.toLowerCase().endsWith('.csv')) {
-        if (!context.mounted || vault != v) return;
-        if (await openTableForAttachment(
-          context,
-          v.storage,
-          path,
-          onClosed: () => home.csvRowCounts.refresh(path),
-        )) {
-          return;
-        }
-      }
-      if (path.toLowerCase().endsWith('.pdf')) {
-        final entry = workspace.entry;
-        final bytes = await v.storage.readBytes(path);
-        final db = entry == null ? null : await home.databaseForVault(entry);
-        if (!context.mounted || vault != v) return;
-        Future<void> readOnly() => Navigator.of(context).push<void>(
-          MaterialPageRoute(
-            builder: (_) =>
-                PdfReaderScreen(bytes: bytes, path: path, database: null),
-          ),
-        );
-        if (!asPaper) return await readOnly();
-        var paperPages = paperPagesForPdf(
-          index ?? const VaultIndex(notesByPath: {}, backlinksByTarget: {}),
-          path,
-        );
-        NoteRef? paper;
-        if (paperPages.isEmpty) {
-          final create = createPaper
-              ? true
-              : await showDialog<bool>(
-                  context: context,
-                  builder: (context) => AlertDialog(
-                    title: const Text('Create a paper page for this PDF?'),
-                    content: Text(
-                      path
-                          .split('/')
-                          .last
-                          .replaceFirst(RegExp(r'\.[^.]*$'), ''),
-                    ),
-                    actions: [
-                      TextButton(
-                        onPressed: () => Navigator.pop(context, false),
-                        child: const Text('Just read'),
-                      ),
-                      FilledButton(
-                        onPressed: () => Navigator.pop(context, true),
-                        child: const Text('Create'),
-                      ),
-                    ],
-                  ),
-                );
-          if (!context.mounted || create == null || vault != v) return;
-          if (!create) return await readOnly();
-          final title = path
-              .split('/')
-              .last
-              .replaceFirst(RegExp(r'\.[^.]*$'), '');
-          final paperPath = await workspace.createPage(
-            title,
-            kind: 'paper',
-            exclusive: true,
-          );
-          final attached = await workspace.mutateNote(
-            paperPath,
-            (source) =>
-                '${source.trimRight()}\n\n#$helperName.attachment(${typstString('/$path')}, kind: "file")[PDF]\n',
-          );
-          if (!attached) {
-            throw StateError('Could not attach PDF to its paper page');
-          }
-          final source = await v.storage.readText(paperPath);
-          paper = scanNote(paperPath, source);
-        } else if (paperPages.length == 1) {
-          paper = paperPages.single;
-        } else {
-          paper = await showDialog<NoteRef>(
-            context: context,
-            builder: (context) => AlertDialog(
-              title: const Text('Choose a paper page'),
-              content: SizedBox(
-                width: double.maxFinite,
-                child: ListView(
-                  shrinkWrap: true,
-                  children: [
-                    for (final candidate in paperPages)
-                      ListTile(
-                        title: Text(candidate.title),
-                        onTap: () => Navigator.pop(context, candidate),
-                      ),
-                  ],
-                ),
-              ),
-              actions: [
-                TextButton(
-                  onPressed: () => Navigator.pop(context),
-                  child: const Text('Cancel'),
-                ),
-              ],
-            ),
-          );
-          if (!context.mounted || paper == null || vault != v) return;
-          final primaryPath = path.replaceFirst(RegExp(r'^/+'), '');
-          if (!await workspace.mutateNote(
-            paper.path,
-            (source) => replaceNoteProperty(source, 'pdf-primary', primaryPath),
-          )) {
-            throw StateError('Could not choose the primary paper page');
-          }
-        }
-        final selectedPaper = paper;
-        final paperSource = await v.storage.readText(selectedPaper.path);
-        final passages = parsePassages(paperSource);
-        late final MaterialPageRoute<void> readerRoute;
-        Future<void> createNoteFromPassage(Passage passage) async {
-          final title = passageNoteTitle(
-            selectedPaper.properties['citekey'] as String? ??
-                selectedPaper.title,
-            passage,
-          );
-          final notePath = await workspace.createPage(title);
-          final ref =
-              '#$helperName.ref-note(${typstString(selectedPaper.id)})[${escapeMarkup(selectedPaper.title)}, p. ${passage.page}]';
-          final body = '$ref\n\n#quote[${escapeMarkup(passage.quote)}]';
-          await workspace.mutateNote(
-            notePath,
-            (source) => '${source.trimRight()}\n\n$body\n',
-          );
-          if (!context.mounted) return;
-          // Close the reader so the new note is what the reader sees next.
-          if (readerRoute.isActive) {
-            Navigator.of(context).removeRoute(readerRoute);
-          }
-          await openPath(notePath);
-        }
-
-        if (!context.mounted) return;
-        readerRoute = MaterialPageRoute(
-          builder: (_) => PdfReaderScreen(
-            bytes: bytes,
-            path: path,
-            database: db,
-            passages: passages,
-            passageIdStem:
-                selectedPaper.properties['citekey'] as String? ??
-                selectedPaper.path
-                    .split('/')
-                    .last
-                    .replaceFirst(RegExp(r'\.typ$'), ''),
-            initialPassage: initialPassage,
-            onSavePassage: (passage) => workspace.mutateNote(
-              selectedPaper.path,
-              (source) => appendPassage(source, passage),
-            ),
-            onCommentPassage: (id, comment) => workspace.mutateNote(
-              selectedPaper.path,
-              (source) => setPassageComment(source, id, comment),
-            ),
-            onNewNoteFromPassage: (passage) => createNoteFromPassage(passage),
-            // Pages of this PDF are listed on the paper page already.
-            onConvert:
-                !home.bookImportOn ||
-                    paperSource.contains(typstString('${selectedPaper.id}-001'))
-                ? null
-                : (document) => home.convertPdfFile(
-                    selectedPaper,
-                    document,
-                    closeReader: () {
-                      if (readerRoute.isActive) {
-                        Navigator.of(context).removeRoute(readerRoute);
-                      }
-                    },
-                  ),
-            convertDeclined: selectedPaper.properties['convert'] == 'no',
-            onDeclineConvert: () => unawaited(
-              workspace.mutateNote(
-                selectedPaper.path,
-                (source) => replaceNoteProperty(source, 'convert', 'no'),
-              ),
-            ),
-          ),
-        );
-        await Navigator.of(context).push<void>(readerRoute);
-      } else if (isAudioPath(path)) {
-        await home.openAudioAsset(path);
-      } else {
-        await openPlatformFile(
-          v.storage,
-          path,
-          localRoot: home.localVaultDirectory,
-        );
-      }
-    } catch (error, stack) {
-      failed('open the file', error, stack);
-    }
-  }
-
-  Future<String?> citationPath(ChunkCitation citation, VaultIndex ix) async {
-    final entry = workspace.entry;
-    final db = entry == null ? null : await home.databaseForVault(entry);
-    final pathsById = db == null
-        ? const <String, String>{}
-        : await db.nodePathsForIds([citation.sourceId]);
-    final locatorsById = db == null
-        ? const <String, String>{}
-        : await db.sourceLocatorsForIds([citation.sourceId]);
-    return resolveCitationPath(
-      sourceId: citation.sourceId,
-      sourceLocator: citation.sourceLocator,
-      sourceTitle: citation.sourceTitle,
-      pathsById: pathsById,
-      locatorsById: locatorsById,
-      titlesByPath: {for (final note in ix.notes) note.path: note.title},
-    );
-  }
-
-  Future<void> openSearchNote(
-    String path,
-    int previousDestination, {
-    required String query,
-    required int offset,
-  }) async {
-    final selection = ++home.destinationGeneration;
-    Navigator.of(context).pop();
-    rebuild(() => home.primaryDestination = previousDestination);
-    await workspace.materializeEvent(path);
-    if (!mounted || selection != home.destinationGeneration) return;
-    if (await home.openNote(
-          path,
-          rememberView: false,
-          searchQuery: query,
-          searchOffset: offset,
-        ) &&
-        mounted) {
-      home.rememberView(knowledge: KnowledgeView.search);
-      rebuild(() {});
-    }
   }
 
   /// Settings > AI > Share as setup: cuts the chosen servers and tasks into

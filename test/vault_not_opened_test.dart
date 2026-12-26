@@ -55,6 +55,98 @@ void main() {
       entry.uri.pathSegments.lastWhere((s) => s.isNotEmpty),
   ];
 
+  // The tests with two vaults stay first: after a full start of the app, their
+  // real file work does not end under the test clock.
+  Future<void> settle(WidgetTester tester, Finder finder) async {
+    for (var i = 0; i < 60 && finder.evaluate().isEmpty; i++) {
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 20)),
+      );
+      await tester.pump(const Duration(milliseconds: 100));
+    }
+  }
+
+  // A spinner is on screen: nothing to settle.
+  Future<void> turn(WidgetTester tester) async {
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
+  }
+
+  for (final way in ['switching to it', 'disconnecting the open one']) {
+    testWidgets('a registered vault whose folder is not there asks when '
+        '$way, and Cancel makes nothing', (tester) async {
+      final mine = '${base.path}/mine';
+      final theirs = '${base.path}/theirs';
+      final registry = (await tester.runAsync(() async {
+        await Vault(Directory(mine)).ensureCreated();
+        await File('${base.path}/vaults.json').writeAsString(
+          jsonEncode({
+            'version': 3,
+            'active': 'mine',
+            'deviceId': 'this-device',
+            'onboardingComplete': true,
+            'vaults': [
+              VaultEntry(id: 'mine', name: 'Mine', path: mine).toJson(),
+              VaultEntry(id: 'theirs', name: 'Theirs', path: theirs).toJson(),
+            ],
+          }),
+        );
+        return VaultRegistry.load();
+      }))!;
+      tester.view.physicalSize = const Size(800, 1400);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      await tester.pumpWidget(
+        MaterialApp(home: HomeScreen(startup: () async {})),
+      );
+      await tester.pump();
+      final dynamic home = tester.state(find.byType(HomeScreen));
+      home.vaultRegistry = registry;
+      final open = Vault(Directory(mine));
+      home.workspace.vault = open;
+      home.workspace.notifyListeners();
+      await tester.pump(const Duration(seconds: 1));
+      final before = folders();
+
+      await tester.tap(find.text('More').last);
+      await turn(tester);
+      await tester.tap(find.text('Vaults'));
+      await settle(tester, find.text('Theirs'));
+      await turn(tester);
+      if (way == 'switching to it') {
+        await tester.tap(find.text('Theirs'));
+      } else {
+        await tester.tap(find.byTooltip('Vault actions').first);
+        await turn(tester);
+        await turn(tester);
+        await tester.tap(find.text('Disconnect (keep files)'));
+        await turn(tester);
+        await turn(tester);
+        await tester.tap(find.text('Disconnect'));
+      }
+      await settle(tester, find.text('Theirs did not open'));
+      expect(find.text('Theirs did not open'), findsOneWidget);
+      expect(folders(), before);
+
+      await tester.tap(find.text('Cancel'));
+      await tester.pump(const Duration(seconds: 1));
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 200)),
+      );
+      await tester.pump(const Duration(seconds: 1));
+      expect(folders(), before);
+      if (way == 'switching to it') {
+        final kept = await tester.runAsync(VaultRegistry.load);
+        expect(kept!.active.id, 'mine');
+        expect(home.workspace.vault, same(open));
+      } else {
+        expect(home.workspace.vault, isNull);
+      }
+      await tester.pumpWidget(const SizedBox());
+      await tester.pump(const Duration(minutes: 2));
+    });
+  }
+
   for (final (what, prepare) in [
     (
       'with a marker it cannot read',

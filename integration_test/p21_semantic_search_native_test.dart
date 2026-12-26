@@ -82,6 +82,7 @@ Future<void> main() async {
     await tester.pumpWidget(
       MaterialApp(
         home: HomeScreen(
+          onDevice: true,
           startup: () async {},
           databaseOpener: () async => database,
           databaseCloser: (value) async {

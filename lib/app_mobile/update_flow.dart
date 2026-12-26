@@ -31,7 +31,7 @@ class UpdateFlow extends HomeFlow<UpdateHost> {
   Future<void> autoCheckAndroidUpdate() async {
     final registry = vaultRegistry;
     if (_autoUpdateRunning || registry == null || !registry.autoUpdate) return;
-    if (Platform.environment.containsKey('FLUTTER_TEST')) return;
+    if (!home.onDevice) return;
     if (!apk_updater.updateCheckDue(registry.updateCheckedAt, DateTime.now())) {
       return;
     }

@@ -25,6 +25,40 @@ typedef ProposedMention = ({
   String line,
 });
 
+/// The lines of the pages that name [entity]; [read] gives a page's text.
+Future<List<ProposedMention>> proposedLines(
+  ProposedEntity entity,
+  Map<String, EnrichMentions> mentions,
+  VaultIndex index,
+  Future<String> Function(String path) read,
+) async {
+  final variants = entity.surfaces.map(enrichKey).toSet();
+  final result = <ProposedMention>[];
+  for (final path in entity.notes) {
+    final matching =
+        mentions[path]?.mentions
+            .where((m) => variants.contains(enrichKey(m.surface)))
+            .toList() ??
+        [];
+    if (matching.isEmpty) continue;
+    try {
+      final sourceLines = (await read(path)).split('\n');
+      for (final mention in matching) {
+        if (mention.line < 1 || mention.line > sourceLines.length) continue;
+        result.add((
+          path: path,
+          title: index.notesByPath[path]?.title ?? path,
+          subtitle: path.split('/').first,
+          line: proposalPlainLine(sourceLines[mention.line - 1]),
+        ));
+      }
+    } on Exception catch (_) {
+      // A missing note must not prevent other proposals from loading.
+    }
+  }
+  return result;
+}
+
 class ProposedEntityCard extends StatelessWidget {
   const ProposedEntityCard({
     super.key,

@@ -1,19 +1,99 @@
-part of '../app_mobile.dart';
+import 'dart:async';
+import 'dart:convert';
+import 'dart:io';
+
+import 'package:anthorum_core/anthorum_core.dart'
+    show
+        AgeNoMatch,
+        Board,
+        buildReviewPackage,
+        ensureShareOwnerId,
+        GroupSpace,
+        installReview,
+        listShareRecords,
+        parseReviewPackage,
+        peekGroupBundle,
+        readBoard,
+        readGroupSpace,
+        readShareFile,
+        reviewerIdFromName,
+        ReviewPackageContents,
+        SharePackageContents,
+        ShareRecord,
+        shareRecordPath,
+        ShareSelect,
+        ShareSpaceRecord,
+        writeShareRecord;
+import 'package:file_picker/file_picker.dart';
+import 'package:flutter/services.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:typst_flutter/typst_flutter.dart';
+
+import '../diagnostics/app_log.dart';
+import '../ds/app_sheet.dart';
+import '../ds/remove_asks.dart';
+import '../ds/snack.dart';
+import '../p2p/live_share.dart' show LiveShareStatus, dropPickExtensions;
+import '../p2p/p2p_service.dart';
+import '../p2p/peer_entry.dart';
+import '../review/review_store.dart';
+import '../screenshots_auto_send.dart';
+import '../share_spaces.dart';
+import '../vault_registry.dart';
+import '../vault_storage.dart';
+import '../widgets/share_sheets.dart';
+import 'home_flow.dart';
+
+/// What [SharesFlow] needs from the home screen besides [HomeHost].
+abstract interface class SharesHost implements HomeHost {
+  Future<String?> askText(String title, {String? initialValue});
+
+  void magicFeedback(String message);
+
+  void openBoardScreen(BuildContext context, Board board);
+
+  Future<void> openGroupBytes(
+    VaultRegistry registry,
+    Uint8List bytes,
+    ({String from, bool invite, String name, String space}) peek,
+  );
+
+  Future<void> openVault(VaultEntry entry, {String? trigger});
+
+  P2pService? get p2pService;
+
+  Future<bool> shareFileBytes(
+    String name,
+    Uint8List bytes, {
+    required String extension,
+    required String mimeType,
+  });
+
+  Future<void> showGroup(GroupSpace space);
+
+  Future<void> startP2p({bool force});
+
+  Future<void> stopP2p();
+}
 
 /// Sharing (docs/sharing.md): the owner's Shares sheet and editor, and
 /// opening a `.anthorumshare` someone sent into a read-only shared space.
-extension _SharesFlow on _HomeScreenState {
-  Future<void> _showShares() async {
-    if (dirty && !await _save(syncAfter: false)) return;
+class SharesFlow extends HomeFlow<SharesHost> {
+  SharesFlow(super.home);
+
+  final _shareTurns = LiveShareTurns();
+
+  Future<void> showShares() async {
+    if (dirty && !await save(syncAfter: false)) return;
     final v = vault;
-    if (!mounted || v == null) return;
+    if (!context.mounted || v == null) return;
     final space = workspace.shareSpace;
     if (space != null) {
       final source = vaultRegistry?.active.shareSource;
       const phone = ScreenshotsSource();
       final autoSend = await readScreenshotsSend(v.storage);
       final reviewed = await countSpaceReviewNotes(v.storage);
-      if (!mounted) return;
+      if (!context.mounted) return;
       await showAppSheet<void>(
         context,
         builder: (context) => SharesSheet(
@@ -23,7 +103,7 @@ extension _SharesFlow on _HomeScreenState {
           space: space,
           liveSource: source == null ? null : ownerName(space, source),
           onLive: () => unawaited(
-            source == null ? _joinLiveShare(space) : _checkLiveShare(),
+            source == null ? _joinLiveShare(space) : checkLiveShare(),
           ),
           onSendScreenshots: () => unawaited(_sendShareScreenshots()),
           sendNewScreenshots: autoSend.on,
@@ -37,13 +117,13 @@ extension _SharesFlow on _HomeScreenState {
       return;
     }
     final group = await readGroupSpace(v.storage);
-    if (group != null) return _showGroup(group);
+    if (group != null) return home.showGroup(group);
     final shares = await listShareRecords(v.storage);
     final recipients = vaultRegistry?.active.shareRecipients ?? const [];
     final hasFamily =
         (index?.notes.any((n) => n.tags.contains('family-tree')) ?? false) &&
         !shares.any((s) => s.select.tags.contains('family-tree'));
-    if (!mounted) return;
+    if (!context.mounted) return;
     await showAppSheet<void>(
       context,
       isScrollControlled: true,
@@ -121,32 +201,30 @@ extension _SharesFlow on _HomeScreenState {
 
   Future<void> _editShare(ShareRecord initial, {bool isNew = false}) async {
     final v = vault;
-    final idx = index;
-    if (!mounted || v == null || idx == null) return;
+    var idx = index;
+    if (!context.mounted || v == null || idx == null) return;
     final result = await showAppSheet<ShareEditResult>(
       context,
       isScrollControlled: true,
       builder: (context) => ShareEditorSheet(
         initial: initial,
-        preview: (record) => previewShare(v.storage, idx, record),
+        // The file is built from the index of the list last shown.
+        preview: (r) => previewShare(v.storage, idx = index ?? idx!, r),
         devices: [
           for (final r in vaultRegistry?.active.shareRecipients ?? const [])
             if (r.shares.contains(initial.id)) (id: r.nodeId, name: r.name),
         ],
         onRemoveDevice: (id) => removeShareDevices(
           vaultRegistry!,
-          _p2p.p2pService,
+          home.p2pService,
           initial.id,
           [id],
         ),
         canRemove: !isNew,
       ),
     );
-    if (result == null || !mounted || vault != v) return;
-    if (result.action == ShareEditAction.remove) {
-      await _removeShare(initial);
-      return;
-    }
+    if (result == null || !context.mounted || vault != v) return;
+    if (result.action == ShareEditAction.remove) return _removeShare(initial);
     var record = result.record;
     if (isNew) {
       final existing = await listShareRecords(v.storage);
@@ -161,16 +239,16 @@ extension _SharesFlow on _HomeScreenState {
     try {
       await writeShareRecord(v.storage, record);
       if (result.action == ShareEditAction.save) {
-        if (mounted) showSnack(context, 'Saved ${record.name}');
+        if (context.mounted) showSnack(context, 'Saved ${record.name}');
         return;
       }
       if (result.action == ShareEditAction.invite) {
         await _inviteToShare(record);
         return;
       }
-      _magic.magicFeedback('Building ${record.name}…');
-      final file = await buildShareFile(v.storage, idx, record);
-      if (!mounted) return;
+      home.magicFeedback('Building ${record.name}…');
+      final file = await buildShareFile(v.storage, idx!, record);
+      if (!context.mounted) return;
       if (file.passphrase case final phrase?) {
         await showDialog<void>(
           context: context,
@@ -183,16 +261,16 @@ extension _SharesFlow on _HomeScreenState {
             },
           ),
         );
-        if (!mounted) return;
+        if (!context.mounted) return;
       }
-      await _share.shareFileBytes(
+      await home.shareFileBytes(
         '${record.name} v${file.version}',
         file.bytes,
         extension: 'anthorumshare',
         mimeType: 'application/octet-stream',
       );
     } catch (error) {
-      if (mounted) showShareError(context, 'share', error);
+      if (context.mounted) showShareError(context, 'share', error);
     }
   }
 
@@ -211,18 +289,18 @@ extension _SharesFlow on _HomeScreenState {
           share.name,
           liveDevices: recipients.length,
         ) ||
-        !mounted ||
+        !context.mounted ||
         vault != v) {
       return;
     }
     try {
-      await removeShareDevices(registry, _p2p.p2pService, share.id, [
+      await removeShareDevices(registry, home.p2pService, share.id, [
         for (final r in recipients) r.nodeId,
       ]);
       await v.storage.delete(shareRecordPath(share.id));
-      if (mounted) showSnack(context, 'Removed ${share.name}');
+      if (context.mounted) showSnack(context, 'Removed ${share.name}');
     } catch (error) {
-      if (mounted) showShareError(context, 'remove the share', error);
+      if (context.mounted) showShareError(context, 'remove the share', error);
     }
   }
 
@@ -233,17 +311,17 @@ extension _SharesFlow on _HomeScreenState {
     final v = vault;
     final idx = index;
     if (v == null || idx == null) return;
-    _magic.magicFeedback('Preparing ${record.name}…');
+    home.magicFeedback('Preparing ${record.name}…');
     await currentLivePackage(v.storage, idx, record.id);
-    await _p2p.startP2p(force: true);
-    final service = _p2p.p2pService;
-    if (!mounted || service == null) return;
+    await home.startP2p(force: true);
+    final service = home.p2pService;
+    if (!context.mounted || service == null) return;
     if (!service.running) {
       showSnack(context, service.unavailable ?? kDeviceSyncOff);
       return;
     }
     final code = await service.shareInviteCode(record.id);
-    if (!mounted) return;
+    if (!context.mounted) return;
     await showDialog<void>(
       context: context,
       builder: (context) => ShareInviteDialog(
@@ -266,7 +344,7 @@ extension _SharesFlow on _HomeScreenState {
     if (registry == null) return;
     var wrong = false;
     while (true) {
-      if (!mounted) return;
+      if (!context.mounted) return;
       final code = await showDialog<String>(
         context: context,
         builder: (context) => JoinShareDialog(
@@ -274,10 +352,10 @@ extension _SharesFlow on _HomeScreenState {
           wrong: wrong,
         ),
       );
-      if (code == null || !mounted) return;
-      await _p2p.startP2p(force: true);
-      final service = _p2p.p2pService;
-      if (!mounted || service == null) return;
+      if (code == null || !context.mounted) return;
+      await home.startP2p(force: true);
+      final service = home.p2pService;
+      if (!context.mounted || service == null) return;
       if (!service.running) {
         showSnack(context, service.unavailable ?? kDeviceSyncOff);
         return;
@@ -285,7 +363,7 @@ extension _SharesFlow on _HomeScreenState {
       try {
         final source = await service.joinShare(code);
         await registry.setShareSource(registry.active.id, source);
-        await _checkLiveShare();
+        await checkLiveShare();
         return;
       } on PeerError {
         wrong = true;
@@ -294,13 +372,13 @@ extension _SharesFlow on _HomeScreenState {
   }
 
   /// Shared space: fetches a newer version; [quiet] reports only an update.
-  Future<void> _checkLiveShare({bool quiet = false}) => _withShareSource((
+  Future<void> checkLiveShare({bool quiet = false}) => _withShareSource((
     service,
     source,
     space,
     name,
   ) async {
-    if (!quiet) _magic.magicFeedback('Asking $name…');
+    if (!quiet) home.magicFeedback('Asking $name…');
     final fetched = await service.fetchShare(source);
     List<String>? back;
     if (fetched.status != LiveShareStatus.unavailable) {
@@ -321,7 +399,7 @@ extension _SharesFlow on _HomeScreenState {
       await workspace.refreshIndex(updateStatus: false, always: true);
     }
     final news = liveShareNews(name, fetched, back, quiet: quiet);
-    if (news != null && mounted) showSnack(context, news);
+    if (news != null && context.mounted) showSnack(context, news);
   }, quiet: quiet);
 
   /// Runs [use] with the direct link to the owner; it goes after the last use.
@@ -337,11 +415,11 @@ extension _SharesFlow on _HomeScreenState {
     final name = ownerName(workspace.shareSpace, source);
     await _shareTurns.run(
       () async {
-        await _p2p.startP2p(force: true);
-        final service = _p2p.p2pService;
+        await home.startP2p(force: true);
+        final service = home.p2pService;
         if (service != null && service.running) {
           await use(service, source, entry.storage, name);
-        } else if (mounted && !quiet) {
+        } else if (context.mounted && !quiet) {
           showSnack(context, service?.unavailable ?? kDeviceSyncOff);
         }
       },
@@ -349,7 +427,7 @@ extension _SharesFlow on _HomeScreenState {
         if (registry.active.id == entry.id &&
             registry.active.peers.isEmpty &&
             registry.active.shareRecipients.isEmpty) {
-          await _p2p.stopP2p();
+          await home.stopP2p();
         }
       },
     );
@@ -363,10 +441,10 @@ extension _SharesFlow on _HomeScreenState {
       type: FileType.custom,
       allowedExtensions: dropPickExtensions,
     );
-    if (picked.isEmpty || !mounted) return;
+    if (picked.isEmpty || !context.mounted) return;
     await _withShareSource((service, source, _, name) async {
       String message;
-      _magic.magicFeedback('Sending ${picked.length} to $name…');
+      home.magicFeedback('Sending ${picked.length} to $name…');
       try {
         final files = [
           for (final file in picked)
@@ -378,7 +456,7 @@ extension _SharesFlow on _HomeScreenState {
         debugPrint('Send files: $error');
         message = notSentText(error, picked.length, name);
       }
-      if (mounted) showSnack(context, message);
+      if (context.mounted) showSnack(context, message);
     });
   }
 
@@ -386,7 +464,7 @@ extension _SharesFlow on _HomeScreenState {
   /// on, and starts from now so older screenshots never leave the phone.
   Future<bool> _setSendNewScreenshots(VaultStorage space, bool on) async {
     if (on && !await const ScreenshotsSource().requestAccess()) {
-      if (mounted) {
+      if (context.mounted) {
         showSnack(context, 'Anthorum needs photo access to send screenshots');
       }
       return false;
@@ -402,21 +480,21 @@ extension _SharesFlow on _HomeScreenState {
 
   /// Vaults -> Open shared file: pick a `.anthorumshare`, unlock it, install it
   /// into its shared space and open that space.
-  Future<void> _openSharedFile() async {
+  Future<void> openSharedFile() async {
     final registry = vaultRegistry;
     if (registry == null) return;
-    if (dirty && !await _save(syncAfter: false)) return;
+    if (dirty && !await save(syncAfter: false)) return;
     final picked = await FilePicker.pickFiles();
     final path = picked.isEmpty ? null : picked.single.path;
     if (path == null || !mounted) return;
-    await _openSharedBytes(await File(path).readAsBytes());
+    await openSharedBytes(await File(path).readAsBytes());
   }
 
-  Future<void> _openSharedBytes(Uint8List bytes) async {
+  Future<void> openSharedBytes(Uint8List bytes) async {
     final registry = vaultRegistry;
     if (registry == null) return;
     final group = peekGroupBundle(bytes);
-    if (group != null) return _openGroupBytes(registry, bytes, group);
+    if (group != null) return home.openGroupBytes(registry, bytes, group);
     // A `.anthorumreview` coming back from a reader goes into the open vault.
     final ReviewPackageContents review;
     try {
@@ -441,12 +519,12 @@ extension _SharesFlow on _HomeScreenState {
                 as String?;
       }
     } catch (_) {}
-    if (!mounted) return;
-    final name = (await _magic.askText(
+    if (!context.mounted) return;
+    final name = (await home.askText(
       'Your name, shown to ${space.owner.isEmpty ? 'the sender' : space.owner}',
       initialValue: saved,
     ))?.trim();
-    if (name == null || name.isEmpty || !mounted) return;
+    if (name == null || name.isEmpty || !context.mounted) return;
     try {
       await v.storage.createDirectory('mine');
       await v.storage.writeText(namePath, jsonEncode({'name': name}));
@@ -456,15 +534,15 @@ extension _SharesFlow on _HomeScreenState {
         reviewerId: reviewerIdFromName(name),
         builtAt: DateTime.now(),
       );
-      if (!mounted) return;
-      await _share.shareFileBytes(
+      if (!context.mounted) return;
+      await home.shareFileBytes(
         '${space.name} review',
         package.zip,
         extension: 'anthorumreview',
         mimeType: 'application/octet-stream',
       );
     } catch (error) {
-      if (mounted) showShareError(context, 'send the review', error);
+      if (context.mounted) showShareError(context, 'send the review', error);
     }
   }
 
@@ -482,7 +560,7 @@ extension _SharesFlow on _HomeScreenState {
         review,
         ownerId: await ensureShareOwnerId(v.storage),
       );
-      if (!mounted) return;
+      if (!context.mounted) return;
       unawaited(workspace.refreshIndex(always: true));
       showSnack(
         context,
@@ -491,7 +569,7 @@ extension _SharesFlow on _HomeScreenState {
         '${result.written.length} ${result.written.length == 1 ? 'page' : 'pages'}',
       );
     } catch (error) {
-      if (mounted) showShareError(context, 'add the review', error);
+      if (context.mounted) showShareError(context, 'add the review', error);
     }
   }
 
@@ -503,7 +581,7 @@ extension _SharesFlow on _HomeScreenState {
       try {
         contents = await readShareFile(bytes, passphrase: passphrase);
       } on AgeNoMatch catch (error) {
-        if (!mounted) return;
+        if (!context.mounted) return;
         if (!error.needsPassphrase) {
           showSnack(context, 'This share is locked to other devices');
           return;
@@ -515,16 +593,18 @@ extension _SharesFlow on _HomeScreenState {
         if (passphrase == null) return;
         wrong = true;
       } on FormatException catch (error) {
-        if (mounted) showSnack(context, 'Not a share file: ${error.message}');
+        if (context.mounted) {
+          showSnack(context, 'Not a share file: ${error.message}');
+        }
         return;
       }
     }
     try {
       final opened = await openSharedPackage(registry, contents);
-      if (!mounted) return;
+      if (!context.mounted) return;
       await registry.select(opened.entry);
-      await _openVault(opened.entry);
-      if (!mounted) return;
+      await home.openVault(opened.entry);
+      if (!context.mounted) return;
       final from = contents.owner.isEmpty ? '' : ' from ${contents.owner}';
       showSnack(
         context,
@@ -538,12 +618,14 @@ extension _SharesFlow on _HomeScreenState {
             .substring('boards/'.length)
             .replaceFirst(RegExp(r'\.board\.json$'), '');
         final board = await readBoard(opened.entry.storage, id);
-        if (board != null && mounted) _openBoardScreen(context, board);
+        if (board != null && context.mounted) {
+          home.openBoardScreen(context, board);
+        }
       } else if (open != null) {
-        await _openPath(open);
+        await openPath(open);
       }
     } catch (error) {
-      if (mounted) showShareError(context, 'open the share', error);
+      if (context.mounted) showShareError(context, 'open the share', error);
     }
   }
 }

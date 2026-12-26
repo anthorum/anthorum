@@ -139,6 +139,8 @@ Future<void> _runOnce(DateTime deadline) async {
       // trace below is this process's only channel.
       await checkHandover();
       if (handover) return;
+      // Only reads the list: the system ends this process for its own reasons.
+      await vault.trackPageReads(counts: false);
       MaintenanceIndexed? indexed;
       await for (final event in vault.maintenance.run(
         inspector: inspector,

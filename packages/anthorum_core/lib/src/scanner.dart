@@ -10,6 +10,7 @@ import 'helper_name.dart';
 import 'link_resolver.dart';
 import 'models.dart';
 import 'ontology.dart';
+import 'page_reads.dart';
 import 'part_of.dart';
 import 'short_commands.dart' show githubIssueMarkers;
 import 'storage.dart';
@@ -502,6 +503,7 @@ Future<VaultIndex> scanVaultStorage(
   bool syntaxOnly = false,
   NoteClaimsCache? claimsCache,
   SupportFilesCache? supportFiles,
+  PageReads? pageReads,
 }) async {
   stageMillis?['support-files'] = 0;
   stageMillis?['support-publish'] = 0;
@@ -548,6 +550,8 @@ Future<VaultIndex> scanVaultStorage(
   var consecutiveTimeouts = 0;
   var recoveries = 0;
   var inspectorStopped = false;
+
+  await pageReads?.start();
 
   // One read per scan, shared by every note. Absent or unusable is normal and
   // simply means no merges.
@@ -697,7 +701,18 @@ Future<VaultIndex> scanVaultStorage(
     // too, but out of its own much smaller slice — see
     // [maxFailedReinspectionsPerScan]. Both draw on the same overall cap, so
     // the worst case per scan is unchanged.
+    // Kept from the engine (see [PageReads]), or "Try again" was asked for it.
+    final kept =
+        matchesDisk &&
+        (pageReads?.skips(relative, cached!.contentHash) ?? false);
+    final again =
+        matchesDisk &&
+        !donated &&
+        activeInspector != null &&
+        (pageReads?.retries(relative, cached!.contentHash) ?? false);
     final retryFailed =
+        !kept &&
+        !again &&
         matchesDisk &&
         !donated &&
         cached!.metadataSource == 'fallback-inspected' &&
@@ -705,8 +720,10 @@ Future<VaultIndex> scanVaultStorage(
         failedReinspected < maxFailedReinspectionsPerScan &&
         reinspected < maxMetadataReinspectionsPerScan;
     final reinspect =
+        again ||
         retryFailed ||
-        (matchesDisk &&
+        (!kept &&
+            matchesDisk &&
             !donated &&
             (cached!.metadataSource == 'fallback' ||
                 cached.metadataSource == 'legacy' ||
@@ -737,6 +754,9 @@ Future<VaultIndex> scanVaultStorage(
               const <PkmsProblem>[],
         );
         notes[relative] = rederived;
+        if (kept && rederived.metadataSource == 'fallback-inspected') {
+          problems.add(_skippedProblem(relative));
+        }
         final reusedTasks = donated
             ? donorTasks[relative] ?? const <TaskRef>[]
             : cachedTasks[relative] ?? const <TaskRef>[];
@@ -793,7 +813,9 @@ Future<VaultIndex> scanVaultStorage(
       if (cached.metadataSource != 'typst-query' &&
           cached.metadataSource != 'project-file' &&
           cached.metadataSource != 'deferred') {
-        problems.add(_fallbackProblem(relative));
+        problems.add(
+          kept ? _skippedProblem(relative) : _fallbackProblem(relative),
+        );
       }
       onProgress?.call(fileIndex + 1, files.length);
       continue;
@@ -838,6 +860,7 @@ Future<VaultIndex> scanVaultStorage(
     // later check, was never re-inspected, and went to peers through the donor
     // as authoritative, since donors match on exactly this hash.
     contentHash = sha256.convert(bytes).toString();
+    final skip = pageReads?.skips(relative, contentHash) ?? false;
     if (inspectionFiles == null) {
       if (activeInspector == null) {
         inspectionFiles = const <String, Uint8List>{};
@@ -876,28 +899,36 @@ Future<VaultIndex> scanVaultStorage(
     var inspectionAttempted = false;
     try {
       QueriedMetadata? queried;
-      if (activeInspector != null) {
+      if (activeInspector != null && !skip) {
         inspectionAttempted = true;
+        final inspector = activeInspector;
+        final support = inspectionFiles;
+        final over = pageReads?.begin(relative, contentHash);
+        final read = Future.sync(
+          () => inspector.inspect(
+            TypstDocumentInput(
+              path: relative,
+              source: source,
+              files: _withMissingImages(
+                support,
+                source: source,
+                notePath: relative,
+                available: inspectionKeys,
+              ),
+            ),
+          ),
+        );
+        // Not after the time limit below: the engine still works then.
+        if (over != null) {
+          unawaited(read.then((_) => over(), onError: (_) => over()));
+        }
         queried = decodeAnthorumMetadataRecords(
-          await activeInspector
-              .inspect(
-                TypstDocumentInput(
-                  path: relative,
-                  source: source,
-                  files: _withMissingImages(
-                    inspectionFiles,
-                    source: source,
-                    notePath: relative,
-                    available: inspectionKeys,
-                  ),
-                ),
-              )
-              .timeout(typstInspectTimeout),
+          await read.timeout(typstInspectTimeout),
           path: relative,
         );
         problems.addAll(queried.problems);
       }
-      if (activeInspector != null) {
+      if (inspectionAttempted) {
         // A query got through: the worker is healthy, so reset both the
         // timeout streak and the recovery budget (a handful of bad notes
         // scattered through the vault should each get the full allowance).
@@ -917,7 +948,9 @@ Future<VaultIndex> scanVaultStorage(
               // not a failure, so it must not share a marker with one: the
               // retry below would recompile them every scan forever for an
               // answer that cannot change.
-              metadataSource: inspectionAttempted
+              metadataSource: skip
+                  ? 'fallback-inspected'
+                  : inspectionAttempted
                   ? 'no-metadata'
                   : syntaxOnly
                   ? 'deferred'
@@ -936,7 +969,10 @@ Future<VaultIndex> scanVaultStorage(
             ? _fallbackTasks(relative, locateTypstCalls(source))
             : _taskRefs(relative, queried.tasks),
       );
-      if (queried?.note == null && !(syntaxOnly && !inspectionAttempted)) {
+      if (skip) {
+        problems.add(_skippedProblem(relative));
+      } else if (queried?.note == null &&
+          !(syntaxOnly && !inspectionAttempted)) {
         problems.add(_fallbackProblem(relative));
       }
     } catch (error) {
@@ -1046,6 +1082,7 @@ Future<VaultIndex> scanVaultStorage(
     claimsCache: claimsCache,
   );
   stageMillis?['scan-finalize'] = stageTimer.elapsedMilliseconds;
+  await pageReads?.written;
   return index;
 }
 
@@ -1383,6 +1420,17 @@ PkmsProblem _fallbackProblem(String path) => PkmsProblem(
   message:
       'The title and details at the top of this page could not be read fully.',
   fix: 'Convert this page to the managed metadata header.',
+);
+
+/// A page that [PageReads] keeps from the engine.
+PkmsProblem _skippedProblem(String path) => PkmsProblem(
+  code: 'metadata-query-skipped',
+  severity: PkmsSeverity.warning,
+  subject: path,
+  message:
+      'The app stopped twice while reading this page, so it is read as plain '
+      'text now.',
+  fix: 'Change the page, or try again.',
 );
 
 VaultIndex _buildVaultIndex(

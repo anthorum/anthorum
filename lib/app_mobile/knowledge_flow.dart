@@ -1,18 +1,142 @@
-part of '../app_mobile.dart';
+import 'dart:async';
 
-extension _KnowledgeFlow on _HomeScreenState {
-  Future<void> _showKnowledge({
+import 'package:anthorum_core/anthorum_core.dart'
+    show
+        applyEdits,
+        Board,
+        HealOutcome,
+        healPreview,
+        healRunLine,
+        healSha,
+        pickTargetRecords;
+import 'package:anthorum_core/helper_name.dart';
+import 'package:anthorum_core/search_index.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../ds/app_sheet.dart';
+import '../ds/dialogs.dart';
+import '../ds/loading.dart';
+import '../ds/snack.dart';
+import '../knowledge_screen.dart';
+import '../models.dart';
+import '../project_file_guard.dart';
+import '../retrieval/hybrid_search.dart' show ChunkCitation;
+import '../retrieval/semantic_search_controller.dart';
+import '../saved_searches.dart';
+import '../scanner.dart';
+import '../surfaces.dart';
+import '../widgets/heal_cards.dart';
+import '../widgets/pick_link_target_sheet.dart';
+import '../widgets/primary_nav.dart';
+import 'home_flow.dart';
+
+/// What [KnowledgeFlow] needs from the home screen besides [HomeHost].
+abstract interface class KnowledgeHost implements HomeHost {
+  List<
+    ({
+      Board? board,
+      int destination,
+      KnowledgeView? knowledge,
+      Surface libraryTab,
+      String mode,
+      String? note,
+      String? searchQuery,
+    })
+  >
+  get backViews;
+
+  Future<bool> captureTimestamp();
+
+  Future<String?> citationPath(ChunkCitation citation, VaultIndex ix);
+
+  void Function()? get closeSearch;
+
+  set closeSearch(void Function()? value);
+
+  int get destinationGeneration;
+
+  set destinationGeneration(int value);
+
+  Future<void> ensureSemanticController({bool refresh});
+
+  bool leaveSearch();
+
+  Surface get libraryTab;
+
+  void loadOltForToday();
+
+  int get openGeneration;
+
+  set openGeneration(int value);
+
+  Future<bool> openNote(
+    String path, {
+    String? heading,
+    String? passage,
+    int? generation,
+    bool rememberView,
+    String? searchQuery,
+    int? searchOffset,
+  });
+
+  Future<void> openSearchNote(
+    String path,
+    int previousDestination, {
+    required String query,
+    required int offset,
+  });
+
+  int get primaryDestination;
+
+  set primaryDestination(int value);
+
+  List<String> recentPaths();
+
+  void rememberView({
+    KnowledgeView? knowledge,
+    String? searchQuery,
+    bool today,
+    String? page,
+  });
+
+  Future<List<PkmsSearchResult>> searchNotes(
+    VaultIndex fallbackIndex,
+    String query, {
+    String? tag,
+    String? status,
+  });
+
+  Future<void> selectDestination(int destination, {Surface? tab});
+
+  SemanticSearchController? get semantic;
+
+  Future<void> setTaskField(TaskRef task, String field, String value);
+
+  Future<void> setTaskStatus(TaskRef task, String nextStatus);
+
+  Future<void> showMoreMenu();
+
+  Future<void> showSyncDashboard();
+
+  Future<void> showToday();
+}
+
+/// Search over the whole vault, and what a result opens.
+class KnowledgeFlow extends HomeFlow<KnowledgeHost> {
+  KnowledgeFlow(super.home);
+
+  Future<void> showKnowledge({
     KnowledgeView initialView = KnowledgeView.search,
     String? initialQuery,
   }) async {
-    if (!mounted) return;
+    if (!context.mounted) return;
     final v = vault;
     if (v == null) return;
-    _loadOltForToday();
-    final generation = ++_destinationGeneration;
-    ++_openGeneration;
-    final previousDestination = primaryDestination;
-    _rebuild(() => primaryDestination = 3);
+    home.loadOltForToday();
+    final generation = ++home.destinationGeneration;
+    ++home.openGeneration;
+    final previousDestination = home.primaryDestination;
+    rebuild(() => home.primaryDestination = 3);
     final searchStore = SavedSearchStore(v.storage);
     var savedSearches = <SavedSearch>[];
     // A big vault that has just opened answers this read late: Search is
@@ -25,13 +149,13 @@ extension _KnowledgeFlow on _HomeScreenState {
     void navigate(int destination) {
       if (destination == 3) return;
       if (destination == 4) {
-        unawaited(_showMoreMenu());
+        unawaited(home.showMoreMenu());
         return;
       }
       // Problems, reached from Search by way of Settings, lies over it.
-      if (initialView != KnowledgeView.search) _leaveSearch();
+      if (initialView != KnowledgeView.search) home.leaveSearch();
       if (route.isActive) navigator.removeRoute(route);
-      unawaited(_selectDestination(destination));
+      unawaited(home.selectDestination(destination));
     }
 
     route = PageRouteBuilder<void>(
@@ -51,23 +175,27 @@ extension _KnowledgeFlow on _HomeScreenState {
                     String path,
                     String? query,
                   ) async {
-                    final selection = ++_destinationGeneration;
-                    final searchDestination = primaryDestination;
-                    _rebuild(() => primaryDestination = previousDestination);
+                    final selection = ++home.destinationGeneration;
+                    final searchDestination = home.primaryDestination;
+                    rebuild(
+                      () => home.primaryDestination = previousDestination,
+                    );
                     await workspace.materializeEvent(path);
                     // Search stays open until the note is actually shown.
                     final opened =
-                        mounted &&
-                        selection == _destinationGeneration &&
-                        await _openNote(
+                        context.mounted &&
+                        selection == home.destinationGeneration &&
+                        await home.openNote(
                           path,
                           rememberView: false,
                           searchQuery: query,
                         );
-                    if (!mounted) return;
+                    if (!context.mounted) return;
                     if (!opened) {
-                      if (selection == _destinationGeneration) {
-                        _rebuild(() => primaryDestination = searchDestination);
+                      if (selection == home.destinationGeneration) {
+                        rebuild(
+                          () => home.primaryDestination = searchDestination,
+                        );
                         showSnack(
                           context,
                           "Couldn't open ${ix.notesByPath[path]?.title ?? 'that page'}. "
@@ -79,15 +207,18 @@ extension _KnowledgeFlow on _HomeScreenState {
                     // An audio note pushes its own route above Search.
                     if (route.isActive) navigator.removeRoute(route);
                     // Search is a route; recreate it when leaving its editor.
-                    _rememberView(knowledge: initialView, searchQuery: query);
-                    _rebuild(() {});
+                    home.rememberView(
+                      knowledge: initialView,
+                      searchQuery: query,
+                    );
+                    rebuild(() {});
                   }
 
                   return KnowledgeScreen(
                     onNavigate: navigate,
                     readSource: v.readText,
                     repairLine: () => healRunLine(v.storage),
-                    recentPaths: _reading.recentPaths(),
+                    recentPaths: home.recentPaths(),
                     shelfPrefs: vaultRegistry?.shelfPrefs ?? const {},
                     onShelfPrefsChanged: (prefs) {
                       final registry = vaultRegistry;
@@ -100,13 +231,13 @@ extension _KnowledgeFlow on _HomeScreenState {
                         );
                       }
                     },
-                    onSetTaskStatus: _setTaskStatus,
-                    onSetTaskField: _setTaskField,
+                    onSetTaskStatus: home.setTaskStatus,
+                    onSetTaskField: home.setTaskField,
                     initialView: initialView,
                     initialQuery: initialQuery ?? '',
                     // Keep the Library kind when Search supports it.
                     initialKind: previousDestination == 2
-                        ? switch (_libraryTab) {
+                        ? switch (home.libraryTab) {
                             // Without an Articles list, Pages holds them.
                             .libraryNotes
                                 when !workspace.shows(.libraryArticles) =>
@@ -116,12 +247,8 @@ extension _KnowledgeFlow on _HomeScreenState {
                           }
                         : null,
                     index: ix,
-                    search: (query, tag, status) => _settings.searchNotes(
-                      ix,
-                      query,
-                      tag: tag,
-                      status: status,
-                    ),
+                    search: (query, tag, status) =>
+                        home.searchNotes(ix, query, tag: tag, status: status),
                     searchState: workspace,
                     // The worker loads its search index on the first query,
                     // so the screen only waits for the note index itself.
@@ -133,9 +260,9 @@ extension _KnowledgeFlow on _HomeScreenState {
                     // Checked per query: the controller may finish installing or
                     // indexing while the search screen is open.
                     vectorSearch: (query) async =>
-                        await _semantic?.searchNotes(query) ?? const [],
+                        await home.semantic?.searchNotes(query) ?? const [],
                     citedSearch: (query) async =>
-                        await _semantic?.citations(query) ?? const [],
+                        await home.semantic?.citations(query) ?? const [],
                     resolveMissing: (id) {
                       final note = ix.notesByPath[id];
                       if (note == null) return null;
@@ -151,26 +278,26 @@ extension _KnowledgeFlow on _HomeScreenState {
                     savedSearches: savedSearches,
                     onSaveSearch: (search) async {
                       savedSearches = await searchStore.add(search);
-                      _queueCloudSync();
+                      queueCloudSync();
                     },
                     onDeleteSearch: (search) async {
                       savedSearches = await searchStore.remove(search);
-                      _queueCloudSync();
+                      queueCloudSync();
                     },
                     problems: _knowledgeProblems(),
                     // Same close-and-open as a search hit, minus the reveal.
                     onOpenNote: (path) => unawaited(openFromSearch(path, null)),
                     onCaptureTimestamp: () {
                       Navigator.of(context).pop();
-                      unawaited(_captureTimestamp());
+                      unawaited(home.captureTimestamp());
                     },
                     onOpenSearchNote: (path, query) =>
                         openFromSearch(path, query),
                     onOpenSearchCitation: (citation, query) async {
                       if (citation.sourceKind == 'note') {
-                        final path = await _settings.citationPath(citation, ix);
+                        final path = await home.citationPath(citation, ix);
                         if (path == null) {
-                          if (mounted) {
+                          if (context.mounted) {
                             showSnack(
                               context,
                               'Could not open ${citation.sourceTitle ?? citation.sourceLocator}',
@@ -178,7 +305,7 @@ extension _KnowledgeFlow on _HomeScreenState {
                           }
                           return;
                         }
-                        await _settings.openSearchNote(
+                        await home.openSearchNote(
                           path,
                           previousDestination,
                           query: query,
@@ -202,24 +329,28 @@ extension _KnowledgeFlow on _HomeScreenState {
     );
     void close() {
       if (!route.isActive) return;
-      ++_destinationGeneration;
-      primaryDestination = previousDestination;
-      _rememberView(knowledge: initialView, searchQuery: initialQuery);
+      ++home.destinationGeneration;
+      home.primaryDestination = previousDestination;
+      home.rememberView(knowledge: initialView, searchQuery: initialQuery);
       navigator.removeRoute(route);
     }
 
-    if (initialView == KnowledgeView.search) _closeSearch = close;
+    if (initialView == KnowledgeView.search) home.closeSearch = close;
     final closed = navigator.push<void>(route);
     bool current() =>
-        mounted && generation == _destinationGeneration && vault == v;
+        context.mounted &&
+        generation == home.destinationGeneration &&
+        vault == v;
     Future<void> prepare() async {
-      if (dirty && !await _save()) {
+      if (dirty && !await save()) {
         if (current() && route.isActive) navigator.removeRoute(route);
         return;
       }
       if (!current()) return;
       // Builds the vector index off the UI isolate while the user types.
-      unawaited(_ensureSemanticController().then((_) => _semantic?.warmUp()));
+      unawaited(
+        home.ensureSemanticController().then((_) => home.semantic?.warmUp()),
+      );
       ready.value = true;
       unawaited(workspace.refreshIndex());
       try {
@@ -228,25 +359,25 @@ extension _KnowledgeFlow on _HomeScreenState {
         savedSearches = loaded;
         presetsLoaded.value = true;
       } catch (error) {
-        if (!mounted) return;
+        if (!context.mounted) return;
         showSettingsError(context, 'No saved searches', error);
       }
     }
 
     unawaited(prepare());
     await closed;
-    if (_closeSearch == close) _closeSearch = null;
+    if (home.closeSearch == close) home.closeSearch = null;
     // Ignore late storage completions once this route has closed.
     if (current()) {
-      ++_destinationGeneration;
+      ++home.destinationGeneration;
       // Back from Search returns to where it was opened: the Journal, the
       // Library, or the page that was open over one of them.
       if (initialView == KnowledgeView.search &&
           previousDestination == kJournalPlace &&
-          _backViews.isEmpty) {
-        await _showToday();
+          home.backViews.isEmpty) {
+        await home.showToday();
       } else {
-        _rebuild(() => primaryDestination = previousDestination);
+        rebuild(() => home.primaryDestination = previousDestination);
       }
     }
     // The outgoing route still listens during its reverse transition.
@@ -259,10 +390,14 @@ extension _KnowledgeFlow on _HomeScreenState {
   /// The Problems-screen view: everything except sync conflicts (which route to
   /// their own resolver).
   List<PkmsProblem> _knowledgeProblems() => [
-    ...appStateProblems(syncError: syncError, status: workspace.status),
-    ...(validation?.problems ?? index?.problems ?? const <PkmsProblem>[]).where(
-      (problem) => !problem.code.startsWith('sync-'),
+    ...appStateProblems(
+      syncError: workspace.syncError,
+      status: workspace.status,
     ),
+    ...(workspace.validation?.problems ??
+            index?.problems ??
+            const <PkmsProblem>[])
+        .where((problem) => !problem.code.startsWith('sync-')),
   ];
 
   /// Resolves a tile's (or a whole group's) problems from the Problems screen.
@@ -285,10 +420,10 @@ extension _KnowledgeFlow on _HomeScreenState {
       case 'ambiguous-link':
         return _pickLinkTarget(toFix.first);
       case 'app-sync-failed':
-        await _sync.showSyncDashboard();
+        await home.showSyncDashboard();
         return _knowledgeProblems();
-      case 'app-index-failed':
-        await workspace.refreshIndex(always: true);
+      case 'app-index-failed' || 'metadata-query-skipped':
+        await workspace.readAgain(toFix);
         return _knowledgeProblems();
       default:
         return null;
@@ -324,7 +459,7 @@ extension _KnowledgeFlow on _HomeScreenState {
         candidates: candidates,
       ),
     );
-    if (id == null || !mounted) return null;
+    if (id == null || !context.mounted) return null;
     final source = await v.readText(problem.subject);
     final record = pickTargetRecords(
       path: problem.subject,
@@ -335,14 +470,16 @@ extension _KnowledgeFlow on _HomeScreenState {
       device: workspace.deviceId ?? 'unknown',
     ).firstOrNull;
     if (record == null) {
-      if (mounted) showSnack(context, 'The link has changed; open the page');
+      if (context.mounted) {
+        showSnack(context, 'The link has changed; open the page');
+      }
       return null;
     }
     final preview = healPreview(source, record);
     final outcome = await workspace.acceptHealCard(
       HealCard(record, preview.before, preview.after),
     );
-    if (!mounted) return null;
+    if (!context.mounted) return null;
     if (outcome != HealOutcome.done) {
       showSnack(context, 'The link has changed; open the page');
       return _knowledgeProblems();
@@ -350,7 +487,7 @@ extension _KnowledgeFlow on _HomeScreenState {
     // Undo only while the note holds exactly what the pick wrote.
     final written = applyEdits(source, record);
     final now = await v.readText(problem.subject);
-    if (!mounted) return null;
+    if (!context.mounted) return null;
     showSnack(
       context,
       'Linked to ${candidates.firstWhere((c) => c.id == id).title}',
@@ -390,7 +527,7 @@ extension _KnowledgeFlow on _HomeScreenState {
         builder: (_) => TriageMissingPagesScreen(targets: targets),
       ),
     );
-    if (picked == null || picked.isEmpty || !mounted) return null;
+    if (picked == null || picked.isEmpty || !context.mounted) return null;
     if (picked.length > 100) {
       final go = await showConfirmDialog(
         context,
@@ -398,7 +535,7 @@ extension _KnowledgeFlow on _HomeScreenState {
         message: 'This writes ${picked.length} new pages, then reindexes once.',
         confirmLabel: 'Create',
       );
-      if (!go || !mounted) return null;
+      if (!go || !context.mounted) return null;
     }
     // One id namespace for the whole batch: nextNoteId otherwise dedups against
     // the last written index, which cannot know about the note created a
@@ -422,7 +559,7 @@ extension _KnowledgeFlow on _HomeScreenState {
       created++;
     }
     await workspace.refreshIndex(always: true);
-    if (!mounted) return null;
+    if (!context.mounted) return null;
     showSnack(context, 'Created $created pages');
     return _knowledgeProblems();
   }
@@ -443,14 +580,14 @@ extension _KnowledgeFlow on _HomeScreenState {
     if (v == null) return null;
     for (final problem in problems) {
       if (!await workspace.mutateNote(problem.subject, repairArticleTypst)) {
-        if (mounted) {
+        if (context.mounted) {
           showSnack(context, 'Repair stopped because the vault changed.');
         }
         return null;
       }
     }
     await workspace.waitForMutationRefresh();
-    if (!mounted) return null;
+    if (!context.mounted) return null;
     final remaining = _stillFlagged(problems, 'metadata-query-failed');
     final resolved = problems.length - remaining;
     showSnack(
@@ -495,7 +632,7 @@ extension _KnowledgeFlow on _HomeScreenState {
         changed = updated != source;
         return updated;
       })) {
-        if (mounted) {
+        if (context.mounted) {
           showSnack(context, 'Conversion stopped because the vault changed.');
         }
         return null;
@@ -504,7 +641,7 @@ extension _KnowledgeFlow on _HomeScreenState {
       if (!changed) alreadyManaged++;
     }
     await workspace.waitForMutationRefresh();
-    if (!mounted) return null;
+    if (!context.mounted) return null;
     final remaining = _stillFlagged(problems, 'metadata-fallback');
     final parts = [
       if (converted > 0)
@@ -554,8 +691,8 @@ extension _KnowledgeFlow on _HomeScreenState {
         ],
       ),
     );
-    if (choice == null || !mounted) return;
+    if (choice == null || !context.mounted) return;
     Navigator.pop(context); // leave the Problems screen
-    await _openPath(choice);
+    await openPath(choice);
   }
 }

@@ -207,13 +207,13 @@ extension _NavigationFlow on _HomeScreenState {
                         .firstOrNull)
               ?.replaceFirst(RegExp(r'^/+'), '');
       if (pdfPath != null) {
-        await _settings.openAttachment(pdfPath, initialPassage: passage);
+        await _attachments.openAttachment(pdfPath, initialPassage: passage);
       }
       return;
     }
     final attachment = tappedAttachmentPath(source);
     if (attachment != null) {
-      await _settings.openAttachment(attachment);
+      await _attachments.openAttachment(attachment);
       return;
     }
     final match = RegExp(
@@ -300,7 +300,9 @@ extension _NavigationFlow on _HomeScreenState {
       r'^#(?:tylog|anthorum)\.tag\("((?:\\.|[^"\\])*)"\)$',
     ).firstMatch(source)?.group(1);
     if (tag != null) {
-      await _showKnowledge(initialQuery: '#${unescapeTypstString(tag)}');
+      await _knowledge.showKnowledge(
+        initialQuery: '#${unescapeTypstString(tag)}',
+      );
       return;
     }
     if (allowEdit && protectedId != null) {
@@ -321,7 +323,7 @@ extension _NavigationFlow on _HomeScreenState {
       await _openNote(paper.path);
       return;
     }
-    final entry = (await _share.bibEntries())
+    final entry = (await _addToNote.bibEntries())
         .where((e) => e.key == key)
         .firstOrNull;
     if (!mounted) return;

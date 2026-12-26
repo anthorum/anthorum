@@ -1520,6 +1520,7 @@
         "packages/anthorum_core/lib/src/ascii_tree.dart",
         "packages/anthorum_core/lib/src/link_resolver.dart",
         "packages/anthorum_core/lib/src/models.dart",
+        "packages/anthorum_core/lib/src/page_reads.dart",
         "packages/anthorum_core/lib/src/scanner.dart",
         "packages/anthorum_core/lib/src/scanner/rename_helper.dart"
       ],
@@ -1734,6 +1735,10 @@
       "where": "whole app",
       "files": [
         "lib/app_mobile.dart",
+        "lib/app_mobile/add_to_note_flow.dart",
+        "lib/app_mobile/attachment_flow.dart",
+        "lib/app_mobile/document_flow.dart",
+        "lib/app_mobile/search_flow.dart",
         "lib/app_mobile/home_flow.dart",
         "lib/app_mobile/home_host.dart",
         "lib/app_mobile/navigation_flow.dart",

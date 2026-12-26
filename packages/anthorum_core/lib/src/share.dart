@@ -17,6 +17,7 @@ import 'scanner.dart'
     show
         locateTypstCalls,
         noteHeaderEnd,
+        notePropertyKeys,
         parsePropertyLine,
         removeNoteProperty,
         replaceNoteProperty;
@@ -486,21 +487,31 @@ Object? _yearsOnly(Object? value) => switch (value) {
   _ => value,
 };
 
-/// [text] without the body's `key:: value` lines of [key]: such a line is the
-/// same field as a header property. Lines anywhere in the body go, also those
-/// below the page's first run that the index does not read.
-String _removeBodyField(String text, String key) {
-  String name(String key) =>
-      key.trim().toLowerCase().replaceAll(RegExp(r'[ -]+'), '_');
-  final start = noteHeaderEnd(text) ?? 0;
-  final wanted = name(key);
-  final lines = text.substring(start).split('\n');
+/// A field's name as a share compares it: case, space, `-` and `_` do not
+/// tell two fields apart.
+String _fieldName(String key) =>
+    key.trim().toLowerCase().replaceAll(RegExp(r'[\s_-]+'), '_');
+
+/// [text] without the body's `key:: value` lines and the header's properties
+/// of the field [key]: both are the same field. Lines anywhere in the body go,
+/// also those below the page's first run that the index does not read.
+String _removeField(String text, String key) {
+  final wanted = _fieldName(key);
+  final start = noteHeaderEnd(text);
+  final lines = text.substring(start ?? 0).split('\n');
   final kept = [
     for (final line in lines)
-      if (parsePropertyLine(line)?.key != wanted) line,
+      if (_fieldName(parsePropertyLine(line)?.key ?? '') != wanted) line,
   ];
-  if (kept.length == lines.length) return text;
-  return '${text.substring(0, start)}${kept.join('\n')}';
+  if (kept.length != lines.length) {
+    text = '${text.substring(0, start ?? 0)}${kept.join('\n')}';
+  }
+  if (start != null) {
+    for (final own in notePropertyKeys(text)) {
+      if (_fieldName(own) == wanted) text = removeNoteProperty(text, own);
+    }
+  }
+  return text;
 }
 
 /// Whether [text] still names [path], also as `/assets/…` or `../assets/…`,
@@ -554,6 +565,7 @@ Future<SharePackage> buildSharePackage(
   final assets = <String>{};
   final cut = <String>[];
   final dropped = <String, int>{};
+  final drop = {for (final key in record.dropFields) _fieldName(key)};
 
   for (final note in wanted.notes) {
     var text = await storage.readText(note.path);
@@ -561,7 +573,7 @@ Future<SharePackage> buildSharePackage(
     if (limited.contains(note.path)) {
       for (final key in const ['adoptive_parents', 'partners']) {
         final value = note.properties[key];
-        if (value == null || record.dropFields.contains(key)) continue;
+        if (value == null || drop.contains(_fieldName(key))) continue;
         final years = _yearsOnly(value);
         if ('$years' != '$value') text = replaceNoteProperty(text, key, years);
       }
@@ -590,13 +602,12 @@ Future<SharePackage> buildSharePackage(
     cut.addAll(links.reversed);
     for (final key in record.dropFields) {
       final before = text;
-      text = _removeBodyField(text, key);
-      if (noteHeaderEnd(text) != null) text = removeNoteProperty(text, key);
+      text = _removeField(text, key);
       if (text != before) dropped[key] = (dropped[key] ?? 0) + 1;
     }
     if (limited.contains(note.path)) {
       for (final key in note.properties.keys) {
-        if (_limitedKeep.contains(key) || record.dropFields.contains(key)) {
+        if (_limitedKeep.contains(key) || drop.contains(_fieldName(key))) {
           continue;
         }
         text = removeNoteProperty(text, key);
@@ -606,7 +617,7 @@ Future<SharePackage> buildSharePackage(
       final year = born == null
           ? null
           : RegExp(r'\d{4}').firstMatch('$born')?[0];
-      if (born != null) {
+      if (born != null && !drop.contains('born')) {
         text = year == null
             ? removeNoteProperty(text, 'born')
             : replaceNoteProperty(text, 'born', year);

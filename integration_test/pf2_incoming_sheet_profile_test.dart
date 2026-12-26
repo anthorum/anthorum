@@ -54,7 +54,7 @@ void main() {
     SchedulerBinding.instance.addTimingsCallback(collect);
     addTearDown(() => SchedulerBinding.instance.removeTimingsCallback(collect));
 
-    await tester.pumpWidget(const AnthorumApp());
+    await tester.pumpWidget(const AnthorumApp(onDevice: true));
     final openDock = find.byKey(const ValueKey('today-dock-incoming'));
     final deadline = DateTime.now().add(const Duration(minutes: 2));
     while (openDock.evaluate().isEmpty && DateTime.now().isBefore(deadline)) {

@@ -1,4 +1,39 @@
-part of '../app_mobile.dart';
+import 'dart:async';
+
+import 'package:anthorum_core/anthorum_core.dart'
+    show
+        GitHubRepoRef,
+        NoteOrigin,
+        parseGitHubRepo,
+        readMounts,
+        RepoFileMention,
+        repoNodePrefix;
+import 'package:anthorum_core/enrich.dart';
+import 'package:file_picker/file_picker.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:share_plus/share_plus.dart';
+
+import '../atlas.dart';
+import '../atlas_views.dart';
+import '../date_format.dart';
+import '../desktop.dart';
+import '../ds/guarded.dart';
+import '../ds/loading.dart';
+import '../ds/snack.dart';
+import '../graph.dart';
+import '../graph_export.dart';
+import '../models.dart';
+import '../surfaces.dart';
+import '../thesis/project_bibliography.dart';
+import '../vault.dart';
+import '../vault_registry.dart';
+import '../voronoi_view.dart';
+import '../widgets/atlas_bar.dart';
+import '../widgets/enrich_review.dart';
+import '../widgets/work_surface.dart';
+import '../workspace_controller.dart';
+import 'enrich_flow.dart';
+import 'home_flow.dart';
 
 /// A built map: the bounded graph, how many nodes it had before the bound,
 /// and what the atlas bar shows.
@@ -9,23 +44,155 @@ typedef _AtlasGraph = ({
   bool suggestions,
 });
 
+/// What [GraphFlow] needs from the home screen besides [HomeHost].
+abstract interface class GraphHost implements HomeHost {
+  Future<void> acceptEnrich(
+    String path,
+    EnrichMention mention,
+    NoteRef target, {
+    bool refresh,
+  });
+
+  bool get awaitingNotes;
+
+  Future<NoteRef?> createEntity({
+    String? initialName,
+    String? initialKind,
+    List<String> partOf,
+  });
+
+  Future<void> deleteArticle(NoteRef ref, {bool logDeleted});
+
+  (String, EnrichView)? get enrichDecisions;
+
+  Future<void> enrichOnce(
+    Future<void> Function() action, {
+    bool wait,
+    void Function()? onBusy,
+  });
+
+  Future<void> importMarkdownArticles();
+
+  Future<
+    ({
+      List<ProposedEntity> candidates,
+      Map<
+        String,
+        List<({String line, String path, String subtitle, String title})>
+      >
+      lines,
+      Map<String, EnrichMentions> mentions,
+      List<ProposedEntity> proposals,
+    })
+  >
+  loadProposals(Vault v, VaultIndex currentIndex);
+
+  List<RecentNote> mergedRecent();
+
+  Future<void> newPage({String kind});
+
+  Future<bool> openDay(DateTime day);
+
+  Future<void> openRepoMap(
+    GitHubRepoRef repo, {
+    List<RepoFileMention> named,
+    NoteRef? namedBy,
+  });
+
+  EnrichDecision? pendingEnrichDecision(String from, String to);
+
+  void readPath(String path);
+
+  Future<void> rejectEnrich(String path, EnrichMention mention, NoteRef target);
+
+  Future<Set<String>> searchPaths(String query);
+
+  Future<void> setReadStatus(NoteRef note, String status);
+
+  Future<void> setRelevance(NoteRef note, String relevance);
+
+  Future<void> setTaskField(TaskRef task, String field, String value);
+
+  Future<void> setTaskStatus(TaskRef task, String nextStatus);
+
+  Future<void> shareGraphSvg(NoteGraph graph, Map<String, Offset> positions);
+
+  Future<void> showProposalSheet(
+    Vault v,
+    ({
+      List<ProposedEntity> candidates,
+      Map<
+        String,
+        List<({String line, String path, String subtitle, String title})>
+      >
+      lines,
+      Map<String, EnrichMentions> mentions,
+      List<ProposedEntity> proposals,
+    })
+    proposalData,
+    ProposedEntity entity,
+    BuildContext context, [
+    Future<bool> Function(ProposedEntity, String)? createProposal,
+  ]);
+}
+
 /// The graph pane: one [AtlasState] for every map, the filtered index each map
 /// is built from, and the graph cache.
-extension _GraphFlow on _HomeScreenState {
-  void _setAtlas(AtlasState next) => _rebuild(() {
+class GraphFlow extends HomeFlow<GraphHost> {
+  GraphFlow(super.home);
+
+  // Map, lens and filters of the graph pane (see graph_flow.dart).
+  AtlasState atlas = const AtlasState();
+
+  List<AtlasView>? _atlasViews;
+
+  /// Documents and mounted space names of the open vault, for the graph's
+  /// Scope filter (PG.1); loaded with the saved views.
+  List<({String label, String root})> _atlasDocuments = const [];
+
+  Map<String, String> _atlasSpaceNames = const {};
+
+  Vault? _atlasViewsVault;
+
+  (Object, VaultIndex)? _atlasIndexMemo;
+
+  (int, ({Map<String, int> kinds, Map<NoteOrigin, int> origins}))?
+  _atlasCountsMemo;
+
+  String? _graphSelectedPath;
+
+  // Concept/note path the local graph is rooted at when expanded from the map.
+  String? graphFocusPath;
+
+  final _graphCache =
+      <
+        ({
+          int revision,
+          int pendingRevision,
+          String mode,
+          int filter,
+          String? focus,
+          String? current,
+        }),
+        _AtlasGraph
+      >{};
+
+  int _graphCacheRevision = -1;
+
+  void _setAtlas(AtlasState next) => rebuild(() {
     // A new map starts at its own root, not at a hub opened in the old one.
-    if (next.map != _atlas.map) _graphFocusPath = null;
-    _atlas = next;
+    if (next.map != atlas.map) graphFocusPath = null;
+    atlas = next;
   });
 
   /// The index without hidden origins and kinds, once per revision, filter
   /// and focus. [keep] stays even when its kind is hidden.
   VaultIndex _atlasIndex(VaultIndex index, String? keep) {
-    final key = (workspace.indexRevision, _atlas.graphKey, keep);
+    final key = (workspace.indexRevision, atlas.graphKey, keep);
     if (_atlasIndexMemo case (final k, final cached) when k == key) {
       return cached;
     }
-    final filtered = filterIndexForAtlas(index, _atlas, keep: keep);
+    final filtered = filterIndexForAtlas(index, atlas, keep: keep);
     _atlasIndexMemo = (key, filtered);
     return filtered;
   }
@@ -54,8 +221,8 @@ extension _GraphFlow on _HomeScreenState {
     String? current,
     List<ProposedEntity> proposals,
   ) {
-    final graphFocus = _graphFocusPath ?? current;
-    final enrichView = _enrichDecisions;
+    final graphFocus = graphFocusPath ?? current;
+    final enrichView = home.enrichDecisions;
     final pending = enrichView != null && enrichView.$1 == graphFocus
         ? [
             for (final decision in enrichView.$2.decisions)
@@ -70,9 +237,9 @@ extension _GraphFlow on _HomeScreenState {
         Object.hashAll(pending),
         Object.hashAll(proposals.map((p) => p.key)),
       ),
-      mode: _atlas.map,
-      filter: _atlas.graphKey,
-      focus: _graphFocusPath,
+      mode: atlas.map,
+      filter: atlas.graphKey,
+      focus: graphFocusPath,
       current: current,
     );
     if (_graphCacheRevision != workspace.indexRevision) {
@@ -85,16 +252,16 @@ extension _GraphFlow on _HomeScreenState {
     if (_graphCache.length >= 8) _graphCache.clear();
     final idx = _atlasIndex(fullIndex, graphFocus);
     final built = buildAtlasMap(
-      _atlas,
+      atlas,
       idx,
       focusPath: graphFocus,
       pending: pending,
       proposed: proposals,
       readDays: {
-        for (final r in _reading.mergedRecent()) r.path: isoDay(r.openedAt),
+        for (final r in home.mergedRecent()) r.path: isoDay(r.openedAt),
       },
     );
-    final filtered = applyAtlasFilter(built, _atlas);
+    final filtered = applyAtlasFilter(built, atlas);
     final result = (
       graph: boundGraphForLayout(filtered, currentPath: current),
       total: filtered.nodes.length,
@@ -113,9 +280,13 @@ extension _GraphFlow on _HomeScreenState {
     unawaited(() async {
       try {
         final views = await readAtlasViews(v.storage);
-        if (mounted && identical(vault, v)) _rebuild(() => _atlasViews = views);
+        if (context.mounted && identical(vault, v)) {
+          rebuild(() => _atlasViews = views);
+        }
       } catch (error) {
-        if (mounted) showSettingsError(context, 'No saved views', error);
+        if (context.mounted) {
+          showSettingsError(context, 'No saved views', error);
+        }
       }
       try {
         final documents = [
@@ -125,8 +296,8 @@ extension _GraphFlow on _HomeScreenState {
         final names = {
           for (final m in await readMounts(v.storage)) m.id: m.name,
         };
-        if (mounted && identical(vault, v)) {
-          _rebuild(() {
+        if (context.mounted && identical(vault, v)) {
+          rebuild(() {
             _atlasDocuments = documents;
             _atlasSpaceNames = names;
           });
@@ -147,12 +318,14 @@ extension _GraphFlow on _HomeScreenState {
     try {
       final next = change(await readAtlasViews(v.storage));
       await writeAtlasViews(v.storage, next);
-      if (mounted && identical(vault, v)) {
-        _rebuild(() => _atlasViews = next);
+      if (context.mounted && identical(vault, v)) {
+        rebuild(() => _atlasViews = next);
       }
       return true;
     } catch (error) {
-      if (mounted) showSettingsError(context, 'Could not save views', error);
+      if (context.mounted) {
+        showSettingsError(context, 'Could not save views', error);
+      }
       return false;
     }
   }
@@ -162,7 +335,7 @@ extension _GraphFlow on _HomeScreenState {
     final focusId = selected == null ? null : index?.notesByPath[selected]?.id;
     final view = AtlasView(
       name: name,
-      state: _atlas.copyWith(query: ''),
+      state: atlas.copyWith(query: ''),
       focusId: focusId,
     );
     unawaited(_changeAtlasViews((views) => [...views, view]));
@@ -174,7 +347,7 @@ extension _GraphFlow on _HomeScreenState {
     final id = view.focusId;
     if (id == null) return;
     final target = index?.notes.where((n) => n.id == id).firstOrNull;
-    if (target != null) _rebuild(() => _graphSelectedPath = target.path);
+    if (target != null) rebuild(() => _graphSelectedPath = target.path);
   }
 
   Future<void> _deleteAtlasView(AtlasView view) async {
@@ -187,7 +360,7 @@ extension _GraphFlow on _HomeScreenState {
           if (!same(v)) v,
       ];
     });
-    if (!removed || at < 0 || !mounted) return;
+    if (!removed || at < 0 || !context.mounted) return;
     showUndoSnack(context, 'Removed ${view.name}', () {
       unawaited(
         _changeAtlasViews(
@@ -218,7 +391,7 @@ extension _GraphFlow on _HomeScreenState {
           allowedExtensions: [ext],
           type: FileType.custom,
         );
-        if (mounted) {
+        if (context.mounted) {
           showSnack(context, saved == null ? 'Not saved' : 'Saved $filename');
         }
         return true;
@@ -240,13 +413,13 @@ extension _GraphFlow on _HomeScreenState {
     });
   }
 
-  Widget _graphPane(VaultIndex? index, String? current) {
+  Widget graphPane(VaultIndex? index, String? current) {
     final v = vault;
     if (v == null || index == null) {
       return _graphPaneContents(index, current, null, null);
     }
-    final future = _loadProposals(v, index);
-    return FutureBuilder<_ProposalData>(
+    final future = home.loadProposals(v, index);
+    return FutureBuilder<ProposalData>(
       key: ObjectKey(future),
       future: future,
       builder: (context, snapshot) =>
@@ -258,7 +431,7 @@ extension _GraphFlow on _HomeScreenState {
     VaultIndex? index,
     String? current,
     Vault? v,
-    _ProposalData? data,
+    ProposalData? data,
   ) {
     _loadAtlasViews();
     final communities = workspace.communities;
@@ -269,7 +442,7 @@ extension _GraphFlow on _HomeScreenState {
             current,
             data == null
                 ? const []
-                : (_atlas.allProposals ? data.candidates : data.proposals),
+                : (atlas.allProposals ? data.candidates : data.proposals),
           );
     final counts = index == null
         ? (kinds: const <String, int>{}, origins: const <NoteOrigin, int>{})
@@ -277,7 +450,7 @@ extension _GraphFlow on _HomeScreenState {
     return Column(
       children: [
         AtlasBar(
-          atlas: _atlas,
+          atlas: atlas,
           proposalCount: data?.candidates.length,
           onChanged: _setAtlas,
           kinds: counts.kinds,
@@ -301,35 +474,36 @@ extension _GraphFlow on _HomeScreenState {
                 ),
         ),
         Expanded(
-          child: index == null && _awaitingNotes
+          child: index == null && home.awaitingNotes
               ? const Center(child: LoadingIndicator())
-              : _atlas.map == 'voronoi' && index != null
+              : atlas.map == 'voronoi' && index != null
               ? _territory(index, communities)
               : GraphView(
                   graph: graph?.graph ?? const NoteGraph(nodes: [], edges: []),
                   totalNodes: graph?.total,
-                  atlas: _atlas,
+                  atlas: atlas,
                   onAtlasChanged: _setAtlas,
                   communities: communities,
                   clusterNames: workspace.clusterNames,
-                  onExportSvg: _share.shareGraphSvg,
-                  currentPath: _graphFocusPath ?? current,
+                  onExportSvg: home.shareGraphSvg,
+                  currentPath: graphFocusPath ?? current,
                   initialSelectedPath: _graphSelectedPath,
                   onSelectionChanged: (path) =>
-                      _rebuild(() => _graphSelectedPath = path),
+                      rebuild(() => _graphSelectedPath = path),
                   onProposedTap: (path) async {
                     if (v == null || data == null) return;
                     final entity = data.candidates
                         .where((p) => 'proposed:${p.key}' == path)
                         .firstOrNull;
                     if (entity == null) return;
-                    await _showProposal(v, data, entity, context);
-                    if (mounted && identical(vault, v)) _rebuild(() {});
+                    await home.showProposalSheet(v, data, entity, context);
+                    if (mounted && identical(vault, v)) rebuild(() {});
                   },
                   onAcceptSuggestion: (from, to) async {
-                    if (_pendingEnrichDecision(from, to) case final decision?) {
-                      await _enrichOnce(
-                        () => _acceptEnrich(
+                    if (home.pendingEnrichDecision(from, to)
+                        case final decision?) {
+                      await home.enrichOnce(
+                        () => home.acceptEnrich(
                           from,
                           decision.mention,
                           decision.target!,
@@ -338,9 +512,10 @@ extension _GraphFlow on _HomeScreenState {
                     }
                   },
                   onRejectSuggestion: (from, to) async {
-                    if (_pendingEnrichDecision(from, to) case final decision?) {
-                      await _enrichOnce(
-                        () => _rejectEnrich(
+                    if (home.pendingEnrichDecision(from, to)
+                        case final decision?) {
+                      await home.enrichOnce(
+                        () => home.rejectEnrich(
                           from,
                           decision.mention,
                           decision.target!,
@@ -353,19 +528,19 @@ extension _GraphFlow on _HomeScreenState {
                   onOpenPath: (path) {
                     if (path.startsWith('concept:') ||
                         path.startsWith('cite:')) {
-                      _rebuild(() {
-                        _atlas = _atlas.copyWith(map: 'local');
-                        _graphFocusPath = path;
+                      rebuild(() {
+                        atlas = atlas.copyWith(map: 'local');
+                        graphFocusPath = path;
                       });
                     } else if (path.startsWith(repoNodePrefix)) {
                       // A repository hub opens the repository's map.
                       final slug = path.substring(repoNodePrefix.length);
                       if (parseGitHubRepo('https://github.com/$slug')
                           case final repo?) {
-                        unawaited(_repoMap.openRepoMap(repo));
+                        unawaited(home.openRepoMap(repo));
                       }
                     } else {
-                      unawaited(_openPath(path));
+                      unawaited(openPath(path));
                     }
                   },
                 ),
@@ -379,13 +554,13 @@ extension _GraphFlow on _HomeScreenState {
   Widget _territory(VaultIndex index, CommunityMap? communities) => VoronoiView(
     index: _atlasIndex(index, null),
     communities: communities,
-    indexRevision: Object.hash(workspace.indexRevision, _atlas.graphKey),
+    indexRevision: Object.hash(workspace.indexRevision, atlas.graphKey),
     lensFills: communities == null
         ? const {}
         : territoryLensColors(
             _atlasIndex(index, null),
             communities,
-            _atlas.lens,
+            atlas.lens,
             Theme.of(context).colorScheme,
           ),
     clusterNames: workspace.clusterNames,
@@ -395,8 +570,8 @@ extension _GraphFlow on _HomeScreenState {
       () => workspace.renameCluster(label, name),
     ),
     initialSelectedPath: _graphSelectedPath,
-    onSelectionChanged: (path) => _rebuild(() => _graphSelectedPath = path),
-    onOpenPath: (path) => unawaited(_openPath(path)),
+    onSelectionChanged: (path) => rebuild(() => _graphSelectedPath = path),
+    onOpenPath: (path) => unawaited(openPath(path)),
     onOpenNotes: (paths) {
       final ids = paths.toSet();
       final filtered = VaultIndex(
@@ -416,7 +591,7 @@ extension _GraphFlow on _HomeScreenState {
                 addTarget: target,
                 initialTab: tab,
                 onTabChanged: (next) => setPage(() => tab = next),
-                searchPaths: _searchPaths,
+                searchPaths: home.searchPaths,
                 searchOpen: true,
                 index: filtered,
                 calendar: const [],
@@ -424,19 +599,18 @@ extension _GraphFlow on _HomeScreenState {
                 progressByPath: const {},
                 onOpenPath: (path) {
                   Navigator.of(context).pop();
-                  unawaited(_openPath(path));
+                  unawaited(openPath(path));
                 },
-                onOpenDay: (day) => unawaited(_openDay(day)),
-                onSetTaskStatus: _setTaskStatus,
-                onSetTaskField: _setTaskField,
-                onSetReadStatus: _setReadStatus,
-                onSetRelevance: _setRelevance,
-                onCreateNote: (kind) => unawaited(_newPage(kind: kind)),
-                onCreateEntity: () => unawaited(_magic.createEntity()),
-                onImportMarkdownArticles:
-                    _markdownImport.importMarkdownArticles,
-                onReadPath: _reading.readPath,
-                onDeleteArticle: _reading.deleteArticle,
+                onOpenDay: (day) => unawaited(home.openDay(day)),
+                onSetTaskStatus: home.setTaskStatus,
+                onSetTaskField: home.setTaskField,
+                onSetReadStatus: home.setReadStatus,
+                onSetRelevance: home.setRelevance,
+                onCreateNote: (kind) => unawaited(home.newPage(kind: kind)),
+                onCreateEntity: () => unawaited(home.createEntity()),
+                onImportMarkdownArticles: home.importMarkdownArticles,
+                onReadPath: home.readPath,
+                onDeleteArticle: home.deleteArticle,
               );
               final adds = library.adds(tab);
               return Scaffold(

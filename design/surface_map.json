@@ -29,6 +29,7 @@
       "_ShellAction.favorite": "pageFavorite"
     },
     "lib/app_mobile/audio_flow.dart": "editor",
+    "lib/app_mobile/document_flow.dart": "pageDocument",
     "lib/app_mobile/home_panes.dart": {
       "Edit": "pageViews",
       "Incoming suggestions": "moreReview",
@@ -41,7 +42,6 @@
       "… … to review": "moreReview"
     },
     "lib/app_mobile/module_flow.dart": "extensionPacks",
-    "lib/app_mobile/share_flow.dart": "pageDocument",
     "lib/knowledge_screen.dart": "barSearch",
     "lib/news/news_desk_actions.dart": "moreNewsDesk",
     "lib/pdf/pdf_reader_screen.dart": "pdfReader",
@@ -322,9 +322,9 @@
     "Whiteboard": "whiteboard",
     "YearRecapPage": "moreYear",
     "_DuplicatesPage": "maintenanceDuplicates",
-    "_EnrichIncoming._showEnrichIncoming()": "moreGraph",
+    "EnrichFlow.showEnrichIncoming()": "moreGraph",
     "_ExtensionsPageState._open()": "settingsExtensions",
-    "_GraphFlow._territory()": "moreGraph",
+    "GraphFlow._territory()": "moreGraph",
     "_PairingScanner": "settingsSync",
     "_PickerPopover": "design system",
     "RepoMapFlow.openRepoMap()": "todayRepoMap",

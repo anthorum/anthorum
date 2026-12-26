@@ -674,9 +674,21 @@ fn parse_list(value: &str) -> Vec<String> {
             .map(str::to_owned)
             .collect();
     }
-    value
-        .split(',')
-        .map(str::trim)
+    // A value in double quotes is one item, commas and all.
+    let items = if value.contains('"') {
+        split_inline_list(value)
+    } else {
+        value.split(',').collect()
+    };
+    items
+        .into_iter()
+        .map(|item| {
+            let item = item.trim();
+            item.strip_prefix('"')
+                .and_then(|rest| rest.strip_suffix('"'))
+                .unwrap_or(item)
+                .trim()
+        })
         .filter(|item| !item.is_empty())
         .map(str::to_owned)
         .collect()
@@ -2855,5 +2867,16 @@ mod tests {
     fn commas_inside_quotes_do_not_split_inline_lists() {
         let note = obsidian("---\naliases: [\"red, blue\", 'a, b', don't, c]\n---\nbody");
         assert_eq!(note.meta.aliases, ["red, blue", "a, b", "don't", "c"]);
+    }
+
+    #[test]
+    fn a_quoted_property_value_is_one_item() {
+        let note = logseq("alias:: \"Doe, Jane\", JD\ntags:: \"red, blue\", c\n\n- body");
+        assert_eq!(note.meta.aliases, ["Doe, Jane", "JD"]);
+        assert_eq!(note.meta.tags, ["red, blue", "c"]);
+        assert_eq!(parse_list("#a #b"), ["a", "b"]);
+        assert_eq!(parse_list("[[a]] [[b]]"), ["a", "b"]);
+        assert_eq!(parse_list("\"one\""), ["one"]);
+        assert_eq!(parse_list("'90s, '80s"), ["'90s", "'80s"]);
     }
 }

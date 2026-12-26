@@ -857,6 +857,178 @@ void main() {
       expect(stripLogseqNoise(once), same(once));
     });
   });
+  group('a page the engine did not get to the end of', () {
+    const heavy = 'notes/heavy.typ';
+    late Directory root;
+    late LocalVaultStorage storage;
+
+    PageReads reads() => PageReads(storage, after: Duration.zero);
+
+    Future<void> page(String path, String id, String text) => storage.writeText(
+      path,
+      '#show: tylog.note.with(id: "$id", title: "$id")\n$text',
+    );
+
+    setUp(() async {
+      root = await Directory.systemTemp.createTemp('anthorum_core_reads_');
+      storage = LocalVaultStorage(root);
+      await page('notes/a.typ', 'a', 'first');
+      await page(heavy, 'heavy', 'quincunx');
+      await page('notes/z.typ', 'z', 'last');
+    });
+
+    tearDown(() => root.delete(recursive: true));
+
+    /// Waits for [inspector] to reach [heavy], and for the note of it.
+    Future<void> reading(_HangingInspector inspector) async {
+      while (!inspector.queried.contains(heavy)) {
+        await Future<void>.delayed(const Duration(milliseconds: 5));
+      }
+      await Future<void>.delayed(const Duration(milliseconds: 50));
+    }
+
+    /// A run that ends while [heavy] is being read: the scan is left as it is.
+    Future<PageReads> endWhileReading() async {
+      final inspector = _HangingInspector(heavy);
+      final pageReads = reads();
+      unawaited(
+        scanVaultStorage(storage, inspector: inspector, pageReads: pageReads),
+      );
+      await reading(inspector);
+      return pageReads;
+    }
+
+    Future<(VaultIndex, List<String>)> scan([VaultIndex? previous]) async {
+      final inspector = _HangingInspector('');
+      final index = await scanVaultStorage(
+        storage,
+        inspector: inspector,
+        previous: previous,
+        pageReads: reads(),
+      );
+      return (index, inspector.queried);
+    }
+
+    Iterable<String> skipped(VaultIndex index) => index.problems
+        .where((problem) => problem.code == 'metadata-query-skipped')
+        .map((problem) => problem.subject);
+
+    test('twice: it is read as text and named, the others as before', () async {
+      await endWhileReading();
+      await endWhileReading();
+
+      final (index, queried) = await scan();
+
+      expect(queried, ['notes/a.typ', 'notes/z.typ']);
+      expect(index.notes, hasLength(3));
+      expect(skipped(index), [heavy]);
+      final search = await PkmsSearchIndex.buildStorage(storage, index);
+      expect(search.search('quincunx').map((found) => found.path), [heavy]);
+
+      final (again, reread) = await scan(index);
+      expect(reread, isEmpty);
+      expect(skipped(again), [heavy]);
+    });
+
+    test('once: it is read again', () async {
+      await endWhileReading();
+
+      final (index, queried) = await scan();
+
+      expect(queried, contains(heavy));
+      expect(skipped(index), isEmpty);
+    });
+
+    test('changed text is read again', () async {
+      await endWhileReading();
+      await endWhileReading();
+      final (index, _) = await scan();
+      await page(heavy, 'heavy', 'shorter');
+
+      final (after, queried) = await scan(index);
+
+      expect(queried, [heavy]);
+      expect(skipped(after), isEmpty);
+    });
+
+    test('a read to the end clears the count', () async {
+      await endWhileReading();
+      await scan();
+      await endWhileReading();
+
+      final (_, queried) = await scan();
+
+      expect(queried, contains(heavy));
+    });
+
+    test('Try again reads it again', () async {
+      await endWhileReading();
+      await endWhileReading();
+      final (index, _) = await scan();
+
+      await PageReads(storage, counts: false).retry([heavy]);
+      final (after, queried) = await scan(index);
+
+      expect(queried, [heavy]);
+      expect(skipped(after), isEmpty);
+    });
+
+    test('a normal quit in the middle counts nothing', () async {
+      await (await endWhileReading()).quit();
+      await (await endWhileReading()).quit();
+
+      final (_, queried) = await scan();
+
+      expect(queried, contains(heavy));
+    });
+
+    test('a run that only reads the list writes no note', () async {
+      final inspector = _HangingInspector(heavy);
+      unawaited(
+        scanVaultStorage(
+          storage,
+          inspector: inspector,
+          pageReads: PageReads(storage, counts: false, after: Duration.zero),
+        ),
+      );
+      await reading(inspector);
+
+      expect(await storage.exists(PageReads.path), isFalse);
+    });
+
+    test('a read that only ran past its time stays noted', () async {
+      final previousTimeout = typstInspectTimeout;
+      typstInspectTimeout = const Duration(milliseconds: 100);
+      addTearDown(() => typstInspectTimeout = previousTimeout);
+
+      await scanVaultStorage(
+        storage,
+        inspector: _HangingInspector(heavy),
+        pageReads: reads(),
+      );
+
+      expect(await storage.readText(PageReads.path), contains(heavy));
+    });
+
+    test('a list that cannot be read changes nothing', () async {
+      await storage.writeText(PageReads.path, 'not json');
+
+      final (index, queried) = await scan();
+
+      expect(queried, hasLength(3));
+      expect(skipped(index), isEmpty);
+    });
+
+    test('quick pages write nothing', () async {
+      await scanVaultStorage(
+        storage,
+        inspector: _SourceInspector(),
+        pageReads: PageReads(storage),
+      );
+
+      expect(await storage.exists(PageReads.path), isFalse);
+    });
+  });
 }
 
 class _EmptyPropertiesInspector implements TypstInspector {

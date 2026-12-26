@@ -458,6 +458,12 @@ String replaceNoteProperty(String source, String key, Object? value) {
   return source.replaceRange(call.start, call.end, newHeader);
 }
 
+/// The names of the header's properties, as they are spelled.
+List<String> notePropertyKeys(String source) {
+  final call = _noteHeader(source);
+  return call == null ? const [] : [..._parseProperties(call.source).keys];
+}
+
 /// Removes a property entry without reserializing unrelated header values.
 String removeNoteProperty(String source, String key) {
   final call = _noteHeader(source);

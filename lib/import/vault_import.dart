@@ -64,6 +64,60 @@ Future<ConvertedVaultNote?> _convertNatively(
         );
 }
 
+/// Code and comments, which stay as they are, or a Markdown link.
+final _codeOrLink = RegExp(
+  r'^[ \t]*(?:[-*] +)?(`{3,}|~{3,})[\s\S]*?(?:^[ \t]*\1|(?![\s\S]))'
+  r'|<!--[\s\S]*?-->'
+  r'|(`+)(?:(?!\n[ \t]*\n)[\s\S])*?\2'
+  r'|(?<![!\\\[])\[([^\[\]|\n]+)\]\((<[^<>\n]+>|[^()<>\s]+)\)',
+  multiLine: true,
+);
+
+/// Turns a relative Markdown link to one of [pages] into `[[Page|text]]`, which
+/// the converter makes a page link. A page goes by its name alone, so a name
+/// that two of them have is left as it is.
+String Function(String path, String markdown) _pageLinker(
+  Iterable<LegacyImportEntry> pages,
+  String dialect,
+) {
+  final names = <String, String>{};
+  final uses = <String, int>{};
+  for (final page in pages) {
+    var name = page.path.split('/').last;
+    name = name.substring(0, name.length - '.md'.length);
+    if (dialect == 'logseq') {
+      name = decodedReference(name).replaceAll('___', '/');
+      if (page.kind == LegacyImportEntryKind.journal) {
+        name = name.replaceAll('_', '-');
+      }
+    }
+    names[page.path] = name;
+    uses.update(name.toLowerCase(), (n) => n + 1, ifAbsent: () => 1);
+  }
+  return (from, markdown) => markdown.replaceAllMapped(_codeOrLink, (match) {
+    final whole = match[0]!;
+    var link = match[4];
+    if (link == null) return whole;
+    if (link.startsWith('<')) link = link.substring(1, link.length - 1);
+    if (link.startsWith('/') || link.contains(':')) return whole;
+    final hash = link.indexOf('#');
+    final file = decodedReference(hash < 0 ? link : link.substring(0, hash));
+    final part = hash < 0 ? '' : decodedReference(link.substring(hash + 1));
+    // From the note's folder, else from the vault's own.
+    String at(String base) => decodedReference(
+      Uri(path: base).resolveUri(Uri(path: file)).path.substring(1),
+    );
+    final name = names[at('/$from')] ?? names[at('/')];
+    if (name == null ||
+        uses[name.toLowerCase()] != 1 ||
+        '$name$part'.contains(RegExp(r'[\[\]|]')) ||
+        name.contains('#')) {
+      return whole;
+    }
+    return '[[$name${part.isEmpty ? '' : '#$part'}|${match[3]}]]';
+  });
+}
+
 enum ImportSourceDecision { importNew, skipUnchanged, importChangedCopy }
 
 ImportSourceDecision decideImportAction({
@@ -353,13 +407,13 @@ Future<VaultImportReport> importVault({
   final resolvedLinks = <String>{};
   final writtenPaths = report.writtenPaths;
   var convertedNotes = 0;
-  final noteCount = manifest.entries
-      .where(
-        (entry) =>
-            entry.kind == LegacyImportEntryKind.page ||
-            entry.kind == LegacyImportEntryKind.journal,
-      )
-      .length;
+  final pageEntries = manifest.entries.where(
+    (entry) =>
+        entry.kind == LegacyImportEntryKind.page ||
+        entry.kind == LegacyImportEntryKind.journal,
+  );
+  final noteCount = pageEntries.length;
+  final linked = _pageLinker(pageEntries, dialect);
   final files = VaultImportAssets(
     source: source,
     target: opened.storage,
@@ -389,7 +443,11 @@ Future<VaultImportReport> importVault({
         report.unchanged++;
         return null;
       }
-      final result = await converter(dialect, entry.path, markdown);
+      final result = await converter(
+        dialect,
+        entry.path,
+        linked(entry.path, markdown),
+      );
       if (result == null) {
         return null;
       }

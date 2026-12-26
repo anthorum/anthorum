@@ -1,28 +1,125 @@
-part of '../app_mobile.dart';
+import 'dart:async';
+import 'dart:convert';
+import 'dart:io';
+
+import 'package:anthorum_core/anthorum_core.dart'
+    show
+        adoptLegacyVaultState,
+        applyInferredExtensions,
+        Board,
+        vaultIsFresh,
+        writeSampleVault;
+import 'package:file_picker/file_picker.dart';
+import 'package:flutter/services.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../anthorum_home.dart';
+import '../battery_mode.dart';
+import '../ds/constants.dart';
+import '../ds/dialogs.dart';
+import '../ds/remove_asks.dart';
+import '../ds/snack.dart';
+import '../error_text.dart';
+import '../folder_secrets.dart';
+import '../knowledge_screen.dart';
+import '../module_pack_io.dart';
+import '../nextcloud_sync.dart';
+import '../p2p/p2p_node.dart';
+import '../sample_vault.dart';
+import '../scanner.dart';
+import '../surfaces.dart';
+import '../task_scheduler.dart';
+import '../vault.dart';
+import '../vault_registry.dart';
+import '../vault_storage.dart';
+import '../widgets/anthorum_password_dialog.dart';
+import '../widgets/start_page.dart';
+import '../widgets/vaults_sheet.dart';
+import 'home_flow.dart';
 
 /// A finished start page: the [way], a computer's own Anthorum folder
 /// ([home]) and a vault outside it to open ([existing]).
 typedef _Start = ({StartWay way, String? home, String? existing});
 
-extension _VaultLifecycle on _HomeScreenState {
+/// What [VaultLifecycleFlow] needs from the home screen besides [HomeHost].
+abstract interface class VaultLifecycleHost implements HomeHost {
+  set vaultRegistry(VaultRegistry? value);
+
+  VaultEntry? get activeRegistryEntry;
+
+  Future<void> askKeepSyncingOnce();
+
+  List<
+    ({
+      Board? board,
+      int destination,
+      KnowledgeView? knowledge,
+      Surface libraryTab,
+      String mode,
+      String? note,
+      String? searchQuery,
+    })
+  >
+  get backViews;
+
+  BatteryMode? get batteryMode;
+
+  Future<void> checkLiveShare({bool quiet});
+
+  int get destinationGeneration;
+
+  Future<void> dropVaultDatabase(VaultEntry entry);
+
+  String get mode;
+
+  set mode(String value);
+
+  void Function(ThemeMode)? get onThemeModeChanged;
+
+  int get primaryDestination;
+
+  set primaryDestination(int value);
+
+  Future<void> saveLeftTakes();
+
+  Future<void> showDevices();
+
+  Future<bool> showSyncSettings();
+
+  Future<void> startP2p({bool force});
+
+  Future<void> syncClosedP2p();
+
+  TaskScheduler get taskScheduler;
+
+  bool get vaultOpening;
+}
+
+class VaultLifecycleFlow extends HomeFlow<VaultLifecycleHost> {
+  VaultLifecycleFlow(super.home);
+
+  String? selectedTag;
+
   /// Says on the status line that [what] failed, and logs the error.
   void _statusFailed(String what, Object error) {
     final line = failedLine(what, error);
-    if (mounted) _rebuild(() => status = line);
+    if (mounted) rebuild(() => workspace.status = line);
   }
 
   void _closeVault(String message, {NextcloudConfig? nextCloud}) {
     selectedTag = null;
-    _backViews.clear();
-    primaryDestination = 0;
-    mode = 'normal';
+    home.backViews.clear();
+    home.primaryDestination = 0;
+    home.mode = 'normal';
     workspace.close(message, nextCloud: nextCloud);
   }
 
-  Future<void> _open() async {
+  Future<void> open() async {
     try {
       try {
-        await taskScheduler.initialize((path) => unawaited(_openPath(path)));
+        await home.taskScheduler.initialize(
+          (path) => unawaited(openPath(path)),
+        );
       } catch (_) {
         // Notifications are optional on unsupported/test platforms.
       }
@@ -32,13 +129,15 @@ extension _VaultLifecycle on _HomeScreenState {
       if (AnthorumHome.homeChoicePending) return;
       await _unlockFolderSecrets();
       final registry = await VaultRegistry.load();
-      vaultRegistry = registry;
-      if (mounted) showLoadWarning(context, registry.loadWarning);
-      if (mounted) showLoadWarning(context, AnthorumHome.moveWarning);
+      home.vaultRegistry = registry;
+      if (context.mounted) showLoadWarning(context, registry.loadWarning);
+      if (context.mounted) showLoadWarning(context, AnthorumHome.moveWarning);
       workspace.deviceId = registry.deviceId;
       workspace.deviceName = P2pNode.instance.deviceName;
-      _onThemeModeChanged?.call(themeModeFromName(registry.themeMode));
-      _batteryMode?.setting = BatteryModeSetting.parse(registry.batteryMode);
+      home.onThemeModeChanged?.call(themeModeFromName(registry.themeMode));
+      home.batteryMode?.setting = BatteryModeSetting.parse(
+        registry.batteryMode,
+      );
       if (Platform.isAndroid) {
         if (registry.entries.isEmpty) {
           start = await _askStart();
@@ -113,7 +212,7 @@ extension _VaultLifecycle on _HomeScreenState {
           active.storage,
         ).ensureCreated(createIfMissing: false);
       } on StateError catch (error) {
-        if (active.storageKind == 'android-tree' || !mounted) rethrow;
+        if (active.storageKind == 'android-tree' || !context.mounted) rethrow;
         final made = await askNewVault(
           context,
           registry,
@@ -137,22 +236,22 @@ extension _VaultLifecycle on _HomeScreenState {
         }
         await Vault.withStorage(active.storage).ensureCreated();
       }
-      await _openVault(active, trigger: 'startup');
+      await openVault(active, trigger: 'startup');
       if (start?.way case StartWay.fresh || StartWay.sample) {
         await _settleNewVault();
       }
       if (start?.way
           case final way? && (StartWay.device || StartWay.nextcloud)) {
-        unawaited(_connectStart(way));
+        unawaited(connectStart(way));
       } else if (!registry.onboardingComplete) {
         await registry.completeOnboarding();
       }
       // Their own empty vault is ready behind it, for when they are done.
-      if (start?.way == StartWay.sample) await _openSampleVault();
+      if (start?.way == StartWay.sample) await openSampleVault();
     } catch (e) {
       _closeVault(
         failedLine('Open failed', e),
-        nextCloud: _activeRegistryEntry?.cloud,
+        nextCloud: home.activeRegistryEntry?.cloud,
       );
     }
   }
@@ -160,15 +259,15 @@ extension _VaultLifecycle on _HomeScreenState {
   /// Opens the page that connects the other device or Nextcloud ([way]).
   /// Closing it without connecting shows the start page again: the person may
   /// have wanted one of the other choices.
-  Future<void> _connectStart(StartWay way) async {
+  Future<void> connectStart(StartWay way) async {
     final registry = vaultRegistry!;
     final first = registry.active;
     try {
       while (true) {
         if (way == StartWay.device) {
-          await _p2p.showDevices();
+          await home.showDevices();
         } else {
-          await _sync.showSyncSettings();
+          await home.showSyncSettings();
         }
         final now = registry.active;
         if (now.id != first.id || now.peers.isNotEmpty || now.cloud != null) {
@@ -184,13 +283,13 @@ extension _VaultLifecycle on _HomeScreenState {
         }
         if (way == StartWay.sample) {
           await _settleNewVault();
-          await _openSampleVault();
+          await openSampleVault();
           break;
         }
         if (next.existing case final existing?) {
           await registry.select(await registry.add(existing));
         }
-        await _openVault(registry.active);
+        await openVault(registry.active);
         // Their own notes replace the empty vault made for this start.
         if (registry.activeId != first.id &&
             await vaultIsFresh(first.storage)) {
@@ -212,7 +311,7 @@ extension _VaultLifecycle on _HomeScreenState {
     await FolderSecrets.load();
     var wrong = false;
     while (FolderSecrets.needsUnlock) {
-      if (!mounted) return;
+      if (!context.mounted) return;
       final password = await showDialog<String>(
         context: context,
         builder: (_) => unlockAnthorumDialog(wrong: wrong),
@@ -236,7 +335,7 @@ extension _VaultLifecycle on _HomeScreenState {
   /// picking a folder without notes, comes back to it.
   Future<_Start?> _askStart() async {
     while (true) {
-      if (!mounted) return null;
+      if (!context.mounted) return null;
       final choice = await askStart(
         context,
         onChangeFolder: AnthorumHome.homeChoicePending
@@ -260,19 +359,20 @@ extension _VaultLifecycle on _HomeScreenState {
       );
       if (picked == null) continue;
       switch (await findNotesFolder(picked)) {
-        case (home: final home?, notes: _) when !AnthorumHome.homeChoicePending:
+        case (home: final homeFolder?, notes: _)
+            when !AnthorumHome.homeChoicePending:
           // This computer has its Anthorum folder already: only the notes.
           return (
             way: choice.way,
             home: null,
-            existing: '$home${Platform.pathSeparator}Vault',
+            existing: '$homeFolder${Platform.pathSeparator}Vault',
           );
-        case (home: final home?, notes: _):
-          return (way: choice.way, home: home, existing: null);
+        case (home: final homeFolder?, notes: _):
+          return (way: choice.way, home: homeFolder, existing: null);
         case (home: _, notes: final notes?):
           return (way: choice.way, home: choice.folder, existing: notes);
         case _:
-          if (!mounted) return null;
+          if (!context.mounted) return null;
           await showDialog<void>(
             context: context,
             builder: (context) => AlertDialog(
@@ -303,7 +403,7 @@ extension _VaultLifecycle on _HomeScreenState {
         : '$picked${Platform.pathSeparator}Anthorum';
   }
 
-  Future<void> _openVault(VaultEntry entry, {String? trigger}) async {
+  Future<void> openVault(VaultEntry entry, {String? trigger}) async {
     if (vaultNeedsAndroidTreeMigration(entry)) {
       if (!await _migrateAndroidVault(entry)) {
         _closeVault(
@@ -312,58 +412,72 @@ extension _VaultLifecycle on _HomeScreenState {
         );
         return;
       }
-      return _openVault(vaultRegistry!.active, trigger: trigger);
+      return openVault(vaultRegistry!.active, trigger: trigger);
     }
     // At start-up the choice counts from the first frame: a tap on Library
     // often comes before the vault is found and this runs.
-    final destination = _vaultOpening ? 0 : _destinationGeneration;
+    final destination = home.vaultOpening ? 0 : home.destinationGeneration;
     await workspace.openVault(entry, trigger: trigger);
-    unawaited(_audio.saveLeftTakes());
+    unawaited(home.saveLeftTakes());
     // A shared space on live updates asks the owner's device once on open;
     // the download happens only when a newer version is there.
     // Closed vaults first, so the open one's service takes over its own
     // vault from the background one.
     unawaited(
-      _p2p.syncClosedP2p().then(
+      home.syncClosedP2p().then(
         (_) => entry.shareSource != null
-            ? _checkLiveShare(quiet: true)
-            : _p2p.startP2p(),
+            ? home.checkLiveShare(quiet: true)
+            : home.startP2p(),
       ),
     );
-    unawaited(_p2p.askKeepSyncingOnce());
+    unawaited(home.askKeepSyncingOnce());
     if (mounted) {
-      _rebuild(() {
+      rebuild(() {
         selectedTag = null;
-        _backViews.clear();
+        home.backViews.clear();
         // Who went to another place while it opened stays there.
-        if (destination == _destinationGeneration) {
-          primaryDestination = 0;
-          mode = 'normal';
+        if (destination == home.destinationGeneration) {
+          home.primaryDestination = 0;
+          home.mode = 'normal';
         }
       });
     }
   }
 
-  Future<void> _switchVault(VaultEntry entry) async {
+  Future<void> switchVault(VaultEntry entry) async {
     final registry = vaultRegistry;
     if (registry == null || registry.activeId == entry.id) return;
-    if (dirty && !await _save(syncAfter: false)) return;
-    var next = entry;
-    if (vaultNeedsAndroidTreeMigration(next)) {
-      if (!await _migrateAndroidVault(next)) {
-        _closeVault('Choose a vault folder to continue', nextCloud: next.cloud);
+    if (dirty && !await save(syncAfter: false)) return;
+    if (vaultNeedsAndroidTreeMigration(entry)) {
+      if (!await _migrateAndroidVault(entry)) {
+        _closeVault(
+          'Choose a vault folder to continue',
+          nextCloud: entry.cloud,
+        );
         return;
       }
-      next = registry.active;
-    } else {
-      await registry.select(next);
+      return openVault(registry.active);
     }
-    await _openVault(next);
+    if (!context.mounted) return;
+    await openRegisteredVault(context, registry, entry, openVault);
   }
 
-  Future<bool> _pickVault({bool closeCurrent = true}) async {
-    if (closeCurrent && dirty && !await _save(syncAfter: false)) return false;
-    if (!mounted) return false;
+  /// Another vault became the open one: the same check as at start.
+  Future<void> _openActive() async {
+    final r = vaultRegistry!;
+    if (!mounted) return;
+    await openRegisteredVault(
+      context,
+      r,
+      r.active,
+      openVault,
+      refused: _closeVault,
+    );
+  }
+
+  Future<bool> pickVault({bool closeCurrent = true}) async {
+    if (closeCurrent && dirty && !await save(syncAfter: false)) return false;
+    if (!context.mounted) return false;
     if (closeCurrent && Navigator.canPop(context)) Navigator.pop(context);
     if (Platform.isAndroid) {
       final appStorage = await showDialog<bool>(
@@ -382,7 +496,7 @@ extension _VaultLifecycle on _HomeScreenState {
           ],
         ),
       );
-      if (appStorage == null || !mounted) return false;
+      if (appStorage == null || !context.mounted) return false;
       if (appStorage) return _createAppLocalVault();
       final selected = await _chooseAndroidVault(allowEmpty: true);
       if (selected == null) return false;
@@ -397,7 +511,7 @@ extension _VaultLifecycle on _HomeScreenState {
         final registry = vaultRegistry!;
         final entry = await registry.addTree(selection);
         await registry.select(entry);
-        await _openVault(entry);
+        await openVault(entry);
         if (selected.inspection.kind == VaultStorageKind.empty) {
           await _settleNewVault();
         }
@@ -424,10 +538,10 @@ extension _VaultLifecycle on _HomeScreenState {
     }
     final registry = vaultRegistry!;
     final entry = await registry.add(path);
-    await _switchVault(entry);
+    await switchVault(entry);
     if (registry.activeId != entry.id) {
       await registry.select(entry);
-      await _openVault(entry);
+      await openVault(entry);
     }
     if (isNew) await _settleNewVault();
     return true;
@@ -450,7 +564,7 @@ extension _VaultLifecycle on _HomeScreenState {
 
   /// Opens the sample vault: the one made earlier, or a new one dated around
   /// today. It lives in app storage, apart from the person's own notes.
-  Future<void> _openSampleVault() => _openMadeVault(
+  Future<void> openSampleVault() => _openMadeVault(
     sampleVaultName,
     known: 'notes/start-here.typ',
     load: loadSampleVault,
@@ -458,7 +572,7 @@ extension _VaultLifecycle on _HomeScreenState {
 
   /// Extensions > Browse: a vault from the market. A newer version has another
   /// name, so it is a fresh copy and the one before stays as it is.
-  Future<void> _openPackVault(ModulePack pack) => _openMadeVault(
+  Future<void> openPackVault(ModulePack pack) => _openMadeVault(
     '${pack.name} ${pack.version}',
     // A path without a date in it: those change from day to day.
     known: pack.vaultFiles.keys.firstWhere(
@@ -477,7 +591,7 @@ extension _VaultLifecycle on _HomeScreenState {
   }) async {
     final registry = vaultRegistry;
     if (registry == null) return;
-    if (dirty && !await _save(syncAfter: false)) return;
+    if (dirty && !await save(syncAfter: false)) return;
     VaultEntry? made;
     VaultEntry? entry;
     try {
@@ -501,7 +615,7 @@ extension _VaultLifecycle on _HomeScreenState {
       _statusFailed('Could not make the vault $name', error);
       return;
     }
-    await _switchVault(entry);
+    await switchVault(entry);
   }
 
   Future<bool> _createAppLocalVault() async {
@@ -524,7 +638,7 @@ extension _VaultLifecycle on _HomeScreenState {
       final registry = vaultRegistry!;
       final entry = await registry.createAppLocal(value);
       await registry.select(entry);
-      await _openVault(entry);
+      await openVault(entry);
       await _settleNewVault();
       return true;
     } catch (error) {
@@ -533,7 +647,7 @@ extension _VaultLifecycle on _HomeScreenState {
     }
   }
 
-  Future<void> _moveVaultToAppStorage(VaultEntry entry) async {
+  Future<void> moveVaultToAppStorage(VaultEntry entry) async {
     final confirmed = await showConfirmDialog(
       context,
       title: 'Move to app storage?',
@@ -544,9 +658,9 @@ extension _VaultLifecycle on _HomeScreenState {
           '${entry.cloud == null ? '\nWarning: this vault has no Nextcloud sync configured.' : ''}',
       confirmLabel: 'Copy and open',
     );
-    if (!confirmed || !mounted) return;
-    if (dirty && !await _save(syncAfter: false)) return;
-    if (!mounted) return;
+    if (!confirmed || !context.mounted) return;
+    if (dirty && !await save(syncAfter: false)) return;
+    if (!context.mounted) return;
     final progress = ValueNotifier<(int, int)>((0, 0));
     final navigator = Navigator.of(context, rootNavigator: true);
     final dialog = showDialog<void>(
@@ -575,7 +689,7 @@ extension _VaultLifecycle on _HomeScreenState {
         entry,
         onProgress: (done, total) => progress.value = (done, total),
         onOpen: (moved) async {
-          await _openVault(moved);
+          await openVault(moved);
           if (workspace.vault == null || workspace.entry?.path != moved.path) {
             throw StateError(workspace.status);
           }
@@ -587,7 +701,7 @@ extension _VaultLifecycle on _HomeScreenState {
           workspace.entry?.path != previous.path ||
           workspace.entry?.storageKind != previous.storageKind) {
         try {
-          await _openVault(previous);
+          await openVault(previous);
         } catch (rollbackError) {
           failedLine('Reopen after a failed move', rollbackError);
         }
@@ -598,9 +712,9 @@ extension _VaultLifecycle on _HomeScreenState {
       await dialog;
       progress.dispose();
     }
-    if (failure != null && mounted) {
+    if (failure != null && context.mounted) {
       final line = failedLine('Move failed; original kept', failure);
-      _rebuild(() => status = line);
+      rebuild(() => workspace.status = line);
       await showDialog<void>(
         context: context,
         builder: (context) => AlertDialog(
@@ -660,7 +774,7 @@ extension _VaultLifecycle on _HomeScreenState {
   Future<({AndroidTreeSelection selection, VaultStorageInspection inspection})?>
   _chooseAndroidVault({required bool allowEmpty, String? requiredUri}) async {
     Future<bool> chooseAgain(String message) async {
-      if (!mounted) return false;
+      if (!context.mounted) return false;
       return showConfirmDialog(
         context,
         title: 'Folder cannot be used',
@@ -671,12 +785,14 @@ extension _VaultLifecycle on _HomeScreenState {
     }
 
     var explainAccess = true;
-    while (mounted) {
+    while (context.mounted) {
       AndroidTreeSelection? selection;
       try {
-        selection = explainAccess
-            ? await _requestAndroidVaultAccess()
-            : await AndroidTreeVaultStorage.pick();
+        selection = !explainAccess
+            ? await AndroidTreeVaultStorage.pick()
+            : context.mounted
+            ? await requestAndroidVaultAccess(context)
+            : null;
         explainAccess = false;
       } catch (error) {
         if (!await chooseAgain(
@@ -701,7 +817,7 @@ extension _VaultLifecycle on _HomeScreenState {
         if (acceptedKind &&
             (requiredUri == null || selection.uri == requiredUri)) {
           if (inspection.kind == VaultStorageKind.empty) {
-            if (!mounted) return null;
+            if (!context.mounted) return null;
             if (!await showConfirmDialog(
               context,
               title: 'Empty folder selected',
@@ -735,22 +851,7 @@ extension _VaultLifecycle on _HomeScreenState {
     return null;
   }
 
-  Future<AndroidTreeSelection?> _requestAndroidVaultAccess() async {
-    final allowed = await showConfirmDialog(
-      context,
-      title: 'Choose the folder for your pages',
-      message:
-          'Android opens its folder picker next. Go to the folder with your '
-          'pages, often inside your sync app\'s folder, then tap '
-          '“Use this folder”. Anthorum sees only that folder.',
-      confirmLabel: 'Choose folder',
-      barrierDismissible: false,
-    );
-    if (!allowed || !mounted) return null;
-    return AndroidTreeVaultStorage.pick();
-  }
-
-  Future<void> _forgetVault(VaultEntry entry) async {
+  Future<void> forgetVault(VaultEntry entry) async {
     final confirmed = await showConfirmDialog(
       context,
       title: 'Disconnect this vault?',
@@ -762,7 +863,7 @@ extension _VaultLifecycle on _HomeScreenState {
     final registry = vaultRegistry!;
     if (entry.id == registry.activeId &&
         dirty &&
-        !await _save(syncAfter: false)) {
+        !await save(syncAfter: false)) {
       return;
     }
     try {
@@ -771,20 +872,22 @@ extension _VaultLifecycle on _HomeScreenState {
       await registry.forget(entry);
       if (registry.entries.isEmpty) {
         _closeVault('Forgot ${entry.name}; add a vault to continue');
-        await _dropVaultDatabase(entry);
+        await home.dropVaultDatabase(entry);
         return;
       }
-      if (wasActive) await _openVault(registry.active);
-      await _dropVaultDatabase(entry);
-      if (mounted) _rebuild(() => status = 'Forgot ${entry.name}; files kept');
+      if (wasActive) await _openActive();
+      await home.dropVaultDatabase(entry);
+      if (mounted) {
+        rebuild(() => workspace.status = 'Forgot ${entry.name}; files kept');
+      }
     } catch (e) {
       _statusFailed('Could not disconnect it', e);
     }
   }
 
-  Future<void> _deleteVault(VaultEntry entry) async {
+  Future<void> deleteVault(VaultEntry entry) async {
     final warned = await confirmDeleteVault(context, entry.name);
-    if (!warned || !mounted) return;
+    if (!warned || !context.mounted) return;
     final typed = TextEditingController();
     final confirmed = await showConfirmDialog(
       context,
@@ -811,7 +914,7 @@ extension _VaultLifecycle on _HomeScreenState {
     final registry = vaultRegistry!;
     if (entry.id == registry.activeId &&
         dirty &&
-        !await _save(syncAfter: false)) {
+        !await save(syncAfter: false)) {
       return;
     }
     workspace.cancelPendingWork();
@@ -827,21 +930,19 @@ extension _VaultLifecycle on _HomeScreenState {
       }
       if (registry.entries.isEmpty && Platform.isAndroid) {
         _closeVault('Choose a vault folder to continue');
-        await _dropVaultDatabase(entry);
-        await _open();
+        await home.dropVaultDatabase(entry);
+        await open();
         return;
       }
-      if (wasActive && registry.entries.isNotEmpty) {
-        await _openVault(registry.active);
-      }
-      await _dropVaultDatabase(entry);
-      if (mounted) {
-        _rebuild(() => status = 'Deleted ${entry.name} and its files');
+      if (wasActive && registry.entries.isNotEmpty) await _openActive();
+      await home.dropVaultDatabase(entry);
+      if (context.mounted) {
+        rebuild(() => workspace.status = 'Deleted ${entry.name} and its files');
       }
     } catch (e) {
-      if (mounted) {
-        _rebuild(
-          () => status = entry.storageKind == 'android-tree'
+      if (context.mounted) {
+        rebuild(
+          () => workspace.status = entry.storageKind == 'android-tree'
               ? failedLine('Delete ${entry.name} in Android Files instead', e)
               : failedLine('Delete failed; vault kept', e),
         );

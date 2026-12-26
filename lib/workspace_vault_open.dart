@@ -221,7 +221,7 @@ extension _WorkspaceVaultOpen on WorkspaceController {
       _startVaultWatch(opened, storage ?? next.storage, generation);
       unawaited(_loadVendoredPackages(opened, generation, loadedFiles));
       moduleUpdates.clear();
-      if (!Platform.environment.containsKey('FLUTTER_TEST')) {
+      if (onDevice) {
         unawaited(checkModuleUpdates(automatic: true));
       }
       if (inspector == null) {
