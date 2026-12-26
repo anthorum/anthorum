@@ -1,6 +1,8 @@
 import 'package:test/test.dart';
 import 'package:anthorum_core/anthorum_core.dart';
 
+import '../support/timing.dart';
+
 void main() {
   test('uses the longest parent chain', () {
     final people = [
@@ -73,6 +75,6 @@ void main() {
 
     stopwatch.stop();
     expect(generations['p0999'], 999);
-    expect(stopwatch.elapsed, lessThan(const Duration(seconds: 1)));
+    expect(stopwatch.elapsed, lessThan(timeLimit(const Duration(seconds: 1))));
   });
 }

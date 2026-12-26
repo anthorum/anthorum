@@ -4,6 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:anthorum/models.dart';
 import 'package:anthorum/scanner.dart';
 import 'package:anthorum_ui/vault_storage.dart';
+import '../../packages/anthorum_core/test/support/timing.dart';
 import '../support/temp_dir.dart';
 
 void main() {
@@ -432,7 +433,7 @@ Text "#tylog.tag(\"ignored\")"
       expect(resolver.resolve('n$i').path, 'notes/n$i.typ');
     }
     stopwatch.stop();
-    expect(stopwatch.elapsed, lessThan(const Duration(seconds: 2)));
+    expect(stopwatch.elapsed, lessThan(timeLimit(const Duration(seconds: 2))));
   });
 
   test('forced rebuild can be cancelled without a partial index', () async {

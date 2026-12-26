@@ -179,6 +179,8 @@ void main() {
   test(
     'file-backed 100k chunk indexing stage benchmark',
     runIndexingBenchmark,
+    // Half a minute of work; the nightly run does it.
+    skip: Platform.environment['ANTHORUM_TIMING'] == null,
     timeout: const Timeout(Duration(minutes: 3)),
   );
   test(

@@ -182,8 +182,10 @@ void main() {
   group('controller', () {
     late Directory root;
     late WorkspaceController controller;
+    var ahead = Duration.zero;
 
     setUp(() async {
+      ahead = Duration.zero;
       root = await Directory.systemTemp.createTemp('tylog-external-');
       final database = AnthorumDatabase(NativeDatabase.memory());
       controller = WorkspaceController(
@@ -192,6 +194,7 @@ void main() {
         reconcileTasks: (_) async {},
         database: Future.value(database),
         unsavedFolder: Directory('${root.path}-unsaved'),
+        now: () => DateTime.now().add(ahead),
       );
       addTearDown(() async {
         controller.dispose();
@@ -605,9 +608,15 @@ void main() {
       await controller.refreshIndex(always: true, updateStatus: false);
       final passes = controller.scanPasses;
       controller.lastScanTook = const Duration(seconds: 2);
+      // The rest is four times the pass: eight seconds, seven of them gone.
+      ahead = const Duration(seconds: 7);
       await controller.scanWhenRested();
       expect(controller.scanPasses, passes);
-      await Future<void>.delayed(const Duration(milliseconds: 8500));
+      final waited = Stopwatch()..start();
+      while (controller.scanPasses == passes &&
+          waited.elapsed < const Duration(seconds: 10)) {
+        await Future<void>.delayed(const Duration(milliseconds: 50));
+      }
       expect(controller.scanPasses, passes + 1);
     });
 

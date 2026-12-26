@@ -1,7 +1,8 @@
 name: Nightly
 
-# The integration tests every night, and the app's tests on a build without the
-# extensions that are packages. A night that failed, or got no Mac
+# The integration tests every night, the app's tests on a build without the
+# extensions that are packages, and the tests with a time limit at their real
+# limit (elsewhere ten times that, packages/anthorum_core/test/support/timing.dart). A night that failed, or got no Mac
 # ("not acquired by Runner"), leaves an open issue; the next good one closes it.
 on:
   schedule:
@@ -26,8 +27,27 @@ jobs:
           flutter pub get
           flutter test --exclude-tags extension $(python3 tool/leave_out.py --tests)
 
+  timing:
+    timeout-minutes: 30
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: ./.github/actions/flutter
+      # A sync against a real WebDAV server; everywhere else that test is skipped.
+      - run: sudo apt-get install -y rclone
+      - run: flutter test test/sync/webdav_rclone_test.dart
+      # One file at a time: a busy machine is not a slow app.
+      - env:
+          ANTHORUM_TIMING: '1'
+        run: |
+          flutter test -j 1 $(grep -rl ANTHORUM_TIMING test) $(grep -rl support/timing.dart test)
+          cd packages/anthorum_core
+          dart test -j 1 $(grep -rl support/timing.dart test)
+          cd ../anthorum_scan
+          dart test -j 1
+
   report:
-    needs: [integration, without-extensions]
+    needs: [integration, without-extensions, timing]
     if: always() && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     permissions:
@@ -39,7 +59,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           TITLE: Nightly integration run did not pass
-          STATE: ${{ needs.integration.result == 'success' && needs.without-extensions.result == 'success' && 'good' || 'bad' }}
+          STATE: ${{ needs.integration.result == 'success' && needs.without-extensions.result == 'success' && needs.timing.result == 'success' && 'good' || 'bad' }}
           TEXT: |
-            The nightly integration tests ended as "${{ needs.integration.result }}", the tests of the app without its extensions as "${{ needs.without-extensions.result }}", at ${{ github.sha }}. "cancelled" with no steps means that GitHub had no free Mac, so nothing was tested.
+            The nightly integration tests ended as "${{ needs.integration.result }}", the tests of the app without its extensions as "${{ needs.without-extensions.result }}", the time limits as "${{ needs.timing.result }}", at ${{ github.sha }}. "cancelled" with no steps means that GitHub had no free Mac, so nothing was tested.
         run: ./tool/ci_issue.sh "$STATE" "$TITLE" "$TEXT"

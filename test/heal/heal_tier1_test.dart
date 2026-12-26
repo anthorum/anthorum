@@ -107,13 +107,19 @@ void main() {
       0,
     );
     expect(await _ledger(f), hasLength(1));
-    expect(
-      await f.controller.healTier1IfDue(
-        now: now.add(const Duration(minutes: 16)),
-        host: 'mac-1',
-      ),
-      0,
-    );
+    // Something new to repair: it waits for the quarter of an hour.
+    await f.storage.writeText('notes/a.typ', 'x #tylog.ref-note("")[more] y');
+    await f.controller.refreshIndex(always: true, updateStatus: false);
+    for (final (minutes, repaired) in [(10, 0), (16, 1)]) {
+      expect(
+        await f.controller.healTier1IfDue(
+          now: now.add(Duration(minutes: minutes)),
+          host: 'mac-1',
+        ),
+        repaired,
+        reason: 'after $minutes minutes',
+      );
+    }
   });
 
   test('never applies tier 2 create-page records', () async {

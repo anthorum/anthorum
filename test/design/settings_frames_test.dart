@@ -35,6 +35,7 @@ import 'package:anthorum/widgets/settings/sync_storage_page.dart';
 import 'package:anthorum/widgets/settings/settings_catalog.dart';
 import 'package:anthorum/widgets/vaults_sheet.dart';
 
+import '../support/settle.dart';
 import '../support/temp_dir.dart';
 import 'support/frame_digest.dart';
 import 'support/screen_compare.dart';
@@ -169,16 +170,6 @@ WorkspaceController _linkedCalendar() {
     );
 }
 
-/// Lets the page's file reads, one after the other, reach the screen.
-Future<void> _settleFiles(WidgetTester tester) async {
-  for (var i = 0; i < 120; i++) {
-    await tester.runAsync(
-      () => Future<void>.delayed(const Duration(milliseconds: 4)),
-    );
-    await tester.pump();
-  }
-}
-
 /// A vault repaired by a computer, with one check stopped by three rejections.
 Future<WorkspaceController> _repairs() async {
   final root = await Directory.systemTemp.createTemp('repairs-frame');
@@ -275,27 +266,29 @@ void main() {
   ) async {
     final workspace = (await tester.runAsync(_repairs))!;
     final storage = workspace.vault!.storage;
-    Future<void> settle() => _settleFiles(tester);
+    bool shown(Finder finder) => finder.evaluate().isNotEmpty;
+    final claim = find.byKey(const Key('repairs-claim'));
+    final turnOn = find.text('Turn on');
 
     await _pump(
       tester,
       Brightness.light,
       RepairsPage(workspace: workspace, phone: true, host: 'phone-1'),
     );
-    await settle();
-    await tester.tap(find.byKey(const Key('repairs-claim')));
-    await settle();
+    await settleUntil(tester, () => shown(claim));
+    await tester.tap(claim);
+    await settleUntil(tester, () => shown(find.text("Ana's phone (this phone)")) && shown(turnOn));
     expect(find.text("Ana's phone (this phone)"), findsOneWidget);
-    expect(find.byKey(const Key('repairs-claim')), findsNothing);
+    expect(claim, findsNothing);
     expect(await tester.runAsync(() => readHealer(storage)), 'phone-1');
 
     await tester.tap(find.text('Turn on'));
-    await settle();
+    await settleUntil(tester, () => !shown(turnOn) && shown(find.text('3 rejected')));
     expect(find.text('Turn on'), findsNothing);
     expect(find.text('3 rejected'), findsOneWidget);
 
     await tester.tap(find.byKey(const Key('repairs-auto')));
-    await settle();
+    await settleUntil(tester, () => !shown(find.text('Repairs run on')));
     expect(find.text('Repairs run on'), findsNothing);
     expect(await tester.runAsync(() => readHealer(storage)), isNull);
   });
@@ -457,7 +450,12 @@ void main() {
         brightness,
         RepairsPage(workspace: workspace!, phone: true, host: 'phone-1'),
       );
-      await _settleFiles(tester);
+      await settleUntil(
+        tester,
+        () =>
+            find.text('Repairs run on').evaluate().isNotEmpty &&
+            find.text('3 rejected').evaluate().isNotEmpty,
+      );
       _expectFrame(tester, 'settings_repairs', brightness);
     });
 

@@ -4,6 +4,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:anthorum/nfc.dart';
 import 'package:unorm_dart/unorm_dart.dart' as unorm;
 
+import '../../packages/anthorum_core/test/support/timing.dart';
+
 void main() {
   test('matches NFC for representative path strings', () {
     const strings = [
@@ -94,6 +96,9 @@ void main() {
     }
     stopwatch.stop();
     expect(unchanged, paths.length);
-    expect(stopwatch.elapsedMilliseconds, lessThan(200));
+    expect(
+      stopwatch.elapsed,
+      lessThan(timeLimit(const Duration(milliseconds: 200))),
+    );
   });
 }

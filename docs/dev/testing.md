@@ -6,6 +6,26 @@ Collected from the finished work waves. Read it before you write a widget test o
 
 - In the folder of its feature: `test/editor/`, `test/sync/`, `packages/anthorum_core/test/heal/`. Never a folder or a file name that says when it was made (a wave, a task id).
 - What several tests use (fakes, sample data, helpers) goes in `test/support/`, for the core package in `packages/anthorum_core/test/support/`.
+- A time limit is written `timeLimit(const Duration(...))` (`packages/anthorum_core/test/support/timing.dart`): the nightly run holds it, any other run allows ten times that. Don't test a time where you can count the work.
+- A test never sleeps for a real delay of the app: make the delay a value the test can lower, or move the clock it reads.
+- A test that reads a file of `lib/` as text only for a rule about all files (tokens, dialogs, words). What a button does is tested by pressing it.
+
+## Tests that CI skips
+
+Run them by hand, with made-up data or a copy, never on a live vault. Without the variable they are skipped.
+
+| Test | Needs | What it does |
+|---|---|---|
+| `test/golden/` | `GOLDENS=1`, a Mac | compares pictures; `pictures.yml` runs it |
+| `test/real_account/` | `NC_URL`, `NC_USER`, `NC_PW` | sync against a real Nextcloud, in a scratch folder |
+| `test/perf/search_perf_test.dart` | `ANTHORUM_PERF=1` | search times at the size of a real vault |
+| `test/indexing/pkms_10k_benchmark_test.dart` | `ANTHORUM_RUN_10K_BENCHMARK=1` | index of 10,000 notes |
+| `test/import/legacy_import_10k_rehearsal_test.dart` | `ANTHORUM_RUN_P09D4=1` | import of 10,000 old notes |
+| `test/indexing/metadata_audit_test.dart`, `test/editor/roundtrip_audit_test.dart` | `AUDIT_VAULT=<vault copy>`, `--tags audit` | every page is read, and written back unchanged |
+| `test/search/search_vault_repro_test.dart` | `ANTHORUM_SEARCH_SAMPLE=<folder>` | search over copied pages |
+| `test/table/typed_edit_vault_copy_test.dart` | `TYPED_EDIT_DIR=<folder with orig/ and work/>` | every property edited once |
+| `packages/anthorum_core/test/table/typst_table_vault_copy_test.dart` | `ANTHORUM_TABLES_VAULT=<vault copy>` | every table read and edited |
+| `test/family/` board and views | `RENDER_DIR=<folder>` | saves pictures beside the checks |
 
 ## Widget tests
 

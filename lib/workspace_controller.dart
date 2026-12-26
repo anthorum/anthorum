@@ -848,6 +848,10 @@ class WorkspaceController extends ChangeNotifier {
   Timer? _cloudAutosave;
   @visibleForTesting
   static Duration cloudAutosaveInterval = const Duration(minutes: 2);
+
+  /// Edits to GitHub pages go out together, this long after the last one.
+  @visibleForTesting
+  static Duration githubPushDelay = const Duration(seconds: 30);
   DateTime? _lastAutosaveSyncAt;
   DateTime? _firstTransientFailureAt;
   int _transientFailures = 0;

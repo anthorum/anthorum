@@ -654,10 +654,6 @@ void main() {
     ].join();
     expect(log, contains('"detector":"markdown-heading"'));
     expect(log, contains('"status":"accepted"'));
-    // ignore: avoid_print
-    print(
-      'DEBUG snack=${find.textContaining('Fixed').evaluate().length} could=${find.textContaining('Could not').evaluate().length}',
-    );
     expect(find.text('Fix 1 line'), findsNothing);
     await tester.pumpWidget(const SizedBox());
   });
@@ -1487,6 +1483,43 @@ void main() {
     },
     variant: desktop,
   );
+
+  testWidgets('a title and tags heard in a recording have their own buttons', (
+    tester,
+  ) async {
+    final (home, storage) = await _mount(tester);
+    const path = 'notes/audio.typ';
+    await tester.runAsync(() async {
+      await storage.writeText(path, '= Recording\n');
+      await storage.writeText(
+        '_system/enrich/audio/a.json',
+        jsonEncode({
+          'note': path,
+          'items': [
+            {'id': 'audio:a', 'text': 'Talk with Ana', 'kind': 'alias'},
+            {'id': 'audio:b', 'text': 'garden', 'kind': 'tags'},
+          ],
+        }),
+      );
+    });
+    final oldIndex = home.workspace.index as VaultIndex;
+    home.workspace.index = VaultIndex(
+      notesByPath: {
+        ...oldIndex.notesByPath,
+        path: _note('audio-id', path, 'Recording', 'audio'),
+      },
+      backlinksByTarget: const {},
+    );
+    Navigator.of(tester.element(find.byType(EnrichReview).first)).pop();
+    await _pump(tester);
+    await _openIncoming(tester);
+    for (final label in ['Set title', 'Add tags']) {
+      await _reveal(tester, find.text(label));
+      expect(find.text(label), findsOneWidget);
+    }
+    expect(find.text('Add task'), findsNothing);
+    await tester.pumpWidget(const SizedBox());
+  });
 
   testWidgets('audio proposal is accepted into its note and recorded', (
     tester,

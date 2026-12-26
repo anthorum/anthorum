@@ -113,7 +113,7 @@ Future<void> _deleteRemote(NextcloudConfig config, String folder) async {
         HttpHeaders.authorizationHeader,
         'Basic ${base64Encode(utf8.encode('${config.username}:${config.password}'))}',
       )
-      ..set(HttpHeaders.userAgentHeader, 'Mozilla/5.0 (TyLog W62 test)');
+      ..set(HttpHeaders.userAgentHeader, 'Mozilla/5.0 (Anthorum test)');
     await (await request.close()).drain<void>();
   } finally {
     client.close(force: true);

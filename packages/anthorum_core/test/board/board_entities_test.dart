@@ -1,6 +1,8 @@
 import 'package:test/test.dart';
 import 'package:anthorum_core/anthorum_core.dart';
 
+import '../support/timing.dart';
+
 NoteRef _note(
   String id, {
   String? title,
@@ -137,7 +139,7 @@ void main() {
 
     stopwatch.stop();
     expect(result, hasLength(20000));
-    expect(stopwatch.elapsed, lessThan(const Duration(seconds: 2)));
+    expect(stopwatch.elapsed, lessThan(timeLimit(const Duration(seconds: 2))));
   });
 
   test('indexes 20,000 notes in under one second', () {
@@ -167,6 +169,6 @@ void main() {
 
     stopwatch.stop();
     expect(result, isNotEmpty);
-    expect(stopwatch.elapsed, lessThan(const Duration(seconds: 1)));
+    expect(stopwatch.elapsed, lessThan(timeLimit(const Duration(seconds: 1))));
   });
 }

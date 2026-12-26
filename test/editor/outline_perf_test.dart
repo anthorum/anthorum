@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:anthorum/rich_editor.dart';
 import 'package:anthorum/widgets/fold_store.dart';
+import '../../packages/anthorum_core/test/support/timing.dart';
 import '../support/temp_dir.dart';
 
 /// Typing rebuilds the editor's span on every keystroke, so outline work for
@@ -57,6 +58,6 @@ void main() {
       controller.buildTextSpan(context: context, withComposing: false);
       if (watch.elapsed < fastest) fastest = watch.elapsed;
     }
-    expect(fastest, lessThan(const Duration(milliseconds: 40)));
+    expect(fastest, lessThan(timeLimit(const Duration(milliseconds: 40))));
   });
 }

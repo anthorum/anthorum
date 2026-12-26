@@ -4,6 +4,8 @@ import 'dart:typed_data';
 import 'package:test/test.dart';
 import 'package:anthorum_core/anthorum_core.dart';
 
+import '../support/timing.dart';
+
 const unitSquare = [(0.0, 0.0), (1.0, 0.0), (1.0, 1.0), (0.0, 1.0)];
 
 NoteRef _note(String path, List<String> tags) => NoteRef(
@@ -37,7 +39,7 @@ void main() {
     final req = buildVoronoiRequest(index, communities, 800, 600);
     final result = computeVoronoiTreemap(req);
     watch.stop();
-    expect(watch.elapsedMilliseconds, lessThan(1000));
+    expect(watch.elapsed, lessThan(timeLimit(const Duration(seconds: 1))));
     for (final p in req.parent.toSet()) {
       expect(
         req.parent.where((value) => value == p).length,

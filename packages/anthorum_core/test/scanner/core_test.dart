@@ -4,6 +4,8 @@ import 'dart:io';
 import 'package:test/test.dart';
 import 'package:anthorum_core/anthorum_core.dart';
 
+import '../support/timing.dart';
+
 void main() {
   test('Format v1 and legacy records decode to the same values', () {
     final v1 = decodeAnthorumMetadataRecords(const [
@@ -789,7 +791,7 @@ void main() {
 
     expect(suggestions, hasLength(count));
     expect(suggestions['notes/n0.typ'], ['notes/n1.typ']);
-    expect(stopwatch.elapsed, lessThan(const Duration(seconds: 3)));
+    expect(stopwatch.elapsed, lessThan(timeLimit(const Duration(seconds: 3))));
   });
 
   group('stripLogseqNoise', () {

@@ -487,6 +487,10 @@ void main() {
   });
 
   testWidgets('saving twice debounces a single outbox push', (tester) async {
+    final delay = WorkspaceController.githubPushDelay;
+    expect(delay, const Duration(seconds: 30));
+    WorkspaceController.githubPushDelay = const Duration(seconds: 3);
+    addTearDown(() => WorkspaceController.githubPushDelay = delay);
     late Directory root;
     late WorkspaceController workspace;
     final client = _GitHub(pushAllowed: true);
@@ -526,7 +530,8 @@ void main() {
       await workspace.mutateNote('ext/repo/note.typ', (text) => '$text first');
       await Future<void>.delayed(const Duration(seconds: 1));
       await workspace.mutateNote('ext/repo/note.typ', (text) => '$text second');
-      await Future<void>.delayed(const Duration(milliseconds: 29200));
+      await Future<void>.delayed(const Duration(milliseconds: 2400));
+      // Later than the first edit alone would have waited.
       expect(client.pushes, 0);
     });
     Future<bool> sent() async =>
@@ -538,7 +543,7 @@ void main() {
       workspace.dispose();
       await deleteTempDir(root);
     });
-  }, timeout: const Timeout(Duration(seconds: 50)));
+  });
 
   testWidgets('GitHub editing permission, persisted toggle and Push now', (
     tester,
