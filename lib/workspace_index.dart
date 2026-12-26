@@ -63,6 +63,25 @@ extension _WorkspaceIndex on WorkspaceController {
     bool showProgress = false,
     bool updateStatus = true,
     void Function(int complete, int total)? onProgress,
+  }) => StayAwake.during(
+    'Indexing',
+    () => _scanPass(
+      opened,
+      generation: generation,
+      force: force,
+      showProgress: showProgress,
+      updateStatus: updateStatus,
+      onProgress: onProgress,
+    ),
+  );
+
+  Future<void> _scanPass(
+    Vault opened, {
+    int? generation,
+    bool force = false,
+    bool showProgress = false,
+    bool updateStatus = true,
+    void Function(int complete, int total)? onProgress,
   }) async {
     startupMark('scan-start');
     generation ??= _vaultGeneration;

@@ -81,6 +81,7 @@ their history is in the commit log and the GitHub release notes.
 - The last moment of a voice recording is kept, and a damaged sound file no longer breaks its page.
 - Removing a paired device ends its connection at once, also one in the middle of a transfer.
 - Windows: starting a new version no longer takes files from an older one that still runs, and two starts at once don't get in each other's way. The preview pane in Explorer says in plain words when it can't show a note.
+- On a Mac, indexing, sync, saving and export keep their full speed while the Anthorum window is hidden.
 - Workers on a computer (transcripts, screenshots, AI suggestions, drafts, feeds, readings, contact book): what you type while a model works stays, a stopped worker never leaves half a file, one broken file no longer stops the others, and an older worker stops for a vault of a newer version. After the update run `tool/install_worker.sh`, and `tool/install_lab.sh` for the lab.
 - "Fill info" writes in the language of the page, and a request waits for a page that sync has not brought yet.
 - The browser button says so when the app does not answer within a minute.
