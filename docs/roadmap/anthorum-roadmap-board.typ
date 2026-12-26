@@ -2845,7 +2845,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
 #tylog.task(
   id: "GP.1",
   text: "First alpha on Google Play (internal testing, 3 testers)",
-  status: "todo",
+  status: "done",
   scheduled: "2026-12-23",
   due: "2026-12-23",
   dependencies: ("AU-UP.5",),
