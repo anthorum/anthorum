@@ -205,10 +205,33 @@ void main() {
     );
   });
 
-  test("Claude's own words for its limit are understood", () {
-    const line =
-        '{"type": "result", "is_error": true, "result": "You\'ve hit your 5-hour limit"}';
-    expect(() => claudeAnswer(line), throwsA(isA<AtLimit>()));
+  test('the model client answers, fails or says it is at its limit', () async {
+    File client(String code) =>
+        File('${runs.path}/client.py')
+          ..writeAsStringSync('import sys, json\n$code');
+    Future<String> ask(String code) =>
+        askModel('http://x/v1', {'model': 'm'}, client: client(code));
+    expect(
+      await ask(
+        'r = json.load(sys.stdin)\n'
+        'json.dump({"text": r["url"] + r["payload"]["model"] + "é"}, sys.stdout)',
+      ),
+      'http://x/v1mé',
+    );
+    await expectLater(
+      ask('sys.exit("the server is off")'),
+      throwsA(
+        isA<ProcessException>().having(
+          (e) => e.message,
+          'why',
+          'the server is off',
+        ),
+      ),
+    );
+    await expectLater(
+      ask('print("weekly limit", file=sys.stderr); sys.exit(3)'),
+      throwsA(isA<AtLimit>()),
+    );
   });
 
   test('at the limit it stops and keeps what is done', () async {

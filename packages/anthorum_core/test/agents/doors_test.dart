@@ -83,6 +83,12 @@ final List<Feature> features = [
     mcp: 'edit_note',
   ),
   _feature(
+    'page from a file',
+    files: ['add_note.dart'],
+    cli: 'add-note',
+    noMcp: 'by design: a client sends text; edit_note adds it to a page',
+  ),
+  _feature(
     'daily page',
     files: ['daily_note.dart', 'date_words.dart'],
     maps: ['journal'],

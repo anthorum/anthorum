@@ -9,6 +9,7 @@ import 'package:crypto/crypto.dart';
 
 import 'package:anthorum_core/anthorum_core.dart';
 import 'package:anthorum_core/src/table/table_query.dart' show rowsToTsv;
+import 'package:anthorum_core/src/add_note.dart';
 import 'package:anthorum_core/src/command_docs.dart';
 import 'package:anthorum_core/src/fact_write.dart';
 import 'package:anthorum_core/src/health_report.dart';
@@ -62,6 +63,7 @@ Future<int> runAnthorum(List<String> arguments) async {
   await _loadHelperName(args);
   return switch (command) {
     'init' => _init(args),
+    'add-note' => _addNote(args),
     'import-contacts' => _importContacts(args),
     'index' => _index(args),
     'clean-legacy' => _cleanLegacy(args),
@@ -1509,6 +1511,34 @@ Future<int> _repairMerges(List<String> args) async {
     '$markers merge notes, $headings repeated titles, $properties property lines'
     '${apply ? ', $reverted put back, backup ${backup.folder.path}' : ''}',
   );
+  return 0;
+}
+
+Future<int> _addNote(List<String> args) async {
+  if (args.length < 2 || args.take(2).any((arg) => arg.startsWith('--'))) {
+    throw _UsageException('add-note requires <vault> and <file>');
+  }
+  final options = <String, String>{};
+  for (var i = 2; i < args.length; i += 2) {
+    if (!const {'--id', '--title'}.contains(args[i]) ||
+        i + 1 >= args.length ||
+        options.containsKey(args[i])) {
+      throw _UsageException('Invalid add-note option: ${args[i]}');
+    }
+    options[args[i]] = args[i + 1];
+  }
+  final vault = Directory(args.first).absolute;
+  if ((await inspectVaultStorage(LocalVaultStorage(vault))).kind !=
+      VaultStorageKind.validVault) {
+    throw StateError('Anthorum vault marker is missing or invalid');
+  }
+  final note = await addNote(
+    vault,
+    File(args[1]),
+    id: options['--id'],
+    title: options['--title'],
+  );
+  stdout.writeln('${note.path}\n${note.id}');
   return 0;
 }
 

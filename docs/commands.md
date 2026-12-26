@@ -70,6 +70,18 @@ Makes person notes from a contacts file without changing existing files; without
 
 ## Notes
 
+### add-note
+
+```text
+anthorum add-note <vault> <file.typ|file.md> [--id ID] [--title T]
+```
+
+Makes a page from a Typst or Markdown file and prints its path and id; the file stays as it is.
+
+A Typst file with a note header keeps it. Pictures beside the file are not copied.
+
+To link the page from a day: `anthorum call <vault> daily_append '{"date": "2026-11-05", "text": "Read", "link": "ID"}'`.
+
 ### show
 
 ```text

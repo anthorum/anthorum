@@ -16,6 +16,7 @@ their history is in the commit log and the GitHub release notes.
 - `anthorum corrections check` lists what still uses a page you deleted. Problems shows it too.
 - Settings > AI > "Agents only suggest changes": what a connected agent wants to add or change waits in Incoming until you accept it. Also in the terminal: `anthorum proposals`.
 - A read-only weekly learning and repair report is available through the command line and MCP.
+- `anthorum add-note` makes a page from a Typst or Markdown file, and `daily_append` can end its line with a link to a page.
 - Anthorum learns from what you don't accept: an offer that stood on the screen for a week without an answer moves down, and a link you took out of a page is asked about again, never made again by itself. Silence is not a no: the offer stays.
 - The weekly report shows ignored offers, removed links and where suggestions came from. When more than 90% of the answers in four weeks were a yes, it names ten accepted links to look at again.
 

@@ -10,7 +10,9 @@ import pytest
 
 import phrase_audio
 import phrase_notes
-import transcribe_worker as worker
+import transcribe_files as files
+import transcribe_model as client
+import transcribe_translation as translation
 
 REPO = Path(__file__).resolve().parent.parent
 NOW = datetime(2026, 11, 24, 12, 0, tzinfo=timezone.utc)
@@ -88,14 +90,14 @@ def test_translation_translates_speaker_labels_and_keeps_nonlabels(tmp_path, mon
     vault, _ = make_vault(tmp_path)
     job = {"phrase": "labels", "date": "2026-11-24", "lines": ["Médico: Bom dia", "Às 10:30 fui lá."],
            "audio": False}
-    monkeypatch.setattr(worker, "llm_chat", lambda settings, **kwargs: ("m", lambda messages, **kw: "ru"))
+    monkeypatch.setattr(client, "llm_chat", lambda settings, **kwargs: ("m", lambda messages, **kw: "ru"))
     monkeypatch.setattr(phrase_notes, "_european", lambda make, lines: ((list(lines), []), {}))
     calls = []
     def translate(texts, source, target, **kwargs):
         calls.append(list(texts))
         return [{"Médico": "Врач", "Bom dia": "Доброе утро", "Às 10:30 fui lá.": "В 10:30 я был там."}[t]
                 for t in texts]
-    monkeypatch.setattr(worker, "translate", translate)
+    monkeypatch.setattr(translation, "translate", translate)
     phrase_notes.run_job(vault, job, {"tasks": {"translate": {"model": "m"}}})
     text = (vault / job["phrase_note"]).read_text(encoding="utf-8")
     assert "Врач: Доброе утро" in text
@@ -112,8 +114,8 @@ def test_audio_session_restores_previously_loaded_language_model(monkeypatch):
         return {"voices": [{"name": name, "id": name} for name in phrase_audio.VOICES]}
     monkeypatch.setattr(phrase_audio, "_request", request)
     monkeypatch.setattr(phrase_audio, "studio", lambda route, payload=None, **kwargs: studio_calls.append((route, payload)))
-    monkeypatch.setattr(worker, "_load", lambda base, req, model: loads.append(model))
-    monkeypatch.setattr(worker, "connection_credentials", lambda: ("http://studio/v1", "key"))
+    monkeypatch.setattr(client, "_load", lambda base, req, model: loads.append(model))
+    monkeypatch.setattr(client, "connection_credentials", lambda: ("http://studio/v1", "key"))
     speech = {}
     phrase_audio.open_session(speech)
     phrase_audio.close(speech)
@@ -128,8 +130,8 @@ def fake_llm(monkeypatch, replies):
     def chat(messages, json_mode=False):
         asked.append(messages[0]["content"])
         return json.dumps(replies.pop(0), ensure_ascii=False)
-    monkeypatch.setattr(worker, "llm_chat", lambda settings, **kwargs: (settings["tasks"]["translate"]["model"], chat))
-    monkeypatch.setattr(worker, "translate", lambda texts, source, target, **kwargs: [f"{target}: {t}" for t in texts])
+    monkeypatch.setattr(client, "llm_chat", lambda settings, **kwargs: (settings["tasks"]["translate"]["model"], chat))
+    monkeypatch.setattr(translation, "translate", lambda texts, source, target, **kwargs: [f"{target}: {t}" for t in texts])
     return asked
 
 
@@ -199,7 +201,7 @@ def test_settings_keep_the_phrases_task(tmp_path):
     path = tmp_path / "_system/settings/ai.json"
     path.parent.mkdir(parents=True)
     path.write_text(json.dumps({"schema": 1, "tasks": {"phrases": {"model": "muse", "connection": "studio"}}}))
-    settings = worker.load_ai_settings(tmp_path)
+    settings = files.load_ai_settings(tmp_path)
     assert phrase_notes.phrase_settings(settings)["tasks"]["translate"] == {"model": "muse", "connection": "studio"}
 
 
