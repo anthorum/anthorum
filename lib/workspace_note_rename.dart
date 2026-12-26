@@ -138,7 +138,9 @@ extension _NoteRename on WorkspaceController {
     }
     // The editor buffer can contain references absent from the disk index.
     if (note case final openPath?) referrers.add(openPath);
-    referrers.remove(path);
+    referrers
+      ..remove(path)
+      ..removeWhere(_isReadOnlyPage);
     final _RenameRecord record = (
       path: path,
       newPath: newPath,
@@ -305,6 +307,11 @@ extension _NoteRename on WorkspaceController {
     ]);
   }
 
+  /// A page of an extension that takes no changes: its links keep the old name,
+  /// which goes on opening the page ([_redirectOldNames]).
+  bool _isReadOnlyPage(String path) =>
+      path.startsWith('ext/') && _pushMountFor(path) == null;
+
   /// Gives the links in the page [other] the new [title].
   Future<bool> _followRename(
     String other,
@@ -439,7 +446,7 @@ extension _NoteRename on WorkspaceController {
     var done = true;
     for (final other in referrers) {
       if (!_owns(opened, generation)) return false;
-      if (other.startsWith('ext/') || !await opened.storage.exists(other)) {
+      if (_isReadOnlyPage(other) || !await opened.storage.exists(other)) {
         continue;
       }
       try {
