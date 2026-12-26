@@ -371,6 +371,8 @@ void main() {
     );
     await sync.sync(vault, initialMode: InitialSyncMode.downloadRemote);
 
+    // Asked to make its own root, `rclone serve webdav` crashes at the listing.
+    expect(metrics.mkcols.keys, isNot(contains('/')));
     expect(metrics.archiveGets, 1);
     expect(await vault.storage.readText('articles/39.typ'), 'article 39');
   });
