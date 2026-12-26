@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
 
+import 'package:anthorum/index_views.dart';
 import 'package:anthorum/p2p/live_share.dart';
 import 'package:anthorum/p2p/peer_entry.dart';
 import 'package:anthorum/p2p/vault_dav_server.dart';
@@ -270,9 +271,16 @@ Text
       '{"schema": 2, "cards": [{"id": "c", "type": "text", "text": "x"}]}',
     );
     expect(await version(at.add(const Duration(seconds: 9))), first! + 1);
-    // Later it is looked at anew.
-    final before = storage.notesRead;
+    // Checks in the next minutes cost nothing either.
+    var before = storage.notesRead;
     await version(at.add(const Duration(minutes: 5)));
+    expect(storage.notesRead, before);
+    // A changed index counts at once, and later it is looked at anew.
+    index.viewsChanged();
+    await version(at.add(const Duration(minutes: 6)));
+    expect(storage.notesRead, greaterThan(before));
+    before = storage.notesRead;
+    await version(at.add(const Duration(minutes: 20)));
     expect(storage.notesRead, greaterThan(before));
   });
 }

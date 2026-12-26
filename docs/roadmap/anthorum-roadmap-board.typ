@@ -1369,6 +1369,83 @@ This is the one list of planned work. Every planned task is on it, under its goa
   tags: ("g1",),
 )
 
+#tylog.task(
+  id: "AUD.46",
+  text: "Nothing from the audit is left open before the next release (owner, 2026-12-26)",
+  status: "todo",
+  tags: ("g1",),
+)
+
+#tylog.task(
+  id: "AUD.46.1",
+  text: "Notes and headers: what the second check of the audit repairs left in the core library (17 rows)",
+  status: "todo",
+  tags: ("g1",),
+)
+
+#tylog.task(
+  id: "AUD.46.2",
+  text: "Agents, commands and paths: what the second check left (20 rows)",
+  status: "todo",
+  tags: ("g1",),
+)
+
+#tylog.task(
+  id: "AUD.46.4",
+  text: "Sync, conflicts, rename and backup: what the second check left (25 rows)",
+  status: "todo",
+  tags: ("g1",),
+)
+
+#tylog.task(
+  id: "AUD.46.5",
+  text: "Import and books: what the second check left (7 rows)",
+  status: "todo",
+  tags: ("g1",),
+)
+
+#tylog.task(
+  id: "AUD.46.6",
+  text: "Tables, boards, Gantt and timeline: what the second check left (16 rows)",
+  status: "todo",
+  tags: ("g1",),
+)
+
+#tylog.task(
+  id: "AUD.46.7",
+  text: "Editor, whiteboards and PDF: what the second check left (16 rows)",
+  status: "todo",
+  tags: ("g1",),
+)
+
+#tylog.task(
+  id: "AUD.46.8",
+  text: "Audio, scans, Incoming and suggestions: what the second check left (22 rows)",
+  status: "todo",
+  tags: ("g1",),
+)
+
+#tylog.task(
+  id: "AUD.46.9",
+  text: "Calendars, settings and the app around the pages: what the second check left (25 rows)",
+  status: "todo",
+  tags: ("g1",),
+)
+
+#tylog.task(
+  id: "AUD.46.10",
+  text: "Tools, builds, Windows parts and guides: what the second check left (12 rows)",
+  status: "todo",
+  tags: ("g1",),
+)
+
+#tylog.task(
+  id: "AUD.46.11",
+  text: "The release version is made from main after AUD.46.1 to AUD.46.10 and tested again as a whole",
+  status: "todo",
+  tags: ("g1",),
+)
+
 == G2 Plan in the app
 
 #tylog.task(
@@ -2181,6 +2258,14 @@ This is the one list of planned work. Every planned task is on it, under its goa
 #tylog.task(
   id: "AIP.14",
   text: "phone and computer on one Wi-Fi: files went through a relay at 100 to 150 KB/s",
+  status: "todo",
+  tags: ("g5",),
+  properties: (column: "backlog"),
+)
+
+#tylog.task(
+  id: "LV.7",
+  text: "Two devices paired on one group space share the space's private bookkeeping (_system/group/: who I am,...",
   status: "todo",
   tags: ("g5",),
   properties: (column: "backlog"),
@@ -5357,6 +5442,14 @@ This is the one list of planned work. Every planned task is on it, under its goa
 #tylog.task(
   id: "PV.6",
   text: "Links from the main vault to a moved project, and back, are cross-vault links (after SR.9)",
+  status: "todo",
+  tags: ("later",),
+  properties: (column: "backlog"),
+)
+
+#tylog.task(
+  id: "LV.8",
+  text: "A group space's Shares offers \"Sync by itself\": a code that pairs that space only, whichever vault is open...",
   status: "todo",
   tags: ("later",),
   properties: (column: "backlog"),
