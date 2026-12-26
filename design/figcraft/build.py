@@ -1482,6 +1482,8 @@ def main(a=None, dry_dir=None):
 
 
 def build_all(dry_dir, save=False):
+    if os.path.exists(REG):  # ids of the last build's document: here they would name other frames
+        os.remove(REG)
     setup()
     build_foundations()
     failed = []
@@ -1513,7 +1515,10 @@ def build_all(dry_dir, save=False):
         ex("file.saveAs", {"path": CANONICAL})
         print(f"saved {os.path.relpath(CANONICAL)}; audit:")
         audit(CANONICAL, write=True)
-        return 0
+        lacking = [name for _, name, state in audit_rows(CANONICAL)[0] if state != "fresh"]
+        if lacking:
+            print(f"FAIL the saved file lacks {len(lacking)} frame(s) that were built: do not commit it, build again")
+        return len(lacking)
     # Not saved, not published: a scratch build must never replace the working file or the library.
     print("scratch document built and left unsaved; failed:", len(failed), failed)
     return len(failed)
