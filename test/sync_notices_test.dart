@@ -86,6 +86,22 @@ void main() {
     expect(activity.value.summary, 'Sync needs attention: Signed out');
   });
 
+  test('a big file of a paired device keeps its vault syncing', () {
+    final activity = SyncActivity();
+    activity.progress('Journal', 'Syncing 1/2');
+    activity.finished('Journal', error: 'Signed out');
+    activity.bigFile('Journal', moving: true);
+    expect(activity.value.running.keys, ['Journal']);
+    // This device's own sync of the vault ends in between.
+    activity.progress('Journal', 'Syncing 2/2');
+    expect(activity.value.label, 'Syncing 2/2');
+    activity.finished('Journal', error: 'Signed out');
+    expect(activity.value.busy, isTrue);
+    activity.bigFile('Journal', moving: false);
+    expect(activity.value.busy, isFalse);
+    expect(activity.value.failed, {'Journal': 'Signed out'});
+  });
+
   for (final brightness in Brightness.values) {
     testWidgets('keep_syncing_dialog ${brightness.name} frame', (tester) async {
       tester.view.physicalSize = const Size(360, 800);

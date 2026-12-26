@@ -383,7 +383,12 @@ class P2pFlow extends HomeFlow<P2pHost> {
             probe: (nodeId) async {
               // The node runs only while some vault has devices.
               if (!P2pNode.instance.running) return 'offline';
-              return P2pNode.instance.peerRoute(nodeId);
+              final route = await P2pNode.instance.peerRoute(nodeId);
+              // A line full of a big file has no room for the question.
+              return route == 'offline' &&
+                      _p2pServices.any((s) => s.movesBigFile(nodeId))
+                  ? 'online'
+                  : route;
             },
           ),
         ),

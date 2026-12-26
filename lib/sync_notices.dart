@@ -79,6 +79,7 @@ class SyncActivity extends ValueNotifier<SyncActivityState> {
   static final instance = SyncActivity();
 
   final _busy = <String, String>{};
+  final _bigFiles = <String>{};
   final _errors = <String, String>{};
 
   /// [vault] syncs; [label] says how far it is.
@@ -98,15 +99,26 @@ class SyncActivity extends ValueNotifier<SyncActivityState> {
     _publish(vault);
   }
 
+  /// A paired device sends a big file to [vault] or takes one from it. That
+  /// device runs the sync, so nothing here reports its progress.
+  void bigFile(String vault, {required bool moving}) {
+    if (moving ? !_bigFiles.add(vault) : !_bigFiles.remove(vault)) return;
+    _publish(vault);
+  }
+
   void _publish(String latest) {
-    final vault = _busy.containsKey(latest)
+    final running = {
+      for (final vault in _bigFiles) vault: 'Syncing a big file',
+      ..._busy,
+    };
+    final vault = running.containsKey(latest)
         ? latest
-        : _busy.keys.lastOrNull ?? latest;
+        : running.keys.lastOrNull ?? latest;
     value = SyncActivityState(
       vault: vault,
-      label: _busy[vault],
+      label: running[vault],
       error: _errors.values.lastOrNull,
-      running: Map.unmodifiable(_busy),
+      running: Map.unmodifiable(running),
       failed: Map.unmodifiable(_errors),
     );
   }

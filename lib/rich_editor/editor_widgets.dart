@@ -1252,6 +1252,8 @@ class _AnthorumRichEditorState extends State<AnthorumRichEditor>
                   hasScrollBody: false,
                   child: GestureDetector(
                     behavior: HitTestBehavior.opaque,
+                    // The text field above has the name; this is empty room.
+                    excludeFromSemantics: true,
                     onTap: () {
                       window.placeCaret(widget.controller.text.length);
                       focusNode.requestFocus();

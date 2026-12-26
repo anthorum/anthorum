@@ -282,6 +282,10 @@ class MagicFlow extends HomeFlow<MagicHost> {
                     Icons.arrow_drop_down,
                     semanticLabel: 'Show kinds',
                   ),
+                  selectedTrailingIcon: const Icon(
+                    Icons.arrow_drop_up,
+                    semanticLabel: 'Hide kinds',
+                  ),
                   requestFocusOnTap: true,
                   enableFilter: true,
                   dropdownMenuEntries:

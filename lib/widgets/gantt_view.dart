@@ -713,6 +713,8 @@ class _GanttViewState extends State<GanttView> {
 
     Widget gesture({required GanttEdge edge, required Widget child}) {
       if (widget.readOnly) return child;
+      // The ends of a bar are for a pointer; a reader has the bar itself.
+      final quiet = edge != GanttEdge.both;
       void start() => setState(() {
         _dragId = _key(t);
         _dragEdge = edge;
@@ -741,6 +743,7 @@ class _GanttViewState extends State<GanttView> {
       if (isDesktopTarget()) {
         return GestureDetector(
           behavior: HitTestBehavior.opaque,
+          excludeFromSemantics: quiet,
           // Counts the whole distance, slop included, so a bar lands where
           // the pointer is.
           dragStartBehavior: DragStartBehavior.down,
@@ -754,6 +757,7 @@ class _GanttViewState extends State<GanttView> {
       double? last;
       return GestureDetector(
         behavior: HitTestBehavior.opaque,
+        excludeFromSemantics: quiet,
         onLongPressStart: (d) {
           last = d.globalPosition.dx;
           start();

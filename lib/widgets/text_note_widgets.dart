@@ -230,6 +230,9 @@ class AudioTranscriptRow extends StatelessWidget {
           ? null
           : GestureDetector(
               behavior: HitTestBehavior.opaque,
+              // Its own action would split the row and leave it without a
+              // name; Copy all has the translation too.
+              excludeFromSemantics: true,
               onLongPress: () => unawaited(
                 copyNoteText(context, parseTranscriptText(translation!).text),
               ),

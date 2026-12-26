@@ -431,11 +431,12 @@ class PkmsSearchIndex {
   }
 
   /// The file format. 6: words without accents ([foldSearch]) and the words of
-  /// the file name. A file of version 5 is converted when it is loaded.
-  static const _version = 6;
+  /// the file name. 7: й counts as и. Older files are converted when loaded.
+  static const _version = 7;
 
   /// Whether [loadStorage] can use a file of this format [version].
-  static bool canLoad(Object? version) => version == _version || version == 5;
+  static bool canLoad(Object? version) =>
+      version == _version || version == 6 || version == 5;
 
   /// Pages of [vault] that this index does not hold: they could not be read.
   List<String> missingPages(VaultIndex vault) => [
@@ -486,9 +487,9 @@ class PkmsSearchIndex {
         documents[fields[0] as String] = document;
         fields.fillRange(0, fields.length, null);
       }
-      if (version == 5) {
+      if (version != _version) {
         // The words are folded here, so no page is read again: that took
-        // minutes on a phone. The next build adds the file names.
+        // minutes on a phone. The next build adds the file names (version 5).
         final folded = <String, int>{};
         final ids = Uint32List.fromList([
           for (final word in vocabulary)
@@ -498,7 +499,7 @@ class PkmsSearchIndex {
         documents.updateAll((_, document) => document.renumbered(ids));
       }
       return PkmsSearchIndex._(documents, vocabulary)
-        ..derivedStale = stale || version == 5;
+        ..derivedStale = stale || version != _version;
     } on FormatException {
       rethrow;
     } catch (_) {
