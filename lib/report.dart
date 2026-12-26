@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'dart:typed_data';
 
+import 'package:anthorum_core/scanner.dart' show missingImagePlaceholders;
 import 'package:typst_flutter/typst_flutter.dart';
 
 import 'vault_storage.dart';
@@ -31,6 +32,37 @@ class ReportPreparationException implements Exception {
 /// ahead of the source; templated notes get the same page from the theme.
 String withPaper(String source, String paper) =>
     '#set page(paper: "$paper", margin: 2cm)\n$source';
+
+/// A stand-in for each picture [source] shows that the vault holds neither from
+/// its root nor beside the page at [path], so the page can still be shown. Each
+/// is named without a leading slash, unlike a file that was read.
+Future<Map<String, Uint8List>> missingPictureStandIns(
+  VaultStorage storage,
+  String source,
+  String path,
+) async {
+  final folder = path.substring(0, path.lastIndexOf('/') + 1);
+  final standIns = missingImagePlaceholders(
+    source: source,
+    notePath: '',
+    available: const {},
+  );
+  final found = <String>{};
+  for (final name in standIns.keys) {
+    try {
+      if (await storage.exists(name) || await storage.exists('$folder$name')) {
+        found.add(name);
+      }
+    } catch (_) {
+      // Not known to be missing: the compiler says what is wrong.
+      found.add(name);
+    }
+  }
+  return {
+    for (final entry in standIns.entries)
+      if (!found.contains(entry.key)) entry.key: entry.value,
+  };
+}
 
 /// Compiles Typst [source] straight to PDF bytes, without writing anything.
 ///

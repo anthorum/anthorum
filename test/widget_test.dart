@@ -3325,6 +3325,56 @@ void main() {
     expect(find.text('Explain Typst error'), findsOneWidget);
   });
 
+  testWidgets('a picture the vault lacks gets a stand-in for the compiler', (
+    tester,
+  ) async {
+    final storage = _DelayedStorage();
+    await storage.writeBytes('notes/here.png', [1, 2, 3]);
+    await storage.createDirectory('assets/unreadable.png');
+    Map<String, Uint8List>? compiledFiles;
+    await tester.pumpWidget(
+      MaterialApp(
+        home: HomeScreen(
+          onCompilePdf:
+              ({required source, required files, String paper = 'a4'}) async {
+                compiledFiles = files;
+                return Uint8List.fromList([1, 2, 3]);
+              },
+          onSharePdf: (_, _) async {},
+        ),
+      ),
+    );
+    await tester.pump();
+    final dynamic home = tester.state(find.byType(HomeScreen));
+    final controller = home.workspace;
+    const source =
+        '#image("/assets/gone.png")\n#image("gone.jpg")\n'
+        '#image("here.png")\n#image("/assets/unreadable.png")';
+    controller.vault = Vault.withStorage(storage);
+    controller.replaceNote('notes/current.typ', source);
+    home.sourceController.text = source;
+    controller.notifyListeners();
+    await tester.pump();
+
+    Future<void> share() async {
+      unawaited(home.sharePdfForTesting());
+      for (var i = 0; i < 3; i++) {
+        await tester.pump();
+      }
+    }
+
+    await share();
+    expect(compiledFiles!['assets/gone.png'], isNotEmpty);
+    expect(compiledFiles!['gone.jpg'], isNotEmpty);
+    expect(compiledFiles!.containsKey('here.png'), isFalse);
+    expect(compiledFiles!.containsKey('assets/unreadable.png'), isFalse);
+
+    // The picture arrives later: the page takes it in place of the stand-in.
+    await storage.writeBytes('assets/gone.png', [7, 8, 9]);
+    await share();
+    expect(compiledFiles!['assets/gone.png'], [7, 8, 9]);
+  });
+
   testWidgets(
     'share PDF says the Typst engine is missing, without Typst help',
     (tester) async {
