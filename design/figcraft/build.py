@@ -291,6 +291,8 @@ def sp(v):
 def padv(p):
     if isinstance(p, list):
         p = [p[0], p[1], p[0], p[1]] if len(p) == 2 else p
+        if len(p) != 4:
+            raise ValueError(f"pad takes 1, 2 or 4 values, got {p!r}")
         return [sp(x) for x in p]
     return sp(p)
 
