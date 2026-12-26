@@ -1518,7 +1518,6 @@
         "lib/day_events.dart",
         "packages/anthorum_ui/lib/desktop.dart",
         "lib/index_views.dart",
-        "lib/models.dart",
         "lib/scanner.dart",
         "lib/vault_worker.dart",
         "lib/workspace_controller.dart",

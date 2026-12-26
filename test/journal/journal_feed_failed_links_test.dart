@@ -3,7 +3,7 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:anthorum/models.dart';
+import 'package:anthorum_core/models.dart';
 import 'package:anthorum/processing_jobs.dart';
 import 'package:anthorum/vault.dart';
 import 'package:anthorum/widgets/journal_feed.dart';

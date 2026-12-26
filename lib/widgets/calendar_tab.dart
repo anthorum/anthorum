@@ -4,7 +4,7 @@ import 'package:anthorum_ui/ds/app_icons.dart';
 import 'screenshot_strip.dart';
 
 import '../index_views.dart';
-import '../models.dart';
+import 'package:anthorum_core/models.dart';
 import '../month_calendar.dart';
 import 'package:anthorum_ui/date_format.dart';
 import 'package:anthorum_ui/ds/loading.dart';

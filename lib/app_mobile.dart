@@ -104,7 +104,7 @@ import 'widgets/screenshot_strip.dart';
 import 'mobile_share_intake.dart';
 import 'day_events.dart';
 import 'index_views.dart';
-import 'models.dart';
+import 'package:anthorum_core/models.dart';
 import 'month_calendar.dart';
 import 'nextcloud_sync.dart';
 import 'p2p/p2p_node.dart';

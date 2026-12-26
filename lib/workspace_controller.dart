@@ -103,7 +103,7 @@ import 'database/revision_publisher.dart';
 import 'database/anthorum_database.dart';
 import 'diagnostics/startup_trace.dart';
 import 'index_views.dart';
-import 'models.dart';
+import 'package:anthorum_core/models.dart';
 import 'nextcloud_sync.dart';
 import 'sync_notices.dart';
 import 'sync_versions.dart';

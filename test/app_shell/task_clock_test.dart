@@ -7,7 +7,7 @@ import 'package:anthorum_core/anthorum_core.dart' show boardColumnLabel;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:anthorum/app_mobile.dart';
 import 'package:anthorum/main.dart';
-import 'package:anthorum/models.dart';
+import 'package:anthorum_core/models.dart';
 import 'package:anthorum_core/scanner.dart';
 import 'package:anthorum/vault.dart';
 import 'package:anthorum/widgets/task_clock.dart';

@@ -3,7 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:anthorum_core/anthorum_core.dart' show isOpenLoan, loanOutFor;
 import 'package:anthorum_ui/ds/app_icons.dart';
 import 'package:anthorum_ui/ds/constants.dart';
-import '../models.dart';
+import 'package:anthorum_core/models.dart';
 import 'package:anthorum_ui/extension.dart';
 import 'package:anthorum_ui/date_format.dart';
 import '../task_agenda.dart';

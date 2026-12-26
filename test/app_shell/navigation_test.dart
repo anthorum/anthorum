@@ -12,7 +12,7 @@ import 'package:flutter_local_notifications_platform_interface/flutter_local_not
 import 'package:anthorum/app_mobile.dart';
 import 'package:anthorum/rich_editor.dart';
 import 'package:anthorum_ui/table/database_screen.dart';
-import 'package:anthorum/models.dart';
+import 'package:anthorum_core/models.dart';
 import 'package:anthorum/vault.dart';
 import 'package:anthorum/widgets/idea_hub.dart';
 import 'package:anthorum/widgets/linked_references.dart';

@@ -9,7 +9,7 @@ import 'package:anthorum_ui/vault_storage.dart';
 import 'package:anthorum_ui/ds/record_card.dart';
 import 'package:anthorum_core/table.dart';
 import 'package:anthorum/table/typed_property.dart';
-import 'package:anthorum/models.dart';
+import 'package:anthorum_core/models.dart';
 
 import '../support/filter_editor.dart';
 import '../support/load_only_source.dart';

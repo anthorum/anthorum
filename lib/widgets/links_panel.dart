@@ -2,7 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:anthorum_core/anthorum_core.dart' show LinkStatus;
 
 import 'package:anthorum_ui/ds/app_icons.dart';
-import '../models.dart';
+import 'package:anthorum_core/models.dart';
 import '../scanner.dart';
 import 'package:anthorum_ui/ds/constants.dart';
 

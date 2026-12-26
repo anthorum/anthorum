@@ -3,7 +3,7 @@ import 'dart:typed_data';
 
 import 'package:anthorum_audio/anthorum_audio.dart' show peaksFromWav;
 
-import '../models.dart';
+import 'package:anthorum_core/models.dart';
 
 final _byAsset = Expando<Map<String, NoteRef>>();
 

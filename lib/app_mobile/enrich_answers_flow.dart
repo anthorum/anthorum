@@ -8,7 +8,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:anthorum_ui/ds/dialogs.dart';
 import 'package:anthorum_ui/ds/snack.dart';
 import '../enrich_support.dart';
-import '../models.dart';
+import 'package:anthorum_core/models.dart';
 import '../scanner.dart';
 import '../vault.dart';
 import 'enrich_view.dart';

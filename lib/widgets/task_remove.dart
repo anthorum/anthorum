@@ -3,7 +3,7 @@ import 'dart:async';
 import 'package:material_ui/material_ui.dart';
 import 'package:anthorum_core/anthorum_core.dart' show removeTask;
 
-import '../models.dart';
+import 'package:anthorum_core/models.dart';
 import 'package:anthorum_ui/ds/snack.dart';
 
 /// Takes [task] out of its note at once and offers Undo (the shared removal

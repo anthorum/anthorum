@@ -11,7 +11,7 @@ import 'package:anthorum_ui/desktop.dart';
 import 'package:anthorum_ui/diagnostics/app_log.dart';
 import 'package:anthorum_ui/ds/snack.dart';
 import '../markdown_article_import.dart';
-import '../models.dart';
+import 'package:anthorum_core/models.dart';
 import 'package:anthorum_ui/surfaces.dart';
 import '../vault.dart';
 import '../web_article.dart';

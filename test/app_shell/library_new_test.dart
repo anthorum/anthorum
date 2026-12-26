@@ -7,7 +7,7 @@ import 'package:anthorum/vault_registry.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter_local_notifications_platform_interface/flutter_local_notifications_platform_interface.dart';
-import 'package:anthorum/models.dart';
+import 'package:anthorum_core/models.dart';
 import 'package:anthorum/vault.dart';
 import 'package:anthorum_ui/ds/constants.dart';
 import 'package:anthorum/article_jobs.dart';

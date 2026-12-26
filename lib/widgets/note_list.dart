@@ -8,7 +8,7 @@ import 'package:flutter/foundation.dart' show listEquals;
 import 'package:material_ui/material_ui.dart';
 
 import '../index_views.dart';
-import '../models.dart';
+import 'package:anthorum_core/models.dart';
 import 'package:anthorum_ui/table/content_list.dart';
 import 'package:anthorum_ui/table/content_picture.dart';
 import 'package:anthorum_ui/table/display_sheet.dart' show viewWith;

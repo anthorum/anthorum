@@ -1,7 +1,7 @@
 import 'dart:convert';
 import 'dart:typed_data';
 
-import 'package:anthorum/models.dart';
+import 'package:anthorum_core/models.dart';
 import 'package:anthorum/processing_jobs.dart';
 import 'package:anthorum/widgets/format_fix_dialog.dart';
 import 'package:anthorum/widgets/entity_header.dart';

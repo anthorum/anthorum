@@ -5,7 +5,7 @@ import 'package:anthorum_ui/table/list_shell.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:anthorum_ui/ds/app_icons.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:anthorum/models.dart';
+import 'package:anthorum_core/models.dart';
 import 'package:anthorum/article_jobs.dart';
 import 'package:anthorum/widgets/property_select_chip.dart';
 import 'package:anthorum_ui/ds/app_tile.dart';

@@ -8,7 +8,7 @@ import '../controlled_editor.dart';
 import 'package:anthorum_ui/diagnostics/app_log.dart';
 import 'package:anthorum_ui/ds/app_sheet.dart';
 import 'package:anthorum_ui/ds/snack.dart';
-import '../models.dart';
+import 'package:anthorum_core/models.dart';
 import '../review/review_store.dart';
 import '../rich_editor.dart';
 import '../vault.dart';
