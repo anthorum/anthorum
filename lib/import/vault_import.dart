@@ -39,7 +39,7 @@ typedef VaultNoteConverter =
       String markdown,
     );
 
-Future<ConvertedVaultNote?> _convertNatively(
+Future<ConvertedVaultNote?> convertNatively(
   String dialect,
   String path,
   String markdown,
@@ -352,7 +352,7 @@ Future<VaultImportReport> importVault({
   required Iterable<NoteRef> notes,
   required void Function(String message) onProgress,
   required bool Function() cancelled,
-  VaultNoteConverter converter = _convertNatively,
+  VaultNoteConverter converter = convertNatively,
 }) async {
   final manifest = await buildLegacyImportManifest(
     source,

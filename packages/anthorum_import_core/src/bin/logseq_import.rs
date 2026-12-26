@@ -85,12 +85,17 @@ fn run(mut arguments: Vec<OsString>, out: &mut dyn Write) -> Result<(), Box<dyn 
         None => source_files(&source_root)?,
     };
     let already = imported_sources(&target_root);
+    let graph = fs::canonicalize(&source_root)?
+        .file_name()
+        .map(|name| name.to_string_lossy().into_owned())
+        .unwrap_or_default();
     for (source_rel, source_path, is_journal) in files {
         let bytes = fs::read(&source_path)?;
         let markdown = String::from_utf8_lossy(&bytes).into_owned();
         let source = match &obsidian {
             Some(tag) => format!("{tag}/{source_rel}"),
-            None => source_rel.clone(),
+            // Every graph has a `journals/2024_05_01.md`.
+            None => format!("{graph}/{source_rel}"),
         };
         let key = import_key(&source);
         // Logseq pages are not stamped, so only its journals are recognised.
@@ -112,6 +117,14 @@ fn run(mut arguments: Vec<OsString>, out: &mut dyn Write) -> Result<(), Box<dyn 
             report.skipped_empty += 1;
             continue;
         };
+        // Earlier versions wrote the day without its graph.
+        if is_journal
+            && already.contains(&import_key(&source_rel))
+            && is_in(&target_root.join(&note.rel_path), note_body(&note.typst))
+        {
+            report.unchanged += 1;
+            continue;
+        }
         if is_journal {
             report.journals += 1;
         } else {
@@ -221,6 +234,21 @@ fn temporary_file(target: &Path, bytes: &[u8]) -> io::Result<PathBuf> {
         return Err(error);
     }
     Ok(path)
+}
+
+/// Whether the page at `path` holds at least half the lines of `body`: the
+/// rest may have been edited since the import.
+fn is_in(path: &Path, body: &str) -> bool {
+    let Ok(page) = fs::read_to_string(path) else {
+        return false;
+    };
+    let page: HashSet<_> = page.lines().map(str::trim).collect();
+    let lines: Vec<_> = body
+        .lines()
+        .map(str::trim)
+        .filter(|line| !line.is_empty())
+        .collect();
+    lines.iter().filter(|line| page.contains(*line)).count() * 2 >= lines.len()
 }
 
 /// Writes a new file in one step and fails if `target` exists.
@@ -597,7 +625,8 @@ fn resolve_asset<'a>(
     let spellings = [reference, decoded.as_str()];
     for folder in [folder, ""] {
         for spelling in spellings {
-            if let Some(found) = join_reference(folder, spelling).and_then(|path| files.get(&path)) {
+            if let Some(found) = join_reference(folder, spelling).and_then(|path| files.get(&path))
+            {
                 return Some((found, false));
             }
         }
@@ -923,6 +952,43 @@ mod tests {
     }
 
     #[test]
+    fn a_second_graph_adds_its_own_days() {
+        let folder = Folder::new();
+        folder.write("source/journals/2024_05_01.md", "- first\n- of A");
+        folder.import(&[]).unwrap();
+        // The next graph, in a folder of another name.
+        fs::rename(folder.0.join("source"), folder.0.join("graph-a")).unwrap();
+        folder.write("graph-b/journals/2024_05_01.md", "- second");
+        let mut out = Vec::new();
+        let import = |from: &str, out: &mut Vec<u8>| {
+            run(
+                vec![
+                    folder.0.join(from).into_os_string(),
+                    folder.0.join("vault").into_os_string(),
+                ],
+                out,
+            )
+            .unwrap()
+        };
+        import("graph-b", &mut out);
+        let day = folder.read(DAY);
+        assert!(day.contains("first") && day.contains("second"), "{day}");
+
+        // A day that an earlier version imported, without the graph's name.
+        folder.write(
+            DAY,
+            &day.replace("source/journals", "journals")
+                .replace("graph-b/journals", "journals"),
+        );
+        for graph in ["graph-a", "graph-b"] {
+            import(graph, &mut out);
+        }
+        let again = folder.read(DAY);
+        assert_eq!(again.matches("first").count(), 1, "{again}");
+        assert_eq!(again.matches("second").count(), 1, "{again}");
+    }
+
+    #[test]
     fn a_rerun_imports_no_dated_note_again() {
         for (flags, source, existing) in [
             (&["--obsidian", "t"][..], "source/2024-05-01.md", true),
@@ -934,19 +1000,13 @@ mod tests {
             folder.write(source, "- entry");
             if existing {
                 // A second key in the same file must be read too.
-                folder.write(
-                    DAY,
-                    "= 2024-05-01\n// import_source_path: \"other.md\"\n",
-                );
+                folder.write(DAY, "= 2024-05-01\n// import_source_path: \"other.md\"\n");
             }
             folder.import(flags).unwrap();
             let after = folder.tree();
             let again = folder.import(flags).unwrap();
             assert_eq!(folder.tree(), after, "{again}");
-            assert!(
-                again.contains("unchanged (already imported): 1"),
-                "{again}"
-            );
+            assert!(again.contains("unchanged (already imported): 1"), "{again}");
         }
     }
 }

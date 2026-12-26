@@ -55,7 +55,10 @@ abstract interface class VaultImportHost implements HomeHost {
 
 /// Brings another app's vault in.
 class VaultImportFlow extends HomeFlow<VaultImportHost> {
-  VaultImportFlow(super.home);
+  VaultImportFlow(super.home, {this.converter = convertNatively});
+
+  /// Makes a page of a Markdown file; the native library's, but in a test.
+  final VaultNoteConverter converter;
 
   Future<void> importVaultFolder() =>
       guarded(context, 'import the vault', _pickAndImportVault);
@@ -96,6 +99,7 @@ class VaultImportFlow extends HomeFlow<VaultImportHost> {
           if (!cancelled) progress.say(text);
         },
         cancelled: () => cancelled,
+        converter: converter,
       ),
       onCancel: () => cancelled = true,
     );
