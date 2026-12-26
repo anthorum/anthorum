@@ -100,6 +100,31 @@ void main() {
     },
   );
 
+  test('a big file gets the time it needs on a slow line', () async {
+    final storage = await space();
+    final server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
+    addTearDown(() => server.close(force: true));
+    server.listen((request) async {
+      await request.drain<void>();
+      await Future<void>.delayed(const Duration(milliseconds: 400));
+      request.response.statusCode = HttpStatus.created;
+      await request.response.close();
+    });
+    final base = 'http://127.0.0.1:${server.port}';
+    Future<int> send(int size) => sendLiveShareDrops(
+      space: storage,
+      baseUrl: base,
+      user: 'u',
+      password: 'p',
+      files: [('a.wav', Uint8List(size))],
+      timeout: const Duration(milliseconds: 100),
+    );
+    await expectLater(send(1), throwsA(isA<TimeoutException>()));
+    // One more second for each 30 KB.
+    expect(await send(60 * 1024), 1);
+    expect(notSentText(TimeoutException(null), 1, 'Ana'), contains('too slow'));
+  });
+
   test(
     'a check waits for the owner to save a device that just joined',
     () async {

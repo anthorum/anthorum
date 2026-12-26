@@ -30,6 +30,8 @@ their history is in the commit log and the GitHub release notes.
 - When the list of extensions, calendars, page kinds or cluster names in a vault is damaged, a change is refused and says so. Before, the change could replace the whole list on all your devices. A change also keeps what a sync brought in a moment earlier.
 - Shared spaces: after the first check for updates, sending pictures and further checks did nothing until the app was restarted, and then only once. The connection between devices now switches off and on again as it should.
 - Shared spaces: the notes your sender's AI wrote for you show in Library and Search. A share of one note opens on that note. When a computer is off or no longer takes your files, the app says so.
+- On the Mac, the question about devices on your local network says why Anthorum asks: with a yes, your devices talk directly, not over the internet.
+- Shared spaces: a big recording is no longer cut off after a minute on a slow connection, and the app says when the connection is too slow.
 - Shared spaces: messages name the person who shares, not their computer. A check for updates says at once that it asks. A phone that was taken off a share says so.
 - Shared spaces: joining no longer shows an error at first. A check for updates no longer stops a sending that still runs. The app says that it is sending, how many files arrived when the sending stops halfway, and when the notes could not be fetched. HEIC pictures are sent as PNG. A returned note you deleted stays deleted. A file that could not be read can be sent again.
 - The download of the search model stops with an error when the server goes silent, instead of waiting for ever. A screenshot sent over a slow line is no longer cut off after ten minutes.
