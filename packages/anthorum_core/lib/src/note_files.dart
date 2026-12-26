@@ -6,7 +6,9 @@ import 'dart:io';
 import 'app_paths.dart';
 import 'models.dart';
 import 'scanner.dart';
+import 'search_index.dart';
 import 'storage.dart';
+import 'vault.dart';
 
 /// The folders whose `.typ` files are notes.
 const noteFolders = [
@@ -201,9 +203,49 @@ class NoteLookup {
   }
 
   /// The index of the vault as it is now; pages that did not change since the
-  /// last call are not parsed again.
-  Future<VaultIndex> index() async => _index = await scanVaultStorage(
-    ReadOnlyVaultStorage(LocalVaultStorage(root)),
-    previous: _index,
-  );
+  /// last call, or since the app saved its index, are not parsed again.
+  Future<VaultIndex> index() async {
+    final storage = ReadOnlyVaultStorage(LocalVaultStorage(root));
+    return _index = await scanVaultStorage(
+      storage,
+      previous: _index ?? await loadVaultIndex(storage),
+    );
+  }
+
+  PkmsSearchIndex? _words;
+
+  /// The pages that match [query], in the order the app gives them, and the
+  /// pages that could not be read. The app's search file is the start; what
+  /// changed since is added in memory, and nothing is written.
+  Future<({List<NoteRef> pages, List<String> unreadable})> search(
+    String query,
+  ) async {
+    final storage = ReadOnlyVaultStorage(LocalVaultStorage(root));
+    final vault = await index();
+    final words = _words = await PkmsSearchIndex.buildStorage(
+      storage,
+      vault,
+      previous: _words ?? await _savedWords(storage),
+    );
+    // A task or a file that matches stands for its page.
+    final paths = {
+      for (final hit in words.search(query, limit: vault.notes.length * 2 + 50))
+        hit.path,
+    };
+    return (
+      pages: [for (final path in paths) ?vault.notesByPath[path]],
+      unreadable: words.missingPages(vault),
+    );
+  }
+
+  static Future<PkmsSearchIndex?> _savedWords(VaultStorage storage) async {
+    try {
+      return await PkmsSearchIndex.loadStorage(
+        storage,
+        AnthorumVaultPaths.searchIndex,
+      );
+    } on FormatException {
+      return null; // a damaged cache; the app makes a new one
+    }
+  }
 }

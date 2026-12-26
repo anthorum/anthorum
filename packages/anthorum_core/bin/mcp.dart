@@ -325,7 +325,10 @@ const _tools = [
   },
   {
     'name': 'search',
-    'description': 'Search note source text, ignoring case, 25 a page.',
+    'description':
+        'Search the vault as the app does, best page first, 25 a page. Words '
+        'match with or without accents. Put the query in "quotes" for that '
+        'exact text (code, a phrase), ignoring case.',
     'inputSchema': {
       'type': 'object',
       'properties': {
@@ -1681,17 +1684,30 @@ Future<Object> callMcpTool(
     }
     final matches = <NoteRef>[];
     final unreadable = <String>[];
-    final wanted = value.toLowerCase();
-    await for (final (:path, :source) in readNoteFiles(
-      root,
-      unreadable: unreadable,
-    )) {
-      if (source.toLowerCase().contains(wanted)) {
-        matches.add(scanNote(path, source));
+    final query = value.trim();
+    final quoted =
+        query.length > 2 && query.startsWith('"') && query.endsWith('"');
+    if (!quoted) {
+      final found = await notes.search(query);
+      matches.addAll(found.pages);
+      unreadable.addAll(found.unreadable);
+    }
+    // Signs and parts of words are not in the word index, only in the files.
+    if (matches.isEmpty) {
+      unreadable.clear();
+      final wanted = (quoted ? query.substring(1, query.length - 1) : value)
+          .toLowerCase();
+      await for (final (:path, :source) in readNoteFiles(
+        root,
+        unreadable: unreadable,
+      )) {
+        if (source.toLowerCase().contains(wanted)) {
+          matches.add(scanNote(path, source));
+        }
       }
+      matches.sort((a, b) => a.path.compareTo(b.path));
     }
     final leftOut = unreadableNotesLine(unreadable);
-    matches.sort((a, b) => a.path.compareTo(b.path));
     final page = _listPage(
       [
         for (final match in matches)
