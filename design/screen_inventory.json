@@ -417,7 +417,7 @@
       "_buildProjectPdf: Build PDF": "lib/app_mobile/share_flow.dart",
       "_card: Which “…”?": "lib/widgets/enrich_review.dart",
       "_choose": "lib/table/display_sheet.dart",
-      "_choose: Which “…”?": "lib/widgets/enrich_review.dart",
+      "_choose: Search by page title or alias": "lib/widgets/enrich_review.dart",
       "_chooseCitation: Citations": "lib/app_mobile/share_flow.dart",
       "_chooseLinkOwner: “…” matches … pages": "lib/app_mobile/navigation_flow.dart",
       "_chooseTemplate: Choose template": "lib/app_mobile/navigation_flow.dart",
