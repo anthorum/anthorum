@@ -144,6 +144,7 @@ class KnowledgeScreen extends StatefulWidget {
   static const fixableCodes = {
     'metadata-fallback',
     'metadata-query-failed',
+    'metadata-query-skipped',
     'duplicate-note-id',
     'duplicate-alias',
     'broken-link',
@@ -230,6 +231,7 @@ class _KnowledgeScreenState extends State<KnowledgeScreen> {
   String _fixLabel(String code) => switch (code) {
     'metadata-fallback' => 'Convert',
     'metadata-query-failed' => 'Repair',
+    'metadata-query-skipped' => 'Try again',
     'broken-link' => 'Triage',
     'ambiguous-link' => 'Pick',
     'app-sync-failed' => 'Open Sync',

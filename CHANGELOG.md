@@ -40,6 +40,7 @@ their history is in the commit log and the GitHub release notes.
 - Calendars you follow refresh every hour again; the first typed letter used to stop it.
 - Notes, Articles, Screenshots, Tasks, Calendar and Today go through all pages only when something changed, not each time the screen is drawn.
 - `anthorum dedupe` compares the text above a page's header too, and leaves the pages it reports as skipped exactly as they were, so they are listed again.
+- A page that is too heavy to read no longer stops the app at every start: after two times it is read as plain text, named in Problems, with Try again.
 - After you delete a page, the app and its agents no longer read every page of the vault again to look for it.
 - The open page now shows a table, code block, formula or other block that was changed outside the editor, and keeps that change while you go on typing.
 - A table cell, code block, formula or draft note open for editing while the page changes outside now keeps what you type; if both changed the same text, both go to the conflict screen.

@@ -13,6 +13,7 @@ const problemTitles = <String, String>{
   // Page header and metadata.
   'metadata-fallback': 'Page details could not be read',
   'metadata-query-failed': 'Page details check failed',
+  'metadata-query-skipped': 'Page read as plain text',
   'invalid-note-id': 'Page id is not valid',
   'invalid-metadata-envelope': 'Page header fields are wrong or missing',
   'invalid-metadata-required-field': 'Page header fields are wrong or missing',

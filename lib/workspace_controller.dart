@@ -1557,6 +1557,16 @@ class WorkspaceController extends ChangeNotifier {
   /// bulk repairs). It does *not* disable the mtime+size scan cache: an
   /// unchanged note must never be re-compiled just because some other note
   /// changed. `Vault.saveNote` tracks its own writes, so nothing is missed.
+  /// Indexes again, for a failed index and for "Try again" on pages that are
+  /// kept from the engine.
+  Future<void> readAgain(List<PkmsProblem> problems) async {
+    await vault?.retryPageReads([
+      for (final problem in problems)
+        if (problem.code == 'metadata-query-skipped') problem.subject,
+    ]);
+    await refreshIndex(always: true);
+  }
+
   Future<void> refreshIndex({
     bool updateStatus = true,
     bool always = false,

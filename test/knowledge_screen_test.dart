@@ -669,6 +669,44 @@ void main() {
     expect(defaultKindForTarget('quick capture'), 'note');
   });
 
+  testWidgets('a page read as plain text offers Try again', (tester) async {
+    const problem = PkmsProblem(
+      code: 'metadata-query-skipped',
+      severity: PkmsSeverity.warning,
+      subject: 'notes/a.typ',
+      message: 'This page is read as plain text now.',
+    );
+    final asked = <PkmsProblem>[];
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: KnowledgeScreen(
+            index: VaultIndex(
+              notesByPath: const {},
+              backlinksByTarget: const {},
+            ),
+            initialView: KnowledgeView.problems,
+            search: (_, _, _) async => const [],
+            resolveMissing: (_) => null,
+            problems: const [problem],
+            onFixProblems: (problems) async {
+              asked.addAll(problems);
+              return const [];
+            },
+            onOpenNote: (_) {},
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Try again'));
+    await tester.pumpAndSettle();
+
+    expect(asked, [problem]);
+    expect(find.text(problem.message), findsNothing);
+  });
+
   testWidgets('cited PDF result opens with its exact source range', (
     tester,
   ) async {

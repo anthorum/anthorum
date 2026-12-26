@@ -285,8 +285,8 @@ extension _KnowledgeFlow on _HomeScreenState {
       case 'app-sync-failed':
         await _showSyncDashboard();
         return _knowledgeProblems();
-      case 'app-index-failed':
-        await workspace.refreshIndex(always: true);
+      case 'app-index-failed' || 'metadata-query-skipped':
+        await workspace.readAgain(toFix);
         return _knowledgeProblems();
       default:
         return null;

@@ -18,6 +18,7 @@ import 'date_format.dart';
 import 'anthorum_assets.dart';
 import 'diagnostics/app_log.dart';
 import 'marking_storage.dart';
+import 'vault_storage.dart' show deviceLocalStorage;
 
 export 'package:anthorum_core/daily_note.dart';
 
@@ -287,6 +288,29 @@ class Vault {
   /// it holds a different [Vault] than the one whose [saveNote] recorded the
   /// edits, so the caller passes the snapshot in and clears it via
   /// [clearStaleNotes] once the scan reports back.
+  /// Has [maintenance] keep the engine from a page whose read ended the app
+  /// (see [PageReads]). [counts] is false where an end says nothing about the
+  /// page, as in the background service.
+  Future<void> trackPageReads({bool counts = true}) async {
+    try {
+      maintenance.pageReads ??= PageReads(
+        await deviceLocalStorage(storage),
+        counts: counts,
+      );
+    } on Exception catch (_) {
+      // The pass goes on without the list.
+    }
+  }
+
+  /// "Try again" on pages that are kept from the engine.
+  Future<void> retryPageReads(List<String> paths) async {
+    if (paths.isEmpty) return;
+    await PageReads(
+      await deviceLocalStorage(storage),
+      counts: false,
+    ).retry(paths);
+  }
+
   Future<VaultIndex> rebuildIndex({
     TypstInspector? inspector,
     bool force = false,
@@ -306,6 +330,7 @@ class Vault {
         // Native Typst is optional in unit tests; core safely falls back.
       }
     }
+    if (inspector != null) await trackPageReads();
     final VaultIndex index;
     try {
       index = await maintenance.buildIndex(
