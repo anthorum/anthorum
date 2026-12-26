@@ -7,7 +7,6 @@ import 'package:anthorum_core/anthorum_core.dart'
         addOntologyField,
         AgentProposal,
         Board,
-        countYear,
         Decision,
         GroupSpace,
         HighlightedBook,
@@ -19,7 +18,6 @@ import 'package:anthorum_core/anthorum_core.dart'
         picturePaths,
         picturesField,
         readBoard,
-        recapYear,
         RegistryEntry,
         runningWorkTask,
         withMermaidDrawings;
@@ -178,7 +176,6 @@ import 'audio/transcript_jobs.dart';
 import 'module_pack_io.dart';
 
 import 'usage_counter.dart';
-import 'widgets/year_recap_page.dart';
 import 'package:anthorum_ui/ds/app_empty_state.dart';
 import 'package:anthorum_ui/ds/app_sheet.dart';
 import 'package:anthorum_ui/ds/app_tile.dart';
@@ -253,7 +250,9 @@ import 'app_mobile/graph_flow.dart';
 import 'retrieval/hybrid_search.dart' show ChunkCitation;
 import 'app_mobile/knowledge_flow.dart';
 
+import 'app_mobile/versions_flow.dart';
 import 'app_mobile/web_save_flow.dart';
+import 'app_mobile/year_recap_open.dart';
 
 import 'app_mobile/vault_lifecycle.dart';
 
@@ -382,6 +381,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   late final _shares = SharesFlow(_host);
   late final _vaults = VaultLifecycleFlow(_host);
   late final _webSave = WebSaveFlow(_host);
+  late final _versions = VersionsFlow(_host);
   late final _knowledge = KnowledgeFlow(_host);
   late final _graph = GraphFlow(_host);
   late final _incoming = IncomingFlow(_host);
@@ -2966,6 +2966,8 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
           Icons.account_tree_outlined,
           'Convert namespace',
         ),
+      if (note != null && !workspace.noteIsExtension)
+        item(_ShellAction.versions, Icons.history, 'Older versions'),
       // Pages had no delete on the phone, only articles and screenshots did
       // (AU.4). Daily pages are kept.
       if (current != null && canDeletePage(current.path))
@@ -3071,7 +3073,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
       case _ShellAction.vaults:
         _showVaults();
       case _ShellAction.yearRecap:
-        await _openYearRecap();
+        await openYearRecap(context, workspace);
       case _ShellAction.graph:
         _enterView('graph');
       case _ShellAction.split:
@@ -3109,6 +3111,8 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
         }
       case _ShellAction.sharePdf:
         await _share.sharePdf();
+      case _ShellAction.versions:
+        await _versions.show(_magic.currentNoteRef()?.title);
       case _ShellAction.buildProject:
         await _documents.showDocument();
       case _ShellAction.settings:
@@ -3118,43 +3122,6 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
       case _ShellAction.review:
         await _incomingSheet.showEnrichIncoming();
     }
-  }
-
-  Future<void> _openYearRecap() async {
-    final storage = vault?.storage;
-    if (storage == null) return;
-    final now = DateTime.now();
-    final year = recapYear(now);
-    await Navigator.of(context).push<void>(
-      MaterialPageRoute(
-        builder: (_) => YearRecapPage(
-          year: year,
-          count: (onProgress) async {
-            // Opened before the first scan is through: wait for the index.
-            // Without connected vaults: those are not this person's writing.
-            if (workspace.index == null) await workspace.refreshIndex();
-            final pages = workspace.index;
-            if (pages == null) throw StateError('The notes are not read yet');
-            return (
-              recap: await countYear(
-                pages,
-                year,
-                today: now,
-                read: (path) async {
-                  try {
-                    return await storage.readText(path);
-                  } catch (_) {
-                    return null;
-                  }
-                },
-                onProgress: onProgress,
-              ),
-              usage: await UsageCounter.instance.of(year),
-            );
-          },
-        ),
-      ),
-    );
   }
 
   Widget _screenshotView(NoteRef screenshot, {VoidCallback? onBack}) {
@@ -3851,6 +3818,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
 }
 
 enum _ShellAction {
+  versions,
   yearRecap,
   favorite,
   deletePage,

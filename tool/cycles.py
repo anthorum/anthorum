@@ -44,7 +44,7 @@ LAYERS = [
         favorites.dart github group_spaces.dart import import_error.dart
         legacy_data.dart live login_start.dart markdown_article_import.dart metadata_lines.dart
         mobile_share_intake.dart module_pack_io.dart namespace_migration.dart nextcloud_sync
-        nextcloud_sync.dart open_requests.dart p2p pdf platform_file_actions.dart preview_tree.dart
+        nextcloud_sync.dart open_requests.dart p2p page_versions.dart pdf platform_file_actions.dart preview_tree.dart
         processing_jobs.dart project_file_guard.dart reading_log.dart
         report.dart retrieval review_queue.dart rich_editor sample_vault.dart
         marking_storage.dart saved_searches.dart screenshot_events.dart screenshots_auto_send.dart

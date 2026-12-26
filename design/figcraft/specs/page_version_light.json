@@ -1,0 +1,249 @@
+{
+ "name": "Older version, changes · Light",
+ "page": "Main pages",
+ "mode": "light",
+ "source": "lib/widgets/page_versions_page.dart",
+ "slot": 948,
+ "top": [
+  {
+   "t": "appbar",
+   "leading": "arrow_back",
+   "v": "Mon 21 Dec, 18:40",
+   "sub": "Garden plan",
+   "actions": [
+    "article"
+   ]
+  }
+ ],
+ "body": [
+  {
+   "t": "col",
+   "name": "Changes",
+   "pad": [
+    "s8",
+    "s16"
+   ],
+   "gap": "s8",
+   "c": [
+    {
+     "t": "text",
+     "v": "Compared with the page now. Tick lines to bring back only those.",
+     "style": "bodyMedium",
+     "color": "onSurfaceVariant",
+     "w": "fill"
+    },
+    {
+     "t": "row",
+     "name": "Same lines",
+     "minH": 48,
+     "cross": "center",
+     "c": [
+      {
+       "t": "text",
+       "v": "3 lines the same",
+       "style": "bodyMedium",
+       "color": "onSurfaceVariant",
+       "w": "fill"
+      },
+      {
+       "t": "icon",
+       "v": "unfold_more",
+       "color": "onSurfaceVariant"
+      }
+     ]
+    },
+    {
+     "t": "row",
+     "name": "Only in this version",
+     "gap": "s16",
+     "pad": [
+      "s12",
+      "s16"
+     ],
+     "radius": "medium",
+     "bg": "primaryContainer",
+     "w": "fill",
+     "c": [
+      {
+       "t": "checkbox",
+       "on": false
+      },
+      {
+       "t": "col",
+       "w": "fill",
+       "gap": "s4",
+       "c": [
+        {
+         "t": "text",
+         "v": "Only in this version",
+         "style": "labelMedium",
+         "color": "onPrimaryContainer",
+         "w": "fill"
+        },
+        {
+         "t": "text",
+         "v": "- Tomatoes by the south wall\n- Beans along the fence",
+         "style": "bodyMedium",
+         "color": "onPrimaryContainer",
+         "w": "fill"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "t": "row",
+     "name": "Same lines",
+     "minH": 48,
+     "cross": "center",
+     "c": [
+      {
+       "t": "text",
+       "v": "1 line the same",
+       "style": "bodyMedium",
+       "color": "onSurfaceVariant",
+       "w": "fill"
+      },
+      {
+       "t": "icon",
+       "v": "unfold_more",
+       "color": "onSurfaceVariant"
+      }
+     ]
+    },
+    {
+     "t": "row",
+     "name": "Added since",
+     "pad": [
+      "s12",
+      "s16"
+     ],
+     "radius": "medium",
+     "border": "outlineVariant",
+     "w": "fill",
+     "c": [
+      {
+       "t": "box",
+       "bg": "none",
+       "w": 18,
+       "h": 18,
+       "name": "Inset"
+      },
+      {
+       "t": "box",
+       "bg": "none",
+       "w": 16,
+       "h": 18,
+       "name": "Gap"
+      },
+      {
+       "t": "col",
+       "w": "fill",
+       "gap": "s4",
+       "c": [
+        {
+         "t": "text",
+         "v": "Added since",
+         "style": "labelMedium",
+         "color": "onSurfaceVariant",
+         "w": "fill"
+        },
+        {
+         "t": "text",
+         "v": "- Order seeds before February",
+         "style": "bodyMedium",
+         "color": "onSurface",
+         "w": "fill"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "t": "row",
+     "name": "Same lines",
+     "minH": 48,
+     "cross": "center",
+     "c": [
+      {
+       "t": "text",
+       "v": "2 lines the same",
+       "style": "bodyMedium",
+       "color": "onSurfaceVariant",
+       "w": "fill"
+      },
+      {
+       "t": "icon",
+       "v": "unfold_more",
+       "color": "onSurfaceVariant"
+      }
+     ]
+    },
+    {
+     "t": "row",
+     "name": "Only in this version",
+     "gap": "s16",
+     "pad": [
+      "s12",
+      "s16"
+     ],
+     "radius": "medium",
+     "bg": "primaryContainer",
+     "w": "fill",
+     "c": [
+      {
+       "t": "checkbox",
+       "on": false
+      },
+      {
+       "t": "col",
+       "w": "fill",
+       "gap": "s4",
+       "c": [
+        {
+         "t": "text",
+         "v": "Only in this version",
+         "style": "labelMedium",
+         "color": "onPrimaryContainer",
+         "w": "fill"
+        },
+        {
+         "t": "text",
+         "v": "Water early, before nine.",
+         "style": "bodyMedium",
+         "color": "onPrimaryContainer",
+         "w": "fill"
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  }
+ ],
+ "bottom": [
+  {
+   "t": "col",
+   "name": "Action",
+   "pad": "s12",
+   "gap": "s8",
+   "c": [
+    {
+     "t": "text",
+     "v": "The page now is kept as a version too.",
+     "style": "bodySmall",
+     "color": "onSurfaceVariant",
+     "align": "center",
+     "w": "fill"
+    },
+    {
+     "t": "button",
+     "v": "Bring back this version",
+     "kind": "filled",
+     "icon": "history",
+     "w": "fill"
+    }
+   ]
+  }
+ ]
+}

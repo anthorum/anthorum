@@ -64,6 +64,13 @@
      {
       "t": "row", "name": "Menu item", "h": 48, "w": "fill", "cross": "center", "gap": "s12", "pad": [0, "s12"],
       "c": [
+       {"t": "icon", "v": "history", "size": "base", "color": "onSurfaceVariant"},
+       {"t": "text", "v": "Older versions", "style": "labelLarge", "color": "onSurface", "w": "fill"}
+      ]
+     },
+     {
+      "t": "row", "name": "Menu item", "h": 48, "w": "fill", "cross": "center", "gap": "s12", "pad": [0, "s12"],
+      "c": [
        {"t": "icon", "v": "delete_outline", "size": "base", "color": "error"},
        {"t": "text", "v": "Delete page…", "style": "labelLarge", "color": "error", "w": "fill"}
       ]
