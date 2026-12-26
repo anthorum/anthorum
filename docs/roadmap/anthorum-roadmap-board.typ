@@ -1323,14 +1323,14 @@ This is the one list of planned work. Every planned task is on it, under its goa
 #tylog.task(
   id: "AUD.45.51",
   text: "Dragging a selection past the lower edge scrolls the page, on pages with headings (row D.81 of the device...",
-  status: "todo",
+  status: "done",
   tags: ("g1",),
 )
 
 #tylog.task(
   id: "AUD.45.52",
   text: "The preview does not start again when the background index finishes, so the message that it takes too long...",
-  status: "todo",
+  status: "done",
   tags: ("g1",),
 )
 
@@ -1344,7 +1344,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
 #tylog.task(
   id: "AUD.45.54",
   text: "Search does not say Indexing for half a minute at first start when a slow page is open (row D.84, small)",
-  status: "todo",
+  status: "done",
   tags: ("g1",),
 )
 
