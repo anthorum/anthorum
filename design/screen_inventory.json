@@ -334,7 +334,9 @@
     ],
     "PageVersionsPage": [
       "page_versions",
-      "page_versions_desktop",
+      "page_versions_desktop"
+    ],
+    "_VersionView": [
       "page_version",
       "page_version_lines",
       "page_version_whole",
