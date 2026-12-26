@@ -156,6 +156,7 @@ their history is in the commit log and the GitHub release notes.
 - A PDF highlight that moved to its paper page also goes from your other devices, not only from the one that moved it.
 - A CSV with many rows opens and saves without holding up the screen, and its row count is right after an edit that keeps the file's size.
 - The timeline of a large task board follows a dragged bar without stutter.
+- The timeline of a large task board opens and scrolls faster: it draws only the rows near the screen.
 - Files of an installed pack stay read-only also when the pack's record is damaged.
 - A saved view menu opens with a right click too. A view setting that could not be saved, or a diagram that could not be made, says why in plain words.
 - Change type and Add field use the same words, and a link field offers the kinds of notes you have.

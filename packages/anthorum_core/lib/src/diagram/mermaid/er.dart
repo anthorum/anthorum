@@ -1,4 +1,5 @@
 import 'flowchart.dart';
+import 'text.dart';
 
 MermaidDiagram parseMermaidEr(String text) {
   final lines = text.split('\n');
@@ -54,14 +55,10 @@ MermaidDiagram parseMermaidEr(String text) {
     final to = match.group(5)!;
     addNode(from);
     addNode(to);
-    var label = (match.group(6) ?? '').trim();
-    if (label.startsWith('"') && label.endsWith('"')) {
-      label = label.substring(1, label.length - 1);
-    }
     edges.add(MermaidEdge(
       from: from,
       to: to,
-      label: label,
+      label: mermaidUnquote(match.group(6) ?? ''),
       tail: tails[match.group(2)]!,
       head: heads[match.group(4)]!,
       style: match.group(3) == '--' ? 'solid' : 'dashed',

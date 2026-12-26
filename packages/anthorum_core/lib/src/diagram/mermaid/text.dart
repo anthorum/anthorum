@@ -27,6 +27,14 @@ String mermaidDecode(String text, {String br = '\n', bool tight = false}) =>
       },
     );
 
+/// [text] without the spaces and then the quotes around it.
+String mermaidUnquote(String text) {
+  final t = text.trim();
+  return t.length >= 2 && t.startsWith('"') && t.endsWith('"')
+      ? t.substring(1, t.length - 1)
+      : t;
+}
+
 final _cssClass = RegExp(r':::\w+(?:-\w+)*');
 final _wordEnd = RegExp(r'\w$');
 

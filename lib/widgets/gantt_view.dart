@@ -95,6 +95,11 @@ class _GanttViewState extends State<GanttView> {
   bool _trayOpen = false;
   final _head = ScrollController();
   final _body = ScrollController();
+  final _down = ScrollController();
+
+  // Only the rows near the screen are built, in blocks of [_block].
+  static const _block = 8;
+  final _firstRow = ValueNotifier(0);
   final _timelineKey = GlobalKey();
   bool _scrolledToToday = false;
   final _ownFolds = BoardFolds();
@@ -130,12 +135,22 @@ class _GanttViewState extends State<GanttView> {
         _head.jumpTo(_body.offset);
       }
     });
+    _down.addListener(_showNearby);
+  }
+
+  void _showNearby() {
+    // The dragged bar stays in the tree, or its drag would end.
+    if (_dragId != null || !_down.hasClients) return;
+    final row = _down.offset ~/ kMinTapTarget;
+    _firstRow.value = math.max(0, row ~/ _block * _block - _block);
   }
 
   @override
   void dispose() {
     _head.dispose();
     _body.dispose();
+    _down.dispose();
+    _firstRow.dispose();
     super.dispose();
   }
 
@@ -263,6 +278,31 @@ class _GanttViewState extends State<GanttView> {
         }
         if (levels) rows.addAll(_levels(tree, shown));
 
+        // The rows from [first] on that fill the screen, with the room of the
+        // others above and below them. Every row is as high as the next.
+        Widget nearby(Widget Function(int index) row) => ValueListenableBuilder(
+          valueListenable: _firstRow,
+          builder: (context, first, _) {
+            final screen = (constraints.maxHeight / kMinTapTarget).ceil();
+            final count = math.min(rows.length, screen + 3 * _block);
+            final from = math.min(first, rows.length - count);
+            return Padding(
+              padding: EdgeInsets.only(
+                top: from * kMinTapTarget,
+                bottom: (rows.length - count - from) * kMinTapTarget,
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  // Keyed by place: a task with two tags is in two groups.
+                  for (var i = from; i < from + count; i++)
+                    KeyedSubtree(key: ValueKey(i), child: row(i)),
+                ],
+              ),
+            );
+          },
+        );
+
         Widget header(String label) => SizedBox(
           height: kMinTapTarget,
           child: Align(
@@ -285,42 +325,30 @@ class _GanttViewState extends State<GanttView> {
         final names = wide
             ? SizedBox(
                 width: 240,
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    for (final row in rows)
-                      if (row.header case final name?)
-                        header(name)
-                      else
-                        _NameCell(
+                child: nearby((i) {
+                  final row = rows[i];
+                  return row.header != null
+                      ? header(row.header!)
+                      : _NameCell(
                           row: row.task!,
                           levels: levels,
                           progress: tree.progressOf(row.task!.task),
                           onTap: widget.onOpen,
                           onFold: _fold,
-                        ),
-                  ],
-                ),
+                        );
+                }),
               )
             : null;
 
-        final lanes = Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            // Keyed by place: a task with two tags is in two groups.
-            for (final (i, row) in rows.indexed)
-              KeyedSubtree(
-                key: ValueKey(i),
-                child: SizedBox(
-                  width: width,
-                  height: kMinTapTarget,
-                  child: row.header != null
-                      ? (wide ? null : _pinned(header(row.header!)))
-                      : _lane(row.task!, x, dayW, width, all, tree, wide),
-                ),
-              ),
-          ],
-        );
+        final lanes = nearby((i) {
+          final row = rows[i];
+          return SizedBox(
+            height: kMinTapTarget,
+            child: row.header != null
+                ? (wide ? null : _pinned(header(row.header!)))
+                : _lane(row.task!, x, dayW, width, all, tree, wide),
+          );
+        });
 
         final timeline = DragTarget<TaskRef>(
           key: _timelineKey,
@@ -452,6 +480,7 @@ class _GanttViewState extends State<GanttView> {
                                 'from the tray below onto a day.',
                     )
                   : SingleChildScrollView(
+                      controller: _down,
                       child: Row(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
@@ -699,11 +728,16 @@ class _GanttViewState extends State<GanttView> {
       void end() {
         final days = (_dragDx / dayW).round();
         setState(() => _dragId = null);
+        _showNearby();
         final changes = planGanttMove(t, days, all, edge: edge, tree: tree);
         if (changes.isNotEmpty) widget.onSetDates(changes);
       }
 
-      void cancel() => setState(() => _dragId = null);
+      void cancel() {
+        setState(() => _dragId = null);
+        _showNearby();
+      }
+
       if (isDesktopTarget()) {
         return GestureDetector(
           behavior: HitTestBehavior.opaque,
