@@ -218,7 +218,7 @@ List<bool>? _keptFrom(List<String> base, List<String> side) {
 }
 
 /// Line pairs compared at most in a table. A longer page is compared by its
-/// differences instead ([_pairFewChanges]).
+/// differences instead ([pairFewChanges]).
 const _maxCells = 4000000;
 
 /// Added plus removed lines a long page may have; past this the files are not
@@ -229,7 +229,7 @@ const _maxChanges = 1500;
 /// longest common subsequence, or -1. Null when two long texts differ in more
 /// than [_maxChanges] lines.
 Int32List? _pairLines(List<String> a, List<String> b) {
-  if (a.length * b.length > _maxCells) return _pairFewChanges(a, b);
+  if (a.length * b.length > _maxCells) return pairFewChanges(a, b);
   final pairs = Int32List(a.length)..fillRange(0, a.length, -1);
   final lcs = _lcsTable(a, b);
   final width = b.length + 1;
@@ -247,9 +247,11 @@ Int32List? _pairLines(List<String> a, List<String> b) {
   return pairs;
 }
 
-/// [_pairLines] for long texts with few differences (Myers' greedy diff): the
-/// work grows with the number of changes, not with the square of the length.
-Int32List? _pairFewChanges(List<String> a, List<String> b) {
+/// For each line of [a], the index of the line of [b] it is paired with, or -1,
+/// for long texts with few differences (Myers' greedy diff): the work grows
+/// with the number of changes, not with the square of the length. Null when
+/// they differ in more than [_maxChanges] lines.
+Int32List? pairFewChanges<T>(List<T> a, List<T> b) {
   final n = a.length;
   final m = b.length;
   final limit = n + m < _maxChanges ? n + m : _maxChanges;
@@ -279,7 +281,7 @@ Int32List? _pairFewChanges(List<String> a, List<String> b) {
   return null;
 }
 
-/// The pairs on the path that [_pairFewChanges] found, from its last step.
+/// The pairs on the path that [pairFewChanges] found, from its last step.
 Int32List _walkBack(List<Int32List> steps, int n, int m) {
   final pairs = Int32List(n)..fillRange(0, n, -1);
   var i = n;
