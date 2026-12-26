@@ -319,4 +319,59 @@ void main() {
     );
     expect(issuesForEntity('p', index).map((i) => i.line), [1, 2]);
   });
+
+  test('lines kept between passes follow new markers and new names', () async {
+    final dir = await Directory.systemTemp.createTemp('issue-kept');
+    addTearDown(() => dir.delete(recursive: true));
+    final storage = LocalVaultStorage(dir);
+    Future<void> markers(String list) => storage.writeText(
+      '_system/settings/ai.json',
+      '{"tasks":{"enrich":{"markers":[$list]}}}',
+    );
+    await markers('"fixit"');
+    await storage.writeText(
+      'notes/project.typ',
+      '#show: tylog.note.with(id: "project", title: "Project", kind: "project")',
+    );
+    await storage.writeText(
+      'notes/other.typ',
+      '#show: tylog.note.with(id: "other", title: "Other", kind: "note")',
+    );
+    await storage.writeText(
+      'daily/2026-01-01.typ',
+      '- fixit Project bug\n- later Project wish\n- plain line\n'
+          '- #tylog.ref-note("Other") fixit the door',
+    );
+    var index = await scanVaultStorage(storage);
+    List<String> found(VaultIndex index) => [
+      for (final issue in index.issues)
+        '${issue.line} ${issue.marker} ${issue.projectId}',
+    ];
+    expect(found(index), ['1 fixit project']);
+    final lines = index.issueLines['daily/2026-01-01.typ'];
+
+    // Another marker, the same lines.
+    await markers('"fixit", "later"');
+    index = await scanVaultStorage(storage, previous: index);
+    expect(index.issueLines['daily/2026-01-01.typ'], same(lines));
+    expect(found(index), ['1 fixit project', '2 later project']);
+
+    // A linked page becomes a project: its line is an issue now.
+    await storage.writeText(
+      'notes/other.typ',
+      '#show: tylog.note.with(id: "other", title: "Other", kind: "project")',
+    );
+    index = await scanVaultStorage(storage, previous: index);
+    expect(index.issueLines['daily/2026-01-01.typ'], same(lines));
+    expect(found(index), [
+      '1 fixit project',
+      '2 later project',
+      '4 fixit other',
+    ]);
+
+    // The page itself changes.
+    await storage.writeText('daily/2026-01-01.typ', '- fixit Other only');
+    index = await scanVaultStorage(storage, previous: index);
+    expect(found(index), ['1 fixit other']);
+  });
 }
