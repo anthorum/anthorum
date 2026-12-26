@@ -932,7 +932,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
 #tylog.task(
   id: "AUD.38",
   text: "AI, suggestions and search, the 62 findings of the total audit in this area are closed (total audit of 25...",
-  status: "todo",
+  status: "done",
   tags: ("g1",),
 )
 
@@ -3521,14 +3521,14 @@ This is the one list of planned work. Every planned task is on it, under its goa
 #tylog.task(
   id: "CON.3",
   text: "One atomic write and one VaultSetting (D1, D2) (total audit of 25 Dec 2026,...",
-  status: "todo",
+  status: "done",
   tags: ("g11",),
 )
 
 #tylog.task(
   id: "CON.4",
   text: "Shared text helpers (D3, D4, D5, D8, D9, D15), put in base layer (total audit of 25 Dec 2026,...",
-  status: "todo",
+  status: "done",
   tags: ("g11",),
 )
 
@@ -3542,7 +3542,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
 #tylog.task(
   id: "CON.6",
   text: "One cache of derived views per index revision (top 8-10) (total audit of 25 Dec 2026,...",
-  status: "todo",
+  status: "done",
   tags: ("g11",),
 )
 
@@ -3570,7 +3570,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
 #tylog.task(
   id: "CON.10",
   text: "One board renderer and one Kanban (D10, D11, D17) (total audit of 25 Dec 2026,...",
-  status: "todo",
+  status: "done",
   tags: ("g11",),
 )
 
