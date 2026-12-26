@@ -1,4 +1,4 @@
-import '../github/github_client.dart';
+import 'package:anthorum_ui/github_client.dart';
 import 'dart:async';
 import 'package:anthorum_core/anthorum_core.dart' show VaultStorage, Board;
 import 'boards_tab.dart';

@@ -141,3 +141,13 @@ Future<bool> confirmRemoveShareDevice(BuildContext context, String name) =>
       confirmLabel: 'Remove',
       destructive: true,
     );
+
+/// The last save was refused, by a full disk or a lost folder.
+Future<bool> confirmQuitUnsaved(BuildContext context) => showConfirmDialog(
+  context,
+  title: 'Quit without saving?',
+  message:
+      'Your last changes could not be saved in the vault. They are kept on '
+      'this device, and Anthorum writes them the next time it opens.',
+  confirmLabel: 'Quit',
+);

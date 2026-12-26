@@ -200,7 +200,7 @@ extension _HomePanes on _HomeScreenState {
       prefs: vaultRegistry?.shelfPrefs ?? const {},
       onPrefs: _keepShelfPrefs,
       onOpenPath: (path) => unawaited(_openFromBoard(board, path)),
-      onOpenRepoFiles: _repoMap.openTaskFiles,
+      onOpenRepoFiles: _repoMap?.openTaskFiles,
       vault: v,
       index: boardIndex,
       setStatus: _setTaskStatus,
@@ -647,6 +647,8 @@ extension _HomePanes on _HomeScreenState {
                     ? 'This page has broken markup on line $markupLine.'
                     : saveFailed
                     ? 'Could not save your page. Your edits are still here.'
+                    : status.contains(NewerVaultFormat.said)
+                    ? status.substring('Open failed: '.length)
                     : 'Could not open this vault. Nothing in it was changed.',
                 style: TextStyle(
                   color: Theme.of(context).colorScheme.onErrorContainer,

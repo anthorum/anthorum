@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:flutter/gestures.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -81,6 +83,11 @@ class _OutcomeStore extends DatabaseViewStore {
     reloads++;
     return super.load();
   }
+
+  @override
+  Object? get problem => result == ViewSaveResult.blocked
+      ? const FileSystemException('unreadable')
+      : null;
 
   @override
   Future<ViewSaveResult> save(DatabaseViews next) async => result;
@@ -746,7 +753,8 @@ void main() {
   });
 
   for (final entry in <ViewSaveResult, String>{
-    ViewSaveResult.blocked: 'Views file is unreadable. Not saved.',
+    ViewSaveResult.blocked:
+        'Views not saved. A file could not be read or saved. Try again.',
     ViewSaveResult.changedOnDisk: 'Views changed on another device. Reloaded.',
     ViewSaveResult.failed: 'Could not save views.',
   }.entries) {

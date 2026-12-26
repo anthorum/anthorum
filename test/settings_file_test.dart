@@ -3,7 +3,7 @@ import 'dart:io';
 
 import 'package:anthorum/ai/ai_settings.dart';
 import 'package:anthorum/ai/api_keys.dart';
-import 'package:anthorum/atlas.dart';
+import 'package:anthorum_ui/atlas.dart';
 import 'package:anthorum/atlas_views.dart';
 import 'package:anthorum/favorites.dart';
 import 'package:anthorum_ui/kind_registry.dart';

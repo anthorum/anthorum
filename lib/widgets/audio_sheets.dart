@@ -283,7 +283,10 @@ class _RecorderSheetState extends State<_RecorderSheet> {
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceEvenly,
               children: [
-                TextButton(onPressed: _cancel, child: const Text('Cancel')),
+                TextButton(
+                  onPressed: () => unawaited(_askDiscard()),
+                  child: const Text('Cancel'),
+                ),
                 FilledButton.icon(
                   onPressed: _stop,
                   icon: const Icon(Icons.stop),

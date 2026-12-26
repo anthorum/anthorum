@@ -4,15 +4,15 @@ import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:anthorum/atlas.dart';
+import 'package:anthorum_ui/atlas.dart';
 import 'package:anthorum/atlas_views.dart';
-import 'package:anthorum/graph.dart' show GraphLegend, GraphPainter, GraphView;
+import 'package:anthorum_ui/graph.dart'
+    show GraphLegend, GraphPainter, GraphView;
 import 'package:anthorum/widgets/atlas_bar.dart';
 import 'package:anthorum_ui/ds/constants.dart';
 import 'package:anthorum_core/graph.dart' show buildStructureGraph;
 import 'package:anthorum_core/storage.dart';
-import 'package:anthorum_core/anthorum_core.dart'
-    show NoteRef, VaultIndex;
+import 'package:anthorum_core/anthorum_core.dart' show NoteRef, VaultIndex;
 
 import 'support/frame_digest.dart';
 import 'support/screen_compare.dart';
@@ -22,7 +22,7 @@ NoteRef _note(String path, String title, {List<String> partOf = const []}) =>
       id: path,
       path: path,
       title: title,
-    outgoingLinks: const [],
+      outgoingLinks: const [],
       partOf: partOf,
     );
 

@@ -76,7 +76,7 @@ import 'calendar_link.dart';
 import 'package:anthorum_ui/diagnostics/app_log.dart';
 import 'package:anthorum_ui/error_text.dart';
 import 'github/github_auth.dart';
-import 'github/github_client.dart';
+import 'package:anthorum_ui/github_client.dart';
 import 'github/github_outbox.dart';
 import 'github/module_updates.dart';
 import 'olt/olt_client.dart';
@@ -2303,7 +2303,7 @@ String friendlySyncError(Object error, {bool peer = false}) {
 }
 
 /// Top-level entry for `compute()` — runs community detection off the UI
-/// thread. Mirrors `runForceLayout` in lib/graph.dart. `computeCommunities` is
+/// thread. Mirrors `runForceLayout` in packages/anthorum_ui/lib/graph.dart. `computeCommunities` is
 /// deterministic and touches nothing but its argument, so it is isolate-safe.
 CommunityMap computeCommunitiesIsolate(VaultIndex index) =>
     computeCommunities(index);

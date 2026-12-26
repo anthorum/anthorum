@@ -4,7 +4,7 @@ import 'package:anthorum_core/anthorum_core.dart';
 import '../vault.dart';
 import '../controlled_editor.dart';
 import 'package:anthorum_ui/kind_registry.dart';
-import 'github_client.dart';
+import 'package:anthorum_ui/github_client.dart';
 
 String? issueGithubRepo(IssueRef issue, VaultIndex index) {
   final queue = <String>[issue.projectId];

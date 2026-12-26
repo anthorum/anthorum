@@ -1,7 +1,7 @@
 import 'dart:convert';
 import 'dart:io';
 
-import 'package:anthorum/atlas.dart' show AtlasLens;
+import 'package:anthorum_ui/atlas.dart' show AtlasLens;
 import 'package:anthorum/graph_export.dart';
 import 'package:anthorum_core/anthorum_core.dart';
 import 'package:flutter_test/flutter_test.dart';

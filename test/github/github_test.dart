@@ -4,7 +4,7 @@ import 'dart:io';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:anthorum/github/github_auth.dart';
-import 'package:anthorum/github/github_client.dart';
+import 'package:anthorum_ui/github_client.dart';
 
 class RealHttpOverrides extends HttpOverrides {}
 

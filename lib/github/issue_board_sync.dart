@@ -1,6 +1,6 @@
 import 'package:anthorum_core/anthorum_core.dart';
 
-import 'github_client.dart';
+import 'package:anthorum_ui/github_client.dart';
 
 /// The columns a GitHub issue can stand in.
 const githubIssueColumns = ['todo', 'doing', 'done'];

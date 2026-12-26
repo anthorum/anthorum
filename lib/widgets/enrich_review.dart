@@ -10,7 +10,8 @@ import 'package:anthorum_ui/ds/loading.dart';
 import 'on_shown.dart';
 import 'package:anthorum_ui/ds/dialogs.dart';
 
-export 'proposed_entities.dart' show ProposedMention;
+export 'package:anthorum_ui/widgets/proposed_entities.dart'
+    show ProposedMention;
 export 'package:anthorum_core/anthorum_core.dart'
     show
         ProposedEntity,

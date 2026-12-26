@@ -3,6 +3,7 @@
 
     python3 tool/leave_out.py scan news   # these two
     python3 tool/leave_out.py --all       # every extension that is a package
+    flutter test $(python3 tool/leave_out.py --tests)  # the tests such a build can run
 
 Takes their lines out of lib/extensions.dart and pubspec.yaml. Run
 `flutter pub get` after it, then build as always. To get them back:
@@ -21,7 +22,7 @@ def packages(root=ROOT):
     found = {}
     for package in re.findall(r"^import 'package:(\w+)/\1\.dart';", (root / "lib/extensions.dart").read_text(encoding="utf-8"), re.M):
         code = (root / f"packages/{package}/lib/{package}.dart").read_text(encoding="utf-8")
-        name = re.search(r"class (\w+) extends AppExtension", code)
+        name = re.search(r"class (\w+) extends (?:AppExtension|RepoMapPart)\b", code)
         found[re.search(r"String get id => '([\w-]+)'", code)[1]] = (package, name[1])
     return found
 
@@ -41,17 +42,40 @@ def leave_out(ids, root=ROOT):
     dart, yaml = registry.read_text(encoding="utf-8"), pubspec.read_text(encoding="utf-8")
     for package, name in (here[id] for id in ids):
         dart = take(dart, rf"^import 'package:{package}/{package}\.dart';\n", f"the import of {package}")
-        dart = take(dart, rf"^  {name}\(\),\n", f"{name}() in the list")
+        dart = take(dart, rf"^  {name}\(\),\n|(?<=\[){name}\(\)(?=\];)", f"{name}() in the list")
         yaml = take(yaml, rf"^  {package}:\n    path: .*\n", f"{package} in pubspec.yaml")
     registry.write_text(dart, encoding="utf-8")
     pubspec.write_text(yaml, encoding="utf-8")
 
 
+def tests(root=ROOT):
+    """The test files that import no package this checkout has left out, not even through a helper."""
+    here = set(re.findall(r"^  (\w+):$", (root / "pubspec.yaml").read_text(encoding="utf-8"), re.M))
+    gone = {p.name for p in (root / "packages").iterdir()} - here
+    uses, needs = {}, {}
+    for file in (root / "test").rglob("*.dart"):
+        found = re.findall(r"^(?:import|export|part) '([^']+)'", file.read_text(encoding="utf-8"), re.M)
+        needs[file] = any(uri.startswith(f"package:{name}/") for uri in found for name in gone)
+        uses[file] = [(file.parent / uri).resolve() for uri in found if ":" not in uri]
+
+    def left_out(file, seen):
+        if file in seen or file not in needs:
+            return False
+        seen.add(file)
+        return needs[file] or any(left_out(other, seen) for other in uses[file])
+
+    return sorted(str(f.relative_to(root)) for f in needs if f.name.endswith("_test.dart") and not left_out(f, set()))
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("ids", nargs="*", help="ids of the extensions, as in lib/extensions.dart")
+    parser.add_argument("ids", nargs="*", help="ids of the extensions, as in lib/extensions.dart; repo-map is a part of Developer")
     parser.add_argument("--all", action="store_true", help="every one that is a package")
+    parser.add_argument("--tests", action="store_true", help="print the test files that this checkout can run")
     args = parser.parse_args()
+    if args.tests:
+        print("\n".join(tests()))
+        return
     ids = list(packages()) if args.all else list(dict.fromkeys(args.ids))
     if not ids:
         parser.error("name an extension, or --all")

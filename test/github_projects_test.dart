@@ -1,7 +1,7 @@
 import 'dart:io';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:anthorum/github/github_client.dart';
+import 'package:anthorum_ui/github_client.dart';
 import 'package:anthorum/github/github_projects.dart';
 import 'package:anthorum/vault.dart';
 import 'package:anthorum/widgets/github_project_board.dart';

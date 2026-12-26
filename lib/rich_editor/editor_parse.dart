@@ -64,6 +64,7 @@ AnthorumBlock _parseBlock(ControlledBlock block, String separator, int index) {
   // validation just like the indentation before list glyphs.
   var body = source;
   var headingLevel = 1;
+  var listStart = 1;
   if (block.kind == ControlledBlockKind.heading) {
     style = AnthorumBlockStyle.heading;
     final marker = RegExp(r'^=+').firstMatch(trimmed)!.group(0)!;
@@ -76,27 +77,9 @@ AnthorumBlock _parseBlock(ControlledBlock block, String separator, int index) {
     style = RegExp(r'^(?:\d+\. |\+ )').hasMatch(trimmed)
         ? AnthorumBlockStyle.numberedList
         : AnthorumBlockStyle.bulletList;
-    var number = 1;
-    // Indent is content: it is what makes a Typst list nest. Keep it in front
-    // of the glyph so the serializer can put the `- `/`+ ` back where it was —
-    // stripping it here is what used to turn `  - b` into `- - b` on save.
     // Read from `source`, not `trimmed`: a block may now start on an indented
     // line (a plain bullet following a list-item task).
-    //
-    // A line with no marker is a *continuation* of the item above it — a
-    // Logseq block is often several lines long. Leaving it glyph-less is what
-    // makes the round-trip work: glyph presence now means marker presence, so
-    // the serializer adds a marker back to exactly the lines that had one.
-    // Previously the marker was optional on both sides, so every wrapped line
-    // grew a bullet it never had (6152 lines across 457 imported notes).
-    body = mapLinesOutsideMath(source, (line) {
-      final marker = _listMarker.firstMatch(line);
-      if (marker == null) return line;
-      final indent = marker.group(1)!;
-      final content = line.substring(marker.end);
-      final ordered = marker.group(2) == '+' || marker.group(3) != null;
-      return ordered ? '$indent${number++}. $content' : '$indent• $content';
-    });
+    (body, listStart) = showListLines(source);
   }
   final parts = _parseInline(body);
   if (parts == null) {
@@ -143,6 +126,7 @@ AnthorumBlock _parseBlock(ControlledBlock block, String separator, int index) {
     originalSource: source,
     separator: separator,
     headingLevel: headingLevel,
+    listStart: listStart,
   );
 }
 

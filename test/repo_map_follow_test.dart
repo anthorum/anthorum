@@ -4,9 +4,9 @@ import 'dart:typed_data';
 
 import 'package:archive/archive.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:anthorum/github/github_client.dart';
-import 'package:anthorum/repo_map_follow.dart';
-import 'package:anthorum/repo_map_service.dart';
+import 'package:anthorum_ui/github_client.dart';
+import 'package:anthorum_repo_map/src/repo_map_follow.dart';
+import 'package:anthorum_repo_map/src/repo_map_service.dart';
 import 'package:anthorum/vault_registry.dart';
 import 'package:anthorum_core/anthorum_core.dart';
 
@@ -65,7 +65,8 @@ void main() {
       RepoMapFollower(desktop: desktop, now: () => now).run(
         storage: storage,
         vaultId: 'v',
-        registry: registry,
+        prefs: () => registry.shelfPrefs,
+        keepPrefs: registry.updateShelfPrefs,
         allowed: () => allowed,
         client: () async => github,
         update: (repo, client, head) async {

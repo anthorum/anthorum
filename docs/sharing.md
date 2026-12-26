@@ -83,7 +83,7 @@ A `.anthorumshare` is a ZIP (or an age file wrapping that ZIP, see Encryption) w
 
 Opening a package creates or updates a **shared space**: its own app-local vault, listed in the Vaults sheet with "Shared by <owner> · read-only · version N" under its name, with `_system/share.json` recording the share id, owner, version and the installed file hashes.
 
-- **Read-only**: notes from the package cannot be edited (the editor shows the read-only bar with "shared by <owner> · read-only"). A newer version replaces only files whose bytes still match what was installed, and removes files the owner dropped. An update that was stopped halfway is finished by the next one.
+- **Read-only**: notes from the package cannot be edited (the editor shows the read-only bar with "shared by <owner> · read-only"). A newer version replaces only files whose bytes still match what was installed, and removes files the owner dropped. An update that was stopped halfway is finished by the next one. Pages that stay old after an update stopped in version 0.50.1 or earlier: copy your notes under `mine/` to another vault, delete the shared space and open the share again.
 - **Own comments**: the recipient writes notes under `mine/` in the shared space. They link to shared notes, are never touched by an update, and never go back to the owner.
 - An older or equal version is refused with a message; a package with the same id from a different `ownerId` opens as a different space.
 

@@ -25,7 +25,7 @@ import 'package:anthorum_ui/vault_storage.dart' show AndroidTreeVaultStorage;
 import 'package:anthorum_ui/ds/app_icons.dart';
 import 'package:anthorum_ui/ds/constants.dart';
 import 'package:anthorum_ui/ds/app_empty_state.dart';
-import 'size_tree_view.dart';
+import 'package:anthorum_ui/widgets/size_tree_view.dart';
 import 'package:anthorum_ui/desktop.dart';
 
 /// What the page shows: the scan and the free space of its disk.

@@ -6,8 +6,8 @@ import 'package:anthorum_ui/ds/constants.dart';
 import 'package:flutter/semantics.dart';
 import 'package:anthorum_core/anthorum_core.dart';
 
-import 'graph.dart' show colorForSlot;
-import 'widgets/graph_label.dart';
+import 'package:anthorum_ui/graph.dart' show colorForSlot;
+import 'package:anthorum_ui/widgets/graph_label.dart';
 import 'package:anthorum_ui/ds/guarded.dart';
 import 'package:anthorum_ui/ds/app_icons.dart';
 import 'package:anthorum_ui/ds/app_empty_state.dart';

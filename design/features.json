@@ -125,6 +125,7 @@
       ],
       "files": [
         "lib/database/note_persistence.dart",
+        "lib/exit_request.dart",
         "lib/typst_body_check.dart",
         "lib/unsaved_text.dart",
         "lib/vault_watcher.dart",
@@ -331,13 +332,13 @@
       ],
       "files": [
         "lib/app_mobile/graph_flow.dart",
-        "lib/atlas.dart",
+        "packages/anthorum_ui/lib/atlas.dart",
         "lib/atlas_views.dart",
-        "lib/graph.dart",
+        "packages/anthorum_ui/lib/graph.dart",
         "lib/graph_export.dart",
-        "lib/graph_layout.dart",
+        "packages/anthorum_ui/lib/graph_layout.dart",
         "lib/widgets/atlas_bar.dart",
-        "lib/widgets/graph_label.dart",
+        "packages/anthorum_ui/lib/widgets/graph_label.dart",
         "packages/anthorum_core/lib/graph.dart",
         "packages/anthorum_core/lib/src/graph.dart"
       ]
@@ -1048,7 +1049,8 @@
         "lib/github/",
         "lib/widgets/github_project_board.dart",
         "lib/widgets/settings/github_sign_in.dart",
-        "packages/anthorum_core/lib/src/scanner/issues.dart"
+        "packages/anthorum_core/lib/src/scanner/issues.dart",
+        "packages/anthorum_ui/lib/github_client.dart"
       ]
     },
     "repo_map": {
@@ -1064,11 +1066,6 @@
         "docs/dev/audit.md"
       ],
       "files": [
-        "lib/app_mobile/repo_map_flow.dart",
-        "lib/repo_map_follow.dart",
-        "lib/repo_map_service.dart",
-        "lib/widgets/repo_map_graph.dart",
-        "lib/widgets/repo_map_view.dart",
         "packages/anthorum_core/lib/src/audit.dart",
         "packages/anthorum_core/lib/src/audit_findings.dart",
         "packages/anthorum_core/lib/src/call_sites.dart",
@@ -1084,7 +1081,9 @@
         "packages/anthorum_core/lib/src/repo_checkout.dart",
         "packages/anthorum_core/lib/src/repo_file.dart",
         "packages/anthorum_core/lib/src/repo_map.dart",
-        "packages/anthorum_core/lib/src/script_edges.dart"
+        "packages/anthorum_core/lib/src/script_edges.dart",
+        "packages/anthorum_repo_map/",
+        "packages/anthorum_ui/lib/repo_maps.dart"
       ]
     },
     "disk_space": {
@@ -1096,7 +1095,7 @@
       ],
       "files": [
         "lib/widgets/disk_space_page.dart",
-        "lib/widgets/size_tree_view.dart",
+        "packages/anthorum_ui/lib/widgets/size_tree_view.dart",
         "packages/anthorum_core/lib/src/disk_space.dart",
         "packages/anthorum_core/lib/src/size_tree.dart"
       ]
@@ -1128,7 +1127,7 @@
         "lib/extensions.dart",
         "lib/play_build.dart",
         "packages/anthorum_ui/lib/surfaces.dart",
-        "lib/widgets/extension_error.dart",
+        "packages/anthorum_ui/lib/widgets/extension_error.dart",
         "lib/widgets/settings/extensions_browse_page.dart",
         "lib/widgets/settings/extensions_page.dart",
         "packages/anthorum_core/lib/src/extension_registry.dart",
@@ -1247,7 +1246,7 @@
         "lib/incoming_writes.dart",
         "lib/review_queue.dart",
         "lib/widgets/enrich_review.dart",
-        "lib/widgets/proposed_entities.dart",
+        "packages/anthorum_ui/lib/widgets/proposed_entities.dart",
         "lib/widgets/topic_change_tile.dart",
         "packages/anthorum_core/lib/enrich.dart",
         "packages/anthorum_core/lib/src/attention.dart",

@@ -107,6 +107,7 @@ class MainActivity : FlutterActivity() {
             root.listFiles()?.filter { it.lastModified() < cutoff }?.forEach {
                 it.deleteRecursively()
             }
+            var copied = 0
             for (uri in streams) {
                 val directory = File(root, UUID.randomUUID().toString())
                 try {
@@ -139,6 +140,7 @@ class MainActivity : FlutterActivity() {
                         it == "android" || it.startsWith("com.huawei.android.internal")
                     } ?: uri.authority
                     from?.let { payload["referrer"] = it }
+                    copied++
                     runOnUiThread { enqueueShare(payload) }
                 } catch (error: Exception) {
                     directory.deleteRecursively()
@@ -148,13 +150,21 @@ class MainActivity : FlutterActivity() {
                     }
                 }
             }
+            // The text came with the files: it stays when none could be read.
+            if (streams.isNotEmpty() && copied == 0 && text != null) {
+                runOnUiThread { enqueueText(text, title, referrerPackage) }
+            }
         }
         if (streams.isEmpty() && intentMime == "text/plain" && text != null) {
-            val payload = mutableMapOf("text" to text)
-            title?.let { payload["title"] = it }
-            referrerPackage?.let { payload["referrer"] = it }
-            enqueueShare(payload)
+            enqueueText(text, title, referrerPackage)
         }
+    }
+
+    private fun enqueueText(text: String, title: String?, from: String?) {
+        val payload = mutableMapOf("text" to text)
+        title?.let { payload["title"] = it }
+        from?.let { payload["referrer"] = it }
+        enqueueShare(payload)
     }
 
     private fun enqueueShare(payload: Map<String, String>) {

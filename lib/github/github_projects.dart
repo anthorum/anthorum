@@ -1,4 +1,4 @@
-import 'github_client.dart';
+import 'package:anthorum_ui/github_client.dart';
 
 class GitHubProject {
   const GitHubProject(this.owner, this.number, this.title);

@@ -13,7 +13,7 @@ import 'package:anthorum_ui/ds/guarded.dart';
 import 'package:anthorum_ui/ds/progress_dialog.dart';
 import 'package:anthorum_ui/ds/snack.dart';
 import 'package:anthorum_ui/error_text.dart';
-import '../graph.dart';
+import 'package:anthorum_ui/graph.dart';
 import '../markdown_article_import.dart';
 import '../models.dart';
 import '../scanner.dart';

@@ -2,7 +2,7 @@
  "name": "New page type · Light",
  "page": "Sheets & Dialogs",
  "mode": "light",
- "source": "lib/widgets/proposed_entities.dart",
+ "source": "packages/anthorum_ui/lib/widgets/proposed_entities.dart",
  "slot": 36,
  "body": [
   {

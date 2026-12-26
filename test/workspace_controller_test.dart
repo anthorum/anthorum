@@ -4,7 +4,7 @@ import 'dart:io';
 
 import 'package:crypto/crypto.dart';
 import 'package:archive/archive.dart';
-import 'package:anthorum/github/github_client.dart';
+import 'package:anthorum_ui/github_client.dart';
 import 'package:anthorum/github/mount_fetcher.dart';
 import 'package:anthorum_core/anthorum_core.dart' show Mount, MountSource;
 import 'package:flutter_test/flutter_test.dart';

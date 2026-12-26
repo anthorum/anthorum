@@ -233,6 +233,43 @@ void main() {
         expect(copy.readAsStringSync(), 'not a database ' * 500);
       });
 
+      test('damage found by a query is repaired at the next open', () async {
+        final file = File('${tempDir.path}/middle.db');
+        var db = await openDatabaseWithFile(file);
+        for (var i = 0; i < 200; i++) {
+          await db.writeMetadata('key-$i', 'x' * 500);
+        }
+        await db.customStatement('PRAGMA wal_checkpoint(TRUNCATE)');
+        await db.close();
+        // The start of the file, which an open reads, stays whole.
+        final bytes = await file.readAsBytes();
+        bytes.fillRange(bytes.length ~/ 2, bytes.length, 0xff);
+        await file.writeAsBytes(bytes);
+
+        db = await openDatabaseWithFile(file);
+        await expectLater(
+          db.select(db.databaseMetadata).get(),
+          throwsA(anything),
+        );
+        await db.close();
+
+        db = await openDatabaseWithFile(file);
+        expect(await db.select(db.databaseMetadata).get(), isEmpty);
+        await db.writeMetadata('new', 'kept');
+        await db.close();
+        // Once only: the new file stays.
+        db = await openDatabaseWithFile(file);
+        expect(await db.readMetadata('new'), 'kept');
+        await db.close();
+        final copy = tempDir.listSync().whereType<File>().singleWhere(
+          (f) =>
+              RegExp(r'\.corrupt-[^/]*$').hasMatch(f.path) &&
+              !f.path.endsWith('-wal') &&
+              !f.path.endsWith('-shm'),
+        );
+        expect(await copy.readAsBytes(), bytes);
+      });
+
       test('a second damaged file leaves the first copy', () async {
         final file = File('${tempDir.path}/again.db');
         file.writeAsStringSync('first ' * 500);
