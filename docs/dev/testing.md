@@ -36,6 +36,10 @@ Run them by hand, with made-up data or a copy, never on a live vault. Without th
 
 `test/sync/random_devices_test.dart` lets three made-up devices type, rename and delete at random, stops the app at a write and lets the server fail. At the end all devices must be the same and no typed line may be gone. CI makes 6 runs, the nightly job 150 with new numbers. A failure prints its number and a diary: repeat it with `ANTHORUM_SEED=<number> ANTHORUM_RUNS=1`.
 
+## Planted faults
+
+`python3 tool/mutants.py` changes one line at a time in the code that locks, sends, shares or repairs (`==` to `!=`, a `return` or a write left out), each in a copy, and counts the changes that no test notices. The weekly job fails when a file has more than its number in `LIMITS`. `python3 tool/mutants.py share --show` names them for one file. First write a test for those that could lose or leak something, then lower the number; many of the others change nothing that matters.
+
 ## Tests in the running app
 
 `integration_test/` holds the tests that need the real engine or a device:

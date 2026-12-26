@@ -56,6 +56,17 @@ jobs:
       - uses: ./.github/actions/flutter
       - run: ANTHORUM_SEED=$((GITHUB_RUN_NUMBER * 1000)) ANTHORUM_RUNS=150 flutter test test/sync/random_devices_test.dart
 
+  # On Sundays: faults planted in the code that locks, sends, shares or repairs
+  # (docs/dev/testing.md). Only counts here: this log is public.
+  planted-faults:
+    if: github.event_name == 'workflow_dispatch' || github.event.schedule == '30 4 * * 0'
+    timeout-minutes: 40
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: ./.github/actions/flutter
+      - run: python3 tool/mutants.py
+
   # The script that swaps the app during an update runs only on Windows.
   windows:
     timeout-minutes: 30

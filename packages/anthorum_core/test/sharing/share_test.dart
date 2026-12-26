@@ -461,6 +461,54 @@ void main() {
     },
   );
 
+  test('one person, or one family page, is enough to warn', () async {
+    final root = await _dir('share-warn-');
+    await _write(root, 'notes/a.typ', _person('a', 'A', tags: '"team", '));
+    await _write(
+      root,
+      'notes/b.typ',
+      _person(
+        'b',
+        'B',
+        tags: '"family-recipes", ',
+      ).replaceFirst('kind: "person"', 'kind: "note"'),
+    );
+    final storage = LocalVaultStorage(root);
+    final index = await scanVaultStorage(storage);
+    for (final tag in ['team', 'family-recipes']) {
+      final record = ShareRecord(
+        id: 'x',
+        name: 'x',
+        select: ShareSelect(tags: [tag]),
+        password: false,
+      );
+      final plan = await planShare(storage, index, record);
+      expect(shareWarnings(record, plan), [
+        ShareWarning.personNotesWithoutPassword,
+      ], reason: tag);
+    }
+  });
+
+  test('a removed field of a living person stays removed', () async {
+    final (storage, index) = await _vault();
+    final package = await _build(
+      storage,
+      index,
+      ShareRecord.fromJson({
+        ..._record.toJson(),
+        'living': 'limited',
+        'fields': {
+          'drop': ['partners'],
+        },
+      }),
+    );
+    final cousin = _texts(
+      package.zip,
+    )['notes/records/person/family-cousin.typ']!;
+    expect(cousin, isNot(contains('partners')));
+    expect(cousin, isNot(contains('married')));
+  });
+
   test('missing board is reported, empty selection warns', () async {
     final (storage, index) = await _vault();
     final record = ShareRecord.fromJson({
@@ -539,6 +587,35 @@ void main() {
         () => parseSharePackage(zipOf(ok, {...manifest(ok), 'schema': 1})),
         throwsFormatException,
       );
+    });
+
+    test('rejects a manifest with a wrong id, owner or version', () {
+      final ok = {'notes/a.typ': utf8.encode('a')};
+      for (final wrong in <Map<String, Object?>>[
+        {'id': 1},
+        {'id': '../x'},
+        {'ownerId': null},
+        {'ownerId': '../x'},
+        {'version': '1'},
+        {'version': 0},
+      ]) {
+        expect(
+          () => parseSharePackage(zipOf(ok, {...manifest(ok), ...wrong})),
+          throwsFormatException,
+          reason: '$wrong',
+        );
+      }
+      final odd = parseSharePackage(
+        zipOf(ok, {
+          ...manifest(ok),
+          'open': '../x',
+          'requires': {
+            'builtin': [1, 'no-such-extension'],
+          },
+        }),
+      );
+      expect(odd.open, isNull);
+      expect(odd.requiresBuiltin, isEmpty);
     });
 
     test('view/ snapshot files are verified but not installed', () {
