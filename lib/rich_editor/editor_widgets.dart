@@ -633,21 +633,9 @@ class _AnthorumRichEditorState extends State<AnthorumRichEditor>
     final source = c.document.toSource();
     final fences = mermaidFences(source);
     if (number >= fences.length) return;
-    final stem = (widget.notePath ?? '')
-        .split('/')
-        .last
-        .replaceAll(RegExp(r'\.typ$'), '')
-        .replaceAll(RegExp(r'[^A-Za-z0-9 -]'), ' ')
-        .trim();
-    final title = [
-      stem.isEmpty ? 'Mermaid diagram' : 'Diagram from $stem',
-      if (number > 0) '${number + 1}',
-    ].join(' ');
+    final title = mermaidBoardTitle(page, number);
     try {
-      var id = 'mermaid-1';
-      for (var n = 2; await storage.exists(boardPath(id)); n++) {
-        id = 'mermaid-$n';
-      }
+      final id = await freeMermaidId(storage);
       final body = fences[number].body;
       if (isMermaidChart(mermaidHeader(body).kind)) {
         if (!mounted) return;
@@ -657,25 +645,16 @@ class _AnthorumRichEditorState extends State<AnthorumRichEditor>
       final board = mermaidTextBoard(body, id: id, title: title);
       await writeBoard(storage, board);
       if (!mounted) return;
-      // The page as it is now: typing goes on while the board is written, and
-      // another diagram may have moved this one.
+      final link = boardLinkLine(id, title);
       final now = c.document.toSource();
-      final bodies = [for (final fence in mermaidFences(now)) fence.body];
-      final at = page != widget.notePath
-          ? -1
-          : number < bodies.length && bodies[number] == body
-          ? number
-          : bodies.indexOf(body);
-      if (at < 0) {
-        showSnack(
-          context,
-          'The diagram changed meanwhile. The whiteboard "$title" is in '
-          'Library > Boards.',
-        );
-        return;
+      final next = page != widget.notePath
+          ? null
+          : linkUnderDiagram(now, number, body, link);
+      if (next == null) {
+        showSnack(context, 'The diagram changed. "$title" is in the Library.');
+      } else if (next != now) {
+        c.replaceSource(next);
       }
-      final next = linkBoardUnderFence(now, at, boardLinkLine(id, title));
-      if (next != now) c.replaceSource(next);
     } on MermaidParseError catch (e) {
       if (mounted) showSnack(context, mermaidProblem(e));
     } catch (error, stack) {

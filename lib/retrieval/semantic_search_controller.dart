@@ -174,10 +174,10 @@ class SemanticSearchController extends ChangeNotifier {
       final synced = await syncPageChunks(db, vault.stamps, vault.read);
       // Developer documents were searched too, by older versions.
       final docs = await syncDocChunks(db, const {});
-      final others = await removeUnsearchedChunks(db);
+      final pdfs = await removePdfChunks(db);
       // A refresh with nothing new must not throw away the vector index: it
       // used to force a full rebuild (127k vectors) on the next query.
-      if (synced.added + synced.removed + docs.removed + others > 0) {
+      if (synced.added + synced.removed + docs.removed + pdfs > 0) {
         _lastQuery = null;
         _indexDirty = true;
       }

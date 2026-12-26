@@ -14,7 +14,7 @@ class BoardNames {
 
   /// The names of [index]; null has none.
   static BoardNames? of(VaultIndex? index) =>
-      index?.view('board names', () => BoardNames._(index));
+      index?.view('titles by id', () => BoardNames._(index));
 
   final Map<String, NoteRef> _notes;
   final Map<String, TaskRef> _tasks;

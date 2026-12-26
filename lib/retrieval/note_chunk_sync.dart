@@ -87,12 +87,12 @@ Future<List<String>> searchedPages(AnthorumDatabase db) async => [
     ?source.locator,
 ];
 
-/// Drops the passages of everything search does not show. Older versions made
-/// them for each PDF that was opened, and prepared them for nothing.
-Future<int> removeUnsearchedChunks(AnthorumDatabase db) => db.customUpdate(
+/// Drops the passages of PDFs, which search does not show. Older versions made
+/// them for each PDF that was opened.
+Future<int> removePdfChunks(AnthorumDatabase db) => db.customUpdate(
   'DELETE FROM chunks WHERE source_version_id IN '
   '(SELECT v.id FROM source_versions v JOIN sources s ON s.id = v.source_id '
-  "WHERE s.kind NOT IN ('note', 'doc'))",
+  "WHERE s.kind = 'pdf')",
   updates: {db.chunks},
   updateKind: UpdateKind.delete,
 );
