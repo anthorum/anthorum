@@ -46,10 +46,20 @@ pub fn run(args: impl Iterator<Item = String>) -> i32 {
     }
 }
 
+/// A home folder is no vault, also when a tool keeps a `.tylog` in it. The
+/// macOS extensions have the same rule (VaultLookup.swift).
+pub fn is_home_or_above(dir: &Path) -> bool {
+    let above = |p: &Path| ["/Users", "/home"].iter().any(|h| p == Path::new(h));
+    dir == Path::new("/") || above(dir) || dir.parent().is_some_and(above)
+}
+
 /// The nearest folder at or above [file]'s folder that looks like a vault.
 pub fn vault_root(file: &Path) -> PathBuf {
     let start = file.parent().unwrap_or(Path::new("."));
     for dir in start.ancestors() {
+        if is_home_or_above(dir) {
+            break;
+        }
         // `.tylog`: a vault not converted yet. The macOS extensions use the
         // same three (macos/TypstQuickLook/VaultLookup.swift).
         if [".anthorum", ".tylog", "_system"]

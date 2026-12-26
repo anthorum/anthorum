@@ -377,3 +377,13 @@ fn a_vault_with_the_old_marker_folder_is_a_vault() {
     let (_, dir) = engine_with(&[(".tylog/x.json", "{}"), ("notes/a.typ", "x")]);
     assert_eq!(thumbnail::vault_root(&dir.0.join("notes/a.typ")), dir.0);
 }
+
+#[test]
+fn a_home_folder_is_no_vault() {
+    for dir in ["/", "/Users", "/Users/sam", "/home", "/home/sam"] {
+        assert!(thumbnail::is_home_or_above(std::path::Path::new(dir)), "{dir}");
+    }
+    for dir in ["/Users/sam/Notes", "/data", "/home/sam/a/b", "notes", ""] {
+        assert!(!thumbnail::is_home_or_above(std::path::Path::new(dir)), "{dir}");
+    }
+}

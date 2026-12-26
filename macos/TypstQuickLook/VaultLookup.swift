@@ -10,7 +10,12 @@ enum VaultLookup {
     static func resolveRoot(for fileURL: URL) -> URL {
         let start = fileURL.resolvingSymlinksInPath().deletingLastPathComponent()
         var dir = start
-        while dir.path != "/" && !dir.path.isEmpty {
+        // A home folder is no vault, also when a tool keeps a `.tylog` in it
+        // (`is_home_or_above` in thumbnail.rs).
+        let homes = ["/Users", "/home"]
+        while dir.path != "/" && !dir.path.isEmpty && !homes.contains(dir.path)
+            && !homes.contains(dir.deletingLastPathComponent().path)
+        {
             for marker in [".anthorum", ".tylog", "_system"] {
                 var isDirectory: ObjCBool = false
                 if FileManager.default.fileExists(
