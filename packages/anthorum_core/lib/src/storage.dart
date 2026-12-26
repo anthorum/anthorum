@@ -489,12 +489,20 @@ class LocalVaultStorage extends VaultStorage {
       }
       final marker = await markIndexDirty(path);
       await file.parent.create(recursive: true);
-      final sink = file.openWrite(mode: FileMode.append);
+      final out = await file.open(mode: FileMode.append);
       try {
-        sink.add(bytes);
-        await sink.flush();
+        // Other programs append to the same logs: one at a time, at the end
+        // the file has by then.
+        try {
+          await out.lock(FileLock.blockingExclusive);
+        } on FileSystemException {
+          // A file system without locks: append as it is.
+        }
+        await out.setPosition(await out.length());
+        await out.writeFrom(bytes);
+        await out.flush();
       } finally {
-        await sink.close();
+        await out.close();
       }
       await commitIndexWrite(marker, path);
     } finally {

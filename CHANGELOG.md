@@ -38,6 +38,7 @@ their history is in the commit log and the GitHub release notes.
 - A table opened while notes are still being indexed fills when that ends, instead of staying at 0.
 - After switching vaults on a computer the second vault gets its topics grouped too, and shows nothing of the first.
 - Sync messages about a paired device no longer speak of Nextcloud.
+- Decisions recorded at the same moment, by several agents or commands, now each keep their own record and their accepted state.
 - Android: when a shared file cannot be read, the app says so. The launcher's Record audio shortcut of a test build opens that build, not the real app. A long list of new screenshots is sent in parts, so a small phone does not run out of memory.
 - Mac: the space-bar preview and the file icons read only the files a note uses, not the whole vault, and leave no copy of the note behind. Double-clicking a `.typ` file no longer opens Anthorum only to refuse it.
 - iPhone and iPad: the camera question names page scanning too, the app asks for the local network with a reason, and a background sync that failed is no longer reported as done.
