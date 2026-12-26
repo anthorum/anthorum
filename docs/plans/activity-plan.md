@@ -4639,6 +4639,22 @@ A side quest from the owner and a test of the app with real people's pages: a cr
 - [ ] `G7` CB.2 Contact book adds new people every day: first from an export and then through the owner's bot; members were told on 2026-12-22 and can ask to be removed (owner 2026-12-22; after CB.1 goes well; starts only after the group's owner agrees; first compare the changed prompt with the pages checked by hand; the bot also fetches profile pictures where a member's privacy settings allow it, because exports never have them: check Telegram's current bot rules first)
 - [ ] `G7` CB.3 Contact book as an extension the user can switch on: owner 2026-12-22, after CB.2
 
+## NU. First evening of a new user (2026-12-26)
+
+Owner, 2026-12-26: a person who had never used the app set it up on a phone and used a group space with someone else. This is the first test with a real new user, so what they stumbled over stays together here.
+
+| What they met | Where it is handled |
+|---|---|
+| Deleting a vault asks to type its whole, long name, and nothing marks what to type | NU.1 |
+| "Sync" in the shared files does not sync by itself; nobody can tell the file kinds apart | LV.9 |
+| Edits do not reach the other phone without sending a file | LV.6, LV.8 |
+| Pairing the shared space asks about its own bookkeeping files | LV.7 (found in a test, not by them) |
+| Two people joined and the list showed three | done, PR 730 |
+| The search index of the space showed up under Kept both | done, PR 730 |
+| No sync between two phones without a router | ID.58 |
+
+- [ ] `G1` NU.1 Deleting a vault asks for the word `delete` instead of the vault's full name: the word is shown as code or in bold, capitals and spaces around it do not matter, and the vault's name stays clear in the question (the only place in the app that asks for a typed name; after AUD.46, first in line then); done-when: a test deletes a vault with a long name by typing delete, any other word keeps the button off, the name and the marked word are on the screen, and the dialog that asks for the word has its own frame in light and dark (today only the warning before it has one, `vault_delete_dialog`) (files: lib/app_mobile/vault_lifecycle.dart, test/app_shell/dialogs_test.dart, design/figcraft/specs, design/screens.json)
+
 ## LV. Typing together in one note (2026-12-24)
 
 Owner, 2026-12-24: is real-time work on one document possible? Plan it and build it today. Research and shape: `docs/research/2026-12-24-live-editing.md`. The note stays a plain file; while two paired devices have the same note open they exchange each edit over the link they already have. No server, no format change. A session opens one note, and only to devices that sync that vault.
