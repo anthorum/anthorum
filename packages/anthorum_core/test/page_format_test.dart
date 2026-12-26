@@ -300,6 +300,62 @@ see [docs](https://example.org/a) and **this**<br>next
     expect(pageFormatFindings(source), isEmpty);
   });
 
+  // Made-up copies of what a dry run on a real vault got wrong. The compile
+  // check can't see most of these: the changed page still compiles.
+  for (final (name, body) in [
+    (
+      'a longer fence around a shorter one',
+      '````\n```sh\n# Install the tool\n* star line\necho "**x**"\n```\n````',
+    ),
+    ('raw text over lines', '`first line\n# comment line\nlast line`'),
+    ('math', r'$ a **b** c $'),
+    ('math over lines', '\$ a\n# b\n"\$" c \$'),
+    ('a block comment', '/*\n# old heading\n/* **a** */\n* b\n*/'),
+    ('a line comment', '// **old** text'),
+    ('an address', 'https://example.org/**x**/y'),
+    ('bold around an address', '**https://example.org/x**'),
+    ('bold and italic', '***both***'),
+    ('bold inside a word', 'pre**fix**ed'),
+    ('bold next to a word', 'a **fix**ed'),
+    ('stars with spaces', '2 ** 3 ** 4'),
+    ('bold inside bold', '*one **two** three*'),
+    ('bold inside bold over lines', '*one\n**two** three*'),
+    ('bold over two lines', '* spaced\nbold*'),
+    ('a line inside bold', '*open\n* close'),
+    ('a label', '= A <br>\nSee @br.'),
+    ('brackets of a call', '#text(red)[a](https://example.org/a)'),
+    ('a code block', '#{\n  // * note\n  let a = 2\n  * 3\n}'),
+    ('a function body', '#let f(x) = {\n  # x\n  * y\n}'),
+  ]) {
+    test('$name is left alone', () {
+      expect(
+        pageFormatFindings(_page(body)).map((f) => (f.code, f.fix)),
+        isEmpty,
+      );
+    });
+  }
+
+  test('text after code, math, comments and addresses is still repaired', () {
+    final findings = pageFormatFindings(
+      _page('''````
+```
+````
+## One
+`a` \$x\$ /* c */ **two** https://example.org/a//b **three** // **no**
+* four *bold*
+* five
+  goes on *here*
+x<br/>y @br'''),
+    );
+    expect(findings.map((f) => f.fix), [
+      '== One',
+      r'`a` $x$ /* c */ *two* https://example.org/a//b *three* // **no**',
+      '- four *bold*',
+      '- five',
+      r'x\ y @br',
+    ]);
+  });
+
   test('plus bullets are flagged only on imported pages', () {
     const body = '''+ ☐ Создание заявки
 + ☐ Редактирование заявки''';

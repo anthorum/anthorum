@@ -8,6 +8,7 @@ import 'package:anthorum_core/values.dart' show slugify;
 
 import 'p2p/live_share.dart';
 import 'p2p/p2p_service.dart';
+import 'p2p/peer_entry.dart';
 import 'vault_registry.dart';
 
 /// Said when live updates need the direct link and it does not run.
@@ -30,6 +31,11 @@ class LiveShareTurns {
     }
   }
 }
+
+/// How the owner is called in messages: the share's "From", else the name of
+/// their computer.
+String ownerName(ShareSpaceRecord? space, PeerEntry source) =>
+    space == null || space.owner.isEmpty ? source.name : space.owner;
 
 /// What a check for updates found, for the person; null when there is nothing
 /// to say. [back] are the notes that came back, null when they could not be

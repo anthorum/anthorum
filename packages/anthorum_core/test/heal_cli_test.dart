@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:test/test.dart';
+import 'package:anthorum_core/src/attention.dart';
 import 'package:anthorum_core/src/scanner.dart';
 import 'package:anthorum_core/src/storage.dart';
 import 'package:anthorum_core/src/vault.dart';
@@ -36,46 +37,119 @@ void main() {
   Future<void> writeIndex() async {
     final storage = LocalVaultStorage(vault);
     final index = await scanVaultStorage(storage);
-    await storage.writeBytes(AnthorumVaultPaths.index, encodeVaultIndexBytes(index));
+    await storage.writeBytes(
+      AnthorumVaultPaths.index,
+      encodeVaultIndexBytes(index),
+    );
   }
 
   Future<ProcessResult> runHeal(List<String> args) => Process.run(
-        Platform.resolvedExecutable,
-        ['run', 'bin/anthorum.dart', 'heal', vault.path, ...args],
-        environment: {'HOME': home.path},
-      );
+    Platform.resolvedExecutable,
+    ['run', 'bin/anthorum.dart', 'heal', vault.path, ...args],
+    environment: {'HOME': home.path},
+  );
 
   Future<Map<String, List<int>>> snapshot() async {
     final result = <String, List<int>>{};
-    await for (final entity in vault.list(recursive: true, followLinks: false)) {
+    await for (final entity in vault.list(
+      recursive: true,
+      followLinks: false,
+    )) {
       if (entity is File) {
-        result[entity.path.substring(vault.path.length + 1)] = await entity.readAsBytes();
+        result[entity.path.substring(vault.path.length + 1)] = await entity
+            .readAsBytes();
       }
     }
     return result;
   }
 
-  test('dry run reports counts and leaves every vault byte unchanged', () async {
-    await note('notes/a.typ', 'a', 'See #tylog.ref-note("")[kept] now');
-    await note('notes/b.typ', 'b', 'See #tylog.ref-note("Ghost#Missing")[x]');
-    await note('projects/thesis/t.typ', 't', 'See #tylog.ref-note("")[thesis]');
+  test(
+    'a folder that is missing or no vault is said so and left alone',
+    () async {
+      final other = Directory('${home.path}/other');
+      await other.create();
+      await File('${other.path}/file.txt').writeAsString('mine');
+      for (final path in ['${home.path}/typo', other.path]) {
+        for (final args in [
+          ['--apply'],
+          ['--claim'],
+          ['--undo', 'x'],
+        ]) {
+          final result = await Process.run(
+            Platform.resolvedExecutable,
+            ['run', 'bin/anthorum.dart', 'heal', path, ...args],
+            environment: {
+              'HOME': home.path,
+              'ANTHORUM_HEAL_SKIP_APP_CHECK': '1',
+            },
+          );
+          expect(result.exitCode, 1, reason: '$path $args ${result.stdout}');
+          expect(result.stderr, contains('not an Anthorum vault'));
+        }
+      }
+      expect(await Directory('${home.path}/typo').exists(), false);
+      expect(
+        [await for (final entry in other.list()) entry.uri.pathSegments.last],
+        ['file.txt'],
+      );
+    },
+  );
+
+  test(
+    'dry run reports counts and leaves every vault byte unchanged',
+    () async {
+      await note('notes/a.typ', 'a', 'See #tylog.ref-note("")[kept] now');
+      await note('notes/b.typ', 'b', 'See #tylog.ref-note("Ghost#Missing")[x]');
+      await note(
+        'projects/thesis/t.typ',
+        't',
+        'See #tylog.ref-note("")[thesis]',
+      );
+      await writeIndex();
+      final before = await snapshot();
+
+      final result = await runHeal([]);
+
+      expect(result.exitCode, 0, reason: 'heal should complete');
+      expect((result.stdout as String).trim().split('\n'), [
+        'heal dry-run',
+        'empty-target 1',
+        'tier1 1',
+        'tier2 0',
+        'broken 2',
+      ]);
+      expect('${result.stdout}\n${result.stderr}', isNot(contains('kept')));
+      expect(
+        '${result.stdout}\n${result.stderr}',
+        isNot(contains('notes/a.typ')),
+      );
+      expect('${result.stdout}\n${result.stderr}', isNot(contains('Ghost')));
+      expect(await snapshot(), before);
+    },
+  );
+
+  test('a link the owner redirected is repaired, as in the app', () async {
+    await note('notes/a.typ', 'a', 'See #tylog.ref-note("old-page")[x] now');
+    await note('notes/new.typ', 'new-page', 'Here');
     await writeIndex();
-    final before = await snapshot();
+    final decisions = File('${vault.path}/$decisionsDir/mac.jsonl');
+    await decisions.parent.create(recursive: true);
+    await decisions.writeAsString(
+      encodeDecisions([
+        const Decision(
+          at: '2026-12-01T10:00:00Z',
+          device: 'mac',
+          item: 'old-page',
+          source: redirectDecisionSource,
+          action: 'accepted',
+          target: 'new-page',
+        ),
+      ]),
+    );
 
     final result = await runHeal([]);
 
-    expect(result.exitCode, 0, reason: 'heal should complete');
-    expect((result.stdout as String).trim().split('\n'), [
-      'heal dry-run',
-      'empty-target 1',
-      'tier1 1',
-      'tier2 0',
-      'broken 2',
-    ]);
-    expect('${result.stdout}\n${result.stderr}', isNot(contains('kept')));
-    expect('${result.stdout}\n${result.stderr}', isNot(contains('notes/a.typ')));
-    expect('${result.stdout}\n${result.stderr}', isNot(contains('Ghost')));
-    expect(await snapshot(), before);
+    expect((result.stdout as String).split('\n'), contains('redirect 1'));
   });
 
   test('--json writes private records to a mode-600 file', () async {
@@ -131,7 +205,10 @@ void main() {
 
     final refused = await runHeal([]);
     expect(refused.exitCode, 2);
-    expect((refused.stdout as String).trim(), 'refused: 101 metadata-fallback problems');
+    expect(
+      (refused.stdout as String).trim(),
+      'refused: 101 metadata-fallback problems',
+    );
 
     final out = File('${home.path}/out.json');
     final withJson = await runHeal(['--json', out.path]);

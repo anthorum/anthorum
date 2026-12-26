@@ -76,40 +76,47 @@ Future<String> writeFactRecord(
     );
   }
   final now = DateTime.now().toUtc();
-  var id = newFactId(statement, now);
-  // Never reuse a record path: two writes in one second with one slug.
-  for (
-    var n = 2;
-    await File('${root.path}/$factRecordsFolder/$id.typ').exists();
-    n++
-  ) {
-    id = '${newFactId(statement, now)}-$n';
-  }
+  final base = newFactId(statement, now);
   final title = statement.trim().length <= 120
       ? statement.trim()
       : '${statement.trim().substring(0, 119)}…';
-  await _write(
-    root,
-    VaultRecord(
-      kind: factKind,
-      id: id,
-      title: title,
-      owner: agent.trim(),
-      properties: {
-        'statement': statement.trim(),
-        'reason': ?reason?.trim(),
-        if (pinned.isNotEmpty) 'cites': pinned,
-        if (shas.any((s) => s.isNotEmpty)) 'cite_shas': shas,
-        if (places.any((p) => p.isNotEmpty)) 'cite_places': places,
-        'source': ?source?.trim(),
-        'agent': agent.trim(),
-        'valid_from': ?validFrom,
-        'valid_until': ?validUntil,
-        'recorded_at': now.toIso8601String(),
-      },
-    ),
-  );
-  return id;
+  // The record file is made exclusively: who finds it taken (two writes in one
+  // second with one slug) takes the next number.
+  for (var n = 1; ; n++) {
+    // With its number the id stays within the 80 characters a record allows.
+    final number = n == 1 ? '' : '-$n';
+    final room = 80 - number.length;
+    final id = '${base.length <= room ? base : base.substring(0, room)}$number';
+    try {
+      await _write(
+        root,
+        create: true,
+        VaultRecord(
+          kind: factKind,
+          id: id,
+          title: title,
+          owner: agent.trim(),
+          properties: {
+            'statement': statement.trim(),
+            'reason': ?reason?.trim(),
+            if (pinned.isNotEmpty) 'cites': pinned,
+            if (shas.any((s) => s.isNotEmpty)) 'cite_shas': shas,
+            if (places.any((p) => p.isNotEmpty)) 'cite_places': places,
+            'source': ?source?.trim(),
+            'agent': agent.trim(),
+            'valid_from': ?validFrom,
+            'valid_until': ?validUntil,
+            'recorded_at': now.toIso8601String(),
+          },
+        ),
+      );
+      return id;
+    } on PathExistsException {
+      if (!await File('${root.path}/$factRecordsFolder/$id.typ').exists()) {
+        throw const FormatException('Unable to write the record');
+      }
+    }
+  }
 }
 
 void _checkDates(String? from, String? until) {
@@ -178,7 +185,11 @@ Future<void> amendFactRecord(
 
 /// A decision record is written by the user's own command or is itself the
 /// proposal, so it goes in directly, also where agents only propose.
-Future<void> _write(Directory root, VaultRecord record) async {
+Future<void> _write(
+  Directory root,
+  VaultRecord record, {
+  bool create = false,
+}) async {
   try {
     await writeRecord(
       root,
@@ -190,7 +201,11 @@ Future<void> _write(Directory root, VaultRecord record) async {
         propose: false,
       ),
       notes: NoteLookup(root),
+      create: create,
     );
+  } on PathExistsException {
+    if (create) rethrow;
+    throw const FormatException('Unable to write the record');
   } on FileSystemException catch (error) {
     throw FormatException('Unable to write the record: ${error.message}');
   }
