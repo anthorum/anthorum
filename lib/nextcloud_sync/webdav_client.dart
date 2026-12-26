@@ -416,6 +416,7 @@ extension _WebDavClient on NextcloudSync {
     List<int> bytes, {
     required String localHash,
     required _RemoteFile? remote,
+    bool sentAhead = false,
   }) async {
     if (bytes.length > 10 * 1024 * 1024 && _supportsChunking) {
       return _uploadChunks(
@@ -434,6 +435,9 @@ extension _WebDavClient on NextcloudSync {
     // sha256); a lowercase type makes it reject the file with "unknown
     // checksum type" and refuse to sync it at all.
     request.headers.set('OC-Checksum', 'SHA256:$localHash');
+    if (sentAhead) {
+      request.headers.set(VaultDavServer.uploadHeader, localHash);
+    }
     if (remote?.etag != null) {
       request.headers.set(HttpHeaders.ifMatchHeader, _ifMatch(remote!.etag!));
     } else if (remote == null) {
@@ -475,8 +479,19 @@ extension _WebDavClient on NextcloudSync {
       );
     }
     final length = bytes?.length ?? (await storage.stat(path))?.size ?? 0;
-    if (bytes == null && length > 10 * 1024 * 1024 && _supportsChunking) {
-      final source = storage.openRead(path);
+    final inParts =
+        bytes == null &&
+        (config.isPeer
+            ? length >= PartialFiles.minBytes
+            : length > 10 * 1024 * 1024 && _supportsChunking);
+    if (inParts) {
+      // Android's folder access reads whole files only. A paired device still
+      // gets the file in parts, so that a break costs little.
+      final source =
+          storage.openRead(path) ??
+          (config.isPeer
+              ? Stream<List<int>>.value(await storage.readBytes(path))
+              : null);
       if (source != null) {
         // Stream to a stable snapshot: edits during chunking cannot mix versions.
         final directory = await Directory.systemTemp.createTemp(
@@ -487,6 +502,16 @@ extension _WebDavClient on NextcloudSync {
           await source.pipe(snapshot.openWrite());
           if (await _sha256(snapshot) != localHash) {
             throw HttpException('Local file changed before upload: $path');
+          }
+          if (config.isPeer) {
+            final ahead = await _sendAhead(snapshot, localHash);
+            return await _upload(
+              path,
+              ahead ? const [] : await snapshot.readAsBytes(),
+              localHash: localHash,
+              remote: remote,
+              sentAhead: ahead,
+            );
           }
           return await _uploadChunks(
             path,
@@ -505,6 +530,33 @@ extension _WebDavClient on NextcloudSync {
       throw HttpException('Local file changed before upload: $path');
     }
     return _upload(path, body, localHash: localHash, remote: remote);
+  }
+
+  /// Sends a paired device what it still lacks of [snapshot]; what arrived
+  /// before a break stays there. False when the device runs a version that
+  /// takes a file only whole.
+  Future<bool> _sendAhead(File snapshot, String localHash) async {
+    final uri = config.rootUri.resolve(
+      '${VaultDavServer.uploadPath}$localHash',
+    );
+    const lengthHeader = VaultDavServer.uploadLengthHeader;
+    final answer = await (await _open(
+      'HEAD',
+      uri,
+    )).close().timeout(const Duration(seconds: 20));
+    _discard(answer);
+    final there = int.tryParse(answer.headers.value(lengthHeader) ?? '');
+    if (!_done(answer.statusCode) || there == null) return false;
+    final length = await snapshot.length();
+    if (there >= length) return true;
+    final request = await _open('PUT', uri);
+    request.contentLength = length - there;
+    request.headers.set(lengthHeader, '$there');
+    await sendBody(request, snapshot.openRead(there));
+    final response = await request.close().timeout(const Duration(seconds: 60));
+    await _requireStatus(response, 'PUT part');
+    _discard(response);
+    return true;
   }
 
   Future<String?> _uploadChunks(
@@ -562,21 +614,33 @@ extension _WebDavClient on NextcloudSync {
     String path,
     File file, {
     bool protectNonEmpty = false,
+    String? resumeEtag,
   }) async {
     // Short sibling name; see writeFileAtomic (255-byte name limit).
-    final tmp = File('${file.parent.path}/.tylog-${tempFileStamp()}.tmp');
+    final tmp = resumeEtag != null
+        ? file
+        : File('${file.parent.path}/.tylog-${tempFileStamp()}.tmp');
+    final start = resumeEtag == null ? 0 : await PartialFiles.lengthOf(tmp);
     final uri = _remoteUri(path);
     final request = await _open('GET', uri);
     request.headers.set('X-Hash', 'sha256');
+    if (start > 0) {
+      request.headers
+        ..set(HttpHeaders.rangeHeader, 'bytes=$start-')
+        ..set(HttpHeaders.ifRangeHeader, resumeEtag!);
+    }
     final response = await request.close().timeout(const Duration(seconds: 60));
     await _requireStatus(response, 'GET $path');
+    final goesOn =
+        start > 0 && response.statusCode == HttpStatus.partialContent;
+    var complete = false;
     final etag =
         response.headers.value(HttpHeaders.etagHeader) ??
         response.headers.value('oc-etag');
     try {
       // As long as it takes while bytes keep coming: a big recording on a slow
       // line is no fault.
-      await saveBody(response, uri, tmp);
+      await saveBody(response, uri, tmp, append: goesOn);
       // A truncated body (dropped connection, chunked short read) must never
       // be committed as the local note. A body the client decompressed (gzip
       // from Cloudflare) has a Content-Length of the compressed bytes, not of
@@ -586,9 +650,11 @@ extension _WebDavClient on NextcloudSync {
               HttpClientResponseCompressionState.decompressed
           ? -1
           : response.contentLength;
-      if (declaredLength >= 0 && await tmp.length() != declaredLength) {
+      if (declaredLength >= 0 &&
+          await tmp.length() != declaredLength + (goesOn ? start : 0)) {
         throw HttpException('GET $path truncated body');
       }
+      complete = true;
       final remoteHash = response.headers.value('x-hash-sha256');
       if (remoteHash != null &&
           remoteHash.toLowerCase() != await _sha256(tmp)) {
@@ -602,12 +668,33 @@ extension _WebDavClient on NextcloudSync {
         await tmp.delete();
         return _DownloadResult(protected: true, etag: etag);
       }
-      await tmp.rename(file.path);
+      if (resumeEtag == null) await tmp.rename(file.path);
       return _DownloadResult(protected: false, etag: etag);
     } catch (_) {
-      if (await tmp.exists()) await tmp.delete();
+      // A cut-off big file waits for the next try; a complete one that is
+      // wrong starts anew.
+      if ((resumeEtag == null || complete) && await tmp.exists()) {
+        await tmp.delete();
+      }
       rethrow;
     }
+  }
+
+  /// Where a big file from a paired device collects over several tries, or
+  /// null for one that is fetched in one go.
+  Future<File?> _resumable(String path, _RemoteFile? remote) async {
+    final etag = remote?.etag;
+    if (!config.isPeer ||
+        etag == null ||
+        (remote!.length ?? 0) < PartialFiles.minBytes) {
+      return null;
+    }
+    final part = await PartialFiles.of(config.peerId!, '$path\n$etag');
+    // A full length here was never checked: the app stopped just then.
+    if (await PartialFiles.lengthOf(part) >= remote.length!) {
+      await PartialFiles.remove(part);
+    }
+    return part;
   }
 
   Future<_DownloadResult> _downloadStorage(
@@ -650,9 +737,16 @@ extension _WebDavClient on NextcloudSync {
         localSha256: digest,
       );
     }
-    final temporary = await _privateTempFile();
+    final part = await _resumable(path, remoteFile);
+    final temporary = part ?? await _privateTempFile();
+    var arrived = false;
     try {
-      final result = await _download(path, temporary);
+      final result = await _download(
+        path,
+        temporary,
+        resumeEtag: part == null ? null : remoteFile!.etag,
+      );
+      arrived = true;
       String? verifiedSha256;
       if (remoteFile?.sha256 != null) {
         verifiedSha256 = await _sha256(temporary);
@@ -682,7 +776,9 @@ extension _WebDavClient on NextcloudSync {
         localSha256: verifiedSha256 ?? sha256.convert(bytes).toString(),
       );
     } finally {
-      if (await temporary.exists()) await temporary.delete();
+      if ((part == null || arrived) && await temporary.exists()) {
+        await temporary.delete();
+      }
     }
   }
 

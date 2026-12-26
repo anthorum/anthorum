@@ -166,6 +166,33 @@ void main() {
     expect(find.text('Sync failed'), findsOneWidget);
   });
 
+  testWidgets('a removed device is no longer counted as online', (
+    tester,
+  ) async {
+    var paired = true;
+    await _pump(
+      tester,
+      SyncOverviewPage(
+        load: () async => paired
+            ? _overview()
+            : SyncOverview.build(const [
+                VaultEntry(id: 'v2', name: 'Shed', path: '/v/shed'),
+              ], activeId: 'v2'),
+        actions: SyncActions(
+          setTags: (_, _) async {},
+          syncNow: (_) async => true,
+          probe: (_) async => 'relay',
+        ),
+      ),
+    );
+    expect(find.textContaining(' devices online'), findsOneWidget);
+    paired = false;
+    await tester.pump(const Duration(seconds: 61));
+    await tester.pumpAndSettle();
+    expect(find.textContaining(' devices online'), findsNothing);
+    expect(find.text('0 paired devices'), findsOneWidget);
+  });
+
   testWidgets('a vault page follows its devices and a running sync', (
     tester,
   ) async {

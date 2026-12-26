@@ -43,6 +43,8 @@ their history is in the commit log and the GitHub release notes.
 - Cancel in the recorder asks before it throws the recording away, as Back does.
 - A chapter with the normal page header builds in the PDF of its project.
 - New cards on a whiteboard no longer lie exactly on top of each other, and older versions of a whiteboard show its title.
+- Paired devices: a big file goes on where it stopped when the connection breaks, instead of starting again. Both devices need this version.
+- Devices: while a big file is on its way, the page names that file, not a small one that is done. A removed device is no longer counted as online.
 - Android: when a shared file can't be read, the text shared with it still arrives. Many big screenshots taken in the same second are all sent.
 - Importing a Logseq or Obsidian vault: a `#tag` in the text becomes a tag. Pages with the same name and text in two folders are both imported. The report counts right: files that were here already are not "left out", a second import of the same files says "Unchanged", and a link counts as having a page only when it really finds one.
 - A whiteboard removed while its last change is still being saved stays removed, and Undo and Older versions have that last change.

@@ -9,6 +9,7 @@ Two paired devices sync without a server in between. One device serves its vault
 | One node per device, shared by all vaults | `lib/p2p/p2p_node.dart` |
 | One vault: who syncs, when, with whom | `lib/p2p/p2p_service.dart` |
 | The served vault | `lib/p2p/vault_dav_server.dart` |
+| Big files that are only partly here | `lib/p2p/partial_files.dart` |
 | Pair code, status and history on screen | `lib/p2p/pairing_code.dart`, `sync_overview.dart`, `sync_attention.dart`, `sync_history.dart` |
 
 ## Names that must not change
@@ -17,7 +18,7 @@ These go over the wire. Renaming one cuts off every device that has not been upd
 
 - Protocols: `tylog/dav/1` (files) and `tylog/pair/1` (pairing).
 - Pair code: `TYLOG1` and then base32.
-- Paths: `/tylog-vault-dav/`, `/tylog-share/`, `/tylog-drop/`, `/tylog-notify`, `/tylog-offer`, `/tylog-unpair`, `/anthorum-live`, `/anthorum-conflicts`.
+- Paths: `/tylog-vault-dav/`, `/tylog-share/`, `/tylog-drop/`, `/tylog-notify`, `/tylog-offer`, `/tylog-unpair`, `/anthorum-live`, `/anthorum-conflicts`, `/anthorum-upload/`.
 
 ## Pairing
 
@@ -32,6 +33,15 @@ In a pair only one device runs the sync: the one with the smaller node id. The o
 - Only paths that sync may touch are visible (`isSyncableVaultPath`). Anything else answers 403 or 404.
 - Every request needs the password, because other apps on the device can reach a local port too.
 - An ETag is size, time and a counter of the app's own writes. The time alone misses a same-size edit within one second on Android's folder access.
+
+## Big files
+
+A file of 4 MB or more goes on where it stopped when the connection breaks, also in the next sync.
+
+- To the device that serves: `HEAD /anthorum-upload/<SHA-256>` says how many bytes it has, a `PUT` there adds the rest, and the file's own `PUT` with no body puts it in place after the hash is checked. A device with an earlier version answers 404 and gets the file in one piece.
+- From it: an ordinary `GET` with `Range` and `If-Range`. An earlier version sends the whole file again.
+
+What is there so far lies in the app's own folder (`partial`), never in the vault, and is deleted after three days without a new try. The last step still reads the whole file into memory.
 
 ## Connection
 
