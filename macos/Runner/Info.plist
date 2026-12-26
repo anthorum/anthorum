@@ -86,5 +86,7 @@
 	</array>
 	<key>NSCameraUsageDescription</key>
 	<string>Anthorum uses the camera only to scan a pairing code from another of your devices.</string>
+	<key>NSLocalNetworkUsageDescription</key>
+	<string>Anthorum finds your paired devices on this network, to sync your notes with them directly.</string>
 </dict>
 </plist>
