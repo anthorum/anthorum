@@ -22,6 +22,7 @@ import 'hard_formulas.dart';
 
 class _FakePainter extends MathPainter {
   final asked = <String>[];
+  Duration? pause;
 
   @override
   Future<MathPicture?> compile(
@@ -31,6 +32,7 @@ class _FakePainter extends MathPainter {
     Color color,
   ) async {
     asked.add('$rules|$source');
+    if (pause case final pause?) await Future<void>.delayed(pause);
     if (source.contains('broken')) throw const FormatException('unknown');
     return (
       svg:
@@ -48,6 +50,7 @@ Future<List<String>> _show(
   String source, {
   Brightness brightness = Brightness.light,
   Key? key,
+  VoidCallback? onFrame,
 }) async {
   final tapped = <String>[];
   final c = AnthorumEditingController(
@@ -72,6 +75,12 @@ Future<List<String>> _show(
       ),
     ),
   );
+  if (onFrame != null) {
+    for (var i = 0; i < 200; i++) {
+      await tester.pump(const Duration(milliseconds: 16));
+      onFrame();
+    }
+  }
   await tester.pumpAndSettle();
   return tapped;
 }
@@ -89,6 +98,28 @@ void main() {
       expect(find.byType(MathView), findsNWidgets(2));
       await tester.tap(find.byType(MathView).last);
       expect(tapped, hasLength(1));
+    });
+
+    testWidgets('many formulas come on screen together', (tester) async {
+      painter.pause = const Duration(milliseconds: 30);
+      var layouts = 0;
+      Object? last;
+      final source = [for (var i = 0; i < 40; i++) 'So \$x_$i\$ is.'].join(' ');
+      await _show(
+        tester,
+        source,
+        onFrame: () {
+          final sizes = tester
+              .renderObjectList<RenderBox>(find.byType(MathView))
+              .where((box) => box.hasSize)
+              .map((box) => box.size.width)
+              .join(' ');
+          if (last != null && last != sizes) layouts++;
+          last = sizes;
+        },
+      );
+      expect(painter.asked, hasLength(40));
+      expect(layouts, inInclusiveRange(1, 6));
     });
 
     testWidgets('a formula with an error shows its source', (tester) async {

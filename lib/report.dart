@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'dart:typed_data';
 
+import 'package:flutter/foundation.dart' show listEquals;
 import 'package:anthorum_core/scanner.dart' show missingImagePlaceholders;
 import 'package:typst_flutter/typst_flutter.dart';
 
@@ -34,6 +35,11 @@ class ReportPreparationException implements Exception {
 /// ahead of the source; templated notes get the same page from the theme.
 String withPaper(String source, String paper) =>
     '#set page(paper: "$paper", margin: 2cm)\n$source';
+
+/// Whether two sets of files hold the same bytes under the same names.
+bool sameFileBytes(Map<String, Uint8List> a, Map<String, Uint8List> b) =>
+    a.length == b.length &&
+    a.entries.every((file) => listEquals(file.value, b[file.key]));
 
 /// A stand-in for each picture [source] shows that the vault holds neither from
 /// its root nor beside the page at [path], so the page can still be shown. Each
@@ -79,7 +85,7 @@ Future<Uint8List> compileSourcePdf({
   required String source,
   required Map<String, Uint8List> files,
   String paper = 'a4',
-}) async {
+}) => StayAwake.during('Exporting', () async {
   final compiler = await TypstCompiler.create();
   try {
     final document = await compiler.compile(
@@ -95,7 +101,7 @@ Future<Uint8List> compileSourcePdf({
   } finally {
     compiler.dispose();
   }
-}
+});
 
 /// Writes `<report>.pdf` next to the report source and also returns the bytes,
 /// so a caller can hand them straight to the share sheet without re-reading

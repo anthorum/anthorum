@@ -7,6 +7,8 @@ import 'package:material_ui/material_ui.dart';
 import '../live/live_text.dart' show editedValue, mergedText, movedValue;
 import 'package:anthorum_ui/ds/constants.dart';
 
+import 'plain_page_selection.dart';
+
 /// Plain-note editor that keeps only visible rows in the render tree.
 ///
 /// The controllers are cheap model state; the lazy sliver list is the important
@@ -42,7 +44,8 @@ class VirtualPlainEditor extends StatefulWidget {
   State<VirtualPlainEditor> createState() => VirtualPlainEditorState();
 }
 
-class VirtualPlainEditorState extends State<VirtualPlainEditor> {
+class VirtualPlainEditorState extends State<VirtualPlainEditor>
+    with PlainPageSelection {
   final _scrollController = ScrollController();
   static const _undoSize = 10 * 1000 * 1000;
   Timer? _emitTimer;
@@ -53,6 +56,17 @@ class VirtualPlainEditorState extends State<VirtualPlainEditor> {
   late String _source;
   final _focus = <TextEditingController, FocusNode>{};
   final _listKey = GlobalKey();
+
+  @override
+  List<TextEditingController> get lines => _controllers;
+  @override
+  GlobalKey get listKey => _listKey;
+  @override
+  ScrollController get scroll => widget.pageScroll ?? _scrollController;
+  @override
+  bool get canEdit => !widget.readOnly;
+  @override
+  FocusNode? focusOf(TextEditingController line) => _focus[line];
 
   @override
   void initState() {
@@ -66,6 +80,7 @@ class VirtualPlainEditorState extends State<VirtualPlainEditor> {
   ];
 
   void _replaceControllers(String source) {
+    clearPageSelection();
     final old = _controllers;
     _controllers = _makeControllers(source);
     WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -109,6 +124,7 @@ class VirtualPlainEditorState extends State<VirtualPlainEditor> {
   }
 
   void _show(String source) {
+    clearPageSelection();
     final next = source.split('\n');
     final old = _controllers;
     final shortest = min(old.length, next.length);
@@ -147,10 +163,22 @@ class VirtualPlainEditorState extends State<VirtualPlainEditor> {
     controller.dispose();
   }
 
+  @override
+  void replaceText(int start, int end, String text) {
+    // What was typed just before is a step of its own.
+    flush();
+    final before = _source;
+    _changed();
+    _show(before.replaceRange(start, end, text));
+    _source = before;
+    goTo(start + text.length);
+  }
+
   /// Puts the cursor at [caret] in the page's text, with its line on screen, so
   /// the next letters land where they are seen.
-  void _goTo(int caret) {
-    final before = _source.substring(0, caret);
+  @override
+  void goTo(int caret) {
+    final before = _readSource().substring(0, caret);
     final controller = _controllers['\n'.allMatches(before).length];
     controller.selection = TextSelection.collapsed(
       offset: caret - before.lastIndexOf('\n') - 1,
@@ -232,7 +260,7 @@ class VirtualPlainEditorState extends State<VirtualPlainEditor> {
     _emitPending = false;
     widget.onChanged(source);
     widget.onHistoryChanged?.call();
-    _goTo(caret);
+    goTo(caret);
   }
 
   bool get hasPendingChanges => _emitPending;
@@ -281,11 +309,11 @@ class VirtualPlainEditorState extends State<VirtualPlainEditor> {
       UndoTextIntent: CallbackAction<UndoTextIntent>(onInvoke: (_) => undo()),
       RedoTextIntent: CallbackAction<RedoTextIntent>(onInvoke: (_) => redo()),
     },
-    child: _page(context),
+    child: selectablePage(_page(context)),
   );
 
   Widget _page(BuildContext context) => CustomScrollView(
-    controller: widget.pageScroll ?? _scrollController,
+    controller: scroll,
     keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.manual,
     slivers: [
       if (widget.above case final above?) SliverToBoxAdapter(child: above),
@@ -315,6 +343,7 @@ class VirtualPlainEditorState extends State<VirtualPlainEditor> {
   /// Each line is a field of its own: Backspace at its start and Delete at
   /// its end join it with its neighbour.
   KeyEventResult _joinKey(int index, KeyEvent event) {
+    if (extendsOverLine(index, event)) return KeyEventResult.handled;
     if (event is KeyUpEvent || widget.readOnly) return KeyEventResult.ignored;
     final value = _controllers[index].value;
     if (!value.selection.isCollapsed || value.composing.isValid) {
@@ -353,18 +382,22 @@ class VirtualPlainEditorState extends State<VirtualPlainEditor> {
     return KeyEventResult.handled;
   }
 
-  Widget _line(BuildContext context, int index) => Focus(
-    key: ObjectKey(_controllers[index]),
-    canRequestFocus: false,
-    skipTraversal: true,
-    onKeyEvent: (_, event) => _joinKey(index, event),
-    child: _field(context, index),
+  Widget _line(BuildContext context, int index) => selectableLine(
+    index,
+    Focus(
+      canRequestFocus: false,
+      skipTraversal: true,
+      onKeyEvent: (_, event) => _joinKey(index, event),
+      child: _field(context, index),
+    ),
   );
 
   Widget _field(BuildContext context, int index) => Semantics(
     label: 'Page text',
     child: TextField(
       readOnly: widget.readOnly,
+      enableInteractiveSelection: !selectsPage,
+      contextMenuBuilder: lineMenu,
       controller: _controllers[index],
       focusNode: _focus.putIfAbsent(_controllers[index], FocusNode.new),
       maxLines: null,
