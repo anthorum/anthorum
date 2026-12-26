@@ -448,6 +448,7 @@ class Vault {
     final directory = _historyPath(path);
     var stamp = DateTime.now().microsecondsSinceEpoch;
     for (final receipt in await storage.list(path: directory)) {
+      if (receipt.path == _basePath(path)) continue;
       final previous = _receiptOrder(receipt);
       if (previous >= stamp) stamp = previous + 1;
     }
@@ -463,8 +464,27 @@ class Vault {
     await _pruneReceiptDirectory(directory);
   }
 
+  /// Up to this size [rememberSyncedText] keeps a note.
+  static const syncedTextLimit = 2 * 1024 * 1024;
+
+  String _basePath(String path) => '${_historyPath(path)}/base';
+
+  /// Keeps [bytes], the text of [path] that this device and another now both
+  /// have, as the base of the next merge: one file per note, replaced at each
+  /// sync. For what a receipt can't hold: a text that came from the other side
+  /// is no text this device wrote ([hasLocalRevision] must not know it), and a
+  /// long note would fill 32 receipts.
+  Future<void> rememberSyncedText(String path, List<int> bytes) async {
+    if (!path.endsWith('.typ') ||
+        bytes.isEmpty ||
+        bytes.length > syncedTextLimit) {
+      return;
+    }
+    await storage.writeBytes(_basePath(path), bytes);
+  }
+
   /// The text of [path] whose sha256 is [hash], when a receipt of this
-  /// device kept it; null otherwise.
+  /// device or [rememberSyncedText] kept it; null otherwise.
   Future<List<int>?> localRevisionBytes(String path, String hash) async {
     if (!path.endsWith('.typ')) return null;
     for (final entry in await storage.list(path: _historyPath(path))) {
@@ -477,17 +497,24 @@ class Vault {
         return bytes;
       }
     }
+    if (await storage.exists(_basePath(path))) {
+      final bytes = await storage.readBytes(_basePath(path));
+      if (sha256.convert(bytes).toString() == hash) return bytes;
+    }
     return null;
   }
 
   Future<void> _pruneReceiptDirectory(String directory) async {
     final receipts =
-        (await storage.list(
-          path: directory,
-        )).where((entry) => !entry.isDirectory).toList()..sort((a, b) {
-          final compared = _receiptOrder(b).compareTo(_receiptOrder(a));
-          return compared != 0 ? compared : b.path.compareTo(a.path);
-        });
+        (await storage.list(path: directory))
+            .where(
+              (entry) => !entry.isDirectory && !entry.path.endsWith('/base'),
+            )
+            .toList()
+          ..sort((a, b) {
+            final compared = _receiptOrder(b).compareTo(_receiptOrder(a));
+            return compared != 0 ? compared : b.path.compareTo(a.path);
+          });
     final hashes = <String>{};
     for (final receipt in receipts) {
       final hash = receipt.path.split('/').last.split('-').first;
