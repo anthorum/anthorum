@@ -3837,7 +3837,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
 #tylog.task(
   id: "FZ.5",
   text: "One index and one search",
-  status: "todo",
+  status: "done",
   tags: ("g11",),
 )
 
@@ -4110,7 +4110,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
 #tylog.task(
   id: "FZ.5.5",
   text: "Pages are no longer copied into SQLite, and the old copy is removed once per vault, without a new database...",
-  status: "todo",
+  status: "done",
   tags: ("g11",),
 )
 
