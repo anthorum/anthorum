@@ -94,11 +94,11 @@ Task AUD.44. Every finding was matched with a result that the thread which worke
 | Code findings (856) | Count |
 |---|---|
 | Fixed, or already gone | 838 |
-| Not a fault, with a written reason | 12 |
-| Open, with a task and a reason | 6 |
+| Not a fault, or kept, with a written reason | 14 |
+| Open, with a task and a reason | 4 |
 
-- Open: text selection across lines on the phone keyboard, 2 rows (AUD.28.2); a try on the Windows PC and in Windows Explorer, 2 rows (AUD.45.50); 2 small rows (AUD.44.1).
-- Documents, tests, design files and CI (about 150 findings): the records moved out of the repository, the guides were corrected, the tests were grouped by feature and all run. One guide line was corrected in this check; 6 small rows are open in AUD.44.1.
+- Open: text selection across lines on the phone keyboard, 2 rows (AUD.28.2); a try on the Windows PC and in Windows Explorer, 2 rows (AUD.45.50).
+- Documents, tests, design files and CI (about 150 findings): the records moved out of the repository, the guides were corrected, the tests were grouped by feature and all run. One guide line, the dates of 12 done tasks and one double idea were corrected in this check (AUD.44.1); three rows are kept with a written reason.
 - The device check (AUD.45) ran 36 checks on a phone and a Mac and wrote down 77 more findings. Each is fixed and merged or shown to be no fault, except the memory limit for one page (AUD.45.10).
 - Not tried on any device: screenshot pull, a real Nextcloud account, the app's own update, a page from the real camera, printing, a screen reader switched on, iPhone, Windows (AUD.45.50).
 
