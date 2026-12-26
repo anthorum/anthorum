@@ -540,7 +540,7 @@ extension _NavigationFlow on _HomeScreenState {
     if (!mounted || request != _openGeneration || vault != v) return false;
     final openedNote = scanNote(path, snapshot.source);
     if (openedNote.kind == 'audio') {
-      await _openAudioNote(openedNote, generation: request);
+      await _audio.openAudioNote(openedNote, generation: request);
       return mounted && request == _openGeneration && vault == v;
     }
     final noteChanged = path != note;
