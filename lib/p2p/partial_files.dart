@@ -26,13 +26,27 @@ abstract final class PartialFiles {
   /// The file for [content] (a hash or a version) to or from the device
   /// [peer]. It need not exist yet.
   static Future<File> of(String peer, String content) async {
-    final directory = await (await folder()).create(recursive: true);
+    final all = await (await folder()).create(recursive: true);
     if (!_swept) {
       _swept = true;
-      await _sweep(directory);
+      await _sweep(all);
     }
-    final name = sha256.convert(utf8.encode('$peer\n$content'));
-    return File('${directory.path}/$name.part');
+    final directory = await _ofPeer(all, peer).create();
+    return File(
+      '${directory.path}/${sha256.convert(utf8.encode(content))}.part',
+    );
+  }
+
+  static Directory _ofPeer(Directory all, String peer) =>
+      Directory('${all.path}/${sha256.convert(utf8.encode(peer))}');
+
+  /// The device [peer] was removed: nothing of its files is continued.
+  static Future<void> removeAllOf(String peer) async {
+    try {
+      await _ofPeer(await folder(), peer).delete(recursive: true);
+    } on FileSystemException {
+      // None there, or still open on Windows: the sweep takes it later.
+    }
   }
 
   static Future<int> lengthOf(File part) async =>
@@ -75,7 +89,7 @@ abstract final class PartialFiles {
   static Future<void> _sweep(Directory directory) async {
     final cutoff = DateTime.now().subtract(_keep);
     try {
-      await for (final entry in directory.list()) {
+      await for (final entry in directory.list(recursive: true)) {
         if (entry is File && (await entry.lastModified()).isBefore(cutoff)) {
           await remove(entry);
         }

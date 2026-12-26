@@ -45,7 +45,7 @@ their history is in the commit log and the GitHub release notes.
 - Cancel in the recorder asks before it throws the recording away, as Back does.
 - A chapter with the normal page header builds in the PDF of its project.
 - New cards on a whiteboard no longer lie exactly on top of each other, and older versions of a whiteboard show its title.
-- Paired devices: a big file goes on where it stopped when the connection breaks, instead of starting again. Both devices need this version.
+- Paired devices: a big file goes on where it stopped when the connection breaks, instead of starting again. Both devices need this version. Removing a device also removes the part that had arrived.
 - Devices: while a big file is on its way, the page names that file, not a small one that is done. A removed device is no longer counted as online.
 - Android: when a shared file can't be read, the text shared with it still arrives. Many big screenshots taken in the same second are all sent.
 - Importing a Logseq or Obsidian vault: a `#tag` in the text becomes a tag. Pages with the same name and text in two folders are both imported. The report counts right: files that were here already are not "left out", a second import of the same files says "Unchanged", and a link counts as having a page only when it really finds one.
@@ -78,6 +78,7 @@ their history is in the commit log and the GitHub release notes.
 - A page file renamed only in upper and lower case ("Page" to "page") gets the new name on your other devices too. Before, such a rename could stop the sync between two paired devices.
 - Text that was not saved when the app closed no longer replaces a page that changed since: the newer page stays, and your unsaved copy waits on the conflict screen.
 - A page rename that was cut off when the app closed is finished at the next start, so every link gets the new title.
+- Renaming a page that a read-only extension page links to no longer stops with an error before all your links have the new title.
 - Decisions recorded at the same moment, by several agents or commands, now each keep their own record and their accepted state.
 - Android: when a shared file cannot be read, the app says so. The launcher's Record audio shortcut of a test build opens that build, not the real app. A long list of new screenshots is sent in parts, so a small phone does not run out of memory.
 - Android: many screenshots added in the same second all reach the device that reads them, for example after pictures were copied to the phone.
