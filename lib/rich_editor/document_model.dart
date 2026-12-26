@@ -427,14 +427,19 @@ class AnthorumDocument {
     return result;
   }
 
-  String sourceFor(String id) {
+  String sourceFor(String id) =>
+      sourceOrNull(id) ??
+      (throw StateError('Protected Typst node no longer exists.'));
+
+  /// [sourceFor], or null when the page no longer has this block or chip.
+  String? sourceOrNull(String id) {
     for (final block in blocks) {
       if (block.id == id) return block.originalSource;
       for (final part in block.parts) {
         if (part.id == id) return part.source!;
       }
     }
-    throw StateError('Protected Typst node no longer exists.');
+    return null;
   }
 
   /// What stands for each chip and special block, by its offset.
@@ -1748,47 +1753,14 @@ bool magicActionMatches(MagicAction action, String query) {
   return terms.any((term) => term.toLowerCase().contains(query.toLowerCase()));
 }
 
-/// Whether [a] and [b] hold the same characters with the same inline style and
-/// source, ignoring newlines. One linear pass with no per-character allocation:
-/// it runs on every save/sync round-trip of the open note, where building two
-/// per-character lists stalled the UI on long notes.
-bool sameStyledText(AnthorumDocument a, AnthorumDocument b) {
-  final pa = [for (final block in a.blocks) ...block.parts];
-  final pb = [for (final block in b.blocks) ...block.parts];
-  var ia = 0, ja = 0, ib = 0, jb = 0;
-  while (true) {
-    while (ia < pa.length) {
-      final text = pa[ia].text;
-      if (ja >= text.length) {
-        ia++;
-        ja = 0;
-      } else if (text.codeUnitAt(ja) == 0x0A) {
-        ja++;
-      } else {
-        break;
-      }
-    }
-    while (ib < pb.length) {
-      final text = pb[ib].text;
-      if (jb >= text.length) {
-        ib++;
-        jb = 0;
-      } else if (text.codeUnitAt(jb) == 0x0A) {
-        jb++;
-      } else {
-        break;
-      }
-    }
-    if (ia == pa.length || ib == pb.length) {
-      return ia == pa.length && ib == pb.length;
-    }
-    final x = pa[ia], y = pb[ib];
-    if (x.text.codeUnitAt(ja) != y.text.codeUnitAt(jb) ||
-        x.style != y.style ||
-        x.source != y.source) {
-      return false;
-    }
-    ja++;
-    jb++;
-  }
+/// Whether [incoming] holds the blocks of [current] as they are written, not
+/// only as they look: a table, a code block or a formula is one placeholder on
+/// screen. Empty lines between and after blocks do not count.
+bool sameWrittenBlocks(AnthorumDocument incoming, AnthorumDocument current) {
+  // A block typed in holds its old source until it is written out again.
+  List<String> written(AnthorumDocument document) => [
+    for (final block in document.blocks)
+      (block.dirty ? _serializeBlock(block) : block.originalSource).trimRight(),
+  ]..removeWhere((source) => source.isEmpty);
+  return listEquals(written(incoming), written(current));
 }

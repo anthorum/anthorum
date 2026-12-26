@@ -281,6 +281,7 @@ class AnthorumEditingController extends TextEditingController {
   String get selectedPlainText =>
       selection.isValid ? document.plainText(selection) : '';
   String protectedSource(String id) => document.sourceFor(id);
+  String? protectedSourceOrNull(String id) => document.sourceOrNull(id);
 
   @override
   void dispose() {

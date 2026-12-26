@@ -75,7 +75,6 @@ import 'package:anthorum_core/table.dart'
         columnsForKind,
         linkAdded,
         loadTypstTable,
-        patchTypstCellText,
         tableReadOnlyPath,
         typstCellText,
         typstCellWrapper;
@@ -252,6 +251,7 @@ import 'preview_tree.dart';
 import 'rich_editor.dart';
 import 'rich_editor/divider_spec.dart';
 import 'rich_editor/block_palette.dart';
+import 'rich_editor/block_write.dart';
 import 'image_crop.dart';
 import 'scanner.dart';
 
@@ -1864,23 +1864,14 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
       // semantically identical source — e.g. trailing blank lines left by an
       // exited list. Reloading the rich editor then would clobber its live
       // state, wiping the empty line the user just opened to type on. Only
-      // reload when content, inline formatting, atoms or the note header changes.
+      // reload when the text on screen, a written block or the note header
+      // changes.
       final incoming = AnthorumDocument.parse(workspace.source);
       final current = richController.document;
       final changed =
           incoming.prefix != current.prefix ||
           incoming.visibleText != current.visibleText ||
-          !sameStyledText(incoming, current) ||
-          !listEquals(
-            locateTypstCalls(
-              workspace.source,
-              names: const {'tylog.task'},
-            ).map((c) => c.source).toList(),
-            locateTypstCalls(
-              current.toSource(validate: false),
-              names: const {'tylog.task'},
-            ).map((c) => c.source).toList(),
-          );
+          !sameWrittenBlocks(incoming, current);
       sourceController.text = workspace.source;
       _controllerRevision = workspace.editRevision;
       if (changed) {
@@ -2009,7 +2000,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   void _maybeSnackNewSyncTrouble() {
     final error = syncError;
     if (error != null && error != _lastSnackedSyncError) {
-      showSnack(context, 'Sync failed: $error');
+      showSnack(context, syncErrorNotice(error));
     }
     _lastSnackedSyncError = error;
 

@@ -5,6 +5,17 @@ import 'play_build.dart';
 import 'vault_storage.dart';
 import 'desktop.dart';
 
+const _kKeptTextWaits = 'Not written yet: ';
+
+/// Says which pages still wait for the text kept when the app was closed.
+String keptTextWaiting(Iterable<String> paths) =>
+    '$_kKeptTextWaits${paths.join(', ')}. '
+    'The typed text is kept for the next start.';
+
+/// The line shown when [WorkspaceController.syncError] appears.
+String syncErrorNotice(String error) =>
+    error.startsWith(_kKeptTextWaits) ? error : 'Sync failed: $error';
+
 /// What sync is doing right now, app-wide: the open vault and the closed
 /// ones syncing in the background. The desktop tray and the Android sync
 /// notification read it.

@@ -7,10 +7,12 @@ import 'package:anthorum/database/anthorum_database.dart';
 import 'package:anthorum/nextcloud_sync.dart';
 import 'package:anthorum/scanner.dart';
 import 'package:anthorum/task_scheduler.dart';
+import 'package:anthorum/unsaved_text.dart';
 import 'package:anthorum/vault_registry.dart';
 import 'package:anthorum/vault_storage.dart';
 import 'package:anthorum/vault_watcher.dart';
 import 'package:anthorum/workspace_controller.dart';
+
 import '../support/temp_dir.dart';
 
 class _Inspector implements TypstInspector {
@@ -54,6 +56,16 @@ class _StuckStorage extends LocalVaultStorage {
   @override
   Future<void> writeText(String path, String text) =>
       stuck ? Completer<void>().future : super.writeText(path, text);
+}
+
+class _ReadOnlyFolderStorage extends LocalVaultStorage {
+  _ReadOnlyFolderStorage(super.root);
+
+  @override
+  Future<void> writeText(String path, String text) =>
+      path.startsWith('notes/za/')
+      ? Future.error(const FileSystemException('read-only folder'))
+      : super.writeText(path, text);
 }
 
 void main() {
@@ -235,6 +247,27 @@ void main() {
       await File('${root.path}/$path').writeAsString('edited elsewhere\n');
       await controller.applyExternalChanges({path});
       expect(controller.source, 'typing\n');
+    });
+
+    test('typing and an outside change in a table both stay', () async {
+      await open();
+      final path = controller.note!;
+      final file = File('${root.path}/$path');
+      await file.parent.create(recursive: true);
+      await file.writeAsString('Head\n\n#table(columns: 1, [one])\n');
+      await controller.applyExternalChanges({path});
+      controller.edit('Head typed\n\n#table(columns: 1, [one])\n');
+      await file.writeAsString('Head\n\n#table(columns: 1, [two])\n');
+      await controller.applyExternalChanges({path});
+      expect(await controller.save(syncAfter: false), isTrue);
+      expect(await file.readAsString(), contains('Head typed'));
+      final kept = [
+        await for (final entry in Directory(
+          '${root.path}/.anthorum/conflicts',
+        ).list(recursive: true))
+          if (entry is File) await entry.readAsString(),
+      ];
+      expect(kept.join(), contains('[two]'));
     });
 
     test('what the editor still holds back is kept too', () async {
@@ -440,6 +473,43 @@ void main() {
           );
         }
       });
+
+      test(
+        'a page that cannot be written does not hold back the others',
+        () async {
+          await open();
+          for (final folder in ['za', 'zb']) {
+            await File(
+              '${root.path}/notes/$folder/page.typ',
+            ).create(recursive: true);
+            await File(
+              '${root.path}/notes/$folder/page.typ',
+            ).writeAsString(_note(folder, 'before'));
+            // A store of its own: the kept texts come back in this order.
+            UnsavedTextStore(unsaved()).keep('ext', (
+              path: 'notes/$folder/page.typ',
+              text: _note(folder, 'typed in $folder'),
+              known: [_note(folder, 'before')],
+            ));
+          }
+          await controller.openVault(
+            VaultEntry(id: 'ext', name: 'Ext', path: root.path),
+            storage: _ReadOnlyFolderStorage(root),
+          );
+          await _until(() => controller.index != null);
+          expect(controller.status, isNot(startsWith('Open failed')));
+          expect(
+            await File('${root.path}/notes/zb/page.typ').readAsString(),
+            contains('typed in zb'),
+          );
+          expect(unsaved().listSync(), hasLength(1));
+          expect(
+            controller.syncError,
+            'Not written yet: notes/za/page.typ. '
+            'The typed text is kept for the next start.',
+          );
+        },
+      );
 
       test('a finished save leaves nothing behind', () async {
         await open();

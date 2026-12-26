@@ -1812,6 +1812,31 @@ class WorkspaceController extends ChangeNotifier {
   Future<void> pollTick({bool remoteChanged = false}) =>
       _pollTick(remoteChanged: remoteChanged);
 
+  /// [outside], a text of the open page from elsewhere that the page no longer
+  /// holds in full, goes to the conflict screen beside the page's text.
+  Future<void> keepOutsideText(String outside) async {
+    final opened = vault;
+    final path = note;
+    if (opened == null || path == null) return;
+    // First the page: a copy equal to the file on disk counts as settled and
+    // is removed (loadSyncConflicts).
+    await save();
+    if (await opened.storage.readText(path) == outside) {
+      throw FileSystemException('The page could not be saved', path);
+    }
+    await createSyncConflict(
+      opened,
+      path,
+      localBytes: utf8.encode(source),
+      remoteBytes: utf8.encode(outside),
+      local: true,
+    );
+    final conflicts = await loadSyncConflicts(opened);
+    if (!identical(vault, opened)) return;
+    syncConflicts = conflicts;
+    notifyListeners();
+  }
+
   /// Re-reads conflict records from disk and refreshes [syncConflicts].
   /// Used to clear a phantom in-memory conflict that self-heal already
   /// resolved on disk (see [startCloudPolling]), and to keep the sync

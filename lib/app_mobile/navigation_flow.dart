@@ -39,6 +39,8 @@ extension _NavigationFlow on _HomeScreenState {
       return _tapProtected(id);
     }
     var draft = current?.text ?? '';
+    final opened = draft;
+    final edit = BlockWrite(context, workspace, richController, id);
     final text = await showDialog<String>(
       context: context,
       builder: (context) => AlertDialog(
@@ -63,19 +65,8 @@ extension _NavigationFlow on _HomeScreenState {
         ],
       ),
     );
-    if (!mounted || text == null) return;
-    // The note may have changed while the dialog was open.
-    if (richController.protectedSource(id) != model.table.source) {
-      showSnack(context, 'The table changed; try again.');
-      return;
-    }
-    final patch = patchTypstCellText(model, row, column, text);
-    final next = patch.source;
-    if (next == null) {
-      showSnack(context, patch.reason ?? 'The cell could not be changed.');
-    } else if (next != model.table.source) {
-      richController.replaceProtected(id, next);
-    }
+    if (text == null || text == opened) return;
+    await edit.cell(model, row, column, text);
   }
 
   Future<void> _editDivider(String id, DividerSpec spec) async {
@@ -113,9 +104,12 @@ extension _NavigationFlow on _HomeScreenState {
         ],
       ),
     );
-    if (next != null && mounted) {
-      richController.replaceProtected(id, dividerSource(next));
+    if (next == null || !mounted) return;
+    if (richController.protectedSourceOrNull(id) == null) {
+      showSnack(context, 'The block changed; try again.');
+      return;
     }
+    richController.replaceProtected(id, dividerSource(next));
   }
 
   Future<void> _longPressProtected(String id) async {
@@ -140,6 +134,10 @@ extension _NavigationFlow on _HomeScreenState {
       ),
     );
     if (!mounted || action == null) return;
+    if (richController.protectedSourceOrNull(id) != source) {
+      showSnack(context, 'The block changed; try again.');
+      return;
+    }
     if (action == 'Edit Typst') {
       await _editProtectedBlock(id);
       return;
@@ -485,6 +483,7 @@ extension _NavigationFlow on _HomeScreenState {
 
   Future<void> _editProtectedBlock(String id) async {
     final before = richController.protectedSource(id);
+    final edit = BlockWrite(context, workspace, richController, id);
     final input = TextEditingController(text: before);
     final updated = await showDialog<String>(
       context: context,
@@ -516,13 +515,7 @@ extension _NavigationFlow on _HomeScreenState {
         ],
       ),
     );
-    if (!mounted || updated == null) return;
-    // The note may have changed while the dialog was open.
-    if (richController.protectedSource(id) != before) {
-      showSnack(context, 'The block changed; try again.');
-      return;
-    }
-    richController.replaceProtected(id, updated);
+    if (updated != null) await edit.block(before, updated, updated);
   }
 
   Future<bool> _openNote(

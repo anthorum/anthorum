@@ -41,6 +41,8 @@ their history is in the commit log and the GitHub release notes.
 - Notes, Articles, Screenshots, Tasks, Calendar and Today go through all pages only when something changed, not each time the screen is drawn.
 - `anthorum dedupe` compares the text above a page's header too, and leaves the pages it reports as skipped exactly as they were, so they are listed again.
 - After you delete a page, the app and its agents no longer read every page of the vault again to look for it.
+- The open page now shows a table, code block, formula or other block that was changed outside the editor, and keeps that change while you go on typing.
+- A table cell, code block, formula or draft note open for editing while the page changes outside now keeps what you type; if both changed the same text, both go to the conflict screen.
 - When indexing crashes, the next change or search starts it again. Before, new notes stayed out of lists and search until the vault was opened again.
 - A title can change only in upper and lower case ("idea" to "Idea"); it was refused as a name already taken. Renaming a page that belongs to an extension is refused before anything is written, so no second copy is left.
 - A table opened while notes are still being indexed fills when that ends, instead of staying at 0.
@@ -60,6 +62,7 @@ their history is in the commit log and the GitHub release notes.
 - Removing the Anthorum password keeps a password that was changed on this computer while the folder was locked.
 - One damaged page no longer stops search, reading, memory and writing for connected agents; the answer names the page.
 - When an agent starts the clock of a new task, the running task is stopped only after the new one is saved.
+- At start, a page that cannot be written yet no longer holds back the text kept for other pages; a message names the page that waits.
 - `anthorum preview` follows changes in a project that lies in a hidden folder.
 - Connected agents get answers faster in a big vault: pages that did not change are not read again for each question.
 - A page that never finishes compiling no longer hangs the health report, `anthorum export` or `repair-merges`; it is stopped after a minute and named.
