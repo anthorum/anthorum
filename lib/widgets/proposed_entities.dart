@@ -91,7 +91,7 @@ class ProposedEntityCard extends StatelessWidget {
           children: [
             Text(entity.name, style: theme.textTheme.titleMedium),
             Text(
-              '${entity.type} · $count ${count == 1 ? 'note' : 'notes'} · ${entity.sources.join(' + ')}',
+              '${entity.type} · $count ${count == 1 ? 'page' : 'pages'} · ${entity.sources.join(' + ')}',
               style: theme.textTheme.bodySmall,
             ),
             const SizedBox(height: kSpace8),
@@ -178,7 +178,7 @@ class _ProposedEntitySheetState extends State<ProposedEntitySheet> {
         Text(widget.entity.name, style: theme.textTheme.titleLarge),
         const SizedBox(height: kSpace4),
         Text(
-          'Proposed ${widget.entity.type} · $count ${count == 1 ? 'note' : 'notes'} · $sources ${sources == 1 ? 'source' : 'sources'}',
+          'Proposed ${widget.entity.type} · $count ${count == 1 ? 'page' : 'pages'} · $sources ${sources == 1 ? 'source' : 'sources'}',
           style: theme.textTheme.bodyMedium,
         ),
         const SizedBox(height: kSpace16),
@@ -228,7 +228,7 @@ class _ProposedEntitySheetState extends State<ProposedEntitySheet> {
         ),
         const SizedBox(height: kSpace8),
         Text(
-          'Adds a link in $count ${count == 1 ? 'note' : 'notes'}, you review the changes',
+          'Adds a link in $count ${count == 1 ? 'page' : 'pages'}, you review the changes',
           textAlign: TextAlign.center,
           style: theme.textTheme.bodySmall,
         ),

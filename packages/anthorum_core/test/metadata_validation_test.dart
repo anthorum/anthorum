@@ -80,7 +80,7 @@ void main() {
       report.problems
           .singleWhere((p) => p.code == 'extension-note-kind')
           .message,
-      'Unknown note kind is preserved: banana',
+      'Unknown page kind is preserved: banana',
     );
   });
 

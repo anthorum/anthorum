@@ -104,7 +104,7 @@ python3 build.py
 dart run packages/anthorum_core/bin/anthorum.dart pack-validate dist/demo-0001.anthorumpack
 ```
 
-Install it in Anthorum: Settings > Maintenance > Modules > Install from file….
+Install it in Anthorum: Settings > Maintenance > Extension packs > Install from file….
 
 ## manifest.json
 
@@ -173,11 +173,11 @@ Each note imports the app helper and declares a note plus one task:
 
 ## Results tracking
 
-The Modules sheet reads progress from the owned notes. It counts each
+The Extension packs sheet reads progress from the owned notes. It counts each
 `#anthorum.task` as one lesson and marks a lesson done when its `status` is `done`.
 That gives the `done/total` progress (e.g. `3/72 lessons`).
 
-Add a `score::` line to report a result; the Modules sheet lists it:
+Add a `score::` line to report a result; the Extension packs sheet lists it:
 
 ```
 score:: 32/40
@@ -224,7 +224,7 @@ def peaks_hex(mp3, buckets=200):
 
 ## The `unit` field (optional)
 
-`unit` labels the progress number shown in Settings > Maintenance > Modules as `done/total`.
+`unit` labels the progress number shown in Settings > Maintenance > Extension packs as `done/total`.
 It defaults to `tasks`, so a pack without it reads e.g. `3/72 tasks`. Set it to
 something like `lessons` to read `3/72 lessons`. The install record retains the
 `unit`; older records default to `tasks`.
@@ -276,7 +276,7 @@ Files land in the synced vault prefixes listed above.
 - **Uninstall** deletes only files still identical to what was installed;
   edited files are kept. An edited note is never marked untouched, so Uninstall
   keeps it.
-- **Reschedule** (Settings > Maintenance > Modules) shifts the `due` of every open (not
+- **Reschedule** (Settings > Maintenance > Extension packs) shifts the `due` of every open (not
   done, not cancelled) task of the module by the difference between the old and
   new start dates. Only date literals change; edits to the notes are kept. A
   pristine note's new bytes become its recorded version, while an edited note
@@ -285,7 +285,7 @@ Files land in the synced vault prefixes listed above.
 ## Publishing
 
 Attach the `.anthorumpack` to a GitHub release. Readers install it from the
-downloaded file via Settings > Maintenance > Modules > Install from file…. To appear in
+downloaded file via Settings > Maintenance > Extension packs > Install from file…. To appear in
 Settings > Extensions > Browse, add one entry to `index.json` in the
 [market](https://github.com/anthorum/market) with a pull request. The worked example
 with full tooling lives at [course-pt-pt](https://github.com/anthorum/course-pt-pt).

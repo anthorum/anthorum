@@ -125,8 +125,8 @@ extension _VaultImportFlow on _HomeScreenState {
     _queueCloudSync();
     _rebuild(
       () => status = report.complete
-          ? 'Vault import: ${report.notes} notes'
-          : 'Vault import paused: ${report.notes} notes',
+          ? 'Vault import: ${report.notes} pages'
+          : 'Vault import paused: ${report.notes} pages',
     );
     await _showVaultImportReport(report);
   }
@@ -143,7 +143,7 @@ extension _VaultImportFlow on _HomeScreenState {
       context,
       title: 'Allow source vault access',
       message:
-          'Anthorum needs access to one folder to read and convert your notes. '
+          'Anthorum needs access to one folder to read and convert your pages. '
           'Android will open its folder picker. Choose your Logseq or Obsidian '
           'vault, then tap “Use this folder”. Anthorum cannot access other folders.',
       confirmLabel: 'Choose folder',

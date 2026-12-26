@@ -34,7 +34,7 @@ void main() {
   test('the reason names the folder and Hermes', () {
     expect(
       kProtectedHealthReason,
-      'This folder is protected. Change the note in the app that owns it.',
+      'This folder is protected. Change the page in the app that owns it.',
     );
   });
 }

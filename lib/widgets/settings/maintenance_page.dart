@@ -62,7 +62,7 @@ class MaintenancePage extends StatelessWidget {
         AppTile(
           icon: Icons.healing,
           title: 'Repairs',
-          subtitle: 'Which device fixes notes, and which checks run',
+          subtitle: 'Which device fixes pages, and which checks run',
           onTap: settings.workspace?.vault == null
               ? null
               : () => Navigator.of(context).push(
@@ -125,18 +125,18 @@ class MaintenancePage extends StatelessWidget {
             AppTile(
               icon: Icons.drive_folder_upload_outlined,
               title: 'Import vault',
-              subtitle: 'Convert a whole vault folder into Anthorum notes',
+              subtitle: 'Convert a whole vault folder into Anthorum pages',
               onTap: () => unawaited(settings.onImportVault()),
             ),
             AppTile(
               icon: Icons.extension_outlined,
-              title: 'Modules',
+              title: 'Extension packs',
               subtitle: 'Manage courses or install a .anthorumpack',
               onTap: () => unawaited(settings.onInstallModule()),
             ),
             AppTile(
               icon: Icons.cleaning_services_outlined,
-              title: 'Clean up imported notes',
+              title: 'Clean up imported pages',
               subtitle: 'Remove empty Logseq drawers and trailing blanks',
               onTap: () => unawaited(settings.onStripImportNoise()),
             ),
@@ -149,7 +149,7 @@ class MaintenancePage extends StatelessWidget {
             AppTile(
               icon: Icons.refresh,
               title: 'Rebuild index',
-              subtitle: 'Read every note again when search misses one',
+              subtitle: 'Read every page again when search misses one',
               onTap: settings.onRebuildIndex,
             ),
             AppTile(
@@ -161,7 +161,7 @@ class MaintenancePage extends StatelessWidget {
             AppTile(
               icon: Icons.build_outlined,
               title: 'Update old kinds',
-              subtitle: 'Update older notes to the current format',
+              subtitle: 'Update older pages to the current format',
               onTap: () => unawaited(settings.onMigrateEntityTypes()),
             ),
             AppTile(
@@ -177,7 +177,7 @@ class MaintenancePage extends StatelessWidget {
               AppTile(
                 icon: Icons.manage_search,
                 title: 'Semantic search',
-                subtitle: 'Find notes by meaning',
+                subtitle: 'Find pages by meaning',
                 onTap: settings.onSemanticSearch,
               ),
           ],
@@ -372,7 +372,7 @@ class _HealthReportPageState extends State<HealthReportPage> {
               ),
               subtitle: Text(
                 [
-                  if (report.scanned != null) '${report.scanned} notes scanned',
+                  if (report.scanned != null) '${report.scanned} pages scanned',
                   if (report.typstChecked != null)
                     '${report.typstChecked} compiled with Typst',
                 ].join(' · '),

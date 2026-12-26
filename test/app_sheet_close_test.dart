@@ -16,7 +16,7 @@ void main() {
               context,
               isDismissible: dismissible,
               builder: (_) =>
-                  const AppSheet(title: 'Choose note', children: [Text('row')]),
+                  const AppSheet(title: 'Choose page', children: [Text('row')]),
             ),
             child: const Text('open'),
           ),
@@ -34,7 +34,7 @@ void main() {
     expect(find.byTooltip('Close'), findsOneWidget);
     await tester.tap(find.byTooltip('Close'));
     await tester.pumpAndSettle();
-    expect(find.text('Choose note'), findsNothing);
+    expect(find.text('Choose page'), findsNothing);
     debugDefaultTargetPlatformOverride = null;
   });
 
@@ -48,7 +48,7 @@ void main() {
     expect(find.bySemanticsLabel('Close'), findsOneWidget);
     await tester.tap(handle);
     await tester.pumpAndSettle();
-    expect(find.text('Choose note'), findsNothing);
+    expect(find.text('Choose page'), findsNothing);
   });
 
   testWidgets('a sheet that must be answered gets no Close', (tester) async {

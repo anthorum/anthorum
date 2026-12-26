@@ -337,7 +337,7 @@ Future<void> dropBoardPictures(
     if (failed > 0) {
       showUnreadPictures(context, failed);
     } else if (named.length < files.length) {
-      showSnack(context, 'Only pictures can be dropped on a board.');
+      showSnack(context, 'Only pictures can be dropped on a whiteboard.');
     }
     if (pictures.isNotEmpty) await add(pictures);
   } catch (error, stack) {

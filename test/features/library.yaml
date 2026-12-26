@@ -13,7 +13,7 @@ flows:
   - id: LIB-SCOPE-SECTION
     verb: scope
     why: "a person opens the library to get one kind of thing, not all of it at once"
-    expect: "Notes"
+    expect: "Pages"
     on: [main_library_sections, library_kind_menu]
   - id: LIB-VIEW-RECENT
     verb: view
@@ -123,7 +123,7 @@ flows:
   - id: LIB-NO-MATCH
     verb: empty
     why: "an empty result must say so plainly instead of looking like a broken screen"
-    expect: "No matches in Notes"
+    expect: "No matches in Pages"
     on: [library_search_elsewhere]
   - id: LIB-NO-MATCH-ELSEWHERE
     verb: view
@@ -168,7 +168,7 @@ flows:
   - id: LIB-EMPTY-LIBRARY
     verb: empty
     why: "a brand new vault is not an error; the screen must say what to do instead"
-    expect: "No notes yet"
+    expect: "No pages yet"
     on: [main_library_sections]
   - id: LIB-ERROR-INDEX
     verb: error

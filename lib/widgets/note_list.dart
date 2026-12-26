@@ -132,7 +132,7 @@ class _NoteListState extends State<NoteList> {
       audio: widget.listAudio,
     );
     return widget.index?.view(
-          'notes shelf',
+          'pages shelf',
           make,
           on: (widget.pagedNotes, widget.listArticles, widget.listAudio),
         ) ??
@@ -177,7 +177,7 @@ class _NoteListState extends State<NoteList> {
 
     return ContentList<NoteRef>(
       name: _name,
-      title: 'Notes',
+      title: 'Pages',
       icon: Icons.description_outlined,
       items: notes,
       revision: [
@@ -289,7 +289,7 @@ class _NoteListState extends State<NoteList> {
             ),
         ];
       },
-      emptyTitle: 'No notes yet',
+      emptyTitle: 'No pages yet',
       emptyHint: 'Pages, projects and people you add show here.',
       loading: widget.indexing,
       storage: widget.storage,

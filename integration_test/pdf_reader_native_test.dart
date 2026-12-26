@@ -211,7 +211,7 @@ void main() {
     expect(saved, hasLength(1));
     await tester.tap(find.text('Actions').last);
     await tester.pumpAndSettle();
-    await tester.tap(find.text('New note from passage'));
+    await tester.tap(find.text('New page from passage'));
     await tester.pumpAndSettle();
     expect(noted.single.id, saved.single.id);
   });

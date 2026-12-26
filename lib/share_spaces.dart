@@ -57,9 +57,9 @@ String? liveShareNews(
     if (fetched.status == LiveShareStatus.updated)
       'Updated to version ${fetched.version}',
     if (back == null && !quiet)
-      'Could not get the notes from $name. Check again later',
+      'Could not get the pages from $name. Check again later',
     if (back != null && back.isNotEmpty)
-      '${back.length} ${back.length == 1 ? 'note' : 'notes'} '
+      '${back.length} ${back.length == 1 ? 'page' : 'pages'} '
           'back from $name, in Library',
   ];
   if (news.isNotEmpty) return news.join('. ');
@@ -217,15 +217,15 @@ class SharePreview {
     warnings,
   ]);
 
-  /// "12 notes · 3 files · 1 board".
+  /// "12 pages · 3 files · 1 whiteboard".
   String get contents {
     final p = plan;
     String count(int n, String one, String many) => '$n ${n == 1 ? one : many}';
     return [
-      count(p.notes.length, 'note', 'notes'),
+      count(p.notes.length, 'page', 'pages'),
       if (p.assetPaths.isNotEmpty) count(p.assetPaths.length, 'file', 'files'),
       if (p.boardPaths.isNotEmpty)
-        count(p.boardPaths.length, 'board', 'boards'),
+        count(p.boardPaths.length, 'whiteboard', 'whiteboards'),
     ].join(' · ');
   }
 
@@ -233,7 +233,7 @@ class SharePreview {
   List<String> get changes => [
     if (package.cutLinks.isNotEmpty)
       '${package.cutLinks.length} '
-          '${package.cutLinks.length == 1 ? 'link' : 'links'} to notes '
+          '${package.cutLinks.length == 1 ? 'link' : 'links'} to pages '
           'outside the share become plain text',
     if (plan.limitedPeople.isNotEmpty)
       '${plan.limitedPeople.length} living '
@@ -242,9 +242,9 @@ class SharePreview {
     if (package.droppedFields.isNotEmpty)
       'Removed: ${package.droppedFields.keys.join(', ')}',
     if (package.droppedBoardCards > 0)
-      '${package.droppedBoardCards} board '
+      '${package.droppedBoardCards} whiteboard '
           '${package.droppedBoardCards == 1 ? 'card' : 'cards'} '
-          'for unshared notes left out',
+          'for unshared pages left out',
   ];
 
   List<String> get warnings => [
@@ -254,11 +254,12 @@ class SharePreview {
 
 String shareWarningText(ShareWarning warning) => switch (warning) {
   ShareWarning.personNotesWithoutPassword =>
-    'People notes go without a password: anyone who gets the file can read them',
+    'Pages about people go without a password: anyone who gets the file can read them',
   ShareWarning.personNotesToGithub =>
-    'People notes would go to GitHub, a public place',
+    'Pages about people would go to GitHub, a public place',
   ShareWarning.empty => 'Nothing matches this share yet',
-  ShareWarning.missingParts => 'A board or family pack named here is missing',
+  ShareWarning.missingParts =>
+    'A whiteboard or family pack named here is missing',
 };
 
 Future<SharePreview> previewShare(

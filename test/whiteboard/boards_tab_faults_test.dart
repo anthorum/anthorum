@@ -93,10 +93,12 @@ void main() {
     controller.newWhiteboard!();
     await settleUntil(
       tester,
-      () =>
-          find.textContaining('Could not add the board').evaluate().isNotEmpty,
+      () => find
+          .textContaining('Could not add the whiteboard')
+          .evaluate()
+          .isNotEmpty,
     );
-    expect(find.textContaining('Could not add the board'), findsOneWidget);
+    expect(find.textContaining('Could not add the whiteboard'), findsOneWidget);
     expect(find.textContaining('no room'), findsNothing);
   });
 }

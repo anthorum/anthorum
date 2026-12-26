@@ -17,7 +17,7 @@ extension _ShareFlow on _HomeScreenState {
     final exportVault = vault;
     final exportPath = note;
     if (exportVault == null || exportPath == null) {
-      _magicFeedback('Open a note first');
+      _magicFeedback('Open a page first');
       return;
     }
     if (!workspace.typstPackagesReady) {
@@ -41,14 +41,14 @@ extension _ShareFlow on _HomeScreenState {
         note != exportPath ||
         _assetRevision != exportRevision ||
         _previewSource() != exportSource) {
-      _magicFeedback('Note changed before PDF export');
+      _magicFeedback('Page changed before PDF export');
       return;
     }
     final exportFiles = _typstFiles();
     _magicFeedback('Building PDF…');
     final Uint8List pdf;
     try {
-      pdf = await (widget.onCompilePdf ?? compileSourcePdf)(
+      pdf = await _compilePdf(
         source: exportSource,
         files: exportFiles,
         paper: vaultRegistry?.pdfPaper ?? 'a4',
@@ -64,14 +64,14 @@ extension _ShareFlow on _HomeScreenState {
         vault != exportVault ||
         note != exportPath ||
         _previewSource() != exportSource) {
-      _magicFeedback('Note changed before PDF export');
+      _magicFeedback('Page changed before PDF export');
       return;
     }
     final name = exportFileStem(
       index?.notesByPath[exportPath]?.title ?? '',
       fallback: exportPath.split('/').last.replaceFirst(RegExp(r'\.typ$'), ''),
     );
-    await (widget.onSharePdf ?? _sharePdfBytes)(name, pdf);
+    await _handOutPdf(name, pdf);
   }
 
   /// More -> Document (DV.4): the open file's Document with its chapters,
@@ -452,7 +452,11 @@ extension _ShareFlow on _HomeScreenState {
             : 'file',
       ),
     );
-    _trackSave(base, target, importPlatformFile(v.storage, target, source));
+    _audio.trackSave(
+      base,
+      target,
+      importPlatformFile(v.storage, target, source),
+    );
     return target;
   }
 

@@ -146,7 +146,7 @@ void main() {
   );
 
   for (final (tab, name) in const [
-    (0, 'Notes'),
+    (0, 'Pages'),
     (1, 'Articles'),
     (2, 'Screenshots'),
     (3, 'Tasks'),

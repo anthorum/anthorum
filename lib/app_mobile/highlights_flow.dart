@@ -13,7 +13,7 @@ extension _HighlightsFlow on _HomeScreenState {
     if (index == null) {
       showSnack(
         context,
-        'Your notes are still loading. Try again in a moment.',
+        'Your pages are still loading. Try again in a moment.',
       );
       return;
     }
@@ -81,7 +81,7 @@ extension _HighlightsFlow on _HomeScreenState {
         context,
         file.books.isEmpty
             ? 'No highlights found in ${picked.name}'
-            : 'Nothing new: these highlights are in your notes already.$cut',
+            : 'Nothing new: these highlights are in your pages already.$cut',
       );
       return;
     }
@@ -90,7 +90,7 @@ extension _HighlightsFlow on _HomeScreenState {
       title: 'Import ${_counted(highlights, 'highlight')}?',
       message:
           'From ${_counted(plan.length, 'book')}, '
-          '${pages == 0 ? 'added to their pages' : '${_counted(pages, 'new page')} in Notes'}.'
+          '${pages == 0 ? 'added to their pages' : '${_counted(pages, 'new page')} in Pages'}.'
           '$cut',
       confirmLabel: 'Import',
       confirmKey: const ValueKey('highlights-import-confirm'),

@@ -23,13 +23,15 @@ double _contrast(Color a, Color b) {
 void main() {
   test('partOf is appended after the existing seven edge kinds', () {
     expect(GraphEdgeKind.values.last, GraphEdgeKind.partOf);
-    expect(
-      GraphEdgeKind.values
-          .take(7)
-          .map((kind) => kind.name)
-          .toList(),
-      ['link', 'citation', 'tag', 'read', 'finished', 'added', 'cooccurs'],
-    );
+    expect(GraphEdgeKind.values.take(7).map((kind) => kind.name).toList(), [
+      'link',
+      'citation',
+      'tag',
+      'read',
+      'finished',
+      'added',
+      'cooccurs',
+    ]);
   });
 
   for (final brightness in Brightness.values) {
@@ -92,11 +94,11 @@ void main() {
     );
     expect(
       connectionReason(graph, 'bench.typ', 'lab.typ'),
-      'It contains this note',
+      'It contains this page',
     );
     expect(
       connectionReason(graph, 'lab.typ', 'bench.typ'),
-      'This note contains it',
+      'This page contains it',
     );
   });
 }

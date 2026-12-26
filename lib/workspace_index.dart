@@ -255,7 +255,7 @@ extension _WorkspaceIndex on WorkspaceController {
                 : ' · reused ${reuse.notes} from ${reuse.devices} device'
                       '${reuse.devices == 1 ? '' : 's'}';
             status =
-                'Indexed · ${index.notes.length} notes$shared · building search…';
+                'Indexed · ${index.notes.length} pages$shared · building search…';
           }
           notifyListeners();
           unawaited(_reconcileTasks(index.tasks));
@@ -365,7 +365,7 @@ extension _WorkspaceIndex on WorkspaceController {
       index = _retainIndex(built);
       indexedRevision = revision;
       if (showProgress) {
-        status = 'Indexed · ${built.notes.length} notes · building search…';
+        status = 'Indexed · ${built.notes.length} pages · building search…';
       }
       notifyListeners();
       unawaited(_reconcileTasks(built.tasks));

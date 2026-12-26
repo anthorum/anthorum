@@ -429,7 +429,7 @@ void main() {
     );
     await settleUntil(
       tester,
-      () => _labels(tester).contains('Uncategorized, 1 notes'),
+      () => _labels(tester).contains('Uncategorized, 1 pages'),
     );
     // 'leaf' must stay hidden: there is no state to wait for.
     for (var i = 0; i < 10; i++) {
@@ -450,7 +450,7 @@ void main() {
     }
 
     visit(owner.rootSemanticsNode!);
-    expect(labels, contains('Uncategorized, 1 notes'));
+    expect(labels, contains('Uncategorized, 1 pages'));
     expect(labels, isNot(contains('leaf')));
     await tester.tapAt(tester.getCenter(find.byType(VoronoiView)));
     expect(opened, isEmpty);
@@ -471,7 +471,7 @@ void main() {
     tester,
   ) async {
     await tester.pumpWidget(host());
-    expect(find.text('Analyzing communities…'), findsOneWidget);
+    expect(find.text('Finding groups…'), findsOneWidget);
   });
 
   group('lens fills', () {

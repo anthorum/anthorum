@@ -444,7 +444,7 @@ String? typstEngineMissing(String error) =>
     error.contains('Failed to load dynamic library') ||
         error.contains('dlopen failed')
     ? 'This copy of Anthorum is missing its Typst engine, so it can\'t '
-          'show or export notes as PDF. Install Anthorum again.'
+          'show or export pages as PDF. Install Anthorum again.'
     : null;
 
 String? deterministicTypstFix(String error, String source) {

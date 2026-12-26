@@ -215,7 +215,7 @@
        {
         "t": "button",
         "kind": "filled",
-        "v": "Create board",
+        "v": "Create whiteboard",
         "icon": "dashboard",
         "w": "fill"
        }

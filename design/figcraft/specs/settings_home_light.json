@@ -167,7 +167,7 @@
      "c": [
       {
        "t": "text",
-       "v": "Devices and sync",
+       "v": "Sync",
        "style": "bodyLarge",
        "color": "onSurface",
        "w": "fill"
@@ -254,7 +254,7 @@
       },
       {
        "t": "text",
-       "v": "Fix problems, import notes",
+       "v": "Fix problems, import pages",
        "style": "bodyMedium",
        "color": "onSurfaceVariant",
        "w": "fill"

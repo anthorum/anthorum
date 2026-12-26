@@ -101,7 +101,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.textContaining(option));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Create board'));
+    await tester.tap(find.text('Create whiteboard'));
     await tester.pumpAndSettle();
     // The save is real file IO: let it and its continuations run.
     for (var i = 0; i < 20 || (i < 300 && opened.isEmpty); i++) {

@@ -88,7 +88,7 @@ Future<PkmsValidationReport> validatePkmsStorage(
           code: 'invalid-note-id',
           severity: PkmsSeverity.error,
           subject: note.path,
-          message: 'Note ID must be a non-empty stable string.',
+          message: 'Page ID must be a non-empty stable string.',
         ),
       );
     }
@@ -98,7 +98,7 @@ Future<PkmsValidationReport> validatePkmsStorage(
           code: 'extension-note-kind',
           severity: PkmsSeverity.warning,
           subject: note.path,
-          message: 'Unknown note kind is preserved: ${note.kind}',
+          message: 'Unknown page kind is preserved: ${note.kind}',
         ),
       );
     }

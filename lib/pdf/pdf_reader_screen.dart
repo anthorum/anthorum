@@ -449,7 +449,7 @@ class _PdfReaderScreenState extends State<PdfReaderScreen> {
             ),
             ListTile(
               leading: const Icon(Icons.note_add_outlined),
-              title: const Text('New note from passage'),
+              title: const Text('New page from passage'),
               onTap: () => Navigator.pop(context, 'note'),
             ),
           ],
@@ -709,7 +709,7 @@ class _PdfReaderScreenState extends State<PdfReaderScreen> {
                               if (widget.onNewNoteFromPassage != null)
                                 const PopupMenuItem(
                                   value: 'note',
-                                  child: Text('New note from passage'),
+                                  child: Text('New page from passage'),
                                 ),
                             ],
                           ),

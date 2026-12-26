@@ -43,7 +43,7 @@ flows:
   - id: LOCK-SCOPE-SET
     verb: scope
     why: "setting the password moves saved passwords; the screen must say what is covered and what is lost"
-    expect: "Forgetting it loses only the saved passwords, never notes."
+    expect: "Forgetting it loses only the saved passwords, never pages."
     on: [anthorum_password_set]
   - id: LOCK-CHANGE
     verb: edit

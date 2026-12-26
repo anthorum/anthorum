@@ -57,7 +57,7 @@
           "t": "tile",
           "lead": "add_photo_alternate_outlined",
           "title": "Send pictures or recordings",
-          "sub": "Ana can see them. Their AI writes notes that come back here"
+          "sub": "Ana can see them. Their AI writes pages that come back here"
          },
          {
           "t": "switchrow",
@@ -69,7 +69,7 @@
           "t": "tile",
           "lead": "rate_review_outlined",
           "title": "Send review back",
-          "sub": "2 reviewed notes, as a file for Ana"
+          "sub": "2 reviewed pages, as a file for Ana"
          }
         ]
        }

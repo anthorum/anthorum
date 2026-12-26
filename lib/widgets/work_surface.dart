@@ -593,7 +593,7 @@ class LibraryView extends StatelessWidget {
     ],
     _ => [
       ListAction(
-        'New board',
+        'New whiteboard',
         Icons.add,
         () => boardsController?.newWhiteboard?.call(),
       ),

@@ -107,7 +107,7 @@ void main() {
   testWidgets('empty Notes keeps note and entity creation', (tester) async {
     await tester.pumpWidget(surface(empty: true));
     await tester.pumpAndSettle();
-    expect(find.text('No notes yet'), findsOneWidget);
+    expect(find.text('No pages yet'), findsOneWidget);
     await tester.tap(find.text('New'));
     await tester.pumpAndSettle();
     expect(find.text('New page'), findsOneWidget);
@@ -189,7 +189,7 @@ void main() {
     expect(find.widgetWithText(TextButton, 'Screenshots'), findsOneWidget);
     await tester.tap(find.byKey(const Key('kind-menu')));
     await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const ValueKey('library-kind-Notes')));
+    await tester.tap(find.byKey(const ValueKey('library-kind-Pages')));
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('notes-search')), findsOneWidget);
     await tester.tap(find.byKey(const Key('kind-menu')));

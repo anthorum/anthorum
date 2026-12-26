@@ -208,7 +208,7 @@ class _RepoMapViewState extends State<RepoMapView> {
       if (widget.named.isNotEmpty) ...[
         const SizedBox(height: kSpace12),
         Text(
-          'Files this note names',
+          'Files this page names',
           key: const Key('repo-map-named'),
           style: theme.textTheme.titleSmall,
         ),
@@ -230,7 +230,7 @@ class _RepoMapViewState extends State<RepoMapView> {
       ],
       if (widget.notes.isNotEmpty) ...[
         const SizedBox(height: kSpace12),
-        Text('Notes about it', style: theme.textTheme.titleSmall),
+        Text('Pages about it', style: theme.textTheme.titleSmall),
         Wrap(
           spacing: kSpace8,
           children: [

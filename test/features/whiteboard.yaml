@@ -13,7 +13,7 @@ flows:
   - id: WB-ADD-FROM-NOTE
     verb: add
     why: "a mermaid fence already describes the map; turning it into a board is what makes it movable and editable"
-    expect: "Convert to board"
+    expect: "Convert to whiteboard"
     on: [w64_note_mermaid_fence]
   - id: WB-SCOPE
     verb: scope

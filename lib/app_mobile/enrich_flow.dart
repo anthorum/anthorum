@@ -1545,14 +1545,14 @@ extension _EnrichIncoming on _HomeScreenState {
                               mainAxisSize: MainAxisSize.min,
                               children: [
                                 IconButton(
-                                  tooltip: 'Regroup topics',
+                                  tooltip: 'Regroup',
                                   icon: const Icon(Icons.hub),
                                   onPressed: () async {
                                     final currentIndex = index;
                                     if (currentIndex == null) {
                                       showSnack(
                                         context,
-                                        'Still reading your notes. Try again soon.',
+                                        'Still reading your pages. Try again soon.',
                                       );
                                       return;
                                     }

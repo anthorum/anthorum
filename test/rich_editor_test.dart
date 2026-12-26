@@ -1946,7 +1946,7 @@ void main() {
     );
     await tester.tap(find.byKey(const Key('rich-journal-editor')));
     await tester.pump();
-    await tester.tap(find.byTooltip('Add to note'));
+    await tester.tap(find.byTooltip('Add to page'));
     await tester.pumpAndSettle();
 
     expect(
@@ -3310,7 +3310,7 @@ void main() {
       // About five tools, then More (desktop persona round 2026-12-17).
       // Phones keep Indent/Outdent in the row (W48.15): no Tab key.
       containsAllInOrder(<String>[
-        'Add to note',
+        'Add to page',
         'Undo',
         'Indent',
         'Outdent',
@@ -3372,7 +3372,7 @@ void main() {
     expect(
       tooltips,
       containsAllInOrder(<String>[
-        'Add to note',
+        'Add to page',
         'Undo',
         'Heading 1',
         'Bold (Ctrl+B)',

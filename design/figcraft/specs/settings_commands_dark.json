@@ -40,7 +40,7 @@
        "c": [
         {
          "t": "text",
-         "v": "Type / in a note and pick a command. It writes the text shown, which Anthorum reads like anything you type.",
+         "v": "Type / in a page and pick a command. It writes the text shown, which Anthorum reads like anything you type.",
          "style": "bodyMedium",
          "color": "onSurfaceVariant",
          "w": "fill"

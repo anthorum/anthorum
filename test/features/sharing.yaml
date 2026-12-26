@@ -12,7 +12,7 @@ flows:
   - id: SH-ADD-TAGGED
     verb: add
     why: "people usually share a tag they already keep, such as a class or a family tree, rather than picking notes one by one"
-    expect: "Notes with a tag, such as a class"
+    expect: "Pages with a tag, such as a class"
     on: [shares_sheet]
   - id: SH-SCOPE-LIST
     verb: scope
@@ -22,12 +22,12 @@ flows:
   - id: SH-SCOPE-FORM
     verb: scope
     why: "while editing, the screen must still show which notes are in this share so a change does not silently widen it"
-    expect: "Notes tagged"
+    expect: "Pages tagged"
     on: [share_editor]
   - id: SH-VIEW-PURPOSE
     verb: view
     why: "the page should say what sharing means here and who can open it, since the receiver is not in your contacts"
-    expect: "Send notes to people who open them in Anthorum"
+    expect: "Send pages to people who open them in Anthorum"
     on: [shares_sheet]
   - id: SH-VIEW-SUMMARY
     verb: view
@@ -47,12 +47,12 @@ flows:
   - id: SH-VIEW-COUNTS
     verb: view
     why: "the count of what leaves is the number a person checks before sending, since it is the size of the surprise"
-    expect: "42 notes · 3 files · 1 board"
+    expect: "42 pages · 3 files · 1 whiteboard"
     on: [share_editor]
   - id: SH-VIEW-LINKS
     verb: view
     why: "links pointing outside the share must be told they stop working, or the receiver will think something broke"
-    expect: "2 links to notes outside the share become plain text"
+    expect: "2 links to pages outside the share become plain text"
     on: [share_editor]
   - id: SH-VIEW-PASSPHRASE-WHY
     verb: view
@@ -92,7 +92,7 @@ flows:
   - id: SH-EDIT-AI
     verb: edit
     why: "handing notes to an AI must say where they go afterwards, since that is the part people care about"
-    expect: "With your AI; notes go back to them"
+    expect: "With your AI; pages go back to them"
     on: [share_editor]
   - id: SH-EDIT-SCREENSHOTS
     verb: edit

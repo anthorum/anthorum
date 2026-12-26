@@ -59,7 +59,7 @@ void main() {
   }))!;
 
   Future<void> convert(WidgetTester tester, bool Function() done) async {
-    await tester.tap(find.text('Convert to board'));
+    await tester.tap(find.text('Convert to whiteboard'));
     for (var i = 0; i < 100 && !done(); i++) {
       await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 30)));
       await tester.pump();
@@ -69,7 +69,7 @@ void main() {
   const fence = '```mermaid\ngraph TD\nA[Ada] --> B[Byron]\n```\n';
   const source = '= Family notes\n\n$fence\nNext.\n';
 
-  testWidgets('Convert to board saves a board and links it under the fence', (tester) async {
+  testWidgets('Convert to whiteboard saves a board and links it under the fence', (tester) async {
     final e = await pump(tester, source);
     await convert(tester, () => e.saved.isNotEmpty);
     final saved = await boards(tester);
@@ -103,10 +103,10 @@ void main() {
   });
 
   // W64.38j (P30): Logseq imports put the fence inside a list item; 2024-03-19 in the real vault.
-  testWidgets('a fence inside a list item offers Convert to board', (tester) async {
+  testWidgets('a fence inside a list item offers Convert to whiteboard', (tester) async {
     const listed = '- \\#mermaid\n  - ```mermaid\n    graph LR\n    A --> B\n    ```\n- after\n';
     final e = await pump(tester, listed);
-    expect(find.text('Convert to board'), findsOneWidget);
+    expect(find.text('Convert to whiteboard'), findsOneWidget);
     await convert(tester, () => e.saved.isNotEmpty);
     expect((await boards(tester)).single.cards, hasLength(2));
     expect(e.saved.single, startsWith(listed.substring(0, listed.indexOf('- after'))));

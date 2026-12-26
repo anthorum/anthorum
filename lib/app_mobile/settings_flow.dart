@@ -344,7 +344,7 @@ extension _SettingsFlow on _HomeScreenState {
                   },
                   onRelinkVault: () {
                     _closeSettings(context);
-                    unawaited(_relinkVault());
+                    unawaited(_markdownImport.relinkVault());
                   },
                   onSemanticSearch: () => unawaited(_showSemanticSearch()),
                   // Insert formatting adds snippets into the open note, so it
@@ -413,7 +413,7 @@ extension _SettingsFlow on _HomeScreenState {
                   children: [
                     for (final entry in {
                       'Heading': '= Heading',
-                      'Note link': '#$helperName.ref-note("note-id")[Title]',
+                      'Page link': '#$helperName.ref-note("note-id")[Title]',
                       'Tag': '#$helperName.tag("topic")',
                       'Date': '#$helperName.date-ref("2026-07-05")[5 July]',
                       'Task': 'Task',
@@ -655,7 +655,7 @@ extension _SettingsFlow on _HomeScreenState {
         );
         await Navigator.of(context).push<void>(readerRoute);
       } else if (isAudioPath(path)) {
-        await _openAudioAsset(path);
+        await _audio.openAudioAsset(path);
       } else {
         await openPlatformFile(
           v.storage,

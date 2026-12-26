@@ -971,7 +971,7 @@ void main() {
     expect(decision.action, 'accepted');
     expect(decision.target, 'rename:ai->agents');
     expect(find.text('ai → agents'), findsNothing);
-    await tester.tap(find.byTooltip('Regroup topics'));
+    await tester.tap(find.byTooltip('Regroup'));
     await _pump(
       tester,
       () => find.text('Topics regrouped').evaluate().isNotEmpty,

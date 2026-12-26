@@ -28,7 +28,7 @@ Double-tap a word to select it, then tap *B* below. Words can be *bold*, _italic
 
 == Blocks
 
-The *Add to note* button, or `/` at the start of a line, adds blocks like the ones below. To see them the way they look when finished, tap *Read or edit* at the top and choose *Preview*.
+The *Add to page* button, or `/` at the start of a line, adds blocks like the ones below. To see them the way they look when finished, tap *Read or edit* at the top and choose *Preview*.
 
 #block(fill: luma(96%), inset: 8pt, radius: 4pt, stroke: (left: 2pt + blue))[*Note* A short aside.]
 

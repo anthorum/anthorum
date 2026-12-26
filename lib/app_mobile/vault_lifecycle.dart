@@ -256,7 +256,7 @@ extension _VaultLifecycle on _HomeScreenState {
         return (way: choice.way, home: null, existing: null);
       }
       final picked = await FilePicker.getDirectoryPath(
-        dialogTitle: 'Choose the folder with your notes',
+        dialogTitle: 'Choose the folder with your pages',
       );
       if (picked == null) continue;
       switch (await findNotesFolder(picked)) {
@@ -276,9 +276,9 @@ extension _VaultLifecycle on _HomeScreenState {
           await showDialog<void>(
             context: context,
             builder: (context) => AlertDialog(
-              title: const Text('No Anthorum notes here'),
+              title: const Text('No Anthorum pages here'),
               content: Text(
-                'Anthorum found no notes of its own in $picked. '
+                'Anthorum found no pages of its own in $picked. '
                 'Nothing was changed.',
               ),
               actions: [
@@ -318,7 +318,7 @@ extension _VaultLifecycle on _HomeScreenState {
     // often comes before the vault is found and this runs.
     final destination = _vaultOpening ? 0 : _destinationGeneration;
     await workspace.openVault(entry, trigger: trigger);
-    unawaited(_saveLeftTakes());
+    unawaited(_audio.saveLeftTakes());
     // A shared space on live updates asks the owner's device once on open;
     // the download happens only when a newer version is there.
     // Closed vaults first, so the open one's service takes over its own
@@ -745,7 +745,7 @@ extension _VaultLifecycle on _HomeScreenState {
           ? 'This folder has a malformed or unsupported Anthorum vault marker.'
           : allowEmpty
           ? 'This folder contains other files. Choose an empty folder or an existing Anthorum vault.'
-          : 'This folder holds no Anthorum notes. Choose the folder they are in.';
+          : 'This folder holds no Anthorum pages. Choose the folder they are in.';
       if (!await chooseAgain(message)) return null;
     }
     return null;

@@ -109,7 +109,7 @@ extension _KnowledgeFlow on _HomeScreenState {
                         ? switch (_libraryTab) {
                             // Without an Articles list, Notes holds them.
                             0 when workspace.shows(Surface.libraryArticles) =>
-                              'Notes',
+                              'Pages',
                             1 => 'Articles',
                             2 => 'Screenshots',
                             3 => 'Tasks',
@@ -333,7 +333,7 @@ extension _KnowledgeFlow on _HomeScreenState {
       device: workspace.deviceId ?? 'unknown',
     ).firstOrNull;
     if (record == null) {
-      if (mounted) showSnack(context, 'The link has changed; open the note');
+      if (mounted) showSnack(context, 'The link has changed; open the page');
       return null;
     }
     final preview = healPreview(source, record);
@@ -342,7 +342,7 @@ extension _KnowledgeFlow on _HomeScreenState {
     );
     if (!mounted) return null;
     if (outcome != HealOutcome.done) {
-      showSnack(context, 'The link has changed; open the note');
+      showSnack(context, 'The link has changed; open the page');
       return _knowledgeProblems();
     }
     // Undo only while the note holds exactly what the pick wrote.
@@ -393,7 +393,7 @@ extension _KnowledgeFlow on _HomeScreenState {
       final go = await showConfirmDialog(
         context,
         title: 'Create ${picked.length} pages?',
-        message: 'This writes ${picked.length} new notes, then reindexes once.',
+        message: 'This writes ${picked.length} new pages, then reindexes once.',
         confirmLabel: 'Create',
       );
       if (!go || !mounted) return null;
@@ -454,9 +454,9 @@ extension _KnowledgeFlow on _HomeScreenState {
     showSnack(
       context,
       remaining == 0
-          ? 'Repaired ${problems.length} note${problems.length == 1 ? '' : 's'}'
+          ? 'Repaired ${problems.length} page${problems.length == 1 ? '' : 's'}'
           : resolved == 0
-          ? "Couldn't repair $remaining note${remaining == 1 ? '' : 's'} — "
+          ? "Couldn't repair $remaining page${remaining == 1 ? '' : 's'} — "
                 'see Technical details for each error'
           : 'Repaired $resolved, $remaining still failing — '
                 'see Technical details',
@@ -506,10 +506,10 @@ extension _KnowledgeFlow on _HomeScreenState {
     final remaining = _stillFlagged(problems, 'metadata-fallback');
     final parts = [
       if (converted > 0)
-        'Converted $converted note${converted == 1 ? '' : 's'}',
+        'Converted $converted page${converted == 1 ? '' : 's'}',
       if (alreadyManaged > 0)
         '$alreadyManaged already managed — Typst couldn\'t verify '
-            'th${alreadyManaged == 1 ? 'at note' : 'ose notes'}',
+            'th${alreadyManaged == 1 ? 'at page' : 'ose pages'}',
     ];
     showSnack(
       context,

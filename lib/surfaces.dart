@@ -32,7 +32,7 @@ const coreBudget = {
 
 enum Surface {
   // Library tabs.
-  libraryNotes(SurfacePlace.libraryTab, 'Notes'),
+  libraryNotes(SurfacePlace.libraryTab, 'Pages'),
   libraryArticles(SurfacePlace.libraryTab, 'Articles', 'research'),
   libraryScreenshots(SurfacePlace.libraryTab, 'Screenshots'),
   libraryTasks(SurfacePlace.libraryTab, 'Tasks'),
@@ -71,7 +71,7 @@ enum Surface {
   settingsGeneral(SurfacePlace.settingsGroup, 'General'),
   settingsCalendars(SurfacePlace.settingsGroup, 'Calendars'),
   settingsAi(SurfacePlace.settingsGroup, 'AI', 'ai'),
-  settingsSync(SurfacePlace.settingsGroup, 'Devices and sync'),
+  settingsSync(SurfacePlace.settingsGroup, 'Sync'),
   settingsExtensions(SurfacePlace.settingsGroup, 'Extensions'),
   settingsMaintenance(SurfacePlace.settingsGroup, 'Maintenance'),
   settingsAbout(SurfacePlace.settingsGroup, 'About'),

@@ -14,7 +14,7 @@ void main() {
     expect(kBlockSnippets.containsKey('citation'), isFalse);
   });
 
-  testWidgets('Add to note > Blocks > Citation opens the bibliography picker', (
+  testWidgets('Add to page > Blocks > Citation opens the bibliography picker', (
     tester,
   ) async {
     await mountBlockFlow(tester);

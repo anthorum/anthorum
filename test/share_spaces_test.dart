@@ -81,10 +81,10 @@ void main() {
         tags: const ['family-tree'],
       ).copyWith(living: 'limited', password: false),
     );
-    expect(preview.contents, '2 notes');
+    expect(preview.contents, '2 pages');
     expect(
       preview.changes,
-      contains('2 links to notes outside the share become plain text'),
+      contains('2 links to pages outside the share become plain text'),
     );
     expect(
       preview.changes,

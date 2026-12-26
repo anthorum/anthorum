@@ -88,7 +88,7 @@ Future<void> openMagicAction(WidgetTester tester, String label) async {
   // The dock slides open over 150ms after the editor gains focus; let it
   // finish before aiming at its buttons.
   await tester.pumpAndSettle();
-  await tester.tap(find.byTooltip('Add to note'));
+  await tester.tap(find.byTooltip('Add to page'));
   await tester.pumpAndSettle();
   await tester.scrollUntilVisible(
     find.text(label),
@@ -224,7 +224,7 @@ void main() {
       selection: TextSelection.collapsed(offset: text.length + 1),
     );
     await tester.pump();
-    expect(find.text('This note has broken markup on line 3.'), findsOneWidget);
+    expect(find.text('This page has broken markup on line 3.'), findsOneWidget);
     await tester.pump(const Duration(milliseconds: 300));
     await tester.tap(find.text('Open Source'));
     await tester.pumpAndSettle();
@@ -261,7 +261,7 @@ void main() {
       selection: TextSelection.collapsed(offset: text.length + 1),
     );
     await tester.pump();
-    expect(find.text('This note has broken markup on line 3.'), findsOneWidget);
+    expect(find.text('This page has broken markup on line 3.'), findsOneWidget);
     await tester.pump(const Duration(milliseconds: 300));
     await tester.tap(find.text('Open Source'));
     await tester.pumpAndSettle();
@@ -302,7 +302,7 @@ void main() {
       );
       await tester.pump();
       expect(
-        find.text('This note has broken markup on line 5.'),
+        find.text('This page has broken markup on line 5.'),
         findsOneWidget,
       );
       await tester.pump(const Duration(milliseconds: 300));
@@ -346,7 +346,7 @@ void main() {
       selection: TextSelection.collapsed(offset: text.length + 1),
     );
     await tester.pump();
-    expect(find.text('This note has broken markup on line 3.'), findsOneWidget);
+    expect(find.text('This page has broken markup on line 3.'), findsOneWidget);
     await tester.pump(const Duration(milliseconds: 300));
     await tester.tap(find.text('Open Source'));
     await tester.pumpAndSettle();
@@ -493,7 +493,7 @@ void main() {
     await tester.tap(
       find.byKey(const ValueKey('note-named-files-berlogabob/TypstSeq')),
     );
-    final section = find.text('Files this note names');
+    final section = find.text('Files this page names');
     await settleUntil(tester, () => section.evaluate().isNotEmpty);
     await tester.pumpAndSettle();
     expect(section, findsOneWidget);
@@ -596,7 +596,7 @@ void main() {
         await tester.enterText(
           find.widgetWithText(
             TextField,
-            'Search notes, tasks, and attachments',
+            'Search pages, tasks, and attachments',
           ),
           'delincuente',
         );
@@ -658,7 +658,7 @@ void main() {
     expect(home.workspace.note, 'notes/ref.typ');
     await tester.tap(find.text('Rename'));
     await tester.pumpAndSettle();
-    expect(find.text('Rename note'), findsOneWidget);
+    expect(find.text('Rename page'), findsOneWidget);
     final field = tester.widget<TextField>(
       find.descendant(
         of: find.byType(AlertDialog),
@@ -811,30 +811,30 @@ void main() {
   );
 
   testWidgets(
-    'start-up shows Opening your notes, not Open notes, until they are open',
+    'start-up shows Opening your notes, not Open pages, until they are open',
     (tester) async {
       final opening = Completer<void>();
       await tester.pumpWidget(
         MaterialApp(home: HomeScreen(startup: () => opening.future)),
       );
       await tester.pump();
-      expect(find.text('No notes are open'), findsNothing);
-      expect(find.text('Opening your notes...'), findsOneWidget);
+      expect(find.text('No pages are open'), findsNothing);
+      expect(find.text('Opening your pages...'), findsOneWidget);
       // Library before the vault is found: loading, not an empty vault.
       await tester.tap(find.text('Library').last);
       await tester.pump(const Duration(milliseconds: 500));
-      expect(find.text('No notes yet'), findsNothing);
+      expect(find.text('No pages yet'), findsNothing);
       await tester.tap(find.text('Journal').last);
       await tester.pump(const Duration(milliseconds: 500));
       opening.complete();
       await tester.pumpAndSettle();
-      expect(find.text('Opening your notes...'), findsNothing);
-      expect(find.text('No notes are open'), findsOneWidget);
+      expect(find.text('Opening your pages...'), findsNothing);
+      expect(find.text('No pages are open'), findsOneWidget);
       await tester.pumpWidget(const SizedBox());
     },
   );
 
-  testWidgets('cancelled vault setup offers Open notes instead of an editor', (
+  testWidgets('cancelled vault setup offers Open pages instead of an editor', (
     tester,
   ) async {
     await tester.pumpWidget(
@@ -846,10 +846,10 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byType(AnthorumRichEditor), findsNothing);
     expect(find.byType(TextField), findsNothing);
-    expect(find.text('No notes are open'), findsOneWidget);
+    expect(find.text('No pages are open'), findsOneWidget);
     expect(
       tester
-          .widget<FilledButton>(find.widgetWithText(FilledButton, 'Open notes'))
+          .widget<FilledButton>(find.widgetWithText(FilledButton, 'Open pages'))
           .onPressed,
       isNotNull,
     );
@@ -861,7 +861,7 @@ void main() {
     home.workspace.replaceNote('notes/a.typ', 'Writable note');
     await tester.pumpAndSettle();
     expect(find.byType(AnthorumRichEditor), findsOneWidget);
-    expect(find.text('Open notes'), findsNothing);
+    expect(find.text('Open pages'), findsNothing);
     await tester.pumpWidget(const SizedBox());
   });
 
@@ -1007,7 +1007,7 @@ void main() {
       expect(find.byTooltip('Page actions'), findsNothing);
       await tester.tap(find.byKey(const Key('kind-menu')));
       await tester.pumpAndSettle();
-      await tester.tap(find.byKey(const ValueKey('library-kind-Notes')));
+      await tester.tap(find.byKey(const ValueKey('library-kind-Pages')));
       await tester.pumpAndSettle();
       await tester.tap(find.byKey(const ValueKey('library-new')));
       await tester.pumpAndSettle();
@@ -2179,8 +2179,8 @@ void main() {
     // While start-up is still opening the vault there is no editor and no
     // "Choose vault" (it flashed on every start, persona explorer 2026-12-16).
     expect(find.byKey(const Key('rich-journal-editor')), findsNothing);
-    expect(find.text('Open notes'), findsNothing);
-    expect(find.text('Opening your notes...'), findsOneWidget);
+    expect(find.text('Open pages'), findsNothing);
+    expect(find.text('Opening your pages...'), findsOneWidget);
   });
 
   testWidgets('graph mode switches reuse cached graphs for the same revision', (
@@ -2258,17 +2258,10 @@ void main() {
           .widgetList<ListTile>(find.byType(ListTile))
           .map((tile) => (tile.title as Text).data),
       // AI shows only with the AI helpers extension on (CX.3).
-      [
-        'General',
-        'Calendars',
-        'Devices and sync',
-        'Extensions',
-        'Maintenance',
-        'About',
-      ],
+      ['General', 'Calendars', 'Sync', 'Extensions', 'Maintenance', 'About'],
     );
 
-    await tester.tap(find.text('Devices and sync'));
+    await tester.tap(find.text('Sync'));
     await tester.pumpAndSettle();
     expect(find.text('Local folder'), findsOneWidget);
     expect(find.text('Sync'), findsOneWidget);
@@ -2282,9 +2275,9 @@ void main() {
       'Rebuild index',
       'Relink vault',
       'Update old kinds',
-      'Clean up imported notes',
+      'Clean up imported pages',
       'Import vault',
-      'Modules',
+      'Extension packs',
     ]) {
       expect(find.text(title), findsOneWidget);
     }
@@ -3495,7 +3488,7 @@ void main() {
       await tester.tap(mainPlace('Search'));
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 400));
-      expect(find.text('Search notes, tasks, and attachments'), findsOneWidget);
+      expect(find.text('Search pages, tasks, and attachments'), findsOneWidget);
       // The result tile (titled by file name until the rebuild lands).
       expect(
         find.descendant(
@@ -3927,7 +3920,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.byKey(const ValueKey('markup-error')), findsOneWidget);
-    expect(find.text('This note has broken markup on line 1.'), findsOneWidget);
+    expect(find.text('This page has broken markup on line 1.'), findsOneWidget);
     await tester.tap(find.text('Open Source'));
     await tester.pumpAndSettle();
     expect(home.mode, 'source');
@@ -4109,16 +4102,16 @@ void main() {
 
     await tester.tap(find.byKey(const Key('rich-journal-editor')));
     await tester.pumpAndSettle();
-    await tester.tap(find.byTooltip('Add to note'));
+    await tester.tap(find.byTooltip('Add to page'));
     await tester.pumpAndSettle();
 
     final menu = find.byType(AddToNoteSheet);
     expect(menu, findsOneWidget);
-    expect(find.text('Add to note'), findsOneWidget);
+    expect(find.text('Add to page'), findsOneWidget);
     expect(find.text('Insert'), findsOneWidget);
     for (final label in const [
       'Insert',
-      'Note link',
+      'Page link',
       'Mention',
       'Tag',
       'Date',
@@ -4244,7 +4237,7 @@ void main() {
     await tester.tap(editor);
     await tester.pumpAndSettle();
 
-    await tester.tap(find.byTooltip('Add to note'));
+    await tester.tap(find.byTooltip('Add to page'));
     await tester.pumpAndSettle();
     await tester.tapAt(const Offset(8, 8));
     await tester.pumpAndSettle();
@@ -4267,12 +4260,12 @@ void main() {
   testWidgets('knowledge screen exposes all PKMS work areas', (tester) async {
     await tester.pumpWidget(MaterialApp(home: _knowledgeScreen()));
 
-    expect(find.text('Search notes, tasks, and attachments'), findsOneWidget);
+    expect(find.text('Search pages, tasks, and attachments'), findsOneWidget);
     // Problems opens from More now; Search has no section menu.
     expect(find.byTooltip('Knowledge sections'), findsNothing);
     await tester.tap(find.byKey(const Key('kind-menu')));
     await tester.pumpAndSettle();
-    for (final shelf in ['All', 'Notes', 'Articles', 'Screenshots', 'Tasks']) {
+    for (final shelf in ['All', 'Pages', 'Articles', 'Screenshots', 'Tasks']) {
       expect(find.byKey(ValueKey('search-kind-$shelf')), findsOneWidget);
     }
   });
@@ -4287,7 +4280,7 @@ void main() {
 
     // One kind menu, starting on All.
     expect(find.byKey(const Key('kind-menu')), findsOneWidget);
-    expect(find.text('Search notes, tasks, and attachments'), findsOneWidget);
+    expect(find.text('Search pages, tasks, and attachments'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 
@@ -4297,7 +4290,7 @@ void main() {
     );
 
     expect(find.text('No vault problems'), findsOneWidget);
-    expect(find.text('Search notes, tasks, and attachments'), findsNothing);
+    expect(find.text('Search pages, tasks, and attachments'), findsNothing);
   });
 
   testWidgets('a problem of the whole vault offers no page to open', (
@@ -4377,14 +4370,14 @@ void main() {
         code: 'metadata-query-failed',
         severity: PkmsSeverity.warning,
         subject: 'notes/broken-a.typ',
-        message: "A note's formatting couldn't be read.",
+        message: "A page's formatting couldn't be read.",
         detail: 'Typst metadata query failed: boom',
       ),
       PkmsProblem(
         code: 'metadata-query-failed',
         severity: PkmsSeverity.warning,
         subject: 'notes/broken-b.typ',
-        message: "A note's formatting couldn't be read.",
+        message: "A page's formatting couldn't be read.",
         detail: 'Typst metadata query failed: boom',
       ),
     ];
@@ -4403,12 +4396,12 @@ void main() {
       find.text('Typst metadata was unavailable; using legacy parsing.'),
       findsOneWidget,
     );
-    expect(find.textContaining('8 notes · notes/note-0.typ'), findsOneWidget);
+    expect(find.textContaining('8 pages · notes/note-0.typ'), findsOneWidget);
     expect(find.text('notes/broken-a.typ'), findsOneWidget);
     expect(find.text('notes/broken-b.typ'), findsOneWidget);
     expect(find.text('notes/note-0.typ'), findsNothing);
 
-    await tester.tap(find.textContaining('8 notes · notes/note-0.typ'));
+    await tester.tap(find.textContaining('8 pages · notes/note-0.typ'));
     await tester.pumpAndSettle();
 
     expect(find.text('notes/note-0.typ'), findsOneWidget);

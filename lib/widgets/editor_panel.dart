@@ -108,7 +108,7 @@ class EditorState extends State<Editor> {
                       children: [
                         if (widget.onInsert case final onInsert?)
                           IconButton(
-                            tooltip: 'Add to note',
+                            tooltip: 'Add to page',
                             onPressed: onInsert,
                             icon: const Icon(Icons.add_circle_outline),
                           ),

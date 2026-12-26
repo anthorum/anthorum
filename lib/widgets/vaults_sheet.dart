@@ -137,7 +137,7 @@ class VaultsSheet extends StatelessWidget {
         AppTile(
           icon: Icons.explore_outlined,
           title: 'Open the tutorial',
-          subtitle: 'Short lessons with made-up notes; yours stay as they are',
+          subtitle: 'Short lessons with made-up pages; yours stay as they are',
           onTap: () {
             Navigator.pop(context);
             onOpenSample!();
@@ -220,10 +220,10 @@ Future<AndroidTreeSelection?> requestAndroidVaultAccess(
 ) async {
   final allowed = await showConfirmDialog(
     context,
-    title: 'Choose the folder for your notes',
+    title: 'Choose the folder for your pages',
     message:
         'Android opens its folder picker next. Go to the folder with your '
-        'notes, often inside your sync app\'s folder, then tap '
+        'pages, often inside your sync app\'s folder, then tap '
         '“Use this folder”. Anthorum sees only that folder.',
     confirmLabel: 'Choose folder',
     barrierDismissible: false,

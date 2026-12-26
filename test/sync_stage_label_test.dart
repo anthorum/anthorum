@@ -43,7 +43,7 @@ void main() {
       expect(
         friendlySyncError(WebDavStatusException('MKCOL $code', code)),
         'Nextcloud server is unreachable ($code). '
-        'Your notes are saved on this device; sync will retry.',
+        'Your pages are saved on this device; sync will retry.',
       );
     }
     expect(

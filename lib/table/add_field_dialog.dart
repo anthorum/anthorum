@@ -227,14 +227,14 @@ class _AddFieldDialogState extends State<_AddFieldDialog> {
                 TextField(
                   controller: _range,
                   decoration: const InputDecoration(
-                    labelText: 'Kind of note',
+                    labelText: 'Kind of page',
                     border: kFieldBorder,
                   ),
                 )
               else
                 DropdownMenu<String>(
                   controller: _range,
-                  label: const Text('Kind of note'),
+                  label: const Text('Kind of page'),
                   expandedInsets: EdgeInsets.zero,
                   menuHeight: 240,
                   enableFilter: true,

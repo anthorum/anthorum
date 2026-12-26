@@ -499,7 +499,7 @@ class _VoronoiViewState extends State<VoronoiView>
     if (widget.communities == null) {
       return const AppEmptyState(
         icon: AppIcons.graph,
-        title: 'Analyzing communities…',
+        title: 'Finding groups…',
         hint: '',
         loading: true,
       );
@@ -527,7 +527,7 @@ class _VoronoiViewState extends State<VoronoiView>
           return const AppEmptyState(
             icon: AppIcons.graph,
             title: 'Nothing to map yet',
-            hint: 'Topics appear here once notes share tags.',
+            hint: 'Groups appear here once pages share tags.',
           );
         }
         return Stack(
@@ -593,7 +593,7 @@ class _VoronoiViewState extends State<VoronoiView>
                       subtitle: Text(
                         widget.index.notesByPath.containsKey(selected.id)
                             ? 'In group ${_name(_rootOf(cells, selected).label)}'
-                            : '${selected.count} ${selected.count == 1 ? 'note' : 'notes'}',
+                            : '${selected.count} ${selected.count == 1 ? 'page' : 'pages'}',
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                       ),
@@ -941,7 +941,7 @@ class _VoronoiPainter extends CustomPainter {
       }
       final hasChildren = cell.children.isNotEmpty;
       final label = hasChildren
-          ? '${_name(cell.label)}, ${cell.count} notes'
+          ? '${_name(cell.label)}, ${cell.count} pages'
           : cell.label;
       result.add(
         CustomPainterSemantics(

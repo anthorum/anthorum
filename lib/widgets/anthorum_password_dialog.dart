@@ -124,7 +124,7 @@ AnthorumPasswordDialog setAnthorumPasswordDialog() =>
       title: 'Set Anthorum password',
       message:
           'Saved passwords then travel inside the Anthorum folder, locked. '
-          'Forgetting it loses only the saved passwords, never notes.',
+          'Forgetting it loses only the saved passwords, never pages.',
       action: 'Set',
       repeat: true,
     );

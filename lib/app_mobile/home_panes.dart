@@ -33,8 +33,8 @@ extension _HomePanes on _HomeScreenState {
     onImportScreenshots: () => unawaited(_importScreenshots()),
     onNewTask: () => unawaited(_newTask()),
     onNewEvent: (day) => unawaited(_newEvent(day)),
-    onRecordAudio: () => unawaited(_recordAudioNote()),
-    onImportAudio: () => unawaited(_importAudioNote()),
+    onRecordAudio: () => unawaited(_audio.recordAudioNote()),
+    onImportAudio: () => unawaited(_audio.importAudioNote()),
     searchPaths: _searchPaths,
     searchReady: workspace.searchReady,
     searchRevision: workspace.searchRevision,
@@ -74,7 +74,7 @@ extension _HomePanes on _HomeScreenState {
     noteToCluster: communities?.noteToCluster ?? const {},
     shelfPrefs: vaultRegistry?.shelfPrefs ?? const {},
     onShelfPrefsChanged: _keepShelfPrefs,
-    audioShelf: _audioShelf,
+    audioShelf: _audio.audioShelf,
     onCreateNote: (kind) => unawaited(_newPage(kind: kind)),
     onCreateEntity: () => unawaited(_createEntity()),
     onCreateDocument: workspace.shows(Surface.createDocument)
@@ -82,7 +82,7 @@ extension _HomePanes on _HomeScreenState {
         : null,
     onImportBook: _bookImportOn ? () => unawaited(_importBook()) : null,
     onOpenKindTable: (kind) => unawaited(_openEntityKindTable(kind)),
-    onImportMarkdownArticles: _importMarkdownArticles,
+    onImportMarkdownArticles: _markdownImport.importMarkdownArticles,
     onReadPath: _readPath,
     onDeleteArticle: _deleteArticle,
   );
@@ -197,7 +197,7 @@ extension _HomePanes on _HomeScreenState {
       prefs: vaultRegistry?.shelfPrefs ?? const {},
       onPrefs: _keepShelfPrefs,
       onOpenPath: (path) => unawaited(_openFromBoard(board, path)),
-      onOpenRepoFiles: _openTaskFiles,
+      onOpenRepoFiles: _repoMap.openTaskFiles,
       vault: v,
       index: boardIndex,
       setStatus: _setTaskStatus,
@@ -641,9 +641,9 @@ extension _HomePanes on _HomeScreenState {
               backgroundColor: Theme.of(context).colorScheme.errorContainer,
               content: Text(
                 markupLine != null && !openFailed && !saveFailed
-                    ? 'This note has broken markup on line $markupLine.'
+                    ? 'This page has broken markup on line $markupLine.'
                     : saveFailed
-                    ? 'Could not save your note. Your edits are still here.'
+                    ? 'Could not save your page. Your edits are still here.'
                     : 'Could not open this vault. Nothing in it was changed.',
                 style: TextStyle(
                   color: Theme.of(context).colorScheme.onErrorContainer,

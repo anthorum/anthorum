@@ -1,4 +1,25 @@
-part of '../app_mobile.dart';
+import 'dart:async';
+
+import 'package:anthorum_core/helper_name.dart';
+import 'package:anthorum_core/values.dart';
+import 'package:file_picker/file_picker.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:typst_flutter/typst_flutter.dart';
+
+import '../diagnostics/app_log.dart';
+import '../ds/constants.dart';
+import '../ds/dialogs.dart';
+import '../ds/guarded.dart';
+import '../ds/progress_dialog.dart';
+import '../ds/snack.dart';
+import '../error_text.dart';
+import '../graph.dart';
+import '../markdown_article_import.dart';
+import '../models.dart';
+import '../scanner.dart';
+import '../vault.dart';
+import 'home_flow.dart';
+import 'note_text.dart';
 
 enum _MarkdownImportOutcome { imported, replaced, kept, unchanged, failed }
 
@@ -30,8 +51,21 @@ class _MarkdownDuplicateDecision {
   final String? source;
 }
 
-extension _MarkdownImportFlow on _HomeScreenState {
-  Future<void> _importMarkdownArticles() =>
+/// What [MarkdownImportFlow] needs from the home screen besides [HomeHost].
+abstract interface class MarkdownImportHost implements HomeHost {
+  Future<MarkdownTypstResult> Function({
+    String? baseUrl,
+    required String markdown,
+    required String title,
+  })?
+  get markdownConverterForTesting;
+}
+
+/// Turns Markdown articles into pages and links related articles.
+class MarkdownImportFlow extends HomeFlow<MarkdownImportHost> {
+  MarkdownImportFlow(super.home);
+
+  Future<void> importMarkdownArticles() =>
       guarded(context, 'import the articles', _pickAndImportArticles);
 
   Future<void> _pickAndImportArticles() async {
@@ -42,8 +76,8 @@ extension _MarkdownImportFlow on _HomeScreenState {
       allowedExtensions: const ['md', 'markdown'],
     );
     if (picked.isEmpty) return;
-    if (dirty && !await _save(syncAfter: false)) return;
-    if (!mounted || vault != opened) return;
+    if (dirty && !await save(syncAfter: false)) return;
+    if (!context.mounted || vault != opened) return;
 
     final writtenPaths = <String>{};
     final report = await withProgress(
@@ -52,12 +86,12 @@ extension _MarkdownImportFlow on _HomeScreenState {
       (progress) =>
           _writeMarkdownArticles(opened, picked, progress, writtenPaths),
     );
-    if (!mounted) return;
+    if (!context.mounted) return;
     final successful = report
         .where((item) => item.outcome != _MarkdownImportOutcome.failed)
         .length;
-    _rebuild(() {
-      status =
+    rebuild(() {
+      workspace.status =
           'Markdown import: $successful succeeded, '
           '${report.length - successful} failed';
     });
@@ -104,7 +138,7 @@ extension _MarkdownImportFlow on _HomeScreenState {
             await buildMarkdownArticleDraft(
               bytes: await file.readAsBytes(),
               sourceName: file.name,
-              converter: markdownConverterForTesting,
+              converter: home.markdownConverterForTesting,
             ),
           ),
         );
@@ -241,7 +275,7 @@ extension _MarkdownImportFlow on _HomeScreenState {
     if (wroteFiles && vault == opened) {
       await workspace.refreshIndex(updateStatus: false, always: true);
       await _autoLinkImportedArticles(writtenPaths);
-      _queueCloudSync();
+      queueCloudSync();
     }
     return report;
   }
@@ -271,7 +305,7 @@ extension _MarkdownImportFlow on _HomeScreenState {
     ];
     final stripped = stripAutoRelated(source);
     return lines.isNotEmpty
-        ? '$stripped\n\n$_autoRelatedMarker\n== Related\n${lines.join('\n')}\n'
+        ? '$stripped\n\n$autoRelatedMarker\n== Related\n${lines.join('\n')}\n'
         : stripped;
   }
 
@@ -313,7 +347,7 @@ extension _MarkdownImportFlow on _HomeScreenState {
     }
   }
 
-  Future<void> _relinkVault() =>
+  Future<void> relinkVault() =>
       guarded(context, 'relink all articles', _confirmAndRelink);
 
   Future<void> _confirmAndRelink() async {
@@ -339,9 +373,9 @@ extension _MarkdownImportFlow on _HomeScreenState {
       confirmLabel: 'Relink',
       destructive: true,
     );
-    if (!confirmed || !mounted) return;
-    if (dirty && !await _save(syncAfter: false)) return;
-    if (!mounted) return;
+    if (!confirmed || !context.mounted) return;
+    if (dirty && !await save(syncAfter: false)) return;
+    if (!context.mounted) return;
 
     final opened = vault;
     if (opened == null) return;
@@ -388,7 +422,7 @@ extension _MarkdownImportFlow on _HomeScreenState {
       }
     });
     await workspace.waitForMutationRefresh();
-    if (!mounted) return;
+    if (!context.mounted) return;
     if (ScaffoldMessenger.maybeOf(context) != null) {
       showSnack(
         context,

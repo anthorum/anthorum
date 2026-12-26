@@ -30,7 +30,7 @@
      "t": "tile",
      "lead": "healing",
      "title": "Repairs",
-     "sub": "Which device fixes notes, and which checks run"
+     "sub": "Which device fixes pages, and which checks run"
     },
     {
      "t": "tile",
@@ -57,18 +57,18 @@
      "t": "tile",
      "lead": "drive_folder_upload_outlined",
      "title": "Import vault",
-     "sub": "Convert a whole vault folder into Anthorum notes"
+     "sub": "Convert a whole vault folder into Anthorum pages"
     },
     {
      "t": "tile",
      "lead": "extension_outlined",
-     "title": "Modules",
+     "title": "Extension packs",
      "sub": "Manage courses or install a .anthorumpack"
     },
     {
      "t": "tile",
      "lead": "cleaning_services_outlined",
-     "title": "Clean up imported notes",
+     "title": "Clean up imported pages",
      "sub": "Remove empty Logseq drawers and trailing blanks"
     },
     {
@@ -79,7 +79,7 @@
      "t": "tile",
      "lead": "refresh",
      "title": "Rebuild index",
-     "sub": "Read every note again when search misses one"
+     "sub": "Read every page again when search misses one"
     },
     {
      "t": "tile",
@@ -91,7 +91,7 @@
      "t": "tile",
      "lead": "build_outlined",
      "title": "Update old kinds",
-     "sub": "Update older notes to the current format"
+     "sub": "Update older pages to the current format"
     },
     {
      "t": "tile",
@@ -103,7 +103,7 @@
      "t": "tile",
      "lead": "manage_search",
      "title": "Semantic search",
-     "sub": "Find notes by meaning"
+     "sub": "Find pages by meaning"
     }
    ]
   }
