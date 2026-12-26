@@ -68,7 +68,7 @@ void main() {
       'All · 6',
       'gadget · 1',
       'Ideas · 1',
-      'Notes · 1',
+      'Pages · 1',
       'Organizations · 1',
       'People · 2',
     ]);
