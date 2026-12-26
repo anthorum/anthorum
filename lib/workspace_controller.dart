@@ -957,6 +957,10 @@ class WorkspaceController extends ChangeNotifier {
 
   Future<bool> save({bool syncAfter = true}) => _save(syncAfter: syncAfter);
 
+  /// How long a refused save waits for its next try.
+  @visibleForTesting
+  Duration saveRetry = const Duration(seconds: 20);
+
   UnsavedTextStore? _unsaved;
   @visibleForTesting
   set unsavedStore(UnsavedTextStore value) => _unsaved = value;
