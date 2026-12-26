@@ -46,8 +46,19 @@ jobs:
           cd ../anthorum_scan
           dart test -j 1
 
+  # The script that swaps the app during an update runs only on Windows.
+  windows:
+    timeout-minutes: 30
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: ./.github/actions/flutter
+        with:
+          native: "false"
+      - run: flutter test test/updates/desktop_updater_test.dart
+
   report:
-    needs: [integration, without-extensions, timing]
+    needs: [integration, without-extensions, timing, windows]
     if: always() && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     permissions:
@@ -59,7 +70,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           TITLE: Nightly integration run did not pass
-          STATE: ${{ needs.integration.result == 'success' && needs.without-extensions.result == 'success' && needs.timing.result == 'success' && 'good' || 'bad' }}
+          STATE: ${{ needs.integration.result == 'success' && needs.without-extensions.result == 'success' && needs.timing.result == 'success' && needs.windows.result == 'success' && 'good' || 'bad' }}
           TEXT: |
-            The nightly integration tests ended as "${{ needs.integration.result }}", the tests of the app without its extensions as "${{ needs.without-extensions.result }}", the time limits as "${{ needs.timing.result }}", at ${{ github.sha }}. "cancelled" with no steps means that GitHub had no free Mac, so nothing was tested.
+            The nightly integration tests ended as "${{ needs.integration.result }}", the tests of the app without its extensions as "${{ needs.without-extensions.result }}", the time limits as "${{ needs.timing.result }}", the update on Windows as "${{ needs.windows.result }}", at ${{ github.sha }}. "cancelled" with no steps means that GitHub had no free Mac, so nothing was tested.
         run: ./tool/ci_issue.sh "$STATE" "$TITLE" "$TEXT"

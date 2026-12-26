@@ -6,7 +6,7 @@ import 'package:anthorum/thesis/project_build.dart';
 import 'package:anthorum_ui/vault_storage.dart';
 import 'package:anthorum_core/anthorum_core.dart' show TypstProject;
 
-import '../test/fixtures/typst_project.dart';
+import '../../test/fixtures/typst_project.dart';
 
 /// Builds a Typst project with the app's native Typst: the main file's
 /// directory is the compiler root, and `final=true` drops `#draft[...]`.

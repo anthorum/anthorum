@@ -9,7 +9,7 @@ import 'package:anthorum/vault_worker.dart';
 
 /// Profile-only regression for disposing a worker while an Android SAF read is
 /// active. The marker and name guard make every write disposable `_index`
-/// maintenance on the coordinator-created audit vault.
+/// maintenance on the audit vault.
 void main() {
   IntegrationTestWidgetsFlutterBinding.ensureInitialized();
 
@@ -58,6 +58,7 @@ void main() {
       expect(replacementEvents.whereType<WorkFailedEvent>(), isEmpty);
       expect(replacementEvents.last, isA<WorkDoneEvent>());
     },
-    skip: !Platform.isAndroid,
+    // The phone needs the throwaway vault `AnthorumAuditVault` open in the test app.
+    skip: !Platform.isAndroid || !const bool.fromEnvironment('AUDIT_VAULT'),
   );
 }

@@ -20,8 +20,8 @@ import 'package:anthorum/scanner.dart';
 import 'package:anthorum/vault.dart';
 import 'package:anthorum/vault_registry.dart';
 
-import '../test/support/main_places.dart';
-import 'p21_inputs.dart';
+import '../../test/support/main_places.dart';
+import 'model_inputs.dart';
 
 const _modelDirEnv = 'P21_MODEL_DIR';
 const _vaultDirEnv = 'P21_VAULT_ROOT';
@@ -37,7 +37,7 @@ Future<void> main() async {
     }
   });
 
-  testWidgets('P21 native semantic search end to end', (tester) async {
+  testWidgets('native semantic search end to end', (tester) async {
     if (!Platform.isMacOS && !Platform.isAndroid) {
       markTestSkipped('P21 native acceptance targets macOS and Android.');
     }

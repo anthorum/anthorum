@@ -14,7 +14,7 @@ Future<({Directory model, Directory? vault})?> awaitP21Inputs() async {
   for (var i = 0; i < 1200; i++) {
     if (File('${dir.path}/.done').existsSync()) {
       await File('${dir.path}/verified').writeAsString('verified\n');
-      final vault = Directory('${dir.path}/TyLog');
+      final vault = Directory('${dir.path}/Anthorum');
       return (model: dir, vault: vault.existsSync() ? vault : null);
     }
     await Future<void>.delayed(const Duration(milliseconds: 500));

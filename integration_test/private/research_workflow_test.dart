@@ -24,8 +24,8 @@ import 'package:anthorum/saved_searches.dart';
 import 'package:anthorum/vault.dart';
 import 'package:anthorum/vault_registry.dart';
 
-import '../test/support/main_places.dart';
-import 'p21_inputs.dart';
+import '../../test/support/main_places.dart';
+import 'model_inputs.dart';
 
 const _modelEnv = 'P21_MODEL_DIR';
 const _vaultEnv = 'P21_VAULT_ROOT';
@@ -40,7 +40,7 @@ Future<void> main() async {
     }
   });
 
-  testWidgets('P23 complete research workflow', (tester) async {
+  testWidgets('complete research workflow', (tester) async {
     final skipped = <String>[];
     void skip(String step, String reason) {
       skipped.add('$step: $reason');

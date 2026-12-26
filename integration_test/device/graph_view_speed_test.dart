@@ -35,7 +35,7 @@ void main() {
   IntegrationTestWidgetsFlutterBinding.ensureInitialized();
   final binding = IntegrationTestWidgetsFlutterBinding.instance;
 
-  testWidgets('P22 GraphView mount and node selection latency', (tester) async {
+  testWidgets('GraphView mount and node selection latency', (tester) async {
     const sampleCount = 100;
     final graph = _representativeBoundedGraph();
     final openSamples = <int>[];

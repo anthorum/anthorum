@@ -28,6 +28,17 @@ Run them by hand, with made-up data or a copy, never on a live vault. Without th
 | `packages/anthorum_core/test/table/typst_table_vault_copy_test.dart` | `ANTHORUM_TABLES_VAULT=<vault copy>` | every table read and edited |
 | `test/family/` board and views | `RENDER_DIR=<folder>` | saves pictures beside the checks |
 
+## Tests in the running app
+
+`integration_test/` holds the tests that need the real engine or a device:
+
+- `ci/`: run on a Mac every night and before a release (`integration.yml`), by `make verify` and, on a phone, by `make verify-android`. A new file runs by itself, so it must need no account, no phone and no file of yours.
+- `device/`: `make verify-android` only. Frames, the graph's speed, the worker and Android's folder access. `editor_frames_test` and `plain_editor_frames_test` need `--dart-define=P12_FRAME_GATE=true`; `vault_worker_saf_shutdown_test` needs `--dart-define=AUDIT_VAULT=true` and a throwaway vault named `AnthorumAuditVault` open in the test app.
+- `private/`: started by hand with files of your own: a model (`P21_MODEL_DIR`), a vault copy (`P21_VAULT_ROOT`, `ANTHORUM_PRIVATE_GRAPH_ROOT`) or PDFs (`ANTHORUM_PRIVATE_PDF_ROOT`). The head of each file says how. On Android the test waits until the computer has pushed the files.
+- `every_button_test.dart`: [every-button.md](every-button.md).
+
+A test that does not fit a platform says `skip:`, never `return`: a `return` reports a pass.
+
 ## Widget tests
 
 - A widget test does no real file I/O: under the test's fake clock it never completes and the test hangs. Use an in-memory storage fake, or wrap the I/O in `tester.runAsync`.

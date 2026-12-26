@@ -35,7 +35,7 @@ import 'package:anthorum_ui/desktop.dart';
 ///
 /// Native Typst genuinely works here — `RustLib.init()` is per-isolate over a
 /// process-wide FRB handler, pinned by
-/// `integration_test/vault_worker_native_test.dart`.
+/// `integration_test/ci/vault_worker_test.dart`.
 
 // ── Boot ─────────────────────────────────────────────────────────────────────
 

@@ -10,7 +10,7 @@ import 'package:integration_test/integration_test.dart';
 import 'package:anthorum/rich_editor.dart';
 import 'package:anthorum/widgets/virtual_plain_editor.dart';
 
-import 'support/editor_frame_metrics.dart';
+import '../support/editor_frame_metrics.dart';
 
 // Device acceptance/diagnostic runs, not host regression checks: opt in with
 // --dart-define=P12_FRAME_GATE=true (see plan P12).
@@ -23,7 +23,7 @@ const _window = bool.fromEnvironment('P12_WINDOW');
 void main() {
   IntegrationTestWidgetsFlutterBinding.ensureInitialized();
 
-  testWidgets('P12 production long-note editor five-minute frame gate', (
+  testWidgets('production long-note editor five-minute frame gate', (
     tester,
   ) async {
     var savedSource = _source;

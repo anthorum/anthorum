@@ -139,6 +139,8 @@ jobs:
         env:
           ANTHORUM_ENGINE: ${{ github.workspace }}/packages/anthorum_engine/target/debug/anthorum-engine
         run: |
+          # part_of_mixed_test reads new notes with the core of 0.30.0.
+          git fetch --depth 1 origin tag v0.30.0+189
           files=$(python3 ../../tool/ci_shard.py test ${{ matrix.part }} ${{ strategy.job-total }})
           dart test $files
 

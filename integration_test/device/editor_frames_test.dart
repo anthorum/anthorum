@@ -7,7 +7,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
 import 'package:anthorum/rich_editor.dart';
 
-import 'support/editor_frame_metrics.dart';
+import '../support/editor_frame_metrics.dart';
 
 // Device acceptance/diagnostic runs, not host regression checks: opt in with
 // --dart-define=P12_FRAME_GATE=true (see plan P12).
@@ -19,7 +19,7 @@ void main() {
   debugEnableEditorWindow = const bool.fromEnvironment('P12_WINDOW');
   debugWindowScrollCompensation = !const bool.fromEnvironment('P12_NO_COMP');
 
-  testWidgets('P12 formatted long-note five-minute stage-budget diagnostic', (
+  testWidgets('formatted long-note five-minute stage-budget diagnostic', (
     tester,
   ) async {
     var savedSource = _source;

@@ -1827,7 +1827,6 @@
         "tool/build_macos_arm64.sh",
         "tool/bump_version.py",
         "tool/changelog_section.sh",
-        "tool/ci_integration_tests.txt",
         "tool/ci_scope.py",
         "tool/ci_shard.py",
         "tool/cloud_setup.sh",

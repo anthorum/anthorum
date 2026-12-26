@@ -5,7 +5,7 @@ import 'package:test/test.dart';
 import 'package:tylog_core/tylog_core.dart';
 
 void main() {
-  final path = Platform.environment['W61_NOTES']!;
+  final path = Platform.environment['PROBE_NOTES']!;
   final notes =
       (jsonDecode(File(path).readAsStringSync()) as Map<String, dynamic>).map(
         (key, value) => MapEntry(key, value as String),

@@ -35,7 +35,7 @@ Future<String?> _resolveGraphRoot() async {
   // ignore: avoid_print
   print('P22_READY ${dir.path}');
   for (var i = 0; i < 1800; i++) {
-    if (File('${dir.path}/.done').existsSync()) return '${dir.path}/TyLog';
+    if (File('${dir.path}/.done').existsSync()) return '${dir.path}/Anthorum';
     await Future<void>.delayed(const Duration(milliseconds: 500));
   }
   throw StateError('Handshake timed out waiting for the pushed vault.');
@@ -44,7 +44,7 @@ Future<String?> _resolveGraphRoot() async {
 void main() {
   final binding = IntegrationTestWidgetsFlutterBinding.ensureInitialized();
   testWidgets(
-    'P22 private graph route and note navigation',
+    'private graph route and note navigation',
     (tester) async {
       final root = await _resolveGraphRoot();
       if (root == null) {
