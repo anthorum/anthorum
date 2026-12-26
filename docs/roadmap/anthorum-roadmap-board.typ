@@ -2070,7 +2070,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
 #tylog.task(
   id: "SC.11",
   text: "OpenLabTwin exporter writes the Anthorum note names in its own repository too (scripts/export_tylog.py and...",
-  status: "todo",
+  status: "done",
   tags: ("g7",),
   properties: (column: "backlog"),
 )
