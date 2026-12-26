@@ -42,12 +42,28 @@ class _AnyCaseStorage extends LocalVaultStorage {
 class _BusyStorage extends LocalVaultStorage {
   _BusyStorage(super.root);
   Future<void> Function(String path)? afterWrite;
+  Future<void> Function(String path)? beforeWrite;
   String? refused;
+  bool Function(String path)? refuses;
+
+  void _check(String path) {
+    if (path == refused || (refuses?.call(path) ?? false)) {
+      throw FileSystemException('Refused', path);
+    }
+  }
+
   @override
   Future<void> writeText(String path, String text) async {
-    if (path == refused) throw FileSystemException('Refused', path);
+    _check(path);
+    await beforeWrite?.call(path);
     await super.writeText(path, text);
     await afterWrite?.call(path);
+  }
+
+  @override
+  Future<void> writeBytes(String path, List<int> bytes) async {
+    _check(path);
+    await super.writeBytes(path, bytes);
   }
 }
 
@@ -381,6 +397,59 @@ void main() {
       },
     );
   }
+
+  group('a new title that keeps the file, with text from outside', () {
+    const path = 'notes/old-stem.typ';
+    late _BusyStorage busyStorage;
+
+    setUp(() async {
+      busyStorage = await busy();
+      workspace.replaceNote(path, await storage.readText(path));
+      workspace.edit('${workspace.source}Typed here\n');
+      expect(await workspace.save(syncAfter: false), isTrue);
+      await append(path, 'Added outside\n');
+    });
+
+    Future<List<String>> copies() async => [
+      for (final entry in await storage.list(path: '.anthorum/conflicts'))
+        if (!entry.path.endsWith('.json')) await storage.readText(entry.path),
+    ];
+
+    test('keeps that text before the page is written', () async {
+      List<String>? atWrite;
+      busyStorage.afterWrite = (written) async {
+        if (written == path) atWrite ??= await copies();
+      };
+      final result = await workspace.renameNote(path, 'Old-Stem');
+      expect(result.succeeded, isTrue, reason: result.message);
+      expect(result.path, path);
+      expect(atWrite, contains(contains('Added outside')));
+      expect(await storage.readText(path), contains('Typed here'));
+      final conflict = (await loadSyncConflicts(workspace.vault!)).single;
+      expect(
+        await storage.readText(conflict.remoteSnapshot!),
+        contains('Added outside'),
+      );
+    });
+
+    test('writes nothing when that text cannot be kept', () async {
+      busyStorage.refuses = (written) =>
+          written.startsWith('.anthorum/conflicts/');
+      final result = await workspace.renameNote(path, 'Old-Stem');
+      expect(result.succeeded, isFalse);
+      expect(await storage.readText(path), contains('Added outside'));
+    });
+
+    test('keeps it also when the conflicts are read meanwhile', () async {
+      busyStorage.beforeWrite = (written) async {
+        // As a sync or the start screen does; the copy equals the page still.
+        if (written == path) await loadSyncConflicts(workspace.vault!);
+      };
+      final result = await workspace.renameNote(path, 'Old-Stem');
+      expect(result.succeeded, isTrue, reason: result.message);
+      expect(await copies(), contains(contains('Added outside')));
+    });
+  });
 
   test('a page that never stops changing keeps its name', () async {
     final busyStorage = await busy();

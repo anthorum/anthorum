@@ -67,8 +67,8 @@ void main() {
                 remoteBytes: 10,
                 remoteExists: true,
                 readsAsPage: (_) async {
-                  checks++;
-                  throw StateError('no compiler');
+                  if (++checks == 1) throw StateError('no compiler');
+                  return true;
                 },
               ),
             ),
@@ -83,7 +83,13 @@ void main() {
     await tester.pumpAndSettle();
     expect(checks, 1);
     expect(decision, isNull);
-    expect(find.textContaining("can't be joined safely"), findsOneWidget);
+    expect(find.textContaining("can't be joined safely"), findsNothing);
+    expect(find.textContaining('could not be checked'), findsOneWidget);
+    // The next try checks again.
+    await tester.tap(find.byType(FilledButton).last);
+    await tester.pumpAndSettle();
+    expect(checks, 2);
+    expect(decision?.resolution, SyncConflictResolution.merge);
   });
 
   testWidgets('review one by one opens each until one is left open', (
