@@ -4630,6 +4630,8 @@ Owner, 2026-12-24: is real-time work on one document possible? Plan it and build
 - [ ] `G5` LV.4 Show who else has the note open and where their caret is (after LV.3; through the design system, with frames)
 - [ ] `G5` LV.5 Mac and phone check of typing together, on one router with the internet off (after LV.3; needs the owner's devices)
 - [ ] `G5` LV.6 Group space members reach each other over the live link, and their changes travel by themselves instead of by file (after LV.5)
+- [ ] `G5` LV.7 Two devices paired on one group space share the space's private bookkeeping (`_system/group/`: who I am, agreed state, changes seen): the first sync asks about up to three files, and the answer gives both devices the same member (found with made-up vaults on 0.50.1, 2026-12-26); done-when: a test pairs two members after a swap by file, nothing is asked and each keeps its own member (files: packages/anthorum_core/lib/sync_paths.dart, packages/anthorum_core/lib/src/group_space.dart, test/p2p_peer_sync_test.dart)
+- [ ] `later` LV.8 A group space's Shares offers "Sync by itself": a code that pairs that space only, whichever vault is open on the other device, and is refused by any other vault; Send changes goes away for a paired member (new feature, after the freeze ends on 2027-01-22; goes with LV.6); done-when: a test shows that the code opened from a private vault pairs the group space and moves no private note (files: lib/widgets/group_sheet.dart, lib/app_mobile/group_flow.dart, lib/p2p/pairing_code.dart)
 
 ## STU. Studio PC health (2026-12-22)
 
