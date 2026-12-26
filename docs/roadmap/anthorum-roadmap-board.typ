@@ -4068,14 +4068,14 @@ This is the one list of planned work. Every planned task is on it, under its goa
 #tylog.task(
   id: "CON.21",
   text: "The two biggest scripts become modules: tool/transcribe_worker.py (speech, model client, translation,...",
-  status: "todo",
+  status: "done",
   tags: ("g11",),
 )
 
 #tylog.task(
   id: "FAST.60",
   text: "The command line can link a note from the daily page and make a note from a file: daily_append wraps its...",
-  status: "todo",
+  status: "done",
   tags: ("g11",),
 )
 
