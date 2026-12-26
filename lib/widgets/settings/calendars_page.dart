@@ -2,14 +2,14 @@ import 'dart:async';
 
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
-import '../app_icons.dart';
-import '../constants.dart';
+import '../../ds/app_icons.dart';
+import '../../ds/constants.dart';
 import '../../calendar_feeds.dart' show isValidFeedUrl;
 import '../../calendar_link.dart';
 import '../../date_format.dart' show shortStamp;
-import '../dialogs.dart';
+import '../../ds/dialogs.dart';
 import '../settings_sheet.dart';
-import '../snack.dart';
+import '../../ds/snack.dart';
 import 'settings_page.dart';
 import 'device_only_switch.dart';
 import '../../lab_results.dart';

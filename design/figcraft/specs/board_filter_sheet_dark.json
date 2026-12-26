@@ -2,7 +2,7 @@
  "name": "Board filter sheet · Dark",
  "page": "Sheets & Dialogs",
  "mode": "dark",
- "source": "lib/widgets/board_filter.dart",
+ "source": "lib/table/board_filter.dart",
  "slot": 125,
  "top": [
   {

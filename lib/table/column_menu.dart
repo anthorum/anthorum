@@ -1,10 +1,10 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:anthorum_core/table.dart';
 
-import '../widgets/constants.dart';
-import '../widgets/dialogs.dart';
-import '../widgets/ds/app_sheet.dart';
-import '../widgets/snack.dart';
+import '../ds/constants.dart';
+import '../ds/dialogs.dart';
+import '../ds/app_sheet.dart';
+import '../ds/snack.dart';
 import 'database_controller.dart';
 
 /// Lists the columns; choosing one opens its [showColumnMenu].

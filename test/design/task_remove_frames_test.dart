@@ -5,7 +5,7 @@ import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:anthorum/models.dart';
-import 'package:anthorum/widgets/constants.dart';
+import 'package:anthorum/ds/constants.dart';
 import 'package:anthorum/widgets/task_fields.dart';
 import 'package:anthorum/widgets/task_remove.dart';
 import 'package:anthorum/widgets/task_row.dart';

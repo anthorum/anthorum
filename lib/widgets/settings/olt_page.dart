@@ -4,7 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../olt/olt_client.dart';
 import '../../olt/olt_cache.dart';
-import '../constants.dart';
+import '../../ds/constants.dart';
 
 class OltSection extends StatefulWidget {
   const OltSection({super.key, this.client, this.directory});

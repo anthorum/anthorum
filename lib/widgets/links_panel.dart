@@ -1,10 +1,10 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:anthorum_core/anthorum_core.dart' show LinkStatus;
 
-import 'app_icons.dart';
+import '../ds/app_icons.dart';
 import '../models.dart';
 import '../scanner.dart';
-import 'constants.dart';
+import '../ds/constants.dart';
 
 class LinksPanel extends StatelessWidget {
   const LinksPanel({

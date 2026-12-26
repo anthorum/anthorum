@@ -3,10 +3,10 @@ import 'package:anthorum_core/graph.dart' show NoteOrigin;
 
 import '../atlas.dart';
 import '../atlas_views.dart';
-import 'constants.dart';
-import 'app_icons.dart';
-import 'ds/app_sheet.dart';
-import 'ds/library_toolbar.dart';
+import '../ds/constants.dart';
+import '../ds/app_icons.dart';
+import '../ds/app_sheet.dart';
+import '../ds/library_toolbar.dart';
 
 const _originLabels = {
   NoteOrigin.typed: 'Typed',

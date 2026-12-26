@@ -2,9 +2,9 @@ import 'dart:async';
 import 'package:material_ui/material_ui.dart';
 import '../../battery_mode.dart';
 import '../../login_start.dart';
-import '../constants.dart';
+import '../../ds/constants.dart';
 import '../settings_sheet.dart';
-import '../snack.dart';
+import '../../ds/snack.dart';
 import 'scope_note.dart';
 import 'settings_page.dart';
 

@@ -10,7 +10,7 @@ import 'package:anthorum/p2p/p2p_service.dart';
 import 'package:anthorum/p2p/peer_entry.dart';
 import 'package:anthorum/table/conflict_dialog.dart';
 import 'package:anthorum/vault.dart';
-import 'package:anthorum/widgets/constants.dart';
+import 'package:anthorum/ds/constants.dart';
 import 'package:anthorum/widgets/settings/devices_page.dart';
 import 'package:anthorum/widgets/sync_conflict_dialog.dart';
 import 'package:anthorum/widgets/sync_dashboard.dart';

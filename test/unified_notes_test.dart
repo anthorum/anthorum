@@ -1,7 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:anthorum/table/content_list.dart';
-import 'package:anthorum/widgets/loading.dart';
+import 'package:anthorum/ds/loading.dart';
 import 'package:anthorum/widgets/work_surface.dart';
 import 'package:anthorum_core/models.dart';
 

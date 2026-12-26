@@ -2,8 +2,8 @@ import 'dart:math' as math;
 
 import 'package:flutter/gestures.dart' show kDoubleTapTimeout;
 import 'package:material_ui/material_ui.dart';
-import 'widgets/app_icons.dart';
-import 'widgets/constants.dart';
+import 'ds/app_icons.dart';
+import 'ds/constants.dart';
 
 import 'date_format.dart';
 

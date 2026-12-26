@@ -66,4 +66,4 @@ Code questions (callers, impact, declarations, type uses, imports): `tool/explor
 - `STALE` on line 1: map older than HEAD or uncommitted edits (it rebuilds itself). "Word matches" are hints; check them.
 - Text, literals, design JSON and widget internals: use grep.
 - `tool/explore.sh --audit` keeps the list of a total audit: every file, what is read, what is not (`docs/dev/audit.md`).
-- `tool/explore.sh --cycles` lists import cycles, imports against the layers and the biggest libraries. CI fails when a pull request raises one of these numbers: put new code in a library of its own, in the right layer (`LAYERS` in `tool/cycles.py`), not into `lib/app_mobile.dart`.
+- `tool/explore.sh --cycles` lists import cycles, imports against the layers and the biggest libraries. CI fails on any cycle or upward import, and when the biggest library grows: put new code in a library of its own, in the right layer (`LAYERS` in `tool/cycles.py`), not into `lib/app_mobile.dart`.

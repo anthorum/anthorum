@@ -1,8 +1,8 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:anthorum/models.dart';
-import 'package:anthorum/widgets/ds/app_section.dart';
-import 'package:anthorum/widgets/task_agenda.dart';
+import 'package:anthorum/ds/app_section.dart';
+import 'package:anthorum/task_agenda.dart';
 import 'package:anthorum/widgets/task_list.dart';
 import 'package:anthorum/widgets/task_row.dart';
 import 'package:anthorum/widgets/work_surface.dart';

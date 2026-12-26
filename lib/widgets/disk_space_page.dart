@@ -22,9 +22,9 @@ import 'package:path_provider/path_provider.dart';
 
 import '../platform_file_actions.dart';
 import '../vault_storage.dart' show AndroidTreeVaultStorage;
-import 'app_icons.dart';
-import 'constants.dart';
-import 'ds/app_empty_state.dart';
+import '../ds/app_icons.dart';
+import '../ds/constants.dart';
+import '../ds/app_empty_state.dart';
 import 'size_tree_view.dart';
 import '../desktop.dart';
 

@@ -24,7 +24,7 @@ import 'package:anthorum/vault_registry.dart';
 import 'package:anthorum/vault_storage.dart';
 import 'package:anthorum/workspace_controller.dart';
 import 'package:anthorum/kind_registry.dart';
-import 'package:anthorum/widgets/constants.dart';
+import 'package:anthorum/ds/constants.dart';
 import 'package:anthorum/vault.dart' show Vault, emptyDailyTemplate;
 import 'support/temp_dir.dart';
 

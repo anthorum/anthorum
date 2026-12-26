@@ -4,9 +4,9 @@ import 'package:anthorum_core/anthorum_core.dart'
     show Ontology, incomingRelations;
 
 import '../models.dart';
-import 'constants.dart';
-import 'ds/app_sheet.dart';
-import 'ds/property_pill.dart';
+import '../ds/constants.dart';
+import '../ds/app_sheet.dart';
+import '../ds/property_pill.dart';
 
 /// Parent chips and the reverse, grouped view of an entity's children.
 class EntityRelationships extends StatefulWidget {

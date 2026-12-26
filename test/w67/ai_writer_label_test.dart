@@ -5,7 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:anthorum/ai/ai_settings.dart';
 import 'package:anthorum/widgets/settings/ai_page.dart';
-import 'package:anthorum/widgets/settings_sheet.dart';
+import 'package:anthorum/widgets/settings/settings_catalog.dart';
 import 'package:anthorum_core/anthorum_core.dart';
 
 class _MemoryStorage extends Fake implements VaultStorage {
@@ -20,6 +20,7 @@ class _MemoryStorage extends Fake implements VaultStorage {
 }
 
 SettingsSheet _sheet(VaultStorage storage) => SettingsSheet(
+  entries: settingsSearchEntries,
   vaultPath: '/vault',
   storage: storage,
   syncStatusSubtitle: 'Offline',

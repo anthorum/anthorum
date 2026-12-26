@@ -4,7 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:anthorum/table/database_controller.dart';
 import 'package:anthorum/table/database_screen.dart';
 import 'package:anthorum/table/table_grid.dart';
-import 'package:anthorum/widgets/ds/ds.dart';
+import 'package:anthorum/ds/ds.dart';
 import 'package:anthorum_core/table.dart';
 
 const _columns = [

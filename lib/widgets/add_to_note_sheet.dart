@@ -2,7 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../controlled_editor.dart';
 import '../rich_editor.dart';
-import 'ds/ds.dart';
+import '../ds/ds.dart';
 
 /// Width of "Add to note" next to its button on a large window: four columns.
 const kAddToNoteWidth = 680.0;

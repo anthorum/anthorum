@@ -7,7 +7,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../bot_vault/decisions.dart';
 import '../../diagnostics/app_log.dart';
 import '../../workspace_controller.dart';
-import '../constants.dart';
+import '../../ds/constants.dart';
 import '../extension_error.dart';
 
 String _itemId(NoteRef note) =>

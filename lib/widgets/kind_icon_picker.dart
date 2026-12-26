@@ -1,6 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
-import 'constants.dart';
+import '../ds/constants.dart';
 
 class KindIconPicker extends StatelessWidget {
   const KindIconPicker({

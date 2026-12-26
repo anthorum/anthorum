@@ -1,5 +1,5 @@
 import 'package:anthorum/table/table_grid.dart';
-import 'package:anthorum/widgets/ds/property_pill.dart';
+import 'package:anthorum/ds/property_pill.dart';
 import 'package:anthorum_core/table.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';

@@ -2,7 +2,7 @@
 import 'dart:io';
 
 import 'package:anthorum/nextcloud_sync.dart';
-import 'package:anthorum/nextcloud_sync/nfc.dart';
+import 'package:anthorum/nfc.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 typedef _Args = ({String body, String rootPath, bool includeNonSyncable});

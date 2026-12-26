@@ -1,7 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
-import '../constants.dart';
-import '../ds/app_sheet.dart';
+import '../../ds/constants.dart';
+import '../../ds/app_sheet.dart';
 
 /// Asks before a scanned or pasted code pairs this vault with another
 /// device's: names both vaults and warns when they look like different ones,

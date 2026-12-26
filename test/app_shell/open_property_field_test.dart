@@ -1,4 +1,4 @@
-import 'package:anthorum/widgets/ds/property_field.dart';
+import 'package:anthorum/ds/property_field.dart';
 import 'package:anthorum_core/table.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';

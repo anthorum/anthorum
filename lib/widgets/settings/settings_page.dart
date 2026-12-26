@@ -1,5 +1,5 @@
 import 'package:material_ui/material_ui.dart';
-import '../constants.dart';
+import '../../ds/constants.dart';
 
 /// One Settings page: a title bar with back arrow and a scrolling list.
 class SettingsPage extends StatelessWidget {

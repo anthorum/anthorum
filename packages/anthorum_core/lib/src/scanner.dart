@@ -4,10 +4,10 @@ import 'dart:convert';
 import 'dart:typed_data';
 
 import 'package:crypto/crypto.dart';
-import 'package:unorm_dart/unorm_dart.dart' as unorm;
 
 import 'graph_note_claims.dart' show NoteClaimsCache, claimsByNote;
 import 'helper_name.dart';
+import 'link_resolver.dart';
 import 'models.dart';
 import 'ontology.dart';
 import 'part_of.dart';
@@ -16,6 +16,7 @@ import 'storage.dart';
 import 'typst_projects.dart';
 import 'values.dart';
 
+export 'link_resolver.dart';
 export 'values.dart' show unescapeMarkup;
 
 part 'scanner/call_merge.dart';

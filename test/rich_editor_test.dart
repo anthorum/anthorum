@@ -6,7 +6,7 @@ import 'package:flutter/gestures.dart' show kDoubleTapTimeout;
 import 'package:flutter/foundation.dart'
     show debugDefaultTargetPlatformOverride;
 import 'package:material_ui/material_ui.dart';
-import 'package:anthorum/widgets/app_icons.dart';
+import 'package:anthorum/ds/app_icons.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/rendering.dart';
 import 'package:anthorum_core/anthorum_core.dart' show boardColumnLabel;

@@ -1,4 +1,4 @@
-import 'enrich.dart';
+import 'enrich_mentions.dart';
 import 'models.dart';
 
 /// Deterministic scan of a note's body for equipment titles and aliases.

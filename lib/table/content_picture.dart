@@ -2,7 +2,7 @@ import 'dart:typed_data';
 
 import 'package:material_ui/material_ui.dart';
 
-import '../widgets/kept_picture.dart';
+import '../ds/kept_picture.dart';
 
 /// The small round picture of an item, such as a face, or [icon] while there
 /// is none.

@@ -6,7 +6,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:anthorum/vault.dart';
 import 'package:anthorum/widgets/board_table.dart';
-import 'package:anthorum/widgets/constants.dart';
+import 'package:anthorum/ds/constants.dart';
 import 'package:anthorum/widgets/gantt_view.dart';
 import 'package:anthorum/widgets/unified_board.dart';
 import 'package:anthorum_core/anthorum_core.dart';

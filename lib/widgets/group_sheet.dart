@@ -2,9 +2,9 @@ import 'package:material_ui/material_ui.dart';
 import 'package:anthorum_core/anthorum_core.dart' show GroupCopy, GroupSpace;
 
 import '../group_spaces.dart' show GroupFile;
-import 'ds/app_section.dart';
-import 'ds/app_sheet.dart';
-import 'ds/app_tile.dart';
+import '../ds/app_section.dart';
+import '../ds/app_sheet.dart';
+import '../ds/app_tile.dart';
 
 /// Shares in a group space (GW.1b): send your changes as a file, invite a
 /// new member, the members and how each one syncs, and the keep-both

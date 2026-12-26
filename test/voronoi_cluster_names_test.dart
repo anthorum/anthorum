@@ -2,7 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter/semantics.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:anthorum/voronoi_view.dart';
-import 'package:anthorum/widgets/loading.dart';
+import 'package:anthorum/ds/loading.dart';
 import 'package:anthorum_core/anthorum_core.dart';
 
 import 'support/settle.dart';
