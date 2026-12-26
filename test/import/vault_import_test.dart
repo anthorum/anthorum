@@ -160,6 +160,49 @@ void main() {
     expect(report.details.join('\n'), contains('used x/a/pic.png'));
   });
 
+  test('a Markdown link to an imported page is a page link', () async {
+    const links = [
+      '[one](Amber.md)',
+      '[two](../pages/Sea%20glass.md)',
+      '[three](<Sea glass.md#Green part>)',
+      '[four](../journals/2025_01_02.md)',
+      // Left as they are:
+      '[gone](Gone.md)',
+      '[site](https://example.org/Amber.md)',
+      '![picture](Amber.md)',
+      '`[code](Amber.md)`',
+      '```\n[code](Amber.md)\n```',
+      '[twice](Twin.md)',
+    ];
+    await source.writeText('pages/Links.md', links.join('\n\n'));
+    await source.writeText('pages/Amber.md', 'a');
+    await source.writeText('pages/Sea glass.md', 'b');
+    await source.writeText('journals/2025_01_02.md', 'c');
+    await source.writeText('pages/Twin.md', 'd');
+    await source.writeText('pages/100% sure.md', 'f');
+    await source.writeText('pages/other/Twin.md', 'e');
+    for (final dialect in ['obsidian', 'logseq']) {
+      var seen = '';
+      await run(
+        dialect,
+        converter: (dialect, path, text) {
+          if (path.endsWith('Links.md')) seen = text;
+          return convert(dialect, path, text);
+        },
+      );
+      expect(seen.split('\n\n').take(4), [
+        '[[Amber|one]]',
+        '[[Sea glass|two]]',
+        '[[Sea glass#Green part|three]]',
+        // Only Logseq writes a journal's day with underscores.
+        dialect == 'logseq' ? '[[2025-01-02|four]]' : '[[2025_01_02|four]]',
+      ], reason: dialect);
+      expect(seen, endsWith(links.skip(4).join('\n\n')), reason: dialect);
+      await database.close();
+      database = AnthorumDatabase(NativeDatabase.memory());
+    }
+  });
+
   test('a note that fails is named and the others are imported', () async {
     await source.writeText('pages/Bad.md', 'x');
     await source.writeText('pages/Good.md', 'y');

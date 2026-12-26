@@ -16,10 +16,13 @@ String importAssetKey(String reference) => [
     if (part.isNotEmpty && part != '.') part == '..' ? '_up' : part,
 ].join('/');
 
-String _decoded(String text) {
+/// [text] with its `%20`s read, or as it is when they cannot be.
+String decodedReference(String text) {
   try {
     return Uri.decodeComponent(text);
   } on ArgumentError {
+    return text;
+  } on FormatException {
     return text;
   }
 }
@@ -79,7 +82,7 @@ class VaultImportAssets {
   /// several files fit as well as this one. Letter case does not count.
   ({String path, bool unsure})? find(String notePath, String reference) {
     final folder = notePath.split('/')..removeLast();
-    for (final text in {reference, _decoded(reference)}) {
+    for (final text in {reference, decodedReference(reference)}) {
       final parts = text.replaceAll(r'\', '/').split('/');
       // From the note's folder, then from the vault's.
       for (final from in [folder, const <String>[]]) {
@@ -154,7 +157,7 @@ class VaultImportAssets {
       }
       final place = _placed[found.path] ??= await _freePlace(found.path);
       copies[found.path] = place;
-      for (final text in {reference, _decoded(reference)}) {
+      for (final text in {reference, decodedReference(reference)}) {
         final key = importAssetKey(text);
         places[dialect == 'logseq' ? key.replaceFirst('assets/', '') : key] =
             place;
