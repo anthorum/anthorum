@@ -2,8 +2,8 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:anthorum/ai/api_keys.dart';
-import 'package:anthorum/folder_secrets.dart';
-import 'package:anthorum/secure_storage.dart';
+import 'package:anthorum_ui/folder_secrets.dart';
+import 'package:anthorum_ui/secure_storage.dart';
 import 'package:anthorum/widgets/settings/folder_lock_page.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';

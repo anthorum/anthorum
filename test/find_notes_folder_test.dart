@@ -1,6 +1,6 @@
 import 'dart:io';
 
-import 'package:anthorum/anthorum_home.dart';
+import 'package:anthorum_ui/anthorum_home.dart';
 import 'package:anthorum/vault.dart';
 import 'package:flutter_test/flutter_test.dart';
 

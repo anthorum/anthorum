@@ -1,7 +1,7 @@
 import 'dart:convert';
 import 'dart:io';
 
-import 'package:anthorum/anthorum_home.dart';
+import 'package:anthorum_ui/anthorum_home.dart';
 import 'package:anthorum_ui/error_text.dart';
 import 'package:anthorum/task_scheduler.dart';
 import 'package:anthorum/vault.dart';

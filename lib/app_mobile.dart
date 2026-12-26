@@ -122,6 +122,7 @@ import 'audio_note_writes.dart';
 
 import 'package:pdfrx/pdfrx.dart' show PdfDocument;
 import 'retrieval/semantic_search_controller.dart';
+import 'retrieval/vault_pages.dart';
 import 'preview_tree.dart';
 import 'rich_editor.dart';
 import 'rich_editor/divider_spec.dart';
@@ -148,7 +149,7 @@ import 'sync_notices.dart';
 import 'vault_registry.dart';
 import 'package:anthorum_ui/vault_storage.dart';
 import 'widgets/start_page.dart';
-import 'anthorum_home.dart';
+import 'package:anthorum_ui/anthorum_home.dart';
 
 import 'sample_vault.dart';
 import 'package:anthorum_ui/ds/constants.dart';
@@ -1564,6 +1565,14 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
         modelRoot: Directory(
           '${support.path}/models/multilingual-e5-small-ccc66d3',
         ),
+        pages: () {
+          final index = workspace.index;
+          final storage = workspace.vault?.storage;
+          if (workspace.entry != entry || index == null || storage == null) {
+            return null;
+          }
+          return vaultPages(index, storage);
+        },
       );
       _semantic = controller;
       await controller.init();

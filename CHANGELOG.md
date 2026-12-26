@@ -25,15 +25,10 @@ their history is in the commit log and the GitHub release notes.
 
 ### Fixed
 
-- When two agents or commands change one page at the same moment, the second one is told and changes nothing; work logs saved at the same moment each keep their line on the day page.
-- Class packs now also carry pictures that a page shows with a plain `#image`.
 - The Library finds everything that Search finds, also a page saved a moment ago. Lists for choosing a page open complete at once.
-- Scans: what you type while checking a page is kept after a short pause, not only when you leave the screen.
+- Search by meaning no longer shows pages that a sync removed, and a start reads only the pages that changed.
 - Search and the Library find words with or without accents: "acao" finds "Ação". They also find a page by its file name.
 - Search puts a short page about a word before a long day that mentions it often.
-- The health report also finds a password written after the Russian word for it.
-- `anthorum share-build --dry-run` writes nothing into the vault any more.
-- When a page could not be saved, Anthorum tries again every 20 seconds without another edit, and sync goes on after that.
 - Sync: two devices whose Nextcloud address differs only by a "/" at the end no longer send one small settings file back and forth at every sync.
 - A crash, a stopped app or a full disk no longer leaves half a file: settings, passwords, backups and files from the command line are written whole or stay as they were. A write that found no room also leaves no half copy behind.
 - When the list of extensions, calendars, page kinds or cluster names in a vault is damaged, a change is refused and says so. Before, the change could replace the whole list on all your devices. A change also keeps what a sync brought in a moment earlier.
@@ -169,6 +164,12 @@ their history is in the commit log and the GitHub release notes.
 - Markdown that an agent writes: lists with * or + and code between ~~~ lines arrive as lists and code.
 - A contact whose page could not be written is made by the next import.
 - Sync works with a cloud folder whose name has a space or an accent ("My Vault"), and notes in a new folder with `#`, `?` or `:` in its name reach the server.
+- When two agents or commands change one page at the same moment, the second one is told and changes nothing; work logs saved at the same moment each keep their line on the day page.
+- Class packs now also carry pictures that a page shows with a plain `#image`.
+- Scans: what you type while checking a page is kept after a short pause, not only when you leave the screen.
+- The health report also finds a password written after the Russian word for it.
+- `anthorum share-build --dry-run` writes nothing into the vault any more.
+- When a page could not be saved, Anthorum tries again every 20 seconds without another edit, and sync goes on after that.
 - Settings > Devices: a vault's page follows a running sync, and a device you removed, renamed or paused is right there when you go back.
 - Older versions, Activity and the Sync page say when they cannot be read, instead of "none" or an old state.
 - A voice recording is written to the device while you speak and stays there until its note is in the vault. When saving fails, the app says so and offers Try again; after a crash the recording is saved at the next start. Back while recording asks before it throws the sound away.

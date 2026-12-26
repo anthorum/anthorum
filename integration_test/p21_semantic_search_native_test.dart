@@ -15,6 +15,7 @@ import 'package:anthorum/database/anthorum_database.dart';
 import 'package:anthorum/knowledge_screen.dart';
 import 'package:anthorum/retrieval/semantic_model.dart';
 import 'package:anthorum/retrieval/semantic_search_controller.dart';
+import 'package:anthorum/retrieval/vault_pages.dart';
 import 'package:anthorum/scanner.dart';
 import 'package:anthorum/vault.dart';
 import 'package:anthorum/vault_registry.dart';
@@ -102,7 +103,11 @@ Future<void> main() async {
 
     late final SemanticSearchController controller;
     var controllerDisposed = false;
-    controller = SemanticSearchController(db: database, modelRoot: modelRoot);
+    controller = SemanticSearchController(
+      db: database,
+      modelRoot: modelRoot,
+      pages: () => vaultPages(index, vault.storage),
+    );
     addTearDown(() {
       if (!controllerDisposed) controller.dispose();
     });
@@ -199,9 +204,6 @@ Future<void> main() async {
 
     final stalePath = index.notesByPath.keys.last;
     await vault.storage.delete(stalePath);
-    await database.customStatement(
-      "DELETE FROM nodes WHERE json_extract(attributes_json, '\$.path') = '$stalePath'",
-    );
     index = await scanVaultStorage(vault.storage, force: true);
     workspace.index = index;
     workspace.notifyListeners();

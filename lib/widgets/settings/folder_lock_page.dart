@@ -11,7 +11,7 @@ import 'package:anthorum_core/anthorum_core.dart'
 import 'package:file_picker/file_picker.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../../folder_secrets.dart';
+import 'package:anthorum_ui/folder_secrets.dart';
 import '../anthorum_password_dialog.dart';
 import 'package:anthorum_ui/ds/dialogs.dart';
 import 'package:anthorum_ui/ds/app_tile.dart';
