@@ -44,12 +44,6 @@
      "title": "Duplicates"
     },
     {
-     "t": "tile",
-     "lead": "donut_large_outlined",
-     "title": "Disk space",
-     "sub": "What fills a folder, with trash and caches highlighted"
-    },
-    {
      "t": "section",
      "v": "Import"
     },
@@ -61,49 +55,9 @@
     },
     {
      "t": "tile",
-     "lead": "extension_outlined",
-     "title": "Extension packs",
-     "sub": "Manage courses or install a .anthorumpack"
-    },
-    {
-     "t": "tile",
      "lead": "cleaning_services_outlined",
      "title": "Clean up imported pages",
      "sub": "Remove empty Logseq drawers and trailing blanks"
-    },
-    {
-     "t": "section",
-     "v": "Advanced"
-    },
-    {
-     "t": "tile",
-     "lead": "refresh",
-     "title": "Rebuild index",
-     "sub": "Read every page again when search misses one"
-    },
-    {
-     "t": "tile",
-     "lead": "auto_fix_high",
-     "title": "Relink vault",
-     "sub": "Repair links after files were moved"
-    },
-    {
-     "t": "tile",
-     "lead": "build_outlined",
-     "title": "Update old kinds",
-     "sub": "Update older pages to the current format"
-    },
-    {
-     "t": "tile",
-     "lead": "account_tree_outlined",
-     "title": "Turn titles like A/B into parts of a page",
-     "sub": "\"A/B\" becomes page B, a part of page A"
-    },
-    {
-     "t": "tile",
-     "lead": "manage_search",
-     "title": "Semantic search",
-     "sub": "Find pages by meaning"
     }
    ]
   }

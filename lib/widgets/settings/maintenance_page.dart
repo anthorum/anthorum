@@ -49,19 +49,14 @@ class MaintenancePage extends StatelessWidget {
       children: [
         AppTile(
           icon: AppIcons.warning,
-          title: 'Problems',
+          title: Surface.maintenanceProblems.label,
           // A count draws the eye when something is wrong (#45).
           count: problems == null || problems == 0 ? null : problems,
           onTap: settings.onProblems,
         ),
-        if (settings.storage != null)
-          _LatestHealthReportTile(
-            storage: settings.storage!,
-            onOpenPath: settings.onOpenPath,
-          ),
         AppTile(
           icon: Icons.healing,
-          title: 'Repairs',
+          title: Surface.maintenanceRepairs.label,
           subtitle: 'Which device fixes pages, and which checks run',
           onTap: settings.workspace?.vault == null
               ? null
@@ -77,7 +72,7 @@ class MaintenancePage extends StatelessWidget {
         AppTile(
           key: const Key('maintenance-learned'),
           icon: Icons.school_outlined,
-          title: 'What Anthorum learned',
+          title: Surface.maintenanceLearned.label,
           subtitle: 'Names, answers and repairs. Forget or undo any of them',
           onTap: settings.workspace?.vault == null
               ? null
@@ -95,7 +90,7 @@ class MaintenancePage extends StatelessWidget {
         ),
         AppTile(
           icon: Icons.content_copy,
-          title: 'Duplicates',
+          title: Surface.maintenanceDuplicates.label,
           onTap: settings.workspace == null
               ? null
               : () => Navigator.of(context).push(
@@ -105,83 +100,79 @@ class MaintenancePage extends StatelessWidget {
                   ),
                 ),
         ),
-        AppTile(
-          icon: Icons.donut_large_outlined,
-          title: 'Disk space',
-          subtitle: 'What fills a folder, with trash and caches highlighted',
-          onTap: settings.storage == null
-              ? null
-              : () => Navigator.of(context).push(
-                  MaterialPageRoute<void>(
-                    settings: const RouteSettings(name: '$kSettingsRoute/disk'),
-                    builder: (_) => DiskSpacePage(storage: settings.storage!),
-                  ),
-                ),
-        ),
         // Bringing notes in (persona audit F-014: grouped by what they do).
         AppSection(
           title: 'Import',
           children: [
             AppTile(
               icon: Icons.drive_folder_upload_outlined,
-              title: 'Import vault',
+              title: Surface.maintenanceImport.label,
               subtitle: 'Convert a whole vault folder into Anthorum pages',
               onTap: () => unawaited(settings.onImportVault()),
             ),
             AppTile(
-              icon: Icons.extension_outlined,
-              title: 'Extension packs',
-              subtitle: 'Manage courses or install a .anthorumpack',
-              onTap: () => unawaited(settings.onInstallModule()),
-            ),
-            AppTile(
               icon: Icons.cleaning_services_outlined,
-              title: 'Clean up imported pages',
+              title: Surface.maintenanceCleanImport.label,
               subtitle: 'Remove empty Logseq drawers and trailing blanks',
               onTap: () => unawaited(settings.onStripImportNoise()),
             ),
           ],
         ),
-        // Repairs most people never need; each says when to use it.
-        AppSection(
-          title: 'Advanced',
-          children: [
-            AppTile(
-              icon: Icons.refresh,
-              title: 'Rebuild index',
-              subtitle: 'Read every page again when search misses one',
-              onTap: settings.onRebuildIndex,
-            ),
-            AppTile(
-              icon: Icons.auto_fix_high,
-              title: 'Relink vault',
-              subtitle: 'Repair links after files were moved',
-              onTap: settings.onRelinkVault,
-            ),
-            AppTile(
-              icon: Icons.build_outlined,
-              title: 'Update old kinds',
-              subtitle: 'Update older pages to the current format',
-              onTap: () => unawaited(settings.onMigrateEntityTypes()),
-            ),
-            AppTile(
-              icon: Icons.account_tree_outlined,
-              title: 'Turn titles like A/B into parts of a page',
-              subtitle: '"A/B" becomes page B, a part of page A',
-              onTap: settings.onMigrateNamespaces == null
-                  ? null
-                  : () => unawaited(settings.onMigrateNamespaces!()),
-            ),
-            // Semantic search needs AI helpers (persona audit F-010).
-            if (workspace?.shows(Surface.settingsAi) ?? true)
+        // Tools most people never need: only with Developer on (FZ.6).
+        if (workspace?.shows(Surface.maintenanceIndex) ?? false)
+          AppSection(
+            title: 'Developer',
+            children: [
+              if (settings.storage != null)
+                _LatestHealthReportTile(
+                  storage: settings.storage!,
+                  onOpenPath: settings.onOpenPath,
+                ),
               AppTile(
-                icon: Icons.manage_search,
-                title: 'Semantic search',
-                subtitle: 'Find pages by meaning',
-                onTap: settings.onSemanticSearch,
+                icon: Icons.donut_large_outlined,
+                title: Surface.maintenanceDisk.label,
+                subtitle:
+                    'What fills a folder, with trash and caches highlighted',
+                onTap: settings.storage == null
+                    ? null
+                    : () => Navigator.of(context).push(
+                        MaterialPageRoute<void>(
+                          settings: const RouteSettings(
+                            name: '$kSettingsRoute/disk',
+                          ),
+                          builder: (_) =>
+                              DiskSpacePage(storage: settings.storage!),
+                        ),
+                      ),
               ),
-          ],
-        ),
+              AppTile(
+                icon: Icons.refresh,
+                title: Surface.maintenanceIndex.label,
+                subtitle: 'Read every page again when search misses one',
+                onTap: settings.onRebuildIndex,
+              ),
+              AppTile(
+                icon: Icons.auto_fix_high,
+                title: Surface.maintenanceRelink.label,
+                subtitle: 'Repair links after files were moved',
+                onTap: settings.onRelinkVault,
+              ),
+              AppTile(
+                icon: Icons.build_outlined,
+                title: Surface.maintenanceKinds.label,
+                subtitle: 'Update older pages to the current format',
+                onTap: () => unawaited(settings.onMigrateEntityTypes()),
+              ),
+              AppTile(
+                icon: Icons.account_tree_outlined,
+                title: Surface.maintenanceTitles.label,
+                subtitle: '"A/B" becomes page B, a part of page A',
+                onTap: settings.onMigrateNamespaces == null
+                    ? null
+                    : () => unawaited(settings.onMigrateNamespaces!()),
+              ),
+            ],
+          ),
       ],
     );
   }
@@ -208,7 +199,7 @@ class _LatestHealthReportTileState extends State<_LatestHealthReportTile> {
       if (path == null) return const SizedBox.shrink();
       return AppTile(
         icon: Icons.health_and_safety_outlined,
-        title: 'Latest health report',
+        title: Surface.maintenanceHealth.label,
         subtitle: path.split('/').last.split('.').first,
         // The report is JSON that can list thousands of findings: opening it
         // in the editor froze the app for 35-80 s and showed raw JSON behind

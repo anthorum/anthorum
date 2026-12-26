@@ -417,7 +417,7 @@ class LibraryView extends StatelessWidget {
     this.onImportAudio,
     required this.index,
     this.pagedNotes,
-    this.initialTab = 0,
+    this.initialTab = Surface.libraryNotes,
     this.searchOpen = false,
     this.searchReady = true,
     this.searchRevision = 0,
@@ -483,8 +483,8 @@ class LibraryView extends StatelessWidget {
   final ValueChanged<String>? onOpenKindTable;
   final String boardDeviceId;
   final Future<Uint8List?> Function(String)? imageResolver;
-  final int initialTab;
-  final ValueChanged<int>? onTabChanged;
+  final Surface initialTab;
+  final ValueChanged<Surface>? onTabChanged;
   final VaultIndex? index;
   final List<NoteRef>? pagedNotes;
   final List<ArticleJob> articleJobs;
@@ -521,35 +521,36 @@ class LibraryView extends StatelessWidget {
   final Widget Function(List<NoteRef> notes, ListHost host)? audioShelf;
 
   /// The kinds shown, in order (see [showArticles]).
-  List<KindChoice<int>> get _kinds => [
-    for (final (tab, surface, icon) in [
-      (0, Surface.libraryNotes, Icons.description_outlined),
-      if (showArticles) (1, Surface.libraryArticles, Icons.article_outlined),
-      (2, Surface.libraryScreenshots, AppIcons.screenshot),
-      (3, Surface.libraryTasks, Icons.checklist),
-      (4, Surface.libraryCalendar, AppIcons.calendarDate),
-      if (audioShelf != null) (5, Surface.libraryAudio, Icons.graphic_eq),
+  List<KindChoice<Surface>> get _kinds => [
+    for (final (surface, icon) in [
+      (Surface.libraryNotes, Icons.description_outlined),
+      if (showArticles) (Surface.libraryArticles, Icons.article_outlined),
+      (Surface.libraryScreenshots, AppIcons.screenshot),
+      (Surface.libraryTasks, Icons.checklist),
+      (Surface.libraryCalendar, AppIcons.calendarDate),
+      if (audioShelf != null) (Surface.libraryAudio, Icons.graphic_eq),
       if (boardStorage != null)
-        (6, Surface.libraryBoards, Icons.dashboard_outlined),
+        (Surface.libraryBoards, Icons.dashboard_outlined),
     ])
       (
-        value: tab,
+        value: surface,
         label: surface.label,
         icon: icon,
         key: ValueKey('library-kind-${surface.label}'),
       ),
   ];
 
-  /// [tab], or Notes when that kind is hidden.
-  int shownTab(int tab) => _kinds.any((kind) => kind.value == tab) ? tab : 0;
+  /// [tab], or Pages when that kind is hidden.
+  Surface shownTab(Surface tab) =>
+      _kinds.any((kind) => kind.value == tab) ? tab : Surface.libraryNotes;
 
   /// Notes makes three kinds of page, all behind one New button.
-  bool addsInOneMenu(int tab) => shownTab(tab) == 0;
+  bool addsInOneMenu(Surface tab) => shownTab(tab) == Surface.libraryNotes;
 
   /// The ways to add to the kind [tab]. Unless [addsInOneMenu], the first is the page's floating
   /// button, the others go in the app bar's menu.
-  List<ListAction> adds(int tab) => switch (shownTab(tab)) {
-    0 => [
+  List<ListAction> adds(Surface tab) => switch (shownTab(tab)) {
+    Surface.libraryNotes => [
       ListAction(
         'New page',
         Icons.note_add_outlined,
@@ -561,7 +562,7 @@ class LibraryView extends StatelessWidget {
       if (onImportBook case final import?)
         ListAction(Surface.createBook.label, AppIcons.books, import),
     ],
-    1 => [
+    Surface.libraryArticles => [
       if (onSaveLink case final save?)
         ListAction('Save link', Icons.add_link, save),
       ListAction(
@@ -570,14 +571,14 @@ class LibraryView extends StatelessWidget {
         () => unawaited(onImportMarkdownArticles()),
       ),
     ],
-    2 => [
+    Surface.libraryScreenshots => [
       if (onImportScreenshots case final import?)
         ListAction('Import', AppIcons.photoImport, import),
     ],
-    3 => [
+    Surface.libraryTasks => [
       if (onNewTask case final add?) ListAction('New task', Icons.add, add),
     ],
-    4 => [
+    Surface.libraryCalendar => [
       if (onNewEvent case final add?)
         ListAction(
           'New event',
@@ -585,7 +586,7 @@ class LibraryView extends StatelessWidget {
           () => add(addTarget?.day ?? DateTime.now()),
         ),
     ],
-    5 => [
+    Surface.libraryAudio => [
       if (onRecordAudio case final record?)
         ListAction('Record', Icons.mic, record),
       if (onImportAudio case final import?)
@@ -617,8 +618,8 @@ class LibraryView extends StatelessWidget {
   List<NoteRef> _ofKind(String kind) =>
       pagedNotes ?? index?.notesOfKindView(kind) ?? const <NoteRef>[];
 
-  Widget _page(int tab) => switch (tab) {
-    0 => NoteList(
+  Widget _page(Surface tab) => switch (tab) {
+    Surface.libraryNotes => NoteList(
       searchOpen: searchOpen,
       // Without Articles, articles list under Notes instead (persona journey
       // J-003).
@@ -644,7 +645,7 @@ class LibraryView extends StatelessWidget {
       onOpenKindTable: onOpenKindTable,
       searchReady: searchReady,
     ),
-    1 => ArticleList(
+    Surface.libraryArticles => ArticleList(
       notes: _ofKind('article'),
       notesByPath: index?.notesByPath ?? const <String, NoteRef>{},
       jobs: articleJobs,
@@ -664,7 +665,7 @@ class LibraryView extends StatelessWidget {
       searchReady: searchReady,
       searchRevision: searchRevision,
     ),
-    2 => ScreenshotList(
+    Surface.libraryScreenshots => ScreenshotList(
       notes: _ofKind('screenshot'),
       imageResolver: imageResolver,
       onReadPath: onReadPath,
@@ -680,7 +681,7 @@ class LibraryView extends StatelessWidget {
       searchReady: searchReady,
       searchRevision: searchRevision,
     ),
-    3 => TaskList(
+    Surface.libraryTasks => TaskList(
       tasks: index?.tasks ?? const <TaskRef>[],
       notes: index?.notesByPath ?? const <String, NoteRef>{},
       revision: index == null ? null : (index, index!.viewsRevision),
@@ -694,7 +695,7 @@ class LibraryView extends StatelessWidget {
       onPrefsChanged: onShelfPrefsChanged,
       searchOpen: searchOpen,
     ),
-    4 => CalendarTab(
+    Surface.libraryCalendar => CalendarTab(
       onSetStatus: onSetTaskStatus,
       onSetField: onSetTaskField,
       imageResolver: imageResolver,
@@ -706,7 +707,7 @@ class LibraryView extends StatelessWidget {
       onOpenDay: onOpenDay,
       onDaySelected: (day) => addTarget?.day = day,
     ),
-    5 => audioShelf!(_ofKind('audio'), (
+    Surface.libraryAudio => audioShelf!(_ofKind('audio'), (
       storage: boardStorage,
       prefs: shelfPrefs,
       onPrefsChanged: onShelfPrefsChanged,
@@ -740,17 +741,17 @@ class _KindPages extends StatefulWidget {
     required this.page,
   });
 
-  final List<KindChoice<int>> kinds;
-  final int initial;
-  final ValueChanged<int>? onChanged;
-  final Widget Function(int tab) page;
+  final List<KindChoice<Surface>> kinds;
+  final Surface initial;
+  final ValueChanged<Surface>? onChanged;
+  final Widget Function(Surface tab) page;
 
   @override
   State<_KindPages> createState() => _KindPagesState();
 }
 
 class _KindPagesState extends State<_KindPages> {
-  late int _tab = widget.initial;
+  late Surface _tab = widget.initial;
 
   /// Keeps an open menu open when the row moves in the tree: the first notes
   /// arrive, or another kind has a list of another make.
@@ -765,7 +766,7 @@ class _KindPagesState extends State<_KindPages> {
     }
   }
 
-  void _choose(int tab) {
+  void _choose(Surface tab) {
     if (tab == _tab) return;
     setState(() => _tab = tab);
     widget.onChanged?.call(tab);
@@ -773,7 +774,7 @@ class _KindPagesState extends State<_KindPages> {
 
   @override
   Widget build(BuildContext context) {
-    final menu = KindMenu<int>(
+    final menu = KindMenu<Surface>(
       key: _menu,
       kinds: widget.kinds,
       selected: _tab,
@@ -781,7 +782,7 @@ class _KindPagesState extends State<_KindPages> {
     );
     final page = widget.page(_tab);
     // Calendar and Boards are no lists with buttons of their own.
-    if (_tab == 4 || _tab == 6) {
+    if (_tab == Surface.libraryCalendar || _tab == Surface.libraryBoards) {
       return Column(
         children: [
           KindRow(menu: menu),

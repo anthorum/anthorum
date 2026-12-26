@@ -2,6 +2,7 @@
 // each change of the index, not on each redraw. The vault is made up.
 import 'dart:collection';
 
+import 'package:anthorum/surfaces.dart';
 import 'package:anthorum/index_views.dart';
 import 'package:anthorum/models.dart';
 import 'package:anthorum/widgets/work_surface.dart';
@@ -120,7 +121,7 @@ void main() {
     expect(made, 2);
   });
 
-  Future<void> show(WidgetTester tester, int tab) => tester.pumpWidget(
+  Future<void> show(WidgetTester tester, Surface tab) => tester.pumpWidget(
     MaterialApp(
       home: Scaffold(
         body: LibraryView(
@@ -146,11 +147,11 @@ void main() {
   );
 
   for (final (tab, name) in const [
-    (0, 'Pages'),
-    (1, 'Articles'),
-    (2, 'Screenshots'),
-    (3, 'Tasks'),
-    (4, 'Calendar'),
+    (Surface.libraryNotes, 'Pages'),
+    (Surface.libraryArticles, 'Articles'),
+    (Surface.libraryScreenshots, 'Screenshots'),
+    (Surface.libraryTasks, 'Tasks'),
+    (Surface.libraryCalendar, 'Calendar'),
   ]) {
     testWidgets('a redraw of $name walks no notes and no tasks', (
       tester,
@@ -167,30 +168,30 @@ void main() {
   }
 
   testWidgets('what the workspace changes in place shows', (tester) async {
-    await show(tester, 0);
+    await show(tester, Surface.libraryNotes);
     await tester.pumpAndSettle();
     expect(find.text('Title a'), findsOneWidget);
     notes['notes/new.typ'] = _note('new');
     notes.remove('notes/a.typ');
     index.viewsChanged();
-    await show(tester, 0);
+    await show(tester, Surface.libraryNotes);
     await tester.pumpAndSettle();
     expect(find.text('Title new'), findsOneWidget);
     expect(find.text('Title a'), findsNothing);
 
-    await show(tester, 3);
+    await show(tester, Surface.libraryTasks);
     await tester.pumpAndSettle();
     tasks.add(_task('two'));
     index.viewsChanged();
-    await show(tester, 3);
+    await show(tester, Surface.libraryTasks);
     await tester.pumpAndSettle();
     expect(find.text('Do two'), findsOneWidget);
 
-    await show(tester, 4);
+    await show(tester, Surface.libraryCalendar);
     await tester.pumpAndSettle();
     tasks[0] = _task('three');
     index.viewsChanged();
-    await show(tester, 4);
+    await show(tester, Surface.libraryCalendar);
     await tester.pumpAndSettle();
     await tester.scrollUntilVisible(
       find.text('Do three'),

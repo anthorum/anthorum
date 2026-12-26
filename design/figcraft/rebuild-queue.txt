@@ -16,6 +16,8 @@ board_print_sheet_dark.json	stale
 board_print_sheet_light.json	stale
 components_core_dark.json	stale
 components_core_light.json	stale
+extension_settings_dark.json	stale
+extension_settings_light.json	stale
 extensions_browse_dark.json	stale
 extensions_browse_light.json	stale
 filter_editor_dark.json	stale

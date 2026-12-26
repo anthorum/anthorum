@@ -63,6 +63,7 @@ class ExtensionsPage extends StatefulWidget {
     this.pickDirectory,
     this.onUpdateModule,
     this.onInstallPack,
+    this.onManagePacks,
     this.onImportHighlights,
     this.onImportBook,
     this.githubSignIn,
@@ -70,6 +71,9 @@ class ExtensionsPage extends StatefulWidget {
   });
 
   final WorkspaceController? workspace;
+
+  /// Opens the sheet of installed courses and packs.
+  final Future<void> Function()? onManagePacks;
 
   /// One extension's own page (its switch, settings, sources and short
   /// commands) instead of the Installed list. Each extension's settings live
@@ -457,6 +461,15 @@ class _ExtensionsPageState extends State<ExtensionsPage> {
                     ),
                   ),
                 ),
+                if (widget.onManagePacks case final manage?)
+                  AppTile(
+                    key: const ValueKey('extensions-packs'),
+                    icon: Icons.extension_outlined,
+                    title: Surface.extensionPacks.label,
+                    subtitle: 'Manage courses or install a .anthorumpack',
+                    chevron: true,
+                    onTap: () => unawaited(manage()),
+                  ),
                 // Every first-party extension, off in a new vault (CX.2).
                 for (final MapEntry(key: id, value: name)
                     in optionalBuiltInExtensions.entries)
@@ -567,7 +580,7 @@ class _ExtensionsPageState extends State<ExtensionsPage> {
         AppTile(
           key: const ValueKey('extensions-highlights-import'),
           icon: Icons.file_upload_outlined,
-          title: 'Import highlights',
+          title: Surface.bookHighlights.label,
           subtitle:
               'Kindle (My Clippings.txt), KOReader (.json) or Readwise (.csv)',
           onTap: workspace?.vault == null || _busy

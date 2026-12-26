@@ -1,3 +1,4 @@
+import 'package:anthorum/surfaces.dart';
 import 'package:anthorum/vault_storage.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:anthorum/ds/app_icons.dart';
@@ -631,7 +632,7 @@ void main() {
           );
         case 'Tasks':
           content = LibraryView(
-            initialTab: 3,
+            initialTab: Surface.libraryTasks,
             index: index,
             calendar: index.calendar,
             dayMarks: index.calendarDayMarks,

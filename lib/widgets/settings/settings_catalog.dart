@@ -40,7 +40,7 @@ const settingsSearchEntries = <SettingsSearchEntry>[
   ),
   SettingsSearchEntry(
     title: 'AI',
-    keywords: 'servers audio articles screenshots ocr',
+    keywords: 'servers audio articles screenshots ocr semantic search',
     path: 'AI',
     routeName: '$kSettingsRoute/page',
     builder: _ai,
@@ -55,7 +55,7 @@ const settingsSearchEntries = <SettingsSearchEntry>[
   ),
   SettingsSearchEntry(
     title: 'Extensions',
-    keywords: 'packs browse install mounts folder github repositories',
+    keywords: 'packs courses browse install mounts folder github repositories',
     path: 'Extensions',
     routeName: '$kSettingsRoute/page',
     builder: _extensions,
@@ -63,8 +63,8 @@ const settingsSearchEntries = <SettingsSearchEntry>[
   SettingsSearchEntry(
     title: 'Maintenance',
     keywords:
-        'problems repairs healing learned forget undo duplicates index import relink modules semantic search '
-        'disk space storage free trash cache size',
+        'problems repairs healing learned forget undo duplicates import '
+        'index relink disk space storage free trash cache size',
     path: 'Maintenance',
     routeName: '$kSettingsRoute/page',
     builder: _maintenance,
@@ -174,6 +174,7 @@ Widget _extensions(
   workspace: s.workspace,
   onUpdateModule: s.onUpdateModule,
   onInstallPack: s.onInstallPack,
+  onManagePacks: s.onInstallModule,
   onImportHighlights: s.onImportHighlights,
   onImportBook: s.onImportBook,
 );

@@ -8,6 +8,7 @@ import 'agent_writes_switch.dart';
 import 'settings_page.dart';
 import 'device_only_switch.dart';
 import '../../ai/ai_settings.dart';
+import '../../surfaces.dart';
 import '../../audio/processing_policy.dart';
 
 class AiPage extends StatefulWidget {
@@ -103,6 +104,13 @@ class _AiPageState extends State<AiPage> {
                   builder: (_) => screenshotsPage(settings),
                 ),
               ).then((_) => _refreshWriter()),
+      ),
+      ListTile(
+        title: Text(Surface.semanticSearch.label),
+        subtitle: const Text('Find pages by meaning'),
+        trailing: const Icon(Icons.chevron_right),
+        enabled: settings.onSemanticSearch != null,
+        onTap: settings.onSemanticSearch,
       ),
       if (settings.storage case final storage?)
         AgentWritesSwitch(storage: storage),

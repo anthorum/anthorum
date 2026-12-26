@@ -8,6 +8,7 @@
     "meanings": {
       "GitHub project board": [
         "lib/github/*",
+        "lib/surfaces.dart :: GitHub",
         "lib/widgets/entity_board.dart :: GitHub|reconciled",
         "lib/widgets/work_surface.dart :: GitHub"
       ],
@@ -55,6 +56,7 @@
     "ignore": ["lib/widgets/settings/settings_catalog.dart"],
     "meanings": {
       "Mend a broken link or formatting in a note, logged and with undo": [
+        "lib/surfaces.dart :: ^Repairs$",
         "lib/review_queue.dart",
         "lib/widgets/heal_cards.dart",
         "lib/widgets/settings/maintenance_page.dart",
