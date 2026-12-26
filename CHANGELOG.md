@@ -39,6 +39,7 @@ their history is in the commit log and the GitHub release notes.
 - A search database that is damaged somewhere in the middle is made anew at the next start. Before, only one that could not be opened was.
 - `anthorum dedupe`: pages it leaves for you to merge keep their ID. Before, the next index gave one of them a new one.
 - The Library finds everything that Search finds, also a page saved a moment ago. Lists for choosing a page open complete at once.
+- Search by meaning no longer shows pages that a sync removed, and a start reads only the pages that changed.
 - Search and the Library find words with or without accents: "acao" finds "Ação". They also find a page by its file name.
 - Search puts a short page about a word before a long day that mentions it often.
 - Sync: two devices whose Nextcloud address differs only by a "/" at the end no longer send one small settings file back and forth at every sync.

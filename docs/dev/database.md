@@ -19,7 +19,7 @@ The connection runs in a background isolate, in WAL mode, with foreign keys on. 
 | `database_metadata` | Small key and value rows: owner, `note-draft:<revision>`, `note-envelope:<revision>`, `revision-fork:<revision>` |
 | `nodes`, with a full-text table | One row per page: kind, title, text, header as JSON |
 | `edges` | Links between nodes |
-| `sources`, `source_versions` | A PDF or note used for passages, and each version of its bytes, extracted or not |
+| `sources`, `source_versions` | A PDF or note used for passages, and each version of its bytes, extracted or not. A note's `stamp` is the hash of the content its passages were cut from |
 | `annotations` | Marks and comments on a source |
 | `chunks` | Passages for semantic search with their vector: pending, complete or failed |
 | `revisions` | The history: each saved version of a node or an annotation, with its parent |

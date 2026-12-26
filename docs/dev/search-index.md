@@ -37,7 +37,7 @@ Compiling notes is slow on a phone, so a device publishes its result (`packages/
 
 A result's place depends on what matched, in this order: the id, the whole title, a whole alias, the start of a title, a part of a title, a title with all the words, a part of an alias, then everything else. Inside each group BM25 decides: a rare word counts more than a common one, and a long page does not win only because it is long. `packages/anthorum_core/test/support/search_questions.dart` holds questions with the page that must come first; add a line there for a wrong order. A search also tries the other script (Cyrillic or Latin). With semantic search on, its list and the word list are joined by rank, not by score (`lib/retrieval/hybrid_search.dart`), and names that match the query stay first.
 
-The passages and vectors are in the [database](database.md) (`chunks`). The model runs on the device (`lib/retrieval/semantic_model.dart` names it).
+The passages and vectors are in the [database](database.md) (`chunks`). They are cut from the pages themselves: the vault index says which pages there are and which content each has, and only a page with another hash than last time is read (`lib/retrieval/vault_pages.dart`, `note_chunk_sync.dart`). A page that leaves the index loses its passages; without an index nothing is taken away. The model runs on the device (`lib/retrieval/semantic_model.dart` names it).
 
 ## Where it runs
 
