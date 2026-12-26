@@ -5,6 +5,7 @@ import 'package:anthorum_ui/atlas.dart';
 import '../atlas_views.dart';
 import 'package:anthorum_ui/ds/constants.dart';
 import 'package:anthorum_ui/ds/app_icons.dart';
+import 'package:anthorum_ui/ds/app_search_field.dart';
 import 'package:anthorum_ui/ds/app_sheet.dart';
 import 'package:anthorum_ui/ds/library_toolbar.dart';
 
@@ -159,20 +160,24 @@ class _AtlasBarState extends State<AtlasBar> {
 
   Widget _searchField() => Padding(
     padding: const EdgeInsets.symmetric(horizontal: kSpace8, vertical: 2),
-    child: TextField(
-      key: const Key('atlas-search'),
+    child: HintName(
       controller: _search,
-      autofocus: true,
-      textInputAction: TextInputAction.search,
-      onChanged: (text) => onChanged(atlas.copyWith(query: text)),
-      decoration: InputDecoration(
-        hintText: 'Search the map',
-        border: kFieldBorder,
-        prefixIcon: const Icon(Icons.search),
-        suffixIcon: IconButton(
-          tooltip: 'Clear search',
-          onPressed: _closeSearch,
-          icon: const Icon(AppIcons.close),
+      hint: 'Search the map',
+      child: TextField(
+        key: const Key('atlas-search'),
+        controller: _search,
+        autofocus: true,
+        textInputAction: TextInputAction.search,
+        onChanged: (text) => onChanged(atlas.copyWith(query: text)),
+        decoration: InputDecoration(
+          hintText: 'Search the map',
+          border: kFieldBorder,
+          prefixIcon: const Icon(Icons.search),
+          suffixIcon: IconButton(
+            tooltip: 'Clear search',
+            onPressed: _closeSearch,
+            icon: const Icon(AppIcons.close),
+          ),
         ),
       ),
     ),

@@ -178,6 +178,18 @@ and every search inside a sheet.
 
 It adds no padding; inside an `AppSheet` it lines up with the title.
 
+### `HintName`: a field that has only a hint
+A hint goes away with the first letter and leaves a screen reader with a field
+without a name. A field with `labelText` is fine; one that shows only a
+`hintText` stands in a `HintName` (`AppSearchField` has it), and one without
+either in `Semantics(label: ...)`. `test/screen_reader_names_test.dart` holds this.
+
+| Property | Type | Default | Meaning |
+|---|---|---|---|
+| `controller` | `TextEditingController` | required | The field's own. |
+| `hint` | `String` | required | Read as the name once there is text. |
+| `child` | `Widget` | required | The field. |
+
 ### `ContentList`: every list of content
 Rule: a list of things a person keeps (screenshots, recordings, articles, notes,
 people, tasks, scans and whatever comes next) is a `ContentList<T>`

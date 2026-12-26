@@ -41,13 +41,16 @@ extension _NavigationFlow on _HomeScreenState {
       context: context,
       builder: (context) => AlertDialog(
         title: const Text('Edit cell'),
-        content: TextFormField(
-          key: const Key('table-cell-field'),
-          initialValue: draft,
-          autofocus: true,
-          onChanged: (value) => draft = value,
-          decoration: const InputDecoration(border: kFieldBorder),
-          onFieldSubmitted: (value) => Navigator.pop(context, value),
+        content: Semantics(
+          label: 'Cell',
+          child: TextFormField(
+            key: const Key('table-cell-field'),
+            initialValue: draft,
+            autofocus: true,
+            onChanged: (value) => draft = value,
+            decoration: const InputDecoration(border: kFieldBorder),
+            onFieldSubmitted: (value) => Navigator.pop(context, value),
+          ),
         ),
         actions: [
           TextButton(
@@ -491,16 +494,19 @@ extension _NavigationFlow on _HomeScreenState {
         title: const Text('Edit Typst block'),
         content: SizedBox(
           width: 640,
-          child: TextField(
-            controller: input,
-            autofocus: true,
-            minLines: 5,
-            maxLines: 16,
-            style: const TextStyle(
-              fontFamily: kMonoFontFamily,
-              fontFamilyFallback: kMonoFontFallback,
+          child: Semantics(
+            label: 'Typst source',
+            child: TextField(
+              controller: input,
+              autofocus: true,
+              minLines: 5,
+              maxLines: 16,
+              style: const TextStyle(
+                fontFamily: kMonoFontFamily,
+                fontFamilyFallback: kMonoFontFallback,
+              ),
+              decoration: const InputDecoration(border: kFieldBorder),
             ),
-            decoration: const InputDecoration(border: kFieldBorder),
           ),
         ),
         actions: [

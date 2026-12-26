@@ -8,6 +8,7 @@ import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'package:anthorum_ui/ds/app_icons.dart';
+import 'package:anthorum_ui/ds/app_search_field.dart';
 import 'package:anthorum_ui/ds/constants.dart';
 import 'whiteboard_selection.dart';
 
@@ -175,26 +176,30 @@ class _BoardFindBarState extends State<BoardFindBar> {
               child: Row(
                 children: [
                   Expanded(
-                    child: TextField(
-                      key: const Key('board-find-field'),
+                    child: HintName(
                       controller: text,
-                      focusNode: focus,
-                      autofocus: true,
-                      decoration: const InputDecoration(
-                        hintText: 'Find on whiteboard',
-                        border: InputBorder.none,
-                        isDense: true,
+                      hint: 'Find on whiteboard',
+                      child: TextField(
+                        key: const Key('board-find-field'),
+                        controller: text,
+                        focusNode: focus,
+                        autofocus: true,
+                        decoration: const InputDecoration(
+                          hintText: 'Find on whiteboard',
+                          border: InputBorder.none,
+                          isDense: true,
+                        ),
+                        onChanged: (_) {
+                          setState(() => at = 0);
+                          if (found.firstOrNull case final id?) {
+                            widget.onShow(id);
+                          }
+                        },
+                        onSubmitted: (_) {
+                          step(1);
+                          focus.requestFocus();
+                        },
                       ),
-                      onChanged: (_) {
-                        setState(() => at = 0);
-                        if (found.firstOrNull case final id?) {
-                          widget.onShow(id);
-                        }
-                      },
-                      onSubmitted: (_) {
-                        step(1);
-                        focus.requestFocus();
-                      },
                     ),
                   ),
                   if (text.text.trim().isNotEmpty)

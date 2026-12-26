@@ -143,16 +143,19 @@ class _RepairsPageState extends State<RepairsPage> {
     return SettingsPage(
       title: 'Repairs',
       children: [
-        AppTile(
-          key: const Key('repairs-auto'),
-          icon: Icons.healing,
-          title: 'Repair pages automatically',
-          subtitle: 'Only sure fixes. Each can be undone in Incoming',
-          trailing: Switch(
-            value: !off,
-            onChanged: (on) => unawaited(_claim(off: !on)),
+        // One switch to a screen reader, with the row's words as its name.
+        MergeSemantics(
+          child: AppTile(
+            key: const Key('repairs-auto'),
+            icon: Icons.healing,
+            title: 'Repair pages automatically',
+            subtitle: 'Only sure fixes. Each can be undone in Incoming',
+            trailing: Switch(
+              value: !off,
+              onChanged: (on) => unawaited(_claim(off: !on)),
+            ),
+            onTap: () => unawaited(_claim(off: !off)),
           ),
-          onTap: () => unawaited(_claim(off: !off)),
         ),
         if (!off) ...[
           AppTile(

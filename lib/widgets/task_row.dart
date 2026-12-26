@@ -76,9 +76,12 @@ class _TaskRowState extends State<TaskRow> {
       contextMenuBuilder: (context) => Stack(
         children: [
           Positioned.fill(
-            child: GestureDetector(
-              onTap: _menu.remove,
-              behavior: HitTestBehavior.opaque,
+            child: Semantics(
+              label: 'Close menu',
+              child: GestureDetector(
+                onTap: _menu.remove,
+                behavior: HitTestBehavior.opaque,
+              ),
             ),
           ),
           TaskFieldPopup(
@@ -100,16 +103,17 @@ class _TaskRowState extends State<TaskRow> {
     );
   }
 
-  Widget _status(BuildContext context) => Tooltip(
-    message: isOpenLoan(task) ? 'Returned' : 'Task status',
-    triggerMode: TooltipTriggerMode.manual,
-    child: GestureDetector(
-      onLongPressStart: onSetStatus == null
-          ? null
-          : (details) => _statusMenu(context, details.globalPosition),
-      // a screen reader hears the task and its state, not an unnamed button
-      // (persona night N-004)
-      child: MergeSemantics(
+  Widget _status(BuildContext context) => MergeSemantics(
+    // a screen reader hears the task and its state, not an unnamed button
+    // (persona night N-004); the hold and the tooltip belong to it, or the row
+    // beside it loses its name
+    child: Tooltip(
+      message: isOpenLoan(task) ? 'Returned' : 'Task status',
+      triggerMode: TooltipTriggerMode.manual,
+      child: GestureDetector(
+        onLongPressStart: onSetStatus == null
+            ? null
+            : (details) => _statusMenu(context, details.globalPosition),
         child: Semantics(
           label: task.text,
           checked: task.status == 'done',

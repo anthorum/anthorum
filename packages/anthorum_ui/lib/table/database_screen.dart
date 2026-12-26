@@ -1151,35 +1151,37 @@ class _DatabaseScreenState extends State<DatabaseScreen> {
     child: Builder(
       builder: (context) {
         final fixed = widget.store == null || v.id == 'all';
-        // A right click and a screen reader's action open it too.
-        return Semantics(
-          customSemanticsActions: fixed
-              ? null
-              : {
-                  const CustomSemanticsAction(label: 'View actions'): () {
-                    final box = context.findRenderObject()! as RenderBox;
-                    _chipMenu(
-                      v,
-                      box.localToGlobal(box.size.center(Offset.zero)),
-                    );
-                  },
-                },
-          child: GestureDetector(
-            onLongPressStart: fixed
+        void menu() {
+          final box = context.findRenderObject()! as RenderBox;
+          _chipMenu(v, box.localToGlobal(box.size.center(Offset.zero)));
+        }
+
+        // A right click and a screen reader's action open it too. One item to a
+        // screen reader: the gestures alone would be a second, unnamed one.
+        return MergeSemantics(
+          child: Semantics(
+            onLongPress: fixed ? null : menu,
+            customSemanticsActions: fixed
                 ? null
-                : (d) => _chipMenu(v, d.globalPosition),
-            onSecondaryTapUp: fixed
-                ? null
-                : (d) => _chipMenu(v, d.globalPosition),
-            child: LibraryFilterChip(
-              key: Key('database-chip-${v.id}'),
-              showCheck: false,
-              label: v.name,
-              count: v.id == 'all' ? _recordCount : null,
-              selected:
-                  _c.view.id == v.id &&
-                  (v.id != 'all' || _c.quickFilter == null),
-              onSelected: (_) => _select(v),
+                : {const CustomSemanticsAction(label: 'View actions'): menu},
+            child: GestureDetector(
+              excludeFromSemantics: true,
+              onLongPressStart: fixed
+                  ? null
+                  : (d) => _chipMenu(v, d.globalPosition),
+              onSecondaryTapUp: fixed
+                  ? null
+                  : (d) => _chipMenu(v, d.globalPosition),
+              child: LibraryFilterChip(
+                key: Key('database-chip-${v.id}'),
+                showCheck: false,
+                label: v.name,
+                count: v.id == 'all' ? _recordCount : null,
+                selected:
+                    _c.view.id == v.id &&
+                    (v.id != 'all' || _c.quickFilter == null),
+                onSelected: (_) => _select(v),
+              ),
             ),
           ),
         );

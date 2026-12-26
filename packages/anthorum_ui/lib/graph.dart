@@ -506,6 +506,8 @@ class _GraphViewState extends State<GraphView>
               maxScale: 3,
               boundaryMargin: const EdgeInsets.all(80),
               child: GestureDetector(
+                // The painter names each page; a tap without a place is no button.
+                excludeFromSemantics: true,
                 behavior: HitTestBehavior.opaque,
                 onTapUp: (details) =>
                     _onCanvasTap(details.localPosition, viewport),

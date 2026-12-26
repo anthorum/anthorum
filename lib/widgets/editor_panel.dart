@@ -71,23 +71,26 @@ class EditorState extends State<Editor> {
   Widget build(BuildContext context) => Column(
     children: [
       Expanded(
-        child: TextField(
-          readOnly: widget.readOnly,
-          controller: widget.controller,
-          focusNode: focusNode,
-          expands: true,
-          maxLines: null,
-          minLines: null,
-          textAlignVertical: TextAlignVertical.top,
-          style: Theme.of(context).textTheme.bodyLarge?.copyWith(
-            height: 1.45,
-            fontFamily: widget.monospace ? kMonoFontFamily : null,
-            fontFamilyFallback: widget.monospace ? kMonoFontFallback : null,
+        child: Semantics(
+          label: 'Page source',
+          child: TextField(
+            readOnly: widget.readOnly,
+            controller: widget.controller,
+            focusNode: focusNode,
+            expands: true,
+            maxLines: null,
+            minLines: null,
+            textAlignVertical: TextAlignVertical.top,
+            style: Theme.of(context).textTheme.bodyLarge?.copyWith(
+              height: 1.45,
+              fontFamily: widget.monospace ? kMonoFontFamily : null,
+              fontFamilyFallback: widget.monospace ? kMonoFontFallback : null,
+            ),
+            decoration: const InputDecoration(
+              contentPadding: EdgeInsets.all(kEditorInset),
+            ),
+            onChanged: (_) => widget.onChanged(),
           ),
-          decoration: const InputDecoration(
-            contentPadding: EdgeInsets.all(kEditorInset),
-          ),
-          onChanged: (_) => widget.onChanged(),
         ),
       ),
       ListenableBuilder(

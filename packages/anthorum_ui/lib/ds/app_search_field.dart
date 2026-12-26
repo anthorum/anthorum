@@ -50,11 +50,9 @@ class _AppSearchFieldState extends State<AppSearchField> {
   Widget build(BuildContext context) =>
       ValueListenableBuilder<TextEditingValue>(
         valueListenable: _controller,
-        // The hint is the field's only name and disappears once there is
-        // text, leaving screen readers with an unnamed field (AU.5): keep it
-        // as the label then. While empty, the hint is read on its own.
-        builder: (context, value, _) => Semantics(
-          label: value.text.isEmpty ? null : widget.hintText,
+        builder: (context, value, _) => HintName(
+          controller: _controller,
+          hint: widget.hintText,
           child: TextField(
             key: widget.fieldKey,
             controller: _controller,
@@ -81,4 +79,30 @@ class _AppSearchFieldState extends State<AppSearchField> {
           ),
         ),
       );
+}
+
+/// Keeps the name of a text field whose only name is its hint. The hint
+/// disappears once there is text and leaves screen readers with an unnamed
+/// field (AU.5): it is the label then. While empty, the hint is read by itself.
+///
+/// A field with a `labelText` does not need this.
+class HintName extends StatelessWidget {
+  const HintName({
+    super.key,
+    required this.controller,
+    required this.hint,
+    required this.child,
+  });
+
+  final TextEditingController controller;
+  final String hint;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => ValueListenableBuilder(
+    valueListenable: controller,
+    builder: (context, value, field) =>
+        Semantics(label: value.text.isEmpty ? null : hint, child: field),
+    child: child,
+  );
 }

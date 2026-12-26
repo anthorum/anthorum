@@ -6,6 +6,7 @@ import 'package:anthorum/models.dart';
 
 import 'support/index_links.dart';
 import 'support/settle.dart';
+import 'support/unnamed.dart';
 
 void main() {
   testWidgets('legend hides an edge kind through the atlas, nodes stay', (
@@ -897,6 +898,7 @@ void main() {
     await tester.tap(find.byKey(const Key('graph-fit')));
     await tester.pumpAndSettle(); // fit animates
     expect(viewer.transformationController!.value, fitted);
+    expect(unnamed(tester), isEmpty);
     semantics.dispose();
   });
 

@@ -370,12 +370,22 @@ class _TableGridState extends State<TableGrid> {
           overflow: TextOverflow.ellipsis,
         );
       }
-      if (!(locked && column == 0)) return main;
+      final ticked = col.type == ColumnType.checkbox;
+      // A cell without words is a button without a name to a screen reader.
+      final cell = value.isNotEmpty && !ticked
+          ? main
+          : Semantics(
+              label: ticked
+                  ? '${col.title}: ${const {'true', 'yes'}.contains(value.trim().toLowerCase()) ? 'yes' : 'no'}'
+                  : '${col.title}: no value',
+              child: main,
+            );
+      if (!(locked && column == 0)) return cell;
       return Row(
         children: [
           Icon(Icons.lock, size: kIconInline, color: muted),
           const SizedBox(width: kSpace4),
-          Expanded(child: main),
+          Expanded(child: cell),
         ],
       );
     }

@@ -490,12 +490,16 @@ class _KnowledgeScreenState extends State<KnowledgeScreen> {
         final controller = TextEditingController();
         return AlertDialog(
           title: const Text('Save search'),
-          content: TextField(
+          content: HintName(
             controller: controller,
-            autofocus: true,
-            decoration: const InputDecoration(
-              border: kFieldBorder,
-              hintText: 'Search name',
+            hint: 'Search name',
+            child: TextField(
+              controller: controller,
+              autofocus: true,
+              decoration: const InputDecoration(
+                border: kFieldBorder,
+                hintText: 'Search name',
+              ),
             ),
           ),
           actions: [

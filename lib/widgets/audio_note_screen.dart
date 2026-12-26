@@ -24,6 +24,7 @@ import 'package:anthorum_ui/ds/constants.dart';
 import 'text_note_widgets.dart';
 import 'package:anthorum_ui/ds/app_sheet.dart';
 import 'package:anthorum_ui/ds/app_empty_state.dart';
+import 'package:anthorum_ui/ds/app_search_field.dart';
 import 'package:anthorum_ui/ds/page_header.dart' show BarTitle;
 import 'package:anthorum_ui/ds/loading.dart';
 export 'text_note_widgets.dart' show AudioLanguageBar, AudioTranscriptRow;
@@ -1335,15 +1336,19 @@ class _AudioNoteScreenState extends State<AudioNoteScreen> {
     child: Row(
       children: [
         Expanded(
-          child: TextField(
+          child: HintName(
             controller: _input,
-            focusNode: _inputFocus,
-            textInputAction: TextInputAction.send,
-            onSubmitted: (_) => unawaited(_addComment()),
-            decoration: InputDecoration(
-              hintText: _pendingMs == null
-                  ? 'Comment at ${formatTimestamp(_position.inMilliseconds)}'
-                  : 'Comment at ${formatTimestamp(_pendingMs!)}',
+            hint: 'Comment',
+            child: TextField(
+              controller: _input,
+              focusNode: _inputFocus,
+              textInputAction: TextInputAction.send,
+              onSubmitted: (_) => unawaited(_addComment()),
+              decoration: InputDecoration(
+                hintText: _pendingMs == null
+                    ? 'Comment at ${formatTimestamp(_position.inMilliseconds)}'
+                    : 'Comment at ${formatTimestamp(_pendingMs!)}',
+              ),
             ),
           ),
         ),
