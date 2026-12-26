@@ -53,7 +53,7 @@
       "Tip": "editor",
       "Warning": "editor"
     },
-    "lib/rich_editor/document_model.dart": {
+    "lib/rich_editor/editor_choices.dart": {
       "Attachment": "editor",
       "Audio": "editor",
       "Blocks": "editor",
