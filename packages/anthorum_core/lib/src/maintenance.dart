@@ -604,7 +604,8 @@ class VaultMaintenance {
             knownHashes[entry.path] ??
             (untouched ? ours.contentHash : null) ??
             await storage.hash(entry.path);
-      } catch (_) {
+      } on FileSystemException {
+        // Gone or not readable since the listing: the scan decides.
         return false;
       }
       if (hash != theirs.hash) continue;
