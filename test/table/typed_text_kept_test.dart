@@ -18,6 +18,14 @@ class _Disk extends LoadOnlySource {
   int version = 0;
   int _loaded = 0;
   bool failing = false;
+  bool file = false; // a CSV file: it can be saved as a copy
+  final copies = <TableChanges>[];
+
+  @override
+  Future<String?> saveCopy(TableChanges changes) async {
+    copies.add(changes);
+    return 'copy.csv';
+  }
 
   void outside(void Function() change) {
     change();
@@ -37,7 +45,7 @@ class _Disk extends LoadOnlySource {
       rows: [for (final row in rows) List.of(row)],
       rowPaths: List.of(paths),
       richSources: rich,
-      fixedColumns: true,
+      fixedColumns: !file,
     );
   }
 
@@ -78,6 +86,7 @@ Future<void> _open(
                   title: 'People',
                   icon: Icons.people,
                   initialLayout: ViewLayout.table,
+                  onCopySaved: _disk.file ? (_) => _shown.value = false : null,
                 )
               : const Text('Another page'),
         ),
@@ -269,4 +278,62 @@ void main() {
     await tester.pumpAndSettle();
     expect(_disk.rows.first[2], '*Chief*');
   });
+
+  testWidgets('Keep both writes nothing into the first table', (tester) async {
+    _disk
+      ..file = true
+      ..paths = [];
+    await _open(tester);
+    await _type(tester, 'new@example.org');
+    _disk.outside(() => _disk.rows[0][2] = 'Director');
+    await tester.testTextInput.receiveAction(TextInputAction.done);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Keep both'));
+    await tester.pumpAndSettle();
+    expect(find.text('Another page'), findsOneWidget);
+    expect(_disk.copies.single.edited[0]![1], 'new@example.org');
+    expect(find.byType(AlertDialog), findsNothing);
+    expect(_disk.rows.first, ['Mara', 'mara@example.org', 'Director']);
+  });
+
+  for (final fromRecord in [true, false]) {
+    testWidgets('a cell changed on both sides is said before it is replaced '
+        '(${fromRecord ? 'record' : 'grid'})', (tester) async {
+      await _open(tester);
+      if (fromRecord) {
+        await _type(tester, 'new@example.org');
+      } else {
+        await tester.tap(
+          find.text('mara@example.org'),
+          kind: PointerDeviceKind.mouse,
+        );
+        await tester.pumpAndSettle();
+        await tester.enterText(
+          find.byKey(const Key('cell-edit')),
+          'new@example.org',
+        );
+      }
+      _disk.outside(() => _disk.rows[0][1] = 'other@example.org');
+      await _controller.reload();
+      await tester.pumpAndSettle();
+      if (!fromRecord) {
+        await tester.testTextInput.receiveAction(TextInputAction.done);
+        await tester.pumpAndSettle();
+      }
+      expect(
+        find.textContaining('Email is "other@example.org"'),
+        findsOneWidget,
+      );
+      expect(find.text('new@example.org'), findsOneWidget);
+      expect(_disk.rows.first[1], 'other@example.org');
+      if (fromRecord) {
+        await tester.testTextInput.receiveAction(TextInputAction.done);
+      } else {
+        await tester.tapAt(const Offset(5, 5));
+      }
+      await tester.pumpAndSettle();
+      expect(_disk.rows.first[1], 'new@example.org');
+      expect(find.textContaining('Changed on the other'), findsNothing);
+    });
+  }
 }

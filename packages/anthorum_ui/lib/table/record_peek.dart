@@ -72,8 +72,8 @@ class RecordPeekScope extends InheritedWidget {
 }
 
 /// Values typed in a record that are not in the table. [row] is null when the
-/// record is gone from it.
-typedef UnsavedRow = ({int? row, List<String> values});
+/// record is gone from it, [notice] names what another writer changed.
+typedef UnsavedRow = ({int? row, List<String> values, String? notice});
 
 /// Asks about values that could not be saved, and opens the record with them
 /// again unless they are thrown away.
@@ -97,6 +97,7 @@ Future<void> keepUnsavedRow(
     controller: controller,
     row: unsaved.row ?? -1,
     draft: unsaved.values,
+    notice: unsaved.notice,
     recordActions: recordActions,
     onOpenPath: onOpenPath,
     onOpenUrl: onOpenUrl,
@@ -194,7 +195,11 @@ Future<void> keepLeftRow(
     await keepUnsavedRow(
       navigator.context,
       controller,
-      (row: typed.row, values: typed.values),
+      (
+        row: typed.row,
+        values: typed.values,
+        notice: controller.theirsNotice(typed.row, typed.theirs),
+      ),
       recordActions: recordActions,
       onOpenUrl: onOpenUrl,
       pickRelation: pickRelation,
@@ -429,6 +434,10 @@ class _PeekState extends State<_Peek> implements OpenRecord {
   /// What is typed here and not in the table, after [_leave].
   UnsavedRow? _unsaved;
 
+  /// Says which typed values another writer changed too.
+  String? _theirs;
+  int _copies = 0; // how often typed values went into a copy of the table
+
   /// The text of a field that is still open, by its column's name.
   final _open = <String, String>{};
   bool _left = false; // [_leave] has it
@@ -522,8 +531,22 @@ class _PeekState extends State<_Peek> implements OpenRecord {
   @override
   int get openRow => _loadedRow;
 
+  @override
+  void copied(Map<int, List<String>> edited) {
+    final values = edited[_loadedRow];
+    if (values == null || values.length != _draft.length) return;
+    _copies++;
+    _draft = [
+      for (var i = 0; i < _draft.length; i++)
+        _draft[i] == values[i] ? _loaded[i] : _draft[i],
+    ];
+    if (!_dirty) _failed = false;
+    _resetFields();
+  }
+
   /// Builds the fields anew: the open one goes with its text.
   void _resetFields() {
+    _theirs = null;
     _open.clear();
     _revision++;
   }
@@ -568,6 +591,9 @@ class _PeekState extends State<_Peek> implements OpenRecord {
       _loadedRow,
       _draft,
     );
+    final theirs = widget.controller
+        .typedAfter(before, _loadedRow, _withOpen)
+        .theirs;
     if (row == null) {
       // The open field goes with the record: its text counts too.
       final typed = _withOpen;
@@ -581,6 +607,7 @@ class _PeekState extends State<_Peek> implements OpenRecord {
     _loadedRow = row;
     _loaded = List.of(now.rows[row]);
     _draft = discarded ? List.of(_loaded) : values;
+    _theirs = widget.controller.theirsNotice(row, theirs) ?? _theirs;
     if (discarded) {
       _failed = false;
       _resetFields();
@@ -595,7 +622,16 @@ class _PeekState extends State<_Peek> implements OpenRecord {
 
   Future<bool> _save() async {
     final controller = widget.controller;
-    if (_gone || (_stale && !_follow())) return !_gone;
+    if (_gone) return false;
+    if (_stale) {
+      final told = _theirs;
+      if (!_follow()) return !_gone;
+      // Not on screen yet: the other writer's value is not replaced unseen.
+      if (_theirs != told) {
+        _notSaved();
+        return false;
+      }
+    }
     final data = controller.data!;
     final sent = List<String>.of(_draft);
     if (data.readOnly || (_loadedRow >= 0 && data.isLocked(_loadedRow))) {
@@ -644,6 +680,7 @@ class _PeekState extends State<_Peek> implements OpenRecord {
       _failed = false;
       return true;
     }
+    final copies = _copies;
     final result = await commitRowWithSnack(
       widget.snackContext,
       controller,
@@ -655,8 +692,11 @@ class _PeekState extends State<_Peek> implements OpenRecord {
       _notSaved();
       return false;
     }
-    _loaded = sent;
     _failed = false;
+    // It went into the copy, not into this table.
+    if (_copies != copies) return true;
+    _loaded = sent;
+    _theirs = null;
     return true;
   }
 
@@ -675,15 +715,19 @@ class _PeekState extends State<_Peek> implements OpenRecord {
     await _commitOnClose();
     controller.openRecords.remove(this);
     if (_gone) {
-      _unsaved = (row: null, values: _draft);
+      _unsaved = (row: null, values: _draft, notice: null);
     } else if (_failed && _dirty && controller.hasConflict) {
       if (controller.conflictScreen != null) return;
       final before = _opened;
       await controller.reload();
       final typed = controller.typedAfter(before, _loadedRow, _draft);
-      _unsaved = (row: typed.row, values: typed.values);
+      _unsaved = (
+        row: typed.row,
+        values: typed.values,
+        notice: controller.theirsNotice(typed.row, typed.theirs),
+      );
     } else if (_failed && _dirty && identical(controller.data, _opened)) {
-      _unsaved = (row: _loadedRow, values: _draft);
+      _unsaved = (row: _loadedRow, values: _draft, notice: _theirs);
     }
   }
 
@@ -782,6 +826,7 @@ class _PeekState extends State<_Peek> implements OpenRecord {
       setState(() {
         _loadedRow = next;
         _open.clear();
+        _theirs = null;
         _draft = List.of(widget.controller.data!.rows[_loadedRow]);
         _loaded = List.of(_draft);
       });
@@ -866,9 +911,11 @@ class _PeekState extends State<_Peek> implements OpenRecord {
       final takeover = actions is RecordActionsTakeover
           ? actions as RecordActionsTakeover
           : null;
-      final notice = _failed && _dirty
-          ? 'Could not save. Your changes are still here.'
-          : widget.notice;
+      final notice =
+          _theirs ??
+          (_failed && _dirty
+              ? 'Could not save. Your changes are still here.'
+              : widget.notice);
       final body = [
         if (notice != null)
           Padding(
