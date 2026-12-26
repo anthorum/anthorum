@@ -82,15 +82,9 @@ def main(words):
     if not run.DESK:
         run.crawl.adb("logcat", "-c")
     rotate = device.auto_rotate()
-    scales = device.animations(0)
-
-    @atexit.register
-    def put_back():
-        """The phone's own settings, also after an error or Ctrl-C."""
-        if not run.DESK:
-            device.animations(scales)
-            device.upright(rotate)
-
+    scales = device.animations()
+    atexit.register(device.put_back, scales, rotate)  # also after an error or Ctrl-C, so before the first change
+    device.animate(["0"] * 3)
     device.relaunch()
     if run.PHONE_VAULT and not run.DESK:
         # The explorer once moved the vault to app storage and then refreshed a folder the app no longer used, for
@@ -290,7 +284,7 @@ def main(words):
     if run.DESK:
         run.desktop.stop()
     else:
-        put_back()
+        device.put_back(scales, rotate)
         run.crawl.u2_stop()
     report.write(ended)
     if ended.startswith("STALLED"):

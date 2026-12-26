@@ -226,10 +226,14 @@ def language(text, chat):
     return code
 
 
+def quoted(text):
+    """`text` as a Typst string."""
+    return json.dumps(text, ensure_ascii=False).replace("#", "\\u{23}")
+
+
 def render(job, lang, portuguese, changes, translations, left):
     """The phrase note's Typst source."""
     esc = files.escape_markup
-    quoted = lambda text: json.dumps(text, ensure_ascii=False).replace("#", "\\u{23}")  # noqa: E731
     ident = f"{MODULE}-{job['phrase']}"
     title = portuguese[0] if len(portuguese[0]) <= 60 else portuguese[0][:57].rstrip() + "..."
     body = lambda lines: "\n\n".join(esc(line) for line in lines)  # noqa: E731
@@ -285,7 +289,6 @@ def answer(lines, lang, chat):
 def render_answer(job, lang, reply, left):
     """The answer note's Typst source. The day page lists it under its linked references."""
     esc = files.escape_markup
-    quoted = lambda text: json.dumps(text, ensure_ascii=False).replace("#", "\\u{23}")  # noqa: E731
     ident = f"{MODULE}-{job['phrase']}"
     title = reply["title"] or job["lines"][0]
     title = title if len(title) <= 60 else title[:57].rstrip() + "..."

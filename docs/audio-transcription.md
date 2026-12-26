@@ -424,7 +424,8 @@ Clustering tests inject embeddings and never download a model; they skip when
 scikit-learn is absent.
 
 A launchd agent (`~/Library/LaunchAgents/org.anthorum.transcribe.plist`, every
-60 s) runs this. The plist is made by hand: `tool/launchd` has no template for it.
+60 s) runs this. On a new Mac: `tool/launchd/install.sh transcribe` writes the plist (over one that is there),
+then `tool/install_worker.sh` copies the workers and starts the job. It logs to `~/Library/Logs/Anthorum/transcribe.log`.
 
 The launchd jobs run the copy in `workers/` in the app folder (`~/Library/Application Support/org.anthorum.app/workers/`), not the repository: run `tool/install_worker.sh` after
 changing worker code (transcribe and enrich; it copies the modules and reloads both jobs). The repository

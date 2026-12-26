@@ -160,6 +160,23 @@ def test_a_worker_cannot_push_by_itself(desk, monkeypatch, capsys):
     assert not git(worker.ROOT, "ls-remote", "origin", "sly")
 
 
+def test_what_the_worker_committed_itself_is_read_too(desk, monkeypatch, capsys):
+    (desk / "edit").touch()
+    script = (desk / "claude").read_text()
+    key = "ghp_" + "a" * 36
+    for number, after in enumerate(("", "; echo y > other.txt")):  # with and without a change left over
+        (desk / "claude").write_text(script.replace(
+            "echo x >> done.txt", f"echo {key} >> done.txt; git add -A; git commit -qm y{after}"))
+        code, out = run(monkeypatch, capsys, "Add it", "--branch", f"claude/y{number}", "--check", "true")
+        assert code == 1 and "NOT PUSHED" in out and "done.txt" in out, out
+        assert not git(worker.ROOT, "ls-remote", "origin", f"claude/y{number}")
+    (desk / "claude").write_text(script.replace("echo x >> done.txt", "echo x >> done.txt; git add -A; git commit -qm y"))
+    code, out = run(monkeypatch, capsys, "Add it", "--branch", "claude/y2", "--check", "true", "--title", "Add x")
+    assert code == 0 and "Pushed" in out, out
+    git(worker.ROOT, "fetch", "-q", "origin", "claude/y2")
+    assert git(worker.ROOT, "log", "--format=%s", "origin/main..FETCH_HEAD") == "Add x"
+
+
 def test_a_check_that_hangs_ends_with_everything_it_started(tmp_path):
     began = worker.time.time()
     ok, said = worker.checked("sleep 60 & echo begun; sleep 60", tmp_path, 0.01)

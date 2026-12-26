@@ -21,6 +21,10 @@ import 'package:typst_flutter/src/rust/frb_generated.dart';
 /// // Lazily render pages or export PDF
 /// final pdfBytes = await doc.exportPdf();
 /// final result = await doc.renderRaster(pageIndex: 0);
+///
+/// // Both hold memory outside Dart
+/// doc.dispose();
+/// compiler.dispose();
 /// ```
 class TypstCompiler implements Finalizable {
   TypstCompiler._({required api.TypstEngine engine}) : _engine = engine;
