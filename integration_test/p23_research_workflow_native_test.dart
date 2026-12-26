@@ -137,6 +137,8 @@ Future<void> main() async {
       ..note = notePath
       ..source = await vault.storage.readText(notePath);
     workspace.notifyListeners();
+    // Search by words reads what the workspace's own scan built.
+    await workspace.refreshIndex(always: true, updateStatus: false);
     await tester.pumpAndSettle();
 
     // 1. The saved-search chip exercises both tag and status filtering seams.
@@ -172,6 +174,9 @@ Future<void> main() async {
     expect(workspace.note, notePath);
 
     // 3. Save, reassign, reopen and follow the persisted PDF source anchor.
+    // Search is still open over the home screen: close the app first.
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.pumpAndSettle();
     await tester.pumpWidget(
       MaterialApp(
         home: PdfReaderScreen(
@@ -230,6 +235,7 @@ Future<void> main() async {
     await _waitFor(tester, () => find.byType(PdfViewer).evaluate().isNotEmpty);
     await tester.tap(find.byTooltip('Highlights'));
     await tester.pumpAndSettle();
+    await _waitFor(tester, () => find.text('Evidence').evaluate().isNotEmpty);
     expect(find.text('Evidence'), findsOneWidget);
     await tester.tap(find.text('Evidence'));
 
@@ -446,7 +452,11 @@ Future<void> _waitFor(
     if (await condition()) return;
     await tester.pump(const Duration(milliseconds: 100));
   }
-  fail('Timed out waiting for P23 app state');
+  final shown = [
+    for (final text in tester.widgetList<RichText>(find.byType(RichText)))
+      text.text.toPlainText(),
+  ];
+  fail('Timed out waiting for P23 app state, on screen: $shown');
 }
 
 Uint8List _textPdf(String text) {

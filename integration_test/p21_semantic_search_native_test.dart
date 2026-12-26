@@ -215,6 +215,14 @@ Future<void> main() async {
       )).map((hit) => hit.id),
       isNot(contains(stalePath)),
     );
+    // A passage row is keyed by its chunk; its text does not name the page.
+    final chunkIds = <String>[];
+    for (var i = 0; i < queries.length; i++) {
+      final citations = await controller.citations(queries[i]);
+      chunkIds.add(
+        citations.firstWhere((c) => c.sourceLocator == targets[i]).chunkId,
+      );
+    }
     controller.dispose();
     controllerDisposed = true;
 
@@ -229,20 +237,31 @@ Future<void> main() async {
       ..searchReady = true
       ..note = targets.first
       ..source = await vault.storage.readText(targets.first);
+    // Search by words reads what the workspace's own scan writes.
+    await workspace.refreshIndex(always: true, updateStatus: false);
+    await tester.pumpAndSettle();
+    // The AI settings show only with the AI extension on.
+    workspace.enabledExtensions.value = const {'ai'};
     workspace.notifyListeners();
     await tester.pumpAndSettle();
 
-    // Open the real maintenance route once, which is the production controller
+    // Open the real Settings > AI route once, which is the production controller
     // construction and model-install seam used by the search screen.
     await tester.tap(find.text('More'));
     await tester.pumpAndSettle();
-    // The More sheet's lazy list has not built its Maintenance rows yet.
-    await tester.scrollUntilVisible(
-      find.text('Semantic search'),
-      100,
-      scrollable: find.byType(Scrollable).last,
-    );
-    await tester.pumpAndSettle();
+    // The sheet's and the pages' lazy lists have not built their last rows yet.
+    for (final row in ['Settings', 'AI', 'Semantic search']) {
+      await tester.scrollUntilVisible(
+        find.text(row),
+        100,
+        scrollable: find.byType(Scrollable).last,
+      );
+      await tester.pumpAndSettle();
+      if (row != 'Semantic search') {
+        await tester.tap(find.text(row));
+        await tester.pumpAndSettle();
+      }
+    }
     await tester.tap(find.text('Semantic search'));
     await tester.pumpAndSettle();
     for (
@@ -253,8 +272,11 @@ Future<void> main() async {
       await tester.pump(const Duration(milliseconds: 100));
     }
     expect(find.textContaining('Ready'), findsOneWidget);
-    await tester.binding.handlePopRoute();
-    await tester.pumpAndSettle();
+    // Close the sheet, the AI page and Settings.
+    for (var i = 0; i < 3; i++) {
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+    }
     await tester.tap(mainPlace('Search'));
     await tester.pumpAndSettle();
     expect(find.byType(KnowledgeScreen), findsOneWidget);
@@ -262,10 +284,22 @@ Future<void> main() async {
     for (var i = 0; i < queries.length; i++) {
       final query = queries[i];
       await tester.enterText(find.byType(TextField), query);
-      await _waitForCitation(tester, targets[i]);
-      final tile = _citationTile(tester, targets[i]);
-      expect(tile, isNotNull);
-      await tester.tap(find.byKey(tile!.key!));
+      await _waitForResults(tester);
+      // Passages are listed after the page hits, in a lazy list.
+      final tile = find.byKey(ValueKey('citation-${chunkIds[i]}'));
+      await tester.scrollUntilVisible(
+        tile,
+        200,
+        maxScrolls: 200,
+        scrollable: find
+            .descendant(
+              of: find.byType(ListView),
+              matching: find.byType(Scrollable),
+            )
+            .first,
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(tile);
       await tester.pumpAndSettle();
       for (
         var attempt = 0;
@@ -396,18 +430,15 @@ Future<void> _copyDirectory(Directory source, Directory target) async {
   }
 }
 
-Future<void> _waitForCitation(WidgetTester tester, String path) async {
+Future<void> _waitForResults(WidgetTester tester) async {
+  // Past the typing delay, then until the passages have arrived.
+  await tester.pump(const Duration(milliseconds: 300));
   for (var attempt = 0; attempt < 100; attempt++) {
-    if (_citationTile(tester, path) != null) return;
+    if (find.byKey(const ValueKey('search-pending')).evaluate().isEmpty &&
+        find.byKey(const ValueKey('search-progress')).evaluate().isEmpty) {
+      return;
+    }
     await tester.pump(const Duration(milliseconds: 100));
   }
-  fail('Timed out waiting for citation $path');
-}
-
-ListTile? _citationTile(WidgetTester tester, String path) {
-  for (final tile in tester.widgetList<ListTile>(find.byType(ListTile))) {
-    final subtitle = tile.subtitle;
-    if (subtitle is Text && subtitle.data?.contains(path) == true) return tile;
-  }
-  return null;
+  fail('Timed out waiting for search results');
 }
