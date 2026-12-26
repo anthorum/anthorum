@@ -84,6 +84,7 @@ pub fn thumbnail(
     let root = std::fs::canonicalize(&root).unwrap_or(root);
     let packages = PackageOptions {
         offline: true,
+        confined: true,
         ..PackageOptions::default()
     };
     let mut world = EngineWorld::new(root, fonts, &packages);
