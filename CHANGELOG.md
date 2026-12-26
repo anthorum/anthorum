@@ -68,6 +68,7 @@ their history is in the commit log and the GitHub release notes.
 - A page that never finishes compiling no longer hangs the health report, `anthorum export` or `repair-merges`; it is stopped after a minute and named.
 - The health report looks for written passwords in every project folder.
 - Two computers with the same name no longer overwrite each other's shared index.
+- Import from Logseq or Obsidian: a link written as `[text](Page.md)` to a page that comes along opens that page.
 - Import from Logseq or Obsidian: a name or tag written in quotes stays one, also with a comma in it.
 - `anthorum facts add` says when the cited note has several paragraphs and none is named.
 - `anthorum export` and the editors' PDF export never leave a broken or outdated PDF: when the note has an error, or writing fails, the last good file stays as it was.
