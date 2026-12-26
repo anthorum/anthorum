@@ -827,9 +827,13 @@ extension _WebDavClient on NextcloudSync {
       // lists the root inside itself until it crashes.
       // The same happens to an address with a path that is the server's own
       // root (rclone --baseurl), so ask first and make only what is missing.
-      if (config.rootUri.path != '/' && !await _isThere(config.rootUri)) {
-        await _mkcol(config.rootUri);
+      // Nextcloud and paired devices answer 405, no question needed.
+      final anyServer = config.isWebDav && !config.isPeer;
+      if (config.rootUri.path == '/' ||
+          anyServer && await _isThere(config.rootUri)) {
+        return;
       }
+      await _mkcol(config.rootUri);
       return;
     }
     var uri = config.filesUri;

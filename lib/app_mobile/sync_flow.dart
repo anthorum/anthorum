@@ -184,7 +184,7 @@ class SyncFlow extends HomeFlow<SyncHost> {
   }) => showDialog<void>(
     context: context,
     builder: (context) => AlertDialog(
-      title: Text(webDav ? 'Server not connected' : 'Nextcloud not connected'),
+      title: Text(!webDav ? 'Nextcloud not connected' : 'Server not connected'),
       content: Text(message),
       actions: [
         FilledButton(
