@@ -1051,7 +1051,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
 #tylog.task(
   id: "AUD.45.9",
   text: "Owner's choice, which side wins when unsaved text comes back and the page is newer (today the unsaved text...",
-  status: "todo",
+  status: "done",
   tags: ("g1",),
 )
 
@@ -1065,7 +1065,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
 #tylog.task(
   id: "AUD.45.11",
   text: "A rename that was cut off is finished at the next start, so old links show the new title (found by the...",
-  status: "todo",
+  status: "done",
   tags: ("g1",),
 )
 
@@ -1079,7 +1079,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
 #tylog.task(
   id: "AUD.45.13",
   text: "A page renamed only in letter case gets the same file name on every paired device (found by the device...",
-  status: "todo",
+  status: "done",
   tags: ("g1",),
 )
 
@@ -1268,6 +1268,20 @@ This is the one list of planned work. Every planned task is on it, under its goa
 #tylog.task(
   id: "AUD.45.40",
   text: "The 22 buttons and fields without a name for a screen reader get one, first the text field of a day page...",
+  status: "todo",
+  tags: ("g1",),
+)
+
+#tylog.task(
+  id: "AUD.45.44",
+  text: "The sync status does not say \"Synced\" or \"Not reachable\" while a big file is still on its way (row D.72 of...",
+  status: "todo",
+  tags: ("g1",),
+)
+
+#tylog.task(
+  id: "AUD.45.45",
+  text: "Renaming a page that a read-only extension page links to finishes for all other links and says what it...",
   status: "todo",
   tags: ("g1",),
 )
