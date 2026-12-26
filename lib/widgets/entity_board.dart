@@ -7,29 +7,29 @@ import 'package:anthorum_core/anthorum_core.dart';
 import 'package:anthorum_core/table.dart';
 
 import '../vault.dart';
-import '../github/github_client.dart';
+import 'package:anthorum_ui/github_client.dart';
 import '../github/issue_board_sync.dart';
 import '../github/send_issue.dart';
 import '../controlled_editor.dart';
-import '../ds/constants.dart';
-import '../ds/app_icons.dart';
-import '../ds/snack.dart';
+import 'package:anthorum_ui/ds/constants.dart';
+import 'package:anthorum_ui/ds/app_icons.dart';
+import 'package:anthorum_ui/ds/snack.dart';
 import 'whiteboard_names.dart';
-import '../ds/loading.dart';
+import 'package:anthorum_ui/ds/loading.dart';
 import 'task_clock.dart';
 import 'task_edit_sheet.dart';
 import 'task_fields.dart' show setOneTaskField;
 import 'task_pictures.dart';
 import 'gantt_view.dart';
-import '../ds/app_sheet.dart';
-import '../ds/kanban.dart';
-import '../ds/page_header.dart' show BarTitle;
-import '../ds/note_picker_sheet.dart';
-import '../table/board_filter.dart';
+import 'package:anthorum_ui/ds/app_sheet.dart';
+import 'package:anthorum_ui/ds/kanban.dart';
+import 'package:anthorum_ui/ds/page_header.dart' show BarTitle;
+import 'package:anthorum_ui/ds/note_picker_sheet.dart';
+import 'package:anthorum_ui/table/board_filter.dart';
 import 'board_levels.dart';
 import 'board_table.dart';
-import '../table/add_field_dialog.dart';
-import '../table/database_controller.dart';
+import 'package:anthorum_ui/table/add_field_dialog.dart';
+import 'package:anthorum_ui/table/database_controller.dart';
 
 class EntityBoard extends StatefulWidget {
   const EntityBoard({

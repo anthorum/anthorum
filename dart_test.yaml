@@ -2,3 +2,5 @@ tags:
   soak:
   audit:
   golden:
+  # Needs an extension that tool/leave_out.py can take out of the build.
+  extension:

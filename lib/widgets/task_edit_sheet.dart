@@ -5,11 +5,11 @@ import 'package:anthorum_core/anthorum_core.dart';
 import 'package:anthorum_core/table.dart' show TableColumn, taskFieldValue;
 
 import '../controlled_editor.dart' show localTime;
-import '../ds/app_icons.dart';
-import '../ds/constants.dart';
-import '../date_format.dart' show isoDay;
-import '../ds/library_toolbar.dart';
-import '../ds/property_field.dart';
+import 'package:anthorum_ui/ds/app_icons.dart';
+import 'package:anthorum_ui/ds/constants.dart';
+import 'package:anthorum_ui/date_format.dart' show isoDay;
+import 'package:anthorum_ui/ds/library_toolbar.dart';
+import 'package:anthorum_ui/ds/property_field.dart';
 import 'task_fields.dart';
 import 'task_pictures.dart';
 

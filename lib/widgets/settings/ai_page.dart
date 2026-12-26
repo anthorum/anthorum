@@ -1,6 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:intl/intl.dart';
-import '../../ds/constants.dart';
+import 'package:anthorum_ui/ds/constants.dart';
 import '../ai_processing_settings.dart';
 import '../screenshots_settings.dart';
 import '../settings_sheet.dart';
@@ -8,7 +8,7 @@ import 'agent_writes_switch.dart';
 import 'settings_page.dart';
 import 'device_only_switch.dart';
 import '../../ai/ai_settings.dart';
-import '../../surfaces.dart';
+import 'package:anthorum_ui/surfaces.dart';
 import '../../audio/processing_policy.dart';
 
 class AiPage extends StatefulWidget {

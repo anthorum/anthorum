@@ -1,8 +1,50 @@
-part of '../app_mobile.dart';
+import 'dart:async';
+import 'dart:convert';
 
-final _toldDamagedDocuments = Expando<bool>();
+import 'package:anthorum_core/safe_file_name.dart' show exportFileStem;
+import 'package:file_picker/file_picker.dart';
+import 'package:flutter/services.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:share_plus/share_plus.dart';
 
-extension _ShareFlow on _HomeScreenState {
+import 'package:anthorum_ui/atlas.dart';
+import 'package:anthorum_ui/desktop.dart';
+import 'package:anthorum_ui/graph.dart';
+import '../graph_export.dart';
+import '../widgets/share_sheets.dart';
+import 'home_flow.dart';
+
+/// What [ShareFlow] needs from the home screen besides [HomeHost].
+abstract interface class ShareHost implements HomeHost {
+  Future<void>? get assetLoadFuture;
+
+  int get assetRevision;
+
+  AtlasState get atlas;
+
+  Future<Uint8List> compilePdf({
+    required String source,
+    required Map<String, Uint8List> files,
+    String paper,
+  });
+
+  Future<void> handOutPdf(String name, Uint8List pdf);
+
+  void magicFeedback(String message);
+
+  String previewSource();
+
+  Future<void> refreshNoteAssets(String source, {bool force});
+
+  Future<void> showTypstHelp({String? error});
+
+  Map<String, Uint8List> typstFiles();
+}
+
+/// What leaves the app: a page as PDF, a file, the calendar, the graph.
+class ShareFlow extends HomeFlow<ShareHost> {
+  ShareFlow(super.home);
+
   /// Compiles the open note to PDF and hands it to the platform share sheet.
   ///
   /// Shares bytes rather than a path on purpose: on Android the vault lives
@@ -13,234 +55,88 @@ extension _ShareFlow on _HomeScreenState {
   ///
   /// Compiles the *preview* source and file map, so what gets shared is exactly
   /// what Preview renders, bibliography and all.
-  Future<void> _sharePdf() async {
+  Future<void> sharePdf() async {
     final exportVault = vault;
     final exportPath = note;
     if (exportVault == null || exportPath == null) {
-      _magicFeedback('Open a page first');
+      home.magicFeedback('Open a page first');
       return;
     }
     if (!workspace.typstPackagesReady) {
-      _magicFeedback('Loading packages…');
+      home.magicFeedback('Loading packages…');
       return;
     }
     // A dirty buffer would otherwise share the last-saved bytes.
-    if (dirty && !await _save(syncAfter: false)) return;
-    if (!mounted || vault != exportVault || note != exportPath) return;
-    final exportSource = _previewSource();
-    final exportRevision = _assetRevision + 1;
-    _refreshNoteAssets(exportSource, force: true);
+    if (dirty && !await save(syncAfter: false)) return;
+    if (!context.mounted || vault != exportVault || note != exportPath) return;
+    final exportSource = home.previewSource();
+    final exportRevision = home.assetRevision + 1;
+    home.refreshNoteAssets(exportSource, force: true);
     try {
-      await _assetLoadFuture!;
+      await home.assetLoadFuture!;
     } catch (error) {
-      if (mounted) showShareError(context, 'load its files', error);
+      if (context.mounted) showShareError(context, 'load its files', error);
       return;
     }
-    if (!mounted ||
+    if (!context.mounted ||
         vault != exportVault ||
         note != exportPath ||
-        _assetRevision != exportRevision ||
-        _previewSource() != exportSource) {
-      _magicFeedback('Page changed before PDF export');
+        home.assetRevision != exportRevision ||
+        home.previewSource() != exportSource) {
+      home.magicFeedback('Page changed before PDF export');
       return;
     }
-    final exportFiles = _typstFiles();
-    _magicFeedback('Building PDF…');
+    final exportFiles = home.typstFiles();
+    home.magicFeedback('Building PDF…');
     final Uint8List pdf;
     try {
-      pdf = await _compilePdf(
+      pdf = await home.compilePdf(
         source: exportSource,
         files: exportFiles,
         paper: vaultRegistry?.pdfPaper ?? 'a4',
       );
     } catch (error) {
-      if (!mounted) return;
+      if (!context.mounted) return;
       // Same escape hatch the preview offers, since the cause is the same: the
       // note does not compile.
-      unawaited(_showTypstHelp(error: error.toString()));
+      unawaited(home.showTypstHelp(error: error.toString()));
       return;
     }
-    if (!mounted ||
+    if (!context.mounted ||
         vault != exportVault ||
         note != exportPath ||
-        _previewSource() != exportSource) {
-      _magicFeedback('Page changed before PDF export');
+        home.previewSource() != exportSource) {
+      home.magicFeedback('Page changed before PDF export');
       return;
     }
     final name = exportFileStem(
       index?.notesByPath[exportPath]?.title ?? '',
       fallback: exportPath.split('/').last.replaceFirst(RegExp(r'\.typ$'), ''),
     );
-    await _handOutPdf(name, pdf);
-  }
-
-  /// More -> Document (DV.4): the open file's Document with its chapters,
-  /// words, days left and Inbox (daily lines tagged with its name or root
-  /// folder); Build PDF from there.
-  Future<void> _showDocument() async {
-    final v = vault;
-    final path = note;
-    if (v == null || path == null) return;
-    final project = typstProjectFor(path, await _typstProjects(v.storage));
-    if (project == null || !mounted || vault != v) return;
-    final files = <String, String>{};
-    for (final entry in await v.storage.list(
-      path: project.root,
-      recursive: true,
-    )) {
-      if (entry.isDirectory || !entry.path.endsWith('.typ')) continue;
-      if (entry.path.split('/').any((s) => s == 'build' || s == '.git')) {
-        continue;
-      }
-      try {
-        files[entry.path] = await v.storage.readText(entry.path);
-      } catch (error, stack) {
-        unawaited(AppLog.instance?.record('count ${entry.path}', error, stack));
-      }
-    }
-    // The open file's unsaved text counts too.
-    if (files.containsKey(path)) files[path] = _previewSource();
-    final tags = documentInboxTags(project);
-    final days =
-        (index?.notes ?? const <NoteRef>[])
-            .where(
-              (n) =>
-                  n.kind == 'daily' &&
-                  n.tags.any((t) => tags.contains(t.toLowerCase())),
-            )
-            .toList()
-          ..sort((a, b) => b.path.compareTo(a.path));
-    final inbox = <DocumentInboxLine>[];
-    for (final day in days.take(60)) {
-      try {
-        inbox.addAll(
-          documentInboxLines(
-            day.path,
-            await v.storage.readText(day.path),
-            tags,
-          ),
-        );
-      } catch (error, stack) {
-        unawaited(AppLog.instance?.record('collect ${day.path}', error, stack));
-      }
-    }
-    if (!mounted || vault != v) return;
-    final choice = await showAppSheet<DocumentChoice>(
-      context,
-      builder: (_) => DocumentSheet(
-        project: project,
-        chapters: documentChapters(project, files),
-        inbox: inbox,
-        daysLeft: daysToDeadline(project, DateTime.now()),
-        inboxTag: project.root.split('/').last.toLowerCase(),
-      ),
-    );
-    if (!mounted || vault != v) return;
-    switch (choice) {
-      case BuildDocument():
-        await _buildProjectPdf();
-      case OpenDocumentPage(:final path):
-        if (path != note) await _openNote(path);
-      case null:
-        break;
-    }
-  }
-
-  /// The vault's documents. A damaged list is said once per open vault: its
-  /// pages lose their Document menu.
-  Future<List<TypstProject>> _typstProjects(VaultStorage storage) =>
-      loadTypstProjects(
-        storage,
-        onDamaged: (error) {
-          if (!mounted || _toldDamagedDocuments[storage] == true) return;
-          _toldDamagedDocuments[storage] = true;
-          showSettingsError(context, 'Documents not shown', error);
-        },
-      );
-
-  /// Builds the open file's Typst project (draft or final) into
-  /// `outputs/<project>/` and opens the PDF.
-  Future<void> _buildProjectPdf() async {
-    final buildVault = vault;
-    final path = note;
-    if (buildVault == null || path == null) return;
-    final project = typstProjectFor(
-      path,
-      await _typstProjects(buildVault.storage),
-    );
-    if (project == null || !mounted) return;
-    final finalBuild = await showAppSheet<bool>(
-      context,
-      builder: (context) => AppSheet(
-        title: 'Build PDF',
-        children: [
-          ListTile(
-            leading: const Icon(Icons.edit_note),
-            title: const Text('Draft'),
-            subtitle: const Text('Draft notes shown'),
-            onTap: () => Navigator.pop(context, false),
-          ),
-          ListTile(
-            leading: const Icon(Icons.picture_as_pdf_outlined),
-            title: const Text('Final'),
-            subtitle: const Text('Draft notes hidden'),
-            onTap: () => Navigator.pop(context, true),
-          ),
-        ],
-      ),
-    );
-    if (finalBuild == null || !mounted) return;
-    if (dirty && !await _save(syncAfter: false)) return;
-    if (!mounted || vault != buildVault) return;
-    _magicFeedback('Building PDF…');
-    try {
-      final built = await buildTypstProject(
-        buildVault.storage,
-        project,
-        finalBuild: finalBuild,
-      );
-      // Written outside a note save, so mark it: unmarked, every sync takes
-      // the local-scan shortcut and the PDF never reaches the server.
-      buildVault.restoreWriteMarkers(
-        built.path,
-        stale: false,
-        pendingSync: true,
-      );
-      _queueCloudSync();
-      if (!mounted || vault != buildVault) return;
-      await _openAttachment(built.path, asPaper: false);
-      if (finalBuild) {
-        final warning = citeCheckMessage(
-          await checkProjectCitations(buildVault.storage, project),
-        );
-        if (warning != null && mounted) showSnack(context, warning);
-      }
-    } catch (error) {
-      if (mounted) unawaited(_showTypstHelp(error: error.toString()));
-    }
+    await home.handOutPdf(name, pdf);
   }
 
   /// Settings > Calendars: own events and dated tasks as one .ics file.
-  Future<void> _exportCalendar() async {
+  Future<void> exportCalendar() async {
     try {
       final ics = await workspace.ownCalendar();
-      if (ics == null || !mounted) return;
-      await _shareFileBytes(
+      if (ics == null || !context.mounted) return;
+      await shareFileBytes(
         'Anthorum calendar',
         utf8.encode(ics),
         extension: 'ics',
         mimeType: 'text/calendar',
       );
     } catch (error) {
-      if (mounted) showShareError(context, 'save the calendar', error);
+      if (context.mounted) showShareError(context, 'save the calendar', error);
     }
   }
 
-  Future<void> _sharePdfBytes(String name, Uint8List pdf) =>
-      _shareFileBytes(name, pdf, extension: 'pdf', mimeType: 'application/pdf');
+  Future<void> sharePdfBytes(String name, Uint8List pdf) =>
+      shareFileBytes(name, pdf, extension: 'pdf', mimeType: 'application/pdf');
 
   /// Whether the file left the app: saved, or given to another app.
-  Future<bool> _shareFileBytes(
+  Future<bool> shareFileBytes(
     String name,
     Uint8List bytes, {
     required String extension,
@@ -257,7 +153,7 @@ extension _ShareFlow on _HomeScreenState {
         allowedExtensions: [extension],
         type: FileType.custom,
       );
-      if (saved != null && mounted) _magicFeedback('Saved $filename');
+      if (saved != null && mounted) home.magicFeedback('Saved $filename');
       return saved != null;
     }
     // iPad and macOS anchor the share popover to a rect; without one they throw
@@ -285,14 +181,14 @@ extension _ShareFlow on _HomeScreenState {
 
   /// Shares the graph as drawn: its layout, lens colours, edge colours and
   /// dashes. Light colours, since an SVG lands on white paper.
-  Future<void> _shareGraphSvg(
+  Future<void> shareGraphSvg(
     NoteGraph graph,
     Map<String, Offset> positions,
   ) async {
     final svg = graphSvg(
       graph,
       positions,
-      lens: _atlas.lens,
+      lens: home.atlas.lens,
       communities: workspace.communities,
     );
     final box = context.findRenderObject() as RenderBox?;
@@ -312,252 +208,5 @@ extension _ShareFlow on _HomeScreenState {
             : box.localToGlobal(Offset.zero) & box.size,
       ),
     );
-  }
-
-  /// Every bibliography entry the vault has, read fresh.
-  Future<List<HayagrivaEntry>> _bibEntries() async {
-    final v = vault;
-    if (v == null) return const [];
-    final entries = <HayagrivaEntry>[];
-    if (await v.storage.exists(Vault.bibliographyPath)) {
-      final bib = await v.storage.readText(Vault.bibliographyPath);
-      bibliographySource = bib;
-      entries.addAll(parseHayagrivaBibliography(bib));
-    }
-    if (await v.storage.exists(Vault.zoteroBibPath)) {
-      final bib = await v.storage.readText(Vault.zoteroBibPath);
-      zoteroBibSource = bib;
-      entries.addAll(parseBibtexBibliography(bib));
-    }
-    final projects = await loadProjectBibliographies(v.storage);
-    workspace.projectBibSources = projects;
-    for (final bib in projects.values) {
-      entries.addAll(parseBibtexBibliography(bib, origin: 'project'));
-    }
-    return entries;
-  }
-
-  Future<String?> _chooseCitation() async {
-    final entries = await _bibEntries();
-    if (entries.isEmpty) {
-      _magicFeedback('No bibliography entries');
-      return null;
-    }
-    if (!mounted) return null;
-    return showAppSheet<String>(
-      context,
-      isScrollControlled: true,
-      builder: (context) {
-        var query = '';
-        return AppSheet.body(
-          title: 'Citations',
-          child: StatefulBuilder(
-            builder: (context, setSheetState) {
-              final needles = queryNeedles(query);
-              final filtered = needles.isEmpty
-                  ? entries
-                  : entries
-                        .where(
-                          (entry) =>
-                              containsAnyNeedle(entry.title, needles) ||
-                              containsAnyNeedle(entry.key, needles) ||
-                              containsAnyNeedle(entry.author ?? '', needles),
-                        )
-                        .toList();
-              return Padding(
-                padding: EdgeInsets.only(
-                  bottom: MediaQuery.of(context).viewInsets.bottom,
-                ),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Padding(
-                      padding: const EdgeInsets.only(bottom: kSpace8),
-                      child: AppSearchField(
-                        fieldKey: const Key('citation-search'),
-                        autofocus: entries.length > 8,
-                        hintText: 'Search citations',
-                        onChanged: (value) =>
-                            setSheetState(() => query = value),
-                      ),
-                    ),
-                    Flexible(
-                      child: ListView(
-                        shrinkWrap: true,
-                        children: [
-                          if (filtered.isEmpty)
-                            const ListTile(
-                              title: Text('No bibliography entries'),
-                            ),
-                          for (final entry in filtered)
-                            ListTile(
-                              leading: const Icon(Icons.format_quote),
-                              title: Text(entry.title),
-                              subtitle: Text(
-                                '${entry.key} · '
-                                '${entry.author ?? entry.type}'
-                                '${entry.year == null ? '' : ' ${entry.year}'}'
-                                '${entry.source == 'zotero' ? ' · Zotero' : ''}',
-                              ),
-                              onTap: () => Navigator.pop(context, entry.key),
-                            ),
-                        ],
-                      ),
-                    ),
-                  ],
-                ),
-              );
-            },
-          ),
-        );
-      },
-    );
-  }
-
-  Future<void> _insertAttachment() async {
-    if (vault == null) return;
-    final picked = await FilePicker.pickFiles();
-    final sourcePath = picked.isEmpty ? null : picked.single.path;
-    if (sourcePath == null) return;
-    await _attachFile(File(sourcePath));
-  }
-
-  Future<String?> _attachFile(File source) async {
-    final v = vault;
-    if (v == null) return null;
-    final base = source.path.split(Platform.pathSeparator).last;
-    var target = 'assets/$base';
-    var suffix = 2;
-    while (_pendingAttach.containsKey(target) ||
-        await v.storage.existsNow(target)) {
-      final dot = base.lastIndexOf('.');
-      final stem = dot < 0 ? base : base.substring(0, dot);
-      final extension = dot < 0 ? '' : base.substring(dot);
-      target = 'assets/$stem-${suffix++}$extension';
-    }
-    const imageExtensions = {'.png', '.jpg', '.jpeg', '.gif', '.svg', '.webp'};
-    final lower = target.toLowerCase();
-    final image = imageExtensions.any(lower.endsWith);
-    // Chip first, copy after: the SAF write can queue behind the index for
-    // minutes, and the user must see the attachment land at once.
-    _pendingAttach[target] = source;
-    _applyMagic(
-      MagicRequest(
-        action: MagicAction.attachment,
-        value: '/$target',
-        kind: image
-            ? 'image'
-            : isAudioPath(lower)
-            ? 'audio'
-            : 'file',
-      ),
-    );
-    _audio.trackSave(
-      base,
-      target,
-      importPlatformFile(v.storage, target, source),
-    );
-    return target;
-  }
-
-  Future<void> _createReport() async {
-    final v = vault;
-    final ix = index;
-    if (v == null || ix == null) return;
-    final title = await _askText('Report title');
-    if (title == null || title.isEmpty) return;
-    final project = await _chooseNote(
-      kind: 'project',
-      heading: 'Project filter (optional)',
-    );
-    if (!mounted) return;
-    final range = await showDateRangePicker(
-      context: context,
-      firstDate: DateTime(1900),
-      lastDate: DateTime(2200),
-      helpText: 'Date range (optional)',
-    );
-    final report = await writeReportStorage(
-      v.storage,
-      title,
-      ix,
-      includeZotero: await v.storage.exists(Vault.zoteroBibPath),
-      ReportFilter(
-        project: project?.id,
-        from: range == null ? null : isoDay(range.start),
-        to: range == null ? null : isoDay(range.end),
-      ),
-    );
-    final export = await exportReportPdfStorage(
-      v.storage,
-      report,
-      paper: vaultRegistry?.pdfPaper ?? 'a4',
-    );
-    if (mounted) {
-      _magicFeedback('Created report and PDF');
-      _queueCloudSync();
-      // The PDF is already in outputs/; the share sheet is the natural
-      // completion of "create a report", and dismissing it costs nothing.
-      final name = exportFileStem(
-        title,
-        fallback: export.path.split('/').last.replaceFirst('.pdf', ''),
-      );
-      await _sharePdfBytes(name, export.bytes);
-    }
-  }
-
-  Future<void> _showMagicMenu() async {
-    try {
-      final action = await showAppSheet<MagicAction>(
-        context,
-        isScrollControlled: true,
-        popover: true,
-        popoverWidth: kAddToNoteWidth,
-        builder: (_) => AddToNoteSheet(canDraft: _projectPreview?.path == note),
-      );
-      if (action != null) {
-        try {
-          await _runMagic(action);
-        } catch (error) {
-          if (mounted) showShareError(context, 'do that', error);
-        }
-      }
-    } finally {
-      if (mounted && (mode == 'source' || mode == 'split')) {
-        sourceEditorKey.currentState?.requestFocus();
-      }
-    }
-  }
-
-  /// More -> New document (DV.2): pick a template, name the document, copy
-  /// it into `projects/<slug>/` and open its main file.
-  Future<void> _newDocument() async {
-    final v = vault;
-    if (v == null) return;
-    if (dirty && !await _save(syncAfter: false)) return;
-    final templates = await listDocumentTemplates(v.storage);
-    if (!mounted) return;
-    final template = await showAppSheet<DocumentTemplate>(
-      context,
-      builder: (_) => NewDocumentSheet(templates: templates),
-    );
-    if (template == null || !mounted) return;
-    final name = (await _askText(
-      'Name of the document',
-      initialValue: template.name,
-    ))?.trim();
-    if (name == null || name.isEmpty || !mounted || vault != v) return;
-    try {
-      final project = await createDocumentFromTemplate(
-        v.storage,
-        template,
-        name: name,
-      );
-      await workspace.refreshIndex(always: true);
-      if (!mounted || vault != v) return;
-      await _openNote('${project.root}/${project.main}');
-    } on StateError catch (error) {
-      if (mounted) showSnack(context, error.message);
-    }
   }
 }

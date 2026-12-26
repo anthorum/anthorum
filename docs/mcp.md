@@ -204,7 +204,7 @@ Without a vault (for example a cloud session) it does nothing.
 | `add_task` | `id` (string, required), `text` (string, required), `status` (string), `clock` (boolean), `priority` (string), `scheduled` (string), `due` (string), `parent` (string), `people` (array of string), `fields` (object) | Add a task to an existing note by its unique ID. |
 | `update_task` | `id` (string, required), `note` (string), `status` (string), `clock` (boolean), `priority` (string), `scheduled` (string), `due` (string), `parent` (string), `people` (array of string), `fields` (object) | Change a task by its ID (from list_tasks): only what is given changes. |
 | `edit_note` | `id` (string, required), `mode` (string, required), `text` (string, required), `heading` (string) | Edit an existing note by its ID: append text at the end, or replace the body of one section (found by its heading; added at the end when missing). text is Markdown. The note header is never changed. |
-| `daily_append` | `date` (string, required), `text` (string, required) | Append literal text to an existing daily note. |
+| `daily_append` | `date` (string, required), `text` (string, required), `link` (string) | Append literal text, and a link to a note, to an existing daily note. |
 | `save_conversation` | `title` (string, required), `agent` (string, required), `model` (string), `mode` (string, required), `messages` (array of object), `summary` (string), `date` (string), `project` (string), `tags` (array of string), `prs` (array of string), `transcript` (string) | Save an agent conversation as a note linked from its day's daily page (today unless date; the page is created if missing). project: project note ID. Use mode summary to log work. |
 | `incoming_list` | `cursor` (string), `limit` (integer) | List vault notes with new attention, 25 a page. |
 | `learn_report` | `weeks` (integer) | Read weekly learning and repair counts. |
@@ -212,7 +212,7 @@ Without a vault (for example a cloud session) it does nothing.
 | `health_report` | `refresh` (boolean), `cursor` (string) | Read the latest saved health report or generate a fresh one. |
 | `backlinks` | `id` (string, required), `cursor` (string), `limit` (integer) | List notes linking to a note, 25 a page. |
 | `list_tasks` | `query` (string), `status` (string), `parent` (string), `filter` (array of object), `sort` (string), `board` (string), `view` (string), `columns` (array of string), `cursor` (string), `limit` (integer) | List tasks, 25 a page, with the filters of the app's boards. Give columns for a short answer. |
-| `search` | `query` (string, required), `cursor` (string), `limit` (integer) | Search note source text, ignoring case, 25 a page. |
+| `search` | `query` (string, required), `cursor` (string), `limit` (integer) | Search the vault as the app does, best page first, 25 a page. Words match with or without accents. Put the query in "quotes" for that exact text (code, a phrase), ignoring case. |
 | `repo_map` | `repo` (string), `area` (string), `budget` (integer) | Map of a GitHub repository mapped in Anthorum: areas and what each uses, most imported files and their declarations, outside packages. area: that area's files. Without repo: the mapped repositories. |
 | `short_commands` | None | Short commands Anthorum extensions offer in the slash menu, with the text each writes. To use one, write that text into a line (for example with daily_append). |
 | `get_note` | `id` (string, required), `cursor` (string) | Read a note by its Anthorum ID, 8000 characters a page. |
@@ -243,7 +243,7 @@ A decision that cites a note rests on one paragraph of it (ADR 0013). When the u
 
 ### Details
 
-`search`: `query`: non-empty string; optional `cursor`, `limit`. Case-insensitive search of note source text, sorted by vault-relative path, 25 a page; each match contains `id`, `title`, and `path`.
+`search`: `query`: non-empty string; optional `cursor`, `limit`. The same word index and order as the app's Search ([search-index.md](dev/search-index.md)), 25 a page; each match contains `id`, `title`, and `path`. The server starts from the app's saved index and adds what changed in memory; it writes nothing. A query in double quotes, or one that finds no page, is searched as exact text in the files, ignoring case, sorted by path.
 
 `get_note`: `id`: non-empty string; optional `cursor`. Returns the source of the note with that Anthorum ID, 8,000 characters a page.
 
@@ -255,7 +255,7 @@ A decision that cites a note rests on one paragraph of it (ADR 0013). When the u
 
 `edit_note`: `id`: unique note ID; `mode`: `append` or `replace_section`; `text`: Markdown; `heading` (for `replace_section`). Appends text at the end of the note, or replaces the body of the section with that heading (text matched case-insensitively, up to the next heading of the same or higher level; added at the end when missing). Always above the generated entities block; the note header can't change. Records a decision. Returns `path` and `id`.
 
-`daily_append`: `date`: YYYY-MM-DD; `text`: non-empty single-line string. Appends literal text above the generated entities block in the existing canonical daily note, and records a decision. Returns the note path.
+`daily_append`: `date`: YYYY-MM-DD; `text`: non-empty single-line string; optional `link`: unique note ID. Appends literal text, then a link to that note, above the generated entities block in the existing canonical daily note, and records a decision. Returns the note path.
 
 `incoming_list`: None; optional `cursor`, `limit`. Returns vault notes with new attention, sorted by path, 25 a page, with `id`, `title`, `path`, `kind`, and `date` (left out when there is none).
 
@@ -318,7 +318,7 @@ calls
 - packages/anthorum_core/lib/src/repo_map.dart#dartCallSites  line 2132
 ... 6 more (ask with relation=calls)
 called by
-- packages/anthorum_core/test/repo_map_test.dart#main  line 11  (inferred: by name through an import)
+- packages/anthorum_core/test/graph/repo_map_test.dart#main  line 11  (inferred: by name through an import)
 ... 7 more (ask with relation=calls)
 declared in
 - packages/anthorum_core/lib/src/repo_map.dart

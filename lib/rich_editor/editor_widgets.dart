@@ -444,9 +444,12 @@ class _AnthorumRichEditorState extends State<AnthorumRichEditor>
       contextMenuBuilder: (context) => Stack(
         children: [
           Positioned.fill(
-            child: GestureDetector(
-              onTap: _taskMenu.remove,
-              behavior: HitTestBehavior.opaque,
+            child: Semantics(
+              label: 'Close menu',
+              child: GestureDetector(
+                onTap: _taskMenu.remove,
+                behavior: HitTestBehavior.opaque,
+              ),
             ),
           ),
           TaskFieldPopup(
@@ -916,184 +919,177 @@ class _AnthorumRichEditorState extends State<AnthorumRichEditor>
     TextStyle? textStyle, {
     required bool expands,
   }) {
+    // Room for what is drawn under the last block.
+    double bottom() {
+      final rich = widget.controller;
+      final last = rich.document.blocks.lastOrNull?.id;
+      return math.max(
+        kEditorInset,
+        (rich.taskStripHeights[last] ?? 0) +
+            (rich.failedArticleStripHeights[last] ?? 0),
+      );
+    }
+
     return ValueListenableBuilder<bool>(
       valueListenable: _caretOnTable,
       builder: (context, hideCaret, _) => Listener(
         onPointerDown: _editorPointerDown,
         onPointerUp: _editorPointerUp,
         onPointerCancel: _editorPointerUp,
-        child: TextField(
-          readOnly: widget.readOnly,
-          keyboardType: _selectOnly
-              ? TextInputType.none
-              : TextInputType.multiline,
-          // On a table the caret would sit mid-height at its edge: hide it there.
-          cursorColor: hideCaret ? const Color(0x00000000) : null,
-          key: const Key('rich-journal-editor'),
-          controller: controller,
-          scrollController: _taskScroll,
-          // Inside a page the page scrolls, never the field.
-          scrollPhysics: _inPage ? const NeverScrollableScrollPhysics() : null,
-          focusNode: focusNode,
-          expands: expands,
-          // A short day still offers a few lines to tap into.
-          minLines: _inPage ? 3 : null,
-          maxLines: null,
-          textAlignVertical: TextAlignVertical.top,
-          style: textStyle,
-          // Without this, TextField forces every line box to the strut
-          // height and tall WidgetSpans (inline images) paint over the
-          // neighbouring lines; non-forced strut keeps it as a minimum.
-          strutStyle: textStyle == null
-              ? null
-              : StrutStyle.fromTextStyle(textStyle, forceStrutHeight: false),
-          decoration: expands || _inPage
-              ? InputDecoration(
-                  hintText: widget.hintText,
-                  contentPadding: EdgeInsets.fromLTRB(
-                    kEditorInset,
-                    kEditorInset,
-                    kEditorInset,
-                    widget.controller.document.blocks.isNotEmpty
-                        ? math.max(
-                            kEditorInset,
-                            (widget.controller.taskStripHeights[widget
-                                        .controller
-                                        .document
-                                        .blocks
-                                        .last
-                                        .id] ??
-                                    0) +
-                                (widget
-                                        .controller
-                                        .failedArticleStripHeights[widget
-                                        .controller
-                                        .document
-                                        .blocks
-                                        .last
-                                        .id] ??
-                                    0),
-                          )
-                        : kEditorInset,
-                  ),
-                )
-              // The windowed field has no decorator: InputDecorator asks for a
-              // dry baseline, a second full text layout on every keystroke
-              // (P12). Its hint is painted by _windowedField instead.
-              : controller is AnthorumWindowController
-              ? null
-              : InputDecoration.collapsed(
-                  hintText: widget.controller.text.isEmpty
-                      ? widget.hintText
-                      : null,
-                ),
-          onTap: _editorTapped,
-          onTapOutside: (_) => focusNode.unfocus(),
-          contextMenuBuilder: (context, state) {
-            final doc = widget.controller.document;
-            final offset = widget.controller.selection.baseOffset;
-            final ranges = doc._ranges;
-            final hit = ranges
-                .where((r) => offset >= r.start && offset <= r.end)
-                .firstOrNull;
-            VoidCallback? action;
-            VoidCallback? close;
-            if (hit != null &&
-                (widget.issueAction != null ||
-                    widget.closeIssueAction != null)) {
-              var line = '\n'.allMatches(doc.prefix).length + 1;
-              for (var i = 0; i < hit.index; i++) {
-                final block = doc.blocks[i];
-                line += '\n'
-                    .allMatches(
-                      block.dirty
-                          ? _serializeBlock(block)
-                          : block.originalSource,
-                    )
-                    .length;
-                line += '\n'
-                    .allMatches(
-                      block.separator.isEmpty ? '\n\n' : block.separator,
-                    )
-                    .length;
-              }
-              line += '\n'
-                  .allMatches(
-                    doc.blocks[hit.index].visibleText.substring(
-                      0,
-                      offset - hit.start,
-                    ),
+        child: Semantics(
+          label: 'Page text',
+          child: TextField(
+            readOnly: widget.readOnly,
+            keyboardType: _selectOnly
+                ? TextInputType.none
+                : TextInputType.multiline,
+            // On a table the caret would sit mid-height at its edge: hide it there.
+            cursorColor: hideCaret ? const Color(0x00000000) : null,
+            key: const Key('rich-journal-editor'),
+            controller: controller,
+            scrollController: _taskScroll,
+            // Inside a page the page scrolls, never the field.
+            scrollPhysics: _inPage
+                ? const NeverScrollableScrollPhysics()
+                : null,
+            focusNode: focusNode,
+            expands: expands,
+            // A short day still offers a few lines to tap into.
+            minLines: _inPage ? 3 : null,
+            maxLines: null,
+            textAlignVertical: TextAlignVertical.top,
+            style: textStyle,
+            // Without this, TextField forces every line box to the strut
+            // height and tall WidgetSpans (inline images) paint over the
+            // neighbouring lines; non-forced strut keeps it as a minimum.
+            strutStyle: textStyle == null
+                ? null
+                : StrutStyle.fromTextStyle(textStyle, forceStrutHeight: false),
+            decoration: expands || _inPage
+                ? InputDecoration(
+                    hintText: widget.hintText,
+                    contentPadding: const EdgeInsets.all(
+                      kEditorInset,
+                    ).copyWith(bottom: bottom()),
                   )
-                  .length;
-              action = widget.issueAction?.call(line);
-              close = widget.closeIssueAction?.call(line);
-            }
-            return TextFieldTapRegion(
-              child: AdaptiveTextSelectionToolbar.buttonItems(
-                anchors: state.contextMenuAnchors,
-                buttonItems: [
-                  if (action != null)
-                    ContextMenuButtonItem(
-                      label: 'Send to GitHub',
-                      onPressed: () {
-                        state.hideToolbar();
-                        action!();
-                      },
-                    ),
-                  if (close != null)
-                    ContextMenuButtonItem(
-                      label: 'Close on GitHub',
-                      onPressed: () {
-                        state.hideToolbar();
-                        close!();
-                      },
-                    ),
-                  if (widget.controller.selectedPlainLines case final lines?)
-                    ContextMenuButtonItem(
-                      label: 'Make table',
-                      onPressed: () async {
-                        state.hideToolbar();
-                        final table = await showToTableSheet(context, lines);
-                        if (table != null) {
-                          widget.controller.convertSelectionToTable(
-                            source: table,
-                          );
-                        }
-                      },
-                    ),
-                  if (!widget.controller.selection.isCollapsed)
-                    ContextMenuButtonItem(
-                      type: ContextMenuButtonType.copy,
-                      onPressed: () {
-                        state.hideToolbar();
-                        widget.controller.copySelection();
-                      },
-                    ),
-                  if (!widget.controller.selection.isCollapsed)
-                    ContextMenuButtonItem(
-                      type: ContextMenuButtonType.cut,
-                      onPressed: () {
-                        state.hideToolbar();
-                        widget.controller.cutSelection();
-                      },
-                    ),
-                  ContextMenuButtonItem(
-                    type: ContextMenuButtonType.paste,
-                    onPressed: () {
-                      state.hideToolbar();
-                      widget.controller.paste();
-                    },
+                // The windowed field has no decorator: InputDecorator asks for a
+                // dry baseline, a second full text layout on every keystroke
+                // (P12). Its hint is painted by _windowedField instead.
+                : controller is AnthorumWindowController
+                ? null
+                : InputDecoration.collapsed(
+                    hintText: widget.controller.text.isEmpty
+                        ? widget.hintText
+                        : null,
                   ),
-                  ContextMenuButtonItem(
-                    type: ContextMenuButtonType.selectAll,
-                    onPressed: () {
-                      _selectAll(state);
-                    },
-                  ),
-                ],
-              ),
-            );
-          },
+            onTap: _editorTapped,
+            onTapOutside: (_) => focusNode.unfocus(),
+            contextMenuBuilder: (context, state) {
+              final doc = widget.controller.document;
+              final offset = widget.controller.selection.baseOffset;
+              final ranges = doc._ranges;
+              final hit = ranges
+                  .where((r) => offset >= r.start && offset <= r.end)
+                  .firstOrNull;
+              VoidCallback? action;
+              VoidCallback? close;
+              if (hit != null &&
+                  (widget.issueAction != null ||
+                      widget.closeIssueAction != null)) {
+                var line = '\n'.allMatches(doc.prefix).length + 1;
+                for (var i = 0; i < hit.index; i++) {
+                  final block = doc.blocks[i];
+                  line += '\n'
+                      .allMatches(
+                        block.dirty
+                            ? _serializeBlock(block)
+                            : block.originalSource,
+                      )
+                      .length;
+                  line += '\n'
+                      .allMatches(
+                        block.separator.isEmpty ? '\n\n' : block.separator,
+                      )
+                      .length;
+                }
+                line += '\n'
+                    .allMatches(
+                      doc.blocks[hit.index].visibleText.substring(
+                        0,
+                        offset - hit.start,
+                      ),
+                    )
+                    .length;
+                action = widget.issueAction?.call(line);
+                close = widget.closeIssueAction?.call(line);
+              }
+              return TextFieldTapRegion(
+                child: AdaptiveTextSelectionToolbar.buttonItems(
+                  anchors: state.contextMenuAnchors,
+                  buttonItems: [
+                    if (action != null)
+                      ContextMenuButtonItem(
+                        label: 'Send to GitHub',
+                        onPressed: () {
+                          state.hideToolbar();
+                          action!();
+                        },
+                      ),
+                    if (close != null)
+                      ContextMenuButtonItem(
+                        label: 'Close on GitHub',
+                        onPressed: () {
+                          state.hideToolbar();
+                          close!();
+                        },
+                      ),
+                    if (widget.controller.selectedPlainLines case final lines?)
+                      ContextMenuButtonItem(
+                        label: 'Make table',
+                        onPressed: () async {
+                          state.hideToolbar();
+                          final table = await showToTableSheet(context, lines);
+                          if (table != null) {
+                            widget.controller.convertSelectionToTable(
+                              source: table,
+                            );
+                          }
+                        },
+                      ),
+                    if (!widget.controller.selection.isCollapsed)
+                      ContextMenuButtonItem(
+                        type: ContextMenuButtonType.copy,
+                        onPressed: () {
+                          state.hideToolbar();
+                          widget.controller.copySelection();
+                        },
+                      ),
+                    if (!widget.controller.selection.isCollapsed)
+                      ContextMenuButtonItem(
+                        type: ContextMenuButtonType.cut,
+                        onPressed: () {
+                          state.hideToolbar();
+                          widget.controller.cutSelection();
+                        },
+                      ),
+                    ContextMenuButtonItem(
+                      type: ContextMenuButtonType.paste,
+                      onPressed: () {
+                        state.hideToolbar();
+                        widget.controller.paste();
+                      },
+                    ),
+                    ContextMenuButtonItem(
+                      type: ContextMenuButtonType.selectAll,
+                      onPressed: () {
+                        _selectAll(state);
+                      },
+                    ),
+                  ],
+                ),
+              );
+            },
+          ),
         ),
       ),
     );
@@ -1256,6 +1252,8 @@ class _AnthorumRichEditorState extends State<AnthorumRichEditor>
                   hasScrollBody: false,
                   child: GestureDetector(
                     behavior: HitTestBehavior.opaque,
+                    // The text field above has the name; this is empty room.
+                    excludeFromSemantics: true,
                     onTap: () {
                       window.placeCaret(widget.controller.text.length);
                       focusNode.requestFocus();

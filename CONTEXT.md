@@ -39,7 +39,7 @@ Planned work is on the vault board "Anthorum roadmap board"; detail is in `docs/
 - Day-log enrichment (`tool/enrich_worker.py`, `ai.json` `tasks.enrich`) only writes the note's record in `_system/enrich/by-folder/<note folder>/mentions.json` (one file per folder, `tool/enrich_store.py`; old per-note files under `_system/enrich/mentions/` are read and bundled), keyed by `content_sha` (the complete note, ignoring trailing whitespace). The model's `entity` id is a hint the app's resolver must verify, never a link; only the app writes into notes.
 - Bump the index version when parsing changes cached semantics.
 - Folded text keeps its characters (tiny, transparent; newlines drawn as zero-width spaces; widgets shrunk): the editor's span length must equal the controller text, and offsets must not move. Never edit text the user cannot see; unfold first.
-- Work done per editor keystroke must be linear in the note size; check long imported pages (2,000 blocks) with `test/outline_perf_test.dart`.
+- Work done per editor keystroke must be linear in the note size; check long imported pages (2,000 blocks) with `test/editor/outline_perf_test.dart`.
 - Only Nextcloud propagates child changes into folder ETags; plain WebDAV must list fully.
 - Bulk database work must not publish revisions, and FTS deletes by `node_id` (UNINDEXED) scan the whole table: batch them.
 - Normal profile installs preserve the production app only with its release keystore; isolate integration drive with the optional `.profiletest` suffix.
@@ -55,7 +55,7 @@ Planned work is on the vault board "Anthorum roadmap board"; detail is in `docs/
 - Keep public methods on classes when splitting Dart files, use the existing State shim, and put part directives after imports and exports.
 - Report results concisely in plain language and follow task-specific verdict limits.
 
-Local gates: `test/rich_editor_test.dart`, `test/widget_test.dart`, `test/graph_test.dart`, `test/archive_release_test.dart`, `test/background_completion_test.dart`, and `test/release_config_test.dart`; device frame metrics: `integration_test/support/editor_frame_metrics.dart`. Human visual acceptance of Timeline Read and Maintenance remains separate. The active plan is `docs/plans/activity-plan.md`.
+Local gates: `test/editor/rich_editor_test.dart`, `test/app_shell/widget_test.dart`, `test/graph/graph_test.dart`, `test/app_shell/archive_release_test.dart`, `test/audio/background_completion_test.dart`, and `test/app_shell/release_config_test.dart`; device frame metrics: `integration_test/support/editor_frame_metrics.dart`. Human visual acceptance of Timeline Read and Maintenance remains separate. The active plan is `docs/plans/activity-plan.md`.
 
 ## Language
 

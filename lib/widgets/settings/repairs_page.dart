@@ -13,13 +13,13 @@ import 'package:anthorum_core/anthorum_core.dart'
 import 'package:material_ui/material_ui.dart';
 
 import '../../workspace_controller.dart';
-import '../../diagnostics/app_log.dart';
-import '../../error_text.dart';
-import '../../ds/app_empty_state.dart';
-import '../../ds/app_section.dart';
-import '../../ds/app_tile.dart';
+import 'package:anthorum_ui/diagnostics/app_log.dart';
+import 'package:anthorum_ui/error_text.dart';
+import 'package:anthorum_ui/ds/app_empty_state.dart';
+import 'package:anthorum_ui/ds/app_section.dart';
+import 'package:anthorum_ui/ds/app_tile.dart';
 import '../heal_cards.dart' show healDetectorLabel;
-import '../../ds/snack.dart';
+import 'package:anthorum_ui/ds/snack.dart';
 import 'settings_page.dart';
 
 typedef _State = ({
@@ -143,16 +143,19 @@ class _RepairsPageState extends State<RepairsPage> {
     return SettingsPage(
       title: 'Repairs',
       children: [
-        AppTile(
-          key: const Key('repairs-auto'),
-          icon: Icons.healing,
-          title: 'Repair pages automatically',
-          subtitle: 'Only sure fixes. Each can be undone in Incoming',
-          trailing: Switch(
-            value: !off,
-            onChanged: (on) => unawaited(_claim(off: !on)),
+        // One switch to a screen reader, with the row's words as its name.
+        MergeSemantics(
+          child: AppTile(
+            key: const Key('repairs-auto'),
+            icon: Icons.healing,
+            title: 'Repair pages automatically',
+            subtitle: 'Only sure fixes. Each can be undone in Incoming',
+            trailing: Switch(
+              value: !off,
+              onChanged: (on) => unawaited(_claim(off: !on)),
+            ),
+            onTap: () => unawaited(_claim(off: !off)),
           ),
-          onTap: () => unawaited(_claim(off: !off)),
         ),
         if (!off) ...[
           AppTile(

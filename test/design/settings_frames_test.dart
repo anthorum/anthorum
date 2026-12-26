@@ -22,8 +22,8 @@ import 'package:anthorum_core/anthorum_core.dart'
         readHealer;
 import 'package:anthorum/vault.dart';
 import 'package:anthorum/vault_registry.dart';
-import 'package:anthorum/ds/constants.dart';
-import 'package:anthorum/ds/app_sheet.dart';
+import 'package:anthorum_ui/ds/constants.dart';
+import 'package:anthorum_ui/ds/app_sheet.dart';
 import 'package:anthorum/widgets/settings/about_page.dart';
 import 'package:anthorum/widgets/settings/ai_page.dart';
 import 'package:anthorum/widgets/settings/calendars_page.dart';
@@ -35,30 +35,11 @@ import 'package:anthorum/widgets/settings/sync_storage_page.dart';
 import 'package:anthorum/widgets/settings/settings_catalog.dart';
 import 'package:anthorum/widgets/vaults_sheet.dart';
 
+import '../support/settle.dart';
 import '../support/temp_dir.dart';
 import 'support/frame_digest.dart';
+import 'support/frame_spec.dart';
 import 'support/screen_compare.dart';
-
-/// Settings pages and the Vaults sheet against their FigCraft frames
-/// (made-up vaults and calendars).
-Map<String, Object?> _spec(String frame, Brightness brightness) =>
-    (jsonDecode(
-              File(
-                'design/figcraft/specs/${frame}_${brightness.name}.json',
-              ).readAsStringSync(),
-            )
-            as Map)
-        .cast<String, Object?>();
-
-Set<String> _drift(String frame) =>
-    ((((jsonDecode(File('design/screens.json').readAsStringSync())
-                            as Map)['frames']
-                        as Map)[frame]
-                    as Map)['knownDrift']
-                as List? ??
-            const [])
-        .cast<String>()
-        .toSet();
 
 /// A vault without any setting saved.
 class _NoFiles extends Fake implements VaultStorage {
@@ -169,16 +150,6 @@ WorkspaceController _linkedCalendar() {
     );
 }
 
-/// Lets the page's file reads, one after the other, reach the screen.
-Future<void> _settleFiles(WidgetTester tester) async {
-  for (var i = 0; i < 120; i++) {
-    await tester.runAsync(
-      () => Future<void>.delayed(const Duration(milliseconds: 4)),
-    );
-    await tester.pump();
-  }
-}
-
 /// A vault repaired by a computer, with one check stopped by three rejections.
 Future<WorkspaceController> _repairs() async {
   final root = await Directory.systemTemp.createTemp('repairs-frame');
@@ -250,7 +221,7 @@ void _expectFrame(
   bool Function(FrameText)? skip,
   Set<String> unordered = const {},
 }) {
-  var digest = frameDigest(_spec(frame, brightness));
+  var digest = frameDigest(frameSpec(frame, brightness));
   if (skip != null) {
     digest = FrameDigest(
       texts: digest.texts.where((t) => !skip(t)).toList(),
@@ -263,7 +234,7 @@ void _expectFrame(
     tester,
     digest,
     brightness: brightness,
-    knownDrift: _drift(frame),
+    knownDrift: knownDrift(frame),
     unordered: unordered,
   );
   expect(result.ok, isTrue, reason: result.toString());
@@ -275,27 +246,29 @@ void main() {
   ) async {
     final workspace = (await tester.runAsync(_repairs))!;
     final storage = workspace.vault!.storage;
-    Future<void> settle() => _settleFiles(tester);
+    bool shown(Finder finder) => finder.evaluate().isNotEmpty;
+    final claim = find.byKey(const Key('repairs-claim'));
+    final turnOn = find.text('Turn on');
 
     await _pump(
       tester,
       Brightness.light,
       RepairsPage(workspace: workspace, phone: true, host: 'phone-1'),
     );
-    await settle();
-    await tester.tap(find.byKey(const Key('repairs-claim')));
-    await settle();
+    await settleUntil(tester, () => shown(claim));
+    await tester.tap(claim);
+    await settleUntil(tester, () => shown(find.text("Ana's phone (this phone)")) && shown(turnOn));
     expect(find.text("Ana's phone (this phone)"), findsOneWidget);
-    expect(find.byKey(const Key('repairs-claim')), findsNothing);
+    expect(claim, findsNothing);
     expect(await tester.runAsync(() => readHealer(storage)), 'phone-1');
 
     await tester.tap(find.text('Turn on'));
-    await settle();
+    await settleUntil(tester, () => !shown(turnOn) && shown(find.text('3 rejected')));
     expect(find.text('Turn on'), findsNothing);
     expect(find.text('3 rejected'), findsOneWidget);
 
     await tester.tap(find.byKey(const Key('repairs-auto')));
-    await settle();
+    await settleUntil(tester, () => !shown(find.text('Repairs run on')));
     expect(find.text('Repairs run on'), findsNothing);
     expect(await tester.runAsync(() => readHealer(storage)), isNull);
   });
@@ -427,7 +400,7 @@ void main() {
       await tester.tap(find.text('Duplicates'));
       await tester.pumpAndSettle();
       // A pushed route is in the overlay list in compareScreen.
-      final frame = frameDigest(_spec('duplicates', brightness));
+      final frame = frameDigest(frameSpec('duplicates', brightness));
       final result = compareScreen(
         tester,
         FrameDigest(
@@ -457,7 +430,12 @@ void main() {
         brightness,
         RepairsPage(workspace: workspace!, phone: true, host: 'phone-1'),
       );
-      await _settleFiles(tester);
+      await settleUntil(
+        tester,
+        () =>
+            find.text('Repairs run on').evaluate().isNotEmpty &&
+            find.text('3 rejected').evaluate().isNotEmpty,
+      );
       _expectFrame(tester, 'settings_repairs', brightness);
     });
 

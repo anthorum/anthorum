@@ -19,16 +19,19 @@ String projectDir(TypstProject project) {
   return main.substring(0, main.lastIndexOf('/'));
 }
 
+final _sharedFile = RegExp(r'^_system/(?:packages/|[^/]+\.typ$)');
+
 /// The vault path of a file the compiler [requested] under [dir], or null
-/// when it is empty or would leave the project. A Typst package is read from
-/// the vault's own `_system/packages`, which all projects share.
+/// when it is empty or would leave the project. A Typst package and the page
+/// helper that every page imports (`_system/anthorum.typ`) are read from the
+/// vault's own `_system`, which all projects share.
 String? projectFilePath(String dir, String requested) {
   final rel = requested.replaceFirst(RegExp(r'^/+'), '');
   final segments = rel.split('/');
   if (rel.isEmpty || segments.any((s) => s.isEmpty || s == '.' || s == '..')) {
     return null;
   }
-  return rel.startsWith('_system/packages/') ? rel : '$dir/$rel';
+  return _sharedFile.hasMatch(rel) ? rel : '$dir/$rel';
 }
 
 /// Compiles [project]'s main file (draft, or final with `final=true`), with

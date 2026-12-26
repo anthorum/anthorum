@@ -4,6 +4,8 @@ import 'dart:typed_data';
 import 'package:test/test.dart';
 import 'package:anthorum_scan/anthorum_scan.dart';
 
+import '../../anthorum_core/test/support/timing.dart';
+
 /// A synthetic copy of the P30 failure (a notebook page on a white desk
 /// under a dark keyboard): the page is only a little brighter and bluer
 /// than the desk, the light falls off towards the top, the page carries a
@@ -185,7 +187,10 @@ void main() {
         cr: small.cr,
       );
     }
-    // Generous for CI machines; on a laptop it is about 20 ms.
-    expect(watch.elapsedMilliseconds / 5, lessThan(150));
+    // On a laptop it is about 20 ms.
+    expect(
+      watch.elapsed ~/ 5,
+      lessThan(timeLimit(const Duration(milliseconds: 150))),
+    );
   });
 }

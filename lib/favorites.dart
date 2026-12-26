@@ -3,7 +3,7 @@ import 'dart:convert';
 import 'package:anthorum_core/anthorum_core.dart'
     show UnreadableSettings, readSettingsMap;
 
-import 'vault_storage.dart';
+import 'package:anthorum_ui/vault_storage.dart';
 
 class FavoritesStore {
   FavoritesStore(this.storage);

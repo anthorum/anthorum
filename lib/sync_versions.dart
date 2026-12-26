@@ -1,7 +1,7 @@
 import 'package:crypto/crypto.dart';
 
 import 'vault.dart';
-import 'vault_storage.dart';
+import 'package:anthorum_ui/vault_storage.dart';
 
 /// The copies sync keeps before it replaces a file:
 /// `.anthorum/undo/sync-<microseconds>/<path>`. They stay 30 days (sync prunes

@@ -9,16 +9,17 @@ import 'package:anthorum_core/anthorum_core.dart'
     show listShareRecords, readDropResults, saveDrop, shareReadsScreenshots;
 import 'package:typst_flutter/typst_flutter.dart' as native;
 
-import '../diagnostics/app_log.dart';
-import '../http_limits.dart';
+import 'package:anthorum_ui/diagnostics/app_log.dart';
+import 'package:anthorum_ui/http_limits.dart';
 import '../live/live_link.dart';
 import '../nextcloud_sync.dart';
-import '../secure_storage.dart';
+import 'package:anthorum_ui/secure_storage.dart';
 import '../vault.dart';
-import '../vault_storage.dart';
+import 'package:anthorum_ui/vault_storage.dart';
 import 'live_share.dart';
 import 'p2p_node.dart';
 import 'pairing_code.dart';
+import 'partial_files.dart';
 import 'peer_entry.dart';
 import 'serial_runner.dart';
 import 'sync_files.dart';
@@ -50,6 +51,7 @@ class P2pService extends ChangeNotifier implements P2pVaultHost {
     this.sharePackage,
     this.onOffer,
     this.onUnpaired,
+    this.onBigFile,
     this.isPaused,
     P2pNode? node,
   }) : node = node ?? P2pNode.instance;
@@ -96,6 +98,10 @@ class P2pService extends ChangeNotifier implements P2pVaultHost {
   /// A paired device offered this one another vault (SO.2).
   final void Function(String from, VaultOffer offer)? onOffer;
 
+  /// The first big file with a paired device is on its way, or the last one
+  /// is no longer.
+  final void Function(bool moving)? onBigFile;
+
   /// A paired device removed this one; this vault has already forgotten it.
   final void Function(String peerId, String name)? onUnpaired;
 
@@ -121,6 +127,19 @@ class P2pService extends ChangeNotifier implements P2pVaultHost {
   /// The live share each open invite code is for.
   final _codeShares = <String, String>{};
   final _servedTimers = <String, Timer>{};
+
+  /// Devices with a big file on its way to or from here: how many move now,
+  /// and the wait for the next try after a break.
+  final _bigFiles = <String, ({int moving, Timer? wait})>{};
+
+  /// How long a device whose line broke in a big file still counts as busy
+  /// with it: it tries again well before that.
+  @visibleForTesting
+  static Duration bigFileWait = const Duration(minutes: 1);
+
+  /// Whether a big file is on its way between here and [peerId]. The rest of
+  /// the line may be too slow to answer meanwhile.
+  bool movesBigFile(String peerId) => _bigFiles.containsKey(peerId);
 
   /// What paired devices changed here, waiting to go into the sync history.
   final _served = <SyncChange>[];
@@ -230,6 +249,7 @@ class P2pService extends ChangeNotifier implements P2pVaultHost {
       },
       onServed: _recordServed,
       onExchanged: _recordExchanged,
+      onBigFile: _bigFileMoved,
       onConflicts: (from, count) {
         if (!peers().any((peer) => peer.nodeId == from)) return;
         if ((_peerConflicts[from] ?? 0) == count) return;
@@ -280,6 +300,7 @@ class P2pService extends ChangeNotifier implements P2pVaultHost {
       timer.cancel();
     }
     _servedTimers.clear();
+    _bigFiles.keys.toList().forEach(_bigFileGone);
     liveDisconnect();
     _nodeId = null;
     _server = null;
@@ -702,11 +723,13 @@ class P2pService extends ChangeNotifier implements P2pVaultHost {
     _secrets.remove(id);
     _peerConflicts.remove(id);
     _exchanged.remove(id);
+    _bigFileGone(id);
     if (running) {
       node.refreshAllowed();
       await node.releasePort(id);
     }
     await forgetSyncState(vault.storage, id);
+    await PartialFiles.removeAllOf(id);
     notifyListeners();
   }
 
@@ -880,8 +903,35 @@ class P2pService extends ChangeNotifier implements P2pVaultHost {
     _servedTimers[peerId]?.cancel();
     _servedTimers[peerId] = Timer(const Duration(seconds: 3), () {
       _servedTimers.remove(peerId);
-      if (running) unawaited(_markSynced(peerId));
+      // Not synced while a big file is under way: its end says so.
+      if (running && !movesBigFile(peerId)) unawaited(_markSynced(peerId));
     });
+  }
+
+  void _bigFileMoved(String peerId, {required bool moving, bool done = false}) {
+    final before = _bigFiles[peerId];
+    // Removed or stopped in the middle of the file.
+    if (!moving && before == null) return;
+    before?.wait?.cancel();
+    final left = (before?.moving ?? 0) + (moving ? 1 : -1);
+    _bigFiles[peerId] = (
+      moving: left,
+      wait: left > 0 ? null : Timer(bigFileWait, () => _bigFileGone(peerId)),
+    );
+    if (before == null && _bigFiles.length == 1) onBigFile?.call(true);
+    if (left == 0 && done) unawaited(_bigFileDone(peerId));
+  }
+
+  Future<void> _bigFileDone(String peerId) async {
+    // The time first: the page reads it when the file is no longer under way.
+    if (running) await _markSynced(peerId);
+    if (_bigFiles[peerId]?.moving == 0) _bigFileGone(peerId);
+  }
+
+  void _bigFileGone(String peerId) {
+    final gone = _bigFiles.remove(peerId);
+    gone?.wait?.cancel();
+    if (gone != null && _bigFiles.isEmpty) onBigFile?.call(false);
   }
 
   /// The sync config of the device a conflict came from, for resolving it,

@@ -1,14 +1,49 @@
-part of '../app_mobile.dart';
+import 'dart:async';
+import 'dart:convert';
+import 'dart:io';
+import 'dart:isolate';
+
+import 'package:material_ui/material_ui.dart';
+
+import '../article_jobs.dart';
+import 'package:anthorum_ui/date_format.dart';
+import 'package:anthorum_ui/desktop.dart';
+import 'package:anthorum_ui/diagnostics/app_log.dart';
+import 'package:anthorum_ui/ds/snack.dart';
+import '../markdown_article_import.dart';
+import '../models.dart';
+import 'package:anthorum_ui/surfaces.dart';
+import '../vault.dart';
+import '../web_article.dart';
+import '../web_clip_server.dart';
+import 'home_flow.dart';
+
+/// What [WebSaveFlow] needs from the home screen besides [HomeHost].
+abstract interface class WebSaveHost implements HomeHost {
+  Future<void> refreshArticleJobs();
+
+  void showProcessingQueued();
+}
 
 /// Save from the web: the app itself turns a shared link, or the page a
 /// browser button sends, into an article with its whole text.
-extension _WebSaveFlow on _HomeScreenState {
+class WebSaveFlow extends HomeFlow<WebSaveHost> {
+  WebSaveFlow(super.home);
+
+  /// Save from the web: the browser button's server, and when each queued
+  /// page was last tried.
+  Future<WebClipServer?>? webClipServer;
+
+  final _pageTries = <String, ({DateTime at, int failed})>{};
+
+  bool _savingPages = false;
+
   bool get _webOn => workspace.shows(Surface.webPages);
 
   /// Names this device in a new article job, so that this device saves the
   /// page and no other one does it too. Null leaves the job to the article
   /// worker, as before.
-  String? get _webSaver => _webOn ? vaultRegistry?.deviceId : null;
+  String? get webSaver => _webOn ? vaultRegistry?.deviceId : null;
 
   /// Says what becomes of a page, in place of what was said before.
   void _sayPage(String message) {
@@ -17,25 +52,22 @@ extension _WebSaveFlow on _HomeScreenState {
     showSnack(context, message);
   }
 
-  void _showPageQueued() => _webSaver == null
-      ? _showProcessingQueued()
+  void showPageQueued() => webSaver == null
+      ? home.showProcessingQueued()
       : _sayPage('Saving the page…');
 
   /// The browser button's door, open on a computer while the extension is on.
-  void _updateWebClipServer() {
+  void updateWebClipServer() {
     final wanted =
-        _webOn &&
-        vault != null &&
-        isDesktopPlatform &&
-        !Platform.environment.containsKey('FLUTTER_TEST');
-    if (wanted == (_webClipServer != null)) return;
+        _webOn && vault != null && isDesktopPlatform && home.onDevice;
+    if (wanted == (webClipServer != null)) return;
     if (!wanted) {
-      final server = _webClipServer;
-      _webClipServer = null;
+      final server = webClipServer;
+      webClipServer = null;
       unawaited(server!.then((s) => s?.close()));
       return;
     }
-    _webClipServer = WebClipServer.start(_saveClippedPage)
+    webClipServer = WebClipServer.start(_saveClippedPage)
         .then<WebClipServer?>((server) => server)
         .catchError((Object error) {
           // Another Anthorum window has it.
@@ -92,15 +124,15 @@ extension _WebSaveFlow on _HomeScreenState {
     await v.saveNote(path, assets.typst);
     await workspace.persistCreatedNote(path);
     await workspace.refreshIndex(updateStatus: false, always: true);
-    _queueCloudSync();
+    queueCloudSync();
     return (path: path, title: draft.title, isNew: true);
   }
 
   /// Saves the pages of the jobs this device took. No network: the job stays
   /// and is tried again later. No article in the page: the job is left to
   /// the article worker with the reason in it.
-  Future<void> _saveQueuedPages(Vault v, List<ArticleJob> jobs) async {
-    final device = _webSaver;
+  Future<void> saveQueuedPages(Vault v, List<ArticleJob> jobs) async {
+    final device = webSaver;
     if (device == null || _savingPages) return;
     final now = DateTime.now();
     _savingPages = true;
@@ -154,7 +186,7 @@ extension _WebSaveFlow on _HomeScreenState {
     }
     if (finished && mounted && identical(vault, v)) {
       workspace.queueCloudSync();
-      unawaited(_refreshArticleJobs());
+      unawaited(home.refreshArticleJobs());
     }
   }
 }

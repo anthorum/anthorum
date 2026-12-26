@@ -1,0 +1,149 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:anthorum_ui/table/database_controller.dart';
+import 'package:anthorum_ui/table/database_screen.dart';
+import 'package:anthorum_ui/table/database_view_store.dart';
+import 'package:anthorum_ui/table/quick_filters.dart';
+import 'package:anthorum_ui/ds/app_icons.dart';
+import 'package:anthorum_ui/ds/library_toolbar.dart';
+import 'package:anthorum_core/table.dart';
+import '../support/choose_layout.dart';
+import '../support/load_only_source.dart';
+import '../support/mem_storage.dart';
+
+class _Source extends LoadOnlySource {
+  @override
+  Future<TableData> load() async => const TableData(
+    title: 'People',
+    columns: [
+      TableColumn('Name', ColumnType.text),
+      TableColumn('Role', ColumnType.select, options: ['Engineer']),
+    ],
+    rows: [
+      ['Ana', 'Engineer'],
+      ['Bo', ''],
+    ],
+  );
+}
+
+Future<DatabaseController> _controller() async {
+  final controller = DatabaseController(_Source());
+  await controller.load();
+  addTearDown(controller.dispose);
+  return controller;
+}
+
+Future<DatabaseViewStore> _store() async {
+  final storage = MemStorage();
+  final store = DatabaseViewStore(storage, 'people');
+  await store.load();
+  return store;
+}
+
+Future<void> _pump(
+  WidgetTester tester, {
+  required Size size,
+  required DatabaseViewStore store,
+  DatabaseController? controller,
+}) async {
+  tester.view.physicalSize = size;
+  tester.view.devicePixelRatio = 1;
+  addTearDown(tester.view.reset);
+  await tester.pumpWidget(
+    MaterialApp(
+      home: Scaffold(
+        body: DatabaseScreen(
+          controller: controller ?? await _controller(),
+          title: 'People',
+          icon: Icons.people,
+          store: store,
+        ),
+      ),
+    ),
+  );
+  await tester.pumpAndSettle();
+}
+
+void main() {
+  testWidgets('database All chip hides its selected checkmark', (tester) async {
+    await _pump(tester, size: const Size(400, 800), store: await _store());
+
+    final allChip = tester.widget<ChoiceChip>(
+      find.descendant(
+        of: find.byKey(const Key('database-chip-all')),
+        matching: find.byType(ChoiceChip),
+      ),
+    );
+    expect(allChip.selected, isTrue);
+    expect(allChip.showCheckmark, isFalse);
+  });
+
+  testWidgets('selected quick filter chip hides its checkmark', (tester) async {
+    final controller = await _controller();
+    controller.setQuickFilter(const QuickFilter.noField('Role', 'No role', 1));
+    await _pump(
+      tester,
+      size: const Size(400, 800),
+      store: await _store(),
+      controller: controller,
+    );
+    final quickChip = tester.widget<ChoiceChip>(
+      find.descendant(
+        of: find.byKey(const Key('quick-chip-Role')),
+        matching: find.byType(ChoiceChip),
+      ),
+    );
+    expect(quickChip.selected, isTrue);
+    expect(quickChip.showCheckmark, isFalse);
+  });
+
+  testWidgets('standalone selected LibraryFilterChip keeps default checkmark', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: LibraryFilterChip(
+            label: 'x',
+            selected: true,
+            onSelected: (_) {},
+          ),
+        ),
+      ),
+    );
+    expect(
+      tester.widget<ChoiceChip>(find.byType(ChoiceChip)).showCheckmark,
+      isNot(isFalse),
+    );
+  });
+
+  testWidgets('database more uses vertical overflow glyph', (tester) async {
+    await _pump(tester, size: const Size(400, 800), store: await _store());
+    final more = find.byKey(const Key('database-more'));
+    expect(
+      find.descendant(of: more, matching: find.byIcon(Icons.more_vert)),
+      findsOneWidget,
+    );
+    expect(
+      find.descendant(of: more, matching: find.byIcon(Icons.more_horiz)),
+      findsNothing,
+    );
+  });
+
+  for (final width in [400.0, 1200.0]) {
+    testWidgets('at $width the layout switch is behind the layout icon', (
+      tester,
+    ) async {
+      await _pump(tester, size: Size(width, 800), store: await _store());
+      expect(find.byType(SegmentedButton<ViewLayout>), findsNothing);
+      expect(find.byTooltip('Display'), findsOneWidget);
+      await openDisplayByIcon(tester);
+      expect(find.byType(SegmentedButton<ViewLayout>), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+  }
+
+  test('shared overflow icon remains horizontal outside database', () {
+    expect(AppIcons.overflow, Icons.more_horiz);
+  });
+}

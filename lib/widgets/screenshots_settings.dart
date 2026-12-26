@@ -3,12 +3,12 @@ import 'dart:convert';
 import 'dart:io';
 import 'package:material_ui/material_ui.dart';
 import 'package:file_picker/file_picker.dart';
-import '../ds/app_icons.dart';
+import 'package:anthorum_ui/ds/app_icons.dart';
 import '../screenshots_ocr.dart';
 import 'processing_policy_editor.dart';
-import '../ds/snack.dart';
+import 'package:anthorum_ui/ds/snack.dart';
 import 'settings/scope_note.dart';
-import '../vault_storage.dart' show userHome;
+import 'package:anthorum_ui/vault_storage.dart' show userHome;
 
 class ScreenshotsSettings extends StatefulWidget {
   const ScreenshotsSettings({

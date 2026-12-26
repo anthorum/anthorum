@@ -16,10 +16,10 @@ import '../audio/take_spool.dart';
 import '../audio/transcript_jobs.dart';
 import '../audio_note_writes.dart';
 import '../controlled_editor.dart';
-import '../diagnostics/app_log.dart';
-import '../ds/app_sheet.dart';
-import '../ds/snack.dart';
-import '../error_text.dart';
+import 'package:anthorum_ui/diagnostics/app_log.dart';
+import 'package:anthorum_ui/ds/app_sheet.dart';
+import 'package:anthorum_ui/ds/snack.dart';
+import 'package:anthorum_ui/error_text.dart';
 import '../models.dart';
 import '../scanner.dart';
 import '../vault.dart';
@@ -57,8 +57,6 @@ abstract interface class AudioHost implements HomeHost {
     String? searchQuery,
     int? searchOffset,
   });
-
-  Future<List<NoteRef>?> pagedPickerNotes({String? kind});
 
   Map<String, File> get pendingAttach;
 
@@ -557,8 +555,7 @@ class AudioFlow extends HomeFlow<AudioHost> {
 
   Future<void> _askShareSender(String path, Vault target, {String? app}) async {
     final recent = await readShareRecents(app: app);
-    final notes =
-        await home.pagedPickerNotes() ?? index?.notes ?? const <NoteRef>[];
+    final notes = index?.notes ?? const <NoteRef>[];
     if (!context.mounted || vault != target) return;
     final person = await showAppSheet<NoteRef>(
       context,

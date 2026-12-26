@@ -52,6 +52,9 @@ class RecentWrites {
       if (page.stamp > stamp) path: page.source,
   };
 
+  /// Whether the page was deleted after the last scan began.
+  bool isDeleted(String path) => _deleted.containsKey(path);
+
   void clear() {
     _pages.clear();
     _deleted.clear();
@@ -61,7 +64,8 @@ class RecentWrites {
   List<PkmsSearchResult> search(String query, {String? tag, String? status}) {
     if (_pages.isEmpty || query.trim().isEmpty) return const [];
     final variants = [
-      for (final variant in transliterationVariants(query)) _words(variant),
+      for (final variant in transliterationVariants(query))
+        searchWords(variant),
     ]..removeWhere((words) => words.isEmpty);
     final hits = <PkmsSearchResult>[];
     for (final MapEntry(key: path, value: page)
@@ -97,15 +101,7 @@ class _Page {
   final String path, source;
   final int stamp;
   late final note = scanNote(path, source);
-  late final words = _words(
+  late final words = searchWords(
     '${note.title} ${note.aliases.join(' ')} ${note.tags.join(' ')} $source',
   );
 }
-
-Set<String> _words(String text) => {
-  for (final match in RegExp(
-    r'[\p{L}\p{N}]+',
-    unicode: true,
-  ).allMatches(text.toLowerCase()))
-    match.group(0)!,
-};

@@ -7,13 +7,13 @@ import '../../p2p/peer_entry.dart';
 import '../../p2p/sync_attention.dart';
 import '../../p2p/sync_overview.dart';
 import '../../sync_notices.dart';
-import '../../ds/app_icons.dart';
-import '../../ds/constants.dart';
-import '../../ds/app_sheet.dart';
-import '../../ds/app_tile.dart';
-import '../../ds/loading.dart';
-import '../../ds/guarded.dart';
-import '../../ds/snack.dart';
+import 'package:anthorum_ui/ds/app_icons.dart';
+import 'package:anthorum_ui/ds/constants.dart';
+import 'package:anthorum_ui/ds/app_sheet.dart';
+import 'package:anthorum_ui/ds/app_tile.dart';
+import 'package:anthorum_ui/ds/loading.dart';
+import 'package:anthorum_ui/ds/guarded.dart';
+import 'package:anthorum_ui/ds/snack.dart';
 import 'sync_detail_pages.dart';
 import 'sync_parts.dart';
 
@@ -360,7 +360,14 @@ class _SyncOverviewPageState extends State<SyncOverviewPage> {
             devices: data.devices.length,
             online: _actions.probe == null
                 ? null
-                : _online.values.where((route) => route != 'offline').length,
+                : data.devices
+                      .where(
+                        (device) => switch (_online[device.nodeId]) {
+                          null || 'offline' => false,
+                          _ => true,
+                        },
+                      )
+                      .length,
           ),
           if (needs.isNotEmpty) ...[
             const SizedBox(height: kSpace8),
@@ -531,7 +538,7 @@ class SyncActivityCard extends StatelessWidget {
         ? activity?.failed ?? const <String, String>{}
         : const <String, String>{};
     final (:icon, :title, :tone) = headline;
-    final devicesLine = online == null
+    final devicesLine = online == null || devices == 0
         ? (devices == 1 ? '1 paired device' : '$devices paired devices')
         : '$online of $devices devices online';
     return Card(

@@ -29,17 +29,17 @@ extension _HomePanes on _HomeScreenState {
     // Another vault starts without this one's search and filters.
     key: ValueKey(('library', vaultRegistry?.activeId)),
     addTarget: _libraryAddTarget,
-    onSaveLink: () => unawaited(_saveLink()),
-    onImportScreenshots: () => unawaited(_importScreenshots()),
-    onNewTask: () => unawaited(_newTask()),
-    onNewEvent: (day) => unawaited(_newEvent(day)),
+    onSaveLink: () => unawaited(_libraryAdd.saveLink()),
+    onImportScreenshots: () => unawaited(_libraryAdd.importScreenshots()),
+    onNewTask: () => unawaited(_libraryAdd.newTask()),
+    onNewEvent: (day) => unawaited(_libraryAdd.newEvent(day)),
     onRecordAudio: () => unawaited(_audio.recordAudioNote()),
     onImportAudio: () => unawaited(_audio.importAudioNote()),
     searchPaths: _searchPaths,
     searchReady: workspace.searchReady,
     searchRevision: workspace.searchRevision,
     favoriteIds: _favoriteIds,
-    recentPaths: _recentPaths(),
+    recentPaths: _reading.recentPaths(),
     boardStorage: v?.markedStorage,
     boardsController: _boardsController,
     githubClient: workspace.githubTools ? workspace.githubClient : null,
@@ -51,13 +51,14 @@ extension _HomePanes on _HomeScreenState {
     onTabChanged: (tab) => _rebuild(() => _libraryTab = tab),
     articleJobs: _articleJobs,
     index: index,
-    pagedNotes: _pagedLibraryNotes,
     calendar: workspace.calendar,
     dayMarks: workspace.calendarDayMarks,
     indexing: _awaitingNotes,
     // Insertion order stays newest-opened-first — the shelf's
     // continue-reading card takes the first in-progress entry.
-    progressByPath: {for (final r in _mergedRecent()) r.path: r.progress},
+    progressByPath: {
+      for (final r in _reading.mergedRecent()) r.path: r.progress,
+    },
     onOpenPath: (path) {
       primaryDestination = 2;
       unawaited(_openPath(path));
@@ -76,15 +77,17 @@ extension _HomePanes on _HomeScreenState {
     onShelfPrefsChanged: _keepShelfPrefs,
     audioShelf: _audio.audioShelf,
     onCreateNote: (kind) => unawaited(_newPage(kind: kind)),
-    onCreateEntity: () => unawaited(_createEntity()),
+    onCreateEntity: () => unawaited(_magic.createEntity()),
     onCreateDocument: workspace.shows(Surface.createDocument)
-        ? () => unawaited(_newDocument())
+        ? () => unawaited(_documents.newDocument())
         : null,
-    onImportBook: _bookImportOn ? () => unawaited(_importBook()) : null,
+    onImportBook: _bookImport.bookImportOn
+        ? () => unawaited(_bookImport.importBookFile())
+        : null,
     onOpenKindTable: (kind) => unawaited(_openEntityKindTable(kind)),
     onImportMarkdownArticles: _markdownImport.importMarkdownArticles,
-    onReadPath: _readPath,
-    onDeleteArticle: _deleteArticle,
+    onReadPath: _reading.readPath,
+    onDeleteArticle: _reading.deleteArticle,
   );
 
   /// Opens a page out of [board]. Back shows the board again, over the place
@@ -112,16 +115,6 @@ extension _HomePanes on _HomeScreenState {
     _redraw();
   }
 
-  FamilyTreeHost _familyTreeHost(Vault v, VaultIndex index) => FamilyTreeHost(
-    storage: v.markedStorage,
-    index: index,
-    deviceId: vaultRegistry?.deviceId ?? 'unknown',
-    onOpenPath: (board, path) => unawaited(_openFromBoard(board, path)),
-    onAddPicture: _addPersonPicture,
-    prefs: () => vaultRegistry?.shelfPrefs ?? const {},
-    onPrefs: _keepShelfPrefs,
-  );
-
   void _openBoardScreen(BuildContext context, Board board) {
     final v = vault;
     if (v == null) return;
@@ -144,10 +137,18 @@ extension _HomePanes on _HomeScreenState {
     // then keep showing that copy, whatever changes in the family.
     if (board.id.startsWith('family-') && isFamilyBoard(board)) {
       Navigator.of(context).push(
-        familyTreeRoute(
-          _familyTreeHost(v, boardIndex),
-          board,
-          imageResolver: _readAsset,
+        MaterialPageRoute<void>(
+          builder: (_) => Whiteboard(
+            board: board,
+            storage: v.markedStorage,
+            index: boardIndex,
+            deviceId: vaultRegistry?.deviceId ?? 'unknown',
+            imageResolver: _readAsset,
+            onOpenPath: (path) => unawaited(_openFromBoard(board, path)),
+            onAddPicture: _addPersonPicture,
+            prefs: vaultRegistry?.shelfPrefs ?? const {},
+            onPrefs: _keepShelfPrefs,
+          ),
         ),
       );
       return;
@@ -188,7 +189,7 @@ extension _HomePanes on _HomeScreenState {
     return UnifiedBoard(
       savedView: vaultRegistry?.shelfPrefs[boardViewPref(entity.id)],
       onViewChanged: (view) => _saveBoardView(entity.id, view),
-      onTaskAdded: _logBoardTask,
+      onTaskAdded: _reading.logBoardTask,
       entity: entity,
       sourceBoardId: sourceBoardId,
       deviceId: vaultRegistry?.deviceId ?? 'unknown',
@@ -197,7 +198,7 @@ extension _HomePanes on _HomeScreenState {
       prefs: vaultRegistry?.shelfPrefs ?? const {},
       onPrefs: _keepShelfPrefs,
       onOpenPath: (path) => unawaited(_openFromBoard(board, path)),
-      onOpenRepoFiles: _repoMap.openTaskFiles,
+      onOpenRepoFiles: _repoMap?.openTaskFiles,
       vault: v,
       index: boardIndex,
       setStatus: _setTaskStatus,
@@ -423,8 +424,8 @@ extension _HomePanes on _HomeScreenState {
     revealQuery: _searchRevealQuery,
     revealOffset: _searchRevealOffset,
     revealGeneration: _searchRevealGeneration,
-    onInsert: _showMagicMenu,
-    onApplyMagic: _applyMagic,
+    onInsert: _addToNote.showMagicMenu,
+    onApplyMagic: _magic.applyMagic,
     onSelectMention: (item) async {
       final event = workspace.feedEvents
           .where((e) => e.id == item.id)
@@ -474,10 +475,10 @@ extension _HomePanes on _HomeScreenState {
           ),
       ];
       final eventIds = eventSuggestions.map((e) => e.id).toSet();
-      // Built once per query, not per candidate: _mergedRecent() allocates
+      // Built once per query, not per candidate: mergedRecent() allocates
       // and sorts, and it is capped at 30 entries.
       final recency = <String, int>{
-        for (final (position, recent) in _mergedRecent().indexed)
+        for (final (position, recent) in _reading.mergedRecent().indexed)
           recent.path: position,
       };
       // Bare `[[` / `@` shows recently-opened notes instead of "No
@@ -487,7 +488,7 @@ extension _HomePanes on _HomeScreenState {
         final byPath = index?.notesByPath ?? const <String, NoteRef>{};
         return [
           ...eventSuggestions,
-          for (final recent in _mergedRecent().take(8))
+          for (final recent in _reading.mergedRecent().take(8))
             if (byPath[recent.path] case final NoteRef n)
               MentionSuggestion(
                 id: n.id,
@@ -566,7 +567,7 @@ extension _HomePanes on _HomeScreenState {
       }
       return suggestions;
     },
-    onCommandSelected: _runMagic,
+    onCommandSelected: _magic.runMagic,
     onCreateNote: (title, kind) {
       final v = vault;
       if (v == null) return null;
@@ -644,6 +645,8 @@ extension _HomePanes on _HomeScreenState {
                     ? 'This page has broken markup on line $markupLine.'
                     : saveFailed
                     ? 'Could not save your page. Your edits are still here.'
+                    : status.contains(NewerVaultFormat.said)
+                    ? status.substring('Open failed: '.length)
                     : 'Could not open this vault. Nothing in it was changed.',
                 style: TextStyle(
                   color: Theme.of(context).colorScheme.onErrorContainer,
@@ -667,7 +670,7 @@ extension _HomePanes on _HomeScreenState {
                       ? _setEditorMode('source')
                       : saveFailed
                       ? unawaited(_save())
-                      : unawaited(_open()),
+                      : unawaited(_vaults.open()),
                   child: Text(
                     markupLine != null && !openFailed && !saveFailed
                         ? 'Open Source'
@@ -733,7 +736,7 @@ extension _HomePanes on _HomeScreenState {
     // the Undo and Redo of long pages wait for an edit. The Journal keeps its
     // star in the ⋮ too.
     final page = v != null && note != null && documentModes.contains(mode);
-    final currentNote = _currentNoteRef();
+    final currentNote = _magic.currentNoteRef();
     final narrow = MediaQuery.sizeOf(context).width < 600;
     final captureInMenu = page && narrow && !journal;
     final starInMenu = journal || narrow;
@@ -762,8 +765,8 @@ extension _HomePanes on _HomeScreenState {
         error: syncError,
         conflicts: syncConflicts.length,
         result: lastSync,
-        pairedDevices: _pairedDeviceCount,
-        onPressed: _showSyncDashboard,
+        pairedDevices: _p2p.pairedDeviceCount,
+        onPressed: _sync.showSyncDashboard,
       ),
     );
     return PopScope<void>(
@@ -1084,9 +1087,9 @@ extension _HomePanes on _HomeScreenState {
         : noteLockReason(currentNote, headerPacks);
     final headerPicker = relationPickerFor(
       notes: () => index?.notes ?? const [],
-      external: () => oltEntityNotes(_olt.cache),
+      external: () => _lives.outsideNotes,
       ontology: kindOntology,
-      createNote: (title, kind) => _writeEntityNote(title, kind),
+      createNote: (title, kind) => _magic.writeEntityNote(title, kind),
     );
     ({String id, String title})? resolveLink(String target) {
       final resolution = resolver?.resolve(target);
@@ -1130,13 +1133,13 @@ extension _HomePanes on _HomeScreenState {
               child: SingleChildScrollView(
                 child: EntityHeader(
                   note: currentNote,
-                  onAddParent: _addParent,
+                  onAddParent: _magic.addParent,
                   onAddFamilyParent:
                       currentNote.kind == 'person' &&
                           headerLock == null &&
                           workspace.shows(Surface.entityFamilyTree)
                       ? () => unawaited(
-                          _addFamilyParent(
+                          _magic.addFamilyParent(
                             currentNote,
                             headerColumns,
                             headerPicker,
@@ -1145,12 +1148,6 @@ extension _HomePanes on _HomeScreenState {
                       : null,
                   columns: headerColumns,
                   lockedReason: headerLock,
-                  familyTree:
-                      v == null ||
-                          index == null ||
-                          !workspace.shows(Surface.entityFamilyTree)
-                      ? null
-                      : _familyTreeHost(v, index!),
                   onAddPicture: headerLock == null
                       ? () => _addPersonPicture(currentNote)
                       : null,
@@ -1201,22 +1198,15 @@ extension _HomePanes on _HomeScreenState {
                       resolve: resolveLink,
                     ),
                   ),
-                  onOpenLoans:
-                      currentNote.kind == 'equipment' &&
-                          index != null &&
-                          workspace.shows(Surface.entityLoans)
-                      ? () => showLoanSheet(
-                          context,
-                          title: '${currentNote.title}: loans',
-                          loans: loanHistoryFor(index!, currentNote.id),
-                          summary: _equipmentLoanSummary(
-                            index!,
-                            currentNote.id,
-                          ),
-                          titleOf: _loanTitle,
-                          onOpen: _openLoan,
-                        )
-                      : null,
+                  extensionActions: [
+                    if (index case final index?)
+                      for (final extension in _extensions)
+                        for (final line in extension.pageActions(
+                          index,
+                          currentNote,
+                        ))
+                          (line, () => unawaited(line.open(_host))),
+                  ],
                   onOpenTimeline: index == null
                       ? null
                       : () => showAppSheet<void>(
@@ -1257,8 +1247,8 @@ extension _HomePanes on _HomeScreenState {
                     note: scanNote(currentNote.path, _currentSource()),
                     index: index,
                     indexRevision: workspace.indexRevision,
-                    onAdd: _addParent,
-                    onRemove: (id) => _updatePartOf(id, remove: true),
+                    onAdd: _magic.addParent,
+                    onRemove: (id) => _magic.updatePartOf(id, remove: true),
                     onOpen: _openPath,
                     onOpenMentions: references == null || !referencesInSheet
                         ? null
@@ -1377,22 +1367,11 @@ extension _HomePanes on _HomeScreenState {
     Widget? incomingView;
     Widget? referencesView;
     final day = isoDay(currentDaily);
-    final external = oltIncomingOnDay(
-      _olt.cache,
-      _olt.decided,
-      day,
-      pending: day == isoDay(DateTime.now()),
-    );
-    if (day == isoDay(DateTime.now())) {
+    final isToday = day == isoDay(DateTime.now());
+    final external = _lives.incoming(day, pending: isToday);
+    if (isToday) {
       external.addAll(githubConflictNotes(workspace.githubConflicts));
-      external.addAll(
-        labRefusalIncoming(
-          index?.tasks ?? const [],
-          labResultsNotifier.value,
-          _olt.decided,
-          day,
-        ),
-      );
+      external.addAll(_lives.taskIncoming(index?.tasks ?? const [], day));
     }
     final botMountIds = workspace.mounts
         .where((mount) => mount.source.extra['botVault'] == true)
@@ -1409,12 +1388,13 @@ extension _HomePanes on _HomeScreenState {
         external.length +
         reviewCount +
         formatFixes.length;
-    final loans = index == null || !workspace.shows(Surface.todayOutNow)
-        ? <TaskRef>[]
-        : openLoanTasks(index!);
+    final extensionLines = [
+      if (index case final index?)
+        for (final extension in _extensions) ...extension.dayLines(index),
+    ];
     referenceTotal =
         (dailyReferences == null ? 0 : backlinks.length) +
-        (loans.isEmpty ? 0 : 1);
+        extensionLines.length;
     if (incomingTotal > 0) {
       incomingView = Column(
         mainAxisSize: MainAxisSize.min,
@@ -1431,7 +1411,7 @@ extension _HomePanes on _HomeScreenState {
                 trailing: const Icon(Icons.chevron_right),
                 onTap: () {
                   Navigator.of(context).pop();
-                  _fixDayFormat(current!, formatFixes);
+                  _enrich.fixDayFormat(current!, formatFixes);
                 },
               ),
             ),
@@ -1447,7 +1427,7 @@ extension _HomePanes on _HomeScreenState {
                 trailing: const Icon(Icons.chevron_right),
                 onTap: () {
                   Navigator.of(context).pop();
-                  _showEnrichIncoming(
+                  _incomingSheet.showEnrichIncoming(
                     day: current?.startsWith('daily/') == true ? null : current,
                   );
                 },
@@ -1464,7 +1444,7 @@ extension _HomePanes on _HomeScreenState {
               onDecide: (note, action) {
                 // The Undo message would hide under the open sheet.
                 if (action == 'removed') Navigator.of(context).pop();
-                unawaited(_decideIncoming(note, action));
+                unawaited(_incoming.decideIncoming(note, action));
               },
             ),
           ),
@@ -1475,7 +1455,7 @@ extension _HomePanes on _HomeScreenState {
               trailing: const Icon(Icons.chevron_right),
               onTap: () {
                 Navigator.of(context).pop();
-                _showEnrichIncoming();
+                _incomingSheet.showEnrichIncoming();
               },
             ),
           ),
@@ -1486,27 +1466,21 @@ extension _HomePanes on _HomeScreenState {
       referencesView = Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          if (loans.isNotEmpty)
+          for (final line in extensionLines)
             Builder(
               builder: (context) => ListTile(
-                key: const ValueKey('loans-out-now'),
-                title: const Text('Out now'),
+                key: ValueKey(line.key),
+                title: Text(line.surface.label),
                 trailing: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    Text('${loans.length}'),
+                    if (line.count case final count?) Text('$count'),
                     const Icon(Icons.chevron_right),
                   ],
                 ),
                 onTap: () {
                   Navigator.of(context).pop();
-                  showLoanSheet(
-                    this.context,
-                    title: 'Out now',
-                    loans: loans,
-                    titleOf: _loanTitle,
-                    onOpen: _openLoan,
-                  );
+                  unawaited(line.open(_host));
                 },
               ),
             ),
@@ -1547,17 +1521,5 @@ extension _HomePanes on _HomeScreenState {
       referencesView,
       documentContent,
     );
-  }
-
-  String _loanTitle(String id) =>
-      index?.notesByPath.values
-          .where((note) => note.id == id)
-          .firstOrNull
-          ?.title ??
-      id;
-
-  void _openLoan(TaskRef task) {
-    Navigator.pop(context);
-    _openPath(task.notePath);
   }
 }

@@ -5,10 +5,10 @@ import 'package:anthorum_core/anthorum_core.dart' show Mount, NoteRef;
 import 'package:material_ui/material_ui.dart';
 
 import '../../bot_vault/decisions.dart';
-import '../../diagnostics/app_log.dart';
+import 'package:anthorum_ui/diagnostics/app_log.dart';
 import '../../workspace_controller.dart';
-import '../../ds/constants.dart';
-import '../extension_error.dart';
+import 'package:anthorum_ui/ds/constants.dart';
+import 'package:anthorum_ui/widgets/extension_error.dart';
 
 String _itemId(NoteRef note) =>
     note.path.split('/').last.replaceFirst(RegExp(r'\.typ$'), '');

@@ -5,7 +5,7 @@ import 'package:anthorum_core/anthorum_core.dart';
 import 'package:anthorum_core/values.dart';
 
 import 'controlled_editor.dart' show taskSnippet;
-import 'diagnostics/app_log.dart';
+import 'package:anthorum_ui/diagnostics/app_log.dart';
 import 'review_queue.dart';
 import 'screenshot_events.dart';
 import 'vault.dart';
@@ -31,6 +31,21 @@ Future<bool> _fits(VaultStorage storage, AgentProposal proposal) async {
   }
 }
 
+/// The page has the accepted change, the decision ledger does not say so.
+class DecisionNotRecorded implements Exception {
+  DecisionNotRecorded(this.cause);
+  final Object cause;
+
+  @override
+  String toString() => 'Decision not recorded: $cause';
+}
+
+/// [record] writes a decision whose page is written already.
+Future<void> afterPageWrite(Future<void> record) => record.onError(
+  (Object error, stack) =>
+      Error.throwWithStackTrace(DecisionNotRecorded(error), stack),
+);
+
 /// Writes an agent's suggestion into its pages through [workspace], so an open
 /// editor and the sync see it, or drops it. False when it no longer fits.
 Future<bool> decideAgentEdit(
@@ -45,25 +60,49 @@ Future<bool> decideAgentEdit(
     await decideAgentProposal(storage, proposal, 'rejected', device: device);
     return true;
   }
-  final done = await acceptAgentProposal(
-    storage,
-    proposal,
-    device: device,
-    write: (path, text, edit) async {
-      if (!await storage.exists(path)) {
-        await storage.createDirectory(path.substring(0, path.lastIndexOf('/')));
-        await vault.saveNote(path, text);
-        return true;
-      }
-      var fits = true;
-      final saved = await workspace.mutateNote(path, (current) {
-        final next = edit(current);
-        fits = next != null;
-        return next ?? current;
-      });
-      return saved && fits;
-    },
-  );
+  var written = 0;
+  var refused = false;
+  Future<bool> write(
+    String path,
+    String text,
+    String? Function(String) edit,
+  ) async {
+    if (!await storage.exists(path)) {
+      await storage.createDirectory(path.substring(0, path.lastIndexOf('/')));
+      await vault.saveNote(path, text);
+      return true;
+    }
+    var fits = true;
+    final saved = await workspace.mutateNote(path, (current) {
+      final next = edit(current);
+      fits = next != null;
+      return next ?? current;
+    });
+    return saved && fits;
+  }
+
+  final bool done;
+  try {
+    done = await acceptAgentProposal(
+      storage,
+      proposal,
+      device: device,
+      write: (path, text, edit) async {
+        try {
+          final saved = await write(path, text, edit);
+          saved ? written++ : refused = true;
+          return saved;
+        } catch (_) {
+          refused = true;
+          rethrow;
+        }
+      },
+    );
+  } catch (error, stack) {
+    // Every page took its text: only the yes is missing.
+    if (refused || written == 0) rethrow;
+    Error.throwWithStackTrace(DecisionNotRecorded(error), stack);
+  }
   if (done) {
     unawaited(workspace.refreshIndex(updateStatus: false, always: true));
   }

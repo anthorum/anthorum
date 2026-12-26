@@ -4,7 +4,7 @@ import 'dart:io';
 import 'package:anthorum_core/storage.dart' show writeFileAtomic;
 import 'package:crypto/crypto.dart';
 
-import '../http_limits.dart';
+import 'package:anthorum_ui/http_limits.dart';
 
 const kSemanticModelId = 'multilingual-e5-small@ccc66d3/O4';
 

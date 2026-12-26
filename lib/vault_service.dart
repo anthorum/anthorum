@@ -11,7 +11,7 @@ import 'scanner.dart';
 import 'vault.dart';
 import 'vault_lock.dart';
 import 'vault_registry.dart';
-import 'vault_storage.dart';
+import 'package:anthorum_ui/vault_storage.dart';
 
 /// Headless entrypoint: one closed-app sync+reindex pass, then exit.
 ///
@@ -28,7 +28,7 @@ import 'vault_storage.dart';
 /// How long a single background run may take before the platform kills it.
 ///
 /// Must stay in step with `VaultSyncWorker.TIMEOUT_MILLIS`; the test in
-/// `test/vault_lock_test.dart` pins the two together, because nothing else
+/// `test/vault/vault_lock_test.dart` pins the two together, because nothing else
 /// stops one constant in Kotlin and one in Dart drifting apart — which is
 /// precisely how a lock outlived the process holding it.
 const backgroundRunBudget = Duration(minutes: 9);
@@ -139,6 +139,8 @@ Future<void> _runOnce(DateTime deadline) async {
       // trace below is this process's only channel.
       await checkHandover();
       if (handover) return;
+      // Only reads the list: the system ends this process for its own reasons.
+      await vault.trackPageReads(counts: false);
       MaintenanceIndexed? indexed;
       await for (final event in vault.maintenance.run(
         inspector: inspector,

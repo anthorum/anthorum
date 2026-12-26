@@ -1,20 +1,45 @@
-part of '../app_mobile.dart';
+import 'dart:async';
+import 'dart:io';
 
-extension _UpdateFlow on _HomeScreenState {
+import 'package:material_ui/material_ui.dart';
+import 'package:path_provider/path_provider.dart';
+
+import '../android_updater.dart' as apk_updater;
+import '../desktop_updater.dart' as updater;
+import 'package:anthorum_ui/ds/progress_dialog.dart';
+import 'package:anthorum_ui/ds/snack.dart';
+import '../widgets/update_available_dialog.dart';
+import 'home_flow.dart';
+
+/// What [UpdateFlow] needs from the home screen besides [HomeHost].
+abstract interface class UpdateHost implements HomeHost {
+  void openUrl(String url);
+}
+
+/// Looks for a newer version of the app and offers it.
+class UpdateFlow extends HomeFlow<UpdateHost> {
+  UpdateFlow(super.home);
+
+  /// An automatic Android update check (or its dialog) is running.
+  bool _autoUpdateRunning = false;
+
+  /// This is the Android release build, which the GitHub APK updates.
+  bool androidSelfUpdatable = false;
+
   /// Android: the daily automatic check, when it is on and due. Quiet unless
   /// a newer release exists.
-  Future<void> _autoCheckAndroidUpdate() async {
+  Future<void> autoCheckAndroidUpdate() async {
     final registry = vaultRegistry;
     if (_autoUpdateRunning || registry == null || !registry.autoUpdate) return;
-    if (Platform.environment.containsKey('FLUTTER_TEST')) return;
+    if (!home.onDevice) return;
     if (!apk_updater.updateCheckDue(registry.updateCheckedAt, DateTime.now())) {
       return;
     }
     _autoUpdateRunning = true;
     try {
-      _androidSelfUpdatable = await apk_updater.androidSelfUpdatable();
-      if (!_androidSelfUpdatable) return;
-      await _checkForUpdates(silent: true);
+      androidSelfUpdatable = await apk_updater.androidSelfUpdatable();
+      if (!androidSelfUpdatable) return;
+      await checkForUpdates(silent: true);
     } finally {
       _autoUpdateRunning = false;
     }
@@ -24,14 +49,14 @@ extension _UpdateFlow on _HomeScreenState {
   /// Android). When [silent], stays quiet unless an update exists (the
   /// automatic check); otherwise it also reports "up to date"/errors (the
   /// Settings button).
-  Future<void> _checkForUpdates({required bool silent}) async {
+  Future<void> checkForUpdates({required bool silent}) async {
     final result = await updater.checkForUpdate();
     if (!result.failed && Platform.isAndroid) {
       unawaited(
         vaultRegistry?.markUpdateChecked(DateTime.now()) ?? Future.value(),
       );
     }
-    if (!mounted) return;
+    if (!context.mounted) return;
     final info = result.info;
     if (info == null) {
       // Distinguish a real failure from "already current" so the manual check
@@ -64,7 +89,7 @@ extension _UpdateFlow on _HomeScreenState {
   /// Android: downloads and checks the APK behind a progress dialog, then the
   /// system asks to install it (Android never installs silently).
   Future<void> _installAndroidUpdate(updater.UpdateInfo update) async {
-    if (!mounted) return;
+    if (!context.mounted) return;
     final messenger = ScaffoldMessenger.of(context);
     try {
       await withProgress(
@@ -77,9 +102,9 @@ extension _UpdateFlow on _HomeScreenState {
         ),
       );
     } on apk_updater.ApkRejected catch (error) {
-      if (mounted) showSnack(context, error.toString());
+      if (context.mounted) showSnack(context, error.toString());
     } on updater.UpdateNotVerified {
-      if (mounted) showSnack(context, _updateDamaged);
+      if (context.mounted) showSnack(context, _updateDamaged);
     } on Exception catch (error, stack) {
       showError(messenger, 'download the update', error, stack: stack);
     }
@@ -89,7 +114,7 @@ extension _UpdateFlow on _HomeScreenState {
   /// quits and relaunches itself; on a non-writable location it falls back to
   /// opening the release page for a manual install.
   Future<void> _applyUpdate(updater.UpdateInfo update) async {
-    if (!mounted) return;
+    if (!context.mounted) return;
     final messenger = ScaffoldMessenger.of(context);
     try {
       // On success this never returns — the process exits and relaunches.
@@ -103,18 +128,18 @@ extension _UpdateFlow on _HomeScreenState {
       );
     } on updater.UpdateNotVerified {
       // Not the release page: the same download would come from there.
-      if (mounted) showSnack(context, _updateDamaged);
+      if (context.mounted) showSnack(context, _updateDamaged);
     } on updater.UpdateNotWritable {
-      if (mounted) {
+      if (context.mounted) {
         showSnack(
           context,
           "Can't replace the app here — opening the release page",
         );
       }
-      _openUrl(update.htmlUrl);
+      home.openUrl(update.htmlUrl);
     } on Exception catch (error, stack) {
       showError(messenger, 'update the app', error, stack: stack);
-      _openUrl(update.htmlUrl);
+      home.openUrl(update.htmlUrl);
     }
   }
 }

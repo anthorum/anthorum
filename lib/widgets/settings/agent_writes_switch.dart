@@ -1,7 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:anthorum_core/anthorum_core.dart';
 
-import '../../ds/snack.dart';
+import 'package:anthorum_ui/ds/snack.dart';
 
 /// Whether agents connected to this vault only suggest changes to pages
 /// (SL.8). Shared by all devices, since the rule belongs to the vault.

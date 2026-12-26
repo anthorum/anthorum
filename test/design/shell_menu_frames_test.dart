@@ -9,8 +9,8 @@ import 'dart:io';
 import 'dart:ui' as ui;
 
 import 'package:anthorum/models.dart';
-import 'package:anthorum/date_format.dart';
-import 'package:anthorum/ds/ds.dart';
+import 'package:anthorum_ui/date_format.dart';
+import 'package:anthorum_ui/ds/ds.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -137,7 +137,7 @@ void main() {
       await _save(tester, 'main_more_sheet_${mode.name}');
       _expectFrame(tester, 'main_more_sheet', mode);
       await tester.pumpWidget(const SizedBox());
-    });
+    }, tags: 'extension');
 
     testWidgets('note_page_menu ${mode.name} frame', (tester) async {
       final home = await _open(tester, phone, mode);

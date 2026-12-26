@@ -8,9 +8,10 @@ import signal
 import subprocess
 import sys
 import time
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, timezone
 from email import policy
 from email.parser import BytesParser
+from pathlib import Path
 from types import SimpleNamespace
 from io import BytesIO
 from urllib.parse import parse_qs
@@ -19,30 +20,37 @@ import wave
 
 import pytest
 
+import app_paths
 import audio_v2
+import transcribe_files as files
+import transcribe_model as client
+import transcribe_screenshots as shots
+import transcribe_speech as stt
+import transcribe_stages as stages
+import transcribe_translation as translation
 import transcribe_worker as worker
 
-real_free_memory_bytes = worker._free_memory_bytes
+real_free_memory_bytes = stt._free_memory_bytes
 
 
 @pytest.fixture(autouse=True)
 def isolated_state(tmp_path, monkeypatch):
-    monkeypatch.setattr(worker.Path, "home", lambda: tmp_path)
-    monkeypatch.setattr(worker, "KEYS_PATH", tmp_path / "app/keys.json")
-    for name in worker.os.environ:
+    monkeypatch.setattr(Path, "home", lambda: tmp_path)
+    monkeypatch.setattr(client, "KEYS_PATH", tmp_path / "app/keys.json")
+    for name in os.environ:
         if name.startswith("ANTHORUM_KEY_"):
             monkeypatch.delenv(name, raising=False)
     for name in ("ANTHORUM_LLM_URL", "ANTHORUM_LLM_KEY", "ANTHORUM_LLM_MODEL", "ANTHORUM_LLM_PREFER"):
         monkeypatch.delenv(name, raising=False)
     # Local transcription checks memory and renices: tests get a roomy Mac and no-op nice
     # unless they say otherwise, so results do not depend on the machine running them.
-    monkeypatch.setattr(worker, "_free_memory_bytes", lambda: 16 * 1024**3)
-    monkeypatch.setattr(worker.os, "nice", lambda increment: None)
-    worker.lower_priority.cache_clear()
+    monkeypatch.setattr(stt, "_free_memory_bytes", lambda: 16 * 1024**3)
+    monkeypatch.setattr(os, "nice", lambda increment: None)
+    stt.lower_priority.cache_clear()
 
 
 def test_escape_markup():
-    assert worker.escape_markup("\\#[]$*_@ plain") == "\\\\\\#\\[\\]\\$\\*\\_\\@ plain"
+    assert files.escape_markup("\\#[]$*_@ plain") == "\\\\\\#\\[\\]\\$\\*\\_\\@ plain"
 
 
 @pytest.mark.skipif(shutil.which("typst") is None, reason="needs the typst CLI")
@@ -50,7 +58,7 @@ def test_escaped_line_with_backticks_compiles(tmp_path):
     # OCR text with a code fence (W45.26): an unescaped ``` opened raw text and
     # three screenshot notes stopped compiling.
     page = tmp_path / "page.typ"
-    page.write_text(worker.render_section([(0, "```markdown"), (1, "a `b` <c> ~d")]), encoding="utf-8")
+    page.write_text(files.render_section([(0, "```markdown"), (1, "a `b` <c> ~d")]), encoding="utf-8")
     result = subprocess.run(["typst", "compile", str(page), str(tmp_path / "page.pdf")],
                             capture_output=True, text=True)
     assert result.returncode == 0, result.stderr
@@ -58,17 +66,17 @@ def test_escaped_line_with_backticks_compiles(tmp_path):
 
 @pytest.mark.parametrize("seconds, expected", [(0, "00:00"), (65, "01:05"), (3700, "61:40")])
 def test_format_ts(seconds, expected):
-    assert worker.format_ts(seconds) == expected
+    assert files.format_ts(seconds) == expected
 
 
 def test_render_section():
-    assert worker.render_section([(0, "Hello #world"), (65, "Next")]) == (
+    assert files.render_section([(0, "Hello #world"), (65, "Next")]) == (
         "== Transcript\n\n- 00:00 Hello \\#world\n- 01:05 Next\n"
     )
 
 
 def test_render_section_speakers():
-    assert worker.render_section([(0, "Hello #world", "S1"), (65, "Next", "S2")]) == (
+    assert files.render_section([(0, "Hello #world", "S1"), (65, "Next", "S2")]) == (
         "== Transcript\n\n- 00:00 [S1] Hello \\#world\n- 01:05 [S2] Next\n"
     )
 
@@ -83,12 +91,12 @@ def test_diarize_clustering(vectors, expected):
     segments = [SimpleNamespace(start=i * 2, end=i * 2 + 2, text=f" text {i} ")
                 for i in range(len(vectors))]
     embeddings = iter(vectors)
-    result = worker.diarize_segments(np.ones(8 * 16000), segments,
+    result = stt.diarize_segments(np.ones(8 * 16000), segments,
                                      embed=lambda clip: next(embeddings))
     plain = [(s.start, s.text.strip()) for s in segments]
     if expected is None:
         assert result == plain
-        assert worker.render_section(result) == worker.render_section(plain)
+        assert files.render_section(result) == files.render_section(plain)
     else:
         assert result == [(start, text, label) for (start, text), label in zip(plain, expected)]
 
@@ -105,7 +113,7 @@ def test_diarize_short_segments_merge_only_for_embedding():
         clips.append(clip)
         return [1, 0]
 
-    result = worker.diarize_segments(samples, segments, embed=embed)
+    result = stt.diarize_segments(samples, segments, embed=embed)
     assert result == [(0, "short"), (1, "long"), (4, "last")]
     np.testing.assert_array_equal(clips[0], np.concatenate([samples[:8000], samples[16000:48000]]))
     np.testing.assert_array_equal(clips[1], samples[16000:48000])
@@ -127,7 +135,7 @@ def test_diarize_job_and_cli(tmp_path, monkeypatch, cli, option, enabled):
         assert kwargs == ({"diarize": True} if enabled else {})
         return [(0, "Hello", "S1"), (2, "Hi", "S2")] if enabled else [(0, "Hello")], "en", ["en"]
 
-    monkeypatch.setattr(worker, "transcribe", transcribe)
+    monkeypatch.setattr(stt, "transcribe", transcribe)
     worker.main(["--vault", str(tmp_path), "--once"] + (["--diarize"] if cli else []))
     assert json.loads(job_path.read_text())["status"] == "done"
     assert ("[S1]" in note.read_text()) == enabled
@@ -148,14 +156,14 @@ def test_transcribe_diarize_uses_segment_bounds(monkeypatch):
         assert actual_segments == segments
         return [(0, "Hello", "S1"), (2, "Hi", "S2")]
 
-    monkeypatch.setattr(worker, "diarize_segments", diarize)
-    assert worker.transcribe("audio.wav", lang="en", diarize=True) == (
+    monkeypatch.setattr(stt, "diarize_segments", diarize)
+    assert stt.transcribe("audio.wav", lang="en", diarize=True) == (
         [(0, "Hello", "S1"), (2, "Hi", "S2")], "en", ["en"])
 
 
 def test_apply_transcript_append():
     note = "= Note\n\n== Comments\nKeep *this*."
-    assert worker.apply_transcript(note, [(65, "Hello")]) == (
+    assert files.apply_transcript(note, [(65, "Hello")]) == (
         note + "\n\n== Transcript\n\n- 01:05 Hello\n"
     )
 
@@ -164,13 +172,13 @@ def test_apply_transcript_replace_keeps_comments():
     prefix = "= Note\r\n\r\n"
     comments = "== Comments\r\nKeep *this*.\r\n\r\n== Other\r\nLast"
     note = prefix + "== Transcript\r\n\r\n- 00:00 Old\r\n" + comments
-    assert worker.apply_transcript(note, [(65, "Hello")]) == (
+    assert files.apply_transcript(note, [(65, "Hello")]) == (
         prefix + "== Transcript\n\n- 01:05 Hello\n" + comments
     )
 
 
 def test_apply_transcript_replace_at_eof():
-    assert worker.apply_transcript("= Note\n== Transcript\nOld", []) == (
+    assert files.apply_transcript("= Note\n== Transcript\nOld", []) == (
         "= Note\n== Transcript\n\n"
     )
 
@@ -190,7 +198,7 @@ def test_cli_core(tmp_path, monkeypatch):
         assert json.loads(job_path.read_text())["status"] == "processing"
         return [(65, "Fixed text")], "pt", ["pt"]
 
-    monkeypatch.setattr(worker, "transcribe", fake_transcribe)
+    monkeypatch.setattr(stt, "transcribe", fake_transcribe)
     state_path = tmp_path / "custom-state.json"
     worker.main(["--vault", str(tmp_path), "--once", "--state", str(state_path)])
     assert json.loads(state_path.read_text()) == {}
@@ -215,7 +223,7 @@ def test_failed_transcription_keeps_note(tmp_path, monkeypatch):
     def fail(*args, **kwargs):
         raise RuntimeError("Transcription failed")
 
-    monkeypatch.setattr(worker, "transcribe", fail)
+    monkeypatch.setattr(stt, "transcribe", fail)
     worker.run_once(tmp_path)
     job = json.loads(job_path.read_text())
     assert job["status"] == "failed"
@@ -237,7 +245,7 @@ def test_job_language(tmp_path, monkeypatch, requested):
         assert lang == (requested or None)
         return [(0, "Hello")], "en", ["en", "ru"]
 
-    monkeypatch.setattr(worker, "transcribe", fake)
+    monkeypatch.setattr(stt, "transcribe", fake)
     worker.run_once(tmp_path)
     job = json.loads(job_path.read_text())
     assert job["lang"] == "en"
@@ -272,7 +280,7 @@ def test_transcribe_detected_language(monkeypatch):
         return range(30 * 16000)
 
     monkeypatch.setitem(sys.modules, "faster_whisper", SimpleNamespace(WhisperModel=Model, decode_audio=decode))
-    assert worker.transcribe("audio.wav", lang="") == ([(1, "Hello")], "en", ["en"])
+    assert stt.transcribe("audio.wav", lang="") == ([(1, "Hello")], "en", ["en"])
     assert calls == ["load", "decode", "detect"]
 
 
@@ -307,7 +315,7 @@ def test_transcribe_language_windows_and_threshold(monkeypatch, fail_detection):
         return range(210 * 16000)
 
     monkeypatch.setitem(sys.modules, "faster_whisper", SimpleNamespace(WhisperModel=Model, decode_audio=decode))
-    texts, dominant, languages = worker.transcribe("audio.wav")
+    texts, dominant, languages = stt.transcribe("audio.wav")
     assert texts == [(segment.start, "speech") for segment in segments]
     assert dominant == "fr"
     assert languages == (["fr"] if fail_detection else ["fr", "ru", "en", "pt"])
@@ -330,13 +338,13 @@ def test_transcribe_forced_language_skips_detection(monkeypatch):
         return SimpleNamespace(size=1)  # decoded once up front; detection still skipped
 
     monkeypatch.setitem(sys.modules, "faster_whisper", SimpleNamespace(WhisperModel=Model, decode_audio=decode))
-    assert worker.transcribe("audio.wav", lang="pt") == ([(1, "Olá")], "pt", ["pt"])
+    assert stt.transcribe("audio.wav", lang="pt") == ([(1, "Olá")], "pt", ["pt"])
 
 
 @pytest.mark.parametrize("requested", [None, "pt"])
 def test_studio_chunks_timestamps_and_language(tmp_path, monkeypatch, requested):
     audio = tmp_path / "audio.wav"
-    worker.subprocess.run(["ffmpeg", "-v", "error", "-f", "lavfi", "-i",
+    subprocess.run(["ffmpeg", "-v", "error", "-f", "lavfi", "-i",
                            "anullsrc=r=8000:cl=stereo", "-t", "65", str(audio)], check=True)
     language = requested or "ru"
     detections = []
@@ -378,10 +386,10 @@ def test_studio_chunks_timestamps_and_language(tmp_path, monkeypatch, requested)
         calls.append(request)
         return BytesIO(json.dumps({"text": [" First ", " \n ", " Last "][len(calls) - 1]}).encode())
 
-    segments, detected, languages = worker.transcribe_studio(
+    segments, detected, languages = stt.transcribe_studio(
         audio, "https://studio/v1/", "secret", lang=requested, post=post)
     assert (segments, detected, languages) == ([(0, "First"), (60, "Last")], language, [language])
-    assert worker.render_section(segments) == "== Transcript\n\n- 00:00 First\n- 01:00 Last\n"
+    assert files.render_section(segments) == "== Transcript\n\n- 00:00 First\n- 01:00 Last\n"
     assert len(calls) == 3
     assert detections == ([] if requested else [language])
 
@@ -402,8 +410,8 @@ def test_studio_job_uses_selected_connection(tmp_path, monkeypatch, selected):
         assert (base, key, lang) == (f"https://{selected or 'studio'}/v1", "secret", "pt")
         return [(30, "Olá")], "pt", ["pt"]
 
-    monkeypatch.setattr(worker, "transcribe_studio", studio)
-    monkeypatch.setattr(worker, "transcribe", lambda *args, **kwargs: pytest.fail("Local transcription ran"))
+    monkeypatch.setattr(stt, "transcribe_studio", studio)
+    monkeypatch.setattr(stt, "transcribe", lambda *args, **kwargs: pytest.fail("Local transcription ran"))
     worker.run_once(tmp_path, diarize=True, probe=lambda *args: {"reachable": True, "loaded": []})
     job = json.loads(path.read_text())
     assert (job["status"], job["engine"], job["lang"], job["langs"]) == ("done", "studio", "pt", ["pt"])
@@ -413,7 +421,7 @@ def test_studio_job_uses_selected_connection(tmp_path, monkeypatch, selected):
 
 @pytest.mark.parametrize("error", [OSError("Network failed: secret"),
     HTTPError("https://studio/v1", 500, "Rejected secret", {}, None),
-    worker.subprocess.CalledProcessError(1, ["ffmpeg", "secret"])])
+    subprocess.CalledProcessError(1, ["ffmpeg", "secret"])])
 def test_studio_failure_falls_back_to_local(tmp_path, monkeypatch, error):
     write_ai(tmp_path, connections=[{"id": "studio", "url": "https://studio/v1"}],
              tasks={"transcribe": {"quality": "fast"}})
@@ -433,10 +441,10 @@ def test_studio_failure_falls_back_to_local(tmp_path, monkeypatch, error):
         calls.append("local")
         return [(0, "Fallback")], "pt", ["pt"]
 
-    monkeypatch.setattr(worker, "transcribe_studio", studio)
-    monkeypatch.setattr(worker, "transcribe", local)
-    monkeypatch.setattr(worker, "_free_memory_bytes", lambda: 16 * 1024**3)
-    monkeypatch.setattr(worker.os, "nice", lambda increment: None)
+    monkeypatch.setattr(stt, "transcribe_studio", studio)
+    monkeypatch.setattr(stt, "transcribe", local)
+    monkeypatch.setattr(stt, "_free_memory_bytes", lambda: 16 * 1024**3)
+    monkeypatch.setattr(os, "nice", lambda increment: None)
     worker.run_once(tmp_path, probe=lambda *args: {"reachable": False, "loaded": []})
     job = json.loads(path.read_text())
     assert calls == ["studio", "local"]
@@ -472,7 +480,7 @@ def test_translation_job(tmp_path, existing, source_langs):
 
     # merge_section writes the section at the end of the note (the old one is replaced either way)
     expected = (prefix + notes + "\n== Translation ru\n\n- 00:00 " +
-                worker.escape_markup("Привет \\#[]$*_@") + "\n- 61:40 Далее\n").encode()
+                files.escape_markup("Привет \\#[]$*_@") + "\n- 61:40 Далее\n").encode()
     for _ in range(2):
         job_path.write_text(json.dumps(original))
         worker.run_once(tmp_path, translate=fake)
@@ -512,7 +520,7 @@ def test_transcription_before_translation(tmp_path, monkeypatch):
         (jobs / "job.json").write_text(json.dumps(job))
     note = tmp_path / "note.typ"
     note.write_text("= Note\n")
-    monkeypatch.setattr(worker, "transcribe", lambda *args, **kwargs: ([(65, "Hello")], "en", ["en"]))
+    monkeypatch.setattr(stt, "transcribe", lambda *args, **kwargs: ([(65, "Hello")], "en", ["en"]))
 
     def fake(texts, source_lang, target, source_langs):
         assert texts == ["Hello"]
@@ -579,9 +587,9 @@ def test_translation_backend_batches(tmp_path, monkeypatch, fenced, source_langs
             result = {"choices": [{"message": {"content": reply}}]}
         return BytesIO(json.dumps(result).encode())
 
-    monkeypatch.setattr(worker, "urlopen", fake)
+    monkeypatch.setattr(client, "urlopen", fake)
     texts = [f"segment {index}" for index in range(81)]
-    assert worker.translate(texts, "en", "ru", source_langs) == ["ру " + text for text in texts]
+    assert translation.translate(texts, "en", "ru", source_langs) == ["ру " + text for text in texts]
     assert [len(batch) for batch in batches] == [40, 40, 1]
 
 
@@ -590,17 +598,17 @@ def test_translation_backend_invalid_reply(monkeypatch, reply):
     monkeypatch.setenv("ANTHORUM_LLM_URL", "https://studio.example/v1")
     monkeypatch.setenv("ANTHORUM_LLM_KEY", "test-key")
     monkeypatch.setenv("ANTHORUM_LLM_MODEL", "translator")
-    monkeypatch.setattr(worker, "urlopen", lambda *args, **kwargs: BytesIO(json.dumps(
+    monkeypatch.setattr(client, "urlopen", lambda *args, **kwargs: BytesIO(json.dumps(
         {"choices": [{"message": {"content": reply}}]}
     ).encode()))
     with pytest.raises(ValueError):
-        worker.translate(["Hello"], "en", "ru")
+        translation.translate(["Hello"], "en", "ru")
 
 
 def test_translation_backend_studio_fallback(tmp_path, monkeypatch):
     for name in ("ANTHORUM_LLM_URL", "ANTHORUM_LLM_KEY", "ANTHORUM_LLM_MODEL"):
         monkeypatch.delenv(name, raising=False)
-    monkeypatch.setattr(worker.Path, "home", lambda: tmp_path)
+    monkeypatch.setattr(Path, "home", lambda: tmp_path)
     config = tmp_path / ".pi/agent/models.json"
     config.parent.mkdir(parents=True)
     config.write_text(json.dumps({"providers": {"studio": {
@@ -613,8 +621,8 @@ def test_translation_backend_studio_fallback(tmp_path, monkeypatch):
                   {"choices": [{"message": {"content": '{"0": "Привет"}'}}]})
         return BytesIO(json.dumps(result).encode())
 
-    monkeypatch.setattr(worker, "urlopen", fake)
-    assert worker.translate(["Hello"], "en", "ru") == ["Привет"]
+    monkeypatch.setattr(client, "urlopen", fake)
+    assert translation.translate(["Hello"], "en", "ru") == ["Привет"]
 
 
 @pytest.mark.parametrize("prefer, loaded, expected", [
@@ -628,7 +636,7 @@ def test_ensure_model_loaded_preference(prefer, loaded, expected):
         assert (route, payload) == ("/models", None)
         return {"data": [{"id": model, "loaded": True} for model in loaded]}
 
-    assert worker.ensure_model("https://studio.example/v1", "key", prefer, request) == expected
+    assert client.ensure_model("https://studio.example/v1", "key", prefer, request) == expected
 
 
 def test_translation_loads_preferred_model(monkeypatch):
@@ -638,7 +646,7 @@ def test_translation_loads_preferred_model(monkeypatch):
     calls = []
     polls = 0
     sleeps = []
-    monkeypatch.setattr(worker.time, "sleep", sleeps.append)
+    monkeypatch.setattr(time, "sleep", sleeps.append)
 
     def fake(request, timeout):
         nonlocal polls
@@ -662,9 +670,9 @@ def test_translation_loads_preferred_model(monkeypatch):
             result = {"choices": [{"message": {"content": '{"0": "Привет"}'}}]}
         return BytesIO(json.dumps(result).encode())
 
-    monkeypatch.setattr(worker, "urlopen", fake)
-    assert worker.translate(["Hello"], "en", "ru") == ["Привет"]
-    assert worker.translate.last_model == "custom-translator"
+    monkeypatch.setattr(client, "urlopen", fake)
+    assert translation.translate(["Hello"], "en", "ru") == ["Привет"]
+    assert translation.translate.last_model == "custom-translator"
     assert calls == ["https://studio.example/v1/models", "https://studio.example/api/models/local",
                      "https://studio.example/v1/load", "https://studio.example/v1/models",
                      "https://studio.example/v1/models", "https://studio.example/v1/models",
@@ -675,8 +683,8 @@ def test_translation_loads_preferred_model(monkeypatch):
 @pytest.mark.parametrize("failure", ["http", "rejected", "timeout"])
 def test_ensure_model_load_failure_has_no_fallback(monkeypatch, failure):
     now = [0]
-    monkeypatch.setattr(worker.time, "monotonic", lambda: now[0])
-    monkeypatch.setattr(worker.time, "sleep", lambda seconds: now.__setitem__(0, now[0] + seconds))
+    monkeypatch.setattr(time, "monotonic", lambda: now[0])
+    monkeypatch.setattr(time, "sleep", lambda seconds: now.__setitem__(0, now[0] + seconds))
     calls = []
 
     def request(route, payload=None):
@@ -693,14 +701,14 @@ def test_ensure_model_load_failure_has_no_fallback(monkeypatch, failure):
         return {"success": failure != "rejected"}
 
     with pytest.raises(ValueError, match="preferred translation model ollama/ornith-1.5:35b"):
-        worker.ensure_model("https://studio.example/v1", "key", "ollama/ornith-1.5:35b", request)
+        client.ensure_model("https://studio.example/v1", "key", "ollama/ornith-1.5:35b", request)
     assert "https://studio.example/v1/load" in calls
     if failure == "timeout":
         assert now[0] == 900
 
 
 def test_load_sends_force_cancel_active(monkeypatch):
-    monkeypatch.setattr(worker.time, "sleep", lambda seconds: None)
+    monkeypatch.setattr(time, "sleep", lambda seconds: None)
     loads = []
 
     def request(route, payload=None):
@@ -712,7 +720,7 @@ def test_load_sends_force_cancel_active(monkeypatch):
         loads.append(payload)
         return {"success": True}
 
-    assert worker.ensure_model("https://studio.example/v1", "key", "ollama/ornith-1.5:35b", request) \
+    assert client.ensure_model("https://studio.example/v1", "key", "ollama/ornith-1.5:35b", request) \
         == "ollama/ornith-1.5:35b"
     assert loads == [{"model_path": "ollama/ornith-1.5:35b", "max_seq_length": 65536,
                       "force_cancel_active": True}]
@@ -739,11 +747,11 @@ def studio_stub(replies, calls):
 def test_empty_reply_reloads_at_64k_and_retries_once(monkeypatch):
     monkeypatch.setenv("ANTHORUM_LLM_URL", "https://studio.example/v1")
     monkeypatch.setenv("ANTHORUM_LLM_MODEL", "ollama/ornith-1.5:35b")
-    monkeypatch.setattr(worker.time, "sleep", lambda seconds: None)
+    monkeypatch.setattr(time, "sleep", lambda seconds: None)
     calls = []
-    monkeypatch.setattr(worker, "urlopen", studio_stub(iter(["", '["Привет"]']), calls))
+    monkeypatch.setattr(client, "urlopen", studio_stub(iter(["", '["Привет"]']), calls))
 
-    _, chat = worker.llm_chat({})
+    _, chat = client.llm_chat({})
     assert chat([{"role": "user", "content": "hi"}]) == '["Привет"]'
     assert [url for url, _ in calls] == [
         "https://studio.example/v1/models",
@@ -761,11 +769,11 @@ def test_empty_reply_reloads_at_64k_and_retries_once(monkeypatch):
 def test_second_empty_reply_raises(monkeypatch):
     monkeypatch.setenv("ANTHORUM_LLM_URL", "https://studio.example/v1")
     monkeypatch.setenv("ANTHORUM_LLM_MODEL", "ollama/ornith-1.5:35b")
-    monkeypatch.setattr(worker.time, "sleep", lambda seconds: None)
+    monkeypatch.setattr(time, "sleep", lambda seconds: None)
     calls = []
-    monkeypatch.setattr(worker, "urlopen", studio_stub(iter(["", ""]), calls))
+    monkeypatch.setattr(client, "urlopen", studio_stub(iter(["", ""]), calls))
 
-    _, chat = worker.llm_chat({})
+    _, chat = client.llm_chat({})
     with pytest.raises(ValueError, match=r"ollama/ornith-1\.5:35b returned an empty reply"):
         chat([{"role": "user", "content": "hi"}])
     urls = [url for url, _ in calls]
@@ -776,10 +784,10 @@ def test_second_empty_reply_raises(monkeypatch):
 def test_empty_llm_reply_raises_clear_error(monkeypatch):
     monkeypatch.setenv("ANTHORUM_LLM_URL", "https://studio.example/v1")
     monkeypatch.setenv("ANTHORUM_LLM_MODEL", "ollama/ornith-1.5:35b")
-    monkeypatch.setattr(worker.time, "sleep", lambda seconds: None)
-    monkeypatch.setattr(worker, "urlopen", studio_stub(iter(["", ""]), []))
+    monkeypatch.setattr(time, "sleep", lambda seconds: None)
+    monkeypatch.setattr(client, "urlopen", studio_stub(iter(["", ""]), []))
 
-    _, chat = worker.llm_chat({})
+    _, chat = client.llm_chat({})
     with pytest.raises(ValueError) as error:
         chat([{"role": "user", "content": "hi"}])
     assert str(error.value) == "LLM ollama/ornith-1.5:35b returned an empty reply"
@@ -807,17 +815,17 @@ def studio_context(monkeypatch, context_length, native_context_length=262144):
                                 "context_length": state["context"], "native_context_length": native_context_length}]}
         return BytesIO(json.dumps(result).encode())
 
-    monkeypatch.setattr(worker, "urlopen", fake)
+    monkeypatch.setattr(client, "urlopen", fake)
     return calls
 
 
 def test_default_load_signature_triggers_64k_load(monkeypatch):
     monkeypatch.setenv("ANTHORUM_LLM_URL", "https://studio.example/v1")
     monkeypatch.setenv("ANTHORUM_LLM_MODEL", "ollama/ornith-1.5:35b")
-    monkeypatch.setattr(worker.time, "sleep", lambda seconds: None)
+    monkeypatch.setattr(time, "sleep", lambda seconds: None)
     calls = studio_context(monkeypatch, context_length=262144)
 
-    _, chat = worker.llm_chat({})
+    _, chat = client.llm_chat({})
     assert chat([{"role": "user", "content": "hi"}]) == '["Привет"]'
     assert [url for url, _ in calls] == [
         "https://studio.example/v1/models",
@@ -835,7 +843,7 @@ def test_explicit_64k_load_not_reloaded(monkeypatch):
     monkeypatch.setenv("ANTHORUM_LLM_MODEL", "ollama/ornith-1.5:35b")
     calls = studio_context(monkeypatch, context_length=65536)
 
-    _, chat = worker.llm_chat({})
+    _, chat = client.llm_chat({})
     assert chat([{"role": "user", "content": "hi"}]) == '["Привет"]'
     assert [url for url, _ in calls] == [
         "https://studio.example/v1/models",
@@ -861,7 +869,7 @@ def test_translation_override_wins_and_job_records_llm(tmp_path, monkeypatch):
         assert json.loads(request.data)["model"] == "exact/custom-model"
         return BytesIO(json.dumps({"choices": [{"message": {"content": '{"0": "Привет"}'}}]}).encode())
 
-    monkeypatch.setattr(worker, "urlopen", fake)
+    monkeypatch.setattr(client, "urlopen", fake)
     worker.run_once(tmp_path)
     job = json.loads(job_path.read_text())
     assert job["status"] == "done"
@@ -927,7 +935,7 @@ def sweep_vault(tmp_path, monkeypatch, ffprobe):
     settings_path.parent.mkdir(parents=True)
     (tmp_path / "notes").mkdir()
     (tmp_path / "assets/audio").mkdir(parents=True)
-    monkeypatch.setattr(worker, "transcribe", lambda *args, **kwargs: ([(0, "Hello")], "en", ["en"]))
+    monkeypatch.setattr(stt, "transcribe", lambda *args, **kwargs: ([(0, "Hello")], "en", ["en"]))
     fake_v2_audio(monkeypatch)
     return tmp_path
 
@@ -988,7 +996,7 @@ def test_on_the_fly_processes_then_translates_next_sweep(sweep_vault):
     assert job["status"] == "done"
     assert job["auto"] is True
     assert job["note"] == note.relative_to(vault).as_posix()
-    assert job["requested_at"] == NOW.astimezone(worker.timezone.utc).isoformat()
+    assert job["requested_at"] == NOW.astimezone(timezone.utc).isoformat()
     assert "== Transcript" in note.read_text()
     assert not list((vault / "_system/jobs/translations").glob("*.json"))
 
@@ -1356,7 +1364,7 @@ def review_llm(monkeypatch, answer):
 
     monkeypatch.setenv("ANTHORUM_LLM_URL", "https://studio.example/v1")
     monkeypatch.setenv("ANTHORUM_LLM_MODEL", "translator")
-    monkeypatch.setattr(worker, "urlopen", fake)
+    monkeypatch.setattr(client, "urlopen", fake)
     return calls
 
 
@@ -1451,7 +1459,7 @@ def test_review_skipped_without_llm_endpoint(tmp_path, monkeypatch):
     def unexpected(request, timeout):
         pytest.fail("the review must not call an LLM without an endpoint")
 
-    monkeypatch.setattr(worker, "urlopen", unexpected)
+    monkeypatch.setattr(client, "urlopen", unexpected)
     assert run_review(tmp_path)["status"] == "done"
     entry = audio_v2.load_sidecar(audio_v2.sidecar_path(tmp_path, "audio"))["translations"]["ru"]
     assert entry["scores"] == {}
@@ -1522,19 +1530,19 @@ def test_load_ai_settings_missing_corrupt_unknown(tmp_path, contents):
         path = tmp_path / "_system/settings/ai.json"
         path.parent.mkdir(parents=True)
         path.write_text(contents)
-    assert worker.load_ai_settings(tmp_path) == {}
+    assert files.load_ai_settings(tmp_path) == {}
 
 
 @pytest.mark.parametrize("quality, expected", [("fast", "small"), ("balanced", "large-v3-turbo"),
                                                ("best", "large-v3"), ("unknown", "large-v3")])
 def test_whisper_precedence(tmp_path, quality, expected):
     write_ai(tmp_path, tasks={"transcribe": {"quality": quality, "model": None}})
-    settings = worker.load_ai_settings(tmp_path)
-    assert worker.resolve_whisper_model(settings, None) == expected
+    settings = files.load_ai_settings(tmp_path)
+    assert stt.resolve_whisper_model(settings, None) == expected
     settings["tasks"]["transcribe"]["model"] = "explicit"
-    assert worker.resolve_whisper_model(settings, None) == "explicit"
-    assert worker.resolve_whisper_model(settings, "cli") == "cli"
-    assert worker.resolve_whisper_model({}, None) == "large-v3"
+    assert stt.resolve_whisper_model(settings, None) == "explicit"
+    assert stt.resolve_whisper_model(settings, "cli") == "cli"
+    assert stt.resolve_whisper_model({}, None) == "large-v3"
 
 
 def test_run_resolves_settings_each_time(sweep_vault, monkeypatch):
@@ -1594,9 +1602,9 @@ def test_translation_ai_precedence(tmp_path, monkeypatch, quality, explicit, env
         assert json.loads(request.data)["model"] == expected
         return BytesIO('{"choices": [{"message": {"content": "{\\"0\\": \\"переведено\\"}"}}]}'.encode())
 
-    monkeypatch.setattr(worker, "ensure_model", ensure)
-    monkeypatch.setattr(worker, "urlopen", http)
-    assert worker.translate(["hello"], "en", "ru", settings=worker.load_ai_settings(tmp_path)) == ["переведено"]
+    monkeypatch.setattr(client, "ensure_model", ensure)
+    monkeypatch.setattr(client, "urlopen", http)
+    assert translation.translate(["hello"], "en", "ru", settings=files.load_ai_settings(tmp_path)) == ["переведено"]
     assert calls == ([expected] if automatic else [])
 
 
@@ -1605,13 +1613,13 @@ def test_connection_credentials_match_only_selected_provider(tmp_path, monkeypat
     path.parent.mkdir(parents=True)
     path.write_text(json.dumps({"providers": {"studio": {"baseUrl": "studio-url", "apiKey": "studio-key"},
                                               "other": {"apiKey": "other-key"}}}))
-    assert worker.connection_credentials() == ("studio-url", "studio-key")
-    assert worker.connection_credentials({"id": "other", "url": "other-url"}) == ("other-url", "other-key")
-    assert worker.connection_credentials({"id": "unknown", "url": "url"}) == ("url", None)
+    assert client.connection_credentials() == ("studio-url", "studio-key")
+    assert client.connection_credentials({"id": "other", "url": "other-url"}) == ("other-url", "other-key")
+    assert client.connection_credentials({"id": "unknown", "url": "url"}) == ("url", None)
     monkeypatch.setenv("ANTHORUM_LLM_KEY", "env-key")
-    assert worker.connection_credentials({"id": "other", "url": "url"}) == ("url", "env-key")
+    assert client.connection_credentials({"id": "other", "url": "url"}) == ("url", "env-key")
     with pytest.raises(ValueError, match="Unknown translation connection"):
-        worker.translate([], "en", "ru", settings={"tasks": {"translate": {"connection": "missing"}}})
+        translation.translate([], "en", "ru", settings={"tasks": {"translate": {"connection": "missing"}}})
 
 
 @pytest.mark.parametrize("global_key, connection_key, file_key, expected", [
@@ -1624,14 +1632,14 @@ def test_connection_key_precedence(tmp_path, monkeypatch, global_key, connection
                                    file_key, expected):
     monkeypatch.setenv("ANTHORUM_LLM_KEY", global_key)
     monkeypatch.setenv("ANTHORUM_KEY_MY_SERVER", connection_key)
-    worker.KEYS_PATH.parent.mkdir(parents=True)
-    worker.KEYS_PATH.write_text(json.dumps({"my-server": file_key, "other": "other-secret"}))
+    client.KEYS_PATH.parent.mkdir(parents=True)
+    client.KEYS_PATH.write_text(json.dumps({"my-server": file_key, "other": "other-secret"}))
     providers = tmp_path / ".pi/agent/models.json"
     providers.parent.mkdir(parents=True)
     providers.write_text(json.dumps({"providers": {"my-server": {"apiKey": "provider-secret"}}}))
     connection = {"id": "my-server", "url": "https://server/v1"}
-    assert worker.connection_credentials(connection) == (connection["url"], expected)
-    assert worker.connection_credentials({"id": "unknown", "url": "url"}) == (
+    assert client.connection_credentials(connection) == (connection["url"], expected)
+    assert client.connection_credentials({"id": "unknown", "url": "url"}) == (
         "url", global_key or None)
 
 
@@ -1639,12 +1647,12 @@ def test_connection_key_precedence(tmp_path, monkeypatch, global_key, connection
                                       '{"my-server": 42}', '{"my-server": ""}'])
 def test_missing_or_corrupt_keys_file(tmp_path, contents):
     if contents is not None:
-        worker.KEYS_PATH.parent.mkdir(parents=True)
-        worker.KEYS_PATH.write_text(contents)
+        client.KEYS_PATH.parent.mkdir(parents=True)
+        client.KEYS_PATH.write_text(contents)
     providers = tmp_path / ".pi/agent/models.json"
     providers.parent.mkdir(parents=True)
     providers.write_text(json.dumps({"providers": {"my-server": {"apiKey": "fallback"}}}))
-    assert worker.connection_credentials({"id": "my-server", "url": "url"}) == ("url", "fallback")
+    assert client.connection_credentials({"id": "my-server", "url": "url"}) == ("url", "fallback")
 
 
 @pytest.mark.parametrize("source", ["global", "connection", "file", "provider"])
@@ -1657,8 +1665,8 @@ def test_translation_and_heartbeat_use_key_without_writing_it(tmp_path, monkeypa
     elif source == "connection":
         monkeypatch.setenv("ANTHORUM_KEY_MY_SERVER", secret)
     elif source == "file":
-        worker.KEYS_PATH.parent.mkdir(parents=True)
-        worker.KEYS_PATH.write_text(json.dumps({"my-server": secret}))
+        client.KEYS_PATH.parent.mkdir(parents=True)
+        client.KEYS_PATH.write_text(json.dumps({"my-server": secret}))
     else:
         providers = tmp_path / ".pi/agent/models.json"
         providers.parent.mkdir(parents=True)
@@ -1679,7 +1687,7 @@ def test_translation_and_heartbeat_use_key_without_writing_it(tmp_path, monkeypa
                   {"choices": [{"message": {"content": '{"0": "переведено"}'}}]})
         return BytesIO(json.dumps(result).encode())
 
-    monkeypatch.setattr(worker, "urlopen", http)
+    monkeypatch.setattr(client, "urlopen", http)
     state_path = tmp_path / "state.json"
     worker.run_once(tmp_path, state_path=state_path, hostname=lambda: "test-host", now=NOW)
     job = json.loads(path.read_text())
@@ -1715,7 +1723,7 @@ def test_heartbeat_content_and_probe_throttling(tmp_path):
             raise OSError("offline")
         return {"reachable": True, "loaded": ["ornith"]}
 
-    now = NOW.replace(tzinfo=worker.timezone.utc)
+    now = NOW.replace(tzinfo=timezone.utc)
     kwargs = {"hostname": lambda: "host/unsafe", "probe": probe, "clock": lambda: now}
     worker.run_once(tmp_path, **kwargs)
     heartbeat_path = tmp_path / "_system/workers/host_unsafe.json"
@@ -1730,7 +1738,7 @@ def test_heartbeat_content_and_probe_throttling(tmp_path):
     worker.run_once(tmp_path, **{**kwargs, "clock": lambda: now + timedelta(seconds=300)})
     assert len(calls) == 4
     assert json.loads(heartbeat_path.read_text())["last_seen"] == (now + timedelta(seconds=300)).isoformat()
-    state = json.loads((worker.app_paths.workers_dir() / "transcribe-state.json").read_text())
+    state = json.loads((app_paths.workers_dir() / "transcribe-state.json").read_text())
     assert state["connection_probes"]["studio"]["result"]["loaded"] == ["ornith"]
 
 
@@ -1739,8 +1747,8 @@ def test_probe_http_contract(monkeypatch):
         assert (request.full_url, request.get_method(), timeout) == ("https://studio/v1/models", "GET", 15)
         assert request.get_header("Authorization") == "Bearer secret"
         return BytesIO(b'{"data": [{"id": "loaded", "loaded": true}, {"id": "off", "loaded": false}, {"id": "openai"}]}')
-    monkeypatch.setattr(worker, "urlopen", http)
-    assert worker.probe_connection("https://studio/v1/", "secret") == {
+    monkeypatch.setattr(client, "urlopen", http)
+    assert client.probe_connection("https://studio/v1/", "secret") == {
         "reachable": True, "loaded": ["loaded", "openai"],
         "available": ["loaded", "off", "openai"]}
 
@@ -1758,8 +1766,8 @@ def test_heartbeat_write_failure_ignored(sweep_vault):
     ({"transcribe": [], "translate": {"model": 42, "quality": {}}}, [None, {"id": []}])])
 def test_malformed_ai_fields_are_ignored(tmp_path, tasks, connections):
     write_ai(tmp_path, tasks=tasks, connections=connections)
-    settings = worker.load_ai_settings(tmp_path)
-    assert worker.resolve_whisper_model(settings) == "large-v3"
+    settings = files.load_ai_settings(tmp_path)
+    assert stt.resolve_whisper_model(settings) == "large-v3"
     assert settings["connections"] == []
 
 
@@ -1779,8 +1787,8 @@ def test_run_translation_uses_ai_and_records_model(tmp_path, monkeypatch):
             return BytesIO(b'{"data": []}')
         return BytesIO('{"choices": [{"message": {"content": "{\\"0\\": \\"переведено\\"}"}}]}'.encode())
 
-    monkeypatch.setattr(worker, "ensure_model", ensure)
-    monkeypatch.setattr(worker, "urlopen", http)
+    monkeypatch.setattr(client, "ensure_model", ensure)
+    monkeypatch.setattr(client, "urlopen", http)
     worker.run_once(tmp_path, probe=lambda base, key: {"reachable": True, "loaded": []})
     job = json.loads(path.read_text())
     assert job["status"] == "done"
@@ -1794,7 +1802,7 @@ def test_abandoned_processing_job_is_taken_again(tmp_path, monkeypatch):
     jobs.mkdir(parents=True)
     note = tmp_path / "note.typ"
     note.write_text("= Note\n")
-    now = datetime(2026, 10, 24, 20, 0, tzinfo=worker.timezone.utc)
+    now = datetime(2026, 10, 24, 20, 0, tzinfo=timezone.utc)
     stale = jobs / "stale.json"
     stale.write_text(json.dumps({"status": "processing", "audio": "a.wav", "note": "note.typ", "engine": "v1",
                                  "requested_at": "2026-10-24T10:36:10+00:00"}))
@@ -1807,7 +1815,7 @@ def test_abandoned_processing_job_is_taken_again(tmp_path, monkeypatch):
         calls.append(audio.name)
         return [(0, "Hi")], "en", ["en"]
 
-    monkeypatch.setattr(worker, "transcribe", fake_transcribe)
+    monkeypatch.setattr(stt, "transcribe", fake_transcribe)
     worker.run_once(tmp_path, now=now, state_path=tmp_path / "s.json",
                     hostname=lambda: "h", probe=lambda *a: {"reachable": False, "loaded": []})
     assert calls == ["a.wav"]  # the 30-minute-old claim is left to its worker
@@ -1823,30 +1831,30 @@ def test_decode_nonempty_retries_via_ffmpeg_then_fails(monkeypatch, tmp_path):
         calls.append(path)
         return full if path.endswith(".wav") else empty
 
-    monkeypatch.setattr(worker.subprocess, "run", lambda *a, **k: None)
-    assert worker.decode_nonempty("a.aac", decode) is full
+    monkeypatch.setattr(subprocess, "run", lambda *a, **k: None)
+    assert stt.decode_nonempty("a.aac", decode) is full
     assert calls[0] == "a.aac" and calls[1].endswith(".wav")
     with pytest.raises(ValueError, match="0 seconds"):
-        worker.decode_nonempty("a.aac", lambda path, sampling_rate: empty)
+        stt.decode_nonempty("a.aac", lambda path, sampling_rate: empty)
 
 
 @pytest.mark.parametrize("name", ["ai.json", "processing.json"])
 def test_settings_path_prefers_whole_local_file(tmp_path, name):
     shared = tmp_path / name
     local = shared.with_suffix(".local.json")
-    assert worker._settings_path_for(shared) == shared
+    assert files._settings_path_for(shared) == shared
     shared.write_text('{"shared": true, "other": 7}')
     local.write_text('{"local": true}')
-    assert worker._read_json(worker._settings_path_for(shared)) == {"local": True}
+    assert files._read_json(files._settings_path_for(shared)) == {"local": True}
     local.write_text('{bad')
-    assert worker._read_json(worker._settings_path_for(shared)) == {}
+    assert files._read_json(files._settings_path_for(shared)) == {}
     local.unlink()
-    assert worker._read_json(worker._settings_path_for(shared)) == {"shared": True, "other": 7}
+    assert files._read_json(files._settings_path_for(shared)) == {"shared": True, "other": 7}
 
 
 def test_collapse_repeats_keeps_one_copy():
-    assert worker.collapse_repeats("Olá. É isso aí! É isso aí! É isso aí! É isso aí! Fim.") == "Olá. É isso aí! … Fim."
-    assert worker.collapse_repeats("Sim! Sim! Não.") == "Sim! Sim! Não."
+    assert files.collapse_repeats("Olá. É isso aí! É isso aí! É isso aí! É isso aí! Fim.") == "Olá. É isso aí! … Fim."
+    assert files.collapse_repeats("Sim! Sim! Não.") == "Sim! Sim! Não."
 
 
 def test_translation_bad_batch_falls_back_to_lines(monkeypatch):
@@ -1863,8 +1871,8 @@ def test_translation_bad_batch_falls_back_to_lines(monkeypatch):
             reply = json.dumps({key: "ру " + text for key, text in batch.items()})
         return BytesIO(json.dumps({"choices": [{"message": {"content": reply}}]}).encode())
 
-    monkeypatch.setattr(worker, "urlopen", fake)
-    assert worker.translate(["a", "loop", "b"], "pt", "ru") == ["ру a", "[sem tradução]", "ру b"]
+    monkeypatch.setattr(client, "urlopen", fake)
+    assert translation.translate(["a", "loop", "b"], "pt", "ru") == ["ру a", "[sem tradução]", "ру b"]
 
 
 def test_failed_window_retried_in_halves(monkeypatch):
@@ -1876,7 +1884,7 @@ def test_failed_window_retried_in_halves(monkeypatch):
 
     sent = chat_fake(monkeypatch, reply)
     texts = [f"line {index}" for index in range(40)]
-    assert worker.translate(texts, "en", "ru") == [f"Строка {index}" for index in range(40)]
+    assert translation.translate(texts, "en", "ru") == [f"Строка {index}" for index in range(40)]
     assert [list(window_of(messages)) for messages in sent] == [
         [str(index) for index in range(40)],
         [str(index) for index in range(20)],
@@ -1892,7 +1900,7 @@ def test_gap_lines_not_sent_to_model():
         sent.append(list(texts))
         return ["Привет", "Мир"]
 
-    updated, _ = worker.apply_translation(note, "en", "ru", fake)
+    updated, _ = translation.apply_translation(note, "en", "ru", fake)
     assert sent == [["Hello", "World"]]
     assert "== Translation ru\n\n- 00:00 Привет\n- 00:05 [—]\n- 00:10 Мир\n" in updated
 
@@ -1911,9 +1919,9 @@ def test_failed_line_is_marked_not_source(monkeypatch):
             reply = json.dumps({key: "ру " + text for key, text in batch.items()})
         return BytesIO(json.dumps({"choices": [{"message": {"content": reply}}]}).encode())
 
-    monkeypatch.setattr(worker, "urlopen", fake)
+    monkeypatch.setattr(client, "urlopen", fake)
     note = "= Note\n\n== Transcript\n\n- 00:00 a\n- 00:05 loop\n- 00:10 b\n"
-    updated, _ = worker.apply_translation(note, "pt", "ru", worker.translate)
+    updated, _ = translation.apply_translation(note, "pt", "ru", translation.translate)
     assert "== Translation ru\n\n- 00:00 ру a\n- 00:05 \\[sem tradução\\]\n- 00:10 ру b\n" in updated
 
 
@@ -1931,7 +1939,7 @@ def chat_fake(monkeypatch, reply_for):
 
     monkeypatch.setenv("ANTHORUM_LLM_URL", "https://studio.example/v1")
     monkeypatch.setenv("ANTHORUM_LLM_MODEL", "translator")
-    monkeypatch.setattr(worker, "urlopen", fake)
+    monkeypatch.setattr(client, "urlopen", fake)
     return sent
 
 
@@ -1944,7 +1952,7 @@ def test_portuguese_reply_for_ru_is_retried(monkeypatch):
         return "Привет, мир" if is_line_prompt(messages) else json.dumps({"0": "Olá, mundo"})
 
     sent = chat_fake(monkeypatch, reply)
-    assert worker.translate(["Hello, world"], "en", "ru") == ["Привет, мир"]
+    assert translation.translate(["Hello, world"], "en", "ru") == ["Привет, мир"]
     assert len(sent) == 2
     assert sent[1] == [
         {"role": "system", "content": "Translate this line into Russian. Reply with the translation only."},
@@ -1961,8 +1969,8 @@ def test_retry_failure_marks_line(monkeypatch):
                            for key, text in batch.items()})
 
     sent = chat_fake(monkeypatch, reply)
-    assert worker.translate(["Hello, world", "Good morning all"], "en", "ru") == [
-        worker.FAILED_TRANSLATION, "Доброе утро всем"]
+    assert translation.translate(["Hello, world", "Good morning all"], "en", "ru") == [
+        files.FAILED_TRANSLATION, "Доброе утро всем"]
     assert [is_line_prompt(messages) for messages in sent] == [False, True]
 
 
@@ -1975,7 +1983,7 @@ def test_window_prompt_contains_summary_glossary_and_previous_pairs(monkeypatch)
     texts = [f"line {index}" for index in range(45)]
     context = {"summary": "Monólogo de Medeia.", "glossary": [{"heard": "Medeia", "spelling": "Medeia", "ru": "Медея"}]}
     sent = chat_fake(monkeypatch, lambda messages: json.dumps({key: f"Строка {key}" for key in window_of(messages)}))
-    assert worker.translate(texts, "pt", "ru", ["pt"], context=context) == [f"Строка {i}" for i in range(45)]
+    assert translation.translate(texts, "pt", "ru", ["pt"], context=context) == [f"Строка {i}" for i in range(45)]
     first, second = sent
     assert "Monólogo de Medeia." in first[0]["content"]
     assert "Medeia -> Medeia -> Медея" in first[0]["content"]
@@ -1993,7 +2001,7 @@ def test_reply_by_id_maps_back_to_lines(monkeypatch):
         return json.dumps({key: f"Строка {key}" for key in reversed(list(window_of(messages)))})
 
     chat_fake(monkeypatch, reply)
-    assert worker.translate(["one line", "two lines", "three more lines"], "en", "ru") == [
+    assert translation.translate(["one line", "two lines", "three more lines"], "en", "ru") == [
         "Строка 0", "Строка 1", "Строка 2"]
 
 
@@ -2005,27 +2013,27 @@ def test_missing_id_retried_alone(monkeypatch):
         return json.dumps({key: f"Строка {key}" for key in window})
 
     sent = chat_fake(monkeypatch, reply)
-    assert worker.translate(["one line", "two lines", "three more lines"], "en", "ru") == [
+    assert translation.translate(["one line", "two lines", "three more lines"], "en", "ru") == [
         "Строка 0", "Строка 1", "Строка 2"]
     assert [list(window_of(messages)) for messages in sent] == [["0", "1", "2"], ["1"]]
 
 
 def test_short_identical_line_ok_for_en():
-    assert worker.looks_translated("Okay then", "Okay then", "en")
-    assert worker.looks_translated("Good morning everyone", "Bom dia a todos", "en")
-    assert not worker.looks_translated("Good morning everyone", "Good morning everyone", "en")
-    assert not worker.looks_translated("Bom dia a todos", "Bom dia a todos", "pt")
-    assert not worker.looks_translated("Hello world", "Olá mundo", "ru")
-    assert worker.looks_translated("Hello world", "Привет мир", "ru")
-    assert not worker.looks_translated("Hello world", "  ", "en")
+    assert translation.looks_translated("Okay then", "Okay then", "en")
+    assert translation.looks_translated("Good morning everyone", "Bom dia a todos", "en")
+    assert not translation.looks_translated("Good morning everyone", "Good morning everyone", "en")
+    assert not translation.looks_translated("Bom dia a todos", "Bom dia a todos", "pt")
+    assert not translation.looks_translated("Hello world", "Olá mundo", "ru")
+    assert translation.looks_translated("Hello world", "Привет мир", "ru")
+    assert not translation.looks_translated("Hello world", "  ", "en")
 
 
 def test_ru_needs_one_cyrillic_letter_per_three_words():
     nine = "one two three four five six seven eight nine"
-    assert worker.looks_translated(nine, "Раз", "ru")
-    assert not worker.looks_translated(nine, "Ра", "ru")
-    assert worker.looks_translated("Hi", "Ок", "ru")
-    assert worker.looks_translated("123 !!", "Ок", "ru")
+    assert translation.looks_translated(nine, "Раз", "ru")
+    assert not translation.looks_translated(nine, "Ра", "ru")
+    assert translation.looks_translated("Hi", "Ок", "ru")
+    assert translation.looks_translated("123 !!", "Ок", "ru")
 
 
 def test_translation_line_count_equals_transcript():
@@ -2036,7 +2044,7 @@ def test_translation_line_count_equals_transcript():
         assert texts == ["Hello", "Maybe", "Bye"]
         return ["Привет", "Может быть", "Пока"]
 
-    updated, _ = worker.apply_translation(note, "en", "ru", fake)
+    updated, _ = translation.apply_translation(note, "en", "ru", fake)
     body = updated.split("== Translation ru\n", 1)[1].splitlines()
     assert [line for line in body if line.startswith("- ")] == [
         "- 00:00 Привет", "- 00:05 [—]", "- 00:10 (?) Может быть", "- 00:20 Пока"]
@@ -2044,9 +2052,9 @@ def test_translation_line_count_equals_transcript():
 
 def test_user_edited_translation_line_kept():
     note = "= Note\n\n== Transcript\n\n- 00:00 Hello\n- 00:05 World\n"
-    first, state = worker.apply_translation(note, "en", "ru", lambda texts, *_: ["Привет", "Мир"])
+    first, state = translation.apply_translation(note, "en", "ru", lambda texts, *_: ["Привет", "Мир"])
     edited = first.replace("- 00:05 Мир", "- 00:05 Земля")
-    second, _ = worker.apply_translation(edited, "en", "ru", lambda texts, *_: ["Здравствуй", "Свет"],
+    second, _ = translation.apply_translation(edited, "en", "ru", lambda texts, *_: ["Здравствуй", "Свет"],
                                          previous=state)
     assert "- 00:05 Земля\n" in second and "Свет" not in second
     assert "- 00:00 Здравствуй\n" in second
@@ -2071,13 +2079,13 @@ def test_translation_keeps_edit_made_during_translation(tmp_path):
 
 def test_deadline_interrupts_a_blocking_call():
     with pytest.raises(TimeoutError):
-        with worker.deadline(0.2):
+        with client.deadline(0.2):
             time.sleep(5)
 
 
 def test_deadline_restores_handler_and_clears_timer():
     previous = signal.getsignal(signal.SIGALRM)
-    with worker.deadline(5):
+    with client.deadline(5):
         pass
     assert signal.getsignal(signal.SIGALRM) is previous
     assert signal.getitimer(signal.ITIMER_REAL) == (0.0, 0.0)
@@ -2085,39 +2093,39 @@ def test_deadline_restores_handler_and_clears_timer():
 
 def test_studio_post_that_hangs_is_cut_by_deadline(tmp_path, monkeypatch):
     audio = tmp_path / "audio.wav"
-    worker.subprocess.run(["ffmpeg", "-v", "error", "-f", "lavfi", "-i",
+    subprocess.run(["ffmpeg", "-v", "error", "-f", "lavfi", "-i",
                            "anullsrc=r=8000:cl=stereo", "-t", "5", str(audio)], check=True)
-    monkeypatch.setattr(worker, "STUDIO_DEADLINE", 0.3)
+    monkeypatch.setattr(stt, "STUDIO_DEADLINE", 0.3)
 
     def hang(request, timeout):
         time.sleep(10)
 
     started = time.monotonic()
     with pytest.raises(TimeoutError):
-        worker.transcribe_studio(audio, "https://studio/v1", "secret", lang="pt", post=hang)
+        stt.transcribe_studio(audio, "https://studio/v1", "secret", lang="pt", post=hang)
     assert time.monotonic() - started < 5
 
 
 def test_mac_fallback_refused_when_memory_low(monkeypatch):
-    assert worker.mac_fallback_allowed(free_bytes=2 * 1024**3) is False
-    assert worker.mac_fallback_allowed(free_bytes=4 * 1024**3) is True
-    assert worker.mac_fallback_allowed(free_bytes=6 * 1024**3) is True
-    monkeypatch.setattr(worker, "_free_memory_bytes", lambda: None)
-    assert worker.mac_fallback_allowed() is False
+    assert stt.mac_fallback_allowed(free_bytes=2 * 1024**3) is False
+    assert stt.mac_fallback_allowed(free_bytes=4 * 1024**3) is True
+    assert stt.mac_fallback_allowed(free_bytes=6 * 1024**3) is True
+    monkeypatch.setattr(stt, "_free_memory_bytes", lambda: None)
+    assert stt.mac_fallback_allowed() is False
 
 
 def test_vm_stat_free_memory_counts_reclaimable_pages(monkeypatch):
     output = ("Mach Virtual Memory Statistics: (page size of 16384 bytes)\n"
               "Pages free:                 100.\nPages active: 999.\n"
               "Pages inactive:             200.\nPages speculative: 50.\n")
-    monkeypatch.setattr(worker.sys, "platform", "darwin")
-    monkeypatch.setattr(worker.subprocess, "run", lambda *a, **k: SimpleNamespace(stdout=output))
+    monkeypatch.setattr(sys, "platform", "darwin")
+    monkeypatch.setattr(subprocess, "run", lambda *a, **k: SimpleNamespace(stdout=output))
     assert real_free_memory_bytes() == 350 * 16384
 
     def unavailable(*args, **kwargs):
         raise OSError("vm_stat missing")
 
-    monkeypatch.setattr(worker.subprocess, "run", unavailable)
+    monkeypatch.setattr(subprocess, "run", unavailable)
     assert real_free_memory_bytes() is None
 
 
@@ -2126,14 +2134,14 @@ def test_vm_stat_free_memory_counts_reclaimable_pages(monkeypatch):
     ("tiny", "small", "tiny"), ("small", "small", "small"), ("custom-model", "small", "small"),
 ])
 def test_min_model_never_exceeds_cap(model, cap, expected):
-    assert worker.min_model(model, cap) == expected
+    assert stt.min_model(model, cap) == expected
 
 
 def test_mac_cap_is_turbo():
     # The Mac runs turbo locally so audio works while Studio is off; large-v3 and Studio names cap to it.
-    assert worker.min_model("large-v3", worker.LOCAL_MODEL_CAP) == "large-v3-turbo"
-    assert worker.min_model("unsloth/whisper-large-v3-turbo", worker.LOCAL_MODEL_CAP) == "large-v3-turbo"
-    assert worker.min_model("small", worker.LOCAL_MODEL_CAP) == "small"
+    assert stt.min_model("large-v3", stt.LOCAL_MODEL_CAP) == "large-v3-turbo"
+    assert stt.min_model("unsloth/whisper-large-v3-turbo", stt.LOCAL_MODEL_CAP) == "large-v3-turbo"
+    assert stt.min_model("small", stt.LOCAL_MODEL_CAP) == "small"
 
 
 def test_fallback_refused_when_memory_low(tmp_path, monkeypatch):
@@ -2147,9 +2155,9 @@ def test_fallback_refused_when_memory_low(tmp_path, monkeypatch):
     def studio(audio, base, key, lang):
         raise OSError("Studio down")
 
-    monkeypatch.setattr(worker, "transcribe_studio", studio)
-    monkeypatch.setattr(worker, "transcribe", lambda *args, **kwargs: pytest.fail("Local transcription ran"))
-    monkeypatch.setattr(worker, "_free_memory_bytes", lambda: 2 * 1024**3)
+    monkeypatch.setattr(stt, "transcribe_studio", studio)
+    monkeypatch.setattr(stt, "transcribe", lambda *args, **kwargs: pytest.fail("Local transcription ran"))
+    monkeypatch.setattr(stt, "_free_memory_bytes", lambda: 2 * 1024**3)
     worker.run_once(tmp_path, probe=lambda *args: {"reachable": False, "loaded": []})
     job = json.loads(path.read_text())
     assert job["status"] == "failed"
@@ -2175,11 +2183,11 @@ def test_local_fallback_caps_model_at_turbo(tmp_path, monkeypatch):
         calls.append(model)
         return [(0, "Fallback")], "pt", ["pt"]
 
-    monkeypatch.setattr(worker, "transcribe_studio", studio)
-    monkeypatch.setattr(worker, "transcribe", local)
-    monkeypatch.setattr(worker, "_free_memory_bytes", lambda: 16 * 1024**3)
-    monkeypatch.setattr(worker.os, "nice", nice.append)
-    worker.lower_priority.cache_clear()
+    monkeypatch.setattr(stt, "transcribe_studio", studio)
+    monkeypatch.setattr(stt, "transcribe", local)
+    monkeypatch.setattr(stt, "_free_memory_bytes", lambda: 16 * 1024**3)
+    monkeypatch.setattr(os, "nice", nice.append)
+    stt.lower_priority.cache_clear()
     worker.run_once(tmp_path, probe=lambda *args: {"reachable": False, "loaded": []})
     job = json.loads(path.read_text())
     assert calls == ["large-v3-turbo"]
@@ -2198,9 +2206,9 @@ def test_local_transcription_without_studio_is_capped_and_niced(tmp_path, monkey
         calls.append(model)
         return [(0, "Hello")], "en", ["en"]
 
-    monkeypatch.setattr(worker, "transcribe", local)
-    monkeypatch.setattr(worker.os, "nice", nice.append)
-    worker.lower_priority.cache_clear()
+    monkeypatch.setattr(stt, "transcribe", local)
+    monkeypatch.setattr(os, "nice", nice.append)
+    stt.lower_priority.cache_clear()
     worker.run_once(tmp_path)
     assert calls == ["large-v3-turbo"]
     assert nice == [19]
@@ -2213,8 +2221,8 @@ def test_local_transcription_without_studio_refused_when_memory_low(tmp_path, mo
                      note="note.typ", engine="v1")
     note = tmp_path / "note.typ"
     note.write_text("= Note\n")
-    monkeypatch.setattr(worker, "_free_memory_bytes", lambda: 2 * 1024**3)
-    monkeypatch.setattr(worker, "transcribe", lambda *args, **kwargs: pytest.fail("Local transcription ran"))
+    monkeypatch.setattr(stt, "_free_memory_bytes", lambda: 2 * 1024**3)
+    monkeypatch.setattr(stt, "transcribe", lambda *args, **kwargs: pytest.fail("Local transcription ran"))
     worker.run_once(tmp_path)
     job = json.loads(path.read_text())
     assert job["status"] == "failed"
@@ -2532,7 +2540,7 @@ def test_studio_failure_keeps_sidecar_and_next_run_resumes(tmp_path, monkeypatch
     v2_job(tmp_path, lang="pt")
     studio = FakeStudio({0.0: "Um.", 10.0: "Dois.", 20.0: "Três."}, fail_on={2})
     monkeypatch.setattr(audio_v2, "_studio_request", studio)
-    monkeypatch.setattr(worker, "_free_memory_bytes", lambda: 2 * 1024**3)
+    monkeypatch.setattr(stt, "_free_memory_bytes", lambda: 2 * 1024**3)
     worker.run_once(tmp_path, state_path=tmp_path / "state.json", probe=quiet_probe)
     job = read_job(tmp_path)
     assert job["status"] == "failed"
@@ -2546,7 +2554,7 @@ def test_studio_failure_keeps_sidecar_and_next_run_resumes(tmp_path, monkeypatch
 
     studio.fail_on = set()
     studio.uploads.clear()
-    monkeypatch.setattr(worker, "_free_memory_bytes", lambda: 16 * 1024**3)
+    monkeypatch.setattr(stt, "_free_memory_bytes", lambda: 16 * 1024**3)
     v2_job(tmp_path, lang="pt")
     worker.run_once(tmp_path, state_path=tmp_path / "state.json", probe=quiet_probe)
     job = read_job(tmp_path)
@@ -2587,7 +2595,7 @@ def test_studio_call_is_cut_by_deadline(monkeypatch):
 def test_mac_fallback_refused_when_memory_low_and_never_loads(tmp_path, monkeypatch):
     monkeypatch.setitem(sys.modules, "faster_whisper", SimpleNamespace(
         WhisperModel=lambda *args, **options: pytest.fail("model loaded under low memory")))
-    monkeypatch.setattr(worker, "_free_memory_bytes", lambda: 2 * 1024**3)
+    monkeypatch.setattr(stt, "_free_memory_bytes", lambda: 2 * 1024**3)
     mac = audio_v2.MacSTT("large-v3", "pt", studio_failed=True)
     with pytest.raises(RuntimeError, match=r"^Studio unreachable; Mac fallback refused \(low memory\)$"):
         mac(tmp_path / "chunk.wav", PRIMARY)
@@ -2612,11 +2620,11 @@ def test_mac_fallback_loads_turbo_once_for_all_chunks(tmp_path, monkeypatch):
 
 
 def test_three_languages_always_enqueued():
-    assert worker.translation_targets(["pt"], ["ru"]) == ["ru", "en"]
-    assert worker.translation_targets(["ru"], []) == ["en", "pt"]
-    assert worker.translation_targets(["es"], ["de"]) == ["ru", "en", "pt", "de"]
-    assert worker.translation_targets(["pt", "ru"], []) == ["ru", "en", "pt"]
-    assert worker.translation_targets(["en"], ["en", "de", "de"]) == ["ru", "pt", "de"]
+    assert translation.translation_targets(["pt"], ["ru"]) == ["ru", "en"]
+    assert translation.translation_targets(["ru"], []) == ["en", "pt"]
+    assert translation.translation_targets(["es"], ["de"]) == ["ru", "en", "pt", "de"]
+    assert translation.translation_targets(["pt", "ru"], []) == ["ru", "en", "pt"]
+    assert translation.translation_targets(["en"], ["en", "de", "de"]) == ["ru", "pt", "de"]
 
 
 CONTEXT_JSON = {
@@ -2726,7 +2734,7 @@ def test_context_request_uses_translate_endpoint_with_thinking_off(tmp_path, mon
         return BytesIO(json.dumps({"choices": [{"message": {"content": json.dumps(CONTEXT_JSON)}}]}).encode())
 
     context_job(tmp_path, monkeypatch)
-    monkeypatch.setattr(worker, "urlopen", fake)
+    monkeypatch.setattr(client, "urlopen", fake)
     worker.run_once(tmp_path, translate=unchanged_translate, state_path=tmp_path / "state.json", probe=quiet_probe)
     url, payload = sent[0]
     assert url == "https://studio.example/v1/chat/completions"
@@ -2734,7 +2742,7 @@ def test_context_request_uses_translate_endpoint_with_thinking_off(tmp_path, mon
     assert payload["chat_template_kwargs"] == {"enable_thinking": False}
     assert payload["reasoning_effort"] == "none"
     assert payload["temperature"] == 0
-    assert payload["max_tokens"] == worker.CONTEXT_MAX_TOKENS
+    assert payload["max_tokens"] == stages.CONTEXT_MAX_TOKENS
 
 
 @pytest.mark.parametrize("lang, text", [("pt", "Olá tudo bem."), ("ru", "Привет, как дела.")])
@@ -2754,9 +2762,9 @@ def test_context_sections_rendered_in_target_language(tmp_path, monkeypatch, lan
     worker.run_once(tmp_path, translate=translate, state_path=tmp_path / "state.json", probe=quiet_probe)
     assert read_job(tmp_path)["status"] == "done"
     # The context pass answers in the transcript's language; the translation is what names the target.
-    assert f"in {worker.LANGUAGE_NAMES[lang]}, the language of the transcript" in sent[0][0]["content"]
+    assert f"in {files.LANGUAGE_NAMES[lang]}, the language of the transcript" in sent[0][0]["content"]
     # One speech line here, so the reference on line 2 is dropped by the parser; its explanation is not sent.
-    targets = worker.translation_targets([lang], [])
+    targets = translation.translation_targets([lang], [])
     assert calls == [(["Resumo da peça.", "Monólogo"], lang, target, [lang]) for target in targets]
     note = tmp_path / "note.typ"
     for target in targets:
@@ -2799,13 +2807,13 @@ def test_context_line_the_model_could_not_translate_keeps_its_original(tmp_path,
     context_job(tmp_path, monkeypatch)
 
     def partly(texts, source_lang, target, source_langs):
-        return [worker.FAILED_TRANSLATION if text.startswith("Figura") else f"{target}: {text}" for text in texts]
+        return [files.FAILED_TRANSLATION if text.startswith("Figura") else f"{target}: {text}" for text in texts]
 
     worker.run_once(tmp_path, translate=partly, state_path=tmp_path / "state.json", probe=quiet_probe)
     text = (tmp_path / "note.typ").read_text()
     assert audio_v2.section_text(text, "Summary ru") == "- 00:00 ru: Resumo da peça."
     assert audio_v2.section_text(text, "References ru") == "- 00:10 Baubo -- Figura do mito de Deméter. (AI)"
-    assert worker.FAILED_TRANSLATION not in text
+    assert files.FAILED_TRANSLATION not in text
 
 
 def test_context_sections_written_for_every_language(tmp_path, monkeypatch):
@@ -2956,9 +2964,9 @@ def test_song_mode_keeps_repeated_chorus(sweep_vault, ffprobe, monkeypatch):
 
 def test_text_decides_language_over_studio_guess(sweep_vault, monkeypatch):
     vault = sweep_vault
-    monkeypatch.setattr(worker, "detect_language", lambda text, settings: "en")
+    monkeypatch.setattr(translation, "detect_language", lambda text, settings: "en")
     job = {"lang": "pt"}
-    worker.detect_transcript_language(job, vault / "side.json", [{"kind": "speech", "text": "Hi Teo"}], {})
+    translation.detect_transcript_language(job, vault / "side.json", [{"kind": "speech", "text": "Hi Teo"}], {})
     assert job["lang"] == "en" and job["langs"] == ["en"]
 
 
@@ -2972,7 +2980,7 @@ def test_song_mode_context_prompt_names_song(sweep_vault, ffprobe, monkeypatch):
                         "glossary": [], "references": []})
     calls = []
     # First chat: the transcript's language from its text, then the context pass.
-    monkeypatch.setattr(worker, "urlopen", studio_stub(iter(["pt", reply]), calls))
+    monkeypatch.setattr(client, "urlopen", studio_stub(iter(["pt", reply]), calls))
     worker.run_once(vault, now=NOW, state_path=vault / "state.json", translate=echo_translate, probe=quiet_probe)
     assert json.loads(job_path(vault, "transcripts", audio).read_text())["status"] == "done"
     chat = [payload for url, payload in calls if url.endswith("/chat/completions")]
@@ -3027,8 +3035,8 @@ def shot_llm(monkeypatch):
         calls.append(messages)
         return "en"
 
-    monkeypatch.setattr(worker, "llm_chat", lambda settings, **kwargs: ("fake", chat))
-    monkeypatch.setattr(worker, "_llm_configured", lambda settings: True)
+    monkeypatch.setattr(client, "llm_chat", lambda settings, **kwargs: ("fake", chat))
+    monkeypatch.setattr(client, "_llm_configured", lambda settings: True)
     return calls
 
 
@@ -3042,7 +3050,7 @@ def test_screenshot_translation_gated(sweep_vault, shot_llm, monkeypatch, on_the
     set_audio_settings(vault, on_the_fly=on_the_fly, translate_to=["de"])
     add_screenshot_note(vault)
     if not llm:
-        monkeypatch.setattr(worker, "_llm_configured", lambda settings: False)
+        monkeypatch.setattr(client, "_llm_configured", lambda settings: False)
     assert worker.sweep(vault, NOW, {}) == 0
     assert not shot_llm
     assert not list((vault / "_system/jobs").rglob("*.json"))
@@ -3071,7 +3079,7 @@ def test_screenshot_without_language_answer_gets_no_jobs(sweep_vault, shot_llm, 
     vault = sweep_vault
     set_audio_settings(vault, on_the_fly=True)
     add_screenshot_note(vault)
-    monkeypatch.setattr(worker, "llm_chat", lambda settings, **kwargs: ("fake", lambda messages, json_mode=False: "Sorry, no"))
+    monkeypatch.setattr(client, "llm_chat", lambda settings, **kwargs: ("fake", lambda messages, json_mode=False: "Sorry, no"))
     assert worker.sweep(vault, NOW, {}) == 0
 
 
@@ -3164,10 +3172,10 @@ def test_audio_jobs_run_before_screenshot_jobs(sweep_vault, monkeypatch):
         order.append("audio")
         return note_text, []
 
-    monkeypatch.setattr(worker, "transcribe_v2_job", transcript)
-    monkeypatch.setattr(worker, "apply_translation", audio_translation)
-    monkeypatch.setattr(worker, "review_translation", lambda *args, **kwargs: None)
-    monkeypatch.setattr(worker, "screenshot_translation", lambda *args, **kwargs: order.append("screenshot"))
+    monkeypatch.setattr(stages, "transcribe_v2_job", transcript)
+    monkeypatch.setattr(translation, "apply_translation", audio_translation)
+    monkeypatch.setattr(translation, "review_translation", lambda *args, **kwargs: None)
+    monkeypatch.setattr(shots, "screenshot_translation", lambda *args, **kwargs: order.append("screenshot"))
     write_job(vault, "translations", SHOT + "\nru", status="queued", note=SHOT, target="ru", lang="en",
               screenshot=True)
     write_job(vault, "translations", audio + "\nru", status="queued", audio=audio, note=relative, target="ru",
@@ -3198,7 +3206,7 @@ def test_prune_removes_only_queued_auto_old_screenshot_jobs(sweep_vault):
     audio_queued = write_job(vault, "translations", "Audio x.m4a\nru", status="queued", audio="Audio x.m4a",
                              note="notes/Audio x.typ", target="ru", source_lang="pt")
 
-    assert worker.prune_screenshot_backlog(vault, NOW) == 1
+    assert shots.prune_screenshot_backlog(vault, NOW) == 1
     assert not old_queued.exists()
     for kept in (old_processing, old_done, old_failed, old_explicit, recent_queued, audio_queued):
         assert kept.exists()
@@ -3271,7 +3279,7 @@ def test_song_language_detection_failure_keeps_job_done(sweep_vault, ffprobe, mo
 
 def test_screenshot_text_drops_a_recognition_loop():
     text = "== Text\n\nTitle\n" + "Like\n" * 3 + "stuck\n" * 647 + "End\n"
-    assert worker.screenshot_text_lines(text) == ["Title", "Like", "Like", "Like", "stuck", "End"]
+    assert shots.screenshot_text_lines(text) == ["Title", "Like", "Like", "Like", "stuck", "End"]
 
 
 def screenshot_review(tmp_path, monkeypatch, texts, max_seconds=None, seconds_per_retry=0):
@@ -3293,11 +3301,11 @@ def screenshot_review(tmp_path, monkeypatch, texts, max_seconds=None, seconds_pe
             return json.dumps({key: "новый " + value for key, value in batch.items()})
         return "fake", chat
 
-    monkeypatch.setattr(worker, "llm_chat", llm_chat)
-    monkeypatch.setattr(worker, "connection_credentials", lambda connection: ("http://x", ""))
-    monkeypatch.setattr(worker.time, "monotonic", lambda: clock[0])
+    monkeypatch.setattr(client, "llm_chat", llm_chat)
+    monkeypatch.setattr(client, "connection_credentials", lambda connection: ("http://x", ""))
+    monkeypatch.setattr(time, "monotonic", lambda: clock[0])
     sidecar = {"translations": {"ru": {"lines": lines, "scores": {}}}}
-    assert worker.review_translation(note, sidecar, "ru", ["en"], {}, None, max_seconds=max_seconds) is None
+    assert translation.review_translation(note, sidecar, "ru", ["en"], {}, None, max_seconds=max_seconds) is None
     entry = sidecar["translations"]["ru"]
     return retries, entry["lines"], entry["scores"]
 
@@ -3347,7 +3355,7 @@ def test_a_transcript_keeps_what_was_typed_meanwhile(tmp_path, monkeypatch):
         note.write_text("= Note\n\nTyped meanwhile\n")
         return [(0, "Hello")], "en", ["en"]
 
-    monkeypatch.setattr(worker, "transcribe", fake)
+    monkeypatch.setattr(stt, "transcribe", fake)
     worker.run_once(tmp_path)
     assert "Typed meanwhile" in note.read_text() and "Hello" in note.read_text()
 
@@ -3358,7 +3366,7 @@ def test_a_broken_job_file_does_not_stop_the_others(tmp_path, monkeypatch, capsy
     (jobs / "a.json").write_text('{"status": "que')
     (jobs / "b.json").write_text(json.dumps({"status": "queued", "audio": "a.wav", "note": "note.typ", "engine": "v1"}))
     (tmp_path / "note.typ").write_text("= Note\n")
-    monkeypatch.setattr(worker, "transcribe", lambda *a, **k: ([(0, "Hello")], "en", ["en"]))
+    monkeypatch.setattr(stt, "transcribe", lambda *a, **k: ([(0, "Hello")], "en", ["en"]))
     worker.run_once(tmp_path)
     assert json.loads((jobs / "b.json").read_text())["status"] == "done"
     assert (jobs / "a.json").read_text() == '{"status": "que' and "a.json" in capsys.readouterr().out
@@ -3371,8 +3379,8 @@ def test_a_note_that_is_no_text_does_not_stop_the_sweep(sweep_vault, shot_llm):
 
 
 def test_free_memory_is_read_on_linux_and_said_when_it_cannot_be(monkeypatch):
-    monkeypatch.setattr(worker.sys, "platform", "linux")
-    monkeypatch.setattr(worker.Path, "read_text", lambda self: "MemTotal: 9 kB\nMemAvailable:    2048 kB\n")
+    monkeypatch.setattr(sys, "platform", "linux")
+    monkeypatch.setattr(Path, "read_text", lambda self: "MemTotal: 9 kB\nMemAvailable:    2048 kB\n")
     assert real_free_memory_bytes() == 2048 * 1024
-    monkeypatch.setattr(worker, "_free_memory_bytes", lambda: None)
-    assert "cannot be read" in worker.fallback_refusal(False)
+    monkeypatch.setattr(stt, "_free_memory_bytes", lambda: None)
+    assert "cannot be read" in stt.fallback_refusal(False)

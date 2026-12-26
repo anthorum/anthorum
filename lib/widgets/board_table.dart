@@ -2,12 +2,12 @@ import 'package:material_ui/material_ui.dart';
 import 'package:anthorum_core/anthorum_core.dart';
 import 'package:anthorum_core/table.dart';
 
-import '../table/cell_editor.dart';
-import '../table/table_grid.dart';
-import '../table/board_filter.dart';
+import 'package:anthorum_ui/table/cell_editor.dart';
+import 'package:anthorum_ui/table/table_grid.dart';
+import 'package:anthorum_ui/table/board_filter.dart';
 import 'board_levels.dart';
-import '../ds/constants.dart';
-import '../ds/app_empty_state.dart';
+import 'package:anthorum_ui/ds/constants.dart';
+import 'package:anthorum_ui/ds/app_empty_state.dart';
 import 'task_pictures.dart';
 
 /// A board's tasks as a table, one row per task, at their levels. A cell is

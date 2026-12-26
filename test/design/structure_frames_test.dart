@@ -1,19 +1,18 @@
 import 'dart:convert';
 import 'dart:io';
-import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:anthorum/atlas.dart';
+import 'package:anthorum_ui/atlas.dart';
 import 'package:anthorum/atlas_views.dart';
-import 'package:anthorum/graph.dart' show GraphLegend, GraphPainter, GraphView;
+import 'package:anthorum_ui/graph.dart'
+    show GraphLegend, GraphPainter, GraphView;
 import 'package:anthorum/widgets/atlas_bar.dart';
-import 'package:anthorum/ds/constants.dart';
+import 'package:anthorum_ui/ds/constants.dart';
 import 'package:anthorum_core/graph.dart' show buildStructureGraph;
-import 'package:anthorum_core/storage.dart';
-import 'package:anthorum_core/anthorum_core.dart'
-    show NoteRef, VaultIndex;
+import 'package:anthorum_core/anthorum_core.dart' show NoteRef, VaultIndex;
 
+import '../support/memory_vault.dart';
 import 'support/frame_digest.dart';
 import 'support/screen_compare.dart';
 
@@ -22,7 +21,7 @@ NoteRef _note(String path, String title, {List<String> partOf = const []}) =>
       id: path,
       path: path,
       title: title,
-    outgoingLinks: const [],
+      outgoingLinks: const [],
       partOf: partOf,
     );
 
@@ -38,38 +37,6 @@ VaultIndex _structureIndex() {
     notesByPath: {for (final note in notes) note.path: note},
     backlinksByTarget: const {},
   );
-}
-
-class _MemoryStorage extends VaultStorage {
-  final files = <String, Uint8List>{};
-
-  @override
-  Future<bool> exists(String path) async => files.containsKey(path);
-
-  @override
-  Future<void> createDirectory(String path) async {}
-
-  @override
-  Future<List<VaultStorageEntry>> list({
-    String path = '',
-    bool recursive = false,
-  }) async => const [];
-
-  @override
-  Future<VaultStorageEntry?> stat(String path) async => null;
-
-  @override
-  Future<Uint8List> readBytes(String path) async => files[path]!;
-
-  @override
-  Future<void> writeBytes(String path, List<int> bytes) async =>
-      files[path] = Uint8List.fromList(bytes);
-
-  @override
-  Future<void> delete(String path) async => files.remove(path);
-
-  @override
-  Future<String> hash(String path) async => 'fake';
 }
 
 void main() {
@@ -102,7 +69,7 @@ void main() {
   });
 
   test('saved Structure view survives readAtlasViews', () async {
-    final storage = _MemoryStorage();
+    final storage = MemoryVault();
     await storage.writeText(
       atlasViewsPath,
       jsonEncode({

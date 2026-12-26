@@ -1,12 +1,12 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../processing_jobs.dart';
-import '../ds/constants.dart';
-import '../date_format.dart';
-import '../ds/snack.dart';
-import '../ds/app_empty_state.dart';
-import '../ds/app_icons.dart';
-import '../ds/loading.dart';
+import 'package:anthorum_ui/ds/constants.dart';
+import 'package:anthorum_ui/date_format.dart';
+import 'package:anthorum_ui/ds/snack.dart';
+import 'package:anthorum_ui/ds/app_empty_state.dart';
+import 'package:anthorum_ui/ds/app_icons.dart';
+import 'package:anthorum_ui/ds/loading.dart';
 
 void showProcessingQueued(BuildContext context, VoidCallback? onOpen) =>
     showSnack(

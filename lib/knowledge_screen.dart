@@ -2,8 +2,8 @@ import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
 
-import 'ds/app_icons.dart';
-import 'ds/loading.dart';
+import 'package:anthorum_ui/ds/app_icons.dart';
+import 'package:anthorum_ui/ds/loading.dart';
 import 'widgets/primary_nav.dart';
 import 'widgets/entity_tree.dart';
 import 'models.dart';
@@ -12,19 +12,19 @@ import 'retrieval/cosine_search.dart';
 import 'retrieval/hybrid_search.dart';
 import 'scanner.dart';
 import 'package:anthorum_core/search_index.dart';
-import 'ds/constants.dart';
-import 'ds/app_search_field.dart';
-import 'ds/app_tile.dart';
-import 'ds/kind_menu.dart';
-import 'ds/library_toolbar.dart';
-import 'ds/page_header.dart';
+import 'package:anthorum_ui/ds/constants.dart';
+import 'package:anthorum_ui/ds/app_search_field.dart';
+import 'package:anthorum_ui/ds/app_tile.dart';
+import 'package:anthorum_ui/ds/kind_menu.dart';
+import 'package:anthorum_ui/ds/library_toolbar.dart';
+import 'package:anthorum_ui/ds/page_header.dart';
 import 'widgets/property_select_chip.dart';
-import 'ds/snack.dart';
+import 'package:anthorum_ui/ds/snack.dart';
 import 'widgets/task_row.dart';
 import 'task_agenda.dart';
-import 'diagnostics/app_log.dart';
-import 'date_format.dart';
-import 'ds/dialogs.dart';
+import 'package:anthorum_ui/diagnostics/app_log.dart';
+import 'package:anthorum_ui/date_format.dart';
+import 'package:anthorum_ui/ds/dialogs.dart';
 import 'search_match_label.dart';
 
 enum KnowledgeView { search, problems }
@@ -144,6 +144,7 @@ class KnowledgeScreen extends StatefulWidget {
   static const fixableCodes = {
     'metadata-fallback',
     'metadata-query-failed',
+    'metadata-query-skipped',
     'duplicate-note-id',
     'duplicate-alias',
     'broken-link',
@@ -230,6 +231,7 @@ class _KnowledgeScreenState extends State<KnowledgeScreen> {
   String _fixLabel(String code) => switch (code) {
     'metadata-fallback' => 'Convert',
     'metadata-query-failed' => 'Repair',
+    'metadata-query-skipped' => 'Try again',
     'broken-link' => 'Triage',
     'ambiguous-link' => 'Pick',
     'app-sync-failed' => 'Open Sync',
@@ -488,12 +490,16 @@ class _KnowledgeScreenState extends State<KnowledgeScreen> {
         final controller = TextEditingController();
         return AlertDialog(
           title: const Text('Save search'),
-          content: TextField(
+          content: HintName(
             controller: controller,
-            autofocus: true,
-            decoration: const InputDecoration(
-              border: kFieldBorder,
-              hintText: 'Search name',
+            hint: 'Search name',
+            child: TextField(
+              controller: controller,
+              autofocus: true,
+              decoration: const InputDecoration(
+                border: kFieldBorder,
+                hintText: 'Search name',
+              ),
             ),
           ),
           actions: [
@@ -970,7 +976,9 @@ class _KnowledgeScreenState extends State<KnowledgeScreen> {
               key: ValueKey('citation-${citation.chunkId}'),
               icon: AppIcons.citation,
               title: citation.sourceTitle ?? citation.sourceLocator,
-              subtitle: citation.content.replaceAll(RegExp(r'\s+'), ' ').trim(),
+              subtitle: citation.sourceKind == 'note'
+                  ? passageText(citation.content)
+                  : citation.content.replaceAll(RegExp(r'\s+'), ' ').trim(),
               onTap:
                   widget.onOpenCitation == null &&
                       widget.onOpenSearchCitation == null

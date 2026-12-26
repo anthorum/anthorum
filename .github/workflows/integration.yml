@@ -25,7 +25,7 @@ jobs:
     timeout-minutes: 90
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
-      # With the pinned Typst: pkms_native_test compares the engine with it.
+      # With the pinned Typst: typst_metadata_test compares the engine with it.
       - uses: ./.github/actions/flutter
         with:
           native: "false"
@@ -60,17 +60,20 @@ jobs:
         with:
           name: goldens
           path: test/golden/goldens
+      # The one core test that needs a Mac: the name a repair is signed with.
+      - if: ${{ !inputs.update_goldens }}
+        run: dart test test/heal/heal_host_test.dart
+        working-directory: packages/anthorum_core
       - name: Integration tests
         if: ${{ !inputs.update_goldens }}
         run: |
           status=0
-          while read -r t; do
-            case "$t" in ''|'#'*) continue ;; esac
+          for t in integration_test/ci/*_test.dart; do
             echo "::group::$t"
             # One hung test must not eat the whole job (10 min each).
-            if ! perl -e 'alarm shift; exec @ARGV' 600 flutter test "integration_test/$t" -d macos -r expanded; then
+            if ! perl -e 'alarm shift; exec @ARGV' 600 flutter test "$t" -d macos -r expanded; then
               echo "::error::$t failed"; status=1
             fi
             echo "::endgroup::"
-          done < tool/ci_integration_tests.txt
+          done
           exit $status

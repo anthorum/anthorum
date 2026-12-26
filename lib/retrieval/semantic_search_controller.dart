@@ -4,8 +4,8 @@ import 'dart:io';
 import 'package:drift/drift.dart';
 import 'package:flutter/foundation.dart';
 
-import '../diagnostics/app_log.dart';
-import '../error_text.dart';
+import 'package:anthorum_ui/diagnostics/app_log.dart';
+import 'package:anthorum_ui/error_text.dart';
 import '../database/anthorum_database.dart';
 import 'cosine_search.dart';
 import 'embedding_jobs.dart';
@@ -14,6 +14,7 @@ import 'native_embedding.dart';
 import 'note_chunk_sync.dart';
 import 'semantic_indexer.dart';
 import 'semantic_model.dart';
+import 'vault_pages.dart';
 import 'vector_index_worker.dart';
 
 typedef SemanticEmbedderFactory =
@@ -59,6 +60,7 @@ class SemanticSearchController extends ChangeNotifier {
   SemanticSearchController({
     required this.db,
     required this.modelRoot,
+    required this.pages,
     SemanticEmbedderFactory? passageEmbedderFactory,
     SemanticEmbedderFactory? queryEmbedderFactory,
     SemanticModelStore? modelStore,
@@ -68,6 +70,9 @@ class SemanticSearchController extends ChangeNotifier {
 
   final AnthorumDatabase db;
   final Directory modelRoot;
+
+  /// Null while the vault has no index yet: then nothing is taken away.
+  final VaultPages? Function() pages;
   final SemanticEmbedderFactory? _passageFactory;
   final SemanticEmbedderFactory? _queryFactory;
   final SemanticModelStore? _providedStore;
@@ -83,9 +88,6 @@ class SemanticSearchController extends ChangeNotifier {
   /// Search works on whatever is embedded so far, including during indexing.
   bool get searchable => state is SemanticReady || state is SemanticIndexing;
 
-  /// note path -> nodes.updated_at_ms at the last sync; null until the first
-  /// full sync of this session.
-  Map<String, int>? _synced;
   ({String query, Future<List<VectorHit>> hits})? _lastQuery;
 
   /// fp16 scan copy of the embedded chunks; rebuilt when [_indexDirty].
@@ -160,54 +162,16 @@ class SemanticSearchController extends ChangeNotifier {
     if (files == null || _stopping) return;
     _cancelled = false;
     try {
-      // Traverse the path index even for IS NOT NULL (SQLite may otherwise
-      // choose a table scan and parse every row's JSON). Only changed text is read,
-      // so a save does not rehash the whole vault.
-      final stamps = <String, int>{};
-      for (final row
-          in await db
-              .customSelect(
-                "SELECT json_extract(attributes_json, '\$.path') AS path, "
-                "updated_at_ms FROM nodes INDEXED BY idx_nodes_path "
-                "WHERE json_extract(attributes_json, '\$.path') IS NOT NULL",
-              )
-              .get()) {
-        stamps[row.read<String>('path')] = row.read<int>('updated_at_ms');
-      }
-      final previous = _synced;
-      final changed = [
-        for (final entry in stamps.entries)
-          if (previous == null || previous[entry.key] != entry.value) entry.key,
-      ];
+      final vault = pages();
+      // No index, or an empty one while the folder can't be reached: vectors
+      // of a whole vault take hours, so they are not thrown away for that.
+      if (vault == null || vault.stamps.isEmpty) return;
+      final synced = await syncPageChunks(db, vault.stamps, vault.read);
+      // Developer documents were searched too, by older versions.
+      final docs = await syncDocChunks(db, const {});
       // A refresh with nothing new must not throw away the vector index: it
       // used to force a full rebuild (127k vectors) on the next query.
-      final unchanged =
-          previous != null &&
-          changed.isEmpty &&
-          previous.length == stamps.length;
-      final notes = <String, ({String title, String text})>{};
-      for (var i = 0; i < changed.length; i += 500) {
-        final batch = changed.sublist(i, (i + 500).clamp(0, changed.length));
-        final rows = await db
-            .customSelect(
-              "SELECT title, content, json_extract(attributes_json, '\$.path') AS path "
-              "FROM nodes WHERE json_extract(attributes_json, '\$.path') "
-              "IN (${List.filled(batch.length, '?').join(',')})",
-              variables: [for (final path in batch) Variable.withString(path)],
-            )
-            .get();
-        for (final row in rows) {
-          notes[row.read<String>('path')] = (
-            title: row.read<String>('title'),
-            text: row.read<String>('content'),
-          );
-        }
-      }
-      await syncNoteChunks(db, notes, allPaths: stamps.keys.toSet());
-      // Developer documents were searched too, by older versions.
-      await syncDocChunks(db, const {});
-      _synced = stamps;
-      if (!unchanged) {
+      if (synced.added + synced.removed + docs.removed > 0) {
         _lastQuery = null;
         _indexDirty = true;
       }
@@ -421,7 +385,9 @@ class SemanticSearchController extends ChangeNotifier {
           variables: [for (final hit in hits) Variable.withString(hit.id)],
         )
         .get();
-    return [
+    // SQLite answers in its own order; the closest passage comes first.
+    final place = {for (final (i, hit) in hits.indexed) hit.id: i};
+    final found = [
       for (final row in rows)
         ChunkCitation(
           chunkId: row.read<String>('chunk_id'),
@@ -435,6 +401,7 @@ class SemanticSearchController extends ChangeNotifier {
           content: row.read<String>('content'),
         ),
     ];
+    return found..sort((a, b) => place[a.chunkId]! - place[b.chunkId]!);
   }
 
   void _set(SemanticSearchState next) {

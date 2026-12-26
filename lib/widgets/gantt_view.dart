@@ -5,13 +5,13 @@ import 'package:material_ui/material_ui.dart';
 import 'package:anthorum_core/anthorum_core.dart';
 import 'package:anthorum_core/table.dart';
 
-import '../table/board_filter.dart';
+import 'package:anthorum_ui/table/board_filter.dart';
 import 'board_levels.dart';
-import '../ds/constants.dart';
-import '../ds/app_empty_state.dart';
-import '../ds/library_toolbar.dart';
-import '../desktop.dart';
-import '../date_format.dart';
+import 'package:anthorum_ui/ds/constants.dart';
+import 'package:anthorum_ui/ds/app_empty_state.dart';
+import 'package:anthorum_ui/ds/library_toolbar.dart';
+import 'package:anthorum_ui/desktop.dart';
+import 'package:anthorum_ui/date_format.dart';
 
 /// Timeline zoom: how wide one day is and what the header labels.
 enum GanttZoom { week, month, quarter }
@@ -713,6 +713,8 @@ class _GanttViewState extends State<GanttView> {
 
     Widget gesture({required GanttEdge edge, required Widget child}) {
       if (widget.readOnly) return child;
+      // The ends of a bar are for a pointer; a reader has the bar itself.
+      final quiet = edge != GanttEdge.both;
       void start() => setState(() {
         _dragId = _key(t);
         _dragEdge = edge;
@@ -741,6 +743,7 @@ class _GanttViewState extends State<GanttView> {
       if (isDesktopTarget()) {
         return GestureDetector(
           behavior: HitTestBehavior.opaque,
+          excludeFromSemantics: quiet,
           // Counts the whole distance, slop included, so a bar lands where
           // the pointer is.
           dragStartBehavior: DragStartBehavior.down,
@@ -754,6 +757,7 @@ class _GanttViewState extends State<GanttView> {
       double? last;
       return GestureDetector(
         behavior: HitTestBehavior.opaque,
+        excludeFromSemantics: quiet,
         onLongPressStart: (d) {
           last = d.globalPosition.dx;
           start();

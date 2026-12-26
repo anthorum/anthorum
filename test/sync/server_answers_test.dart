@@ -2,17 +2,17 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
-import 'package:anthorum/http_limits.dart';
+import 'package:anthorum_ui/http_limits.dart';
 import 'package:anthorum/nextcloud_sync.dart';
 import 'package:anthorum/nextcloud_sync/login_flow.dart';
 import 'package:anthorum/vault.dart';
-import 'package:anthorum/vault_storage.dart';
+import 'package:anthorum_ui/vault_storage.dart';
 import 'package:anthorum/workspace_controller.dart'
     show syncStageWaitsForServer;
 import 'package:flutter_test/flutter_test.dart';
 
 import '../support/temp_dir.dart';
-import '../sync_hard/dav.dart';
+import '../support/dav.dart';
 
 /// What the sync makes of answers that are neither a clear yes nor a clear no.
 void main() {

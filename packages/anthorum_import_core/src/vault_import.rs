@@ -58,6 +58,7 @@ struct Preprocessed {
     tasks: Vec<Task>,
     wikilinks: Vec<Wikilink>,
     highlights: Vec<String>,
+    tags: Vec<String>,
     math: Vec<String>,
     assets: Vec<String>,
     dropped_block_refs: usize,
@@ -103,6 +104,15 @@ pub fn convert_vault_note(
             &format!("QQHL{index}QQ"),
             &format!("#highlight[{}]", escape_markup(highlight)),
         );
+    }
+    for (index, tag) in preprocessed.tags.iter().enumerate() {
+        let marker = format!("QQTAG{index}QQ");
+        let call = format!("#tylog.tag({})", typst_string(tag));
+        // These would otherwise continue the call.
+        for next in ['(', '[', '.'] {
+            typst = typst.replace(&format!("{marker}{next}"), &format!("{call}\\{next}"));
+        }
+        typst = typst.replace(&marker, &call);
     }
     for (index, wikilink) in preprocessed.wikilinks.iter().enumerate() {
         let marker = format!("QQWL{index}QQ");
@@ -674,9 +684,21 @@ fn parse_list(value: &str) -> Vec<String> {
             .map(str::to_owned)
             .collect();
     }
-    value
-        .split(',')
-        .map(str::trim)
+    // A value in double quotes is one item, commas and all.
+    let items = if value.contains('"') {
+        split_inline_list(value)
+    } else {
+        value.split(',').collect()
+    };
+    items
+        .into_iter()
+        .map(|item| {
+            let item = item.trim();
+            item.strip_prefix('"')
+                .and_then(|rest| rest.strip_suffix('"'))
+                .unwrap_or(item)
+                .trim()
+        })
         .filter(|item| !item.is_empty())
         .map(str::to_owned)
         .collect()
@@ -760,6 +782,7 @@ fn preprocess(dialect: SourceDialect, markdown: &str) -> Preprocessed {
             // as `clocked`. What is left here is orphaned bookkeeping and the
             // empty block every page trails.
             let markdown = strip_logseq_noise(&markdown);
+            let (markdown, tags) = extract_tags(&markdown);
             let markdown = replace_wikilinks(&markdown, &mut wikilinks);
             let (markdown, highlights) = extract_highlights(&markdown);
             let (markdown, body_block_refs) = drop_block_refs(&markdown);
@@ -769,6 +792,7 @@ fn preprocess(dialect: SourceDialect, markdown: &str) -> Preprocessed {
                 tasks,
                 wikilinks,
                 highlights,
+                tags,
                 math,
                 assets,
                 dropped_block_refs: task_block_refs + body_block_refs,
@@ -778,6 +802,7 @@ fn preprocess(dialect: SourceDialect, markdown: &str) -> Preprocessed {
         SourceDialect::Obsidian => {
             let (markdown, math) = extract_math(markdown);
             let (markdown, mut assets) = rewrite_obsidian_embeds(&markdown);
+            let (markdown, tags) = extract_tags(&markdown);
             let mut wikilinks = Vec::new();
             let markdown = replace_wikilinks(&markdown, &mut wikilinks);
             let (markdown, markdown_assets) = rewrite_obsidian_images(&markdown);
@@ -789,6 +814,7 @@ fn preprocess(dialect: SourceDialect, markdown: &str) -> Preprocessed {
                 tasks: Vec::new(),
                 wikilinks,
                 highlights: Vec::new(),
+                tags,
                 math,
                 assets,
                 dropped_block_refs: 0,
@@ -1147,6 +1173,45 @@ fn extract_highlights(value: &str) -> (String, Vec<String>) {
     (out, highlights)
 }
 
+/// Takes `#tag` out of the text. One in code, in a link, in a macro or in an
+/// HTML tag is left as it is, and `#[[Page]]` stays a link.
+fn extract_tags(value: &str) -> (String, Vec<String>) {
+    let protected = protected_ranges(value);
+    let mut out = String::with_capacity(value.len());
+    let mut tags = Vec::new();
+    let mut copied = 0;
+    for (start, _) in value.match_indices('#') {
+        let line = value[..start].rsplit('\n').next().unwrap_or("");
+        if start < copied
+            || line.chars().next_back().is_some_and(|c| !c.is_whitespace())
+            || is_protected(&protected, start)
+            || [("[", "]"), ("](", ")"), ("{{", "}}"), ("<", ">")]
+                .iter()
+                .any(|(open, close)| {
+                    line.rfind(open)
+                        .is_some_and(|at| !line[at + open.len()..].contains(close))
+                })
+        {
+            continue;
+        }
+        let rest = &value[start + 1..];
+        let end = rest
+            .find(|c: char| !(c.is_alphanumeric() || matches!(c, '_' | '-' | '/')))
+            .unwrap_or(rest.len());
+        let name = rest[..end].trim_end_matches(['-', '/']);
+        // `#12` is a number, not a tag.
+        if !name.chars().any(char::is_alphabetic) {
+            continue;
+        }
+        out.push_str(&value[copied..start]);
+        out.push_str(&format!("QQTAG{}QQ", tags.len()));
+        tags.push(name.to_owned());
+        copied = start + 1 + name.len();
+    }
+    out.push_str(&value[copied..]);
+    (out, tags)
+}
+
 fn rewrite_macros(markdown: &str) -> (String, usize) {
     let mut out = String::with_capacity(markdown.len());
     let protected = protected_ranges(markdown);
@@ -1197,8 +1262,7 @@ fn extract_tasks(markdown: &str, wikilinks: &mut Vec<Wikilink>) -> (String, Vec<
     let mut index = 0;
     while index < lines.len() {
         let line = lines[index];
-        let task =
-            parse_task_line(line).filter(|_| !line_is_protected(&protected, markdown, line));
+        let task = parse_task_line(line).filter(|_| !line_is_protected(&protected, markdown, line));
         let Some((indent, status, rest)) = task else {
             out.push(line.to_owned());
             index += 1;
@@ -2818,11 +2882,7 @@ mod tests {
         };
         let typst = assemble_note(SourceDialect::Obsidian, &meta, "Note.md", "");
         for key in ["x", "x-2", "x-2-2", "import_source_path-2"] {
-            assert_eq!(
-                typst.matches(&format!("\"{key}\": ")).count(),
-                1,
-                "{typst}"
-            );
+            assert_eq!(typst.matches(&format!("\"{key}\": ")).count(), 1, "{typst}");
         }
     }
 
@@ -2855,5 +2915,50 @@ mod tests {
     fn commas_inside_quotes_do_not_split_inline_lists() {
         let note = obsidian("---\naliases: [\"red, blue\", 'a, b', don't, c]\n---\nbody");
         assert_eq!(note.meta.aliases, ["red, blue", "a, b", "don't", "c"]);
+    }
+
+    #[test]
+    fn a_quoted_property_value_is_one_item() {
+        let note = logseq("alias:: \"Doe, Jane\", JD\ntags:: \"red, blue\", c\n\n- body");
+        assert_eq!(note.meta.aliases, ["Doe, Jane", "JD"]);
+        assert_eq!(note.meta.tags, ["red, blue", "c"]);
+        assert_eq!(parse_list("#a #b"), ["a", "b"]);
+        assert_eq!(parse_list("[[a]] [[b]]"), ["a", "b"]);
+        assert_eq!(parse_list("\"one\""), ["one"]);
+        assert_eq!(parse_list("'90s, '80s"), ["'90s", "'80s"]);
+    }
+
+    #[test]
+    fn inline_tags_become_tags() {
+        for note in [
+            obsidian("#plan A #to-do/home, (see [x](a.md#part)) and #été.\n\n# Head\n"),
+            logseq("- #plan A #to-do/home, (see [x](a.md#part)) and #été.\n- # Head"),
+        ] {
+            for tag in ["plan", "to-do/home", "été"] {
+                let call = format!("#tylog.tag(\"{tag}\")");
+                assert!(note.typst.contains(&call), "{call}: {}", note.typst);
+            }
+            assert!(note.typst.contains("Head"), "{}", note.typst);
+            assert!(!note.typst.contains("QQTAG"), "{}", note.typst);
+        }
+        let note = logseq("- ==a #b==");
+        assert!(
+            note.typst.contains("#highlight[a #tylog.tag(\"b\")]"),
+            "{}",
+            note.typst
+        );
+    }
+
+    #[test]
+    fn what_only_looks_like_a_tag_stays() {
+        for text in [
+            "no. #12 a#b https://example.org/#c",
+            "`x #y` and [[Page #y]] and [t #y](u.md \"v #y\")",
+            "```\n #y\n```",
+            "{{query #y}} <a title=\"b #y\">c</a>",
+            "\\#y",
+        ] {
+            assert!(extract_tags(text).1.is_empty(), "{text}");
+        }
     }
 }

@@ -1,11 +1,99 @@
-part of '../app_mobile.dart';
+import 'dart:async';
+import 'dart:io';
+
+import 'package:material_ui/material_ui.dart';
+import 'package:typst_flutter/typst_flutter.dart';
+
+import 'package:anthorum_ui/desktop.dart';
+import 'package:anthorum_ui/ds/snack.dart';
+import '../live/live_session.dart';
+import '../live/live_setting.dart';
+import '../live/live_text.dart';
+import '../nextcloud_sync.dart';
+import '../p2p/live_share.dart' show readLivePackage;
+import '../p2p/p2p_node.dart';
+import '../p2p/p2p_service.dart';
+import '../p2p/peer_entry.dart';
+import '../p2p/serial_runner.dart';
+import '../p2p/sync_attention.dart';
+import '../p2p/sync_file_lists.dart';
+import '../p2p/sync_files.dart';
+import '../p2p/sync_history.dart';
+import '../p2p/sync_overview.dart';
+import '../p2p/sync_record.dart';
+import '../platform_file_actions.dart';
+import '../rich_editor.dart';
+import '../scanner.dart';
+import '../share_spaces.dart';
+import '../sync_notices.dart';
+import '../task_scheduler.dart';
+import '../vault.dart';
+import '../vault_lock.dart';
+import '../vault_p2p.dart';
+import '../vault_registry.dart';
+import '../widgets/background_sync_notice.dart';
+import '../widgets/settings/devices_page.dart';
+import '../widgets/settings/sync_changes_page.dart';
+import '../widgets/settings/sync_overview_page.dart';
+import '../widgets/settings/sync_versions_page.dart';
+import '../widgets/virtual_plain_editor.dart';
+import '../workspace_controller.dart';
+import 'home_flow.dart';
+
+/// What [P2pFlow] needs from the home screen besides [HomeHost].
+abstract interface class P2pHost implements HomeHost {
+  int get controllerRevision;
+
+  set controllerRevision(int value);
+
+  void flushTyping();
+
+  bool get inFront;
+
+  Future<void> openAttachment(
+    String path, {
+    Passage? initialPassage,
+    bool asPaper,
+    bool createPaper,
+  });
+
+  GlobalKey<VirtualPlainEditorState> get plainEditorKey;
+
+  Future<void> refreshNoteAssets(String source, {bool force});
+
+  AnthorumEditingController get richController;
+
+  Future<void> showSyncDashboard();
+
+  TextEditingController get sourceController;
+
+  TaskScheduler get taskScheduler;
+}
 
 /// P2P sync for the open vault. The node runs only while the vault has
 /// paired devices or the Devices page is pairing one: an idle iroh endpoint
 /// still costs network and battery.
-extension _P2pFlow on _HomeScreenState {
+class P2pFlow extends HomeFlow<P2pHost> {
+  P2pFlow(super.home);
+
+  P2pService? p2pService;
+
+  /// P2P services of the closed vaults that have paired devices, by vault id.
+  final _p2pClosed = <String, P2pService>{};
+
+  Timer? _p2pClosedTimer;
+
+  /// The last sync failure of each closed vault, by vault id then node id.
+  final _p2pClosedErrors = <String, Map<String, String>>{};
+
+  final _p2pSteps = SerialRunner();
+
+  Timer? _p2pTimer;
+
+  Timer? _p2pRescanTimer;
+
   /// Devices paired with the open vault; 0 while no vault is registered.
-  int get _pairedDeviceCount {
+  int get pairedDeviceCount {
     final registry = vaultRegistry;
     if (registry == null) return 0;
     for (final entry in registry.entries) {
@@ -16,23 +104,23 @@ extension _P2pFlow on _HomeScreenState {
 
   /// One start or stop at a time: two overlapping starts would each make a
   /// service, and a stop finishing late would switch off the new node.
-  Future<void> _startP2p({bool force = false}) =>
+  Future<void> startP2p({bool force = false}) =>
       _p2pSteps.run(() => _startP2pNow(force: force));
 
-  Future<void> _stopP2p() => _p2pSteps.run(_stopP2pNow);
+  Future<void> stopP2p() => _p2pSteps.run(_stopP2pNow);
 
   Future<void> _startP2pNow({bool force = false}) async {
     final registry = vaultRegistry;
     final opened = workspace.vault;
     if (registry == null || opened == null) return;
     final entry = registry.active;
-    final current = _p2p;
+    final current = p2pService;
     if (current != null &&
         current.vaultId == entry.id &&
         identical(current.vault, opened)) {
       if (!current.running) await current.start();
       current.liveOn = await readLiveOn(opened.storage);
-      _followLivePeers();
+      followLivePeers();
       return;
     }
     await _stopP2pNow();
@@ -60,14 +148,14 @@ extension _P2pFlow on _HomeScreenState {
         return currentLivePackage(opened.storage, current, id);
       },
     );
-    _p2p = service;
+    p2pService = service;
     workspace.peerConfigFor = service.configForConflict;
     await service.start();
     service.liveOn = await readLiveOn(opened.storage);
-    _followLivePeers();
+    followLivePeers();
     _p2pTimer?.cancel();
     _p2pTimer = Timer.periodic(const Duration(seconds: 20), (_) {
-      if (_p2p != service || !service.running) return;
+      if (p2pService != service || !service.running) return;
       unawaited(service.syncAll());
       // A device that was away while the note stayed open here.
       if (workspace.live != null) unawaited(service.liveConnect());
@@ -77,9 +165,12 @@ extension _P2pFlow on _HomeScreenState {
 
   /// Typing together runs while it is turned on on this device, P2P runs and
   /// the app is in front.
-  void _followLivePeers() {
-    final service = _p2p;
-    if (service == null || !service.running || !service.liveOn || !_inFront) {
+  void followLivePeers() {
+    final service = p2pService;
+    if (service == null ||
+        !service.running ||
+        !service.liveOn ||
+        !home.inFront) {
       workspace.livePeers = null;
     } else if (!identical(workspace.livePeers?.link, service.live)) {
       workspace.livePeers = LivePeers(
@@ -93,26 +184,26 @@ extension _P2pFlow on _HomeScreenState {
   }
 
   /// The Sync page's switch: this device's own choice, at once.
-  Future<void> _setLiveOn(bool on) async {
+  Future<void> setLiveOn(bool on) async {
     final opened = workspace.vault;
     if (opened == null) return;
     await writeLiveOn(opened.storage, on);
-    final service = _p2p;
+    final service = p2pService;
     if (service != null && identical(service.vault, opened)) {
       service.liveOn = on;
     }
-    _followLivePeers();
+    followLivePeers();
   }
 
   /// Hands over the word being composed and the last 300 ms on a long page,
   /// and leaves the keyboard as it is.
-  void _flushForLive() {
+  void flushForLive() {
     if (!mounted) return;
-    richController.handOverComposition();
-    _plainEditorKey.currentState?.flush();
+    home.richController.handOverComposition();
+    home.plainEditorKey.currentState?.flush();
   }
 
-  void _showLiveStopped() {
+  void showLiveStopped() {
     if (!mounted) return;
     showSnack(
       context,
@@ -120,13 +211,16 @@ extension _P2pFlow on _HomeScreenState {
     );
   }
 
-  void _showLiveChange(LiveTextChange change) {
+  void showLiveChange(LiveTextChange change) {
     if (!mounted) return;
-    sourceController.value = movedValue(sourceController.value, change.text);
-    _controllerRevision = workspace.editRevision;
-    richController.takeSource(change.text);
-    _plainEditorKey.currentState?.takeSource(richController.text);
-    _refreshNoteAssets(change.text);
+    home.sourceController.value = movedValue(
+      home.sourceController.value,
+      change.text,
+    );
+    home.controllerRevision = workspace.editRevision;
+    home.richController.takeSource(change.text);
+    home.plainEditorKey.currentState?.takeSource(home.richController.text);
+    home.refreshNoteAssets(change.text);
   }
 
   /// A peer's writes arrive in bursts; one rescan after they settle.
@@ -142,8 +236,8 @@ extension _P2pFlow on _HomeScreenState {
     _p2pRescanTimer?.cancel();
     _p2pTimer?.cancel();
     _p2pTimer = null;
-    final service = _p2p;
-    _p2p = null;
+    final service = p2pService;
+    p2pService = null;
     workspace.livePeers = null;
     workspace.peerConfigFor = null;
     if (service != null) {
@@ -152,10 +246,10 @@ extension _P2pFlow on _HomeScreenState {
     }
   }
 
-  Future<void> _showDevices() async {
-    await _startP2p(force: true);
-    final service = _p2p;
-    if (!mounted || service == null) return;
+  Future<void> showDevices() async {
+    await startP2p(force: true);
+    final service = p2pService;
+    if (!context.mounted || service == null) return;
     await Navigator.of(context).push(
       MaterialPageRoute<void>(
         builder: (_) => DevicesPage(
@@ -168,15 +262,15 @@ extension _P2pFlow on _HomeScreenState {
     );
     // Pairing opened the node; keep it only if a device is now paired.
     final active = vaultRegistry?.active;
-    if (_p2p == service &&
+    if (p2pService == service &&
         (active == null ||
             (active.peers.isEmpty && active.shareRecipients.isEmpty))) {
-      await _stopP2p();
+      await stopP2p();
     }
   }
 
   /// Every vault and paired device on one screen (Settings > Devices).
-  Future<void> _showSyncOverview() async {
+  Future<void> showSyncOverview() async {
     final registry = vaultRegistry;
     if (registry == null || !mounted) return;
     final lists = SyncFileLists();
@@ -200,14 +294,14 @@ extension _P2pFlow on _HomeScreenState {
           activity: SyncActivity.instance,
           attention: (data) => syncAttention(
             data,
-            failed: {registry.activeId: ?syncError},
-            conflicts: {registry.activeId: syncConflicts.length},
+            failed: {registry.activeId: ?workspace.syncError},
+            conflicts: {registry.activeId: workspace.syncConflicts.length},
             peerConflicts: {
               for (final service in _p2pServices)
                 service.vaultId: service.peerConflicts,
             },
-            skippedNames: lastSync?.skippedPaths ?? const [],
-            storageHealthy: storageHealthy ?? true,
+            skippedNames: workspace.lastSync?.skippedPaths ?? const [],
+            storageHealthy: workspace.storageHealthy ?? true,
             now: DateTime.now().toUtc(),
           ),
           load: () async {
@@ -227,10 +321,10 @@ extension _P2pFlow on _HomeScreenState {
             );
           },
           actions: SyncActions(
-            openSync: _showSyncDashboard,
+            openSync: home.showSyncDashboard,
             openActivity: _showSyncActivity,
             setTags: registry.setDeviceTags,
-            addDevice: workspace.vault == null ? null : _showDevices,
+            addDevice: workspace.vault == null ? null : showDevices,
             syncNow: _syncDeviceNow,
             syncVault: _syncVaultNow,
             waiting: () => [
@@ -260,7 +354,7 @@ extension _P2pFlow on _HomeScreenState {
               );
             },
             skippedNames: (vaultId) => vaultId == registry.activeId
-                ? lastSync?.skippedPaths ?? const []
+                ? workspace.lastSync?.skippedPaths ?? const []
                 : const [],
             giveVault: _giveVault,
             answerOffer: _answerVaultOffer,
@@ -279,17 +373,22 @@ extension _P2pFlow on _HomeScreenState {
               await registry.setVaultPaused(vaultId, paused);
               if (vaultId == registry.activeId) {
                 if (paused) {
-                  await _stopP2p();
+                  await stopP2p();
                 } else {
-                  await _startP2p();
+                  await startP2p();
                 }
               }
-              await _syncClosedP2p();
+              await syncClosedP2p();
             },
             probe: (nodeId) async {
               // The node runs only while some vault has devices.
               if (!P2pNode.instance.running) return 'offline';
-              return P2pNode.instance.peerRoute(nodeId);
+              final route = await P2pNode.instance.peerRoute(nodeId);
+              // A line full of a big file has no room for the question.
+              return route == 'offline' &&
+                      _p2pServices.any((s) => s.movesBigFile(nodeId))
+                  ? 'online'
+                  : route;
             },
           ),
         ),
@@ -312,7 +411,7 @@ extension _P2pFlow on _HomeScreenState {
 
   /// Every vault shared with [nodeId]; true when all of them synced.
   Future<bool> _syncDeviceNow(String nodeId) async {
-    await _startP2p();
+    await startP2p();
     var tried = false;
     var ok = true;
     for (final service in _p2pServices) {
@@ -331,8 +430,10 @@ extension _P2pFlow on _HomeScreenState {
   Future<bool> _syncVaultNow(String vaultId) async {
     final registry = vaultRegistry;
     if (registry == null) return false;
-    if (vaultId == registry.activeId) await _startP2p();
-    final service = vaultId == registry.activeId ? _p2p : _p2pClosed[vaultId];
+    if (vaultId == registry.activeId) await startP2p();
+    final service = vaultId == registry.activeId
+        ? p2pService
+        : _p2pClosed[vaultId];
     if (service == null || !service.running) return false;
     var tried = false;
     var ok = true;
@@ -354,22 +455,26 @@ extension _P2pFlow on _HomeScreenState {
     final opened =
         folder != null &&
         await launchExternalUri(Uri.directory(folder.syncIdentity));
-    if (!opened && mounted) showSnack(context, 'Could not open the folder');
+    if (!opened && context.mounted) {
+      showSnack(context, 'Could not open the folder');
+    }
   }
 
   /// Older versions of one vault. The open page is saved first, and reloaded
   /// after a restore or its undo, as after a sync download.
   Future<void> _showSyncVersions(String vaultId) async {
     final vault = _vaultFor(vaultId);
-    if (vault == null || !mounted) return;
+    if (vault == null || !context.mounted) return;
     final open = identical(vault, workspace.vault);
     if (open) {
-      _flushTyping();
-      if (dirty && !await _save(syncAfter: false)) {
-        if (mounted) showSnack(context, 'Could not save the open page.');
+      home.flushTyping();
+      if (dirty && !await save(syncAfter: false)) {
+        if (context.mounted) {
+          showSnack(context, 'Could not save the open page.');
+        }
         return;
       }
-      if (!mounted) return;
+      if (!context.mounted) return;
     }
     await Navigator.of(context).push(
       MaterialPageRoute<void>(
@@ -378,7 +483,7 @@ extension _P2pFlow on _HomeScreenState {
           onChanged: open
               ? (path) {
                   if (!identical(workspace.vault, vault)) return;
-                  _queueCloudSync();
+                  queueCloudSync();
                   unawaited(workspace.applyRestored(path));
                 }
               : null,
@@ -442,12 +547,12 @@ extension _P2pFlow on _HomeScreenState {
             }
             // Only pages open in the editor.
             if (!path.toLowerCase().endsWith('.typ')) {
-              await _openAttachment(path, asPaper: false);
+              await home.openAttachment(path, asPaper: false);
               return null;
             }
             if (!pageContext.mounted) return null;
             Navigator.of(pageContext).popUntil((route) => route.isFirst);
-            await _openPath(path);
+            await openPath(path);
             return null;
           },
         ),
@@ -474,7 +579,7 @@ extension _P2pFlow on _HomeScreenState {
     for (final entry in [...registry.entries]) {
       if (!entry.peers.any((peer) => peer.nodeId == nodeId)) continue;
       final service = entry.id == registry.activeId
-          ? _p2p
+          ? p2pService
           : _p2pClosed[entry.id];
       if (service != null) {
         await service.removePeer(nodeId);
@@ -503,7 +608,7 @@ extension _P2pFlow on _HomeScreenState {
   /// devices or share recipients: it serves the vault to them and syncs with
   /// the devices this one leads, so a vault keeps syncing while another one
   /// is open (SO.3).
-  Future<void> _syncClosedP2p() async {
+  Future<void> syncClosedP2p() async {
     final registry = vaultRegistry;
     if (registry == null) return;
     final wanted = {
@@ -553,7 +658,7 @@ extension _P2pFlow on _HomeScreenState {
     }
   }
 
-  Future<void> _stopClosedP2p() async {
+  Future<void> stopClosedP2p() async {
     _p2pClosedTimer?.cancel();
     _p2pClosedTimer = null;
     for (final service in _p2pClosed.values.toList()) {
@@ -652,7 +757,7 @@ extension _P2pFlow on _HomeScreenState {
 
   /// Running P2P services, the open vault's first.
   List<P2pService> get _p2pServices => [
-    if (_p2p case final service? when service.running) service,
+    if (p2pService case final service? when service.running) service,
     for (final service in _p2pClosed.values)
       if (service.running) service,
   ];
@@ -672,7 +777,7 @@ extension _P2pFlow on _HomeScreenState {
         await registry.setDevicePaused(nodeId, false);
       }
       await registry.setDeviceTags(nodeId, const []);
-      if (mounted) showSnack(context, '$name removed this device.');
+      if (context.mounted) showSnack(context, '$name removed this device.');
     }());
   }
 
@@ -696,7 +801,7 @@ extension _P2pFlow on _HomeScreenState {
     unawaited(() async {
       await P2pService.holdOfferSecret(pending, offer.secret);
       await registry.addVaultOffer(pending);
-      if (mounted) {
+      if (context.mounted) {
         showSnack(
           context,
           '${pending.fromName} offers the vault ${pending.vaultName}. '
@@ -764,7 +869,7 @@ extension _P2pFlow on _HomeScreenState {
       return true;
     }
     if (!await acceptVaultOffer(registry, offer)) return false;
-    await _syncClosedP2p();
+    await syncClosedP2p();
     return true;
   }
 
@@ -774,11 +879,11 @@ extension _P2pFlow on _HomeScreenState {
     final registry = vaultRegistry;
     if (registry == null) return;
     if (vaultId == registry.activeId) {
-      final service = _p2p;
+      final service = p2pService;
       if (service != null && service.vaultId == vaultId) {
         await service.refreshPeers();
       } else {
-        await _startP2p();
+        await startP2p();
       }
       return;
     }
@@ -786,7 +891,7 @@ extension _P2pFlow on _HomeScreenState {
     if (closed != null) {
       await closed.refreshPeers();
     } else {
-      await _syncClosedP2p();
+      await syncClosedP2p();
     }
   }
 
@@ -797,7 +902,7 @@ extension _P2pFlow on _HomeScreenState {
   /// progress notification, so a 30,000-file first sync ran with no sign in
   /// the shade (owner, 20 Dec 2026). Android shows its own prompt only while
   /// the permission is undecided, so asking at every vault open is harmless.
-  Future<void> _askKeepSyncingOnce() async {
+  Future<void> askKeepSyncingOnce() async {
     final registry = vaultRegistry;
     if (registry == null) return;
     final syncs = registry.entries.any(
@@ -806,20 +911,20 @@ extension _P2pFlow on _HomeScreenState {
     if (!syncs) return;
     if (Platform.isAndroid) {
       try {
-        await taskScheduler.requestPermission();
+        await home.taskScheduler.requestPermission();
       } on Object {
         // No notifications: sync still runs, just without the shade entry.
       }
     }
-    if (registry.keepSyncingAsked || !mounted) return;
+    if (registry.keepSyncingAsked || !context.mounted) return;
     final status = await backgroundSyncStatus();
-    if (status == null || status.ignoring || !mounted) return;
+    if (status == null || status.ignoring || !context.mounted) return;
     // After the vault's first frame, not over the opening screen.
     await Future<void>.delayed(const Duration(seconds: 3));
-    if (!mounted || registry.keepSyncingAsked) return;
+    if (!context.mounted || registry.keepSyncingAsked) return;
     registry.keepSyncingAsked = true;
     await registry.save();
-    if (!mounted) return;
+    if (!context.mounted) return;
     final open = await showDialog<bool>(
       context: context,
       builder: (_) => KeepSyncingDialog(manufacturer: status.manufacturer),
@@ -828,7 +933,9 @@ extension _P2pFlow on _HomeScreenState {
       try {
         await openBatterySettings();
       } on Object {
-        if (mounted) showSnack(context, 'Battery settings are unavailable');
+        if (context.mounted) {
+          showSnack(context, 'Battery settings are unavailable');
+        }
       }
     }
   }

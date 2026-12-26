@@ -5,18 +5,18 @@ import 'package:material_ui/material_ui.dart';
 import 'package:anthorum_core/anthorum_core.dart';
 import 'package:anthorum_core/table.dart';
 
-import '../github/github_client.dart';
-import '../table/database_controller.dart';
-import '../table/display_sheet.dart';
+import 'package:anthorum_ui/github_client.dart';
+import 'package:anthorum_ui/table/database_controller.dart';
+import 'package:anthorum_ui/table/display_sheet.dart';
 import '../vault.dart';
-import '../table/board_filter.dart';
+import 'package:anthorum_ui/table/board_filter.dart';
 import 'board_levels.dart';
 import 'entity_board.dart';
 import 'whiteboard.dart';
-import '../ds/snack.dart';
-import '../ds/loading.dart';
-import '../ds/constants.dart';
-import '../ds/app_empty_state.dart';
+import 'package:anthorum_ui/ds/snack.dart';
+import 'package:anthorum_ui/ds/loading.dart';
+import 'package:anthorum_ui/ds/constants.dart';
+import 'package:anthorum_ui/ds/app_empty_state.dart';
 
 class UnifiedBoard extends StatefulWidget {
   const UnifiedBoard({

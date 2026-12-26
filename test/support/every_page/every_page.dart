@@ -1,10 +1,10 @@
 // A way in, with made-up data, for every page that the made-up vault alone
 // doesn't open: a second device, a share, a conflict, a project on GitHub.
 // The every-button test (integration_test/every_button_test.dart) starts at
-// each of them on the phone; test/every_page_test.dart opens each without one.
+// each of them on the phone; test/app_shell/every_page_test.dart opens each without one.
 import 'dart:async';
 
-import 'package:anthorum/ds/app_sheet.dart';
+import 'package:anthorum_ui/ds/app_sheet.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'devices.dart';

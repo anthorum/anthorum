@@ -4,7 +4,7 @@ import 'package:anthorum_core/anthorum_core.dart';
 import 'package:anthorum_core/values.dart';
 import 'package:flutter/foundation.dart' show listEquals;
 
-import '../diagnostics/app_log.dart';
+import 'package:anthorum_ui/diagnostics/app_log.dart';
 
 /// Larger files stay in the old vault.
 const kVaultImportFileLimit = 50 * 1024 * 1024;
@@ -16,10 +16,13 @@ String importAssetKey(String reference) => [
     if (part.isNotEmpty && part != '.') part == '..' ? '_up' : part,
 ].join('/');
 
-String _decoded(String text) {
+/// [text] with its `%20`s read, or as it is when they cannot be.
+String decodedReference(String text) {
   try {
     return Uri.decodeComponent(text);
   } on ArgumentError {
+    return text;
+  } on FormatException {
     return text;
   }
 }
@@ -79,7 +82,7 @@ class VaultImportAssets {
   /// several files fit as well as this one. Letter case does not count.
   ({String path, bool unsure})? find(String notePath, String reference) {
     final folder = notePath.split('/')..removeLast();
-    for (final text in {reference, _decoded(reference)}) {
+    for (final text in {reference, decodedReference(reference)}) {
       final parts = text.replaceAll(r'\', '/').split('/');
       // From the note's folder, then from the vault's.
       for (final from in [folder, const <String>[]]) {
@@ -154,7 +157,7 @@ class VaultImportAssets {
       }
       final place = _placed[found.path] ??= await _freePlace(found.path);
       copies[found.path] = place;
-      for (final text in {reference, _decoded(reference)}) {
+      for (final text in {reference, decodedReference(reference)}) {
         final key = importAssetKey(text);
         places[dialect == 'logseq' ? key.replaceFirst('assets/', '') : key] =
             place;
@@ -203,10 +206,11 @@ class VaultImportAssets {
   }
 
   /// Copies each file of [copies] to its place. Nothing is replaced.
-  Future<({int copied, int skipped, int missing, List<String> problems})> copy(
-    Map<String, String> copies,
-  ) async {
-    var copied = 0, skipped = 0, missing = 0;
+  Future<
+    ({int copied, int present, int skipped, int missing, List<String> problems})
+  >
+  copy(Map<String, String> copies) async {
+    var copied = 0, present = 0, skipped = 0, missing = 0;
     final problems = <String>[];
     for (final from in copies.keys.toList()..sort()) {
       final to = copies[from]!;
@@ -221,8 +225,10 @@ class VaultImportAssets {
           skipped++;
           problems.add('$from: larger than 50 MB, not copied');
         } else if (await target.exists(to)) {
-          skipped++;
-          if (!await _same(from, to)) {
+          if (await _same(from, to)) {
+            present++;
+          } else {
+            skipped++;
             problems.add('$from: another file is at $to, not copied');
           }
         } else {
@@ -237,6 +243,7 @@ class VaultImportAssets {
     }
     return (
       copied: copied,
+      present: present,
       skipped: skipped,
       missing: missing,
       problems: problems,

@@ -1,13 +1,39 @@
-part of '../app_mobile.dart';
+import 'dart:async';
+import 'dart:io';
+
+import 'package:file_picker/file_picker.dart';
+
+import '../article_jobs.dart';
+import '../calendar_feeds.dart';
+import '../controlled_editor.dart';
+import 'package:anthorum_ui/date_format.dart';
+import 'package:anthorum_ui/ds/snack.dart';
+import '../screenshot_import.dart';
+import '../vault.dart';
+import '../widgets/library_add_dialogs.dart';
+import 'home_flow.dart';
+
+/// What [LibraryAddFlow] needs from the home screen besides [HomeHost].
+abstract interface class LibraryAddHost implements HomeHost {
+  void loadSource(String source);
+
+  void processingJobWritten(Vault currentVault, String path);
+
+  void showPageQueued();
+
+  String? get webSaver;
+}
 
 /// What the floating button of Library adds, where no other screen does it.
-extension _LibraryAddFlow on _HomeScreenState {
+class LibraryAddFlow extends HomeFlow<LibraryAddHost> {
+  LibraryAddFlow(super.home);
+
   /// Articles > Save link: queued for the article worker, like a shared link.
-  Future<void> _saveLink() async {
+  Future<void> saveLink() async {
     final v = vault;
     if (v == null) return;
     final text = await askArticleLink(context);
-    if (text == null || !mounted || !identical(vault, v)) return;
+    if (text == null || !context.mounted || !identical(vault, v)) return;
     final article = SharedArticle.parse(text);
     if (article == null) {
       showSnack(context, 'That is not a web link');
@@ -15,38 +41,38 @@ extension _LibraryAddFlow on _HomeScreenState {
     }
     try {
       if (await v.storage.exists(article.path)) {
-        if (mounted) showSnack(context, 'This link is saved already');
+        if (context.mounted) showSnack(context, 'This link is saved already');
         return;
       }
-      await article.enqueue(v.storage, device: _webSaver);
-      _processingJobWritten(v, article.path);
-      if (mounted) _showPageQueued();
+      await article.enqueue(v.storage, device: home.webSaver);
+      home.processingJobWritten(v, article.path);
+      if (context.mounted) home.showPageQueued();
     } catch (error, stack) {
-      _failed('save the link', error, stack);
+      failed('save the link', error, stack);
     }
   }
 
   /// Tasks > New task: a task line at the end of today's page.
-  Future<void> _newTask() async {
+  Future<void> newTask() async {
     final v = vault;
     if (v == null) return;
     final text = await askNewTask(context);
-    if (text == null || !mounted || !identical(vault, v)) return;
+    if (text == null || !context.mounted || !identical(vault, v)) return;
     try {
       final day = await workspace.ensureTodayNote();
       final id = await v.nextTaskId(
         text,
         knownIds: index?.tasks.map((task) => task.id).toSet(),
       );
-      if (!mounted || !identical(vault, v)) return;
+      if (!context.mounted || !identical(vault, v)) return;
       String apply(String current) {
         final gap = current.isEmpty || current.endsWith('\n') ? '' : '\n';
         return '$current$gap${taskSnippet(id: id, text: text)}\n';
       }
 
       if (note == day) {
-        _loadSource(apply(_currentSource()));
-        if (!await _save()) throw StateError('today\'s page was not saved');
+        home.loadSource(apply(currentSource()));
+        if (!await save()) throw StateError('today\'s page was not saved');
       } else if (await v.storage.exists(day)) {
         if (!await workspace.mutateNote(day, apply)) {
           throw StateError('the vault changed');
@@ -60,18 +86,18 @@ extension _LibraryAddFlow on _HomeScreenState {
         workspace.showWrittenTasks(day, page);
       }
       unawaited(workspace.refreshIndex(updateStatus: false, always: true));
-      if (mounted) showSnack(context, 'Task added to today\'s page');
+      if (context.mounted) showSnack(context, 'Task added to today\'s page');
     } catch (error, stack) {
-      _failed('add the task', error, stack);
+      failed('add the task', error, stack);
     }
   }
 
   /// Calendar > New event: an event page of its own, starting on [day].
-  Future<void> _newEvent(DateTime day) async {
+  Future<void> newEvent(DateTime day) async {
     final v = vault;
     if (v == null) return;
     final event = await askNewEvent(context, day: day);
-    if (event == null || !mounted || !identical(vault, v)) return;
+    if (event == null || !context.mounted || !identical(vault, v)) return;
     try {
       await workspace.createPage(
         event.title,
@@ -84,21 +110,21 @@ extension _LibraryAddFlow on _HomeScreenState {
         ),
       );
       unawaited(workspace.refreshIndex(updateStatus: false, always: true));
-      if (mounted) {
+      if (context.mounted) {
         showSnack(context, 'Event added on ${humanDate(event.day)}');
       }
     } catch (error, stack) {
-      _failed('add the event', error, stack);
+      failed('add the event', error, stack);
     }
   }
 
   /// Screenshots > Import: each picture becomes a screenshot of the day the
   /// file was made. The same picture twice stays one screenshot.
-  Future<void> _importScreenshots() async {
+  Future<void> importScreenshots() async {
     final v = vault;
     if (v == null) return;
     final picked = await FilePicker.pickFiles(type: FileType.image);
-    if (picked.isEmpty || !mounted || !identical(vault, v)) return;
+    if (picked.isEmpty || !context.mounted || !identical(vault, v)) return;
     var added = 0, known = 0, refused = 0;
     try {
       for (final file in picked) {
@@ -127,14 +153,14 @@ extension _LibraryAddFlow on _HomeScreenState {
         saved ? added++ : known++;
       }
     } catch (error, stack) {
-      _failed('import the file', error, stack);
+      failed('import the file', error, stack);
       return;
     } finally {
       if (added > 0) {
         unawaited(workspace.refreshIndex(updateStatus: false, always: true));
       }
     }
-    if (!mounted) return;
+    if (!context.mounted) return;
     showSnack(
       context,
       [

@@ -297,7 +297,9 @@ class _SyncRun {
     final readAt = DateTime.now().millisecondsSinceEpoch;
     final stat = await vault.storage.stat(path);
     if (stat == null) return; // Deletions need the normal sync guards.
-    final large = (stat.size ?? 0) > 10 * 1024 * 1024;
+    final large =
+        (stat.size ?? 0) >=
+        (sync.config.isPeer ? PartialFiles.minBytes : 10 * 1024 * 1024 + 1);
     final bytes = large ? null : await vault.storage.readBytes(path);
     final hash = bytes == null
         ? await vault.storage.hash(path)
@@ -612,7 +614,8 @@ class _SyncRun {
         canSkipLocalScan &&
         !vault.hasPendingSyncWrites &&
         !pushRaced &&
-        scannedListing == null;
+        scannedListing == null &&
+        !listsOtherCapitals;
     if (skippedLocalScan) {
       localEntries = {
         for (final entry in syncState.entries)
@@ -673,6 +676,7 @@ class _SyncRun {
       for (final conflict in await loadSyncConflicts(vault))
         nfcPath(conflict.path),
     };
+    await matchCapitals(conflicted);
     renameDetection = deferredLocalPaths.isNotEmpty
         ? const _RenameDetection(
             decisions: [],
@@ -689,7 +693,7 @@ class _SyncRun {
             onRenamed: (path, {required incoming}) =>
                 moved(path, SyncChangeKind.renamed, incoming: incoming),
           );
-    renamed = renameDetection.decisions.length;
+    renamed += renameDetection.decisions.length;
     decisions.addAll(renameDetection.decisions);
     // ponytail: proportional guard against a flaky DocumentsProvider dropping
     // listing entries; threshold max(10, 25%), add a confirmation flow if it
@@ -808,6 +812,10 @@ class _SyncRun {
     }
   }
 
+  /// The files being sent or fetched now, the longest running first: that one
+  /// is named on screen, not the small file that just passed it.
+  final _inFlight = <String>{};
+
   /// Takes one path after another until [end], beside the other workers.
   Future<void> worker(int end) async {
     while (firstError == null) {
@@ -819,7 +827,8 @@ class _SyncRun {
       if (nextPath >= end) return;
       final path = allPaths[nextPath++];
       if (deferredLocalPaths.contains(path)) continue;
-      progress('sync-file $completed/${allPaths.length}', path);
+      _inFlight.add(path);
+      progress('sync-file $completed/${allPaths.length}', _inFlight.first);
       try {
         // Android drops sockets mid-request (power save, network switch);
         // one blip must not abort a multi-minute run.
@@ -842,7 +851,11 @@ class _SyncRun {
         );
         record(path, result);
         completed++;
-        progress('sync-file $completed/${allPaths.length}', path);
+        _inFlight.remove(path);
+        progress(
+          'sync-file $completed/${allPaths.length}',
+          _inFlight.firstOrNull ?? path,
+        );
         await checkpoint();
       } catch (error, stack) {
         if (_stopsWholeRun(error) ||
@@ -854,6 +867,8 @@ class _SyncRun {
           fileError ??= error;
           fileStack ??= stack;
         }
+      } finally {
+        _inFlight.remove(path);
       }
     }
   }

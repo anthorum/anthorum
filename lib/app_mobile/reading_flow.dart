@@ -1,8 +1,94 @@
-part of '../app_mobile.dart';
+import 'dart:async';
+import 'dart:convert';
+import 'dart:io';
 
-extension _ReadingFlow on _HomeScreenState {
-  Future<void> _logNewArticles() async {
-    final entry = _activeRegistryEntry;
+import 'package:anthorum_core/anthorum_core.dart' show Board;
+import 'package:anthorum_core/values.dart';
+import 'package:material_ui/material_ui.dart';
+
+import 'package:anthorum_ui/date_format.dart';
+import 'package:anthorum_ui/diagnostics/app_log.dart';
+import 'package:anthorum_ui/ds/guarded.dart';
+import 'package:anthorum_ui/ds/remove_asks.dart';
+import 'package:anthorum_ui/ds/snack.dart';
+import '../incoming_day.dart';
+import '../knowledge_screen.dart';
+import '../models.dart';
+import '../reading_log.dart';
+import '../scanner.dart';
+import 'package:anthorum_ui/surfaces.dart';
+import '../unused_pictures.dart';
+import '../vault.dart';
+import '../vault_registry.dart';
+import '../widgets/work_surface.dart';
+import 'home_flow.dart';
+import 'note_text.dart';
+
+/// What [ReadingFlow] needs from the home screen besides [HomeHost].
+abstract interface class ReadingHost implements HomeHost {
+  VaultEntry? get activeRegistryEntry;
+
+  List<
+    ({
+      Board? board,
+      int destination,
+      KnowledgeView? knowledge,
+      Surface libraryTab,
+      String mode,
+      String? note,
+      String? searchQuery,
+    })
+  >
+  get backViews;
+
+  void enterView(String next);
+
+  void loadSource(String source);
+
+  String get mode;
+
+  set mode(String value);
+
+  Future<bool> openNote(
+    String path, {
+    String? heading,
+    String? passage,
+    int? generation,
+    bool rememberView,
+    String? searchQuery,
+    int? searchOffset,
+  });
+
+  Future<bool> openToday();
+
+  int get primaryDestination;
+
+  set primaryDestination(int value);
+
+  void queueAutosave();
+
+  Future<void> setNoteProperty(NoteRef note, String name, String value);
+
+  Future<void> setReadStatus(NoteRef note, String status);
+}
+
+/// Reading list, reading log and the removal of pages.
+class ReadingFlow extends HomeFlow<ReadingHost> {
+  ReadingFlow(super.home);
+
+  /// Pictures of deleted screenshots, waiting for [_dropPicture].
+  final _picturesToDrop = <String>{};
+
+  Vault? _picturesVault;
+
+  bool _droppingPictures = false;
+
+  bool _loggingArticles = false;
+
+  (Vault?, String, int)? _articlesLoggedAt;
+
+  Future<void> logNewArticles() async {
+    final entry = home.activeRegistryEntry;
     final scanned = vault;
     if (scanned == null ||
         index == null ||
@@ -23,7 +109,7 @@ extension _ReadingFlow on _HomeScreenState {
       if (result.changed) {
         // The vault may have been switched while this scan ran.
         if (!identical(vault, scanned) ||
-            _activeRegistryEntry?.id != entry.id) {
+            home.activeRegistryEntry?.id != entry.id) {
           return;
         }
         await vaultRegistry!.recordSeenArticles(entry, result.seen);
@@ -37,7 +123,7 @@ extension _ReadingFlow on _HomeScreenState {
         // are only remembered.
         if (!(Platform.isAndroid || Platform.isIOS)) {
           for (final title in result.titles) {
-            await _logReading(title, verb: 'Added');
+            await logReading(title, verb: 'Added');
           }
         }
       }
@@ -47,7 +133,7 @@ extension _ReadingFlow on _HomeScreenState {
     }
   }
 
-  Future<void> _updateReadingPreferences(
+  Future<void> updateReadingPreferences(
     double fontScale,
     bool nightMode,
   ) async {
@@ -62,9 +148,9 @@ extension _ReadingFlow on _HomeScreenState {
   /// Mirrors this device's recents/progress into the vault at
   /// `_system/reading/<deviceId>.json` so it syncs across devices. Best
   /// effort — vaults.json stays the offline source of truth for this device.
-  Future<void> _writeReadingFile() async {
+  Future<void> writeReadingFile() async {
     final v = vault;
-    final entry = _activeRegistryEntry;
+    final entry = home.activeRegistryEntry;
     final id = vaultRegistry?.deviceId;
     if (v == null || entry == null || id == null || id.isEmpty) return;
     try {
@@ -85,9 +171,9 @@ extension _ReadingFlow on _HomeScreenState {
   /// in-memory registry (registry wins ties, so the local session stays
   /// authoritative). Degrades to exactly the registry list when no reading
   /// files exist in the vault.
-  List<RecentNote> _mergedRecent() {
+  List<RecentNote> mergedRecent() {
     final byPath = {for (final r in workspace.mergedReading) r.path: r};
-    for (final r in _activeRegistryEntry?.recent ?? const <RecentNote>[]) {
+    for (final r in home.activeRegistryEntry?.recent ?? const <RecentNote>[]) {
       final existing = byPath[r.path];
       if (existing == null || !r.openedAt.isBefore(existing.openedAt)) {
         byPath[r.path] = r;
@@ -97,11 +183,11 @@ extension _ReadingFlow on _HomeScreenState {
       ..sort((a, b) => b.openedAt.compareTo(a.openedAt));
   }
 
-  Future<void> _recordReadingProgress(String path, double progress) async {
-    final entry = _activeRegistryEntry;
+  Future<void> recordReadingProgress(String path, double progress) async {
+    final entry = home.activeRegistryEntry;
     if (entry == null) return;
     await vaultRegistry!.recordProgress(entry, path, progress);
-    unawaited(_writeReadingFile());
+    unawaited(writeReadingFile());
     if (progress < 0.98) return;
     // Finishing an article marks it read; richer custom statuses
     // (e.g. "summarized") are left alone.
@@ -110,16 +196,16 @@ extension _ReadingFlow on _HomeScreenState {
     if (finished != null &&
         finished.kind == 'article' &&
         (status == null || status == 'unread' || status == 'reading')) {
-      await _logReading(finished.title);
-      await _setReadStatus(finished, 'read');
-      await _setNoteProperty(finished, 'finished', isoDay(DateTime.now()));
+      await logReading(finished.title);
+      await home.setReadStatus(finished, 'read');
+      await home.setNoteProperty(finished, 'finished', isoDay(DateTime.now()));
     }
   }
 
   /// Appends a reading-log line to today's daily note so "what I read"
   /// survives even after the article file itself is deleted. Plain text on
   /// purpose — a link would dangle once the article is gone.
-  Future<void> _logReading(
+  Future<void> logReading(
     String title, {
     String? rating,
     String? url,
@@ -143,11 +229,11 @@ extension _ReadingFlow on _HomeScreenState {
       String apply(String current) =>
           applyReadingLog(current, safeTitle, line, rated: rating != null);
       if (isOpen) {
-        final source = _currentSource();
+        final source = currentSource();
         final updated = apply(source);
         if (updated == source) return; // already logged today
-        _loadSource(updated);
-        _queueAutosave();
+        home.loadSource(updated);
+        home.queueAutosave();
       } else {
         // Transform the note's current text: a pre-read snapshot would drop
         // anything written to the day note in between.
@@ -161,7 +247,7 @@ extension _ReadingFlow on _HomeScreenState {
 
   /// Logs a kanban "+" task on today's page: the task stays in the entity
   /// note, the day gets one line linking it (W66.N24, Q5).
-  Future<void> _logBoardTask(NoteRef entity, String text) async {
+  Future<void> logBoardTask(NoteRef entity, String text) async {
     if (vault == null || entity.id.isEmpty) return;
     try {
       final dayPath = await workspace.ensureTodayNote();
@@ -172,8 +258,8 @@ extension _ReadingFlow on _HomeScreenState {
       }
 
       if (note == dayPath) {
-        _loadSource(apply(_currentSource()));
-        _queueAutosave();
+        home.loadSource(apply(currentSource()));
+        home.queueAutosave();
       } else {
         await workspace.mutateNote(dayPath, apply);
       }
@@ -183,14 +269,14 @@ extension _ReadingFlow on _HomeScreenState {
     }
   }
 
-  List<String> _recentPaths() =>
-      [for (final r in _mergedRecent()) r.path].take(30).toList();
+  List<String> recentPaths() =>
+      [for (final r in mergedRecent()) r.path].take(30).toList();
 
-  List<(NoteRef note, double progress)> _recentNotes() {
+  List<(NoteRef note, double progress)> recentNotes() {
     final notesByPath = index?.notesByPath;
     if (notesByPath == null) return const [];
     final result = <(NoteRef, double)>[];
-    for (final recent in _mergedRecent()) {
+    for (final recent in mergedRecent()) {
       if (recent.progress >= 0.98) continue; // finished — nothing to continue
       final note = notesByPath[recent.path];
       if (note == null) continue;
@@ -205,24 +291,28 @@ extension _ReadingFlow on _HomeScreenState {
   }
 
   /// Opens [path] straight into reading mode (the shelf/rail "resume" tap).
-  void _readPath(String path) {
-    final fromList = mode == 'library' || mode == 'graph' || mode == 'database';
+  void readPath(String path) {
+    final fromList =
+        home.mode == 'library' ||
+        home.mode == 'graph' ||
+        home.mode == 'database';
     unawaited(
-      _openNote(path).then((opened) {
+      home.openNote(path).then((opened) {
         if (!mounted || !opened) return;
         if (fromList ||
-            (_backViews.isNotEmpty && _backViews.last.mode == 'today')) {
-          _rebuild(() => mode = 'read');
+            (home.backViews.isNotEmpty &&
+                home.backViews.last.mode == 'today')) {
+          rebuild(() => home.mode = 'read');
         } else {
-          _enterView('read');
+          home.enterView('read');
         }
       }),
     );
   }
 
   /// Deletes a regular page after a confirm that says how many pages link
-  /// to it (AU.4). Moves the editor to Today first, like [_deleteArticle].
-  Future<void> _deletePage(NoteRef ref) async {
+  /// to it (AU.4). Moves the editor to Today first, like [deleteArticle].
+  Future<void> deletePage(NoteRef ref) async {
     if (vault == null || !canDeletePage(ref.path)) return;
     final messenger = ScaffoldMessenger.of(context);
     final linking = {
@@ -233,9 +323,9 @@ extension _ReadingFlow on _HomeScreenState {
       ref.title,
       linking: linking,
     );
-    if (!confirmed || !mounted) return;
-    if (note == ref.path && !await _openToday()) {
-      if (mounted) showSnack(context, 'Could not save the open page.');
+    if (!confirmed || !context.mounted) return;
+    if (note == ref.path && !await home.openToday()) {
+      if (context.mounted) showSnack(context, 'Could not save the open page.');
       return;
     }
     try {
@@ -246,10 +336,10 @@ extension _ReadingFlow on _HomeScreenState {
       showError(messenger, 'delete ${ref.title}', error, stack: stack);
       return;
     }
-    if (mounted) showSnack(context, 'Deleted ${ref.title}');
+    if (context.mounted) showSnack(context, 'Deleted ${ref.title}');
   }
 
-  Future<void> _deleteArticle(NoteRef ref, {bool logDeleted = true}) async {
+  Future<void> deleteArticle(NoteRef ref, {bool logDeleted = true}) async {
     final v = vault;
     if (v == null) return;
     final messenger = ScaffoldMessenger.of(context);
@@ -258,19 +348,21 @@ extension _ReadingFlow on _HomeScreenState {
       ref.title,
       screenshot: ref.kind == 'screenshot',
     );
-    if (!confirmed || !mounted) return;
+    if (!confirmed || !context.mounted) return;
     if (note == ref.path) {
       // Move the editor off the doomed file first, so a dirty autosave
       // can't resurrect it; then return to the library shelf.
-      if (!await _openToday()) {
-        if (mounted) showSnack(context, 'Could not save the open article.');
+      if (!await home.openToday()) {
+        if (context.mounted) {
+          showSnack(context, 'Could not save the open article.');
+        }
         return;
       }
-      if (mounted) {
-        _backViews.clear();
-        _rebuild(() {
-          primaryDestination = 2;
-          mode = 'library';
+      if (context.mounted) {
+        home.backViews.clear();
+        rebuild(() {
+          home.primaryDestination = 2;
+          home.mode = 'library';
         });
       }
     }
@@ -288,9 +380,9 @@ extension _ReadingFlow on _HomeScreenState {
       }
     }
     if (logDeleted && ref.kind == 'article') {
-      await _logReading(ref.title, verb: 'Deleted');
+      await logReading(ref.title, verb: 'Deleted');
     }
-    if (mounted) showSnack(context, 'Deleted ${ref.title}');
+    if (context.mounted) showSnack(context, 'Deleted ${ref.title}');
   }
 
   /// Deletes the picture of a deleted screenshot when nothing else shows it.
@@ -311,7 +403,7 @@ extension _ReadingFlow on _HomeScreenState {
         // Text typed but not saved yet can show the picture too.
         batch.removeWhere(
           (path) =>
-              _currentSource().contains(path.split('/').last.split('.').first),
+              currentSource().contains(path.split('/').last.split('.').first),
         );
         await deleteUnusedPictures(
           storage,
@@ -327,7 +419,7 @@ extension _ReadingFlow on _HomeScreenState {
     }
   }
 
-  Future<void> _rateArticle(String path, String value) async {
+  Future<void> rateArticle(String path, String value) async {
     if (vault == null ||
         !await guarded(
           context,
@@ -341,7 +433,7 @@ extension _ReadingFlow on _HomeScreenState {
     }
     final rated = index?.notesByPath[path];
     if (rated != null) {
-      await _logReading(
+      await logReading(
         rated.title,
         rating: value,
         url: rated.properties['url'] as String?,
@@ -367,7 +459,7 @@ extension _ReadingFlow on _HomeScreenState {
           debugPrint('Could not record junk URL: $error');
         }
       }
-      await _deleteArticle(rated, logDeleted: false);
+      await deleteArticle(rated, logDeleted: false);
     }
   }
 }

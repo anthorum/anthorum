@@ -390,7 +390,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   dependencies: (),
   assignees: (),
   tags: ("roadmap",),
-  properties: (exit: "Phone, Mac and Linux sync one vault for 3 days with no \"no server\", crash or freeze; release", open-items: "29"),
+  properties: (exit: "Phone, Mac and Linux sync one vault for 3 days with no \"no server\", crash or freeze; release", open-items: "17"),
 )
 
 #tylog.task(
@@ -481,7 +481,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   dependencies: ("g5",),
   assignees: (),
   tags: ("roadmap",),
-  properties: (exit: "Digitisation, News desk, OpenLabTwin install from the Installed list", open-items: "18"),
+  properties: (exit: "Digitisation, News desk, OpenLabTwin install from the Installed list", open-items: "16"),
 )
 
 #tylog.task(
@@ -494,7 +494,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   dependencies: ("g7",),
   assignees: (),
   tags: ("roadmap",),
-  properties: (exit: "anthorum.org download, @preview/anthorum, VS Code / Zed extension, forum post", open-items: "59"),
+  properties: (exit: "anthorum.org download, @preview/anthorum, VS Code / Zed extension, forum post", open-items: "58"),
 )
 
 #tylog.task(
@@ -533,7 +533,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   dependencies: (),
   assignees: (),
   tags: ("roadmap",),
-  properties: (exit: "Checks under 15 minutes; a new cloud session has map, tests and decisions; next task in one command", open-items: "21"),
+  properties: (exit: "Checks under 15 minutes; a new cloud session has map, tests and decisions; next task in one command", open-items: "11"),
 )
 
 #tylog.task(
@@ -960,7 +960,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
 #tylog.task(
   id: "AUD.42",
   text: "Platforms and engine, the 51 findings of the total audit in this area are closed (total audit of 25 Dec...",
-  status: "todo",
+  status: "done",
   tags: ("g1",),
 )
 
@@ -981,7 +981,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
 #tylog.task(
   id: "AUD.45",
   text: "The fixes are tried on a real phone and Mac with the test build, the losses of AUD.1 to 25 and every row...",
-  status: "todo",
+  status: "done",
   tags: ("g1",),
 )
 
@@ -995,63 +995,63 @@ This is the one list of planned work. Every planned task is on it, under its goa
 #tylog.task(
   id: "AUD.45.1",
   text: "dedupe --apply compares the whole file, so two pages that differ only above the page header are not taken...",
-  status: "todo",
+  status: "done",
   tags: ("g1",),
 )
 
 #tylog.task(
   id: "AUD.45.2",
   text: "dedupe leaves the pages it skips as they are, with no new id (found by the device check of 26 Dec 2026)",
-  status: "todo",
+  status: "done",
   tags: ("g1",),
 )
 
 #tylog.task(
   id: "AUD.45.3",
   text: "share-build row D.3 of the device check (detail in the private list) (found by the device check of 26 Dec...",
-  status: "todo",
+  status: "done",
   tags: ("g1",),
 )
 
 #tylog.task(
   id: "AUD.45.4",
   text: "share-build sends a picture that the page shows with plain #image() (found by the device check of 26 Dec 2026)",
-  status: "todo",
+  status: "done",
   tags: ("g1",),
 )
 
 #tylog.task(
   id: "AUD.45.5",
   text: "Several facts add in the same second all stay (found by the device check of 26 Dec 2026)",
-  status: "todo",
+  status: "done",
   tags: ("g1",),
 )
 
 #tylog.task(
   id: "AUD.45.6",
   text: "heal --apply and --claim with a wrong path stop with a message and make no folder (found by the device...",
-  status: "todo",
+  status: "done",
   tags: ("g1",),
 )
 
 #tylog.task(
   id: "AUD.45.7",
   text: "A table cell, code line or formula that changed on disk while the page is open is shown, and typing does...",
-  status: "todo",
+  status: "done",
   tags: ("g1",),
 )
 
 #tylog.task(
   id: "AUD.45.8",
   text: "After a quit with unsaved text on two pages, a page that can't be written does not hold back the other,...",
-  status: "todo",
+  status: "done",
   tags: ("g1",),
 )
 
 #tylog.task(
   id: "AUD.45.9",
   text: "Owner's choice, which side wins when unsaved text comes back and the page is newer (today the unsaved text...",
-  status: "todo",
+  status: "done",
   tags: ("g1",),
 )
 
@@ -1065,13 +1065,258 @@ This is the one list of planned work. Every planned task is on it, under its goa
 #tylog.task(
   id: "AUD.45.11",
   text: "A rename that was cut off is finished at the next start, so old links show the new title (found by the...",
-  status: "todo",
+  status: "done",
   tags: ("g1",),
 )
 
 #tylog.task(
   id: "AUD.45.12",
   text: "Import keeps a Markdown link [text](Page.md) between two imported pages as a link (found by the device...",
+  status: "done",
+  tags: ("g1",),
+)
+
+#tylog.task(
+  id: "AUD.45.13",
+  text: "A page renamed only in letter case gets the same file name on every paired device (found by the device...",
+  status: "done",
+  tags: ("g1",),
+)
+
+#tylog.task(
+  id: "AUD.45.14",
+  text: "Two programs that update the same record or daily line at the same moment both keep their update (row D.42...",
+  status: "done",
+  tags: ("g1",),
+)
+
+#tylog.task(
+  id: "AUD.45.15",
+  text: "Corrections typed in the scan check survive a stop of the app (row D.43 of the device check of 26 Dec...",
+  status: "done",
+  tags: ("g1",),
+)
+
+#tylog.task(
+  id: "AUD.45.16",
+  text: "The app asks before it quits when the last save was refused (row D.44 of the device check of 26 Dec 2026,...",
+  status: "done",
+  tags: ("g1",),
+)
+
+#tylog.task(
+  id: "AUD.45.17",
+  text: "Saving and removing a board at the same moment can't overwrite each other (row D.45 of the device check of...",
+  status: "done",
+  tags: ("g1",),
+)
+
+#tylog.task(
+  id: "AUD.45.18",
+  text: "A second tap on \"Add to agenda\" makes no second event page (row D.46 of the device check of 26 Dec 2026,...",
+  status: "done",
+  tags: ("g1",),
+)
+
+#tylog.task(
+  id: "AUD.45.19",
+  text: "Pages with a doubled id that dedupe left alone keep their id at the next index (row D.47 of the device...",
+  status: "done",
+  tags: ("g1",),
+)
+
+#tylog.task(
+  id: "AUD.45.20",
+  text: "pack-build takes pictures shown with plain #image() along (row D.48 of the device check of 26 Dec 2026,...",
+  status: "done",
+  tags: ("g1",),
+)
+
+#tylog.task(
+  id: "AUD.45.21",
+  text: "A refused save is tried again, and sync goes on (row D.49 of the device check of 26 Dec 2026, detail in...",
+  status: "done",
+  tags: ("g1",),
+)
+
+#tylog.task(
+  id: "AUD.45.22",
+  text: "Sync does not hang on a server answer that never ends (row D.50 of the device check of 26 Dec 2026, detail...",
+  status: "done",
+  tags: ("g1",),
+)
+
+#tylog.task(
+  id: "AUD.45.23",
+  text: "A damaged views file of a list gives a message and \"Start again\" (row D.51 of the device check of 26 Dec...",
+  status: "done",
+  tags: ("g1",),
+)
+
+#tylog.task(
+  id: "AUD.45.24",
+  text: "Switching to a vault of a newer format says why it can't be opened (row D.52 of the device check of 26 Dec...",
+  status: "done",
+  tags: ("g1",),
+)
+
+#tylog.task(
+  id: "AUD.45.25",
+  text: "A partly damaged search database is made anew (row D.53 of the device check of 26 Dec 2026, detail in the...",
+  status: "done",
+  tags: ("g1",),
+)
+
+#tylog.task(
+  id: "AUD.45.26",
+  text: "The refusal when the Anthorum password is removed names the server (row D.54 of the device check of 26 Dec...",
+  status: "done",
+  tags: ("g1",),
+)
+
+#tylog.task(
+  id: "AUD.45.27",
+  text: "Cancel on the recording sheet asks before it ends the recording (row D.55 of the device check of 26 Dec...",
+  status: "done",
+  tags: ("g1",),
+)
+
+#tylog.task(
+  id: "AUD.45.28",
+  text: "Temporary files left in the vault folder after a stop are cleaned up (row D.56 of the device check of 26...",
+  status: "done",
+  tags: ("g1",),
+)
+
+#tylog.task(
+  id: "AUD.45.29",
+  text: "A project PDF builds a chapter that has the normal page header (row D.57 of the device check of 26 Dec...",
+  status: "done",
+  tags: ("g1",),
+)
+
+#tylog.task(
+  id: "AUD.45.30",
+  text: "Import turns inline tags into tags and its report is right about pictures, unchanged pages and links (row...",
+  status: "done",
+  tags: ("g1",),
+)
+
+#tylog.task(
+  id: "AUD.45.31",
+  text: "The reading view shows a numbered list with its real first number (row D.59 of the device check of 26 Dec...",
+  status: "done",
+  tags: ("g1",),
+)
+
+#tylog.task(
+  id: "AUD.45.32",
+  text: "New text cards on a whiteboard do not lie on top of each other, and Older versions shows the board's name...",
+  status: "done",
+  tags: ("g1",),
+)
+
+#tylog.task(
+  id: "AUD.45.33",
+  text: "An Android share with a file and a text keeps the text when the file can't be read (row D.61 of the device...",
+  status: "done",
+  tags: ("g1",),
+)
+
+#tylog.task(
+  id: "AUD.45.34",
+  text: "Many screenshots arriving in the same second are all taken in (row D.62 of the device check of 26 Dec...",
+  status: "done",
+  tags: ("g1",),
+)
+
+#tylog.task(
+  id: "AUD.45.35",
+  text: "A help text says how to renew a shared space that stayed at an old version (row D.63 of the device check...",
+  status: "done",
+  tags: ("g1",),
+)
+
+#tylog.task(
+  id: "AUD.45.36",
+  text: "The Devices page counts devices right after one is removed (row D.64 of the device check of 26 Dec 2026,...",
+  status: "done",
+  tags: ("g1",),
+)
+
+#tylog.task(
+  id: "AUD.45.37",
+  text: "The Devices page names the file that is being sent (row D.65 of the device check of 26 Dec 2026, detail in...",
+  status: "done",
+  tags: ("g1",),
+)
+
+#tylog.task(
+  id: "AUD.45.38",
+  text: "A big file sent to a paired device goes on after a break instead of starting again (row D.66 of the device...",
+  status: "done",
+  tags: ("g1",),
+)
+
+#tylog.task(
+  id: "AUD.45.39",
+  text: "Two copies on one computer pair directly, not through a relay (row D.67 of the device check of 26 Dec...",
+  status: "done",
+  tags: ("g1",),
+)
+
+#tylog.task(
+  id: "AUD.45.40",
+  text: "The 22 buttons and fields without a name for a screen reader get one, first the text field of a day page...",
+  status: "done",
+  tags: ("g1",),
+)
+
+#tylog.task(
+  id: "AUD.45.44",
+  text: "The sync status does not say \"Synced\" or \"Not reachable\" while a big file is still on its way (row D.72 of...",
+  status: "done",
+  tags: ("g1",),
+)
+
+#tylog.task(
+  id: "AUD.45.45",
+  text: "Renaming a page that a read-only extension page links to finishes for all other links and says what it...",
+  status: "done",
+  tags: ("g1",),
+)
+
+#tylog.task(
+  id: "AUD.45.46",
+  text: "Search finds a word written with й when the question has и, and the other way round (row D.74 of the...",
+  status: "done",
+  tags: ("g1",),
+)
+
+#tylog.task(
+  id: "AUD.45.47",
+  text: "The last places without a name for a screen reader are checked on main and named (row D.75 of the device...",
+  status: "done",
+  tags: ("g1",),
+)
+
+#tylog.task(
+  id: "AUD.45.48",
+  text: "Device test p21 runs to its end on the phone (row D.76 of the device check of 26 Dec 2026, detail in the...",
+  status: "done",
+  tags: ("g1",),
+)
+
+#tylog.task(
+  id: "AUD.45.49",
+  text: "A search result found by meaning shows text of the page, not code from its top (row D.77 of the device...",
+  status: "done",
+  tags: ("g1",),
+)
+
+#tylog.task(
+  id: "AUD.45.50",
+  text: "The tries the device check could not make are made on the release build, with the list in the private...",
   status: "todo",
   tags: ("g1",),
 )
@@ -2138,7 +2383,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
 #tylog.task(
   id: "FZ.6",
   text: "One front door",
-  status: "todo",
+  status: "done",
   tags: ("g7",),
   properties: (column: "backlog"),
 )
@@ -2146,7 +2391,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
 #tylog.task(
   id: "FZ.7",
   text: "Extensions become packages a build can leave out, first the self-contained ones",
-  status: "todo",
+  status: "done",
   tags: ("g7",),
   properties: (column: "backlog"),
 )
@@ -2405,7 +2650,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
 #tylog.task(
   id: "RC.27",
   text: "One name for each feature in the whole app, as a list for the guide and onboarding",
-  status: "todo",
+  status: "done",
   tags: ("g8",),
   properties: (column: "backlog"),
 )
@@ -3585,7 +3830,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
 #tylog.task(
   id: "FZ.4",
   text: "The home screen object loses one flow at a time to controllers with a narrow interface, under the import...",
-  status: "todo",
+  status: "done",
   tags: ("g11",),
 )
 
@@ -3655,7 +3900,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
 #tylog.task(
   id: "CON.9",
   text: "Extension seam, proven on scan, news, flashcards (total audit of 25 Dec 2026,...",
-  status: "todo",
+  status: "done",
   tags: ("g11",),
 )
 
@@ -3823,42 +4068,42 @@ This is the one list of planned work. Every planned task is on it, under its goa
 #tylog.task(
   id: "CON.21",
   text: "The two biggest scripts become modules: tool/transcribe_worker.py (speech, model client, translation,...",
-  status: "todo",
+  status: "done",
   tags: ("g11",),
 )
 
 #tylog.task(
   id: "FAST.60",
   text: "The command line can link a note from the daily page and make a note from a file: daily_append wraps its...",
-  status: "todo",
+  status: "done",
   tags: ("g11",),
 )
 
 #tylog.task(
   id: "FZ.5.1",
   text: "Word search ignores accents and knows file names, and an old search file is converted without reading the...",
-  status: "todo",
+  status: "done",
   tags: ("g11",),
 )
 
 #tylog.task(
   id: "FZ.5.2",
   text: "Fair order of results with BM25 for matches in the text, all words in the title before part of an alias",
-  status: "todo",
+  status: "done",
   tags: ("g11",),
 )
 
 #tylog.task(
   id: "FZ.5.3",
   text: "Search, Library and the page pickers read only the index",
-  status: "todo",
+  status: "done",
   tags: ("g11",),
 )
 
 #tylog.task(
   id: "FZ.5.4",
   text: "Search by meaning takes its text from the pages",
-  status: "todo",
+  status: "done",
   tags: ("g11",),
 )
 
@@ -3872,14 +4117,14 @@ This is the one list of planned work. Every planned task is on it, under its goa
 #tylog.task(
   id: "FZ.5.6",
   text: "Agents search through the same word index, with quotes for the exact text",
-  status: "todo",
+  status: "done",
   tags: ("g11",),
 )
 
 #tylog.task(
   id: "FZ.5.7",
   text: "Page picker and @ rank names in one way",
-  status: "todo",
+  status: "done",
   tags: ("g11",),
 )
 

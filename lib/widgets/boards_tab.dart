@@ -6,19 +6,19 @@ import 'package:crypto/crypto.dart';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../diagnostics/app_log.dart';
-import '../error_text.dart';
-import '../github/github_client.dart';
+import 'package:anthorum_ui/diagnostics/app_log.dart';
+import 'package:anthorum_ui/error_text.dart';
+import 'package:anthorum_ui/github_client.dart';
+import '../board_kinds.dart';
 import '../github/github_projects.dart';
-import '../ds/app_icons.dart';
+import 'package:anthorum_ui/ds/app_icons.dart';
 import 'board_removal.dart';
-import '../ds/constants.dart';
-import '../ds/dialogs.dart';
-import '../ds/app_empty_state.dart';
-import 'family_tree_view.dart' show isFamilyBoard;
-import '../ds/guarded.dart';
-import '../ds/loading.dart';
-import '../ds/snack.dart';
+import 'package:anthorum_ui/ds/constants.dart';
+import 'package:anthorum_ui/ds/dialogs.dart';
+import 'package:anthorum_ui/ds/app_empty_state.dart';
+import 'package:anthorum_ui/ds/guarded.dart';
+import 'package:anthorum_ui/ds/loading.dart';
+import 'package:anthorum_ui/ds/snack.dart';
 import 'whiteboard.dart';
 
 /// Lets the Library FAB menu start a new board on the Boards tab (W67.A2-5).
@@ -149,10 +149,11 @@ class _BoardsTabState extends State<BoardsTab> {
     // Its row opens only the board itself, so a copy gets a row of its own.
     final copies = saved.where(isBoardCopy).toList();
     // A family tree lives behind its person's Family tree action; listed
-    // here it read as an empty board named after the person (J-007).
+    // here it read as an empty board named after the person (J-007). A build
+    // without that extension has no such action, so there it is listed.
     final boards = [
       for (final board in saved)
-        if (!isBoardCopy(board) && !isFamilyBoard(board)) board,
+        if (!isBoardCopy(board) && boardKindOf(board) == null) board,
     ];
     for (final board in [...boards, ...copies]) {
       files[board.id] = [board];

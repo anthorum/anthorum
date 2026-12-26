@@ -1,6 +1,6 @@
 import 'dart:io';
 
-import 'package:anthorum/github/github_client.dart';
+import 'package:anthorum_ui/github_client.dart';
 import 'package:anthorum/widgets/entity_board.dart';
 import 'package:anthorum/vault.dart';
 import 'package:anthorum_core/anthorum_core.dart';

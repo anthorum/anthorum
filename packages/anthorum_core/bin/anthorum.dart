@@ -9,6 +9,7 @@ import 'package:crypto/crypto.dart';
 
 import 'package:anthorum_core/anthorum_core.dart';
 import 'package:anthorum_core/src/table/table_query.dart' show rowsToTsv;
+import 'package:anthorum_core/src/add_note.dart';
 import 'package:anthorum_core/src/command_docs.dart';
 import 'package:anthorum_core/src/fact_write.dart';
 import 'package:anthorum_core/src/health_report.dart';
@@ -62,6 +63,7 @@ Future<int> runAnthorum(List<String> arguments) async {
   await _loadHelperName(args);
   return switch (command) {
     'init' => _init(args),
+    'add-note' => _addNote(args),
     'import-contacts' => _importContacts(args),
     'index' => _index(args),
     'clean-legacy' => _cleanLegacy(args),
@@ -1512,6 +1514,34 @@ Future<int> _repairMerges(List<String> args) async {
   return 0;
 }
 
+Future<int> _addNote(List<String> args) async {
+  if (args.length < 2 || args.take(2).any((arg) => arg.startsWith('--'))) {
+    throw _UsageException('add-note requires <vault> and <file>');
+  }
+  final options = <String, String>{};
+  for (var i = 2; i < args.length; i += 2) {
+    if (!const {'--id', '--title'}.contains(args[i]) ||
+        i + 1 >= args.length ||
+        options.containsKey(args[i])) {
+      throw _UsageException('Invalid add-note option: ${args[i]}');
+    }
+    options[args[i]] = args[i + 1];
+  }
+  final vault = Directory(args.first).absolute;
+  if ((await inspectVaultStorage(LocalVaultStorage(vault))).kind !=
+      VaultStorageKind.validVault) {
+    throw StateError('Anthorum vault marker is missing or invalid');
+  }
+  final note = await addNote(
+    vault,
+    File(args[1]),
+    id: options['--id'],
+    title: options['--title'],
+  );
+  stdout.writeln('${note.path}\n${note.id}');
+  return 0;
+}
+
 Future<int> _importContacts(List<String> args) async {
   final write = args.remove('--write');
   final options = <String, String>{};
@@ -1925,7 +1955,11 @@ Future<int> _shareBuild(List<String> args) async {
       '--recipient and --passphrase',
     );
   }
-  passphrase = _passphrase(passphrase);
+  // As the app reads it: without spaces at its ends.
+  passphrase = _passphrase(passphrase)?.trim();
+  if (passphrase?.isEmpty ?? false) {
+    throw _UsageException('The passphrase is empty');
+  }
   final index = await loadVaultIndex(storage);
   if (index == null) {
     throw StateError('No readable vault index; run anthorum index first');
@@ -1935,7 +1969,7 @@ Future<int> _shareBuild(List<String> args) async {
     storage,
     index,
     record,
-    ownerId: await ensureShareOwnerId(storage),
+    ownerId: await ensureShareOwnerId(storage, save: !dryRun),
     ownerName: owner ?? record.from,
     builtAt: now,
   );
@@ -2514,7 +2548,9 @@ Future<int> _dedupe(List<String> args) async {
 
   /// Pages left for the user: the reindex below must not touch them.
   final leftAlone = <String>{};
+  final sharing = <NoteRef>[];
   void skip(List<NoteRef> notes) {
+    sharing.addAll(notes);
     leftAlone.addAll(notes.map((note) => note.path));
     skipped++;
   }
@@ -2755,6 +2791,17 @@ Future<int> _dedupe(List<String> args) async {
       failed++;
       leftAlone.addAll(group.value.map((note) => note.path));
       stderr.writeln('${group.key} | failed: $error');
+    }
+  }
+  if (apply && sharing.isNotEmpty) {
+    try {
+      await keepSharedIds(storage, await _cliDeviceId(storage), sharing);
+    } on Exception catch (error) {
+      failed++;
+      stderr.writeln(
+        'The pages left alone could not be recorded, so all but one of each '
+        'group get a new id at the next index: $error',
+      );
     }
   }
   stdout.writeln(

@@ -7,14 +7,14 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../nextcloud_sync.dart' show isTextSyncPath;
 import '../../sync_versions.dart';
-import '../../table/content_list.dart';
+import 'package:anthorum_ui/table/content_list.dart';
 import '../../vault.dart';
-import '../../ds/constants.dart';
-import '../../date_format.dart';
-import '../../ds/app_empty_state.dart';
-import '../../ds/app_sheet.dart';
-import '../../ds/app_tile.dart';
-import '../../ds/snack.dart';
+import 'package:anthorum_ui/ds/constants.dart';
+import 'package:anthorum_ui/date_format.dart';
+import 'package:anthorum_ui/ds/app_empty_state.dart';
+import 'package:anthorum_ui/ds/app_sheet.dart';
+import 'package:anthorum_ui/ds/app_tile.dart';
+import 'package:anthorum_ui/ds/snack.dart';
 
 /// A longer text is cut here: one text widget does not scroll a whole book.
 const _shownCharacters = 20000;
@@ -37,6 +37,7 @@ class _SyncVersionsPageState extends State<SyncVersionsPage> {
   List<SyncVersion> _versions = const [];
   bool _loading = true;
   Object? _error;
+  Map<String, String> _boardTitles = const {};
 
   @override
   void initState() {
@@ -46,21 +47,47 @@ class _SyncVersionsPageState extends State<SyncVersionsPage> {
 
   Future<void> _load() async {
     var versions = const <SyncVersion>[];
+    var titles = const <String, String>{};
     Object? failed;
     try {
       versions = await listSyncVersions(widget.vault.storage);
+      titles = await _readBoardTitles(versions);
     } catch (error) {
       failed = error;
     }
     if (!mounted) return;
     setState(() {
       _versions = versions;
+      _boardTitles = titles;
       _error = failed;
       _loading = false;
     });
   }
 
-  static String _name(SyncVersion version) => version.path.split('/').last;
+  /// The file's name; for a whiteboard, whose file is named by its id, the
+  /// title in the copy.
+  String _name(SyncVersion version) =>
+      _boardTitles[version.copyPath] ?? version.path.split('/').last;
+
+  Future<Map<String, String>> _readBoardTitles(
+    List<SyncVersion> versions,
+  ) async {
+    final titles = <String, String>{};
+    for (final version in versions) {
+      if (!version.path.endsWith('.board.json')) continue;
+      try {
+        final board = jsonDecode(
+          await widget.vault.storage.readText(version.copyPath),
+        );
+        if (board case {'title': final String title} when title.isNotEmpty) {
+          titles[version.copyPath] = title;
+        }
+      } catch (_) {
+        // The file's name stands.
+      }
+    }
+    return titles;
+  }
 
   static String _saved(SyncVersion version) =>
       shortStamp(version.at.toIso8601String());

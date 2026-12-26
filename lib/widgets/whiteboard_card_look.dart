@@ -7,7 +7,7 @@ import 'dart:math' as math;
 import 'package:anthorum_core/anthorum_core.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../ds/constants.dart';
+import 'package:anthorum_ui/ds/constants.dart';
 import 'whiteboard_selection.dart' show boardSelectionSide;
 
 /// A colour from a board file: `#rrggbb`, else null.

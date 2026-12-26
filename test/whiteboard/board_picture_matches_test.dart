@@ -2,7 +2,7 @@ import 'dart:io';
 import 'dart:typed_data';
 import 'dart:ui' as ui;
 
-import 'package:anthorum/ds/constants.dart';
+import 'package:anthorum_ui/ds/constants.dart';
 import 'package:anthorum/widgets/whiteboard.dart';
 import 'package:anthorum/widgets/whiteboard_export.dart';
 import 'package:anthorum/widgets/whiteboard_paint.dart';

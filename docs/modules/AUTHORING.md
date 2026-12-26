@@ -253,7 +253,10 @@ dart run packages/anthorum_core/bin/anthorum.dart pack-build --vault V --spec S 
 ```
 
 `--dry-run` prints the counts, the note paths and the external links and writes
-nothing. A real run rewrites attachments to `assets/modules/{{id}}/...`, turns
+nothing. Pictures displayed with plain `#image("...")` calls under `assets/`
+are included too, with root and note-relative paths resolved; calls in comments
+or raw text are ignored. Image paths point to the installed assets.
+A real run rewrites attachments to `assets/modules/{{id}}/...`, turns
 links to notes outside the pack into plain text, and lists both. It never
 writes to the vault. Installing the pack while the loose notes still exist
 makes duplicates by note id: remove or move the loose notes first, after a

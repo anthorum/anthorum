@@ -39,10 +39,59 @@ packages:
       relative: true
     source: path
     version: "0.1.0"
-  anthorum_scan:
+  anthorum_digitisation:
     dependency: "direct main"
     description:
+      path: "packages/anthorum_digitisation"
+      relative: true
+    source: path
+    version: "0.1.0"
+  anthorum_family_tree:
+    dependency: "direct main"
+    description:
+      path: "packages/anthorum_family_tree"
+      relative: true
+    source: path
+    version: "0.1.0"
+  anthorum_flashcards:
+    dependency: "direct main"
+    description:
+      path: "packages/anthorum_flashcards"
+      relative: true
+    source: path
+    version: "0.1.0"
+  anthorum_news:
+    dependency: "direct main"
+    description:
+      path: "packages/anthorum_news"
+      relative: true
+    source: path
+    version: "0.1.0"
+  anthorum_openlabtwin:
+    dependency: "direct main"
+    description:
+      path: "packages/anthorum_openlabtwin"
+      relative: true
+    source: path
+    version: "0.1.0"
+  anthorum_repo_map:
+    dependency: "direct main"
+    description:
+      path: "packages/anthorum_repo_map"
+      relative: true
+    source: path
+    version: "0.1.0"
+  anthorum_scan:
+    dependency: "direct dev"
+    description:
       path: "packages/anthorum_scan"
+      relative: true
+    source: path
+    version: "0.1.0"
+  anthorum_ui:
+    dependency: "direct main"
+    description:
+      path: "packages/anthorum_ui"
       relative: true
     source: path
     version: "0.1.0"
@@ -150,7 +199,7 @@ packages:
     source: path
     version: "0.1.0"
   camera:
-    dependency: "direct main"
+    dependency: "direct dev"
     description:
       name: camera
       sha256: "4a0863bc142f6fbfdca19161205574fd8a8f00d4753b48d214c4dfbdcc534c51"
@@ -961,7 +1010,7 @@ packages:
     source: hosted
     version: "2.2.2"
   path_provider_platform_interface:
-    dependency: "direct main"
+    dependency: "direct dev"
     description:
       name: path_provider_platform_interface
       sha256: "484838772624c3a4b94f1e44a3e19897fee738f2d5c4ce448443b0417f7c9dda"
@@ -1358,7 +1407,7 @@ packages:
     source: hosted
     version: "0.11.1"
   two_dimensional_scrollables:
-    dependency: "direct main"
+    dependency: "direct dev"
     description:
       name: two_dimensional_scrollables
       sha256: edca2bc2334d3acc9caafb4a5b3cb7506ed6edf369567b73b4b58d95daf6ff8b

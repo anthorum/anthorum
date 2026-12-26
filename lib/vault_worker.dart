@@ -10,7 +10,7 @@ import 'package:anthorum_core/index_donor.dart';
 import 'package:anthorum_core/maintenance.dart';
 import 'package:anthorum_core/storage.dart';
 
-import 'error_text.dart';
+import 'package:anthorum_ui/error_text.dart';
 import 'models.dart';
 import 'package:anthorum_core/validation.dart';
 import 'scanner.dart';
@@ -18,7 +18,7 @@ import 'package:anthorum_core/search_index.dart';
 import 'task_scheduler.dart';
 import 'vault.dart';
 import 'vault_registry.dart';
-import 'desktop.dart';
+import 'package:anthorum_ui/desktop.dart';
 
 /// The vault worker: everything expensive about indexing, on its own isolate.
 ///
@@ -35,7 +35,7 @@ import 'desktop.dart';
 ///
 /// Native Typst genuinely works here — `RustLib.init()` is per-isolate over a
 /// process-wide FRB handler, pinned by
-/// `integration_test/vault_worker_native_test.dart`.
+/// `integration_test/ci/vault_worker_test.dart`.
 
 // ── Boot ─────────────────────────────────────────────────────────────────────
 
@@ -324,6 +324,8 @@ class _VaultWorker {
         case ShutdownCommand():
           _cancelled = true;
           _shutdownRequested = true;
+          // At once: the app may be gone before a long read is over.
+          unawaited(_vault.maintenance.pageReads?.quit());
           if (!_busy && !_stopped.isCompleted) _stopped.complete();
         case SearchResidentCommand(:final replyTo):
           replyTo.send(_searchLoaded);
@@ -353,6 +355,7 @@ class _VaultWorker {
     await _stopped.future;
     _searchIdleTimer?.cancel();
     await _flushFiles(indexWithin: appIndexSaveOnClose);
+    await _vault.maintenance.pageReads?.quit();
     _commands.close();
     _inspector?.dispose();
   }
@@ -406,6 +409,7 @@ class _VaultWorker {
       }
       // Battery mode leaves the native engine unstarted until a full scan.
       if (!command.syntaxOnly) _inspector ??= await _createInspector();
+      await _vault.trackPageReads();
       // One routine, shared with the background service and the CLI. What used
       // to be inlined here — the index write, the donor publish, the donor
       // problems, the search identity guard, the orphan sweep — is the same

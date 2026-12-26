@@ -1,10 +1,10 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:anthorum_core/anthorum_core.dart';
-import '../github/github_client.dart';
+import 'package:anthorum_ui/github_client.dart';
 import '../github/github_projects.dart';
-import '../ds/snack.dart';
-import '../ds/kanban.dart';
-import '../ds/load_view.dart';
+import 'package:anthorum_ui/ds/snack.dart';
+import 'package:anthorum_ui/ds/kanban.dart';
+import 'package:anthorum_ui/ds/load_view.dart';
 
 class GitHubProjectBoard extends StatefulWidget {
   const GitHubProjectBoard({

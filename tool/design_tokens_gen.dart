@@ -29,7 +29,7 @@ double _num(Object? v, String where) {
 Map<String, Object?> _group(Map<String, Object?> t, String name) =>
     (t[name] as Map?)?.cast<String, Object?>() ?? const <String, Object?>{};
 
-/// Dart source of lib/ds/tokens.g.dart for the decoded design/tokens/tokens.json.
+/// Dart source of packages/anthorum_ui/lib/ds/tokens.g.dart for the decoded design/tokens/tokens.json.
 String generateTokensDart(Map<String, Object?> tokens) {
   for (final k in tokens.keys) {
     if (k != r'$schema' &&
@@ -136,7 +136,7 @@ void main(List<String> args) {
       (jsonDecode(File('design/tokens/tokens.json').readAsStringSync()) as Map)
           .cast<String, Object?>();
   final text = generateTokensDart(tokens);
-  final file = File('lib/ds/tokens.g.dart');
+  final file = File('packages/anthorum_ui/lib/ds/tokens.g.dart');
   if (args.contains('--check')) {
     if (!file.existsSync() || file.readAsStringSync() != text) {
       stderr.writeln(

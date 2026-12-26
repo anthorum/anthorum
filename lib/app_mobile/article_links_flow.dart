@@ -1,4 +1,15 @@
-part of '../app_mobile.dart';
+import 'dart:async';
+import 'dart:convert';
+
+import 'package:anthorum_core/enrich.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../article_jobs.dart';
+import 'package:anthorum_ui/ds/snack.dart';
+import '../models.dart';
+import '../rich_editor.dart';
+import '../vault.dart';
+import 'home_flow.dart';
 
 /// Pages that are never articles: sign-ins, searches, access errors, images.
 /// Same rule as `_NOT_ARTICLES` in tool/enrich_worker.py.
@@ -8,10 +19,27 @@ final _notArticles = RegExp(
   caseSensitive: false,
 );
 
+/// What [ArticleLinksFlow] needs from the home screen besides [HomeHost].
+abstract interface class ArticleLinksHost implements HomeHost {
+  bool get enrichAutoWrite;
+
+  Future<void> refreshArticleJobs();
+
+  AnthorumEditingController get richController;
+
+  void showProcessingQueued();
+
+  String? get webSaver;
+}
+
 /// Links typed in the journal become articles (through the existing article
 /// pipeline), and each bare link then becomes a link to its article.
-extension _ArticleLinksFlow on _HomeScreenState {
-  Future<void> _relinkFinishedArticles(
+class ArticleLinksFlow extends HomeFlow<ArticleLinksHost> {
+  ArticleLinksFlow(super.home);
+
+  DateTime? _articleRelinkAt;
+
+  Future<void> relinkFinishedArticles(
     Vault v,
     List<ArticleJob> before,
     List<ArticleJob> after,
@@ -33,7 +61,7 @@ extension _ArticleLinksFlow on _HomeScreenState {
     }
     for (final origin in origins) {
       try {
-        await _relinkArticles(v, only: origin);
+        await relinkArticles(v, only: origin);
       } catch (error) {
         debugPrint('Could not relink finished articles: $error');
       }
@@ -43,31 +71,31 @@ extension _ArticleLinksFlow on _HomeScreenState {
   /// Magic > Save links as articles: the bare links in the selection (in the
   /// whole note when nothing is selected) are queued for the article worker;
   /// links whose article is already done are replaced at once.
-  Future<void> _saveLinksAsArticles() async {
+  Future<void> saveLinksAsArticles() async {
     final v = vault;
     final path = note;
     if (v == null || path == null) return;
-    if (dirty && !await _save(syncAfter: false)) return;
-    final selected = richController.selectedPlainText;
+    if (dirty && !await save(syncAfter: false)) return;
+    final selected = home.richController.selectedPlainText;
     final urls = {
       for (final link in bareLinks(workspace.source))
         if (selected.isEmpty || selected.contains(link.url)) link.url,
     };
-    final relinked = await _relinkArticles(v, only: path);
+    final relinked = await relinkArticles(v, only: path);
     var queued = 0;
     for (final url in urls) {
       if (_notArticles.hasMatch(url)) continue;
       final job = SharedArticle(url, origin: path);
       if (await v.storage.exists(job.path)) continue;
-      await job.enqueue(v.storage, device: _webSaver);
+      await job.enqueue(v.storage, device: home.webSaver);
       v.restoreWriteMarkers(job.path, stale: false, pendingSync: true);
       queued++;
     }
-    if (!mounted) return;
+    if (!context.mounted) return;
     if (queued > 0) {
       workspace.queueCloudSync();
-      unawaited(_refreshArticleJobs());
-      _showProcessingQueued();
+      unawaited(home.refreshArticleJobs());
+      home.showProcessingQueued();
       return;
     }
     showSnack(
@@ -85,7 +113,7 @@ extension _ArticleLinksFlow on _HomeScreenState {
   /// device. [only] is a user action on that note, today included.
   // ponytail: reads every job file; index jobs by origin if the folder grows
   // past a few thousand.
-  Future<int> _relinkArticles(Vault v, {String? only}) async {
+  Future<int> relinkArticles(Vault v, {String? only}) async {
     final currentIndex = index;
     const directory = '_system/jobs/articles';
     if (currentIndex == null || !await v.storage.exists(directory)) return 0;
@@ -134,15 +162,15 @@ extension _ArticleLinksFlow on _HomeScreenState {
   }
 
   /// Desktop: at most every 5 minutes, whenever the workspace changes.
-  void _queueArticleRelink() {
+  void queueArticleRelink() {
     final v = vault;
-    if (v == null || !_enrichAutoWrite) return;
+    if (v == null || !home.enrichAutoWrite) return;
     final now = DateTime.now();
     if (_articleRelinkAt case final last?
         when now.difference(last) < const Duration(minutes: 5)) {
       return;
     }
     _articleRelinkAt = now;
-    unawaited(_relinkArticles(v).catchError((_) => 0));
+    unawaited(relinkArticles(v).catchError((_) => 0));
   }
 }

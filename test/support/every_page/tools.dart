@@ -5,12 +5,12 @@ import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:anthorum/github/github_auth.dart';
-import 'package:anthorum/github/github_client.dart';
+import 'package:anthorum_ui/github_client.dart';
 import 'package:anthorum/image_crop.dart';
-import 'package:anthorum/scan/scan_camera.dart';
-import 'package:anthorum/scan/scan_capture.dart';
-import 'package:anthorum/scan/scan_review.dart';
-import 'package:anthorum/scan/scan_screens.dart';
+import 'package:anthorum_digitisation/src/scan_camera.dart';
+import 'package:anthorum_digitisation/src/scan_capture.dart';
+import 'package:anthorum_digitisation/src/scan_review.dart';
+import 'package:anthorum_digitisation/src/scan_screens.dart';
 import 'package:anthorum/vault.dart';
 import 'package:anthorum/widgets/audio_note_screen.dart';
 import 'package:anthorum/widgets/audio_sheets.dart';

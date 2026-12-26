@@ -4,7 +4,7 @@ import 'dart:io';
 
 import 'package:drift/drift.dart' show Variable;
 import 'package:flutter/foundation.dart';
-import 'surfaces.dart';
+import 'package:anthorum_ui/surfaces.dart';
 import 'package:crypto/crypto.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:anthorum_core/helper_name.dart';
@@ -73,14 +73,16 @@ import 'package:anthorum_core/anthorum_core.dart'
 import 'bot_vault/decisions.dart' show checkBotManifest;
 import 'calendar_feeds.dart';
 import 'calendar_link.dart';
-import 'diagnostics/app_log.dart';
-import 'error_text.dart';
+import 'package:anthorum_ui/diagnostics/app_log.dart';
+import 'package:anthorum_ui/error_text.dart';
 import 'github/github_auth.dart';
-import 'github/github_client.dart';
+import 'package:anthorum_ui/github_client.dart';
 import 'github/github_outbox.dart';
 import 'github/module_updates.dart';
-import 'olt/olt_client.dart';
+import 'package:anthorum_ui/extension.dart';
+import 'extensions.dart';
 import 'play_build.dart';
+import 'retrieval/hybrid_search.dart' show withRecentResults;
 import 'retrieval/recent_writes.dart';
 import 'package:anthorum_core/anthorum_core.dart'
     show ShareSpaceRecord, isSharedPath, readShareSpace;
@@ -92,10 +94,10 @@ import 'package:anthorum_core/anthorum_core.dart'
         partOfTargets,
         partOfValue;
 import 'github/mount_fetcher.dart';
-import 'kind_registry.dart';
+import 'package:anthorum_ui/kind_registry.dart';
 import 'live/live_session.dart';
 import 'live/live_text.dart';
-import 'kind_icons.dart';
+import 'package:anthorum_ui/kind_icons.dart';
 import 'database/note_persistence.dart';
 import 'database/revision_publisher.dart';
 import 'database/anthorum_database.dart';
@@ -109,7 +111,7 @@ import 'nextcloud_sync/push_client.dart';
 import 'nextcloud_sync/vault_hint.dart';
 import 'package:anthorum_core/validation.dart';
 import 'scanner.dart';
-import 'settings_path.dart';
+import 'package:anthorum_ui/settings_path.dart';
 import 'package:anthorum_core/search_index.dart';
 import 'task_scheduler.dart';
 import 'unsaved_text.dart';
@@ -117,7 +119,7 @@ import 'anthorum_assets.dart';
 import 'vault.dart';
 import 'vault_lock.dart';
 import 'vault_registry.dart';
-import 'vault_storage.dart';
+import 'package:anthorum_ui/vault_storage.dart';
 import 'vault_watcher.dart';
 import 'typst_body_check.dart';
 import 'vault_worker.dart';
@@ -126,7 +128,7 @@ import 'thesis/project_bibliography.dart';
 import 'short_command_registry.dart';
 import 'package:anthorum_core/values.dart';
 import 'heal_card.dart';
-import 'desktop.dart';
+import 'package:anthorum_ui/desktop.dart';
 import 'package:anthorum/stay_awake.dart';
 
 part 'workspace_heal.dart';
@@ -161,10 +163,15 @@ class WorkspaceController extends ChangeNotifier {
     this.githubClientFactory,
     this.mountCacheDirectory,
     this.unsavedFolder,
-    this.hasOltSession,
+    this.extensionInUse,
+    this.onDevice = false,
   }) : _reconcileTasks = reconcileTasks ?? taskScheduler.reconcile,
        _now = now ?? DateTime.now,
        _useForegroundService = useForegroundService ?? Platform.isAndroid;
+
+  /// The app a person runs: it watches the vault folder, looks for newer packs
+  /// and does its upkeep by itself. A test turns on the one it needs.
+  final bool onDevice;
 
   final Map<String, ModulePack> moduleUpdates = {};
   Future<void>? _moduleCheck;
@@ -187,10 +194,10 @@ class WorkspaceController extends ChangeNotifier {
   /// Where [keepUnsaved] writes; the app's own folder when null.
   final Directory? unsavedFolder;
 
-  /// Whether this device holds an OpenLabTwin sign-in. A vault that has not
-  /// chosen yet turns OpenLabTwin on when it does, so a lab user keeps it
-  /// after the update that made it optional (EXT.3).
-  final Future<bool> Function()? hasOltSession;
+  /// Stands in for [AppExtension.inUse]. A vault that has not chosen yet
+  /// turns an extension on that this device already uses, so a lab user keeps
+  /// OpenLabTwin after the update that made it optional (EXT.3).
+  final Future<bool> Function(AppExtension extension)? extensionInUse;
 
   /// The optional built-in extensions switched on in the open vault (EXT.3).
   final enabledExtensions = ValueNotifier<Set<String>>(const {});
@@ -202,24 +209,22 @@ class WorkspaceController extends ChangeNotifier {
   /// Whether GitHub shows where it is not used yet: the Developer extension.
   bool get githubTools => shows(Surface.boardGitHub);
 
-  Future<bool> _oltSignedIn() async {
+  /// Turns [extension] on for a vault that has not chosen yet when this
+  /// device already uses it (EXT.3).
+  Future<void> _adoptExtension(
+    AppExtension extension,
+    Vault opened,
+    int generation,
+  ) async {
     try {
-      return await (hasOltSession ??
-          () async => (await oltClient.session) != null)();
-    } catch (_) {
-      return false;
-    }
-  }
-
-  /// Turns OpenLabTwin on for a vault that has not chosen yet when this
-  /// device is signed in to it (EXT.3).
-  Future<void> _adoptOltSignIn(Vault opened, int generation) async {
-    if (!await _oltSignedIn() || !_owns(opened, generation)) return;
-    try {
-      if ((await readExtensionChoices(opened.storage)).containsKey('olt')) {
+      if (!await (extensionInUse?.call(extension) ?? extension.inUse) ||
+          !_owns(opened, generation) ||
+          (await readExtensionChoices(
+            opened.storage,
+          )).containsKey(extension.id)) {
         return;
       }
-      await setExtensionEnabled('olt', true);
+      await setExtensionEnabled(extension.id, true);
     } catch (_) {
       // The switch on the Extensions page still works.
     }
@@ -569,8 +574,7 @@ class WorkspaceController extends ChangeNotifier {
   int _vaultGeneration = 0;
   bool _autoClusterStarted = false;
   @visibleForTesting
-  bool autoCluster =
-      !Platform.environment.containsKey('FLUTTER_TEST') && isDesktopPlatform;
+  late bool autoCluster = onDevice && isDesktopPlatform;
   // Read at vault open and after a recluster, never per edit: refreshDerived
   // runs on every change and must not do file I/O.
   Map<String, List<String>>? _clusterSnapshot;
@@ -844,6 +848,10 @@ class WorkspaceController extends ChangeNotifier {
   Timer? _cloudAutosave;
   @visibleForTesting
   static Duration cloudAutosaveInterval = const Duration(minutes: 2);
+
+  /// Edits to GitHub pages go out together, this long after the last one.
+  @visibleForTesting
+  static Duration githubPushDelay = const Duration(seconds: 30);
   DateTime? _lastAutosaveSyncAt;
   DateTime? _firstTransientFailureAt;
   int _transientFailures = 0;
@@ -953,6 +961,10 @@ class WorkspaceController extends ChangeNotifier {
 
   Future<bool> save({bool syncAfter = true}) => _save(syncAfter: syncAfter);
 
+  /// How long a refused save waits for its next try.
+  @visibleForTesting
+  Duration saveRetry = const Duration(seconds: 20);
+
   UnsavedTextStore? _unsaved;
   @visibleForTesting
   set unsavedStore(UnsavedTextStore value) => _unsaved = value;
@@ -1054,9 +1066,12 @@ class WorkspaceController extends ChangeNotifier {
         opened.storage,
         domains: domains,
       );
-      if (extensionOffered('olt') && !choices.containsKey('olt')) {
-        // In the background: a keychain read must not hold up the registry.
-        unawaited(_adoptOltSignIn(opened, generation));
+      for (final extension in appExtensions) {
+        if (extensionOffered(extension.id) &&
+            !choices.containsKey(extension.id)) {
+          // In the background: a keychain read must not hold up the registry.
+          unawaited(_adoptExtension(extension, opened, generation));
+        }
       }
       final commands = await loadShortCommands(opened.storage);
       if (_owns(opened, generation)) {
@@ -1265,6 +1280,11 @@ class WorkspaceController extends ChangeNotifier {
     _renameTail = operation.then<void>((_) {});
     return operation;
   }
+
+  /// Runs after the first index pass of an opened vault, in turn with the
+  /// renames of this start.
+  Future<void> _finishLeftRenames(Vault opened, int generation) => _renameTail =
+      _renameTail.then((_) => _finishRenamedLinks(opened, generation));
 
   Future<DuplicateMergePreview> previewDuplicateMerge(
     String survivor,
@@ -1553,6 +1573,16 @@ class WorkspaceController extends ChangeNotifier {
     return changed;
   }
 
+  /// Indexes again, for a failed index and for "Try again" on pages that are
+  /// kept from the engine.
+  Future<void> readAgain(List<PkmsProblem> problems) async {
+    await vault?.retryPageReads([
+      for (final problem in problems)
+        if (problem.code == 'metadata-query-skipped') problem.subject,
+    ]);
+    await refreshIndex(always: true);
+  }
+
   /// [always] runs the scan even when the editor-revision guard says nothing
   /// was saved — for vault mutations the editor never sees (imports, deletes,
   /// bulk repairs). It does *not* disable the mtime+size scan cache: an
@@ -1570,7 +1600,7 @@ class WorkspaceController extends ChangeNotifier {
       status = _mountWarning!;
       notifyListeners();
     }
-    if (updateStatus && !Platform.environment.containsKey('FLUTTER_TEST')) {
+    if (updateStatus && onDevice) {
       unawaited(healTier1IfDue().then<void>((_) {}, onError: (_, _) {}));
     }
   }
@@ -1580,7 +1610,7 @@ class WorkspaceController extends ChangeNotifier {
   /// Desktop apps watch the vault folder so notes written by other tools
   /// show up while the window stays in front. Off in widget tests, which
   /// open many short-lived vaults; a test that needs it turns it on.
-  bool watchVaultFolder = !Platform.environment.containsKey('FLUTTER_TEST');
+  late bool watchVaultFolder = onDevice;
 
   void _startVaultWatch(Vault opened, VaultStorage storage, int generation) {
     _stopVaultWatch();
@@ -2083,12 +2113,42 @@ class WorkspaceController extends ChangeNotifier {
   /// On the worker path it is a message round-trip; on the in-process path (an
   /// explicit [inspector], i.e. tests) it queries the local [searchIndex]. Async
   /// either way so callers do not have to know which.
+  /// The one word search: the Search screen and the Library ask here. It finds
+  /// what the last scan read and the pages written since.
   Future<List<PkmsSearchResult>> searchNotes(
     String query, {
     String? tag,
     String? status,
     int limit = 50,
   }) async {
+    List<PkmsSearchResult> found;
+    try {
+      found = await _searchIndexed(query, tag, status, limit);
+    } on VaultWorkerStopped {
+      // One more try: a new worker takes the place of the one that stopped.
+      found = await _searchIndexed(query, tag, status, limit);
+    }
+    final merged = withRecentResults(
+      found.where((hit) {
+        if (recentWrites.isDeleted(hit.path)) return false;
+        // The page's new text is searched below; its tasks and a list of all
+        // pages are not.
+        return hit.kind == 'task' ||
+            query.trim().isEmpty ||
+            recentWrites.sourceFor(hit.path) == null;
+      }),
+      recentWrites.search(query, tag: tag, status: status),
+      query,
+    );
+    return merged.take(limit).toList();
+  }
+
+  Future<List<PkmsSearchResult>> _searchIndexed(
+    String query,
+    String? tag,
+    String? status,
+    int limit,
+  ) async {
     final worker = await _livingWorker();
     if (worker == null) {
       return searchIndex.search(query, tag: tag, status: status, limit: limit);
@@ -2254,7 +2314,7 @@ String friendlySyncError(Object error, {bool peer = false}) {
 }
 
 /// Top-level entry for `compute()` — runs community detection off the UI
-/// thread. Mirrors `runForceLayout` in lib/graph.dart. `computeCommunities` is
+/// thread. Mirrors `runForceLayout` in packages/anthorum_ui/lib/graph.dart. `computeCommunities` is
 /// deterministic and touches nothing but its argument, so it is isolate-safe.
 CommunityMap computeCommunitiesIsolate(VaultIndex index) =>
     computeCommunities(index);

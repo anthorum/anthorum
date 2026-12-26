@@ -2,7 +2,7 @@
  "name": "Family tree life lines · Dark",
  "page": "Main pages",
  "mode": "dark",
- "source": "lib/widgets/family_life_lines.dart + lib/widgets/family_tree_view.dart",
+ "source": "packages/anthorum_family_tree/lib/src/family_life_lines.dart + packages/anthorum_family_tree/lib/src/family_tree_view.dart",
  "slot": 147,
  "top": [
   {

@@ -41,13 +41,16 @@ extension _NavigationFlow on _HomeScreenState {
       context: context,
       builder: (context) => AlertDialog(
         title: const Text('Edit cell'),
-        content: TextFormField(
-          key: const Key('table-cell-field'),
-          initialValue: draft,
-          autofocus: true,
-          onChanged: (value) => draft = value,
-          decoration: const InputDecoration(border: kFieldBorder),
-          onFieldSubmitted: (value) => Navigator.pop(context, value),
+        content: Semantics(
+          label: 'Cell',
+          child: TextFormField(
+            key: const Key('table-cell-field'),
+            initialValue: draft,
+            autofocus: true,
+            onChanged: (value) => draft = value,
+            decoration: const InputDecoration(border: kFieldBorder),
+            onFieldSubmitted: (value) => Navigator.pop(context, value),
+          ),
         ),
         actions: [
           TextButton(
@@ -191,12 +194,12 @@ extension _NavigationFlow on _HomeScreenState {
   }) async {
     source = source.trim();
     if (source.startsWith('#draft[') && allowEdit && protectedId != null) {
-      await _editDraftNote(protectedId);
+      await _magic.editDraftNote(protectedId);
       return;
     }
     if (startsWithHelperCall(source, 'passage')) {
       final passage = parsePassages(source).firstOrNull;
-      final paper = _currentNoteRef();
+      final paper = _magic.currentNoteRef();
       if (passage == null || paper == null || paper.kind != 'paper') return;
       final primary = paper.properties['pdf-primary'];
       final pdfPath =
@@ -207,13 +210,13 @@ extension _NavigationFlow on _HomeScreenState {
                         .firstOrNull)
               ?.replaceFirst(RegExp(r'^/+'), '');
       if (pdfPath != null) {
-        await _openAttachment(pdfPath, initialPassage: passage);
+        await _attachments.openAttachment(pdfPath, initialPassage: passage);
       }
       return;
     }
     final attachment = tappedAttachmentPath(source);
     if (attachment != null) {
-      await _openAttachment(attachment);
+      await _attachments.openAttachment(attachment);
       return;
     }
     final match = RegExp(
@@ -300,7 +303,9 @@ extension _NavigationFlow on _HomeScreenState {
       r'^#(?:tylog|anthorum)\.tag\("((?:\\.|[^"\\])*)"\)$',
     ).firstMatch(source)?.group(1);
     if (tag != null) {
-      await _showKnowledge(initialQuery: '#${unescapeTypstString(tag)}');
+      await _knowledge.showKnowledge(
+        initialQuery: '#${unescapeTypstString(tag)}',
+      );
       return;
     }
     if (allowEdit && protectedId != null) {
@@ -321,7 +326,9 @@ extension _NavigationFlow on _HomeScreenState {
       await _openNote(paper.path);
       return;
     }
-    final entry = (await _bibEntries()).where((e) => e.key == key).firstOrNull;
+    final entry = (await _addToNote.bibEntries())
+        .where((e) => e.key == key)
+        .firstOrNull;
     if (!mounted) return;
     final create = await showDialog<bool>(
       context: context,
@@ -487,16 +494,19 @@ extension _NavigationFlow on _HomeScreenState {
         title: const Text('Edit Typst block'),
         content: SizedBox(
           width: 640,
-          child: TextField(
-            controller: input,
-            autofocus: true,
-            minLines: 5,
-            maxLines: 16,
-            style: const TextStyle(
-              fontFamily: kMonoFontFamily,
-              fontFamilyFallback: kMonoFontFallback,
+          child: Semantics(
+            label: 'Typst source',
+            child: TextField(
+              controller: input,
+              autofocus: true,
+              minLines: 5,
+              maxLines: 16,
+              style: const TextStyle(
+                fontFamily: kMonoFontFamily,
+                fontFamilyFallback: kMonoFontFallback,
+              ),
+              decoration: const InputDecoration(border: kFieldBorder),
             ),
-            decoration: const InputDecoration(border: kFieldBorder),
           ),
         ),
         actions: [
@@ -613,7 +623,7 @@ extension _NavigationFlow on _HomeScreenState {
       unawaited(
         vaultRegistry!
             .recordOpen(entry, path, fallbackProgress: synced)
-            .then((_) => _writeReadingFile()),
+            .then((_) => _reading.writeReadingFile()),
       );
     }
     return true;

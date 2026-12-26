@@ -1,26 +1,48 @@
-part of '../app_mobile.dart';
+import 'dart:async';
+
+import 'package:material_ui/material_ui.dart';
+
+import 'package:anthorum_ui/ds/snack.dart';
+import '../due_phrase.dart';
+import '../rich_editor.dart';
+import 'home_flow.dart';
+
+/// What [DueOfferFlow] needs from the home screen besides [HomeHost].
+abstract interface class DueOfferHost implements HomeHost {
+  void acceptRichSource(String source);
+
+  String get mode;
+
+  AnthorumEditingController get richController;
+}
 
 /// Offers to make a task of a line that names a deadline in plain words
 /// ("Essay on Bauhaus due tomorrow"), so a task with a date needs no syntax
 /// (persona night N-003). One offer per line text and page; nothing changes
 /// until the person taps "Make task".
-extension _DueOfferFlow on _HomeScreenState {
-  void _scheduleDueOffer() {
-    _dueOfferTimer?.cancel();
-    if (mode != 'normal' || vault == null) return;
-    _dueOfferTimer = Timer(const Duration(milliseconds: 1200), _offerDueTask);
+class DueOfferFlow extends HomeFlow<DueOfferHost> {
+  DueOfferFlow(super.home);
+
+  Timer? dueOfferTimer;
+
+  final _dueOffered = <String>{};
+
+  void scheduleDueOffer() {
+    dueOfferTimer?.cancel();
+    if (home.mode != 'normal' || vault == null) return;
+    dueOfferTimer = Timer(const Duration(milliseconds: 1200), _offerDueTask);
   }
 
   void _offerDueTask() {
-    if (!mounted || mode != 'normal') return;
+    if (!mounted || home.mode != 'normal') return;
     final path = note;
-    if (path == null || richController.currentTaskBlockId != null) return;
+    if (path == null || home.richController.currentTaskBlockId != null) return;
     final now = DateTime.now();
     String? line;
     DueLine? due;
-    final selection = richController.selection;
+    final selection = home.richController.selection;
     for (final candidate in caretLines(
-      richController.text,
+      home.richController.text,
       selection.isValid ? selection.extentOffset : null,
     )) {
       due = findDueLine(candidate, now);
@@ -46,22 +68,22 @@ extension _DueOfferFlow on _HomeScreenState {
   }
 
   Future<void> _makeDueTask(String path, String line, DueLine due) async {
-    final allocate = richController.nextTaskId;
+    final allocate = home.richController.nextTaskId;
     if (allocate == null || note != path) return;
     try {
       final id = await allocate(due.text);
-      if (!mounted || note != path) return;
-      final source = richController.document.toSource();
+      if (!context.mounted || note != path) return;
+      final source = home.richController.document.toSource();
       final updated = replaceLineWithTask(source, line, due, id);
       if (updated == null) {
         showSnack(context, 'That line has changed. Nothing was made.');
         return;
       }
-      richController.loadSource(updated);
-      _acceptRichSource(updated);
-      _rebuild(() {});
+      home.richController.loadSource(updated);
+      home.acceptRichSource(updated);
+      rebuild(() {});
     } catch (error, stack) {
-      if (!mounted) return;
+      if (!context.mounted) return;
       showError(
         ScaffoldMessenger.of(context),
         'make the task',

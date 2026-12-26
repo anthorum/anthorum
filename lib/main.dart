@@ -6,7 +6,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:just_audio_media_kit/just_audio_media_kit.dart';
 
 import 'app_mobile.dart';
-import 'diagnostics/app_log.dart';
+import 'package:anthorum_ui/diagnostics/app_log.dart';
 import 'diagnostics/jank_monitor.dart';
 import 'diagnostics/startup_trace.dart';
 // Not used by the UI: pulls vaultServiceMain into the compiled program so the
@@ -15,12 +15,12 @@ import 'diagnostics/startup_trace.dart';
 // ignore: unused_import
 import 'vault_service.dart';
 import 'open_requests.dart';
-import 'anthorum_home.dart';
+import 'package:anthorum_ui/anthorum_home.dart';
 import 'cli_setup.dart';
 import 'legacy_data.dart';
 import 'rich_editor.dart' show debugEnableEditorWindow;
 import 'widgets/fold_store.dart';
-import 'widgets/picture_split.dart';
+import 'package:anthorum_ui/widgets/picture_split.dart';
 export 'app_mobile.dart';
 
 void main([List<String> arguments = const []]) {
@@ -74,5 +74,5 @@ void main([List<String> arguments = const []]) {
       onError: (_) {},
     ),
   );
-  runApp(const AnthorumApp());
+  runApp(const AnthorumApp(onDevice: true));
 }

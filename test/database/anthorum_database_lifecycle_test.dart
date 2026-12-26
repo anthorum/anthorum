@@ -6,12 +6,12 @@ import 'package:drift/native.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:anthorum/app_mobile.dart';
-import 'package:anthorum/table/database_controller.dart';
+import 'package:anthorum_ui/table/database_controller.dart';
 import 'package:anthorum/table/note_table_source.dart';
-import 'package:anthorum/table/record_peek.dart';
+import 'package:anthorum_ui/table/record_peek.dart';
 import 'package:anthorum/unsaved_text.dart';
 import 'package:anthorum/vault_registry.dart';
-import '../w80/open_page.dart';
+import '../support/open_page.dart';
 import 'package:anthorum/database/anthorum_database.dart';
 
 void main() {
@@ -155,6 +155,32 @@ void main() {
     );
     await tester.pump(const Duration(seconds: 3));
     expect(await exit, AppExitResponse.exit);
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('a refused last save asks before the app quits', (tester) async {
+    final home = await openPage(tester, title: 'Page');
+    home.richController.value = const TextEditingValue(
+      text: 'Words that find no room',
+      selection: TextSelection.collapsed(offset: 23),
+    );
+    (home.workspace.vault.storage as dynamic).full = true;
+    final WidgetsBindingObserver observer = home;
+
+    final first = observer.didRequestAppExit();
+    await tester.pumpAndSettle();
+    expect(find.text('Quit without saving?'), findsOneWidget);
+    await tester.tap(find.text('Cancel'));
+    await tester.pumpAndSettle();
+    expect(await first, AppExitResponse.cancel);
+    expect((home as dynamic).richController.text, contains('find no room'));
+
+    final second = observer.didRequestAppExit();
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Quit'));
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 3));
+    expect(await second, AppExitResponse.exit);
     await tester.pumpWidget(const SizedBox());
   });
 

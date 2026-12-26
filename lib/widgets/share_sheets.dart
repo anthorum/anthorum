@@ -10,16 +10,16 @@ import 'package:anthorum_core/anthorum_core.dart'
         shareAiHelpKey,
         shareReadsScreenshots;
 
-import '../diagnostics/app_log.dart';
-import '../error_text.dart';
+import 'package:anthorum_ui/diagnostics/app_log.dart';
+import 'package:anthorum_ui/error_text.dart';
 import '../share_spaces.dart' show SharePreview, sharedSpaceSubtitle;
-import '../ds/app_icons.dart';
-import '../ds/constants.dart';
-import '../ds/app_section.dart';
-import '../ds/app_sheet.dart';
-import '../ds/app_tile.dart';
-import '../ds/remove_asks.dart';
-import '../ds/snack.dart';
+import 'package:anthorum_ui/ds/app_icons.dart';
+import 'package:anthorum_ui/ds/constants.dart';
+import 'package:anthorum_ui/ds/app_section.dart';
+import 'package:anthorum_ui/ds/app_sheet.dart';
+import 'package:anthorum_ui/ds/app_tile.dart';
+import 'package:anthorum_ui/ds/remove_asks.dart';
+import 'package:anthorum_ui/ds/snack.dart';
 
 /// Says why [doing] failed. A [StateError] of the sharing code carries a
 /// reason written for the reader ("A newer version is already installed").
@@ -233,6 +233,10 @@ class _ShareEditorSheetState extends State<ShareEditorSheet> {
   Timer? _typing;
   int _request = 0;
 
+  /// Send file makes the preview once more before anything leaves.
+  bool _checking = false;
+  bool _listChanged = false;
+
   /// Why the last preview could not be made.
   String? _failed;
 
@@ -299,11 +303,36 @@ class _ShareEditorSheetState extends State<ShareEditorSheet> {
     }
     if (mounted && request == _request) {
       setState(() {
+        if (_previewOf != _choices(record)) _listChanged = false;
         _preview = preview;
         _failed = failed;
         _previewOf = _choices(record);
       });
     }
+  }
+
+  /// Sends only when the list made now is the one [shown].
+  Future<void> _send(SharePreview shown) async {
+    setState(() {
+      _checking = true;
+      _listChanged = false;
+    });
+    final request = _request + 1;
+    await _refresh();
+    if (!mounted) return;
+    setState(() => _checking = false);
+    final now = _previewOf == _choices(_record) ? _preview : null;
+    // Closed meanwhile, or the choices changed: nothing is sent.
+    if (now == null ||
+        request != _request ||
+        !(ModalRoute.of(context)?.isCurrent ?? false)) {
+      return;
+    }
+    if (now.fingerprint != shown.fingerprint) {
+      setState(() => _listChanged = true);
+      return;
+    }
+    Navigator.pop(context, (record: _record, action: ShareEditAction.send));
   }
 
   void _tagsChanged(String _) {
@@ -336,12 +365,10 @@ class _ShareEditorSheetState extends State<ShareEditorSheet> {
           ),
           const SizedBox(width: kSpace8),
           FilledButton(
-            onPressed: preview == null || preview.plan.notes.isEmpty
+            onPressed:
+                preview == null || preview.plan.notes.isEmpty || _checking
                 ? null
-                : () => Navigator.pop(context, (
-                    record: _record,
-                    action: ShareEditAction.send,
-                  )),
+                : () => _send(preview),
             child: const Text('Send file'),
           ),
         ],
@@ -451,6 +478,11 @@ class _ShareEditorSheetState extends State<ShareEditorSheet> {
                 child: LinearProgressIndicator(),
               )
             else ...[
+              if (_listChanged)
+                _Line(
+                  'The list has changed. Check it, then send.',
+                  color: theme.colorScheme.error,
+                ),
               _Line(preview.contents),
               for (final line in preview.changes) _Line(line),
               for (final line in preview.warnings)

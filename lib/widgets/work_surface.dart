@@ -1,4 +1,4 @@
-import '../github/github_client.dart';
+import 'package:anthorum_ui/github_client.dart';
 import 'dart:async';
 import 'package:anthorum_core/anthorum_core.dart' show VaultStorage, Board;
 import 'boards_tab.dart';
@@ -7,7 +7,7 @@ import 'agenda_timeline.dart';
 import 'article_list.dart';
 import 'screenshot_list.dart';
 import 'audio_shelf.dart' show ListHost;
-import '../ds/app_icons.dart';
+import 'package:anthorum_ui/ds/app_icons.dart';
 import 'note_list.dart';
 
 import 'package:material_ui/material_ui.dart';
@@ -16,13 +16,13 @@ import '../index_views.dart';
 import '../models.dart';
 import '../controlled_editor.dart' show localTime;
 import '../article_jobs.dart';
-import '../surfaces.dart' show Surface;
-import '../table/list_shell.dart'
+import 'package:anthorum_ui/surfaces.dart' show Surface;
+import 'package:anthorum_ui/table/list_shell.dart'
     show ListAction, ListActionsButton, ListHeading, listActionItems;
 import 'calendar_tab.dart';
-import '../ds/constants.dart';
-import '../ds/kind_menu.dart';
-import '../date_format.dart';
+import 'package:anthorum_ui/ds/constants.dart';
+import 'package:anthorum_ui/ds/kind_menu.dart';
+import 'package:anthorum_ui/date_format.dart';
 import 'task_row.dart';
 import '../task_agenda.dart';
 import 'task_list.dart';
@@ -416,7 +416,6 @@ class LibraryView extends StatelessWidget {
     this.onRecordAudio,
     this.onImportAudio,
     required this.index,
-    this.pagedNotes,
     this.initialTab = Surface.libraryNotes,
     this.searchOpen = false,
     this.searchReady = true,
@@ -486,7 +485,6 @@ class LibraryView extends StatelessWidget {
   final Surface initialTab;
   final ValueChanged<Surface>? onTabChanged;
   final VaultIndex? index;
-  final List<NoteRef>? pagedNotes;
   final List<ArticleJob> articleJobs;
 
   /// Derived once per index by the controller, not per build.
@@ -616,7 +614,7 @@ class LibraryView extends StatelessWidget {
   );
 
   List<NoteRef> _ofKind(String kind) =>
-      pagedNotes ?? index?.notesOfKindView(kind) ?? const <NoteRef>[];
+      index?.notesOfKindView(kind) ?? const <NoteRef>[];
 
   Widget _page(Surface tab) => switch (tab) {
     Surface.libraryNotes => NoteList(
@@ -630,7 +628,6 @@ class LibraryView extends StatelessWidget {
       searchPaths: searchPaths,
       searchRevision: searchRevision,
       index: index,
-      pagedNotes: pagedNotes,
       favoriteIds: favoriteIds,
       recentPaths: recentPaths,
       indexing: indexing,

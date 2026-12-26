@@ -1,0 +1,132 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:anthorum_ui/table/database_controller.dart';
+import 'package:anthorum_ui/table/database_screen.dart';
+import 'package:anthorum_ui/table/database_view_store.dart';
+import 'package:anthorum_ui/table/table_grid.dart';
+import 'package:anthorum_ui/ds/record_card.dart';
+import 'package:anthorum_core/table.dart';
+import '../support/choose_layout.dart';
+import '../support/load_only_source.dart';
+import '../support/mem_storage.dart';
+
+class _Source extends LoadOnlySource {
+  @override
+  Future<TableData> load() async => const TableData(
+    title: 'People',
+    columns: [
+      TableColumn('Name', ColumnType.text),
+      TableColumn('Role', ColumnType.select, options: ['Engineer', 'Designer']),
+      TableColumn('Organization', ColumnType.entity),
+    ],
+    rows: [
+      ['Ana', 'Engineer', ''],
+      ['Bo', 'Designer', '[[org|Northwind]]'],
+      ['Cal', '', ''],
+    ],
+  );
+}
+
+Future<DatabaseController> _controller() async {
+  final controller = DatabaseController(_Source());
+  await controller.load();
+  addTearDown(controller.dispose);
+  return controller;
+}
+
+Future<void> _pump(
+  WidgetTester tester,
+  DatabaseController controller, {
+  ViewLayout layout = ViewLayout.cards,
+  DatabaseViewStore? store,
+}) async {
+  tester.view.physicalSize = const Size(800, 3000);
+  tester.view.devicePixelRatio = 1;
+  addTearDown(tester.view.reset);
+  await tester.pumpWidget(
+    MaterialApp(
+      home: Scaffold(
+        body: DatabaseScreen(
+          controller: controller,
+          title: 'People',
+          icon: Icons.people,
+          initialLayout: layout,
+          store: store,
+        ),
+      ),
+    ),
+  );
+  await tester.pumpAndSettle();
+}
+
+Future<void> _tapChip(WidgetTester tester, String key) async {
+  await tester.tap(find.byKey(Key(key)));
+  await tester.pumpAndSettle();
+}
+
+void main() {
+  testWidgets('All clears a quick filter while keeping Board and all records', (
+    tester,
+  ) async {
+    final controller = await _controller();
+    controller.setView(
+      const DatabaseView(id: 'all', name: 'All', group: 'Role'),
+    );
+    await _pump(tester, controller);
+    await chooseLayout(tester, 'Board');
+    expect(find.byKey(const Key('database-board')), findsOneWidget);
+
+    await _tapChip(tester, 'quick-chip-Organization');
+    expect(controller.quickFilter, isNotNull);
+    expect(find.byType(RecordCard), findsNWidgets(2));
+    await _tapChip(tester, 'database-chip-all');
+
+    expect(find.byKey(const Key('database-board')), findsOneWidget);
+    expect(controller.quickFilter, isNull);
+    expect(find.byType(RecordCard), findsNWidgets(3));
+  });
+
+  testWidgets('All clears a quick filter while keeping Table', (tester) async {
+    final controller = await _controller();
+    await _pump(tester, controller);
+    await chooseLayout(tester, 'Table');
+    await _tapChip(tester, 'quick-chip-Organization');
+    await _tapChip(tester, 'database-chip-all');
+
+    expect(find.byType(TableGrid), findsOneWidget);
+    expect(await chosenLayout(tester), ViewLayout.table);
+    expect(controller.quickFilter, isNull);
+  });
+
+  testWidgets('a saved view supplies its layout and All supplies its own', (
+    tester,
+  ) async {
+    final storage = MemStorage();
+    await storage.writeText(
+      DatabaseViewStore.pathFor('people'),
+      '{"schema":1,"views":[{"id":"all","name":"All"},'
+      '{"id":"lab","name":"Lab","layout":"board","group":"Role"}]}',
+    );
+    final store = DatabaseViewStore(storage, 'people');
+    await store.load();
+    final controller = await _controller();
+    await _pump(tester, controller, store: store);
+
+    await _tapChip(tester, 'database-chip-lab');
+    expect(find.byKey(const Key('database-board')), findsOneWidget);
+    await _tapChip(tester, 'database-chip-all');
+    expect(find.byKey(const Key('database-board')), findsNothing);
+    expect(await chosenLayout(tester), ViewLayout.cards);
+  });
+
+  testWidgets('tapping All without a quick filter keeps Board', (tester) async {
+    final controller = await _controller();
+    controller.setView(
+      const DatabaseView(id: 'all', name: 'All', group: 'Role'),
+    );
+    await _pump(tester, controller, layout: ViewLayout.board);
+    expect(find.byKey(const Key('database-board')), findsOneWidget);
+    await _tapChip(tester, 'database-chip-all');
+    expect(find.byKey(const Key('database-board')), findsOneWidget);
+  });
+}

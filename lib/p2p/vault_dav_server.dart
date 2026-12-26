@@ -11,11 +11,12 @@ import 'package:anthorum_core/anthorum_core.dart'
     show DropsFull, dropMaxBytes, encodeDropResults;
 import 'package:anthorum_core/sync_paths.dart';
 
-import '../diagnostics/app_log.dart';
+import 'package:anthorum_ui/diagnostics/app_log.dart';
 import '../sync_paths.dart' show isSyncInternalPath;
 import '../nfc.dart' show nfcPath;
 import '../sync_versions.dart' show keepDeletedCopy;
 import '../write_turns.dart';
+import 'partial_files.dart';
 import 'sync_history.dart';
 
 /// Serves one vault as a minimal WebDAV server on loopback, for a paired P2P
@@ -42,6 +43,7 @@ class VaultDavServer {
     this.onWritten,
     this.onServed,
     this.onExchanged,
+    this.onBigFile,
     this.onConflicts,
     this.onNotify,
     this.onOffer,
@@ -105,6 +107,29 @@ class VaultDavServer {
   })?
   onExchanged;
 
+  /// A paired device sends or takes a big file: [moving] while bytes go over
+  /// the line, then once more without it. [done] is false when the file is not
+  /// whole yet: the line broke, or its last step is still to come.
+  final void Function(String user, {required bool moving, bool done})?
+  onBigFile;
+
+  /// Runs [move] and tells [onBigFile] about it when the file is [big].
+  Future<void> _moving(
+    HttpRequest request,
+    Future<bool> Function() move, {
+    required bool big,
+  }) async {
+    final tell = big ? onBigFile : null;
+    final user = _user(request) ?? '';
+    tell?.call(user, moving: true);
+    var done = false;
+    try {
+      done = await move();
+    } finally {
+      tell?.call(user, moving: false, done: done);
+    }
+  }
+
   /// A paired device tells how many conflicts between the two it holds
   /// (`POST /anthorum-conflicts`, JSON `count`): only the side that runs the
   /// sync records them. Changes nothing here but what the screen says.
@@ -129,6 +154,16 @@ class VaultDavServer {
 
   /// Path of [onUnpair].
   static const unpairPath = '/tylog-unpair';
+
+  /// A big file arrives in as many tries as the connection needs. HEAD on
+  /// [uploadPath] and the file's SHA-256 says how many bytes are here already
+  /// ([uploadLengthHeader]), `PUT` there adds the rest from the byte named in
+  /// the same header, and the file's own PUT, with no body and its hash in
+  /// [uploadHeader], puts it in place. A device without this answers 404 and
+  /// gets the file in one PUT.
+  static const uploadPath = '/anthorum-upload/';
+  static const uploadLengthHeader = 'x-anthorum-upload-length';
+  static const uploadHeader = 'x-anthorum-upload';
 
   /// The share ids a live-share recipient may fetch, or null for a device
   /// paired with the vault. A recipient reaches nothing else: not the vault,
@@ -262,6 +297,13 @@ class VaultDavServer {
         response.statusCode = HttpStatus.noContent;
         return;
       }
+      if (request.uri.path.startsWith(uploadPath)) {
+        await _moving(request, () async {
+          await _upload(request);
+          return false;
+        }, big: request.method == 'PUT');
+        return;
+      }
       final path = _vaultPath(request.uri.path);
       if (path == null) {
         await request.drain<void>();
@@ -275,7 +317,16 @@ class VaultDavServer {
         case 'HEAD':
           await _get(request, path);
         case 'PUT':
-          await _put(request, path);
+          await _moving(
+            request,
+            () async {
+              await _put(request, path);
+              return response.statusCode < 300;
+            },
+            big:
+                request.headers.value(uploadHeader) != null ||
+                request.contentLength >= PartialFiles.minBytes,
+          );
         case 'DELETE':
           await request.drain<void>();
           await inWriteTurn(storage, path, () => _delete(request, path));
@@ -573,9 +624,32 @@ class VaultDavServer {
     if (request.headers.value('X-Hash')?.toLowerCase() == 'sha256') {
       response.headers.set('X-Hash-SHA256', sha256.convert(bytes).toString());
     }
-    response.contentLength = bytes.length;
+    // The rest of a file whose first part the device already has.
+    final from = RegExp(r'^bytes=(\d+)-$')
+        .firstMatch(request.headers.value(HttpHeaders.rangeHeader) ?? '')
+        ?.group(1);
+    final start = int.tryParse(from ?? '') ?? 0;
+    final ifRange = request.headers.value(HttpHeaders.ifRangeHeader);
+    final rest =
+        start > 0 &&
+        start < bytes.length &&
+        ifRange != null &&
+        _norm(ifRange) == _norm(_etag(entry));
+    if (rest) {
+      response.statusCode = HttpStatus.partialContent;
+      response.headers.set(
+        HttpHeaders.contentRangeHeader,
+        'bytes $start-${bytes.length - 1}/${bytes.length}',
+      );
+    }
+    final body = rest ? Uint8List.sublistView(bytes, start) : bytes;
+    response.contentLength = body.length;
     if (request.method == 'HEAD') return;
-    response.add(bytes);
+    await _moving(request, () async {
+      response.add(body);
+      if (body.length >= PartialFiles.minBytes) await response.flush();
+      return true;
+    }, big: body.length >= PartialFiles.minBytes);
     onExchanged?.call(
       _user(request) ?? '',
       path,
@@ -631,24 +705,85 @@ class VaultDavServer {
       response.statusCode = HttpStatus.forbidden;
       return;
     }
-    final bytes = await _bytes(request, maxFileBytes);
-    if (bytes == null) {
-      response.statusCode = HttpStatus.requestEntityTooLarge;
-      return;
+    final sent = request.headers.value(uploadHeader);
+    final part = sent == null ? null : await _part(request, sent);
+    final Uint8List? bytes;
+    if (sent == null) {
+      bytes = await _bytes(request, maxFileBytes);
+      if (bytes == null) {
+        response.statusCode = HttpStatus.requestEntityTooLarge;
+        return;
+      }
+    } else {
+      await request.drain<void>();
+      if (part == null || !await part.exists()) {
+        response.statusCode = HttpStatus.conflict;
+        return;
+      }
+      bytes = await part.readAsBytes();
     }
     final digest = sha256.convert(bytes).toString();
     final checksum = request.headers.value('OC-Checksum');
     if (checksum != null &&
         checksum.toUpperCase().startsWith('SHA256:') &&
         checksum.substring(7).toLowerCase() != digest) {
+      // Never right, however often it is sent again: start anew.
+      if (part != null) await PartialFiles.remove(part);
       response.statusCode = HttpStatus.badRequest;
       return;
     }
     await inWriteTurn(
       storage,
       path,
-      () => _writeBody(request, path, bytes, digest),
+      () => _writeBody(request, path, bytes!, digest),
     );
+    if (part != null && response.statusCode < 300) {
+      await PartialFiles.remove(part);
+    }
+  }
+
+  static final _sha256 = RegExp(r'^[0-9a-f]{64}$');
+
+  /// What came so far of the file with this [hash], null for no hash.
+  Future<File?> _part(HttpRequest request, String hash) async =>
+      _sha256.hasMatch(hash)
+      ? PartialFiles.of(_user(request) ?? '', hash)
+      : null;
+
+  Future<void> _upload(HttpRequest request) async {
+    final response = request.response;
+    final part = await _part(
+      request,
+      request.uri.path.substring(uploadPath.length),
+    );
+    if (part == null) {
+      await request.drain<void>();
+      response.statusCode = HttpStatus.badRequest;
+      return;
+    }
+    final here = await PartialFiles.lengthOf(part);
+    if (request.method == 'HEAD') {
+      await request.drain<void>();
+      response.headers.set(uploadLengthHeader, '$here');
+      return;
+    }
+    if (request.method != 'PUT') {
+      await request.drain<void>();
+      response.statusCode = HttpStatus.methodNotAllowed;
+      return;
+    }
+    final at = int.tryParse(request.headers.value(uploadLengthHeader) ?? '');
+    if (at == null || at < 0 || at > here) {
+      await request.drain<void>();
+      response.statusCode = HttpStatus.conflict;
+      return;
+    }
+    if (!await PartialFiles.add(part, at, request, limit: maxFileBytes)) {
+      await PartialFiles.remove(part);
+      response.statusCode = HttpStatus.requestEntityTooLarge;
+      return;
+    }
+    response.statusCode = HttpStatus.noContent;
   }
 
   Future<void> _writeBody(
@@ -777,20 +912,27 @@ class VaultDavServer {
     // On a Mac or Windows disk two spellings can be one file.
     final maybeSame =
         nfcPath(destination).toLowerCase() == nfcPath(path).toLowerCase();
+    final respelled =
+        existing != null && maybeSame && await _oneFile(path, destination);
     if (existing != null &&
+        !respelled &&
         (!overwrite || maybeSame || !await _keepReplaced(request, existing))) {
       response.statusCode = HttpStatus.preconditionFailed;
       return;
     }
-    // ponytail: copy + delete; VaultStorage has no rename, and a crash in
-    // between leaves both copies, which the next sync pass reconciles.
-    final bytes = await storage.readBytes(path);
-    final slash = destination.lastIndexOf('/');
-    if (slash > 0) {
-      await storage.createDirectory(destination.substring(0, slash));
+    if (respelled) {
+      await storage.respell(path, destination);
+    } else {
+      // ponytail: copy + delete; a crash in between leaves both copies, which
+      // the next sync pass reconciles.
+      final bytes = await storage.readBytes(path);
+      final slash = destination.lastIndexOf('/');
+      if (slash > 0) {
+        await storage.createDirectory(destination.substring(0, slash));
+      }
+      await storage.writeBytes(destination, bytes);
+      await storage.delete(path);
     }
-    await storage.writeBytes(destination, bytes);
-    await storage.delete(path);
     onWritten?.call(path);
     onWritten?.call(destination);
     onServed?.call(_user(request) ?? '', destination, SyncChangeKind.renamed);
@@ -803,13 +945,27 @@ class VaultDavServer {
         moved?.modified,
         fetched: false,
       );
-    response.statusCode = existing == null
+    response.statusCode = existing == null || respelled
         ? HttpStatus.created
         : HttpStatus.noContent;
     if (moved != null) {
       _written[(_user(request) ?? '', destination)] = _etag(moved);
       response.headers.set(HttpHeaders.etagHeader, _etag(moved));
     }
+  }
+
+  /// Whether two names in one folder that differ in capitals are one file on
+  /// this disk: only one of them is listed then.
+  Future<bool> _oneFile(String path, String other) async {
+    final slash = path.lastIndexOf('/');
+    if (!other.startsWith(path.substring(0, slash + 1))) return false;
+    final names = {
+      for (final entry in await storage.list(
+        path: slash < 0 ? '' : path.substring(0, slash),
+      ))
+        nfcPath(entry.path),
+    };
+    return !(names.contains(nfcPath(path)) && names.contains(nfcPath(other)));
   }
 }
 

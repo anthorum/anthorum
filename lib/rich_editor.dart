@@ -40,25 +40,27 @@ import 'table/to_table_sheet.dart';
 import 'processing_jobs.dart';
 import 'widgets/failed_article_row.dart';
 import 'image_crop.dart';
-import 'ds/app_icons.dart';
-import 'ds/constants.dart';
-import 'date_format.dart';
+import 'package:anthorum_ui/ds/app_icons.dart';
+import 'package:anthorum_ui/ds/constants.dart';
+import 'package:anthorum_ui/date_format.dart';
 import 'widgets/fold_store.dart';
 import 'widgets/habit_chart.dart';
 import 'widgets/whiteboard_export.dart' show BoardPreview, linkedBoardId;
 import 'editor_autocomplete.dart';
+import 'rich_editor/divider_painter.dart';
 import 'rich_editor/divider_spec.dart';
+import 'rich_editor/list_lines.dart';
 import 'rich_editor/math_syntax.dart';
 import 'rich_editor/math_view.dart';
-import 'ds/loading.dart';
+import 'package:anthorum_ui/ds/loading.dart';
 import 'widgets/search_reveal.dart';
 import 'task_checkbox.dart';
 import 'widgets/task_chip_strip.dart';
 import 'widgets/task_fields.dart';
-import 'ds/snack.dart';
-import 'diagnostics/app_log.dart';
+import 'package:anthorum_ui/ds/snack.dart';
+import 'package:anthorum_ui/diagnostics/app_log.dart';
 import 'short_command_registry.dart';
-import 'desktop.dart';
+import 'package:anthorum_ui/desktop.dart';
 import 'typst_brackets.dart';
 export 'widgets/task_fields.dart' show autocompletePopupRect;
 
@@ -67,7 +69,6 @@ export 'editor_autocomplete.dart'
         MentionSuggestion,
         MentionKind,
         AutocompleteTriggerKind,
-        mentionScore,
         mentionSubtitle;
 
 part 'rich_editor/document_model.dart';

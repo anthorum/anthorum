@@ -18,7 +18,7 @@ void main() {
       }
     });
 
-    test('fresh creation has schema version 5', () async {
+    test('fresh creation has the current schema version', () async {
       final file = File('${tempDir.path}/fresh.db');
       final db = await openDatabaseWithFile(file);
       expect(db.schemaVersion, equals(9));
@@ -89,7 +89,7 @@ void main() {
       await db.close();
     });
 
-    test('v1 database migrates to v5, preserving rows', () async {
+    test('a version 1 database migrates to the current one, preserving rows', () async {
       final file = File('${tempDir.path}/v1_migration.db');
 
       // Create a v1 database file using sqlite3
@@ -231,6 +231,43 @@ void main() {
         await opensEmpty(file);
         final copy = copies().single;
         expect(copy.readAsStringSync(), 'not a database ' * 500);
+      });
+
+      test('damage found by a query is repaired at the next open', () async {
+        final file = File('${tempDir.path}/middle.db');
+        var db = await openDatabaseWithFile(file);
+        for (var i = 0; i < 200; i++) {
+          await db.writeMetadata('key-$i', 'x' * 500);
+        }
+        await db.customStatement('PRAGMA wal_checkpoint(TRUNCATE)');
+        await db.close();
+        // The start of the file, which an open reads, stays whole.
+        final bytes = await file.readAsBytes();
+        bytes.fillRange(bytes.length ~/ 2, bytes.length, 0xff);
+        await file.writeAsBytes(bytes);
+
+        db = await openDatabaseWithFile(file);
+        await expectLater(
+          db.select(db.databaseMetadata).get(),
+          throwsA(anything),
+        );
+        await db.close();
+
+        db = await openDatabaseWithFile(file);
+        expect(await db.select(db.databaseMetadata).get(), isEmpty);
+        await db.writeMetadata('new', 'kept');
+        await db.close();
+        // Once only: the new file stays.
+        db = await openDatabaseWithFile(file);
+        expect(await db.readMetadata('new'), 'kept');
+        await db.close();
+        final copy = tempDir.listSync().whereType<File>().singleWhere(
+          (f) =>
+              RegExp(r'\.corrupt-[^/]*$').hasMatch(f.path) &&
+              !f.path.endsWith('-wal') &&
+              !f.path.endsWith('-shm'),
+        );
+        expect(await copy.readAsBytes(), bytes);
       });
 
       test('a second damaged file leaves the first copy', () async {

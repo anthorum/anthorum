@@ -1,8 +1,10 @@
 import 'dart:typed_data';
 
 import 'package:anthorum_core/anthorum_core.dart';
+import 'package:flutter/foundation.dart' show listEquals;
 
 import '../sync_versions.dart' show keepSyncVersion;
+import '../write_turns.dart';
 
 /// Whether [board] is the copy a save conflict left beside a board that
 /// changed on another device (`<id>.conflict-<device>`).
@@ -34,19 +36,30 @@ String boardOwnContent(Iterable<Board> boards) {
 
 /// Deletes the files of [boardIds] and returns them by path, for
 /// [restoreBoardFiles]. Each stays in Older versions too; when a copy fails,
-/// nothing is deleted.
+/// nothing is deleted. A save that is still running ends first, and what it
+/// wrote is kept too.
 Future<Map<String, Uint8List>> deleteBoardFiles(
   VaultStorage storage,
   Iterable<String> boardIds,
 ) async {
   final files = <String, Uint8List>{};
   for (final path in boardIds.map(boardPath)) {
-    if (!await storage.exists(path)) continue;
-    files[path] = await storage.readBytes(path);
-    await keepSyncVersion(storage, path, files[path]!);
+    await inWriteTurn(storage, path, () async {
+      if (!await storage.exists(path)) return;
+      files[path] = await storage.readBytes(path);
+      await keepSyncVersion(storage, path, files[path]!);
+    });
   }
-  for (final path in files.keys) {
-    await storage.delete(path);
+  for (final path in files.keys.toList()) {
+    await inWriteTurn(storage, path, () async {
+      if (!await storage.exists(path)) return;
+      final now = await storage.readBytes(path);
+      if (!listEquals(now, files[path])) {
+        await keepSyncVersion(storage, path, now);
+        files[path] = now;
+      }
+      await storage.delete(path);
+    });
   }
   return files;
 }
@@ -57,6 +70,8 @@ Future<void> restoreBoardFiles(
   Map<String, Uint8List> files,
 ) async {
   for (final MapEntry(key: path, value: bytes) in files.entries) {
-    if (!await storage.exists(path)) await storage.writeBytes(path, bytes);
+    await inWriteTurn(storage, path, () async {
+      if (!await storage.exists(path)) await storage.writeBytes(path, bytes);
+    });
   }
 }

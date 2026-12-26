@@ -12,8 +12,8 @@ import 'package:drift/drift.dart';
 import 'package:typst_flutter/typst_flutter.dart' show convertVaultNote;
 
 import '../database/anthorum_database.dart';
-import '../diagnostics/app_log.dart';
-import '../error_text.dart';
+import 'package:anthorum_ui/diagnostics/app_log.dart';
+import 'package:anthorum_ui/error_text.dart';
 import '../vault.dart';
 import 'legacy_import_plan.dart';
 import 'legacy_import_runner.dart';
@@ -63,6 +63,63 @@ Future<ConvertedVaultNote?> _convertNatively(
           diagnostics: note.diagnostics,
         );
 }
+
+/// Code and comments, which stay as they are, or a Markdown link.
+final _codeOrLink = RegExp(
+  r'^[ \t]*(?:[-*] +)?(`{3,}|~{3,})[\s\S]*?(?:^[ \t]*\1|(?![\s\S]))'
+  r'|<!--[\s\S]*?-->'
+  r'|(`+)(?:(?!\n[ \t]*\n)[\s\S])*?\2'
+  r'|(?<![!\\\[])\[([^\[\]|\n]+)\]\((<[^<>\n]+>|[^()<>\s]+)\)',
+  multiLine: true,
+);
+
+/// Turns a relative Markdown link to one of [pages] into `[[Page|text]]`, which
+/// the converter makes a page link. A page goes by its name alone, so a name
+/// that two of them have is left as it is.
+String Function(String path, String markdown) _pageLinker(
+  Iterable<LegacyImportEntry> pages,
+  String dialect,
+) {
+  final names = <String, String>{};
+  final uses = <String, int>{};
+  for (final page in pages) {
+    var name = page.path.split('/').last;
+    name = name.substring(0, name.length - '.md'.length);
+    if (dialect == 'logseq') {
+      name = decodedReference(name).replaceAll('___', '/');
+      if (page.kind == LegacyImportEntryKind.journal) {
+        name = name.replaceAll('_', '-');
+      }
+    }
+    names[page.path] = name;
+    uses.update(name.toLowerCase(), (n) => n + 1, ifAbsent: () => 1);
+  }
+  return (from, markdown) => markdown.replaceAllMapped(_codeOrLink, (match) {
+    final whole = match[0]!;
+    var link = match[4];
+    if (link == null) return whole;
+    if (link.startsWith('<')) link = link.substring(1, link.length - 1);
+    if (link.startsWith('/') || link.contains(':')) return whole;
+    final hash = link.indexOf('#');
+    final file = decodedReference(hash < 0 ? link : link.substring(0, hash));
+    final part = hash < 0 ? '' : decodedReference(link.substring(hash + 1));
+    // From the note's folder, else from the vault's own.
+    String at(String base) => decodedReference(
+      Uri(path: base).resolveUri(Uri(path: file)).path.substring(1),
+    );
+    final name = names[at('/$from')] ?? names[at('/')];
+    if (name == null ||
+        uses[name.toLowerCase()] != 1 ||
+        '$name$part'.contains(RegExp(r'[\[\]|]')) ||
+        name.contains('#')) {
+      return whole;
+    }
+    return '[[$name${part.isEmpty ? '' : '#$part'}|${match[3]}]]';
+  });
+}
+
+/// The name of a journal's file.
+final _dayFile = RegExp(r'^\d{4}[-_]\d\d[-_]\d\d\.md$', caseSensitive: false);
 
 enum ImportSourceDecision { importNew, skipUnchanged, importChangedCopy }
 
@@ -249,6 +306,9 @@ class VaultImportReport {
   int changedCopies = 0;
   int assetsCopied = 0;
   int assetsSkipped = 0;
+
+  /// Files that were in this vault already.
+  int assetsPresent = 0;
   int assetsMissing = 0;
   int unresolvedWikilinks = 0;
   final details = <String>[];
@@ -339,27 +399,54 @@ Future<VaultImportReport> importVault({
     for (final entry in await opened.storage.list(recursive: true))
       if (!entry.isDirectory) entry.path.replaceAll('\\', '/'),
   };
+  // Every page imported before, by file name and content; and those that no
+  // file of this vault has answered for yet. Two folders can each have a file
+  // of one name, so a page stands for one of them only.
   final imported = <String, Set<String>>{};
+  final unclaimed = <String, List<String>>{};
   for (final note in notes) {
     final sourceName = note.properties['import_source_name'];
     if (sourceName is! String) continue;
     final hashes = imported.putIfAbsent(sourceName, () => <String>{});
+    final left = unclaimed.putIfAbsent(sourceName, () => []);
     final sourceHash = note.properties['import_sha256'];
-    if (sourceHash is String) hashes.add(sourceHash);
+    if (sourceHash is String) {
+      hashes.add(sourceHash);
+      left.add(sourceHash);
+    }
   }
+  void claim(String path, String? hash) {
+    final name = path.split('/').last;
+    // All files of one day go to the same page.
+    if (_dayFile.hasMatch(name)) return;
+    final left = unclaimed[name];
+    if (left != null && left.remove(hash) && left.isEmpty) {
+      unclaimed.remove(name);
+    }
+  }
+
+  for (final item in storedItems) {
+    if (item.state != 'pending') {
+      claim(item.sourcePath, item.sourceSha256);
+    }
+  }
+  // Nothing was left to do before this run began.
+  final repeated = storedItems.every(
+    (item) => item.state == 'written' || item.state == 'skipped',
+  );
   final report = VaultImportReport();
   final used = <String>{};
   final wikilinks = <String>{};
   final resolvedLinks = <String>{};
   final writtenPaths = report.writtenPaths;
   var convertedNotes = 0;
-  final noteCount = manifest.entries
-      .where(
-        (entry) =>
-            entry.kind == LegacyImportEntryKind.page ||
-            entry.kind == LegacyImportEntryKind.journal,
-      )
-      .length;
+  final pageEntries = manifest.entries.where(
+    (entry) =>
+        entry.kind == LegacyImportEntryKind.page ||
+        entry.kind == LegacyImportEntryKind.journal,
+  );
+  final noteCount = pageEntries.length;
+  final linked = _pageLinker(pageEntries, dialect);
   final files = VaultImportAssets(
     source: source,
     target: opened.storage,
@@ -383,13 +470,18 @@ Future<VaultImportReport> importVault({
       final decision = decideImportAction(
         sourceName: name,
         sha: sourceHash,
-        imported: imported,
+        imported: {name: ?unclaimed[name]?.toSet()},
       );
       if (decision == ImportSourceDecision.skipUnchanged) {
+        claim(entry.path, sourceHash);
         report.unchanged++;
         return null;
       }
-      final result = await converter(dialect, entry.path, markdown);
+      final result = await converter(
+        dialect,
+        entry.path,
+        linked(entry.path, markdown),
+      );
       if (result == null) {
         return null;
       }
@@ -493,10 +585,9 @@ Future<VaultImportReport> importVault({
       // callback. Materialize bytes only here so appending to an existing
       // journal does not create a second normal edit revision first.
       await opened.saveNote(targetPath, node.content);
-      if (info != null) {
-        imported
-            .putIfAbsent(info.sourceName, () => <String>{})
-            .add(info.sourceHash);
+      if (info != null && _dayFile.hasMatch(info.sourceName)) {
+        (imported[info.sourceName] ??= {}).add(info.sourceHash);
+        (unclaimed[info.sourceName] ??= []).add(info.sourceHash);
       }
       writtenPaths.add(targetPath);
     },
@@ -559,6 +650,15 @@ Future<VaultImportReport> importVault({
     ..journals = importedCounts.journals
     ..appended = importedCounts.appended
     ..changedCopies = importedCounts.changedCopies;
+  if (repeated) {
+    // The same files as last time: everything they gave is there already.
+    report
+      ..unchanged += report.notes
+      ..pages = 0
+      ..journals = 0
+      ..appended = 0
+      ..changedCopies = 0;
+  }
   final copies = <String, String>{};
   for (final attributes in imports) {
     copies.addAll(importedAssetCopies(attributes, dialect));
@@ -569,8 +669,7 @@ Future<VaultImportReport> importVault({
     );
     resolvedLinks.addAll(
       (attributes['resolved_links'] as Iterable? ?? const [])
-          .whereType<String>()
-          .map((value) => value.toLowerCase()),
+          .whereType<String>(),
     );
     report.details.addAll(
       (attributes['diagnostics'] as Iterable? ?? const [])
@@ -585,28 +684,25 @@ Future<VaultImportReport> importVault({
     report
       ..assetsCopied = copied.copied
       ..assetsSkipped = copied.skipped
+      ..assetsPresent = copied.present
       ..assetsMissing += copied.missing
       ..details.addAll(copied.problems);
   }
 
+  // As a link finds its page (`LinkResolver`): by id, name, other name or file
+  // name, letter case included.
+  for (final note in notes) {
+    resolvedLinks.addAll([note.id, note.title, ...note.aliases]);
+  }
   for (final path in {...existingPaths, ...writtenPaths}) {
     if (!path.toLowerCase().endsWith('.typ')) continue;
-    resolvedLinks.add(
-      path
-          .split('/')
-          .last
-          .substring(0, path.split('/').last.length - 4)
-          .toLowerCase(),
-    );
+    final name = path.split('/').last;
+    resolvedLinks.add(name.substring(0, name.length - '.typ'.length));
   }
-  final unresolved = <String, String>{};
-  for (final target in wikilinks) {
-    unresolved.putIfAbsent(target.toLowerCase(), () => target);
-  }
-  unresolved.removeWhere((key, _) => resolvedLinks.contains(key));
+  final unresolved = wikilinks.difference(resolvedLinks);
   report.unresolvedWikilinks = unresolved.length;
   report.details.addAll(
-    unresolved.values.map((target) => 'Link with no page: $target'),
+    unresolved.map((target) => 'Link with no page: $target'),
   );
 
   return report;

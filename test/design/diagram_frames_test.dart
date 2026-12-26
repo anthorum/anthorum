@@ -2,28 +2,19 @@
 // frame: diagram_journey
 // frame: diagram_class
 // frame: diagram_sequence
-import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:anthorum/ds/constants.dart';
+import 'package:anthorum_ui/ds/constants.dart';
 import 'package:anthorum/widgets/whiteboard.dart';
 import 'package:anthorum_core/anthorum_core.dart';
 
-import '../../packages/anthorum_core/test/diagram_samples.dart';
+import '../../packages/anthorum_core/test/support/diagram_samples.dart';
 import '../support/temp_dir.dart';
 import 'support/frame_digest.dart';
+import 'support/frame_spec.dart';
 import 'support/screen_compare.dart';
-
-Map<String, Object?> _spec(String frame, Brightness brightness) =>
-    (jsonDecode(
-              File(
-                'design/figcraft/specs/${frame}_${brightness.name}.json',
-              ).readAsStringSync(),
-            )
-            as Map)
-        .cast<String, Object?>();
 
 /// Each frame: its Mermaid sample, the board title, and texts the canvas
 /// paints or the frame draws as overlay that the text comparison skips.
@@ -88,7 +79,7 @@ void main() {
           ),
         );
         await tester.pump(const Duration(milliseconds: 400));
-        final spec = _spec(frame, brightness);
+        final spec = frameSpec(frame, brightness);
         final result = compareScreen(
           tester,
           frameDigest({...spec, 'overlay': const []}),

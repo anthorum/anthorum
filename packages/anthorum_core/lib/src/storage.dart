@@ -198,10 +198,13 @@ const vaultFormatPath = '_system/settings/format.json';
 class NewerVaultFormat extends StateError {
   NewerVaultFormat(int found)
     : super(
-        'A newer version of Anthorum changed this vault (format $found, this '
+        '$said (format $found, this '
         'version knows $vaultFormat). Update Anthorum on this device to open '
         'it. Nothing in it was changed.',
       );
+
+  /// How the text begins, for a place that has the text only.
+  static const said = 'A newer version of Anthorum changed this vault';
 
   /// Without "Bad state": the text is for the person.
   @override
@@ -242,6 +245,10 @@ abstract class VaultStorage {
   /// convert a vault while it is open here.
   static final _formatRead = <Object, (DateTime, int?)>{};
   static const _formatLasts = Duration(seconds: 30);
+
+  /// Runs [change] while no other program is in one on this vault. Calls
+  /// within one program are not kept apart, and must not be nested.
+  Future<T> alone<T>(Future<T> Function() change) => change();
 
   /// Throws [NewerVaultFormat] when a newer version converted this vault. A
   /// storage calls it before every change it makes, so that nothing can write
@@ -337,6 +344,37 @@ abstract class VaultStorage {
   }
 
   Future<void> delete(String path);
+
+  /// Gives the file [from] the name [to], which differs only in capitals: on
+  /// most disks the two are one file, so writing [to] and deleting [from]
+  /// would delete it. Throws when both are there as files of their own.
+  Future<void> respell(String from, String to) async {
+    final slash = from.lastIndexOf('/');
+    final folder = slash < 0 ? '' : from.substring(0, slash);
+    final prefix = slash < 0 ? '' : '$folder/';
+    if (!to.startsWith(prefix) || to.toLowerCase() != from.toLowerCase()) {
+      throw ArgumentError.value(to, 'to', 'must differ from $from in capitals');
+    }
+    Future<bool> spelled(String path) async =>
+        (await list(path: folder)).any((entry) => entry.path == path);
+    if (await spelled(to)) {
+      if (from == to || !await spelled(from)) return;
+      throw StateError('Both $from and $to exist');
+    }
+    if (await renameFile(from, to) && await spelled(to)) return;
+    // The copy has the name that [recoverStrandedWrites] looks for, so a kill
+    // in between loses nothing.
+    final bytes = await readBytes(from);
+    final copy =
+        '$prefix.${to.substring(prefix.length)}.tylog-${tempFileStamp()}.tmp';
+    await writeBytes(copy, bytes);
+    await delete(from);
+    await writeBytes(to, bytes);
+    await delete(copy);
+  }
+
+  /// Renames a file in place; false when this storage or the disk can't.
+  Future<bool> renameFile(String from, String to) async => false;
 
   /// Removes an empty directory, leaving files and non-empty directories alone.
   Future<void> deleteEmptyDirectory(String path) async {
@@ -542,6 +580,30 @@ class LocalVaultStorage extends VaultStorage {
     await commitIndexWrite(marker, path);
   }
 
+  /// The lock file stays: a page is replaced on every write, and a lock on
+  /// the page itself would stay with the old file.
+  @override
+  Future<T> alone<T>(Future<T> Function() change) async {
+    final RandomAccessFile file;
+    try {
+      file = await File(
+        _path('.anthorum/pages.lock'),
+      ).open(mode: FileMode.append);
+    } on FileSystemException {
+      return change(); // A folder that can't be written to: the change says so.
+    }
+    try {
+      try {
+        await file.lock(FileLock.blockingExclusive);
+      } on FileSystemException {
+        // A file system without locks: go on as it is.
+      }
+      return await change();
+    } finally {
+      await file.close();
+    }
+  }
+
   @override
   Future<void> appendBytes(String path, List<int> bytes) async {
     final target = _path(path);
@@ -593,6 +655,20 @@ class LocalVaultStorage extends VaultStorage {
       await File(target).delete();
     }
     forgetVaultFormat(path);
+  }
+
+  @override
+  Future<bool> renameFile(String from, String to) async {
+    await checkVaultFormat();
+    final markers = [await markIndexDirty(from), await markIndexDirty(to)];
+    try {
+      await File(_path(from)).rename(_path(to));
+    } on FileSystemException {
+      return false;
+    }
+    await commitIndexWrite(markers.first, from);
+    await commitIndexWrite(markers.last, to);
+    return true;
   }
 
   /// Renames a folder in place; false when the OS refuses (then the caller
@@ -837,6 +913,10 @@ class CompositeVaultStorage extends VaultStorage {
   @override
   Future<void> delete(String path) async =>
       _writable(path).$1.delete(_writable(path).$2);
+  @override
+  Future<bool> renameFile(String from, String to) async =>
+      identical(_writable(from).$1, _writable(to).$1) &&
+      await _writable(from).$1.renameFile(_writable(from).$2, _writable(to).$2);
   @override
   Future<void> deleteEmptyDirectory(String path) async =>
       _writable(path).$1.deleteEmptyDirectory(_writable(path).$2);

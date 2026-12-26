@@ -5,7 +5,7 @@ library;
 import 'package:anthorum_core/anthorum_core.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../ds/constants.dart';
+import 'package:anthorum_ui/ds/constants.dart';
 import 'whiteboard_names.dart';
 
 /// What stands behind a [BoardLine].

@@ -2,9 +2,9 @@
 import 'dart:async';
 import 'dart:io';
 
-import 'package:anthorum/table/add_field_dialog.dart';
-import 'package:anthorum/table/database_controller.dart';
-import 'package:anthorum/table/database_screen.dart';
+import 'package:anthorum_ui/table/add_field_dialog.dart';
+import 'package:anthorum_ui/table/database_controller.dart';
+import 'package:anthorum_ui/table/database_screen.dart';
 import 'package:anthorum/widgets/screenshot_strip.dart';
 import 'package:anthorum/widgets/boards_tab.dart';
 import 'package:anthorum/widgets/whiteboard_pictures.dart';
@@ -14,6 +14,7 @@ import 'package:anthorum_core/table.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'every_page.dart';
+import '../load_only_source.dart';
 
 final Map<String, OpenPage> tablePages = {
   'BoardShapeSheet': (context) => openSheet(context, const BoardShapeSheet()),
@@ -107,7 +108,7 @@ Future<AddFieldStatus> _added({
   String? range,
 }) async => AddFieldStatus.added;
 
-class _People implements TableSource {
+class _People extends LoadOnlySource {
   @override
   Future<TableData> load() async => const TableData(
     title: 'People',
@@ -115,12 +116,4 @@ class _People implements TableSource {
     rows: [],
     fixedColumns: true,
   );
-  @override
-  Future<SaveResult> save(TableChanges changes) async => SaveResult.saved;
-  @override
-  Future<String?> saveCopy(TableChanges changes) async => null;
-  @override
-  TableSettings get settings => const TableSettings();
-  @override
-  Future<void> saveSettings(TableSettings settings) async {}
 }

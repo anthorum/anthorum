@@ -9,13 +9,13 @@ import 'package:material_ui/material_ui.dart';
 import '../../p2p/sync_overview.dart';
 import '../../p2p/sync_record.dart' show SyncRecordSize;
 import '../../sync_notices.dart';
-import '../../ds/app_icons.dart';
-import '../../ds/constants.dart';
-import '../../date_format.dart';
-import '../../ds/remove_asks.dart';
-import '../../ds/app_section.dart';
-import '../../ds/app_tile.dart';
-import '../../ds/snack.dart';
+import 'package:anthorum_ui/ds/app_icons.dart';
+import 'package:anthorum_ui/ds/constants.dart';
+import 'package:anthorum_ui/date_format.dart';
+import 'package:anthorum_ui/ds/remove_asks.dart';
+import 'package:anthorum_ui/ds/app_section.dart';
+import 'package:anthorum_ui/ds/app_tile.dart';
+import 'package:anthorum_ui/ds/snack.dart';
 import 'sync_waiting_page.dart';
 import 'sync_parts.dart';
 
@@ -24,6 +24,7 @@ String _routeWords(String? route) => switch (route) {
   'direct' => 'Direct',
   'relay' => 'Via relay',
   'offline' => 'Not reachable',
+  'online' => 'Online',
   _ => 'Not checked',
 };
 

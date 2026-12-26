@@ -1,15 +1,67 @@
-part of '../app_mobile.dart';
+import 'dart:async';
+import 'dart:convert';
+import 'dart:io';
 
-extension _SyncFlow on _HomeScreenState {
-  Future<void> _syncNow({String trigger = 'manual', bool prompt = true}) async {
+import 'package:flutter/services.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:share_plus/share_plus.dart';
+
+import '../app_version.dart';
+import 'package:anthorum_ui/diagnostics/app_log.dart';
+import '../diagnostics/redact.dart';
+import 'package:anthorum_ui/ds/dialogs.dart';
+import 'package:anthorum_ui/ds/snack.dart';
+import '../live/live_setting.dart';
+import '../nextcloud_sync.dart';
+import '../nextcloud_sync/conflict_choice.dart';
+import '../nextcloud_sync/page_check.dart';
+import '../nextcloud_sync/vault_hint.dart';
+import '../p2p/peer_entry.dart';
+import '../vault.dart';
+import '../vault_registry.dart';
+import 'package:anthorum_ui/vault_storage.dart';
+import '../widgets/nextcloud_connect_dialog.dart';
+import '../widgets/sync_conflict_dialog.dart';
+import '../widgets/sync_dashboard.dart';
+import '../workspace_controller.dart';
+import 'home_flow.dart';
+
+/// What [SyncFlow] needs from the home screen besides [HomeHost].
+abstract interface class SyncHost implements HomeHost {
+  VaultEntry? get activeRegistryEntry;
+
+  Future<void> askKeepSyncingOnce();
+
+  Future<String?> existingBackup(String? location);
+
+  Directory? get localVaultDirectory;
+
+  Future<void> setLiveOn(bool on);
+
+  Future<void> showSyncOverview();
+
+  void startCloudPolling();
+}
+
+/// Nextcloud sync: its settings, its page and a sync now.
+class SyncFlow extends HomeFlow<SyncHost> {
+  SyncFlow(super.home);
+
+  /// The open vault's Nextcloud hint, re-read at most every 10 s: the Sync
+  /// page reloads twice a second and a SAF read is slow.
+  ({String vaultId, DateTime at, NextcloudHint? hint})? _cloudHintCache;
+
+  final _syncTrace = VaultTraceReader();
+
+  Future<void> syncNow({String trigger = 'manual', bool prompt = true}) async {
     try {
       await workspace.syncNow(trigger: trigger);
     } on WorkspaceSyncNotConfigured {
-      if (prompt) await _showSyncSettings();
+      if (prompt) await showSyncSettings();
     }
   }
 
-  Future<bool> _showSyncSettings() async {
+  Future<bool> showSyncSettings() async {
     if (workspace.syncing) {
       showSnack(context, 'Sync already in progress');
       return false;
@@ -18,14 +70,14 @@ extension _SyncFlow on _HomeScreenState {
     final opened = vault;
     var cfg =
         await NextcloudConfig.load(vaultId: vaultId) ??
-        cloud ??
+        workspace.cloud ??
         (opened == null
             ? null
             : (await readNextcloudHint(opened.storage))?.toConfig()) ??
         await NextcloudConfig.load();
-    if (!mounted) return false;
+    if (!context.mounted) return false;
     while (true) {
-      if (!mounted) return false;
+      if (!context.mounted) return false;
       if (workspace.syncing) {
         showSnack(context, 'Sync already in progress');
         return false;
@@ -34,7 +86,7 @@ extension _SyncFlow on _HomeScreenState {
         context: context,
         builder: (context) => NextcloudConnectDialog(config: cfg),
       );
-      if (saved == null || !mounted) return false;
+      if (saved == null || !context.mounted) return false;
       cfg = saved;
       final opened = vault;
       final registry = vaultRegistry;
@@ -43,7 +95,7 @@ extension _SyncFlow on _HomeScreenState {
         final local = await inspectLocalSync(opened);
         cfg = saved = await withEarlierVault(saved);
         final remote = await NextcloudSync(saved).inspectRemoteVault();
-        if (!mounted) return false;
+        if (!context.mounted) return false;
         if (remote.kind == RemoteVaultKind.nonVault) {
           await _showNextcloudSetupError(
             'This cloud folder contains files but is not an Anthorum vault. Choose another folder.',
@@ -51,14 +103,14 @@ extension _SyncFlow on _HomeScreenState {
           continue;
         }
         final mode = await _confirmInitialSync(local, remote);
-        if (mode == null || !mounted) return false;
+        if (mode == null || !context.mounted) return false;
         await registry.setCloud(registry.active, saved);
-        if (!mounted) return false;
+        if (!context.mounted) return false;
         // The first sync is long; ask for notifications so it shows.
-        unawaited(_askKeepSyncingOnce());
-        _rebuild(() {
-          cloud = saved;
-          status = 'Nextcloud connected · starting initial sync';
+        unawaited(home.askKeepSyncingOnce());
+        rebuild(() {
+          workspace.cloud = saved;
+          workspace.status = 'Nextcloud connected · starting initial sync';
         });
         final connected = await workspace.syncNow(
           trigger: 'setup',
@@ -66,13 +118,13 @@ extension _SyncFlow on _HomeScreenState {
           initialMode: mode,
         );
         if (!connected) return false;
-        _rebuild(() {
-          status = 'Nextcloud connected';
+        rebuild(() {
+          workspace.status = 'Nextcloud connected';
         });
-        _startCloudPolling();
+        home.startCloudPolling();
         return true;
       } catch (error) {
-        if (!mounted) return false;
+        if (!context.mounted) return false;
         await _showNextcloudSetupError(friendlySyncError(error));
       }
     }
@@ -135,24 +187,24 @@ extension _SyncFlow on _HomeScreenState {
     ),
   );
 
-  Future<void> _showSyncDashboard() async {
+  Future<void> showSyncDashboard() async {
     // A conflict may have self-healed on disk since the last sync without
     // this screen's data being refreshed; catch it up before showing.
     await workspace.refreshSyncConflicts();
-    if (!mounted) return;
+    if (!context.mounted) return;
     await Navigator.push<void>(
       context,
       MaterialPageRoute(
         builder: (_) => SyncDashboardScreen(
           load: _loadSyncDashboard,
-          onSync: () => _syncNow(),
-          onConfigure: _showSyncSettings,
+          onSync: () => syncNow(),
+          onConfigure: showSyncSettings,
           onResolve: _resolveSyncConflict,
           onResolveAll: _resolveAllSyncConflicts,
           remoteNameOf: _conflictOtherSide,
           onCopyDiagnostics: _copySyncDiagnostics,
-          onDevices: _showSyncOverview,
-          onLive: _setLiveOn,
+          onDevices: home.showSyncOverview,
+          onLive: home.setLiveOn,
         ),
       ),
     );
@@ -161,17 +213,21 @@ extension _SyncFlow on _HomeScreenState {
   Future<SyncDashboardData> _loadSyncDashboard() async {
     final v = vault;
     if (v == null) {
-      final active = _activeRegistryEntry;
-      final error = syncError ?? (status == 'Opening vault...' ? null : status);
+      final active = home.activeRegistryEntry;
+      final error =
+          workspace.syncError ??
+          (workspace.status == 'Opening vault...' ? null : workspace.status);
       return SyncDashboardData(
         storageName: active?.name ?? 'Vault not open',
         storageLocation: vaultEntryLocation(active) ?? '',
-        cloud: active?.cloud ?? cloud,
-        syncing: syncing,
-        stage: syncStage == null ? null : syncStageLabel(syncStage!),
+        cloud: active?.cloud ?? workspace.cloud,
+        syncing: workspace.syncing,
+        stage: workspace.syncStage == null
+            ? null
+            : syncStageLabel(workspace.syncStage!),
         error: error,
-        result: lastSync,
-        lastSyncAt: lastSyncAt,
+        result: workspace.lastSync,
+        lastSyncAt: workspace.lastSyncAt,
         vaultOpen: false,
         desktopManaged: false,
         storageHealthy: false,
@@ -180,7 +236,7 @@ extension _SyncFlow on _HomeScreenState {
       );
     }
     final entry = vaultRegistry!.active;
-    final healthy = storageHealthy ?? await workspace.probeStorage();
+    final healthy = workspace.storageHealthy ?? await workspace.probeStorage();
     final hint = await _cloudHintFor(entry, v);
     return SyncDashboardData(
       storageName: entry.name,
@@ -189,19 +245,21 @@ extension _SyncFlow on _HomeScreenState {
         'app-local' => 'App storage',
         _ => entry.path,
       },
-      backupPath: await _existingBackup(entry.backupPath),
-      cloud: cloud,
-      syncing: syncing,
-      stage: syncStage == null ? null : syncStageLabel(syncStage!),
-      error: syncError,
-      result: lastSync,
-      lastSyncAt: lastSyncAt,
+      backupPath: await home.existingBackup(entry.backupPath),
+      cloud: workspace.cloud,
+      syncing: workspace.syncing,
+      stage: workspace.syncStage == null
+          ? null
+          : syncStageLabel(workspace.syncStage!),
+      error: workspace.syncError,
+      result: workspace.lastSync,
+      lastSyncAt: workspace.lastSyncAt,
       vaultOpen: true,
       desktopManaged:
-          _localVaultDirectory != null &&
-          isNextcloudManagedVault(_localVaultDirectory!),
+          home.localVaultDirectory != null &&
+          isNextcloudManagedVault(home.localVaultDirectory!),
       storageHealthy: healthy,
-      conflicts: syncConflicts,
+      conflicts: workspace.syncConflicts,
       events: await _syncTrace.newestFirst(v),
       pairedDevices: entry.peers.length,
       liveOn: entry.peers.isEmpty ? null : await readLiveOn(v.storage),
@@ -212,7 +270,7 @@ extension _SyncFlow on _HomeScreenState {
 
   /// The vault's Nextcloud hint when this device has no server of its own.
   Future<NextcloudHint?> _cloudHintFor(VaultEntry entry, Vault opened) async {
-    if (cloud?.isReady ?? false) return null;
+    if (workspace.cloud?.isReady ?? false) return null;
     final cached = _cloudHintCache;
     final now = DateTime.now();
     if (cached != null &&
@@ -228,15 +286,17 @@ extension _SyncFlow on _HomeScreenState {
   /// Nextcloud, or the paired device a conflict came from.
   String _conflictRemoteName(String? peerId) => conflictRemoteName(
     peerId: peerId,
-    cloudReady: cloud?.isReady ?? false,
-    webDav: cloud?.isWebDav ?? false,
+    cloudReady: workspace.cloud?.isReady ?? false,
+    webDav: workspace.cloud?.isWebDav ?? false,
     peers: {
       for (final peer in vaultRegistry?.active.peers ?? const <PeerEntry>[])
         peer.nodeId: peer.name,
     },
   );
 
-  String _conflictOtherSide(SyncConflict conflict) => conflict.local
+  String _conflictOtherSide(SyncConflict conflict) => conflict.unsaved
+      ? 'your unsaved copy'
+      : conflict.local
       ? 'another app or device'
       : _conflictRemoteName(conflict.peerId);
 
@@ -262,9 +322,9 @@ extension _SyncFlow on _HomeScreenState {
       confirmLabel: 'Resolve $pending',
       destructive: true,
     );
-    if (!confirmed || !mounted) return;
+    if (!confirmed || !context.mounted) return;
     final resolved = await workspace.resolveAllConflicts(resolution);
-    if (!mounted) return;
+    if (!context.mounted) return;
     final left = workspace.syncConflicts.length;
     showSnack(
       context,
@@ -277,8 +337,8 @@ extension _SyncFlow on _HomeScreenState {
   Future<void> _resolveSyncConflict(SyncConflict conflict) async {
     final v = vault;
     if (v == null) return;
-    if (note == conflict.path && dirty && !await _save(syncAfter: false)) {
-      if (mounted) showSnack(context, 'Could not save the open page.');
+    if (note == conflict.path && dirty && !await save(syncAfter: false)) {
+      if (context.mounted) showSnack(context, 'Could not save the open page.');
       return;
     }
     final localBytes = await v.storage.exists(conflict.path)
@@ -292,7 +352,7 @@ extension _SyncFlow on _HomeScreenState {
           ? null
           : await v.storage.readBytes(conflict.remoteSnapshot!),
     );
-    if (!mounted) return;
+    if (!context.mounted) return;
     final decision = await showDialog<ConflictDecision>(
       context: context,
       builder: (context) => SyncConflictDialog(
@@ -318,12 +378,12 @@ extension _SyncFlow on _HomeScreenState {
         );
         // The card with the reason is at the top of the page, out of sight
         // from the row that was tapped.
-        if (!resolved && mounted) {
+        if (!resolved && context.mounted) {
           showSnack(context, workspace.syncError ?? 'Conflict not resolved.');
         }
       } catch (error) {
-        if (mounted) {
-          _rebuild(() => syncError = friendlySyncError(error));
+        if (context.mounted) {
+          rebuild(() => workspace.syncError = friendlySyncError(error));
           showSnack(context, friendlySyncError(error));
         }
       }
@@ -341,8 +401,8 @@ extension _SyncFlow on _HomeScreenState {
     // A hung run never finishes, so the trace file is never written for it;
     // surface the live state up front so a stuck sync is still diagnosable.
     final state =
-        'state: syncing=$syncing stage=${syncStage ?? '-'} '
-        'lastSyncAt=${lastSyncAt ?? '-'}\n\n';
+        'state: syncing=${workspace.syncing} stage=${workspace.syncStage ?? '-'} '
+        'lastSyncAt=${workspace.lastSyncAt ?? '-'}\n\n';
     final appLogFile = AppLog.instance?.file;
     final appLog = appLogFile != null && await appLogFile.exists()
         ? await appLogFile.readAsString()
@@ -353,7 +413,7 @@ extension _SyncFlow on _HomeScreenState {
       '$state== sync_trace.jsonl\n$trace\n== app_log.jsonl\n$appLog',
       Platform.environment['HOME'] ?? Platform.environment['USERPROFILE'],
     );
-    if (!mounted) return;
+    if (!context.mounted) return;
     // A phone clipboard cannot carry half a megabyte usefully (#45).
     final box = context.findRenderObject() as RenderBox?;
     await SharePlus.instance.share(

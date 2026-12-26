@@ -446,6 +446,7 @@ extension _WorkspaceSync on WorkspaceController {
     // starts only once files move ("Archive · Syncing 40/113").
     final lazyForeground = !keepRunningOffscreen && config.isPeer;
     var lazyForegroundOn = false;
+    Timer? lateNotice;
     try {
       if (keepRunningOffscreen) {
         _foregroundGeneration = generation;
@@ -453,7 +454,7 @@ extension _WorkspaceSync on WorkspaceController {
           '$vaultName · ${config.isPeer ? 'Preparing sync…' : 'Preparing Nextcloud sync…'}',
         );
       }
-      final syncedNote = note;
+      var syncedNote = note;
       final sourceBeforeSync = syncedNote == null ? null : source;
       final revisionBeforeSync = editRevision;
       var syncChangedNote = false;
@@ -463,6 +464,18 @@ extension _WorkspaceSync on WorkspaceController {
       final revisionPublisher = prepared.publisher;
       final materializedRevisionIds = prepared.ids;
       if (!config.isPeer) await _recordNextcloudHint(opened, config);
+      void notice(String stage) {
+        _lastForegroundNotice = DateTime.now();
+        final label = syncStageLabel(stage);
+        SyncActivity.instance.progress(vaultName, label);
+        if (keepRunningOffscreen || lazyForegroundOn) {
+          unawaited(_updateSyncForeground('$vaultName · $label'));
+        } else if (lazyForeground && stage.startsWith('sync-file')) {
+          lazyForegroundOn = true;
+          unawaited(_startSyncForeground('$vaultName · $label'));
+        }
+      }
+
       final sync = NextcloudSync(
         config,
         onProgress: (stage, path) {
@@ -474,27 +487,28 @@ extension _WorkspaceSync on WorkspaceController {
               : '$stage · $path';
           // onProgress fires twice per file; a notification nobody can read
           // that fast isn't worth a platform-channel hop each time.
-          if (syncStage != null) {
-            final now = DateTime.now();
-            final last = _lastForegroundNotice;
-            if (last == null ||
-                now.difference(last) >= const Duration(milliseconds: 500)) {
-              _lastForegroundNotice = now;
-              final label = syncStageLabel(syncStage!);
-              SyncActivity.instance.progress(vaultName, label);
-              if (keepRunningOffscreen || lazyForegroundOn) {
-                unawaited(_updateSyncForeground('$vaultName · $label'));
-              } else if (lazyForeground && stage.startsWith('sync-file')) {
-                lazyForegroundOn = true;
-                unawaited(_startSyncForeground('$vaultName · $label'));
-              }
-            }
+          final last = _lastForegroundNotice;
+          final wait = last == null
+              ? Duration.zero
+              : const Duration(milliseconds: 500) -
+                    DateTime.now().difference(last);
+          lateNotice?.cancel();
+          if (syncStage != null && wait > Duration.zero) {
+            // The last one before a big file stays on screen for minutes.
+            lateNotice = Timer(wait, () => notice(syncStage ?? stage));
+          } else if (syncStage != null) {
+            notice(syncStage!);
           }
           _tickSyncProgress();
         },
         canReplaceLocal: (path) =>
             path != syncedNote ||
             (revisionBeforeSync == editRevision && !dirty),
+        onRespelled: (from, to) {
+          if (!_owns(opened, generation)) return;
+          if (syncedNote == from) syncedNote = to;
+          _followSpelling(from, to);
+        },
         onLocalContentChanged: (path) {
           localContentChanged = true;
           if (path == syncedNote) syncChangedNote = true;
@@ -534,10 +548,11 @@ extension _WorkspaceSync on WorkspaceController {
         await revisionPublisher.acknowledge(materializedRevisionIds);
       }
       var concurrentConflict = false;
-      if (syncedNote != null && syncedNote == note) {
-        final diskExists = await opened.storage.exists(syncedNote);
+      final openNote = syncedNote;
+      if (openNote != null && openNote == note) {
+        final diskExists = await opened.storage.exists(openNote);
         final diskSource = diskExists
-            ? await opened.storage.readText(syncedNote)
+            ? await opened.storage.readText(openNote)
             : null;
         if (!_owns(opened, generation)) return false;
         flushEditor?.call();
@@ -547,21 +562,21 @@ extension _WorkspaceSync on WorkspaceController {
             (diskSource != null || syncChangedNote) &&
             diskSource != sourceBeforeSync &&
             diskSource != source &&
-            !(syncedNote == _lastSavedPath && diskSource == _lastSavedSource) &&
-            !_liveOwns(syncedNote, diskSource)) {
+            !(openNote == _lastSavedPath && diskSource == _lastSavedSource) &&
+            !_liveOwns(openNote, diskSource)) {
           await createSyncConflict(
             opened,
-            syncedNote,
+            openNote,
             localBytes: utf8.encode(source),
             remoteBytes: diskSource == null ? null : utf8.encode(diskSource),
             local: diskSource != null,
           );
           if (!_owns(opened, generation)) return false;
           final flushedSource = source;
-          await _persistNote(opened, syncedNote, flushedSource);
+          await _persistNote(opened, openNote, flushedSource);
           if (!_owns(opened, generation)) return false;
           _lastSavedSource = flushedSource;
-          _lastSavedPath = syncedNote;
+          _lastSavedPath = openNote;
           concurrentConflict = true;
         } else if (editorChanged && diskSource != sourceBeforeSync) {
           // The disk holds something this controller itself wrote — either
@@ -571,15 +586,15 @@ extension _WorkspaceSync on WorkspaceController {
           // the buffer if it has moved past the autosave on disk.
           if (diskSource != source) {
             final flushedSource = source;
-            await _persistNote(opened, syncedNote, flushedSource);
+            await _persistNote(opened, openNote, flushedSource);
             if (!_owns(opened, generation)) return false;
             _lastSavedSource = flushedSource;
-            _lastSavedPath = syncedNote;
+            _lastSavedPath = openNote;
           }
         } else if (!editorChanged &&
             diskSource != sourceBeforeSync &&
-            !_liveOwns(syncedNote, diskSource)) {
-          source = diskSource ?? emptyDailyTemplate(syncedNote) ?? '';
+            !_liveOwns(openNote, diskSource)) {
+          source = diskSource ?? emptyDailyTemplate(openNote) ?? '';
         }
       }
       final conflicts = await loadSyncConflicts(opened);
@@ -788,6 +803,7 @@ extension _WorkspaceSync on WorkspaceController {
         syncStage = null;
         notifyListeners();
       }
+      lateNotice?.cancel();
       SyncActivity.instance.finished(
         vaultName,
         error: config.isPeer ? null : syncError,
@@ -883,6 +899,14 @@ extension _WorkspaceSync on WorkspaceController {
       if (stays != null && listEquals(bytes, stays)) continue;
       await keepSyncVersion(opened.storage, path, bytes);
     }
+  }
+
+  /// A sync gave the file [from] other capitals: the open page keeps its text
+  /// and is saved under the new name.
+  void _followSpelling(String from, String to) {
+    if (_knownOnDisk.remove(from) case final known?) _knownOnDisk[to] = known;
+    if (_lastSavedPath == from) _lastSavedPath = to;
+    if (note == from) note = to;
   }
 
   Future<bool> _resolveConflict(

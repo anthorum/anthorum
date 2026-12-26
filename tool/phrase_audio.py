@@ -18,7 +18,8 @@ from pathlib import Path
 from urllib.request import Request, urlopen
 
 import helper_name
-import transcribe_worker as worker
+import transcribe_files as files
+import transcribe_model as client
 import vault_files
 
 STT_MODEL = "large-v3-turbo"
@@ -36,7 +37,7 @@ SAME = {"sr": "senhor", "sra": "senhora", "registro": "registo", "aluguel": "alu
 
 def studio(path, body=None, *, data=None, content_type="application/json", seconds=300):
     """Response bytes of a Studio call. `path` starts with /v1/ or /api/; `body` is sent as JSON, `data` as is."""
-    base, key = worker.connection_credentials()
+    base, key = client.connection_credentials()
     root = base.rstrip("/").rsplit("/v1", 1)[0]
     if body is not None:
         data = json.dumps(body).encode("utf-8")
@@ -139,8 +140,8 @@ def peaks_hex(mp3, buckets=200):
 
 
 def _request(route, payload=None):
-    """studio() in the shape worker._load expects: full URLs or routes under /v1, JSON back."""
-    root = worker.studio_root(worker.connection_credentials()[0])
+    """studio() in the shape client._load expects: full URLs or routes under /v1, JSON back."""
+    root = client.studio_root(client.connection_credentials()[0])
     path = route[len(root):] if route.startswith(root) else "/v1" + route
     return json.loads(studio(path, payload, seconds=900))
 
@@ -159,7 +160,7 @@ def close(speech):
     """Loads back the language model that was loaded before the audio jobs of this pass."""
     if speech.get("before"):
         try:
-            worker._load(worker.connection_credentials()[0], _request, speech["before"][0])
+            client._load(client.connection_credentials()[0], _request, speech["before"][0])
         except Exception:
             pass  # the next LLM job loads its model itself
 
@@ -186,7 +187,7 @@ def run_job(vault, job, speech):
     target.write_bytes(best)
     target.with_name(target.name + ".peaks").write_text(peaks_hex(target), encoding="ascii")
     note = vault / job["note"]
-    source = worker.read_note(note)
+    source = files.read_note(note)
     line = f'#{helper_name.name_in(source)}.attachment("{relative}", kind: "audio")[Audio]'
     if relative not in source:
         source = re.sub(r"^(== (?:Corrected|Translation pt|Replies)\n)", lambda m: m[1] + "\n" + line + "\n", source,

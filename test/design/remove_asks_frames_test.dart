@@ -1,25 +1,26 @@
 // frames: server_delete_dialog, page_delete_dialog, vault_delete_dialog,
-// share_remove_dialog, share_device_remove_dialog, library_delete_dialog, recording_discard_dialog,
-// row_edits_discard_dialog
+// share_remove_dialog, share_device_remove_dialog, library_delete_dialog, quit_unsaved_dialog,
+// recording_discard_dialog, row_edits_discard_dialog
 import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:anthorum/ds/constants.dart';
-import 'package:anthorum/ds/dialogs.dart';
-import 'package:anthorum/ds/remove_asks.dart';
+import 'package:anthorum_ui/ds/constants.dart';
+import 'package:anthorum_ui/ds/dialogs.dart';
+import 'package:anthorum_ui/ds/remove_asks.dart';
 
 import 'support/frame_digest.dart';
 import 'support/screen_compare.dart';
 
-/// The asks before a removal that can't be undone (lib/ds/remove_asks.dart)
+/// The asks before a removal that can't be undone (packages/anthorum_ui/lib/ds/remove_asks.dart)
 /// and before a new vault takes the place of one that did not open, against
 /// their FigCraft frames. The device ask is checked in
 /// sync_overview_frames_test.dart beside its sheet.
 void main() {
   final asks = <String, Future<bool> Function(BuildContext)>{
     'server_delete_dialog': confirmDeleteServer,
+    'quit_unsaved_dialog': confirmQuitUnsaved,
     'recording_discard_dialog': confirmDiscardRecording,
     'row_edits_discard_dialog': confirmDiscardRowEdits,
     'page_delete_dialog': (c) =>

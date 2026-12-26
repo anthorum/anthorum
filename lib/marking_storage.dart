@@ -68,4 +68,12 @@ class MarkingVaultStorage extends VaultStorage {
     await inner.delete(path);
     _wrote(path);
   }
+
+  @override
+  Future<bool> renameFile(String from, String to) async {
+    if (!await inner.renameFile(from, to)) return false;
+    _wrote(from);
+    _wrote(to);
+    return true;
+  }
 }

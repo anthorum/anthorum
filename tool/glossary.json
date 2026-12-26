@@ -8,19 +8,19 @@
     "meanings": {
       "GitHub project board": [
         "lib/github/*",
-        "lib/surfaces.dart :: GitHub",
+        "packages/anthorum_ui/lib/surfaces.dart :: GitHub",
         "lib/widgets/entity_board.dart :: GitHub|reconciled",
         "lib/widgets/work_surface.dart :: GitHub"
       ],
-      "Board layout of a list or table": ["lib/table/*"],
+      "Board layout of a list or table": ["lib/table/*", "packages/anthorum_ui/lib/table/*"],
       "Board of a page: its tasks as cards, table or Gantt": [
-        "lib/surfaces.dart :: ^Board$",
-        "lib/table/board_filter.dart",
+        "packages/anthorum_ui/lib/surfaces.dart :: ^Board$",
+        "packages/anthorum_ui/lib/table/board_filter.dart",
         "lib/widgets/entity_board.dart",
         "lib/widgets/entity_header.dart",
         "lib/widgets/unified_board.dart"
       ],
-      "Boards, the Library list of whiteboards and boards": ["lib/surfaces.dart :: ^Boards$", "lib/widgets/boards_tab.dart"]
+      "Boards, the Library list of whiteboards and boards": ["packages/anthorum_ui/lib/surfaces.dart :: ^Boards$", "lib/widgets/boards_tab.dart"]
     }
   },
   "review": {
@@ -28,11 +28,11 @@
     "meanings": {
       "Accept or reject what AI suggests": [
         "lib/app_mobile.dart",
-        "lib/app_mobile/enrich_flow.dart",
         "lib/app_mobile/home_panes.dart",
-        "lib/surfaces.dart",
+        "lib/app_mobile/incoming_sheet.dart",
+        "packages/anthorum_ui/lib/surfaces.dart",
         "lib/widgets/enrich_review.dart",
-        "lib/widgets/proposed_entities.dart"
+        "packages/anthorum_ui/lib/widgets/proposed_entities.dart"
       ],
       "Comments and highlights on a text, own or sent by a reader": [
         "lib/app_mobile/shares_flow.dart",
@@ -46,7 +46,7 @@
         "lib/widgets/sync_dashboard.dart",
         "lib/sync_status.dart"
       ],
-      "Check a scanned form": ["lib/scan/*"],
+      "Check a scanned form": ["packages/anthorum_digitisation/lib/src/*"],
       "Find the place of a PDF highlight again": ["lib/pdf/*"],
       "Go through duplicates": ["lib/widgets/settings/maintenance_page.dart"]
     }
@@ -56,7 +56,7 @@
     "ignore": ["lib/widgets/settings/settings_catalog.dart"],
     "meanings": {
       "Mend a broken link or formatting in a note, logged and with undo": [
-        "lib/surfaces.dart :: ^Repairs$",
+        "packages/anthorum_ui/lib/surfaces.dart :: ^Repairs$",
         "lib/review_queue.dart",
         "lib/widgets/heal_cards.dart",
         "lib/widgets/settings/maintenance_page.dart",
@@ -77,8 +77,8 @@
     "meanings": {
       "Draft note: a remark in a chapter that the PDF leaves out": ["* :: ^Draft notes?\\b"],
       "Note: a kind of block, beside Tip and Warning; a footnote": ["lib/rich_editor/block_palette.dart"],
-      "Remarks on a scanned form": ["lib/scan/scan_review.dart :: ^Notes$"],
-      "The name vaults carry for the plain kind of page": ["lib/ds/constants.dart :: ^Note$"],
+      "Remarks on a scanned form": ["packages/anthorum_digitisation/lib/src/scan_review.dart :: ^Notes$"],
+      "The name vaults carry for the plain kind of page": ["packages/anthorum_ui/lib/ds/constants.dart :: ^Note$"],
       "To write down (a verb)": ["lib/widgets/github_project_board.dart :: ^note the move"]
     }
   },

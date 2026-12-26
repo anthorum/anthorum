@@ -1,9 +1,10 @@
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:anthorum_core/anthorum_core.dart' show UnreadableSettings;
 import 'package:anthorum_core/storage.dart';
 import 'package:anthorum_core/table.dart';
-import 'package:anthorum/table/database_view_store.dart';
+import 'package:anthorum_ui/table/database_view_store.dart';
 import '../support/temp_dir.dart';
 
 void main() {
@@ -165,6 +166,44 @@ void main() {
       ViewSaveResult.saved,
     );
     expect(await storage.exists(DatabaseViewStore.pathFor('person')), isTrue);
+  });
+
+  test(
+    'a damaged file put aside takes new views; a mended one is kept',
+    () async {
+      final storage = LocalVaultStorage(await tempVault());
+      final path = DatabaseViewStore.pathFor('person');
+      await storage.createDirectory('_system/databases');
+      await storage.writeText(path, '{"schema": 1, "views"');
+      final store = DatabaseViewStore(storage, 'person');
+      await store.load();
+      expect(store.problem, isA<UnreadableSettings>());
+      expect(await store.save(next), ViewSaveResult.blocked);
+
+      await (store.problem! as UnreadableSettings).startAgain();
+      expect(await store.save(next), ViewSaveResult.saved);
+
+      await storage.writeText(path, 'cut');
+      await store.load();
+      await storage.writeText(path, next.canonicalJson); // a sync mended it
+      expect(
+        await store.save(DatabaseViews.defaults()),
+        ViewSaveResult.changedOnDisk,
+      );
+      expect(await storage.readText(path), next.canonicalJson);
+    },
+  );
+
+  test('a file of a newer version is not called damaged', () async {
+    final storage = LocalVaultStorage(await tempVault());
+    await storage.createDirectory('_system/databases');
+    await storage.writeText(
+      DatabaseViewStore.pathFor('person'),
+      '{"schema": 2}',
+    );
+    final store = DatabaseViewStore(storage, 'person');
+    await store.load();
+    expect((store.problem! as UnreadableSettings).newer, isTrue);
   });
 }
 

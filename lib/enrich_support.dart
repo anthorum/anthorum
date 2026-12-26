@@ -3,9 +3,50 @@ import 'dart:convert';
 
 import 'package:anthorum_core/anthorum_core.dart';
 
-import 'diagnostics/app_log.dart';
+import 'package:anthorum_ui/diagnostics/app_log.dart';
 import 'vault.dart';
-import 'date_format.dart';
+import 'package:anthorum_ui/date_format.dart';
+
+/// Incoming says this after a page took a change and the ledger did not.
+const pageChangedText =
+    'The page was changed. Only your decision could not be recorded.';
+
+/// Incoming says this while an answer waits to be written.
+const answerWaitsText =
+    'Your answer is not saved in the vault yet. Anthorum keeps it and tries '
+    'again.';
+
+/// The ledger rows of what was linked and tagged without asking.
+List<EnrichFeedback> automaticFeedback(
+  String path,
+  String at,
+  String origin,
+  List<EnrichDecision> links,
+  Set<EnrichDecision> written,
+  List<String> tags,
+) => [
+  for (final decision in links)
+    EnrichFeedback(
+      surface: decision.mention.surface,
+      entity: decision.target!.id,
+      accepted: true,
+      note: path,
+      at: at,
+      proposedBy: 'auto',
+      linked: written.contains(decision),
+      origin: origin,
+    ),
+  for (final tag in tags)
+    EnrichFeedback(
+      surface: tag,
+      entity: enrichTagEntity(tag),
+      accepted: true,
+      note: path,
+      at: at,
+      proposedBy: 'auto',
+      origin: origin,
+    ),
+];
 
 /// `Thu 22 Oct` for a day page, else the file's name.
 String enrichDayLabel(String path) {

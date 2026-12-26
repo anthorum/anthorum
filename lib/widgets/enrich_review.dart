@@ -3,14 +3,15 @@ import 'dart:async';
 import 'package:material_ui/material_ui.dart';
 import 'package:anthorum_core/anthorum_core.dart';
 
-import '../ds/constants.dart';
-import '../ds/app_icons.dart';
-import '../ds/app_sheet.dart';
-import '../ds/loading.dart';
+import 'package:anthorum_ui/ds/constants.dart';
+import 'package:anthorum_ui/ds/app_icons.dart';
+import 'package:anthorum_ui/ds/app_sheet.dart';
+import 'package:anthorum_ui/ds/loading.dart';
 import 'on_shown.dart';
-import '../ds/dialogs.dart';
+import 'package:anthorum_ui/ds/dialogs.dart';
 
-export 'proposed_entities.dart' show ProposedMention;
+export 'package:anthorum_ui/widgets/proposed_entities.dart'
+    show ProposedMention;
 export 'package:anthorum_core/anthorum_core.dart'
     show
         ProposedEntity,

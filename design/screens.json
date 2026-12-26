@@ -760,19 +760,19 @@
     },
     "w64_db_diagram_sheet": {
       "status": "covered",
-      "test": "test/w64/database_diagram_menu_test.dart"
+      "test": "test/table/database_diagram_menu_test.dart"
     },
     "w64_db_menu_diagram": {
       "status": "covered",
-      "test": "test/w64/database_diagram_menu_test.dart"
+      "test": "test/table/database_diagram_menu_test.dart"
     },
     "w64_note_mermaid_converted": {
       "status": "covered",
-      "test": "test/w64/mermaid_convert_test.dart"
+      "test": "test/whiteboard/mermaid_convert_test.dart"
     },
     "w64_note_mermaid_fence": {
       "status": "covered",
-      "test": "test/w64/mermaid_convert_test.dart"
+      "test": "test/whiteboard/mermaid_convert_test.dart"
     },
     "w64_people_family_fields": {
       "status": "pending",
@@ -780,35 +780,35 @@
     },
     "w64_person_family_tree": {
       "status": "covered",
-      "test": "test/w64/family_tree_action_test.dart"
+      "test": "test/family/family_tree_action_test.dart"
     },
     "w64_whiteboard_desktop": {
       "status": "covered",
-      "test": "test/w64/whiteboard_print_test.dart"
+      "test": "test/whiteboard/whiteboard_print_test.dart"
     },
     "w64_whiteboard": {
       "status": "covered",
-      "test": "test/w64/whiteboard_print_test.dart"
+      "test": "test/whiteboard/whiteboard_print_test.dart"
     },
     "whiteboard_find": {
       "status": "covered",
-      "test": "test/whiteboard_find_test.dart"
+      "test": "test/whiteboard/whiteboard_find_test.dart"
     },
     "whiteboard_ink": {
       "status": "covered",
-      "test": "test/whiteboard_ink_test.dart"
+      "test": "test/whiteboard/whiteboard_ink_test.dart"
     },
     "whiteboard_colors": {
       "status": "covered",
-      "test": "test/whiteboard_colors_test.dart"
+      "test": "test/whiteboard/whiteboard_colors_test.dart"
     },
     "whiteboard_palette": {
       "status": "covered",
-      "test": "test/whiteboard_colors_test.dart"
+      "test": "test/whiteboard/whiteboard_colors_test.dart"
     },
     "w67_block_palette": {
       "status": "covered",
-      "test": "test/w67/block_palette_sheet_test.dart"
+      "test": "test/editor/block_palette_sheet_test.dart"
     },
     "sync_devices_page": {
       "status": "covered",
@@ -872,11 +872,11 @@
     },
     "w64_family_tree_board": {
       "status": "covered",
-      "test": "test/w64/family_tree_board_test.dart"
+      "test": "test/family/family_tree_board_test.dart"
     },
     "w64_family_tree_board_zoom": {
       "status": "covered",
-      "test": "test/w64/family_tree_board_test.dart"
+      "test": "test/family/family_tree_board_test.dart"
     },
     "settings_home": {
       "status": "covered",
@@ -1008,15 +1008,15 @@
     },
     "w64_family_tree_right": {
       "status": "covered",
-      "test": "test/w64/family_tree_views_test.dart"
+      "test": "test/family/family_tree_views_test.dart"
     },
     "w64_family_tree_years": {
       "status": "covered",
-      "test": "test/w64/family_tree_views_test.dart"
+      "test": "test/family/family_tree_views_test.dart"
     },
     "w64_family_tree_focus": {
       "status": "covered",
-      "test": "test/w64/family_tree_views_test.dart",
+      "test": "test/family/family_tree_views_test.dart",
       "unordered": [
         "2",
         "3"
@@ -1024,19 +1024,19 @@
     },
     "w64_family_life_lines": {
       "status": "covered",
-      "test": "test/w64/family_tree_views_test.dart"
+      "test": "test/family/family_tree_views_test.dart"
     },
     "w64_family_filters": {
       "status": "covered",
-      "test": "test/w64/family_tree_views_test.dart"
+      "test": "test/family/family_tree_views_test.dart"
     },
     "w64_family_card_menu": {
       "status": "covered",
-      "test": "test/w64/family_tree_views_test.dart"
+      "test": "test/family/family_tree_views_test.dart"
     },
     "w64_family_path": {
       "status": "covered",
-      "test": "test/w64/family_tree_views_test.dart"
+      "test": "test/family/family_tree_views_test.dart"
     },
     "shares_sheet": {
       "status": "covered",
@@ -1108,7 +1108,7 @@
     },
     "board_print_sheet": {
       "status": "covered",
-      "test": "test/w64/whiteboard_print_test.dart"
+      "test": "test/whiteboard/whiteboard_print_test.dart"
     },
     "review_sheet": {
       "status": "covered",
@@ -1204,23 +1204,23 @@
       "driftReasons": {
         "Kitchen plan": "frame: the app bar node is titleLarge; the board draws its title with BarTitle"
       },
-      "test": "test/whiteboard_selection_bar_test.dart"
+      "test": "test/whiteboard/whiteboard_selection_bar_test.dart"
     },
     "whiteboard_shapes": {
       "status": "covered",
-      "test": "test/whiteboard_shapes_test.dart"
+      "test": "test/whiteboard/whiteboard_shapes_test.dart"
     },
     "w64_whiteboard_frame_menu": {
       "status": "covered",
-      "test": "test/whiteboard_frames_test.dart"
+      "test": "test/whiteboard/whiteboard_frames_test.dart"
     },
     "w64_whiteboard_crop": {
       "status": "covered",
-      "test": "test/whiteboard_pictures_test.dart"
+      "test": "test/whiteboard/whiteboard_pictures_test.dart"
     },
     "w64_whiteboard_removed": {
       "status": "covered",
-      "test": "test/w64/whiteboard_undo_test.dart"
+      "test": "test/whiteboard/whiteboard_undo_test.dart"
     },
     "extension_detail_off": {
       "status": "covered",
@@ -1243,6 +1243,10 @@
       "test": "test/design/screenshot_asks_frames_test.dart"
     },
     "server_delete_dialog": {
+      "status": "covered",
+      "test": "test/design/remove_asks_frames_test.dart"
+    },
+    "quit_unsaved_dialog": {
       "status": "covered",
       "test": "test/design/remove_asks_frames_test.dart"
     },
@@ -1340,7 +1344,7 @@
     },
     "keep_syncing_dialog": {
       "status": "covered",
-      "test": "test/sync_notices_test.dart"
+      "test": "test/sync/sync_notices_test.dart"
     },
     "gantt_board": {
       "status": "covered",
@@ -1388,7 +1392,7 @@
     },
     "w64_family_table": {
       "status": "covered",
-      "test": "test/w64/family_table_test.dart"
+      "test": "test/family/family_table_test.dart"
     },
     "library_screenshots": {
       "status": "covered",
@@ -1460,15 +1464,15 @@
     },
     "w64_edge_bar": {
       "status": "covered",
-      "test": "test/w64/edge_bar_test.dart"
+      "test": "test/family/edge_bar_test.dart"
     },
     "w64_edge_bar_menu": {
       "status": "covered",
-      "test": "test/w64/edge_bar_test.dart"
+      "test": "test/family/edge_bar_test.dart"
     },
     "w64_edge_bar_desktop": {
       "status": "covered",
-      "test": "test/w64/edge_bar_test.dart"
+      "test": "test/family/edge_bar_test.dart"
     },
     "task_edit_dialog": {
       "status": "covered",
@@ -1560,7 +1564,7 @@
     }
   },
   "baseline": {
-    "covered": 214,
+    "covered": 215,
     "manual": 12,
     "drift": 259,
     "hashes": {
@@ -1611,19 +1615,19 @@
       "sync_conflict_resolve": "d566ab8fee73cb08de8e9076056dce5e3a9cf2e3626150bcff323bed3394257f",
       "sync_conflict_resolve_peer": "574262f77bcc11a8069535a6b36c0fa9a88a275d02b83f900ba5d91e1bb0b18c",
       "incoming_topic_changes": "0a5f548b2715f475716c3954c83c5da8059f36990eb446f9c08e39b61a33efa7",
-      "incoming_new_page_type": "f7bd009090894d9d79bd6f117d4627ba7696378d3c35339cdec5eef88fd91140",
+      "incoming_new_page_type": "1019b2c0b092c0f830213addc42a3ec2d72cdd4f5e85e4156113fa8f831f82d2",
       "incoming_fact_decisions": "0b217c8c2a553af01f8ef78452712804b53b0aa4e6e8e9ab4622fff144c2eb65",
       "incoming_held_decisions": "454295c63c12e473c1c5d4aa49d235da188645a8c1e84c9dbea7a9a66bdb05e3",
       "incoming_agent_changes": "79e92657312ec7e90eb9190f18acbaa56e673f54984795e2fe93e47a1920a8b0",
-      "repo_map_page": "4973a8440442544aff7ecce6bbbd04c07d018f7d621ccc75a50b63da04593dc1",
-      "repo_map_page_code": "d9f5a82acf7dc40d15f82623c1de47b612098cd232dba67e8666224d5a0aff9d",
-      "repo_map_page_note": "9ccaebae0a925b3d3d348fb0ade17ce01eef2a619a082253ead249853dccd4a2",
+      "repo_map_page": "063008629a18c494d2d6b5b751306fcec88ffea6beb527bceccaf93a38cbab9c",
+      "repo_map_page_code": "7002266ed94e734dc9c602eff6a37bae8a9e325591ec42ee7198046ef8f70f70",
+      "repo_map_page_note": "4757a85154ede7992d0d506227ebe4a4083d0f23b3e006e2932cab55a08e74a2",
       "diagram_flowchart": "e18e86757bf05cd827cb775c5ee411cebf958f973410476b89df6a5106d786b3",
       "diagram_journey": "42bfdbfdef52809d75f38855bb7570be9e9839f0f6cfc1b47faddd083c393e1c",
       "diagram_class": "728a60781176adddcbf69d371136f22c4a6ba98410738600970aba0679bdcb6b",
       "diagram_sequence": "b6aafb6df8bcb3802dd551b39d8ea667f2a68eef8b25b2cebc96e9c36e4df7f7",
-      "w64_family_tree_board": "1657cd01e9cfe9c123e39802072d58f2756485b318a99409b21e52020981a96a",
-      "w64_family_tree_board_zoom": "acb44849a0214db396f4ee104cf1b2a8e0412d1bc0bc3d3c0c00b387d51b7eee",
+      "w64_family_tree_board": "977fd85a7b0c5571195f1c83a720a9d0afc309b714111146d09be15f895a69f4",
+      "w64_family_tree_board_zoom": "639978b6094b7242e34a19b4c5e1b8c67a2ef2da7317978b4d0c2d648f6554d5",
       "settings_home": "7c1bfa6a453a683bbd57f93966e389a40a0f0339bb7fc28a7a4709e8193d74ec",
       "settings_general": "b36e19412e8af147b30063460dcc1a49f251f55fc8c3065f06b47efc512a38ea",
       "settings_sync_storage": "fe60923a7c0dcaf5afc6749199a729dbe7b845b95b3f6c860d416004c7a93d44",
@@ -1656,13 +1660,13 @@
       "news_peek": "89aba1ca98d36fb1bd7fed6813a5ebe09a3a3cf386bc8ecf6c0c352d744ebdf0",
       "news_peek_edit": "b4b9ad4ed4815b1dbad44a493674656e0721eb66b643c1eceeb28a42e7b082a5",
       "channel_peek": "8b306043c91906e8d8819a8b86083c781ed34b43936ed2189ce218e2499fbf69",
-      "w64_family_tree_right": "afdfc1ce2d831ddb0b5ac8dab077ca9552dd6b37166bd97ee203e93c56474410",
-      "w64_family_tree_years": "f0e919dfc398e26a05ed1af2e862ab35c310c08e44f3d8a209980d9527cfdf9b",
-      "w64_family_tree_focus": "e8f193e77388e08a75cd1613b3d1a10cf901d569f29ed1a32da9f11dff96ae0c",
-      "w64_family_life_lines": "b33d4617b0c2e09d3016db86b8c7ef2ad3407814ee9c99dca7461e2d5982f29a",
-      "w64_family_filters": "7ad4661397044d0485995fa16e82f148bdd26eb94ea418ecb40416c0cc0b4fa6",
-      "w64_family_card_menu": "5cd1f6f2489245a8fa381ede003d38a931ec601f106024a15fa6d5e87c392c2f",
-      "w64_family_path": "9b73beb63b0eeedfa458c0f2118bb2d67fde7d56701d699655b3cb77763984fb",
+      "w64_family_tree_right": "397daef573b8cd146d5fb46eda93b45e3540754e508c5acb240dba9e38b2d25f",
+      "w64_family_tree_years": "7654b1ac55102e98b068e9451972a2e7f1c821676ae74bba48ae446031c3dead",
+      "w64_family_tree_focus": "af951e057d49928668a887a9016a1c19568d45a40602a81304e1d6bb30cc20ef",
+      "w64_family_life_lines": "bfbecdcb16afd184068c3b9c619cc05579d52d6fe7234f24ad2cfb77f7a519fd",
+      "w64_family_filters": "aa2533dd629263d39549bbae3da17d78b9f8fe0420834dacf5f21902a156e870",
+      "w64_family_card_menu": "19439f80bb20818b612ae80baf6f790281631ab93038f625ec9f74b01981a974",
+      "w64_family_path": "a4c15c8d58535bef9f8f989114708dae556004d9a932c655d6ad96dcd9bdf135",
       "shares_sheet": "c41a3ae4c4127c5e422f6c6f2f44db2df6750729216653ae541ba5682b810237",
       "share_editor": "6da9c0ec2831f4f93888836e74721afd6b8fc3d78296937c577b3a50542e4d18",
       "share_passphrase": "f9b58ae2f5d5fa2aa1e15b62bb0fb41ef92c3186d31eb40ce8fb3388a2324397",
@@ -1703,6 +1707,7 @@
       "screenshots_send_dialog": "ee065ab153e0ffcfdcb9274bc78a8037d5bb9a03d00626b826d7935b9cbe8bdd",
       "screenshots_scripts_dialog": "44d52967bc2c3f9d298dacede28c4714562235a22f9e10aa6a6e89f76052175f",
       "server_delete_dialog": "836bf952fa46c0c57ef6ca8d4458a8acbdc2ed46fd1dcd1448361a0d1ddc5ad3",
+      "quit_unsaved_dialog": "b80dfbaac0bd8b111de809774fa502a51db5d80d802e35038d072f17eae89550",
       "recording_discard_dialog": "2c193ab0cf20b593223465e95a6edb98716a886f0cc7c990638baf1e1f01c879",
       "row_edits_discard_dialog": "c0ff6f6c99f35f2bcf6c56449a70e2db4e9ad42eae58b92a9487ea6960c26704",
       "page_delete_dialog": "88da3058336e67eca66871415f5d2b9f1191751fda3c578bbda859042e9443a2",
@@ -1738,7 +1743,7 @@
       "board_table": "dfa2eba7ee6a3762174e8540ac25575474a61171535bd0caeadff9efdaf2efc9",
       "board_table_desktop": "75855704388e57f7957b36bf7f8ff2f914e3abd76d7bc89807efc4d24d5061f6",
       "task_pictures_page": "3b5688dad171a00b41ddb65783e5119c1f4a20a7757f13aa9b4d6f31bd52588f",
-      "w64_family_table": "0f2fe27a58aef8f7e5ad539bd038ac2cc7a6e6e19a8a37bafc38451be0b1795d",
+      "w64_family_table": "b62f33f2ea3940a46df2b563d424f8b8c538da1945340cbf450209f3f9c537d9",
       "library_screenshots": "0274be361255f012a10b39b618b3992532a6afd73bf03f99c548e29b55e5e9a0",
       "library_screenshots_table": "fc17023e6707ada52125bde9668807b082b56462d1216207ff432fb7660abf7a",
       "library_audio": "9fc957f04b705b3877eb8b030422684f869863eb95063dedcf36cb7f98c7b43a",

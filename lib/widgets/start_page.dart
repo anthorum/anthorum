@@ -3,9 +3,9 @@ import 'dart:async';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../ds/app_icons.dart';
-import '../ds/constants.dart';
-import '../ds/app_sheet.dart';
+import 'package:anthorum_ui/ds/app_icons.dart';
+import 'package:anthorum_ui/ds/constants.dart';
+import 'package:anthorum_ui/ds/app_sheet.dart';
 
 /// How a person starts on this device: with an empty journal, with a look at
 /// the sample vault first, or with the notes they already have.

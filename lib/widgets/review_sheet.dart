@@ -2,9 +2,9 @@ import 'package:material_ui/material_ui.dart';
 import 'package:anthorum_core/anthorum_core.dart' show Annotation, AnnotationKind;
 
 import '../review/review_store.dart' show DocumentReview;
-import '../ds/app_section.dart';
-import '../ds/app_sheet.dart';
-import '../ds/app_tile.dart';
+import 'package:anthorum_ui/ds/app_section.dart';
+import 'package:anthorum_ui/ds/app_sheet.dart';
+import 'package:anthorum_ui/ds/app_tile.dart';
 
 /// Called when a reader resolves or reopens [annotation]; [from] is the
 /// reviewer folder it came from, null for the reader's own.

@@ -16,7 +16,7 @@ Anthorum runs it on a phone. FlowGroove runs it in `flutter test`, without a pho
        ref: <commit>
    ```
 
-2. A connector, `test/every_button_test.dart`. Everything the walk needs to know about the app is in one class:
+2. A connector, `test/app_shell/every_button_test.dart`. Everything the walk needs to know about the app is in one class:
 
    ```dart
    void main() {
@@ -38,7 +38,7 @@ Anthorum runs it on a phone. FlowGroove runs it in `flutter test`, without a pho
 
    ```json
    {
-     "test": "test/every_button_test.dart",
+     "test": "test/app_shell/every_button_test.dart",
      "pages": "(Screen|Sheet|Dialog)$"
    }
    ```
@@ -70,7 +70,7 @@ The rest of `WalkApp` is optional: `doors` (places that no button leads to, and 
 
 `roles <out-dir>` reads the pictures of a walk (`shots/shots.jsonl`) and asks a model closed questions, once per page for all roles. `trial <out-dir>` shows it made-up pages with and without a planted fault (`trial/trial.jsonl`). `daily <folder>` does the walk and the review in a folder per day and compares with the run before.
 
-`--model ollama:gemma4:12b` (the default) or `claude:sonnet`, which uploads the pictures and refuses a folder with a file `PRIVATE` in it or above it. `--questions 12` per request.
+`--model ollama:gemma4:12b` (the default) or `claude:sonnet`, which uploads the pictures and refuses a folder with a file `PRIVATE` in it or above it. `--questions 12` per request. Both are asked through `tool/persona_audit/model_client.py` of this repository, so `python3` has to be there.
 
 `agents:sonnet` is for an agent that runs the command and has helpers of its own: the questions are written into a folder (`REVIEW_DESK`), one `<id>.md` with its picture and its rules file, and the run ends as "waiting". Give each helper about 20 ids, never both pages of a trial pair, and let it write `<id>.json`; the same command then picks the answers up (`daily <folder> --again` for a day). With `--questions 40` a page is one request.
 

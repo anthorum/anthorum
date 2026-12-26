@@ -18,12 +18,12 @@ import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:share_plus/share_plus.dart';
 
-import '../ds/constants.dart';
-import '../date_format.dart';
-import '../ds/app_empty_state.dart';
+import 'package:anthorum_ui/ds/constants.dart';
+import 'package:anthorum_ui/date_format.dart';
+import 'package:anthorum_ui/ds/app_empty_state.dart';
 import 'habit_chart.dart';
-import '../ds/snack.dart';
-import '../desktop.dart';
+import 'package:anthorum_ui/ds/snack.dart';
+import 'package:anthorum_ui/desktop.dart';
 
 /// Counts the year; [onProgress] gets the pages read so far and all of them.
 typedef YearCounter =

@@ -2,7 +2,7 @@ import 'package:anthorum_core/anthorum_core.dart' show NoteRef;
 import 'package:material_ui/material_ui.dart';
 
 import '../metadata_lines.dart';
-import '../ds/constants.dart';
+import 'package:anthorum_ui/ds/constants.dart';
 
 /// Title, kind and details of [note] as text to edit. Returns what the edit
 /// does to the page's source, or null when the person cancels.

@@ -1,4 +1,5 @@
 import 'package:anthorum_core/search_index.dart';
+import 'package:anthorum_core/values.dart' show foldSearch;
 
 /// The subtitle of a search row: the kind, plus why the row matched when
 /// the title alone does not show it.
@@ -20,19 +21,16 @@ String searchMatchLabel(String kindLabel, PkmsSearchResult result) {
 /// first matching word), as plain text for a search row; null if none.
 /// "text, 1 hit" told nobody where (persona night N-013).
 String? matchingLine(String source, String query, {int max = 90}) {
-  final whole = query.trim().toLowerCase();
+  final whole = foldSearch(query.trim());
   if (whole.isEmpty) return null;
   final words = [
     whole,
     ...whole.split(RegExp(r'\s+')).where((w) => w.length > 2),
   ];
-  final lines = [
-    for (final raw in source.split('\n'))
-      if (_plainLine(raw) case final line? when line.isNotEmpty) line,
-  ];
+  final lines = _plainLines(source).toList();
   for (final word in words) {
     for (final line in lines) {
-      final at = line.toLowerCase().indexOf(word);
+      final at = foldSearch(line).indexOf(word);
       if (at < 0) continue;
       if (line.length <= max) return line;
       // keep the hit in view: start a little before it
@@ -44,6 +42,24 @@ String? matchingLine(String source, String query, {int max = 90}) {
   return null;
 }
 
+/// The words of a [passage] of a page, on one line and without the code around
+/// them; null when it holds only code. A passage is a cut of the file, so the
+/// first one of a page starts with its imports and its header.
+String? passageText(String passage) {
+  final text = _plainLines(passage).join(' ').replaceAll(_spaces, ' ').trim();
+  return text.isEmpty ? null : text;
+}
+
+Iterable<String> _plainLines(String source) sync* {
+  for (final raw in source.split('\n')) {
+    final line = _plainLine(raw);
+    if (line != null && _word.hasMatch(line)) yield line;
+  }
+}
+
+final _spaces = RegExp(r'\s+');
+final _word = RegExp(r'[\p{L}\p{N}]', unicode: true);
+final _shownText = RegExp(r'^#text\("((?:[^"\\]|\\.)*)"\)');
 final _quotedText = RegExp(r'''text:\s*"((?:[^"\\]|\\.)*)"''');
 final _leadMarks = RegExp(r'^\s*(?:=+|[-+]|/)\s+');
 final _call = RegExp(r'#[\w.-]+(?:\([^)]*\))?\[');
@@ -70,7 +86,7 @@ String? _plainLine(String raw) {
         if (_plainLine(cell[1]!) case final text? when text.isNotEmpty) text,
     ].join(' · ');
   }
-  final quoted = _quotedText.firstMatch(line);
+  final quoted = _shownText.firstMatch(line) ?? _quotedText.firstMatch(line);
   if (quoted != null) return quoted.group(1)!.replaceAll(r'\"', '"');
   if (_headerField.hasMatch(line)) return null;
   // settings and calls with no visible text (#import, #set, #tylog.meta(...))

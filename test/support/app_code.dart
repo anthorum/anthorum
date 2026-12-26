@@ -1,5 +1,5 @@
-/// Reads lib/ as code (not as text) for the two lists that must know what a
-/// person can meet in the app: `test/surfaces_test.dart` (menu entries and
+/// Reads the app's sources as code (not as text) for the two lists that must know what a
+/// person can meet in the app: `test/app_shell/surfaces_test.dart` (menu entries and
 /// pages, FAST.45) and `test/design/screen_inventory_test.dart` (dialogs and
 /// sheets built in a function, FAST.46).
 library;
@@ -42,17 +42,10 @@ const _shells = {
 class AppCode {
   AppCode(this.entries, this.pages, this.dialogs);
 
-  factory AppCode.read(Directory lib) {
+  factory AppCode.read(Iterable<File> sources) {
     final code = AppCode([], [], []);
-    final files =
-        lib
-            .listSync(recursive: true)
-            .whereType<File>()
-            .where(
-              (f) => f.path.endsWith('.dart') && !f.path.endsWith('.g.dart'),
-            )
-            .toList()
-          ..sort((a, b) => a.path.compareTo(b.path));
+    final files = sources.where((f) => !f.path.endsWith('.g.dart')).toList()
+      ..sort((a, b) => a.path.compareTo(b.path));
     for (final file in files) {
       code.add(file.path.replaceAll(r'\', '/'), file.readAsStringSync());
     }
@@ -252,6 +245,9 @@ class _Reader extends RecursiveAstVisitor<void> {
       code.pages.add((file: file, name: _pageName(node, arguments!)));
     } else if (_dialogCall.hasMatch(name)) {
       _visitDialog(node, arguments!);
+    } else if (name == 'ExtensionEntry' || name == 'ExtensionLine') {
+      // Its name is the one of its surface.
+      _addEntry(arguments!.arguments.first.argumentExpression.toSource());
     } else if (_entryCalls.contains(name)) {
       if (_tapOnly.contains(name)) {
         final tap = _named(arguments!, 'onTap');

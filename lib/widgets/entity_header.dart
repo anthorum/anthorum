@@ -1,47 +1,23 @@
 import 'dart:async';
 import 'dart:typed_data';
 
-import '../table/record_peek.dart' show lockReasonText;
-import '../table/record_peek.dart' show PickRelation;
+import 'package:anthorum_ui/table/record_peek.dart' show lockReasonText;
+import 'package:anthorum_ui/table/record_peek.dart' show PickRelation;
 
 import 'package:material_ui/material_ui.dart';
 import 'package:anthorum_core/table.dart';
 import 'package:anthorum_core/anthorum_core.dart'
-    show Board, notePicture, picturePaths, picturesField, parseGitHubRepo;
+    show notePicture, picturePaths, picturesField, parseGitHubRepo;
 
-import '../ds/app_icons.dart';
-import '../family_trees.dart';
+import 'package:anthorum_ui/ds/app_icons.dart';
 import '../calendar_feeds.dart' show googleCalendarTemplateUrl;
 import '../models.dart';
-import '../ds/constants.dart';
-import '../ds/property_pill.dart';
-import '../ds/record_properties.dart';
-import '../ds/snack.dart';
+import 'package:anthorum_ui/ds/constants.dart';
+import 'package:anthorum_ui/extension.dart';
+import 'package:anthorum_ui/ds/property_pill.dart';
+import 'package:anthorum_ui/ds/record_properties.dart';
 import 'task_pictures.dart';
-import 'whiteboard.dart';
 
-export '../family_trees.dart';
-
-/// The page of a saved family tree, the same from every entry.
-Route<void> familyTreeRoute(
-  FamilyTreeHost host,
-  Board board, {
-  Future<Uint8List?> Function(String path)? imageResolver,
-}) => MaterialPageRoute<void>(
-  builder: (_) => Whiteboard(
-    board: board,
-    storage: host.storage,
-    index: host.index,
-    deviceId: host.deviceId,
-    imageResolver: imageResolver,
-    onOpenPath: host.onOpenPath == null
-        ? null
-        : (path) => host.onOpenPath!(board, path),
-    onAddPicture: host.onAddPicture,
-    prefs: host.prefs?.call() ?? const {},
-    onPrefs: host.onPrefs,
-  ),
-);
 
 /// A Logseq-style info card for an entity note (person/place/org…): avatar,
 /// title + kind, aliases, and its `properties` (email tappable), shown above the
@@ -57,7 +33,7 @@ class EntityHeader extends StatefulWidget {
     this.onChangeKindIcon,
     this.onOpenBoard,
     this.onOpenTimeline,
-    this.onOpenLoans,
+    this.extensionActions = const [],
     this.relationships,
     this.onGithubChanged,
     this.onFillInfo,
@@ -70,12 +46,9 @@ class EntityHeader extends StatefulWidget {
     this.lockedReason,
     this.resolveLink,
     this.pickRelation,
-    this.familyTree,
     this.onAddParent,
     this.onAddFamilyParent,
   });
-
-  final FamilyTreeHost? familyTree;
 
   /// Adds a "Part of" parent. On a phone it is a More entry, because the
   /// relationship row's own "+ add" was cut off (persona night N-006).
@@ -101,7 +74,9 @@ class EntityHeader extends StatefulWidget {
   final VoidCallback? onChangeKindIcon;
   final VoidCallback? onOpenBoard;
   final VoidCallback? onOpenTimeline;
-  final VoidCallback? onOpenLoans;
+
+  /// Rows of extensions in the menu, with what a tap does.
+  final List<(ExtensionLine, VoidCallback)> extensionActions;
   final NoteRef note;
   final void Function(String url) onOpenUrl;
   final Future<Uint8List?> Function(String path)? imageResolver;
@@ -130,7 +105,6 @@ class _EntityHeaderState extends State<EntityHeader> {
   VoidCallback? get onChangeKindIcon => widget.onChangeKindIcon;
   VoidCallback? get onOpenBoard => widget.onOpenBoard;
   VoidCallback? get onOpenTimeline => widget.onOpenTimeline;
-  VoidCallback? get onOpenLoans => widget.onOpenLoans;
   VoidCallback? get onFillInfo => widget.onFillInfo;
   VoidCallback? get onEditDetails => widget.onEditDetails;
   void Function(String url) get onOpenUrl => widget.onOpenUrl;
@@ -156,30 +130,6 @@ class _EntityHeaderState extends State<EntityHeader> {
         ),
       ),
     );
-  }
-
-  Future<void> _familyTree() async {
-    final host = widget.familyTree!;
-    try {
-      final board = await createFamilyTreeBoard(host, note);
-      if (!mounted) return;
-      if (host.onOpenBoard != null) {
-        host.onOpenBoard!(context, board);
-      } else {
-        await Navigator.of(
-          context,
-        ).push(familyTreeRoute(host, board, imageResolver: imageResolver));
-      }
-    } catch (error, stack) {
-      if (mounted) {
-        showError(
-          ScaffoldMessenger.of(context),
-          'draw the family tree',
-          error,
-          stack: stack,
-        );
-      }
-    }
   }
 
   /// The whole header when collapsed: one 48 dp row. Relationship chips and
@@ -230,17 +180,11 @@ class _EntityHeaderState extends State<EntityHeader> {
                 : const Text('Mark public to search the web'),
           ),
         ),
-      if (onOpenLoans != null)
+      for (final (line, open) in widget.extensionActions)
         PopupMenuItem(
-          key: const Key('entity-loans'),
-          value: onOpenLoans!,
-          child: const Text('Loans'),
-        ),
-      if (widget.familyTree != null && note.kind == 'person')
-        PopupMenuItem(
-          key: const Key('entity-family-tree'),
-          value: () => unawaited(_familyTree()),
-          child: const Text('Family tree'),
+          key: Key(line.key),
+          value: open,
+          child: Text(line.surface.label),
         ),
       if (note.kind == 'person' && widget.onAddPicture != null)
         PopupMenuItem(

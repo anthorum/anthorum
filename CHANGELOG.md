@@ -16,6 +16,7 @@ their history is in the commit log and the GitHub release notes.
 - `anthorum corrections check` lists what still uses a page you deleted. Problems shows it too.
 - Settings > AI > "Agents only suggest changes": what a connected agent wants to add or change waits in Incoming until you accept it. Also in the terminal: `anthorum proposals`.
 - A read-only weekly learning and repair report is available through the command line and MCP.
+- `anthorum add-note` makes a page from a Typst or Markdown file, and `daily_append` can end its line with a link to a page.
 - Anthorum learns from what you don't accept: an offer that stood on the screen for a week without an answer moves down, and a link you took out of a page is asked about again, never made again by itself. Silence is not a no: the offer stays.
 - The weekly report shows ignored offers, removed links and where suggestions came from. When more than 90% of the answers in four weeks were a yes, it names ten accepted links to look at again.
 
@@ -25,12 +26,38 @@ their history is in the commit log and the GitHub release notes.
 
 ### Fixed
 
+- The Library finds everything that Search finds, also a page saved a moment ago. Lists for choosing a page open complete at once.
+- Search by meaning no longer shows pages that a sync removed, and a start reads only the pages that changed.
+- Search by meaning lists the closest passages first, and a passage shows its words, not the code at the top of the page.
+- Search finds й by и: "иога" finds "Йога".
+- Devices: while a paired device sends or takes a big file, the page says so. Before, it could say "Synced just now" or "Not reachable".
+- Screen readers: code, a recording and its translated lines, ticks among the properties and the open list of kinds have a name. The empty room below a page is no longer read as a button.
+- Agents (MCP `search`) find the same pages as the app, best one first. A query in quotes finds that exact text.
+- Lists for choosing a page, `@` and `[[` put matching pages in one order, and all find a name without its accents or in the other script.
+- Search and the Library find words with or without accents: "acao" finds "Ação". They also find a page by its file name.
+- Search puts a short page about a word before a long day that mentions it often.
 - Sync: two devices whose Nextcloud address differs only by a "/" at the end no longer send one small settings file back and forth at every sync.
 - A crash, a stopped app or a full disk no longer leaves half a file: settings, passwords, backups and files from the command line are written whole or stay as they were. A write that found no room also leaves no half copy behind.
 - When the list of extensions, calendars, page kinds or cluster names in a vault is damaged, a change is refused and says so. Before, the change could replace the whole list on all your devices. A change also keeps what a sync brought in a moment earlier.
 - Shared spaces: after the first check for updates, sending pictures and further checks did nothing until the app was restarted, and then only once. The connection between devices now switches off and on again as it should.
 - Shared spaces: the notes your sender's AI wrote for you show in Library and Search. A share of one note opens on that note. When a computer is off or no longer takes your files, the app says so.
 - On the Mac, the question about devices on your local network says why Anthorum asks: with a yes, your devices talk directly, not over the internet.
+- On a computer, when the last change can't be saved in the vault (a full disk, a lost folder), Anthorum asks before it quits. The text is kept on the device either way.
+- A numbered list that starts at another number, such as 7, shows that number in the page, and an edit keeps it.
+- When the saved views of a list are damaged, the list says so when it opens and offers "Start again", which keeps the old file as a copy.
+- A vault that a newer version changed says that this device needs the update, not only that it can't be opened.
+- When a computer can't keep a saved password, the Anthorum password stays on and the message names the server or sign-in, not a code.
+- Cancel in the recorder asks before it throws the recording away, as Back does.
+- A chapter with the normal page header builds in the PDF of its project.
+- New cards on a whiteboard no longer lie exactly on top of each other, and older versions of a whiteboard show its title.
+- Paired devices: a big file goes on where it stopped when the connection breaks, instead of starting again. Both devices need this version. Removing a device also removes the part that had arrived.
+- Devices: while a big file is on its way, the page names that file, not a small one that is done. A removed device is no longer counted as online.
+- Android: when a shared file can't be read, the text shared with it still arrives. Many big screenshots taken in the same second are all sent.
+- Importing a Logseq or Obsidian vault: a `#tag` in the text becomes a tag. Pages with the same name and text in two folders are both imported. The report counts right: files that were here already are not "left out", a second import of the same files says "Unchanged", and a link counts as having a page only when it really finds one.
+- News desk: a choice that could not be sent says so in the record, and closing or leaving a record with a correction you have not saved asks first.
+- A whiteboard removed while its last change is still being saved stays removed, and Undo and Older versions have that last change.
+- A search database that is damaged somewhere in the middle is made anew at the next start. Before, only one that could not be opened was.
+- `anthorum dedupe`: pages it leaves for you to merge keep their ID. Before, the next index gave one of them a new one.
 - Shared spaces: a big recording is no longer cut off after a minute on a slow connection, and the app says when the connection is too slow.
 - Shared spaces: messages name the person who shares, not their computer. A check for updates says at once that it asks. A phone that was taken off a share says so.
 - Shared spaces: joining no longer shows an error at first. A check for updates no longer stops a sending that still runs. The app says that it is sending, how many files arrived when the sending stops halfway, and when the notes could not be fetched. HEIC pictures are sent as PNG. A returned note you deleted stays deleted. A file that could not be read can be sent again.
@@ -40,27 +67,40 @@ their history is in the commit log and the GitHub release notes.
 - Calendars you follow refresh every hour again; the first typed letter used to stop it.
 - Notes, Articles, Screenshots, Tasks, Calendar and Today go through all pages only when something changed, not each time the screen is drawn.
 - `anthorum dedupe` compares the text above a page's header too, and leaves the pages it reports as skipped exactly as they were, so they are listed again.
+- A page that is too heavy to read no longer stops the app at every start: after two times it is read as plain text, named in Problems, with Try again.
 - After you delete a page, the app and its agents no longer read every page of the vault again to look for it.
 - The open page now shows a table, code block, formula or other block that was changed outside the editor, and keeps that change while you go on typing.
 - A table cell, code block, formula or draft note open for editing while the page changes outside now keeps what you type; if both changed the same text, both go to the conflict screen.
 - When indexing crashes, the next change or search starts it again. Before, new notes stayed out of lists and search until the vault was opened again.
 - A title can change only in upper and lower case ("idea" to "Idea"); it was refused as a name already taken. Renaming a page that belongs to an extension is refused before anything is written, so no second copy is left.
 - A table opened while notes are still being indexed fills when that ends, instead of staying at 0.
+- Sharing: Send file checks the list again first, and shows you a changed list before anything is sent.
+- Sharing: an update of a shared space that was stopped halfway is finished by the next one; pages no longer stay at an old version.
+- `anthorum share-build` leaves out spaces at the ends of a passphrase, so the app can open the file.
+- Sharing: a field set to be removed now also leaves the page header in every spelling of its name, as in the text.
 - After switching vaults on a computer the second vault gets its topics grouped too, and shows nothing of the first.
 - Sync messages about a paired device no longer speak of Nextcloud.
+- A page file renamed only in upper and lower case ("Page" to "page") gets the new name on your other devices too. Before, such a rename could stop the sync between two paired devices.
+- Text that was not saved when the app closed no longer replaces a page that changed since: the newer page stays, and your unsaved copy waits on the conflict screen.
+- A page rename that was cut off when the app closed is finished at the next start, so every link gets the new title.
+- Renaming a page that a read-only extension page links to no longer stops with an error before all your links have the new title.
 - Decisions recorded at the same moment, by several agents or commands, now each keep their own record and their accepted state.
 - Android: when a shared file cannot be read, the app says so. The launcher's Record audio shortcut of a test build opens that build, not the real app. A long list of new screenshots is sent in parts, so a small phone does not run out of memory.
+- Android: many screenshots added in the same second all reach the device that reads them, for example after pictures were copied to the phone.
 - `anthorum heal` on a folder that is missing or is no vault now says so, ends with an error and creates nothing.
+- Incoming: an answer that the vault cannot take yet waits on this device and is written later, and the sheet says so; when a page was changed and only the decision could not be recorded, the sheet says that.
 - Mac: the space-bar preview and the file icons read only the files a note uses, not the whole vault, and leave no copy of the note behind. Double-clicking a `.typ` file no longer opens Anthorum only to refuse it.
 - iPhone and iPad: the camera question names page scanning too, the app asks for the local network with a reason, and a background sync that failed is no longer reported as done.
 - Windows: two shared files opened at the same moment both arrive.
 - Renaming a page keeps text that another program or a sync adds to it meanwhile, and links keep opening if the rename stops half way.
 - A paired device in the same home shows "on this network" also when both use public IPv6 addresses; it showed "direct" before.
 - A news bot's decision list that was cut off by a crash takes new decisions again.
+- Tables: typing in a value with several lines keeps its line breaks.
 - `anthorum dedupe --apply` no longer throws away what you wrote: imported articles are removed only when their text is the same, a second page of a day keeps its tags, properties and the text above its title, and every changed page is copied to the app's backup folder first. Like `migrate-mentions --apply`, it asks you to quit Anthorum first.
 - Try again saves a recording after you have been to another vault and back, and says where the recording belongs meanwhile.
 - `anthorum share-build` refuses `--recipient` and `--passphrase` for a share that is set to go without a password, and both together. `--passphrase -` reads the passphrase from standard input.
 - Removing the Anthorum password keeps a password that was changed on this computer while the folder was locked.
+- A vault whose folder is not there now asks before anything is made, also when you choose it from Vaults, as at start.
 - One damaged page no longer stops search, reading, memory and writing for connected agents; the answer names the page.
 - When an agent starts the clock of a new task, the running task is stopped only after the new one is saved.
 - At start, a page that cannot be written yet no longer holds back the text kept for other pages; a message names the page that waits.
@@ -72,6 +112,8 @@ their history is in the commit log and the GitHub release notes.
 - Two slashes typed in a table cell or a field stay text, and the page compiles.
 - The health report looks for written passwords in every project folder.
 - Two computers with the same name no longer overwrite each other's shared index.
+- Import from Logseq or Obsidian: a link written as `[text](Page.md)` to a page that comes along opens that page.
+- Import from Logseq or Obsidian: a name or tag written in quotes stays one, also with a comma in it.
 - `anthorum facts add` says when the cited note has several paragraphs and none is named.
 - Joining lines at a list no longer writes the bullet or number into the text, and cutting the first line of a page works from the keyboard.
 - `anthorum export` and the editors' PDF export never leave a broken or outdated PDF: when the note has an error, or writing fails, the last good file stays as it was.
@@ -92,6 +134,7 @@ their history is in the commit log and the GitHub release notes.
 - Arduino library: `millis()` can be added as it is, and a number that is too long is refused instead of cut.
 - Graph: a deleted saved view has Undo, and tags that name no topic (journal, inbox, a number) are no longer hubs.
 - Settings > Extensions says when the installed packs could not be read or the update check failed, and Allow editing comes back by itself after a moment without a network.
+- Screen readers: the text of a page, saved views, empty table cells, ticks, the switch in Repairs and every text field now have a name, also when there is text in the field.
 - Vaults: when the list of vaults cannot be read, the first start now opens the default folder at once and says how to add your other vaults again.
 - Errors of extensions, GitHub sources, repo maps and OpenLabTwin are said in plain words.
 - An issue sent to GitHub no longer names the page it came from.
@@ -149,6 +192,12 @@ their history is in the commit log and the GitHub release notes.
 - Markdown that an agent writes: lists with * or + and code between ~~~ lines arrive as lists and code.
 - A contact whose page could not be written is made by the next import.
 - Sync works with a cloud folder whose name has a space or an accent ("My Vault"), and notes in a new folder with `#`, `?` or `:` in its name reach the server.
+- When two agents or commands change one page at the same moment, the second one is told and changes nothing; work logs saved at the same moment each keep their line on the day page.
+- Class packs now also carry pictures that a page shows with a plain `#image`.
+- Scans: what you type while checking a page is kept after a short pause, not only when you leave the screen.
+- The health report also finds a password written after the Russian word for it.
+- `anthorum share-build --dry-run` writes nothing into the vault any more.
+- When a page could not be saved, Anthorum tries again every 20 seconds without another edit, and sync goes on after that.
 - Settings > Devices: a vault's page follows a running sync, and a device you removed, renamed or paused is right there when you go back.
 - Older versions, Activity and the Sync page say when they cannot be read, instead of "none" or an old state.
 - A voice recording is written to the device while you speak and stays there until its note is in the vault. When saving fails, the app says so and offers Try again; after a crash the recording is saved at the next start. Back while recording asks before it throws the sound away.

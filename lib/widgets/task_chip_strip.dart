@@ -1,12 +1,11 @@
 import 'dart:async';
 import 'package:material_ui/material_ui.dart';
-import 'package:anthorum_core/anthorum_core.dart'
-    show isOpenLoan, loanOutFor, loanEquipmentIds;
-import '../ds/app_icons.dart';
-import '../ds/constants.dart';
+import 'package:anthorum_core/anthorum_core.dart' show isOpenLoan, loanOutFor;
+import 'package:anthorum_ui/ds/app_icons.dart';
+import 'package:anthorum_ui/ds/constants.dart';
 import '../models.dart';
-import '../lab_results.dart';
-import '../date_format.dart';
+import 'package:anthorum_ui/extension.dart';
+import 'package:anthorum_ui/date_format.dart';
 import '../task_agenda.dart';
 import 'task_clock.dart';
 
@@ -89,49 +88,55 @@ class _TaskChipStripState extends State<TaskChipStrip> {
       String tooltip, {
       IconData? icon,
       bool overdue = false,
-    }) => Tooltip(
-      message: tooltip,
-      child: TextFieldTapRegion(
-        child: InkWell(
-          key: Key('task-chip-${_task.id}-$field'),
-          onTap: () => widget.onCommand(field),
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(
-              minHeight: kMinTapTarget,
-              minWidth: kMinTapTarget,
-            ),
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: kSpace4),
-              child: Center(
-                widthFactor: 1,
-                heightFactor: 1,
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    if (icon != null)
-                      Icon(
-                        icon,
-                        size: kIconInline,
-                        color: overdue ? scheme.error : scheme.onSurfaceVariant,
-                      ),
-                    if (icon != null && label.isNotEmpty)
-                      const SizedBox(width: kSpace4),
-                    if (label.isNotEmpty)
-                      Flexible(
-                        child: Text(
-                          label,
-                          maxLines: 1,
-                          // ponytail: narrow or scaled date labels shorten; the tooltip keeps the full value.
-                          overflow: TextOverflow.ellipsis,
-                          style: Theme.of(context).textTheme.bodySmall
-                              ?.copyWith(
-                                color: overdue
-                                    ? scheme.error
-                                    : scheme.onSurfaceVariant,
-                              ),
+    }) => Semantics(
+      // Its own item, or the row's text becomes the name of the first chip.
+      container: true,
+      child: Tooltip(
+        message: tooltip,
+        child: TextFieldTapRegion(
+          child: InkWell(
+            key: Key('task-chip-${_task.id}-$field'),
+            onTap: () => widget.onCommand(field),
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(
+                minHeight: kMinTapTarget,
+                minWidth: kMinTapTarget,
+              ),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: kSpace4),
+                child: Center(
+                  widthFactor: 1,
+                  heightFactor: 1,
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      if (icon != null)
+                        Icon(
+                          icon,
+                          size: kIconInline,
+                          color: overdue
+                              ? scheme.error
+                              : scheme.onSurfaceVariant,
                         ),
-                      ),
-                  ],
+                      if (icon != null && label.isNotEmpty)
+                        const SizedBox(width: kSpace4),
+                      if (label.isNotEmpty)
+                        Flexible(
+                          child: Text(
+                            label,
+                            maxLines: 1,
+                            // ponytail: narrow or scaled date labels shorten; the tooltip keeps the full value.
+                            overflow: TextOverflow.ellipsis,
+                            style: Theme.of(context).textTheme.bodySmall
+                                ?.copyWith(
+                                  color: overdue
+                                      ? scheme.error
+                                      : scheme.onSurfaceVariant,
+                                ),
+                          ),
+                        ),
+                    ],
+                  ),
                 ),
               ),
             ),
@@ -227,21 +232,8 @@ class _TaskChipStripState extends State<TaskChipStrip> {
               ),
             ),
           ),
-        if (openLabTwinOn.value && loanEquipmentIds(_task).isNotEmpty)
-          ValueListenableBuilder(
-            valueListenable: labResultsNotifier,
-            builder: (context, results, _) {
-              final result = results[_task.id];
-              if (result == null) return const SizedBox.shrink();
-              final state = result.stateFor(_task);
-              final reason = result.reason;
-              return chip(
-                'lab',
-                'OLT: $state',
-                'OpenLabTwin: $state${state == 'refused' && reason != null ? ': $reason' : ''}',
-              );
-            },
-          ),
+        for (final extension in activeExtensions)
+          ?extension.taskChip(_task, chip),
       ],
     );
   }

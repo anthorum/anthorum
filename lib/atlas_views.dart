@@ -5,7 +5,7 @@ import 'package:anthorum_core/storage.dart';
 import 'package:anthorum_core/anthorum_core.dart'
     show NoteOrigin, UnreadableSettings, readSettingsMap;
 
-import 'atlas.dart';
+import 'package:anthorum_ui/atlas.dart';
 
 const atlasViewsPath = '_system/graph/views.json';
 

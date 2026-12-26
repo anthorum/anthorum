@@ -2,8 +2,8 @@ import 'package:anthorum_core/anthorum_core.dart';
 import 'package:flutter/gestures.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../ds/app_icons.dart';
-import '../ds/constants.dart';
+import 'package:anthorum_ui/ds/app_icons.dart';
+import 'package:anthorum_ui/ds/constants.dart';
 import 'whiteboard_card_look.dart' show boardHexColor;
 import 'whiteboard_items.dart';
 import 'whiteboard_pictures.dart';

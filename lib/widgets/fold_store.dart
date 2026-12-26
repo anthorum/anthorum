@@ -2,7 +2,7 @@ import 'dart:io';
 
 import 'package:flutter/foundation.dart';
 
-import 'view_state_file.dart';
+import 'package:anthorum_ui/widgets/view_state_file.dart';
 
 /// What this device shows collapsed (images by asset path; later list
 /// subtrees). View state only: it never touches note source and never syncs.

@@ -1,0 +1,34 @@
+import 'package:anthorum_core/anthorum_core.dart' show EnrichArticleTag;
+import 'package:anthorum_core/enrich.dart';
+
+import '../widgets/enrich_review.dart';
+
+/// What the Mentions strip shows for one day.
+typedef EnrichView = ({
+  List<EnrichDecision> decisions,
+  List<String> tags,
+  List<EnrichMarkerOffer> markers,
+  List<EnrichLoanOffer> loans,
+  List<EnrichArticleTag> articleTags,
+  String source,
+});
+
+const EnrichView noEnrich = (
+  decisions: [],
+  tags: [],
+  markers: [],
+  loans: [],
+  articleTags: [],
+  source: '',
+);
+
+/// What the enrich worker proposes as new pages, with the lines it saw.
+typedef ProposalData = ({
+  List<ProposedEntity> proposals,
+  List<ProposedEntity> candidates,
+  Map<String, EnrichMentions> mentions,
+  Map<String, List<ProposedMention>> lines,
+});
+
+const enrichNotSaved = 'Nothing was saved. It is still here.';
+const enrichStillSaving = 'Your last answer was still being saved. Tap again.';

@@ -7,10 +7,10 @@ import 'package:anthorum_audio/anthorum_audio.dart' show formatTimestamp;
 import '../audio/audio_note_doc.dart';
 import '../audio/processing_policy.dart'
     show kLanguageNames, kTranslatedLanguages;
-import '../ds/constants.dart';
-import '../ds/snack.dart';
-import '../ds/app_sheet.dart';
-import '../ds/loading.dart';
+import 'package:anthorum_ui/ds/constants.dart';
+import 'package:anthorum_ui/ds/snack.dart';
+import 'package:anthorum_ui/ds/app_sheet.dart';
+import 'package:anthorum_ui/ds/loading.dart';
 
 Future<void> copyNoteText(BuildContext context, String text) async {
   await Clipboard.setData(ClipboardData(text: text));
@@ -230,6 +230,9 @@ class AudioTranscriptRow extends StatelessWidget {
           ? null
           : GestureDetector(
               behavior: HitTestBehavior.opaque,
+              // Its own action would split the row and leave it without a
+              // name; Copy all has the translation too.
+              excludeFromSemantics: true,
               onLongPress: () => unawaited(
                 copyNoteText(context, parseTranscriptText(translation!).text),
               ),

@@ -12,22 +12,24 @@ import 'package:archive/archive_io.dart';
 import 'package:crypto/crypto.dart';
 import 'package:flutter/foundation.dart'
     show compute, listEquals, mapEquals, visibleForTesting;
-import 'secure_storage.dart';
+import 'package:anthorum_ui/secure_storage.dart';
 // ignore: depend_on_referenced_packages
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
 
-import 'http_limits.dart';
+import 'package:anthorum_ui/http_limits.dart';
 import 'nextcloud_sync/chunked_upload.dart';
 import 'nextcloud_sync/conflict_merge.dart';
 import 'nextcloud_sync/dav_xml.dart';
 import 'nextcloud_sync/line_merge.dart';
 import 'nfc.dart';
+import 'p2p/partial_files.dart';
 import 'p2p/sync_history.dart';
+import 'p2p/vault_dav_server.dart' show VaultDavServer;
 import 'sync_paths.dart';
 import 'sync_versions.dart' show keepSyncVersion, keptOnDelete;
 import 'vault.dart';
-import 'vault_storage.dart';
+import 'package:anthorum_ui/vault_storage.dart';
 import 'vault_trace.dart';
 import 'write_turns.dart';
 import 'stay_awake.dart';
@@ -42,6 +44,7 @@ export 'package:anthorum_core/maintenance.dart'
 export 'sync_paths.dart';
 export 'vault_trace.dart';
 
+part 'nextcloud_sync/capitals.dart';
 part 'nextcloud_sync/conflicts.dart';
 part 'nextcloud_sync/path_sync.dart';
 part 'nextcloud_sync/sync_run.dart';
@@ -345,6 +348,7 @@ class NextcloudSync {
     this.onProgress,
     this.canReplaceLocal,
     this.onLocalContentChanged,
+    this.onRespelled,
     bool? isWindows,
   }) : isWindows = isWindows ?? Platform.isWindows;
 
@@ -364,6 +368,9 @@ class NextcloudSync {
   final void Function(String stage, String? path)? onProgress;
   final bool Function(String path)? canReplaceLocal;
   final void Function(String path)? onLocalContentChanged;
+
+  /// A file here got the other side's capitals.
+  final void Function(String from, String to)? onRespelled;
   final bool isWindows;
   final _windowsSkippedPaths = <String>{};
 

@@ -19,28 +19,29 @@ import 'package:anthorum_core/anthorum_core.dart'
 import 'package:anthorum_core/values.dart' show slugify;
 
 import '../../bot_vault/decisions.dart';
-import '../../diagnostics/app_log.dart';
+import 'package:anthorum_ui/diagnostics/app_log.dart';
 import '../../play_build.dart';
 import '../../short_command_registry.dart';
-import '../../surfaces.dart' show Surface;
+import 'package:anthorum_ui/surfaces.dart' show Surface;
 import '../../workspace_controller.dart';
-import '../../ds/app_section.dart';
-import '../../ds/app_tile.dart';
+import 'package:anthorum_ui/ds/app_section.dart';
+import 'package:anthorum_ui/ds/app_tile.dart';
 import '../settings_sheet.dart' show kSettingsRoute;
-import '../../date_format.dart' show shortStamp;
+import 'package:anthorum_ui/date_format.dart' show shortStamp;
 import 'bot_items_dialog.dart';
 import 'settings_page.dart';
 import 'github_sign_in.dart';
-import 'olt_page.dart';
+import '../../extensions.dart';
 import 'commands_page.dart';
 import 'extensions_browse_page.dart';
-import '../../ds/app_icons.dart';
-import '../../ds/constants.dart';
-import '../extension_error.dart';
-import '../../ds/dialogs.dart';
-import '../../desktop.dart';
+import 'package:anthorum_ui/ds/app_icons.dart';
+import 'package:anthorum_ui/ds/constants.dart';
+import 'package:anthorum_ui/widgets/extension_error.dart';
+import 'package:anthorum_ui/ds/dialogs.dart';
+import 'package:anthorum_ui/desktop.dart';
 
-export '../extension_error.dart' show extensionErrorText, showExtensionError;
+export 'package:anthorum_ui/widgets/extension_error.dart'
+    show extensionErrorText, showExtensionError;
 
 /// How to add the browser button (Save from the web).
 const kBrowserButtonGuide =
@@ -540,8 +541,9 @@ class _ExtensionsPageState extends State<ExtensionsPage> {
   }
 
   /// One extension's page: on/off, its own settings, then its short
-  /// commands. OpenLabTwin's sign-in, News desk's publish mode and bot
-  /// vaults, and Developer's GitHub sources live here only.
+  /// commands. A package brings its own ([AppExtension.settings]); News
+  /// desk's publish mode and bot vaults, and Developer's GitHub sources live
+  /// here only.
   Widget _extensionPage(String id, Set<String> enabled) {
     final workspace = widget.workspace;
     final mounts = workspace?.mounts ?? const <Mount>[];
@@ -556,7 +558,7 @@ class _ExtensionsPageState extends State<ExtensionsPage> {
       if (workspace?.mountWarning case final warning?
           when id == 'dev' || id == 'news')
         AppTile(icon: AppIcons.warning, title: warning),
-      if (id == 'olt') const OltSection(),
+      ?appExtensions.where((e) => e.id == id).firstOrNull?.settings,
       if (id == 'web' && desktop)
         AppTile(
           key: const ValueKey('extensions-web-button'),

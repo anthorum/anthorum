@@ -4,7 +4,7 @@ import 'dart:typed_data';
 import 'package:anthorum_core/anthorum_core.dart';
 import 'package:flutter/foundation.dart' show debugPrint;
 
-import 'error_text.dart';
+import 'package:anthorum_ui/error_text.dart';
 import 'vault_registry.dart';
 import 'package:anthorum/stay_awake.dart';
 

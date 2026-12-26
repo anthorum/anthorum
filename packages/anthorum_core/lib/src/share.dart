@@ -17,6 +17,7 @@ import 'scanner.dart'
     show
         locateTypstCalls,
         noteHeaderEnd,
+        notePropertyKeys,
         parsePropertyLine,
         removeNoteProperty,
         replaceNoteProperty;
@@ -34,6 +35,9 @@ import 'values.dart' show escapeMarkup, unescapeTypstString;
 const sharesDir = '_system/shares';
 const shareOwnerPath = '$sharesDir/owner.json';
 const shareSpaceRecordPath = '_system/share.json';
+
+/// What updates that were stopped may have written: path to content hashes.
+const _shareUnfinishedPath = '.anthorum/share-unfinished.json';
 
 /// Notes the recipient writes in a shared space; updates never touch them.
 const shareOwnNotesDir = 'mine';
@@ -272,9 +276,12 @@ Future<void> writeShareRecord(VaultStorage storage, ShareRecord record) async {
 
 /// The random id that tells recipients two packages come from the same
 /// owner vault; created on first use.
+///
+/// [save] false (a dry run) leaves a new id out of the vault.
 Future<String> ensureShareOwnerId(
   VaultStorage storage, {
   Random? random,
+  bool save = true,
 }) async {
   if (await storage.exists(shareOwnerPath)) {
     final json = jsonDecode(await storage.readText(shareOwnerPath));
@@ -286,6 +293,7 @@ Future<String> ensureShareOwnerId(
     for (var i = 0; i < 16; i++)
       rng.nextInt(256).toRadixString(16).padLeft(2, '0'),
   ].join();
+  if (!save) return id;
   await storage.createDirectory(sharesDir);
   await storage.writeText(shareOwnerPath, jsonEncode({'ownerId': id}));
   return id;
@@ -486,21 +494,31 @@ Object? _yearsOnly(Object? value) => switch (value) {
   _ => value,
 };
 
-/// [text] without the body's `key:: value` lines of [key]: such a line is the
-/// same field as a header property. Lines anywhere in the body go, also those
-/// below the page's first run that the index does not read.
-String _removeBodyField(String text, String key) {
-  String name(String key) =>
-      key.trim().toLowerCase().replaceAll(RegExp(r'[ -]+'), '_');
-  final start = noteHeaderEnd(text) ?? 0;
-  final wanted = name(key);
-  final lines = text.substring(start).split('\n');
+/// A field's name as a share compares it: case, space, `-` and `_` do not
+/// tell two fields apart.
+String _fieldName(String key) =>
+    key.trim().toLowerCase().replaceAll(RegExp(r'[\s_-]+'), '_');
+
+/// [text] without the body's `key:: value` lines and the header's properties
+/// of the field [key]: both are the same field. Lines anywhere in the body go,
+/// also those below the page's first run that the index does not read.
+String _removeField(String text, String key) {
+  final wanted = _fieldName(key);
+  final start = noteHeaderEnd(text);
+  final lines = text.substring(start ?? 0).split('\n');
   final kept = [
     for (final line in lines)
-      if (parsePropertyLine(line)?.key != wanted) line,
+      if (_fieldName(parsePropertyLine(line)?.key ?? '') != wanted) line,
   ];
-  if (kept.length == lines.length) return text;
-  return '${text.substring(0, start)}${kept.join('\n')}';
+  if (kept.length != lines.length) {
+    text = '${text.substring(0, start ?? 0)}${kept.join('\n')}';
+  }
+  if (start != null) {
+    for (final own in notePropertyKeys(text)) {
+      if (_fieldName(own) == wanted) text = removeNoteProperty(text, own);
+    }
+  }
+  return text;
 }
 
 /// Whether [text] still names [path], also as `/assets/…` or `../assets/…`,
@@ -511,25 +529,6 @@ bool _names(String text, String path) {
     '(?<![\\w-]|[\\w-]/)(?:${RegExp.escape(path)}|${RegExp.escape(written)})'
     r'(?![\w/-]|\.\w)',
   ).hasMatch(text);
-}
-
-/// The vault file an `image` call in the note at [notePath] opens: a leading
-/// `/` is the vault root, anything else starts at the note's folder. Null when
-/// it is not under `assets/`.
-String? _imagePath(String written, String notePath) {
-  final parts = written.startsWith('/')
-      ? <String>[]
-      : (notePath.split('/')..removeLast());
-  for (final part in written.split('/')) {
-    if (part == '..') {
-      if (parts.isEmpty) return null;
-      parts.removeLast();
-    } else if (part.isNotEmpty && part != '.') {
-      parts.add(part);
-    }
-  }
-  final path = parts.join('/');
-  return path.startsWith('assets/') && isSafeVaultPath(path) ? path : null;
 }
 
 /// Builds the package. [builtAt] becomes the manifest time and every ZIP
@@ -554,6 +553,7 @@ Future<SharePackage> buildSharePackage(
   final assets = <String>{};
   final cut = <String>[];
   final dropped = <String, int>{};
+  final drop = {for (final key in record.dropFields) _fieldName(key)};
 
   for (final note in wanted.notes) {
     var text = await storage.readText(note.path);
@@ -561,7 +561,7 @@ Future<SharePackage> buildSharePackage(
     if (limited.contains(note.path)) {
       for (final key in const ['adoptive_parents', 'partners']) {
         final value = note.properties[key];
-        if (value == null || record.dropFields.contains(key)) continue;
+        if (value == null || drop.contains(_fieldName(key))) continue;
         final years = _yearsOnly(value);
         if ('$years' != '$value') text = replaceNoteProperty(text, key, years);
       }
@@ -590,13 +590,12 @@ Future<SharePackage> buildSharePackage(
     cut.addAll(links.reversed);
     for (final key in record.dropFields) {
       final before = text;
-      text = _removeBodyField(text, key);
-      if (noteHeaderEnd(text) != null) text = removeNoteProperty(text, key);
+      text = _removeField(text, key);
       if (text != before) dropped[key] = (dropped[key] ?? 0) + 1;
     }
     if (limited.contains(note.path)) {
       for (final key in note.properties.keys) {
-        if (_limitedKeep.contains(key) || record.dropFields.contains(key)) {
+        if (_limitedKeep.contains(key) || drop.contains(_fieldName(key))) {
           continue;
         }
         text = removeNoteProperty(text, key);
@@ -606,7 +605,7 @@ Future<SharePackage> buildSharePackage(
       final year = born == null
           ? null
           : RegExp(r'\d{4}').firstMatch('$born')?[0];
-      if (born != null) {
+      if (born != null && !drop.contains('born')) {
         text = year == null
             ? removeNoteProperty(text, 'born')
             : replaceNoteProperty(text, 'born', year);
@@ -622,7 +621,7 @@ Future<SharePackage> buildSharePackage(
       noteAssets[note.path]!.where((path) => _names(shown.text, path)),
     );
     for (final written in shown.images) {
-      final path = _imagePath(written, note.path);
+      final path = imageAssetPath(written, note.path);
       if (path != null && await storage.exists(path)) assets.add(path);
     }
   }
@@ -934,6 +933,9 @@ bool isSharedPath(ShareSpaceRecord space, String path) =>
 /// adds new ones and removes files the owner dropped; a file someone changed
 /// is kept and listed in [ShareInstallResult.keptEdited]. `mine/` is never
 /// touched. An equal or older version, or another share, throws [StateError].
+///
+/// What is about to be written is noted first, so a file of an update that was
+/// stopped is still the owner's for the next one.
 Future<ShareInstallResult> installShare(
   VaultStorage space,
   SharePackageContents contents,
@@ -953,16 +955,33 @@ Future<ShareInstallResult> installShare(
   final installed = <String, String>{};
   final written = <String>[];
   final kept = <String>[];
+  final hashes = {
+    for (final entry in contents.files.entries)
+      entry.key: sha256.convert(entry.value).toString(),
+  };
+  final unfinished = await _unfinishedShare(space);
+  bool owners(String path, String current) =>
+      old[path] == current || (unfinished[path]?.contains(current) ?? false);
+  await space.createDirectory('.anthorum');
+  await space.writeText(
+    _shareUnfinishedPath,
+    jsonEncode({
+      for (final path in {...unfinished.keys, ...hashes.keys})
+        path: [
+          ...{...?unfinished[path], ?hashes[path]},
+        ],
+    }),
+  );
   for (final entry in contents.files.entries) {
     final path = entry.key;
-    final hash = sha256.convert(entry.value).toString();
+    final hash = hashes[path]!;
     if (await space.exists(path)) {
       final current = sha256.convert(await space.readBytes(path)).toString();
       if (current == hash) {
         installed[path] = hash;
         continue;
       }
-      if (old[path] != current) {
+      if (!owners(path, current)) {
         // Changed here, or a file the share never installed: keep it.
         kept.add(path);
         if (old.containsKey(path)) installed[path] = old[path]!;
@@ -976,15 +995,15 @@ Future<ShareInstallResult> installShare(
     written.add(path);
   }
   final removed = <String>[];
-  for (final entry in old.entries) {
-    if (contents.files.containsKey(entry.key)) continue;
-    if (!await space.exists(entry.key)) continue;
-    final current = sha256.convert(await space.readBytes(entry.key)).toString();
-    if (current == entry.value) {
-      await space.delete(entry.key);
-      removed.add(entry.key);
+  for (final path in {...old.keys, ...unfinished.keys}) {
+    if (contents.files.containsKey(path)) continue;
+    if (!await space.exists(path)) continue;
+    final current = sha256.convert(await space.readBytes(path)).toString();
+    if (owners(path, current)) {
+      await space.delete(path);
+      removed.add(path);
     } else {
-      kept.add(entry.key);
+      kept.add(path);
     }
   }
   await space.createDirectory('_system');
@@ -1008,12 +1027,26 @@ Future<ShareInstallResult> installShare(
     shareSpaceRecordPath,
     const JsonEncoder.withIndent('  ').convert(record.toJson()),
   );
+  await space.delete(_shareUnfinishedPath);
   return ShareInstallResult(
     written: written..sort(),
     removed: removed..sort(),
     keptEdited: kept..sort(),
     previousVersion: previous?.version,
   );
+}
+
+Future<Map<String, List<String>>> _unfinishedShare(VaultStorage space) async {
+  if (!await space.exists(_shareUnfinishedPath)) return const {};
+  try {
+    final json = jsonDecode(await space.readText(_shareUnfinishedPath)) as Map;
+    return {
+      for (final entry in json.entries)
+        entry.key as String: (entry.value as List).cast<String>().toList(),
+    };
+  } on FormatException {
+    return const {};
+  }
 }
 
 /// Locks a package for paired devices' age [recipients], or with

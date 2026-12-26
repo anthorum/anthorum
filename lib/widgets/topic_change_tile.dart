@@ -1,8 +1,8 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../review_queue.dart';
-import '../ds/app_icons.dart';
-import '../ds/constants.dart';
+import 'package:anthorum_ui/ds/app_icons.dart';
+import 'package:anthorum_ui/ds/constants.dart';
 
 /// One graph-topic change in Incoming, in two short lines: the topics
 /// (`chat + thesis`), then what happens and sample tags, with accept and

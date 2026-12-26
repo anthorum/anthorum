@@ -11,10 +11,10 @@ import 'package:anthorum_core/anthorum_core.dart';
 import 'package:anthorum_core/safe_file_name.dart' show exportFileStem;
 import 'package:material_ui/material_ui.dart';
 
-import '../ds/constants.dart';
-import 'family_tree_view.dart' show isFamilyBoard;
+import 'package:anthorum_ui/ds/constants.dart';
+import '../board_kinds.dart';
 import 'save_or_share.dart';
-import '../ds/snack.dart';
+import 'package:anthorum_ui/ds/snack.dart';
 import 'whiteboard_card_text.dart';
 import 'whiteboard_find.dart';
 import 'whiteboard_names.dart';
@@ -263,11 +263,10 @@ class _BoardPreviewState extends State<BoardPreview> {
     final board = this.board, index = BoardPreview.index?.call();
     if (board == null) return null;
     if (_shownFrom != (board, index)) {
-      final person = board.scopeEntity;
       _shownFrom = (board, index);
-      _shown = index == null || person == null || !isFamilyBoard(board)
+      _shown = index == null
           ? board
-          : familyDecorated(board, familyOf(person, index.notes));
+          : boardKindOf(board)?.decorated(board, index) ?? board;
     }
     return _shown;
   }

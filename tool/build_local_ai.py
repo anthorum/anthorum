@@ -11,7 +11,9 @@ from pathlib import Path
 TOOL = Path(__file__).resolve().parent
 TOP = "Anthorum Local AI"
 STARTERS = ("README.txt", "Start on Mac.command", "Remove on Mac.command", "Start on Windows.cmd", "Remove on Windows.cmd")
-LIBRARY = ("app_paths", "vault_files", "typst_text", "transcribe_worker", "audio_v2")
+LIBRARY = ("app_paths", "vault_files", "typst_text", "transcribe_worker", "transcribe_files", "transcribe_model",
+           "transcribe_speech", "transcribe_translation", "transcribe_screenshots", "transcribe_stages",
+           "transcribe_heartbeat", "audio_v2")
 
 
 def files():

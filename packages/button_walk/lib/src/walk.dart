@@ -205,7 +205,8 @@ void readSemantics(
         data.label,
         data.tooltip,
         data.hint,
-        if (!flags.isTextField) data.value,
+        // Text that can only be selected is read aloud by its value.
+        if (!flags.isTextField || flags.isReadOnly) data.value,
       ].firstWhere((text) => text.trim().isNotEmpty, orElse: () => ''),
     );
     see(node, data, label, rect, whole);

@@ -47,10 +47,11 @@ class ScreenshotsBridge(
                 "onWifi" -> result.success(onWifi())
                 "newScreenshots" -> {
                     val since = (call.argument<Number>("since") ?: 0).toLong()
+                    val after = (call.argument<Number>("after") ?: 0).toLong()
                     val limit = (call.argument<Number>("limit") ?: 20).toInt()
                     worker.execute {
                         val found = try {
-                            newScreenshots(since, limit)
+                            newScreenshots(since, after, limit)
                         } catch (e: Throwable) {
                             // Also OutOfMemoryError: Dart must get an answer.
                             activity.runOnUiThread { result.error("read", e.message, null) }
@@ -94,9 +95,11 @@ class ScreenshotsBridge(
     }
 
     /// Images in a folder named Screenshots added after [since] (ms), oldest
-    /// first: name, added (ms) and bytes; files over 20 MB are skipped, and the
-    /// list ends early when it holds [MAX_REPLY_BYTES].
-    private fun newScreenshots(since: Long, limit: Int): List<Map<String, Any>> {
+    /// first: id, name, added (ms) and bytes; files over 20 MB are skipped. The
+    /// list ends at [limit], or early when it holds [MAX_REPLY_BYTES], also in
+    /// the middle of a second: [after] is the id of the last picture the caller
+    /// got from the second [since], 0 when it has that whole second.
+    internal fun newScreenshots(since: Long, after: Long, limit: Int): List<Map<String, Any>> {
         if (!hasAccess()) return emptyList()
         val columns = mutableListOf(
             MediaStore.Images.Media._ID,
@@ -113,8 +116,14 @@ class ScreenshotsBridge(
             @Suppress("DEPRECATION")
             "${MediaStore.Images.Media.DATA} LIKE ?"
         }
-        val selection = "$folder AND ${MediaStore.Images.Media.DATE_ADDED} > ?"
-        val args = arrayOf("%Screenshots%", (since / 1000).toString())
+        val added = MediaStore.Images.Media.DATE_ADDED
+        val second = (since / 1000).toString()
+        val later = if (after > 0)
+            "($added > ? OR ($added = ? AND ${MediaStore.Images.Media._ID} > ?))"
+        else "$added > ?"
+        val selection = "$folder AND $later"
+        val args = if (after > 0) arrayOf("%Screenshots%", second, second, after.toString())
+        else arrayOf("%Screenshots%", second)
         val found = mutableListOf<Map<String, Any>>()
         var total = 0L
         context.contentResolver.query(
@@ -122,29 +131,25 @@ class ScreenshotsBridge(
             columns.toTypedArray(),
             selection,
             args,
-            "${MediaStore.Images.Media.DATE_ADDED} ASC",
+            "$added ASC, ${MediaStore.Images.Media._ID} ASC",
         )?.use { cursor ->
             val id = cursor.getColumnIndexOrThrow(MediaStore.Images.Media._ID)
             val name = cursor.getColumnIndexOrThrow(MediaStore.Images.Media.DISPLAY_NAME)
-            val added = cursor.getColumnIndexOrThrow(MediaStore.Images.Media.DATE_ADDED)
+            val at = cursor.getColumnIndexOrThrow(MediaStore.Images.Media.DATE_ADDED)
             val size = cursor.getColumnIndexOrThrow(MediaStore.Images.Media.SIZE)
-            while (cursor.moveToNext() && found.size < limit) {
+            while (cursor.moveToNext()) {
+                if (found.size >= limit) break
                 if (cursor.getLong(size) > MAX_BYTES) continue
                 val uri = ContentUris.withAppendedId(
                     MediaStore.Images.Media.EXTERNAL_CONTENT_URI, cursor.getLong(id))
                 val bytes = context.contentResolver.openInputStream(uri)?.use { it.readBytes() }
                     ?: continue
-                if (found.isNotEmpty() && total + bytes.size > MAX_REPLY_BYTES) {
-                    // The caller goes on after the last second it got: leave
-                    // this second whole for the next call.
-                    val second = cursor.getLong(added) * 1000
-                    if (found.first()["added"] != second) found.removeAll { it["added"] == second }
-                    break
-                }
+                if (found.isNotEmpty() && total + bytes.size > MAX_REPLY_BYTES) break
                 total += bytes.size
                 found.add(mapOf(
+                    "id" to cursor.getLong(id),
                     "name" to (cursor.getString(name) ?: "screenshot.png"),
-                    "added" to cursor.getLong(added) * 1000,
+                    "added" to cursor.getLong(at) * 1000,
                     "bytes" to bytes,
                 ))
             }

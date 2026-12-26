@@ -9,7 +9,7 @@ import 'nextcloud_sync.dart' show NextcloudConfig;
 import 'screenshots_ocr.dart';
 import 'screenshots_pull.dart';
 import 'vault_registry.dart' show VaultRegistry;
-import 'vault_storage.dart' show userHome;
+import 'package:anthorum_ui/vault_storage.dart' show userHome;
 
 /// Gives this Mac's agents the mode and time the synced settings want, and
 /// tells the settings what it runs when they want nothing yet.

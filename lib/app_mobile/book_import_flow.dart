@@ -1,11 +1,59 @@
-part of '../app_mobile.dart';
+import 'dart:async';
+import 'dart:isolate';
+
+import 'package:anthorum_core/anthorum_core.dart'
+    show bookPage, HighlightedBook;
+import 'package:anthorum_core/book_import.dart'
+    show BookPages, BookProblem, bookFileExtensions, bookPages, readBook;
+import 'package:anthorum_core/helper_name.dart';
+import 'package:anthorum_core/safe_file_name.dart' show exportFileStem;
+import 'package:anthorum_core/values.dart';
+import 'package:file_picker/file_picker.dart';
+import 'package:flutter/foundation.dart' show listEquals;
+import 'package:flutter/services.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:pdfrx/pdfrx.dart' show PdfDocument;
+
+import 'package:anthorum_ui/diagnostics/app_log.dart';
+import 'package:anthorum_ui/ds/constants.dart';
+import 'package:anthorum_ui/ds/dialogs.dart';
+import 'package:anthorum_ui/ds/snack.dart';
+import '../import_error.dart';
+import '../models.dart';
+import '../pdf/pdf_convert.dart';
+import '../scanner.dart';
+import 'package:anthorum_ui/surfaces.dart';
+import '../vault.dart';
+import 'highlights_flow.dart';
+import 'home_flow.dart';
+
+/// What [BookImportFlow] needs from the home screen besides [HomeHost].
+abstract interface class BookImportHost implements HomeHost {
+  Future<void> logReading(
+    String title, {
+    String? rating,
+    String? url,
+    String verb,
+  });
+
+  Future<String> newBookPath(Vault opened, HighlightedBook book);
+
+  Future<void> openAttachment(
+    String path, {
+    Passage? initialPassage,
+    bool asPaper,
+    bool createPaper,
+  });
+}
 
 /// Books and PDFs as pages (ID.48). The formats are read in
 /// `anthorum_core/book_import.dart`, a PDF in `pdf/pdf_convert.dart`.
-extension _BookImportFlow on _HomeScreenState {
-  bool get _bookImportOn => workspace.shows(Surface.createBook);
+class BookImportFlow extends HomeFlow<BookImportHost> {
+  BookImportFlow(super.home);
 
-  Future<void> _importBook() async {
+  bool get bookImportOn => workspace.shows(Surface.createBook);
+
+  Future<void> importBookFile() async {
     final opened = vault;
     if (opened == null) return;
     final picked = await FilePicker.pickFiles(
@@ -14,7 +62,7 @@ extension _BookImportFlow on _HomeScreenState {
     );
     if (picked.isEmpty || !mounted || vault != opened) return;
     final file = picked.first;
-    if (dirty && !await _save(syncAfter: false)) return;
+    if (dirty && !await save(syncAfter: false)) return;
     if (!mounted || vault != opened) return;
     if (file.name.toLowerCase().endsWith('.pdf')) {
       await _importPdf(opened, file);
@@ -43,7 +91,7 @@ extension _BookImportFlow on _HomeScreenState {
     try {
       final bytes = await file.readAsBytes();
       if (!await isReadablePdf(bytes)) {
-        if (mounted) {
+        if (context.mounted) {
           showSnack(
             context,
             '${file.name} can\'t be opened as a PDF. The file may be damaged.',
@@ -51,7 +99,7 @@ extension _BookImportFlow on _HomeScreenState {
         }
         return;
       }
-      if (!mounted || vault != opened) return;
+      if (!context.mounted || vault != opened) return;
       final stem = exportFileStem(
         file.name.replaceFirst(RegExp(r'\.pdf$', caseSensitive: false), ''),
         fallback: 'document',
@@ -64,13 +112,13 @@ extension _BookImportFlow on _HomeScreenState {
       }
       if (!await opened.exists(path)) {
         await opened.storage.writeBytes(path, bytes);
-        _queueCloudSync();
+        queueCloudSync();
       }
-      if (!mounted || vault != opened) return;
-      await _openAttachment(path, createPaper: true);
+      if (!context.mounted || vault != opened) return;
+      await home.openAttachment(path, createPaper: true);
     } catch (error, stack) {
       unawaited(AppLog.instance?.record('book-import', error, stack));
-      if (mounted) {
+      if (context.mounted) {
         showSnack(
           context,
           'Could not import ${file.name}. ${importErrorText(error)}',
@@ -80,7 +128,7 @@ extension _BookImportFlow on _HomeScreenState {
   }
 
   /// Turns the PDF of [paper] into pages below it. The PDF stays as it is.
-  Future<bool> _convertPdf(
+  Future<bool> convertPdfFile(
     NoteRef paper,
     PdfDocument document, {
     required VoidCallback closeReader,
@@ -130,7 +178,7 @@ extension _BookImportFlow on _HomeScreenState {
     void close() {
       if (!waiting) return;
       waiting = false;
-      if (mounted) Navigator.of(context, rootNavigator: true).pop();
+      if (context.mounted) Navigator.of(context, rootNavigator: true).pop();
     }
 
     void wait() {
@@ -164,34 +212,34 @@ extension _BookImportFlow on _HomeScreenState {
     try {
       final (:pages, :page, :original) = await read(progress);
       close();
-      if (!mounted || vault != opened) return false;
+      if (!context.mounted || vault != opened) return false;
       final pagePath = page?.path;
       final source = pagePath == null ? null : await opened.readText(pagePath);
-      if (!mounted || vault != opened) return false;
+      if (!context.mounted || vault != opened) return false;
       final first = pages.chapters.first.id;
       if (source != null && source.contains(typstString(first))) {
         showSnack(context, '${pages.source.title} is in your pages already');
         beforeOpen?.call();
-        await _openPath(pagePath!);
+        await openPath(pagePath!);
         return false;
       }
       final title = pages.source.title;
       final left = pages.left == 0
           ? ''
-          : ' ${_counted(pages.left, 'picture')} of a kind the app can\'t '
+          : ' ${counted(pages.left, 'picture')} of a kind the app can\'t '
                 'show ${pages.left == 1 ? 'is' : 'are'} left out.';
       final confirmed = await showConfirmDialog(
         context,
         title: '$verb “$title”?',
         message:
-            '${_counted(pages.chapters.length, 'page')} in Pages'
-            '${pages.pictures.isEmpty ? '' : ' with ${_counted(pages.pictures.length, 'picture')}'}'
+            '${counted(pages.chapters.length, 'page')} in Pages'
+            '${pages.pictures.isEmpty ? '' : ' with ${counted(pages.pictures.length, 'picture')}'}'
             '${page == null ? '' : ', listed on “${page.title}”'}.'
             '$left${check == null ? '' : ' $check'}',
         confirmLabel: verb,
         confirmKey: const ValueKey('book-import-confirm'),
       );
-      if (!confirmed || !mounted || vault != opened) return false;
+      if (!confirmed || !context.mounted || vault != opened) return false;
 
       progress.value = 'Writing pages';
       wait();
@@ -220,41 +268,41 @@ extension _BookImportFlow on _HomeScreenState {
         if (vault != opened) return false;
       }
       // Last, so that an import that was cut off can be done again.
-      final String home;
+      final String bookPath;
       if (pagePath == null) {
-        home = await _newBookPath(
+        bookPath = await home.newBookPath(
           opened,
           HighlightedBook(title, pages.source.author),
         );
         await opened.saveNote(
-          home,
+          bookPath,
           pages.bookSource(null, original: original?.path),
         );
-        await workspace.persistCreatedNote(home);
-        workspace.recentNotePaths[pages.id] = home;
+        await workspace.persistCreatedNote(bookPath);
+        workspace.recentNotePaths[pages.id] = bookPath;
       } else {
-        home = pagePath;
+        bookPath = pagePath;
         final saved = await workspace.mutateNote(
-          home,
+          bookPath,
           (current) => pages.bookSource(current, original: original?.path),
         );
         if (!saved) throw StateError('${page!.title} could not be saved');
       }
-      if (page == null) await _logReading(title, verb: 'Added');
+      if (page == null) await home.logReading(title, verb: 'Added');
       await workspace.refreshIndex(updateStatus: false, always: true);
-      _queueCloudSync();
+      queueCloudSync();
       close();
-      if (!mounted || vault != opened) return true;
+      if (!context.mounted || vault != opened) return true;
       beforeOpen?.call();
-      await _openPath(home);
+      await openPath(bookPath);
       return true;
     } on BookProblem catch (problem) {
       close();
-      if (mounted) showSnack(context, problem.message);
+      if (context.mounted) showSnack(context, problem.message);
     } catch (error, stack) {
       close();
       unawaited(AppLog.instance?.record('book-import', error, stack));
-      if (mounted) {
+      if (context.mounted) {
         showSnack(context, 'Could not import $name. ${importErrorText(error)}');
       }
     } finally {

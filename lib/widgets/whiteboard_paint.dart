@@ -9,9 +9,9 @@ import 'dart:ui' as ui;
 import 'package:anthorum_core/anthorum_core.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../ds/constants.dart';
+import 'package:anthorum_ui/ds/constants.dart';
+import '../board_kinds.dart';
 import 'edge_marks.dart';
-import 'family_marks.dart';
 import 'whiteboard_card_look.dart';
 import 'whiteboard_card_text.dart';
 import 'whiteboard_ink.dart' show paintBoardStroke;
@@ -99,19 +99,22 @@ List<VoidCallback> paintBoardEdges(
       );
     }
     final (x, y) = routeMidpoint(route, at: edgeLabelAt(edge));
-    if (edge.extra['sign'] case final String sign) {
-      labels.add(
-        familySignLabel(
-          canvas,
-          sign: sign,
-          label: edge.label,
-          style: labelStyle,
-          middle: Offset(x, y),
-          from: points.first,
-          to: points.last,
-          colors: colors,
-        ),
-      );
+    final special = boardKinds
+        .map(
+          (kind) => kind.edgeLabel(
+            canvas,
+            edge,
+            style: labelStyle,
+            middle: Offset(x, y),
+            from: points.first,
+            to: points.last,
+            colors: colors,
+          ),
+        )
+        .nonNulls
+        .firstOrNull;
+    if (special != null) {
+      labels.add(special);
     } else if (edge.label.isNotEmpty) {
       labels.add(
         () => _label(
@@ -293,12 +296,10 @@ class _CardPen {
       _lines(lines, style, room, centred: cardShape(card) != null);
     }
     shape.paint(canvas, box, textDirection: TextDirection.ltr);
-    if (card.extra['adopted'] == true) {
+    if (boardFrame(card, look.colors) case final frame?) {
       canvas.save();
       canvas.translate(card.x.toDouble(), card.y.toDouble());
-      FamilyBracketsPainter(
-        look.colors.tertiary,
-      ).paint(canvas, Size(card.w.toDouble(), card.h.toDouble()));
+      frame.paint(canvas, Size(card.w.toDouble(), card.h.toDouble()));
       canvas.restore();
     }
   }
@@ -489,14 +490,12 @@ class _CardPen {
       if (fit < below.length) below.length = math.max(0, fit);
     }
     var left = room.left;
-    if (card.extra['sex'] case final String sex) {
-      paintFamilySex(
-        canvas,
-        Rect.fromLTWH(left, room.top + kSpace4, 10, 10),
-        sex,
-        look.colors.onSurfaceVariant,
-      );
-      left += 10 + kSpace4;
+    if (boardMark(card, look.colors) case (:final painter, label: _)?) {
+      canvas.save();
+      canvas.translate(left, room.top + kSpace4);
+      painter.paint(canvas, const Size.square(kBoardMark));
+      canvas.restore();
+      left += kBoardMark + kSpace4;
     }
     var top =
         room.top +

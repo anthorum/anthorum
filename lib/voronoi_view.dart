@@ -2,16 +2,16 @@ import 'dart:math' as math;
 
 import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
-import 'ds/constants.dart';
+import 'package:anthorum_ui/ds/constants.dart';
 import 'package:flutter/semantics.dart';
 import 'package:anthorum_core/anthorum_core.dart';
 
-import 'graph.dart' show colorForSlot;
-import 'widgets/graph_label.dart';
-import 'ds/guarded.dart';
-import 'ds/app_icons.dart';
-import 'ds/app_empty_state.dart';
-import 'ds/loading.dart';
+import 'package:anthorum_ui/graph.dart' show colorForSlot;
+import 'package:anthorum_ui/widgets/graph_label.dart';
+import 'package:anthorum_ui/ds/guarded.dart';
+import 'package:anthorum_ui/ds/app_icons.dart';
+import 'package:anthorum_ui/ds/app_empty_state.dart';
+import 'package:anthorum_ui/ds/loading.dart';
 
 /// A cell's fill: [base] lerped toward the surface by `0.35 + t`, where
 /// `t = (0.18 * depth + (oddSibling ? 0.07 : 0)).clamp(0, 0.6)`.
@@ -432,16 +432,19 @@ class _VoronoiViewState extends State<VoronoiView>
       context: context,
       builder: (context) => AlertDialog(
         title: Text('Rename group "${_name(label)}"'),
-        content: TextFormField(
-          key: const Key('voronoi-rename-field'),
-          initialValue: text,
-          decoration: const InputDecoration(
-            border: kFieldBorder,
-            helperText: 'Leave empty to restore the automatic name',
-            helperMaxLines: 2,
+        content: Semantics(
+          label: 'Name',
+          child: TextFormField(
+            key: const Key('voronoi-rename-field'),
+            initialValue: text,
+            decoration: const InputDecoration(
+              border: kFieldBorder,
+              helperText: 'Leave empty to restore the automatic name',
+              helperMaxLines: 2,
+            ),
+            autofocus: true,
+            onChanged: (value) => text = value,
           ),
-          autofocus: true,
-          onChanged: (value) => text = value,
         ),
         actions: [
           TextButton(
@@ -539,6 +542,8 @@ class _VoronoiViewState extends State<VoronoiView>
               maxScale: 8,
               boundaryMargin: const EdgeInsets.all(80),
               child: GestureDetector(
+                // The painter names each page; a tap without a place is no button.
+                excludeFromSemantics: true,
                 behavior: HitTestBehavior.opaque,
                 onTapUp: (details) => _onTap(details.localPosition, viewport),
                 child: CustomPaint(

@@ -1,7 +1,7 @@
 import 'dart:async';
 import 'dart:io';
 
-import 'package:anthorum/error_text.dart';
+import 'package:anthorum_ui/error_text.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {

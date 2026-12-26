@@ -1,7 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:anthorum/ds/constants.dart';
-import 'package:anthorum/ds/library_toolbar.dart';
+import 'package:anthorum_ui/ds/constants.dart';
+import 'package:anthorum_ui/ds/library_toolbar.dart';
 
 import 'support/frame_digest.dart';
 import 'support/screen_compare.dart';

@@ -7,6 +7,7 @@ import 'package:crypto/crypto.dart';
 
 import 'index_donor.dart';
 import 'models.dart';
+import 'page_reads.dart';
 import 'duplicate_ids.dart' show giveDuplicateIdsNewIds;
 import 'graph_note_claims.dart' show NoteClaimsCache;
 import 'scanner.dart';
@@ -212,6 +213,10 @@ class VaultMaintenance {
   /// The scan's support files, so a repeat pass reads only the changed ones.
   final SupportFilesCache supportFiles = SupportFilesCache();
 
+  /// Set by the app before a pass that reads pages with the engine; null keeps
+  /// no note (the command line).
+  PageReads? pageReads;
+
   Future<PkmsSearchIndex> loadSearch() async {
     if (_lastSearch != null) return _lastSearch!;
     _lastSearchWrite =
@@ -238,7 +243,8 @@ class VaultMaintenance {
       final json = jsonDecode(utf8.decode(bytes)) as Map;
       // Header only: a full validating load here would double the first
       // query's load. loadSearch deletes a file whose body is corrupt.
-      return json['version'] == 5 && json['indexVersion'] == kVaultIndexVersion;
+      return PkmsSearchIndex.canLoad(json['version']) &&
+          json['indexVersion'] == kVaultIndexVersion;
     } catch (_) {
       return false;
     }
@@ -441,6 +447,7 @@ class VaultMaintenance {
       force: force,
       claimsCache: claimsCache,
       supportFiles: supportFiles,
+      pageReads: pageReads,
       stale: stale,
       onProgress: onProgress,
       isCancelled: isCancelled,

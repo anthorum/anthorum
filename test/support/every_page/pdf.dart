@@ -1,5 +1,5 @@
 // A made-up PDF, open and locked (its password is "stairs"). Both need the
-// phone's own PDF engine, so test/every_page_test.dart leaves them out.
+// phone's own PDF engine, so test/app_shell/every_page_test.dart leaves them out.
 import 'dart:convert';
 
 import 'package:anthorum/pdf/pdf_reader_screen.dart';

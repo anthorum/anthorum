@@ -1,7 +1,7 @@
 import 'dart:convert';
 import 'dart:io';
 
-import '../secure_storage.dart';
+import 'package:anthorum_ui/secure_storage.dart';
 
 import 'package:anthorum_core/anthorum_core.dart'
     show AppPaths, corruptCopyOf, writeFileAtomic;

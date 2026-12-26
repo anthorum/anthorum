@@ -18,7 +18,7 @@ import 'play_build.dart';
 const screenshotsSendPath = '.anthorum/screenshots-send.json';
 
 class ScreenshotsSend {
-  const ScreenshotsSend({this.on = false, this.since = 0});
+  const ScreenshotsSend({this.on = false, this.since = 0, this.after = 0});
 
   final bool on;
 
@@ -26,12 +26,21 @@ class ScreenshotsSend {
   /// of the moment sending was turned on).
   final int since;
 
-  Map<String, Object?> toJson() => {'on': on, 'since': since};
+  /// The phone's id of that screenshot: others of the same second may still
+  /// wait. 0 when none was sent since sending was turned on.
+  final int after;
+
+  Map<String, Object?> toJson() => {
+    'on': on,
+    'since': since,
+    if (after > 0) 'after': after,
+  };
 
   static ScreenshotsSend fromJson(Object? json) => json is Map
       ? ScreenshotsSend(
           on: json['on'] == true,
           since: json['since'] is int ? json['since'] as int : 0,
+          after: json['after'] is int ? json['after'] as int : 0,
         )
       : const ScreenshotsSend();
 }
@@ -55,7 +64,7 @@ Future<void> writeScreenshotsSend(
 }
 
 /// One screenshot from the phone.
-typedef PhoneScreenshot = ({String name, int added, Uint8List bytes});
+typedef PhoneScreenshot = ({int id, String name, int added, Uint8List bytes});
 
 /// The phone side (Android MediaStore, `ScreenshotsBridge.kt`). Replaceable
 /// in tests.
@@ -73,20 +82,29 @@ class ScreenshotsSource {
   Future<bool> onWifi() async =>
       available && (await _channel.invokeMethod<bool>('onWifi') ?? false);
 
-  Future<List<PhoneScreenshot>> newerThan(int since, {int limit = 20}) async {
+  /// The screenshots after the one [after] of the second [since], oldest
+  /// first. Fewer than [limit] when they would not fit in one answer.
+  Future<List<PhoneScreenshot>> newerThan(
+    int since, {
+    int after = 0,
+    int limit = 20,
+  }) async {
     if (!available) return const [];
     final list =
         await _channel.invokeListMethod<Map>('newScreenshots', {
           'since': since,
+          'after': after,
           'limit': limit,
         }) ??
         const [];
     return [
       for (final item in list)
-        if (item['name'] is String &&
+        if (item['id'] is int &&
+            item['name'] is String &&
             item['added'] is int &&
             item['bytes'] is Uint8List)
           (
+            id: item['id'] as int,
             name: item['name'] as String,
             added: item['added'] as int,
             bytes: item['bytes'] as Uint8List,
@@ -107,16 +125,19 @@ Future<int> sendNewScreenshots({
 }) async {
   final state = await readScreenshotsSend(space);
   if (!state.on || !source.available || !await source.onWifi()) return 0;
-  var since = state.since;
+  var (since, after) = (state.since, state.after);
   var sent = 0;
   // A few rounds of 20, so a long trip's backlog goes in one check.
   for (var round = 0; round < 5; round++) {
-    final shots = await source.newerThan(since);
+    final shots = await source.newerThan(since, after: after);
     if (shots.isEmpty) break;
     sent += await send([for (final s in shots) (s.name, s.bytes)]);
-    since = shots.map((s) => s.added).reduce((a, b) => a > b ? a : b);
-    await writeScreenshotsSend(space, ScreenshotsSend(on: true, since: since));
-    if (shots.length < 20) break;
+    since = shots.last.added;
+    after = shots.last.id;
+    await writeScreenshotsSend(
+      space,
+      ScreenshotsSend(on: true, since: since, after: after),
+    );
   }
   return sent;
 }

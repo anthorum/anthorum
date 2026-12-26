@@ -9,8 +9,8 @@ import '../audio/audio_peaks.dart';
 import 'audio_note_screen.dart'
     show AudioTab, WaveformSeekBar, waveformSupported;
 import 'audio_sheets.dart';
-import '../ds/constants.dart';
-import '../ds/loading.dart';
+import 'package:anthorum_ui/ds/constants.dart';
+import 'package:anthorum_ui/ds/loading.dart';
 
 /// A note-body audio attachment as a player: waveform, play/pause and an
 /// expand button that opens the full comment screen. The player is created on
@@ -242,6 +242,8 @@ class _AudioInlineCardState extends State<AudioInlineCard> {
       clipBehavior: Clip.antiAlias,
       child: GestureDetector(
         behavior: HitTestBehavior.opaque,
+        // The line with the name does the same and is what a reader names.
+        excludeFromSemantics: true,
         onLongPress: () => unawaited(_expand(AudioTab.comments)),
         child: Padding(
           padding: const EdgeInsets.fromLTRB(

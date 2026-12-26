@@ -409,7 +409,10 @@ Other tools may write `.typ` notes into a vault folder while the app runs
 deleted note outside `_system/` and dot folders is re-indexed about 1.5 s later
 with the incremental scan, and the open note reloads if it changed on disk and
 has no unsaved edits. If it has unsaved edits, the next save writes your text and
-keeps both versions as a conflict to settle on the sync screen. Linux has no recursive watch, so each folder gets its own
+keeps both versions as a conflict to settle on the sync screen. When the app was
+closed before that save, the text comes back at the next start; if the page
+changed since, the page stays and the text is the other side of the conflict.
+Linux has no recursive watch, so each folder gets its own
 watch (up to 4000 folders). Coming back to the window also rescans, at most
 once a minute. On Android a vault in shared storage rescans on resume, at most
 every 5 minutes; an app-storage vault changes only through the app's own sync.
@@ -483,6 +486,10 @@ links should point to now, or `""` when the page is gone, and `context` says why
 (`merge`, `rename`, `delete`, or `dedupe-split:<path>` when a duplicate id was
 split and the old id still belongs to another page). Merge, rename, delete,
 and `anthorum dedupe --apply` write them; link repair reads them.
+
+Rows with `source: "shared-id"` name a page (`target`, its path) that keeps the
+id (`item`) it shares with another page: `anthorum dedupe --apply` could not
+merge the two. The index gives such a page no new id.
 
 ## Flashcards
 

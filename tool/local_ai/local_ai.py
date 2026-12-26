@@ -33,6 +33,11 @@ sys.path[:0] = [str(HERE / "lib"), str(HERE.parent)]  # in the package, in the r
 
 import app_paths  # noqa: E402
 import audio_v2  # noqa: E402
+import transcribe_files as files  # noqa: E402
+import transcribe_heartbeat as heartbeat  # noqa: E402
+import transcribe_model as client  # noqa: E402
+import transcribe_screenshots as shots  # noqa: E402
+import transcribe_translation as translation  # noqa: E402
 import transcribe_worker as worker  # noqa: E402
 import typst_text  # noqa: E402
 import vault_files  # noqa: E402
@@ -299,7 +304,7 @@ def words_of(path, config):
     samples = samples_of(path)
     segments = []
     for start, end in pieces(samples):
-        text = worker.collapse_repeats(hear(config["speech"], wav(samples[start:end] + REST)))
+        text = files.collapse_repeats(hear(config["speech"], wav(samples[start:end] + REST)))
         if text and not REFUSAL.match(text) and not audio_v2.is_hallucination(text):
             segments += audio_v2.sentence_lines(start / RATE, end / RATE, text)
     if not segments:
@@ -309,13 +314,13 @@ def words_of(path, config):
 
 def write_down(vault, job, config):
     """A transcript job: the recording's words, with times, in the note's Transcript section."""
-    note = worker._vault_path(vault, job["note"])
-    segments = words_of(worker._vault_path(vault, job["audio"]), config)
+    note = files._vault_path(vault, job["note"])
+    segments = words_of(files._vault_path(vault, job["audio"]), config)
     languages = [job["lang"]] if job.get("lang") else languages_of("\n".join(text for _, text in segments), config)
-    text = worker.read_note(note)  # read after the model ran: an edit made meanwhile stays
+    text = files.read_note(note)  # read after the model ran: an edit made meanwhile stays
     if audio_v2.section_has_lines(text, "Transcript"):
         audio_v2.backup_legacy_note(vault, job["audio"], text)
-    vault_files.write_text(note, worker.apply_transcript(text, segments))
+    vault_files.write_text(note, files.apply_transcript(text, segments))
     job.update(lang=languages[0] if languages else None, langs=languages, engine="ollama", model=config["speech"])
 
 
@@ -331,7 +336,7 @@ def languages_of(text, config):
 
 def language_of(text, config):
     try:
-        return worker.detect_language(text, worker_settings(config))
+        return translation.detect_language(text, worker_settings(config))
     except (ValueError, OSError):
         return None
 
@@ -347,26 +352,26 @@ def translator(config):
     settings = worker_settings(config)
 
     def translate(texts, source, target, sources=None, context=None):
-        return worker.translate(texts, source, target, sources, settings=settings, context=context)
+        return translation.translate(texts, source, target, sources, settings=settings, context=context)
 
     return translate
 
 
 def translate_job(vault, job, config):
     settings, translate = worker_settings(config), translator(config)
-    note = worker._vault_path(vault, job["note"])
+    note = files._vault_path(vault, job["note"])
     if job.get("screenshot"):
         if job.get("lang") in (None, "", "auto"):
-            job["lang"] = language_of("\n".join(worker.screenshot_text_lines(worker.read_note(note))), config) or "auto"
-        worker.screenshot_translation(note, job, translate, settings)
+            job["lang"] = language_of("\n".join(shots.screenshot_text_lines(files.read_note(note))), config) or "auto"
+        shots.screenshot_translation(note, job, translate, settings)
     else:
         path = audio_v2.sidecar_path(vault, job["audio"])
         kept = audio_v2.load_sidecar(path)
         translations = kept.setdefault("translations", {})
-        text, lines = worker.apply_translation(
-            worker.read_note(note), job["source_lang"], job["target"], translate,
+        text, lines = translation.apply_translation(
+            files.read_note(note), job["source_lang"], job["target"], translate,
             job.get("source_langs") or [job["source_lang"]],
-            previous=worker.translation_lines(translations.get(job["target"])), reread=lambda: worker.read_note(note))
+            previous=translation.translation_lines(translations.get(job["target"])), reread=lambda: files.read_note(note))
         vault_files.write_text(note, text)
         translations[job["target"]] = {"lines": lines, "scores": {}}
         audio_v2.save_sidecar(path, kept)
@@ -383,7 +388,7 @@ def picture_of(vault, text):
     """The picture a screenshot note shows, or None."""
     for found in re.finditer(r'\bimage\(\s*"((?:\\.|[^"\\])*)"', text):
         try:
-            path = worker._vault_path(vault, re.sub(r"\\(.)", r"\1", found[1]).lstrip("/"))
+            path = files._vault_path(vault, re.sub(r"\\(.)", r"\1", found[1]).lstrip("/"))
         except ValueError:
             continue
         if path.suffix.lower() in IMAGES and path.is_file():
@@ -396,7 +401,7 @@ def unread_screenshots(vault):
     found = []
     for note in (vault / "screenshots").rglob("*.typ"):
         text = vault_files.read_text(note)
-        if text is None or worker._section_body(text, "== Text") is not None:
+        if text is None or files._section_body(text, "== Text") is not None:
             continue
         header, _ = vault_files.split_header(text)
         if not re.search(r'\bkind:\s*"screenshot"', header):
@@ -438,20 +443,20 @@ def look_at(picture, config):
 
 def read_screenshot(vault, note, picture, config):
     seen, language, title, description = look_at(picture, config)
-    text = worker.read_note(note)
-    if worker._section_body(text, "== Text") is not None:
+    text = files.read_note(note)
+    if files._section_body(text, "== Text") is not None:
         return
     text = with_title(text, title)
-    if description and worker._section_body(text, "== Description") is None:
+    if description and files._section_body(text, "== Description") is None:
         text = text.rstrip("\n") + f"\n\n== Description\n\n{escape(description)}\n"
     vault_files.write_text(note, text.rstrip("\n") + f"\n\n== Text\n\n{escape(seen)}\n")
     if not language:
         return
-    if not worker.screenshot_is_recent(text, datetime.now().date()):
+    if not shots.screenshot_is_recent(text, datetime.now().date()):
         return  # an old one is translated when the person asks for it in the app
     name = note.relative_to(vault).as_posix()
     for target in config["languages"]:
-        path = worker._job_file(vault, "translations", name + "\n" + target)
+        path = files._job_file(vault, "translations", name + "\n" + target)
         if target != language and not path.exists():
             vault_files.write_json(path, {"note": name, "target": target, "lang": language, "screenshot": True,
                                           "requested_at": stamp(), "status": "queued", "auto": True})
@@ -503,11 +508,11 @@ def answer_drop(file, config):
     if file.suffix.lower() in SOUNDS:
         segments = words_of(file, config)
         languages = languages_of("\n".join(text for _, text in segments), config)
-        text = worker.apply_transcript(drop_note(file, sent_title(file), "note", ""), segments)
+        text = files.apply_transcript(drop_note(file, sent_title(file), "note", ""), segments)
         for target in config["languages"]:
             if languages != [target]:
                 with untranslated(target):
-                    text, _ = worker.apply_translation(text, languages[0] if languages else "auto", target,
+                    text, _ = translation.apply_translation(text, languages[0] if languages else "auto", target,
                                                        translator(config), languages or None)
         return text
     if file.suffix.lower() not in IMAGES:
@@ -521,9 +526,9 @@ def answer_drop(file, config):
         for target in config["languages"] if language else ():
             if target != language:
                 with untranslated(target):
-                    worker.screenshot_translation(note, {"target": target, "lang": language}, translator(config),
+                    shots.screenshot_translation(note, {"target": target, "lang": language}, translator(config),
                                                   worker_settings(config))
-        return worker.read_note(note)
+        return files.read_note(note)
 
 
 def answer_drops(vault, config, failed):
@@ -568,10 +573,10 @@ def round_(vault, config, state):
     """Does all that waits; returns how many things it did. One failure never stops the others."""
     vault = Path(vault).resolve()
     vault_files.check_format(vault, fresh=True)
-    worker.TRANSLATION_LANGS = tuple(config["languages"])
-    worker.LANGUAGE_NAMES = {**LANGUAGES, **worker.LANGUAGE_NAMES}
-    worker.TRANSLATION_WINDOW = 12  # a small computer answers short requests in time, with Ollama's usual memory
-    worker.REVIEW = False
+    translation.TRANSLATION_LANGS = tuple(config["languages"])
+    files.LANGUAGE_NAMES = {**LANGUAGES, **files.LANGUAGE_NAMES}
+    translation.TRANSLATION_WINDOW = 12  # a small computer answers short requests in time, with Ollama's usual memory
+    translation.REVIEW = False
     done = 0
     failed = state.setdefault("failed", {})
     for note, picture in unread_screenshots(vault):
@@ -592,7 +597,7 @@ def round_(vault, config, state):
     worker.sweep(vault, datetime.now(timezone.utc), state, screenshots=False)
     for kind, word, run in (("transcripts", "recording", write_down), ("translations", "translation", translate_job)):
         for path in sorted((vault / "_system/jobs" / kind).glob("*.json")):
-            job = worker._read_json(path)
+            job = files._read_json(path)
             if job.get("status") != "queued" and not worker._stale_claim(job, datetime.now(timezone.utc)):
                 continue
             say(f"{datetime.now():%H:%M}  {word}  {job.get('note')}" + (f" > {job['target']}" if job.get("target") else ""))
@@ -615,8 +620,8 @@ def round_(vault, config, state):
             if kind == "transcripts" and job["status"] == "done":
                 worker.requeue_translations(vault, job)
     path = state_path(vault)
-    worker.write_heartbeat(vault, worker_settings(config), state, path, datetime.now(timezone.utc),
-                           socket.gethostname, worker.probe_connection)
+    heartbeat.write_heartbeat(vault, worker_settings(config), state, path, datetime.now(timezone.utc),
+                           socket.gethostname, client.probe_connection)
     vault_files.write_json(path, state)
     return done
 
@@ -649,7 +654,7 @@ def models_for(memory):
 
 def known_vaults():
     """The vaults the app on this computer knows."""
-    entries = worker._read_json(app_paths.support_dir() / "vaults.json").get("vaults") or []
+    entries = files._read_json(app_paths.support_dir() / "vaults.json").get("vaults") or []
     found = []
     for entry in entries if isinstance(entries, list) else []:
         storage = entry.get("storage") if isinstance(entry, dict) else None
@@ -690,7 +695,7 @@ def write_settings(vault, config):
     for name, change in (("ai", ai_settings), ("processing", audio_settings)):
         own = folder / f"{name}.local.json"
         before[name] = own.read_text(encoding="utf-8") if own.exists() else None
-        vault_files.write_json(own, change(worker._read_json(own if own.exists() else folder / f"{name}.json"), config))
+        vault_files.write_json(own, change(files._read_json(own if own.exists() else folder / f"{name}.json"), config))
     return before
 
 
@@ -744,7 +749,7 @@ def set_up(args):
 
 
 def remove():
-    config = worker._read_json(config_path())
+    config = files._read_json(config_path())
     if not config:
         raise Stop("Local AI is not set up on this computer.")
     folder = Path(config["vault"]) / "_system/settings"
@@ -781,7 +786,7 @@ def only_one():
 def take_back(vault):
     """Jobs this computer had begun when its window was closed wait again."""
     for path in (vault / "_system/jobs").glob("trans*/*.json"):
-        job = worker._read_json(path)
+        job = files._read_json(path)
         if job.get("status") == "processing" and job.get("host") == socket.gethostname():
             vault_files.write_json(path, {**job, "status": "queued"})
 
@@ -791,7 +796,7 @@ def work(config, once=False):
     if not vault.is_dir():
         raise Stop(f"The vault {vault} is not there. Connect its disk, or run Remove and set it up again.")
     path = state_path(vault.resolve())
-    state = worker._read_json(path) if path.exists() else {}
+    state = files._read_json(path) if path.exists() else {}
     take_back(vault)
     say("\nWorking. Leave this window open; close it to stop.\n")
     rested = False
@@ -830,7 +835,7 @@ def main(argv=None):
             if args.command == "remove":
                 remove()
                 return 0
-            config = worker._read_json(config_path()) if config_path().exists() else {}
+            config = files._read_json(config_path()) if config_path().exists() else {}
             if not config or args.vault and Path(args.vault).resolve() != Path(config["vault"]):
                 if config:
                     raise Stop(f"Local AI is set up for {config['vault']}. Run Remove first.")

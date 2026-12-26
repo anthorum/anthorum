@@ -4,8 +4,8 @@ import 'package:anthorum_core/anthorum_core.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 
-import '../ds/app_icons.dart';
-import '../ds/constants.dart';
+import 'package:anthorum_ui/ds/app_icons.dart';
+import 'package:anthorum_ui/ds/constants.dart';
 import 'edge_marks.dart';
 
 /// The ends most arrows need; the rest sit behind "More shapes…".
@@ -176,25 +176,28 @@ class _EdgeBarState extends State<EdgeBar> {
                             const SingleActivator(LogicalKeyboardKey.escape):
                                 closeLabel,
                           },
-                          child: TextFormField(
-                            key: const ValueKey('edge-label'),
-                            initialValue: edge.label,
-                            autofocus: true,
-                            decoration: const InputDecoration(
-                              border: kFieldBorder,
-                              isDense: true,
-                              hintText: 'Label',
-                            ),
-                            onChanged: (v) => widget.onChanged(
-                              BoardEdge(
-                                id: edge.id,
-                                from: edge.from,
-                                to: edge.to,
-                                label: v,
-                                extra: edge.extra,
+                          child: Semantics(
+                            label: edge.label.isEmpty ? null : 'Label',
+                            child: TextFormField(
+                              key: const ValueKey('edge-label'),
+                              initialValue: edge.label,
+                              autofocus: true,
+                              decoration: const InputDecoration(
+                                border: kFieldBorder,
+                                isDense: true,
+                                hintText: 'Label',
                               ),
+                              onChanged: (v) => widget.onChanged(
+                                BoardEdge(
+                                  id: edge.id,
+                                  from: edge.from,
+                                  to: edge.to,
+                                  label: v,
+                                  extra: edge.extra,
+                                ),
+                              ),
+                              onFieldSubmitted: (_) => closeLabel(),
                             ),
-                            onFieldSubmitted: (_) => closeLabel(),
                           ),
                         ),
                       ),

@@ -8,7 +8,7 @@ import 'package:crypto/crypto.dart';
 import 'package:anthorum_core/anthorum_core.dart' show Mount;
 import 'package:anthorum_core/storage.dart' show writeFileAtomic;
 
-import 'github_client.dart';
+import 'package:anthorum_ui/github_client.dart';
 import 'github_outbox.dart';
 
 String mountCacheName(Mount mount) =>
