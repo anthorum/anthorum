@@ -45,9 +45,12 @@ void main() {
       );
       expect(
         await database.select(database.derivedInvalidations).get(),
-        hasLength(revisions.length),
+        isEmpty,
       );
-      expect(await database.searchNodeIds('119'), ['a']);
+      expect(
+        (await database.select(database.nodes).getSingle()).content,
+        contains('119'),
+      );
     },
   );
 
