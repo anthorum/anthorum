@@ -178,6 +178,12 @@ Future<LiveShareFetch> fetchLiveShare({
       version: contents.version,
       result: result,
     );
+  } on HttpException {
+    // Its direct link closes at once on a device that was taken off.
+    return const LiveShareFetch(
+      LiveShareStatus.unavailable,
+      error: 'It is off, or no longer shares with this device',
+    );
   } on IOException catch (error) {
     return LiveShareFetch(
       LiveShareStatus.unavailable,
