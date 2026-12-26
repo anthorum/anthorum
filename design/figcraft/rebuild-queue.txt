@@ -72,6 +72,8 @@ pair_confirm_sheet_dark.json	stale
 pair_confirm_sheet_light.json	stale
 recording_discard_dialog_dark.json	missing
 recording_discard_dialog_light.json	missing
+repo_map_page_code_dark.json	stale
+repo_map_page_code_light.json	stale
 repo_map_page_dark.json	stale
 repo_map_page_light.json	stale
 repo_map_page_note_dark.json	stale
