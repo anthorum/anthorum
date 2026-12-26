@@ -3639,8 +3639,8 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                 ? 'Added to favorites'
                 : 'Removed from favorites',
           );
-        } catch (_) {
-          if (mounted) showSnack(context, 'Could not save favorites');
+        } catch (error, stack) {
+          _failed('save favorites', error, stack);
         } finally {
           _favoriteSaving = false;
         }
