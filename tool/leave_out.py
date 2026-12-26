@@ -53,7 +53,8 @@ def tests(root=ROOT):
     here = set(re.findall(r"^  (\w+):$", (root / "pubspec.yaml").read_text(encoding="utf-8"), re.M))
     gone = {p.name for p in (root / "packages").iterdir()} - here
     uses, needs = {}, {}
-    for file in (root / "test").rglob("*.dart"):
+    # A test can run one of integration_test/, which then needs the packages too.
+    for file in (f for folder in ("test", "integration_test") for f in (root / folder).rglob("*.dart")):
         found = re.findall(r"^(?:import|export|part) '([^']+)'", file.read_text(encoding="utf-8"), re.M)
         needs[file] = any(uri.startswith(f"package:{name}/") for uri in found for name in gone)
         uses[file] = [(file.parent / uri).resolve() for uri in found if ":" not in uri]
@@ -64,7 +65,8 @@ def tests(root=ROOT):
         seen.add(file)
         return needs[file] or any(left_out(other, seen) for other in uses[file])
 
-    return sorted(str(f.relative_to(root)) for f in needs if f.name.endswith("_test.dart") and not left_out(f, set()))
+    return sorted(str(f.relative_to(root)) for f in needs
+                  if (root / "test") in f.parents and f.name.endswith("_test.dart") and not left_out(f, set()))
 
 
 def main():

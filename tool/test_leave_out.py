@@ -48,8 +48,11 @@ def test_tests_of_what_is_left_out_go_too(copy):
     (copy / "test/support").mkdir(parents=True)
     (copy / "test/support/map.dart").write_text("import 'package:anthorum_repo_map/anthorum_repo_map.dart';\n")
     (copy / "test/map_test.dart").write_text("import 'support/map.dart';\n")
+    (copy / "integration_test").mkdir()
+    (copy / "integration_test/walk_test.dart").write_text("import '../test/support/map.dart';\n")
+    (copy / "test/walk_test.dart").write_text("import '../integration_test/walk_test.dart' as walk;\n")
     (copy / "test/other_test.dart").write_text("import 'package:anthorum/main.dart';\n")
-    assert tests(copy) == ["test/map_test.dart", "test/other_test.dart"]
+    assert tests(copy) == ["test/map_test.dart", "test/other_test.dart", "test/walk_test.dart"]
     leave_out(["repo-map"], copy)
     assert tests(copy) == ["test/other_test.dart"]
 

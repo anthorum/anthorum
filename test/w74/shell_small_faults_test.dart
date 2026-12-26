@@ -166,7 +166,7 @@ void main() {
     expect(find.byType(Whiteboard), findsNothing);
     expect(home.primaryDestination, 3);
     await tester.pumpWidget(const SizedBox());
-  });
+  }, tags: 'extension');
 
   testWidgets('More > Family tree shows a relative added later and leaves the '
       "person's own board alone", (tester) async {
@@ -217,7 +217,7 @@ void main() {
     expect(find.text('Ida Voss'), findsOneWidget);
     expect(await storage.readText(boardPath('mara')), before);
     await tester.pumpWidget(const SizedBox());
-  });
+  }, tags: 'extension');
 
   testWidgets('Back from a page of a board opened by its own page returns to '
       'the board', (tester) async {
@@ -282,7 +282,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Family tree'), findsOneWidget);
     await tester.pumpWidget(const SizedBox());
-  });
+  }, tags: 'extension');
 
   testWidgets('More shows Family tree before the kinds are read', (
     tester,
@@ -309,7 +309,7 @@ void main() {
     storage.gate.complete();
     await tester.runAsync(() => reading);
     await tester.pumpWidget(const SizedBox());
-  });
+  }, tags: 'extension');
 
   testWidgets('the timer bar covers neither Agenda nor the Library button', (
     tester,
