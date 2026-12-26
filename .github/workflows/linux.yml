@@ -58,6 +58,8 @@ jobs:
       - run: flutter build linux --release
       - name: Check the bundle runs on glibc 2.35
         run: ./tool/assert_glibc.sh build/linux/x64/release/bundle 2.35
+      - name: Check the system's unwinder is loaded before Flutter's (linux/runner/CMakeLists.txt)
+        run: readelf -d build/linux/x64/release/bundle/anthorum | grep -m1 NEEDED | grep -F libgcc_s.so.1
       # The command-line tool (MCP server, `anthorum show`, maintenance), as on macOS.
       - name: Build and package Linux x64 CLI
         run: |

@@ -19,6 +19,14 @@ apply_standard_settings(${BINARY_NAME})
 # Add preprocessor definitions for the application ID.
 add_definitions(-DAPPLICATION_ID="${APPLICATION_ID}")
 
+# The system's unwinder first. libflutter_linux_gtk.so exports a part of its own
+# (_Unwind_RaiseException, but not _Unwind_GetIPInfo); found first, the two mix,
+# and every Rust panic or C++ exception in a library ends the app instead of
+# reaching its handler. Link options stand before the libraries below, and
+# --no-as-needed keeps it although the runner itself doesn't call it.
+target_link_options(${BINARY_NAME} PRIVATE
+  "LINKER:--push-state,--no-as-needed" "-lgcc_s" "LINKER:--pop-state")
+
 # Add dependency libraries. Add any application-specific dependencies here.
 target_link_libraries(${BINARY_NAME} PRIVATE flutter)
 target_link_libraries(${BINARY_NAME} PRIVATE PkgConfig::GTK)
