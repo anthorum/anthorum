@@ -925,8 +925,8 @@
         "USER_MANUAL.md#Flashcards"
       ],
       "files": [
-        "lib/widgets/flashcards_screen.dart",
-        "packages/anthorum_core/lib/src/flashcards.dart"
+        "packages/anthorum_core/lib/src/flashcards.dart",
+        "packages/anthorum_flashcards/"
       ]
     },
     "family": {
@@ -969,8 +969,8 @@
         "USER_MANUAL.md#Digitisation: scan paper into collections"
       ],
       "files": [
-        "lib/scan/",
         "packages/anthorum_core/lib/src/scan_archive.dart",
+        "packages/anthorum_digitisation/",
         "packages/anthorum_scan/"
       ]
     },
@@ -990,8 +990,8 @@
       "files": [
         "lib/bot_vault/decisions.dart",
         "lib/widgets/settings/bot_items_dialog.dart",
-        "lib/news/news_desk_actions.dart",
         "packages/anthorum_core/lib/src/news_desk.dart",
+        "packages/anthorum_news/",
         "tool/feeds_worker.py"
       ]
     },
@@ -1125,6 +1125,7 @@
         "USER_MANUAL.md#Core and extensions"
       ],
       "files": [
+        "lib/extensions.dart",
         "lib/play_build.dart",
         "packages/anthorum_ui/lib/surfaces.dart",
         "lib/widgets/extension_error.dart",
@@ -1132,7 +1133,9 @@
         "lib/widgets/settings/extensions_page.dart",
         "packages/anthorum_core/lib/src/extension_registry.dart",
         "packages/anthorum_core/lib/src/extension_settings.dart",
-        "registry/index.json"
+        "registry/index.json",
+        "packages/anthorum_ui/lib/extension.dart",
+        "tool/leave_out.py"
       ]
     },
     "packs": {
