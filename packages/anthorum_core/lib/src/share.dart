@@ -276,9 +276,12 @@ Future<void> writeShareRecord(VaultStorage storage, ShareRecord record) async {
 
 /// The random id that tells recipients two packages come from the same
 /// owner vault; created on first use.
+///
+/// [save] false (a dry run) leaves a new id out of the vault.
 Future<String> ensureShareOwnerId(
   VaultStorage storage, {
   Random? random,
+  bool save = true,
 }) async {
   if (await storage.exists(shareOwnerPath)) {
     final json = jsonDecode(await storage.readText(shareOwnerPath));
@@ -290,6 +293,7 @@ Future<String> ensureShareOwnerId(
     for (var i = 0; i < 16; i++)
       rng.nextInt(256).toRadixString(16).padLeft(2, '0'),
   ].join();
+  if (!save) return id;
   await storage.createDirectory(sharesDir);
   await storage.writeText(shareOwnerPath, jsonEncode({'ownerId': id}));
   return id;
