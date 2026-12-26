@@ -44,6 +44,7 @@ export 'package:anthorum_core/maintenance.dart'
 export 'sync_paths.dart';
 export 'vault_trace.dart';
 
+part 'nextcloud_sync/capitals.dart';
 part 'nextcloud_sync/conflicts.dart';
 part 'nextcloud_sync/path_sync.dart';
 part 'nextcloud_sync/sync_run.dart';
@@ -347,6 +348,7 @@ class NextcloudSync {
     this.onProgress,
     this.canReplaceLocal,
     this.onLocalContentChanged,
+    this.onRespelled,
     bool? isWindows,
   }) : isWindows = isWindows ?? Platform.isWindows;
 
@@ -366,6 +368,9 @@ class NextcloudSync {
   final void Function(String stage, String? path)? onProgress;
   final bool Function(String path)? canReplaceLocal;
   final void Function(String path)? onLocalContentChanged;
+
+  /// A file here got the other side's capitals.
+  final void Function(String from, String to)? onRespelled;
   final bool isWindows;
   final _windowsSkippedPaths = <String>{};
 

@@ -345,6 +345,37 @@ abstract class VaultStorage {
 
   Future<void> delete(String path);
 
+  /// Gives the file [from] the name [to], which differs only in capitals: on
+  /// most disks the two are one file, so writing [to] and deleting [from]
+  /// would delete it. Throws when both are there as files of their own.
+  Future<void> respell(String from, String to) async {
+    final slash = from.lastIndexOf('/');
+    final folder = slash < 0 ? '' : from.substring(0, slash);
+    final prefix = slash < 0 ? '' : '$folder/';
+    if (!to.startsWith(prefix) || to.toLowerCase() != from.toLowerCase()) {
+      throw ArgumentError.value(to, 'to', 'must differ from $from in capitals');
+    }
+    Future<bool> spelled(String path) async =>
+        (await list(path: folder)).any((entry) => entry.path == path);
+    if (await spelled(to)) {
+      if (from == to || !await spelled(from)) return;
+      throw StateError('Both $from and $to exist');
+    }
+    if (await renameFile(from, to) && await spelled(to)) return;
+    // The copy has the name that [recoverStrandedWrites] looks for, so a kill
+    // in between loses nothing.
+    final bytes = await readBytes(from);
+    final copy =
+        '$prefix.${to.substring(prefix.length)}.tylog-${tempFileStamp()}.tmp';
+    await writeBytes(copy, bytes);
+    await delete(from);
+    await writeBytes(to, bytes);
+    await delete(copy);
+  }
+
+  /// Renames a file in place; false when this storage or the disk can't.
+  Future<bool> renameFile(String from, String to) async => false;
+
   /// Removes an empty directory, leaving files and non-empty directories alone.
   Future<void> deleteEmptyDirectory(String path) async {
     if ((await stat(path))?.isDirectory == true &&
@@ -626,6 +657,20 @@ class LocalVaultStorage extends VaultStorage {
     forgetVaultFormat(path);
   }
 
+  @override
+  Future<bool> renameFile(String from, String to) async {
+    await checkVaultFormat();
+    final markers = [await markIndexDirty(from), await markIndexDirty(to)];
+    try {
+      await File(_path(from)).rename(_path(to));
+    } on FileSystemException {
+      return false;
+    }
+    await commitIndexWrite(markers.first, from);
+    await commitIndexWrite(markers.last, to);
+    return true;
+  }
+
   /// Renames a folder in place; false when the OS refuses (then the caller
   /// copies file by file).
   Future<bool> renameDirectory(String from, String to) async {
@@ -868,6 +913,10 @@ class CompositeVaultStorage extends VaultStorage {
   @override
   Future<void> delete(String path) async =>
       _writable(path).$1.delete(_writable(path).$2);
+  @override
+  Future<bool> renameFile(String from, String to) async =>
+      identical(_writable(from).$1, _writable(to).$1) &&
+      await _writable(from).$1.renameFile(_writable(from).$2, _writable(to).$2);
   @override
   Future<void> deleteEmptyDirectory(String path) async =>
       _writable(path).$1.deleteEmptyDirectory(_writable(path).$2);

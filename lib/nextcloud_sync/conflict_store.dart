@@ -15,6 +15,7 @@ class SyncConflict {
     this.remoteEtag,
     this.peerId,
     this.local = false,
+    this.unsaved = false,
   });
 
   final String id;
@@ -37,6 +38,9 @@ class SyncConflict {
   /// server: another program wrote it. A sync knows nothing about that text, so
   /// it leaves the page alone until the person has decided.
   final bool local;
+
+  /// The second text is what was typed here before the app was closed.
+  final bool unsaved;
 
   bool get isText => isTextSyncPath(path);
 }
@@ -297,6 +301,7 @@ SyncConflict conflictFromRecordJson(
   remoteEtag: json['remoteEtag'] as String?,
   peerId: json['peerId'] as String?,
   local: json['local'] == true,
+  unsaved: json['unsaved'] == true,
 );
 
 /// Ends the conflict of [path]: its page holds what the person chose, and the
@@ -358,13 +363,14 @@ Future<T> _serializeConflictWrite<T>(Future<T> Function() write) async {
   }
 }
 
-/// [local]: see [SyncConflict.local].
+/// [local] and [unsaved]: see [SyncConflict].
 Future<void> createSyncConflict(
   Vault vault,
   String path, {
   required List<int> localBytes,
   required List<int>? remoteBytes,
   bool local = false,
+  bool unsaved = false,
 }) => _serializeConflictWrite(
   () => _createSyncConflictUnlocked(
     vault,
@@ -372,6 +378,7 @@ Future<void> createSyncConflict(
     localBytes: localBytes,
     remoteBytes: remoteBytes,
     local: local,
+    unsaved: unsaved,
   ),
 );
 
@@ -410,6 +417,7 @@ Future<void> _createSyncConflictUnlocked(
   required List<int> localBytes,
   required List<int>? remoteBytes,
   required bool local,
+  required bool unsaved,
 }) async {
   if (local && remoteBytes != null) {
     remoteBytes = await _withUndecidedText(vault, path, remoteBytes);
@@ -432,6 +440,7 @@ Future<void> _createSyncConflictUnlocked(
       'localExists': true,
       'remoteExists': remoteBytes != null,
       if (local) 'local': true,
+      if (unsaved) 'unsaved': true,
       'localSnapshot': '$base.local',
       if (remoteBytes != null) 'remoteSnapshot': '$base.remote',
     }),

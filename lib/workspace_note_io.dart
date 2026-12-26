@@ -378,7 +378,8 @@ extension _WorkspaceNoteIo on WorkspaceController {
   }
 
   /// Writes what [WorkspaceController.keepUnsaved] left when the app was closed
-  /// before its save. A page changed meanwhile goes to the conflict screen.
+  /// before its save. A page changed meanwhile stays, and the kept text goes to
+  /// the conflict screen ([_newerPageStays]).
   Future<void> _bringBackUnsaved(Vault opened, String vaultId) async {
     try {
       _unsaved ??= UnsavedTextStore(
@@ -402,6 +403,10 @@ extension _WorkspaceNoteIo on WorkspaceController {
         if (disk == null ||
             !{text, healed, withAnthorumImport(path, healed)}.contains(disk)) {
           _knownOnDisk[path] = {...known};
+          if (await _newerPageStays(opened, path, text)) {
+            await file.delete();
+            continue;
+          }
           await _persistNote(opened, path, text, keepForeign: true);
         }
         await file.delete();
@@ -416,18 +421,47 @@ extension _WorkspaceNoteIo on WorkspaceController {
     }
   }
 
+  /// The rule for text that comes back to a page that is newer by now: the page
+  /// stays and [text] is the other side of a conflict. The other way round is
+  /// this method answering false: [_keepForeignText] then keeps the page's text.
+  Future<bool> _newerPageStays(Vault opened, String path, String text) async {
+    final disk = await _foreignText(opened, path, text);
+    if (disk == null) return false;
+    if (!identical(vault, opened)) throw StateError('Vault changed');
+    await createSyncConflict(
+      opened,
+      path,
+      localBytes: utf8.encode(disk),
+      remoteBytes: utf8.encode(text),
+      local: true,
+      unsaved: true,
+    );
+    // The page is what the editor opens: its text is known from here on.
+    _knownOnDisk.remove(path);
+    final conflicts = await loadSyncConflicts(opened);
+    if (identical(vault, opened)) syncConflicts = conflicts;
+    return true;
+  }
+
+  /// What the file of [path] holds when neither this app nor [value] put it
+  /// there.
+  Future<String?> _foreignText(Vault opened, String path, String value) async {
+    final known = _knownOnDisk[path];
+    if (known == null || !await opened.storage.exists(path)) return null;
+    final disk = await opened.storage.readText(path);
+    return disk == value ||
+            known.contains(disk) ||
+            disk.trim().isEmpty ||
+            _liveOwns(path, disk)
+        ? null
+        : disk;
+  }
+
   /// Another program changed the page while it was being typed in: both texts
   /// go to the conflict screen before [value] takes the file.
   Future<bool> _keepForeignText(Vault opened, String path, String value) async {
-    final known = _knownOnDisk[path];
-    if (known == null || !await opened.storage.exists(path)) return false;
-    final disk = await opened.storage.readText(path);
-    if (disk == value ||
-        known.contains(disk) ||
-        disk.trim().isEmpty ||
-        _liveOwns(path, disk)) {
-      return false;
-    }
+    final disk = await _foreignText(opened, path, value);
+    if (disk == null) return false;
     if (!identical(vault, opened)) throw StateError('Vault changed');
     await createSyncConflict(
       opened,

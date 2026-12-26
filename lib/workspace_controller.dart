@@ -1277,6 +1277,11 @@ class WorkspaceController extends ChangeNotifier {
     return operation;
   }
 
+  /// Runs after the first index pass of an opened vault, in turn with the
+  /// renames of this start.
+  Future<void> _finishLeftRenames(Vault opened, int generation) => _renameTail =
+      _renameTail.then((_) => _finishRenamedLinks(opened, generation));
+
   Future<DuplicateMergePreview> previewDuplicateMerge(
     String survivor,
     String loser,
