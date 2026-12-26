@@ -22,7 +22,11 @@ class _HomeHost
         SettingsHost,
         MagicHost,
         ShareHost,
-        P2pHost {
+        P2pHost,
+        SearchHost,
+        AttachmentHost,
+        DocumentHost,
+        AddToNoteHost {
   _HomeHost(this._s) : context = _s.context;
 
   final _HomeScreenState _s;
@@ -250,7 +254,7 @@ class _HomeHost
     Passage? initialPassage,
     bool asPaper = true,
     bool createPaper = false,
-  }) => _s._settings.openAttachment(
+  }) => _s._attachments.openAttachment(
     path,
     initialPassage: initialPassage,
     asPaper: asPaper,
@@ -430,10 +434,10 @@ class _HomeHost
       _s._modules.updateModule(module);
 
   @override
-  Future<String?> chooseCitation() => _s._share.chooseCitation();
+  Future<String?> chooseCitation() => _s._addToNote.chooseCitation();
 
   @override
-  Future<void> createReport() => _s._share.createReport();
+  Future<void> createReport() => _s._addToNote.createReport();
 
   @override
   Widget dialogField(
@@ -465,7 +469,7 @@ class _HomeHost
   );
 
   @override
-  Future<void> insertAttachment() => _s._share.insertAttachment();
+  Future<void> insertAttachment() => _s._addToNote.insertAttachment();
 
   @override
   Future<void> insertAudio() => _s._audio.insertAudio();
@@ -543,4 +547,8 @@ class _HomeHost
 
   @override
   GlobalKey<VirtualPlainEditorState> get plainEditorKey => _s._plainEditorKey;
+
+  @override
+  Future<void> sharePdfBytes(String name, Uint8List pdf) =>
+      _s._share.sharePdfBytes(name, pdf);
 }

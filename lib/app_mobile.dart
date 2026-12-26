@@ -323,10 +323,14 @@ import 'app_mobile/vault_import_flow.dart';
 
 import 'app_mobile/sync_flow.dart';
 import 'widgets/audio_note_screen.dart' show AudioTab;
+import 'app_mobile/search_flow.dart';
+import 'app_mobile/attachment_flow.dart';
 import 'app_mobile/settings_flow.dart';
 
 import 'app_mobile/magic_flow.dart';
 
+import 'app_mobile/document_flow.dart';
+import 'app_mobile/add_to_note_flow.dart';
 import 'app_mobile/share_flow.dart';
 
 import 'app_mobile/p2p_flow.dart';
@@ -465,8 +469,12 @@ class HomeScreen extends StatefulWidget {
 class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   late final _host = _HomeHost(this);
   late final _p2p = P2pFlow(_host);
+  late final _documents = DocumentFlow(_host);
+  late final _addToNote = AddToNoteFlow(_host);
   late final _share = ShareFlow(_host);
   late final _magic = MagicFlow(_host);
+  late final _search = SearchFlow(_host);
+  late final _attachments = AttachmentFlow(_host);
   late final _settings = SettingsFlow(_host);
   late final _sync = SyncFlow(_host);
   late final _vaultImport = VaultImportFlow(_host);
@@ -1162,7 +1170,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
             throw StateError('No line was added to today');
           }
           if (!mounted || !identical(vault, targetVault)) continue;
-          final asset = await _share.attachFile(File(path));
+          final asset = await _addToNote.attachFile(File(path));
           if (asset != null && isSharedAudio(asset, mime)) {
             await _audio.openAudioAsset(
               asset,
@@ -2066,7 +2074,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     if (path == null || v == null) return;
     final project = typstProjectFor(
       path,
-      await _share.typstProjects(v.storage),
+      await _documents.typstProjects(v.storage),
     );
     if (project == null) return;
     final dir = projectDir(project);
@@ -3381,7 +3389,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
       case _ShellAction.sharePdf:
         await _share.sharePdf();
       case _ShellAction.buildProject:
-        await _share.showDocument();
+        await _documents.showDocument();
       case _ShellAction.settings:
         _settings.showSettings();
       case _ShellAction.processing:
@@ -3607,7 +3615,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
         _leaveLinkedPages();
         unawaited(_openPath(path));
       },
-      onOpenFile: _settings.openAttachment,
+      onOpenFile: _attachments.openAttachment,
       onEditMetadata: _editCurrentMetadata,
     );
     final documentModes = const {
@@ -3764,7 +3772,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
         onChanged: _queueAutosave,
         monospace: true,
         readOnly: workspace.noteIsExtension,
-        onInsert: _share.showMagicMenu,
+        onInsert: _addToNote.showMagicMenu,
       ),
       'split' => () {
         final stacked = MediaQuery.sizeOf(context).width < 600;
@@ -3778,7 +3786,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                 onChanged: _queueAutosave,
                 monospace: true,
                 readOnly: workspace.noteIsExtension,
-                onInsert: _share.showMagicMenu,
+                onInsert: _addToNote.showMagicMenu,
               ),
             ),
             if (stacked)

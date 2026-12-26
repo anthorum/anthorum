@@ -80,7 +80,7 @@ extension _HomePanes on _HomeScreenState {
     onCreateNote: (kind) => unawaited(_newPage(kind: kind)),
     onCreateEntity: () => unawaited(_magic.createEntity()),
     onCreateDocument: workspace.shows(Surface.createDocument)
-        ? () => unawaited(_share.newDocument())
+        ? () => unawaited(_documents.newDocument())
         : null,
     onImportBook: _bookImport.bookImportOn
         ? () => unawaited(_bookImport.importBookFile())
@@ -427,7 +427,7 @@ extension _HomePanes on _HomeScreenState {
     revealQuery: _searchRevealQuery,
     revealOffset: _searchRevealOffset,
     revealGeneration: _searchRevealGeneration,
-    onInsert: _share.showMagicMenu,
+    onInsert: _addToNote.showMagicMenu,
     onApplyMagic: _magic.applyMagic,
     onSelectMention: (item) async {
       final event = workspace.feedEvents

@@ -118,7 +118,7 @@ extension _KnowledgeFlow on _HomeScreenState {
                           }
                         : null,
                     index: ix,
-                    search: (query, tag, status) => _settings.searchNotes(
+                    search: (query, tag, status) => _search.searchNotes(
                       ix,
                       query,
                       tag: tag,
@@ -170,7 +170,7 @@ extension _KnowledgeFlow on _HomeScreenState {
                         openFromSearch(path, query),
                     onOpenSearchCitation: (citation, query) async {
                       if (citation.sourceKind == 'note') {
-                        final path = await _settings.citationPath(citation, ix);
+                        final path = await _search.citationPath(citation, ix);
                         if (path == null) {
                           if (mounted) {
                             showSnack(
@@ -180,7 +180,7 @@ extension _KnowledgeFlow on _HomeScreenState {
                           }
                           return;
                         }
-                        await _settings.openSearchNote(
+                        await _search.openSearchNote(
                           path,
                           previousDestination,
                           query: query,
