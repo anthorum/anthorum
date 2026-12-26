@@ -33,6 +33,8 @@ their history is in the commit log and the GitHub release notes.
 - Large text with the keyboard open: every field of the Anthorum password window, and of the windows for a share's passphrase or code, a device code and a GitHub repo, can be reached by scrolling.
 - The file names on the Missing pages page, and the days of a page's timeline, change colour when the phone turns dark or light.
 - Whiteboard: a selected card offers Lock or Unlock, whichever does something. Skipped files say what in the name Windows does not allow. Password texts say "this device", also on a phone.
+- Sync: a long page (over about 2,000 lines, such as a big board) that two devices changed in different places is merged like a short one, instead of stopping on "both copies changed". One that already waits settles by itself.
+- A selection dragged to the upper or lower edge of a page scrolls it and goes on, with the mouse and with the handles on a phone. Very long pages of plain text still select one line at a time.
 - On a very long page of plain text a selection goes over several lines: with the mouse, with Shift and the arrows, with the handles on a phone, and with "Select all" for the whole page. Copy, cut, paste, delete and typing work on it, each as one step of Undo. Before, every line could only be selected by itself.
 - A selection dragged to the upper or lower edge of a page scrolls it and goes on, with the mouse and with the handles on a phone.
 - A very long page with links or formulas no longer freezes for a moment when a menu opens or closes, and while its formulas are drawn it stops far less often.

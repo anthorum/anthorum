@@ -1,2 +1,10 @@
 # Frames the saved FigCraft file lacks or has from an older spec. Written by
 # `build.py audit --queue`; emptied by `build.py all --save` on the Mac.
+anthorum_password_remove_dark.json	stale
+anthorum_password_remove_light.json	stale
+anthorum_password_unlock_dark.json	stale
+anthorum_password_unlock_light.json	stale
+settings_folder_lock_dark.json	stale
+settings_folder_lock_light.json	stale
+sync_skipped_page_dark.json	stale
+sync_skipped_page_light.json	stale
