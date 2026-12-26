@@ -44,6 +44,8 @@ Pictures of every menu, sheet and dialog (owner, 2026-12-23): `design_shots.py <
 
 `local_review.py` adds the FigCraft frame whose texts best match each screen (word overlap >= `ANTHORUM_SPEC_MATCH`, 0.3) to the prompt, so designed behaviour is not reported as a bug; `ANTHORUM_REVIEW_SPEC=0` turns it off.
 
+`explorer.py` is the run itself; its parts are files beside it: `explorer_run.py` (options and coverage), `explorer_pages.py`, `explorer_device.py`, `explorer_ways.py` and `explorer_report.py`. `model_client.py` asks the model for `local_review.py` and for the button walk.
+
 Local model instead of Codex: `local_review.py <run> <lens> [persona]` sends the same
 lenses to an OpenAI-compatible server (Unsloth Studio on the Windows PC by default, Qwen 4
 35B-A3B, which reads screenshots), one screen per request with its element list in dp.

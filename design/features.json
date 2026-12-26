@@ -506,6 +506,13 @@
         "lib/widgets/ai_processing_settings.dart",
         "lib/widgets/ai_task_fields.dart",
         "tool/audio_v2.py",
+        "tool/transcribe_files.py",
+        "tool/transcribe_heartbeat.py",
+        "tool/transcribe_model.py",
+        "tool/transcribe_screenshots.py",
+        "tool/transcribe_speech.py",
+        "tool/transcribe_stages.py",
+        "tool/transcribe_translation.py",
         "tool/transcribe_worker.py",
         "tool/typst_text.py",
         "tool/vault_files.py"

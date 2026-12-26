@@ -26,7 +26,8 @@ from urllib.request import Request, urlopen
 import enrich_store
 import fill_worker
 import helper_name
-import transcribe_worker as tw
+import transcribe_files as files
+import transcribe_model as client
 import vault_files
 
 
@@ -417,7 +418,7 @@ def build_messages(lines, candidates, markers=(), domain_types=()):
 
 
 def load_task(vault):
-    settings = tw._read_json(tw._settings_path_for(vault / "_system/settings/ai.json"))
+    settings = files._read_json(files._settings_path_for(vault / "_system/settings/ai.json"))
     tasks = settings.get("tasks") if isinstance(settings.get("tasks"), dict) else {}
     task = tasks.get("enrich") if isinstance(tasks.get("enrich"), dict) else {}
     connections = [entry for entry in settings.get("connections") or [] if isinstance(entry, dict)
@@ -427,7 +428,7 @@ def load_task(vault):
 
 def make_chat(task, connections):
     """Chat over the task's `priority` list (A, B, C ...), else its connection then fallback_connection.
-    Kinds: OpenAI-compatible servers and the subscription clients in tw.CLI."""
+    Kinds: OpenAI-compatible servers and the subscription clients in client.CLI."""
     order = task.get("priority") or [task.get("connection"), task.get("fallback_connection")]
     chosen = [next(c for c in connections if c["id"] == identifier)
               for identifier in order if identifier and any(c["id"] == identifier for c in connections)]
@@ -439,10 +440,10 @@ def make_chat(task, connections):
     def chat(messages):
         errors = []
         for connection in chosen:
-            base, key = tw.connection_credentials(connection)
-            if connection and connection.get("kind") in tw.CLI:
+            base, key = client.connection_credentials(connection)
+            if connection and connection.get("kind") in client.CLI:
                 try:
-                    return tw.cli_chat(connection["kind"], messages), connection["kind"], connection["id"]
+                    return client.cli_chat(connection["kind"], messages), connection["kind"], connection["id"]
                 except Exception as error:
                     errors.append(str(error))
                     continue
@@ -456,7 +457,7 @@ def make_chat(task, connections):
                 model = os.environ.get("ANTHORUM_LLM_MODEL") or (
                     task.get("model") if connection is chosen[0]
                     else (connection or {}).get("model") or task.get("fallback_model"))
-                loaded = tw.probe_connection(base, key)["loaded"]
+                loaded = client.probe_connection(base, key)["loaded"]
                 if not model:
                     if not loaded:
                         raise ValueError("no model loaded")
@@ -470,7 +471,7 @@ def make_chat(task, connections):
                         with urlopen(Request(url, data=data, headers=headers),
                                      timeout=900 if route.endswith("/load") else 60) as response:
                             return json.load(response)
-                    tw.ensure_model(base, key, model, request)
+                    client.ensure_model(base, key, model, request)
                 # Thinking off + JSON-constrained: ~3 s per day instead of ~80 s on
                 # Ornith 35b (2026-10-30 bench, 20 days); the cap stops runaway replies.
                 payload = json.dumps({"model": model, "temperature": 0, "messages": messages,
@@ -546,9 +547,9 @@ def run_once(vault, *, chat=None, now=None, state_path=None, limit=20, clock=tim
     state_path = Path(state_path or app_paths.workers_dir() / "enrich-state.json")
     # Old one-file-per-note records go into folder bundles (no-op once done).
     enrich_store.bundle(vault)
-    state = tw._read_json(state_path)
+    state = files._read_json(state_path)
     task, connections = load_task(vault)
-    requested = tw._read_json(vault / "_system/enrich/run-request.json").get("requested_at")
+    requested = files._read_json(vault / "_system/enrich/run-request.json").get("requested_at")
     force = bool(requested) and requested != state.get("last_run_request")
     if any((vault / "_system/enrich/fill/requests").glob("*.json")):
         # "Fill info" is an explicit request: answer it whatever the schedule.
@@ -709,7 +710,7 @@ def collect_links(vault, now=None, state=None, clock=time.time):
     vault_files.check_format(vault, fresh=True)
     now = now or datetime.now(timezone.utc)
     state = {} if state is None else state
-    settings = tw._read_json(tw._settings_path_for(vault / "_system/settings/ai.json"))
+    settings = files._read_json(files._settings_path_for(vault / "_system/settings/ai.json"))
     tasks = settings.get("tasks") if isinstance(settings.get("tasks"), dict) else {}
     task = tasks.get("articles") if isinstance(tasks.get("articles"), dict) else {}
     links_state = state.setdefault("links", {})
@@ -756,7 +757,7 @@ def main(argv=None):
             fcntl.flock(lock, fcntl.LOCK_EX | (0 if args.wait else fcntl.LOCK_NB))
         except BlockingIOError:
             return
-        state = tw._read_json(args.state)
+        state = files._read_json(args.state)
         collect_links(args.vault, state=state)
         vault_files.write_json(args.state, state)
         run_once(args.vault, state_path=args.state, limit=args.limit, since_days=args.since_days,

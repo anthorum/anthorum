@@ -1,7 +1,8 @@
 import hashlib
 import json
 
-import transcribe_worker as worker
+import transcribe_model as client
+import transcribe_stages as stages
 
 HEADER = '#import "/_system/tylog.typ" as tylog\n\n#show: tylog.note.with(\n  id: "audio-1",\n  title: "Audio 4_5798",\n  kind: "audio",\n%s)\n\n= Audio 4_5798\n\n== Transcript\n\n- 00:00 Olá.\n'
 REPLY = json.dumps({
@@ -15,12 +16,12 @@ def _run(tmp_path, monkeypatch, header_extra="", reply=REPLY):
     note = tmp_path / "notes/a.typ"
     note.parent.mkdir(parents=True)
     note.write_text(HEADER % header_extra, encoding="utf-8")
-    monkeypatch.setattr(worker, "translate_connection", lambda settings: None)
-    monkeypatch.setattr(worker, "connection_credentials", lambda connection=None: (True, None, None))
-    monkeypatch.setattr(worker, "llm_chat", lambda settings, **kwargs: ("m", lambda messages: reply))
+    monkeypatch.setattr(client, "translate_connection", lambda settings: None)
+    monkeypatch.setattr(client, "connection_credentials", lambda connection=None: (True, None, None))
+    monkeypatch.setattr(client, "llm_chat", lambda settings, **kwargs: ("m", lambda messages: reply))
     lines = [{"start": 0.0, "kind": "speech", "text": "Olá."}]
     job = {"note": "notes/a.typ", "langs": ["pt"]}
-    worker.context_stage(tmp_path, job, note, tmp_path / "_system/audio/a.json", lines, {},
+    stages.context_stage(tmp_path, job, note, tmp_path / "_system/audio/a.json", lines, {},
                          lambda texts, source, target, langs: texts)
     proposal = tmp_path / "_system/enrich/audio" / (hashlib.sha1(b"notes/a.typ").hexdigest() + ".json")
     return note, json.loads(proposal.read_text(encoding="utf-8"))["items"]

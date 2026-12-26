@@ -9,7 +9,9 @@ import re
 from datetime import date, timedelta, timezone
 from pathlib import Path
 
-import transcribe_worker as worker
+import transcribe_files as files
+import transcribe_model as client
+import transcribe_translation as translation
 import vault_files
 
 MODULE = "my-portuguese"
@@ -44,7 +46,7 @@ def _ask(chat, system, lines, avoid=()):
     if avoid:
         system += " Your previous answer used Brazilian forms: " + ", ".join(avoid) + ". Use the European forms."
     user = json.dumps({str(index): text for index, text in enumerate(lines)}, ensure_ascii=False)
-    return worker._reply_object(chat([{"role": "system", "content": system}, {"role": "user", "content": user}],
+    return client._reply_object(chat([{"role": "system", "content": system}, {"role": "user", "content": user}],
                                      json_mode=True))
 
 
@@ -68,7 +70,7 @@ def known_names(vault, lines):
 
 def to_portuguese(lines, source_lang, chat, avoid=(), names=None):
     """`lines` (ru or en) as European Portuguese, one output line per input line."""
-    system = (f"Translate from {worker.LANGUAGE_NAMES.get(source_lang, source_lang)} into Portuguese. {PT_PT} "
+    system = (f"Translate from {files.LANGUAGE_NAMES.get(source_lang, source_lang)} into Portuguese. {PT_PT} "
               "Keep names. A name written in Cyrillic is spelled the usual way in Latin letters (Алешандрэ -> "
               "Alexandre, Жуан -> João, Гонсалу -> Gonçalo), never letter by letter. "
               "Informal speech to one person uses tu. No commentary. Input is a JSON object mapping "
@@ -87,7 +89,7 @@ def correct(lines, chat, avoid=()):
               f"{PT_PT} Change only what is wrong or Brazilian; a correct line must be returned exactly as "
               "written. Input is a JSON object mapping line ids to lines. Return only a JSON object: "
               '{"lines": {id: corrected line}, "changes": [{"from": wrong words, "to": corrected words, '
-              '"why": reason in a few words, written in ' + worker.LANGUAGE_NAMES[EXPLAIN_LANG] + '}]}.')
+              '"why": reason in a few words, written in ' + files.LANGUAGE_NAMES[EXPLAIN_LANG] + '}]}.')
     reply = _ask(chat, system, lines, avoid)
     changes = [{key: item[key].strip() for key in ("from", "to", "why")}
                for item in reply.get("changes") or []
@@ -155,13 +157,13 @@ def sweep(vault, now, state, force=False):
     the phrases model is slow to load, so the jobs run as one batch and not all day."""
     local = now.astimezone()
     today = local.date()
-    audio = worker._read_json(worker._settings_path_for(vault / "_system/settings/processing.json")).get("audio", {})
+    audio = files._read_json(files._settings_path_for(vault / "_system/settings/processing.json")).get("audio", {})
     start = audio.get("time") if re.fullmatch(r"(?:[01]\d|2[0-3]):[0-5]\d", audio.get("time") or "") else "03:00"
     if not force and (local.strftime("%H:%M") < start or state.get("last_phrases_date") == today.isoformat()):
         return 0
     for kind in ("phrases", "phrase-audio"):
         for path in (vault / "_system/jobs" / kind).glob("*.json"):
-            job = worker._read_json(path)
+            job = files._read_json(path)
             if job.get("status") != "failed" or job.get("attempts", 0) >= MAX_ATTEMPTS:
                 continue
             job["status"] = "queued"
@@ -177,7 +179,7 @@ def sweep(vault, now, state, force=False):
         for lines, with_audio, ask in tagged_blocks(vault_files.read_text(note) or "", vault):
             key = hashlib.sha1(("ask\n" * ask + "\n".join(lines)).encode("utf-8")).hexdigest()[:8]
             phrase = f"{day}-{'ask-' * ask}{key}"
-            path = worker._job_file(vault, "phrases", f"{day}\n{'ask-' * ask}{key}")
+            path = files._job_file(vault, "phrases", f"{day}\n{'ask-' * ask}{key}")
             if not path.exists():
                 vault_files.write_json(path, {
                     "note": note.relative_to(vault).as_posix(), "date": day, "phrase": phrase, "lines": lines,
@@ -211,9 +213,9 @@ def _european(make, lines):
 
 
 def language(text, chat):
-    """ISO 639-1 code of `text`. Not worker.detect_language: its 16-token reply limit is used up by a model that
+    """ISO 639-1 code of `text`. Not translation.detect_language: its 16-token reply limit is used up by a model that
     reasons before answering (Muse-Glimmer does, whatever the thinking switch says) and the reply comes back empty."""
-    if worker.CYRILLIC.search(text):
+    if translation.CYRILLIC.search(text):
         return "ru"
     reply = chat([{"role": "system", "content": "Reply with the ISO 639-1 code of the language of the user's text, "
                                                 "lowercase, and nothing else."},
@@ -226,7 +228,7 @@ def language(text, chat):
 
 def render(job, lang, portuguese, changes, translations, left):
     """The phrase note's Typst source."""
-    esc = worker.escape_markup
+    esc = files.escape_markup
     quoted = lambda text: json.dumps(text, ensure_ascii=False).replace("#", "\\u{23}")  # noqa: E731
     ident = f"{MODULE}-{job['phrase']}"
     title = portuguese[0] if len(portuguese[0]) <= 60 else portuguese[0][:57].rstrip() + "..."
@@ -257,14 +259,14 @@ def answer(lines, lang, chat):
     """The answer to a learner's question about Portuguese, in the question's language:
     {"title", "answer": [paragraphs], "replies": [{"pt", "say", "meaning"}], "pick", "why"}.
     A reply entry that is not three strings is dropped; a reply that is not a JSON object raises ValueError."""
-    name = worker.LANGUAGE_NAMES.get(lang, lang)
+    name = files.LANGUAGE_NAMES.get(lang, lang)
     system = (f"A learner of European Portuguese asks a question in {name}. Answer it in {name}, briefly, as a "
               f"teacher who lives in Portugal. {PT_PT} Return only a JSON object: "
               '{"title": the Portuguese words the question is about, "answer": [short paragraphs: what it means '
               'and when it is used], "replies": [{"pt": a Portuguese phrase, "say": how to pronounce it, written '
               f'in {name} letters, "meaning": its meaning in {name}}}] (natural answers or examples, 3 to 6), '
               '"pick": the one phrase from replies you would use with colleagues, "why": one sentence}.')
-    reply = worker._reply_object(chat([{"role": "system", "content": system},
+    reply = client._reply_object(chat([{"role": "system", "content": system},
                                        {"role": "user", "content": "\n".join(lines)}], json_mode=True))
     if not isinstance(reply, dict):
         raise ValueError("Answer is not a JSON object")
@@ -282,7 +284,7 @@ def answer(lines, lang, chat):
 
 def render_answer(job, lang, reply, left):
     """The answer note's Typst source. The day page lists it under its linked references."""
-    esc = worker.escape_markup
+    esc = files.escape_markup
     quoted = lambda text: json.dumps(text, ensure_ascii=False).replace("#", "\\u{23}")  # noqa: E731
     ident = f"{MODULE}-{job['phrase']}"
     title = reply["title"] or job["lines"][0]
@@ -311,7 +313,7 @@ def render_answer(job, lang, reply, left):
 def record_file(vault, relative):
     """Adds or refreshes `relative` in the personal module's record, which lists the module in the app."""
     path = vault / "_system/modules" / f"{MODULE}.json"
-    record = worker._read_json(path) or {"id": MODULE, "name": "Meu português", "version": "1", "unit": "phrases",
+    record = files._read_json(path) or {"id": MODULE, "name": "Meu português", "version": "1", "unit": "phrases",
                                          "files": {}}
     record["files"][relative] = hashlib.sha256((vault / relative).read_bytes()).hexdigest()
     vault_files.write_json(path, record, indent=1)
@@ -323,7 +325,7 @@ def run_job(vault, job, settings):
     settings = phrase_settings(settings)
     lines = job["lines"]
     # 8000: a reasoning model spent the default 3000 thinking about a five-line dialogue and answered nothing.
-    model, chat = worker.llm_chat(settings, max_tokens=8000)
+    model, chat = client.llm_chat(settings, max_tokens=8000)
     lang = language("\n".join(lines), chat)
     if job.get("ask"):
         return _run_ask(vault, job, lang, chat, model)
@@ -338,7 +340,7 @@ def run_job(vault, job, settings):
     split = [phrase_audio.SPEAKER.match(line) for line in source]
     labels = list(dict.fromkeys(match[1] for match in split if match))
     bodies = [match[2] if match else line for line, match in zip(source, split)]
-    translated = {target: worker.translate(bodies + labels, source_lang, target, settings=settings)
+    translated = {target: translation.translate(bodies + labels, source_lang, target, settings=settings)
                   for target in ("ru", "en") if target != lang}
     translations = {target: [f"{translated[target][len(bodies) + labels.index(match[1])]}: {body}"
                              if match else body for body, match in
@@ -355,7 +357,7 @@ def run_job(vault, job, settings):
 
 
 def _queue_audio(vault, job, relative, lines):
-    vault_files.write_json(worker._job_file(vault, "phrase-audio", job["phrase"]), {
+    vault_files.write_json(files._job_file(vault, "phrase-audio", job["phrase"]), {
         "note": relative, "phrase": job["phrase"], "lines": lines, "status": "queued", "auto": True,
         "requested_at": job["requested_at"]})
 

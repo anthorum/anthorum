@@ -413,6 +413,11 @@ fixed speaker count. With two or more clusters, transcript lines use
 the original format. Labels are estimates: overlapping speakers or speaker
 changes within a Whisper segment cannot be separated.
 
+`transcribe_worker.py` queues and runs the jobs. Its parts are files beside it: `transcribe_model.py`
+(the model client), `transcribe_speech.py`, `transcribe_translation.py`, `transcribe_screenshots.py`,
+`transcribe_stages.py`, `transcribe_heartbeat.py` and `transcribe_files.py`. `install_worker.sh` copies
+them all; a test fails when it misses one.
+
 Run the worker tests with `uv run --with pytest --with faster-whisper
 --with av==17.0.1 --with scikit-learn pytest tool/test_transcribe_worker.py -q`.
 Clustering tests inject embeddings and never download a model; they skip when
