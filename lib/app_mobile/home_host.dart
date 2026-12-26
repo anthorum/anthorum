@@ -34,7 +34,11 @@ class _HomeHost
         WebSaveHost,
         VaultLifecycleHost,
         SharesHost,
-        GroupHost {
+        GroupHost,
+        EnrichLedgerHost,
+        EnrichAnswersHost,
+        ProposalsHost,
+        IncomingSheetHost {
   _HomeHost(this._s) : context = _s.context;
 
   final _HomeScreenState _s;
@@ -610,11 +614,11 @@ class _HomeHost
   Set<String> get botDecidedItems => _s._botDecidedItems;
 
   @override
-  Future<void> get enrichLedgerWrite => _s._enrich.enrichLedgerWrite;
+  Future<void> get enrichLedgerWrite => _s._enrichLedger.enrichLedgerWrite;
 
   @override
   set enrichLedgerWrite(Future<void> value) =>
-      _s._enrich.enrichLedgerWrite = value;
+      _s._enrichLedger.enrichLedgerWrite = value;
 
   @override
   Future<void> acceptEnrich(
@@ -622,7 +626,7 @@ class _HomeHost
     EnrichMention mention,
     NoteRef target, {
     bool refresh = true,
-  }) => _s._enrich.acceptEnrich(path, mention, target, refresh: refresh);
+  }) => _s._enrichAnswers.acceptEnrich(path, mention, target, refresh: refresh);
 
   @override
   bool get awaitingNotes => _s._awaitingNotes;
@@ -639,7 +643,7 @@ class _HomeHost
     Future<void> Function() action, {
     bool wait = false,
     void Function()? onBusy,
-  }) => _s._enrich.enrichOnce(action, wait: wait, onBusy: onBusy);
+  }) => _s._enrichAnswers.enrichOnce(action, wait: wait, onBusy: onBusy);
 
   @override
   Future<void> importMarkdownArticles() =>
@@ -659,7 +663,7 @@ class _HomeHost
     })
   >
   loadProposals(Vault v, VaultIndex currentIndex) =>
-      _s._enrich.loadProposals(v, currentIndex);
+      _s._proposals.loadProposals(v, currentIndex);
 
   @override
   List<RecentNote> mergedRecent() => _s._reading.mergedRecent();
@@ -689,7 +693,7 @@ class _HomeHost
     String path,
     EnrichMention mention,
     NoteRef target,
-  ) => _s._enrich.rejectEnrich(path, mention, target);
+  ) => _s._enrichAnswers.rejectEnrich(path, mention, target);
 
   @override
   Future<void> setRelevance(NoteRef note, String relevance) =>
@@ -724,7 +728,7 @@ class _HomeHost
     ProposedEntity entity,
     BuildContext context, [
     Future<bool> Function(ProposedEntity, String)? createProposal,
-  ]) => _s._enrich.showProposalSheet(
+  ]) => _s._proposals.showProposalSheet(
     v,
     proposalData,
     entity,
@@ -847,4 +851,144 @@ class _HomeHost
 
   @override
   Future<void> stopP2p() => _s._p2p.stopP2p();
+
+  @override
+  Future<void> appendEnrichLedger(
+    Vault v,
+    String directory,
+    String device,
+    List<EnrichFeedback> events,
+  ) => _s._enrichLedger.appendEnrichLedger(v, directory, device, events);
+
+  @override
+  Future<void> writeWaitingAnswers(Vault v, String device) =>
+      _s._enrichLedger.writeWaitingAnswers(v, device);
+
+  @override
+  void forgetEnrichMemory({bool pages = false}) =>
+      _s._enrich.forgetEnrichMemory(pages: pages);
+
+  @override
+  bool answersWait(Vault v) => _s._enrichLedger.answersWait(v);
+
+  @override
+  Future<EnrichMentions?> readMentions(Vault v, String path) =>
+      _s._enrich.readMentions(v, path);
+
+  @override
+  Future<void> recordEnrichFeedback(
+    EnrichMention mention,
+    String entity, {
+    required String path,
+    required bool accepted,
+    bool linked = false,
+  }) => _s._enrich.recordEnrichFeedback(
+    mention,
+    entity,
+    path: path,
+    accepted: accepted,
+    linked: linked,
+  );
+
+  @override
+  Future<void> refreshEnrichDay(String path) =>
+      _s._enrich.refreshEnrichDay(path);
+
+  @override
+  Future<void> acceptEnrichArticleTag(String dayPath, EnrichArticleTag t) =>
+      _s._enrichAnswers.acceptEnrichArticleTag(dayPath, t);
+
+  @override
+  Future<void> rejectEnrichArticleTag(String dayPath, EnrichArticleTag t) =>
+      _s._enrichAnswers.rejectEnrichArticleTag(dayPath, t);
+
+  @override
+  Future<bool> acceptEnrichLoan(String path, EnrichLoanOffer offer) =>
+      _s._enrichAnswers.acceptEnrichLoan(path, offer);
+
+  @override
+  Future<void> rejectEnrichLoan(String path, EnrichLoanOffer offer) =>
+      _s._enrichAnswers.rejectEnrichLoan(path, offer);
+
+  @override
+  Future<void> acceptEnrichMarker(String path, EnrichMarkerOffer offer) =>
+      _s._enrichAnswers.acceptEnrichMarker(path, offer);
+
+  @override
+  Future<void> rejectEnrichMarker(String path, EnrichMarkerOffer offer) =>
+      _s._enrichAnswers.rejectEnrichMarker(path, offer);
+
+  @override
+  Future<void> rejectEnrichTag(String path, String tag) =>
+      _s._enrichAnswers.rejectEnrichTag(path, tag);
+
+  @override
+  Future<void> acceptEnrichTag(String path, String tag) =>
+      _s._enrichAnswers.acceptEnrichTag(path, tag);
+
+  @override
+  Future<void> ignoreEnrich(String path, EnrichMention mention) =>
+      _s._enrichAnswers.ignoreEnrich(path, mention);
+
+  @override
+  Future<void> createFromEnrich(String path, EnrichMention mention) =>
+      _s._enrichAnswers.createFromEnrich(path, mention);
+
+  @override
+  Future<bool> createProposedPage(
+    Vault v,
+    ProposalData proposalData,
+    ProposedEntity entity,
+    String type,
+  ) => _s._proposals.createProposedPage(v, proposalData, entity, type);
+
+  @override
+  Future<void> rejectProposedPage(Vault v, ProposedEntity entity) =>
+      _s._proposals.rejectProposedPage(v, entity);
+
+  @override
+  bool get proposalAnswered => _s._proposals.proposalAnswered;
+
+  @override
+  Future<void> recordProposalShown(Vault v, ProposedEntity entity) =>
+      _s._proposals.recordProposalShown(v, entity);
+
+  @override
+  Future<void> loadEnrichSkipped(Vault v) => _s._enrich.loadEnrichSkipped(v);
+
+  @override
+  Future<EnrichMemory> enrichMemory(Vault v, VaultIndex currentIndex) =>
+      _s._enrich.enrichMemory(v, currentIndex);
+
+  @override
+  Future<Map<String, EnrichView>> applyEnrichmentPage(
+    List<String> paths,
+    EnrichMemory memory,
+    VaultIndex currentIndex,
+    int currentIndexRevision,
+  ) => _s._enrich.applyEnrichmentPage(
+    paths,
+    memory,
+    currentIndex,
+    currentIndexRevision,
+  );
+
+  @override
+  void pruneEnrichSkipped(Vault v, String path, EnrichView view) =>
+      _s._enrich.pruneEnrichSkipped(v, path, view);
+
+  @override
+  Future<void> recordEnrichShown(
+    Vault v,
+    String path,
+    String surface,
+    String entity,
+  ) => _s._enrich.recordEnrichShown(v, path, surface, entity);
+
+  @override
+  Set<String> skippedLines(String path) => _s._enrich.skippedLines(path);
+
+  @override
+  void skipLine(Vault v, String path, String key) =>
+      _s._enrich.skipLine(v, path, key);
 }

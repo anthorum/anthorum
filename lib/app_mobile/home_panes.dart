@@ -1451,7 +1451,7 @@ extension _HomePanes on _HomeScreenState {
                 trailing: const Icon(Icons.chevron_right),
                 onTap: () {
                   Navigator.of(context).pop();
-                  _enrich.showEnrichIncoming(
+                  _incomingSheet.showEnrichIncoming(
                     day: current?.startsWith('daily/') == true ? null : current,
                   );
                 },
@@ -1479,7 +1479,7 @@ extension _HomePanes on _HomeScreenState {
               trailing: const Icon(Icons.chevron_right),
               onTap: () {
                 Navigator.of(context).pop();
-                _enrich.showEnrichIncoming();
+                _incomingSheet.showEnrichIncoming();
               },
             ),
           ),

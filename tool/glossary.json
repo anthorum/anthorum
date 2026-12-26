@@ -28,8 +28,8 @@
     "meanings": {
       "Accept or reject what AI suggests": [
         "lib/app_mobile.dart",
-        "lib/app_mobile/enrich_flow.dart",
         "lib/app_mobile/home_panes.dart",
+        "lib/app_mobile/incoming_sheet.dart",
         "lib/surfaces.dart",
         "lib/widgets/enrich_review.dart",
         "lib/widgets/proposed_entities.dart"

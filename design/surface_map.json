@@ -322,7 +322,7 @@
     "Whiteboard": "whiteboard",
     "YearRecapPage": "moreYear",
     "_DuplicatesPage": "maintenanceDuplicates",
-    "EnrichFlow.showEnrichIncoming()": "moreGraph",
+    "_IncomingSheet._proposals()": "moreGraph",
     "_ExtensionsPageState._open()": "settingsExtensions",
     "GraphFlow._territory()": "moreGraph",
     "_PairingScanner": "settingsSync",
