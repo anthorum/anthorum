@@ -122,6 +122,27 @@ void main() {
     expect(stages.skipWhile((s) => s != 'push-first'), contains('push-local'));
   });
 
+  test(
+    'a big first file asks the server first, so a silent one is known',
+    () async {
+      await vault.saveNote('notes/a.typ', '= A\n');
+      await NextcloudSync(config()).sync(vault, trigger: 'manual');
+      await vault.saveNote('notes/big.typ', '= Big\n${'word ' * 60000}');
+      var stage = '';
+      final asked = <(String, bool)>[];
+      server.before = (method, _) {
+        if (method == 'PROPFIND' || method == 'PUT') {
+          asked.add((method, syncStageWaitsForServer(stage)));
+        }
+      };
+      await NextcloudSync(
+        config(),
+        onProgress: (next, _) => stage = next,
+      ).sync(vault, trigger: 'autosave', pushOnly: true);
+      expect(asked.take(2), [('PROPFIND', true), ('PUT', false)]);
+    },
+  );
+
   test('the copies a sync makes on the way are gone after it', () async {
     server.put('notes/b.typ', utf8.encode('= B\n'));
     server.folders.putIfAbsent('notes', server.tag);

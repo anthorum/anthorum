@@ -160,7 +160,8 @@ void main() {
       '_system/health/2026-11-04.json',
       '{"issues":[{"pa',
     );
-    await expectLater(loadHealthFindings(storage), throwsFormatException);
+    // None that can be read: no findings, and the rest of the list still shows.
+    expect(await loadHealthFindings(storage), isEmpty);
     await storage.writeText(
       '_system/health/2026-11-03.json',
       '{"issues":[{"path":"notes/old.typ","code":"unreadable"}]}',

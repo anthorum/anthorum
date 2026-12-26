@@ -420,34 +420,40 @@ void main() {
     await tester.pumpWidget(const SizedBox());
   });
 
-  testWidgets('Incoming error state can retry after a health report is fixed', (
-    tester,
-  ) async {
-    final (_, storage) = await _mount(tester);
-    await storage.writeText('_system/health/2026-11-04.json', '{broken');
-    Navigator.of(tester.element(find.byType(EnrichReview).first)).pop();
-    await _pump(tester);
-    await _openIncoming(tester);
-    expect(find.text('Could not load suggestions'), findsOneWidget);
-    expect(find.text('Try again'), findsOneWidget);
-    await storage.writeText(
-      '_system/health/2026-11-04.json',
-      jsonEncode({
-        'issues': [
-          {'path': 'notes/kz.typ', 'code': 'missing-note-header'},
-        ],
-      }),
-    );
-    await tester.tap(find.text('Try again'));
-    // The day's mentions come with the health findings, in one answer.
-    await _pump(tester, () => find.byType(EnrichReview).evaluate().isNotEmpty);
-    await revealInSheet(
-      tester,
-      find.text('No Anthorum header, so the app cannot read this page'),
-    );
-    expect(find.text('Could not load suggestions'), findsNothing);
-    await tester.pumpWidget(const SizedBox());
-  });
+  testWidgets(
+    'Incoming error state can retry once the health reports can be read',
+    (tester) async {
+      final (_, storage) = await _mount(tester);
+      await storage.writeText('_system/health/2026-11-04.json', '{broken');
+      storage.unlisted = '_system/health';
+      Navigator.of(tester.element(find.byType(EnrichReview).first)).pop();
+      await _pump(tester);
+      await _openIncoming(tester);
+      expect(find.text('Could not load suggestions'), findsOneWidget);
+      expect(find.text('Try again'), findsOneWidget);
+      storage.unlisted = null;
+      await storage.writeText(
+        '_system/health/2026-11-04.json',
+        jsonEncode({
+          'issues': [
+            {'path': 'notes/kz.typ', 'code': 'missing-note-header'},
+          ],
+        }),
+      );
+      await tester.tap(find.text('Try again'));
+      // The day's mentions come with the health findings, in one answer.
+      await _pump(
+        tester,
+        () => find.byType(EnrichReview).evaluate().isNotEmpty,
+      );
+      await revealInSheet(
+        tester,
+        find.text('No Anthorum header, so the app cannot read this page'),
+      );
+      expect(find.text('Could not load suggestions'), findsNothing);
+      await tester.pumpWidget(const SizedBox());
+    },
+  );
 
   testWidgets('Incoming explains when there are no suggestions', (
     tester,
@@ -690,7 +696,10 @@ void main() {
     Navigator.of(tester.element(find.byType(EnrichReview).first)).pop();
     await _pump(tester);
     await _openIncoming(tester);
-    await revealInSheet(tester, find.textContaining('Add · codex · Agent wrote'));
+    await revealInSheet(
+      tester,
+      find.textContaining('Add · codex · Agent wrote'),
+    );
     expect(storage.text(path), before);
     Finder on(String words, String tooltip) => find.descendant(
       of: find.ancestor(
@@ -2022,6 +2031,9 @@ class _MemoryStorage extends VaultStorage {
   /// Appends below this folder fail while it is set.
   String? readOnly;
 
+  /// A folder that cannot be listed while it is set.
+  String? unlisted;
+
   /// What is in [path] now, empty when there is no file; for a wait.
   String text(String path) => utf8.decode(_files[path] ?? const <int>[]);
 
@@ -2063,6 +2075,7 @@ class _MemoryStorage extends VaultStorage {
     String path = '',
     bool recursive = false,
   }) async {
+    if (path == unlisted) throw FileSystemException('unreadable', path);
     final prefix = path.isEmpty ? '' : '$path/';
     bool included(String candidate) =>
         candidate.startsWith(prefix) &&

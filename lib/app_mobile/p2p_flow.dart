@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:typst_flutter/typst_flutter.dart';
 
 import 'package:anthorum_ui/desktop.dart';
+import 'package:anthorum_ui/diagnostics/app_log.dart';
 import 'package:anthorum_ui/ds/snack.dart';
 import '../live/live_session.dart';
 import '../live/live_setting.dart';
@@ -511,12 +512,21 @@ class P2pFlow extends HomeFlow<P2pHost> {
           },
           load: () async {
             final changes = <SyncChangeEntry>[];
+            final unread = <String>[];
+            Object? failed;
             for (final entry in registry.entries) {
               final open = entry.id == registry.activeId;
               final storage = open ? workspace.vault?.storage : null;
-              for (final change in await readSyncHistory(
-                storage ?? entry.storage,
-              )) {
+              final List<SyncChange> history;
+              try {
+                history = await readSyncHistory(storage ?? entry.storage);
+              } on Object catch (error, stack) {
+                AppLog.instance?.record('read the sync history', error, stack);
+                unread.add(entry.name);
+                failed = error;
+                continue;
+              }
+              for (final change in history) {
                 changes.add(
                   SyncChangeEntry(
                     vaultId: entry.id,
@@ -525,6 +535,16 @@ class P2pFlow extends HomeFlow<P2pHost> {
                         ? workspace.index?.notesByPath[change.path]?.title
                         : null,
                   ),
+                );
+              }
+            }
+            if (failed != null) {
+              // Nothing to show beside it: the page says it and has Retry.
+              if (changes.isEmpty) throw failed;
+              if (pageContext.mounted) {
+                showSnack(
+                  pageContext,
+                  'The changes of ${unread.join(', ')} could not be read.',
                 );
               }
             }
@@ -827,6 +847,8 @@ class P2pFlow extends HomeFlow<P2pHost> {
       if (via == null) continue;
       final name = via.peers().firstWhere((p) => p.nodeId == nodeId).name;
       final secret = P2pService.newSecret();
+      // The device makes a new vault for it, also when it had this one before.
+      await P2pService.forgetSyncState(entry.storage, nodeId);
       await P2pService.saveSecret(vaultId, nodeId, secret);
       final current = registry.entries.firstWhere((e) => e.id == vaultId);
       await registry.setPeers(vaultId, [

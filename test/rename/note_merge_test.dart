@@ -1466,6 +1466,44 @@ void main() {
       expect(compile.exitCode, 0, reason: '${compile.stderr}');
     },
   );
+  test('a merge that stopped before the delete can be done again', () async {
+    final root = await Directory.systemTemp.createTemp('merge-again-');
+    final storage = LocalVaultStorage(root);
+    final vault = Vault.withStorage(storage);
+    await vault.ensureCreated();
+    final workspace = WorkspaceController(
+      taskScheduler: TaskScheduler(),
+      reconcileTasks: (_) async {},
+    )..vault = vault;
+    addTearDown(() async {
+      workspace.dispose();
+      await deleteTempDir(root);
+    });
+    // The kept page has the other's list already.
+    for (final (id, text) in [('a', 'Keep.\n'), ('b', 'Other.\n')]) {
+      await storage.writeText(
+        'notes/$id.typ',
+        replaceNoteHeader(
+          text,
+          NoteMetadataDraft(
+            id: id,
+            title: id.toUpperCase(),
+            properties: const {
+              'places': ['one', 'two'],
+            },
+          ),
+        ),
+      );
+    }
+    workspace.index = await scanVaultStorage(storage);
+    await workspace.mergeDuplicate(
+      await workspace.previewDuplicateMerge('notes/a.typ', 'notes/b.typ'),
+    );
+    expect(await storage.exists('notes/b.typ'), isFalse);
+    final note = scanNote('notes/a.typ', await storage.readText('notes/a.typ'));
+    expect(note.properties['places'], ['one', 'two']);
+  });
+
   test('a differing non-import property still refuses', () async {
     final root = await Directory.systemTemp.createTemp('merge-status-');
     final storage = LocalVaultStorage(root);

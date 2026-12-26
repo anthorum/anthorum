@@ -1,5 +1,8 @@
 part of 'workspace_controller.dart';
 
+/// Once per start: later folders are this app's own.
+var _openCopiesSwept = false;
+
 extension _WorkspaceVaultOpen on WorkspaceController {
   void _close(String message, {NextcloudConfig? nextCloud}) {
     // The search file is a cache; a vault that vanished mid-close just loses it.
@@ -235,6 +238,10 @@ extension _WorkspaceVaultOpen on WorkspaceController {
         );
       }
       unawaited(_sweepSafBackups(opened));
+      if (onDevice && !_openCopiesSwept) {
+        _openCopiesSwept = true;
+        unawaited(sweepOpenCopies());
+      }
       unawaited(reloadReadingState(opened: opened, generation: generation));
       if (_useWorker && storage == null) {
         final worker = await VaultWorkerClient.spawn(
@@ -502,6 +509,7 @@ extension _WorkspaceVaultOpen on WorkspaceController {
     _pacedScan?.cancel();
     _pacedScan = null;
     _restedScanAsked = false;
+    _restedScanRan = false;
     _lastScanEndedAt = null;
     stopCloudPolling();
   }

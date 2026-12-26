@@ -67,7 +67,8 @@ import 'package:anthorum_core/anthorum_core.dart'
         leftoverProblems,
         recordArrived,
         recordDeletion,
-        redirectDecisionSource;
+        redirectDecisionSource,
+        sweepOpenCopies;
 
 import 'bot_vault/decisions.dart' show checkBotManifest;
 import 'calendar_feeds.dart';
@@ -106,6 +107,7 @@ import 'package:anthorum_core/models.dart';
 import 'nextcloud_sync.dart';
 import 'sync_notices.dart';
 import 'sync_versions.dart';
+import 'nextcloud_sync/conflict_choice.dart' show conflictText;
 import 'nextcloud_sync/push_client.dart';
 import 'nextcloud_sync/vault_hint.dart';
 import 'package:anthorum_core/validation.dart';
@@ -1764,6 +1766,7 @@ class WorkspaceController extends ChangeNotifier {
   DateTime? _lastScanEndedAt;
   Timer? _pacedScan;
   bool _restedScanAsked = false;
+  bool _restedScanRan = false;
 
   /// The index pass for changes that came from elsewhere (a poll, a paired
   /// device, another program writing in the folder).
@@ -1782,7 +1785,11 @@ class WorkspaceController extends ChangeNotifier {
       }
       if (_pacedScan != null) return;
       final ended = _lastScanEndedAt;
-      if (ended != null && lastScanTook >= const Duration(seconds: 2)) {
+      // The pass of the start is not one of these: after it, the first change
+      // from elsewhere shows at once.
+      if (!_restedScanRan) {
+        _restedScanRan = true;
+      } else if (ended != null && lastScanTook >= const Duration(seconds: 2)) {
         final rest = lastScanTook * 4;
         final wait =
             (rest > longestScanRest ? longestScanRest : rest) -
@@ -1887,20 +1894,26 @@ class WorkspaceController extends ChangeNotifier {
     final opened = vault;
     final path = note;
     if (opened == null || path == null) return;
-    // First the page: a copy equal to the file on disk counts as settled and
-    // is removed (loadSyncConflicts).
-    await save();
-    if (await opened.storage.readText(path) == outside) {
-      throw FileSystemException('The page could not be saved', path);
-    }
-    await createSyncConflict(
+    Future<void> keep() => createSyncConflict(
       opened,
       path,
       localBytes: utf8.encode(source),
       remoteBytes: utf8.encode(outside),
       local: true,
     );
-    final conflicts = await loadSyncConflicts(opened);
+    // First the copy: once the page is saved it is the only one, and the app
+    // can be stopped at any moment.
+    await keep();
+    await save();
+    if (await opened.storage.readText(path) == outside) {
+      throw FileSystemException('The page could not be saved', path);
+    }
+    var conflicts = await loadSyncConflicts(opened);
+    if (!conflicts.any((conflict) => conflict.path == path)) {
+      // Read before the save, a copy equal to the page counted as settled.
+      await keep();
+      conflicts = await loadSyncConflicts(opened);
+    }
     if (!identical(vault, opened)) return;
     syncConflicts = conflicts;
     notifyListeners();
@@ -2056,12 +2069,14 @@ class WorkspaceController extends ChangeNotifier {
     SyncConflictResolution resolution, {
     String? mergedText,
     List<int>? shown,
+    ShownCopy? here,
     bool reindex = true,
   }) => _resolveConflict(
     conflict,
     resolution,
     mergedText: mergedText,
     shown: shown,
+    here: here,
     reindex: reindex,
   );
 
@@ -2357,7 +2372,7 @@ String friendlySyncError(
   if (code == 507) {
     return '$other is out of storage space.';
   }
-  return 'Sync stopped before completion: $text';
+  return failedLine('Sync stopped before completion', error);
 }
 
 /// Top-level entry for `compute()` — runs community detection off the UI

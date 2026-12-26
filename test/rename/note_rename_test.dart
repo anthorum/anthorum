@@ -395,6 +395,48 @@ void main() {
     expect(await storage.readText(old), contains('line ${lines - 1}\n'));
   });
 
+  for (final late in [false, true]) {
+    test('a page that takes the name meanwhile is kept, late: $late', () async {
+      final busyStorage = await busy();
+      const old = 'notes/old-stem.typ', taken = 'notes/Corrected.typ';
+      var done = false;
+      busyStorage.afterWrite = (path) async {
+        // Before the page gets there, or once it is there and the old file
+        // has changed, so the rename writes a second time.
+        if (done || (late ? path != taken : !path.contains('rename'))) return;
+        done = true;
+        await File('${root.path}/$taken').writeAsString('Of a sync\n');
+        if (late) await append(old, 'Added\n');
+      };
+      final before = await storage.readText(old);
+      final result = await workspace.renameNote(old, 'Corrected');
+      expect(done, isTrue);
+      expect(result.failure, RenameNoteFailure.collision);
+      expect(await storage.readText(taken), 'Of a sync\n');
+      expect(await storage.readText(old), late ? '${before}Added\n' : before);
+    });
+  }
+
+  test(
+    'giving a rename up leaves the page another program put there',
+    () async {
+      final busyStorage = await busy();
+      const old = 'notes/old-stem.typ', taken = 'notes/Corrected.typ';
+      var writes = 0;
+      busyStorage.afterWrite = (path) async {
+        if (path != taken) return;
+        await append(old, 'line ${writes++}\n');
+        if (writes == 20) {
+          await File('${root.path}/$taken').writeAsString('Of a sync\n');
+        }
+      };
+      final result = await workspace.renameNote(old, 'Corrected');
+      expect(result.succeeded, isFalse);
+      expect(await storage.readText(taken), 'Of a sync\n');
+      expect(await storage.readText(old), contains('line 19\n'));
+    },
+  );
+
   test('old links still open when a rename stops half way', () async {
     final busyStorage = await busy();
     busyStorage.refused = 'notes/title-ref.typ';

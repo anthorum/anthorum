@@ -1197,6 +1197,42 @@ void main() {
     },
   );
 
+  test('a waiting conflict is not downloaded again at every sync', () async {
+    final remote = {'notes/a.typ': remoteText('remote text')};
+    final gets = <String, int>{};
+    final server = await webDavServer(remote, getCounts: gets);
+    final dir = await Directory.systemTemp.createTemp('anthorum_waiting_');
+    addTearDown(() async {
+      await server.close(force: true);
+      await dir.delete(recursive: true);
+    });
+    final vault = Vault(dir);
+    await vault.ensureCreated();
+    await vault.storage.writeText('notes/a.typ', 'local text');
+    Future<void> sync() =>
+        NextcloudSync(nextcloudConfig(server)).sync(vault, trigger: 'poll');
+    await sync();
+    expect(await loadSyncConflicts(vault), hasLength(1));
+    final before = gets['notes/a.typ'];
+    await vault.storage.writeText('notes/b.typ', 'something to sync');
+    await sync();
+    await sync();
+    expect(gets['notes/a.typ'], before);
+
+    // A new text on the server is fetched and shown.
+    remote['notes/a.typ'] = RemoteFile(
+      bytes: utf8.encode('remote text, more'),
+      etag: '"newer"',
+      modified: DateTime.now().toUtc(),
+    );
+    await sync();
+    final shown = (await loadSyncConflicts(vault)).single;
+    expect(
+      await vault.storage.readText(shown.remoteSnapshot!),
+      'remote text, more',
+    );
+  });
+
   group('a moved remote is re-decided, not refused', () {
     // The record's etag is frozen at write time, so on a vault with a live
     // producer it goes stale constantly. Throwing on every mismatch made the
@@ -1287,6 +1323,40 @@ void main() {
       );
       expect(utf8.decode(s.remote['notes/live.typ']!.bytes), 'both');
     });
+
+    for (final resolution in SyncConflictResolution.values) {
+      if (resolution == SyncConflictResolution.keepLocal) continue;
+      test(
+        'an edit here while the person decides stops ${resolution.name}',
+        () async {
+          final s = await setup(remoteAfter: 'remote note');
+          await s.vault.storage.writeText('notes/live.typ', 'local, more');
+          await expectLater(
+            NextcloudSync(nextcloudConfig(s.server)).resolveConflict(
+              s.vault,
+              s.conflict,
+              resolution,
+              mergedText: resolution == SyncConflictResolution.merge
+                  ? 'both'
+                  : null,
+              here: (bytes: utf8.encode('local note')),
+            ),
+            throwsA(
+              isA<StateError>().having(
+                (e) => e.message,
+                'message',
+                NextcloudSync.localMovedDuringResolve,
+              ),
+            ),
+          );
+          expect(
+            await s.vault.storage.readText('notes/live.typ'),
+            'local, more',
+          );
+          expect(await loadSyncConflicts(s.vault), hasLength(1));
+        },
+      );
+    }
 
     test(
       'genuinely different bytes say so instead of failing vaguely',

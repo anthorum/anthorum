@@ -610,6 +610,7 @@ void main() {
         'the user\'s own save does not', () async {
       await open();
       await controller.refreshIndex(always: true, updateStatus: false);
+      await controller.scanWhenRested();
       final passes = controller.scanPasses;
       controller.lastScanTook = const Duration(seconds: 20);
       await File('${root.path}/notes/one.typ').create(recursive: true);
@@ -624,9 +625,22 @@ void main() {
       expect(controller.index!.notesByPath, contains('notes/one.typ'));
     });
 
+    test(
+      'the first change from elsewhere after the start waits for no rest',
+      () async {
+        await open();
+        await controller.refreshIndex(always: true, updateStatus: false);
+        controller.lastScanTook = const Duration(seconds: 20);
+        await File('${root.path}/notes/one.typ').create(recursive: true);
+        await controller.applyExternalChanges({'notes/one.typ'});
+        expect(controller.index!.notesByPath, contains('notes/one.typ'));
+      },
+    );
+
     test('a waiting pass runs once the rest is over', () async {
       await open();
       await controller.refreshIndex(always: true, updateStatus: false);
+      await controller.scanWhenRested();
       final passes = controller.scanPasses;
       controller.lastScanTook = const Duration(seconds: 2);
       // The rest is four times the pass: eight seconds, seven of them gone.

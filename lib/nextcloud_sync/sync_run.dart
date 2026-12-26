@@ -305,10 +305,20 @@ class _SyncRun {
         ? await vault.storage.hash(path)
         : sha256.convert(bytes).toString();
     if (hash != previous?.localSha256) {
-      // Until the server has answered once, a small file that hangs means
-      // no server. A large one can take that long by itself.
-      if (!answered && (stat.size ?? 0) <= 256 * 1024) {
+      // Until the server has answered once, a push that hangs means no server.
+      // A large file can take that long by itself: a short question goes first.
+      if (!answered) {
         progress('push-first');
+        if ((stat.size ?? 0) > 256 * 1024) {
+          try {
+            await sync._probeRemoteFile(path);
+          } on WebDavStatusException catch (error) {
+            // A refusal is an answer too: the upload says what is wrong.
+            if (error.statusCode >= 500) rethrow;
+          }
+          progress('push-local');
+          answered = true;
+        }
       }
       try {
         final etag = await sync._retryTransient(
