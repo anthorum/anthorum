@@ -480,15 +480,18 @@ class _PdfReaderScreenState extends State<PdfReaderScreen> {
       context: context,
       builder: (context) => AlertDialog(
         title: const Text('Comment on passage'),
-        content: TextFormField(
-          initialValue: text,
-          onChanged: (value) => text = value,
-          autofocus: true,
-          minLines: 1,
-          maxLines: 4,
-          decoration: const InputDecoration(
-            border: kFieldBorder,
-            helperText: 'Leave empty to remove the comment.',
+        content: Semantics(
+          label: 'Comment',
+          child: TextFormField(
+            initialValue: text,
+            onChanged: (value) => text = value,
+            autofocus: true,
+            minLines: 1,
+            maxLines: 4,
+            decoration: const InputDecoration(
+              border: kFieldBorder,
+              helperText: 'Leave empty to remove the comment.',
+            ),
           ),
         ),
         actions: [

@@ -6,6 +6,7 @@ import 'package:anthorum_core/anthorum_core.dart'
     show boardColumnLabel, parseDateWords;
 import '../controlled_editor.dart' show localTime;
 import 'package:anthorum_ui/date_format.dart';
+import 'package:anthorum_ui/ds/app_search_field.dart';
 import 'package:anthorum_ui/ds/constants.dart';
 
 export '../task_source.dart';
@@ -64,21 +65,25 @@ class TaskFieldList extends StatelessWidget {
       if (field != 'repeat' && field != 'priority' && field != 'status')
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: kSpace16),
-          child: TextField(
-            key: const Key('task-date-input'),
-            autofocus: true,
+          child: HintName(
             controller: input,
-            focusNode: focus,
-            decoration: InputDecoration(
-              hintText: 'today / tomorrow / +3d',
-              suffixIcon: IconButton(
-                tooltip: 'Calendar',
-                onPressed: onCalendar,
-                icon: const Icon(AppIcons.calendarDate),
+            hint: 'Date',
+            child: TextField(
+              key: const Key('task-date-input'),
+              autofocus: true,
+              controller: input,
+              focusNode: focus,
+              decoration: InputDecoration(
+                hintText: 'today / tomorrow / +3d',
+                suffixIcon: IconButton(
+                  tooltip: 'Calendar',
+                  onPressed: onCalendar,
+                  icon: const Icon(AppIcons.calendarDate),
+                ),
               ),
+              onChanged: onChanged,
+              onSubmitted: onSubmitted,
             ),
-            onChanged: onChanged,
-            onSubmitted: onSubmitted,
           ),
         ),
       Flexible(

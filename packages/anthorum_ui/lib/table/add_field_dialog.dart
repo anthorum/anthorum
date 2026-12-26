@@ -235,6 +235,10 @@ class _AddFieldDialogState extends State<_AddFieldDialog> {
                 DropdownMenu<String>(
                   controller: _range,
                   label: const Text('Kind of page'),
+                  trailingIcon: const Icon(
+                    Icons.arrow_drop_down,
+                    semanticLabel: 'Show kinds',
+                  ),
                   expandedInsets: EdgeInsets.zero,
                   menuHeight: 240,
                   enableFilter: true,

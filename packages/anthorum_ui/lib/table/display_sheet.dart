@@ -447,6 +447,7 @@ class _FilterEditorState extends State<_FilterEditor> {
     builder: (toggle) => MergeSemantics(
       child: Semantics(
         button: true,
+        enabled: labels.isNotEmpty,
         child: InkWell(
           key: key,
           borderRadius: kRadiusListTile,

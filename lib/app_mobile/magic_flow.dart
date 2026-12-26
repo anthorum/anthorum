@@ -269,6 +269,10 @@ class MagicFlow extends HomeFlow<MagicHost> {
                   expandedInsets: EdgeInsets.zero,
                   controller: kindField,
                   label: const Text('Kind'),
+                  trailingIcon: const Icon(
+                    Icons.arrow_drop_down,
+                    semanticLabel: 'Show kinds',
+                  ),
                   requestFocusOnTap: true,
                   enableFilter: true,
                   dropdownMenuEntries:

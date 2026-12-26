@@ -290,18 +290,21 @@ class VirtualPlainEditorState extends State<VirtualPlainEditor> {
     child: _field(context, index),
   );
 
-  Widget _field(BuildContext context, int index) => TextField(
-    readOnly: widget.readOnly,
-    controller: _controllers[index],
-    maxLines: null,
-    minLines: 1,
-    textAlignVertical: TextAlignVertical.top,
-    style: Theme.of(context).textTheme.bodyLarge?.copyWith(height: 1.55),
-    decoration: InputDecoration(
-      border: InputBorder.none,
-      hintText: _controllers.length == 1 ? widget.hintText : null,
-      contentPadding: const EdgeInsets.symmetric(vertical: 6),
+  Widget _field(BuildContext context, int index) => Semantics(
+    label: 'Page text',
+    child: TextField(
+      readOnly: widget.readOnly,
+      controller: _controllers[index],
+      maxLines: null,
+      minLines: 1,
+      textAlignVertical: TextAlignVertical.top,
+      style: Theme.of(context).textTheme.bodyLarge?.copyWith(height: 1.55),
+      decoration: InputDecoration(
+        border: InputBorder.none,
+        hintText: _controllers.length == 1 ? widget.hintText : null,
+        contentPadding: const EdgeInsets.symmetric(vertical: 6),
+      ),
+      onChanged: (_) => _changed(),
     ),
-    onChanged: (_) => _changed(),
   );
 }

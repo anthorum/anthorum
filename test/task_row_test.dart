@@ -131,6 +131,8 @@ void main() {
           isEnabled: true,
           isFocusable: true,
           hasTapAction: true,
+          hasLongPressAction: true,
+          tooltip: 'Task status',
           hasFocusAction: true,
         ),
       );
