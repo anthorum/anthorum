@@ -1763,6 +1763,8 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     }
     loaded.addAll(await missingPictureStandIns(v.storage, source, note ?? ''));
     if (!mounted || revision != _assetRevision || vault != v) return;
+    // A redraw for nothing lays a long page out again: 0.6 s for 300 pages.
+    if (sameFileBytes(loaded, _noteAssetFiles)) return;
     _noteAssetFiles
       ..clear()
       ..addAll(loaded);

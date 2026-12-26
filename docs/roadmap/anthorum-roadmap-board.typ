@@ -370,6 +370,14 @@ This is the one list of planned work. Every planned task is on it, under its goa
   properties: (column: "ideas"),
 )
 
+#tylog.task(
+  id: "ID.58",
+  text: "A page with links or formulas lays its whole text out again at every redraw of the screen, and once for...",
+  status: "todo",
+  tags: ("idea",),
+  properties: (column: "ideas"),
+)
+
 == Goals
 
 #tylog.task(
@@ -1337,7 +1345,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
 #tylog.task(
   id: "AUD.45.53",
   text: "Share of a very long document does not freeze the app on the Mac (row D.83, a 300-page document froze it...",
-  status: "todo",
+  status: "done",
   tags: ("g1",),
 )
 
