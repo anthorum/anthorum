@@ -96,14 +96,13 @@ jobs:
             tool/windows_shell/target
           key: cargo-ci-${{ runner.os }}-${{ hashFiles('packages/anthorum_import_core/Cargo.lock', 'packages/typst_flutter/rust/Cargo.lock', 'packages/anthorum_engine/Cargo.lock', 'tool/windows_*/Cargo.lock') }}
           restore-keys: cargo-ci-${{ runner.os }}-
-      # Analysis reads the small package's tests, so its packages come first.
-      - run: dart pub get
-        working-directory: packages/anthorum_scan
+      # The app and its packages share one resolution, made with the native
+      # library above. This one is not in the workspace, and analysis reads its tests.
       - run: flutter pub get
         working-directory: packages/button_walk
       - run: flutter analyze
       # The root analysis leaves the core tests out (analysis_options.yaml).
-      - run: dart pub get && dart analyze
+      - run: dart analyze
         working-directory: packages/anthorum_core
       - run: make test-typst
       - run: make test-rust

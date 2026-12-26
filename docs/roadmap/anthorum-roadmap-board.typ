@@ -4187,7 +4187,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
 #tylog.task(
   id: "FAST.61",
   text: "One set of library versions for the app and its packages, as a Dart workspace: today anthorum_core,...",
-  status: "todo",
+  status: "done",
   tags: ("g11",),
 )
 

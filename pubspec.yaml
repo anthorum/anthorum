@@ -26,6 +26,22 @@ environment:
 # dependencies can be manually updated by changing the version numbers below to
 # the latest version available on pub.dev. To see which dependencies have newer
 # versions available, run `flutter pub outdated`.
+# One set of library versions for the app and its packages: a test in a package
+# runs with what the app ships. packages/button_walk stays outside: other apps
+# use it.
+workspace:
+  - packages/anthorum_audio
+  - packages/anthorum_core
+  - packages/anthorum_digitisation
+  - packages/anthorum_family_tree
+  - packages/anthorum_flashcards
+  - packages/anthorum_news
+  - packages/anthorum_openlabtwin
+  - packages/anthorum_repo_map
+  - packages/anthorum_scan
+  - packages/anthorum_ui
+  - packages/typst_flutter
+
 dependencies:
   flutter:
     sdk: flutter
