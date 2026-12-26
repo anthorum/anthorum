@@ -1,20 +1,13 @@
 import 'dart:io';
 
-/// The command line, compiled once per test file: `dart run` compiles all of
-/// it again for each call, which takes seconds.
+import '../support/cli.dart';
+
+/// The command line with an app folder and a home of its own.
 class CliRunner {
   CliRunner._(this._folder);
 
   static Future<CliRunner> build() async {
     final folder = await Directory.systemTemp.createTemp('anthorum_cli_');
-    final built = await Process.run(Platform.resolvedExecutable, [
-      'compile',
-      'kernel',
-      'bin/anthorum.dart',
-      '-o',
-      '${folder.path}/anthorum.dill',
-    ]);
-    if (built.exitCode != 0) throw StateError('${built.stderr}');
     return CliRunner._(folder);
   }
 
@@ -28,7 +21,7 @@ class CliRunner {
     Map<String, String> environment = const {},
   }) => Process.run(
     Platform.resolvedExecutable,
-    ['${_folder.path}/anthorum.dill', ...arguments],
+    [cliFile, ...arguments],
     environment: {
       'ANTHORUM_HEAL_SKIP_APP_CHECK': '1',
       'ANTHORUM_REPOSITORY_ROOT': Directory.current.parent.parent.path,

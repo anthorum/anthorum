@@ -3,8 +3,10 @@ import 'dart:convert';
 import 'dart:io';
 import 'package:test/test.dart';
 
+import '../support/cli.dart';
+
 void main() {
-    test(
+  test(
     'health_report returns the latest saved report without writing',
     () async {
       final vault = await Directory.systemTemp.createTemp(
@@ -15,8 +17,7 @@ void main() {
       await settings.parent.create(recursive: true);
       await settings.writeAsString('{"version":5}');
       final process = await Process.start(Platform.resolvedExecutable, [
-        'run',
-        'bin/anthorum.dart',
+        cliFile,
         'mcp',
         vault.path,
       ]);
@@ -77,8 +78,7 @@ void main() {
     await note.parent.create(recursive: true);
     await note.writeAsString('missing header');
     final process = await Process.start(Platform.resolvedExecutable, [
-      'run',
-      'bin/anthorum.dart',
+      cliFile,
       'mcp',
       vault.path,
     ]);

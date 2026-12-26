@@ -4286,7 +4286,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
 #tylog.task(
   id: "FAST.63",
   text: "Tests start the command line from one compiled file: each start from source takes about 7 seconds, a...",
-  status: "todo",
+  status: "done",
   tags: ("g11",),
 )
 

@@ -4,8 +4,10 @@ import 'dart:io';
 import 'package:test/test.dart';
 import 'package:anthorum_core/anthorum_core.dart';
 
+import '../support/cli.dart';
+
 void main() {
-    group('upsert_record', () {
+  group('upsert_record', () {
     late Directory vault;
     late Process process;
     late StreamIterator<String> responses;
@@ -52,8 +54,7 @@ void main() {
       await settings.writeAsString('{"version":5}');
       await Directory('${vault.path}/notes').create();
       process = await Process.start(Platform.resolvedExecutable, [
-        'run',
-        'bin/anthorum.dart',
+        cliFile,
         'mcp',
         vault.path,
       ]);
@@ -223,8 +224,7 @@ void main() {
           'Met Alex today.\n';
       await note.writeAsString(source);
       final process = await Process.start(Platform.resolvedExecutable, [
-        'run',
-        'bin/anthorum.dart',
+        cliFile,
         'mcp',
         vault.path,
       ]);
@@ -307,8 +307,7 @@ void main() {
       '${notes.path}/c.typ',
     ).writeAsString('#show: tylog.note.with(id: "c", title: "Ordinary")\n');
     final process = await Process.start(Platform.resolvedExecutable, [
-      'run',
-      'bin/anthorum.dart',
+      cliFile,
       'mcp',
       vault.path,
     ]);

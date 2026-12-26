@@ -5,6 +5,8 @@ import 'dart:io';
 import 'package:test/test.dart';
 import 'package:anthorum_core/anthorum_core.dart';
 
+import '../support/cli.dart';
+
 void main() {
   late Directory temp;
   late Directory vault;
@@ -42,17 +44,14 @@ void main() {
   });
   tearDown(() => temp.delete(recursive: true));
 
-  Future<ProcessResult> cli(List<String> args) => Process.run(
-    Platform.resolvedExecutable,
-    ['run', 'bin/anthorum.dart', ...args],
-  );
+  Future<ProcessResult> cli(List<String> args) =>
+      Process.run(Platform.resolvedExecutable, [cliFile, ...args]);
 
   test(
     'agents cannot write or accept facts; recall checks the exact sources',
     () async {
       final process = await Process.start(Platform.resolvedExecutable, [
-        'run',
-        'bin/anthorum.dart',
+        cliFile,
         'mcp',
         vault.path,
       ]);

@@ -5,6 +5,8 @@ import 'package:anthorum_core/anthorum_core.dart';
 import 'package:crypto/crypto.dart';
 import 'package:test/test.dart';
 
+import '../support/cli.dart';
+
 void main() {
   late Directory temp;
   late Directory vault;
@@ -304,7 +306,7 @@ void main() {
   test('graph check exits 0 clean or with warnings, 1 on errors', () async {
     Future<ProcessResult> run([String? flag]) => Process.run(
       Platform.resolvedExecutable,
-      ['run', 'bin/anthorum.dart', 'graph', 'check', vault.path, ?flag],
+      [cliFile, 'graph', 'check', vault.path, ?flag],
     );
     await clean();
     expect((await run()).exitCode, 0);

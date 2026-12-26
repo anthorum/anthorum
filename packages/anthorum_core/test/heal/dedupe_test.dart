@@ -5,6 +5,8 @@ import 'package:test/test.dart';
 import 'package:anthorum_core/anthorum_core.dart'
     show Decision, redirectDecisionSource;
 
+import '../support/cli.dart';
+
 void main() {
   tearDownAll(() => _app.delete(recursive: true));
   test(
@@ -244,7 +246,7 @@ Future<Map<String, String>> _snapshot(Directory root) async {
 
 Future<ProcessResult> _cli(List<String> arguments) => Process.run(
   Platform.resolvedExecutable,
-  ['--suppress-analytics', 'run', 'bin/anthorum.dart', ...arguments],
+  [cliFile, ...arguments],
   workingDirectory: Directory.current.path,
   environment: {
     'ANTHORUM_HEAL_SKIP_APP_CHECK': '1',

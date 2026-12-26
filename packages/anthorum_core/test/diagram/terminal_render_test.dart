@@ -3,6 +3,8 @@ import 'dart:io';
 import 'package:test/test.dart';
 import 'package:anthorum_core/anthorum_core.dart';
 
+import '../support/cli.dart';
+
 const _note = '''#import "/_system/tylog.typ" as tylog
 
 #show: tylog.note.with(
@@ -132,8 +134,7 @@ Lisbon #sym.dot +351
     await File('${root.path}/notes/demo.typ').writeAsString(_note);
     for (final target in ['demo', 'lab day']) {
       final result = await Process.run(Platform.resolvedExecutable, [
-        'run',
-        'bin/anthorum.dart',
+        cliFile,
         'show',
         target,
         '--vault',
@@ -143,8 +144,7 @@ Lisbon #sym.dot +351
       expect(result.stdout, startsWith('Lab day\n'));
     }
     final missing = await Process.run(Platform.resolvedExecutable, [
-      'run',
-      'bin/anthorum.dart',
+      cliFile,
       'show',
       'nope',
       '--vault',

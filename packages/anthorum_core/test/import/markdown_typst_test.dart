@@ -3,6 +3,8 @@ import 'dart:io';
 import 'package:test/test.dart';
 import 'package:anthorum_core/anthorum_core.dart';
 
+import '../support/cli.dart';
+
 void main() {
   const cases = <(String, String, String, int)>[
     ('heading', '# A', '= A', 0),
@@ -82,8 +84,7 @@ void main() {
     final vault = await Directory.systemTemp.createTemp('markdown_typst_');
     addTearDown(() => vault.delete(recursive: true));
     final init = await Process.run(Platform.resolvedExecutable, [
-      'run',
-      'bin/anthorum.dart',
+      cliFile,
       'init',
       vault.path,
     ]);
