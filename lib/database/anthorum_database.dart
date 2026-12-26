@@ -277,8 +277,6 @@ const _schemaVersion = 9;
   ],
 )
 class AnthorumDatabase extends _$AnthorumDatabase {
-  static const nodeProjectionKey = 'node_projection_complete_revision';
-
   AnthorumDatabase(super.executor);
 
   @override
@@ -639,14 +637,6 @@ class AnthorumDatabase extends _$AnthorumDatabase {
             ..limit(limit))
           .get();
 
-  Future<bool> nodeProjectionComplete() async {
-    final row = await (select(
-      databaseMetadata,
-    )..where((table) => table.key.equals(nodeProjectionKey))).getSingleOrNull();
-    final revision = row == null ? null : int.tryParse(row.value);
-    return revision != null && revision >= 0;
-  }
-
   Future<String?> readMetadata(String key) async => (await (select(
     databaseMetadata,
   )..where((t) => t.key.equals(key))).getSingleOrNull())?.value;
@@ -660,100 +650,80 @@ class AnthorumDatabase extends _$AnthorumDatabase {
         ),
       );
 
-  Future<void> markNodeProjectionComplete(int revision) async {
-    if (revision < 0) throw ArgumentError.value(revision, 'revision');
-    await into(databaseMetadata).insertOnConflictUpdate(
-      DatabaseMetadataData(
-        key: nodeProjectionKey,
-        value: '$revision',
-        updatedAtMs: DateTime.now().millisecondsSinceEpoch,
-      ),
-    );
-  }
-
-  /// Deletes projection-only rows (no revisions) for [ids]: duplicates an
-  /// earlier projection wrote under an imported note's header id.
-  Future<void> dropProjectedNodes(Iterable<String> ids) async {
-    final list = ids.toSet().toList();
-    // Batched: node_id is UNINDEXED in the FTS table, so each DELETE scans
-    // it once; per-id deletes would be quadratic on a large vault.
-    for (var i = 0; i < list.length; i += 500) {
-      final chunk = list.sublist(i, math.min(i + 500, list.length));
-      final marks = List.filled(chunk.length, '?').join(', ');
-      final vars = [for (final id in chunk) Variable.withString(id)];
+  /// Removes the second copy of the pages that older versions kept only for
+  /// search: the full-text table and the node rows that nothing refers to.
+  /// The schema stays, so an older version still opens the file; if it makes
+  /// the copy again, the next call removes it again. True when a clean-up ran
+  /// to its end, false when there was none to do or it was stopped.
+  Future<bool> removePageCopy({bool Function()? isCancelled}) async {
+    bool stopped() => isCancelled?.call() ?? false;
+    final found = await customSelect(
+      'SELECT EXISTS (SELECT 1 FROM sqlite_master '
+      "WHERE name = 'node_search_fts') AS copy, "
+      'EXISTS (SELECT 1 FROM database_metadata WHERE key = ?) AS space',
+      variables: [Variable.withString(_pageCopySpaceKey)],
+    ).getSingle();
+    final copy = found.read<bool>('copy');
+    if (!copy && !found.read<bool>('space')) return false;
+    if (copy) {
+      String? after;
+      while (true) {
+        if (stopped()) return false;
+        final last = await transaction(() => _removePageRows(after));
+        if (last == null) break;
+        after = last;
+      }
+      // The table goes last: while it is there, a stopped clean-up goes on.
       await transaction(() async {
-        await _ensureNodeSearch();
-        final drop = [
-          for (final row in await customSelect(
-            // Only rows nothing refers to: no revisions, edges or import
-            // mappings (edges would dangle, mappings point at the node).
-            'SELECT id FROM nodes WHERE id IN ($marks) AND NOT EXISTS ('
-            "SELECT 1 FROM revisions WHERE entity_kind = 'node' "
-            'AND entity_id = nodes.id) AND NOT EXISTS ('
-            'SELECT 1 FROM edges WHERE from_node_id = nodes.id '
-            'OR to_node_id = nodes.id) AND NOT EXISTS ('
-            'SELECT 1 FROM import_items WHERE target_node_id = nodes.id)',
-            variables: vars,
-          ).get())
-            row.read<String>('id'),
-        ];
-        if (drop.isEmpty) return;
-        final dropMarks = List.filled(drop.length, '?').join(', ');
-        await customStatement(
-          'DELETE FROM nodes WHERE id IN ($dropMarks)',
-          drop,
-        );
-        await customStatement(
-          'DELETE FROM node_search_fts WHERE node_id IN ($dropMarks)',
-          drop,
-        );
+        await delete(derivedInvalidations).go();
+        await (delete(databaseMetadata)
+              ..where((t) => t.key.equals('node_projection_complete_revision')))
+            .go();
+        await writeMetadata(_pageCopySpaceKey, '1');
+        await customStatement('DROP TABLE node_search_fts');
       });
     }
+    if (stopped()) return false;
+    try {
+      await customStatement('VACUUM');
+      await customStatement('PRAGMA wal_checkpoint(TRUNCATE)');
+    } catch (error) {
+      // A full disk, for one: the file keeps its size, nothing is lost.
+      if (_isDamage(error)) rethrow;
+    }
+    await (delete(
+      databaseMetadata,
+    )..where((t) => t.key.equals(_pageCopySpaceKey))).go();
+    return true;
   }
 
-  /// Inserts nodes that are not in the table yet (search rows included).
-  /// An existing node is left alone unless it is projection-only (no
-  /// revisions) and its content changed on disk: then its row and search row
-  /// are rewritten, so text added to a note later (a screenshot's OCR section)
-  /// becomes searchable. App-authored nodes always win.
-  Future<void> projectNodes(Iterable<NodeData> projected) async {
-    await transaction(() async {
-      await _ensureNodeSearch();
-      for (final node in projected) {
-        final existing = await (select(
-          nodes,
-        )..where((t) => t.id.equals(node.id))).getSingleOrNull();
-        if (existing != null) {
-          if (existing.content == node.content) continue;
-          final revised = await customSelect(
-            "SELECT 1 FROM revisions WHERE entity_kind = 'node' "
-            'AND entity_id = ? LIMIT 1',
-            variables: [Variable.withString(node.id)],
-          ).getSingleOrNull();
-          if (revised != null) continue;
-          await (update(nodes)..where((t) => t.id.equals(node.id))).write(
-            NodesCompanion(
-              type: Value(node.type),
-              title: Value(node.title),
-              content: Value(node.content),
-              attributesJson: Value(node.attributesJson),
-              updatedAtMs: Value(node.updatedAtMs),
-            ),
-          );
-          await _upsertNodeSearch(node);
-          continue;
-        }
-        await into(nodes).insert(node);
-        // New node: no FTS row to delete. The delete in _upsertNodeSearch
-        // scans the whole FTS table (node_id is UNINDEXED), which made a
-        // 9,800-note projection quadratic and held the DB for minutes.
-        await customStatement(
-          'INSERT INTO node_search_fts(node_id, title, content, attributes) '
-          'VALUES (?, ?, ?, ?)',
-          [node.id, node.title, node.content, node.attributesJson],
-        );
-      }
-    });
+  /// One batch of [removePageCopy]: looks at the next 500 nodes [after] an id
+  /// and deletes those without a history, an edge or an import record. Returns
+  /// the last id it looked at, or null when none is left.
+  Future<String?> _removePageRows(String? after) async {
+    final ids = [
+      for (final row in await customSelect(
+        'SELECT id FROM nodes ${after == null ? '' : 'WHERE id > ? '}'
+        'ORDER BY id LIMIT 500',
+        variables: [if (after != null) Variable.withString(after)],
+      ).get())
+        row.read<String>('id'),
+    ];
+    if (ids.isEmpty) return null;
+    final marks = List.filled(ids.length, '?').join(', ');
+    await customUpdate(
+      'DELETE FROM nodes WHERE id IN ($marks) '
+      'AND NOT EXISTS (SELECT 1 FROM revisions '
+      "WHERE entity_kind = 'node' AND entity_id = nodes.id) "
+      'AND NOT EXISTS (SELECT 1 FROM edges WHERE from_node_id = nodes.id) '
+      'AND NOT EXISTS (SELECT 1 FROM edges WHERE to_node_id = nodes.id) '
+      // Not correlated: import_items has no index on the node id.
+      'AND id NOT IN (SELECT target_node_id FROM import_items '
+      'WHERE target_node_id IS NOT NULL)',
+      variables: [for (final id in ids) Variable.withString(id)],
+      updates: {nodes},
+    );
+    return ids.last;
   }
 
   Future<void> markImportItem({
@@ -1046,68 +1016,13 @@ class AnthorumDatabase extends _$AnthorumDatabase {
     required RevisionData revision,
     bool queuePublication = true,
   }) async {
-    await _ensureNodeSearch();
     await into(nodes).insertOnConflictUpdate(node);
-    await _upsertNodeSearch(node);
     await into(revisions).insert(revision);
     if (queuePublication) {
       await into(outboxEntries).insert(
         OutboxEntry(revisionId: revision.id, createdAtMs: revision.createdAtMs),
       );
     }
-    await into(derivedInvalidations).insert(
-      DerivedInvalidation(
-        revisionId: revision.id,
-        createdAtMs: revision.createdAtMs,
-      ),
-    );
-  }
-
-  Future<void> _ensureNodeSearch() => customStatement('''
-    CREATE VIRTUAL TABLE IF NOT EXISTS node_search_fts USING fts5(
-      node_id UNINDEXED,
-      title,
-      content,
-      attributes,
-      tokenize = 'unicode61 remove_diacritics 2'
-    )
-  ''');
-
-  Future<void> _upsertNodeSearch(NodeData node) async {
-    await customStatement('DELETE FROM node_search_fts WHERE node_id = ?', [
-      node.id,
-    ]);
-    await customStatement(
-      'INSERT INTO node_search_fts(node_id, title, content, attributes) '
-      'VALUES (?, ?, ?, ?)',
-      [node.id, node.title, node.content, node.attributesJson],
-    );
-  }
-
-  Future<List<String>> searchNodeIds(String query, {int limit = 50}) async {
-    if (limit < 1 || limit > 100) {
-      throw ArgumentError.value(limit, 'limit', 'must be between 1 and 100');
-    }
-    final terms = query
-        .trim()
-        .split(RegExp(r'\s+'))
-        .where((term) => term.isNotEmpty)
-        .map((term) => '"${term.replaceAll('"', '""')}"*')
-        .join(' AND ');
-    if (terms.isEmpty) return const [];
-    await _ensureNodeSearch();
-    final rows = await customSelect(
-      '''
-      SELECT node_id FROM node_search_fts
-      JOIN nodes ON nodes.id = node_search_fts.node_id
-      WHERE node_search_fts MATCH ?
-        AND json_extract(nodes.attributes_json, '\$.deletedAtMs') IS NULL
-      ORDER BY bm25(node_search_fts, 0.0, 10.0, 1.0, 1.0)
-      LIMIT ?
-      ''',
-      variables: [Variable.withString(terms), Variable.withInt(limit)],
-    ).get();
-    return [for (final row in rows) row.read<String>('node_id')];
   }
 
   Future<Map<String, String>> sourceLocatorsForIds(
@@ -1231,6 +1146,9 @@ class AnthorumDatabase extends _$AnthorumDatabase {
 }
 
 const _vaultOwnerMetadataKey = 'database_owner_vault_id';
+
+/// Set while the file still has to give back the room of the removed copy.
+const _pageCopySpaceKey = 'page-copy-space';
 
 Future<AnthorumDatabase> openDatabase() async {
   final dir = await getApplicationSupportDirectory();

@@ -30,10 +30,7 @@ void main() {
     );
     expect(await database.select(database.revisions).get(), hasLength(1));
     expect(await database.select(database.outboxEntries).get(), hasLength(1));
-    expect(
-      await database.select(database.derivedInvalidations).get(),
-      hasLength(1),
-    );
+    expect(await database.select(database.derivedInvalidations).get(), isEmpty);
   });
 
   test('any failed edit rolls back every write', () async {
@@ -56,10 +53,7 @@ void main() {
     );
     expect(await database.select(database.revisions).get(), hasLength(1));
     expect(await database.select(database.outboxEntries).get(), hasLength(1));
-    expect(
-      await database.select(database.derivedInvalidations).get(),
-      hasLength(1),
-    );
+    expect(await database.select(database.derivedInvalidations).get(), isEmpty);
   });
 
   test('revision identity must match the edited node', () async {
