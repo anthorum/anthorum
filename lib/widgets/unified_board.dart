@@ -5,7 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:anthorum_core/anthorum_core.dart';
 import 'package:anthorum_core/table.dart';
 
-import '../github/github_client.dart';
+import 'package:anthorum_ui/github_client.dart';
 import 'package:anthorum_ui/table/database_controller.dart';
 import 'package:anthorum_ui/table/display_sheet.dart';
 import '../vault.dart';

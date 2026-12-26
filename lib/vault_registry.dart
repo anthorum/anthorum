@@ -9,7 +9,7 @@ import 'package:crypto/crypto.dart';
 import 'package:anthorum_core/anthorum_core.dart' show AppPaths, corruptCopyOf;
 import 'package:path_provider/path_provider.dart';
 
-import 'anthorum_home.dart';
+import 'package:anthorum_ui/anthorum_home.dart';
 import 'nextcloud_sync.dart';
 import 'vault_lock.dart';
 import 'vault.dart';

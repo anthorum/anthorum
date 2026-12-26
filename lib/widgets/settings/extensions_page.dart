@@ -36,11 +36,12 @@ import 'commands_page.dart';
 import 'extensions_browse_page.dart';
 import 'package:anthorum_ui/ds/app_icons.dart';
 import 'package:anthorum_ui/ds/constants.dart';
-import '../extension_error.dart';
+import 'package:anthorum_ui/widgets/extension_error.dart';
 import 'package:anthorum_ui/ds/dialogs.dart';
 import 'package:anthorum_ui/desktop.dart';
 
-export '../extension_error.dart' show extensionErrorText, showExtensionError;
+export 'package:anthorum_ui/widgets/extension_error.dart'
+    show extensionErrorText, showExtensionError;
 
 /// How to add the browser button (Save from the web).
 const kBrowserButtonGuide =

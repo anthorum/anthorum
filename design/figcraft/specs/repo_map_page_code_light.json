@@ -2,7 +2,7 @@
  "name": "Repo map, code \u00b7 Light",
  "page": "Main pages",
  "mode": "light",
- "source": "lib/widgets/repo_map_view.dart",
+ "source": "packages/anthorum_repo_map/lib/src/repo_map_view.dart",
  "slot": 908,
  "top": [
   {

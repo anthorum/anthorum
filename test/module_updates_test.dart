@@ -5,7 +5,7 @@ import 'dart:typed_data';
 import 'package:archive/archive.dart';
 import 'package:crypto/crypto.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:anthorum/github/github_client.dart';
+import 'package:anthorum_ui/github_client.dart';
 import 'package:anthorum/github/module_updates.dart';
 import 'package:anthorum_core/anthorum_core.dart';
 

@@ -7,7 +7,7 @@ import 'package:anthorum_core/anthorum_core.dart';
 import 'package:anthorum_ui/diagnostics/app_log.dart';
 import 'package:anthorum_ui/graph.dart';
 import 'package:anthorum_ui/ds/constants.dart';
-import 'extension_error.dart';
+import 'package:anthorum_ui/widgets/extension_error.dart';
 import 'package:anthorum_ui/ds/loading.dart';
 import 'repo_map_graph.dart';
 import 'package:anthorum_ui/widgets/size_tree_view.dart';

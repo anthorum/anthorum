@@ -1,4 +1,4 @@
-import '../github/github_client.dart';
+import 'package:anthorum_ui/github_client.dart';
 import 'dart:async';
 import 'package:anthorum_core/anthorum_core.dart' show VaultStorage, Board;
 import 'boards_tab.dart';
@@ -416,7 +416,6 @@ class LibraryView extends StatelessWidget {
     this.onRecordAudio,
     this.onImportAudio,
     required this.index,
-    this.pagedNotes,
     this.initialTab = Surface.libraryNotes,
     this.searchOpen = false,
     this.searchReady = true,
@@ -486,7 +485,6 @@ class LibraryView extends StatelessWidget {
   final Surface initialTab;
   final ValueChanged<Surface>? onTabChanged;
   final VaultIndex? index;
-  final List<NoteRef>? pagedNotes;
   final List<ArticleJob> articleJobs;
 
   /// Derived once per index by the controller, not per build.
@@ -616,7 +614,7 @@ class LibraryView extends StatelessWidget {
   );
 
   List<NoteRef> _ofKind(String kind) =>
-      pagedNotes ?? index?.notesOfKindView(kind) ?? const <NoteRef>[];
+      index?.notesOfKindView(kind) ?? const <NoteRef>[];
 
   Widget _page(Surface tab) => switch (tab) {
     Surface.libraryNotes => NoteList(
@@ -630,7 +628,6 @@ class LibraryView extends StatelessWidget {
       searchPaths: searchPaths,
       searchRevision: searchRevision,
       index: index,
-      pagedNotes: pagedNotes,
       favoriteIds: favoriteIds,
       recentPaths: recentPaths,
       indexing: indexing,

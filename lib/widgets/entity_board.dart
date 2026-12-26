@@ -7,7 +7,7 @@ import 'package:anthorum_core/anthorum_core.dart';
 import 'package:anthorum_core/table.dart';
 
 import '../vault.dart';
-import '../github/github_client.dart';
+import 'package:anthorum_ui/github_client.dart';
 import '../github/issue_board_sync.dart';
 import '../github/send_issue.dart';
 import '../controlled_editor.dart';

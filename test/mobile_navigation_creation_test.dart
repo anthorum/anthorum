@@ -1384,8 +1384,9 @@ void main() {
     expect(
       tester
           .widget<LibraryView>(find.byType(LibraryView))
-          .pagedNotes
-          ?.map((note) => (note.path, note.id, note.title)),
+          .index
+          ?.notes
+          .map((note) => (note.path, note.id, note.title)),
       [(kept, 'kept', 'Kept now')],
     );
     await tester.pumpWidget(const SizedBox());

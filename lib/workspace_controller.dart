@@ -76,11 +76,12 @@ import 'calendar_link.dart';
 import 'package:anthorum_ui/diagnostics/app_log.dart';
 import 'package:anthorum_ui/error_text.dart';
 import 'github/github_auth.dart';
-import 'github/github_client.dart';
+import 'package:anthorum_ui/github_client.dart';
 import 'github/github_outbox.dart';
 import 'github/module_updates.dart';
 import 'olt/olt_client.dart';
 import 'play_build.dart';
+import 'retrieval/hybrid_search.dart' show withRecentResults;
 import 'retrieval/recent_writes.dart';
 import 'package:anthorum_core/anthorum_core.dart'
     show ShareSpaceRecord, isSharedPath, readShareSpace;
@@ -2097,12 +2098,42 @@ class WorkspaceController extends ChangeNotifier {
   /// On the worker path it is a message round-trip; on the in-process path (an
   /// explicit [inspector], i.e. tests) it queries the local [searchIndex]. Async
   /// either way so callers do not have to know which.
+  /// The one word search: the Search screen and the Library ask here. It finds
+  /// what the last scan read and the pages written since.
   Future<List<PkmsSearchResult>> searchNotes(
     String query, {
     String? tag,
     String? status,
     int limit = 50,
   }) async {
+    List<PkmsSearchResult> found;
+    try {
+      found = await _searchIndexed(query, tag, status, limit);
+    } on VaultWorkerStopped {
+      // One more try: a new worker takes the place of the one that stopped.
+      found = await _searchIndexed(query, tag, status, limit);
+    }
+    final merged = withRecentResults(
+      found.where((hit) {
+        if (recentWrites.isDeleted(hit.path)) return false;
+        // The page's new text is searched below; its tasks and a list of all
+        // pages are not.
+        return hit.kind == 'task' ||
+            query.trim().isEmpty ||
+            recentWrites.sourceFor(hit.path) == null;
+      }),
+      recentWrites.search(query, tag: tag, status: status),
+      query,
+    );
+    return merged.take(limit).toList();
+  }
+
+  Future<List<PkmsSearchResult>> _searchIndexed(
+    String query,
+    String? tag,
+    String? status,
+    int limit,
+  ) async {
     final worker = await _livingWorker();
     if (worker == null) {
       return searchIndex.search(query, tag: tag, status: status, limit: limit);

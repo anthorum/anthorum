@@ -1064,11 +1064,6 @@
         "docs/dev/audit.md"
       ],
       "files": [
-        "lib/app_mobile/repo_map_flow.dart",
-        "lib/repo_map_follow.dart",
-        "lib/repo_map_service.dart",
-        "lib/widgets/repo_map_graph.dart",
-        "lib/widgets/repo_map_view.dart",
         "packages/anthorum_core/lib/src/audit.dart",
         "packages/anthorum_core/lib/src/audit_findings.dart",
         "packages/anthorum_core/lib/src/call_sites.dart",
@@ -1084,7 +1079,9 @@
         "packages/anthorum_core/lib/src/repo_checkout.dart",
         "packages/anthorum_core/lib/src/repo_file.dart",
         "packages/anthorum_core/lib/src/repo_map.dart",
-        "packages/anthorum_core/lib/src/script_edges.dart"
+        "packages/anthorum_core/lib/src/script_edges.dart",
+        "packages/anthorum_repo_map/",
+        "packages/anthorum_ui/lib/repo_maps.dart"
       ]
     },
     "disk_space": {
@@ -1128,7 +1125,7 @@
         "lib/extensions.dart",
         "lib/play_build.dart",
         "packages/anthorum_ui/lib/surfaces.dart",
-        "lib/widgets/extension_error.dart",
+        "packages/anthorum_ui/lib/widgets/extension_error.dart",
         "lib/widgets/settings/extensions_browse_page.dart",
         "lib/widgets/settings/extensions_page.dart",
         "packages/anthorum_core/lib/src/extension_registry.dart",
@@ -1477,10 +1474,10 @@
         "docs/app-folders.md"
       ],
       "files": [
-        "lib/folder_secrets.dart",
-        "lib/keychain_fallback.dart",
+        "packages/anthorum_ui/lib/folder_secrets.dart",
+        "packages/anthorum_ui/lib/keychain_fallback.dart",
         "lib/project_file_guard.dart",
-        "lib/secure_storage.dart",
+        "packages/anthorum_ui/lib/secure_storage.dart",
         "lib/vault_lock.dart",
         "lib/widgets/anthorum_password_dialog.dart",
         "lib/widgets/settings/folder_lock_page.dart",
@@ -1578,7 +1575,7 @@
       ],
       "files": [
         "ios/Runner/AppDelegate.swift",
-        "lib/anthorum_home.dart",
+        "packages/anthorum_ui/lib/anthorum_home.dart",
         "lib/cli_setup.dart",
         "lib/login_start.dart",
         "lib/platform_file_actions.dart",
@@ -1752,7 +1749,7 @@
         "lib/app_mobile/home_host.dart",
         "lib/app_mobile/navigation_flow.dart",
         "lib/app_mobile/note_text.dart",
-        "lib/http_limits.dart",
+        "packages/anthorum_ui/lib/http_limits.dart",
         "lib/main.dart"
       ]
     },

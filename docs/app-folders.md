@@ -53,7 +53,7 @@ password store refuses writes).
 
 Code: `AppPaths` in `packages/anthorum_core/lib/src/app_paths.dart` (and
 `tool/app_paths.py` for the Python workers) resolves the folders;
-`lib/anthorum_home.dart` points Flutter's app-support and cache folders into
+`packages/anthorum_ui/lib/anthorum_home.dart` points Flutter's app-support and cache folders into
 `System`, so plugins that store files follow, and holds back app-state writes
 until the choice on the start page is made: every app-support or cache path request,
 the database's included, waits for it. A `System` folder that holds only
@@ -150,7 +150,7 @@ Settings › Sync › Lock and backup (computers only,
 Code: `FolderLock`, `writeEncryptedBackup`, `restoreEncryptedBackup` in
 `packages/anthorum_core/lib/src/folder_lock.dart` (streamed through
 `ageEncryptFile` / `ageDecryptFile`, so a large folder never sits in
-memory); `lib/folder_secrets.dart` ties the lock to the app's secure storage.
+memory); `packages/anthorum_ui/lib/folder_secrets.dart` ties the lock to the app's secure storage.
 
 ## Moving from earlier versions
 

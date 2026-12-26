@@ -1,6 +1,7 @@
 import 'cosine_search.dart';
 
 import 'package:anthorum_core/search_index.dart';
+import 'package:anthorum_core/values.dart' show foldSearch;
 
 class HybridHit {
   const HybridHit({required this.id, required this.score});
@@ -39,12 +40,10 @@ String? resolveCitationPath({
   required String sourceId,
   required String sourceLocator,
   String? sourceTitle,
-  required Map<String, String> pathsById,
   required Map<String, String> locatorsById,
   required Map<String, String> titlesByPath,
 }) {
   final candidates = <String?>[
-    pathsById[sourceId],
     locatorsById[sourceId],
     sourceLocator,
     if (sourceId.startsWith('note:')) sourceId.substring('note:'.length),
@@ -142,7 +141,7 @@ List<PkmsSearchResult> mergeHybridSearchResults({
   // third for "Anthorum sync", and the page titled "Lighting" (or aliased
   // "Lights") fifth under longer titles (1197). Stable, so fused order holds
   // within each group.
-  final needle = query.trim().toLowerCase();
+  final needle = foldSearch(query.trim());
   if (needle.isEmpty) return List.unmodifiable(merged.take(limit));
   return List.unmodifiable(
     [
@@ -157,41 +156,33 @@ List<PkmsSearchResult> mergeHybridSearchResults({
 String _hitKey(PkmsSearchResult r) =>
     r.kind == 'task' ? 'task:${r.path}#${r.id}' : r.path;
 
-/// How well the name of [r] fits [needle] (lower case): 0 the name itself,
+/// How well the name of [r] fits [needle] (folded): 0 the name itself,
 /// 1 begins with it, 2 holds it or all its words, 3 found in the text only.
 int _nameGroup(PkmsSearchResult r, String needle) {
-  final title = r.title.toLowerCase();
+  final title = foldSearch(r.title);
   if (title == needle ||
-      r.id.toLowerCase() == needle ||
-      r.matchedAlias?.toLowerCase() == needle) {
+      foldSearch(r.id) == needle ||
+      foldSearch(r.matchedAlias ?? '') == needle) {
     return 0;
   }
   if (title.startsWith(needle)) return 1;
   return needle.split(RegExp(r'\s+')).every(title.contains) ? 2 : 3;
 }
 
-/// The SQLite projection can lag synced files; keep live-vault keyword hits,
-/// and [recent] ones: pages written since the last scan.
+/// [found] by the word index, with [recent]: pages written since the last scan.
 ///
-/// Names that match [query] go first. The scores of the two lists count
-/// different things (a rank, words in the text), so ordering by them alone
-/// put long journal days above the page named like the query.
-List<PkmsSearchResult> mergeKeywordResults(
-  Iterable<PkmsSearchResult> projected,
-  Iterable<PkmsSearchResult> live, {
-  Iterable<PkmsSearchResult> recent = const [],
-  String query = '',
-}) {
-  final byKey = {
-    for (final hit in [...projected, ...live]) _hitKey(hit): hit,
-  };
+/// The order of [found] stays. A recent page stands before the others whose
+/// name fits [query] as well as its own.
+List<PkmsSearchResult> withRecentResults(
+  Iterable<PkmsSearchResult> found,
+  Iterable<PkmsSearchResult> recent,
+  String query,
+) {
+  if (recent.isEmpty) return List.of(found);
+  final byKey = {for (final hit in found) _hitKey(hit): hit};
   final fresh = [for (final hit in recent) byKey.remove(_hitKey(hit)) ?? hit];
-  final merged = [
-    ...fresh,
-    ...byKey.values.toList()..sort((a, b) => b.score.compareTo(a.score)),
-  ];
-  final needle = query.trim().toLowerCase();
-  if (needle.isEmpty) return merged;
+  final merged = [...fresh, ...byKey.values];
+  final needle = foldSearch(query.trim());
   return [
     for (var g = 0; g < 4; g++)
       ...merged.where((r) => _nameGroup(r, needle) == g),

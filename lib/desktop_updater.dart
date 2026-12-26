@@ -5,7 +5,7 @@ import 'package:anthorum_core/storage.dart'
     show writeFileAtomic, writeFileAtomicSync;
 import 'package:crypto/crypto.dart';
 
-import 'http_limits.dart';
+import 'package:anthorum_ui/http_limits.dart';
 import 'app_version.dart';
 
 /// GitHub owner/repo the desktop build is released from.

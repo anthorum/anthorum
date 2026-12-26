@@ -4,8 +4,8 @@ import 'dart:convert';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:anthorum_ui/error_text.dart' show errorCause;
-import '../http_limits.dart';
-import '../secure_storage.dart';
+import 'package:anthorum_ui/http_limits.dart';
+import 'package:anthorum_ui/secure_storage.dart';
 
 const _url = 'https://ukelqvkanfimiafnomex.supabase.co';
 const _anonKey =

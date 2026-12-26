@@ -59,9 +59,9 @@ GUIDES = {
         CORE + "app_paths.dart",
         CORE + "cli_install.dart",
         CORE + "folder_lock.dart",
-        "lib/anthorum_home.dart",
+        "packages/anthorum_ui/lib/anthorum_home.dart",
         "lib/cli_setup.dart",
-        "lib/folder_secrets.dart",
+        "packages/anthorum_ui/lib/folder_secrets.dart",
         "packages/anthorum_engine/src/thumbnail.rs",
     ),
     "docs/learning-and-repair.md": (

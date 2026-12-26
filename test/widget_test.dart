@@ -23,6 +23,7 @@ import 'package:anthorum/article_jobs.dart';
 import 'package:anthorum/controlled_editor.dart';
 import 'package:anthorum_ui/graph.dart';
 import 'package:anthorum/knowledge_screen.dart';
+import 'package:anthorum/extensions.dart';
 import 'package:anthorum/main.dart';
 import 'package:anthorum/models.dart';
 import 'package:anthorum/nextcloud_sync.dart';
@@ -438,7 +439,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Map this repository'), findsOneWidget);
     expect(find.text('Demo PR'), findsWidgets);
-  });
+  }, skip: repoMapParts.isEmpty);
   testWidgets('a note naming files of a mapped repo links to them', (
     tester,
   ) async {
@@ -501,7 +502,7 @@ void main() {
       find.text('packages/anthorum_core/lib/src/repo_map.dart'),
       findsWidgets,
     );
-  });
+  }, skip: repoMapParts.isEmpty);
   for (final (kind, label) in [
     ('audio', 'Audio'),
     ('screenshot', 'Screenshot'),

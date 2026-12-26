@@ -243,7 +243,8 @@ class VaultMaintenance {
       final json = jsonDecode(utf8.decode(bytes)) as Map;
       // Header only: a full validating load here would double the first
       // query's load. loadSearch deletes a file whose body is corrupt.
-      return json['version'] == 5 && json['indexVersion'] == kVaultIndexVersion;
+      return PkmsSearchIndex.canLoad(json['version']) &&
+          json['indexVersion'] == kVaultIndexVersion;
     } catch (_) {
       return false;
     }

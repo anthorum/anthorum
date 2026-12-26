@@ -8,7 +8,7 @@ import '../../bot_vault/decisions.dart';
 import 'package:anthorum_ui/diagnostics/app_log.dart';
 import '../../workspace_controller.dart';
 import 'package:anthorum_ui/ds/constants.dart';
-import '../extension_error.dart';
+import 'package:anthorum_ui/widgets/extension_error.dart';
 
 String _itemId(NoteRef note) =>
     note.path.split('/').last.replaceFirst(RegExp(r'\.typ$'), '');

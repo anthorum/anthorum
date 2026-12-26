@@ -146,10 +146,6 @@ class _HomeHost
   );
 
   @override
-  Future<List<NoteRef>?> pagedPickerNotes({String? kind}) =>
-      _s._magic.pagedPickerNotes(kind: kind);
-
-  @override
   Map<String, File> get pendingAttach => _s._pendingAttach;
 
   @override
@@ -699,7 +695,41 @@ class _HomeHost
     GitHubRepoRef repo, {
     List<RepoFileMention> named = const [],
     NoteRef? namedBy,
-  }) => _s._repoMap.openRepoMap(repo, named: named, namedBy: namedBy);
+  }) async {
+    final maps = _s._repoMap;
+    if (maps == null) return openUrl('https://github.com/${repo.slug}');
+    await maps.openRepoMap(repo, named: named, namedBy: namedBy);
+  }
+
+  @override
+  bool get repoMapsOn => workspace.shows(Surface.todayRepoMap);
+
+  @override
+  VaultStorage? get openStorage => _s.vault?.storage;
+
+  @override
+  String? get openVaultId => vaultRegistry == null ? null : workspace.entry?.id;
+
+  @override
+  VaultIndex? get openIndex => _s.index;
+
+  @override
+  bool get vaultBusy => workspace.syncing || workspace.rebuilding;
+
+  @override
+  Future<GitHubClient> githubClient() => workspace.githubClient();
+
+  @override
+  Future<void> replaceListPrefs(Map<String, String> prefs) async =>
+      vaultRegistry?.updateShelfPrefs(prefs);
+
+  @override
+  void mapWritten(VaultStorage storage, String path) {
+    final v = _s.vault;
+    if (v == null || !identical(v.storage, storage)) return;
+    v.restoreWriteMarkers(path, stale: false, pendingSync: true);
+    workspace.queueCloudSync();
+  }
 
   @override
   EnrichDecision? pendingEnrichDecision(String from, String to) =>
@@ -803,11 +833,10 @@ class _HomeHost
 
   @override
   Future<List<PkmsSearchResult>> searchNotes(
-    VaultIndex fallbackIndex,
     String query, {
     String? tag,
     String? status,
-  }) => _s._search.searchNotes(fallbackIndex, query, tag: tag, status: status);
+  }) => workspace.searchNotes(query, tag: tag, status: status);
 
   @override
   Future<void> selectDestination(int destination, {Surface? tab}) =>

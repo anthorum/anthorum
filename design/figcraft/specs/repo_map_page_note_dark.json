@@ -2,7 +2,7 @@
  "name": "Repo map page, opened from a note \u00b7 Dark",
  "page": "Main pages",
  "mode": "dark",
- "source": "lib/widgets/repo_map_view.dart",
+ "source": "packages/anthorum_repo_map/lib/src/repo_map_view.dart",
  "slot": 43,
  "top": [
   {

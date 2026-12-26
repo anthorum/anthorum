@@ -2,8 +2,7 @@ import 'dart:isolate';
 
 import 'package:anthorum_core/anthorum_core.dart';
 
-import 'github/github_client.dart';
-import 'vault_registry.dart';
+import 'package:anthorum_ui/github_client.dart';
 
 /// Keeps the saved repo maps of the open vault on their default branch
 /// (FAST.9), so a map does not go stale until someone presses Update.
@@ -26,11 +25,13 @@ class RepoMapFollower {
   /// Checks each due repository, one at a time. [allowed] (extension on, no
   /// sync running) is asked again before every repository. [update] is the
   /// Update button's path; it runs only when the head differs from the
-  /// map's commit. Failures are silent and wait for the next [interval].
+  /// map's commit. [prefs] are kept per device, not in the vault, and
+  /// [keepPrefs] replaces all of them. Failures are silent and wait for the next [interval].
   Future<void> run({
     required VaultStorage storage,
     required String vaultId,
-    required VaultRegistry registry,
+    required Map<String, String> Function() prefs,
+    required Future<void> Function(Map<String, String> all) keepPrefs,
     required bool Function() allowed,
     required Future<GitHubClient> Function() client,
     required Future<void> Function(
@@ -47,7 +48,7 @@ class RepoMapFollower {
       final prefix = 'repoMap.checked.$vaultId|';
       String key(GitHubRepoRef repo) => '$prefix${repo.slug.toLowerCase()}';
       bool due(GitHubRepoRef repo) {
-        final last = DateTime.tryParse(registry.shelfPrefs[key(repo)] ?? '');
+        final last = DateTime.tryParse(prefs()[key(repo)] ?? '');
         if (last == null) return true;
         final since = _now().difference(last);
         return since.isNegative || since >= interval;
@@ -61,9 +62,9 @@ class RepoMapFollower {
       // A map that is gone takes its last check with it.
       final keys = {for (final repo in repos) key(repo)};
       bool gone(String k) => k.startsWith(prefix) && !keys.contains(k);
-      if (registry.shelfPrefs.keys.any(gone)) {
-        await registry.updateShelfPrefs({
-          for (final e in registry.shelfPrefs.entries)
+      if (prefs().keys.any(gone)) {
+        await keepPrefs({
+          for (final e in prefs().entries)
             if (!gone(e.key)) e.key: e.value,
         });
       }
@@ -74,10 +75,7 @@ class RepoMapFollower {
         github ??= await client();
         if (github.token == null) return;
         try {
-          await registry.updateShelfPrefs({
-            ...registry.shelfPrefs,
-            key(repo): _now().toIso8601String(),
-          });
+          await keepPrefs({...prefs(), key(repo): _now().toIso8601String()});
           final commit = await _commitOf(
             await storage.readText(repoMapPath(repo)),
           );

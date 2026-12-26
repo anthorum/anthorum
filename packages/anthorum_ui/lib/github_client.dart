@@ -1,7 +1,7 @@
 import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
-import '../http_limits.dart';
+import 'http_limits.dart';
 
 class GitHubAuthError implements Exception {}
 

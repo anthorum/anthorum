@@ -5,7 +5,7 @@ import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:anthorum/github/github_auth.dart';
-import 'package:anthorum/github/github_client.dart';
+import 'package:anthorum_ui/github_client.dart';
 import 'package:anthorum/widgets/settings/github_sign_in.dart';
 
 class FakeAuth extends GitHubAuth {

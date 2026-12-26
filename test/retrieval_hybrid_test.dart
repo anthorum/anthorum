@@ -16,14 +16,13 @@ void main() {
     final article = r('articles/tips', 'Winter garden tips', 2);
     final other = r('notes/other', 'The garden in winter', 1);
     final fresh = r('daily/today', '2026-10-22', 0);
-    final merged = mergeKeywordResults(
-      [for (var i = 0; i < 40; i++) r('daily/$i', 'Day $i', 50 - i)],
-      [article, other],
-      recent: [fresh],
-      query: 'Winter garden',
+    final days = [for (var i = 0; i < 40; i++) r('daily/$i', 'Day $i', 50 - i)];
+    final merged = withRecentResults(
+      [article, other, ...days],
+      [fresh],
+      'Winter garden',
     );
-    expect(merged.take(3), [article, other, fresh]);
-    expect(merged.length, 43);
+    expect(merged, [article, other, fresh, ...days]);
   });
 
   test('tasks with the same id on two pages are both found', () {
@@ -36,7 +35,7 @@ void main() {
       score: 1,
     );
     final one = task('daily/a.typ'), two = task('daily/b.typ');
-    final keyword = mergeKeywordResults([one], [two, task('daily/a.typ')]);
+    final keyword = withRecentResults([one, two], [task('daily/a.typ')], '');
     expect(keyword.map((r) => r.path), ['daily/a.typ', 'daily/b.typ']);
     final merged = mergeHybridSearchResults(
       keywordResults: keyword,
@@ -62,7 +61,7 @@ void main() {
     final day = r('day', '2026-10-22', 'daily');
     final call = r('t1', 'Call Ines about Sunday', 'task');
     final paint = r('t2', 'Paint the fence', 'task');
-    final keyword = mergeKeywordResults([day], [call, paint, day]);
+    final keyword = withRecentResults([call, paint, day], [day], '');
     expect(keyword, unorderedEquals([day, call, paint]));
     // The page's own vector hit stays with the page and hides no task.
     final merged = mergeHybridSearchResults(
@@ -78,11 +77,10 @@ void main() {
     const path = 'articles/long;title.typ';
     expect(
       resolveCitationPath(
-        sourceId: 'node-1',
+        sourceId: 'pdf-1',
         sourceLocator: 'articles/truncated.typ',
         sourceTitle: 'A long; title',
-        pathsById: const {'node-1': path},
-        locatorsById: const {},
+        locatorsById: const {'pdf-1': path},
         titlesByPath: const {path: 'A long; title'},
       ),
       path,
@@ -92,7 +90,6 @@ void main() {
         sourceId: 'note:$path',
         sourceLocator: 'articles/truncated.typ',
         sourceTitle: 'A long; title',
-        pathsById: const {},
         locatorsById: const {},
         titlesByPath: const {path: 'A long; title'},
       ),

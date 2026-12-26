@@ -8,7 +8,9 @@ Three things are built from the notes. All can be deleted; they are made again.
 | Search index: words per page | `_index/search-index.json.gz` | no |
 | Index of one device for the others | `_system/index/<device>.json` | yes, with sync |
 
-Both files in `_index/` hold JSON packed with gzip, `index.json` too although its name does not say so; the reader of `index.json` still accepts an old plain one. Unpack them before you look inside. A search file with an unknown `version` counts as empty, a damaged one is deleted, and both are built again.
+A word of the search index is in small letters and without accents (`foldSearch`): `acao` finds "Ação", `еще` finds "ещё", and й stays a letter of its own. The question is folded the same way. A page is also found by its file name and folder names, but not by its first folder (`notes/`) or a folder that is a number.
+
+Both files in `_index/` hold JSON packed with gzip, `index.json` too although its name does not say so; the reader of `index.json` still accepts an old plain one. Unpack them before you look inside. A search file with an unknown `version` counts as empty, a damaged one is deleted, and both are built again. A file of version 5 is converted when it is loaded: its words are folded and no page is read again.
 
 ## Two version numbers
 
@@ -33,10 +35,12 @@ Compiling notes is slow on a phone, so a device publishes its result (`packages/
 
 ## Order of results
 
-A result's place depends on what matched, in this order: the id, the whole title, a whole alias, the start of a title, a part of a title, a part of an alias, then everything else by how often the words occur. A search also tries the other script (Cyrillic or Latin). With semantic search on, its list and the word list are joined by rank, not by score (`lib/retrieval/hybrid_search.dart`), and names that match the query stay first.
+A result's place depends on what matched, in this order: the id, the whole title, a whole alias, the start of a title, a part of a title, a title with all the words, a part of an alias, then everything else. Inside each group BM25 decides: a rare word counts more than a common one, and a long page does not win only because it is long. `packages/anthorum_core/test/support/search_questions.dart` holds questions with the page that must come first; add a line there for a wrong order. A search also tries the other script (Cyrillic or Latin). With semantic search on, its list and the word list are joined by rank, not by score (`lib/retrieval/hybrid_search.dart`), and names that match the query stay first.
 
 The passages and vectors are in the [database](database.md) (`chunks`). The model runs on the device (`lib/retrieval/semantic_model.dart` names it).
 
 ## Where it runs
+
+`searchNotes` in `lib/workspace_controller.dart` is the one word search of the app: the Search screen and the Library both ask it. It adds pages saved since the last scan (`lib/retrieval/recent_writes.dart`). Pickers read the vault index in memory.
 
 The app scans and searches in a worker isolate (`lib/vault_worker.dart`), which drops the search index from memory after a while without a search. The command line uses the same code through `packages/anthorum_core/lib/src/maintenance.dart`.

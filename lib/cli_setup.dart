@@ -11,7 +11,7 @@ import 'package:anthorum_core/anthorum_core.dart'
         syncBundledCli,
         CliSync;
 
-import 'anthorum_home.dart';
+import 'package:anthorum_ui/anthorum_home.dart';
 import 'package:anthorum_ui/diagnostics/app_log.dart';
 
 /// Copies the command-line tool from the app bundle into `System/bin` and

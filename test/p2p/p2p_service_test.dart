@@ -1,7 +1,7 @@
 import 'dart:async';
 import 'dart:io';
 
-import 'package:anthorum/http_limits.dart';
+import 'package:anthorum_ui/http_limits.dart';
 import 'package:anthorum/p2p/p2p_node.dart';
 import 'package:anthorum/p2p/p2p_service.dart';
 import 'package:anthorum/p2p/peer_entry.dart';

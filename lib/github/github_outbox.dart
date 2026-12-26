@@ -6,7 +6,7 @@ import 'package:anthorum_core/anthorum_core.dart' show Mount;
 import 'package:anthorum_core/storage.dart' show writeFileAtomic;
 import 'package:crypto/crypto.dart';
 
-import 'github_client.dart';
+import 'package:anthorum_ui/github_client.dart';
 
 class GitHubOutboxEntry {
   GitHubOutboxEntry({
