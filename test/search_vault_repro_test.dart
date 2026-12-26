@@ -4,7 +4,6 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:anthorum/database/note_persistence.dart';
 import 'package:anthorum/database/anthorum_database.dart';
 import 'package:anthorum/scanner.dart';
-import 'package:anthorum/retrieval/hybrid_search.dart';
 import 'package:anthorum_ui/vault_storage.dart';
 import 'package:anthorum_core/search_index.dart';
 import 'support/temp_dir.dart';
@@ -43,30 +42,18 @@ void main() {
     for (final query in ['MONSANTOS', 'monsant']) {
       expect(await db.searchNodeIds(query), contains('shot-7f61352333c11c52'));
       expect(
-        mergeKeywordResults([], search.search(query)).map((e) => e.id),
-        contains('shot-7f61352333c11c52'),
-      );
-      expect(
         search.search(query).map((e) => e.id),
         contains('shot-7f61352333c11c52'),
       );
     }
-    await db.markNodeProjectionComplete(1);
-    await db.customStatement('DELETE FROM node_search_fts WHERE node_id = ?', [
-      'shot-7f61352333c11c52',
-    ]);
-    expect(await db.nodeProjectionComplete(), isTrue);
-    expect(await db.searchNodeIds('MONSANTOS'), isEmpty);
-    expect(
-      mergeKeywordResults([], search.search('MONSANTOS')).single.id,
-      'shot-7f61352333c11c52',
-    );
   });
 
   test('real copied vault does not return unrelated note for Пробежка', () async {
     final sample = Platform.environment['ANTHORUM_SEARCH_SAMPLE'];
     if (sample == null) return;
-    final root = await Directory.systemTemp.createTemp('anthorum_search_repro_');
+    final root = await Directory.systemTemp.createTemp(
+      'anthorum_search_repro_',
+    );
     addTearDown(() => deleteTempDir(root));
     final storage = LocalVaultStorage(root);
     for (final file

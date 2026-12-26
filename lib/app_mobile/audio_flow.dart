@@ -58,8 +58,6 @@ abstract interface class AudioHost implements HomeHost {
     int? searchOffset,
   });
 
-  Future<List<NoteRef>?> pagedPickerNotes({String? kind});
-
   Map<String, File> get pendingAttach;
 
   void processingJobWritten(Vault currentVault, String path);
@@ -557,8 +555,7 @@ class AudioFlow extends HomeFlow<AudioHost> {
 
   Future<void> _askShareSender(String path, Vault target, {String? app}) async {
     final recent = await readShareRecents(app: app);
-    final notes =
-        await home.pagedPickerNotes() ?? index?.notes ?? const <NoteRef>[];
+    final notes = index?.notes ?? const <NoteRef>[];
     if (!context.mounted || vault != target) return;
     final person = await showAppSheet<NoteRef>(
       context,

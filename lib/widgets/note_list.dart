@@ -21,7 +21,6 @@ class NoteList extends StatefulWidget {
   const NoteList({
     super.key,
     required this.index,
-    this.pagedNotes,
     required this.favoriteIds,
     required this.recentPaths,
     required this.indexing,
@@ -41,7 +40,6 @@ class NoteList extends StatefulWidget {
   });
 
   final VaultIndex? index;
-  final List<NoteRef>? pagedNotes;
   final List<String> favoriteIds;
   final List<String> recentPaths;
   final bool indexing;
@@ -124,17 +122,17 @@ class _NoteListState extends State<NoteList> {
     return _treeNodes;
   }
 
-  /// Read once for each change of the index, or of the notes given instead.
+  /// Read once for each change of the index.
   _Shelf _shelf() {
     _Shelf make() => _Shelf(
-      widget.pagedNotes ?? widget.index?.notesView ?? const [],
+      widget.index?.notesView ?? const [],
       articles: widget.listArticles,
       audio: widget.listAudio,
     );
     return widget.index?.view(
           'pages shelf',
           make,
-          on: (widget.pagedNotes, widget.listArticles, widget.listAudio),
+          on: (widget.listArticles, widget.listAudio),
         ) ??
         make();
   }
