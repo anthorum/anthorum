@@ -1,6 +1,7 @@
 import 'enrich.dart';
 import 'models.dart';
 import 'scanner.dart' show normalizeTag;
+import 'values.dart' show unescapeTypstString;
 
 /// A tag the user may add to the article linked on a reading-log line.
 class EnrichArticleTag {
@@ -43,12 +44,7 @@ List<EnrichArticleTag> enrichArticleTags(
     if (!lineEntry.hasMatch(line)) continue;
     final seen = <String>{};
     for (final match in reference.allMatches(line)) {
-      final id = match
-          .group(1)!
-          .replaceAllMapped(
-            RegExp(r'\\(.)', dotAll: true),
-            (escape) => escape.group(1)!,
-          );
+      final id = unescapeTypstString(match.group(1)!);
       final article = byId[id];
       if (article == null || article.kind != 'article') continue;
       final words = article.title

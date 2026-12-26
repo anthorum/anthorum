@@ -5,7 +5,6 @@ import 'dart:io';
 import '../safe_file_name.dart';
 import 'daily_note.dart';
 import 'heal_detect.dart';
-import 'heal_format.dart';
 import 'heal_record.dart';
 import 'helper_name.dart';
 import 'models.dart';
@@ -411,10 +410,7 @@ class AnthorumLanguageServer {
     final stamp =
         '${now.year}${two(now.month)}${two(now.day)}-'
         '${two(now.hour)}${two(now.minute)}${two(now.second)}';
-    final slug = title
-        .toLowerCase()
-        .replaceAll(RegExp(r'[^a-z0-9]+'), '-')
-        .replaceAll(RegExp(r'^-|-$'), '');
+    final slug = slugify(title);
     final id = reserveNoteId(slug.isEmpty ? stamp : '$stamp-$slug', {
       for (final note in _notes.values) note.id,
     });
@@ -1062,7 +1058,7 @@ final _refTarget = RegExp(
 List<_Link> _refLinks(String source) => [
   for (final call in locateTypstCalls(source, names: const {'tylog.ref-note'}))
     if (_refTarget.firstMatch(call.source) case final match?)
-      if (_unescape(match[1]!) case final target
+      if (unescapeTypstString(match[1]!) case final target
           when target.isNotEmpty && target != '{self}')
         _Link(
           target,
@@ -1072,9 +1068,6 @@ List<_Link> _refLinks(String source) => [
           call.start + match.end,
         ),
 ];
-
-String _unescape(String value) =>
-    value.replaceAllMapped(RegExp(r'\\(.)'), (m) => m[1]!);
 
 /// Whether [offset] sits in a raw block, inline raw or a comment, judged
 /// line by line: good enough for the outline, which only needs to skip

@@ -777,6 +777,51 @@ Path strokeOutline(BoardStroke stroke) => _outlines[stroke] ??= stroke.dash
         true,
       ));
 
+/// Draws [stroke] on the board and in its picture; [ink] is the colour of a
+/// pen that has none of its own. With a [mark] it gets an outline [edge] wide.
+void paintBoardStroke(
+  Canvas canvas,
+  BoardStroke stroke, {
+  required Color ink,
+  required bool dark,
+  Color? mark,
+  double edge = 0,
+}) {
+  if (stroke.points.isEmpty) return;
+  final highlight = stroke.tool == 'highlighter';
+  final color =
+      boardHexColor(stroke.color) ?? (highlight ? _highlightInk : ink);
+  final width = stroke.width.toDouble();
+  final paint = highlight
+      ? highlightPaint(color, dark: dark)
+      : (Paint()..color = color);
+  final around = mark == null
+      ? null
+      : (Paint()
+          ..color = mark
+          ..style = PaintingStyle.stroke
+          ..strokeCap = StrokeCap.round
+          ..strokeJoin = StrokeJoin.round);
+  final path = strokeOutline(stroke);
+  if (!stroke.dash) {
+    canvas.drawPath(path, paint);
+    if (around != null) canvas.drawPath(path, around..strokeWidth = edge);
+    return;
+  }
+  paint
+    ..style = PaintingStyle.stroke
+    ..strokeWidth = width
+    ..strokeCap = StrokeCap.round;
+  if (around != null) {
+    canvas.drawPath(path, around..strokeWidth = width + 2 * edge);
+  }
+  for (final metric in path.computeMetrics()) {
+    for (var at = 0.0; at < metric.length; at += width * 5) {
+      canvas.drawPath(metric.extractPath(at, at + width * 3), paint);
+    }
+  }
+}
+
 class _InkPainter extends CustomPainter {
   _InkPainter(
     this.strokes,
@@ -807,39 +852,14 @@ class _InkPainter extends CustomPainter {
     // Two pixels on the screen at any zoom.
     final edge = 2 / transform.value.getMaxScaleOnAxis();
     for (final stroke in strokes) {
-      if (stroke.points.isEmpty) continue;
-      final highlight = stroke.tool == 'highlighter';
-      var color =
-          boardHexColor(stroke.color) ?? (highlight ? _highlightInk : ink);
-      final width = stroke.width.toDouble();
-      final paint = highlight
-          ? highlightPaint(color, dark: dark)
-          : (Paint()..color = color);
-      final chosen = selected.contains(stroke.id);
-      final around = Paint()
-        ..color = mark
-        ..style = PaintingStyle.stroke
-        ..strokeCap = StrokeCap.round
-        ..strokeJoin = StrokeJoin.round;
-      if (stroke.dash) {
-        paint
-          ..style = PaintingStyle.stroke
-          ..strokeWidth = width
-          ..strokeCap = StrokeCap.round;
-        final line = strokeOutline(stroke);
-        if (chosen) {
-          canvas.drawPath(line, around..strokeWidth = width + 2 * edge);
-        }
-        for (final metric in line.computeMetrics()) {
-          for (var at = 0.0; at < metric.length; at += width * 5) {
-            canvas.drawPath(metric.extractPath(at, at + width * 3), paint);
-          }
-        }
-        continue;
-      }
-      final path = strokeOutline(stroke);
-      canvas.drawPath(path, paint);
-      if (chosen) canvas.drawPath(path, around..strokeWidth = edge);
+      paintBoardStroke(
+        canvas,
+        stroke,
+        ink: ink,
+        dark: dark,
+        mark: selected.contains(stroke.id) ? mark : null,
+        edge: edge,
+      );
     }
   }
 

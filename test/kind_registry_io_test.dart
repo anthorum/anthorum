@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:anthorum_core/anthorum_core.dart' show UnreadableSettings;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:anthorum/kind_registry.dart';
 import 'package:anthorum/settings_path.dart';
@@ -65,7 +66,7 @@ void main() {
       await storage.writeText(kindsSyncPath, content);
       await expectLater(
         writeKindRegistryEntry(storage, 'lab', icon: 'science', label: 'Lab'),
-        throwsFormatException,
+        throwsA(isA<UnreadableSettings>()),
       );
       expect(await storage.readText(kindsSyncPath), content);
     }

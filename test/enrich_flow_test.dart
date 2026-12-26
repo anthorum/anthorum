@@ -956,13 +956,13 @@ void main() {
     expect(decision.action, 'accepted');
     expect(decision.target, 'rename:ai->agents');
     expect(find.text('ai → agents'), findsNothing);
-    await tester.tap(find.byTooltip('Recluster now'));
+    await tester.tap(find.byTooltip('Regroup topics'));
     await _pump(
       tester,
-      () => find.text('Clusters updated').evaluate().isNotEmpty,
+      () => find.text('Topics regrouped').evaluate().isNotEmpty,
     );
     expect(await storage.exists('_system/clusters/snapshot.json'), isTrue);
-    expect(find.text('Clusters updated'), findsOneWidget);
+    expect(find.text('Topics regrouped'), findsOneWidget);
     await tester.pumpWidget(const SizedBox());
   }, variant: TargetPlatformVariant.only(TargetPlatform.macOS));
 

@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:anthorum_core/anthorum_core.dart' show UnreadableSettings;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:anthorum/favorites.dart';
 import 'package:anthorum/vault_storage.dart';
@@ -39,7 +40,7 @@ void main() {
 
     expect(
       FavoritesStore(LocalVaultStorage(dir)).load(),
-      throwsFormatException,
+      throwsA(isA<UnreadableSettings>()),
     );
   });
 
@@ -56,7 +57,7 @@ void main() {
 
     expect(
       FavoritesStore(LocalVaultStorage(dir)).load(),
-      throwsFormatException,
+      throwsA(isA<UnreadableSettings>()),
     );
   });
 
@@ -106,7 +107,7 @@ void main() {
 
     await expectLater(
       toggleStoredFavorite(FavoritesStore(LocalVaultStorage(dir)), 'c'),
-      throwsFormatException,
+      throwsA(isA<UnreadableSettings>()),
     );
     expect(await file.readAsBytes(), before);
   });

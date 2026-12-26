@@ -246,10 +246,7 @@ extension _P2pFlow on _HomeScreenState {
                     ),
             ],
             openVersions: _showSyncVersions,
-            openFolder:
-                Platform.isMacOS || Platform.isWindows || Platform.isLinux
-                ? _openVaultFolder
-                : null,
+            openFolder: isDesktopPlatform ? _openVaultFolder : null,
             vaultSize: (vaultId) async {
               final storage = _vaultFor(vaultId)?.storage;
               if (storage == null) return null;

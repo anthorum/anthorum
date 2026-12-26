@@ -1,19 +1,15 @@
 import 'dart:math' as math;
 
-import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'app_icons.dart';
 import 'constants.dart';
+import '../desktop.dart';
 
 /// [label] with its keyboard keys on a desktop; phones show the label
 /// only (DS.18).
-String withKeys(String label, String keys) => switch (defaultTargetPlatform) {
-  TargetPlatform.macOS ||
-  TargetPlatform.windows ||
-  TargetPlatform.linux => '$label ($keys)',
-  _ => label,
-};
+String withKeys(String label, String keys) =>
+    isDesktopTarget() ? '$label ($keys)' : label;
 
 /// How a picture is fitted into its viewer.
 enum PictureFit {

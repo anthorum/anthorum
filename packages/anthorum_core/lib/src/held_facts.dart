@@ -97,14 +97,16 @@ Future<bool> acceptWaitingFact(VaultStorage storage, WaitingFact item) async {
     final shas = {...fact.shas}, places = {...fact.places};
     for (final MapEntry(key: cite, value: passage) in item.now.entries) {
       shas[cite] = passageSha(passage!.text);
+      // The note is gone or changed again since the person looked.
+      if (!await storage.exists(passage.path)) return false;
       final place = passagePlace(
         await storage.readText(passage.path),
         shas[cite]!,
       );
-      // The note changed again since the person looked.
       if (place == null) return false;
       places[cite] = place;
     }
+    if (!await storage.exists(fact.path)) return false;
     var text = await storage.readText(fact.path);
     for (final (key, values) in [
       ('cite_shas', shas),
@@ -115,9 +117,11 @@ Future<bool> acceptWaitingFact(VaultStorage storage, WaitingFact item) async {
       ]);
     }
     await storage.writeText(fact.path, text);
-    fact = (await readFactRecords(
+    final saved = (await readFactRecords(
       storage,
-    )).singleWhere((f) => f.path == item.fact.path);
+    )).where((f) => f.path == item.fact.path).firstOrNull;
+    if (saved == null) return false;
+    fact = saved;
   }
   await recordFactDecision(storage, fact, 'accepted');
   return true;

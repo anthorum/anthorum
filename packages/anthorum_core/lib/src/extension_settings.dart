@@ -53,9 +53,8 @@ const extensionSettingsPath = '_system/settings/extensions.json';
 /// file does not name has no choice yet (absent from the map).
 Future<Map<String, bool>> readExtensionChoices(VaultStorage storage) async {
   try {
-    if (!await storage.exists(extensionSettingsPath)) return {};
-    final json = jsonDecode(await storage.readText(extensionSettingsPath));
-    final enabled = json is Map ? json['enabled'] : null;
+    final json = await readSettingsMap(storage, extensionSettingsPath);
+    final enabled = json?['enabled'];
     if (enabled is! Map) return {};
     return {
       for (final entry in enabled.entries)
@@ -108,9 +107,8 @@ const _inferredKey = 'inferred';
 /// (CX.2). A new vault gets the marker from the start.
 Future<bool> extensionsInferred(VaultStorage storage) async {
   try {
-    if (!await storage.exists(extensionSettingsPath)) return false;
-    final json = jsonDecode(await storage.readText(extensionSettingsPath));
-    return json is Map && json[_inferredKey] == 1;
+    final json = await readSettingsMap(storage, extensionSettingsPath);
+    return json?[_inferredKey] == 1;
   } catch (_) {
     return false;
   }

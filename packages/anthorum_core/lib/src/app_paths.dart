@@ -1,6 +1,8 @@
 import 'dart:convert';
 import 'dart:io';
 
+import 'storage.dart' show writeFileAtomicSync;
+
 /// Where Anthorum keeps files outside a vault (docs/app-folders.md).
 ///
 /// On a computer everything lives in one folder the person chose on the first
@@ -265,8 +267,7 @@ void writeHomePointer(
       if (path == null) {
         if (file.existsSync()) file.deleteSync();
       } else {
-        file.parent.createSync(recursive: true);
-        file.writeAsStringSync('$path\n');
+        writeFileAtomicSync(file, utf8.encode('$path\n'));
       }
   }
   AppPaths.reset();
@@ -569,9 +570,7 @@ List<String> adoptPreviousSupport(AppPaths paths, {String? documents}) {
         }
       }
       if (changed) {
-        final fresh = File('${registry.path}.new')
-          ..writeAsStringSync(jsonEncode(json), flush: true);
-        fresh.renameSync(registry.path);
+        writeFileAtomicSync(registry, utf8.encode(jsonEncode(json)));
         report.add('updated app-local vault paths');
       }
     } on FormatException {

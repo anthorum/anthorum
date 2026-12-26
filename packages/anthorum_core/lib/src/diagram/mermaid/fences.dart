@@ -5,11 +5,11 @@ import '../../models.dart';
 import '../board_print.dart';
 import '../family_layout.dart';
 import '../family_notes.dart';
-import '../board_source.dart';
 import 'flowchart.dart';
 import '../../habits.dart';
 import 'chart.dart';
 import 'parse.dart';
+import '../../values.dart' show typstLineString;
 
 typedef MermaidFence = ({int index, String body, int endOffset});
 List<MermaidFence> mermaidFences(String text) => [
@@ -170,7 +170,7 @@ String withMermaidDrawings(String source, {Iterable<NoteRef>? notes}) {
   var usesPackage = false;
   String draw(Map<String, Object?> data) {
     usesPackage = true;
-    return '#tylog-board(json(bytes(${typstStringLiteral(jsonEncode(data))})), page: none)';
+    return '#tylog-board(json(bytes(${typstLineString(jsonEncode(data))})), page: none)';
   }
 
   /// What replaces the fence written as [written], holding [body].
@@ -198,14 +198,14 @@ String withMermaidDrawings(String source, {Iterable<NoteRef>? notes}) {
       final drawing = draw({...data, 'title': own});
       final heading = own.isEmpty
           ? ''
-          : '#align(center, strong(${typstStringLiteral(own)}))\n';
+          : '#align(center, strong(${typstLineString(own)}))\n';
       return _inOnePiece.contains(head.kind)
           ? '$heading${_scaled(board, drawing)}'
           : '$heading$drawing';
     } on MermaidParseError catch (error) {
       return '$written\n'
           '#text(size: 0.8em, fill: luma(110), '
-          '${typstStringLiteral(mermaidProblem(error))})';
+          '${typstLineString(mermaidProblem(error))})';
     }
   }
 

@@ -2,7 +2,7 @@ import 'package:anthorum_core/anthorum_core.dart';
 import 'package:anthorum_core/table.dart';
 
 import '../table/content_list.dart';
-import '../widgets/date_format.dart';
+import '../date_format.dart';
 
 /// Where the lists of the archive keep their view and how they find words in
 /// a page, given by the app around them.

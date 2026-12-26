@@ -13,7 +13,7 @@ import '../table/content_list.dart';
 import '../table/content_picture.dart';
 import '../table/display_sheet.dart' show viewWith;
 import 'constants.dart';
-import 'date_format.dart';
+import '../date_format.dart';
 import 'entity_tree.dart';
 
 /// Library's Notes: pages, projects, people and every other kind in one list.

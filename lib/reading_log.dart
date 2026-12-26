@@ -26,8 +26,7 @@ String readingLogLine(
   var line = '$base — 🗑';
   final rawUrl = url?.trim() ?? '';
   if (rawUrl.isNotEmpty) {
-    final escaped = rawUrl.replaceAll('\\', '\\\\').replaceAll('"', '\\"');
-    line += ' #link("$escaped")';
+    line += ' #link(${typstString(rawUrl)})';
   }
   return line;
 }

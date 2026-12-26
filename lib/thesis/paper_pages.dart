@@ -2,9 +2,7 @@ import 'package:anthorum/bibliography.dart';
 import 'package:anthorum_core/helper_name.dart';
 import 'package:anthorum_core/scanner.dart'
     show NoteMetadataDraft, serializeNoteHeader;
-import 'package:anthorum_core/values.dart' show typstString;
-
-import '../text_fold.dart';
+import 'package:anthorum_core/values.dart' show foldAccents, typstString;
 
 /// The unique PDF named `<surname>-<year>-…`; title words only break ties,
 /// because real file names truncate and abbreviate titles. Null when none or

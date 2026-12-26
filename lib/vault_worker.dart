@@ -18,6 +18,7 @@ import 'package:anthorum_core/search_index.dart';
 import 'task_scheduler.dart';
 import 'vault.dart';
 import 'vault_registry.dart';
+import 'desktop.dart';
 
 /// The vault worker: everything expensive about indexing, on its own isolate.
 ///
@@ -670,8 +671,7 @@ class VaultWorkerClient {
   /// How long the worker keeps the search index in memory after the last
   /// query. Reloading it took about 2 s on a 14,000-note vault, so desktops,
   /// which have the memory, keep it for 10 minutes; phones free it after 60 s.
-  static final searchIdleTimeout =
-      Platform.isMacOS || Platform.isWindows || Platform.isLinux
+  static final searchIdleTimeout = isDesktopPlatform
       ? const Duration(minutes: 10)
       : const Duration(seconds: 60);
 

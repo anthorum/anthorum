@@ -6,7 +6,7 @@ import 'package:anthorum/models.dart';
 import 'package:anthorum/table/content_list.dart';
 import 'package:anthorum/vault.dart';
 import 'package:anthorum/vault_registry.dart';
-import 'package:anthorum/widgets/date_format.dart';
+import 'package:anthorum/date_format.dart';
 import 'package:anthorum/widgets/unified_board.dart';
 import 'package:anthorum/widgets/whiteboard.dart';
 import 'package:anthorum_core/anthorum_core.dart'

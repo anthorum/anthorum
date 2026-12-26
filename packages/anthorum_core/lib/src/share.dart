@@ -22,7 +22,7 @@ import 'scanner.dart'
         replaceNoteProperty;
 import 'storage.dart';
 import 'validation.dart' show isSafeVaultPath;
-import 'values.dart' show escapeMarkup;
+import 'values.dart' show escapeMarkup, unescapeTypstString;
 
 /// Shares: vault content other people open in Anthorum (docs/sharing.md).
 ///
@@ -555,9 +555,7 @@ Future<SharePackage> buildSharePackage(
     ).reversed) {
       final m = _firstString.firstMatch(call.source);
       if (m == null) continue;
-      final target = m
-          .group(1)!
-          .replaceAllMapped(RegExp(r'\\(.)'), (x) => x[1]!);
+      final target = unescapeTypstString(m.group(1)!);
       final inside = call.name == 'tylog.ref-note'
           ? shared.containsKey(target) || sharedPaths.contains(target)
           : sharedPaths.contains(target) ||

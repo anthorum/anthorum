@@ -152,6 +152,22 @@ void main() {
     expect(issues.single.code, 'missing-note-header');
   });
 
+  test('a half written report leaves the one before it', () async {
+    final dir = await Directory.systemTemp.createTemp('health-half');
+    addTearDown(() => deleteTempDir(dir));
+    final storage = LocalVaultStorage(dir);
+    await storage.writeText(
+      '_system/health/2026-11-04.json',
+      '{"issues":[{"pa',
+    );
+    await expectLater(loadHealthFindings(storage), throwsFormatException);
+    await storage.writeText(
+      '_system/health/2026-11-03.json',
+      '{"issues":[{"path":"notes/old.typ","code":"unreadable"}]}',
+    );
+    expect((await loadHealthFindings(storage)).single.path, 'notes/old.typ');
+  });
+
   test('health format findings carry their fix and drop when stale', () async {
     final dir = await Directory.systemTemp.createTemp('health-format');
     addTearDown(() => deleteTempDir(dir));

@@ -1,4 +1,7 @@
+import 'dart:convert';
 import 'dart:io';
+
+import 'storage.dart' show writeFileAtomicSync;
 
 /// The command-line tool travels inside the Anthorum folder
 /// (docs/app-folders.md → Command line): the desktop app ships it in its
@@ -234,8 +237,7 @@ bool installLinuxThumbnailer({required String bin, required String dataHome}) {
 bool _writeIfChanged(String path, String content) {
   final file = File(path);
   if (file.existsSync() && file.readAsStringSync() == content) return false;
-  file.parent.createSync(recursive: true);
-  file.writeAsStringSync(content);
+  writeFileAtomicSync(file, utf8.encode(content));
   return true;
 }
 
@@ -258,7 +260,7 @@ bool installWindowsShell({required String bin, required String shell}) {
     dll.copySync(target);
     final result = Process.runSync('regsvr32', ['/s', target]);
     if (result.exitCode != 0) return false;
-    marker.writeAsStringSync(version);
+    writeFileAtomicSync(marker, utf8.encode(version));
     registered = true;
   }
   for (final old in Directory(shell).listSync().whereType<Directory>()) {

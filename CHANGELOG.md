@@ -25,6 +25,8 @@ their history is in the commit log and the GitHub release notes.
 
 ### Fixed
 
+- A crash, a stopped app or a full disk no longer leaves half a file: settings, passwords, backups and files from the command line are written whole or stay as they were. A write that found no room also leaves no half copy behind.
+- When the list of extensions, calendars, page kinds or cluster names in a vault is damaged, a change is refused and says so. Before, the change could replace the whole list on all your devices. A change also keeps what a sync brought in a moment earlier.
 - Shared spaces: after the first check for updates, sending pictures and further checks did nothing until the app was restarted, and then only once. The connection between devices now switches off and on again as it should.
 - Shared spaces: the notes your sender's AI wrote for you show in Library and Search. A share of one note opens on that note. When a computer is off or no longer takes your files, the app says so.
 - Shared spaces: joining no longer shows an error at first. A check for updates no longer stops a sending that still runs. The app says that it is sending, how many files arrived when the sending stops halfway, and when the notes could not be fetched. HEIC pictures are sent as PNG. A returned note you deleted stays deleted. A file that could not be read can be sent again.
@@ -96,6 +98,15 @@ their history is in the commit log and the GitHub release notes.
 - Incoming: a formatting problem without a repair card (rejected, put off, or not loaded) is listed under Vault health again. A repair card shows the text before and after once.
 - One answer log that cannot be read no longer brings back everything you decided on your other devices.
 - What Anthorum learned names the decisions that agents do not get now, because the text under them changed.
+- Search: a tag is found whatever its capitals, a passage shows its text instead of character numbers, and the line under a result belongs to the results shown, not to what you are still typing. A search that failed is tried again next time.
+- Search by meaning: a broken model download goes on with the files that are already here, Cancel works while the server is silent, and notes changed during preparation are included. Anthorum's own developer documents no longer turn up in the results.
+- Incoming: a health report that arrived only half, or one page that can't be read, no longer hides the rest. A suggestion that changes several pages changes all of them or none.
+- Incoming: "Regroup topics" replaces "Recluster now", and "Still holds" says so when the page changed again meanwhile.
+- The day's incoming items also open their actions with a right click, and a tap on a GitHub conflict asks which text to keep.
+- A repair that can't be written in the repair log is not made, and undoing one never changes another line with the same words. A phone that was lost gives up the repair job after a week.
+- Settings > AI: a server on the internet needs an https address. Settings that a newer version added stay in the file.
+- Renaming a topic no longer drops the other names when the file with names is damaged.
+- Error messages in search, Incoming, news and AI settings say in plain words what went wrong.
 - Settings > AI: Save no longer removes a server's stored key that was not loaded yet, and Test model waits up to two minutes for a model that has to load first.
 - A setup pack that brings a server with a name you already use adds it as a server of its own.
 - Search by meaning goes past text it cannot read instead of stopping there, and says how many passages it left out.
@@ -256,6 +267,8 @@ their history is in the commit log and the GitHub release notes.
 
 ### Changed
 
+- Task boards, GitHub project boards and the board view of a table are the same Kanban now: columns on a ground with the number of their cards, cards that tilt while you hold them, and a screen reader can move a card to another column. On a computer a card of a table's board moves at once when you drag it.
+- The picture of a whiteboard, and its small preview in a note, show the cards as the board does: the same size, shadow, icon and words, with the first lines of a page, the state of a task, the address of a link and the picture of a person. Frames have the same colours.
 - The handbook starts with **First steps**: seven short steps for a new person. What the files look like stands at the end now. Developers find new guides on the database, search, sync between paired devices, the packages, the tools and which Mermaid text is understood in `docs/`.
 - Settings > "Devices and backup" is now "Devices and sync". The Sync page says things in plain words and keeps the log under "Technical details".
 - A new Nextcloud setup uses the folder `Anthorum`. When the server already has your vault in `TyLogVault`, that folder stays in use.

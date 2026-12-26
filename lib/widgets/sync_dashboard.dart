@@ -9,7 +9,7 @@ import '../nextcloud_sync/conflict_choice.dart';
 import '../nextcloud_sync/vault_hint.dart';
 import '../vault_registry.dart';
 import 'constants.dart';
-import 'date_format.dart';
+import '../date_format.dart';
 import 'loading.dart';
 import 'snack.dart';
 import 'sync_status.dart';

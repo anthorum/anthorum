@@ -94,8 +94,8 @@ void main() {
     );
     await tester.pump(const Duration(milliseconds: 600));
     await gesture.moveTo(
-      tester.getBottomLeft(find.byKey(const ValueKey('board-column-review'))) +
-          const Offset(100, -30),
+      // Under the last card.
+      tester.getCenter(find.byKey(const ValueKey('board-review-2'))),
     );
     await tester.pump();
     await gesture.up();

@@ -251,3 +251,19 @@ Future<void> appendHealRecords(
     utf8.encode('${rows.map(encodeHealLine).join('\n')}\n'),
   );
 }
+
+/// Formatting check -> tier. Automatic ones only make visible what the writer
+/// typed. A card is shown where the fix adds something (a task, a link to a
+/// guessed page) or the text may have been meant as it is.
+const formatDetectorTier = <String, int>{
+  'markdown-heading': 1,
+  'star-bullet': 1,
+  'markdown-inline': 1,
+  'glued-link': 1,
+  'escaped-bullet': 2,
+  'plus-bullet': 2,
+  'markdown-task': 2,
+  'markdown-table': 2,
+  'wiki-link': 2,
+  'dangling-link': 2,
+};

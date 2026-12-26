@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:share_plus/share_plus.dart';
 
 import 'snack.dart';
+import '../desktop.dart';
 
 /// Computer: a save dialog (the macOS share sheet has no "save to file"), then
 /// Share on the message for AirDrop, Mail, Messages or Telegram. Phone: the
@@ -19,7 +20,7 @@ Future<void> saveOrShareFile(
 }) async {
   Future<void> share() =>
       shareFile(context, filename, bytes, mimeType: mimeType, subject: subject);
-  if (!Platform.isMacOS && !Platform.isWindows && !Platform.isLinux) {
+  if (!isDesktopPlatform) {
     return share();
   }
   final saved = await FilePicker.saveFile(

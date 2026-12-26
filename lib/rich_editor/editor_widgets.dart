@@ -1294,7 +1294,7 @@ class _AnthorumRichEditorState extends State<AnthorumRichEditor>
     final anchor = _menuPositionBelow(context, _moreButtonKey);
     final tools = <(String, String, IconData, VoidCallback?)>[
       ('redo', 'Redo', Icons.redo, c.canRedo ? c.redo : null),
-      if (!_desktopEditor)
+      if (!isDesktopTarget())
         ('italic', 'Italic', Icons.format_italic, c.toggleItalic),
       ('heading', 'Heading level…', Icons.title, null),
       (
@@ -1313,7 +1313,7 @@ class _AnthorumRichEditorState extends State<AnthorumRichEditor>
         Icons.format_list_numbered,
         c.setNumberedList,
       ),
-      if (_desktopEditor) ...[
+      if (isDesktopTarget()) ...[
         ('indent', 'Indent (Tab)', Icons.format_indent_increase, c.indentLine),
         (
           'outdent',
@@ -1655,7 +1655,7 @@ class _AnthorumRichEditorState extends State<AnthorumRichEditor>
                                     // 2026-12-17: 14-18 buttons in one row).
                                     // Phones keep Indent and Outdent in the
                                     // row: no Tab key there (W48.15).
-                                    if (!_desktopEditor)
+                                    if (!isDesktopTarget())
                                       for (final (tip, press, icon)
                                           in <(String, VoidCallback, IconData)>[
                                             (
@@ -1674,7 +1674,7 @@ class _AnthorumRichEditorState extends State<AnthorumRichEditor>
                                           onPressed: press,
                                           icon: Icon(icon),
                                         ),
-                                    if (_desktopEditor)
+                                    if (isDesktopTarget())
                                       IconButton(
                                         key: _headingButtonKey,
                                         tooltip: 'Heading 1',
@@ -1695,7 +1695,7 @@ class _AnthorumRichEditorState extends State<AnthorumRichEditor>
                                             widget.controller.toggleBold,
                                             Icons.format_bold,
                                           ),
-                                          if (_desktopEditor)
+                                          if (isDesktopTarget())
                                             (
                                               _withShortcut('Italic', 'I'),
                                               widget.controller.toggleItalic,
@@ -1761,17 +1761,10 @@ class ReadingWidth extends StatelessWidget {
   );
 }
 
-bool get _desktopEditor => switch (defaultTargetPlatform) {
-  TargetPlatform.windows ||
-  TargetPlatform.macOS ||
-  TargetPlatform.linux => true,
-  _ => false,
-};
-
 /// A toolbar tooltip with its keyboard shortcut on a desktop: "Bold (Ctrl+B)",
 /// "Bold (⌘B)" on a Mac; the plain name on a phone.
 String _withShortcut(String name, String key) {
-  if (!_desktopEditor) return name;
+  if (!isDesktopTarget()) return name;
   return defaultTargetPlatform == TargetPlatform.macOS
       ? '$name (⌘$key)'
       : '$name (Ctrl+$key)';

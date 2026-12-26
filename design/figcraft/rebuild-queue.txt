@@ -4,8 +4,12 @@ ai_setup_share_sheet_dark.json	stale
 ai_setup_share_sheet_light.json	stale
 alternatives/app_icon_dark.json	stale
 alternatives/app_icon_light.json	stale
+board_filter_sheet_dark.json	stale
+board_filter_sheet_light.json	stale
 extensions_browse_dark.json	stale
 extensions_browse_light.json	stale
+filter_editor_dark.json	stale
+filter_editor_light.json	stale
 flashcards_answer_dark.json	missing
 flashcards_answer_light.json	missing
 flashcards_done_dark.json	missing
@@ -20,6 +24,8 @@ incoming_agent_changes_dark.json	missing
 incoming_agent_changes_light.json	missing
 incoming_held_decisions_dark.json	missing
 incoming_held_decisions_light.json	missing
+kanban_board_dark.json	stale
+kanban_board_light.json	stale
 main_more_sheet_dark.json	stale
 main_more_sheet_light.json	stale
 nextcloud_connect_dark.json	stale

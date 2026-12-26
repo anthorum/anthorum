@@ -402,4 +402,40 @@ About 120.
     );
     expect((await readAgentWrites(storage)).direct, isEmpty);
   });
+
+  test('a proposal for two notes that stops halfway leaves both', () async {
+    const garden = 'notes/garden.typ', day = 'daily/2026/12/2026-12-24.typ';
+    final before = notes();
+    final proposal = await saveAgentProposal(
+      storage,
+      tool: 'update_task',
+      client: 'Test',
+      title: 'Two notes',
+      edits: [
+        AgentEdit.between(garden, before[garden], '${before[garden]}More.\n'),
+        AgentEdit.between(day, before[day], '${before[day]}More.\n'),
+      ],
+    );
+    for (final breaks in [false, true]) {
+      final done = acceptAgentProposal(
+        storage,
+        proposal,
+        device: 'mac',
+        write: (path, text, edit) async {
+          final next = edit(read(path));
+          if (next == null) return false;
+          if (path == day) return breaks ? throw StateError('disk') : false;
+          await write(path, next);
+          return true;
+        },
+      );
+      if (breaks) {
+        await expectLater(done, throwsStateError);
+      } else {
+        expect(await done, isFalse);
+      }
+      expect(notes(), before);
+    }
+    expect(await waitingAgentProposals(storage), hasLength(1));
+  });
 }

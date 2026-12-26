@@ -12,7 +12,8 @@ import 'package:anthorum_core/anthorum_core.dart'
     show
         Mount,
         encodeMounts,
-        parseMounts,
+        readMounts,
+        readSettingsMap,
         mountsSettingsPath,
         CompositeVaultStorage,
         runClusterStep,
@@ -30,6 +31,7 @@ import 'package:anthorum_core/anthorum_core.dart'
         HealOutcome,
         PageFormatFinding,
         applyPageFix,
+        readSettingsMap,
         askForOutsideText,
         applyPageFixes,
         formatDetectorOf,
@@ -125,6 +127,7 @@ import 'thesis/project_bibliography.dart';
 import 'short_command_registry.dart';
 import 'package:anthorum_core/values.dart';
 import 'widgets/heal_cards.dart' show HealCard;
+import 'desktop.dart';
 
 part 'workspace_heal.dart';
 part 'workspace_note_rename.dart';
@@ -567,8 +570,7 @@ class WorkspaceController extends ChangeNotifier {
   bool _autoClusterStarted = false;
   @visibleForTesting
   bool autoCluster =
-      !Platform.environment.containsKey('FLUTTER_TEST') &&
-      (Platform.isMacOS || Platform.isWindows || Platform.isLinux);
+      !Platform.environment.containsKey('FLUTTER_TEST') && isDesktopPlatform;
   // Read at vault open and after a recluster, never per edit: refreshDerived
   // runs on every change and must not do file I/O.
   Map<String, List<String>>? _clusterSnapshot;
@@ -1077,29 +1079,35 @@ class WorkspaceController extends ChangeNotifier {
   int _mountLoadGeneration = 0;
 
   Future<void> addMount(Mount mount) async {
-    if (mounts.any((item) => item.id == mount.id)) {
-      throw ArgumentError('Extension ID already exists: ${mount.id}');
-    }
-    await _writeMounts([...mounts, mount]);
+    await _writeMounts((mounts) {
+      if (mounts.any((item) => item.id == mount.id)) {
+        throw ArgumentError('Extension ID already exists: ${mount.id}');
+      }
+      return [...mounts, mount];
+    });
   }
 
   Future<void> removeMount(String id) async {
-    await _writeMounts(mounts.where((mount) => mount.id != id).toList());
+    await _writeMounts(
+      (mounts) => mounts.where((mount) => mount.id != id).toList(),
+    );
   }
 
-  Future<void> setMountPush(Mount mount, bool push) => _writeMounts([
-    for (final item in mounts)
-      if (item.id == mount.id)
-        Mount(
-          id: item.id,
-          name: item.name,
-          source: item.source,
-          push: push,
-          extra: item.extra,
-        )
-      else
-        item,
-  ]);
+  Future<void> setMountPush(Mount mount, bool push) => _writeMounts(
+    (mounts) => [
+      for (final item in mounts)
+        if (item.id == mount.id)
+          Mount(
+            id: item.id,
+            name: item.name,
+            source: item.source,
+            push: push,
+            extra: item.extra,
+          )
+        else
+          item,
+    ],
+  );
 
   Future<void> reloadMounts({bool rescan = true}) =>
       _reloadMounts(rescan: rescan);
@@ -2071,7 +2079,16 @@ class WorkspaceController extends ChangeNotifier {
     final opened = vault;
     if (opened == null) return;
     final trimmed = name.trim();
-    final next = <String, String>{..._clusterNames};
+    const path = '_system/clusters/names.json';
+    // From the file: a sync may have brought names since. A damaged one throws.
+    final all = await readSettingsMap(opened.storage, path, schema: 1);
+    final saved = all?['names'];
+    final next = <String, String>{
+      if (saved is Map)
+        for (final e in saved.entries)
+          if (e.key is String && e.value is String)
+            e.key as String: e.value as String,
+    };
     if (trimmed.isEmpty) {
       next.remove(label);
     } else {
@@ -2079,8 +2096,8 @@ class WorkspaceController extends ChangeNotifier {
     }
     await opened.storage.createDirectory('_system/clusters');
     await opened.storage.writeText(
-      '_system/clusters/names.json',
-      '${JsonEncoder.withIndent('  ').convert({'schema': 1, 'names': next})}\n',
+      path,
+      '${JsonEncoder.withIndent('  ').convert({...?all, 'schema': 1, 'names': next})}\n',
     );
     _clusterNames = next;
     notifyListeners();

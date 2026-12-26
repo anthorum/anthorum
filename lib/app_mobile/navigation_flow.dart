@@ -124,7 +124,7 @@ extension _NavigationFlow on _HomeScreenState {
       r'^#(?:tylog|anthorum)\.ref-note\s*\(\s*"((?:\\.|[^"\\])*)"',
     ).firstMatch(source.trim());
     if (match == null) return;
-    final target = match[1]!.replaceAllMapped(RegExp(r'\\(.)'), (m) => m[1]!);
+    final target = unescapeTypstString(match[1]!);
     final action = await showAppSheet<String>(
       context,
       builder: (context) => AppSheet(
@@ -274,10 +274,7 @@ extension _NavigationFlow on _HomeScreenState {
       r'^#(?:tylog|anthorum)\.ref-note\("((?:\\.|[^"])*)"',
     ).firstMatch(source);
     if (ref != null) {
-      final target = ref
-          .group(1)!
-          .replaceAll(r'\"', '"')
-          .replaceAll(r'\\', r'\');
+      final target = unescapeTypstString(ref.group(1)!);
       final heading = refNoteHeading(source);
       final passage = refNoteLabel(source);
       final resolution =
@@ -309,10 +306,7 @@ extension _NavigationFlow on _HomeScreenState {
       r'^#(?:tylog|anthorum)\.tag\("((?:\\.|[^"\\])*)"\)$',
     ).firstMatch(source)?.group(1);
     if (tag != null) {
-      await _showKnowledge(
-        initialQuery:
-            '#${tag.replaceAllMapped(RegExp(r'\\(.)'), (m) => m[1]!)}',
-      );
+      await _showKnowledge(initialQuery: '#${unescapeTypstString(tag)}');
       return;
     }
     if (allowEdit && protectedId != null) {

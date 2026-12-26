@@ -155,6 +155,9 @@ void main() {
             'Phase 1 Build · 1',
             'Pick sensors',
             'high',
+            // The counts beside the two titles.
+            '3',
+            '1',
             // The labels of the two menus share a line, then their values.
             'Status',
             'is any of',

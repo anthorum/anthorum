@@ -1,3 +1,5 @@
+import '../values.dart' show monthNames;
+
 enum ColumnType {
   text,
   number,
@@ -10,21 +12,6 @@ enum ColumnType {
   relation,
   entity,
 }
-
-const _months = [
-  'January',
-  'February',
-  'March',
-  'April',
-  'May',
-  'June',
-  'July',
-  'August',
-  'September',
-  'October',
-  'November',
-  'December',
-];
 
 final _url = RegExp(r'^https?://[^\s]+$', caseSensitive: false);
 final _email = RegExp(r'^[^\s@]+@[^\s@]+\.[^\s@]+$');
@@ -75,7 +62,9 @@ DateTime? parseTableDate(String value) {
   if (match != null) {
     day = int.parse(match[1]!);
     month =
-        _months.indexWhere((m) => m.toLowerCase() == match![2]!.toLowerCase()) +
+        monthNames.indexWhere(
+          (m) => m.toLowerCase() == match![2]!.toLowerCase(),
+        ) +
         1;
     year = int.parse(match[3]!);
   } else if ((match = RegExp(r'^(\d{4})-(\d{2})-(\d{2})$').firstMatch(text)) !=
@@ -116,7 +105,7 @@ String formatTableDate(DateTime date, List<String> columnValues) {
   final day = date.day.toString().padLeft(2, '0');
   if (format == 1) return '$year-$month-$day';
   if (format == 2) return '$day/$month/$year';
-  return '${date.day} ${_months[date.month - 1]} $year';
+  return '${date.day} ${monthNames[date.month - 1]} $year';
 }
 
 List<String> splitMultiSelect(String value) =>

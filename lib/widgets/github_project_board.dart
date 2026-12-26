@@ -2,8 +2,8 @@ import 'package:material_ui/material_ui.dart';
 import 'package:anthorum_core/anthorum_core.dart';
 import '../github/github_client.dart';
 import '../github/github_projects.dart';
-import 'constants.dart';
 import 'snack.dart';
+import 'ds/kanban.dart';
 import 'ds/load_view.dart';
 
 class GitHubProjectBoard extends StatefulWidget {
@@ -123,116 +123,49 @@ class _GitHubProjectBoardState extends State<GitHubProjectBoard> {
                 title: Text('Read-only: no permission to move cards'),
               ),
             Expanded(
-              child: SingleChildScrollView(
-                scrollDirection: Axis.horizontal,
-                child: Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    for (final column in board.columns)
-                      SizedBox(
-                        width: 260,
-                        child: Padding(
-                          padding: const EdgeInsets.all(kSpace8),
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.stretch,
-                            children: [
-                              Text(
-                                column.name,
-                                style: Theme.of(context).textTheme.titleMedium,
-                              ),
-                              Expanded(
-                                child: DragTarget<ProjectItem>(
-                                  onWillAcceptWithDetails: (_) =>
-                                      board.canMove && !busy,
-                                  onAcceptWithDetails: (details) =>
-                                      move(board, details.data, column),
-                                  builder: (context, candidates, rejected) =>
-                                      Container(
-                                        key: ValueKey(
-                                          'project-column-${column.id}',
-                                        ),
-                                        color: candidates.isEmpty
-                                            ? null
-                                            : Theme.of(
-                                                context,
-                                              ).colorScheme.primaryContainer,
-                                        child:
-                                            (itemsByStatus[column.id]
-                                                    ?.isEmpty ??
-                                                true)
-                                            ? const Padding(
-                                                padding: EdgeInsets.all(
-                                                  kSpace16,
-                                                ),
-                                                child: Text('No cards'),
-                                              )
-                                            : ListView.builder(
-                                                itemCount:
-                                                    itemsByStatus[column.id]!
-                                                        .length,
-                                                itemBuilder: (context, index) {
-                                                  final item =
-                                                      itemsByStatus[column
-                                                          .id]![index];
-                                                  final card = Card(
-                                                    child: ListTile(
-                                                      title: Text(item.title),
-                                                      subtitle: Text(
-                                                        [
-                                                          if (item.number !=
-                                                              null)
-                                                            '#${item.number}',
-                                                          if (item.repo != null)
-                                                            item.repo!,
-                                                        ].join(' · '),
-                                                      ),
-                                                      trailing: board.canMove
-                                                          ? _moveMenu(
-                                                              board,
-                                                              item,
-                                                            )
-                                                          : null,
-                                                    ),
-                                                  );
-                                                  if (!board.canMove) {
-                                                    return card;
-                                                  }
-                                                  return LongPressDraggable<
-                                                    ProjectItem
-                                                  >(
-                                                    data: item,
-                                                    feedback: Material(
-                                                      child: SizedBox(
-                                                        width: 240,
-                                                        child: ListTile(
-                                                          title: Text(
-                                                            item.title,
-                                                          ),
-                                                        ),
-                                                      ),
-                                                    ),
-                                                    childWhenDragging:
-                                                        const SizedBox(
-                                                          height: 48,
-                                                        ),
-                                                    child: card,
-                                                  );
-                                                },
-                                              ),
-                                      ),
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                      ),
-                  ],
-                ),
+              child: KanbanBoard(
+                columns: [
+                  for (final column in board.columns)
+                    _column(
+                      board,
+                      column,
+                      itemsByStatus[column.id] ?? const [],
+                    ),
+                ],
               ),
             ),
           ],
         );
       },
+    ),
+  );
+
+  KanbanColumn _column(
+    ProjectBoard board,
+    ProjectColumn column,
+    List<ProjectItem> items,
+  ) => KanbanColumn(
+    id: column.id ?? '',
+    title: column.name,
+    count: items.length,
+    hint: items.isEmpty ? const Text('No cards') : null,
+    itemCount: items.length,
+    canDrop: (_) => !busy,
+    onDrop: board.canMove
+        ? (item, _) => move(board, item as ProjectItem, column)
+        : null,
+    item: (_, i) => KanbanCard(
+      data: board.canMove ? items[i] : null,
+      child: ListTile(
+        title: Text(items[i].title),
+        subtitle: Text(
+          [
+            if (items[i].number != null) '#${items[i].number}',
+            ?items[i].repo,
+          ].join(' · '),
+        ),
+        trailing: board.canMove ? _moveMenu(board, items[i]) : null,
+      ),
     ),
   );
 }

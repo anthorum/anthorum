@@ -7,6 +7,7 @@ library;
 
 import 'dart:convert';
 
+import 'settings_file.dart';
 import 'storage.dart';
 
 const oldHelperName = 'tylog';
@@ -29,10 +30,8 @@ String helperName = oldHelperName;
 Future<void> loadHelperName(VaultStorage storage) async {
   var name = oldHelperName;
   try {
-    if (await storage.exists(helperNamePath)) {
-      final json = jsonDecode(await storage.readText(helperNamePath));
-      if (json is Map && json['name'] == newHelperName) name = newHelperName;
-    }
+    final json = await readSettingsMap(storage, helperNamePath);
+    if (json?['name'] == newHelperName) name = newHelperName;
   } catch (_) {
     // Written by hand or half synced: keep the name every version reads.
   }

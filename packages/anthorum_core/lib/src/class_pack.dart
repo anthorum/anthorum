@@ -8,7 +8,7 @@ import 'models.dart';
 import 'pictures.dart' show picturePaths, picturesField;
 import 'scanner.dart' show locateTypstCalls, taskField;
 import 'storage.dart';
-import 'values.dart' show escapeMarkup;
+import 'values.dart' show escapeMarkup, unescapeTypstString;
 
 class ClassPackSpec {
   const ClassPackSpec({
@@ -146,9 +146,7 @@ Future<ClassPack> buildClassPack(
     ).reversed) {
       final match = firstString.firstMatch(call.source);
       if (match == null) continue;
-      final target = match
-          .group(1)!
-          .replaceAllMapped(RegExp(r'\\(.)'), (m) => m[1]!);
+      final target = unescapeTypstString(match.group(1)!);
       if (call.name == 'tylog.attachment') {
         final path = target.startsWith('/') ? target.substring(1) : target;
         if (!plan.assetPaths.contains(path)) continue;

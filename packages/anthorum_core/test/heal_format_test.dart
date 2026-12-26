@@ -2,7 +2,6 @@ import 'package:test/test.dart';
 import 'package:anthorum_core/src/heal_actions.dart';
 import 'package:anthorum_core/src/heal_apply.dart';
 import 'package:anthorum_core/src/heal_detect.dart';
-import 'package:anthorum_core/src/heal_format.dart';
 import 'package:anthorum_core/src/heal_record.dart';
 import 'package:anthorum_core/src/models.dart';
 

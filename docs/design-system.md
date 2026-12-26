@@ -155,6 +155,8 @@ message: it goes to the app log and behind a Details button.
 | A failure caught by hand | `showError(ScaffoldMessenger.of(context), 'save the note', error, stack: stack)`; `errorText` (`lib/error_text.dart`) for a line that is not a snack |
 | Something that loads | `LoadView` (`lib/widgets/ds/load_view.dart`): spinner, content, or `AppEmptyState.error` with Try again. Not a `FutureBuilder`. |
 | Long work nobody may leave | `withProgress(context, 'Importing vault', (progress) => ...)` (`lib/widgets/progress_dialog.dart`): Back does not close it |
+| A file outside the vault | `writeFileAtomic` (`anthorum_core`, `storage.dart`): the old file or the new one, never half. `ownerOnly: true` for secrets, `writeFileAtomicSync` where the app may be gone the next moment. Inside a vault: `VaultStorage`. |
+| A settings file in the vault | `readSettingsMap`, `readSettingsJson` or `readMounts` before a save: a damaged file throws `UnreadableSettings` and is never saved over |
 | Typed values that Back would lose | `UnsavedGuard` (`lib/widgets/unsaved_guard.dart`): saves first, or asks. Open a guarded sheet with `enableDrag: false`. |
 
 The words after "Could not" are a verb with its object: 'save the note', not
@@ -202,6 +204,12 @@ for each kind and a check on the current one. `KindRow` keeps the list controls
 at the end of that row within `kListMaxWidth`. Filter chips follow below.
 The floating button runs the first action for the kind. Other creation actions
 live in the app bar’s ⋮ menu. Empty lists show an icon, a title and one sentence.
+
+### `KanbanBoard`
+The one Kanban of the app: columns side by side, each with its cards. A
+`KanbanColumn` builds only what is in view, from top to bottom: a `KanbanCard`
+(it can be dragged when it has data), a `KanbanPlace` (the gap a card can drop
+into) or a `KanbanLine` (a group's heading). Never build columns by hand.
 
 ### `LibraryToolbar` and `LibraryFilterChip`
 `AppSearchField`, optional trailing sort and group buttons, and one scrolling

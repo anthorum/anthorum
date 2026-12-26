@@ -4763,7 +4763,7 @@ void main() {
     await saveNamed('Failed', 'three');
     expect(find.text('First'), findsOneWidget);
     expect(find.text('Failed'), findsNothing);
-    expect(find.textContaining('Could not save search'), findsOneWidget);
+    expect(find.textContaining('Could not save the search'), findsOneWidget);
   });
 
   testWidgets('saved-search controls stay locked during a delayed write', (

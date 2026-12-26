@@ -34,4 +34,19 @@ void main() {
     expect(hits.length, RecentWrites.maxPages);
     expect(hits.first.path, 'notes/${RecentWrites.maxPages + 4}.typ');
   });
+
+  test('a page written again is found by its new title and tag', () {
+    final writes = RecentWrites()
+      ..add(
+        'notes/a.typ',
+        '#show: anthorum.note.with(id: "a", title: "Tea")\n',
+      );
+    expect(writes.search('tea').single.title, 'Tea');
+    writes.add(
+      'notes/a.typ',
+      '#show: anthorum.note.with(id: "a", title: "Milk", tags: ("trip",))\n',
+    );
+    expect(writes.search('tea'), isEmpty);
+    expect(writes.search('milk', tag: 'trip').single.title, 'Milk');
+  });
 }

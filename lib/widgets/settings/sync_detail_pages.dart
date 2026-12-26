@@ -10,7 +10,7 @@ import '../../p2p/sync_overview.dart';
 import '../../sync_notices.dart';
 import '../app_icons.dart';
 import '../constants.dart';
-import '../date_format.dart';
+import '../../date_format.dart';
 import '../remove_asks.dart';
 import '../ds/app_section.dart';
 import '../ds/app_tile.dart';

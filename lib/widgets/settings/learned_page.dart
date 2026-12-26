@@ -23,7 +23,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../workspace_controller.dart';
 import '../app_icons.dart';
 import '../constants.dart';
-import '../date_format.dart';
+import '../../date_format.dart';
 import '../ds/app_empty_state.dart';
 import '../ds/app_section.dart';
 import '../ds/app_tile.dart';
@@ -267,9 +267,16 @@ class _LearnedPageState extends State<LearnedPage> {
         if (mounted) _say(problem);
         return;
       }
-    } on Object catch (error) {
+    } on Object catch (error, stack) {
       putBack();
-      if (mounted) _say('Could not save: $error');
+      if (mounted) {
+        showError(
+          ScaffoldMessenger.of(context),
+          'save this',
+          error,
+          stack: stack,
+        );
+      }
       return;
     }
     if (!mounted) return;
@@ -287,8 +294,15 @@ class _LearnedPageState extends State<LearnedPage> {
         try {
           await restore();
           putBack();
-        } on Object catch (error) {
-          if (mounted) _say('Could not save: $error');
+        } on Object catch (error, stack) {
+          if (mounted) {
+            showError(
+              ScaffoldMessenger.of(context),
+              'save this',
+              error,
+              stack: stack,
+            );
+          }
         }
       },
     );

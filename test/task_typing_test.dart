@@ -10,7 +10,7 @@ import 'package:anthorum/vault.dart';
 import 'package:anthorum/workspace_controller.dart';
 import 'package:anthorum/task_scheduler.dart' show TaskScheduler;
 import 'package:anthorum/task_scheduler.dart' show validateTaskRecurrences;
-import 'package:anthorum/widgets/date_format.dart';
+import 'package:anthorum/date_format.dart';
 import 'package:anthorum_core/anthorum_core.dart';
 
 void main() {

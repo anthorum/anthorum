@@ -3,6 +3,8 @@ import 'dart:convert';
 import 'package:anthorum_core/anthorum_core.dart';
 import 'package:anthorum_core/values.dart';
 
+import 'diagnostics/app_log.dart';
+
 enum ReviewQueueType {
   mentions('Enrich mentions'),
   audio('Tasks and dates'),
@@ -32,7 +34,8 @@ class HealthFinding {
   String get label => format?.message ?? healthCodeText(code);
 }
 
-const kProtectedHealthReason = 'Protected folder (thesis): fix in Hermes';
+const kProtectedHealthReason =
+    'This folder is protected. Change the note in the app that owns it.';
 
 /// Splits findings into open ones and those under a protected folder (W67.D-6).
 ({List<HealthFinding> open, List<HealthFinding> protected}) splitProtected(
@@ -115,11 +118,22 @@ Future<List<HealthFinding>> _loadHealthReport(VaultStorage storage) async {
           .map((file) => file.path)
           .toList()
         ..sort();
-  if (reports.isEmpty) return [];
-  final report = jsonDecode(await storage.readText(reports.last)) as Map;
+  // A report that a sync has only half brought is no report yet: the one
+  // before it counts.
+  var issues = const <Object?>[];
+  for (final (i, path) in reports.reversed.indexed) {
+    try {
+      final report = jsonDecode(await storage.readText(path)) as Map;
+      issues = report['issues'] as List;
+      break;
+    } catch (error, stack) {
+      if (i == reports.length - 1) rethrow; // No report can be read.
+      AppLog.instance?.record('read the health report', error, stack);
+    }
+  }
   final findings = <HealthFinding>[];
   final sources = <String, String?>{};
-  for (final issue in report['issues'] as List) {
+  for (final issue in issues) {
     if (issue is! Map || issue['path'] is! String || issue['code'] is! String) {
       continue;
     }
@@ -228,71 +242,13 @@ Future<List<OcrReviewRow>> loadOcrReviewRows(
   int limit = 20,
   ActionableSidecarSummary? summary,
 }) async {
-  if (summary != null) {
-    return summary.ocr(
-      storage,
-      mounts,
-      decisions,
-      offset: offset,
-      limit: limit,
-    );
-  }
-  final decided = decisions
-      .where(
-        (d) =>
-            d.source == 'ocr' &&
-            (d.action == 'accepted' || d.action == 'rejected'),
-      )
-      .map((d) => d.item)
-      .toSet();
-  final result = <OcrReviewRow>[];
-  for (final mount in mounts) {
-    final root = 'ext/$mount';
-    try {
-      var template = mount;
-      var created = '';
-      try {
-        final manifest =
-            jsonDecode(await storage.readText('$root/manifest.json')) as Map;
-        if (manifest['template_id'] is String) {
-          template = manifest['template_id'] as String;
-        }
-        if (manifest['created'] is String) {
-          created = manifest['created'] as String;
-        }
-      } catch (_) {}
-      final text = await storage.readText('$root/rows.jsonl');
-      for (final line in const LineSplitter().convert(text)) {
-        try {
-          final row = jsonDecode(line) as Map;
-          final hash = row['source_photo_hash'];
-          final fields = row['fields'];
-          if (row['review'] != true ||
-              hash is! String ||
-              hash.isEmpty ||
-              fields is! Map) {
-            continue;
-          }
-          final id = 'ocr:$mount:$hash';
-          if (decided.contains(id)) continue;
-          result.add(
-            OcrReviewRow(
-              id,
-              template,
-              created,
-              fields.entries
-                  .map((e) {
-                    final field = e.value;
-                    return '${e.key}: ${field is Map ? field['value'] : field}';
-                  })
-                  .join('\n'),
-            ),
-          );
-        } catch (_) {}
-      }
-    } catch (_) {}
-  }
-  return _page(result, offset, limit);
+  return (summary ?? ActionableSidecarSummary()).ocr(
+    storage,
+    mounts,
+    decisions,
+    offset: offset,
+    limit: limit,
+  );
 }
 
 /// An Incoming "Add task" / "Add to agenda" item from an audio or screenshot
@@ -588,10 +544,7 @@ Future<List<AudioProposal>> loadAudioProposals(
   int limit = 20,
   ActionableSidecarSummary? summary,
 }) async {
-  if (summary != null) {
-    return summary.audio(storage, decisions, offset: offset, limit: limit);
-  }
-  return ActionableSidecarSummary().audio(
+  return (summary ?? ActionableSidecarSummary()).audio(
     storage,
     decisions,
     offset: offset,
@@ -740,8 +693,9 @@ String applyFillDraft(String source, FillDraft draft) {
       '\n\n== ${escapeMarkup(entry.key)}\n\n${escapeMarkup(entry.value)}',
     );
   }
-  if (draft.sources.isNotEmpty && !has('Источники')) {
-    buffer.write('\n\n== Источники\n');
+  // Older versions wrote the heading in Russian.
+  if (draft.sources.isNotEmpty && !has('Sources') && !has('Источники')) {
+    buffer.write('\n\n== Sources\n');
     for (final url in draft.sources) {
       buffer.write('\n- #link(${typstString(url)})');
     }

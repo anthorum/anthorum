@@ -5,7 +5,7 @@ library;
 
 import 'package:anthorum_core/models.dart';
 import 'package:anthorum_core/scanner.dart' show PagePart;
-import 'text_fold.dart';
+import 'package:anthorum_core/values.dart' show foldAccents;
 
 enum AutocompleteTriggerKind { mention, command, wikiLink, tag }
 

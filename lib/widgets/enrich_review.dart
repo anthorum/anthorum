@@ -108,6 +108,15 @@ class EnrichReview extends StatefulWidget {
 
 class _EnrichReviewState extends State<EnrichReview> {
   bool _busy = false;
+
+  /// Built once for a list of pages: every row looks its page up.
+  late Map<String, NoteRef> _pageById = _byId();
+
+  // The first page wins, as in the list.
+  Map<String, NoteRef> _byId() => {
+    for (final page in widget.pages.reversed) page.id: page,
+  };
+
   String? _busyCardKey;
   final Set<String> _skipped = {};
   final Set<EnrichDecision> _hidden = {};
@@ -132,6 +141,7 @@ class _EnrichReviewState extends State<EnrichReview> {
   @override
   void didUpdateWidget(covariant EnrichReview oldWidget) {
     super.didUpdateWidget(oldWidget);
+    if (!identical(oldWidget.pages, widget.pages)) _pageById = _byId();
     if (oldWidget.decisions != widget.decisions ||
         oldWidget.loans != widget.loans ||
         oldWidget.source != widget.source) {
@@ -309,10 +319,7 @@ class _EnrichReviewState extends State<EnrichReview> {
   Widget _row(EnrichLineCard card, EnrichCardRow row) {
     final scheme = Theme.of(context).colorScheme;
     final target = row.target;
-    final fullTarget = target == null
-        ? null
-        : widget.pages.where((page) => page.id == target.id).firstOrNull ??
-              target;
+    final fullTarget = target == null ? null : _pageById[target.id] ?? target;
     final reason = fullTarget == null
         ? null
         : enrichRowReason(row.surface, fullTarget);
@@ -884,141 +891,125 @@ class _EnrichReviewState extends State<EnrichReview> {
       context,
       isScrollControlled: true,
       builder: (context) => StatefulBuilder(
-        builder: (context, setState) => Padding(
-          padding: EdgeInsets.only(
-            bottom: MediaQuery.viewInsetsOf(context).bottom,
-          ),
-          child: SizedBox(
-            height: MediaQuery.sizeOf(context).height * .7,
-            child: AppSheet.body(
-              title: decision.choose
-                  ? 'Which \u201c${mention.surface}\u201d?'
-                  : 'Who is ${mention.surface}?',
-              subtitle: mention.line > 0 && mention.line <= lines.length
-                  ? lines[mention.line - 1]
-                  : null,
-              child: Column(
-                children: [
-                  if (searching)
-                    Row(
-                      children: [
-                        IconButton(
-                          tooltip: 'Back to suggestions',
-                          icon: const Icon(Icons.arrow_back),
-                          onPressed: () => setState(() {
-                            searching = false;
-                            query = '';
-                          }),
-                        ),
-                        Expanded(
-                          child: TextField(
-                            autofocus: true,
-                            decoration: const InputDecoration(
-                              labelText: 'Search pages',
-                            ),
-                            onChanged: (value) => setState(() => query = value),
-                          ),
-                        ),
-                      ],
-                    ),
-                  Expanded(
-                    child: ListView(
-                      children: [
-                        for (final page
-                            in searching && !decision.choose
-                                ? widget.pages.where(
-                                    (page) =>
-                                        isEnrichTarget(page, kindOntology) &&
-                                        (page.title.toLowerCase().contains(
-                                              query.toLowerCase(),
-                                            ) ||
-                                            page.aliases.any(
-                                              (alias) =>
-                                                  alias.toLowerCase().contains(
-                                                    query.toLowerCase(),
-                                                  ),
-                                            )),
-                                  )
-                                : decision.candidates.map(
-                                    (candidate) => candidate.note,
-                                  ))
-                          ListTile(
-                            leading: Icon(switch (page.kind) {
-                              'website' => Icons.language,
-                              'event' => Icons.event_outlined,
-                              _ => iconForKind(page.kind),
+        builder: (context, setState) {
+          Widget pageTile(NoteRef page) => ListTile(
+            leading: Icon(switch (page.kind) {
+              'website' => Icons.language,
+              'event' => Icons.event_outlined,
+              _ => iconForKind(page.kind),
+            }),
+            title: Text(
+              decision.choose
+                  ? enrichTargetLabel(
+                      page.title.replaceFirst(
+                        RegExp('\\s+${RegExp.escape(page.id)}\$'),
+                        '',
+                      ),
+                      page.properties['color'],
+                    )
+                  : page.title,
+            ),
+            subtitle: _candidateDetails(page, decision),
+            onTap: () => Navigator.pop(context, page),
+          );
+          final search = searching && !decision.choose;
+          final wanted = query.trim().toLowerCase();
+          final rows = [
+            if (!search)
+              for (final candidate in decision.candidates) candidate.note
+            else if (wanted.isNotEmpty)
+              for (final page in widget.pages)
+                if (isEnrichTarget(page, kindOntology) &&
+                    [
+                      page.title,
+                      ...page.aliases,
+                    ].any((name) => name.toLowerCase().contains(wanted)))
+                  page,
+          ];
+          final after = <Widget>[
+            if (search && wanted.isEmpty)
+              const ListTile(title: Text('Search by page title or alias'))
+            else if (search && rows.isEmpty)
+              const ListTile(title: Text('No matching pages')),
+            if (!searching && !decision.choose) ...[
+              ListTile(
+                title: const Text('Other page…'),
+                onTap: () => setState(() => searching = true),
+              ),
+              ListTile(
+                title: const Text('Not a person/ignore'),
+                onTap: () async {
+                  Navigator.pop(context);
+                  _busyCardKey = cardKey;
+                  await _batch(() async {
+                    await widget.onIgnore(mention);
+                  });
+                },
+              ),
+              ListTile(
+                title: const Text('New page'),
+                onTap: () async {
+                  Navigator.pop(context);
+                  _busyCardKey = cardKey;
+                  await _batch(() async {
+                    await widget.onCreate(mention);
+                  });
+                },
+              ),
+            ],
+          ];
+          return Padding(
+            padding: EdgeInsets.only(
+              bottom: MediaQuery.viewInsetsOf(context).bottom,
+            ),
+            child: SizedBox(
+              height: MediaQuery.sizeOf(context).height * .7,
+              child: AppSheet.body(
+                title: decision.choose
+                    ? 'Which \u201c${mention.surface}\u201d?'
+                    : 'Who is ${mention.surface}?',
+                subtitle: mention.line > 0 && mention.line <= lines.length
+                    ? lines[mention.line - 1]
+                    : null,
+                child: Column(
+                  children: [
+                    if (searching)
+                      Row(
+                        children: [
+                          IconButton(
+                            tooltip: 'Back to suggestions',
+                            icon: const Icon(Icons.arrow_back),
+                            onPressed: () => setState(() {
+                              searching = false;
+                              query = '';
                             }),
-                            title: Text(
-                              decision.choose
-                                  ? enrichTargetLabel(
-                                      page.title.replaceFirst(
-                                        RegExp(
-                                          '\\s+${RegExp.escape(page.id)}\$',
-                                        ),
-                                        '',
-                                      ),
-                                      page.properties['color'],
-                                    )
-                                  : page.title,
+                          ),
+                          Expanded(
+                            child: TextField(
+                              autofocus: true,
+                              decoration: const InputDecoration(
+                                labelText: 'Search pages',
+                              ),
+                              onChanged: (value) =>
+                                  setState(() => query = value),
                             ),
-                            subtitle: _candidateDetails(page, decision),
-                            onTap: () => Navigator.pop(context, page),
                           ),
-                        if (searching && !decision.choose && query.isEmpty)
-                          const ListTile(
-                            title: Text('Search by page title or alias'),
-                          ),
-                        if (searching &&
-                            !decision.choose &&
-                            query.isNotEmpty &&
-                            !widget.pages.any(
-                              (page) =>
-                                  isEnrichTarget(page, kindOntology) &&
-                                  (page.title.toLowerCase().contains(
-                                        query.toLowerCase(),
-                                      ) ||
-                                      page.aliases.any(
-                                        (alias) => alias.toLowerCase().contains(
-                                          query.toLowerCase(),
-                                        ),
-                                      )),
-                            ))
-                          const ListTile(title: Text('No matching pages')),
-                        if (!searching && !decision.choose)
-                          ListTile(
-                            title: const Text('Other page…'),
-                            onTap: () => setState(() => searching = true),
-                          ),
-                        if (!searching && !decision.choose)
-                          ListTile(
-                            title: const Text('Not a person/ignore'),
-                            onTap: () async {
-                              Navigator.pop(context);
-                              _busyCardKey = cardKey;
-                              await _batch(() async {
-                                await widget.onIgnore(mention);
-                              });
-                            },
-                          ),
-                        if (!searching && !decision.choose)
-                          ListTile(
-                            title: const Text('New page'),
-                            onTap: () async {
-                              Navigator.pop(context);
-                              _busyCardKey = cardKey;
-                              await _batch(() async {
-                                await widget.onCreate(mention);
-                              });
-                            },
-                          ),
-                      ],
+                        ],
+                      ),
+                    Expanded(
+                      child: ListView.builder(
+                        itemCount: rows.length + after.length,
+                        itemBuilder: (context, i) => i < rows.length
+                            ? pageTile(rows[i])
+                            : after[i - rows.length],
+                      ),
                     ),
-                  ),
-                ],
+                  ],
+                ),
               ),
             ),
-          ),
-        ),
+          );
+        },
       ),
     );
     if (chosen != null) {
