@@ -70,7 +70,9 @@ void main() {
         .position
         .pixels;
     expect(offset(), 0);
-    final start = tester.getCenter(find.text('A task'));
+    // The middle of the card is out of view at this width.
+    final start =
+        tester.getTopLeft(find.text('A task')) + const Offset(8, 8);
     final gesture = await tester.startGesture(start);
     await tester.pump(const Duration(milliseconds: 600));
     await gesture.moveTo(Offset(390, start.dy));
