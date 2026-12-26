@@ -163,6 +163,38 @@ void main() {
     expect(await storage.exists('ext/pack/Other.typ'), isFalse);
   });
 
+  test('a link in a read-only extension page does not stop a rename', () async {
+    await seed();
+    const linking = 'ext/pack/page.typ';
+    await storage.writeText(
+      linking,
+      'See #tylog.ref-note("проаерка")[проаерка]\n',
+    );
+    final before = await storage.readText(linking);
+    // The extension page comes before the others.
+    workspace.index = VaultIndex(
+      notesByPath: {
+        linking: scanNote(linking, before),
+        ...workspace.index!.notesByPath,
+      },
+      backlinksByTarget: {
+        'notes/old-stem.typ': [
+          linking,
+          'notes/title-ref.typ',
+          'notes/stem-ref.typ',
+        ],
+      },
+    );
+    workspace.linkResolver = LinkResolver(workspace.index!.notes);
+    final result = await workspace.renameNote('notes/old-stem.typ', 'New');
+    expect(result.succeeded, isTrue, reason: result.message);
+    expect(await storage.readText(linking), before);
+    expect(
+      await storage.readText('notes/title-ref.typ'),
+      contains('ref-note("New"'),
+    );
+  });
+
   test('rename keeps computed values, unknown fields and escapes', () async {
     const header =
         '#import "/_system/tylog.typ" as tylog\n'

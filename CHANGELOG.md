@@ -77,6 +77,7 @@ their history is in the commit log and the GitHub release notes.
 - A page file renamed only in upper and lower case ("Page" to "page") gets the new name on your other devices too. Before, such a rename could stop the sync between two paired devices.
 - Text that was not saved when the app closed no longer replaces a page that changed since: the newer page stays, and your unsaved copy waits on the conflict screen.
 - A page rename that was cut off when the app closed is finished at the next start, so every link gets the new title.
+- Renaming a page that a read-only extension page links to no longer stops with an error before all your links have the new title.
 - Decisions recorded at the same moment, by several agents or commands, now each keep their own record and their accepted state.
 - Android: when a shared file cannot be read, the app says so. The launcher's Record audio shortcut of a test build opens that build, not the real app. A long list of new screenshots is sent in parts, so a small phone does not run out of memory.
 - Android: many screenshots added in the same second all reach the device that reads them, for example after pictures were copied to the phone.
