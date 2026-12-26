@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:math';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:anthorum/nextcloud_sync/line_merge.dart';
@@ -202,6 +203,75 @@ void main() {
     test('nothing but the name differs: the new name stays', () {
       expect(merge(old, converted), converted);
       expect(merge(converted, old), converted);
+    });
+  });
+
+  group('a long page', () {
+    // 2026-12-26: a board of 3,560 lines got a new date on one device and five
+    // other lines on the other, and stopped as a conflict for its length.
+    List<String> board() => [
+      for (var i = 0; i < 700; i++) ...[
+        '#anthorum.task(',
+        '  id: "t-$i",',
+        '  status: "todo",',
+        '  scheduled: "2026-12-24",',
+        ')',
+      ],
+    ];
+    const path = 'projects/board.typ';
+    String text(List<String> lines) => '${lines.join('\n')}\n';
+
+    test('edits in different places are all kept', () {
+      final random = Random(7);
+      for (var round = 0; round < 5; round++) {
+        final base = board();
+        final local = [...base];
+        final remote = [...base];
+        final both = [...base];
+        // Every task belongs to one side, from the last to the first, so that
+        // added and removed lines don't move what comes next.
+        for (var task = 699; task >= 0; task -= 1 + random.nextInt(9)) {
+          final side = random.nextBool() ? local : remote;
+          for (final lines in [side, both]) {
+            final at = lines.indexOf('  id: "t-$task",');
+            switch (task % 3) {
+              case 0:
+                lines[at + 1] = '  status: "doing",';
+              case 1:
+                lines.removeAt(at + 2);
+              default:
+                lines.insert(at + 1, '  note: "new $task",');
+            }
+          }
+        }
+        final merged = merge(
+          text(local),
+          text(remote),
+          path: path,
+          base: text(base),
+        );
+        expect(merged, text(both), reason: 'round $round');
+      }
+    });
+
+    test('one line changed on both sides stays a conflict', () {
+      final local = board()..[1702] = '  status: "doing",';
+      final remote = board()..[1702] = '  status: "done",';
+      expect(
+        merge(text(local), text(remote), path: path, base: text(board())),
+        isNull,
+      );
+    });
+
+    test('two pages with little in common stay a conflict', () {
+      expect(
+        merge(
+          text([for (var i = 0; i < 2500; i++) 'mine $i']),
+          text([for (var i = 0; i < 2500; i++) 'theirs $i']),
+          path: path,
+        ),
+        isNull,
+      );
     });
   });
 

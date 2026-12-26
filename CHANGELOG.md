@@ -26,6 +26,7 @@ their history is in the commit log and the GitHub release notes.
 
 ### Fixed
 
+- Sync: a long page (over about 2,000 lines, such as a big board) that two devices changed in different places is merged like a short one, instead of stopping on "both copies changed". One that already waits settles by itself.
 - Search answers sooner: it no longer waits until its own file is written after each change, a phone keeps the search index for 5 minutes instead of one, and opening Search or typing one letter is about twice as fast.
 - A change to one page is in the lists and in Search sooner in a large vault: the pass after it no longer reads every line of every page again (2.9 s became 0.9 s on 15,000 made-up pages), and a search asked meanwhile waits 0.4 s instead of 2.
 - Text on a page that can't be saved (a read-only folder, a full disk) is kept on the device while you type. Before, it was gone when the app was stopped without a normal quit.
