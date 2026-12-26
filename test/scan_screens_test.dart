@@ -6,14 +6,17 @@ import 'dart:typed_data';
 import 'package:flutter/services.dart' show LogicalKeyboardKey;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:anthorum/scan/scan_camera.dart';
 import 'package:anthorum/scan/scan_capture.dart';
+import 'package:anthorum/scan/scan_keep.dart';
 import 'package:anthorum/scan/scan_review.dart';
 import 'package:anthorum/scan/scan_screens.dart';
 import 'package:anthorum/scan/scan_words.dart';
 import 'package:anthorum/widgets/ds/library_toolbar.dart';
 import 'package:anthorum/widgets/picture_split.dart';
 import 'package:anthorum_core/anthorum_core.dart';
-import 'package:anthorum_scan/anthorum_scan.dart' show RgbaImage, encodeJpeg;
+import 'package:anthorum_scan/anthorum_scan.dart'
+    show Quad, RgbaImage, ScanResult, encodeJpeg;
 
 import 'support/settle.dart';
 import 'support/temp_dir.dart';
@@ -761,6 +764,100 @@ void main() {
     await tester.runAsync(() => deleteTempDir(root));
   });
 
+  testWidgets('a taken page is on disk before it is flattened', (tester) async {
+    late Directory root;
+    late ScanArchive archive;
+    late ScanCollection forms;
+    final photo = encodeJpeg(
+      RgbaImage(Uint8List.fromList(List.filled(64 * 64 * 4, 200)), 64, 64),
+    );
+    await tester.runAsync(() async {
+      root = await Directory.systemTemp.createTemp('scan-raw');
+      archive = ScanArchive(LocalVaultStorage(root));
+      forms = await archive.createCollection('Forms');
+    });
+    Widget screen() => MaterialApp(
+      home: CollectionScreen(
+        key: UniqueKey(),
+        archive: archive,
+        collection: forms,
+        cameraFactory: _Camera.new,
+      ),
+    );
+    await tester.pumpWidget(screen());
+    await settleUntil(
+      tester,
+      () => find.text('No scans yet').evaluate().isNotEmpty,
+    );
+    await tester.tap(find.byTooltip('Scan'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
+    final camera = tester.widget<CaptureScreen>(find.byType(CaptureScreen));
+    // The app stops here: the flat page never comes.
+    unawaited(
+      camera.onSave(
+        PendingScan(
+          () => Completer<ScanResult>().future,
+          photo: photo,
+          quad: Quad.frame(64, 64),
+        ),
+      ),
+    );
+    final kept = Directory('${root.path}/.anthorum/scan-unsaved/${forms.id}');
+    bool onDisk() =>
+        kept.existsSync() &&
+        kept.listSync().any((f) => f.path.endsWith('.photo.jpg'));
+    await settleUntil(tester, onDisk);
+    expect(onDisk(), isTrue);
+
+    await tester.pumpWidget(const SizedBox());
+    ScanKeep.newRun();
+    await tester.pumpWidget(screen());
+    await settleUntilAsync(
+      tester,
+      () async => (await archive.scans(forms.id)).isNotEmpty,
+    );
+    await settleUntil(tester, () => kept.listSync().isEmpty);
+    expect(kept.listSync(), isEmpty);
+    expect(await tester.runAsync(() => archive.scans(forms.id)), hasLength(1));
+    await tester.pumpWidget(const SizedBox());
+    await _summariesSaved(tester, archive);
+    await tester.runAsync(() => deleteTempDir(root));
+  });
+
+  testWidgets('a kept page that is already stored is stored once', (
+    tester,
+  ) async {
+    late Directory root;
+    late ScanArchive archive;
+    late ScanCollection forms;
+    final photo = encodeJpeg(
+      RgbaImage(Uint8List.fromList(List.filled(64 * 64 * 4, 200)), 64, 64),
+    );
+    await tester.runAsync(() async {
+      root = await Directory.systemTemp.createTemp('scan-once');
+      archive = ScanArchive(LocalVaultStorage(root));
+      forms = await archive.createCollection('Forms');
+      final keep = ScanKeep(archive.storage);
+      final kept = await keep.page(forms.id, photo, Quad.frame(64, 64));
+      // Stored, and the app stopped before the kept files went.
+      await archive.addScan(forms, original: photo, page: photo, id: kept.id);
+    });
+    ScanKeep.newRun();
+    await tester.pumpWidget(
+      MaterialApp(
+        home: CollectionScreen(archive: archive, collection: forms),
+      ),
+    );
+    final kept = Directory('${root.path}/.anthorum/scan-unsaved/${forms.id}');
+    await settleUntil(tester, () => kept.listSync().isEmpty);
+    expect(kept.listSync(), isEmpty);
+    expect(await tester.runAsync(() => archive.scans(forms.id)), hasLength(1));
+    await tester.pumpWidget(const SizedBox());
+    await _summariesSaved(tester, archive);
+    await tester.runAsync(() => deleteTempDir(root));
+  });
+
   testWidgets('typed corrections are back after Next and after leaving', (
     tester,
   ) async {
@@ -861,6 +958,27 @@ void main() {
     await tester.pumpWidget(const SizedBox());
     await tester.runAsync(() => deleteTempDir(root));
   });
+}
+
+class _Camera implements ScanCamera {
+  @override
+  Stream<GrayFrame> get frames => const Stream.empty();
+  @override
+  Future<void> start() async {}
+  @override
+  Widget preview() => const SizedBox.shrink();
+  @override
+  Future<Uint8List> takePicture() async => Uint8List(0);
+  @override
+  Future<void> resume() async {}
+  @override
+  Future<bool> setTorch(bool on) async => true;
+  @override
+  Future<List<double>> zoomSteps() async => const [1];
+  @override
+  Future<void> setZoom(double level) async {}
+  @override
+  Future<void> dispose() async {}
 }
 
 /// Deleting waits for [gate].

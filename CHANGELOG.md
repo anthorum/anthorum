@@ -62,6 +62,7 @@ their history is in the commit log and the GitHub release notes.
 - The page preview always shows the newest text: a slow older version no longer replaces it.
 - `datetime.today()` in a note gives today's date where you are, also around midnight.
 - A fault inside the Typst engine shows as an error on the page and no longer closes the app.
+- A scanned or imported page is kept from the moment you press Save page, and comes back if the app closes before it is stored.
 - The last moment of a voice recording is kept, and a damaged sound file no longer breaks its page.
 - Removing a paired device ends its connection at once, also one in the middle of a transfer.
 - Windows: starting a new version no longer takes files from an older one that still runs, and two starts at once don't get in each other's way. The preview pane in Explorer says in plain words when it can't show a note.
