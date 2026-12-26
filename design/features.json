@@ -1126,6 +1126,7 @@
         "packages/anthorum_core/lib/src/extension_registry.dart",
         "packages/anthorum_core/lib/src/extension_settings.dart",
         "registry/index.json",
+        "packages/anthorum_ui/lib/extension_boards.dart",
         "packages/anthorum_ui/lib/extension.dart",
         "tool/leave_out.py"
       ]
