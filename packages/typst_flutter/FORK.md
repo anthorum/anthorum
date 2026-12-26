@@ -8,7 +8,7 @@ Local changes, from `git log` (high level):
 
 - Rust bridge additions (for example `api/markdown_import.rs`), so the bridge content hash differs from upstream's. The native library must be built from this source; see `tool/setup_typst_native.sh` and `tool/assert_source_built.sh`.
 - Unused upstream generality and dependencies removed (`equatable`, `http`).
-- Native embeddings (ONNX on Apple-silicon macOS and arm64 Android), P2P folder-transfer harness, and a Windows plugin folder.
+- Native embeddings (ONNX on Apple-silicon macOS and arm64 Android) and a Windows plugin folder.
 - Bundled Libertinus Serif Bold, Italic and BoldItalic fonts in the Typst engine.
 - Flutter 3.50 migration and pinned flutter_rust_bridge 2.12.0.
 
@@ -20,4 +20,4 @@ the libraries in `.typst_flutter_prebuilt/`. Do not rely on
 `dart run typst_flutter:setup` alone: the upstream library lacks this fork's
 bridge and fails to start ("Content hash Dart vs Rust out of sync"). Dispose
 compilers and documents when done. The `p2p` Cargo feature is in shipped
-builds; `p2p-harness` is optional.
+builds.

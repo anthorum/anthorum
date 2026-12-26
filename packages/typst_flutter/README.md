@@ -45,7 +45,6 @@ try {
 | Feature | Default | Adds |
 |---|---|---|
 | `p2p` | on | Sync between paired devices ([guide](../../docs/dev/p2p.md)) |
-| `p2p-harness` | off | A transfer for measurements; never in a release |
 
 Embeddings run on Macs with Apple silicon and on 64-bit Android phones. Elsewhere the call returns an error.
 

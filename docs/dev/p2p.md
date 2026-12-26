@@ -39,4 +39,4 @@ Devices on one network find each other there. Otherwise iroh tries a direct rout
 
 ## Testing
 
-`test/p2p/` and `test/p2p_*` run without a network. The Rust side is tested with `cargo test` in `packages/typst_flutter/rust`. The feature `p2p-harness` adds a scratch transfer for measurements; `tool/assert_source_built.sh` fails a release that contains it.
+`test/p2p/` and `test/p2p_*` run without a network. The Rust side is tested with `cargo test` in `packages/typst_flutter/rust`.

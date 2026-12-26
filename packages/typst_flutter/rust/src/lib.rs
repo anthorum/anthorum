@@ -17,9 +17,6 @@ mod p2p_node;
 #[cfg(not(feature = "p2p"))]
 mod p2p_stub;
 
-#[cfg(all(test, feature = "p2p-harness"))]
-mod p2p_harness_tests;
-
 #[cfg(all(target_os = "android", feature = "p2p"))]
 #[unsafe(no_mangle)]
 pub extern "system" fn Java_org_anthorum_app_MainActivity_initP2p(

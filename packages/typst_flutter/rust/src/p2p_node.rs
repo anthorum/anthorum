@@ -51,8 +51,7 @@ fn parse_id(id: &str) -> Result<EndpointId, PeerError> {
         .map_err(|e| fail(PeerErrorKind::Failed, format!("Invalid node id: {e}")))
 }
 
-/// `direct`, `relay` or `offline`, from the selected path as `p2p_folder`
-/// samples it.
+/// `direct`, `relay` or `offline`, from the selected path.
 fn route_of(conn: &Connection) -> &'static str {
     if conn.close_reason().is_some() {
         return "offline";
@@ -82,7 +81,7 @@ pub(crate) fn is_local(addr: &TransportAddr) -> bool {
     }
 }
 
-/// Logs the selected route whenever it changes, as `p2p_folder` does.
+/// Logs the selected route whenever it changes.
 fn observe_route(conn: Connection) {
     tokio::spawn(async move {
         let peer = conn.remote_id().fmt_short().to_string();

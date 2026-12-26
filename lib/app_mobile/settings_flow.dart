@@ -667,39 +667,6 @@ extension _SettingsFlow on _HomeScreenState {
     }
   }
 
-  Future<void> _openCitation(ChunkCitation citation) async {
-    final v = vault;
-    if (citation.sourceKind == 'note') {
-      return;
-    }
-    if (v == null ||
-        citation.sourceKind != 'pdf' ||
-        !isSafeVaultPath(citation.sourceLocator) ||
-        !citation.sourceLocator.toLowerCase().endsWith('.pdf')) {
-      return;
-    }
-    try {
-      final bytes = await v.storage.readBytes(citation.sourceLocator);
-      final entry = workspace.entry;
-      final db = entry == null ? null : await _databaseForVault(entry);
-      if (!mounted || vault != v || db == null) return;
-      await Navigator.of(context).push<void>(
-        MaterialPageRoute(
-          builder: (_) => PdfReaderScreen(
-            bytes: bytes,
-            path: citation.sourceLocator,
-            database: db,
-            initialSourceVersionId: citation.sourceVersionId,
-            initialStartOffset: citation.startOffset,
-            initialEndOffset: citation.endOffset,
-          ),
-        ),
-      );
-    } catch (error, stack) {
-      _failed('open the quoted page', error, stack);
-    }
-  }
-
   Future<String?> _resolveCitationPath(
     ChunkCitation citation,
     VaultIndex ix,
