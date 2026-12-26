@@ -38,6 +38,11 @@ their history is in the commit log and the GitHub release notes.
 - Save links as articles leaves code blocks alone and keeps addresses with brackets whole.
 - The calendar link keeps repeating tasks such as "last weekday of the month", and is ready sooner.
 - Smaller faults: bold around code or math is repaired, a one-line code block no longer hides loans typed below it, a chapter with a quote in its name previews, arrow labels in diagrams keep `:::word`, a huge column span is refused, a kinds folder that can't be read no longer stops the index, and commands accept a vault path that ends with a slash.
+- Whiteboard: opening a linked page waits until the board is saved, and asks when it can't be. An open board, the small picture of a board in a note and Library > Boards follow a sync or a scan at once. A board opened from a table has your pens and keeps new ones, and the small picture names web links.
+- Converting a Mermaid diagram to a whiteboard no longer drops what you type meanwhile.
+- A pasted list and link titles keep `~` and `//` as typed; before, `//` could hide the rest of the line.
+- PDF: "Actions" on "Passage saved" also works after you left the PDF.
+- Search by meaning: the text of the last page you delete goes too, PDF text is no longer prepared for nothing, and a broken download of its model goes on where it stopped.
 - Import from Logseq: a page that holds only values (an address, other names, tags) comes along, `std::vector` and `$((count))` in code stay as they are, a picture on a task line is copied and shown below the task, and a list inside a list keeps the number it starts with. In the terminal, a second graph adds its own days.
 - Books: a very long list, such as an index, goes over several pages.
 - Group spaces: two people who join at the same time are both in the member list, "Take theirs" on that list no longer removes you from it, and two names in Cyrillic are two members. Your search index no longer goes out with your changes, and a file saved while you make an invite no longer breaks it.

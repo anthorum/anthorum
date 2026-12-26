@@ -137,7 +137,10 @@ void main() {
       id: 'b',
       title: 'B',
       layout: 'free',
-      cards: [BoardCard(id: '1', type: 'note', ref: 'castle', x: 0, y: 0)],
+      cards: [
+        BoardCard(id: '1', type: 'note', ref: 'castle', x: 0, y: 0),
+        BoardCard(id: '2', type: 'url', ref: 'https://example.org/a', x: 400),
+      ],
     );
     Finder drawn() => find.descendant(
       of: find.byKey(const ValueKey('board-preview-b')),
@@ -165,12 +168,13 @@ void main() {
 
     BoardPreview.index = () => null;
     await show();
-    String title() =>
+    String title([String id = '1']) =>
         (tester.widget<CustomPaint>(drawn().first).painter! as dynamic).titleOf(
-              '1',
+              id,
             )
             as String;
     expect(title(), '');
+    expect(title('2'), 'https://example.org/a');
     BoardPreview.index = () => index;
     await show();
     expect(title(), 'Castle');

@@ -8,10 +8,12 @@ import 'package:crypto/crypto.dart';
 import 'note_chunk_sync.dart';
 
 /// The pages of the open vault as its index knows them: each path with a stamp
-/// that changes with the content, and a way to read some of them.
+/// that changes with the content, a way to read some of them, and one to ask
+/// whether pages known before are really gone.
 typedef VaultPages = ({
   Map<String, String> stamps,
   Future<Map<String, PageText>> Function(List<String> paths) read,
+  Future<bool> Function(Iterable<String> paths) gone,
 });
 
 /// The pages search by meaning cuts into passages.
@@ -35,12 +37,30 @@ VaultPages vaultPages(VaultIndex index, VaultStorage storage) {
                 : sha256.convert(bytes).toString(),
           ),
     },
+    gone: (paths) => _gone(storage, paths),
   );
 }
 
 /// An index entry made without a hash still has the file's size and date.
 String _stamp(NoteRef note) =>
     note.contentHash ?? '${note.fingerprint} ${note.modifiedMillis}';
+
+/// Whether none of [paths] is there any more, in a folder that can be reached:
+/// one that can't shows no files either.
+Future<bool> _gone(VaultStorage storage, Iterable<String> paths) async {
+  try {
+    final root = await storage.list();
+    if (!root.any((entry) => entry.isDirectory && entry.path == '_system')) {
+      return false;
+    }
+    for (final path in paths) {
+      if (await storage.exists(path)) return false;
+    }
+    return true;
+  } on Exception {
+    return false;
+  }
+}
 
 /// A page that can't be read now (moved since the scan) is left out.
 Future<List<(String, Uint8List)>> _readable(

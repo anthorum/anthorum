@@ -1414,7 +1414,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
 #tylog.task(
   id: "AUD.46.7",
   text: "Editor, whiteboards and PDF: what the second check left (16 rows)",
-  status: "todo",
+  status: "done",
   tags: ("g1",),
 )
 

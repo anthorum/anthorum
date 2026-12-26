@@ -286,4 +286,59 @@ void main() {
       expect(await last.searchNotes('q again'), hasLength(2));
     },
   );
+
+  test('the last page deleted takes its text out, a lost folder not; PDF text '
+      'is not prepared', () async {
+    final db = AnthorumDatabase(NativeDatabase.memory());
+    final root = await Directory.systemTemp.createTemp('semantic-test-');
+    addTearDown(() async {
+      await db.close();
+      await root.delete(recursive: true);
+    });
+    for (final name in ['model_O4.onnx', 'tokenizer.json', 'verified']) {
+      await File('${root.path}/$name').writeAsString('x');
+    }
+    await db.customStatement(
+      "INSERT INTO sources (id, kind, created_at_ms, updated_at_ms) "
+      "VALUES ('p', 'pdf', 1, 1)",
+    );
+    await db.customStatement(
+      "INSERT INTO source_versions (id, source_id, sha256, status, pages_json, "
+      "created_at_ms) VALUES ('v', 'p', 'x', 'extracted', '[]', 1)",
+    );
+    await db.customStatement(
+      "INSERT INTO chunks (id, source_version_id, start_offset, end_offset, "
+      "content, sha256) VALUES ('c', 'v', 0, 3, 'pdf', 'x')",
+    );
+    final pages = FakePages()..sources['notes/a.typ'] = 'Text';
+    final embedded = <String>[];
+    final controller = SemanticSearchController(
+      db: db,
+      modelRoot: root,
+      pages: pages.call,
+      modelStore: SemanticModelStore(
+        root,
+        manifest: const [
+          SemanticModelFile('model_O4.onnx', 1, 'x'),
+          SemanticModelFile('tokenizer.json', 1, 'y'),
+        ],
+      ),
+      passageEmbedderFactory: (_, _) => (text) async {
+        embedded.add(text);
+        return _vector(1, 0);
+      },
+    );
+    addTearDown(controller.dispose);
+    await controller.init();
+    await controller.refreshNotes();
+    expect(embedded, ['Text']);
+    expect(await db.select(db.chunks).get(), hasLength(1));
+
+    pages.sources.clear();
+    await controller.refreshNotes();
+    expect(await db.select(db.chunks).get(), hasLength(1));
+    pages.reachable = true;
+    await controller.refreshNotes();
+    expect(await db.select(db.chunks).get(), isEmpty);
+  });
 }
