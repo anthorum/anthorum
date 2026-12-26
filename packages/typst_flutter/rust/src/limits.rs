@@ -137,7 +137,7 @@ struct ThreadState {
 }
 
 /// The state of this thread, or none while the thread ends.
-#[cfg(not(any(target_os = "android", pthread_state)))]
+#[cfg(not(any(target_os = "android", other_systems)))]
 #[inline]
 fn with_state<T>(read: impl FnOnce(&ThreadState) -> T) -> Option<T> {
     thread_local! {
@@ -155,8 +155,9 @@ fn with_state<T>(read: impl FnOnce(&ThreadState) -> T) -> Option<T> {
 /// On Android Rust allocates every `thread_local!`, and the allocator would
 /// call itself without end. So the state sits behind a key of the system, in
 /// memory that is not counted.
-/// (`RUSTFLAGS="--cfg pthread_state" cargo test --lib` tries it on Linux.)
-#[cfg(any(target_os = "android", pthread_state))]
+/// (`RUSTFLAGS="--cfg other_systems" cargo test --lib` tries this and
+/// [`Blocks`] for Apple's systems on Linux.)
+#[cfg(any(target_os = "android", other_systems))]
 #[inline]
 fn with_state<T>(read: impl FnOnce(&ThreadState) -> T) -> Option<T> {
     use std::ffi::c_void;
@@ -263,26 +264,145 @@ fn panicking() -> bool {
     cfg!(not(target_os = "android")) && std::thread::panicking()
 }
 
-// SAFETY: every call goes to `System` unchanged, or returns null, which a
+/// Where the memory comes from: the system's allocator. On Apple's systems that
+/// one keeps big freed blocks as memory of the app, a pile of gigabytes after a
+/// growing list, so there big blocks are mapped and unmapped one by one.
+struct Blocks;
+
+#[cfg(any(target_vendor = "apple", other_systems))]
+impl Blocks {
+    const PROT_READ_WRITE: i32 = 1 | 2;
+    const MAP_PRIVATE_ANON: i32 = 2 | if cfg!(target_vendor = "apple") {
+        0x1000
+    } else {
+        0x20
+    };
+
+    /// Read from the layout alone, so that freeing decides as allocating did.
+    #[inline]
+    fn big(size: usize, align: usize) -> bool {
+        size >= MIB as usize && align <= 4096
+    }
+
+    unsafe fn map(size: usize) -> *mut u8 {
+        use std::ffi::c_void;
+        unsafe extern "C" {
+            fn mmap(
+                at: *mut c_void,
+                size: usize,
+                prot: i32,
+                flags: i32,
+                fd: i32,
+                offset: i64,
+            ) -> *mut c_void;
+        }
+        let (prot, flags) = (Self::PROT_READ_WRITE, Self::MAP_PRIVATE_ANON);
+        let block = unsafe { mmap(std::ptr::null_mut(), size, prot, flags, -1, 0) };
+        if block as isize == -1 {
+            return std::ptr::null_mut();
+        }
+        block.cast()
+    }
+
+    unsafe fn unmap(block: *mut u8, size: usize) {
+        use std::ffi::c_void;
+        unsafe extern "C" {
+            fn munmap(at: *mut c_void, size: usize) -> i32;
+        }
+        unsafe { munmap(block.cast(), size) };
+    }
+}
+
+// SAFETY: a block is freed the way it was made (see `big`); mapped blocks start
+// at a page, which fits every alignment `big` lets through.
+#[cfg(any(target_vendor = "apple", other_systems))]
+unsafe impl GlobalAlloc for Blocks {
+    #[inline]
+    unsafe fn alloc(&self, layout: Layout) -> *mut u8 {
+        if Self::big(layout.size(), layout.align()) {
+            return unsafe { Self::map(layout.size()) };
+        }
+        unsafe { System.alloc(layout) }
+    }
+
+    #[inline]
+    unsafe fn alloc_zeroed(&self, layout: Layout) -> *mut u8 {
+        if Self::big(layout.size(), layout.align()) {
+            // Mapped memory is zero.
+            return unsafe { Self::map(layout.size()) };
+        }
+        unsafe { System.alloc_zeroed(layout) }
+    }
+
+    #[inline]
+    unsafe fn dealloc(&self, ptr: *mut u8, layout: Layout) {
+        if Self::big(layout.size(), layout.align()) {
+            return unsafe { Self::unmap(ptr, layout.size()) };
+        }
+        unsafe { System.dealloc(ptr, layout) }
+    }
+
+    #[inline]
+    unsafe fn realloc(&self, ptr: *mut u8, layout: Layout, new_size: usize) -> *mut u8 {
+        let align = layout.align();
+        if !Self::big(layout.size(), align) && !Self::big(new_size, align) {
+            return unsafe { System.realloc(ptr, layout, new_size) };
+        }
+        unsafe {
+            let new = self.alloc(Layout::from_size_align_unchecked(new_size, align));
+            if !new.is_null() {
+                std::ptr::copy_nonoverlapping(ptr, new, layout.size().min(new_size));
+                self.dealloc(ptr, layout);
+            }
+            new
+        }
+    }
+}
+
+// SAFETY: every call goes to `System` unchanged.
+#[cfg(not(any(target_vendor = "apple", other_systems)))]
+unsafe impl GlobalAlloc for Blocks {
+    #[inline]
+    unsafe fn alloc(&self, layout: Layout) -> *mut u8 {
+        unsafe { System.alloc(layout) }
+    }
+
+    #[inline]
+    unsafe fn alloc_zeroed(&self, layout: Layout) -> *mut u8 {
+        unsafe { System.alloc_zeroed(layout) }
+    }
+
+    #[inline]
+    unsafe fn dealloc(&self, ptr: *mut u8, layout: Layout) {
+        unsafe { System.dealloc(ptr, layout) }
+    }
+
+    #[inline]
+    unsafe fn realloc(&self, ptr: *mut u8, layout: Layout, new_size: usize) -> *mut u8 {
+        unsafe { System.realloc(ptr, layout, new_size) }
+    }
+}
+
+// SAFETY: every call goes to `Blocks` unchanged, or returns null, which a
 // caller has to expect. Counting neither allocates nor panics.
 unsafe impl GlobalAlloc for Counting {
     unsafe fn alloc(&self, layout: Layout) -> *mut u8 {
         if !Self::allows(layout.size() as i64) {
             return std::ptr::null_mut();
         }
-        unsafe { System.alloc(layout) }
+        unsafe { Blocks.alloc(layout) }
     }
 
     unsafe fn alloc_zeroed(&self, layout: Layout) -> *mut u8 {
         if !Self::allows(layout.size() as i64) {
             return std::ptr::null_mut();
         }
-        unsafe { System.alloc_zeroed(layout) }
+        unsafe { Blocks.alloc_zeroed(layout) }
     }
 
     unsafe fn dealloc(&self, ptr: *mut u8, layout: Layout) {
         Self::allows(-(layout.size() as i64));
-        unsafe { System.dealloc(ptr, layout) }
+        unsafe { Blocks.dealloc(ptr, layout) }
     }
 
     unsafe fn realloc(&self, ptr: *mut u8, layout: Layout, new_size: usize) -> *mut u8 {
@@ -292,7 +412,7 @@ unsafe impl GlobalAlloc for Counting {
         if !Self::allows(if both { new } else { new - old }) {
             return std::ptr::null_mut();
         }
-        let moved = unsafe { System.realloc(ptr, layout, new_size) };
+        let moved = unsafe { Blocks.realloc(ptr, layout, new_size) };
         if both {
             Self::allows(-old);
         }
@@ -539,6 +659,35 @@ mod tests {
             assert!(Instant::now() < end, "never counted as freed");
             std::thread::sleep(Duration::from_millis(5));
         }
+    }
+
+    #[test]
+    fn blocks_keep_their_content_through_every_size() {
+        // Around 1 MiB, where Apple's systems change from one way to the other.
+        let mut bytes: Vec<u8> = Vec::new();
+        for size in [
+            1000,
+            1 << 20,
+            (1 << 20) - 1,
+            3 << 20,
+            (1 << 20) + 1,
+            10,
+            5 << 20,
+        ] {
+            bytes.truncate(size);
+            bytes.shrink_to_fit();
+            bytes.reserve_exact(size - bytes.len());
+            for at in bytes.len()..size {
+                bytes.push((at % 251) as u8);
+            }
+            assert!(
+                bytes
+                    .iter()
+                    .enumerate()
+                    .all(|(at, b)| *b == (at % 251) as u8)
+            );
+        }
+        assert!(vec![0u8; 3 << 20].iter().all(|b| *b == 0));
     }
 
     #[test]
