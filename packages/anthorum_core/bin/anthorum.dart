@@ -871,6 +871,7 @@ Future<int> _heal(List<String> args) async {
         storage.readText,
         await loadHealLedger(storage),
         only: only == null ? null : {only},
+        redirects: await loadRedirects(storage),
       ),
     );
   } on HealRefused catch (error) {

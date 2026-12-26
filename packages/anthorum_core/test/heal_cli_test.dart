@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:test/test.dart';
+import 'package:anthorum_core/src/attention.dart';
 import 'package:anthorum_core/src/scanner.dart';
 import 'package:anthorum_core/src/storage.dart';
 import 'package:anthorum_core/src/vault.dart';
@@ -76,6 +77,30 @@ void main() {
     expect('${result.stdout}\n${result.stderr}', isNot(contains('notes/a.typ')));
     expect('${result.stdout}\n${result.stderr}', isNot(contains('Ghost')));
     expect(await snapshot(), before);
+  });
+
+  test('a link the owner redirected is repaired, as in the app', () async {
+    await note('notes/a.typ', 'a', 'See #tylog.ref-note("old-page")[x] now');
+    await note('notes/new.typ', 'new-page', 'Here');
+    await writeIndex();
+    final decisions = File('${vault.path}/$decisionsDir/mac.jsonl');
+    await decisions.parent.create(recursive: true);
+    await decisions.writeAsString(
+      encodeDecisions([
+        const Decision(
+          at: '2026-12-01T10:00:00Z',
+          device: 'mac',
+          item: 'old-page',
+          source: redirectDecisionSource,
+          action: 'accepted',
+          target: 'new-page',
+        ),
+      ]),
+    );
+
+    final result = await runHeal([]);
+
+    expect((result.stdout as String).split('\n'), contains('redirect 1'));
   });
 
   test('--json writes private records to a mode-600 file', () async {
