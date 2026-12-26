@@ -908,61 +908,6 @@ class PkmsSearchIndex {
     }
     return sum;
   }
-
-  /// Prefix search over titles, ids, and aliases — used to power inline
-  /// "@" mention autocomplete. Distinct from [search], which is a full-word
-  /// index lookup: this matches on `startsWith`, case-insensitively, and
-  /// ranks an exact title match above a title prefix above an alias/id
-  /// prefix.
-  List<PkmsSearchResult> searchPrefix(String prefix, {int limit = 8}) {
-    final normalized = prefix.trim().toLowerCase();
-    if (normalized.isEmpty) return const [];
-    final results = <PkmsSearchResult>[];
-    for (final document in _documents.values) {
-      final title = document.title.toLowerCase();
-      int score;
-      SearchMatch matchedIn;
-      String? matchedAlias;
-      if (title == normalized) {
-        score = 1000;
-        matchedIn = SearchMatch.title;
-      } else if (title.startsWith(normalized)) {
-        score = 500;
-        matchedIn = SearchMatch.title;
-      } else if (document.id.toLowerCase().startsWith(normalized)) {
-        score = 300;
-        matchedIn = SearchMatch.id;
-      } else if (document.aliases.any(
-        (alias) => alias.toLowerCase().startsWith(normalized),
-      )) {
-        score = 300;
-        matchedIn = SearchMatch.alias;
-        matchedAlias = document.aliases.firstWhere(
-          (alias) => alias.toLowerCase().startsWith(normalized),
-        );
-      } else {
-        continue;
-      }
-      results.add(
-        PkmsSearchResult(
-          id: document.id,
-          path: document.path,
-          title: document.title,
-          kind: document.kind,
-          tags: document.tags,
-          score: score,
-          snippet: document.snippet,
-          matchedIn: matchedIn,
-          matchedAlias: matchedAlias,
-        ),
-      );
-    }
-    results.sort((a, b) {
-      final score = b.score.compareTo(a.score);
-      return score != 0 ? score : a.title.compareTo(b.title);
-    });
-    return results.take(limit).toList();
-  }
 }
 
 /// The words a note's metadata adds to its text.

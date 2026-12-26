@@ -40,6 +40,9 @@ import 'note_text.dart';
 
 /// What [MagicFlow] needs from the home screen besides [HomeHost].
 abstract interface class MagicHost implements HomeHost {
+  /// The pages opened last, newest first.
+  List<String> recentPaths();
+
   Future<String?> chooseCitation();
 
   Future<void> createReport();
@@ -160,6 +163,7 @@ class MagicFlow extends HomeFlow<MagicHost> {
       builder: (context) => NotePickerSheet(
         notes: notes,
         heading: heading,
+        recency: _recency,
         createLabel: create ? 'Create ${kind ?? 'page'}' : null,
       ),
     );
@@ -184,6 +188,10 @@ class MagicFlow extends HomeFlow<MagicHost> {
     return scanNote(result.path, await workspace.readNote(result.path));
   }
 
+  Map<String, int> get _recency => {
+    for (final (place, path) in home.recentPaths().indexed) path: place,
+  };
+
   List<NoteRef> get _entities =>
       (index?.notes ?? const <NoteRef>[])
           .where((item) => !structuralNoteKinds.contains(item.kind))
@@ -195,6 +203,7 @@ class MagicFlow extends HomeFlow<MagicHost> {
       context,
       builder: (context) => NotePickerSheet(
         notes: _entities,
+        recency: _recency,
         createLabel: 'New person or place',
         subtitleFor: (note) => note.kind,
       ),
