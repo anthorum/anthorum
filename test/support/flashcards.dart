@@ -1,7 +1,7 @@
 import 'dart:convert';
 import 'dart:typed_data';
 
-import 'package:anthorum/widgets/flashcards_screen.dart';
+import 'package:anthorum_flashcards/src/flashcards_screen.dart';
 import 'package:anthorum_core/anthorum_core.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';

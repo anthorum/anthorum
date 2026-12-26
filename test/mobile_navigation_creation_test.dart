@@ -40,6 +40,8 @@ import 'package:anthorum/widgets/sync_dashboard.dart';
 import 'package:anthorum/widgets/work_surface.dart';
 import 'package:anthorum/widgets/journal_feed.dart';
 import 'package:anthorum/widgets/compact_date_title.dart';
+import 'package:anthorum_ui/ds/app_tile.dart';
+import 'package:anthorum_flashcards/src/flashcards_screen.dart';
 
 import 'support/main_places.dart';
 
@@ -2594,6 +2596,49 @@ void main() {
     await tester.pumpAndSettle();
     expect(await personCreation, isNull);
     await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('More has the rows of the extensions in their places (CON.9)', (
+    tester,
+  ) async {
+    final home = await _mountToday(tester, const Size(400, 1400));
+    Future<List<String>> rows() async {
+      await tester.tap(mainPlace('More'));
+      await tester.pumpAndSettle();
+      return [
+        for (final tile in tester.widgetList<AppTile>(find.byType(AppTile)))
+          tile.title,
+      ];
+    }
+
+    expect(await rows(), [
+      'Graph',
+      'Review',
+      'Processing',
+      'Digitisation',
+      'News desk',
+      'Channels',
+      'Family tree',
+      'Flashcards',
+      'Your year',
+      'Vaults',
+      'Settings',
+    ]);
+
+    await tester.tap(find.text('Flashcards'));
+    await tester.pumpAndSettle();
+    expect(find.byType(FlashcardsScreen), findsOneWidget);
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+
+    await tester.runAsync(
+      () => home.workspace.setExtensionEnabled('news', false),
+    );
+    await tester.pumpAndSettle();
+    expect(
+      await rows(),
+      allOf(contains('Flashcards'), isNot(contains('News desk'))),
+    );
   });
 }
 
