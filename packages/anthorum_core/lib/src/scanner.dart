@@ -484,6 +484,10 @@ NoteRef scanNote(
   synonyms: synonyms,
 );
 
+/// What a listing says of a file's bytes: the same stamp, the same bytes.
+String noteFingerprint(VaultStorageEntry file) =>
+    '${file.modified?.millisecondsSinceEpoch ?? 0}:${file.size ?? 0}';
+
 /// Scans [storage] into a [VaultIndex], reusing [previous] or [donor] entries
 /// whose content is unchanged. Reports progress and honours [isCancelled].
 Future<VaultIndex> scanVaultStorage(
@@ -616,8 +620,7 @@ Future<VaultIndex> scanVaultStorage(
     if (fileIndex % 32 == 0) await Future<void>.delayed(Duration.zero);
     final file = files[fileIndex];
     final relative = file.path;
-    final fingerprint =
-        '${file.modified?.millisecondsSinceEpoch ?? 0}:${file.size ?? 0}';
+    final fingerprint = noteFingerprint(file);
     final local = previous?.notesByPath[relative];
     // A donor must not replace a current local derivation on every scan.
     final localCurrent =

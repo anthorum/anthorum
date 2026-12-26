@@ -729,20 +729,30 @@ class VaultIndex {
     return (daily: daily, refs: refs);
   }
 
-  Map<String, Object?> toJson() => {
+  Map<String, Object?> toJson() => jsonParts.map(
+    (key, value) => MapEntry(
+      key,
+      value is Iterable && value is! List ? value.toList() : value,
+    ),
+  );
+
+  /// [toJson] with each note, task, problem and issue turned into JSON only
+  /// when it is asked for, from lists of its own: this index may change while
+  /// the parts are read. For [writeJsonPieces].
+  Map<String, Object?> get jsonParts => {
     'version': version,
     // Persisted, not defaulted on read. Without it a cached index written
     // before a query bump reads back as *current*, and its stale queryFacts
     // would be trusted for re-derivation — the exact silent wrong-index the
     // split exists to make impossible.
     'queryVersion': queryVersion,
-    'notes': notes.map((note) => note.toJson()).toList(),
+    'notes': notes.map((note) => note.toJson()),
     'backlinksByTarget': _sortedLists(backlinksByTarget),
     'attachmentBacklinksByPath': _sortedLists(attachmentBacklinksByPath),
-    'problems': problems.map((problem) => problem.toJson()).toList(),
-    'tasks': tasks.map((task) => task.toJson()).toList(),
-    'issues': issues.map((issue) => issue.toJson()).toList(),
-    'issueLines': issueLines,
+    'problems': List.of(problems).map((problem) => problem.toJson()),
+    'tasks': List.of(tasks).map((task) => task.toJson()),
+    'issues': List.of(issues).map((issue) => issue.toJson()),
+    'issueLines': Map.of(issueLines),
     if (synonymsStamp.isNotEmpty) 'synonymsStamp': synonymsStamp,
   };
 

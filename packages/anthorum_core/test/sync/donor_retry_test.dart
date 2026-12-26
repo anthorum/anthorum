@@ -8,9 +8,9 @@ class _Flaky extends LocalVaultStorage {
   var broken = false;
 
   @override
-  Future<void> writeText(String path, String text) => broken
+  Future<void> writeBytes(String path, List<int> bytes) => broken
       ? throw const FileSystemException('disk full')
-      : super.writeText(path, text);
+      : super.writeBytes(path, bytes);
 }
 
 void main() {

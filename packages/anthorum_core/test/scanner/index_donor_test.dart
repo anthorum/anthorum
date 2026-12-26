@@ -59,11 +59,11 @@ class _RefusingWriteStorage extends LocalVaultStorage {
   _RefusingWriteStorage(super.root);
 
   @override
-  Future<void> writeText(String path, String contents) async {
+  Future<void> writeBytes(String path, List<int> bytes) async {
     if (path.startsWith(AnthorumVaultPaths.indexDonors)) {
       throw const FileSystemException('read-only');
     }
-    return super.writeText(path, contents);
+    return super.writeBytes(path, bytes);
   }
 }
 

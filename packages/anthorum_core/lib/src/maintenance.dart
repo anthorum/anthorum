@@ -4,7 +4,6 @@ import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
 
-import 'package:crypto/crypto.dart';
 
 import 'index_donor.dart';
 import 'models.dart';
@@ -452,6 +451,16 @@ class VaultMaintenance {
       maxAge: publishDonor
           ? IndexDonorStore.readableDonorAge
           : IndexDonorStore.freshDonorAge,
+      // Another version is read again from the donor, whatever changed.
+      unless: force || ownPrevious == null
+          ? null
+          : (notes) => _nothingToAdopt(
+              notes,
+              entries!,
+              ownPrevious,
+              staleNow,
+              knownHashesNow,
+            ),
     );
     stageMillis['donor-load'] = stage.elapsedMilliseconds;
     stage.reset();
@@ -571,6 +580,43 @@ class VaultMaintenance {
     return index;
   }
 
+  /// Whether this scan would take nothing from a donor with [notes]: each file
+  /// holds other bytes than the donor's, or [previous] has read the same bytes
+  /// as well as the donor did.
+  Future<bool> _nothingToAdopt(
+    DonorNotes notes,
+    List<VaultStorageEntry> entries,
+    VaultIndex previous,
+    Set<String> stale,
+    Map<String, String> knownHashes,
+  ) async {
+    for (final entry in entries) {
+      final theirs = notes[entry.path];
+      if (theirs == null || entry.isDirectory) continue;
+      final ours = previous.notesByPath[entry.path];
+      final untouched =
+          ours != null &&
+          !stale.contains(entry.path) &&
+          ours.fingerprint == noteFingerprint(entry);
+      final String hash;
+      try {
+        hash =
+            knownHashes[entry.path] ??
+            (untouched ? ours.contentHash : null) ??
+            await storage.hash(entry.path);
+      } catch (_) {
+        return false;
+      }
+      if (hash != theirs.hash) continue;
+      if (ours?.contentHash != hash ||
+          ours!.metadataSource != 'typst-query' &&
+              ours.metadataSource != theirs.source) {
+        return false;
+      }
+    }
+    return true;
+  }
+
   static bool _due(DateTime? last, Duration every) =>
       last == null || DateTime.now().difference(last) >= every;
 
@@ -608,8 +654,7 @@ class VaultMaintenance {
         final timer = Stopwatch()..start();
         final took = Stopwatch()..start();
         if (index != null) {
-          final encoded = encodeVaultIndexBytes(index);
-          final digest = sha256.convert(encoded).toString();
+          final (bytes: encoded, :digest) = await packVaultIndex(index);
           timings?['encode-index'] = timer.elapsedMilliseconds;
           timer.reset();
           if (digest != _lastIndexDigest ||
