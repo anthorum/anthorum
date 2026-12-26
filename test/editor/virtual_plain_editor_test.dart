@@ -33,6 +33,32 @@ void main() {
     expect(changed, source);
   });
 
+  testWidgets('typing without a pause is handed over every 2 seconds', (
+    tester,
+  ) async {
+    var changed = 'one';
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: SizedBox(
+            height: 200,
+            child: VirtualPlainEditor(
+              source: 'one',
+              onChanged: (value) => changed = value,
+            ),
+          ),
+        ),
+      ),
+    );
+    for (var i = 0; i < 21; i++) {
+      await tester.enterText(find.byType(TextField).first, 'typed $i');
+      await tester.pump(const Duration(milliseconds: 100));
+    }
+    expect(changed, startsWith('typed'));
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(changed, 'typed 20');
+  });
+
   testWidgets('coalesces rapid edits into one undo snapshot', (tester) async {
     var changed = 'one';
     final key = GlobalKey<VirtualPlainEditorState>();

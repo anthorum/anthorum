@@ -844,6 +844,8 @@ class WorkspaceController extends ChangeNotifier {
   Future<void>? _activeScan;
 
   Timer? _autosave;
+
+  Timer? _autosaveLatest;
   Timer? _cloudAutosave;
   @visibleForTesting
   static Duration cloudAutosaveInterval = const Duration(minutes: 2);
@@ -953,6 +955,9 @@ class WorkspaceController extends ChangeNotifier {
     if (becameDirty) status = 'Autosave pending...';
     _autosave?.cancel();
     _autosave = Timer(const Duration(milliseconds: 400), save);
+    // Typing without a pause is saved too: a kill gives no warning, and it
+    // takes all that is only in memory.
+    _autosaveLatest ??= Timer(const Duration(seconds: 2), save);
     if (_live case final session? when session.note == note) {
       session.textChanged(value);
     }
@@ -2259,22 +2264,38 @@ bool shouldRolloverToday({required DateTime openedAt, required DateTime now}) {
       openedAt.day != now.day;
 }
 
-/// [peer]: the other side is a paired device, not a server.
-String friendlySyncError(Object error, {bool peer = false}) {
+/// [peer]: the other side is a paired device, not a server. [webDav]: it is a
+/// server of any kind, so it is not called Nextcloud.
+String friendlySyncError(
+  Object error, {
+  bool peer = false,
+  bool webDav = false,
+}) {
+  final other = peer
+      ? 'The other device'
+      : webDav
+      ? 'The server'
+      : 'Nextcloud';
   if (error is WebDavStatusException &&
       (const {502, 503, 504}.contains(error.statusCode) ||
           error.statusCode >= 520 && error.statusCode <= 530)) {
-    return '${peer ? 'The other device' : 'Nextcloud server'} is unreachable '
+    return '${peer || webDav ? other : 'Nextcloud server'} is unreachable '
         '(${error.statusCode}). '
         'Your pages are saved on this device; sync will retry.';
   }
   if (error is SocketException || error is TimeoutException) {
-    return '${peer ? 'The connection to the other device' : 'Nextcloud connection'} '
+    return '${peer
+            ? 'The connection to the other device'
+            : webDav
+            ? 'The connection to the server'
+            : 'Nextcloud connection'} '
         'was interrupted. Progress was saved; Retry resumes.';
   }
   if (error is HandshakeException) {
     return peer
         ? 'The other device could not be verified.'
+        : webDav
+        ? "The server's security certificate could not be verified."
         : 'Nextcloud security certificate could not be verified.';
   }
   if (error is FileSystemException) {
@@ -2294,19 +2315,23 @@ String friendlySyncError(Object error, {bool peer = false}) {
   if (code == 401 || code == 403) {
     return peer
         ? 'The other device does not share this vault yet. Accept it there.'
+        : webDav
+        ? 'The server rejected the login. Check the user name and password.'
         : 'Nextcloud rejected the login. Re-enter the app password.';
   }
   if (code == 404) {
     return peer
         ? 'The vault was not found on the other device.'
+        : webDav
+        ? 'The folder in the WebDAV address was not found.'
         : 'The configured Nextcloud folder was not found.';
   }
   if (text.contains('PROPFIND invalid file metadata')) {
-    return '${peer ? 'The other device' : 'Nextcloud'} returned invalid file '
+    return '$other returned invalid file '
         'metadata.';
   }
   if (code == 507) {
-    return '${peer ? 'The other device' : 'Nextcloud'} is out of storage space.';
+    return '$other is out of storage space.';
   }
   return 'Sync stopped before completion: $text';
 }

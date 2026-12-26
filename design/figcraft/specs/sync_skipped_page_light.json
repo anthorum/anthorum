@@ -58,6 +58,7 @@
      "name": "File",
      "lead": "drive_file_rename_outline",
      "title": "notes/What: a plan?.typ",
+     "sub": "Windows does not allow : ? in a name",
      "pad": [
       "s8",
       "s8"
@@ -72,6 +73,7 @@
      "name": "File",
      "lead": "drive_file_rename_outline",
      "title": "assets/a|b.png",
+     "sub": "Windows does not allow | in a name",
      "pad": [
       "s8",
       "s8"

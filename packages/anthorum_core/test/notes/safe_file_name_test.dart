@@ -30,6 +30,22 @@ void main() {
     }
   });
 
+  test('windowsNameProblem says what to change in the name', () {
+    for (final (path, said) in [
+      ('notes/ok.typ', null),
+      ('notes/What: a plan?.typ', 'Windows does not allow : ? in a name'),
+      (
+        'notes/a\nb.typ',
+        'Windows does not allow an invisible character in a name',
+      ),
+      ('notes/x./y.typ', 'Windows does not allow a dot at the end'),
+      ('notes/x /y.typ', 'Windows does not allow a space at the end'),
+      ('Aux.txt', 'Windows keeps the name Aux for itself'),
+    ]) {
+      expect(windowsNameProblem(path), said, reason: path);
+    }
+  });
+
   group('windowsInvalidPath', () {
     test('detects invalid characters in any path segment', () {
       expect(windowsInvalidPath('notes/a: b.typ'), isTrue);

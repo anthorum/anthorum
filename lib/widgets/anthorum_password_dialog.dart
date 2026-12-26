@@ -84,6 +84,8 @@ class _AnthorumPasswordDialogState extends State<AnthorumPasswordDialog> {
   Widget build(BuildContext context) {
     final wrong = widget.wrong ? 'Wrong password' : null;
     return AlertDialog(
+      // Large text and an open keyboard leave less room than the fields need.
+      scrollable: true,
       title: Text(widget.title),
       content: Column(
         mainAxisSize: MainAxisSize.min,
@@ -135,7 +137,7 @@ AnthorumPasswordDialog removeAnthorumPasswordDialog({bool wrong = false}) =>
     AnthorumPasswordDialog(
       title: 'Remove Anthorum password',
       message:
-          'Saved passwords then stay on this computer only; a copy of '
+          'Saved passwords then stay on this device only; a copy of '
           'the folder no longer carries them.',
       action: 'Remove',
       wrong: wrong,
@@ -147,7 +149,7 @@ AnthorumPasswordDialog unlockAnthorumDialog({bool wrong = false}) =>
       title: 'Unlock saved passwords',
       message:
           'This Anthorum folder keeps its saved passwords locked. '
-          'Type the Anthorum password once on this computer.',
+          'Type the Anthorum password once on this device.',
       action: 'Unlock',
       wrong: wrong,
     );

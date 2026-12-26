@@ -326,6 +326,29 @@ void main() {
     );
   });
 
+  test('typing without a pause is saved while it goes on', () async {
+    final storage = MemoryVault();
+    final controller = WorkspaceController(
+      taskScheduler: TaskScheduler(),
+      inspector: ScanInspector(),
+      reconcileTasks: (_) async {},
+    );
+    addTearDown(controller.dispose);
+    await controller.openVault(
+      const VaultEntry(id: 'local', name: 'Local vault', path: '/not-used'),
+      storage: storage,
+    );
+    await waitUntil(() => controller.index != null);
+    final path = controller.note!;
+    // A letter every 0.1 s: the pause that saves never comes.
+    var typed = '#import "/_system/tylog.typ" as tylog\n';
+    for (var i = 0; i < 25; i++) {
+      controller.edit(typed += 'x');
+      await Future<void>.delayed(const Duration(milliseconds: 100));
+    }
+    expect(await storage.readText(path), contains('xxxxxxxxxx'));
+  });
+
   test('a failed save is tried again without another edit', () async {
     final storage = _FailingWriteStorage();
     final controller = WorkspaceController(

@@ -589,6 +589,7 @@ class _OpenSharePassphraseDialogState extends State<OpenSharePassphraseDialog> {
 
   @override
   Widget build(BuildContext context) => AlertDialog(
+    scrollable: true,
     title: const Text('Locked share'),
     content: Column(
       mainAxisSize: MainAxisSize.min,
@@ -688,6 +689,7 @@ class _JoinShareDialogState extends State<JoinShareDialog> {
 
   @override
   Widget build(BuildContext context) => AlertDialog(
+    scrollable: true,
     title: const Text('Get live updates'),
     content: Column(
       mainAxisSize: MainAxisSize.min,

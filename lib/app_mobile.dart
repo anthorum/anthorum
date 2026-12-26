@@ -498,6 +498,9 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   /// the Share as PDF item in the page's ⋮ menu.
   @visibleForTesting
   Future<void> sharePdfForTesting() => _share.sharePdf();
+  @visibleForTesting
+  Future<void> handOutPdfForTesting(String name, Uint8List pdf) =>
+      _handOutPdf(name, pdf);
 
   int primaryDestination = 0;
   Surface _libraryTab = Surface.libraryNotes;

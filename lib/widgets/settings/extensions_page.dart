@@ -225,6 +225,7 @@ class _ExtensionsPageState extends State<ExtensionsPage> {
     final route = DialogRoute<List<String>>(
       context: context,
       builder: (context) => AlertDialog(
+        scrollable: true,
         title: const Text('Add GitHub repo'),
         content: Column(
           mainAxisSize: MainAxisSize.min,

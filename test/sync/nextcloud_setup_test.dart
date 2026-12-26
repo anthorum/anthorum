@@ -475,4 +475,43 @@ void main() {
       '/remote.php/dav/files/alice/Research/TyLog/',
     ]);
   });
+
+  for (final (status, made) in [(207, 0), (404, 1), (401, 0), (503, 0)]) {
+    test('a WebDAV folder that answers $status is '
+        '${made == 0 ? 'not ' : ''}made', () async {
+      final created = <String>[];
+      final server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
+      addTearDown(() => server.close(force: true));
+      server.listen((request) async {
+        if (request.method == 'MKCOL' && request.uri.path == '/dav/') {
+          created.add(request.uri.path);
+        }
+        request.response.statusCode = switch (request.method) {
+          'PROPFIND' => created.isEmpty ? status : 207,
+          'MKCOL' => 201,
+          _ => 201,
+        };
+        if (request.response.statusCode == 207) {
+          request.response.write('<d:multistatus xmlns:d="DAV:"/>');
+        }
+        await request.response.close();
+      });
+      final dir = await Directory.systemTemp.createTemp('anthorum_dav_root_');
+      addTearDown(() => deleteTempDir(dir));
+      final sync = NextcloudSync(
+        NextcloudConfig(
+          serverUrl: 'http://${server.address.address}:${server.port}/dav',
+          username: 'alice',
+          password: 'secret',
+          kind: 'webdav',
+        ),
+      ).sync(Vault(dir));
+      if (status case 401 || 503) {
+        await expectLater(sync, throwsA(isA<WebDavStatusException>()));
+      } else {
+        await sync;
+      }
+      expect(created, hasLength(made));
+    });
+  }
 }

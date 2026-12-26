@@ -44,13 +44,29 @@ String exportFileStem(String name, {String fallback = ''}) {
 }
 
 /// Whether a segment of [vaultPath] is a name Windows cannot store.
-bool windowsInvalidPath(String vaultPath) => vaultPath
-    .split('/')
-    .any(
-      (seg) =>
-          seg.isNotEmpty &&
-          (_forbidden.hasMatch(seg) ||
-              seg.endsWith('.') ||
-              seg.endsWith(' ') ||
-              _reserved.hasMatch(seg.split('.').first)),
-    );
+bool windowsInvalidPath(String vaultPath) =>
+    windowsNameProblem(vaultPath) != null;
+
+/// Why Windows cannot store [vaultPath], for the person who has to rename it;
+/// null when it can.
+String? windowsNameProblem(String vaultPath) {
+  for (final name in vaultPath.split('/')) {
+    if (name.isEmpty) continue;
+    final marks = {
+      for (final match in _forbidden.allMatches(name))
+        if (match[0]!.codeUnitAt(0) case > 0x1f && != 0x7f) match[0]!,
+    };
+    if (marks.isNotEmpty) {
+      return 'Windows does not allow ${marks.join(' ')} in a name';
+    }
+    if (_forbidden.hasMatch(name)) {
+      return 'Windows does not allow an invisible character in a name';
+    }
+    if (name.endsWith('.')) return 'Windows does not allow a dot at the end';
+    if (name.endsWith(' ')) return 'Windows does not allow a space at the end';
+    if (_reserved.hasMatch(name.split('.').first)) {
+      return 'Windows keeps the name ${name.split('.').first} for itself';
+    }
+  }
+  return null;
+}

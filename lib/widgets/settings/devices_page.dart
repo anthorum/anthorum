@@ -335,6 +335,7 @@ class _TypeCodeDialog extends StatelessWidget {
     builder: (context, value, _) {
       final filled = value.text.trim().isNotEmpty;
       return AlertDialog(
+        scrollable: true,
         title: const Text('Type or paste a code'),
         content: SizedBox(
           width: double.maxFinite,

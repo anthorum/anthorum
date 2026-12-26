@@ -21,6 +21,8 @@ extension _WorkspaceNoteIo on WorkspaceController {
 
   Future<bool> _saveNow({required bool syncAfter}) async {
     _autosave?.cancel();
+    _autosaveLatest?.cancel();
+    _autosaveLatest = null;
     final opened = vault;
     final path = note;
     if (opened == null) {

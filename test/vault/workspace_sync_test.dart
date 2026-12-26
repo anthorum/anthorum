@@ -811,6 +811,17 @@ void main() {
       friendlySyncError(const HttpException('PROPFIND unexpected status 401')),
       'Nextcloud rejected the login. Re-enter the app password.',
     );
+    for (final error in <Object>[
+      const SocketException('offline'),
+      const HandshakeException('no'),
+      for (final code in [401, 404, 502, 507])
+        WebDavStatusException('PROPFIND $code', code),
+    ]) {
+      expect(
+        friendlySyncError(error, webDav: true),
+        allOf(contains(RegExp('server|WebDAV')), isNot(contains('Nextcloud'))),
+      );
+    }
     expect(
       friendlySyncError(const HttpException('PROPFIND 401'), peer: true),
       'The other device does not share this vault yet. Accept it there.',
@@ -970,16 +981,16 @@ void main() {
         password: 'changed',
       );
       await controller.pollTick();
-      // One more than the bare sync: the first successful pass also uploads
+      // One asks whether the folder is there. One more: the first successful pass also uploads
       // the vault's Nextcloud hint (_system/settings/nextcloud.json).
       expect(
         server.propfinds,
-        9,
+        10,
         reason: 'changed credentials retry automatically',
       );
 
       expect(await controller.syncNow(trigger: 'retry'), isTrue);
-      expect(server.propfinds, 10, reason: 'retry bypasses the auth pause');
+      expect(server.propfinds, 12, reason: 'retry bypasses the auth pause');
     },
   );
 
@@ -1019,7 +1030,7 @@ void main() {
     final beforeSuccess = server.propfinds;
     await controller.pollTick();
     // + 1 for the vault's Nextcloud hint, uploaded by the first success.
-    expect(server.propfinds, beforeSuccess + 7);
+    expect(server.propfinds, beforeSuccess + 8);
 
     server.propfindStatus = HttpStatus.internalServerError;
     final beforeResetFailure = server.propfinds;

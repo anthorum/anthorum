@@ -41,6 +41,11 @@ String? errorCause(Object error) {
   if (isDiskFull(error)) {
     return 'The disk is full. Free some space, then try again.';
   }
+  // The file windows of Linux come from the desktop, over D-Bus.
+  if ('$error'.contains('org.freedesktop.portal')) {
+    return 'This computer has no file window for apps. Install '
+        'xdg-desktop-portal, then try again.';
+  }
   return switch (error) {
     OtherVaultOpen() =>
       'The recording is kept and belongs to the other vault. '

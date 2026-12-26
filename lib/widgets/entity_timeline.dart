@@ -109,6 +109,7 @@ class _EntityTimelineState extends State<EntityTimeline> {
   @override
   Widget build(BuildContext context) {
     final entries = _expanded ? (_entries ??= _buildEntries()) : _entries;
+    final dayStyle = Theme.of(context).textTheme.labelMedium;
     final count = math.min(_limit, entries?.length ?? 0);
     return Material(
       color: Theme.of(context).colorScheme.surfaceContainerLow,
@@ -153,7 +154,7 @@ class _EntityTimelineState extends State<EntityTimeline> {
                           ),
                           child: Text(
                             entry.day.isEmpty ? 'Undated' : entry.day,
-                            style: Theme.of(context).textTheme.labelMedium,
+                            style: dayStyle,
                           ),
                         ),
                       ListTile(

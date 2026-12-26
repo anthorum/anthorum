@@ -111,9 +111,13 @@ List<BoardSelectionAction> boardArrangeActions(
     entry('front', 'Bring to front', () => board.bringToFront(cards)),
     entry('back', 'Send to back', () => board.sendToBack(cards)),
   ];
+  // Only what changes something: both when some items are locked, some not.
+  final locked = lockedBoardItems(board, items).length;
   final lock = [
-    entry('lock-on', 'Lock', () => board.setLocked(items, true)),
-    entry('lock-off', 'Unlock', () => board.setLocked(items, false)),
+    if (locked < items.length)
+      entry('lock-on', 'Lock', () => board.setLocked(items, true)),
+    if (locked > 0)
+      entry('lock-off', 'Unlock', () => board.setLocked(items, false)),
   ];
   final colour = menu('colour', 'Colour', Icons.palette_outlined, [
     entry(

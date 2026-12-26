@@ -754,7 +754,9 @@ extension _WorkspaceSync on WorkspaceController {
           _transientFailures < 3 &&
           _now().difference(_firstTransientFailureAt!) <
               const Duration(minutes: 10);
-      syncError = quiet ? null : friendlySyncError(error);
+      syncError = quiet
+          ? null
+          : friendlySyncError(error, webDav: config.isWebDav);
       if (_isAuthFailure(error)) {
         _pollBlocked = true;
         _pollNextAt = null;
@@ -1075,9 +1077,13 @@ extension _WorkspaceSync on WorkspaceController {
                   error is IOException && error is! FileSystemException)
           ? 'The other device stopped answering. Try again in a moment.'
           : error is SocketException || error is TimeoutException
-          ? 'Nextcloud can\'t be reached. The conflict stays open: try again '
-                'when you are online.'
-          : friendlySyncError(error, peer: config.isPeer);
+          ? '${config.isWebDav ? 'The server' : 'Nextcloud'} can\'t be reached. '
+                'The conflict stays open: try again when you are online.'
+          : friendlySyncError(
+              error,
+              peer: config.isPeer,
+              webDav: config.isWebDav,
+            );
       status = 'Needs attention';
       notifyListeners();
       return false;
