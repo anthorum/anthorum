@@ -4170,6 +4170,7 @@ Owner: "we always have 3 conflicts in sync for settings". On the Mac the waiting
 - [x] `G1` AC.5 a "/" at the end of the server address no longer makes two devices rewrite `_system/settings/nextcloud.json` at every sync (found in the 3-day test, 2026-12-26)
 - [x] `G1` AC.6 long pages (over about 2,000 lines) changed in different places on two devices merge instead of asking (found in the 3-day test, 2026-12-26: a board of 3,560 lines)
 - [x] `G1` AC.7 keep the text two devices last agreed on also after a download and for pages up to 2 MB, so changed lines merge there too (found by the release test, 2026-12-26)
+- [x] `G1` AC.8 "Keep both" on a long page keeps each shared line once (D.101 of the release test, 2026-12-26)
 
 ## Faster development (FAST) (2026-12-22)
 
