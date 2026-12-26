@@ -313,13 +313,10 @@ class _AnthorumRichEditorState extends State<AnthorumRichEditor>
           ? widget.controller.selection
           : const TextSelection.collapsed(offset: -1),
       select: (selection) => widget.controller.selection = selection,
-      offsetAt: (global) => _editableIn(
+      offsetAt: (global) => editableIn(
         _editorKey.currentContext,
       )?.getPositionForPoint(global).offset,
-      view: () =>
-          (_pageKey.currentContext ?? _editorKey.currentContext)
-                  ?.findRenderObject()
-              as RenderBox?,
+      view: () => _pageKey.currentContext ?? _editorKey.currentContext,
       scroll: () => _inPage ? widget.pageScroll : _taskScroll,
     );
     focusNode = widget.focusNode ?? FocusNode();
@@ -349,7 +346,7 @@ class _AnthorumRichEditorState extends State<AnthorumRichEditor>
     WidgetsBinding.instance.addPostFrameCallback((_) {
       final scroll = _inPage ? widget.pageScroll : _taskScroll;
       if (!mounted || scroll == null || !scroll.hasClients) return;
-      final editable = _editableIn(_editorKey.currentContext);
+      final editable = editableIn(_editorKey.currentContext);
       if (editable == null) return;
       final rect = editable.getLocalRectForCaret(
         TextPosition(offset: range.start),
@@ -438,7 +435,7 @@ class _AnthorumRichEditorState extends State<AnthorumRichEditor>
   );
 
   void _showTaskStatus(int index) {
-    final editable = _editableIn(_editorKey.currentContext);
+    final editable = editableIn(_editorKey.currentContext);
     if (editable == null) return;
     final overlay =
         Overlay.of(context).context.findRenderObject()! as RenderBox;
@@ -806,23 +803,7 @@ class _AnthorumRichEditorState extends State<AnthorumRichEditor>
   }
 
   RenderEditable? _windowEditable() =>
-      _editableIn(_windowFieldKey.currentContext);
-
-  RenderEditable? _editableIn(BuildContext? context) {
-    RenderEditable? found;
-    void visit(Element element) {
-      if (found != null) return;
-      final render = element.renderObject;
-      if (render is RenderEditable) {
-        found = render;
-        return;
-      }
-      element.visitChildren(visit);
-    }
-
-    if (context is Element) visit(context);
-    return found;
-  }
+      editableIn(_windowFieldKey.currentContext);
 
   /// Keeps the text under the viewport still when lines move between the
   /// window and the static text above it (the window is the scroll centre).
@@ -1486,7 +1467,7 @@ class _AnthorumRichEditorState extends State<AnthorumRichEditor>
                                 failedJobs: failedJobs,
                                 window: _window,
                                 editable: () =>
-                                    _editableIn(_editorKey.currentContext),
+                                    editableIn(_editorKey.currentContext),
                                 origin: () =>
                                     _editorKey.currentContext
                                             ?.findRenderObject()

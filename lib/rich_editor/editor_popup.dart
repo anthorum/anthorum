@@ -471,7 +471,7 @@ extension _EditorPopup on _AnthorumRichEditorState {
     builder: (context, state, _) {
       final editable = _window != null
           ? _windowEditable()
-          : _editableIn(_editorKey.currentContext);
+          : editableIn(_editorKey.currentContext);
       if (state == null || editable == null || _covered) {
         return const SizedBox.shrink();
       }

@@ -1,6 +1,24 @@
 import 'package:flutter/gestures.dart';
+import 'package:flutter/rendering.dart' show RenderEditable;
 import 'package:flutter/scheduler.dart';
 import 'package:flutter/widgets.dart';
+
+/// The text of the field below [context], once it is laid out.
+RenderEditable? editableIn(BuildContext? context) {
+  RenderEditable? found;
+  void visit(Element element) {
+    if (found != null) return;
+    final render = element.renderObject;
+    if (render is RenderEditable) {
+      found = render;
+      return;
+    }
+    element.visitChildren(visit);
+  }
+
+  if (context is Element) visit(context);
+  return found;
+}
 
 /// Scrolls a page while a selection is dragged to its upper or lower edge, and
 /// takes the text that comes into view into the selection.
@@ -25,8 +43,10 @@ class SelectionDragScroll {
   final int? Function(Offset global) offsetAt;
 
   /// The part of the page on screen, and what moves it.
-  final ValueGetter<RenderBox?> view;
+  final ValueGetter<BuildContext?> view;
   final ValueGetter<ScrollController?> scroll;
+
+  RenderBox? get _box => view()?.findRenderObject() as RenderBox?;
 
   /// This near to an edge the page starts to move, faster further out.
   static const _edge = 24.0;
@@ -80,7 +100,7 @@ class SelectionDragScroll {
 
   /// Pixels per second, below zero towards the start of the page.
   double _speed() {
-    final box = view();
+    final box = _box;
     if (box == null || !box.attached) return 0;
     final y = box.globalToLocal(_at).dy;
     final past = y < _edge
@@ -96,7 +116,7 @@ class SelectionDragScroll {
         (elapsed - _last).inMicroseconds / Duration.microsecondsPerSecond;
     _last = elapsed;
     final controller = scroll();
-    final box = view();
+    final box = _box;
     final speed = _speed();
     if (speed == 0 || box == null || !(controller?.hasClients ?? false)) {
       _ticker.stop();
@@ -115,7 +135,7 @@ class SelectionDragScroll {
 
   void _follow() {
     final movesBase = _movesBase;
-    final box = view();
+    final box = _box;
     if (_pointer == null || movesBase == null || box == null) return;
     if (!box.attached) return;
     final local = box.globalToLocal(_at);
