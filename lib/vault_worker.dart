@@ -45,6 +45,7 @@ class VaultWorkerBoot {
     required this.commands,
     required this.events,
     required this.searchIdleTimeout,
+    this.searchWriteDelay = const Duration(seconds: 3),
     this.deviceId,
     this.rootIsolateToken,
   });
@@ -56,6 +57,9 @@ class VaultWorkerBoot {
   final SendPort events;
   final String? deviceId;
   final Duration searchIdleTimeout;
+
+  /// How long after the last question the changed search file is written.
+  final Duration searchWriteDelay;
 
   /// Non-null on every platform — it is a property of being spawned from a root
   /// isolate, not of Android. Only *Android* has anything to use it for: there
@@ -275,6 +279,7 @@ class _VaultWorker {
   Future<void>? _searchLoad;
   Future<void>? _searchWarmup;
   Timer? _searchIdleTimer;
+  Timer? _searchWriteTimer;
   bool _searchLoaded = false;
 
   final List<SendPort> _flushReplies = [];
@@ -354,6 +359,7 @@ class _VaultWorker {
     });
     await _stopped.future;
     _searchIdleTimer?.cancel();
+    _searchWriteTimer?.cancel();
     await _flushFiles(indexWithin: appIndexSaveOnClose);
     await _vault.maintenance.pageReads?.quit();
     _commands.close();
@@ -511,9 +517,26 @@ class _VaultWorker {
         ),
       );
       _restartSearchIdleTimer();
+      // Typing goes on: the file waits for a pause.
+      if (_searchWriteTimer != null) _writeSearchSoon();
     } catch (error) {
       command.replyTo.send('$error');
     }
+  }
+
+  /// Writes the search file once no question has come for a moment. An idle
+  /// release and the close of the worker write it too.
+  void _writeSearchSoon() {
+    _searchWriteTimer?.cancel();
+    _searchWriteTimer = Timer(_boot.searchWriteDelay, () {
+      _searchWriteTimer = null;
+      if (_busy || _searchLoad != null) return _writeSearchSoon();
+      unawaited(
+        _vault.maintenance.flushSearch().catchError((Object _) {
+          // A cache; the next flush or warmup retries.
+        }),
+      );
+    });
   }
 
   void _restartSearchIdleTimer() {
@@ -561,17 +584,12 @@ class _VaultWorker {
         _search = await _vault.maintenance.loadSearch();
         _searchLoaded = await _vault.maintenance.hasValidSearchFile();
       } else {
-        _search = await _vault.maintenance.buildSearch(index);
+        _search = await _vault.maintenance.buildSearch(index, flush: false);
         // A query must make its result durable; otherwise every new worker
-        // pays the full v3 build again before the cache is ever flushed. Not
-        // awaited: writing the file (16 MB gzip on a 14,000-note vault, about
-        // 2 s) held every answer back. Flushes are serialized, and an idle
-        // release flushes again before it drops the index.
-        unawaited(
-          _vault.maintenance.flushSearch().catchError((Object _) {
-            // A cache; the next flush or warmup retries.
-          }),
-        );
+        // pays the full build again. But not before the answer: packing the
+        // file (24 MB on 15,000 notes, over 2 s) runs in one piece on this
+        // isolate, so even an unawaited write held every answer back.
+        _writeSearchSoon();
         _searchLoaded = true;
       }
       _searchGeneration = generation;
@@ -674,10 +692,11 @@ class VaultWorkerClient {
 
   /// How long the worker keeps the search index in memory after the last
   /// query. Reloading it took about 2 s on a 14,000-note vault, so desktops,
-  /// which have the memory, keep it for 10 minutes; phones free it after 60 s.
+  /// which have the memory, keep it for 10 minutes. Phones freed it after 60 s
+  /// and so read the file again for almost every search; they keep it 5 minutes.
   static final searchIdleTimeout = isDesktopPlatform
       ? const Duration(minutes: 10)
-      : const Duration(seconds: 60);
+      : const Duration(minutes: 5);
 
   final Isolate _isolate;
 
@@ -727,6 +746,7 @@ class VaultWorkerClient {
     required VaultEntry entry,
     String? deviceId,
     Duration? searchIdleTimeout,
+    Duration? searchWriteDelay,
   }) async {
     final events = ReceivePort('anthorum-vault-worker-events');
     final errors = ReceivePort('anthorum-vault-worker-errors');
@@ -740,6 +760,7 @@ class VaultWorkerClient {
         deviceId: deviceId,
         searchIdleTimeout:
             searchIdleTimeout ?? VaultWorkerClient.searchIdleTimeout,
+        searchWriteDelay: searchWriteDelay ?? const Duration(seconds: 3),
         rootIsolateToken: RootIsolateToken.instance,
       ),
       onError: errors.sendPort,

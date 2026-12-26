@@ -1348,6 +1348,13 @@ This is the one list of planned work. Every planned task is on it, under its goa
   tags: ("g1",),
 )
 
+#tylog.task(
+  id: "SR.3n",
+  text: "a search is answered while an index pass runs (owner 2026-12-26). Done when: packing the page index no...",
+  status: "todo",
+  tags: ("g1",),
+)
+
 == G2 Plan in the app
 
 #tylog.task(
