@@ -4155,6 +4155,7 @@ Owner: "we always have 3 conflicts in sync for settings". On the Mac the waiting
 - [x] AC.2 `_system/settings/nextcloud.json` keeps the device that recorded it, so two signed-in devices stop rewriting it
 - [ ] `G1` AC.3 after the next release: the Mac and the phone show no conflicts for `_system/` files
 - [x] `G1` AC.4 a bot's records never ask between paired devices, and a conflict with a paired device lets a newer Nextcloud copy in (2026-12-24: the phone showed 17 conflicts, mostly news channels, after the Mac had been closed for 7 hours)
+- [x] `G1` AC.5 a "/" at the end of the server address no longer makes two devices rewrite `_system/settings/nextcloud.json` at every sync (found in the 3-day test, 2026-12-26)
 
 ## Faster development (FAST) (2026-12-22)
 

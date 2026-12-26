@@ -105,6 +105,18 @@ Future<NextcloudHint?> readNextcloudHint(VaultStorage storage) async {
   }
 }
 
+/// Whether two addresses name one server: people type it with or without the
+/// last "/", and each spelling used to look like another server.
+bool _sameServer(String a, String b) {
+  String plain(String url) {
+    final uri = Uri.tryParse(url.trim());
+    final text = uri == null ? url.trim() : uri.toString();
+    return text.replaceFirst(RegExp(r'/+$'), '');
+  }
+
+  return plain(a) == plain(b);
+}
+
 /// Records [config] as the vault's Nextcloud server. Writes only when the
 /// server, user or folder differs, or when the recording device's own details
 /// changed. Another device on the same server leaves the file alone: it is
@@ -124,7 +136,7 @@ Future<bool> writeNextcloudHint(
       if (await storage.readText(nextcloudHintPath) == text) return false;
       final stored = await readNextcloudHint(storage);
       if (stored != null &&
-          stored.serverUrl == hint.serverUrl &&
+          _sameServer(stored.serverUrl, hint.serverUrl) &&
           stored.username == hint.username &&
           stored.remoteFolder == hint.remoteFolder &&
           stored.deviceName != null &&
