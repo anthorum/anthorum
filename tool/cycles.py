@@ -39,12 +39,12 @@ LAYERS = [
         vault_lock.dart"""),
     ("services", """
         ai android_updater.dart article_jobs.dart audio bibliography.dart bot_vault
-        calendar_feeds.dart windows_time_zones.dart calendar_link.dart connectors controlled_editor.dart database
+        calendar_feeds.dart windows_time_zones.dart calendar_link.dart controlled_editor.dart database
         desktop_updater.dart diagnostics/startup_trace.dart due_phrase.dart editor_autocomplete.dart family_trees.dart enrich_ledger_retry.dart enrich_support.dart
-        favorites.dart github group_spaces.dart import import_error.dart lab_results.dart
+        favorites.dart github group_spaces.dart import import_error.dart
         legacy_data.dart live login_start.dart markdown_article_import.dart metadata_lines.dart
         mobile_share_intake.dart module_pack_io.dart namespace_migration.dart nextcloud_sync
-        nextcloud_sync.dart olt open_requests.dart p2p pdf platform_file_actions.dart preview_tree.dart
+        nextcloud_sync.dart open_requests.dart p2p pdf platform_file_actions.dart preview_tree.dart
         processing_jobs.dart project_file_guard.dart reading_log.dart
         report.dart retrieval review_queue.dart rich_editor sample_vault.dart
         marking_storage.dart saved_searches.dart screenshot_events.dart screenshots_auto_send.dart

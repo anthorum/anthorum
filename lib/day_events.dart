@@ -3,7 +3,6 @@
 import 'calendar_feeds.dart' show FeedEvent;
 import 'index_views.dart';
 import 'models.dart';
-import 'olt/olt_cache.dart' show oltCalendarOnDay;
 import 'screenshot_events.dart' show noteEvents;
 
 /// The calendar without the daily pages.
@@ -18,12 +17,14 @@ List<CalendarItem> journalEvents(
   return index?.view('journal events', make, on: calendar) ?? make();
 }
 
-/// Feeds, events in notes and lab bookings for the Today page of [day].
+/// Feeds, events in notes and those of extensions ([outside], which may answer
+/// something new when [outsideRevision] is another) for the Today page of [day].
 List<CalendarItem> todayEvents(
   VaultIndex? index,
   List<CalendarItem> calendar,
   List<FeedEvent> feeds,
-  Map<String, List> lab,
+  List<CalendarItem> Function(String day) outside,
+  int outsideRevision,
   String day,
 ) {
   List<CalendarItem> make() => [
@@ -39,8 +40,12 @@ List<CalendarItem> todayEvents(
         notePath: event.path,
       ),
     ...noteEvents(calendar, index, feeds),
-    ...oltCalendarOnDay(lab, day),
+    ...outside(day),
   ];
-  return index?.view('today events', make, on: (calendar, feeds, lab, day)) ??
+  return index?.view(
+        'today events',
+        make,
+        on: (calendar, feeds, outsideRevision, day),
+      ) ??
       make();
 }

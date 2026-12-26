@@ -1,3 +1,6 @@
+@Tags(['extension'])
+library;
+
 import 'dart:convert';
 import 'dart:io';
 
@@ -72,7 +75,7 @@ void main() {
             taskScheduler: TaskScheduler(),
             reconcileTasks: (_) async {},
             mountCacheDirectory: Directory('${root.path}/cache'),
-            hasOltSession: () async => false,
+            extensionInUse: (_) async => false,
           );
           await workspace.openVault(
             VaultEntry(id: 'test', name: 'Test', path: '${root.path}/vault'),
@@ -169,7 +172,7 @@ void main() {
       workspace = WorkspaceController(
         taskScheduler: TaskScheduler(),
         reconcileTasks: (_) async {},
-        hasOltSession: () async => false,
+        extensionInUse: (_) async => false,
       );
       await workspace.openVault(
         VaultEntry(id: 'test', name: 'Test', path: '${root.path}/vault'),

@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:anthorum/lab_results.dart';
+import 'package:anthorum_openlabtwin/anthorum_openlabtwin.dart';
+import 'package:anthorum_ui/extension.dart';
 import 'package:anthorum/widgets/settings/settings_catalog.dart';
 
 void main() {
@@ -142,8 +143,8 @@ void main() {
     expect(find.text('IADE'), findsNothing);
     await tester.tapAt(Offset.zero);
     await tester.pumpAndSettle();
-    openLabTwinOn.value = true;
-    addTearDown(() => openLabTwinOn.value = false);
+    activeExtensions = const [OpenLabTwinExtension()];
+    addTearDown(() => activeExtensions = const []);
     await tester.tap(find.text('Add calendar'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('IADE'));

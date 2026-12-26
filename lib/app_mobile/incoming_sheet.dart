@@ -19,7 +19,7 @@ import 'package:anthorum_core/enrich.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'package:anthorum_ui/atlas.dart';
-import '../connectors/olt_today.dart';
+import 'package:anthorum_ui/extension.dart';
 import 'package:anthorum_ui/date_format.dart';
 import 'package:anthorum_ui/diagnostics/app_log.dart';
 import 'package:anthorum_ui/ds/app_icons.dart';
@@ -32,7 +32,6 @@ import '../enrich_support.dart';
 import 'package:anthorum_ui/graph.dart';
 import '../incoming_writes.dart';
 import '../models.dart';
-import '../olt/olt_cache.dart';
 import '../review_queue.dart';
 import 'package:anthorum_ui/surfaces.dart';
 import '../vault.dart';
@@ -108,7 +107,7 @@ abstract interface class IncomingSheetHost implements HomeHost {
 
   Future<ProposalData> loadProposals(Vault v, VaultIndex currentIndex);
 
-  OltToday get olt;
+  ExtensionLife get extensions;
 
   Future<bool> openNote(
     String path, {
@@ -618,12 +617,10 @@ class _IncomingSheet extends HomeFlow<IncomingSheetHost> {
             final clusters =
                 snapshot.data?.clusters ?? <Map<String, dynamic>>[];
             final bookings = day == null
-                ? oltIncomingOnDay(
-                    home.olt.cache,
-                    home.olt.decided,
-                    isoDay(DateTime.now()),
-                    pending: true,
-                  ).where((note) => note.kind == 'booking').toList()
+                ? home.extensions
+                      .incoming(isoDay(DateTime.now()), pending: true)
+                      .where((note) => note.kind == 'booking')
+                      .toList()
                 : <NoteRef>[];
             return ListView(
               key: const ValueKey('enrich-sheet-scroll'),

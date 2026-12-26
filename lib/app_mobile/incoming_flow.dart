@@ -16,13 +16,12 @@ import 'package:material_ui/material_ui.dart';
 
 import '../bot_vault/decisions.dart';
 import '../calendar_feeds.dart';
-import '../connectors/olt_today.dart';
+import 'package:anthorum_ui/extension.dart';
 import 'package:anthorum_ui/date_format.dart';
 import 'package:anthorum_ui/ds/snack.dart';
 import '../incoming_day.dart';
 import '../incoming_writes.dart';
 import '../models.dart';
-import '../olt/olt_cache.dart';
 import '../review_queue.dart';
 import '../screenshot_events.dart';
 import '../vault.dart';
@@ -40,7 +39,7 @@ abstract interface class IncomingHost implements HomeHost {
 
   set enrichLedgerWrite(Future<void> value);
 
-  OltToday get olt;
+  ExtensionLife get extensions;
 }
 
 /// Decisions on what programs and screenshots propose.
@@ -354,9 +353,7 @@ class IncomingFlow extends HomeFlow<IncomingHost> {
       return true;
     }
     if (note.properties['source'] == 'lab') {
-      final dir = await oltCacheDirectory();
-      await addDecidedOltId(dir, note.id);
-      if (context.mounted) home.olt.markDecided(note.id);
+      await home.extensions.decided(note);
       await appendIncomingDecision(
         v,
         device,
@@ -387,9 +384,7 @@ class IncomingFlow extends HomeFlow<IncomingHost> {
       return false;
     }
     if (external) {
-      final dir = await oltCacheDirectory();
-      await addDecidedOltId(dir, note.id);
-      if (context.mounted) home.olt.markDecided(note.id);
+      await home.extensions.decided(note);
     }
     final row = Decision(
       at: DateTime.now().toIso8601String(),

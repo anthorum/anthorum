@@ -1,6 +1,8 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:anthorum/lab_results.dart';
+import 'package:anthorum_openlabtwin/anthorum_openlabtwin.dart';
+import 'package:anthorum_ui/extension.dart';
+import 'package:anthorum_openlabtwin/src/lab_results.dart';
 import 'package:anthorum/widgets/task_chip_strip.dart';
 import 'package:anthorum_core/anthorum_core.dart';
 
@@ -18,10 +20,10 @@ void main() {
     '{"at":"2026-01-01T00:00:00Z","task":"t","tag":"a","step":"out","status":"refused","reason":"unavailable"}',
   ]);
 
-  setUp(() => openLabTwinOn.value = true);
+  setUp(() => activeExtensions = const [OpenLabTwinExtension()]);
   tearDown(() {
     labResultsNotifier.value = const {};
-    openLabTwinOn.value = false;
+    activeExtensions = const [];
   });
 
   testWidgets('loan chip follows lab results', (tester) async {
@@ -40,7 +42,7 @@ void main() {
   });
 
   testWidgets('no lab chip while OpenLabTwin is off', (tester) async {
-    openLabTwinOn.value = false;
+    activeExtensions = const [];
     labResultsNotifier.value = results;
     await tester.pumpWidget(
       MaterialApp(

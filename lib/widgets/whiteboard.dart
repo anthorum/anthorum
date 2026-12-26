@@ -15,7 +15,7 @@ import 'package:anthorum_core/anthorum_core.dart';
 
 import '../board_pdf.dart';
 import '../anthorum_assets.dart';
-import '../lab_results.dart';
+import 'package:anthorum_ui/extension.dart';
 import 'package:anthorum_ui/table/database_controller.dart';
 import 'package:anthorum_ui/table/database_view_store.dart';
 import 'package:anthorum_ui/ds/constants.dart';
@@ -1261,8 +1261,11 @@ class _WhiteboardState extends State<Whiteboard>
   Future<void> add(String type) async {
     final messenger = ScaffoldMessenger.of(context);
     try {
-      if (type == 'Add from OpenLabTwin') {
-        addOltTree();
+      final from = activeExtensions
+          .where((e) => e.boardTree?.label == type)
+          .firstOrNull;
+      if (from != null) {
+        addExtensionTree(from.id, from.boardTree!);
       } else if (type == 'Page, person or place') {
         final note = await showAppSheet<Object>(
           context,
@@ -1605,21 +1608,15 @@ class _WhiteboardState extends State<Whiteboard>
 
   Board get treeBoard => treeBoardFor(board, widget.index);
 
-  void addOltTree() {
-    final notes = (widget.index?.notes ?? <NoteRef>[])
-        // Lab places and equipment arrive as exported vault notes (ADR 0003).
-        .where((n) => n.properties['source'] == 'openlabtwin')
-        .toList();
+  void addExtensionTree(String id, ExtensionTree tree) {
+    final notes = (widget.index?.notes ?? <NoteRef>[]).where(tree.has).toList();
     if (notes.isEmpty) {
-      showSnack(
-        context,
-        'No OpenLabTwin places or equipment in this vault yet',
-      );
+      showSnack(context, tree.none);
       return;
     }
     final roots = buildEntityTree(notes, notes.map((n) => n.path).toSet());
     final children = childrenByParent(notes);
-    const root = 'olt:board-root';
+    final root = '$id:board-root';
     children[root] = roots.map((n) => n.note).toList();
     final layout = layoutTree(root, children);
     final point = centre;
@@ -1642,7 +1639,7 @@ class _WhiteboardState extends State<Whiteboard>
           for (var i = 0; i < layout.edges.length; i++)
             if (layout.edges[i].from != root)
               BoardEdge(
-                id: 'olt-$i',
+                id: '$id-$i',
                 from: layout.edges[i].from,
                 to: layout.edges[i].to,
               ),
@@ -2001,7 +1998,7 @@ class _WhiteboardState extends State<Whiteboard>
           onSelected: add,
           itemBuilder: (_) => [
             for (final item in [
-              if (openLabTwinOn.value) 'Add from OpenLabTwin',
+              for (final e in activeExtensions) ?e.boardTree?.label,
               'Page, person or place',
               'Task',
               'Text',

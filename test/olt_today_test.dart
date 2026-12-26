@@ -1,10 +1,11 @@
 import 'dart:io';
 
+import 'package:anthorum_core/models.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:anthorum/lab_results.dart';
-import 'package:anthorum/olt/olt_cache.dart';
-import 'package:anthorum/olt/olt_client.dart';
-import 'package:anthorum/connectors/olt_today.dart';
+import 'package:anthorum_openlabtwin/src/lab_results.dart';
+import 'package:anthorum_openlabtwin/src/olt_cache.dart';
+import 'package:anthorum_openlabtwin/src/olt_client.dart';
+import 'package:anthorum_openlabtwin/src/olt_today.dart';
 
 import 'support/temp_dir.dart';
 
@@ -45,16 +46,23 @@ void main() {
 
   test('switching off drops what was loaded and stops asking', () async {
     final olt = today();
-    expect(olt.follow({'olt'}), isTrue);
+    olt.switched(true);
     await olt.load();
     expect(requests, greaterThan(0));
     expect(olt.cache, isNotEmpty);
-    olt.markDecided('a');
+    const idea = NoteRef(
+      id: 'olt-idea-1',
+      path: 'olt:ideas/1',
+      title: 'Idea',
+      outgoingLinks: [],
+    );
+    await olt.decided(idea);
+    expect(await readDecidedOltIds(dir), {'olt-idea-1'});
 
-    expect(olt.follow({'family'}), isTrue);
+    olt.switched(false);
     expect(openLabTwinOn.value, isFalse);
     expect(olt.cache, isEmpty);
-    expect(olt.decided, isEmpty);
+    expect(olt.incoming('2026-01-01', pending: true), isEmpty);
     final before = requests;
     await olt.load();
     expect(requests, before);
@@ -62,15 +70,15 @@ void main() {
 
   test('switched off during a refresh, the answer is not shown', () async {
     final olt = today();
-    olt.follow({'olt'});
-    onRequest = () => olt.follow(const {});
+    olt.switched(true);
+    onRequest = () => olt.switched(false);
     await olt.load();
     expect(olt.cache, isEmpty);
   });
 
   test('signing out drops the rows here and on the disk', () async {
     final olt = today();
-    olt.follow({'olt'});
+    olt.switched(true);
     await addDecidedOltId(dir, 'olt-idea-1');
     await olt.load();
     expect(olt.cache, isNotEmpty);
@@ -84,7 +92,7 @@ void main() {
 
   test('signed out during a refresh, nothing is written back', () async {
     final olt = today();
-    olt.follow({'olt'});
+    olt.switched(true);
     Future<void>? out;
     onRequest = () => out ??= signOutOfOlt(client, dir);
     await olt.load();
@@ -99,7 +107,7 @@ void main() {
       client: OltClient(store: _Store()),
     );
     addTearDown(failing.dispose);
-    failing.follow({'olt'});
+    failing.switched(true);
     await failing.load();
     expect(failing.meta.error, isNotEmpty);
     expect(failing.offlineSince, isNotNull);

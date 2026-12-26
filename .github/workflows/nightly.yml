@@ -1,6 +1,7 @@
 name: Nightly
 
-# The integration tests every night. A night that failed, or got no Mac
+# The integration tests every night, and the app's tests on a build without the
+# extensions that are packages. A night that failed, or got no Mac
 # ("not acquired by Runner"), leaves an open issue; the next good one closes it.
 on:
   schedule:
@@ -14,8 +15,19 @@ jobs:
   integration:
     uses: ./.github/workflows/integration.yml
 
+  without-extensions:
+    timeout-minutes: 40
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: ./.github/actions/flutter
+      - run: |
+          python3 tool/leave_out.py --all
+          flutter pub get
+          flutter test --exclude-tags extension $(python3 tool/leave_out.py --tests)
+
   report:
-    needs: integration
+    needs: [integration, without-extensions]
     if: always() && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     permissions:
@@ -27,7 +39,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           TITLE: Nightly integration run did not pass
-          STATE: ${{ needs.integration.result == 'success' && 'good' || 'bad' }}
+          STATE: ${{ needs.integration.result == 'success' && needs.without-extensions.result == 'success' && 'good' || 'bad' }}
           TEXT: |
-            The nightly integration tests ended as "${{ needs.integration.result }}" at ${{ github.sha }}. "cancelled" with no steps means that GitHub had no free Mac, so nothing was tested.
+            The nightly integration tests ended as "${{ needs.integration.result }}", the tests of the app without its extensions as "${{ needs.without-extensions.result }}", at ${{ github.sha }}. "cancelled" with no steps means that GitHub had no free Mac, so nothing was tested.
         run: ./tool/ci_issue.sh "$STATE" "$TITLE" "$TEXT"

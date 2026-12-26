@@ -1022,6 +1022,7 @@ void main() {
       );
       await tester.pumpWidget(const SizedBox());
     },
+    tags: 'extension',
   );
 
   testWidgets('the star in the app bar adds and removes a favorite', (

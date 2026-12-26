@@ -2,12 +2,12 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:anthorum_core/anthorum_core.dart' show corruptCopyOf;
+import 'package:anthorum_core/models.dart';
 import 'package:anthorum_core/storage.dart' show writeFileAtomic;
 import 'package:flutter/foundation.dart' show debugPrint;
 import 'package:path_provider/path_provider.dart';
 
-import '../models.dart';
-import '../lab_results.dart';
+import 'lab_results.dart';
 import 'olt_client.dart';
 
 // shortcut: first occurrence only (rrule/exdates ignored), expand when

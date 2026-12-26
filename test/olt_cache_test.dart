@@ -1,9 +1,9 @@
 import 'dart:convert';
 import 'dart:io';
-import 'package:anthorum/lab_results.dart';
-import 'package:anthorum/olt/olt_client.dart';
+import 'package:anthorum_openlabtwin/src/lab_results.dart';
+import 'package:anthorum_openlabtwin/src/olt_client.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:anthorum/olt/olt_cache.dart';
+import 'package:anthorum_openlabtwin/src/olt_cache.dart';
 import 'support/temp_dir.dart';
 
 void main() {

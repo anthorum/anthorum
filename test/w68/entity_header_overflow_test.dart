@@ -1,5 +1,7 @@
 import 'dart:io';
 
+import 'package:anthorum_ui/extension.dart';
+import 'package:anthorum_ui/surfaces.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:anthorum/widgets/entity_header.dart';
@@ -22,6 +24,8 @@ final event = const NoteRef(
   outgoingLinks: [],
 ).copyWith(date: '2026-11-12');
 
+final _loans = ExtensionLine(Surface.entityLoans, 'entity-loans', (_) async {});
+
 void main() {
   Future<void> pumpHeader(
     WidgetTester tester, {
@@ -35,7 +39,7 @@ void main() {
           body: EntityHeader(
             note: note,
             onOpenUrl: onOpenUrl,
-            onOpenLoans: () {},
+            extensionActions: [(_loans, () {})],
             onOpenTimeline: () {},
             onOpenBoard: () {},
             onFillInfo: () {},

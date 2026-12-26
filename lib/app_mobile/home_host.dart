@@ -621,7 +621,7 @@ class _HomeHost
       _s._incoming.decideIncoming(note, action);
 
   @override
-  OltToday get olt => _s._olt;
+  ExtensionLife get extensions => _s._lives;
 
   @override
   void setEditorMode(String next) => _s._setEditorMode(next);
@@ -810,7 +810,7 @@ class _HomeHost
   Surface get libraryTab => _s._libraryTab;
 
   @override
-  void loadOltForToday() => _s._loadOltForToday();
+  void extensionDayShown() => _s._extensionDayShown();
 
   @override
   set openGeneration(int value) => _s._openGeneration = value;

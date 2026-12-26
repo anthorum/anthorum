@@ -55,6 +55,8 @@ dependencies:
     path: packages/anthorum_flashcards
   anthorum_news:
     path: packages/anthorum_news
+  anthorum_openlabtwin:
+    path: packages/anthorum_openlabtwin
   anthorum_repo_map:
     path: packages/anthorum_repo_map
   just_audio: ^0.10.0

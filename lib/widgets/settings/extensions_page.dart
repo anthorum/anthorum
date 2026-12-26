@@ -31,7 +31,7 @@ import 'package:anthorum_ui/date_format.dart' show shortStamp;
 import 'bot_items_dialog.dart';
 import 'settings_page.dart';
 import 'github_sign_in.dart';
-import 'olt_page.dart';
+import '../../extensions.dart';
 import 'commands_page.dart';
 import 'extensions_browse_page.dart';
 import 'package:anthorum_ui/ds/app_icons.dart';
@@ -541,8 +541,9 @@ class _ExtensionsPageState extends State<ExtensionsPage> {
   }
 
   /// One extension's page: on/off, its own settings, then its short
-  /// commands. OpenLabTwin's sign-in, News desk's publish mode and bot
-  /// vaults, and Developer's GitHub sources live here only.
+  /// commands. A package brings its own ([AppExtension.settings]); News
+  /// desk's publish mode and bot vaults, and Developer's GitHub sources live
+  /// here only.
   Widget _extensionPage(String id, Set<String> enabled) {
     final workspace = widget.workspace;
     final mounts = workspace?.mounts ?? const <Mount>[];
@@ -557,7 +558,7 @@ class _ExtensionsPageState extends State<ExtensionsPage> {
       if (workspace?.mountWarning case final warning?
           when id == 'dev' || id == 'news')
         AppTile(icon: AppIcons.warning, title: warning),
-      if (id == 'olt') const OltSection(),
+      ?appExtensions.where((e) => e.id == id).firstOrNull?.settings,
       if (id == 'web' && desktop)
         AppTile(
           key: const ValueKey('extensions-web-button'),

@@ -12,7 +12,7 @@ import '../settings_sheet.dart';
 import 'package:anthorum_ui/ds/snack.dart';
 import 'settings_page.dart';
 import 'device_only_switch.dart';
-import '../../lab_results.dart';
+import 'package:anthorum_ui/extension.dart';
 import '../../workspace_controller.dart';
 
 class CalendarsPage extends StatefulWidget {
@@ -92,8 +92,8 @@ class _CalendarsPageState extends State<CalendarsPage> {
             value: 'outlook',
             child: Text('Microsoft Outlook'),
           ),
-          if (openLabTwinOn.value)
-            const PopupMenuItem(value: 'iade', child: Text('IADE')),
+          for (final name in activeExtensions.expand((e) => e.calendars.keys))
+            PopupMenuItem(value: name, child: Text(name)),
           const PopupMenuItem(value: 'other', child: Text('Other (ICS link)')),
         ],
         child: const Chip(avatar: Icon(Icons.add), label: Text('Add calendar')),
@@ -216,11 +216,12 @@ class _CalendarsPageState extends State<CalendarsPage> {
   }
 
   Future<void> _add(String kind) async {
-    if (kind == 'iade') {
-      final choices = await showDialog<List<Map<String, dynamic>>>(
-        context: context,
-        builder: (_) => const _IadeCalendarDialog(),
-      );
+    final own = activeExtensions
+        .map((e) => e.calendars[kind])
+        .nonNulls
+        .firstOrNull;
+    if (own != null) {
+      final choices = await own(context);
       if (!mounted) return;
       if (choices != null) {
         _change(() => feeds.addAll(choices));
@@ -367,104 +368,6 @@ class _CalendarEditorState extends State<_CalendarEditor> {
             'hours': refreshHours,
           });
         },
-        child: const Text('Save'),
-      ),
-    ],
-  );
-}
-
-class _IadeCalendarDialog extends StatefulWidget {
-  const _IadeCalendarDialog();
-  @override
-  State<_IadeCalendarDialog> createState() => _IadeCalendarDialogState();
-}
-
-class _IadeCalendarDialogState extends State<_IadeCalendarDialog> {
-  bool classes = true, lab = true;
-  final group = TextEditingController(),
-      programme = TextEditingController(),
-      degree = TextEditingController();
-  @override
-  void dispose() {
-    group.dispose();
-    programme.dispose();
-    degree.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) => AlertDialog(
-    title: const Text('IADE calendars'),
-    content: SingleChildScrollView(
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          CheckboxListTile(
-            value: classes,
-            onChanged: (v) => setState(() => classes = v ?? false),
-            title: const Text('My classes'),
-            contentPadding: EdgeInsets.zero,
-          ),
-          if (classes) ...[
-            TextField(
-              controller: group,
-              decoration: const InputDecoration(
-                border: kFieldBorder,
-                labelText: 'Group',
-              ),
-            ),
-            TextField(
-              controller: programme,
-              decoration: const InputDecoration(
-                border: kFieldBorder,
-                labelText: 'Programme (optional)',
-              ),
-            ),
-            TextField(
-              controller: degree,
-              decoration: const InputDecoration(
-                border: kFieldBorder,
-                labelText: 'Degree (optional)',
-              ),
-            ),
-          ],
-          CheckboxListTile(
-            value: lab,
-            onChanged: (v) => setState(() => lab = v ?? false),
-            title: const Text('Lab schedule'),
-            contentPadding: EdgeInsets.zero,
-          ),
-        ],
-      ),
-    ),
-    actions: [
-      TextButton(
-        onPressed: () => Navigator.pop(context),
-        child: const Text('Cancel'),
-      ),
-      FilledButton(
-        onPressed: () => Navigator.pop(context, [
-          if (classes)
-            {
-              'id': 'classes-${DateTime.now().microsecondsSinceEpoch}',
-              'kind': 'iade-timetable',
-              'name': 'IADE classes',
-              'url': 'https://berlogabob.github.io/iade-lab-schedule/all.json',
-              'hours': 6,
-              'group': group.text.trim(),
-              'programme': programme.text.trim(),
-              'degree': degree.text.trim(),
-            },
-          if (lab)
-            {
-              'id': 'lab-${DateTime.now().microsecondsSinceEpoch}',
-              'kind': 'ics',
-              'name': 'IADE lab schedule',
-              'url':
-                  'https://berlogabob.github.io/openlabtwin/calendar/lab.ics',
-              'hours': 6,
-            },
-        ]),
         child: const Text('Save'),
       ),
     ],
