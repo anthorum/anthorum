@@ -2265,7 +2265,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
 #tylog.task(
   id: "RN.1",
   text: "Rename leftovers: GitHub repository, Typst package, vault (needs your yes)",
-  status: "todo",
+  status: "done",
   tags: ("g8",),
   properties: (column: "backlog"),
 )
