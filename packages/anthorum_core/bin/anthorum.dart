@@ -1925,7 +1925,11 @@ Future<int> _shareBuild(List<String> args) async {
       '--recipient and --passphrase',
     );
   }
-  passphrase = _passphrase(passphrase);
+  // As the app reads it: without spaces at its ends.
+  passphrase = _passphrase(passphrase)?.trim();
+  if (passphrase?.isEmpty ?? false) {
+    throw _UsageException('The passphrase is empty');
+  }
   final index = await loadVaultIndex(storage);
   if (index == null) {
     throw StateError('No readable vault index; run anthorum index first');
