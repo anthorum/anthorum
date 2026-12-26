@@ -27,6 +27,11 @@ their history is in the commit log and the GitHub release notes.
 
 ### Fixed
 
+- Tables: text you are still typing is kept when the row disappears, the table changes outside Anthorum, or you leave the screen. "Keep editing" and "Keep both" keep every edit that waited, and a refused save asks again.
+- Tables: a cell saved while a large CSV file loads stays on screen, and row counts of CSV files follow changes made outside Anthorum.
+- Boards, Timeline and Linked from: they show the new state after a scan. Before, a moved card could jump back to its old column.
+- Timeline: when some of the moved tasks could not be saved, a message says how many were moved, and Undo takes back those.
+- Tables in a page: the buttons no longer cover the header of a narrow column.
 - Sync: "Keep both" on a conflict of a long page (over about 2,000 lines) no longer writes nearly the whole page twice, and the screen shows the changed lines instead of two big blocks.
 - Linux: when a PDF or another file can't be saved because the desktop has no file window, a message says so and what to install. Before, nothing happened.
 - A WebDAV server that is not Nextcloud is no longer called Nextcloud when a sign-in or a sync fails, and the Sync page no longer says "Syncing…" behind the set-up window.

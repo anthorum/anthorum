@@ -1,10 +1,17 @@
 // What screens work out from the whole index, kept until the index changes.
 
 import 'package:anthorum_core/models.dart';
+import 'package:flutter/foundation.dart';
 
-class _Views {
+class _Views extends ChangeNotifier {
   int revision = 0;
   final kept = <Object, (Object? on, Object? value)>{};
+
+  void changed() {
+    revision += 1;
+    kept.clear();
+    notifyListeners();
+  }
 }
 
 final _views = Expando<_Views>();
@@ -18,11 +25,11 @@ extension IndexViews on VaultIndex {
   /// Another number after each change of this index.
   int get viewsRevision => _own.revision;
 
-  void viewsChanged() {
-    _own
-      ..revision += 1
-      ..kept.clear();
-  }
+  /// Tells after each change of this index. A screen on a route of its own
+  /// listens: the home screen does not build it again.
+  Listenable get viewsChanges => _own;
+
+  void viewsChanged() => _own.changed();
 
   /// The view [name], made at most once until the index or [on] changes. [on]
   /// holds everything else that [make] reads, as a record: lists in it count

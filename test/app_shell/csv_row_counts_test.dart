@@ -39,4 +39,21 @@ void main() {
     expect(counts.of(two, 'loans.csv', 2), isNull);
     expect(await read(two, 2), before + 2);
   });
+
+  test('sees a file that another program changed without a scan', () async {
+    var now = DateTime(2026, 12, 26, 9);
+    final counts = CsvRowCounts(() {}, now: () => now);
+    final one = vault('one', 'a,b\n1,2\n');
+    Future<int?> read() async {
+      counts.of(one, 'loans.csv', 1);
+      await Future<void>.delayed(const Duration(milliseconds: 100));
+      return counts.of(one, 'loans.csv', 1);
+    }
+
+    final before = await read();
+    File('${root.path}/one/loans.csv').writeAsStringSync('a,b\n1,2\n3,4\n');
+    expect(await read(), before);
+    now = now.add(CsvRowCounts.checkEvery);
+    expect(await read(), before! + 1);
+  });
 }

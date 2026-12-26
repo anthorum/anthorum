@@ -1539,4 +1539,42 @@ void main() {
     expect(data.rowModified, [1000, 2000, null]);
     expect(data.rowModified.length, data.rows.length);
   });
+
+  test('a link shows the new name after its page was renamed', () async {
+    String page(String id, String title, Map<String, Object?> properties) =>
+        replaceNoteHeader(
+          '',
+          NoteMetadataDraft(
+            id: id,
+            title: title,
+            kind: id == 'lab' ? 'project' : 'person',
+            properties: properties,
+          ),
+        );
+    files = {
+      'notes/ana.typ': page('ana', 'Ana', {
+        'part_of': ['lab'],
+      }),
+      'notes/lab.typ': page('lab', 'Lab', {}),
+    };
+    final source = makeSource();
+    Future<String> partOf() async {
+      final data = await source.load();
+      return data.rows.single[data.columns.indexWhere(
+        (column) => column.name == 'part_of',
+      )];
+    }
+
+    expect(await partOf(), '[[lab|Lab]]');
+    // Another value changes no link.
+    files['notes/ana.typ'] = page('ana', 'Ana', {
+      'part_of': ['lab'],
+      'email': 'ana@example.org',
+    });
+    expect(await partOf(), '[[lab|Lab]]');
+    files['notes/lab.typ'] = page('lab', 'New lab', {});
+    expect(await partOf(), '[[lab|New lab]]');
+    files['notes/ana.typ'] = page('ana', 'Ana', {});
+    expect(await partOf(), '');
+  });
 }

@@ -1,9 +1,25 @@
+import 'dart:async';
 import 'dart:io';
+import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:anthorum/table/csv_table_source.dart';
 import 'package:anthorum_core/src/storage.dart';
 import 'package:anthorum_core/table.dart';
+
+/// Says when the file has been read.
+class _Slow extends LocalVaultStorage {
+  _Slow(super.root);
+  Completer<void>? onRead;
+
+  @override
+  Future<Uint8List> readBytes(String path) async {
+    final bytes = await super.readBytes(path);
+    onRead?.complete();
+    onRead = null;
+    return bytes;
+  }
+}
 
 void main() {
   late Directory root;
@@ -175,5 +191,62 @@ void main() {
     data.rows[0] = row;
     data.rows[0][1] = 'Also changed';
     expect(data.rows[0].take(2), ['Changed', 'Also changed']);
+  });
+
+  group('a large file read again while a cell is saved', () {
+    const path = 'assets/large.csv';
+    late File file;
+    late _Slow slow;
+    late CsvTableSource source;
+    String rows(String first) =>
+        'Name,Note\n$first,x\n${'Someone,a longer note about them\n' * 9000}';
+
+    setUp(() async {
+      file = File('${root.path}/$path');
+      await file.writeAsString(rows('Ana'));
+      slow = _Slow(root);
+      source = CsvTableSource(storage: slow, path: path);
+      await source.load();
+    });
+
+    test('an outside change is not overwritten, a copy keeps both', () async {
+      await file.writeAsString(
+        'Name,Note\nZed,new\n${rows('Ana').substring(10)}',
+      );
+      final read = slow.onRead = Completer();
+      final loading = source.load();
+      await read.future;
+      const changes = TableChanges(
+        edited: {
+          0: ['Anna', 'x'],
+        },
+      );
+      expect(await source.save(changes), SaveResult.changedOnDisk);
+      expect(await file.readAsString(), startsWith('Name,Note\nZed,new\nAna'));
+      await loading;
+      // The copy is of the table the cell was typed in, not one row further.
+      final copy = await source.saveCopy(changes);
+      expect(
+        await File('${root.path}/$copy').readAsString(),
+        startsWith('Name,Note\nAnna,x\nSomeone'),
+      );
+    });
+
+    test('the saved cell is in what the load gives back', () async {
+      final read = slow.onRead = Completer();
+      final loading = source.load();
+      await read.future;
+      expect(
+        await source.save(
+          const TableChanges(
+            edited: {
+              0: ['Anna', 'x'],
+            },
+          ),
+        ),
+        SaveResult.saved,
+      );
+      expect((await loading).rows.first, ['Anna', 'x']);
+    });
   });
 }

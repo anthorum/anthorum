@@ -8,6 +8,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:anthorum_core/scanner.dart' show PagePart;
 
 import '../controlled_editor.dart' show mentionParts;
+import '../index_views.dart';
 import '../rich_editor.dart' show passageChipLabel;
 import 'package:anthorum_core/models.dart';
 import 'package:anthorum_ui/ds/constants.dart';
@@ -65,6 +66,24 @@ class LinkedReferences extends StatefulWidget {
 class _LinkedReferencesState extends State<LinkedReferences> {
   final _sources = <String, Future<String>>{};
 
+  /// What the index said about each of those pages when it was read, and the
+  /// index then: the workspace changes its index in place.
+  final _readAt = <String, Object?>{};
+  Object? _index;
+
+  Object? get _indexNow => (widget.index, widget.index?.viewsRevision);
+
+  Object? _stampOf(String path) {
+    final note = widget.index?.notesByPath[path];
+    return note?.contentHash ?? note?.modifiedMillis;
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    _index = _indexNow;
+  }
+
   /// Excerpts per (path, targets). The bytes were already cached, but the
   /// *parse* was not: every row re-ran `mentionParts`, which parses the
   /// whole referencing note, on every rebuild of this panel — so a hub note
@@ -87,8 +106,10 @@ class _LinkedReferencesState extends State<LinkedReferences> {
     }
   });
 
-  Future<String> _source(String path) =>
-      _sources.putIfAbsent(path, () => widget.readSource(path));
+  Future<String> _source(String path) => _sources.putIfAbsent(path, () {
+    _readAt[path] = _stampOf(path);
+    return widget.readSource(path);
+  });
 
   Future<List<_Mention>> _mentionsFor(String path) => _mentions.putIfAbsent(
     '$path\u0000${widget.targets.join('\u0000')}',
@@ -159,15 +180,11 @@ class _LinkedReferencesState extends State<LinkedReferences> {
   @override
   void didUpdateWidget(LinkedReferences old) {
     super.didUpdateWidget(old);
-    if (!identical(old.index, widget.index)) {
-      Object? hash(LinkedReferences of, String path) {
-        final note = of.index?.notesByPath[path];
-        return note?.contentHash ?? note?.modifiedMillis;
-      }
-
+    if (_index != _indexNow) {
+      _index = _indexNow;
       final changed = {
         for (final path in _sources.keys)
-          if (hash(old, path) != hash(widget, path)) path,
+          if (_readAt[path] != _stampOf(path)) path,
       };
       if (changed.isNotEmpty) {
         bool stale(String key, Object _) =>

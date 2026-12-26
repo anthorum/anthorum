@@ -1,6 +1,5 @@
 import 'dart:async';
 import 'dart:convert';
-import 'dart:math' as math;
 
 import 'package:flutter/services.dart';
 import 'package:flutter/semantics.dart' show CustomSemanticsAction;
@@ -23,7 +22,6 @@ import 'package:anthorum_core/anthorum_core.dart'
 import '../ds/app_icons.dart';
 import 'board_filter.dart' show activeFilterChips;
 import '../ds/constants.dart';
-import '../ds/app_section.dart';
 import '../ds/app_empty_state.dart';
 import '../ds/app_search_field.dart';
 import '../ds/app_sheet.dart';
@@ -43,6 +41,7 @@ import 'database_view_store.dart';
 import 'display_sheet.dart';
 import 'list_shell.dart';
 import 'quick_filters.dart';
+import 'record_list.dart';
 import 'record_peek.dart';
 import 'table_grid.dart';
 
@@ -164,7 +163,7 @@ class _DatabaseScreenState extends State<DatabaseScreen> {
   // The side panel: the record it opened on (null while closed), and whether
   // the screen is wide enough for it (set while building).
   int? _panelRow;
-  bool _editingRich = false;
+  bool _editingRich = false; // its dialog still holds the text
   bool _wide = false;
   bool _panelClosing = false;
   final _panel = GlobalKey<RecordSidePanelState>();
@@ -191,6 +190,7 @@ class _DatabaseScreenState extends State<DatabaseScreen> {
     super.initState();
     _layout = widget.initialLayout ?? ViewLayout.cards;
     _c.addListener(_onController);
+    _c.conflictScreen = this;
     _showOpeningChip();
     _tellDamagedViews();
   }
@@ -210,8 +210,10 @@ class _DatabaseScreenState extends State<DatabaseScreen> {
     super.didUpdateWidget(old);
     if (old.store != widget.store) _tellDamagedViews();
     if (old.controller != widget.controller) {
-      old.controller.removeListener(_onController);
-      widget.controller.addListener(_onController);
+      _leaveController(old.controller);
+      widget.controller
+        ..addListener(_onController)
+        ..conflictScreen = this;
       // The replacement shows what the user had chosen.
       widget.controller.setView(old.controller.view);
       widget.controller.setSearch(old.controller.search);
@@ -244,11 +246,11 @@ class _DatabaseScreenState extends State<DatabaseScreen> {
   /// The typed values of a refused save go back on screen: the table is read
   /// again, and the record opens with them.
   Future<void> _keepEditing(TableChanges refused, TableData before) async {
-    // A cell's own dialog still holds its text.
-    if (_editingRich) return _c.clearConflict();
-    // So does the record of that row, when it is still open.
+    // A cell's own dialog still holds its text, and so does the record of that
+    // row when it is still open. Both go on with the table read again.
     final refusedRow = refused.edited.keys.firstOrNull ?? -1;
-    final open = _c.openRecords.any((r) => r.openRow == refusedRow);
+    final open =
+        _editingRich || _c.openRecords.any((r) => r.openRow == refusedRow);
     await _c.reload();
     final data = _c.data;
     if (open || !mounted || data == null) return;
@@ -310,9 +312,10 @@ class _DatabaseScreenState extends State<DatabaseScreen> {
         if (!mounted) return;
         if (path == null) {
           showSnack(context, 'Could not save a copy');
-        } else {
-          widget.onCopySaved?.call(path);
+          // Still refused: the question stays until it has an answer.
+          return _conflict(refused, before);
         }
+        widget.onCopySaved?.call(path);
       case null:
         await _keepEditing(refused, before);
     }
@@ -320,9 +323,16 @@ class _DatabaseScreenState extends State<DatabaseScreen> {
 
   bool get _fileTable => !(_c.data?.fixedColumns ?? true);
 
+  void _leaveController(DatabaseController controller) {
+    controller.removeListener(_onController);
+    if (identical(controller.conflictScreen, this)) {
+      controller.conflictScreen = null;
+    }
+  }
+
   @override
   void dispose() {
-    _c.removeListener(_onController);
+    _leaveController(_c);
     _search.dispose();
     super.dispose();
   }
@@ -363,25 +373,15 @@ class _DatabaseScreenState extends State<DatabaseScreen> {
     if (data == null) return;
     if (!cellEditableInPlace(data, row, column)) return _peek(row);
     final old = column < data.rows[row].length ? data.rows[row][column] : '';
-    final rich = data.richSources[row]?[column];
-    if (rich != null) {
+    if (data.richSources[row]?[column] != null) {
       _editingRich = true;
-      final saved = await editRichCell(
+      final saved = await editRichTableCell(
         context,
-        source: rich,
-        submit: (text) async {
-          final values = [
-            ...data.rows[row],
-            for (var i = data.rows[row].length; i < data.columns.length; i++)
-              '',
-          ];
-          values[column] = text;
-          return await _c.commitRow(row, values) == SaveResult.saved
-              ? null
-              : _c.refusal ?? 'Could not save.';
-        },
+        _c,
+        row,
+        column,
       ).whenComplete(() => _editingRich = false);
-      if (saved && mounted) await _c.reload();
+      if (saved != null && mounted) await _c.reload();
       return;
     }
     final String? next;
@@ -425,8 +425,29 @@ class _DatabaseScreenState extends State<DatabaseScreen> {
       row = typed.row!;
       values = typed.values;
     }
+    final controller = _c;
+    final navigator = Navigator.of(context);
     final asked = _c.data!;
+    final before = List.of(asked.rows[row]);
     final result = await commitRowWithSnack(context, _c, row, values, count: 1);
+    if (!mounted &&
+        (result == SaveResult.failed || result == SaveResult.changedOnDisk)) {
+      return keepLeftRow(
+        navigator,
+        controller,
+        TableData(
+          title: asked.title,
+          columns: asked.columns,
+          rows: List.of(asked.rows)..[row] = before,
+          rowPaths: asked.rowPaths,
+        ),
+        row,
+        values,
+        recordActions: widget.recordActions,
+        onOpenUrl: widget.onOpenUrl,
+        pickRelation: widget.pickRelation,
+      );
+    }
     if (result == SaveResult.failed && mounted) {
       if (!identical(_c.data, asked)) {
         final typed = _c.typedAfter(asked, row, values);
@@ -447,9 +468,21 @@ class _DatabaseScreenState extends State<DatabaseScreen> {
   Future<void> _closePanel(String? path) async {
     if (_panelRow == null || _panelClosing) return;
     _panelClosing = true;
+    final controller = _c;
+    final navigator = Navigator.of(context);
     final unsaved = await _panel.currentState?.close();
     _panelClosing = false;
-    if (!mounted) return;
+    if (!mounted) {
+      if (unsaved == null) return;
+      return keepLeftUnsaved(
+        navigator,
+        controller,
+        unsaved,
+        recordActions: widget.recordActions,
+        onOpenUrl: widget.onOpenUrl,
+        pickRelation: widget.pickRelation,
+      );
+    }
     setState(() => _panelRow = null);
     if (unsaved != null) return _keepUnsaved(unsaved);
     if (path != null) widget.onOpenPath?.call(path);
@@ -1068,82 +1101,22 @@ class _DatabaseScreenState extends State<DatabaseScreen> {
     onSelected: (_) => _c.setQuickFilter(_c.quickFilter?.id == f.id ? null : f),
   );
 
-  /// The cards of a list, one lazy list of what is on top, headers and cards.
-  /// A SliverGrid per group built every group's first card even off-screen:
-  /// hundreds of groups decoded hundreds of thumbnails (P30 290 -> 660 MB
-  /// just opening the tab).
-  Widget _listCards(TableData data) {
-    final list = widget.list!;
+  /// The cards of a list page, and with no [ListShell] those of a database.
+  Widget _cards(TableData data) {
+    final list = widget.list;
     final fields = _fieldsFor(data);
-    return LayoutBuilder(
-      builder: (context, box) {
-        const spacing = kSpace8;
-        final columns = list.gallery
-            ? math.max(
-                1,
-                ((box.maxWidth - 2 * kSpace4) / (_galleryTile + spacing))
-                    .ceil(),
-              )
-            : 1;
-        final items = <Object>[
-          ...list.top,
-          for (final group
-              in _c.view.group == null ? [RowGroup('', _c.rows)] : _c.groups)
-            if (group.rows.isNotEmpty) ...[
-              if (_c.view.group != null) group,
-              for (var i = 0; i < group.rows.length; i += columns)
-                group.rows.sublist(i, math.min(i + columns, group.rows.length)),
-            ],
-          if (_c.rows.isEmpty) list.empty(context),
-        ];
-        Widget card(int row) =>
-            list.cardOf?.call(context, row) ?? _card(data, fields, row);
-        return ListView.builder(
-          key: const Key('list-cards'),
-          padding: EdgeInsets.fromLTRB(
-            list.gallery ? kSpace4 : 0,
-            0,
-            list.gallery ? kSpace4 : listEndInset(box.maxWidth),
-            kFabClearance,
-          ),
-          itemCount: items.length,
-          itemBuilder: (context, i) => switch (items[i]) {
-            final Widget widget => widget,
-            final RowGroup group => AppSectionHeader(
-              title: group.name.isEmpty ? 'No value' : group.name,
-              count: group.rows.length,
-            ),
-            final List<int> rows when !list.gallery => Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                card(rows.single),
-                if (i + 1 < items.length && items[i + 1] is List<int>)
-                  const Divider(height: 1),
-              ],
-            ),
-            final List<int> rows => Padding(
-              padding: const EdgeInsets.only(bottom: spacing),
-              child: Row(
-                children: [
-                  for (var c = 0; c < columns; c++) ...[
-                    if (c > 0) const SizedBox(width: spacing),
-                    Expanded(
-                      child: c < rows.length
-                          ? AspectRatio(aspectRatio: 1, child: card(rows[c]))
-                          : const SizedBox.shrink(),
-                    ),
-                  ],
-                ],
-              ),
-            ),
-            _ => const SizedBox.shrink(),
-          },
-        );
-      },
+    return RecordList(
+      key: list == null ? null : const Key('list-cards'),
+      rows: _c.rows,
+      groups: _c.view.group == null ? null : _c.groups,
+      card: (row) =>
+          list?.cardOf?.call(context, row) ?? _card(data, fields, row),
+      top: list?.top ?? const [],
+      empty: list?.empty(context),
+      gallery: list?.gallery ?? false,
+      inset: list != null,
     );
   }
-
-  static const _galleryTile = 180.0;
 
   Widget _viewChip(DatabaseView v, {bool gap = true}) => Padding(
     key: v.id == _openingId ? _openingChip : null,
@@ -1230,37 +1203,6 @@ class _DatabaseScreenState extends State<DatabaseScreen> {
     padding: const EdgeInsets.symmetric(horizontal: kSpace8),
     child: widget.rowPicture!(row),
   );
-
-  Widget _list(TableData data) {
-    final cols = _fieldsFor(data);
-    final groups = _c.groups;
-    final grouped = _c.view.group != null;
-    final items = <Object>[
-      if (grouped)
-        for (final g in groups) ...[g, ...g.rows]
-      else
-        ..._c.rows,
-    ];
-    final theme = Theme.of(context);
-    return ListView.separated(
-      padding: const EdgeInsets.only(bottom: kFabClearance),
-      itemCount: items.length,
-      separatorBuilder: (_, _) => const Divider(height: 1),
-      itemBuilder: (_, i) {
-        final item = items[i];
-        if (item is RowGroup) {
-          return Padding(
-            padding: const EdgeInsets.all(kSpace16),
-            child: Text(
-              '${item.name.isEmpty ? 'No value' : item.name} · ${item.rows.length}',
-              style: theme.textTheme.labelLarge,
-            ),
-          );
-        }
-        return _card(data, cols, item as int);
-      },
-    );
-  }
 
   Widget _content(ThemeData theme) {
     final data = _c.data;
@@ -1397,7 +1339,7 @@ class _DatabaseScreenState extends State<DatabaseScreen> {
                         pictureOf: widget.rowPicture,
                       )
                     : list != null && _layout == ViewLayout.cards
-                    ? _listCards(data)
+                    ? _cards(data)
                     : _c.rows.isEmpty
                     ? list?.empty(context) ??
                           AppEmptyState(
@@ -1431,7 +1373,7 @@ class _DatabaseScreenState extends State<DatabaseScreen> {
                             ? (column) => showColumnMenu(context, _c, column)
                             : null,
                       )
-                    : _narrow(_list(data)),
+                    : _narrow(_cards(data)),
               ),
               // Beside the records and under the header rows, as in the
               // frame `db_people_grid_desktop`.

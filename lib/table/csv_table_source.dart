@@ -50,10 +50,18 @@ class CsvTableSource implements TableSource {
   String? _loadedText;
   bool _readOnly = false;
 
+  /// Grows with each file written, see [load].
+  int _writes = 0;
+
+  /// The table that the last refused changes were made in: a copy is made of
+  /// that one, also when the file has been read again since.
+  CsvDocument? _refused;
+
   String get _sidecar => TableSettings.sidecarPath(path);
 
   @override
   Future<TableData> load() async {
+    final writes = _writes;
     final bytes = await storage.readBytes(path);
     String? notice;
     String text;
@@ -63,9 +71,13 @@ class CsvTableSource implements TableSource {
       text = latin1.decode(bytes);
       notice = 'Not UTF-8: opened read-only';
     }
+    final document = await _parse(text);
+    // A cell was saved meanwhile: what was read can be from before it.
+    if (writes != _writes) return load();
+    // Together: a save compares the file with the text and writes the document.
     _loadedText = text;
+    _document = document;
     _readOnly = notice != null || tableReadOnlyPath(path);
-    _document = await _parse(text);
     _settings = const TableSettings();
     if (!_readOnly && await storage.exists(_sidecar)) {
       try {
@@ -76,7 +88,6 @@ class CsvTableSource implements TableSource {
         _settings = const TableSettings();
       }
     }
-    final document = _document!;
     final columns = text.length < _largeText
         ? _columnsOf((document, _settings))
         : await compute(_columnsOf, (document, _settings));
@@ -103,13 +114,21 @@ class CsvTableSource implements TableSource {
     try {
       diskText = _decode(await storage.readBytes(path));
     } on FormatException {
+      _refused = document;
       return SaveResult.changedOnDisk;
     }
-    if (diskText != loadedText) return SaveResult.changedOnDisk;
+    if (diskText != loadedText) {
+      _refused = document;
+      return SaveResult.changedOnDisk;
+    }
     final text = _textWith(document, changes);
+    _writes++;
     await storage.writeText(path, text);
+    final written = await _parse(text);
+    _writes++;
     _loadedText = text;
-    _document = await _parse(text);
+    _document = written;
+    _refused = null;
     return SaveResult.saved;
   }
 
@@ -137,8 +156,8 @@ class CsvTableSource implements TableSource {
 
   @override
   Future<String?> saveCopy(TableChanges changes) async {
-    if (_readOnly || _document == null) return null;
-    final document = _document!;
+    final document = _refused ?? _document;
+    if (_readOnly || document == null) return null;
     final slash = path.lastIndexOf('/');
     final directory = slash < 0 ? '' : path.substring(0, slash + 1);
     final filename = path.substring(slash + 1);

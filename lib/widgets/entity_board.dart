@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:anthorum_core/anthorum_core.dart';
 import 'package:anthorum_core/table.dart';
 
+import '../index_views.dart';
 import '../vault.dart';
 import 'package:anthorum_ui/github_client.dart';
 import '../github/issue_board_sync.dart';
@@ -142,8 +143,15 @@ class _EntityBoardState extends State<EntityBoard> {
   void initState() {
     super.initState();
     widget.view?.addListener(_viewChanged);
+    widget.index.viewsChanges.addListener(_indexChanged);
     _load();
   }
+
+  /// A sync or a scan changed the index in place. A copy with a task that is
+  /// being added stays until that task is written.
+  void _indexChanged() => setState(() {
+    if (!busy && !identical(index, widget.index)) index = widget.index;
+  });
 
   void _viewChanged() => setState(() {});
 
@@ -152,6 +160,7 @@ class _EntityBoardState extends State<EntityBoard> {
   @override
   void dispose() {
     widget.view?.removeListener(_viewChanged);
+    widget.index.viewsChanges.removeListener(_indexChanged);
     _newPictures.dispose();
     super.dispose();
   }
@@ -163,7 +172,11 @@ class _EntityBoardState extends State<EntityBoard> {
       oldWidget.view?.removeListener(_viewChanged);
       widget.view?.addListener(_viewChanged);
     }
-    if (!identical(oldWidget.index, widget.index)) index = widget.index;
+    if (!identical(oldWidget.index, widget.index)) {
+      oldWidget.index.viewsChanges.removeListener(_indexChanged);
+      widget.index.viewsChanges.addListener(_indexChanged);
+      index = widget.index;
+    }
   }
 
   Future<void> _load() async {
@@ -242,10 +255,11 @@ class _EntityBoardState extends State<EntityBoard> {
           await widget.setStatus(task, targetStatus);
         }
         if (!isCore || task.properties['column'] != null) {
-          await widget.mutateNote(
+          final written = await widget.mutateNote(
             task.notePath,
             (s) => setTaskColumn(s, task.id, isCore ? null : column),
           );
+          if (!written && mounted) _notWritten();
         }
         final updated = await widget.refreshIndex();
         if (!mounted) return;
@@ -297,6 +311,7 @@ class _EntityBoardState extends State<EntityBoard> {
     String column,
     int position,
     List<TaskRef> cards,
+    List<String> keys,
   ) async {
     if (taskColumn(task) != column) {
       await _moveTask(task, column);
@@ -306,7 +321,7 @@ class _EntityBoardState extends State<EntityBoard> {
     setState(() => busy = true);
     try {
       if (loadFailed) throw StateError('Board file could not be read');
-      final ordered = _cardsByKey(cards).keys.toList();
+      final ordered = List.of(keys);
       // Not the same object when the index was read again during the drag.
       final same = cards.indexOf(task);
       final old = same >= 0
@@ -452,7 +467,7 @@ class _EntityBoardState extends State<EntityBoard> {
       final ok = await widget.mutateNote(t.notePath, edit);
       if (!mounted) return ok;
       if (!ok) {
-        showSnack(context, 'Could not update that task: the vault changed.');
+        _notWritten();
         return false;
       }
       refreshing = true;
@@ -472,6 +487,9 @@ class _EntityBoardState extends State<EntityBoard> {
       if (!refreshing) _written();
     }
   }
+
+  void _notWritten() =>
+      showSnack(context, 'Could not update that task: the vault changed.');
 
   /// Task writes the index has not caught up with.
   var _unindexed = 0;
@@ -561,26 +579,33 @@ class _EntityBoardState extends State<EntityBoard> {
 
   /// Writes Gantt date changes into their notes, with one Undo for all.
   Future<void> _setDates(List<GanttChange> changes) async {
-    Future<void> apply(List<GanttChange> list) async {
-      for (final c in list) {
-        await _writeTask(
+    /// The changes that are in their notes; it stops at the first that is not.
+    Future<List<GanttChange>> apply(List<GanttChange> list) async {
+      for (final (i, c) in list.indexed) {
+        final written = await _writeTask(
           c.task,
           (s) =>
               setTaskFields(s, c.task.id, scheduled: c.scheduled, due: c.due),
         );
+        if (!written) return list.sublist(0, i);
       }
+      return list;
     }
 
-    await apply(changes);
-    if (!mounted) return;
-    final first = changes.first.task.text;
+    final moved = await apply(changes);
+    // With none written, the reason is already on screen.
+    if (!mounted || moved.isEmpty) return;
+    final first = moved.first.task.text;
     showUndoSnack(
       context,
-      changes.length == 1
+      moved.length < changes.length
+          ? 'Moved ${moved.length} of ${changes.length} tasks. The others '
+                'could not be saved.'
+          : moved.length == 1
           ? 'Moved $first'
-          : 'Moved $first and ${changes.length - 1} more',
+          : 'Moved $first and ${moved.length - 1} more',
       () => apply([
-        for (final c in changes)
+        for (final c in moved)
           (task: c.task, scheduled: c.task.scheduled, due: c.task.due),
       ]),
     );
@@ -1052,7 +1077,7 @@ class _EntityBoardState extends State<EntityBoard> {
 
   String _noteTitle(String id) => BoardNames.of(index)?.note(id)?.title ?? id;
 
-  VaultIndex? _readIndex;
+  (VaultIndex, int)? _readIndex;
   late List<TaskRef> _tasks;
   late List<IssueRef> _issues;
   late int _kids;
@@ -1060,8 +1085,10 @@ class _EntityBoardState extends State<EntityBoard> {
   /// What the index says of this board, read once for each index: a rebuild
   /// for a filter or a drag needs it again and again.
   void _readBoardData() {
-    if (identical(_readIndex, index)) return;
-    _readIndex = index;
+    // The workspace changes its index in place: the object alone says nothing.
+    final read = (index, index.viewsRevision);
+    if (_readIndex == read) return;
+    _readIndex = read;
     _tasks = tasksForEntity(widget.entity.id, index);
     _issues = issuesForEntity(widget.entity.id, index);
     _kids = childrenByParent(index.notes)[widget.entity.id]?.length ?? 0;
@@ -1368,9 +1395,9 @@ class _EntityBoardState extends State<EntityBoard> {
     required bool empty,
   }) {
     final byKey = _cardsByKey(tasks);
-    final cards = [
-      for (final key in board.orderCards(column, byKey.keys)) byKey[key]!,
-    ];
+    // A key belongs to its card in the order of the notes, not in the board's.
+    final keys = board.orderCards(column, byKey.keys);
+    final cards = [for (final key in keys) byKey[key]!];
     // An int is the drop place before that card of the whole column, a String
     // a group's heading.
     final entries = shown.columnEntries(cards);
@@ -1409,7 +1436,7 @@ class _EntityBoardState extends State<EntityBoard> {
           case final TaskRef task:
             // Sorted or grouped cards have no order of their own to change.
             if (shown.ordered || taskColumn(task) != column) {
-              _drop(task, column, position ?? cards.length, cards);
+              _drop(task, column, position ?? cards.length, cards, keys);
             }
           case final IssueRef issue:
             _dropIssue(issue, column);

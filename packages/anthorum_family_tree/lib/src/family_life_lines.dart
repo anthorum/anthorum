@@ -5,6 +5,7 @@ import 'package:anthorum_core/anthorum_core.dart';
 
 import 'package:anthorum_ui/ds/constants.dart';
 import 'package:anthorum_ui/ds/app_empty_state.dart';
+import 'package:anthorum_ui/ds/zoom_menu.dart';
 import 'family_marks.dart';
 
 /// Life lines of a family tree: one bar per person on a year axis, split where
@@ -54,11 +55,7 @@ class _FamilyLifeLinesViewState extends State<FamilyLifeLinesView> {
   @override
   void initState() {
     super.initState();
-    _body.addListener(_follow);
-  }
-
-  void _follow() {
-    if (_head.hasClients && _head.offset != _body.offset) _head.jumpTo(_body.offset);
+    rulerFollows(_head, _body);
   }
 
   @override
@@ -113,21 +110,12 @@ class _FamilyLifeLinesViewState extends State<FamilyLifeLinesView> {
             children: [
               Align(
                 alignment: Alignment.centerRight,
-                child: MenuAnchor(
-                  builder: (context, menu, _) => TextButton.icon(
-                    key: const ValueKey('life-zoom'),
-                    onPressed: () => menu.isOpen ? menu.close() : menu.open(),
-                    iconAlignment: IconAlignment.end,
-                    icon: const Icon(Icons.arrow_drop_down),
-                    label: Text(_zoomLabel(_zoom)),
-                  ),
-                  menuChildren: [
-                    for (final z in _zooms)
-                      MenuItemButton(
-                        onPressed: () => setState(() => _zoom = z),
-                        child: Text(_zoomLabel(z)),
-                      ),
-                  ],
+                child: ZoomMenu(
+                  key: const ValueKey('life-zoom'),
+                  values: _zooms,
+                  value: _zoom,
+                  labelOf: _zoomLabel,
+                  onChanged: (z) => setState(() => _zoom = z),
                 ),
               ),
               Row(
