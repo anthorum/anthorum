@@ -215,6 +215,70 @@ void main() {
     await tester.pumpWidget(const SizedBox());
   });
 
+  testWidgets('Redo twice from the menu leaves the cursor at the change', (
+    tester,
+  ) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(360, 780);
+    addTearDown(tester.view.reset);
+    final (_, home) = await mountTaskTimers(tester);
+    final source = [for (var i = 0; i < 200; i++) 'paragraph $i'].join('\n\n');
+    home.workspace.replaceNote('notes/long.typ', source);
+    home.mode = 'normal';
+    home.workspace.notifyListeners();
+    await tester.pumpAndSettle();
+    final fields = find.descendant(
+      of: find.byType(VirtualPlainEditor),
+      matching: find.byType(EditableText),
+    );
+    // Another line first, then two lines above joined in two steps.
+    await tester.enterText(fields.at(6), 'edited');
+    await tester.pump(const Duration(milliseconds: 320));
+    final start = home.richController.text;
+    await tester.tap(fields.at(2));
+    await tester.pumpAndSettle();
+    for (var i = 0; i < 2; i++) {
+      final joined = find.byWidgetPredicate(
+        (widget) => widget is EditableText && widget.focusNode.hasFocus,
+      );
+      tester.widget<EditableText>(joined).controller.selection =
+          const TextSelection.collapsed(offset: 0);
+      await tester.sendKeyEvent(LogicalKeyboardKey.backspace);
+      await tester.pump(const Duration(milliseconds: 320));
+      await tester.pumpAndSettle();
+    }
+    expect(home.richController.text, startsWith('paragraph 0paragraph 1\n'));
+    final undo = find.descendant(
+      of: find.byType(AppBar),
+      matching: find.byTooltip('Undo'),
+    );
+    await tester.tap(undo);
+    await tester.pumpAndSettle();
+    await tester.tap(undo);
+    await tester.pumpAndSettle();
+    expect(home.richController.text, start);
+    for (var i = 0; i < 2; i++) {
+      await tester.tap(
+        find.descendant(
+          of: find.byType(AppBar),
+          matching: find.byIcon(Icons.more_vert),
+        ),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Redo'));
+      await tester.pumpAndSettle();
+    }
+    expect(home.richController.text, startsWith('paragraph 0paragraph 1\n'));
+    final line = tester.widget<EditableText>(
+      find.byWidgetPredicate(
+        (widget) => widget is EditableText && widget.focusNode.hasFocus,
+      ),
+    );
+    expect(line.controller.text, 'paragraph 0paragraph 1');
+    expect(line.controller.selection.extentOffset, 11);
+    await tester.pumpWidget(const SizedBox());
+  });
+
   testWidgets('long plain editor has Undo Redo in app bar and restores prose', (
     tester,
   ) async {
