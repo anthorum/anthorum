@@ -65,7 +65,7 @@ extension _NavigationFlow on _HomeScreenState {
     );
     if (!mounted || text == null) return;
     // The note may have changed while the dialog was open.
-    if (richController.protectedSource(id) != model.table.source) {
+    if (richController.protectedSourceOrNull(id) != model.table.source) {
       showSnack(context, 'The table changed; try again.');
       return;
     }
@@ -113,9 +113,12 @@ extension _NavigationFlow on _HomeScreenState {
         ],
       ),
     );
-    if (next != null && mounted) {
-      richController.replaceProtected(id, dividerSource(next));
+    if (next == null || !mounted) return;
+    if (richController.protectedSourceOrNull(id) == null) {
+      showSnack(context, 'The block changed; try again.');
+      return;
     }
+    richController.replaceProtected(id, dividerSource(next));
   }
 
   Future<void> _longPressProtected(String id) async {
@@ -140,6 +143,10 @@ extension _NavigationFlow on _HomeScreenState {
       ),
     );
     if (!mounted || action == null) return;
+    if (richController.protectedSourceOrNull(id) != source) {
+      showSnack(context, 'The block changed; try again.');
+      return;
+    }
     if (action == 'Edit Typst') {
       await _editProtectedBlock(id);
       return;
@@ -518,7 +525,7 @@ extension _NavigationFlow on _HomeScreenState {
     );
     if (!mounted || updated == null) return;
     // The note may have changed while the dialog was open.
-    if (richController.protectedSource(id) != before) {
+    if (richController.protectedSourceOrNull(id) != before) {
       showSnack(context, 'The block changed; try again.');
       return;
     }

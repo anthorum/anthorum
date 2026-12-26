@@ -11,6 +11,7 @@ import 'package:anthorum/vault_registry.dart';
 import 'package:anthorum/vault_storage.dart';
 import 'package:anthorum/vault_watcher.dart';
 import 'package:anthorum/workspace_controller.dart';
+
 import '../support/temp_dir.dart';
 
 class _Inspector implements TypstInspector {
@@ -235,6 +236,27 @@ void main() {
       await File('${root.path}/$path').writeAsString('edited elsewhere\n');
       await controller.applyExternalChanges({path});
       expect(controller.source, 'typing\n');
+    });
+
+    test('typing and an outside change in a table both stay', () async {
+      await open();
+      final path = controller.note!;
+      final file = File('${root.path}/$path');
+      await file.parent.create(recursive: true);
+      await file.writeAsString('Head\n\n#table(columns: 1, [one])\n');
+      await controller.applyExternalChanges({path});
+      controller.edit('Head typed\n\n#table(columns: 1, [one])\n');
+      await file.writeAsString('Head\n\n#table(columns: 1, [two])\n');
+      await controller.applyExternalChanges({path});
+      expect(await controller.save(syncAfter: false), isTrue);
+      expect(await file.readAsString(), contains('Head typed'));
+      final kept = [
+        await for (final entry in Directory(
+          '${root.path}/.anthorum/conflicts',
+        ).list(recursive: true))
+          if (entry is File) await entry.readAsString(),
+      ];
+      expect(kept.join(), contains('[two]'));
     });
 
     test('what the editor still holds back is kept too', () async {

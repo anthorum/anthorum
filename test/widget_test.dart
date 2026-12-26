@@ -4830,6 +4830,166 @@ void main() {
     expect(deleted, ['First']);
     expect(find.text('First'), findsNothing);
   });
+
+  group('the open page follows a change from outside', () {
+    const head = 'Head paragraph.\n\n';
+    const tail = '\n\nTail paragraph.';
+    for (final (name, before, after) in [
+      ('table cell', '#table(columns: 1, [one])', '#table(columns: 1, [two])'),
+      ('code block', '```\nx = 1\n```', '```\nx = 2\n```'),
+      ('formula', r'$ a + b $', r'$ a + c $'),
+      ('inline formula', r'Sum $x^2$ here', r'Sum $x^3$ here'),
+      ('picture path', '#image("/assets/a.png")', '#image("/assets/b.png")'),
+      (
+        'picture width',
+        '#image("/assets/a.png", width: 50%)',
+        '#image("/assets/a.png", width: 80%)',
+      ),
+      (
+        'picture caption',
+        '#figure(image("/assets/a.png"), caption: [One])',
+        '#figure(image("/assets/a.png"), caption: [Two])',
+      ),
+      ('whiteboard', '#link("board:one")[Plan]', '#link("board:two")[Plan]'),
+      (
+        'link',
+        'See #link("https://example.org/a")[site] now',
+        'See #link("https://example.org/b")[site] now',
+      ),
+      (
+        'reference',
+        'See #tylog.ref-note("alpha")[Name] now',
+        'See #tylog.ref-note("beta")[Name] now',
+      ),
+      ('tag', 'Is #tylog.tag("a") now', 'Is #tylog.tag("b") now'),
+      (
+        'date',
+        'On #tylog.date-ref("2026-01-02")[day] then',
+        'On #tylog.date-ref("2026-01-03")[day] then',
+      ),
+      (
+        'task',
+        '#tylog.task(id: "t", text: "Buy")',
+        '#tylog.task(id: "t", text: "Buy", due: "2026-01-02")',
+      ),
+      ('comment line', '// one', '// two'),
+      ('raw call', '#lorem(3)', '#lorem(4)'),
+      ('draft note', '#draft[one]', '#draft[two]'),
+      (
+        'divider',
+        '#line(length: 100%, stroke: 1pt)',
+        '#line(length: 100%, stroke: 2pt)',
+      ),
+      ('heading level', '= Title', '== Title'),
+      ('list kind', '- item', '+ item'),
+    ]) {
+      testWidgets(name, (tester) async {
+        final home = await _openPage(tester, '$head$before$tail');
+        const caret = TextSelection.collapsed(offset: 4);
+        home.richController.selection = caret;
+        final wasVisible = home.richController.text as String;
+        final outside = '$head$after$tail';
+
+        home.workspace.source = outside;
+        home.workspace.notifyListeners();
+        await tester.pump();
+
+        expect(home.richController.document.toSource(), outside);
+        expect(home.sourceController.text, outside);
+        if (home.richController.text == wasVisible) {
+          expect(home.richController.selection, caret);
+        }
+        _typeAtEnd(home, ' Zq8');
+        await tester.pump();
+        expect(home.workspace.source, '$outside Zq8');
+        await tester.pump(const Duration(seconds: 2));
+      });
+    }
+
+    testWidgets('trailing empty lines alone leave the editor as it is', (
+      tester,
+    ) async {
+      final home = await _openPage(tester, '- one\n- two');
+      final shown = home.richController.document;
+      home.workspace.source = '- one\n- two\n\n';
+      home.workspace.notifyListeners();
+      await tester.pump();
+      expect(home.richController.document, same(shown));
+    });
+
+    testWidgets('the Source editor shows it', (tester) async {
+      final home = await _openPage(
+        tester,
+        '$head#table(columns: 1, [one])$tail',
+      );
+      await openSource(tester);
+      await tester.pumpAndSettle();
+      final outside = '$head#table(columns: 1, [two])$tail';
+      home.workspace.source = outside;
+      home.workspace.notifyListeners();
+      await tester.pumpAndSettle();
+      expect(home.sourceController.text, outside);
+      expect(find.textContaining('[two]'), findsWidgets);
+      await tester.pump(const Duration(seconds: 2));
+    });
+
+    final blockField = find.descendant(
+      of: find.byType(AlertDialog),
+      matching: find.byType(EditableText),
+    );
+    for (final (name, before, after, open, message) in [
+      (
+        'cell',
+        '#table(columns: 2, [one], [other])',
+        '#table(columns: 2, [one], [changed])',
+        _openCellDialog,
+        'The table changed; try again.',
+      ),
+      (
+        'code',
+        '```\nx = 1\n```',
+        '```\nx = 2\n```',
+        _openBlockDialog,
+        'The block changed; try again.',
+      ),
+      (
+        'formula',
+        r'$ a + b $',
+        r'$ a + c $',
+        _openBlockDialog,
+        'The block changed; try again.',
+      ),
+      (
+        'draft note',
+        '#draft[one]',
+        '#draft[two]',
+        _openBlockDialog,
+        'The block changed; try again.',
+      ),
+    ]) {
+      testWidgets('an open $name dialog does not write over it', (
+        tester,
+      ) async {
+        final home = await _openPage(tester, '$head$before$tail');
+        await open(tester, home);
+        await tester.enterText(blockField, 'typed here');
+        final outside = '$head$after$tail';
+        home.workspace.source = outside;
+        home.workspace.notifyListeners();
+        await tester.pump();
+        final buttons = find.descendant(
+          of: find.byType(AlertDialog),
+          matching: find.byType(FilledButton),
+        );
+        await tester.tap(buttons);
+        await tester.pumpAndSettle();
+        expect(find.text(message), findsOneWidget);
+        expect(home.workspace.source, outside);
+        expect(home.richController.document.toSource(), outside);
+        await tester.pump(const Duration(seconds: 6));
+      });
+    }
+  });
 }
 
 class _FailingStorage extends VaultStorage {
@@ -4996,6 +5156,51 @@ class _SearchStateProbe extends ChangeNotifier {
     if (revision != null) this.revision = revision;
     notifyListeners();
   }
+}
+
+Future<dynamic> _openPage(WidgetTester tester, String source) async {
+  await tester.pumpWidget(
+    const MaterialApp(home: HomeScreen(startup: _emptyStartup)),
+  );
+  await _openEditorVault(tester);
+  final dynamic home = tester.state(find.byType(HomeScreen));
+  home.workspace.replaceNote('notes/test.typ', source);
+  home.sourceController.text = source;
+  home.richController.loadSource(source);
+  home.mode = 'normal';
+  home.primaryDestination = 0;
+  home.workspace.notifyListeners();
+  await tester.pumpAndSettle();
+  return home;
+}
+
+void _typeAtEnd(dynamic home, String typed) {
+  final next = '${home.richController.text}$typed';
+  home.richController.value = TextEditingValue(
+    text: next,
+    selection: TextSelection.collapsed(offset: next.length),
+  );
+}
+
+Future<void> _openCellDialog(WidgetTester tester, dynamic home) async {
+  await tester.tap(find.byTooltip('Unlock to edit cells'));
+  await tester.pumpAndSettle();
+  await tester.tap(find.byKey(const Key('table-cell-0-0')));
+  await tester.pumpAndSettle();
+}
+
+/// The dialog a tap on the page's special block or chip opens.
+Future<void> _openBlockDialog(WidgetTester tester, dynamic home) async {
+  final blocks = home.richController.document.blocks;
+  String? id;
+  for (final block in blocks) {
+    if (block.isProtected) id ??= block.id as String;
+    for (final part in block.parts) {
+      if (part.isAtom) id ??= part.id as String;
+    }
+  }
+  home.richController.onProtectedTap(id!);
+  await tester.pumpAndSettle();
 }
 
 Future<void> _emptyStartup() async {}

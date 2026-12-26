@@ -520,6 +520,11 @@ extension _MagicFlow on _HomeScreenState {
       showSnack(context, 'Draft note brackets [ ] do not match');
       return;
     }
+    // The note may have changed while the dialog was open.
+    if (richController.protectedSourceOrNull(protectedId)?.trim() != source) {
+      showSnack(context, 'The block changed; try again.');
+      return;
+    }
     richController.replaceProtected(
       protectedId,
       updated.isEmpty ? '' : '#draft[$updated]',
