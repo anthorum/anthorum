@@ -51,6 +51,7 @@ SOUNDS = {".m4a", ".aac", ".mp3", ".wav", ".ogg", ".opus", ".flac"}
 DROPS, DROPS_OUT = "_system/drops", "_system/drops-out"  # packages/anthorum_core/lib/src/family_drops.dart
 RATE = 16000
 CHUNK, CHUNK_LEAST = 25, 12  # seconds; a cut falls on the quietest moment between the two
+REST = array.array("h", bytes(RATE))  # half a second of quiet: without it the last word of a recording is often lost
 SILENCE = 120  # a piece whose loudest tenth of a second is below this (of 32767) holds no speech
 TRIES = 3
 LOCK_PORT = 47811
@@ -63,6 +64,8 @@ SPOKEN_PROMPT = ("Which languages are spoken in this transcript? Reply with one 
                  "a single word.\n\n")
 SIGNS = {"rightarrow": "→", "to": "→", "leftarrow": "←", "leftrightarrow": "↔", "uparrow": "↑", "downarrow": "↓",
          "times": "×", "bullet": "•", "checkmark": "✓"}
+UNREAD = re.compile(r'^  title: "Not read: ', re.M)  # the note of a file that failed; sent again, it is read again
+REFUSAL = re.compile(r"\W*(?:i['’]?m |i am )?sorry\b.{0,40}\b(?:can(?:no|['’])t|unable)\b.{0,40}\b(?:audio|transcri)", re.I | re.S)
 AUTO_TITLE = re.compile(r"^(screen ?shot|screenshot|img|image|photo|signal|whatsapp|captura|снимок|скриншот|"
                         r"bildschirmfoto|capture|schermata)?[\W_\d]*(at|em|às|в|um|à|alle|am|pm|wa)?[\W_\d]*(am|pm)?$", re.I)
 
@@ -92,6 +95,16 @@ def call(path, payload=None, *, method=None, timeout=900):
             return json.loads(response.read() or b"{}")
     except HTTPError as error:
         raise ValueError(f"Ollama: {error.read().decode('utf-8', 'replace')[:300] or error}") from None
+
+
+def away(error):
+    """Ollama is gone. An answer with an error code is about the one file or job."""
+    return isinstance(error, URLError) and not isinstance(error, HTTPError)
+
+
+def stop_if_away(error):
+    if away(error):
+        raise Stop(f"Ollama stopped answering ({error.reason}).") from None
 
 
 def ollama_version():
@@ -286,8 +299,8 @@ def words_of(path, config):
     samples = samples_of(path)
     segments = []
     for start, end in pieces(samples):
-        text = worker.collapse_repeats(hear(config["speech"], wav(samples[start:end])))
-        if text and not audio_v2.is_hallucination(text):
+        text = worker.collapse_repeats(hear(config["speech"], wav(samples[start:end] + REST)))
+        if text and not REFUSAL.match(text) and not audio_v2.is_hallucination(text):
             segments += audio_v2.sentence_lines(start / RATE, end / RATE, text)
     if not segments:
         raise ValueError("No speech was heard in this recording")
@@ -447,14 +460,14 @@ def read_screenshot(vault, note, picture, config):
 # --- What other people's phones sent ---------------------------------------------------------------------------------
 
 def waiting_drops(vault):
-    """[(file, note)] a phone sent over a live share (docs/sharing.md, Family AI) that has no note yet. A file whose
-    note is written is deleted: it belongs to the sender."""
+    """[(file, note)] a phone sent over a live share (docs/sharing.md, Family AI) that has no note yet, or was sent
+    again after "Not read". A file whose note is written is deleted: it belongs to the sender."""
     found = []
     for file in sorted((vault / DROPS).glob("*/*/*")):
         if file.name.startswith(".") or not file.is_file() or file.suffix.lower() not in {*IMAGES, ".heic", *SOUNDS}:
             continue
         note = vault / DROPS_OUT / file.parent.parent.name / file.parent.name / f"{file.stem}.typ"
-        if note.exists():
+        if note.exists() and not UNREAD.search(vault_files.read_text(note) or ""):
             file.unlink()
         else:
             found.append((file, note))
@@ -481,7 +494,7 @@ def untranslated(target):
     """The words are worth sending back without their translation."""
     try:
         yield
-    except (ValueError, KeyError, RuntimeError) as error:
+    except (ValueError, KeyError, RuntimeError, HTTPError) as error:
         say(f"       no translation into {target}: {error}")
 
 
@@ -523,9 +536,8 @@ def answer_drops(vault, config, failed):
             vault_files.write_text(note, answer_drop(file, config))
             say("       done")
             done += 1
-        except URLError as error:
-            raise Stop(f"Ollama stopped answering ({error.reason}).") from None
         except (ValueError, OSError, KeyError, RuntimeError) as error:
+            stop_if_away(error)
             failed[name] = failed.get(name, 0) + 1
             say(f"       failed: {error}")
             if failed[name] < TRIES:
@@ -572,9 +584,8 @@ def round_(vault, config, state):
             say("       done")
             failed.pop(name, None)
             done += 1
-        except URLError as error:
-            raise Stop(f"Ollama stopped answering ({error.reason}).") from None
         except (ValueError, OSError, KeyError) as error:
+            stop_if_away(error)
             failed[name] = failed.get(name, 0) + 1
             say(f"       not read: {error}")
     done += answer_drops(vault, config, failed)
@@ -594,9 +605,9 @@ def round_(vault, config, state):
                 say("       done")
                 done += 1
             except Exception as error:
-                if isinstance(error, URLError) and not isinstance(error, HTTPError):  # Ollama is gone: not the job's fault
+                if away(error):  # not the job's fault
                     vault_files.write_json(path, {**job, "status": "queued"})
-                    raise Stop(f"Ollama stopped answering ({error.reason}).") from None
+                stop_if_away(error)
                 # Every claimed job ends as done or failed.
                 job.update(status="failed", error=str(error)[:300])
                 say(f"       failed: {job['error']}")

@@ -291,99 +291,91 @@ extension _SharesFlow on _HomeScreenState {
 
   /// Shared space: fetches a newer version from the owner's device, if any.
   /// [quiet] reports only an update (the check on opening the space).
-  Future<void> _checkLiveShare({bool quiet = false}) async {
-    final registry = vaultRegistry;
-    final source = registry?.active.shareSource;
-    if (registry == null || source == null) return;
-    final entry = registry.active;
-    await _startP2p(force: true);
-    final service = _p2p;
-    if (service == null || !service.running) {
-      if (mounted && !quiet) {
-        showSnack(context, service?.unavailable ?? kDeviceSyncOff);
-      }
-      return;
-    }
+  Future<void> _checkLiveShare({bool quiet = false}) => _withShareSource((
+    service,
+    source,
+    space,
+  ) async {
     final fetched = await service.fetchShare(source);
+    List<String>? back;
     if (fetched.status != LiveShareStatus.unavailable) {
       // New phone screenshots, when the space sends them by itself.
       try {
         await sendNewScreenshots(
-          space: entry.storage,
+          space: space,
           send: (files) => service.sendShareDrops(source, files),
         );
       } catch (error, stack) {
         unawaited(AppLog.instance?.record('send screenshots', error, stack));
       }
+      // Notes the owner's AI finished from files sent earlier.
+      back = await service.fetchShareDropResults(source);
     }
-    // Notes the owner's AI finished from screenshots sent earlier.
-    final read = fetched.status == LiveShareStatus.unavailable
-        ? const <String>[]
-        : await service.fetchShareDropResults(source);
-    if (fetched.status == LiveShareStatus.updated || read.isNotEmpty) {
+    if (fetched.status == LiveShareStatus.updated ||
+        (back?.isNotEmpty ?? false)) {
       await workspace.refreshIndex(updateStatus: false, always: true);
     }
-    if (read.isNotEmpty && mounted) {
-      showSnack(
-        context,
-        '${read.length} ${read.length == 1 ? 'note' : 'notes'} '
-        'back from ${source.name}',
-      );
-    }
-    if (mounted) {
-      switch (fetched.status) {
-        case LiveShareStatus.updated:
-          showSnack(context, 'Updated to version ${fetched.version}');
-        case LiveShareStatus.upToDate when !quiet:
-          showSnack(context, 'Up to date, version ${fetched.version}');
-        case LiveShareStatus.unavailable when !quiet:
-          showSnack(
-            context,
-            'Could not reach ${source.name}: ${fetched.error ?? 'offline'}',
-          );
-        default:
-      }
-    }
-    // A shared space serves nothing: the node goes once the check is done.
-    if (registry.active.id == entry.id &&
-        registry.active.peers.isEmpty &&
-        registry.active.shareRecipients.isEmpty) {
-      await _stopP2p();
-    }
+    final news = liveShareNews(source.name, fetched, back, quiet: quiet);
+    if (news != null && mounted) showSnack(context, news);
+  }, quiet: quiet);
+
+  /// Runs [use] with the direct link to the owner's device. A shared space
+  /// serves nothing, so the link goes when nothing uses it any more.
+  Future<void> _withShareSource(
+    Future<void> Function(P2pService service, PeerEntry source, VaultStorage)
+    use, {
+    bool quiet = false,
+  }) async {
+    final registry = vaultRegistry;
+    final source = registry?.active.shareSource;
+    if (registry == null || source == null) return;
+    final entry = registry.active;
+    await _shareTurns.run(
+      () async {
+        await _startP2p(force: true);
+        final service = _p2p;
+        if (service != null && service.running) {
+          await use(service, source, entry.storage);
+        } else if (mounted && !quiet) {
+          showSnack(context, service?.unavailable ?? kDeviceSyncOff);
+        }
+      },
+      idle: () async {
+        if (registry.active.id == entry.id &&
+            registry.active.peers.isEmpty &&
+            registry.active.shareRecipients.isEmpty) {
+          await _stopP2p();
+        }
+      },
+    );
   }
 
   /// Shared space -> Send pictures or recordings: picks files and sends them to
   /// the owner's device, whose AI reads them (decision 0059); the notes arrive
   /// with a later "Check for updates".
   Future<void> _sendShareScreenshots() async {
-    final source = vaultRegistry?.active.shareSource;
-    if (source == null) return;
     final picked = await FilePicker.pickFiles(
       type: FileType.custom,
       allowedExtensions: dropPickExtensions,
     );
     if (picked.isEmpty || !mounted) return;
-    await _startP2p(force: true);
-    final service = _p2p;
-    if (service == null || !service.running) {
-      if (mounted) showSnack(context, service?.unavailable ?? kDeviceSyncOff);
-      return;
-    }
-    String message;
-    try {
-      final files = <(String, Uint8List)>[
-        for (final file in picked) (file.name, await file.readAsBytes()),
-      ];
-      final sent = await service.sendShareDrops(source, files);
-      message = screenshotsSentText(sent, files.length, source.name);
-    } on DropRefused catch (error) {
-      message = 'Not sent: ${error.message}';
-    } on Exception catch (error) {
-      // The computer is off, the tunnel is cut, or this phone was removed.
-      debugPrint('Send files: $error');
-      message = 'Not sent: ${source.name} is off or no longer takes your files';
-    }
-    if (mounted) showSnack(context, message);
+    await _withShareSource((service, source, _) async {
+      String message;
+      _magicFeedback('Sending ${picked.length} to ${source.name}…');
+      try {
+        final files = [
+          for (final file in picked)
+            await pictureToSend(file.name, await file.readAsBytes()),
+        ];
+        final sent = await service.sendShareDrops(source, files);
+        message = screenshotsSentText(sent, files.length, source.name);
+      } on Exception catch (error) {
+        // The computer is off, the tunnel is cut, or this phone was removed.
+        debugPrint('Send files: $error');
+        message = notSentText(error, picked.length, source.name);
+      }
+      if (mounted) showSnack(context, message);
+    });
   }
 
   /// Shared space -> Send new screenshots: asks for photo access when turned

@@ -543,11 +543,12 @@ class P2pService extends ChangeNotifier implements P2pVaultHost {
     );
   }
 
-  /// On a shared space: brings in notes the owner's AI finished.
-  Future<List<String>> fetchShareDropResults(PeerEntry source) async {
+  /// On a shared space: brings in notes the owner's AI finished; null when
+  /// the owner's device did not give them.
+  Future<List<String>?> fetchShareDropResults(PeerEntry source) async {
     try {
       final link = await _shareLink(source);
-      if (link == null) return const [];
+      if (link == null) return null;
       return await fetchLiveShareDropResults(
         space: vault.storage,
         baseUrl: link.$1,
@@ -555,7 +556,7 @@ class P2pService extends ChangeNotifier implements P2pVaultHost {
         password: link.$3,
       );
     } on native.PeerError {
-      return const [];
+      return null;
     }
   }
 

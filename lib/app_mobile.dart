@@ -369,7 +369,7 @@ import 'widgets/share_sheets.dart';
 import 'share_spaces.dart';
 import 'open_requests.dart';
 import 'p2p/live_share.dart'
-    show DropRefused, LiveShareStatus, dropPickExtensions, readLivePackage;
+    show LiveShareStatus, dropPickExtensions, readLivePackage;
 
 import 'package:anthorum_core/anthorum_core.dart'
     show
@@ -747,6 +747,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   /// The last sync failure of each closed vault, by vault id then node id.
   final _p2pClosedErrors = <String, Map<String, String>>{};
   final _p2pSteps = SerialRunner();
+  final _shareTurns = LiveShareTurns();
   Timer? _p2pTimer;
   Timer? _p2pRescanTimer;
   // Launch lands in the journal editor with today's file open.

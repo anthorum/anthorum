@@ -3787,6 +3787,8 @@ The owner (15:02): share AI settings as a package too, so family members get the
 - [x] AIP.7 recipient: shared space > Shares > Send screenshots (pick images); Check for updates brings finished notes into `mine/screenshots/`
 - [x] AIP.7b Android: shared space > Shares > Send new screenshots (asks for photo access, starts from that moment); each update check on Wi-Fi sends screenshots added since, 20 at a time (`ScreenshotsBridge.kt`, `lib/screenshots_auto_send.dart`, `test/screenshots_auto_send_test.dart`)
 - [x] AIP.9 pictures and recordings of people a share goes to are read, written down and translated with Ollama (`tool/local_ai`); one device can be taken off a share; sending works after a check for updates (PR 561)
+- [x] AIP.10 faults of the first run on a real phone (26 Dec): 401 right after joining, a check that cut a running sending, files that failed and could not be sent again, deleted notes that came back, HEIC, silence while sending
+- [x] AIP.11 the last word of a recording is no longer cut off: half a second of quiet after each piece (60 made-up recordings on the Mac: 48 kept it before, 54 after)
 - [ ] `G4` AIP.8 device check: parent Android + the owner's PC (drop_worker running), one screenshot end to end
 - [x] SO.2 give a vault to a tag: Give a vault (tag selected) offers it over an existing pairing (`POST /tylog-offer`, new random pair secret inside the tunnel); the other device lists it under "Offered to this device" (`vaults.json` `vaultOffers`, secret in the keystore) and Accept makes an app-storage vault paired with the giver. Frames `sync_overview_tag`, `sync_give_vault_sheet`, `sync_vault_offer_sheet`
 - [ ] `G5` SO.2b give a live share to a tag the same way

@@ -1793,6 +1793,14 @@ This is the one list of planned work. Every planned task is on it, under its goa
   properties: (column: "backlog"),
 )
 
+#tylog.task(
+  id: "AIP.11",
+  text: "the last word of a recording can be cut off (tool/local_ai, seen once on 26 Dec)",
+  status: "done",
+  tags: ("g5",),
+  properties: (column: "backlog"),
+)
+
 == G6 Paper archive results
 
 #tylog.task(
