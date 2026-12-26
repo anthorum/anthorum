@@ -14,8 +14,8 @@ import '../ds/constants.dart';
 import '../ds/loading.dart';
 import '../widgets/picture_split.dart';
 import '../widgets/picture_viewer.dart';
-import '../widgets/snack.dart';
-import '../widgets/unsaved_guard.dart';
+import '../ds/snack.dart';
+import '../ds/unsaved_guard.dart';
 import 'scan_keep.dart';
 import 'scan_words.dart';
 

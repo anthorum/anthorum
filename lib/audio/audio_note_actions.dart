@@ -27,9 +27,12 @@ List<String> audioTextLines(
 
 String _flat(String text) => text.replaceAll(RegExp(r'\s+'), ' ').trim();
 
-String audioTypstText(String text) => escapeMarkup(
-  _flat(text),
-).replaceAllMapped(RegExp(r'[>/]'), (match) => '\\${match[0]}');
+String audioTypstText(String text) =>
+    escapeMarkup(_flat(text)).replaceAllMapped(
+      // What is escaped already stays as it is.
+      RegExp(r'(\\.)|[>/]'),
+      (match) => match[1] ?? '\\${match[0]}',
+    );
 
 String _markdownText(String text) => _flat(text).replaceAllMapped(
   RegExp(r'[\\`*_{}\[\]<>()#+.!|>~-]'),

@@ -185,7 +185,7 @@ import 'table/typed_property.dart';
 import 'package:anthorum_core/values.dart';
 
 import 'widgets/pick_link_target_sheet.dart';
-import 'widgets/unsaved_guard.dart';
+import 'ds/unsaved_guard.dart';
 
 import 'package:anthorum_core/safe_file_name.dart'
     show exportFileStem, safeNoteFileName;

@@ -12,8 +12,8 @@ import 'package:anthorum/scan/scan_keep.dart';
 import 'package:anthorum/scan/scan_review.dart';
 import 'package:anthorum/scan/scan_screens.dart';
 import 'package:anthorum/scan/scan_words.dart';
-import 'package:anthorum/widgets/unsaved_guard.dart';
-import 'package:anthorum/widgets/ds/library_toolbar.dart';
+import 'package:anthorum/ds/unsaved_guard.dart';
+import 'package:anthorum/ds/library_toolbar.dart';
 import 'package:anthorum/widgets/picture_split.dart';
 import 'package:anthorum_core/anthorum_core.dart';
 import 'package:anthorum_scan/anthorum_scan.dart'
