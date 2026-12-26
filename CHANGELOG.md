@@ -26,7 +26,8 @@ their history is in the commit log and the GitHub release notes.
 
 ### Fixed
 
-- A selection dragged to the upper or lower edge of a page scrolls it and goes on, with the mouse and with the handles on a phone. Very long pages of plain text still select one line at a time.
+- On a very long page of plain text a selection goes over several lines: with the mouse, with Shift and the arrows, with the handles on a phone, and with "Select all" for the whole page. Copy, cut, paste, delete and typing work on it, each as one step of Undo. Before, every line could only be selected by itself.
+- A selection dragged to the upper or lower edge of a page scrolls it and goes on, with the mouse and with the handles on a phone.
 - Preview no longer starts drawing again when something else on the screen changes, such as the index being ready. A slow page shows sooner, and so does the message that it takes too long.
 - Search says what it waits for while your pages are read for the first time.
 - Text on a page that can't be saved (a read-only folder, a full disk) is kept on the device while you type. Before, it was gone when the app was stopped without a normal quit.
