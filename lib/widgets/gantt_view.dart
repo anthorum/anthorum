@@ -5,13 +5,13 @@ import 'package:material_ui/material_ui.dart';
 import 'package:anthorum_core/anthorum_core.dart';
 import 'package:anthorum_core/table.dart';
 
-import '../table/board_filter.dart';
+import 'package:anthorum_ui/table/board_filter.dart';
 import 'board_levels.dart';
-import '../ds/constants.dart';
-import '../ds/app_empty_state.dart';
-import '../ds/library_toolbar.dart';
-import '../desktop.dart';
-import '../date_format.dart';
+import 'package:anthorum_ui/ds/constants.dart';
+import 'package:anthorum_ui/ds/app_empty_state.dart';
+import 'package:anthorum_ui/ds/library_toolbar.dart';
+import 'package:anthorum_ui/desktop.dart';
+import 'package:anthorum_ui/date_format.dart';
 
 /// Timeline zoom: how wide one day is and what the header labels.
 enum GanttZoom { week, month, quarter }

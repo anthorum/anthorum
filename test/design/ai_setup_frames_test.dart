@@ -6,8 +6,8 @@ import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:anthorum/widgets/ai_setup_share_sheet.dart';
-import 'package:anthorum/ds/constants.dart';
-import 'package:anthorum/ds/app_sheet.dart';
+import 'package:anthorum_ui/ds/constants.dart';
+import 'package:anthorum_ui/ds/app_sheet.dart';
 
 import 'support/frame_digest.dart';
 import 'support/screen_compare.dart';

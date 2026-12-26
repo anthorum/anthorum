@@ -2,8 +2,8 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 
 import 'play_build.dart';
-import 'vault_storage.dart';
-import 'desktop.dart';
+import 'package:anthorum_ui/vault_storage.dart';
+import 'package:anthorum_ui/desktop.dart';
 
 const _kKeptTextWaits = 'Not written yet: ';
 

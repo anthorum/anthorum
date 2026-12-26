@@ -4,8 +4,8 @@ import 'dart:io';
 import 'package:anthorum_core/enrich.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../ds/app_sheet.dart';
-import '../ds/snack.dart';
+import 'package:anthorum_ui/ds/app_sheet.dart';
+import 'package:anthorum_ui/ds/snack.dart';
 import '../enrich_support.dart';
 import '../models.dart';
 import '../vault.dart';

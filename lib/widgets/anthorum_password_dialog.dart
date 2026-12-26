@@ -1,6 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
-import '../ds/constants.dart';
+import 'package:anthorum_ui/ds/constants.dart';
 
 /// Asks for a password of the Anthorum folder (docs/app-folders.md →
 /// Passwords): the Anthorum password that locks saved passwords, or the

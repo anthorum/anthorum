@@ -5,7 +5,7 @@ import 'package:anthorum/database/note_persistence.dart';
 import 'package:anthorum/database/anthorum_database.dart';
 import 'package:anthorum/scanner.dart';
 import 'package:anthorum/retrieval/hybrid_search.dart';
-import 'package:anthorum/vault_storage.dart';
+import 'package:anthorum_ui/vault_storage.dart';
 import 'package:anthorum_core/search_index.dart';
 import 'support/temp_dir.dart';
 

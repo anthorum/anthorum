@@ -7,8 +7,8 @@ import 'package:anthorum_core/anthorum_core.dart';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../ds/app_icons.dart';
-import '../ds/constants.dart';
+import 'package:anthorum_ui/ds/app_icons.dart';
+import 'package:anthorum_ui/ds/constants.dart';
 import 'whiteboard_selection.dart';
 
 /// The menu entries of finding and sharing; their values start with `view:`.

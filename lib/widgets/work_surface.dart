@@ -7,7 +7,7 @@ import 'agenda_timeline.dart';
 import 'article_list.dart';
 import 'screenshot_list.dart';
 import 'audio_shelf.dart' show ListHost;
-import '../ds/app_icons.dart';
+import 'package:anthorum_ui/ds/app_icons.dart';
 import 'note_list.dart';
 
 import 'package:material_ui/material_ui.dart';
@@ -16,13 +16,13 @@ import '../index_views.dart';
 import '../models.dart';
 import '../controlled_editor.dart' show localTime;
 import '../article_jobs.dart';
-import '../surfaces.dart' show Surface;
-import '../table/list_shell.dart'
+import 'package:anthorum_ui/surfaces.dart' show Surface;
+import 'package:anthorum_ui/table/list_shell.dart'
     show ListAction, ListActionsButton, ListHeading, listActionItems;
 import 'calendar_tab.dart';
-import '../ds/constants.dart';
-import '../ds/kind_menu.dart';
-import '../date_format.dart';
+import 'package:anthorum_ui/ds/constants.dart';
+import 'package:anthorum_ui/ds/kind_menu.dart';
+import 'package:anthorum_ui/date_format.dart';
 import 'task_row.dart';
 import '../task_agenda.dart';
 import 'task_list.dart';

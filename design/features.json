@@ -36,7 +36,7 @@
       ],
       "files": [
         "lib/app_mobile/due_offer_flow.dart",
-        "lib/date_format.dart",
+        "packages/anthorum_ui/lib/date_format.dart",
         "lib/due_phrase.dart",
         "lib/month_calendar.dart",
         "lib/widgets/agenda_timeline.dart",
@@ -197,7 +197,7 @@
       "files": [
         "lib/rich_editor/outline.dart",
         "lib/widgets/fold_store.dart",
-        "lib/widgets/view_state_file.dart"
+        "packages/anthorum_ui/lib/widgets/view_state_file.dart"
       ]
     },
     "images": {
@@ -210,9 +210,9 @@
       "files": [
         "lib/image_crop.dart",
         "lib/unused_pictures.dart",
-        "lib/ds/kept_picture.dart",
-        "lib/widgets/picture_split.dart",
-        "lib/widgets/picture_viewer.dart",
+        "packages/anthorum_ui/lib/ds/kept_picture.dart",
+        "packages/anthorum_ui/lib/widgets/picture_split.dart",
+        "packages/anthorum_ui/lib/widgets/picture_viewer.dart",
         "packages/anthorum_core/lib/src/pictures.dart"
       ]
     },
@@ -233,8 +233,8 @@
       ],
       "files": [
         "lib/entity_kinds.dart",
-        "lib/kind_icons.dart",
-        "lib/kind_registry.dart",
+        "packages/anthorum_ui/lib/kind_icons.dart",
+        "packages/anthorum_ui/lib/kind_registry.dart",
         "lib/widgets/edit_details_dialog.dart",
         "lib/widgets/entity_header.dart",
         "lib/widgets/entity_relationships.dart",
@@ -260,7 +260,7 @@
         "lib/widgets/link_part_sheet.dart",
         "lib/widgets/linked_references.dart",
         "lib/widgets/links_panel.dart",
-        "lib/ds/note_picker_sheet.dart",
+        "packages/anthorum_ui/lib/ds/note_picker_sheet.dart",
         "lib/widgets/pick_link_target_sheet.dart",
         "packages/anthorum_core/lib/src/scanner/link_resolution.dart"
       ]
@@ -315,7 +315,7 @@
         "lib/knowledge_screen.dart",
         "lib/saved_searches.dart",
         "lib/search_match_label.dart",
-        "lib/ds/debounced_search_paths.dart",
+        "packages/anthorum_ui/lib/ds/debounced_search_paths.dart",
         "lib/widgets/search_reveal.dart",
         "packages/anthorum_core/lib/search_index.dart",
         "packages/anthorum_core/lib/src/query_needles.dart",
@@ -367,6 +367,7 @@
       "files": [
         "lib/database/",
         "lib/table/",
+        "packages/anthorum_ui/lib/table/",
         "packages/anthorum_core/lib/src/table/",
         "packages/anthorum_core/lib/table.dart"
       ]
@@ -382,8 +383,8 @@
         "boardGantt"
       ],
       "files": [
-        "lib/table/database_board.dart",
-        "lib/table/board_filter.dart",
+        "packages/anthorum_ui/lib/table/database_board.dart",
+        "packages/anthorum_ui/lib/table/board_filter.dart",
         "lib/widgets/board_levels.dart",
         "lib/widgets/board_removal.dart",
         "lib/widgets/boards_tab.dart",
@@ -1125,7 +1126,7 @@
       ],
       "files": [
         "lib/play_build.dart",
-        "lib/surfaces.dart",
+        "packages/anthorum_ui/lib/surfaces.dart",
         "lib/widgets/extension_error.dart",
         "lib/widgets/settings/extensions_browse_page.dart",
         "lib/widgets/settings/extensions_page.dart",
@@ -1436,7 +1437,7 @@
         "lib/anthorum_assets.dart",
         "lib/app_mobile/vault_lifecycle.dart",
         "lib/legacy_data.dart",
-        "lib/settings_path.dart",
+        "packages/anthorum_ui/lib/settings_path.dart",
         "lib/vault.dart",
         "lib/vault_registry.dart",
         "lib/widgets/start_page.dart",
@@ -1495,7 +1496,7 @@
         "android/app/src/main/kotlin/org/anthorum/app/SafBridge.kt",
         "lib/marking_storage.dart",
         "lib/write_turns.dart",
-        "lib/vault_storage.dart",
+        "packages/anthorum_ui/lib/vault_storage.dart",
         "packages/anthorum_core/lib/src/storage.dart",
         "packages/anthorum_core/lib/storage.dart",
         "packages/anthorum_core/lib/sync_paths.dart"
@@ -1511,7 +1512,7 @@
       "files": [
         "lib/database/revision_publisher.dart",
         "lib/day_events.dart",
-        "lib/desktop.dart",
+        "packages/anthorum_ui/lib/desktop.dart",
         "lib/index_views.dart",
         "lib/models.dart",
         "lib/scanner.dart",
@@ -1761,7 +1762,8 @@
       ],
       "files": [
         "lib/diagnostics/",
-        "lib/error_text.dart"
+        "packages/anthorum_ui/lib/diagnostics/",
+        "packages/anthorum_ui/lib/error_text.dart"
       ]
     },
     "design_assets": {
@@ -1775,18 +1777,18 @@
         "docs/design-system.md"
       ],
       "files": [
-        "lib/ds/app_icons.dart",
-        "lib/ds/constants.dart",
-        "lib/ds/dialogs.dart",
-        "lib/ds/",
-        "lib/ds/guarded.dart",
-        "lib/ds/loading.dart",
+        "packages/anthorum_ui/lib/ds/app_icons.dart",
+        "packages/anthorum_ui/lib/ds/constants.dart",
+        "packages/anthorum_ui/lib/ds/dialogs.dart",
+        "packages/anthorum_ui/lib/ds/",
+        "packages/anthorum_ui/lib/ds/guarded.dart",
+        "packages/anthorum_ui/lib/ds/loading.dart",
         "lib/widgets/on_shown.dart",
-        "lib/ds/progress_dialog.dart",
-        "lib/ds/remove_asks.dart",
+        "packages/anthorum_ui/lib/ds/progress_dialog.dart",
+        "packages/anthorum_ui/lib/ds/remove_asks.dart",
         "lib/widgets/save_or_share.dart",
-        "lib/ds/snack.dart",
-        "lib/ds/unsaved_guard.dart",
+        "packages/anthorum_ui/lib/ds/snack.dart",
+        "packages/anthorum_ui/lib/ds/unsaved_guard.dart",
         "tool/design_tokens_gen.dart",
         "tool/diagram_goldens.sh"
       ]

@@ -2,10 +2,10 @@ import 'package:material_ui/material_ui.dart';
 import 'package:anthorum_core/table.dart';
 import 'package:anthorum_core/anthorum_core.dart';
 
-import 'record_peek.dart' show PickRelation;
-import '../ds/constants.dart';
-import '../ds/app_sheet.dart';
-import '../ds/note_picker_sheet.dart';
+import 'package:anthorum_ui/table/record_peek.dart' show PickRelation;
+import 'package:anthorum_ui/ds/constants.dart';
+import 'package:anthorum_ui/ds/app_sheet.dart';
+import 'package:anthorum_ui/ds/note_picker_sheet.dart';
 
 /// The notes [column] may link to: notes whose kind is the column's range or a
 /// subclass of it; when the column has no range, every note whose kind is not

@@ -6,7 +6,7 @@ import 'package:anthorum_core/anthorum_core.dart';
 
 import 'atlas.dart';
 import 'graph.dart';
-import 'ds/constants.dart';
+import 'package:anthorum_ui/ds/constants.dart';
 import 'widgets/graph_svg.dart';
 
 /// The claims of the notes in [shown] as a Mermaid or GraphML file (GF.6).

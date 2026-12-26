@@ -4,7 +4,7 @@ import 'dart:typed_data';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:anthorum/table/relation_picker.dart';
-import 'package:anthorum/ds/property_pill.dart';
+import 'package:anthorum_ui/ds/property_pill.dart';
 import 'package:anthorum/widgets/entity_relationships.dart';
 import 'package:anthorum_core/table.dart';
 import 'package:anthorum_core/anthorum_core.dart';

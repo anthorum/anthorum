@@ -1,7 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:anthorum/rich_editor/block_palette.dart';
-import 'package:anthorum/ds/ds.dart';
+import 'package:anthorum_ui/ds/ds.dart';
 
 const _approved = [
   ('divider', BlockSection.structure, 'Divider', 'a thin rule'),

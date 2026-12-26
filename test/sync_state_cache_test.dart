@@ -5,7 +5,7 @@ import 'dart:typed_data';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:anthorum/nextcloud_sync.dart';
 import 'package:anthorum/vault.dart';
-import 'package:anthorum/vault_storage.dart';
+import 'package:anthorum_ui/vault_storage.dart';
 import 'support/temp_dir.dart';
 
 const _statePath = '.anthorum/sync_state.json';

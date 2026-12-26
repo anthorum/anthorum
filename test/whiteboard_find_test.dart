@@ -4,7 +4,7 @@ import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:anthorum/rich_editor.dart';
-import 'package:anthorum/ds/constants.dart';
+import 'package:anthorum_ui/ds/constants.dart';
 import 'dart:ui' as ui;
 
 import 'package:anthorum/widgets/whiteboard.dart';

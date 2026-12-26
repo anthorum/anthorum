@@ -9,11 +9,11 @@ import 'package:plugin_platform_interface/plugin_platform_interface.dart';
 import 'package:anthorum/app_mobile.dart';
 import 'package:anthorum/main.dart';
 import 'package:anthorum/vault.dart';
-import 'package:anthorum/vault_storage.dart';
+import 'package:anthorum_ui/vault_storage.dart';
 import 'package:anthorum_core/scanner.dart';
 import 'package:anthorum_core/anthorum_core.dart' show kFamilyOntology, partOfWritesLinks;
 
-import 'package:anthorum/ds/constants.dart' show ontologyDomains;
+import 'package:anthorum_ui/ds/constants.dart' show ontologyDomains;
 
 import '../support/settle.dart';
 import '../w48/typst_compile.dart';

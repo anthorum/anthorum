@@ -4,7 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:anthorum_core/anthorum_core.dart';
 import 'package:anthorum_core/table.dart' show TaskTree;
 
-import '../ds/constants.dart';
+import 'package:anthorum_ui/ds/constants.dart';
 
 /// Which parents of a board are open, shared by its Gantt and Table views.
 /// Parents start folded; a filter opens all of them, so that what it finds

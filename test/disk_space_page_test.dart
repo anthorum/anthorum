@@ -1,7 +1,7 @@
 import 'dart:async';
 import 'dart:io';
 
-import 'package:anthorum/ds/constants.dart';
+import 'package:anthorum_ui/ds/constants.dart';
 import 'package:anthorum/widgets/disk_space_page.dart';
 import 'package:anthorum/widgets/size_tree_view.dart';
 import 'package:anthorum_core/anthorum_core.dart';

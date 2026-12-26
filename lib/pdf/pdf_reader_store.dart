@@ -4,7 +4,7 @@ import 'package:crypto/crypto.dart';
 import 'package:drift/drift.dart';
 
 import '../database/anthorum_database.dart';
-import '../vault_storage.dart';
+import 'package:anthorum_ui/vault_storage.dart';
 import 'pdf_extraction.dart';
 import 'pdf_extraction_rows.dart';
 

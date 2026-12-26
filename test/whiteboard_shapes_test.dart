@@ -3,8 +3,8 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
-import 'package:anthorum/ds/constants.dart';
-import 'package:anthorum/ds/app_sheet.dart';
+import 'package:anthorum_ui/ds/constants.dart';
+import 'package:anthorum_ui/ds/app_sheet.dart';
 import 'package:anthorum/widgets/whiteboard.dart';
 import 'package:anthorum/widgets/whiteboard_shapes.dart';
 import 'package:anthorum_core/anthorum_core.dart';

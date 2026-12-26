@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "about": "Every menu entry and page of the app and the surface it belongs to. test/surfaces_test.dart reads both from the code in lib/ and fails on one that is not here. An owner is a name of enum Surface (lib/surfaces.dart), a key of \"unlisted\" (a feature people can open that lib/surfaces.dart does not list yet) or a key of \"parts\" (no feature of its own). A file with a text belongs to one owner as a whole; the front doors (_doors in the test) say it entry by entry. \"unlisted\" may only shrink: a new feature goes in lib/surfaces.dart.",
+  "about": "Every menu entry and page of the app and the surface it belongs to. test/surfaces_test.dart reads both from the code in lib/ and fails on one that is not here. An owner is a name of enum Surface (packages/anthorum_ui/lib/surfaces.dart), a key of \"unlisted\" (a feature people can open that packages/anthorum_ui/lib/surfaces.dart does not list yet) or a key of \"parts\" (no feature of its own). A file with a text belongs to one owner as a whole; the front doors (_doors in the test) say it entry by entry. \"unlisted\" may only shrink: a new feature goes in packages/anthorum_ui/lib/surfaces.dart.",
   "entries": {
     "lib/app_mobile.dart": {
       "Add a line with the time": "pageAddTime",
@@ -98,8 +98,8 @@
     "lib/rich_editor/editor_widgets.dart": "editor",
     "lib/scan/scan_review.dart": "moreDigitisation",
     "lib/scan/scan_screens.dart": "moreDigitisation",
-    "lib/table/add_field_dialog.dart": "tables",
-    "lib/table/database_screen.dart": {
+    "packages/anthorum_ui/lib/table/add_field_dialog.dart": "tables",
+    "packages/anthorum_ui/lib/table/database_screen.dart": {
       "Add field…": "tables",
       "Columns…": "tables",
       "Delete": "tables",
@@ -109,7 +109,7 @@
       "Rename": "tables",
       "Tree": "tables"
     },
-    "lib/table/display_sheet.dart": "tables",
+    "packages/anthorum_ui/lib/table/display_sheet.dart": "tables",
     "lib/table/to_table_sheet.dart": "tables",
     "lib/widgets/ai_connections_settings.dart": "settingsAi",
     "lib/widgets/article_list.dart": "libraryArticles",
@@ -120,7 +120,7 @@
     "lib/widgets/calendar_tab.dart": "libraryCalendar",
     "lib/widgets/disk_space_page.dart": "maintenanceDisk",
     "lib/widgets/document_sheet.dart": "pageDocument",
-    "lib/ds/property_field.dart": "design system",
+    "packages/anthorum_ui/lib/ds/property_field.dart": "design system",
     "lib/widgets/enrich_review.dart": "moreReview",
     "lib/widgets/entity_board.dart": "entityBoard",
     "lib/widgets/entity_header.dart": {
@@ -140,7 +140,7 @@
     "lib/widgets/link_part_sheet.dart": "editor",
     "lib/widgets/linked_references.dart": "todayLinkedReferences",
     "lib/widgets/note_list.dart": "libraryNotes",
-    "lib/ds/note_picker_sheet.dart": "design system",
+    "packages/anthorum_ui/lib/ds/note_picker_sheet.dart": "design system",
     "lib/widgets/primary_nav.dart": {
       "Journal": "barJournal",
       "Library": "barLibrary",

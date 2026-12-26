@@ -14,7 +14,7 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:anthorum/ds/constants.dart';
+import 'package:anthorum_ui/ds/constants.dart';
 import 'package:anthorum/widgets/entity_header.dart';
 import 'package:anthorum/widgets/family_tree_view.dart';
 import 'package:anthorum/widgets/whiteboard.dart';

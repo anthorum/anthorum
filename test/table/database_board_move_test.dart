@@ -1,4 +1,4 @@
-import 'package:anthorum/table/database_board.dart';
+import 'package:anthorum_ui/table/database_board.dart';
 import 'package:anthorum_core/table.dart';
 import 'package:flutter/semantics.dart';
 import 'package:flutter_test/flutter_test.dart';

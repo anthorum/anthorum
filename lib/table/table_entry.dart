@@ -4,20 +4,20 @@ import 'dart:convert';
 import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:anthorum/platform_file_actions.dart';
-import 'package:anthorum/vault_storage.dart';
+import 'package:anthorum_ui/vault_storage.dart';
 import 'package:anthorum_core/table.dart';
 
 import '../workspace_controller.dart';
 import '../rich_editor.dart';
-import '../diagnostics/app_log.dart';
-import '../ds/app_icons.dart';
-import '../ds/guarded.dart';
+import 'package:anthorum_ui/diagnostics/app_log.dart';
+import 'package:anthorum_ui/ds/app_icons.dart';
+import 'package:anthorum_ui/ds/guarded.dart';
 import 'csv_table_source.dart';
 import 'note_table_source.dart';
-import 'database_controller.dart';
-import 'database_screen.dart';
+import 'package:anthorum_ui/table/database_controller.dart';
+import 'package:anthorum_ui/table/database_screen.dart';
 import 'sidecar_view.dart';
-import '../desktop.dart';
+import 'package:anthorum_ui/desktop.dart';
 
 final _rowCounts = <(Object, String), (int?, DateTime?, int)>{};
 

@@ -1,5 +1,5 @@
 import 'dart:typed_data';
-import '../ds/app_icons.dart';
+import 'package:anthorum_ui/ds/app_icons.dart';
 import 'screenshot_strip.dart';
 import 'package:flutter/foundation.dart'
     show SynchronousFuture, listEquals, setEquals;
@@ -10,7 +10,7 @@ import 'package:anthorum_core/scanner.dart' show PagePart;
 import '../controlled_editor.dart' show mentionParts;
 import '../rich_editor.dart' show passageChipLabel;
 import '../models.dart';
-import '../ds/constants.dart';
+import 'package:anthorum_ui/ds/constants.dart';
 
 /// Logseq-style "Linked references": every note that mentions the current page,
 /// each with the excerpt line(s) where the mention occurs. Backlink paths come

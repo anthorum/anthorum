@@ -1,9 +1,9 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:anthorum_core/anthorum_core.dart';
-import 'package:anthorum/ds/constants.dart';
-import 'package:anthorum/ds/app_sheet.dart';
-import 'package:anthorum/ds/property_pill.dart';
+import 'package:anthorum_ui/ds/constants.dart';
+import 'package:anthorum_ui/ds/app_sheet.dart';
+import 'package:anthorum_ui/ds/property_pill.dart';
 import 'package:anthorum/widgets/entity_relationships.dart';
 
 void main() {

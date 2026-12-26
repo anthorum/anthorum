@@ -7,7 +7,7 @@ import 'package:crypto/crypto.dart';
 import 'package:anthorum_core/anthorum_core.dart';
 import 'package:flutter/foundation.dart' show debugPrint;
 
-import '../error_text.dart' show errorCause;
+import 'package:anthorum_ui/error_text.dart' show errorCause;
 import '../http_limits.dart' show basicAuth, sendBody;
 import 'vault_dav_server.dart';
 

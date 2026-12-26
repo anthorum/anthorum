@@ -3,6 +3,7 @@
 | Package | For | Uses Flutter |
 |---|---|---|
 | `anthorum_core` | Everything about a vault: files, index, search, tasks, tables, boards, sync rules, the command line and the MCP server | no |
+| `anthorum_ui` | What the app and its extensions draw with: the design system (`ds/`), lists and tables (`table/`), the picture viewer, icons, error texts, the app log | yes |
 | `anthorum_audio` | Record, trim and share a voice note | yes |
 | `anthorum_scan` | Find a paper page in a photo and make it flat | no |
 | `anthorum_import_core` (Rust) | Turn Markdown, Logseq and Obsidian notes into Typst | no |
@@ -11,6 +12,12 @@
 | `button_walk` | The [every-button test](every-button.md) ([README](../../packages/button_walk/README.md)) | tests only |
 
 A package never imports the app. Code that needs no Flutter goes to `anthorum_core`, so the command line has it too.
+
+## anthorum_ui
+
+Import the file you need, such as `package:anthorum_ui/ds/ds.dart` or `package:anthorum_ui/table/content_list.dart`.
+
+It holds what two sides need: the app and an extension that is a package of its own. A part that only the app uses stays in `lib/`. It knows no vault that is open, no sync and no screen of the app: those come in as arguments. Its tests are in `test/`, with the app's.
 
 ## anthorum_audio
 

@@ -1,7 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:anthorum/ds/debounced_search_paths.dart';
+import 'package:anthorum_ui/ds/debounced_search_paths.dart';
 
 void main() {
   testWidgets('a late answer to an older query is dropped', (tester) async {

@@ -1,6 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
-import '../date_format.dart';
+import 'package:anthorum_ui/date_format.dart';
 
 class CompactDateTitle extends StatelessWidget {
   const CompactDateTitle({super.key, required this.day, this.dirty = false});

@@ -1,6 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
-import '../ds/app_sheet.dart';
+import 'package:anthorum_ui/ds/app_sheet.dart';
 
 /// A note this link may mean: its id, title and path.
 typedef LinkCandidate = ({String id, String title, String path});

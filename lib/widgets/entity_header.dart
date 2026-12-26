@@ -1,22 +1,22 @@
 import 'dart:async';
 import 'dart:typed_data';
 
-import '../table/record_peek.dart' show lockReasonText;
-import '../table/record_peek.dart' show PickRelation;
+import 'package:anthorum_ui/table/record_peek.dart' show lockReasonText;
+import 'package:anthorum_ui/table/record_peek.dart' show PickRelation;
 
 import 'package:material_ui/material_ui.dart';
 import 'package:anthorum_core/table.dart';
 import 'package:anthorum_core/anthorum_core.dart'
     show Board, notePicture, picturePaths, picturesField, parseGitHubRepo;
 
-import '../ds/app_icons.dart';
+import 'package:anthorum_ui/ds/app_icons.dart';
 import '../family_trees.dart';
 import '../calendar_feeds.dart' show googleCalendarTemplateUrl;
 import '../models.dart';
-import '../ds/constants.dart';
-import '../ds/property_pill.dart';
-import '../ds/record_properties.dart';
-import '../ds/snack.dart';
+import 'package:anthorum_ui/ds/constants.dart';
+import 'package:anthorum_ui/ds/property_pill.dart';
+import 'package:anthorum_ui/ds/record_properties.dart';
+import 'package:anthorum_ui/ds/snack.dart';
 import 'task_pictures.dart';
 import 'whiteboard.dart';
 

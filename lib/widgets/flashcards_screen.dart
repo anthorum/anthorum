@@ -4,11 +4,11 @@ import 'package:anthorum_core/anthorum_core.dart';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../ds/app_icons.dart';
-import '../ds/constants.dart';
-import '../date_format.dart';
-import '../ds/app_empty_state.dart';
-import '../ds/app_sheet.dart' show kSheetMaxWidth;
+import 'package:anthorum_ui/ds/app_icons.dart';
+import 'package:anthorum_ui/ds/constants.dart';
+import 'package:anthorum_ui/date_format.dart';
+import 'package:anthorum_ui/ds/app_empty_state.dart';
+import 'package:anthorum_ui/ds/app_sheet.dart' show kSheetMaxWidth;
 
 /// More > Flashcards (ID.41): today's cards one by one. The front is shown,
 /// then the back, then the person says whether they knew it; a forgotten card

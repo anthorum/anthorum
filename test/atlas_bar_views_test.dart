@@ -3,7 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:anthorum/atlas.dart';
 import 'package:anthorum/atlas_views.dart';
 import 'package:anthorum/widgets/atlas_bar.dart';
-import 'package:anthorum/ds/constants.dart';
+import 'package:anthorum_ui/ds/constants.dart';
 
 void main() {
   late AtlasView work;

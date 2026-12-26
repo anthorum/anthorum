@@ -29,10 +29,10 @@ import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:typst_flutter/typst_flutter.dart';
 
-import '../diagnostics/app_log.dart';
-import '../ds/app_sheet.dart';
-import '../ds/remove_asks.dart';
-import '../ds/snack.dart';
+import 'package:anthorum_ui/diagnostics/app_log.dart';
+import 'package:anthorum_ui/ds/app_sheet.dart';
+import 'package:anthorum_ui/ds/remove_asks.dart';
+import 'package:anthorum_ui/ds/snack.dart';
 import '../p2p/live_share.dart' show LiveShareStatus, dropPickExtensions;
 import '../p2p/p2p_service.dart';
 import '../p2p/peer_entry.dart';
@@ -40,7 +40,7 @@ import '../review/review_store.dart';
 import '../screenshots_auto_send.dart';
 import '../share_spaces.dart';
 import '../vault_registry.dart';
-import '../vault_storage.dart';
+import 'package:anthorum_ui/vault_storage.dart';
 import '../widgets/share_sheets.dart';
 import 'home_flow.dart';
 

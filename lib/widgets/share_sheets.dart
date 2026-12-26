@@ -10,16 +10,16 @@ import 'package:anthorum_core/anthorum_core.dart'
         shareAiHelpKey,
         shareReadsScreenshots;
 
-import '../diagnostics/app_log.dart';
-import '../error_text.dart';
+import 'package:anthorum_ui/diagnostics/app_log.dart';
+import 'package:anthorum_ui/error_text.dart';
 import '../share_spaces.dart' show SharePreview, sharedSpaceSubtitle;
-import '../ds/app_icons.dart';
-import '../ds/constants.dart';
-import '../ds/app_section.dart';
-import '../ds/app_sheet.dart';
-import '../ds/app_tile.dart';
-import '../ds/remove_asks.dart';
-import '../ds/snack.dart';
+import 'package:anthorum_ui/ds/app_icons.dart';
+import 'package:anthorum_ui/ds/constants.dart';
+import 'package:anthorum_ui/ds/app_section.dart';
+import 'package:anthorum_ui/ds/app_sheet.dart';
+import 'package:anthorum_ui/ds/app_tile.dart';
+import 'package:anthorum_ui/ds/remove_asks.dart';
+import 'package:anthorum_ui/ds/snack.dart';
 
 /// Says why [doing] failed. A [StateError] of the sharing code carries a
 /// reason written for the reader ("A newer version is already installed").

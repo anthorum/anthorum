@@ -4,7 +4,7 @@ import 'dart:io';
 import 'package:anthorum_core/anthorum_core.dart' show UnreadableSettings;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:anthorum/favorites.dart';
-import 'package:anthorum/vault_storage.dart';
+import 'package:anthorum_ui/vault_storage.dart';
 import '../support/temp_dir.dart';
 
 void main() {

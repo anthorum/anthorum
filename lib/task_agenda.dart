@@ -1,5 +1,5 @@
 import 'models.dart';
-import 'date_format.dart';
+import 'package:anthorum_ui/date_format.dart';
 
 bool isTaskInTodayAgenda(TaskRef task, String today) {
   if (task.status == 'done' || task.status == 'cancelled') return false;

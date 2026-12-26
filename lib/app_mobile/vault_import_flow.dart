@@ -5,15 +5,15 @@ import 'package:file_picker/file_picker.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../database/anthorum_database.dart';
-import '../diagnostics/app_log.dart';
-import '../ds/dialogs.dart';
-import '../ds/guarded.dart';
-import '../ds/progress_dialog.dart';
-import '../error_text.dart';
+import 'package:anthorum_ui/diagnostics/app_log.dart';
+import 'package:anthorum_ui/ds/dialogs.dart';
+import 'package:anthorum_ui/ds/guarded.dart';
+import 'package:anthorum_ui/ds/progress_dialog.dart';
+import 'package:anthorum_ui/error_text.dart';
 import '../import/vault_import.dart';
 import '../namespace_migration.dart';
 import '../vault_registry.dart';
-import '../vault_storage.dart';
+import 'package:anthorum_ui/vault_storage.dart';
 import 'home_flow.dart';
 
 Widget namespaceImportDialog(

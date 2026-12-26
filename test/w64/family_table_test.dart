@@ -6,9 +6,9 @@ import 'dart:convert';
 import 'dart:io';
 import 'dart:ui' as ui;
 
-import 'package:anthorum/table/database_controller.dart';
-import 'package:anthorum/table/database_view_store.dart';
-import 'package:anthorum/ds/constants.dart';
+import 'package:anthorum_ui/table/database_controller.dart';
+import 'package:anthorum_ui/table/database_view_store.dart';
+import 'package:anthorum_ui/ds/constants.dart';
 import 'package:anthorum/widgets/entity_header.dart';
 import 'package:anthorum/widgets/family_table.dart';
 import 'package:anthorum/widgets/family_tree_view.dart';

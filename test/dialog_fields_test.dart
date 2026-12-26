@@ -1,6 +1,6 @@
-import 'dart:io';
-
 import 'package:flutter_test/flutter_test.dart';
+
+import 'support/screen_sources.dart';
 
 /// A dialog still draws its fields while it closes. Disposing their
 /// controller right after `await showDialog` breaks the page below; three
@@ -9,11 +9,7 @@ import 'package:flutter_test/flutter_test.dart';
 void main() {
   test('no dialog field is disposed while its dialog closes', () {
     final faults = <String>[];
-    for (final file
-        in Directory('lib')
-            .listSync(recursive: true)
-            .whereType<File>()
-            .where((f) => f.path.endsWith('.dart'))) {
+    for (final file in screenSources()) {
       final source = file.readAsStringSync();
       for (final made in RegExp(
         r'^( {4,})(?:final|var) (\w+) = TextEditingController\(',

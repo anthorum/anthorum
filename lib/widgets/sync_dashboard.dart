@@ -2,19 +2,19 @@ import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
 
-import '../ds/app_icons.dart';
+import 'package:anthorum_ui/ds/app_icons.dart';
 import 'background_sync_notice.dart';
 import '../nextcloud_sync.dart';
 import '../nextcloud_sync/conflict_choice.dart';
 import '../nextcloud_sync/vault_hint.dart';
 import '../vault_registry.dart';
-import '../ds/constants.dart';
-import '../date_format.dart';
-import '../ds/loading.dart';
-import '../ds/snack.dart';
+import 'package:anthorum_ui/ds/constants.dart';
+import 'package:anthorum_ui/date_format.dart';
+import 'package:anthorum_ui/ds/loading.dart';
+import 'package:anthorum_ui/ds/snack.dart';
 import '../sync_status.dart';
-import '../ds/app_empty_state.dart';
-import '../ds/app_sheet.dart';
+import 'package:anthorum_ui/ds/app_empty_state.dart';
+import 'package:anthorum_ui/ds/app_sheet.dart';
 
 class SyncDashboardData {
   const SyncDashboardData({

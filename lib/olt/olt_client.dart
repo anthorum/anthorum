@@ -3,7 +3,7 @@ import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
-import '../error_text.dart' show errorCause;
+import 'package:anthorum_ui/error_text.dart' show errorCause;
 import '../http_limits.dart';
 import '../secure_storage.dart';
 

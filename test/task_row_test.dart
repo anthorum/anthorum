@@ -1,7 +1,7 @@
-import 'package:anthorum/surfaces.dart';
-import 'package:anthorum/vault_storage.dart';
+import 'package:anthorum_ui/surfaces.dart';
+import 'package:anthorum_ui/vault_storage.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:anthorum/ds/app_icons.dart';
+import 'package:anthorum_ui/ds/app_icons.dart';
 import 'package:anthorum_core/anthorum_core.dart' show boardColumnLabel;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:anthorum/knowledge_screen.dart';

@@ -7,12 +7,12 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:anthorum/models.dart';
 import 'package:anthorum/unused_pictures.dart';
-import 'package:anthorum/ds/app_icons.dart';
-import 'package:anthorum/widgets/picture_split.dart';
+import 'package:anthorum_ui/ds/app_icons.dart';
+import 'package:anthorum_ui/widgets/picture_split.dart';
 import 'package:anthorum/widgets/screenshot_strip.dart';
 import 'package:anthorum/widgets/screenshot_view.dart';
 import 'package:anthorum/widgets/screenshots_settings.dart';
-import 'package:anthorum/widgets/view_state_file.dart';
+import 'package:anthorum_ui/widgets/view_state_file.dart';
 import 'package:anthorum_core/storage.dart';
 
 import '../support/temp_dir.dart';

@@ -18,7 +18,7 @@ import 'package:anthorum_core/anthorum_core.dart'
         replaceNoteProperty,
         removeNoteProperty;
 
-import '../diagnostics/app_log.dart';
+import 'package:anthorum_ui/diagnostics/app_log.dart';
 import 'typed_property.dart' show noteLockReason;
 
 class EntityTableSource implements TableSource {

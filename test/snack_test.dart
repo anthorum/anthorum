@@ -1,4 +1,4 @@
-import 'package:anthorum/ds/snack.dart';
+import 'package:anthorum_ui/ds/snack.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 

@@ -1,7 +1,7 @@
 import 'dart:convert';
 import 'dart:isolate';
 
-import '../vault_storage.dart';
+import 'package:anthorum_ui/vault_storage.dart';
 
 /// The files a vault's saved sync record lists. [bytes] is null when the
 /// record does not say every size.

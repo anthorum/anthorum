@@ -2,7 +2,7 @@ import 'dart:convert';
 
 import '../sync_paths.dart' show isDeviceScopedVaultPath;
 import '../vault.dart';
-import '../vault_storage.dart';
+import 'package:anthorum_ui/vault_storage.dart';
 import 'serial_runner.dart';
 
 /// What happened to the files this device exchanged, newest last, one JSON

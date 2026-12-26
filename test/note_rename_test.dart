@@ -5,7 +5,7 @@ import 'package:anthorum/nextcloud_sync.dart' show loadSyncConflicts;
 import 'package:anthorum/scanner.dart';
 import 'package:anthorum/task_scheduler.dart';
 import 'package:anthorum/vault.dart';
-import 'package:anthorum/vault_storage.dart';
+import 'package:anthorum_ui/vault_storage.dart';
 import 'package:anthorum/workspace_controller.dart';
 import 'package:anthorum_core/models.dart' show VaultIndex;
 import 'package:anthorum_core/storage.dart' show indexDirtyPath;

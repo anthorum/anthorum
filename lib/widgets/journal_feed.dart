@@ -4,16 +4,16 @@ import 'dart:typed_data';
 import 'package:flutter/scheduler.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../ds/app_icons.dart';
+import 'package:anthorum_ui/ds/app_icons.dart';
 import 'failed_article_row.dart';
 import '../models.dart';
 import '../processing_jobs.dart';
 import '../rich_editor.dart';
 import '../vault.dart';
-import '../date_format.dart';
+import 'package:anthorum_ui/date_format.dart';
 import 'task_row.dart';
 import 'task_fields.dart';
-import '../ds/constants.dart';
+import 'package:anthorum_ui/ds/constants.dart';
 
 /// The heading above today's page: "Today · Tue 22 Dec", with [actions] at
 /// the end of the row. Another day (the app was left open over midnight with

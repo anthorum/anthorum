@@ -1,7 +1,7 @@
 # Lens: Anthorum design system
 
 Sources: `docs/design-system.md`, `design/figcraft/specs/`, `design/screens.json`,
-`design/screen_inventory.json`, `lib/ds/`.
+`design/screen_inventory.json`, `packages/anthorum_ui/lib/ds/`.
 
 | ID | Check |
 |---|---|

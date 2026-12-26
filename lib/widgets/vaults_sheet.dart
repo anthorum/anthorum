@@ -2,14 +2,14 @@ import 'dart:io';
 
 import 'package:material_ui/material_ui.dart';
 
-import '../ds/app_icons.dart';
-import '../ds/app_sheet.dart';
-import '../ds/app_tile.dart';
-import '../ds/dialogs.dart';
-import '../ds/snack.dart';
-import '../error_text.dart';
+import 'package:anthorum_ui/ds/app_icons.dart';
+import 'package:anthorum_ui/ds/app_sheet.dart';
+import 'package:anthorum_ui/ds/app_tile.dart';
+import 'package:anthorum_ui/ds/dialogs.dart';
+import 'package:anthorum_ui/ds/snack.dart';
+import 'package:anthorum_ui/error_text.dart';
 import '../vault_registry.dart';
-import '../vault_storage.dart';
+import 'package:anthorum_ui/vault_storage.dart';
 
 class VaultsSheet extends StatelessWidget {
   const VaultsSheet({

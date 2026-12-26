@@ -12,7 +12,7 @@ import 'package:anthorum/database/anthorum_database.dart';
 import 'package:anthorum/graph.dart';
 import 'package:anthorum/scanner.dart';
 import 'package:anthorum/vault.dart';
-import 'package:anthorum/vault_storage.dart';
+import 'package:anthorum_ui/vault_storage.dart';
 import 'package:anthorum/workspace_controller.dart';
 
 // Opt-in, read-only backup rehearsal. Never calls app startup, sync or sharing.

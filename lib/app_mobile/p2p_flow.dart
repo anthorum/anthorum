@@ -4,8 +4,8 @@ import 'dart:io';
 import 'package:material_ui/material_ui.dart';
 import 'package:typst_flutter/typst_flutter.dart';
 
-import '../desktop.dart';
-import '../ds/snack.dart';
+import 'package:anthorum_ui/desktop.dart';
+import 'package:anthorum_ui/ds/snack.dart';
 import '../live/live_session.dart';
 import '../live/live_setting.dart';
 import '../live/live_text.dart';

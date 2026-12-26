@@ -8,10 +8,10 @@ import 'package:material_ui/material_ui.dart';
 
 import '../article_jobs.dart';
 import '../models.dart';
-import '../table/content_list.dart';
-import '../ds/app_icons.dart';
-import '../ds/constants.dart';
-import '../ds/app_tile.dart';
+import 'package:anthorum_ui/table/content_list.dart';
+import 'package:anthorum_ui/ds/app_icons.dart';
+import 'package:anthorum_ui/ds/constants.dart';
+import 'package:anthorum_ui/ds/app_tile.dart';
 import 'property_select_chip.dart';
 import 'task_pictures.dart';
 import 'triage_list.dart';

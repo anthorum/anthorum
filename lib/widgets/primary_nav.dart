@@ -1,6 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
-import '../ds/ds.dart';
+import 'package:anthorum_ui/ds/ds.dart';
 
 bool primaryNavIsWide(BuildContext context) =>
     MediaQuery.sizeOf(context).width >= 900 ||

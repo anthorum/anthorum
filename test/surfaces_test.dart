@@ -2,11 +2,12 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:anthorum/surfaces.dart';
+import 'package:anthorum_ui/surfaces.dart';
 import 'package:anthorum_core/anthorum_core.dart'
     show optionalBuiltInExtensions;
 
 import 'support/app_code.dart';
+import 'support/screen_sources.dart';
 
 /// Where a feature gets its way in: these files say entry by entry, in
 /// `design/surface_map.json`, which surface each one belongs to. Any other file
@@ -17,7 +18,7 @@ const _doors = [
   'lib/rich_editor/block_palette.dart',
   'lib/rich_editor/document_model.dart',
   'lib/rich_editor/editor_parse.dart',
-  'lib/table/database_screen.dart',
+  'packages/anthorum_ui/lib/table/database_screen.dart',
   'lib/widgets/entity_header.dart',
   'lib/widgets/primary_nav.dart',
   'lib/widgets/settings/about_page.dart',
@@ -53,7 +54,7 @@ const _placeNames = {
   SurfacePlace.outside: 'From outside the app',
 };
 
-/// The handbook's list of names, made from `lib/surfaces.dart`.
+/// The handbook's list of names, made from `packages/anthorum_ui/lib/surfaces.dart`.
 String _whereEverythingIs() {
   final rows = StringBuffer('| Where | Always there | With an extension |\n')
     ..write('|---|---|---|\n');
@@ -99,7 +100,7 @@ List<String> surfaceProblems(AppCode code, Map<String, Object?> map) {
   final baseline = ((map['baseline'] as Map)['unlisted'] as num).toInt();
   final surfaces = Surface.values.asNameMap();
   const how =
-      'Add the feature to enum Surface in lib/surfaces.dart, or name the '
+      'Add the feature to enum Surface in packages/anthorum_ui/lib/surfaces.dart, or name the '
       'surface it belongs to, in design/surface_map.json (docs/design-system.md, '
       '"Every way in is on the list").';
 
@@ -182,7 +183,7 @@ List<String> surfaceProblems(AppCode code, Map<String, Object?> map) {
   for (final surface in Surface.values) {
     if (_drawnPlaces.contains(surface.place) && !used.contains(surface.name)) {
       problems.add(
-        '${surface.name} is in lib/surfaces.dart but no entry opens it',
+        '${surface.name} is in packages/anthorum_ui/lib/surfaces.dart but no entry opens it',
       );
     }
   }
@@ -194,7 +195,7 @@ List<String> surfaceProblems(AppCode code, Map<String, Object?> map) {
         shown != null &&
         !shown.contains(surface.label)) {
       problems.add(
-        '${surface.name} is "${surface.label}" in lib/surfaces.dart and '
+        '${surface.name} is "${surface.label}" in packages/anthorum_ui/lib/surfaces.dart and '
         '${shown.join(', ')} in the app: one name for one thing',
       );
     }
@@ -202,7 +203,7 @@ List<String> surfaceProblems(AppCode code, Map<String, Object?> map) {
   if (unlisted.length != baseline) {
     problems.add(
       unlisted.length > baseline
-          ? 'a new feature goes in lib/surfaces.dart, not under "unlisted"'
+          ? 'a new feature goes in packages/anthorum_ui/lib/surfaces.dart, not under "unlisted"'
           : 'lower baseline.unlisted to ${unlisted.length}',
     );
   }
@@ -241,11 +242,8 @@ void main() {
 
   test('every extension entry is gated somewhere in the app', () {
     final source = [
-      for (final file in Directory('lib').listSync(recursive: true))
-        if (file is File &&
-            file.path.endsWith('.dart') &&
-            !file.path.endsWith('surfaces.dart'))
-          file.readAsStringSync(),
+      for (final file in screenSources())
+        if (!file.path.endsWith('surfaces.dart')) file.readAsStringSync(),
     ].join('\n');
     for (final surface in Surface.values.where((s) => !s.isCore)) {
       expect(
@@ -292,7 +290,7 @@ void main() {
     final map =
         (jsonDecode(File('design/surface_map.json').readAsStringSync()) as Map)
             .cast<String, Object?>();
-    late final code = AppCode.read(Directory('lib'));
+    late final code = AppCode.read(screenSources());
 
     test('menu entries and pages in lib/ belong to a surface', () {
       final problems = surfaceProblems(code, map);
@@ -362,7 +360,7 @@ void main() {
       };
       expect(
         surfaceProblems(code, parked),
-        contains(contains('goes in lib/surfaces.dart')),
+        contains(contains('goes in packages/anthorum_ui/lib/surfaces.dart')),
       );
     });
   });

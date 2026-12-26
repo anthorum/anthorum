@@ -48,7 +48,7 @@ The vault board "Anthorum roadmap board" lists all planned work; `docs/plans/act
 - Any UI: read `docs/design-system.md` first; new persona findings fail CI (`tool/persona_audit/README.md`).
 - A text with "board" or "review" in a new place: another word, or a rule in `tool/glossary.json` (`python3 tool/glossary.py`).
 - Something that can fail in a screen: `guarded` (a button), `LoadView` (something that loads), `withProgress` (long work), `UnsavedGuard` (typed values), `limitedClient` (network). CI fails when a pull request adds a raw error on screen, a swallowed error, a direct file write, a bare `HttpClient` or a `print` (`python3 tool/ratchet.py`, `docs/design-system.md` → When something can fail).
-- A list of content (files, notes, people, tasks) is a `ContentList` (`lib/table/content_list.dart`), never its own list.
+- A list of content (files, notes, people, tasks) is a `ContentList` (`packages/anthorum_ui/lib/table/content_list.dart`), never its own list.
 - Startup, indexing, editor layout, sync, release tooling: read `CONTEXT.md`, Engineering rules.
 - Machines, releases, cloud work log: read `docs/dev/facts.md` (check a fact before you use it).
 - Token proxy (optional): `docs/dev/pxpipe.md`.

@@ -9,11 +9,11 @@ import 'package:typst_flutter/typst_flutter.dart' show PeerError;
 
 import '../../p2p/p2p_service.dart';
 import '../../p2p/pairing_code.dart';
-import '../../ds/app_sheet.dart';
-import '../../ds/constants.dart';
-import '../../ds/loading.dart';
-import '../../ds/guarded.dart';
-import '../../ds/snack.dart';
+import 'package:anthorum_ui/ds/app_sheet.dart';
+import 'package:anthorum_ui/ds/constants.dart';
+import 'package:anthorum_ui/ds/loading.dart';
+import 'package:anthorum_ui/ds/guarded.dart';
+import 'package:anthorum_ui/ds/snack.dart';
 import 'pair_confirm_sheet.dart';
 import 'settings_page.dart';
 

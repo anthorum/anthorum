@@ -10,7 +10,7 @@ import 'dart:ui' as ui;
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:anthorum/ds/app_popover.dart';
+import 'package:anthorum_ui/ds/app_popover.dart';
 import 'package:material_ui/material_ui.dart';
 
 const designShotSizes = {'phone': Size(390, 844), 'mac': Size(1440, 900)};

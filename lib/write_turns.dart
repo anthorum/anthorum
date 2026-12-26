@@ -1,7 +1,7 @@
 import 'dart:async';
 
 import 'nfc.dart';
-import 'vault_storage.dart';
+import 'package:anthorum_ui/vault_storage.dart';
 
 /// Per opened vault: a write that hangs in a closed one holds up nothing.
 final _turns = Expando<Map<String, Future<void>>>();

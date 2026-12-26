@@ -1,4 +1,4 @@
-/// Reads lib/ as code (not as text) for the two lists that must know what a
+/// Reads the app's sources as code (not as text) for the two lists that must know what a
 /// person can meet in the app: `test/surfaces_test.dart` (menu entries and
 /// pages, FAST.45) and `test/design/screen_inventory_test.dart` (dialogs and
 /// sheets built in a function, FAST.46).
@@ -42,17 +42,10 @@ const _shells = {
 class AppCode {
   AppCode(this.entries, this.pages, this.dialogs);
 
-  factory AppCode.read(Directory lib) {
+  factory AppCode.read(Iterable<File> sources) {
     final code = AppCode([], [], []);
-    final files =
-        lib
-            .listSync(recursive: true)
-            .whereType<File>()
-            .where(
-              (f) => f.path.endsWith('.dart') && !f.path.endsWith('.g.dart'),
-            )
-            .toList()
-          ..sort((a, b) => a.path.compareTo(b.path));
+    final files = sources.where((f) => !f.path.endsWith('.g.dart')).toList()
+      ..sort((a, b) => a.path.compareTo(b.path));
     for (final file in files) {
       code.add(file.path.replaceAll(r'\', '/'), file.readAsStringSync());
     }

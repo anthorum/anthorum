@@ -15,10 +15,10 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:anthorum/rich_editor.dart';
-import 'package:anthorum/table/database_controller.dart';
-import 'package:anthorum/table/database_screen.dart';
+import 'package:anthorum_ui/table/database_controller.dart';
+import 'package:anthorum_ui/table/database_screen.dart';
 import 'package:anthorum/table/note_table_source.dart';
-import 'package:anthorum/ds/constants.dart';
+import 'package:anthorum_ui/ds/constants.dart';
 import 'package:anthorum_core/table.dart';
 
 const _merged = '''#table(

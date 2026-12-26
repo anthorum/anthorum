@@ -9,10 +9,10 @@ import 'package:material_ui/material_ui.dart';
 
 import '../bibliography.dart';
 import '../controlled_editor.dart';
-import '../date_format.dart';
-import '../ds/app_search_field.dart';
-import '../ds/app_sheet.dart';
-import '../ds/constants.dart';
+import 'package:anthorum_ui/date_format.dart';
+import 'package:anthorum_ui/ds/app_search_field.dart';
+import 'package:anthorum_ui/ds/app_sheet.dart';
+import 'package:anthorum_ui/ds/constants.dart';
 import '../models.dart';
 import '../platform_file_actions.dart';
 import '../report.dart';

@@ -46,6 +46,13 @@ packages:
       relative: true
     source: path
     version: "0.1.0"
+  anthorum_ui:
+    dependency: "direct main"
+    description:
+      path: "packages/anthorum_ui"
+      relative: true
+    source: path
+    version: "0.1.0"
   archive:
     dependency: "direct main"
     description:
@@ -1358,7 +1365,7 @@ packages:
     source: hosted
     version: "0.11.1"
   two_dimensional_scrollables:
-    dependency: "direct main"
+    dependency: "direct dev"
     description:
       name: two_dimensional_scrollables
       sha256: edca2bc2334d3acc9caafb4a5b3cb7506ed6edf369567b73b4b58d95daf6ff8b

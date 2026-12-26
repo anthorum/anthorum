@@ -3,8 +3,8 @@ import 'dart:convert';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:anthorum_core/table.dart';
-import 'package:anthorum/table/database_controller.dart';
-import 'package:anthorum/table/quick_filters.dart';
+import 'package:anthorum_ui/table/database_controller.dart';
+import 'package:anthorum_ui/table/quick_filters.dart';
 
 class _Source implements TableSource {
   _Source({TableData? initial, this._settings = const TableSettings()})

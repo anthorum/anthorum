@@ -1,9 +1,9 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:anthorum/table/database_controller.dart';
-import 'package:anthorum/table/display_sheet.dart';
-import 'package:anthorum/ds/app_icons.dart';
-import 'package:anthorum/ds/app_sheet.dart';
+import 'package:anthorum_ui/table/database_controller.dart';
+import 'package:anthorum_ui/table/display_sheet.dart';
+import 'package:anthorum_ui/ds/app_icons.dart';
+import 'package:anthorum_ui/ds/app_sheet.dart';
 import 'package:anthorum_core/table.dart';
 
 class _Source implements TableSource {

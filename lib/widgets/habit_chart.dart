@@ -4,8 +4,8 @@ import 'package:anthorum_core/anthorum_core.dart'
     show Habit, habitDay, habitSummary, habitWeeks, habitYearStart;
 import 'package:material_ui/material_ui.dart';
 
-import '../ds/constants.dart';
-import '../date_format.dart';
+import 'package:anthorum_ui/ds/constants.dart';
+import 'package:anthorum_ui/date_format.dart';
 
 /// The habits of a note (a ```habits block): per habit a tick for today and
 /// the last year as a heatmap, one square a day, one column a week.

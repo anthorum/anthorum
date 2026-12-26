@@ -1,5 +1,5 @@
-import 'package:anthorum/ds/property_field.dart';
-import 'package:anthorum/table/cell_editor.dart';
+import 'package:anthorum_ui/ds/property_field.dart';
+import 'package:anthorum_ui/table/cell_editor.dart';
 import 'package:anthorum_core/table.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
