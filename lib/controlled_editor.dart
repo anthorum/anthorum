@@ -2,10 +2,10 @@ import 'dart:math' show max;
 
 import 'package:flutter/services.dart';
 import 'package:anthorum_core/helper_name.dart';
-import 'package:anthorum_core/scanner.dart' show unescapeMarkup;
 import 'package:anthorum_core/values.dart';
 
 import 'rich_editor/math_syntax.dart';
+import 'typst_brackets.dart';
 
 enum ControlledBlockKind {
   heading,
@@ -211,16 +211,8 @@ List<({String text, String? heading, String? label})> mentionParts(
         .where((m) => targets.contains(m.group(1)!.trim().toLowerCase()))
         .firstOrNull
         ?.group(2);
-    String? field(String name) => args == null
-        ? null
-        : RegExp(
-                '\\b$name'
-                r'\s*:\s*"((?:\\.|[^"])*)"',
-              )
-              .firstMatch(args)
-              ?.group(1)
-              ?.replaceAll(r'\"', '"')
-              .replaceAll(r'\\', r'\');
+    String? field(String name) =>
+        args == null ? null : _namedString(args, r'\b' + name);
     result.add((text: text, heading: field('heading'), label: field('label')));
   }
   return result;
@@ -324,64 +316,6 @@ bool _inlineCodeDelimited(String raw) {
   return true;
 }
 
-/// Exclusive end of an inline `#name.sub(...)[...]…` call starting at
-/// [start], or null when it is not cleanly delimited. At least one `(...)`
-/// or `[...]` group is required, so statements like `#show: …` or
-/// `#import "…"` stay unsupported.
-int? inlineCallEnd(String source, int start) {
-  final name = RegExp(
-    r'#[A-Za-z][A-Za-z0-9_-]*(?:\.[A-Za-z][A-Za-z0-9_-]*)*',
-  ).matchAsPrefix(source, start);
-  if (name == null) return null;
-  var i = name.end;
-  var groups = 0;
-  if (i < source.length && source.codeUnitAt(i) == 40) {
-    final close = parenEnd(source, i);
-    if (close == null) return null;
-    i = close;
-    groups++;
-  }
-  while (i < source.length && source.codeUnitAt(i) == 91) {
-    final close = squareEnd(source, i);
-    if (close == null) return null;
-    i = close;
-    groups++;
-  }
-  return groups == 0 ? null : i;
-}
-
-/// Where the bracket groups of the call [source] begin: after its name and
-/// its `(...)`, so an argument such as `attribution: [Source]` is not one.
-/// Null when nothing but arguments follow the name.
-int? callBodyStart(String source) {
-  final name = RegExp(r'#[A-Za-z][A-Za-z0-9_.-]*').matchAsPrefix(source);
-  if (name == null) return null;
-  final start = source.startsWith('(', name.end)
-      ? parenEnd(source, name.end)
-      : name.end;
-  return start != null && source.startsWith('[', start) ? start : null;
-}
-
-/// Where the `[...]` at [open] ends, or null.
-int? squareEnd(String source, int open) {
-  var depth = 0;
-  for (var i = open; i < source.length; i++) {
-    final code = source.codeUnitAt(i);
-    if (code == 92) {
-      i++;
-      continue;
-    }
-    if (code == 36) {
-      final end = mathEnd(source, i);
-      if (end != null) i = end - 1;
-      continue;
-    }
-    if (code == 91) depth++;
-    if (code == 93 && --depth == 0) return i + 1;
-  }
-  return null;
-}
-
 // Call arguments; a quoted string may hold `)`, e.g. a heading
 // "Usability (optional, RQ1b)".
 const _callArgs = r'\((?:"(?:\\.|[^"\\])*"|[^)"])*\)';
@@ -450,9 +384,6 @@ String? _namedString(String source, String name) {
   return match == null ? null : unescapeTypstString(match.group(1)!);
 }
 
-String unescapeTypstString(String value) =>
-    value.replaceAll(r'\"', '"').replaceAll(r'\\', r'\');
-
 int _bodyStart(String source) {
   final match = RegExp(
     r'#show\s*:\s*(?:tylog|anthorum)\.note\.with\s*\(',
@@ -468,51 +399,6 @@ int _bodyStart(String source) {
   }
   return cursor;
 }
-
-/// Where the `(...)` at [open] ends, or null. Inside `[...]` a quote or a
-/// round bracket is a character of the text, unless it belongs to a call.
-int? parenEnd(String source, int open) {
-  // The closing brackets waited for, innermost last.
-  final waiting = <int>[];
-  for (var i = open; i < source.length; i++) {
-    final code = source.codeUnitAt(i);
-    if (code == 92) {
-      i++;
-      continue;
-    }
-    if (code == 36) {
-      final end = mathEnd(source, i);
-      if (end != null) i = end - 1;
-      continue;
-    }
-    final inText = waiting.isNotEmpty && waiting.last == 93;
-    if (code == 34 && !inText) {
-      i++;
-      while (i < source.length && source.codeUnitAt(i) != 34) {
-        i += source.codeUnitAt(i) == 92 ? 2 : 1;
-      }
-    } else if (code == 91) {
-      waiting.add(93);
-    } else if (code == 40 && (!inText || _isCallAt(source, i))) {
-      waiting.add(41);
-    } else if (waiting.isNotEmpty && code == waiting.last) {
-      waiting.removeLast();
-      if (waiting.isEmpty) return i + 1;
-    }
-  }
-  return null;
-}
-
-/// Whether the `(` at [open] in text belongs to a call such as `#link(`.
-bool _isCallAt(String source, int open) {
-  var start = open;
-  while (start > 0 && _callName.hasMatch(source[start - 1])) {
-    start--;
-  }
-  return start > 0 && source.codeUnitAt(start - 1) == 35;
-}
-
-final _callName = RegExp(r'[A-Za-z0-9_.-]');
 
 /// A [MagicRequest.value] of this means "remove the highlight" for
 /// [MagicAction.highlight] — distinct from a null/empty value, which applies

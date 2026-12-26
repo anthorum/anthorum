@@ -1,4 +1,5 @@
 import 'package:anthorum_core/anthorum_core.dart';
+import 'package:anthorum_core/values.dart' show typstString;
 
 /// [source] with ASCII-tree fences replaced by `tylog-tree` calls, for previews only.
 String withTreeBlocks(String source) {
@@ -9,13 +10,14 @@ String withTreeBlocks(String source) {
     if (rows == null) return match.group(0)!;
     replaced = true;
 
-    String quote(String value) =>
-        '"${value.replaceAll('\\', '\\\\').replaceAll('"', '\\"')}"';
-
-    final items = rows.map((row) {
-      final comment = row.comment == null ? 'none' : quote(row.comment!);
-      return '(${row.depth}, ${quote(row.name)}, $comment, ${row.isDir})';
-    }).join(', ');
+    final items = rows
+        .map((row) {
+          final comment = row.comment == null
+              ? 'none'
+              : typstString(row.comment!);
+          return '(${row.depth}, ${typstString(row.name)}, $comment, ${row.isDir})';
+        })
+        .join(', ');
     return '#tylog-tree(($items))';
   });
   if (!replaced) return source;

@@ -8,6 +8,7 @@ import 'package:anthorum_core/anthorum_core.dart';
 
 import 'graph.dart' show colorForSlot;
 import 'widgets/graph_label.dart';
+import 'widgets/guarded.dart';
 import 'widgets/app_icons.dart';
 import 'widgets/ds/app_empty_state.dart';
 import 'widgets/loading.dart';
@@ -455,9 +456,12 @@ class _VoronoiViewState extends State<VoronoiView>
         ],
       ),
     );
-    if (result != null) {
-      await widget.onRenameCluster?.call(label, result);
-    }
+    final rename = widget.onRenameCluster;
+    if (result == null || rename == null || !mounted) return;
+    await guarded(context, 'rename the group', () async {
+      await rename(label, result);
+      return true;
+    });
   }
 
   void _select(String? path) {

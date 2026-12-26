@@ -5,6 +5,7 @@ import 'dart:ui' as ui;
 
 import 'package:anthorum/board_pdf.dart';
 import 'package:anthorum/widgets/whiteboard_export.dart';
+import 'package:anthorum/widgets/whiteboard_paint.dart';
 import 'package:anthorum_core/anthorum_core.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';

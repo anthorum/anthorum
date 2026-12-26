@@ -120,14 +120,9 @@ extension _GraphFlow on _HomeScreenState {
           for (final p in await loadTypstProjects(v.storage))
             (label: p.displayName, root: p.root),
         ];
-        final names = <String, String>{};
-        if (await v.storage.exists(mountsSettingsPath)) {
-          for (final m in parseMounts(
-            await v.storage.readText(mountsSettingsPath),
-          )) {
-            names[m.id] = m.name;
-          }
-        }
+        final names = {
+          for (final m in await readMounts(v.storage)) m.id: m.name,
+        };
         if (mounted && identical(vault, v)) {
           _rebuild(() {
             _atlasDocuments = documents;
@@ -214,7 +209,7 @@ extension _GraphFlow on _HomeScreenState {
       final bytes = await graphClaimsFile(v.storage, index, shown, format);
       final ext = format == 'mermaid' ? 'mmd' : 'graphml';
       final filename = 'graph.$ext';
-      if (Platform.isMacOS || Platform.isWindows || Platform.isLinux) {
+      if (isDesktopPlatform) {
         final saved = await FilePicker.saveFile(
           fileName: filename,
           bytes: bytes,
@@ -392,7 +387,11 @@ extension _GraphFlow on _HomeScreenState {
             Theme.of(context).colorScheme,
           ),
     clusterNames: workspace.clusterNames,
-    onRenameCluster: workspace.renameCluster,
+    onRenameCluster: (label, name) => guarded(
+      context,
+      'save the name',
+      () => workspace.renameCluster(label, name),
+    ),
     initialSelectedPath: _graphSelectedPath,
     onSelectionChanged: (path) => _rebuild(() => _graphSelectedPath = path),
     onOpenPath: (path) => unawaited(_openPath(path)),

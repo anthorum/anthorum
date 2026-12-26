@@ -5,7 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import 'widgets/app_icons.dart';
 import 'widgets/constants.dart';
 
-import 'widgets/date_format.dart';
+import 'date_format.dart';
 
 /// Logseq-style month grid: days carrying journal entries or references are
 /// marked, tapping any day opens (or creates) that day's journal file.

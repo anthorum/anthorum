@@ -4,6 +4,7 @@ import 'dart:io';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import '../secure_storage.dart';
 import '../http_limits.dart';
+import '../desktop.dart';
 
 class DeviceCodeResponse {
   const DeviceCodeResponse({
@@ -148,8 +149,7 @@ Future<String?> githubToken({
     token = await (readToken ?? GitHubAuth().token)();
   } catch (_) {}
   if (token != null && token.isNotEmpty) return token;
-  if (!(desktop ??
-      (Platform.isLinux || Platform.isMacOS || Platform.isWindows))) {
+  if (!(desktop ?? isDesktopPlatform)) {
     return null;
   }
   try {

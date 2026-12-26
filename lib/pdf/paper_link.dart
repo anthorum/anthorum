@@ -1,4 +1,4 @@
-import 'package:anthorum/controlled_editor.dart' show unescapeTypstString;
+import 'package:anthorum_core/values.dart' show unescapeTypstString;
 import 'package:anthorum_core/models.dart';
 import 'package:anthorum_core/scanner.dart' show Passage;
 

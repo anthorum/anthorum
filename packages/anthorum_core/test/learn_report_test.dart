@@ -165,6 +165,14 @@ void main() {
     expect(learnReportText(weeks, recheck: alarm), contains('Check again: 38'));
     expect(learnReportJson(weeks, recheck: alarm)['recheck'], isNotNull);
   });
+
+  test('the second look names links only when there are some', () {
+    const row = EnrichFeedback(
+      surface: 'Ana', entity: 'ana', note: 'n', at: '', accepted: true);
+    expect(const LearnRecheck(20, 20, []).line, isNot(contains('link')));
+    expect(const LearnRecheck(20, 20, [row]).line, endsWith('Is this link right?'));
+    expect(const LearnRecheck(20, 20, [row, row]).line, endsWith('Are these 2 links right?'));
+  });
 }
 
 const _shown = enrichShownDir;

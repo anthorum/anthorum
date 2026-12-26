@@ -183,4 +183,20 @@ void main() {
     expect(isSyncableVaultPath('notes/.a.typ.export.typ'), false);
     expect(isSyncableVaultPath('notes/a.export.typ'), true);
   });
+
+  test('--out replaces a file, follows a link and writes to a pipe', () async {
+    final repo = await Directory('${temp.path}/repo').create();
+    await File('${repo.path}/a.dart').writeAsString('void a() {}\n');
+    final out = File('${temp.path}/map.json')..writeAsStringSync('old');
+    await ok(['repo-map', repo.path, '--out', out.path]);
+    final map = await out.readAsString();
+    expect(jsonDecode(map), isMap);
+    final link = Link('${temp.path}/link.json')..createSync(out.path);
+    out.writeAsStringSync('old');
+    await ok(['repo-map', repo.path, '--out', link.path]);
+    expect(link.existsSync(), isTrue);
+    expect(await out.readAsString(), map);
+    final said = await ok(['repo-map', repo.path, '--out', '/dev/stdout']);
+    expect(said, contains(map.trim()));
+  }, testOn: '!windows');
 }

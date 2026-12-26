@@ -26,6 +26,7 @@ import 'app_icons.dart';
 import 'constants.dart';
 import 'ds/app_empty_state.dart';
 import 'size_tree_view.dart';
+import '../desktop.dart';
 
 /// What the page shows: the scan and the free space of its disk.
 typedef DiskReport = ({DiskScan scan, ({int free, int total})? disk});
@@ -96,9 +97,6 @@ class _DiskSpacePageState extends State<DiskSpacePage> {
     final storage => storage,
   };
 
-  bool get _desktop =>
-      Platform.isMacOS || Platform.isLinux || Platform.isWindows;
-
   @override
   void initState() {
     super.initState();
@@ -167,7 +165,7 @@ class _DiskSpacePageState extends State<DiskSpacePage> {
   Future<void> _appFiles() async {
     final support = await getApplicationSupportDirectory();
     // On a phone the folder above holds everything the app keeps.
-    await _scan(_desktop ? support.path : support.parent.path);
+    await _scan(isDesktopPlatform ? support.path : support.parent.path);
   }
 
   Future<void> _pick() async {
@@ -207,7 +205,7 @@ class _DiskSpacePageState extends State<DiskSpacePage> {
               value: () => unawaited(_appFiles()),
               child: const Text("The app's own files"),
             ),
-            if (widget.canPick ?? _desktop)
+            if (widget.canPick ?? isDesktopPlatform)
               PopupMenuItem(
                 value: () => unawaited(_pick()),
                 child: const Text('Another folder…'),
@@ -258,7 +256,7 @@ class _DiskSpacePageState extends State<DiskSpacePage> {
           style: Theme.of(context).textTheme.bodyMedium,
         ),
         const SizedBox(height: kSpace8),
-        SizeTreeView(tree: scan.tree, onOpen: _desktop ? _open : null),
+        SizeTreeView(tree: scan.tree, onOpen: isDesktopPlatform ? _open : null),
         const SizedBox(height: kSpace16),
         Text(
           'Nothing is deleted here. Highlighted files can usually be made or '

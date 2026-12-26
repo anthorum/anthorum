@@ -21,29 +21,100 @@ String tempFileStamp() =>
     '${(_tempSequence++ % 1000).toString().padLeft(3, '0')}'
     '${_tempRandom.nextInt(1000).toString().padLeft(3, '0')}';
 
-Future<void> writeFileAtomic(File file, List<int> bytes) async {
+/// Writes [file] whole or not at all: a crash, a killed app or a full disk
+/// leaves the old file as it was. The one way to write a file outside
+/// [VaultStorage]. A folder that is not there is made.
+///
+/// With [ownerOnly] only this user can read the file, from before the first
+/// byte is in it; when that can't be set, nothing is written.
+Future<void> writeFileAtomic(
+  File file,
+  List<int> bytes, {
+  bool ownerOnly = false,
+  Future<ProcessResult> Function(String, List<String>) runProcess = Process.run,
+}) async {
   await file.parent.create(recursive: true);
-  // Short sibling name: `<name>.<micros>.tmp` overflowed the 255-byte name
-  // limit for long Cyrillic article titles (errno 36).
-  final temporary = File('${file.parent.path}/.tylog-${tempFileStamp()}.tmp');
-  await temporary.writeAsBytes(bytes, flush: true);
-  for (var attempt = 0; ; attempt++) {
-    try {
-      await temporary.rename(file.path);
-      return;
-    } on PathNotFoundException {
-      // Something outside this write took the temporary file (seen once in CI,
-      // the cause is unknown): write it again, unless the folder went with it.
-      if (attempt == 2 || !await file.parent.exists()) rethrow;
-      await temporary.writeAsBytes(bytes, flush: true);
-    } on FileSystemException {
-      // Windows refuses to replace a file that another handle still has open
-      // (a reader mid-read, a scanner); that clears within milliseconds.
-      if (!Platform.isWindows || attempt == 8) rethrow;
-      await Future<void>.delayed(Duration(milliseconds: 4 << min(attempt, 5)));
+  final temporary = _temporaryFor(file);
+  Future<void> fill() async {
+    // Windows has no chmod; a file there has the rights of its folder.
+    if (ownerOnly && !Platform.isWindows) {
+      await temporary.create();
+      final args = ['600', temporary.path];
+      final chmod = await runProcess('chmod', args);
+      if (chmod.exitCode != 0) {
+        throw ProcessException(
+          'chmod',
+          args,
+          '${chmod.stderr}',
+          chmod.exitCode,
+        );
+      }
     }
+    await temporary.writeAsBytes(bytes, flush: true);
+  }
+
+  try {
+    await fill();
+    for (var attempt = 0; ; attempt++) {
+      try {
+        await temporary.rename(file.path);
+        return;
+      } on PathNotFoundException {
+        // Something outside this write took the temporary file (seen once in
+        // CI, the cause is unknown): write it again, unless the folder went
+        // with it.
+        if (attempt == 2 || !await file.parent.exists()) rethrow;
+        await fill();
+      } on FileSystemException {
+        // Windows refuses to replace a file that another handle still has open
+        // (a reader mid-read, a scanner); that clears within milliseconds.
+        if (!Platform.isWindows || attempt == 8) rethrow;
+        await Future<void>.delayed(
+          Duration(milliseconds: 4 << min(attempt, 5)),
+        );
+      }
+    }
+  } on Object catch (_) {
+    // A half file on a full disk would keep the space it could not use.
+    try {
+      await temporary.delete();
+    } on FileSystemException catch (_) {
+      // Already gone.
+    }
+    rethrow;
   }
 }
+
+/// [writeFileAtomic] without a wait in between, for a moment after which the
+/// app may be gone.
+void writeFileAtomicSync(File file, List<int> bytes) {
+  file.parent.createSync(recursive: true);
+  final temporary = _temporaryFor(file);
+  try {
+    temporary.writeAsBytesSync(bytes, flush: true);
+    for (var attempt = 0; ; attempt++) {
+      try {
+        temporary.renameSync(file.path);
+        return;
+      } on FileSystemException {
+        if (!Platform.isWindows || attempt == 4) rethrow;
+        sleep(Duration(milliseconds: 4 << attempt));
+      }
+    }
+  } on Object catch (_) {
+    try {
+      temporary.deleteSync();
+    } on FileSystemException catch (_) {
+      // Already gone.
+    }
+    rethrow;
+  }
+}
+
+/// Short sibling name: `<name>.<micros>.tmp` overflowed the 255-byte name
+/// limit for long Cyrillic article titles (errno 36).
+File _temporaryFor(File file) =>
+    File('${file.parent.path}/.tylog-${tempFileStamp()}.tmp');
 
 /// Reject invalid UTF-8 and revision envelopes before they replace note text.
 void guardNoteWrite(String path, List<int> bytes) {

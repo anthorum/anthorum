@@ -11,7 +11,7 @@ import '../support/temp_dir.dart';
 
 const _entity = NoteRef(id: 'p', path: 'p.typ', title: 'P', outgoingLinks: []);
 
-// Distance above the column bottom: well inside the body, below the header.
+// Distance above the bottom of the board: well below the empty column.
 const _above = 150.0;
 void main() {
   for (final phone in [false, true]) {
@@ -69,7 +69,7 @@ void main() {
           tester,
           () => find.text('Alpha').evaluate().isNotEmpty,
         );
-        final done = find.byKey(const ValueKey('board-column-done'));
+        final done = find.byKey(const ValueKey('board-done-0'));
         final gesture = await tester.startGesture(
           tester.getCenter(find.text('Alpha')),
         );

@@ -35,11 +35,12 @@
       ],
       "files": [
         "lib/app_mobile/due_offer_flow.dart",
+        "lib/date_format.dart",
         "lib/due_phrase.dart",
         "lib/month_calendar.dart",
         "lib/widgets/agenda_timeline.dart",
         "lib/widgets/calendar_tab.dart",
-        "lib/widgets/date_format.dart",
+        "lib/widgets/compact_date_title.dart",
         "lib/widgets/task_agenda.dart",
         "packages/anthorum_core/lib/src/date_words.dart"
       ]
@@ -150,6 +151,7 @@
       ],
       "files": [
         "lib/controlled_editor.dart",
+        "lib/typst_brackets.dart",
         "lib/metadata_lines.dart",
         "lib/rich_editor.dart",
         "lib/rich_editor/",
@@ -402,6 +404,7 @@
         "lib/widgets/edge_marks.dart",
         "lib/widgets/whiteboard.dart",
         "lib/widgets/whiteboard_card_look.dart",
+        "lib/widgets/whiteboard_card_text.dart",
         "lib/widgets/whiteboard_colors.dart",
         "lib/widgets/whiteboard_export.dart",
         "lib/widgets/whiteboard_find.dart",
@@ -409,6 +412,7 @@
         "lib/widgets/whiteboard_history.dart",
         "lib/widgets/whiteboard_ink.dart",
         "lib/widgets/whiteboard_names.dart",
+        "lib/widgets/whiteboard_paint.dart",
         "lib/widgets/whiteboard_pictures.dart",
         "lib/widgets/whiteboard_selection.dart",
         "lib/widgets/whiteboard_selection_bar.dart",
@@ -1472,10 +1476,10 @@
       "files": [
         "lib/database/revision_publisher.dart",
         "lib/day_events.dart",
+        "lib/desktop.dart",
         "lib/index_views.dart",
         "lib/models.dart",
         "lib/scanner.dart",
-        "lib/text_fold.dart",
         "lib/vault_worker.dart",
         "lib/workspace_controller.dart",
         "lib/workspace_index.dart",

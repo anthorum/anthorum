@@ -718,16 +718,7 @@ extension _SettingsFlow on _HomeScreenState {
   Future<void> _shareAiSetup(BuildContext sheetContext) async {
     final v = vault;
     if (v == null) return;
-    final path = await settingsPathFor(v.storage, aiSettingsPath);
-    Map<String, Object?> all = {};
-    if (await v.storage.exists(path)) {
-      try {
-        final data = jsonDecode(await v.storage.readText(path));
-        if (data is Map) all = data.cast<String, Object?>();
-      } on FormatException {
-        // An unreadable file shares nothing.
-      }
-    }
+    final all = await readAiSettingsToShare(v.storage);
     final full = aiSettingsPieceFrom(all);
     final servers = [
       for (final c in (full['connections'] as List?) ?? const [])
@@ -762,15 +753,8 @@ extension _SettingsFlow on _HomeScreenState {
       connections: choice.connections,
       tasks: choice.tasks,
     );
-    final id = choice.name
-        .toLowerCase()
-        .replaceAll(RegExp(r'[^a-z0-9]+'), '-')
-        .replaceAll(RegExp(r'^-+|-+$'), '');
     final bytes = buildAiSettingsPack(
-      id: 'ai-${id.isEmpty ? 'setup' : id}'.substring(
-        0,
-        math.min(64, 'ai-${id.isEmpty ? 'setup' : id}'.length),
-      ),
+      id: 'ai-${slugify(choice.name, max: 61, fallback: 'setup')}',
       name: choice.name,
       piece: piece,
     );

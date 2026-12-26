@@ -5,7 +5,7 @@ import 'package:anthorum_core/table.dart';
 
 import '../app_icons.dart';
 import '../constants.dart';
-import '../date_format.dart';
+import '../../date_format.dart';
 import 'app_search_field.dart';
 import 'field_type_icons.dart';
 import 'property_pill.dart';

@@ -14,6 +14,7 @@ import 'package:anthorum/widgets/enrich_review.dart';
 import 'package:anthorum/widgets/flashcards_screen.dart';
 import 'package:anthorum/widgets/link_part_sheet.dart';
 import 'package:anthorum/widgets/pick_link_target_sheet.dart';
+import 'package:anthorum/widgets/proposed_entities.dart';
 import 'package:anthorum/widgets/review_sheet.dart';
 import 'package:anthorum/widgets/task_edit_sheet.dart';
 import 'package:anthorum/widgets/task_pictures.dart';
@@ -198,6 +199,23 @@ final Map<String, OpenPage> notePages = {
       appBar: AppBar(),
       body: ListView(
         children: [
+          ProposedEntityCard(
+            entity: const ProposedEntity(
+              key: 'oskar',
+              name: 'Oskar',
+              type: 'person',
+              typeVotes: {'person': 2},
+              notes: {'notes/Plans.typ'},
+              sources: {'enrich'},
+              days: {'2026-12-15'},
+              surfaces: ['Oskar'],
+              score: 2,
+            ),
+            exampleLine: 'Oskar brings seeds',
+            onCreate: () {},
+            onReject: () {},
+            onChangeType: () {},
+          ),
           EnrichReview(
             source: _day,
             pages: const [_ines, _camera, _article],

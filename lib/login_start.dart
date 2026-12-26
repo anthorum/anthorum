@@ -1,4 +1,8 @@
+import 'dart:convert';
 import 'dart:io';
+import 'desktop.dart';
+
+import 'package:anthorum_core/storage.dart' show writeFileAtomic;
 
 /// Start Anthorum when the user logs in, hidden in the tray / menu bar, so
 /// sync, the vault watcher and AI processing run without opening a window.
@@ -33,7 +37,7 @@ class LoginStart {
   /// test copy beside the real app: `ANTHORUM_INSTANCE`, whose login entry
   /// would replace the real app's).
   static LoginStart? forPlatform([Map<String, String>? environment]) =>
-      (Platform.isMacOS || Platform.isWindows || Platform.isLinux) &&
+      isDesktopPlatform &&
           ((environment ?? Platform.environment)['ANTHORUM_INSTANCE']?.trim() ??
                   '')
               .isEmpty
@@ -84,9 +88,9 @@ class LoginStart {
       final agent = _macAgent;
       if (agent == null) throw StateError('No home folder');
       if (on) {
-        await agent.parent.create(recursive: true);
-        await agent.writeAsString(
-          macLoginAgentPlist(macAppBundle(_executable)),
+        await writeFileAtomic(
+          agent,
+          utf8.encode(macLoginAgentPlist(macAppBundle(_executable))),
         );
       } else if (await agent.exists()) {
         await agent.delete();
@@ -97,12 +101,14 @@ class LoginStart {
       final entry = _linuxEntry;
       if (entry == null) throw StateError('No home folder');
       if (on) {
-        await entry.parent.create(recursive: true);
         // An AppImage runs from a temporary mount: start the AppImage itself.
         final appImage = _environment['APPIMAGE'];
-        await entry.writeAsString(
-          linuxAutostartEntry(
-            appImage != null && appImage.isNotEmpty ? appImage : _executable,
+        await writeFileAtomic(
+          entry,
+          utf8.encode(
+            linuxAutostartEntry(
+              appImage != null && appImage.isNotEmpty ? appImage : _executable,
+            ),
           ),
         );
       } else if (await entry.exists()) {

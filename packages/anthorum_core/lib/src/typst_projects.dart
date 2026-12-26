@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'values.dart' show unescapeTypstString;
 
 /// Path to the tylog Typst projects manifest inside the vault.
 const kTypstProjectsPath = '_system/settings/typst-projects.json';
@@ -161,7 +162,7 @@ int callArgumentsEnd(String source, int start) {
 String projectFileTitle(String source, String stem) {
   String? stringValue(RegExp pattern) {
     final value = pattern.firstMatch(source)?.group(1);
-    return value?.replaceAll(r'\"', '"').replaceAll(r'\\', r'\');
+    return value == null ? null : unescapeTypstString(value);
   }
 
   final documentTitle = stringValue(
@@ -180,11 +181,8 @@ String projectFileTitle(String source, String stem) {
       showCall.end,
       callArgumentsEnd(source, showCall.end),
     );
-    final title = RegExp(r'\btitle\s*:\s*"((?:\\.|[^"\\])*)"')
-        .firstMatch(args)
-        ?.group(1)
-        ?.replaceAll(r'\"', '"')
-        .replaceAll(r'\\', r'\');
+    final match = RegExp(r'\btitle\s*:\s*"((?:\\.|[^"\\])*)"').firstMatch(args);
+    final title = match == null ? null : unescapeTypstString(match.group(1)!);
     if (title != null && title.trim().isNotEmpty) return title.trim();
   }
   final match = RegExp(r'^=\s+(.+)$', multiLine: true).firstMatch(source);
@@ -196,7 +194,7 @@ String projectFileTitle(String source, String stem) {
       call?.group(1) ??
       RegExp(r'^#\w+\[([^\]]*)\]$').firstMatch(title)?.group(1);
   if (content != null) {
-    title = content.replaceAll(r'\"', '"').replaceAll(r'\\', r'\');
+    title = unescapeTypstString(content);
     if (title.startsWith('"') && title.endsWith('"')) {
       title = title.substring(1, title.length - 1);
     }

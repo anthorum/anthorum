@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import '../../board.dart';
 import 'flowchart.dart';
 import 'text.dart';
+import '../../values.dart' show monthNames, weekdayNames;
 
 const _done = '#9e9e9e';
 const _active = '#4fc3f7';
@@ -10,14 +11,7 @@ const _crit = '#c62828';
 const _blue = '#1e66c8';
 
 // Times are UTC, so a day is always 24 hours.
-const _months = [
-  'January', 'February', 'March', 'April', 'May', 'June', 'July', //
-  'August', 'September', 'October', 'November', 'December',
-];
-const _weekdays = [
-  'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday', //
-  'sunday',
-];
+final _weekdays = [for (final day in weekdayNames) day.toLowerCase()];
 
 class _Task {
   _Task(this.line, this.text, this.name, this.section);
@@ -142,8 +136,7 @@ DateTime? _addDuration(DateTime from, String spec) {
 /// A date in a d3 `axisFormat` (`%Y-%m-%d`, `%b %d`, ...).
 String _format(DateTime d, String format) {
   String two(int n) => '$n'.padLeft(2, '0');
-  final day = _weekdays[d.weekday - 1];
-  final dayName = day[0].toUpperCase() + day.substring(1);
+  final dayName = weekdayNames[d.weekday - 1];
   final ofYear = d.difference(DateTime.utc(d.year)).inDays + 1;
   return format.replaceAllMapped(RegExp(r'%(-?)([a-zA-Z%])'), (m) {
     final short = m[1] == '-';
@@ -159,8 +152,8 @@ String _format(DateTime d, String format) {
       'M' => n(d.minute),
       'S' => n(d.second),
       'p' => d.hour < 12 ? 'AM' : 'PM',
-      'b' => _months[d.month - 1].substring(0, 3),
-      'B' => _months[d.month - 1],
+      'b' => monthNames[d.month - 1].substring(0, 3),
+      'B' => monthNames[d.month - 1],
       'a' => dayName.substring(0, 3),
       'A' => dayName,
       'j' => '$ofYear'.padLeft(3, '0'),

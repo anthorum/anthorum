@@ -120,7 +120,7 @@ void main() {
     await tester.pumpAndSettle();
     final list = tester.widget<ListView>(
       find.descendant(
-        of: find.byKey(const ValueKey('project-column-todo')),
+        of: find.byKey(const ValueKey('board-column-todo')),
         matching: find.byType(ListView),
       ),
     );
@@ -131,7 +131,7 @@ void main() {
       find.text('Card 99'),
       500,
       scrollable: find.descendant(
-        of: find.byKey(const ValueKey('project-column-todo')),
+        of: find.byKey(const ValueKey('board-column-todo')),
         matching: find.byType(Scrollable),
       ),
     );
@@ -293,7 +293,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(
       find.descendant(
-        of: find.byKey(const ValueKey('project-column-done')),
+        of: find.byKey(const ValueKey('board-column-done')),
         matching: find.text('First'),
       ),
       findsOneWidget,
@@ -335,7 +335,7 @@ void main() {
     );
     await tester.pump(const Duration(milliseconds: 600));
     await gesture.moveTo(
-      tester.getCenter(find.byKey(const ValueKey('project-column-done'))),
+      tester.getCenter(find.byKey(const ValueKey('board-column-done'))),
     );
     await tester.pump();
     await gesture.up();
@@ -347,7 +347,7 @@ void main() {
     expect(find.textContaining('Could not move the card'), findsOneWidget);
     expect(
       find.descendant(
-        of: find.byKey(const ValueKey('project-column-todo')),
+        of: find.byKey(const ValueKey('board-column-todo')),
         matching: find.text('First'),
       ),
       findsOneWidget,

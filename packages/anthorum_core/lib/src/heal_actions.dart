@@ -9,6 +9,17 @@ typedef HealWrite =
     );
 typedef HealAppend = Future<void> Function(List<HealRecord> rows);
 
+/// Whether [rows] are in the ledger. Without its first row a repair is not made:
+/// nobody could undo it.
+Future<bool> _logged(HealAppend append, List<HealRecord> rows) async {
+  try {
+    await append(rows);
+    return true;
+  } on Object {
+    return false;
+  }
+}
+
 enum HealOutcome { done, outdated, cannotUndo, failed }
 
 /// [status] is 'applied' (tier 1) or 'accepted' (a card the user accepted).
@@ -31,16 +42,17 @@ Future<HealOutcome> applyHealRecord(
       r.edits.first.before.isEmpty &&
       r.edits.first.start == 0;
   if ((current == null && !create) || next == null) {
-    await append([row.copyWith(status: 'outdated')]);
+    await _logged(append, [row.copyWith(status: 'outdated')]);
     return HealOutcome.outdated;
   }
-  await append([
+  final logged = await _logged(append, [
     row.copyWith(
       status: status,
       shaBefore: {path: healSha(current ?? '')},
       shaAfter: {path: healSha(next)},
     ),
   ]);
+  if (!logged) return HealOutcome.failed;
   var stale = false;
   final written = await write(path, (c) {
     final result = applyEdits(c, r);
@@ -48,11 +60,11 @@ Future<HealOutcome> applyHealRecord(
     return result ?? c;
   });
   if (stale) {
-    await append([row.copyWith(status: 'outdated')]);
+    await _logged(append, [row.copyWith(status: 'outdated')]);
     return HealOutcome.outdated;
   }
   if (!written) {
-    await append([
+    await _logged(append, [
       row.copyWith(
         status: 'reverted',
         evidence: {...r.evidence, 'reason': 'write-failed'},
@@ -83,7 +95,7 @@ Future<HealOutcome> undoHealRecord(
     shaBefore: {path: healSha(current)},
     shaAfter: {path: healSha(next)},
   );
-  await append([row]);
+  if (!await _logged(append, [row])) return HealOutcome.failed;
   var stale = false;
   final written = await write(path, (c) {
     final result = revertEdits(c, r);
@@ -91,11 +103,11 @@ Future<HealOutcome> undoHealRecord(
     return result ?? c;
   });
   if (stale) {
-    await append([row.copyWith(status: 'outdated')]);
+    await _logged(append, [row.copyWith(status: 'outdated')]);
     return HealOutcome.outdated;
   }
   if (!written) {
-    await append([
+    await _logged(append, [
       row.copyWith(
         status: 'reverted',
         evidence: {...r.evidence, 'reason': 'write-failed'},

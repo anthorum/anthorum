@@ -222,6 +222,26 @@ void main() {
       expect(await waitingFacts(storage), isEmpty);
     });
 
+    test('Still holds says no when the note or the fact went away', () async {
+      await write('notes/mira-key.typ', page('mira-key', 'New words.\n'));
+      final item = (await waitingFacts(storage)).single;
+      await storage.delete('notes/mira-key.typ');
+      expect(await acceptWaitingFact(storage, item), false);
+      await write('notes/mira-key.typ', page('mira-key', 'New words.\n'));
+      await storage.delete('notes/records/fact/f.typ');
+      expect(await acceptWaitingFact(storage, item), false);
+    });
+
+    test('a decision without a full day does not break a look back', () {
+      final memory = factIsMemoryOn(
+        fact,
+        [FactDecision(fact.id, 'accepted', fact.contentHash, '2026')],
+        '2026-12-24',
+        asOf: true,
+      );
+      expect(memory, false);
+    });
+
     test('a note not here asks only when it was deleted', () async {
       await storage.delete('notes/mira-key.typ');
       expect(await waitingFacts(storage), isEmpty);

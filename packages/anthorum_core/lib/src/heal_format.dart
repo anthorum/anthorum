@@ -6,22 +6,7 @@ import 'heal_apply.dart';
 import 'heal_record.dart';
 import 'models.dart';
 import 'page_format.dart';
-
-/// Formatting check -> tier. Automatic ones only make visible what the writer
-/// typed. A card is shown where the fix adds something (a task, a link to a
-/// guessed page) or the text may have been meant as it is.
-const formatDetectorTier = <String, int>{
-  'markdown-heading': 1,
-  'star-bullet': 1,
-  'markdown-inline': 1,
-  'glued-link': 1,
-  'escaped-bullet': 2,
-  'plus-bullet': 2,
-  'markdown-task': 2,
-  'markdown-table': 2,
-  'wiki-link': 2,
-  'dangling-link': 2,
-};
+import 'values.dart' show unescapeTypstString;
 
 /// The formatting checks that look a page up in the index; the others read
 /// only the note itself.
@@ -88,11 +73,7 @@ bool mayNeedLinks(String source, FormatLinks links) =>
     source.contains('[[') ||
     _refTarget
         .allMatches(source)
-        .any(
-          (m) => !links.resolves(
-            m[1]!.replaceAllMapped(RegExp(r'\\(.)'), (c) => c[1]!),
-          ),
-        );
+        .any((m) => !links.resolves(unescapeTypstString(m[1]!)));
 
 final _refTarget = RegExp(
   r'#(?:tylog|anthorum)\.ref-note\(\s*"((?:\\.|[^"\\])*)"',

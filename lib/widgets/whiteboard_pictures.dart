@@ -4,7 +4,6 @@ import 'dart:typed_data';
 
 import 'package:anthorum_core/anthorum_core.dart';
 import 'package:desktop_drop/desktop_drop.dart';
-import 'package:flutter/foundation.dart' show defaultTargetPlatform;
 import 'package:flutter/services.dart' show MissingPluginException;
 import 'package:material_ui/material_ui.dart';
 import 'package:pasteboard/pasteboard.dart';
@@ -14,6 +13,7 @@ import 'ds/app_sheet.dart';
 import 'snack.dart';
 import 'whiteboard_colors.dart';
 import 'whiteboard_selection.dart';
+import '../desktop.dart';
 
 /// Reference pictures on a board, as in PureRef: many added at once and laid
 /// tidy, and per picture grey, flip and crop. All three are kept on the card
@@ -246,18 +246,15 @@ class BoardPictureSource {
   static Widget _dropTarget(
     Widget child,
     void Function(List<DroppedFile> files, Offset at) onDrop,
-  ) => switch (defaultTargetPlatform) {
-    TargetPlatform.macOS ||
-    TargetPlatform.windows ||
-    TargetPlatform.linux => DropTarget(
-      onDragDone: (drop) => onDrop([
-        for (final file in drop.files)
-          (name: file.name, read: file.readAsBytes),
-      ], drop.localPosition),
-      child: child,
-    ),
-    _ => child,
-  };
+  ) => isDesktopTarget()
+      ? DropTarget(
+          onDragDone: (drop) => onDrop([
+            for (final file in drop.files)
+              (name: file.name, read: file.readAsBytes),
+          ], drop.localPosition),
+          child: child,
+        )
+      : child;
 }
 
 /// The pictures on the clipboard, and how many of its files could not be

@@ -249,7 +249,7 @@ extension _ShareFlow on _HomeScreenState {
     final safeName = exportFileStem(name);
     final filename = '$safeName.$extension';
     // Desktop: a save dialog, since the share sheet there has no "save to file".
-    if (Platform.isMacOS || Platform.isWindows || Platform.isLinux) {
+    if (isDesktopPlatform) {
       final saved = await FilePicker.saveFile(
         fileName: filename,
         bytes: bytes,

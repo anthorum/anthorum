@@ -5,6 +5,7 @@
 library;
 
 import 'scanner.dart' show noteHeaderEnd, scanNote;
+import 'values.dart' show unescapeTypstString;
 
 /// Turns note [source] into terminal text. [color] adds ANSI styles; without
 /// it the output is plain text. [width] is the wrap column.
@@ -516,9 +517,7 @@ String _value(String? raw) {
   if (raw == null) return '';
   final r = raw.trim();
   if (r.length >= 2 && r.startsWith('"') && r.endsWith('"')) {
-    return r
-        .substring(1, r.length - 1)
-        .replaceAllMapped(RegExp(r'\\(.)'), (m) => m.group(1)!);
+    return unescapeTypstString(r.substring(1, r.length - 1));
   }
   if (r.length >= 2 && r.startsWith('[') && r.endsWith(']')) {
     return r.substring(1, r.length - 1);

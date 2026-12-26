@@ -4,6 +4,7 @@ import 'dart:typed_data';
 import 'dart:ui' as ui;
 
 import 'package:anthorum_core/anthorum_core.dart';
+import 'package:anthorum_core/values.dart' show slugify;
 
 import 'p2p/live_share.dart';
 import 'p2p/p2p_service.dart';
@@ -386,17 +387,13 @@ ShareRecord newShareRecord({
   bool password = true,
 }) {
   final select = ShareSelect(tags: tags);
-  final id = name
-      .toLowerCase()
-      .replaceAll(RegExp(r'[^a-z0-9]+'), '-')
-      .replaceAll(RegExp(r'^-+|-+$'), '');
-  final safe = id.isEmpty
-      ? 'share-${DateTime.now().millisecondsSinceEpoch}'
-      : id.length > 64
-      ? id.substring(0, 64)
-      : id;
+  final id = slugify(
+    name,
+    max: 64,
+    fallback: 'share-${DateTime.now().millisecondsSinceEpoch}',
+  );
   return ShareRecord(
-    id: safe,
+    id: id,
     name: name,
     select: select,
     boards: family ? const ['family'] : const [],

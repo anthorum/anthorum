@@ -3,7 +3,8 @@ import 'dart:io';
 
 import '../secure_storage.dart';
 
-import 'package:anthorum_core/anthorum_core.dart' show AppPaths, corruptCopyOf;
+import 'package:anthorum_core/anthorum_core.dart'
+    show AppPaths, corruptCopyOf, writeFileAtomic;
 
 const _storage = SafeSecureStorage();
 
@@ -68,25 +69,10 @@ Future<void> _mirrorWorkerKey(
   } else {
     keys[connectionId] = key;
   }
-  await file.parent.create(recursive: true);
-  final temp = File('${file.path}.tmp');
-  // Owner-only before the key is written into it.
-  await temp.writeAsString('');
-  if (!Platform.isWindows) {
-    final chmod = await runProcess('chmod', ['600', temp.path]);
-    if (chmod.exitCode != 0) {
-      await temp.delete();
-      throw ProcessException(
-        'chmod',
-        ['600', temp.path],
-        '${chmod.stderr}',
-        chmod.exitCode,
-      );
-    }
-  }
-  await temp.writeAsString(
-    const JsonEncoder.withIndent('  ').convert(keys),
-    flush: true,
+  await writeFileAtomic(
+    file,
+    utf8.encode(const JsonEncoder.withIndent('  ').convert(keys)),
+    ownerOnly: true,
+    runProcess: runProcess,
   );
-  await temp.rename(file.path);
 }

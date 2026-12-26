@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import '../app_icons.dart';
 import '../constants.dart';
 import 'app_popover.dart';
+import '../../desktop.dart';
 
 /// Material 3 stops a bottom sheet here; on a wider window it is centred.
 const kSheetMaxWidth = 640.0;
@@ -134,7 +135,7 @@ class AppSheet extends StatelessWidget {
     // 2026-12-17: "Choose note" could only be dragged down).
     final route = ModalRoute.of(context);
     final dismissible = route is ModalBottomSheetRoute && route.isDismissible;
-    final close = _desktop(theme.platform) && dismissible
+    final close = isDesktopTarget(theme.platform) && dismissible
         ? IconButton(
             icon: const Icon(AppIcons.close),
             tooltip: 'Close',
@@ -219,13 +220,6 @@ class AppSheet extends StatelessWidget {
       ),
     );
   }
-
-  static bool _desktop(TargetPlatform platform) => switch (platform) {
-    TargetPlatform.windows ||
-    TargetPlatform.macOS ||
-    TargetPlatform.linux => true,
-    _ => false,
-  };
 
   Widget _content(List<Widget> content) => body != null
       ? Column(

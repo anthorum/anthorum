@@ -128,9 +128,10 @@ List<_Argument> _arguments(String list) {
           codeStart: codeStart,
           codeEnd: start + _codeEnd(part, part.length),
           end: end,
-          key:
-              match?[1]?.replaceAllMapped(_escapedChar, (m) => m[1]!) ??
-              match?[2],
+          key: switch (match?[1]) {
+            final quoted? => unescapeTypstString(quoted),
+            null => match?[2],
+          },
           valueStart: valueStart,
         ),
       );

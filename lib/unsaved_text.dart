@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:anthorum_core/storage.dart' show writeFileAtomicSync;
 import 'package:crypto/crypto.dart';
 
 /// The text of an open page that is not in the vault yet, and what the file
@@ -31,14 +32,12 @@ class UnsavedTextStore {
 
   /// In one go, without a wait in between.
   void keep(String vaultId, UnsavedText page) {
-    folder.createSync(recursive: true);
-    final file = _file(vaultId, page.path);
-    final half = File('${file.path}.tmp');
-    half.writeAsStringSync(
-      jsonEncode({'path': page.path, 'text': page.text, 'known': page.known}),
-      flush: true,
+    writeFileAtomicSync(
+      _file(vaultId, page.path),
+      utf8.encode(
+        jsonEncode({'path': page.path, 'text': page.text, 'known': page.known}),
+      ),
     );
-    half.renameSync(file.path);
   }
 
   void drop(String vaultId, String path) {

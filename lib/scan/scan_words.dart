@@ -2,7 +2,7 @@ import 'package:anthorum_core/anthorum_core.dart';
 import 'package:intl/intl.dart' show DateFormat;
 import 'package:material_ui/material_ui.dart';
 
-import '../widgets/date_format.dart' show isoDay;
+import '../date_format.dart' show isoDay;
 import '../widgets/ds/app_empty_state.dart';
 import 'scan_lists.dart' show scanStage;
 

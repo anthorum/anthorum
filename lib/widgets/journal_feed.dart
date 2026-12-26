@@ -10,7 +10,7 @@ import '../models.dart';
 import '../processing_jobs.dart';
 import '../rich_editor.dart';
 import '../vault.dart';
-import 'date_format.dart';
+import '../date_format.dart';
 import 'task_row.dart';
 import 'task_fields.dart';
 import 'constants.dart';

@@ -3,8 +3,9 @@ import 'dart:io';
 
 import 'package:drift/drift.dart';
 import 'package:flutter/foundation.dart';
-import 'package:flutter/services.dart';
 
+import '../diagnostics/app_log.dart';
+import '../error_text.dart';
 import '../database/anthorum_database.dart';
 import 'cosine_search.dart';
 import 'embedding_jobs.dart';
@@ -49,6 +50,11 @@ class SemanticError extends SemanticSearchState {
   final String message;
 }
 
+SemanticError _failed(String doing, Object error, StackTrace stack) {
+  AppLog.instance?.record(doing, error, stack);
+  return SemanticError(errorText(error, doing: doing));
+}
+
 class SemanticSearchController extends ChangeNotifier {
   SemanticSearchController({
     required this.db,
@@ -69,6 +75,7 @@ class SemanticSearchController extends ChangeNotifier {
   SemanticModelStore? _store;
   Future<void>? _refreshInFlight;
   bool _cancelled = false;
+  bool _refreshAgain = false;
   bool _stopping = false;
 
   bool get ready => state is SemanticReady;
@@ -97,8 +104,8 @@ class SemanticSearchController extends ChangeNotifier {
       } else {
         _set(const SemanticReady());
       }
-    } catch (error) {
-      _set(SemanticError('$error'));
+    } catch (error, stack) {
+      _set(_failed('open search by meaning', error, stack));
     }
   }
 
@@ -113,8 +120,12 @@ class SemanticSearchController extends ChangeNotifier {
       );
       _set(const SemanticReady());
       unawaited(refreshNotes());
-    } catch (error) {
-      _set(_cancelled ? const SemanticNotInstalled() : SemanticError('$error'));
+    } catch (error, stack) {
+      _set(
+        _cancelled
+            ? const SemanticNotInstalled()
+            : _failed('download the model', error, stack),
+      );
     }
   }
 
@@ -123,13 +134,24 @@ class SemanticSearchController extends ChangeNotifier {
   Future<void> refreshNotes() {
     if (_stopping) return Future.value();
     final active = _refreshInFlight;
-    if (active != null) return active;
+    if (active != null) {
+      _refreshAgain = true;
+      return active;
+    }
     late Future<void> flight;
-    flight = _refresh().whenComplete(() {
+    flight = _refreshAll().whenComplete(() {
       if (identical(_refreshInFlight, flight)) _refreshInFlight = null;
     });
     _refreshInFlight = flight;
     return flight;
+  }
+
+  /// Edits made during a run are asked for again: a first run can take long.
+  Future<void> _refreshAll() async {
+    do {
+      _refreshAgain = false;
+      await _refresh();
+    } while (_refreshAgain && !_cancelled && !_stopping);
   }
 
   Future<void> _refresh() async {
@@ -182,20 +204,8 @@ class SemanticSearchController extends ChangeNotifier {
         }
       }
       await syncNoteChunks(db, notes, allPaths: stamps.keys.toSet());
-      final manifest = await AssetManifest.loadFromAssetBundle(rootBundle);
-      final assets = manifest.listAssets().toSet();
-      final docs = <String, ({String title, String text})>{};
-      for (final path in const [
-        'spec/tylog-format-v1.md',
-        'docs/modules/PACK-SPEC.md',
-        'docs/modules/AUTHORING.md',
-        'docs/audio-transcription.md',
-      ]) {
-        if (assets.contains(path)) {
-          docs[path] = (title: path, text: await rootBundle.loadString(path));
-        }
-      }
-      await syncDocChunks(db, docs);
+      // Developer documents were searched too, by older versions.
+      await syncDocChunks(db, const {});
       _synced = stamps;
       if (!unchanged) {
         _lastQuery = null;
@@ -226,12 +236,10 @@ class SemanticSearchController extends ChangeNotifier {
         indexer.progress.removeListener(listen);
       }
       if (!_cancelled) _set(SemanticReady(skipped: indexer.failed));
-    } catch (error) {
-      if (!_cancelled) _set(SemanticError('$error'));
+    } catch (error, stack) {
+      if (!_cancelled) _set(_failed('prepare your notes', error, stack));
     }
   }
-
-  void pause() => _cancelled = true;
 
   Future<List<VectorHit>> searchNotes(String query, {int limit = 20}) async {
     if (!searchable) return const [];
@@ -284,7 +292,17 @@ class SemanticSearchController extends ChangeNotifier {
     final last = _lastQuery;
     if (last != null && last.query == query) return last.hits;
     final hits = _searchChunkHits(query, limit: 100);
-    _lastQuery = (query: query, hits: hits);
+    final asked = _lastQuery = (query: query, hits: hits);
+    // A failure is not an answer: the next search tries again.
+    hits.ignore();
+    unawaited(
+      hits.then<void>(
+        (_) {},
+        onError: (Object _) {
+          if (identical(_lastQuery, asked)) _lastQuery = null;
+        },
+      ),
+    );
     return hits;
   }
 
@@ -360,6 +378,10 @@ class SemanticSearchController extends ChangeNotifier {
 
   Future<void> _buildIndexNow(int dimension) async {
     if (_stopping) return;
+    if (await _worker case final old? when old.failed) {
+      _worker = null;
+      _indexLength = 0;
+    }
     final worker = await (_worker ??= VectorIndexWorker.spawn());
     // Cleared first: vectors added while this build pages through SQLite mark
     // it dirty again, so the next query picks them up.

@@ -1,5 +1,7 @@
+import 'dart:convert';
 import 'dart:io';
 
+import 'package:anthorum_core/storage.dart' show writeFileAtomic;
 import 'package:anthorum_core/anthorum_core.dart'
     show UsageCount, decodeUsage, encodeUsage;
 import 'package:flutter/foundation.dart';
@@ -72,9 +74,7 @@ class UsageCounter {
           now,
         );
         // Whole or not at all: a phone may stop the app at any moment.
-        final part = File('${file.path}.part');
-        await part.writeAsString(encodeUsage(years), flush: true);
-        await part.rename(file.path);
+        await writeFileAtomic(file, utf8.encode(encodeUsage(years)));
       } catch (_) {
         // A count for fun must never get in the way of a note.
       }

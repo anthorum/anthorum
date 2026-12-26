@@ -5,7 +5,7 @@ import '../nextcloud_sync/conflict_choice.dart';
 import '../nextcloud_sync/conflict_merge.dart';
 import 'app_icons.dart';
 import 'constants.dart';
-import 'date_format.dart';
+import '../date_format.dart';
 import 'ds/page_header.dart';
 import 'unsaved_guard.dart';
 

@@ -1,7 +1,7 @@
 import 'dart:convert';
 import 'dart:io';
 
-import 'widgets/date_format.dart' show shortStamp;
+import 'date_format.dart' show shortStamp;
 import 'package:anthorum_core/storage.dart';
 import 'vault_storage.dart' show userHome;
 

@@ -3,6 +3,7 @@ import 'package:anthorum/controlled_editor.dart';
 import 'package:anthorum/rich_editor.dart';
 import 'package:anthorum/rich_editor/block_palette.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:anthorum/typst_brackets.dart';
 
 import '../w48/typst_compile.dart';
 

@@ -2,38 +2,11 @@
 /// every formula as one protected part, so an edit beside it never rewrites it.
 library;
 
+import '../typst_brackets.dart';
+
 const _dollar = 36;
 const _backslash = 92;
 const _newline = 10;
-
-/// The exclusive end of the formula that opens at [open] (a `$`), or null when
-/// it never closes before [limit]. A `$` in a "quoted text" or after a
-/// backslash does not close it. A blank line ends the search, unless
-/// [blankLines]: prose with one stray `$` must not swallow the next paragraph.
-int? mathEnd(String source, int open, {int? limit, bool blankLines = false}) {
-  final end = limit ?? source.length;
-  // `$$` is Markdown's habit, no formula in Typst.
-  if (open + 1 < end && source.codeUnitAt(open + 1) == _dollar) return null;
-  var quoted = false;
-  for (var i = open + 1; i < end; i++) {
-    switch (source.codeUnitAt(i)) {
-      case _backslash:
-        i++;
-      case 34: // "
-        quoted = !quoted;
-      case _dollar when !quoted:
-        return i + 1;
-      case _newline when !blankLines:
-        var next = i + 1;
-        while (next < end &&
-            const {32, 9, 13}.contains(source.codeUnitAt(next))) {
-          next++;
-        }
-        if (next < end && source.codeUnitAt(next) == _newline) return null;
-    }
-  }
-  return null;
-}
 
 /// The end of a formula that is a block of its own and starts at [start]:
 /// `$ … $`, over one or many lines, with an optional `<label>`, and nothing

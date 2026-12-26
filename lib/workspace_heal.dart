@@ -121,8 +121,9 @@ extension _WorkspaceHeal on WorkspaceController {
   Future<void> _appendHeal(Vault opened, List<HealRecord> rows) async {
     try {
       await appendHealRecords(opened.storage, deviceId ?? 'unknown', rows);
-    } catch (_) {
-      // Ledger logging is best effort and must not fail the user operation.
+    } catch (error, stack) {
+      AppLog.instance?.record('repair log', error, stack);
+      rethrow;
     }
   }
 
@@ -160,7 +161,11 @@ extension _WorkspaceHeal on WorkspaceController {
           shaAfter: {path: after},
         ),
     ];
-    await _appendHeal(opened, rows);
+    try {
+      await _appendHeal(opened, rows);
+    } on Object {
+      return null; // Not written down, so it could not be undone.
+    }
     var stale = const <PageFormatFinding>[];
     final saved = await mutateNote(path, (current) {
       stale = [
@@ -170,14 +175,17 @@ extension _WorkspaceHeal on WorkspaceController {
       return applyPageFixes(current, fits).$1;
     });
     // Written down before the page changed: take back what did not happen.
-    await _appendHeal(opened, [
+    final notDone = [
       for (final (i, row) in rows.indexed)
         if (!saved || stale.contains(fits[i]))
           row.copyWith(
             status: 'reverted',
             evidence: {...row.evidence, 'reason': 'write-failed'},
           ),
-    ]);
+    ];
+    if (notDone.isNotEmpty) {
+      await _appendHeal(opened, notDone).onError((_, _) {});
+    }
     return saved ? fits.length - stale.length : null;
   }
 
@@ -200,6 +208,8 @@ extension _WorkspaceHeal on WorkspaceController {
             device: me,
             name: deviceName ?? 'Phone',
             now: clock,
+            syncs: cloud?.isReady ?? false,
+            syncedAt: lastSyncAt,
           )
         : await readHealer(opened.storage) == me;
     if (!mine) return 0;

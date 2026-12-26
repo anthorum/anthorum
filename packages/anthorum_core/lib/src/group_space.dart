@@ -23,6 +23,7 @@ import 'package:crypto/crypto.dart';
 
 import 'storage.dart';
 import 'validation.dart' show isSafeVaultPath;
+import 'values.dart' show slugify;
 
 /// Bundles made before 0.49.1 say `tylogsync`.
 const _groupBundleKinds = {'anthorumsync', 'tylogsync'};
@@ -715,29 +716,8 @@ Future<void> writeGroupMe(VaultStorage storage, String id) =>
     storage.writeText(groupMePath, '${jsonEncode({'id': id})}\n');
 
 /// A member id from a display name: lowercase letters, digits and dashes.
-String groupMemberId(String name) {
-  const folds = {
-    'a': 'àáâãäå',
-    'c': 'ç',
-    'e': 'èéêë',
-    'i': 'ìíîï',
-    'n': 'ñ',
-    'o': 'òóôõöø',
-    'u': 'ùúûü',
-    'y': 'ýÿ',
-  };
-  var lower = name.toLowerCase();
-  folds.forEach((plain, marked) {
-    for (final ch in marked.split('')) {
-      lower = lower.replaceAll(ch, plain);
-    }
-  });
-  final id = lower
-      .replaceAll(RegExp(r'[^a-z0-9]+'), '-')
-      .replaceAll(RegExp(r'^-+|-+$'), '');
-  final short = id.length > 40 ? id.substring(0, 40) : id;
-  return short.isEmpty ? 'member' : short;
-}
+String groupMemberId(String name) =>
+    slugify(name, max: 40, fold: true, fallback: 'member');
 
 /// A keep-both copy and the file it sits beside.
 typedef GroupCopy = ({String copy, String of, String from});

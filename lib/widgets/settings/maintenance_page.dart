@@ -25,7 +25,7 @@ import 'learned_page.dart';
 import 'repairs_page.dart';
 import 'settings_page.dart';
 import '../constants.dart';
-import '../date_format.dart';
+import '../../date_format.dart';
 import '../disk_space_page.dart';
 import '../snack.dart';
 import '../ds/app_empty_state.dart';

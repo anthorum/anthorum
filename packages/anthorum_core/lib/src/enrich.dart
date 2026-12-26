@@ -1442,10 +1442,7 @@ String selfHealAutoEntities(String source) {
       ).allMatches(line);
       if (tagMatches.isNotEmpty) {
         tags.addAll(
-          tagMatches.map(
-            (tag) =>
-                tag.group(1)!.replaceAllMapped(RegExp(r'\\(.)'), (m) => m[1]!),
-          ),
+          tagMatches.map((tag) => unescapeTypstString(tag.group(1)!)),
         );
         continue;
       }

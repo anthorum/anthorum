@@ -1,5 +1,7 @@
+import 'dart:convert';
 import 'dart:io';
 
+import 'package:anthorum_core/storage.dart' show writeFileAtomic;
 import 'package:crypto/crypto.dart';
 
 import '../http_limits.dart';
@@ -63,6 +65,14 @@ class SemanticModelStore {
     );
   }
 
+  /// Whether [item] is already here whole, from a download that broke later.
+  Future<bool> _here(SemanticModelFile item) async {
+    final file = File('${root.path}/${item.name}');
+    return await file.exists() &&
+        await file.length() == item.bytes &&
+        '${await sha256.bind(file.openRead()).first}' == item.sha256;
+  }
+
   Future<void> download({
     /// Called with bytes received across all files and the manifest total.
     void Function(int received, int total)? onProgress,
@@ -79,6 +89,11 @@ class SemanticModelStore {
         if (cancelled?.call() ?? false) throw _Cancelled();
         final part = File('${root.path}/${item.name}.part');
         final target = File('${root.path}/${item.name}');
+        if (await _here(item)) {
+          doneBytes += item.bytes;
+          onProgress?.call(doneBytes, totalBytes);
+          continue;
+        }
         await _delete(part);
         final uri = Uri.parse('$baseUrl/${item.name}');
         final response = await sendWithin(http, 'GET', uri);
@@ -93,8 +108,8 @@ class SemanticModelStore {
           uri,
           part,
           hash: converter,
+          body: _watched(response, cancelled),
           onReceived: (bytes) {
-            if (cancelled?.call() ?? false) throw _Cancelled();
             received = bytes;
             onProgress?.call(doneBytes + received, totalBytes);
           },
@@ -107,10 +122,12 @@ class SemanticModelStore {
         await part.rename(target.path);
         doneBytes += item.bytes;
       }
-      await File('${root.path}/$_marker').writeAsString('verified\n');
+      await writeFileAtomic(
+        File('${root.path}/$_marker'),
+        utf8.encode('verified\n'),
+      );
     } catch (_) {
       for (final item in manifest) {
-        await _delete(File('${root.path}/${item.name}'));
         await _delete(File('${root.path}/${item.name}.part'));
       }
       await _delete(File('${root.path}/$_marker'));
@@ -118,6 +135,33 @@ class SemanticModelStore {
     } finally {
       http.close(force: true);
     }
+  }
+}
+
+/// [bytes], ended by [cancelled] or by a server that went silent. Both are
+/// looked at each half second, not only when bytes arrive.
+Stream<List<int>> _watched(
+  Stream<List<int>> bytes,
+  bool Function()? cancelled,
+) async* {
+  const step = Duration(milliseconds: 500);
+  final silence = Stopwatch()..start();
+  final watched = bytes.timeout(
+    step,
+    onTimeout: (sink) {
+      if (cancelled?.call() ?? false) {
+        sink.addError(_Cancelled());
+      } else if (silence.elapsed > HttpLimits.idle) {
+        sink.addError(
+          const HttpException('The server stopped answering. Try again later.'),
+        );
+      }
+    },
+  );
+  await for (final part in watched) {
+    if (cancelled?.call() ?? false) throw _Cancelled();
+    silence.reset();
+    yield part;
   }
 }
 

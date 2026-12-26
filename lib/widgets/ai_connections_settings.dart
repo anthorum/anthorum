@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:io';
 
 import 'package:material_ui/material_ui.dart';
+import 'package:anthorum_core/values.dart' show slugify;
 
 import '../ai/ai_settings.dart';
 import '../ai/api_keys.dart';
@@ -56,11 +57,7 @@ class _AiConnectionsSectionState extends State<AiConnectionsSection> {
   final _probes = <String, connection_probe.ProbeResult>{};
 
   String _newId(String name) {
-    final slug = name
-        .toLowerCase()
-        .replaceAll(RegExp(r'[^a-z0-9]+'), '-')
-        .replaceAll(RegExp(r'^-+|-+$'), '');
-    final base = slug.isEmpty ? 'server' : slug;
+    final base = slugify(name, fallback: 'server');
     var id = base;
     var suffix = 2;
     while (widget.settings.connections.any((c) => c.id == id)) {
@@ -74,8 +71,15 @@ class _AiConnectionsSectionState extends State<AiConnectionsSection> {
   Future<void> _forgetKey(String id) async {
     try {
       await writeApiKey(id, null);
-    } catch (error) {
-      if (mounted) showSnack(context, 'The saved key was not removed: $error');
+    } catch (error, stack) {
+      if (mounted) {
+        showError(
+          ScaffoldMessenger.of(context),
+          'remove the saved key',
+          error,
+          stack: stack,
+        );
+      }
     }
   }
 

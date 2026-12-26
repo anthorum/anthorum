@@ -93,6 +93,7 @@ class _AiPageState extends State<AiPage> {
         title: const Text('Screenshots'),
         subtitle: const Text('OCR model, schedule, and folder'),
         trailing: const Icon(Icons.chevron_right),
+        enabled: settings.readScreenshotsStatus != null,
         onTap: settings.readScreenshotsStatus == null
             ? null
             : () => Navigator.push<void>(
@@ -124,6 +125,7 @@ class _AiPageState extends State<AiPage> {
     title: Text(title),
     subtitle: Text(subtitle),
     trailing: const Icon(Icons.chevron_right),
+    enabled: settings.audioPolicyRead != null,
     onTap: settings.audioPolicyRead == null
         ? null
         : () => Navigator.push<void>(

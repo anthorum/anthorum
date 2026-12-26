@@ -12,8 +12,9 @@ import 'package:anthorum_core/scanner.dart';
 import 'package:anthorum_core/storage.dart';
 import 'package:anthorum_core/vault.dart';
 import 'package:anthorum_core/daily_note.dart';
+import 'package:anthorum_core/values.dart' show slugify;
 import 'flutter_typst_inspector.dart';
-import 'widgets/date_format.dart';
+import 'date_format.dart';
 import 'anthorum_assets.dart';
 import 'diagnostics/app_log.dart';
 import 'marking_storage.dart';
@@ -380,11 +381,7 @@ class Vault {
         '${instant.hour.toString().padLeft(2, '0')}'
         '${instant.minute.toString().padLeft(2, '0')}'
         '${instant.second.toString().padLeft(2, '0')}';
-    final slug = text
-        .trim()
-        .toLowerCase()
-        .replaceAll(RegExp(r'[^a-z0-9]+'), '-')
-        .replaceAll(RegExp(r'^-|-$'), '');
+    final slug = slugify(text);
     return slug.isEmpty ? stamp : '$stamp-$slug';
   }
 

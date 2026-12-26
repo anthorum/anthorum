@@ -43,7 +43,7 @@
   {
    "t": "row",
    "name": "Columns",
-   "gap": 0,
+   "gap": "s8",
    "clip": true,
    "c": [
     {
@@ -51,7 +51,7 @@
      "name": "Column/Backlog",
      "w": 260,
      "pad": "s8",
-     "gap": "s12",
+     "gap": "s8",
      "c": [
       {
        "t": "row",
@@ -61,8 +61,15 @@
         {
          "t": "text",
          "v": "Backlog",
-         "style": "titleMedium",
-         "color": "onSurface"
+         "style": "labelLarge",
+         "color": "onSurface",
+         "w": "fill"
+        },
+        {
+         "t": "badge",
+         "v": "3",
+         "bg": "secondaryContainer",
+         "color": "onSecondaryContainer"
         }
        ]
       },
@@ -128,7 +135,9 @@
           }
          ]
         }
-       ]
+       ],
+       "bg": "surface",
+       "border": "outlineVariant"
       },
       {
        "t": "card",
@@ -149,7 +158,9 @@
          "style": "bodyMedium",
          "color": "onSurfaceVariant"
         }
-       ]
+       ],
+       "bg": "surface",
+       "border": "outlineVariant"
       },
       {
        "t": "text",
@@ -178,16 +189,20 @@
          "style": "bodyMedium",
          "color": "onSurfaceVariant"
         }
-       ]
+       ],
+       "bg": "surface",
+       "border": "outlineVariant"
       }
-     ]
+     ],
+     "bg": "surfaceContainerHigh",
+     "radius": "large"
     },
     {
      "t": "col",
      "name": "Column/Todo",
      "w": 260,
      "pad": "s8",
-     "gap": "s12",
+     "gap": "s8",
      "c": [
       {
        "t": "row",
@@ -197,8 +212,20 @@
         {
          "t": "text",
          "v": "Todo",
-         "style": "titleMedium",
-         "color": "onSurface"
+         "style": "labelLarge",
+         "color": "onSurface",
+         "w": "fill"
+        },
+        {
+         "t": "badge",
+         "v": "1",
+         "bg": "secondaryContainer",
+         "color": "onSecondaryContainer"
+        },
+        {
+         "t": "icon",
+         "v": "add",
+         "color": "onSurfaceVariant"
         }
        ]
       },
@@ -229,10 +256,18 @@
          "style": "bodyMedium",
          "color": "onSurfaceVariant"
         }
-       ]
+       ],
+       "bg": "surface",
+       "border": "outlineVariant"
       }
-     ]
+     ],
+     "bg": "surfaceContainerHigh",
+     "radius": "large"
     }
+   ],
+   "pad": [
+    0,
+    "s16"
    ]
   }
  ]

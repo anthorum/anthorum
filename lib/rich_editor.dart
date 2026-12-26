@@ -42,7 +42,7 @@ import 'widgets/failed_article_row.dart';
 import 'image_crop.dart';
 import 'widgets/app_icons.dart';
 import 'widgets/constants.dart';
-import 'widgets/date_format.dart';
+import 'date_format.dart';
 import 'widgets/fold_store.dart';
 import 'widgets/habit_chart.dart';
 import 'widgets/whiteboard_export.dart' show BoardPreview, linkedBoardId;
@@ -58,9 +58,10 @@ import 'widgets/task_fields.dart';
 import 'widgets/snack.dart';
 import 'diagnostics/app_log.dart';
 import 'short_command_registry.dart';
+import 'desktop.dart';
+import 'typst_brackets.dart';
 export 'widgets/task_fields.dart' show autocompletePopupRect;
 
-export 'text_fold.dart';
 export 'editor_autocomplete.dart'
     show
         MentionSuggestion,

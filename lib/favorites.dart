@@ -1,5 +1,8 @@
 import 'dart:convert';
 
+import 'package:anthorum_core/anthorum_core.dart'
+    show UnreadableSettings, readSettingsMap;
+
 import 'vault_storage.dart';
 
 class FavoritesStore {
@@ -10,24 +13,10 @@ class FavoritesStore {
   static const _version = 1;
 
   Future<List<String>> load() async {
-    if (!await storage.exists(_path)) {
-      return const [];
-    }
-
-    final text = await storage.readText(_path);
-    final decoded = jsonDecode(text);
-    if (decoded is! Map<String, Object?>) {
-      throw const FormatException('favorites is not a JSON map');
-    }
-
-    if (decoded['schema'] != _version) {
-      throw const FormatException('unsupported favorites schema');
-    }
-
-    final ids = decoded['ids'] as List?;
-    if (ids is! List) {
-      throw const FormatException('favorites ids is not a list');
-    }
+    final data = await readSettingsMap(storage, _path, schema: _version);
+    if (data == null) return const [];
+    final ids = data['ids'];
+    if (ids is! List) throw UnreadableSettings(storage, _path);
 
     return [
       for (final id in ids)

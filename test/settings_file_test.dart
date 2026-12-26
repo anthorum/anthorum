@@ -5,9 +5,12 @@ import 'package:anthorum/ai/ai_settings.dart';
 import 'package:anthorum/ai/api_keys.dart';
 import 'package:anthorum/atlas.dart';
 import 'package:anthorum/atlas_views.dart';
+import 'package:anthorum/favorites.dart';
+import 'package:anthorum/kind_registry.dart';
 import 'package:anthorum/saved_searches.dart';
 import 'package:anthorum/vault_storage.dart';
-import 'package:anthorum_core/anthorum_core.dart' show UnreadableSettings;
+import 'package:anthorum_core/anthorum_core.dart'
+    show AgentWrites, UnreadableSettings, agentWritesPath, writeAgentWrites;
 import 'package:flutter_test/flutter_test.dart';
 
 import 'support/temp_dir.dart';
@@ -37,7 +40,15 @@ void main() {
     '_system/saved-searches.json': () => SavedSearchStore(
       storage,
     ).save(const [SavedSearch(name: 'New', query: 'new')]),
+    kindsSyncPath: () =>
+        writeKindRegistryEntry(storage, 'plant', icon: 'star', label: 'Plant'),
+    agentWritesPath: () =>
+        writeAgentWrites(storage, const AgentWrites(propose: true)),
+    '_system/favorites.json': () =>
+        toggleStoredFavorite(FavoritesStore(storage), 'new'),
   };
+  // These files have no schema number.
+  const noSchema = {aiSettingsPath, kindsSyncPath, agentWritesPath};
 
   Future<void> put(String path, String text) async {
     await storage.createDirectory(path.substring(0, path.lastIndexOf('/')));
@@ -48,7 +59,7 @@ void main() {
     for (final (what, text) in [
       ('broken', '{"schema":1,"connections":[{"id":"mine"'),
       ('not a map', '["mine"]'),
-      if (path != aiSettingsPath) ('newer', '{"schema":2,"mine":true}'),
+      if (!noSchema.contains(path)) ('newer', '{"schema":2,"mine":true}'),
     ]) {
       test('$path stays as it is when $what', () async {
         await put(path, text);

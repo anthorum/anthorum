@@ -211,7 +211,7 @@ String _renameReferences(
   ).reversed) {
     final match = firstArgument.firstMatch(call.source);
     if (match == null) continue;
-    final target = match[2]!.replaceAllMapped(RegExp(r'\\(.)'), (m) => m[1]!);
+    final target = unescapeTypstString(match[2]!);
     if (!targets.contains(target)) continue;
     var replacement = call.source;
     // Only a plain label equal to the old title follows the rename.
