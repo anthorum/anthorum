@@ -385,7 +385,9 @@ class SemanticSearchController extends ChangeNotifier {
           variables: [for (final hit in hits) Variable.withString(hit.id)],
         )
         .get();
-    return [
+    // SQLite answers in its own order; the closest passage comes first.
+    final place = {for (final (i, hit) in hits.indexed) hit.id: i};
+    final found = [
       for (final row in rows)
         ChunkCitation(
           chunkId: row.read<String>('chunk_id'),
@@ -399,6 +401,7 @@ class SemanticSearchController extends ChangeNotifier {
           content: row.read<String>('content'),
         ),
     ];
+    return found..sort((a, b) => place[a.chunkId]! - place[b.chunkId]!);
   }
 
   void _set(SemanticSearchState next) {

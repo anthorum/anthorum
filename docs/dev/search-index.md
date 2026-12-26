@@ -8,9 +8,9 @@ Three things are built from the notes. All can be deleted; they are made again.
 | Search index: words per page | `_index/search-index.json.gz` | no |
 | Index of one device for the others | `_system/index/<device>.json` | yes, with sync |
 
-A word of the search index is in small letters and without accents (`foldSearch`): `acao` finds "Ação", `еще` finds "ещё", and й stays a letter of its own. The question is folded the same way. A page is also found by its file name and folder names, but not by its first folder (`notes/`) or a folder that is a number.
+A word of the search index is in small letters and without accents (`foldSearch`): `acao` finds "Ação", `еще` finds "ещё" and `иога` finds "Йога". The question is folded the same way. A page is also found by its file name and folder names, but not by its first folder (`notes/`) or a folder that is a number.
 
-Both files in `_index/` hold JSON packed with gzip, `index.json` too although its name does not say so; the reader of `index.json` still accepts an old plain one. Unpack them before you look inside. A search file with an unknown `version` counts as empty, a damaged one is deleted, and both are built again. A file of version 5 is converted when it is loaded: its words are folded and no page is read again.
+Both files in `_index/` hold JSON packed with gzip, `index.json` too although its name does not say so; the reader of `index.json` still accepts an old plain one. Unpack them before you look inside. A search file with an unknown `version` counts as empty, a damaged one is deleted, and both are built again. A file of version 5 or 6 is converted when it is loaded: its words are folded and no page is read again.
 
 ## Two version numbers
 

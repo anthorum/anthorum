@@ -27,6 +27,10 @@ their history is in the commit log and the GitHub release notes.
 
 - The Library finds everything that Search finds, also a page saved a moment ago. Lists for choosing a page open complete at once.
 - Search by meaning no longer shows pages that a sync removed, and a start reads only the pages that changed.
+- Search by meaning lists the closest passages first, and a passage shows its words, not the code at the top of the page.
+- Search finds й by и: "иога" finds "Йога".
+- Devices: while a paired device sends or takes a big file, the page says so. Before, it could say "Synced just now" or "Not reachable".
+- Screen readers: code, a recording and its translated lines, ticks among the properties and the open list of kinds have a name. The empty room below a page is no longer read as a button.
 - Agents (MCP `search`) find the same pages as the app, best one first. A query in quotes finds that exact text.
 - Lists for choosing a page, `@` and `[[` put matching pages in one order, and all find a name without its accents or in the other script.
 - Search and the Library find words with or without accents: "acao" finds "Ação". They also find a page by its file name.

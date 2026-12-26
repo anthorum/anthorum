@@ -579,7 +579,7 @@ void main() {
       );
     });
 
-    test('format version 6 saves and version 4 cache is discarded', () async {
+    test('format version 7 saves and version 4 cache is discarded', () async {
       final root = await Directory.systemTemp.createTemp(
         'anthorum_search_num_',
       );
@@ -591,7 +591,7 @@ void main() {
       final storage = LocalVaultStorage(root);
       await index.saveStorage(storage, '_index/search-index.json.gz');
       final json = await _readSearchJson(storage);
-      expect(json['version'], 6);
+      expect(json['version'], 7);
 
       json['version'] = 4;
       await _writeSearchJson(storage, json);

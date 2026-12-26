@@ -423,6 +423,7 @@ class _PropertyFieldState extends State<PropertyField> {
       return Align(
         alignment: Alignment.centerLeft,
         child: Checkbox(
+          semanticLabel: widget.column.title,
           value: checked,
           onChanged: !_editable
               ? null

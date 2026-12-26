@@ -24,6 +24,7 @@ String _routeWords(String? route) => switch (route) {
   'direct' => 'Direct',
   'relay' => 'Via relay',
   'offline' => 'Not reachable',
+  'online' => 'Online',
   _ => 'Not checked',
 };
 

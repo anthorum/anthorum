@@ -4,6 +4,7 @@ import 'nextcloud_sync.dart' show NextcloudConfig;
 import 'p2p/live_share.dart';
 import 'p2p/p2p_service.dart';
 import 'p2p/peer_entry.dart';
+import 'sync_notices.dart' show SyncActivity;
 import 'vault.dart';
 import 'vault_registry.dart';
 
@@ -34,6 +35,8 @@ P2pService vaultP2pService(
     onPeerAsked: onPeerAsked,
     onOffer: onOffer,
     onUnpaired: onUnpaired,
+    onBigFile: (moving) =>
+        SyncActivity.instance.bigFile(entry.name, moving: moving),
     isPaused: registry.pausedDevices.contains,
     recipients: () => current().shareRecipients,
     saveRecipients: (recipients) =>

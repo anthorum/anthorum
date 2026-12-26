@@ -43,6 +43,7 @@ class VaultDavServer {
     this.onWritten,
     this.onServed,
     this.onExchanged,
+    this.onBigFile,
     this.onConflicts,
     this.onNotify,
     this.onOffer,
@@ -105,6 +106,29 @@ class VaultDavServer {
     required bool fetched,
   })?
   onExchanged;
+
+  /// A paired device sends or takes a big file: [moving] while bytes go over
+  /// the line, then once more without it. [done] is false when the file is not
+  /// whole yet: the line broke, or its last step is still to come.
+  final void Function(String user, {required bool moving, bool done})?
+  onBigFile;
+
+  /// Runs [move] and tells [onBigFile] about it when the file is [big].
+  Future<void> _moving(
+    HttpRequest request,
+    Future<bool> Function() move, {
+    required bool big,
+  }) async {
+    final tell = big ? onBigFile : null;
+    final user = _user(request) ?? '';
+    tell?.call(user, moving: true);
+    var done = false;
+    try {
+      done = await move();
+    } finally {
+      tell?.call(user, moving: false, done: done);
+    }
+  }
 
   /// A paired device tells how many conflicts between the two it holds
   /// (`POST /anthorum-conflicts`, JSON `count`): only the side that runs the
@@ -274,7 +298,10 @@ class VaultDavServer {
         return;
       }
       if (request.uri.path.startsWith(uploadPath)) {
-        await _upload(request);
+        await _moving(request, () async {
+          await _upload(request);
+          return false;
+        }, big: request.method == 'PUT');
         return;
       }
       final path = _vaultPath(request.uri.path);
@@ -290,7 +317,16 @@ class VaultDavServer {
         case 'HEAD':
           await _get(request, path);
         case 'PUT':
-          await _put(request, path);
+          await _moving(
+            request,
+            () async {
+              await _put(request, path);
+              return response.statusCode < 300;
+            },
+            big:
+                request.headers.value(uploadHeader) != null ||
+                request.contentLength >= PartialFiles.minBytes,
+          );
         case 'DELETE':
           await request.drain<void>();
           await inWriteTurn(storage, path, () => _delete(request, path));
@@ -609,7 +645,11 @@ class VaultDavServer {
     final body = rest ? Uint8List.sublistView(bytes, start) : bytes;
     response.contentLength = body.length;
     if (request.method == 'HEAD') return;
-    response.add(body);
+    await _moving(request, () async {
+      response.add(body);
+      if (body.length >= PartialFiles.minBytes) await response.flush();
+      return true;
+    }, big: body.length >= PartialFiles.minBytes);
     onExchanged?.call(
       _user(request) ?? '',
       path,

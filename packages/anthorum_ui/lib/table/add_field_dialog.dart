@@ -239,6 +239,10 @@ class _AddFieldDialogState extends State<_AddFieldDialog> {
                     Icons.arrow_drop_down,
                     semanticLabel: 'Show kinds',
                   ),
+                  selectedTrailingIcon: const Icon(
+                    Icons.arrow_drop_up,
+                    semanticLabel: 'Hide kinds',
+                  ),
                   expandedInsets: EdgeInsets.zero,
                   menuHeight: 240,
                   enableFilter: true,
