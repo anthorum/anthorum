@@ -302,9 +302,10 @@ class DamagedBackup implements Exception {
   final int count;
   final String target;
 
+  /// Written for the reader.
   @override
   String toString() =>
-      'This backup is damaged and some files are missing. '
+      'The backup is damaged and some files are missing. '
       'The files that could be read ($count) are in $target.';
 }
 

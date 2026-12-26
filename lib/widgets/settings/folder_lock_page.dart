@@ -5,7 +5,6 @@ import 'package:anthorum_core/anthorum_core.dart'
     show
         AgeNoMatch,
         AppPaths,
-        DamagedBackup,
         restoreEncryptedBackup,
         writeEncryptedBackup,
         writeHomePointer;
@@ -192,12 +191,6 @@ class _FolderLockPageState extends State<FolderLockPage> {
         return;
       } on AgeNoMatch {
         wrong = true;
-      } on DamagedBackup catch (error) {
-        if (mounted) {
-          // Long enough to read where the files are.
-          showSnack(context, '$error', duration: const Duration(minutes: 1));
-        }
-        return;
       } catch (error, stack) {
         if (mounted) {
           showError(

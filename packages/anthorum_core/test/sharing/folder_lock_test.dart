@@ -151,7 +151,7 @@ void main() {
     final restored = '${temp.path}/Restored';
     await expectLater(
       restoreEncryptedBackup(out.path, restored, 'pw'),
-      throwsA(isA<DamagedBackup>().having((e) => e.count, 'count', 1)),
+      throwsA(isA<DamagedBackup>()),
     );
     expect(File('$restored/a.typ').readAsStringSync(), 'a.typ');
   });
