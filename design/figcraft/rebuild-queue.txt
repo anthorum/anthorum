@@ -8,3 +8,5 @@ settings_folder_lock_dark.json	stale
 settings_folder_lock_light.json	stale
 sync_skipped_page_dark.json	stale
 sync_skipped_page_light.json	stale
+sync_vault_page_dark.json	stale
+sync_vault_page_light.json	stale
