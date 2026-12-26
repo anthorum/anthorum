@@ -3,6 +3,8 @@ import 'dart:typed_data';
 
 import 'package:anthorum_core/scanner.dart';
 
+import 'line_merge.dart' show pairFewChanges;
+
 /// Which copy the lines of a [ConflictBlock] come from.
 enum ConflictSide { both, local, remote }
 
@@ -32,8 +34,8 @@ class ConflictBlock {
   int get lineCount => _lines(text).length;
 }
 
-/// Above this many line pairs the changed middle is not compared line by line:
-/// it becomes one block per side.
+/// Above this many line pairs the changed middle is compared by its differences
+/// ([pairFewChanges]); with too many of those it becomes one block per side.
 const kMaxConflictLinePairs = 4000000;
 
 /// Splits two copies of a text into the lines they share and the lines only
@@ -82,7 +84,25 @@ List<ConflictBlock> conflictBlocks(String local, String remote) {
   }
   final n = endA - start, m = endB - start;
   if (n * m > kMaxConflictLinePairs) {
-    out.changed(start, endA, start, endB);
+    final pairs = pairFewChanges(
+      Int32List.sublistView(x, start, endA),
+      Int32List.sublistView(y, start, endB),
+    );
+    if (pairs == null) {
+      out.changed(start, endA, start, endB);
+    } else {
+      var j = 0;
+      for (var i = 0; i < n; i++) {
+        if (pairs[i] < 0) {
+          out.changed(start + i, start + i + 1, 0, 0);
+          continue;
+        }
+        if (j < pairs[i]) out.changed(0, 0, start + j, start + pairs[i]);
+        out.both(start + i, start + pairs[i]);
+        j = pairs[i] + 1;
+      }
+      if (j < m) out.changed(0, 0, start + j, start + m);
+    }
   } else {
     // common[i * width + j]: longest common subsequence of the rest of both
     // copies from i and j. At most min(n, m) <= 2000, so 16 bits are enough.

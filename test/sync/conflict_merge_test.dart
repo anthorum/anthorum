@@ -141,6 +141,64 @@ void main() {
       _checkRules('x\nb', 'b\n');
     });
 
+    test('a long page shows its changed lines, not itself twice', () {
+      // D.101, 2026-12-26: 2,503 lines, one changed on both devices and one on
+      // the other device; "Keep both" gave a page of 4,854 lines.
+      List<String> page() => [for (var i = 0; i < 2503; i++) '- line $i\n'];
+      final local = (page()..[50] = '- here\n').join();
+      final remote =
+          (page()
+                ..[50] = '- there\n'
+                ..[2400] = '- there too\n')
+              .join();
+      final blocks = conflictBlocks(local, remote);
+      expect(
+        [
+          for (final b in blocks)
+            if (b.side != ConflictSide.both) (b.side, b.text),
+        ],
+        [
+          (ConflictSide.local, '- here\n'),
+          (ConflictSide.remote, '- there\n'),
+          (ConflictSide.local, '- line 2400\n'),
+          (ConflictSide.remote, '- there too\n'),
+        ],
+      );
+      expect(_lines(mergeConflictBlocks(blocks)), hasLength(2505));
+      _checkRules(local, remote);
+
+      final random = Random(11);
+      List<String> edited() {
+        final lines = page();
+        for (var i = lines.length - 1; i >= 0; i -= 1 + random.nextInt(40)) {
+          switch (random.nextInt(3)) {
+            case 0:
+              lines.removeAt(i);
+            case 1:
+              lines.insert(i, '- line ${random.nextInt(2503)}\n');
+            default:
+              lines[i] = '- new ${random.nextInt(9)}\n';
+          }
+        }
+        return lines;
+      }
+
+      for (var round = 0; round < 10; round++) {
+        _checkRules(edited().join(), edited().join());
+      }
+    });
+
+    test('two long pages with little in common give one block per side', () {
+      String page(String name) =>
+          [for (var i = 0; i < 2500; i++) '$name $i\n'].join();
+      final blocks = conflictBlocks(page('here'), page('there'));
+      expect(blocks.map((b) => b.side), [
+        ConflictSide.local,
+        ConflictSide.remote,
+      ]);
+      _checkRules(page('here'), page('there'));
+    });
+
     test('copies that differ only in line endings stay choosable', () {
       const crlf = 'a\r\nb\r\n', lf = 'a\nb\n';
       _checkRules(crlf, lf);
