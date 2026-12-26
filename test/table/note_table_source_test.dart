@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:anthorum/rich_editor.dart';
 import 'package:anthorum/task_scheduler.dart';
 import 'package:anthorum/vault_registry.dart';
+import 'package:anthorum_ui/table/database_controller.dart';
 import 'package:anthorum_ui/vault_storage.dart';
 import 'package:anthorum/workspace_controller.dart';
 import 'package:anthorum/table/note_table_source.dart';
@@ -262,6 +263,37 @@ void main() {
     expect(saved, startsWith('intro'));
     expect(saved, endsWith('end'));
     await expectTypstCompiles(tester, saved);
+  });
+
+  for (final waits in [false, true]) {
+    test('only the formatting taken away is written '
+        '(${waits ? 'after another edit' : 'at once'})', () async {
+      final (note, source, id) = await _loadNoteTable(
+        _mixedBoldSource.replaceFirst('[*Ann*]', '[#strong[An]n]'),
+      );
+      final table = DatabaseController(source);
+      addTearDown(table.dispose);
+      await table.load();
+      final other = waits ? table.commitRow(1, ['Bob', '3']) : null;
+      expect(
+        await table.commitRow(0, ['Ann', '1'], sourceColumn: 0),
+        SaveResult.saved,
+      );
+      await other;
+      expect(note.protectedSource(id), contains('[Ann], [1]'));
+      expect(note.protectedSource(id), contains(waits ? '[3]' : '[2]'));
+    });
+  }
+
+  test('an edit beside a formatted cell keeps the formatting', () async {
+    final (note, source, id) = await _loadNoteTable(
+      _mixedBoldSource.replaceFirst('[*Ann*]', '[#strong[An]n]'),
+    );
+    final table = DatabaseController(source);
+    addTearDown(table.dispose);
+    await table.load();
+    expect(await table.commitRow(0, ['Ann', '7']), SaveResult.saved);
+    expect(note.protectedSource(id), contains('[#strong[An]n], [7]'));
   });
 
   test('article notes are read-only', () async {

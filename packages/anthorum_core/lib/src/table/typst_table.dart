@@ -707,8 +707,11 @@ TypstPatch patchTypstCellText(
   var content = escapeMarkup(text);
   if (body != null) {
     final old = typstCellText(source.substring(body.start, body.end));
-    // The cell's own text: nothing to write (the app never rewrites an unedited cell).
-    if (text == old.text) return TypstPatch.ok(source);
+    // The cell's own text: nothing to write (the app never rewrites an unedited
+    // cell). Typed as the source of a cell with markup, it takes that away.
+    if (text == old.text && (!asSource || old.plain)) {
+      return TypstPatch.ok(source);
+    }
     final wrapper = asSource
         ? null
         : typstCellWrapper(source.substring(body.start, body.end));

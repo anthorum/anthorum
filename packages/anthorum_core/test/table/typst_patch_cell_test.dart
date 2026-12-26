@@ -311,6 +311,11 @@ void main() {
           patchTypstCellText(model, 0, 0, '#strong[4', asSource: true).source,
           isNull,
         );
+        // The same words without the markup.
+        expect(
+          patchTypstCellText(model, 0, 0, '3', asSource: true).source,
+          '#table(columns: 1, [3])',
+        );
       });
     },
   );

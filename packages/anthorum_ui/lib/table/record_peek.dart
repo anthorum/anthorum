@@ -141,7 +141,14 @@ Future<int?> editRichTableCell(
         for (var i = now.rows[row].length; i < now.columns.length; i++) '',
       ];
       values[column] = text;
-      return await controller.commitRow(row, values) == SaveResult.saved
+      // The text as it was: nothing to write.
+      if (text == source) return null;
+      final result = await controller.commitRow(
+        row,
+        values,
+        sourceColumn: column,
+      );
+      return result == SaveResult.saved
           ? null
           : controller.refusal ?? 'Could not save.';
     },

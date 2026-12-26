@@ -39,7 +39,9 @@ class _Source extends LoadOnlySource {
       columns: _columns,
       rows: [for (final row in _rows) List.of(row)],
       rowPaths: const ['a.typ', 'b.typ'],
-      richSources: const {0: {1: _rich}},
+      richSources: const {
+        0: {1: _rich},
+      },
       readOnly: readOnly,
       fixedColumns: true,
     );
@@ -120,6 +122,21 @@ void main() {
     });
     expect(find.text('Edit as Typst'), findsNothing);
     expect(source.loads, 2);
+  });
+
+  testWidgets('the same words without the formatting are saved', (
+    tester,
+  ) async {
+    final source = await _open(tester);
+    await _click(tester, 0, 1);
+    await tester.enterText(_richField, 'Lead engineer');
+    await tester.tap(find.text('Save'));
+    await tester.pumpAndSettle();
+
+    expect(source.saves.single.edited, {
+      0: ['Mara', 'Lead engineer'],
+    });
+    expect(source.saves.single.sourceColumn, 1);
   });
 
   testWidgets('a refusal stays open and cancel leaves data without reload', (

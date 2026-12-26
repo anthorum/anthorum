@@ -29,6 +29,7 @@ their history is in the commit log and the GitHub release notes.
 
 - Sync, conflicts and backup, small faults: text you type or another program writes while you answer a conflict or rename a page is never replaced; a page with the new name that arrives during a rename stays; a joined text that could not be checked is not saved. A device paired again starts fresh. More files come back from a damaged backup made up to 0.50.1, with their full names. A screenshot copied only halfway is copied again.
 - Tables: text you are still typing is kept when the row disappears, the table changes outside Anthorum, or you leave the screen. "Keep editing" and "Keep both" keep every edit that waited, and a refused save asks again.
+- Tables in a page: taking only the formatting out of a cell (same words) is saved. Before, the window closed as saved and the formatting stayed.
 - Tables: a cell saved while a large CSV file loads stays on screen, and row counts of CSV files follow changes made outside Anthorum.
 - Boards, Timeline and Linked from: they show the new state after a scan. Before, a moved card could jump back to its old column.
 - Timeline: when some of the moved tasks could not be saved, a message says how many were moved, and Undo takes back those.
