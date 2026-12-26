@@ -378,6 +378,12 @@ void main() {
       ('проаерка', 'stable-id'),
       ('old-stem', 'stable-id'),
     });
+    workspace.index = await scanVaultStorage(storage);
+    for (final old in ['проаерка', 'old-stem']) {
+      final page = await workspace.existingPage(old);
+      expect(page?.path, 'notes/Corrected.typ');
+    }
+    expect(await workspace.existingPage('never a page'), isNull);
   });
 
   group('links by title', () {

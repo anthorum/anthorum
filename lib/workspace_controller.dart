@@ -1248,6 +1248,18 @@ class WorkspaceController extends ChangeNotifier {
 
   Future<void> _renameTail = Future<void>.value();
 
+  /// The page a link with an unknown [target] means: a similar name, else a
+  /// name the page had before a rename.
+  Future<NoteRef?> existingPage(String target) async {
+    final notes = index?.notes ?? const [];
+    final similar = findExistingPage(notes, target);
+    final opened = vault;
+    if (similar != null || opened == null) return similar;
+    final id = (await loadRedirects(opened.storage))[target.trim()] ?? '';
+    if (id.isEmpty) return null;
+    return notes.where((note) => note.id == id).firstOrNull;
+  }
+
   Future<RenameNoteResult> renameNote(String path, String newTitle) {
     final operation = _renameTail.then((_) => _renameNote(path, newTitle));
     _renameTail = operation.then<void>((_) {});

@@ -378,7 +378,7 @@ extension _NavigationFlow on _HomeScreenState {
       await _openNote(direct, heading: heading, generation: generation);
       return;
     }
-    final similar = findExistingPage(index?.notes ?? const [], target);
+    final similar = await workspace.existingPage(target);
     if (similar != null) {
       await _openNote(similar.path, heading: heading, generation: generation);
       if (mounted) showSnack(context, 'Opened existing page ${similar.title}');
