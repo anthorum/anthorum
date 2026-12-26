@@ -125,21 +125,26 @@ void main() {
   test('the copies a sync makes on the way are gone after it', () async {
     server.put('notes/b.typ', utf8.encode('= B\n'));
     server.folders.putIfAbsent('notes', server.tag);
+    // A folder of its own: other test files sync in the shared one meanwhile.
+    final temp = Directory.systemTemp.createTempSync('sync-copies-');
+    addTearDown(() => temp.deleteSync(recursive: true));
     Set<String> copies() => {
-      for (final entry in Directory.systemTemp.listSync())
+      for (final entry in temp.listSync())
         if (entry.path.contains('anthorum-sync-')) entry.path,
     };
-    final before = copies();
     var during = <String>{};
     server.before = (method, path) {
-      if (method == 'GET') during = copies().difference(before);
+      if (method == 'GET') during = copies();
     };
-    await NextcloudSync(config()).sync(vault, trigger: 'manual');
+    await IOOverrides.runZoned(
+      () => NextcloudSync(config()).sync(vault, trigger: 'manual'),
+      getSystemTempDirectory: () => temp,
+    );
     expect(during, hasLength(1));
     if (!Platform.isWindows) {
       expect(await vault.storage.readText('notes/b.typ'), '= B\n');
     }
-    expect(copies().intersection(during), isEmpty);
+    expect(copies(), isEmpty);
   });
 
   test('a new setup finds the vault under its old folder name', () async {
