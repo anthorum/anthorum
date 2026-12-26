@@ -7,6 +7,7 @@ import 'package:file_picker/file_picker.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../support/difficult_names.dart';
 import '../support/temp_dir.dart';
 
 final class _Picked extends PlatformFile {
@@ -114,17 +115,26 @@ void main() {
   testWidgets('a backup is restored from Settings', (tester) async {
     final out = '${temp.path}/backup.age';
     await tester.runAsync(() async {
-      File('${temp.path}/Anthorum/Vault/page.typ')
-        ..createSync(recursive: true)
-        ..writeAsStringSync('= Page\n');
+      for (final name in difficultNames) {
+        File('${temp.path}/Anthorum/Vault/$name.typ')
+          ..createSync(recursive: true)
+          ..writeAsStringSync('= $name\n');
+      }
       await writeEncryptedBackup('${temp.path}/Anthorum', out, 'pw');
     });
     await restore(tester, out);
-    expect(find.textContaining('Restored 1 files to'), findsOneWidget);
     expect(
-      File('${temp.path}/Anthorum restored/Vault/page.typ').readAsStringSync(),
-      '= Page\n',
+      find.textContaining('Restored ${difficultNames.length} files to'),
+      findsOneWidget,
     );
+    for (final name in difficultNames) {
+      expect(
+        File(
+          '${temp.path}/Anthorum restored/Vault/$name.typ',
+        ).readAsStringSync(),
+        '= $name\n',
+      );
+    }
     await tester.tap(find.text('Cancel'));
     await tester.pumpAndSettle();
   });

@@ -32,6 +32,10 @@ Run them by hand, with made-up data or a copy, never on a live vault. Without th
 | `packages/anthorum_core/test/table/typst_table_vault_copy_test.dart` | `ANTHORUM_TABLES_VAULT=<vault copy>` | every table read and edited |
 | `test/family/` board and views | `RENDER_DIR=<folder>` | saves pictures beside the checks |
 
+## Random sync runs
+
+`test/sync/random_devices_test.dart` lets three made-up devices type, rename and delete at random, stops the app at a write and lets the server fail. At the end all devices must be the same and no typed line may be gone. CI makes 6 runs, the nightly job 150 with new numbers. A failure prints its number and a diary: repeat it with `ANTHORUM_SEED=<number> ANTHORUM_RUNS=1`.
+
 ## Tests in the running app
 
 `integration_test/` holds the tests that need the real engine or a device:
@@ -66,6 +70,7 @@ A test that does not fit a platform says `skip:`, never `return`: a `return` rep
 - Keep unknown board keys (`extra`) byte for byte. Generators are deterministic and must end on cycles and self-links.
 - A ranking test whose fixture uses the candidate's own key can pass while the rule never fires on real data.
 - `kVaultIndexVersion` goes up only when parsing changes.
+- Anything that packs, sends, copies or renames files is tested with `difficultNames` (`test/support/difficult_names.dart`), and names and contents are compared, not the count.
 - Made-up data only. No test reads or writes a real vault.
 
 - For a test at a large size make the data, don't copy a real vault: `python3 tool/anthorum_scale_fixture.py --output-dir <new folder> --nodes 15000 --edges 60000 --chunks 0` writes the same notes and links on every run (three languages, few notes with very many links) as JSON lines.
