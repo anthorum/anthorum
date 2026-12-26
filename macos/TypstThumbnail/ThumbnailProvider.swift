@@ -3,9 +3,9 @@ import PDFKit
 import QuickLookThumbnailing
 
 /// Finder icons for `.typ` notes: page 1 of the compiled note
-/// (docs/app-folders.md → File previews). Reads only the vault's `_system/`
-/// and the note's own folder, so a big vault doesn't slow Finder down; a
-/// note that needs other files, or doesn't compile, keeps the plain icon.
+/// (docs/app-folders.md → File previews). Reads only the files the note
+/// uses, so a big vault doesn't slow Finder down; a note that doesn't compile
+/// keeps the plain icon.
 final class ThumbnailProvider: QLThumbnailProvider {
 
     override func provideThumbnail(
@@ -18,13 +18,7 @@ final class ThumbnailProvider: QLThumbnailProvider {
             handler(nil, nil)
             return
         }
-        let noteFolder = Self.relative(source.resolvingSymlinksInPath().deletingLastPathComponent(), to: root)
-        let files = VaultLookup.readAllFiles(root: root) { path in
-            if path.hasPrefix("_system/") { return true }
-            let folder = (path as NSString).deletingLastPathComponent
-            return folder == noteFolder
-        }
-        guard let pdf = try? TypstCompile.pdf(markup: markup, files: files),
+        guard let pdf = try? TypstCompile.pdf(markup: markup, root: root),
             let document = PDFDocument(data: pdf),
             let page = document.page(at: 0)
         else {
@@ -45,13 +39,5 @@ final class ThumbnailProvider: QLThumbnailProvider {
                 page.draw(with: .mediaBox, to: context)
                 return true
             }, nil)
-    }
-
-    /// `folder` relative to `root` ("" for the root itself).
-    private static func relative(_ folder: URL, to root: URL) -> String {
-        let path = folder.path
-        let base = root.resolvingSymlinksInPath().path
-        if path == base { return "" }
-        return path.hasPrefix(base + "/") ? String(path.dropFirst(base.count + 1)) : ""
     }
 }

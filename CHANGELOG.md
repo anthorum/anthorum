@@ -20,11 +20,15 @@ their history is in the commit log and the GitHub release notes.
 - The weekly report shows ignored offers, removed links and where suggestions came from. When more than 90% of the answers in four weeks were a yes, it names ten accepted links to look at again.
 
 - Problems and the health report show when the vault was last repaired automatically and with what result, and name the healer computer when it has not run for two days.
+- Sharing: one device can be taken off a share (its name in the share's sheet), the others keep it.
+- Sharing: people you share with can send recordings as well as pictures to be read by your AI, and the note that comes back shows the picture or recording. The sheet says that you can see what they send. File names in any alphabet work. Both sides need this version for recordings.
 
 ### Fixed
 
 - A crash, a stopped app or a full disk no longer leaves half a file: settings, passwords, backups and files from the command line are written whole or stay as they were. A write that found no room also leaves no half copy behind.
 - When the list of extensions, calendars, page kinds or cluster names in a vault is damaged, a change is refused and says so. Before, the change could replace the whole list on all your devices. A change also keeps what a sync brought in a moment earlier.
+- Shared spaces: after the first check for updates, sending pictures and further checks did nothing until the app was restarted, and then only once. The connection between devices now switches off and on again as it should.
+- Shared spaces: the notes your sender's AI wrote for you show in Library and Search. A share of one note opens on that note. When a computer is off or no longer takes your files, the app says so.
 - The download of the search model stops with an error when the server goes silent, instead of waiting for ever. A screenshot sent over a slow line is no longer cut off after ten minutes.
 - Text saved in the same instant in which a sync writes, moves or deletes the page is no longer replaced, and a save no longer replaces what the sync just wrote. Both are kept, or you are asked.
 - Calendars you follow refresh every hour again; the first typed letter used to stop it.
@@ -35,6 +39,10 @@ their history is in the commit log and the GitHub release notes.
 - A table opened while notes are still being indexed fills when that ends, instead of staying at 0.
 - After switching vaults on a computer the second vault gets its topics grouped too, and shows nothing of the first.
 - Sync messages about a paired device no longer speak of Nextcloud.
+- Android: when a shared file cannot be read, the app says so. The launcher's Record audio shortcut of a test build opens that build, not the real app. A long list of new screenshots is sent in parts, so a small phone does not run out of memory.
+- Mac: the space-bar preview and the file icons read only the files a note uses, not the whole vault, and leave no copy of the note behind. Double-clicking a `.typ` file no longer opens Anthorum only to refuse it.
+- iPhone and iPad: the camera question names page scanning too, the app asks for the local network with a reason, and a background sync that failed is no longer reported as done.
+- Windows: two shared files opened at the same moment both arrive.
 - A paired device in the same home shows "on this network" also when both use public IPv6 addresses; it showed "direct" before.
 - A news bot's decision list that was cut off by a crash takes new decisions again.
 - `anthorum dedupe --apply` no longer throws away what you wrote: imported articles are removed only when their text is the same, a second page of a day keeps its tags, properties and the text above its title, and every changed page is copied to the app's backup folder first. Like `migrate-mentions --apply`, it asks you to quit Anthorum first.

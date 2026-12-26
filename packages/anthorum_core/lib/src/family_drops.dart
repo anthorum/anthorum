@@ -1,7 +1,10 @@
 import 'dart:convert';
 import 'dart:typed_data';
 
+import 'package:crypto/crypto.dart';
+
 import 'storage.dart';
+import 'values.dart';
 
 /// Family AI over the share link (decision 0059, AIP.5-AIP.7): a recipient
 /// of a live share whose owner switched on [shareReadsScreenshots] sends its
@@ -14,7 +17,7 @@ import 'storage.dart';
 const dropsDir = '_system/drops';
 const dropsOutDir = '_system/drops-out';
 
-/// Largest screenshot a recipient may send.
+/// Largest picture or recording a recipient may send.
 const dropMaxBytes = 20 * 1024 * 1024;
 
 /// How many screenshots of one recipient may wait to be read. They land in the
@@ -27,6 +30,15 @@ class DropsFull implements Exception {
 }
 
 const dropImageExtensions = {'.png', '.jpg', '.jpeg', '.webp', '.heic'};
+const dropAudioExtensions = {
+  '.m4a',
+  '.aac',
+  '.mp3',
+  '.wav',
+  '.ogg',
+  '.opus',
+  '.flac',
+};
 
 /// Where a recipient's fetched notes go inside its shared space: `mine/`
 /// survives share updates.
@@ -43,15 +55,44 @@ bool shareReadsScreenshots(Map<String, Object?> extra) =>
 final _idPattern = RegExp(r'^[A-Za-z0-9][A-Za-z0-9_-]{0,127}$');
 final _namePattern = RegExp(r'^[A-Za-z0-9][A-Za-z0-9._ -]{0,119}$');
 
-/// A safe file name for a dropped screenshot, or null when [name] is not one
-/// (path parts, hidden files, other types).
-String? dropImageName(String name) {
+/// A safe file name for a dropped picture or recording, or null when [name]
+/// is not one (path parts, hidden files, other types).
+String? dropFileName(String name) {
   if (!_namePattern.hasMatch(name) || name.contains('..')) return null;
   final dot = name.lastIndexOf('.');
   if (dot < 1) return null;
-  return dropImageExtensions.contains(name.substring(dot).toLowerCase())
+  final extension = name.substring(dot).toLowerCase();
+  return dropImageExtensions.contains(extension) ||
+          dropAudioExtensions.contains(extension)
       ? name
       : null;
+}
+
+/// The name a picked file is sent under: phones name files in any alphabet
+/// and give many the same name, so letters the owner's device refuses become
+/// dashes and the content adds six characters. Sending it again gives the
+/// same name.
+String dropSendName(String name, Uint8List bytes) {
+  final dot = name.lastIndexOf('.');
+  final stem = (dot < 0 ? name : name.substring(0, dot))
+      .replaceAll(RegExp('[^A-Za-z0-9_ ]+'), '-')
+      .replaceAll(RegExp(r'^[^A-Za-z0-9]+|[^A-Za-z0-9]+$'), '');
+  final short = stem.length > 80 ? stem.substring(0, 80) : stem;
+  final mark = sha1.convert(bytes).toString().substring(0, 6);
+  return '${short.isEmpty ? 'file' : short}-$mark'
+      '${dot < 0 ? '' : name.substring(dot)}';
+}
+
+/// Keeps a sent file in the shared space, for its note to show.
+Future<void> keepSentDrop(
+  VaultStorage space,
+  String name,
+  Uint8List bytes,
+) async {
+  final path = '$dropResultsDir/$name';
+  if (dropFileName(name) == null || await space.exists(path)) return;
+  await space.createDirectory(dropResultsDir);
+  await space.writeBytes(path, bytes);
 }
 
 String? _folder(String root, String share, String recipient) =>
@@ -59,7 +100,7 @@ String? _folder(String root, String share, String recipient) =>
     ? '$root/$share/$recipient'
     : null;
 
-/// Stores a screenshot [recipient] sent for share [share]. Returns its vault
+/// Stores a picture or recording [recipient] sent for share [share]. Returns its vault
 /// path, or null when the name, ids or size are refused. A file already there
 /// with the same name is kept (a resend is a no-op). Throws [DropsFull] when
 /// too many are waiting.
@@ -71,7 +112,7 @@ Future<String?> saveDrop(
   required Uint8List bytes,
 }) async {
   final folder = _folder(dropsDir, share, recipient);
-  final file = dropImageName(name);
+  final file = dropFileName(name);
   if (folder == null ||
       file == null ||
       bytes.isEmpty ||
@@ -106,7 +147,7 @@ Future<Map<String, String>> readDropResults(
   return results;
 }
 
-/// Screenshots of [recipient] still waiting to be read (no note yet).
+/// Files of [recipient] still waiting to be read (no note yet).
 Future<int> pendingDrops(
   VaultStorage storage, {
   required String share,
@@ -123,7 +164,7 @@ Future<int> pendingDrops(
   for (final entry in await storage.list(path: folder)) {
     final name = entry.path.split('/').last;
     if (!entry.isDirectory &&
-        dropImageName(name) != null &&
+        dropFileName(name) != null &&
         !done.contains(_stem(name))) {
       waiting++;
     }
@@ -137,7 +178,9 @@ String _stem(String name) {
 }
 
 /// Writes fetched [results] into a shared space's [dropResultsDir]; a note
-/// already there (maybe edited) is kept. Returns the paths written.
+/// already there (maybe edited) is kept. A note shows the file it was made
+/// from when that is still in the space ([keepSentDrop]). Returns the paths
+/// written.
 Future<List<String>> importDropResults(
   VaultStorage space,
   Map<String, String> results,
@@ -149,10 +192,39 @@ Future<List<String>> importDropResults(
     final path = '$dropResultsDir/$name';
     if (await space.exists(path)) continue;
     await space.createDirectory(dropResultsDir);
-    await space.writeText(path, entry.value);
+    await space.writeText(
+      path,
+      '${entry.value}${await _sentFile(space, _stem(name), entry.value)}',
+    );
     written.add(path);
   }
   return written;
+}
+
+final _helperImport = RegExp(
+  r'^#import "/_system/(?:tylog|anthorum)\.typ" as (\w+)',
+  multiLine: true,
+);
+
+/// The lines that show the file a note was made from, or nothing.
+Future<String> _sentFile(VaultStorage space, String stem, String note) async {
+  final helper = _helperImport.firstMatch(note)?[1];
+  if (helper == null) return '';
+  for (final extension in [...dropImageExtensions, ...dropAudioExtensions]) {
+    for (final spelled in {extension, extension.toUpperCase()}) {
+      final path = '$dropResultsDir/$stem$spelled';
+      if (!await space.exists(path)) continue;
+      final file = typstString('/$path');
+      return dropAudioExtensions.contains(extension)
+          ? '\n#$helper.attachment($file, kind: "audio")[Recording]\n'
+          // Typst cannot draw HEIC.
+          : extension == '.heic'
+          ? '\n#$helper.attachment($file)[Picture]\n'
+          : '\n#$helper.attachment($file, kind: "image")'
+                '[#image($file, width: 100%)]\n';
+    }
+  }
+  return '';
 }
 
 /// JSON body of a results answer, and its parse; the parse drops anything

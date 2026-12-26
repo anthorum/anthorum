@@ -660,7 +660,11 @@ Future<SharePackage> buildSharePackage(
     'ownerId': ownerId,
     'mode': 'read-only',
     'builtAt': when,
-    if (plan.boardPaths.isNotEmpty) 'open': plan.boardPaths.first,
+    // A share of one note opens on it, not on an empty journal.
+    if (plan.boardPaths.isNotEmpty)
+      'open': plan.boardPaths.first
+    else if (plan.notes.length == 1)
+      'open': plan.notes.single.path,
     // The extensions a recipient needs to see it (CX.6): a family tree
     // share asks for Family tree.
     if (requires.isNotEmpty) 'requires': {'builtin': requires},

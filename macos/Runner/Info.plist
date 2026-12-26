@@ -73,18 +73,6 @@
 	<array>
 		<dict>
 			<key>CFBundleTypeName</key>
-			<string>Typst Document</string>
-			<key>CFBundleTypeRole</key>
-			<string>Editor</string>
-			<key>LSHandlerRank</key>
-			<string>Owner</string>
-			<key>LSItemContentTypes</key>
-			<array>
-				<string>org.anthorum.typst-source</string>
-			</array>
-		</dict>
-		<dict>
-			<key>CFBundleTypeName</key>
 			<string>Anthorum share</string>
 			<key>CFBundleTypeRole</key>
 			<string>Viewer</string>

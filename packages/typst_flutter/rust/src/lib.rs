@@ -6,7 +6,7 @@ pub mod api;
     all(target_os = "macos", target_arch = "aarch64")
 ))]
 mod lean_tokenizer;
-#[cfg(target_os = "macos")]
+#[cfg(any(target_os = "macos", test))]
 pub mod quicklook_ffi;
 
 #[allow(clippy::all, clippy::not_unsafe_ptr_arg_deref)]

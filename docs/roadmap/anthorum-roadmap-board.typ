@@ -362,6 +362,22 @@ This is the one list of planned work. Every planned task is on it, under its goa
   properties: (column: "ideas"),
 )
 
+#tylog.task(
+  id: "ID.56",
+  text: "Extension \"Move notes\": bring notes in from Google Keep (the Google Takeout zip, JSON files) and Apple...",
+  status: "todo",
+  tags: ("idea",),
+  properties: (column: "ideas"),
+)
+
+#tylog.task(
+  id: "ID.57",
+  text: "Around New Year the Journal reminds the person that More > Your year (the year recap, ID.53) exists...",
+  status: "todo",
+  tags: ("idea",),
+  properties: (column: "ideas"),
+)
+
 == Goals
 
 #tylog.task(
@@ -478,7 +494,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   dependencies: ("g7",),
   assignees: (),
   tags: ("roadmap",),
-  properties: (exit: "anthorum.org download, @preview/anthorum, VS Code / Zed extension, forum post", open-items: "60"),
+  properties: (exit: "anthorum.org download, @preview/anthorum, VS Code / Zed extension, forum post", open-items: "59"),
 )
 
 #tylog.task(
@@ -1270,7 +1286,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
 #tylog.task(
   id: "PT.5d",
   text: "Night run survives PC crashes",
-  status: "todo",
+  status: "done",
   tags: ("g4",),
   properties: (column: "backlog"),
 )
@@ -2047,6 +2063,14 @@ This is the one list of planned work. Every planned task is on it, under its goa
   id: "FZ.10",
   text: "With OpenLabTwin off nothing of it shows or runs (total audit of 25 Dec 2026, owner 25 Dec)",
   status: "done",
+  tags: ("g7",),
+  properties: (column: "backlog"),
+)
+
+#tylog.task(
+  id: "SC.11",
+  text: "OpenLabTwin exporter writes the Anthorum note names in its own repository too (scripts/export_tylog.py and...",
+  status: "todo",
   tags: ("g7",),
   properties: (column: "backlog"),
 )
@@ -3517,7 +3541,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
 #tylog.task(
   id: "CON.7",
   text: "One WebDAV helper and one download (D6, D7) (total audit of 25 Dec 2026,...",
-  status: "todo",
+  status: "done",
   tags: ("g11",),
 )
 
@@ -3692,13 +3716,69 @@ This is the one list of planned work. Every planned task is on it, under its goa
 #tylog.task(
   id: "CON.20",
   text: "App code that nothing reaches (the editor window mode, the PDF citation path, the audio trim and marker...",
-  status: "todo",
+  status: "done",
   tags: ("g11",),
 )
 
 #tylog.task(
   id: "CON.21",
   text: "The two biggest scripts become modules: tool/transcribe_worker.py (speech, model client, translation,...",
+  status: "todo",
+  tags: ("g11",),
+)
+
+#tylog.task(
+  id: "FAST.60",
+  text: "The command line can link a note from the daily page and make a note from a file: daily_append wraps its...",
+  status: "todo",
+  tags: ("g11",),
+)
+
+#tylog.task(
+  id: "FZ.5.1",
+  text: "Word search ignores accents and knows file names, and an old search file is converted without reading the...",
+  status: "todo",
+  tags: ("g11",),
+)
+
+#tylog.task(
+  id: "FZ.5.2",
+  text: "Fair order of results with BM25 for matches in the text, all words in the title before part of an alias",
+  status: "todo",
+  tags: ("g11",),
+)
+
+#tylog.task(
+  id: "FZ.5.3",
+  text: "Search, Library and the page pickers read only the index",
+  status: "todo",
+  tags: ("g11",),
+)
+
+#tylog.task(
+  id: "FZ.5.4",
+  text: "Search by meaning takes its text from the pages",
+  status: "todo",
+  tags: ("g11",),
+)
+
+#tylog.task(
+  id: "FZ.5.5",
+  text: "Pages are no longer copied into SQLite, and the old copy is removed once per vault, without a new database...",
+  status: "todo",
+  tags: ("g11",),
+)
+
+#tylog.task(
+  id: "FZ.5.6",
+  text: "Agents search through the same word index, with quotes for the exact text",
+  status: "todo",
+  tags: ("g11",),
+)
+
+#tylog.task(
+  id: "FZ.5.7",
+  text: "Page picker and @ rank names in one way",
   status: "todo",
   tags: ("g11",),
 )
@@ -4038,7 +4118,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
 #tylog.task(
   id: "AIP.9",
   text: "Audio transcription for the family on your computer",
-  status: "todo",
+  status: "done",
   tags: ("later",),
   properties: (column: "backlog"),
 )

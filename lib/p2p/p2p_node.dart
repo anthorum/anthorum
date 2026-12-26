@@ -176,7 +176,9 @@ class P2pNode {
   }
 
   Future<void> _stop() async {
-    await _pairedEvents?.cancel();
+    // Not awaited: the native stream ends only when the node does, below, so
+    // waiting for it here never came back and P2P stayed stuck.
+    unawaited(_pairedEvents?.cancel());
     _pairedEvents = null;
     for (final peer in _openPorts.keys.toList()) {
       await native.p2pClosePeerPort(peer);

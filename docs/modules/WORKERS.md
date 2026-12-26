@@ -10,6 +10,8 @@ Worked examples: [workers/news-desk.md](workers/news-desk.md) (the Amadora
 news bot, records in the main vault), [workers/feeds.md](workers/feeds.md)
 (RSS and Atom, a vault of its own) and [workers/readings.md](workers/readings.md)
 (readings from small boards, a vault of its own with no queue).
+[workers/local-ai.md](workers/local-ai.md) is different: it does the app's own
+jobs (screenshots, recordings, translations) on a tester's computer.
 
 ## Where the records live
 

@@ -34,6 +34,37 @@ androidComponents.onVariants { variant ->
     variant.manifestPlaceholders.put("appLabel", label)
 }
 
+// A launcher shortcut names its package as plain text: Android resolves neither
+// a placeholder nor a string resource there. So each build gets its own copy of
+// src/main/shortcuts.xml, or a test build's shortcut opens the real app.
+abstract class ShortcutsTask : DefaultTask() {
+    @get:Input
+    abstract val applicationId: Property<String>
+
+    @get:InputFile
+    @get:PathSensitive(PathSensitivity.NONE)
+    abstract val template: RegularFileProperty
+
+    @get:OutputDirectory
+    abstract val resources: DirectoryProperty
+
+    @TaskAction
+    fun write() {
+        val text = template.get().asFile.readText()
+        val file = resources.get().file("xml/shortcuts.xml").asFile
+        file.parentFile.mkdirs()
+        file.writeText(text.replace("\${applicationId}", applicationId.get()))
+    }
+}
+
+androidComponents.onVariants { variant ->
+    val shortcuts = tasks.register<ShortcutsTask>("${variant.name}Shortcuts") {
+        applicationId.set(variant.applicationId)
+        template.set(layout.projectDirectory.file("src/main/shortcuts.xml"))
+    }
+    variant.sources.res?.addGeneratedSourceDirectory(shortcuts, ShortcutsTask::resources)
+}
+
 android {
     namespace = "org.anthorum.app"
     compileSdk = flutter.compileSdkVersion
