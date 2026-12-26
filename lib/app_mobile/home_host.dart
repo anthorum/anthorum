@@ -26,7 +26,15 @@ class _HomeHost
         SearchHost,
         AttachmentHost,
         DocumentHost,
-        AddToNoteHost {
+        AddToNoteHost,
+        EnrichHost,
+        IncomingHost,
+        GraphHost,
+        KnowledgeHost,
+        WebSaveHost,
+        VaultLifecycleHost,
+        SharesHost,
+        GroupHost {
   _HomeHost(this._s) : context = _s.context;
 
   final _HomeScreenState _s;
@@ -45,6 +53,9 @@ class _HomeHost
 
   @override
   VaultRegistry? get vaultRegistry => _s.vaultRegistry;
+
+  @override
+  set vaultRegistry(VaultRegistry? value) => _s.vaultRegistry = value;
 
   @override
   bool get dirty => _s.dirty;
@@ -216,7 +227,7 @@ class _HomeHost
   String currentTitle(String? current) => _s._currentTitle(current);
 
   @override
-  bool get enrichAutoWrite => _s._enrichAutoWrite;
+  bool get enrichAutoWrite => _s._enrich.enrichAutoWrite;
 
   @override
   Future<void> refreshArticleJobs() => _s._refreshArticleJobs();
@@ -228,10 +239,10 @@ class _HomeHost
   void showProcessingQueued() => _s._showProcessingQueued();
 
   @override
-  String? get webSaver => _s._webSaver;
+  String? get webSaver => _s._webSave.webSaver;
 
   @override
-  void showPageQueued() => _s._showPageQueued();
+  void showPageQueued() => _s._webSave.showPageQueued();
 
   @override
   void acceptRichSource(String source) => _s._acceptRichSource(source);
@@ -262,7 +273,7 @@ class _HomeHost
   );
 
   @override
-  Future<void> openPackVault(ModulePack pack) => _s._openPackVault(pack);
+  Future<void> openPackVault(ModulePack pack) => _s._vaults.openPackVault(pack);
 
   @override
   Future<AnthorumDatabase?> databaseForVault(VaultEntry entry) =>
@@ -400,7 +411,10 @@ class _HomeHost
   Future<void> showKnowledge({
     KnowledgeView initialView = KnowledgeView.search,
     String? initialQuery,
-  }) => _s._showKnowledge(initialView: initialView, initialQuery: initialQuery);
+  }) => _s._knowledge.showKnowledge(
+    initialView: initialView,
+    initialQuery: initialQuery,
+  );
 
   @override
   Future<void> showModules({void Function()? onChosen}) =>
@@ -410,7 +424,7 @@ class _HomeHost
   Future<void> showSemanticSearch() => _s._showSemanticSearch();
 
   @override
-  Future<void> showShares() => _s._showShares();
+  Future<void> showShares() => _s._shares.showShares();
 
   @override
   Future<void> showSyncDashboard() => _s._sync.showSyncDashboard();
@@ -497,7 +511,7 @@ class _HomeHost
   int get assetRevision => _s._assetRevision;
 
   @override
-  AtlasState get atlas => _s._atlas;
+  AtlasState get atlas => _s._graph.atlas;
 
   @override
   Future<NoteRef?> chooseNote({
@@ -551,4 +565,286 @@ class _HomeHost
   @override
   Future<void> sharePdfBytes(String name, Uint8List pdf) =>
       _s._share.sharePdfBytes(name, pdf);
+
+  @override
+  ActionableSidecarSummary get actionableSidecars => _s._actionableSidecars;
+
+  @override
+  Future<void> appendIncomingDecision(Vault v, String device, Decision row) =>
+      _s._incoming.appendIncomingDecision(v, device, row);
+
+  @override
+  Future<NoteRef?> createEntity({
+    String? initialName,
+    String? initialKind,
+    List<String> partOf = const [],
+  }) => _s._magic.createEntity(
+    initialName: initialName,
+    initialKind: initialKind,
+    partOf: partOf,
+  );
+
+  @override
+  Future<bool> decideAgentProposal(AgentProposal proposal, bool accept) =>
+      _s._incoming.decideAgentProposal(proposal, accept);
+
+  @override
+  Future<bool> decideAudioProposal(AudioProposal proposal, bool accept) =>
+      _s._incoming.decideAudioProposal(proposal, accept);
+
+  @override
+  Future<bool> decideFill(FillDraft draft, bool accept) =>
+      _s._incoming.decideFill(draft, accept);
+
+  @override
+  Future<bool> decideIncoming(NoteRef note, String action) =>
+      _s._incoming.decideIncoming(note, action);
+
+  @override
+  OltToday get olt => _s._olt;
+
+  @override
+  void setEditorMode(String next) => _s._setEditorMode(next);
+
+  @override
+  Set<String> get botDecidedItems => _s._botDecidedItems;
+
+  @override
+  Future<void> get enrichLedgerWrite => _s._enrich.enrichLedgerWrite;
+
+  @override
+  set enrichLedgerWrite(Future<void> value) =>
+      _s._enrich.enrichLedgerWrite = value;
+
+  @override
+  Future<void> acceptEnrich(
+    String path,
+    EnrichMention mention,
+    NoteRef target, {
+    bool refresh = true,
+  }) => _s._enrich.acceptEnrich(path, mention, target, refresh: refresh);
+
+  @override
+  bool get awaitingNotes => _s._awaitingNotes;
+
+  @override
+  Future<void> deleteArticle(NoteRef ref, {bool logDeleted = true}) =>
+      _s._reading.deleteArticle(ref, logDeleted: logDeleted);
+
+  @override
+  (String, EnrichView)? get enrichDecisions => _s._enrich.enrichDecisions;
+
+  @override
+  Future<void> enrichOnce(
+    Future<void> Function() action, {
+    bool wait = false,
+    void Function()? onBusy,
+  }) => _s._enrich.enrichOnce(action, wait: wait, onBusy: onBusy);
+
+  @override
+  Future<void> importMarkdownArticles() =>
+      _s._markdownImport.importMarkdownArticles();
+
+  @override
+  Future<
+    ({
+      List<ProposedEntity> candidates,
+      Map<
+        String,
+        List<({String line, String path, String subtitle, String title})>
+      >
+      lines,
+      Map<String, EnrichMentions> mentions,
+      List<ProposedEntity> proposals,
+    })
+  >
+  loadProposals(Vault v, VaultIndex currentIndex) =>
+      _s._enrich.loadProposals(v, currentIndex);
+
+  @override
+  List<RecentNote> mergedRecent() => _s._reading.mergedRecent();
+
+  @override
+  Future<void> newPage({String kind = 'note'}) => _s._newPage(kind: kind);
+
+  @override
+  Future<bool> openDay(DateTime day) => _s._openDay(day);
+
+  @override
+  Future<void> openRepoMap(
+    GitHubRepoRef repo, {
+    List<RepoFileMention> named = const [],
+    NoteRef? namedBy,
+  }) => _s._repoMap.openRepoMap(repo, named: named, namedBy: namedBy);
+
+  @override
+  EnrichDecision? pendingEnrichDecision(String from, String to) =>
+      _s._enrich.pendingEnrichDecision(from, to);
+
+  @override
+  void readPath(String path) => _s._reading.readPath(path);
+
+  @override
+  Future<void> rejectEnrich(
+    String path,
+    EnrichMention mention,
+    NoteRef target,
+  ) => _s._enrich.rejectEnrich(path, mention, target);
+
+  @override
+  Future<void> setRelevance(NoteRef note, String relevance) =>
+      _s._setRelevance(note, relevance);
+
+  @override
+  Future<void> setTaskField(TaskRef task, String field, String value) =>
+      _s._setTaskField(task, field, value);
+
+  @override
+  Future<void> setTaskStatus(TaskRef task, String nextStatus) =>
+      _s._setTaskStatus(task, nextStatus);
+
+  @override
+  Future<void> shareGraphSvg(NoteGraph graph, Map<String, Offset> positions) =>
+      _s._share.shareGraphSvg(graph, positions);
+
+  @override
+  Future<void> showProposalSheet(
+    Vault v,
+    ({
+      List<ProposedEntity> candidates,
+      Map<
+        String,
+        List<({String line, String path, String subtitle, String title})>
+      >
+      lines,
+      Map<String, EnrichMentions> mentions,
+      List<ProposedEntity> proposals,
+    })
+    proposalData,
+    ProposedEntity entity,
+    BuildContext context, [
+    Future<bool> Function(ProposedEntity, String)? createProposal,
+  ]) => _s._enrich.showProposalSheet(
+    v,
+    proposalData,
+    entity,
+    context,
+    createProposal,
+  );
+
+  @override
+  Future<bool> captureTimestamp() => _s._captureTimestamp();
+
+  @override
+  Future<String?> citationPath(ChunkCitation citation, VaultIndex ix) =>
+      _s._search.citationPath(citation, ix);
+
+  @override
+  void Function()? get closeSearch => _s._closeSearch;
+
+  @override
+  set closeSearch(void Function()? value) => _s._closeSearch = value;
+
+  @override
+  Future<void> ensureSemanticController({bool refresh = false}) =>
+      _s._ensureSemanticController(refresh: refresh);
+
+  @override
+  bool leaveSearch() => _s._leaveSearch();
+
+  @override
+  Surface get libraryTab => _s._libraryTab;
+
+  @override
+  void loadOltForToday() => _s._loadOltForToday();
+
+  @override
+  set openGeneration(int value) => _s._openGeneration = value;
+
+  @override
+  Future<void> openSearchNote(
+    String path,
+    int previousDestination, {
+    required String query,
+    required int offset,
+  }) => _s._search.openSearchNote(
+    path,
+    previousDestination,
+    query: query,
+    offset: offset,
+  );
+
+  @override
+  List<String> recentPaths() => _s._reading.recentPaths();
+
+  @override
+  Future<List<PkmsSearchResult>> searchNotes(
+    VaultIndex fallbackIndex,
+    String query, {
+    String? tag,
+    String? status,
+  }) => _s._search.searchNotes(fallbackIndex, query, tag: tag, status: status);
+
+  @override
+  Future<void> selectDestination(int destination, {Surface? tab}) =>
+      _s._selectDestination(destination, tab: tab);
+
+  @override
+  SemanticSearchController? get semantic => _s._semantic;
+
+  @override
+  Future<void> showMoreMenu() => _s._showMoreMenu();
+
+  @override
+  Future<void> showToday() => _s._showToday();
+
+  @override
+  Future<void> checkLiveShare({bool quiet = false}) =>
+      _s._shares.checkLiveShare(quiet: quiet);
+
+  @override
+  Future<void> dropVaultDatabase(VaultEntry entry) =>
+      _s._dropVaultDatabase(entry);
+
+  @override
+  Future<void> saveLeftTakes() => _s._audio.saveLeftTakes();
+
+  @override
+  Future<void> showDevices() => _s._p2p.showDevices();
+
+  @override
+  Future<bool> showSyncSettings() => _s._sync.showSyncSettings();
+
+  @override
+  Future<void> startP2p({bool force = false}) => _s._p2p.startP2p(force: force);
+
+  @override
+  Future<void> syncClosedP2p() => _s._p2p.syncClosedP2p();
+
+  @override
+  bool get vaultOpening => _s._vaultOpening;
+
+  @override
+  void openBoardScreen(BuildContext context, Board board) =>
+      _s._openBoardScreen(context, board);
+
+  @override
+  Future<void> openGroupBytes(
+    VaultRegistry registry,
+    Uint8List bytes,
+    ({String from, bool invite, String name, String space}) peek,
+  ) => _s._group.openGroupBytes(registry, bytes, peek);
+
+  @override
+  Future<void> openVault(VaultEntry entry, {String? trigger}) =>
+      _s._vaults.openVault(entry, trigger: trigger);
+
+  @override
+  P2pService? get p2pService => _s._p2p.p2pService;
+
+  @override
+  Future<void> showGroup(GroupSpace space) => _s._group.showGroup(space);
+
+  @override
+  Future<void> stopP2p() => _s._p2p.stopP2p();
 }

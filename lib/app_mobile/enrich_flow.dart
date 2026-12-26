@@ -1,7 +1,65 @@
-part of '../app_mobile.dart';
+import 'dart:async';
+import 'dart:convert';
+import 'dart:io';
+
+import 'package:anthorum_core/anthorum_core.dart'
+    show
+        acceptLoan,
+        acceptWaitingFact,
+        AgentProposal,
+        ClassReadiness,
+        Decision,
+        EnrichArticleTag,
+        EnrichSkipped,
+        HealOutcome,
+        HealRecord,
+        loadDecisions,
+        loadEnrichLessons,
+        loadOntology,
+        mayAcceptAutomatically,
+        recordFactDecision,
+        runClusterStep,
+        WaitingFact,
+        waitingFacts;
+import 'package:anthorum_core/enrich.dart';
+import 'package:anthorum_core/page_format.dart';
+import 'package:flutter/foundation.dart'
+    show TargetPlatform, compute, defaultTargetPlatform;
+import 'package:material_ui/material_ui.dart';
+
+import '../atlas.dart';
+import '../connectors/olt_today.dart';
+import '../date_format.dart';
+import '../diagnostics/app_log.dart';
+import '../ds/app_icons.dart';
+import '../ds/app_sheet.dart';
+import '../ds/constants.dart';
+import '../ds/dialogs.dart';
+import '../ds/guarded.dart';
+import '../ds/loading.dart';
+import '../ds/snack.dart';
+import '../enrich_ledger_retry.dart';
+import '../enrich_support.dart';
+import '../graph.dart';
+import '../incoming_writes.dart';
+import '../models.dart';
+import '../olt/olt_cache.dart';
+import '../review_queue.dart';
+import '../scanner.dart';
+import '../surfaces.dart';
+import '../vault.dart';
+import '../widgets/agent_proposal_tile.dart';
+import '../widgets/enrich_review.dart';
+import '../widgets/fact_decision_tile.dart';
+import '../widgets/format_fix_dialog.dart';
+import '../widgets/heal_cards.dart';
+import '../widgets/proposed_entities.dart';
+import '../widgets/slm_card.dart';
+import '../widgets/topic_change_tile.dart';
+import 'home_flow.dart';
 
 /// What the Mentions strip shows for one day.
-typedef _EnrichView = ({
+typedef EnrichView = ({
   List<EnrichDecision> decisions,
   List<String> tags,
   List<EnrichMarkerOffer> markers,
@@ -10,7 +68,7 @@ typedef _EnrichView = ({
   String source,
 });
 
-const _EnrichView _noEnrich = (
+const EnrichView _noEnrich = (
   decisions: [],
   tags: [],
   markers: [],
@@ -19,21 +77,122 @@ const _EnrichView _noEnrich = (
   source: '',
 );
 
+typedef ProposalData = ({
+  List<ProposedEntity> proposals,
+  List<ProposedEntity> candidates,
+  Map<String, EnrichMentions> mentions,
+  Map<String, List<ProposedMention>> lines,
+});
+
+const _notSaved = 'Nothing was saved. It is still here.';
+const _stillSaving = 'Your last answer was still being saved. Tap again.';
+
+/// What [EnrichFlow] needs from the home screen besides [HomeHost].
+abstract interface class EnrichHost implements HomeHost {
+  ActionableSidecarSummary get actionableSidecars;
+
+  Future<void> appendIncomingDecision(Vault v, String device, Decision row);
+
+  Future<NoteRef?> createEntity({
+    String? initialName,
+    String? initialKind,
+    List<String> partOf,
+  });
+
+  Future<bool> decideAgentProposal(AgentProposal proposal, bool accept);
+
+  Future<bool> decideAudioProposal(AudioProposal proposal, bool accept);
+
+  Future<bool> decideFill(FillDraft draft, bool accept);
+
+  Future<bool> decideIncoming(NoteRef note, String action);
+
+  OltToday get olt;
+
+  Future<bool> openNote(
+    String path, {
+    String? heading,
+    String? passage,
+    int? generation,
+    bool rememberView,
+    String? searchQuery,
+    int? searchOffset,
+  });
+
+  void setEditorMode(String next);
+}
+
 /// Day-log enrichment in the app: reads the worker's mentions files,
 /// resolves them with [EnrichMemory], and records decisions in the ledger.
-extension _EnrichFlow on _HomeScreenState {
+class EnrichFlow extends HomeFlow<EnrichHost> {
+  EnrichFlow(super.home);
+
+  /// The proposals of one vault at one index revision, null after an answer.
+  (Vault, int, Future<ProposalData>)? _proposalCache;
+
+  /// The proposals the ledger already knows as shown, since the app started.
+  final _proposalShown = <(Vault, String)>{};
+
+  /// The cached review-status enrich decision behind a proposed graph edge.
+  EnrichDecision? pendingEnrichDecision(String from, String to) {
+    final view = enrichDecisions;
+    if (view == null || view.$1 != from) return null;
+    for (final decision in view.$2.decisions) {
+      if (decision.status == EnrichStatus.review &&
+          decision.target?.path == to) {
+        return decision;
+      }
+    }
+    return null;
+  }
+
+  /// Last (vault, note, index revision) enrichment ran for, the vault whose
+  /// recent days got their blocks, and the open day's decisions.
+  Object? _enrichRevision;
+
+  (Vault, int, DateTime, EnrichMemory)? _enrichMemoryCache;
+
+  final _enrichMemo = <String, (Object, EnrichView)>{};
+
+  (String, EnrichView)? enrichDecisions;
+
+  /// The latest health report, loaded at most every 10 minutes per vault.
+  List<HealthFinding> healthFindings = const [];
+
+  Object? _healthFindingsVault;
+
+  DateTime? _healthFindingsAt;
+
+  final _enrichAnswers = OneAnswerAtATime();
+
+  final _enrichShown = <(Vault, String, String, String)>{};
+
+  EnrichSkipped enrichSkipped = EnrichSkipped();
+
+  Vault? _enrichSkippedVault;
+
+  Future<void>? _enrichSkippedLoad;
+
+  int _enrichSkippedGeneration = 0;
+
+  Future<void> _enrichSkippedWrite = Future.value();
+
+  Future<void> enrichLedgerWrite = Future.value();
+
+  final _enrichRetry = EnrichLedgerRetry();
+
   Future<void> _loadEnrichSkipped(Vault v) {
     if (identical(_enrichSkippedVault, v)) return _enrichSkippedLoad!;
     _enrichSkippedVault = v;
     final generation = ++_enrichSkippedGeneration;
-    _enrichSkipped = EnrichSkipped();
+    enrichSkipped = EnrichSkipped();
     final device = vaultRegistry?.deviceId;
     return _enrichSkippedLoad = () async {
       if (device == null) return;
       await _enrichSkippedWrite;
       final loaded = await EnrichSkipped.load(v.storage, device);
       if (_enrichSkippedGeneration == generation) {
-        _enrichSkipped = loaded;
+        enrichSkipped = loaded;
       } else if (identical(_enrichSkippedVault, v)) {
         await _enrichSkippedLoad;
       }
@@ -43,7 +202,7 @@ extension _EnrichFlow on _HomeScreenState {
   void _saveEnrichSkipped(Vault v) {
     final device = vaultRegistry?.deviceId;
     if (device == null) return;
-    final contents = _enrichSkipped.serialize();
+    final contents = enrichSkipped.serialize();
     _enrichSkippedWrite = _enrichSkippedWrite.then((_) async {
       try {
         await v.storage.createDirectory(enrichSkippedDir);
@@ -54,27 +213,27 @@ extension _EnrichFlow on _HomeScreenState {
     });
   }
 
-  void _pruneEnrichSkipped(Vault v, String path, _EnrichView view) {
+  void _pruneEnrichSkipped(Vault v, String path, EnrichView view) {
     final keys = enrichLineCards(
       decisions: view.decisions,
       loans: view.loans,
       lines: view.source.split('\n'),
     ).map((card) => card.key).toSet();
-    if (_enrichSkipped.prune(path, keys)) _saveEnrichSkipped(v);
+    if (enrichSkipped.prune(path, keys)) _saveEnrichSkipped(v);
   }
 
-  bool get _enrichAutoWrite =>
+  bool get enrichAutoWrite =>
       defaultTargetPlatform != TargetPlatform.android &&
       defaultTargetPlatform != TargetPlatform.iOS;
 
   /// Called on every workspace change; does work only when the open note or
   /// the index changed.
-  void _queueEnrichRefresh() {
+  void queueEnrichRefresh() {
     final key = (vault, note, workspace.indexRevision);
     if (_enrichRevision == key) return;
     final previous = _enrichRevision;
     _enrichRevision = key;
-    if (_enrichAutoWrite) {
+    if (enrichAutoWrite) {
       if (previous case (final Vault oldVault, final String? oldPath, _)
           when identical(oldVault, vault) &&
               oldPath != null &&
@@ -161,7 +320,7 @@ extension _EnrichFlow on _HomeScreenState {
     final device = vaultRegistry?.deviceId;
     if (device != null) {
       final at = DateTime.now().toUtc().toIso8601String();
-      await _appendEnrichLedger(
+      await appendEnrichLedger(
         v,
         enrichFeedbackDir,
         device,
@@ -184,7 +343,7 @@ extension _EnrichFlow on _HomeScreenState {
     unawaited(_recordEnrichSignals(v, currentIndex));
     final path = note;
     if (path == null) {
-      if (_enrichDecisions != null) _rebuild(() => _enrichDecisions = null);
+      if (enrichDecisions != null) rebuild(() => enrichDecisions = null);
       return;
     }
     final clock = Stopwatch()..start();
@@ -211,7 +370,7 @@ extension _EnrichFlow on _HomeScreenState {
         return;
       }
       if (!identical(view, _noEnrich)) _pruneEnrichSkipped(v, path, view);
-      _rebuild(() => _enrichDecisions = (path, view));
+      rebuild(() => enrichDecisions = (path, view));
     } catch (error) {
       // Enrichment is advisory: never break opening a note.
       _enrichTrace('page error ${error.runtimeType}');
@@ -224,7 +383,7 @@ extension _EnrichFlow on _HomeScreenState {
     await _writeWaitingAnswers(v, device);
     final signals = await dueEnrichSignals(v, currentIndex, device);
     if (signals.isEmpty || !mounted || !identical(vault, v)) return;
-    await _appendEnrichLedger(v, enrichFeedbackDir, device, signals);
+    await appendEnrichLedger(v, enrichFeedbackDir, device, signals);
     _enrichMemoryCache = null;
     _enrichMemo.clear();
   }
@@ -241,20 +400,23 @@ extension _EnrichFlow on _HomeScreenState {
     try {
       final findings = await loadHealthFindings(v.storage);
       if (!mounted || !identical(vault, v)) return;
-      _rebuild(() => _healthFindings = findings);
+      rebuild(() => healthFindings = findings);
     } catch (error) {
       // Advisory, like enrichment: a broken report never blocks a note.
       _enrichTrace('health report error ${error.runtimeType}');
     }
   }
 
-  Future<void> _fixDayFormat(
+  Future<void> fixDayFormat(
     String path,
     List<PageFormatFinding> findings,
   ) async {
-    if (!await confirmFormatFixes(context, path, findings) || !mounted) return;
+    if (!await confirmFormatFixes(context, path, findings) ||
+        !context.mounted) {
+      return;
+    }
     final applied = await workspace.applyFormatFixes(path, findings);
-    if (!mounted) return;
+    if (!context.mounted) return;
     showSnack(
       context,
       applied == null
@@ -263,7 +425,7 @@ extension _EnrichFlow on _HomeScreenState {
           ? 'Fixed $applied'
           : 'Fixed $applied; the rest changed since the check',
     );
-    _rebuild(() {});
+    rebuild(() {});
   }
 
   /// Logcat is the only way to see on a phone what enrichment did. Counts,
@@ -313,7 +475,7 @@ extension _EnrichFlow on _HomeScreenState {
   }
 
   /// Suggestions for one page; none when it can't be read.
-  Future<_EnrichView> _applyEnrichment(
+  Future<EnrichView> _applyEnrichment(
     String path,
     EnrichMemory memory,
     VaultIndex currentIndex,
@@ -327,13 +489,13 @@ extension _EnrichFlow on _HomeScreenState {
       ))[path] ??
       _noEnrich;
 
-  Future<Map<String, _EnrichView>> _applyEnrichmentPage(
+  Future<Map<String, EnrichView>> _applyEnrichmentPage(
     List<String> paths,
     EnrichMemory memory,
     VaultIndex currentIndex,
     int currentIndexRevision,
   ) async {
-    final results = <String, _EnrichView>{};
+    final results = <String, EnrichView>{};
     final pending = <(Object, EnrichPageWork)>[];
     for (final path in paths) {
       try {
@@ -430,7 +592,7 @@ extension _EnrichFlow on _HomeScreenState {
           ? const []
           : enrichFeatures(ref, memory.entityIdByTarget).toList(),
     );
-    await _appendEnrichLedger(v, enrichFeedbackDir, device, [event]);
+    await appendEnrichLedger(v, enrichFeedbackDir, device, [event]);
     final cache = _enrichMemoryCache;
     if (cache != null &&
         identical(cache.$1, v) &&
@@ -452,7 +614,7 @@ extension _EnrichFlow on _HomeScreenState {
     final memory = await _enrichMemory(v, currentIndex);
     final ref = currentIndex.notesByPath[path];
     if (!_enrichShown.add((v, path, surface, entity))) return;
-    await _appendEnrichLedger(v, enrichShownDir, device, [
+    await appendEnrichLedger(v, enrichShownDir, device, [
       EnrichFeedback(
         surface: surface,
         entity: entity,
@@ -469,7 +631,7 @@ extension _EnrichFlow on _HomeScreenState {
     ]);
   }
 
-  Future<void> _appendEnrichLedger(
+  Future<void> appendEnrichLedger(
     Vault v,
     String directory,
     String device,
@@ -477,7 +639,7 @@ extension _EnrichFlow on _HomeScreenState {
   ) {
     final id = vault == v ? workspace.entry?.id : null;
     // Keep ledger events in their original order.
-    return _enrichLedgerWrite = _enrichLedgerWrite.then((_) async {
+    return enrichLedgerWrite = enrichLedgerWrite.then((_) async {
       var wrote = false;
       try {
         final ledger = '$directory/$device.jsonl';
@@ -495,7 +657,7 @@ extension _EnrichFlow on _HomeScreenState {
         if (error != null) throw error;
       } catch (error, stack) {
         // Without new events nobody has just answered: only the log.
-        if (events.isNotEmpty && mounted && vault == v) {
+        if (events.isNotEmpty && context.mounted && vault == v) {
           showError(
             ScaffoldMessenger.of(context),
             'save your answer',
@@ -518,7 +680,7 @@ extension _EnrichFlow on _HomeScreenState {
   /// Answers that an earlier try, or an earlier start, could not write.
   Future<void> _writeWaitingAnswers(Vault v, String device) async {
     for (final directory in [enrichFeedbackDir, enrichShownDir]) {
-      await _appendEnrichLedger(v, directory, device, const []);
+      await appendEnrichLedger(v, directory, device, const []);
     }
   }
 
@@ -526,7 +688,7 @@ extension _EnrichFlow on _HomeScreenState {
     if (path == note) await _refreshEnrichment();
   }
 
-  Future<void> _acceptEnrich(
+  Future<void> acceptEnrich(
     String path,
     EnrichMention mention,
     NoteRef target, {
@@ -624,7 +786,7 @@ extension _EnrichFlow on _HomeScreenState {
     }
   }
 
-  Future<void> _rejectEnrich(
+  Future<void> rejectEnrich(
     String path,
     EnrichMention mention,
     NoteRef target,
@@ -828,7 +990,7 @@ extension _EnrichFlow on _HomeScreenState {
           if (!removed) throw StateError('Could not remove command');
         }
       } catch (_) {
-        if (mounted) {
+        if (context.mounted) {
           showSnack(
             context,
             returned
@@ -861,7 +1023,7 @@ extension _EnrichFlow on _HomeScreenState {
       noteId: () => index?.notesByPath[path]?.id ?? path,
       now: DateTime.now,
       confirmDouble: (conflict) async {
-        if (!mounted) return false;
+        if (!context.mounted) return false;
         final confirmed = await showConfirmDialog(
           context,
           title: 'Already out',
@@ -869,7 +1031,7 @@ extension _EnrichFlow on _HomeScreenState {
               '${loanOutSinceText(conflict)}\n\nTrack another loan for the same equipment?',
           confirmLabel: 'Track anyway',
         );
-        return confirmed && mounted && identical(vault, v);
+        return confirmed && context.mounted && identical(vault, v);
       },
       recordFeedback: () => _recordEnrichFeedback(
         EnrichMention(
@@ -910,7 +1072,7 @@ extension _EnrichFlow on _HomeScreenState {
     await _refreshEnrichDay(path);
   }
 
-  Future<void> _enrichOnce(
+  Future<void> enrichOnce(
     Future<void> Function() action, {
     bool wait = false,
     VoidCallback? onBusy,
@@ -922,31 +1084,16 @@ extension _EnrichFlow on _HomeScreenState {
   );
 
   Future<void> _createFromEnrich(String path, EnrichMention mention) async {
-    final created = await _magic.createEntity(
+    final created = await home.createEntity(
       initialName: mention.surface,
       initialKind: mention.type,
     );
-    if (created != null) await _acceptEnrich(path, mention, created);
+    if (created != null) await acceptEnrich(path, mention, created);
   }
-}
 
-typedef _ProposalData = ({
-  List<ProposedEntity> proposals,
-  List<ProposedEntity> candidates,
-  Map<String, EnrichMentions> mentions,
-  Map<String, List<ProposedMention>> lines,
-});
-
-final _proposalCache = Expando<(Vault, int, Future<_ProposalData>)>();
-final _proposalShown = Expando<Set<(Vault, String)>>();
-
-const _notSaved = 'Nothing was saved. It is still here.';
-const _stillSaving = 'Your last answer was still being saved. Tap again.';
-
-extension _EnrichIncoming on _HomeScreenState {
-  Future<_ProposalData> _loadProposals(Vault v, VaultIndex currentIndex) {
+  Future<ProposalData> loadProposals(Vault v, VaultIndex currentIndex) {
     final revision = workspace.indexRevision;
-    final cached = _proposalCache[this];
+    final cached = _proposalCache;
     if (cached != null && identical(cached.$1, v) && cached.$2 == revision) {
       return cached.$3;
     }
@@ -979,15 +1126,15 @@ extension _EnrichIncoming on _HomeScreenState {
         lines: lines,
       );
     }();
-    _proposalCache[this] = (v, revision, future);
+    _proposalCache = (v, revision, future);
     // A failed read is tried again at the next look, not kept.
     future.ignore();
     unawaited(
       future.then<void>(
         (_) {},
         onError: (Object _) {
-          if (identical(_proposalCache[this]?.$3, future)) {
-            _proposalCache[this] = null;
+          if (identical(_proposalCache?.$3, future)) {
+            _proposalCache = null;
           }
         },
       ),
@@ -1004,7 +1151,7 @@ extension _EnrichIncoming on _HomeScreenState {
   }) async {
     final device = vaultRegistry?.deviceId;
     if (device == null) return;
-    await _appendEnrichLedger(
+    await appendEnrichLedger(
       v,
       shown ? enrichShownDir : enrichFeedbackDir,
       device,
@@ -1028,11 +1175,11 @@ extension _EnrichIncoming on _HomeScreenState {
 
   Future<bool> _createProposal(
     Vault v,
-    _ProposalData proposalData,
+    ProposalData proposalData,
     ProposedEntity entity,
     String type,
   ) async {
-    final created = await _magic.createEntity(
+    final created = await home.createEntity(
       initialName: entity.name,
       initialKind: type,
     );
@@ -1048,7 +1195,7 @@ extension _EnrichIncoming on _HomeScreenState {
     // One snack for the whole run; closing and reopening per note trips
     // the Scaffold's snack bar queue assertion.
     final linking = ValueNotifier<int>(0);
-    final progress = paths.isEmpty || !mounted
+    final progress = paths.isEmpty || !context.mounted
         ? null
         : showSnack(
             context,
@@ -1067,7 +1214,7 @@ extension _EnrichIncoming on _HomeScreenState {
           try {
             for (final mention in proposalData.mentions[path]!.mentions) {
               if (variants.contains(enrichKey(mention.surface))) {
-                await _acceptEnrich(path, mention, created, refresh: false);
+                await acceptEnrich(path, mention, created, refresh: false);
               }
             }
           } on FileSystemException {
@@ -1084,18 +1231,18 @@ extension _EnrichIncoming on _HomeScreenState {
       linking.dispose();
     }
     await _recordProposal(v, entity, accepted: true, type: type);
-    _proposalCache[this] = null;
+    _proposalCache = null;
     return true;
   }
 
   Future<void> _rejectProposal(Vault v, ProposedEntity entity) async {
     await _recordProposal(v, entity, accepted: false);
-    _proposalCache[this] = null;
+    _proposalCache = null;
   }
 
-  Future<void> _showProposal(
+  Future<void> showProposalSheet(
     Vault v,
-    _ProposalData proposalData,
+    ProposalData proposalData,
     ProposedEntity entity,
     BuildContext context, [
     Future<bool> Function(ProposedEntity, String)? createProposal,
@@ -1119,12 +1266,12 @@ extension _EnrichIncoming on _HomeScreenState {
     ),
   );
 
-  Future<void> _showEnrichIncoming({String? day}) async {
+  Future<void> showEnrichIncoming({String? day}) async {
     final v = vault;
     final currentIndex = index;
     if (v == null || currentIndex == null) return;
     await _loadEnrichSkipped(v);
-    if (!mounted || !identical(vault, v)) return;
+    if (!context.mounted || !identical(vault, v)) return;
     var proposalData = (
       proposals: <ProposedEntity>[],
       candidates: <ProposedEntity>[],
@@ -1158,8 +1305,8 @@ extension _EnrichIncoming on _HomeScreenState {
       ProposedEntity entity,
       BuildContext context,
     ) async {
-      await _showProposal(v, proposalData, entity, context, createProposal);
-      if (_proposalCache[this] == null) removedProposals.add(entity.key);
+      await showProposalSheet(v, proposalData, entity, context, createProposal);
+      if (_proposalCache == null) removedProposals.add(entity.key);
     }
 
     List<String>? paths;
@@ -1171,12 +1318,12 @@ extension _EnrichIncoming on _HomeScreenState {
     Object? loadError;
     String? problem;
     var unreadLogs = false;
-    final views = <String, _EnrichView>{};
+    final views = <String, EnrichView>{};
     final decidedClusters = <String>{};
     final decidedFills = <String>{};
     // Pages whose format fixes were applied; hidden until the next report.
     final fixedHealth = <String>{};
-    Future<Map<String, _EnrichView>> load({
+    Future<Map<String, EnrichView>> load({
       bool next = false,
       String? refreshPath,
     }) async {
@@ -1242,7 +1389,7 @@ extension _EnrichIncoming on _HomeScreenState {
     var agentEdits = <AgentEditRow>[];
     Future<
       (
-        Map<String, _EnrichView>,
+        Map<String, EnrichView>,
         List<OcrReviewRow>,
         List<AudioProposal>,
         List<HealthFinding>,
@@ -1254,7 +1401,7 @@ extension _EnrichIncoming on _HomeScreenState {
       try {
         final device = vaultRegistry?.deviceId;
         if (device != null) await _writeWaitingAnswers(v, device);
-        final proposalsFuture = _loadProposals(v, currentIndex);
+        final proposalsFuture = loadProposals(v, currentIndex);
         final mentionsFuture = load(next: next, refreshPath: refreshPath);
         final decisionsFuture = decisionSnapshot == null
             ? loadDecisions(
@@ -1264,7 +1411,7 @@ extension _EnrichIncoming on _HomeScreenState {
               )
             : Future.value(decisionSnapshot!);
         proposalData = await proposalsFuture;
-        final shown = _proposalShown[this] ??= <(Vault, String)>{};
+        final shown = _proposalShown;
         for (final entity in proposalData.proposals) {
           if (!removedProposals.contains(entity.key) &&
               shown.add((v, entity.key))) {
@@ -1334,13 +1481,13 @@ extension _EnrichIncoming on _HomeScreenState {
             workspace.mounts.map((mount) => mount.id),
             decisions,
             offset: ocrOffset,
-            summary: _actionableSidecars,
+            summary: home.actionableSidecars,
           ),
           loadAudioProposals(
             v.storage,
             decisions,
             offset: audioOffset,
-            summary: _actionableSidecars,
+            summary: home.actionableSidecars,
           ),
           loadHealthFindings(v.storage).then(
             (all) =>
@@ -1360,7 +1507,7 @@ extension _EnrichIncoming on _HomeScreenState {
         AppLog.instance?.record('load Incoming', error, stack);
         loadError = error;
         return (
-          <String, _EnrichView>{},
+          <String, EnrichView>{},
           <OcrReviewRow>[],
           <AudioProposal>[],
           <HealthFinding>[],
@@ -1371,7 +1518,7 @@ extension _EnrichIncoming on _HomeScreenState {
     }
 
     var future = loadQueue(next: true);
-    if (!mounted) return;
+    if (!context.mounted) return;
     await showAppSheet<void>(
       context,
       isScrollControlled: true,
@@ -1382,7 +1529,7 @@ extension _EnrichIncoming on _HomeScreenState {
             if (context.mounted) setSheetState(() {});
           };
           Future<bool> fill(FillDraft draft, bool accept) async {
-            final done = await _decideFill(draft, accept);
+            final done = await home.decideFill(draft, accept);
             if (done) decidedFills.add(draft.item);
             return done;
           }
@@ -1394,7 +1541,7 @@ extension _EnrichIncoming on _HomeScreenState {
             Decision? decision,
           }) {
             unawaited(
-              _enrichOnce(
+              enrichOnce(
                 onBusy: () {
                   problem = _stillSaving;
                   updateProposals?.call();
@@ -1428,7 +1575,7 @@ extension _EnrichIncoming on _HomeScreenState {
           Future<bool> decideCluster(String id, String action) async {
             final device = vaultRegistry?.deviceId;
             if (device == null) return false;
-            await _appendIncomingDecision(
+            await home.appendIncomingDecision(
               v,
               device,
               Decision(
@@ -1453,7 +1600,7 @@ extension _EnrichIncoming on _HomeScreenState {
             );
             Future<bool> save() async {
               if (decision.device.isEmpty) return false;
-              await _appendIncomingDecision(v, decision.device, decision);
+              await home.appendIncomingDecision(v, decision.device, decision);
               return true;
             }
 
@@ -1480,7 +1627,7 @@ extension _EnrichIncoming on _HomeScreenState {
               child:
                   FutureBuilder<
                     (
-                      Map<String, _EnrichView>,
+                      Map<String, EnrichView>,
                       List<OcrReviewRow>,
                       List<AudioProposal>,
                       List<HealthFinding>,
@@ -1507,8 +1654,8 @@ extension _EnrichIncoming on _HomeScreenState {
                           snapshot.data?.$5 ?? <Map<String, dynamic>>[];
                       final bookings = day == null
                           ? oltIncomingOnDay(
-                              _olt.cache,
-                              _olt.decided,
+                              home.olt.cache,
+                              home.olt.decided,
                               isoDay(DateTime.now()),
                               pending: true,
                             ).where((note) => note.kind == 'booking').toList()
@@ -1649,7 +1796,7 @@ extension _EnrichIncoming on _HomeScreenState {
                           ...agentProposalTiles(
                             agentEdits,
                             (proposal, accept) => decide(
-                              () => _decideAgentProposal(proposal, accept),
+                              () => home.decideAgentProposal(proposal, accept),
                             ),
                           ),
                           if (loadError != null || snapshot.hasError)
@@ -1698,7 +1845,7 @@ extension _EnrichIncoming on _HomeScreenState {
                                 recent: healCards.recent,
                                 onOpen: (path) {
                                   Navigator.of(context).pop();
-                                  unawaited(_openNote(path));
+                                  unawaited(home.openNote(path));
                                 },
                                 titleOf: (path) =>
                                     currentIndex.notesByPath[path]?.title ??
@@ -1794,16 +1941,16 @@ extension _EnrichIncoming on _HomeScreenState {
                                             TextButton(
                                               onPressed: () async {
                                                 Navigator.of(context).pop();
-                                                await _openNote(path);
+                                                await home.openNote(path);
                                               },
                                               child: const Text('Open page'),
                                             ),
                                             TextButton(
                                               onPressed: () async {
                                                 Navigator.of(context).pop();
-                                                if (await _openNote(path) &&
+                                                if (await home.openNote(path) &&
                                                     mounted) {
-                                                  _setEditorMode('source');
+                                                  home.setEditorMode('source');
                                                 }
                                               },
                                               child: const Text('Edit source'),
@@ -1833,7 +1980,7 @@ extension _EnrichIncoming on _HomeScreenState {
                                             TextButton(
                                               onPressed: () async {
                                                 Navigator.of(context).pop();
-                                                await _openNote(path);
+                                                await home.openNote(path);
                                               },
                                               child: const Text('Open page'),
                                             ),
@@ -1904,9 +2051,7 @@ extension _EnrichIncoming on _HomeScreenState {
                                                   initialSelectedPath:
                                                       'proposed:${entity.key}',
                                                   onOpenPath: (path) =>
-                                                      unawaited(
-                                                        _openPath(path),
-                                                      ),
+                                                      unawaited(openPath(path)),
                                                   onProposedTap: (path) {
                                                     final selected = proposalData
                                                         .proposals
@@ -1969,15 +2114,15 @@ extension _EnrichIncoming on _HomeScreenState {
                                       _rejectEnrichArticleTag(entry.key, t),
                                   openLoans: openLoansByEquipment(currentIndex),
                                   skipped:
-                                      _enrichSkipped.notes[entry.key] ??
+                                      enrichSkipped.notes[entry.key] ??
                                       const {},
-                                  onSkipLine: (key) => _rebuild(() {
+                                  onSkipLine: (key) => rebuild(() {
                                     if (!identical(vault, v)) return;
-                                    _enrichSkipped.skip(entry.key, key);
+                                    enrichSkipped.skip(entry.key, key);
                                     _saveEnrichSkipped(v);
                                   }),
                                   batch: (body) =>
-                                      _enrichOnce(wait: true, () async {
+                                      enrichOnce(wait: true, () async {
                                         problem = null;
                                         try {
                                           await body();
@@ -2014,9 +2159,9 @@ extension _EnrichIncoming on _HomeScreenState {
                                           .toSet() ??
                                       const {},
                                   onAccept: (mention, target) =>
-                                      _acceptEnrich(entry.key, mention, target),
+                                      acceptEnrich(entry.key, mention, target),
                                   onReject: (mention, target) =>
-                                      _rejectEnrich(entry.key, mention, target),
+                                      rejectEnrich(entry.key, mention, target),
                                   onIgnore: (mention) =>
                                       _ignoreEnrich(entry.key, mention),
                                   onCreate: (mention) =>
@@ -2056,7 +2201,7 @@ extension _EnrichIncoming on _HomeScreenState {
                                                   : 'Add task',
                                             ),
                                             onPressed: () => decide(
-                                              () => _decideAudioProposal(
+                                              () => home.decideAudioProposal(
                                                 proposal,
                                                 true,
                                               ),
@@ -2076,7 +2221,7 @@ extension _EnrichIncoming on _HomeScreenState {
                                             tooltip: 'Reject audio proposal',
                                             icon: const Icon(AppIcons.close),
                                             onPressed: () => decide(
-                                              () => _decideAudioProposal(
+                                              () => home.decideAudioProposal(
                                                 proposal,
                                                 false,
                                               ),
@@ -2189,7 +2334,7 @@ extension _EnrichIncoming on _HomeScreenState {
                                         tooltip: 'Accept booking',
                                         icon: const Icon(Icons.check),
                                         onPressed: () => decide(
-                                          () => _decideIncoming(
+                                          () => home.decideIncoming(
                                             booking,
                                             'accepted',
                                           ),
@@ -2199,7 +2344,7 @@ extension _EnrichIncoming on _HomeScreenState {
                                         tooltip: 'Reject booking',
                                         icon: const Icon(AppIcons.close),
                                         onPressed: () => decide(
-                                          () => _decideIncoming(
+                                          () => home.decideIncoming(
                                             booking,
                                             'rejected',
                                           ),

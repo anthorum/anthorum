@@ -671,7 +671,7 @@ extension _HomePanes on _HomeScreenState {
                       ? _setEditorMode('source')
                       : saveFailed
                       ? unawaited(_save())
-                      : unawaited(_open()),
+                      : unawaited(_vaults.open()),
                   child: Text(
                     markupLine != null && !openFailed && !saveFailed
                         ? 'Open Source'
@@ -1435,7 +1435,7 @@ extension _HomePanes on _HomeScreenState {
                 trailing: const Icon(Icons.chevron_right),
                 onTap: () {
                   Navigator.of(context).pop();
-                  _fixDayFormat(current!, formatFixes);
+                  _enrich.fixDayFormat(current!, formatFixes);
                 },
               ),
             ),
@@ -1451,7 +1451,7 @@ extension _HomePanes on _HomeScreenState {
                 trailing: const Icon(Icons.chevron_right),
                 onTap: () {
                   Navigator.of(context).pop();
-                  _showEnrichIncoming(
+                  _enrich.showEnrichIncoming(
                     day: current?.startsWith('daily/') == true ? null : current,
                   );
                 },
@@ -1468,7 +1468,7 @@ extension _HomePanes on _HomeScreenState {
               onDecide: (note, action) {
                 // The Undo message would hide under the open sheet.
                 if (action == 'removed') Navigator.of(context).pop();
-                unawaited(_decideIncoming(note, action));
+                unawaited(_incoming.decideIncoming(note, action));
               },
             ),
           ),
@@ -1479,7 +1479,7 @@ extension _HomePanes on _HomeScreenState {
               trailing: const Icon(Icons.chevron_right),
               onTap: () {
                 Navigator.of(context).pop();
-                _showEnrichIncoming();
+                _enrich.showEnrichIncoming();
               },
             ),
           ),

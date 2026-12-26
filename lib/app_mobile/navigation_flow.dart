@@ -300,7 +300,9 @@ extension _NavigationFlow on _HomeScreenState {
       r'^#(?:tylog|anthorum)\.tag\("((?:\\.|[^"\\])*)"\)$',
     ).firstMatch(source)?.group(1);
     if (tag != null) {
-      await _showKnowledge(initialQuery: '#${unescapeTypstString(tag)}');
+      await _knowledge.showKnowledge(
+        initialQuery: '#${unescapeTypstString(tag)}',
+      );
       return;
     }
     if (allowEdit && protectedId != null) {

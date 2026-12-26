@@ -13,7 +13,7 @@ void main() {
     final source = File(
       'lib/app_mobile/vault_lifecycle.dart',
     ).readAsStringSync();
-    final open = source.indexOf('Future<void> _open()');
+    final open = source.indexOf('Future<void> open()');
     final adopt = source.indexOf('adoptLegacyVaultState(storage)', open);
     final check = source.indexOf('storage.exists(Vault.settingsPath)', open);
     expect(open, isNonNegative);

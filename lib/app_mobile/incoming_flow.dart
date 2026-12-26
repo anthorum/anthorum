@@ -1,13 +1,63 @@
-part of '../app_mobile.dart';
+import 'dart:async';
+import 'dart:convert';
+import 'dart:io';
 
-extension _IncomingFlow on _HomeScreenState {
+import 'package:anthorum_core/anthorum_core.dart'
+    show
+        AgentProposal,
+        Decision,
+        decisionsDir,
+        encodeDecisions,
+        loadDecisions,
+        mayAcceptAutomatically,
+        proposalOrigin,
+        withDecisionOrigin;
+import 'package:material_ui/material_ui.dart';
+
+import '../bot_vault/decisions.dart';
+import '../calendar_feeds.dart';
+import '../connectors/olt_today.dart';
+import '../date_format.dart';
+import '../ds/snack.dart';
+import '../incoming_day.dart';
+import '../incoming_writes.dart';
+import '../models.dart';
+import '../olt/olt_cache.dart';
+import '../review_queue.dart';
+import '../screenshot_events.dart';
+import '../vault.dart';
+import 'home_flow.dart';
+
+/// What [IncomingFlow] needs from the home screen besides [HomeHost].
+abstract interface class IncomingHost implements HomeHost {
+  ActionableSidecarSummary get actionableSidecars;
+
+  Set<String> get botDecidedItems;
+
+  bool get enrichAutoWrite;
+
+  Future<void> get enrichLedgerWrite;
+
+  set enrichLedgerWrite(Future<void> value);
+
+  OltToday get olt;
+}
+
+/// Decisions on what programs and screenshots propose.
+class IncomingFlow extends HomeFlow<IncomingHost> {
+  IncomingFlow(super.home);
+
+  final _screenshotEventsSeen = <(Vault, String)>{};
+
+  bool _addingScreenshotEvents = false;
+
   /// Writes an agent's suggestion into its pages, or drops it (SL.8).
-  Future<bool> _decideAgentProposal(AgentProposal proposal, bool accept) async {
+  Future<bool> decideAgentProposal(AgentProposal proposal, bool accept) async {
     final v = vault;
     final device = vaultRegistry?.deviceId;
     if (v == null || device == null) return false;
     final done = await decideAgentEdit(v, workspace, device, proposal, accept);
-    if (!done && mounted) {
+    if (!done && context.mounted) {
       showSnack(context, 'Could not change ${proposal.title}');
     }
     return done;
@@ -16,7 +66,7 @@ extension _IncomingFlow on _HomeScreenState {
   /// Accept adds the draft to its page (missing properties, new sections and
   /// sources); either way the decision goes to the ledger. False when the page
   /// did not take it: the draft waits then.
-  Future<bool> _decideFill(FillDraft draft, bool accept) async {
+  Future<bool> decideFill(FillDraft draft, bool accept) async {
     final v = vault;
     final device = vaultRegistry?.deviceId;
     if (v == null || device == null) return false;
@@ -25,10 +75,12 @@ extension _IncomingFlow on _HomeScreenState {
           draft.note,
           (source) => applyFillDraft(source, draft),
         )) {
-      if (mounted) showSnack(context, 'Could not update ${draft.title}');
+      if (context.mounted) {
+        showSnack(context, 'Could not update ${draft.title}');
+      }
       return false;
     }
-    final recorded = _appendIncomingDecision(
+    final recorded = appendIncomingDecision(
       v,
       device,
       incomingDecision(
@@ -46,7 +98,7 @@ extension _IncomingFlow on _HomeScreenState {
     return true;
   }
 
-  Future<bool> _decideAudioProposal(AudioProposal proposal, bool accept) async {
+  Future<bool> decideAudioProposal(AudioProposal proposal, bool accept) async {
     final v = vault;
     final device = vaultRegistry?.deviceId;
     final sourceNote = index?.notesByPath[proposal.note];
@@ -58,10 +110,10 @@ extension _IncomingFlow on _HomeScreenState {
       return false;
     }
     if (accept && !await writeAudioProposal(workspace, proposal, sourceNote)) {
-      if (mounted) showSnack(context, 'Could not update that page.');
+      if (context.mounted) showSnack(context, 'Could not update that page.');
       return false;
     }
-    final recorded = _appendIncomingDecision(
+    final recorded = appendIncomingDecision(
       v,
       device,
       incomingDecision(
@@ -85,13 +137,13 @@ extension _IncomingFlow on _HomeScreenState {
   ///
   /// Only on a computer, which is also where screenshots are read: a second
   /// device adding from a half-synced vault would bring back removed events.
-  Future<void> _addScreenshotEvents() async {
+  Future<void> addScreenshotEvents() async {
     final v = vault;
     final device = vaultRegistry?.deviceId;
     if (v == null ||
         device == null ||
         index == null ||
-        !_enrichAutoWrite ||
+        !home.enrichAutoWrite ||
         _addingScreenshotEvents) {
       return;
     }
@@ -101,14 +153,14 @@ extension _IncomingFlow on _HomeScreenState {
           !_screenshotEventsSeen.contains((v, proposal.id)) &&
           index?.notesByPath[proposal.note]?.kind == 'screenshot';
       // The ledger is read only when a sidecar holds something new.
-      if (!(await _actionableSidecars.undecided(
+      if (!(await home.actionableSidecars.undecided(
         v.storage,
         const [],
         only: 'screenshot',
       )).any(unseen)) {
         return;
       }
-      final open = (await _actionableSidecars.undecided(
+      final open = (await home.actionableSidecars.undecided(
         v.storage,
         await loadDecisions(v.storage, includeEnrichment: false),
         only: 'screenshot',
@@ -182,7 +234,7 @@ extension _IncomingFlow on _HomeScreenState {
             );
             added.add(event);
           }
-          await _appendIncomingDecision(
+          await appendIncomingDecision(
             v,
             device,
             Decision(
@@ -213,7 +265,7 @@ extension _IncomingFlow on _HomeScreenState {
   /// Removes an event the app added by itself; Undo writes it back as it was.
   Future<void> _removeFoundEvent(Vault v, String device, NoteRef note) async {
     final source = await v.storage.readText(note.path);
-    Future<void> record(String action) => _appendIncomingDecision(
+    Future<void> record(String action) => appendIncomingDecision(
       v,
       device,
       Decision(
@@ -226,7 +278,7 @@ extension _IncomingFlow on _HomeScreenState {
       ),
     );
     if (!await workspace.deleteNote(note.path)) {
-      if (mounted) showSnack(context, 'Could not remove ${note.title}');
+      if (context.mounted) showSnack(context, 'Could not remove ${note.title}');
       return;
     }
     try {
@@ -236,7 +288,7 @@ extension _IncomingFlow on _HomeScreenState {
       debugPrint('Could not note the removed event: $error');
     }
     unawaited(workspace.refreshIndex(updateStatus: false, always: true));
-    if (!mounted) return;
+    if (!context.mounted) return;
     showUndoSnack(context, 'Removed ${note.title}', () {
       unawaited(() async {
         await v.storage.writeText(note.path, source);
@@ -250,7 +302,7 @@ extension _IncomingFlow on _HomeScreenState {
   }
 
   /// False when nothing was decided or a page did not take it.
-  Future<bool> _decideIncoming(NoteRef note, String action) async {
+  Future<bool> decideIncoming(NoteRef note, String action) async {
     final v = vault;
     final device = vaultRegistry?.deviceId;
     if (v == null || device == null) return false;
@@ -273,7 +325,7 @@ extension _IncomingFlow on _HomeScreenState {
       await BotVaultDecisions(
         Directory(mount!.source.path!),
       ).record(botMatch[2]!, action);
-      _rebuild(() => _botDecidedItems.add(note.id));
+      rebuild(() => home.botDecidedItems.add(note.id));
       unawaited(workspace.refreshIndex(updateStatus: false, always: true));
       return true;
     }
@@ -288,7 +340,7 @@ extension _IncomingFlow on _HomeScreenState {
           !await workspace.resolveGitHubConflict(entry, action)) {
         return false;
       }
-      await _appendIncomingDecision(
+      await appendIncomingDecision(
         v,
         device,
         Decision(
@@ -304,8 +356,8 @@ extension _IncomingFlow on _HomeScreenState {
     if (note.properties['source'] == 'lab') {
       final dir = await oltCacheDirectory();
       await addDecidedOltId(dir, note.id);
-      if (mounted) _olt.markDecided(note.id);
-      await _appendIncomingDecision(
+      if (context.mounted) home.olt.markDecided(note.id);
+      await appendIncomingDecision(
         v,
         device,
         Decision(
@@ -326,18 +378,18 @@ extension _IncomingFlow on _HomeScreenState {
         lastDate: DateTime(2200),
         initialDate: DateTime.now(),
       );
-      if (selected == null || !mounted) return false;
+      if (selected == null || !context.mounted) return false;
       targetDay = isoDay(selected);
     }
     final external = note.path.startsWith('olt:');
     if (!await writeIncoming(workspace, note, action, targetDay)) {
-      if (mounted) showSnack(context, 'Could not save ${note.title}');
+      if (context.mounted) showSnack(context, 'Could not save ${note.title}');
       return false;
     }
     if (external) {
       final dir = await oltCacheDirectory();
       await addDecidedOltId(dir, note.id);
-      if (mounted) _olt.markDecided(note.id);
+      if (context.mounted) home.olt.markDecided(note.id);
     }
     final row = Decision(
       at: DateTime.now().toIso8601String(),
@@ -347,7 +399,7 @@ extension _IncomingFlow on _HomeScreenState {
       action: action,
       target: action == 'scheduled' ? targetDay : null,
     );
-    final recorded = _appendIncomingDecision(v, device, row);
+    final recorded = appendIncomingDecision(v, device, row);
     // A lab item that was only dismissed changed no page.
     final paged = !external || action != 'dismissed';
     await (paged ? afterPageWrite(recorded) : recorded);
@@ -355,15 +407,15 @@ extension _IncomingFlow on _HomeScreenState {
     return true;
   }
 
-  Future<void> _appendIncomingDecision(Vault v, String device, Decision row) {
-    final write = _enrichLedgerWrite.then((_) async {
+  Future<void> appendIncomingDecision(Vault v, String device, Decision row) {
+    final write = home.enrichLedgerWrite.then((_) async {
       row = await withDecisionOrigin(v.storage, row);
       final ledger = '$decisionsDir/$device.jsonl';
       await v.storage.createDirectory(decisionsDir);
       await v.storage.appendBytes(ledger, utf8.encode(encodeDecisions([row])));
     });
     // One write that fails must not stop the ones after it.
-    _enrichLedgerWrite = write.catchError((_) {});
+    home.enrichLedgerWrite = write.catchError((_) {});
     return write;
   }
 }

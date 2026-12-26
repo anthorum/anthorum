@@ -1,103 +1,40 @@
 import 'package:anthorum_core/anthorum_core.dart'
     show
-        acceptLoan,
-        acceptWaitingFact,
         AddFieldStatus,
         addOntologyField,
-        adoptLegacyVaultState,
-        AgeNoMatch,
         AgentProposal,
-        applyEdits,
-        applyInferredExtensions,
         Board,
-        buildReviewPackage,
         channelKind,
-        ClassReadiness,
         countYear,
         Decision,
-        decisionsDir,
-        encodeDecisions,
-        EnrichArticleTag,
-        EnrichSkipped,
-        ensureShareOwnerId,
         equipmentUsage,
         GitHubRepoRef,
-        GroupChange,
-        groupCopies,
-        GroupCopy,
-        groupLastSentPath,
         GroupSpace,
-        HealOutcome,
-        healPreview,
-        HealRecord,
-        healRunLine,
-        healSha,
         HighlightedBook,
         InstalledModule,
-        installReview,
         LinkStatus,
-        listShareRecords,
-        loadDecisions,
-        loadEnrichLessons,
         loadLinkStatuses,
-        loadOntology,
         loanHistoryFor,
-        mayAcceptAutomatically,
         newsDeskViews,
         newsItemKind,
-        NoteOrigin,
         Ontology,
-        parseGitHubRepo,
-        parseReviewPackage,
-        peekGroupBundle,
-        pendingGroupChanges,
-        pickTargetRecords,
         picturePaths,
         picturesField,
-        proposalOrigin,
         readBoard,
-        readGroupMe,
-        readGroupSpace,
-        readMounts,
-        readShareFile,
         recapYear,
-        recordFactDecision,
         RegistryEntry,
         RepoFileMention,
-        repoNodePrefix,
         repoOfProperties,
-        resolveGroupCopy,
-        reviewerIdFromName,
-        ReviewPackageContents,
-        runClusterStep,
         runningWorkTask,
-        SharePackageContents,
-        ShareRecord,
-        shareRecordPath,
-        ShareSelect,
-        ShareSpaceRecord,
-        vaultIsFresh,
-        WaitingFact,
-        waitingFacts,
-        withDecisionOrigin,
-        withMermaidDrawings,
-        writeSampleVault,
-        writeShareRecord;
+        withMermaidDrawings;
 import 'widgets/edit_details_dialog.dart';
 import 'widgets/github_project_board.dart';
 import 'battery_mode.dart';
 import 'widgets/primary_nav.dart';
 import 'ds/page_header.dart';
 import 'review_queue.dart';
-import 'screenshot_events.dart';
-import 'review/review_store.dart';
-import 'widgets/group_sheet.dart';
 import 'group_spaces.dart';
-import 'widgets/heal_cards.dart';
-import 'widgets/agent_proposal_tile.dart';
-import 'widgets/fact_decision_tile.dart';
 import 'widgets/flashcards_screen.dart';
-import 'widgets/topic_change_tile.dart';
 
 import 'package:anthorum_core/helper_name.dart';
 
@@ -118,14 +55,12 @@ import 'dart:math' as math;
 
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/foundation.dart'
-    show TargetPlatform, compute, defaultTargetPlatform, setEquals;
+    show TargetPlatform, defaultTargetPlatform, setEquals;
 import 'package:flutter/services.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:path_provider/path_provider.dart';
-import 'package:share_plus/share_plus.dart';
 
 import 'diagnostics/app_log.dart';
-import 'error_text.dart';
 
 import 'package:typst_flutter/typst_flutter.dart';
 import 'package:anthorum_core/enrich.dart';
@@ -144,35 +79,25 @@ import 'table/typed_property.dart';
 
 import 'package:anthorum_core/values.dart';
 
-import 'widgets/pick_link_target_sheet.dart';
 import 'ds/unsaved_guard.dart';
 
 import 'package:anthorum_core/safe_file_name.dart' show safeNoteFileName;
 
-import 'screenshots_auto_send.dart';
 import 'article_jobs.dart';
-import 'web_article.dart';
-import 'web_clip_server.dart';
 import 'bibliography.dart';
 import 'thesis/paper_pages.dart';
-import 'thesis/project_bibliography.dart';
 import 'thesis/project_build.dart';
 import 'thesis/project_preview.dart';
 import 'controlled_editor.dart';
-import 'project_file_guard.dart';
 import 'editor_autocomplete.dart'
     show MentionQueryCache, pagesForPart, partSuggestions, wikiLinkPart;
-import 'enrich_ledger_retry.dart';
-import 'enrich_support.dart';
 import 'graph.dart';
-import 'atlas_views.dart';
 import 'knowledge_screen.dart';
 import 'scan/scan_camera.dart';
 import 'surfaces.dart';
 import 'scan/scan_screens.dart';
 import 'news/news_desk_actions.dart';
 
-import 'saved_searches.dart';
 import 'favorites.dart';
 import 'markdown_article_import.dart';
 import 'screenshots_host.dart';
@@ -180,7 +105,6 @@ import 'widgets/screenshot_asks.dart';
 import 'incoming_day.dart';
 import 'widgets/screenshot_strip.dart';
 import 'lab_results.dart';
-import 'bot_vault/decisions.dart';
 import 'olt/olt_cache.dart';
 import 'connectors/olt_today.dart';
 import 'mobile_share_intake.dart';
@@ -200,10 +124,8 @@ import 'widgets/processing_screen.dart';
 import 'pdf/paper_link.dart';
 import 'report.dart';
 import 'audio_note_writes.dart';
-import 'incoming_writes.dart';
 
 import 'package:pdfrx/pdfrx.dart' show PdfDocument;
-import 'graph_export.dart';
 import 'retrieval/semantic_search_controller.dart';
 import 'preview_tree.dart';
 import 'rich_editor.dart';
@@ -230,14 +152,10 @@ import 'sync_notices.dart';
 import 'vault_registry.dart';
 import 'vault_storage.dart';
 import 'widgets/start_page.dart';
-import 'widgets/anthorum_password_dialog.dart';
-import 'folder_secrets.dart';
 import 'anthorum_home.dart';
 
 import 'sample_vault.dart';
-import 'voronoi_view.dart';
 import 'ds/constants.dart';
-import 'p2p/peer_entry.dart';
 import 'date_format.dart';
 import 'widgets/entity_header.dart';
 import 'widgets/family_tree_view.dart' show isFamilyBoard;
@@ -248,7 +166,6 @@ import 'widgets/whiteboard.dart' show openWhiteboard;
 import 'github/send_issue.dart';
 import 'widgets/kind_icon_picker.dart';
 import 'widgets/enrich_review.dart';
-import 'widgets/format_fix_dialog.dart';
 
 import 'package:anthorum_core/page_format.dart';
 
@@ -256,7 +173,6 @@ import 'widgets/linked_references.dart';
 import 'widgets/entity_timeline.dart';
 import 'widgets/entity_relationships.dart';
 import 'ds/dialogs.dart';
-import 'ds/remove_asks.dart';
 import 'widgets/editor_panel.dart';
 import 'widgets/journal_feed.dart';
 import 'widgets/links_panel.dart';
@@ -270,9 +186,7 @@ import 'usage_counter.dart';
 import 'widgets/year_recap_page.dart';
 import 'ds/app_empty_state.dart';
 import 'ds/app_sheet.dart';
-import 'widgets/slm_card.dart';
 import 'ds/app_tile.dart';
-import 'ds/guarded.dart';
 import 'ds/progress_dialog.dart';
 import 'ds/snack.dart';
 import 'desktop_updater.dart' as updater;
@@ -280,10 +194,8 @@ import 'android_updater.dart' as apk_updater;
 import 'widgets/sync_dashboard.dart';
 import 'widgets/idea_hub.dart';
 import 'widgets/vaults_sheet.dart';
-import 'widgets/share_sheets.dart';
 import 'share_spaces.dart';
 import 'open_requests.dart';
-import 'p2p/live_share.dart' show LiveShareStatus, dropPickExtensions;
 
 import 'widgets/work_surface.dart';
 import 'widgets/boards_tab.dart' show BoardsTabController;
@@ -297,10 +209,8 @@ import 'widgets/task_remove.dart';
 import 'widgets/virtual_plain_editor.dart';
 import 'workspace_controller.dart';
 import 'atlas.dart';
-import 'widgets/atlas_bar.dart';
 import 'widgets/compact_date_title.dart';
 import 'desktop.dart';
-import 'widgets/proposed_entities.dart';
 import 'app_mobile/home_flow.dart';
 import 'app_mobile/note_text.dart';
 import 'app_mobile/audio_flow.dart';
@@ -335,6 +245,22 @@ import 'app_mobile/share_flow.dart';
 
 import 'app_mobile/p2p_flow.dart';
 
+import 'app_mobile/enrich_flow.dart';
+
+import 'app_mobile/incoming_flow.dart';
+
+import 'app_mobile/graph_flow.dart';
+import 'retrieval/hybrid_search.dart' show ChunkCitation;
+import 'app_mobile/knowledge_flow.dart';
+
+import 'app_mobile/web_save_flow.dart';
+
+import 'app_mobile/vault_lifecycle.dart';
+
+import 'app_mobile/shares_flow.dart';
+
+import 'app_mobile/group_flow.dart';
+
 export 'app_mobile/note_text.dart';
 export 'app_version.dart';
 export 'date_format.dart';
@@ -343,16 +269,8 @@ export 'widgets/work_surface.dart'
     show TodayPage, continueReadingEligible, isTaskInTodayAgenda, isTaskOverdue;
 
 part 'app_mobile/home_host.dart';
-part 'app_mobile/enrich_flow.dart';
-part 'app_mobile/incoming_flow.dart';
-part 'app_mobile/vault_lifecycle.dart';
-part 'app_mobile/knowledge_flow.dart';
 part 'app_mobile/navigation_flow.dart';
-part 'app_mobile/graph_flow.dart';
 part 'app_mobile/home_panes.dart';
-part 'app_mobile/shares_flow.dart';
-part 'app_mobile/group_flow.dart';
-part 'app_mobile/web_save_flow.dart';
 
 String? _equipmentLoanSummary(VaultIndex index, String equipmentId) {
   final usage = equipmentUsage(index)[equipmentId];
@@ -468,6 +386,14 @@ class HomeScreen extends StatefulWidget {
 
 class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   late final _host = _HomeHost(this);
+  late final _group = GroupFlow(_host);
+  late final _shares = SharesFlow(_host);
+  late final _vaults = VaultLifecycleFlow(_host);
+  late final _webSave = WebSaveFlow(_host);
+  late final _knowledge = KnowledgeFlow(_host);
+  late final _graph = GraphFlow(_host);
+  late final _incoming = IncomingFlow(_host);
+  late final _enrich = EnrichFlow(_host);
   late final _p2p = P2pFlow(_host);
   late final _documents = DocumentFlow(_host);
   late final _addToNote = AddToNoteFlow(_host);
@@ -506,8 +432,6 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   Future<void>? _databaseCloseFuture;
   final _mentionQueryCache = MentionQueryCache();
   final _actionableSidecars = ActionableSidecarSummary();
-  final _screenshotEventsSeen = <(Vault, String)>{};
-  bool _addingScreenshotEvents = false;
   final Set<String> _reservedTaskIds = {};
 
   late final _csvRowCounts = CsvRowCounts(() {
@@ -530,7 +454,6 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   late final WorkspaceController workspace;
   bool _inFront = true;
 
-  final _shareTurns = LiveShareTurns();
   // Launch lands in the journal editor with today's file open.
   String mode = 'normal';
 
@@ -582,48 +505,6 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   /// the Share as PDF item in the page's ⋮ menu.
   @visibleForTesting
   Future<void> sharePdfForTesting() => _share.sharePdf();
-  // Map, lens and filters of the graph pane (see graph_flow.dart).
-  AtlasState _atlas = const AtlasState();
-  List<AtlasView>? _atlasViews;
-
-  /// Documents and mounted space names of the open vault, for the graph's
-  /// Scope filter (PG.1); loaded with the saved views.
-  List<({String label, String root})> _atlasDocuments = const [];
-  Map<String, String> _atlasSpaceNames = const {};
-  Vault? _atlasViewsVault;
-  (Object, VaultIndex)? _atlasIndexMemo;
-  (int, ({Map<String, int> kinds, Map<NoteOrigin, int> origins}))?
-  _atlasCountsMemo;
-  String? _graphSelectedPath;
-  // Concept/note path the local graph is rooted at when expanded from the map.
-  String? _graphFocusPath;
-
-  final _graphCache =
-      <
-        ({
-          int revision,
-          int pendingRevision,
-          String mode,
-          int filter,
-          String? focus,
-          String? current,
-        }),
-        _AtlasGraph
-      >{};
-  int _graphCacheRevision = -1;
-
-  /// The cached review-status enrich decision behind a proposed graph edge.
-  EnrichDecision? _pendingEnrichDecision(String from, String to) {
-    final view = _enrichDecisions;
-    if (view == null || view.$1 != from) return null;
-    for (final decision in view.$2.decisions) {
-      if (decision.status == EnrichStatus.review &&
-          decision.target?.path == to) {
-        return decision;
-      }
-    }
-    return null;
-  }
 
   int primaryDestination = 0;
   Surface _libraryTab = Surface.libraryNotes;
@@ -665,7 +546,8 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   double _swipeDx = 0;
 
   @visibleForTesting
-  Future<void> connectStartForTesting(StartWay way) => _connectStart(way);
+  Future<void> connectStartForTesting(StartWay way) =>
+      _vaults.connectStart(way);
 
   @visibleForTesting
   Future<void> openReferenceForTesting(String source) =>
@@ -679,8 +561,8 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
 
   @visibleForTesting
   void resetGraphForTesting() {
-    _atlas = const AtlasState();
-    _graphFocusPath = null;
+    _graph.atlas = const AtlasState();
+    _graph.graphFocusPath = null;
   }
 
   @visibleForTesting
@@ -781,7 +663,10 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     });
     if (previous.knowledge case final view?) {
       unawaited(
-        _showKnowledge(initialView: view, initialQuery: previous.searchQuery),
+        _knowledge.showKnowledge(
+          initialView: view,
+          initialQuery: previous.searchQuery,
+        ),
       );
     }
     if (previous.note case final path? when path != note) {
@@ -790,7 +675,6 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     if (previous.board case final board?) _openBoardScreen(context, board);
   }
 
-  String? selectedTag;
   VaultRegistry? vaultRegistry;
   final taskScheduler = TaskScheduler();
   Timer? _previewDebounceTimer;
@@ -874,7 +758,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
       (source) => unlinkRefNote(source, target.id),
     );
     if (!saved) return;
-    await _appendEnrichLedger(v, enrichFeedbackDir, device, [
+    await _enrich.appendEnrichLedger(v, enrichFeedbackDir, device, [
       EnrichFeedback(
         surface: link,
         entity: target.id,
@@ -967,11 +851,6 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   bool _handlingShare = false;
   List<ArticleJob> _articleJobs = const [];
 
-  /// Save from the web: the browser button's server, and when each queued
-  /// page was last tried.
-  Future<WebClipServer?>? _webClipServer;
-  final _pageTries = <String, ({DateTime at, int failed})>{};
-  bool _savingPages = false;
   final _processingJobs = ProcessingJobs();
   int _articleJobsGeneration = 0;
   (Vault?, bool, int)? _jobsRevision;
@@ -998,7 +877,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
             jobs,
           ),
         );
-        unawaited(_saveQueuedPages(currentVault, jobs));
+        unawaited(_webSave.saveQueuedPages(currentVault, jobs));
       }
     } catch (error, stack) {
       _failed('read the saved links that wait', error, stack);
@@ -1043,7 +922,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
         final bytes = await File(path).readAsBytes();
         if (!mounted) return;
         if (looksLikeShareFile(path, bytes)) {
-          await _openSharedBytes(bytes);
+          await _shares.openSharedBytes(bytes);
         } else {
           showSnack(context, 'Anthorum opens .anthorumshare files only');
         }
@@ -1090,7 +969,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
           final bytes = await File(path).readAsBytes();
           if (looksLikeShareFile(data['name'] ?? path, bytes)) {
             _keptShare = null;
-            await _openSharedBytes(bytes);
+            await _shares.openSharedBytes(bytes);
             continue;
           }
           if (!mounted || vault == null) break;
@@ -1157,9 +1036,9 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
         // Another vault opened meanwhile: ask again, for that one.
         if (!mounted || !identical(vault, targetVault)) continue;
         if (choice == 'article' && article != null) {
-          await article.enqueue(targetVault.storage, device: _webSaver);
+          await article.enqueue(targetVault.storage, device: _webSave.webSaver);
           _processingJobWritten(targetVault, article.path);
-          if (mounted) _showPageQueued();
+          if (mounted) _webSave.showPageQueued();
         } else if (choice == 'audio' && path != null) {
           await _audio.saveSharedAudio(
             File(path),
@@ -1213,27 +1092,6 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     }
   }
 
-  /// Last (vault, note, index revision) enrichment ran for, the vault whose
-  /// recent days got their blocks, and the open day's decisions.
-  Object? _enrichRevision;
-  (Vault, int, DateTime, EnrichMemory)? _enrichMemoryCache;
-  final _enrichMemo = <String, (Object, _EnrichView)>{};
-  (String, _EnrichView)? _enrichDecisions;
-
-  /// The latest health report, loaded at most every 10 minutes per vault.
-  List<HealthFinding> _healthFindings = const [];
-  Object? _healthFindingsVault;
-  DateTime? _healthFindingsAt;
-  final _enrichAnswers = OneAnswerAtATime();
-  final _enrichShown = <(Vault, String, String, String)>{};
-  EnrichSkipped _enrichSkipped = EnrichSkipped();
-  Vault? _enrichSkippedVault;
-  Future<void>? _enrichSkippedLoad;
-  int _enrichSkippedGeneration = 0;
-  Future<void> _enrichSkippedWrite = Future.value();
-  Future<void> _enrichLedgerWrite = Future.value();
-  final _enrichRetry = EnrichLedgerRetry();
-
   /// The page as a PDF; a test puts its own compiler here.
   Future<Uint8List> _compilePdf({
     required String source,
@@ -1258,7 +1116,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
 
   Future<void> _startupOpen() async {
     try {
-      await (widget.startup ?? _open)();
+      await (widget.startup ?? _vaults.open)();
     } finally {
       if (!_vaultOpened.isCompleted) _vaultOpened.complete();
       if (mounted) {
@@ -1408,7 +1266,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     workspace.thisDevice = () =>
         (name: P2pNode.instance.deviceName, nodeId: P2pNode.instance.nodeId);
     workspace.enabledExtensions
-      ..addListener(_updateWebClipServer)
+      ..addListener(_webSave.updateWebClipServer)
       ..addListener(_oltSwitched);
     kindRegistry.addListener(_kindRegistryChanged);
     labResultsNotifier.addListener(_kindRegistryChanged);
@@ -1476,9 +1334,9 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     _plainHistoryRevision.dispose();
     _shareChannel.setMethodCallHandler(null);
     unawaited(_openRequests?.cancel());
-    unawaited(_webClipServer?.then((server) => server?.close()));
+    unawaited(_webSave.webClipServer?.then((server) => server?.close()));
     workspace.enabledExtensions
-      ..removeListener(_updateWebClipServer)
+      ..removeListener(_webSave.updateWebClipServer)
       ..removeListener(_oltSwitched);
     _olt.dispose();
     _previewDebounceTimer?.cancel();
@@ -1666,9 +1524,9 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
       unawaited(_refreshArticleJobs());
     }
     if (index != null) {
-      _queueEnrichRefresh();
+      _enrich.queueEnrichRefresh();
       _articleLinks.queueArticleRelink();
-      unawaited(_addScreenshotEvents());
+      unawaited(_incoming.addScreenshotEvents());
       unawaited(_reading.logNewArticles());
     }
     // While a vault is open the phone tells of a new share by itself.
@@ -2527,11 +2385,11 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   /// The fixes the last check offers for the open page [path], worked out
   /// again only when its text or the findings changed.
   List<PageFormatFinding> _formatFixesOf(String path) {
-    final key = (path, workspace.source, _healthFindings);
+    final key = (path, workspace.source, _enrich.healthFindings);
     if (_formatFixesKey == key) return _formatFixesMemo;
     _formatFixesKey = key;
     return _formatFixesMemo = [
-      for (final finding in _healthFindings)
+      for (final finding in _enrich.healthFindings)
         if (finding.path == path &&
             finding.format?.fix != null &&
             applyPageFix(workspace.source, finding.format!) != null)
@@ -2542,7 +2400,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   Object? _formatFixesKey;
   List<PageFormatFinding> _formatFixesMemo = const [];
 
-  List<EnrichLineCard> _enrichCardsOf(_EnrichView view) {
+  List<EnrichLineCard> _enrichCardsOf(EnrichView view) {
     if (identical(_enrichCardsView, view)) return _enrichCardsMemo;
     _enrichCardsView = view;
     return _enrichCardsMemo = enrichLineCards(
@@ -2553,7 +2411,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     );
   }
 
-  _EnrichView? _enrichCardsView;
+  EnrichView? _enrichCardsView;
   List<EnrichLineCard> _enrichCardsMemo = const [];
 
   @override
@@ -2675,33 +2533,33 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
         activeVaultId: registry?.activeId,
         onAddVault: () {
           act();
-          if (vaultRegistry != null) unawaited(_pickVault());
+          if (vaultRegistry != null) unawaited(_vaults.pickVault());
         },
         onSwitchVault: (entry) {
           act();
-          unawaited(_switchVault(entry));
+          unawaited(_vaults.switchVault(entry));
         },
         onForgetVault: (entry) {
           act();
-          unawaited(_forgetVault(entry));
+          unawaited(_vaults.forgetVault(entry));
         },
         onDeleteVault: (entry) {
           act();
-          unawaited(_deleteVault(entry));
+          unawaited(_vaults.deleteVault(entry));
         },
         onMoveToAppStorage: Platform.isAndroid
             ? (entry) {
                 act();
-                unawaited(_moveVaultToAppStorage(entry));
+                unawaited(_vaults.moveVaultToAppStorage(entry));
               }
             : null,
         onOpenSharedFile: () {
           act();
-          unawaited(_openSharedFile());
+          unawaited(_shares.openSharedFile());
         },
         onNewGroupSpace: () {
           act();
-          unawaited(_newGroupSpace());
+          unawaited(_group.newGroupSpace());
         },
         onOpenSample:
             registry == null ||
@@ -2710,7 +2568,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
             ? null
             : () {
                 act();
-                unawaited(_openSampleVault());
+                unawaited(_vaults.openSampleVault());
               },
         sharedSubtitles: {
           for (final e in shared.entries) e.key: sharedSpaceSubtitle(e.value),
@@ -3018,7 +2876,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   Future<void> _selectDestination(int destination, {Surface? tab}) async {
     final place = placeOf(destination);
     if (place == kSearchPlace) {
-      await _showKnowledge();
+      await _knowledge.showKnowledge();
       return;
     }
     if (place == kMorePlace || !mounted) return;
@@ -3395,7 +3253,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
       case _ShellAction.processing:
         await _showProcessing();
       case _ShellAction.review:
-        await _showEnrichIncoming();
+        await _enrich.showEnrichIncoming();
     }
   }
 
@@ -3664,14 +3522,14 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
             const Text('No pages are open'),
             const SizedBox(height: kSpace12),
             FilledButton(
-              onPressed: () => unawaited(_open()),
+              onPressed: () => unawaited(_vaults.open()),
               child: const Text('Open pages'),
             ),
           ],
         ),
       ),
       'library' => _libraryShown = _libraryPane(v, communities),
-      'graph' => _graphPane(index, current),
+      'graph' => _graph.graphPane(index, current),
       'database' when _databaseController != null => SafeArea(
         bottom: false,
         child: DatabaseScreen(
@@ -3927,7 +3785,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
         ],
       );
     }
-    final enrichDay = _enrichDecisions;
+    final enrichDay = _enrich.enrichDecisions;
     final enrichView = mode == 'normal' && enrichDay?.$1 == current
         ? enrichDay?.$2
         : null;
@@ -3939,7 +3797,9 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
         : _enrichCardsOf(enrichView)
               .where(
                 (card) =>
-                    !(_enrichSkipped.notes[current]?.contains(card.key) ??
+                    !(_enrich.enrichSkipped.notes[current]?.contains(
+                          card.key,
+                        ) ??
                         false),
               )
               .length;
