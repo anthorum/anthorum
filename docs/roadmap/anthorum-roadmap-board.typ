@@ -1362,6 +1362,13 @@ This is the one list of planned work. Every planned task is on it, under its goa
   tags: ("g1",),
 )
 
+#tylog.task(
+  id: "AUD.45.55",
+  text: "In an unlocked table the enlarge icon does not cover the header of a narrow last column (seen on the Mac,...",
+  status: "todo",
+  tags: ("g1",),
+)
+
 == G2 Plan in the app
 
 #tylog.task(
