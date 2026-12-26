@@ -1,5 +1,3 @@
-import 'dart:async';
-
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -420,46 +418,5 @@ void main() {
       await tester.pumpAndSettle();
       expect(await outsideResult, isNull);
     });
-  });
-
-  testWidgets('opens with the cached notes while the full list loads (AU.5)', (
-    tester,
-  ) async {
-    final pending = Completer<List<NoteRef>?>();
-    await tester.pumpWidget(
-      MaterialApp(
-        home: Scaffold(
-          body: NotePickerSheet(
-            notes: [notes.first],
-            pendingNotes: pending.future,
-            createLabel: 'Create note',
-          ),
-        ),
-      ),
-    );
-    expect(find.text('ESP32'), findsOneWidget);
-    expect(find.byKey(const ValueKey('note-picker-loading')), findsOneWidget);
-
-    pending.complete(notes);
-    await tester.pump();
-    expect(find.text('Home Assistant'), findsOneWidget);
-    expect(find.text('Godot'), findsOneWidget);
-    expect(find.byKey(const ValueKey('note-picker-loading')), findsNothing);
-  });
-
-  testWidgets('a failed or null load keeps the cached notes', (tester) async {
-    await tester.pumpWidget(
-      MaterialApp(
-        home: Scaffold(
-          body: NotePickerSheet(
-            notes: notes,
-            pendingNotes: Future<List<NoteRef>?>.value(null),
-          ),
-        ),
-      ),
-    );
-    await tester.pump();
-    expect(find.text('Godot'), findsOneWidget);
-    expect(find.byKey(const ValueKey('note-picker-loading')), findsNothing);
   });
 }

@@ -25,6 +25,7 @@ their history is in the commit log and the GitHub release notes.
 
 ### Fixed
 
+- The Library finds everything that Search finds, also a page saved a moment ago. Lists for choosing a page open complete at once.
 - Search and the Library find words with or without accents: "acao" finds "Ação". They also find a page by its file name.
 - Search puts a short page about a word before a long day that mentions it often.
 - Sync: two devices whose Nextcloud address differs only by a "/" at the end no longer send one small settings file back and forth at every sync.

@@ -829,7 +829,6 @@ void main() {
                   sourceId: value.sourceId,
                   sourceLocator: value.sourceLocator,
                   sourceTitle: value.sourceTitle,
-                  pathsById: const {},
                   locatorsById: const {},
                   titlesByPath: const {'articles/source.typ': 'Source article'},
                 );
