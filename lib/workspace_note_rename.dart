@@ -14,6 +14,72 @@ class RenameNoteResult {
   bool get succeeded => failure == null;
 }
 
+/// What a rename still has to do when the app is closed in the middle of it.
+/// The file is there from before the first change until the last link is
+/// written, and [_NoteRename._finishRenamedFiles] reads it at the next start.
+typedef _RenameRecord = ({
+  String path,
+  String newPath,
+  String id,
+  String oldTitle,
+  String title,
+
+  /// Every name that meant the page, and those that no longer do.
+  List<String> targets,
+  List<String> followed,
+  List<String> referrers,
+});
+
+const _renameRecords = '.anthorum/renames';
+
+String _encodeRename(_RenameRecord record) => jsonEncode({
+  'path': record.path,
+  'newPath': record.newPath,
+  'id': record.id,
+  'oldTitle': record.oldTitle,
+  'title': record.title,
+  'targets': record.targets,
+  'followed': record.followed,
+  'referrers': record.referrers,
+});
+
+/// Null for a damaged file.
+_RenameRecord? _decodeRename(String text) {
+  try {
+    final json = jsonDecode(text) as Map;
+    List<String> names(String key) => (json[key] as List).cast<String>();
+    return (
+      path: json['path'] as String,
+      newPath: json['newPath'] as String,
+      id: json['id'] as String,
+      oldTitle: json['oldTitle'] as String,
+      title: json['title'] as String,
+      targets: [...names('targets')],
+      followed: [...names('followed')],
+      referrers: [...names('referrers')],
+    );
+  } on Object catch (_) {
+    return null;
+  }
+}
+
+String _withTitle(String path, String text, String title) {
+  final metadata = scanNote(path, text);
+  return replaceNoteHeader(
+    text,
+    NoteMetadataDraft(
+      id: metadata.id,
+      title: title,
+      kind: metadata.kind,
+      project: metadata.project,
+      date: metadata.date,
+      tags: metadata.tags,
+      aliases: metadata.aliases,
+      properties: metadata.properties,
+    ),
+  );
+}
+
 extension _NoteRename on WorkspaceController {
   Future<RenameNoteResult> _renameNote(String path, String newTitle) async {
     final title = newTitle.trim();
@@ -73,6 +139,19 @@ extension _NoteRename on WorkspaceController {
     // The editor buffer can contain references absent from the disk index.
     if (note case final openPath?) referrers.add(openPath);
     referrers.remove(path);
+    final _RenameRecord record = (
+      path: path,
+      newPath: newPath,
+      id: oldNote.id,
+      oldTitle: oldNote.title,
+      title: title,
+      targets: [...targets],
+      // An alias still resolves after the rename: links written with it stay.
+      followed: [...targets.difference(oldNote.aliases.toSet())],
+      referrers: [...referrers],
+    );
+    final recordPath =
+        '$_renameRecords/${DateTime.now().microsecondsSinceEpoch}.json';
     var result = const RenameNoteResult.failure(
       RenameNoteFailure.unavailable,
       'The vault changed.',
@@ -89,6 +168,7 @@ extension _NoteRename on WorkspaceController {
           return false;
         }
         if (!_owns(opened, generation)) return false;
+        await opened.storage.writeText(recordPath, _encodeRename(record));
         // The old file goes only while it still holds what was read: another
         // program or a sync can write to it at any moment of the rename.
         String current;
@@ -109,20 +189,7 @@ extension _NoteRename on WorkspaceController {
               onDisk.trim().isNotEmpty &&
               !(_knownOnDisk[path]?.contains(onDisk) ?? false) &&
               !_liveOwns(path, onDisk);
-          final metadata = scanNote(path, current);
-          updated = replaceNoteHeader(
-            current,
-            NoteMetadataDraft(
-              id: metadata.id,
-              title: title,
-              kind: metadata.kind,
-              project: metadata.project,
-              date: metadata.date,
-              tags: metadata.tags,
-              aliases: metadata.aliases,
-              properties: metadata.properties,
-            ),
-          );
+          updated = _withTitle(path, current, title);
           try {
             // Preserve edits typed while the durable write was in flight.
             await _persistNote(
@@ -179,32 +246,12 @@ extension _NoteRename on WorkspaceController {
         notifyListeners();
         return true;
       });
-      if (!result.succeeded) return result;
-      // Before the links: if rewriting them stops, the old ones still open.
-      final oldStem = pageStem(path);
-      final newStem = pageStem(newPath);
-      final rows = <Decision>[];
-      final now = DateTime.now().toIso8601String();
-      for (final (oldTarget, newTarget) in {
-        (oldNote.title, title),
-        (oldStem, newStem),
-      }) {
-        if (oldTarget.isEmpty || oldTarget == newTarget) continue;
-        rows.add(
-          Decision(
-            at: now,
-            device: deviceId ?? 'unknown',
-            item: oldTarget,
-            source: redirectDecisionSource,
-            action: 'accepted',
-            target: oldNote.id,
-            context: 'rename',
-          ),
-        );
+      if (!result.succeeded) {
+        if (_owns(opened, generation)) await opened.storage.delete(recordPath);
+        return result;
       }
-      await _appendDecisions(opened, rows);
-      // An alias still resolves after the rename: links written with it stay.
-      final followed = targets.difference(oldNote.aliases.toSet());
+      // Before the links: if rewriting them stops, the old ones still open.
+      await _redirectOldNames(opened, record, title, const {});
       for (final other in referrers) {
         if (!_owns(opened, generation)) {
           return const RenameNoteResult.failure(
@@ -212,20 +259,11 @@ extension _NoteRename on WorkspaceController {
             'The vault changed.',
           );
         }
-        if (!await mutateNote(
-          other,
-          (text) => retargetLinks(
-            _renameReferences(text, targets, oldNote.title, title),
-            links: {for (final t in followed) t: title},
-            plain: oldNote.id.isEmpty
-                ? const {}
-                : {for (final t in followed) t: oldNote.id},
-            plainKeys: const {'part_of'},
-          ),
-        )) {
+        if (!await _followRename(other, record, title)) {
           throw StateError('Could not update references in $other');
         }
       }
+      await opened.storage.delete(recordPath);
       return result;
     } catch (error) {
       return RenameNoteResult.failure(
@@ -237,6 +275,181 @@ extension _NoteRename on WorkspaceController {
         unawaited(refreshIndex(always: true));
       }
     }
+  }
+
+  /// Old names open the page from now on; [known] are those that do already.
+  Future<void> _redirectOldNames(
+    Vault opened,
+    _RenameRecord record,
+    String title,
+    Map<String, String> known,
+  ) {
+    final now = DateTime.now().toIso8601String();
+    return _appendDecisions(opened, [
+      for (final (oldTarget, newTarget) in {
+        (record.oldTitle, title),
+        (pageStem(record.path), pageStem(record.newPath)),
+      })
+        if (oldTarget.isNotEmpty &&
+            oldTarget != newTarget &&
+            (known[oldTarget] ?? '') != record.id)
+          Decision(
+            at: now,
+            device: deviceId ?? 'unknown',
+            item: oldTarget,
+            source: redirectDecisionSource,
+            action: 'accepted',
+            target: record.id,
+            context: 'rename',
+          ),
+    ]);
+  }
+
+  /// Gives the links in the page [other] the new [title].
+  Future<bool> _followRename(
+    String other,
+    _RenameRecord record,
+    String title, {
+    Set<String> except = const {},
+  }) {
+    final followed = record.followed.where((t) => !except.contains(t));
+    return mutateNote(
+      other,
+      (text) => retargetLinks(
+        _renameReferences(
+          text,
+          record.targets.toSet().difference(except),
+          record.oldTitle,
+          title,
+        ),
+        links: {for (final t in followed) t: title},
+        plain: record.id.isEmpty
+            ? const {}
+            : {for (final t in followed) t: record.id},
+        plainKeys: const {'part_of'},
+      ),
+    );
+  }
+
+  /// Works through the renames that a closed app left half done: [work] says
+  /// whether nothing of one is left to do.
+  Future<void> _eachLeftRename(
+    Vault opened,
+    int generation,
+    Future<bool> Function(_RenameRecord record) work,
+  ) async {
+    final List<VaultStorageEntry> left;
+    try {
+      left = await opened.storage.list(path: _renameRecords);
+    } on Object catch (_) {
+      return; // Read again at the next start.
+    }
+    for (final entry in left..sort((a, b) => a.path.compareTo(b.path))) {
+      if (entry.isDirectory || !entry.path.endsWith('.json')) continue;
+      if (!_owns(opened, generation)) return;
+      try {
+        final record = _decodeRename(await opened.storage.readText(entry.path));
+        if (record == null || await work(record)) {
+          await opened.storage.delete(entry.path);
+        }
+      } on Object catch (error) {
+        debugPrint('Rename in ${entry.path} waits: $error');
+      }
+    }
+  }
+
+  /// The first half, before the pages are read: closed between writing the new
+  /// file and deleting the old one, the page is there twice, and the index
+  /// pass would give one of them an id of its own.
+  Future<void> _finishRenamedFiles(Vault opened, int generation) =>
+      _eachLeftRename(opened, generation, (record) async {
+        final path = record.path;
+        final storage = opened.storage;
+        if (record.newPath == path || !await storage.exists(path)) return false;
+        final old = await storage.readText(path);
+        if (scanNote(path, old).id != record.id) return false;
+        // The new file was never written, or the old one was changed since:
+        // then both stay, and the person decides.
+        if (!await storage.exists(record.newPath) ||
+            _withTitle(path, old, record.title) !=
+                await storage.readText(record.newPath)) {
+          return true;
+        }
+        await _persistNote(opened, path, null, over: old);
+        opened.restoreWriteMarkers(path, stale: true, pendingSync: true);
+        return false;
+      });
+
+  /// The second half, with the index of this start: the links.
+  Future<void> _finishRenamedLinks(Vault opened, int generation) =>
+      _eachLeftRename(
+        opened,
+        generation,
+        (record) => _followLeftRename(opened, generation, record),
+      );
+
+  Future<bool> _followLeftRename(
+    Vault opened,
+    int generation,
+    _RenameRecord record,
+  ) async {
+    final (
+      :newPath,
+      :id,
+      path: _,
+      :oldTitle,
+      title: _,
+      targets: _,
+      followed: _,
+      :referrers,
+    ) = record;
+    final notes = index?.notes;
+    if (notes == null) return false;
+    final renamed = await opened.storage.exists(newPath)
+        ? scanNote(newPath, await opened.storage.readText(newPath))
+        : null;
+    // It can have been renamed once more since: the links get today's title.
+    final now = renamed?.id == id
+        ? renamed
+        : id.isEmpty
+        ? null
+        : notes.where((note) => note.id == id).firstOrNull;
+    if (now == null || now.title == oldTitle) return true;
+    await _redirectOldNames(
+      opened,
+      record,
+      now.title,
+      await loadRedirects(opened.storage),
+    );
+    // A page made since with one of the old names owns the links to it.
+    final names = {
+      for (final other in notes)
+        if (other.path != newPath && (id.isEmpty || other.id != id))
+          for (final name in [
+            other.title,
+            pageStem(other.path),
+            ...other.aliases,
+          ])
+            name.toLowerCase(),
+    };
+    final except = {
+      for (final target in record.targets)
+        if (names.contains(target.toLowerCase())) target,
+    };
+    var done = true;
+    for (final other in referrers) {
+      if (!_owns(opened, generation)) return false;
+      if (other.startsWith('ext/') || !await opened.storage.exists(other)) {
+        continue;
+      }
+      try {
+        done &= await _followRename(other, record, now.title, except: except);
+      } on Object catch (error) {
+        debugPrint('Links to ${now.title} in $other wait: $error');
+        done = false;
+      }
+    }
+    return done;
   }
 }
 

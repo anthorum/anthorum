@@ -294,7 +294,9 @@ class SyncFlow extends HomeFlow<SyncHost> {
     },
   );
 
-  String _conflictOtherSide(SyncConflict conflict) => conflict.local
+  String _conflictOtherSide(SyncConflict conflict) => conflict.unsaved
+      ? 'your unsaved copy'
+      : conflict.local
       ? 'another app or device'
       : _conflictRemoteName(conflict.peerId);
 

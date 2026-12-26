@@ -409,16 +409,36 @@ void main() {
         expect(unsaved().listSync(), isEmpty);
       });
 
-      test('a page changed meanwhile makes a conflict', () async {
-        final path = await closedWhileWaiting();
-        await File(
-          '${root.path}/$path',
-        ).writeAsString(_note('today', 'from the other device'));
-        await startAgain();
-        expect(controller.syncConflicts, hasLength(1));
-        expect(controller.source, contains('the last word'));
-        expect(unsaved().listSync(), isEmpty);
-      });
+      test(
+        'a page changed meanwhile stays, the typed text is a conflict',
+        () async {
+          final path = await closedWhileWaiting();
+          await File(
+            '${root.path}/$path',
+          ).writeAsString(_note('today', 'from the other device'));
+          final newer = await File('${root.path}/$path').readAsString();
+          await startAgain();
+          expect(controller.source, newer);
+          expect(await File('${root.path}/$path').readAsString(), newer);
+          final conflict = controller.syncConflicts.single;
+          expect(conflict.unsaved, isTrue);
+          expect(
+            await controller.vault!.storage.readText(conflict.remoteSnapshot!),
+            contains('the last word'),
+          );
+          expect(unsaved().listSync(), isEmpty);
+          // The typed text can still be chosen.
+          await controller.resolveConflict(
+            conflict,
+            SyncConflictResolution.keepRemote,
+          );
+          expect(
+            await File('${root.path}/$path').readAsString(),
+            contains('the last word'),
+          );
+          expect(controller.syncConflicts, isEmpty);
+        },
+      );
 
       test('a second change keeps the first one in the conflict', () async {
         await open();

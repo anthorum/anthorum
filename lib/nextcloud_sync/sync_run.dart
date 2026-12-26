@@ -614,7 +614,8 @@ class _SyncRun {
         canSkipLocalScan &&
         !vault.hasPendingSyncWrites &&
         !pushRaced &&
-        scannedListing == null;
+        scannedListing == null &&
+        !listsOtherCapitals;
     if (skippedLocalScan) {
       localEntries = {
         for (final entry in syncState.entries)
@@ -675,6 +676,7 @@ class _SyncRun {
       for (final conflict in await loadSyncConflicts(vault))
         nfcPath(conflict.path),
     };
+    await matchCapitals(conflicted);
     renameDetection = deferredLocalPaths.isNotEmpty
         ? const _RenameDetection(
             decisions: [],
@@ -691,7 +693,7 @@ class _SyncRun {
             onRenamed: (path, {required incoming}) =>
                 moved(path, SyncChangeKind.renamed, incoming: incoming),
           );
-    renamed = renameDetection.decisions.length;
+    renamed += renameDetection.decisions.length;
     decisions.addAll(renameDetection.decisions);
     // ponytail: proportional guard against a flaky DocumentsProvider dropping
     // listing entries; threshold max(10, 25%), add a confirmation flow if it

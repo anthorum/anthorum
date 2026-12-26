@@ -872,20 +872,27 @@ class VaultDavServer {
     // On a Mac or Windows disk two spellings can be one file.
     final maybeSame =
         nfcPath(destination).toLowerCase() == nfcPath(path).toLowerCase();
+    final respelled =
+        existing != null && maybeSame && await _oneFile(path, destination);
     if (existing != null &&
+        !respelled &&
         (!overwrite || maybeSame || !await _keepReplaced(request, existing))) {
       response.statusCode = HttpStatus.preconditionFailed;
       return;
     }
-    // ponytail: copy + delete; VaultStorage has no rename, and a crash in
-    // between leaves both copies, which the next sync pass reconciles.
-    final bytes = await storage.readBytes(path);
-    final slash = destination.lastIndexOf('/');
-    if (slash > 0) {
-      await storage.createDirectory(destination.substring(0, slash));
+    if (respelled) {
+      await storage.respell(path, destination);
+    } else {
+      // ponytail: copy + delete; a crash in between leaves both copies, which
+      // the next sync pass reconciles.
+      final bytes = await storage.readBytes(path);
+      final slash = destination.lastIndexOf('/');
+      if (slash > 0) {
+        await storage.createDirectory(destination.substring(0, slash));
+      }
+      await storage.writeBytes(destination, bytes);
+      await storage.delete(path);
     }
-    await storage.writeBytes(destination, bytes);
-    await storage.delete(path);
     onWritten?.call(path);
     onWritten?.call(destination);
     onServed?.call(_user(request) ?? '', destination, SyncChangeKind.renamed);
@@ -898,13 +905,27 @@ class VaultDavServer {
         moved?.modified,
         fetched: false,
       );
-    response.statusCode = existing == null
+    response.statusCode = existing == null || respelled
         ? HttpStatus.created
         : HttpStatus.noContent;
     if (moved != null) {
       _written[(_user(request) ?? '', destination)] = _etag(moved);
       response.headers.set(HttpHeaders.etagHeader, _etag(moved));
     }
+  }
+
+  /// Whether two names in one folder that differ in capitals are one file on
+  /// this disk: only one of them is listed then.
+  Future<bool> _oneFile(String path, String other) async {
+    final slash = path.lastIndexOf('/');
+    if (!other.startsWith(path.substring(0, slash + 1))) return false;
+    final names = {
+      for (final entry in await storage.list(
+        path: slash < 0 ? '' : path.substring(0, slash),
+      ))
+        nfcPath(entry.path),
+    };
+    return !(names.contains(nfcPath(path)) && names.contains(nfcPath(other)));
   }
 }
 

@@ -454,7 +454,7 @@ extension _WorkspaceSync on WorkspaceController {
           '$vaultName · ${config.isPeer ? 'Preparing sync…' : 'Preparing Nextcloud sync…'}',
         );
       }
-      final syncedNote = note;
+      var syncedNote = note;
       final sourceBeforeSync = syncedNote == null ? null : source;
       final revisionBeforeSync = editRevision;
       var syncChangedNote = false;
@@ -504,6 +504,11 @@ extension _WorkspaceSync on WorkspaceController {
         canReplaceLocal: (path) =>
             path != syncedNote ||
             (revisionBeforeSync == editRevision && !dirty),
+        onRespelled: (from, to) {
+          if (!_owns(opened, generation)) return;
+          if (syncedNote == from) syncedNote = to;
+          _followSpelling(from, to);
+        },
         onLocalContentChanged: (path) {
           localContentChanged = true;
           if (path == syncedNote) syncChangedNote = true;
@@ -543,10 +548,11 @@ extension _WorkspaceSync on WorkspaceController {
         await revisionPublisher.acknowledge(materializedRevisionIds);
       }
       var concurrentConflict = false;
-      if (syncedNote != null && syncedNote == note) {
-        final diskExists = await opened.storage.exists(syncedNote);
+      final openNote = syncedNote;
+      if (openNote != null && openNote == note) {
+        final diskExists = await opened.storage.exists(openNote);
         final diskSource = diskExists
-            ? await opened.storage.readText(syncedNote)
+            ? await opened.storage.readText(openNote)
             : null;
         if (!_owns(opened, generation)) return false;
         flushEditor?.call();
@@ -556,21 +562,21 @@ extension _WorkspaceSync on WorkspaceController {
             (diskSource != null || syncChangedNote) &&
             diskSource != sourceBeforeSync &&
             diskSource != source &&
-            !(syncedNote == _lastSavedPath && diskSource == _lastSavedSource) &&
-            !_liveOwns(syncedNote, diskSource)) {
+            !(openNote == _lastSavedPath && diskSource == _lastSavedSource) &&
+            !_liveOwns(openNote, diskSource)) {
           await createSyncConflict(
             opened,
-            syncedNote,
+            openNote,
             localBytes: utf8.encode(source),
             remoteBytes: diskSource == null ? null : utf8.encode(diskSource),
             local: diskSource != null,
           );
           if (!_owns(opened, generation)) return false;
           final flushedSource = source;
-          await _persistNote(opened, syncedNote, flushedSource);
+          await _persistNote(opened, openNote, flushedSource);
           if (!_owns(opened, generation)) return false;
           _lastSavedSource = flushedSource;
-          _lastSavedPath = syncedNote;
+          _lastSavedPath = openNote;
           concurrentConflict = true;
         } else if (editorChanged && diskSource != sourceBeforeSync) {
           // The disk holds something this controller itself wrote — either
@@ -580,15 +586,15 @@ extension _WorkspaceSync on WorkspaceController {
           // the buffer if it has moved past the autosave on disk.
           if (diskSource != source) {
             final flushedSource = source;
-            await _persistNote(opened, syncedNote, flushedSource);
+            await _persistNote(opened, openNote, flushedSource);
             if (!_owns(opened, generation)) return false;
             _lastSavedSource = flushedSource;
-            _lastSavedPath = syncedNote;
+            _lastSavedPath = openNote;
           }
         } else if (!editorChanged &&
             diskSource != sourceBeforeSync &&
-            !_liveOwns(syncedNote, diskSource)) {
-          source = diskSource ?? emptyDailyTemplate(syncedNote) ?? '';
+            !_liveOwns(openNote, diskSource)) {
+          source = diskSource ?? emptyDailyTemplate(openNote) ?? '';
         }
       }
       final conflicts = await loadSyncConflicts(opened);
@@ -893,6 +899,14 @@ extension _WorkspaceSync on WorkspaceController {
       if (stays != null && listEquals(bytes, stays)) continue;
       await keepSyncVersion(opened.storage, path, bytes);
     }
+  }
+
+  /// A sync gave the file [from] other capitals: the open page keeps its text
+  /// and is saved under the new name.
+  void _followSpelling(String from, String to) {
+    if (_knownOnDisk.remove(from) case final known?) _knownOnDisk[to] = known;
+    if (_lastSavedPath == from) _lastSavedPath = to;
+    if (note == from) note = to;
   }
 
   Future<bool> _resolveConflict(

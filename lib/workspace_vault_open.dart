@@ -210,6 +210,7 @@ extension _WorkspaceVaultOpen on WorkspaceController {
       } catch (_) {
         // Its file stays for the next start.
       }
+      await _finishRenamedFiles(opened, generation);
       if (_disposed || generation != _vaultGeneration) return;
       final initialRead = await readNoteSnapshot(today);
       startupMark('today-readable');
@@ -300,6 +301,7 @@ extension _WorkspaceVaultOpen on WorkspaceController {
           await _scan(opened, generation: generation, showProgress: true);
         }
         if (!_owns(opened, generation)) return;
+        unawaited(_finishLeftRenames(opened, generation));
         for (final mount in githubMounts) {
           unawaited(refreshMount(mount, automatic: true));
         }
