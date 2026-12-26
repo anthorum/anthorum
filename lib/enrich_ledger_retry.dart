@@ -59,7 +59,7 @@ class EnrichLedgerRetry {
       final support = await getApplicationSupportDirectory();
       final name = sha1.convert(utf8.encode(key));
       return File('${support.path}/unsaved/answers-$name.jsonl');
-    } catch (_) {
+    } on Exception catch (_) {
       return null; // No folder of its own: the rows wait in memory.
     }
   }

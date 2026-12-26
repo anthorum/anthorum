@@ -52,7 +52,7 @@ Future<List<ProposedMention>> proposedLines(
           line: proposalPlainLine(sourceLines[mention.line - 1]),
         ));
       }
-    } catch (_) {
+    } on Exception catch (_) {
       // A missing note must not prevent other proposals from loading.
     }
   }
