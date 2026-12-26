@@ -981,7 +981,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
 #tylog.task(
   id: "AUD.45",
   text: "The fixes are tried on a real phone and Mac with the test build, the losses of AUD.1 to 25 and every row...",
-  status: "todo",
+  status: "done",
   tags: ("g1",),
 )
 
@@ -1086,14 +1086,14 @@ This is the one list of planned work. Every planned task is on it, under its goa
 #tylog.task(
   id: "AUD.45.14",
   text: "Two programs that update the same record or daily line at the same moment both keep their update (row D.42...",
-  status: "todo",
+  status: "done",
   tags: ("g1",),
 )
 
 #tylog.task(
   id: "AUD.45.15",
   text: "Corrections typed in the scan check survive a stop of the app (row D.43 of the device check of 26 Dec...",
-  status: "todo",
+  status: "done",
   tags: ("g1",),
 )
 
@@ -1114,7 +1114,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
 #tylog.task(
   id: "AUD.45.18",
   text: "A second tap on \"Add to agenda\" makes no second event page (row D.46 of the device check of 26 Dec 2026,...",
-  status: "todo",
+  status: "done",
   tags: ("g1",),
 )
 
@@ -1128,21 +1128,21 @@ This is the one list of planned work. Every planned task is on it, under its goa
 #tylog.task(
   id: "AUD.45.20",
   text: "pack-build takes pictures shown with plain #image() along (row D.48 of the device check of 26 Dec 2026,...",
-  status: "todo",
+  status: "done",
   tags: ("g1",),
 )
 
 #tylog.task(
   id: "AUD.45.21",
   text: "A refused save is tried again, and sync goes on (row D.49 of the device check of 26 Dec 2026, detail in...",
-  status: "todo",
+  status: "done",
   tags: ("g1",),
 )
 
 #tylog.task(
   id: "AUD.45.22",
   text: "Sync does not hang on a server answer that never ends (row D.50 of the device check of 26 Dec 2026, detail...",
-  status: "todo",
+  status: "done",
   tags: ("g1",),
 )
 
@@ -1261,14 +1261,14 @@ This is the one list of planned work. Every planned task is on it, under its goa
 #tylog.task(
   id: "AUD.45.39",
   text: "Two copies on one computer pair directly, not through a relay (row D.67 of the device check of 26 Dec...",
-  status: "todo",
+  status: "done",
   tags: ("g1",),
 )
 
 #tylog.task(
   id: "AUD.45.40",
   text: "The 22 buttons and fields without a name for a screen reader get one, first the text field of a day page...",
-  status: "todo",
+  status: "done",
   tags: ("g1",),
 )
 
@@ -1282,6 +1282,41 @@ This is the one list of planned work. Every planned task is on it, under its goa
 #tylog.task(
   id: "AUD.45.45",
   text: "Renaming a page that a read-only extension page links to finishes for all other links and says what it...",
+  status: "done",
+  tags: ("g1",),
+)
+
+#tylog.task(
+  id: "AUD.45.46",
+  text: "Search finds a word written with й when the question has и, and the other way round (row D.74 of the...",
+  status: "todo",
+  tags: ("g1",),
+)
+
+#tylog.task(
+  id: "AUD.45.47",
+  text: "The last places without a name for a screen reader are checked on main and named (row D.75 of the device...",
+  status: "todo",
+  tags: ("g1",),
+)
+
+#tylog.task(
+  id: "AUD.45.48",
+  text: "Device test p21 runs to its end on the phone (row D.76 of the device check of 26 Dec 2026, detail in the...",
+  status: "todo",
+  tags: ("g1",),
+)
+
+#tylog.task(
+  id: "AUD.45.49",
+  text: "A search result found by meaning shows text of the page, not code from its top (row D.77 of the device...",
+  status: "todo",
+  tags: ("g1",),
+)
+
+#tylog.task(
+  id: "AUD.45.50",
+  text: "The tries the device check could not make are made on the release build, with the list in the private...",
   status: "todo",
   tags: ("g1",),
 )
