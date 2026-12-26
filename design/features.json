@@ -154,6 +154,7 @@
       ],
       "files": [
         "lib/controlled_editor.dart",
+        "lib/widgets/page_error.dart",
         "lib/typst_brackets.dart",
         "lib/metadata_lines.dart",
         "lib/rich_editor.dart",

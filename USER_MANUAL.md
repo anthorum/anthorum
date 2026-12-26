@@ -300,7 +300,7 @@ The **Add to page** button and the `/` palette can insert or transform (every ch
 
 General date and file actions use native pickers; task dates also accept typed words. Citations come from `_system/bibliography.yml`. Generated text is escaped Typst.
 
-A page's own Typst code can read a table of the vault, for example `#let rows = csv("/assets/data/iris.csv", row-type: dictionary)`, and draw a chart from it. Preview and Share as PDF read the table again each time you open the page. The tutorial's lesson 8 has a chart to copy.
+A page's own Typst code can read a table of the vault, for example `#let rows = csv("/assets/data/iris.csv", row-type: dictionary)`, and draw a chart from it. Preview and Share as PDF read the table again each time you open the page. The tutorial's lesson 8 has a chart to copy. Code that needs too much memory or runs longer than a minute (a loop over millions of items, for example) is stopped: Preview and Share as PDF say so, and the text stays as it is.
 
 ### Formulas
 

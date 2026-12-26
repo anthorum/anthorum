@@ -26,6 +26,7 @@ import 'package:anthorum_core/anthorum_core.dart'
 import 'widgets/edit_details_dialog.dart';
 import 'widgets/github_project_board.dart';
 import 'battery_mode.dart';
+import 'widgets/page_error.dart';
 import 'widgets/primary_nav.dart';
 import 'package:anthorum_ui/ds/page_header.dart';
 import 'review_queue.dart';
@@ -1080,6 +1081,11 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   }
 
   /// The page as a PDF; a test puts its own compiler here.
+  Widget _pageError(BuildContext context, Object error) => PageError(
+    error: '$error',
+    onExplain: () => unawaited(_settings.showTypstHelp(error: '$error')),
+  );
+
   Future<Uint8List> _compilePdf({
     required String source,
     required Map<String, Uint8List> files,
@@ -3458,29 +3464,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
           pageElevation: 0,
           files: _typstFiles(),
           loadingBuilder: (_) => const Center(child: LoadingIndicator()),
-          errorBuilder: (_, error) => Padding(
-            padding: const EdgeInsets.all(kSpace16),
-            child: SingleChildScrollView(
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Text(
-                    typstEngineMissing('$error') ??
-                        'This page cannot be shown: something in its text is '
-                            'not valid. Explain error shows where.',
-                  ),
-                  if (typstEngineMissing('$error') == null)
-                    FilledButton.tonalIcon(
-                      onPressed: () => unawaited(
-                        _settings.showTypstHelp(error: error.toString()),
-                      ),
-                      icon: const Icon(Icons.help_outline),
-                      label: const Text('Explain error'),
-                    ),
-                ],
-              ),
-            ),
-          ),
+          errorBuilder: _pageError,
         ),
       ),
       'source' => Editor(
@@ -3524,6 +3508,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                         pageSpacing: 0,
                         pageElevation: 0,
                         files: _typstFiles(),
+                        errorBuilder: _pageError,
                       ),
                     ),
             ),

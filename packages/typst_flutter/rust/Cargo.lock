@@ -5870,6 +5870,7 @@ dependencies = [
  "jni 0.21.1",
  "ndarray",
  "ort",
+ "rayon",
  "serde",
  "serde_json",
  "time",

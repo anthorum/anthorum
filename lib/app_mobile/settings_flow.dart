@@ -472,10 +472,10 @@ class SettingsFlow extends HomeFlow<SettingsHost> {
 
   Future<void> showTypstHelp({String? error}) async {
     if (!mounted) return;
-    if (typstEngineMissing(error ?? '') case final missing?) {
+    if (plainTypstError(error ?? '') case final plain?) {
       // in place of a stale "Building PDF…", not queued behind it
       ScaffoldMessenger.of(context).hideCurrentSnackBar();
-      showSnack(context, missing);
+      showSnack(context, plain);
       return;
     }
     await showDialog<void>(

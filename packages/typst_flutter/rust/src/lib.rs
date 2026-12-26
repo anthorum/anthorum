@@ -1,4 +1,6 @@
 #![allow(unexpected_cfgs)]
+// Opened for this crate in .cargo/config.toml.
+#![feature(alloc_error_hook)]
 
 pub mod api;
 #[cfg(any(
@@ -6,6 +8,7 @@ pub mod api;
     all(target_os = "macos", target_arch = "aarch64")
 ))]
 mod lean_tokenizer;
+mod limits;
 #[cfg(any(target_os = "macos", test))]
 pub mod quicklook_ffi;
 

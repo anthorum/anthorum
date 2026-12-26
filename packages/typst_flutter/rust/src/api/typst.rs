@@ -11,6 +11,8 @@ use typst::{Library, LibraryExt, World};
 use typst_layout::PagedDocument;
 use typst_utils::Scalar;
 
+use crate::limits::limited;
+
 // ── Public types exposed through the FRB bridge ─────────────────────────────
 
 /// A virtual file to be made available to the Typst compiler.
@@ -88,6 +90,20 @@ pub struct TypstCompileError {
     pub diagnostics: Vec<TypstDiagnostic>,
 }
 
+impl TypstCompileError {
+    fn message(message: String) -> Self {
+        Self {
+            diagnostics: vec![TypstDiagnostic {
+                severity: TypstSeverity::Error,
+                message,
+                hints: vec![],
+                span_start: None,
+                span_end: None,
+            }],
+        }
+    }
+}
+
 // ── CompiledDocument — The Opaque Handle ────────────────────────────────────
 
 #[derive(Debug)]
@@ -132,23 +148,26 @@ impl CompiledDocument {
             return Err("Page index out of bounds".into());
         }
         let page = &self.inner.pages()[index];
-        let canvas = typst_render::render(
-            page,
-            &typst_render::RenderOptions {
-                pixel_per_pt: Scalar::new(pixel_per_pt as f64),
-                ..Default::default()
-            },
-        );
-        Ok(RenderResult {
-            bytes: canvas.data().to_vec(),
-            width: canvas.width(),
-            height: canvas.height(),
+        limited(|| {
+            let canvas = typst_render::render(
+                page,
+                &typst_render::RenderOptions {
+                    pixel_per_pt: Scalar::new(pixel_per_pt as f64),
+                    ..Default::default()
+                },
+            );
+            RenderResult {
+                bytes: canvas.data().to_vec(),
+                width: canvas.width(),
+                height: canvas.height(),
+            }
         })
     }
 
     /// Exports the document to a PDF byte array.
     pub fn export_pdf(&self) -> Result<Vec<u8>, String> {
-        typst_pdf::pdf(&self.inner, &typst_pdf::PdfOptions::default()).map_err(|e| format!("{e:?}"))
+        limited(|| typst_pdf::pdf(&self.inner, &typst_pdf::PdfOptions::default()))?
+            .map_err(|e| format!("{e:?}"))
     }
 
     /// Exports a specific page to an SVG string.
@@ -157,7 +176,7 @@ impl CompiledDocument {
             return Err("Page index out of bounds".into());
         }
         let page = &self.inner.pages()[index];
-        Ok(typst_svg::svg(page, &typst_svg::SvgOptions::default()))
+        limited(|| typst_svg::svg(page, &typst_svg::SvgOptions::default()))
     }
 }
 
@@ -226,7 +245,8 @@ impl TypstEngine {
         self.world.set_sys_time(sys_time);
         self.world.set_inputs(inputs);
 
-        let warned = typst::compile::<PagedDocument>(&self.world);
+        let warned = limited(|| typst::compile::<PagedDocument>(&self.world))
+            .map_err(TypstCompileError::message)?;
 
         // Evict cache entries that haven't been used in the last 10 compilations
         // to prevent unbounded memory growth during live editing.
@@ -706,6 +726,20 @@ mod tests {
         let err = result.unwrap_err();
         assert!(!err.diagnostics.is_empty());
         assert_eq!(err.diagnostics[0].severity, TypstSeverity::Error);
+    }
+
+    #[test]
+    fn a_page_with_a_huge_loop_ends_with_a_message() {
+        let mut engine = TypstEngine::new();
+        for page in [
+            "#let all = range(1000000000)",
+            "#for i in range(100000000) [word #i ]",
+        ] {
+            let error = engine.compile(page.to_string(), vec![], None, None).unwrap_err();
+            assert_eq!(error.diagnostics[0].message, crate::limits::TOO_MUCH_MEMORY);
+        }
+        // The engine draws the next page as before.
+        assert!(engine.compile("= Hello".to_string(), vec![], None, None).is_ok());
     }
 
     #[test]
