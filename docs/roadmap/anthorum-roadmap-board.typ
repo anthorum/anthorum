@@ -560,7 +560,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
 #tylog.task(
   id: "AU.7",
   text: "Check 35 notes whose saved history has two branches",
-  status: "todo",
+  status: "done",
   tags: ("g1",),
 )
 
