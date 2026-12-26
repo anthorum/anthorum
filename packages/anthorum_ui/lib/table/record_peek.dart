@@ -49,11 +49,19 @@ class RecordPeekScope extends InheritedWidget {
   const RecordPeekScope({
     super.key,
     required this.openPage,
+    required this.unsaved,
     required super.child,
   });
 
   /// Saves the record and opens its page; null when the row has none.
   final VoidCallback? openPage;
+
+  /// Record actions that take typing add a check here (true while it is not
+  /// saved) and remove it when they go: the peek then asks before it leaves.
+  final Set<bool Function()> unsaved;
+
+  static Set<bool Function()>? unsavedOf(BuildContext context) =>
+      context.dependOnInheritedWidgetOfExactType<RecordPeekScope>()?.unsaved;
 
   static VoidCallback? openPageOf(BuildContext context) =>
       context.dependOnInheritedWidgetOfExactType<RecordPeekScope>()?.openPage;
@@ -111,10 +119,18 @@ Future<void> showRecordPeek(
   String? notice,
 }) async {
   _PeekState? peek;
+  final paths = controller.data?.rowPaths ?? const <String>[];
+  // A drag closes a sheet without a question, so none for record actions.
+  final drag =
+      isNew ||
+      row < 0 ||
+      row >= paths.length ||
+      recordActions?.call(context, paths[row]) == null;
   final path =
       await showAppSheet<String>(
         context,
         isScrollControlled: true,
+        enableDrag: drag,
         // Lifts the sheet above the keyboard, so the edited field stays in
         // sight (it was hidden behind it on a phone).
         builder: (sheet) => Padding(
@@ -270,6 +286,13 @@ class _PeekState extends State<_Peek> implements OpenRecord {
 
   /// What is typed here and not in the table, after [_leave].
   UnsavedRow? _unsaved;
+
+  /// What the record actions hold typed ([RecordPeekScope.unsaved]).
+  final _typing = <bool Function()>{};
+
+  bool get _typed => _typing.any((typed) => typed());
+
+  Future<bool> _mayLeave() async => !_typed || await askDiscard(context);
 
   /// The phone may close the app while it is out of view: the sheet keeps a
   /// changed record then, not only when it closes. A new row waits: it is not
@@ -548,6 +571,12 @@ class _PeekState extends State<_Peek> implements OpenRecord {
       _busy = false;
       return;
     }
+    final now = widget.controller.rows;
+    if (pick(now, now.indexOf(_loadedRow)) != _loadedRow &&
+        (!await _mayLeave() || !mounted || _stale)) {
+      _busy = false;
+      return;
+    }
     final rows = widget.controller.rows;
     final next = pick(rows, rows.indexOf(_loadedRow));
     if (next != null) {
@@ -575,7 +604,7 @@ class _PeekState extends State<_Peek> implements OpenRecord {
     if (_busy) return;
     _busy = true;
     await _unfocus();
-    if (await _commit() && mounted && !_stale) {
+    if (mounted && await _mayLeave() && await _commit() && mounted && !_stale) {
       _closingCommitted = true;
       widget.onClose(widget.controller.data!.rowPaths[_loadedRow]);
     } else {
@@ -652,6 +681,7 @@ class _PeekState extends State<_Peek> implements OpenRecord {
         if (actions != null)
           RecordPeekScope(
             openPage: data.rowPaths.isEmpty ? null : _openPage,
+            unsaved: _typing,
             child: actions,
           ),
         RecordProperties(
@@ -719,11 +749,14 @@ class _PeekState extends State<_Peek> implements OpenRecord {
           ),
       ];
       if (!widget.panel) {
-        return AppSheet(
+        final sheet = AppSheet(
           title: title,
           trailing: Row(mainAxisSize: MainAxisSize.min, children: nav),
           children: body,
         );
+        return widget.recordActions == null
+            ? sheet
+            : UnsavedGuard(unsaved: () => _typed, child: sheet);
       }
       final theme = Theme.of(context);
       return Container(
@@ -747,7 +780,9 @@ class _PeekState extends State<_Peek> implements OpenRecord {
                   IconButton(
                     key: const Key('record-side-close'),
                     tooltip: 'Close',
-                    onPressed: () => widget.onClose(null),
+                    onPressed: () async {
+                      if (await _mayLeave() && mounted) widget.onClose(null);
+                    },
                     icon: const Icon(AppIcons.close),
                   ),
                 ],

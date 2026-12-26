@@ -38,6 +38,7 @@ Good to know:
 - After «Не та локация» the bot offers to stop taking news about that place. News that also mention Amadora or Lisbon still come.
 - Once an item is queued, Anthorum only has Edit for it. Use the draft in Telegram for the rest: «Опубликовать сейчас» posts it now, «Убрать из очереди» removes it, which also skips it.
 - A draft nobody decides is skipped after 2 days.
+- A choice that could not be sent says so under the draft; try again. Leaving a correction you have not saved asks first, and such a record is not closed by dragging it down.
 - If you decide the same draft in both places, the first decision wins and Anthorum shows the conflict.
 
 ## Manage channels

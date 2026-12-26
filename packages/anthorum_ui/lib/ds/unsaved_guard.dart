@@ -5,7 +5,8 @@ import 'package:material_ui/material_ui.dart';
 import '../diagnostics/app_log.dart';
 import 'dialogs.dart';
 
-Future<bool> _askDiscard(BuildContext context) => showConfirmDialog(
+/// The question before typed values are thrown away; true throws them away.
+Future<bool> askDiscard(BuildContext context) => showConfirmDialog(
   context,
   title: 'Discard your changes?',
   message: 'They are not saved yet.',
@@ -46,7 +47,7 @@ class UnsavedGuard extends StatefulWidget {
     required this.unsaved,
     required this.child,
     this.save,
-    this.ask = _askDiscard,
+    this.ask = askDiscard,
   });
 
   /// Asked at the moment of closing, so typing needs no rebuild.
