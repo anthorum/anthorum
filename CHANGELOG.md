@@ -54,6 +54,7 @@ their history is in the commit log and the GitHub release notes.
 - Connected agents get answers faster in a big vault: pages that did not change are not read again for each question.
 - A page that never finishes compiling no longer hangs the health report, `anthorum export` or `repair-merges`; it is stopped after a minute and named.
 - What is typed in an open record, a table row or a scan form is now written when you quit the app.
+- Two slashes typed in a table cell or a field stay text, and the page compiles.
 - The health report looks for written passwords in every project folder.
 - Two computers with the same name no longer overwrite each other's shared index.
 - `anthorum facts add` says when the cited note has several paragraphs and none is named.
