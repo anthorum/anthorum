@@ -41,6 +41,10 @@ Future<void> main() async {
   });
 
   testWidgets('complete research workflow', (tester) async {
+    // Outside debug mode Flutter drops typed text without a registered keyboard.
+    tester.testTextInput.register();
+    addTearDown(tester.testTextInput.unregister);
+
     final skipped = <String>[];
     void skip(String step, String reason) {
       skipped.add('$step: $reason');
@@ -154,6 +158,7 @@ Future<void> main() async {
     // 2. Hybrid search opens the cited note passage with its stored range.
     await tester.tap(find.byType(TextField));
     await tester.enterText(find.byType(TextField), 'cited evidence');
+    expect(find.widgetWithText(TextField, 'cited evidence'), findsOneWidget);
     await _waitFor(tester, () => find.text('Evidence').evaluate().isNotEmpty);
     final citationTile = find.byKey(ValueKey('citation-${cited.chunkId}'));
     expect(citationTile, findsOneWidget);
@@ -167,6 +172,7 @@ Future<void> main() async {
     await tester.tap(mainPlace('Search'));
     await tester.pumpAndSettle();
     await tester.enterText(find.byType(TextField), 'old row');
+    expect(find.widgetWithText(TextField, 'old row'), findsOneWidget);
     await _waitFor(tester, () => find.text('Stale').evaluate().isNotEmpty);
     await vault.storage.delete(stalePath);
     await tester.tap(find.text('Stale').last);
