@@ -45,7 +45,7 @@ The exporter reads the vault and never writes it. For every selected note:
 
 1. Links (`#anthorum.ref-note`, `#anthorum.link`) to a note outside the share become their label text, so a recipient never sees a private title.
 2. `fields.drop` properties and, under `limited`, the living-person rule are applied to the header; the body's `key:: value` lines of a dropped property go too.
-3. Attachments under `assets/` that the notes still name after steps 1 and 2 travel with them; nothing else from `assets/` does. A photo of a removed property or body stays home.
+3. Attachments under `assets/` that the notes still use after steps 1 and 2 travel with them, and so do pictures shown with a plain `image("…")` call; nothing else from `assets/` does. A name in a comment, in raw text or in an unused string is no use. A photo of a removed property or body stays home.
 
 The preview is made from the package itself, and Send file and Live updates wait until it shows the tags and switches as they are now. It lists every file, the counts removed by each rule, and the warnings above; check that list before you send. The package is deterministic for the same vault content, record, owner identity, version and build time.
 
