@@ -49,6 +49,7 @@ import 'widgets/whiteboard_export.dart' show BoardPreview, linkedBoardId;
 import 'editor_autocomplete.dart';
 import 'rich_editor/divider_painter.dart';
 import 'rich_editor/divider_spec.dart';
+import 'rich_editor/editor_choices.dart';
 import 'rich_editor/list_lines.dart';
 import 'rich_editor/math_syntax.dart';
 import 'rich_editor/math_view.dart';
@@ -62,6 +63,7 @@ import 'package:anthorum_ui/diagnostics/app_log.dart';
 import 'short_command_registry.dart';
 import 'package:anthorum_ui/desktop.dart';
 import 'typst_brackets.dart';
+export 'rich_editor/editor_choices.dart' hide highlightColor;
 export 'widgets/task_fields.dart' show autocompletePopupRect;
 
 export 'editor_autocomplete.dart'

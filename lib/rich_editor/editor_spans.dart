@@ -189,7 +189,7 @@ TextStyle _styleFor(
         ? style.fontSize! * 0.9
         : style.fontSize,
     backgroundColor: inline.highlight != null
-        ? _highlightColor(inline.highlight!, Theme.of(context).brightness)
+        ? highlightColor(inline.highlight!, Theme.of(context).brightness)
         : style.backgroundColor,
   );
 }
@@ -514,7 +514,7 @@ List<ReadMark> annotationMarks(
         ReadMark(
           at.start,
           at.end,
-          _highlightColor(switch (a.kind) {
+          highlightColor(switch (a.kind) {
             AnnotationKind.highlight => switch (a.color) {
               'green' => kHighlightGreen,
               'blue' => kHighlightBlue,
