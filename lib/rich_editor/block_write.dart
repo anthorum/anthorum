@@ -5,7 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 
 import '../rich_editor.dart';
-import '../widgets/snack.dart';
+import '../ds/snack.dart';
 import '../workspace_controller.dart';
 
 /// A table, code block, formula or chip of a page, with the id it has now.
