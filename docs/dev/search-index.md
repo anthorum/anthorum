@@ -41,4 +41,6 @@ The passages and vectors are in the [database](database.md) (`chunks`). The mode
 
 ## Where it runs
 
+`searchNotes` in `lib/workspace_controller.dart` is the one word search of the app: the Search screen and the Library both ask it. It adds pages saved since the last scan (`lib/retrieval/recent_writes.dart`). Pickers read the vault index in memory.
+
 The app scans and searches in a worker isolate (`lib/vault_worker.dart`), which drops the search index from memory after a while without a search. The command line uses the same code through `packages/anthorum_core/lib/src/maintenance.dart`.

@@ -10,7 +10,6 @@ import 'package:material_ui/material_ui.dart';
 
 import '../controlled_editor.dart';
 import '../database/anthorum_database.dart';
-import '../database/paged_notes.dart';
 import 'package:anthorum_ui/date_format.dart';
 import 'package:anthorum_ui/ds/app_sheet.dart';
 import 'package:anthorum_ui/ds/constants.dart';
@@ -153,8 +152,6 @@ class MagicFlow extends HomeFlow<MagicHost> {
     bool create = false,
     String? heading,
   }) async {
-    // The index list opens the sheet at once; the paged database read, which
-    // can take seconds on a large vault, replaces it when done (AU.5).
     final notes = (index?.notes ?? const <NoteRef>[])
         .where((note) => kind == null || note.kind == kind)
         .toList();
@@ -162,7 +159,6 @@ class MagicFlow extends HomeFlow<MagicHost> {
       context,
       builder: (context) => NotePickerSheet(
         notes: notes,
-        pendingNotes: pagedPickerNotes(kind: kind),
         heading: heading,
         createLabel: create ? 'Create ${kind ?? 'page'}' : null,
       ),
@@ -199,15 +195,6 @@ class MagicFlow extends HomeFlow<MagicHost> {
       context,
       builder: (context) => NotePickerSheet(
         notes: _entities,
-        pendingNotes: pagedPickerNotes().then(
-          (paged) => paged == null
-              ? null
-              : [
-                  ...paged.where(
-                    (item) => !structuralNoteKinds.contains(item.kind),
-                  ),
-                ],
-        ),
         createLabel: 'New person or place',
         subtitleFor: (note) => note.kind,
       ),
@@ -230,40 +217,6 @@ class MagicFlow extends HomeFlow<MagicHost> {
             ).list()).isNotEmpty
           : await Directory(location).exists();
       return exists ? friendlyVaultPath(location) : null;
-    } catch (_) {
-      return null;
-    }
-  }
-
-  /// Reads picker candidates in bounded pages when the SQLite projection is
-  /// complete. An incomplete projection falls back to the live index so a
-  /// background scan never makes a picker appear empty.
-  Future<List<NoteRef>?> pagedPickerNotes({String? kind}) async {
-    final activeEntry = workspace.entry;
-    if (activeEntry == null) return null;
-    try {
-      final db = await home.databaseForVault(activeEntry);
-      if (db == null || !await db.nodeProjectionComplete()) return null;
-      final notes = <String, NoteRef>{};
-      // Sync deletes files without touching their rows (W45.21), so a row
-      // counts only while the index still has its file. A changed header id
-      // leaves the old row on the same path: one row per path, the index's id
-      // first. A row with local revisions is never re-projected, so its title
-      // and kind come from the index (W50.14); filter by kind after that.
-      final live = workspace.index?.notesByPath;
-      String? cursor;
-      do {
-        final page = await db.pageNodeSummaries(afterId: cursor);
-        for (final summary in page.nodes) {
-          addLivePagedNote(notes, summary, live);
-        }
-        cursor = page.nextCursor;
-      } while (cursor != null);
-      addIndexOnlyNotes(notes, live);
-      return [
-        for (final note in notes.values)
-          if (kind == null || note.kind == kind) note,
-      ];
     } catch (_) {
       return null;
     }

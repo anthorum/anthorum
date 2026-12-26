@@ -641,8 +641,10 @@ void main() {
           body: LibraryView(
             searchOpen: true,
             initialTab: Surface.libraryScreenshots,
-            index: null,
-            pagedNotes: notes,
+            index: VaultIndex(
+              notesByPath: {for (final note in notes) note.path: note},
+              backlinksByTarget: const {},
+            ),
             calendar: const [],
             dayMarks: (daily: <String>{}, refs: <String>{}),
             progressByPath: const {},
@@ -751,7 +753,7 @@ void main() {
           14,
           (i) => NoteRef(
             id: 'grid-$i',
-            path: 'screenshots/grid-$i.typ',
+            path: 'screenshots/grid-${i + 10}.typ',
             title: 'A long screenshot title that wraps onto two lines $i',
             kind: 'screenshot',
             date: shot.date,
@@ -776,8 +778,10 @@ void main() {
               body: WorkSurface(
                 child: LibraryView(
                   initialTab: Surface.libraryScreenshots,
-                  index: null,
-                  pagedNotes: notes,
+                  index: VaultIndex(
+                    notesByPath: {for (final note in notes) note.path: note},
+                    backlinksByTarget: const {},
+                  ),
                   calendar: const [],
                   dayMarks: (daily: <String>{}, refs: <String>{}),
                   progressByPath: const {},

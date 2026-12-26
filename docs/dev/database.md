@@ -2,7 +2,7 @@
 
 Each vault has a SQLite file next to the app's settings. It holds a copy of the notes that search and the graph can query, the history of each note, and what waits to be sent. The `.typ` files stay the real notes: the note rows are built from them.
 
-Code: `lib/database/`. `anthorum_database.dart` has the tables (Drift) and the rules, `note_persistence.dart` saves a note, `revision_publisher.dart` writes the files other devices read, `paged_notes.dart` reads long lists in pages.
+Code: `lib/database/`. `anthorum_database.dart` has the tables (Drift) and the rules, `note_persistence.dart` saves a note, and `revision_publisher.dart` writes the files other devices read.
 
 ## Which file
 
