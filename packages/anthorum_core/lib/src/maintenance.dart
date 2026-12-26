@@ -340,6 +340,7 @@ class VaultMaintenance {
     void Function(int complete, int total)? onProgress,
     bool Function()? isCancelled,
     bool syntaxOnly = false,
+    Set<String> keepIds = const {},
   }) async {
     final scanStarted = scanStartedAt ?? DateTime.now().microsecondsSinceEpoch;
     final timer = Stopwatch()..start();
@@ -447,7 +448,11 @@ class VaultMaintenance {
     // A note that arrived with another note's id gets its own (GF.3c); the
     // notes it rewrote are read again.
     if (!syntaxOnly) {
-      final renamed = await giveDuplicateIdsNewIds(storage, index);
+      final renamed = await giveDuplicateIdsNewIds(
+        storage,
+        index,
+        keep: keepIds,
+      );
       if (renamed.isNotEmpty) {
         index = await scan(
           index,
@@ -675,6 +680,9 @@ class VaultMaintenance {
     bool sweep = true,
     bool syntaxOnly = false,
     List<PkmsProblem> Function(VaultIndex index)? extraProblems,
+
+    /// Paths whose shared id stays as it is.
+    Set<String> keepIds = const {},
   }) {
     final out = StreamController<VaultMaintenanceEvent>();
     out.onListen = () async {
@@ -711,6 +719,7 @@ class VaultMaintenance {
           },
           isCancelled: isCancelled,
           syntaxOnly: syntaxOnly,
+          keepIds: keepIds,
         );
         const scanStages = [
           'list-stat',

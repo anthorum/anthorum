@@ -268,6 +268,78 @@ void main() {
     }
   });
 
+  for (final width in [390.0, 1280.0]) {
+    testWidgets(
+      'a long chart builds only the rows near the screen, $width wide',
+      (tester) async {
+        GanttView.debugToday = DateTime(2026, 12, 2);
+        addTearDown(() => GanttView.debugToday = null);
+        tester.view.physicalSize = Size(width, 800);
+        tester.view.devicePixelRatio = 1;
+        addTearDown(tester.view.reset);
+        Future<void> show(int count) => tester.pumpWidget(
+          MaterialApp(
+            home: Scaffold(
+              body: GanttView(
+                tasks: [
+                  for (var i = 0; i < count; i++)
+                    task('t$i', scheduled: '2026-12-01', due: '2026-12-06'),
+                ],
+                sorted: true,
+                columns: const ['todo', 'doing', 'done'],
+                onOpen: (_) {},
+                onSetDates: (_) async {},
+              ),
+            ),
+          ),
+        );
+        Finder row(int i) => find.byKey(ValueKey('gantt-row-t$i'));
+        bool onScreen(int i) {
+          final view = tester.getRect(find.byType(GanttView));
+          final rect = tester.getRect(row(i));
+          return rect.top >= view.top && rect.bottom <= view.bottom;
+        }
+
+        final built = find.byWidgetPredicate(
+          (w) => switch (w.key) {
+            ValueKey(value: final String key) => key.startsWith('gantt-row-'),
+            _ => false,
+          },
+        );
+        await show(1000);
+        await tester.pumpAndSettle();
+        expect(row(0), findsOneWidget);
+        expect(built.evaluate().length, lessThan(50));
+
+        final down = tester
+            .widgetList<SingleChildScrollView>(
+              find.byType(SingleChildScrollView),
+            )
+            .firstWhere((view) => view.scrollDirection == Axis.vertical)
+            .controller!;
+        // A header, then the tasks, each 48 high.
+        expect(
+          down.position.maxScrollExtent + down.position.viewportDimension,
+          1001 * 48,
+        );
+        down.jumpTo(500 * 48);
+        await tester.pumpAndSettle();
+        expect(row(0), findsNothing);
+        expect(onScreen(500), isTrue);
+        expect(built.evaluate().length, lessThan(50));
+        down.jumpTo(down.position.maxScrollExtent);
+        await tester.pumpAndSettle();
+        expect(onScreen(999), isTrue);
+
+        // Fewer tasks while scrolled down: their rows are there.
+        await show(30);
+        await tester.pumpAndSettle();
+        expect(onScreen(29), isTrue);
+        expect(tester.takeException(), isNull);
+      },
+    );
+  }
+
   testWidgets('dragging a bar on desktop writes both dates', (tester) async {
     debugDefaultTargetPlatformOverride = TargetPlatform.macOS;
     GanttView.debugToday = DateTime(2026, 12, 2);

@@ -325,11 +325,11 @@ Iterable<(int, String, String)> mermaidLines(String text, RegExp header) sync* {
 
 /// A label as drawn: no quotes, breaks and `#...;` entities resolved.
 String mermaidText(String text, {bool oneLine = false}) {
-  var out = text.trim();
-  if (out.length >= 2 && out.startsWith('"') && out.endsWith('"')) {
-    out = out.substring(1, out.length - 1).trim();
-  }
-  out = mermaidDecode(out, br: oneLine ? ' ' : '\n', tight: true);
+  final out = mermaidDecode(
+    mermaidUnquote(text).trim(),
+    br: oneLine ? ' ' : '\n',
+    tight: true,
+  );
   return oneLine ? out.replaceAll('\n', ' ') : out;
 }
 

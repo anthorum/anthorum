@@ -1,4 +1,5 @@
 import 'flowchart.dart';
+import 'text.dart';
 
 /// Mindmap: indentation is depth; `::icon(...)` lines and `:::class` suffixes are ignored.
 /// Ids are positional (`m0`, `m1`, ...) because labels repeat.
@@ -30,11 +31,8 @@ MermaidDiagram parseMermaidMindmap(String text) {
       label = match.group(2)!.trim();
       shape = switch (match.group(1)) { '((' => 'circle', '(' => 'round', _ => 'rect' };
     }
-    if (label.length >= 2 && label.startsWith('"') && label.endsWith('"')) {
-      label = label.substring(1, label.length - 1);
-    }
     final id = 'm${nodes.length}';
-    nodes.add(MermaidNode(id, label, shape: shape));
+    nodes.add(MermaidNode(id, mermaidUnquote(label), shape: shape));
     while (stack.isNotEmpty && stack.last.$1 >= indent) {
       stack.removeLast();
     }
