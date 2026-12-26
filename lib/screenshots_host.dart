@@ -5,6 +5,7 @@ import 'package:anthorum_core/anthorum_core.dart' show AppPaths;
 import 'package:anthorum_core/storage.dart';
 
 import 'ai/ai_settings.dart';
+import 'ai/api_keys.dart';
 import 'nextcloud_sync.dart' show NextcloudConfig;
 import 'screenshots_ocr.dart';
 import 'screenshots_pull.dart';
@@ -28,6 +29,10 @@ Future<void> applyWantedScreenshots(
       configureScreenshotsOcr,
 }) async {
   final ai = await readAiSettings(storage);
+  // The agents find a server's key under its address.
+  await claimOldApiKeys([
+    for (final c in ai.connections) (id: c.id, url: c.url),
+  ]);
   final task = ai.screenshots;
   Future<void> apply(String mode, String time) async {
     await configure(

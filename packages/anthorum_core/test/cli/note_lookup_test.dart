@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:anthorum_core/anthorum_core.dart';
+import 'package:anthorum_core/src/record_write.dart';
 import 'package:anthorum_core/src/typst_run.dart';
 import 'package:test/test.dart';
 
@@ -19,6 +20,49 @@ void main() {
   setUp(() async {
     vault = await Directory.systemTemp.createTemp('anthorum_lookup_');
     addTearDown(() => vault.delete(recursive: true));
+  });
+
+  test(
+    'a search for words follows each change and reads no page twice',
+    () async {
+      final file = await note('a', 'one', 'Glass shop');
+      await note('b', 'two', 'glass only');
+      final lookup = NoteLookup(vault);
+      Future<List<String>> found(List<String> words) async => [
+        for (final hit in await lookup.containing(words)) hit.id,
+      ];
+      expect(await found(['glass', 'shop']), ['one']);
+      expect(await found(['glass']), ['one', 'two']);
+      // Changed behind the size and date: the kept text answers.
+      final date = file.lastModifiedSync();
+      await note('a', 'one', 'Class shop');
+      file.setLastModifiedSync(date);
+      expect(await found(['glass', 'shop']), ['one']);
+      file.setLastModifiedSync(date.add(const Duration(seconds: 2)));
+      expect(await found(['glass']), ['two']);
+      await file.delete();
+      expect(await found(['shop']), isEmpty);
+    },
+  );
+
+  test('a page that can not be written leaves no empty one', () async {
+    await Directory('${vault.path}/notes').create();
+    // The write itself refuses this text.
+    await expectLater(
+      createNote(
+        vault,
+        'notes/a.typ',
+        '{"node": {"content": "x"}, "revision": {"id": "r"}}',
+      ),
+      throwsA(anything),
+    );
+    expect(Directory('${vault.path}/notes').listSync(), isEmpty);
+    await createNote(vault, 'notes/a.typ', 'text\n');
+    await expectLater(
+      createNote(vault, 'notes/a.typ', 'other\n'),
+      throwsA(isA<PathExistsException>()),
+    );
+    expect(await File('${vault.path}/notes/a.typ').readAsString(), 'text\n');
   });
 
   test('finds notes after each kind of change', () async {

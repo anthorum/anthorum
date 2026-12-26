@@ -103,6 +103,35 @@ void main() {
     });
   });
 
+  test('undo finds the repaired line, not the same words elsewhere', () {
+    const page = 'see [old] now\nmore\n';
+    final r0 = record([edit(4, '[old]', '[new]')]);
+    final done = applyEditsWithLines(page, r0)!;
+    final r = r0.copyWith(evidence: {'lines': done.lines});
+    expect(done.text, 'see [new] now\nmore\n');
+    expect(revertEdits('First.\n${done.text}', r), 'First.\n$page');
+    // The repaired line was written over; the words stand in another one.
+    expect(revertEdits('gone\nmore about [new]\n', r), isNull);
+    // A second line of the same words was never repaired.
+    expect(revertEdits('${done.text}also [new]\n', r), '${page}also [new]\n');
+  });
+
+  test('undo with several edits, on one line and on equal lines', () {
+    const page = 'a X b X\nq X\nq X\n';
+    final r0 = record([
+      edit(2, 'X', 'YY'),
+      edit(6, 'X', 'YY'),
+      edit(10, 'X', 'YY'),
+      edit(14, 'X', 'YY'),
+    ]);
+    final done = applyEditsWithLines(page, r0)!;
+    final r = r0.copyWith(evidence: {'lines': done.lines});
+    expect(done.text, 'a YY b YY\nq YY\nq YY\n');
+    expect(revertEdits('q YY z\n${done.text}', r), 'q YY z\n$page');
+    // Three equal lines, two repairs: which two can't be told.
+    expect(revertEdits('q YY\n${done.text}', r), isNull);
+  });
+
   test('undoing a line leaves the same words in another line alone', () {
     final r = HealRecord.proposed(
       detector: 'star-bullet',

@@ -112,6 +112,31 @@ Future<void> writeAgentWrites(VaultStorage storage, AgentWrites rule) async {
   );
 }
 
+/// Where [text] stands in [source] as whole lines: `Meet at 5` is not in
+/// `Meet at 50 Main Street`.
+List<int> _wholeLines(String source, String text) {
+  final found = <int>[];
+  if (text.isEmpty) return found;
+  for (
+    var at = source.indexOf(text);
+    at >= 0;
+    at = source.indexOf(text, at + 1)
+  ) {
+    final end = at + text.length;
+    if ((at == 0 || source[at - 1] == '\n') &&
+        (end == source.length || source[end] == '\n')) {
+      found.add(at);
+    }
+  }
+  return found;
+}
+
+/// How often [source] holds [text] as whole lines, blank lines around it aside.
+int _timesIn(String source, String text) => _wholeLines(
+  source,
+  text.replaceAll(RegExp(r'^[\r\n]+|[\r\n]+$'), ''),
+).length;
+
 String _sha(String text) => sha256.convert(utf8.encode(text)).toString();
 
 /// One change to one note.
@@ -123,7 +148,7 @@ class AgentEdit {
     this.before = '',
     this.start = 0,
     this.base,
-    this.fresh = true,
+    this.had = 0,
   });
 
   final String path;
@@ -141,9 +166,12 @@ class AgentEdit {
   /// sha256 of the note the agent saw.
   final String? base;
 
-  /// Whether the note did not hold [after] yet, so finding it there later
-  /// means that this change has already arrived.
-  final bool fresh;
+  /// How often the note held [after] before this change. Finding it there more
+  /// often later means that the change has already arrived.
+  final int had;
+
+  /// [had] of a proposal from before it was counted: never enough to tell.
+  static const _unknown = 1 << 30;
 
   /// The change that turns [before] (null: no such note) into [after].
   factory AgentEdit.between(String path, String? before, String after) {
@@ -166,7 +194,7 @@ class AgentEdit {
           kind: 'append',
           after: line,
           base: _sha(before),
-          fresh: !before.contains(line),
+          had: _timesIn(before, line),
         );
       }
     }
@@ -202,7 +230,8 @@ class AgentEdit {
       after: after.substring(start, after.length - (before.length - end)),
       start: start,
       base: _sha(before),
-      fresh: !before.contains(
+      had: _timesIn(
+        before,
         after.substring(start, after.length - (before.length - end)),
       ),
     );
@@ -215,22 +244,26 @@ class AgentEdit {
       return current == null || current == after ? after : null;
     }
     if (current == null) return null;
+    // Already made, here or on another device.
+    bool made() => _timesIn(current, after) > had;
     if (kind == 'append') {
-      return fresh && current.contains(after)
-          ? current
-          : appendAboveAutoBlock(current, after);
+      return made() ? current : appendAboveAutoBlock(current, after);
     }
     if (before.isEmpty) return null;
     if (_sha(current) == base) {
       return current.replaceRange(start, start + before.length, after);
     }
-    final found = before.allMatches(current).toList();
+    // Lines added beside [before] leave it in place.
+    if (_wholeLines(after, before).isNotEmpty && made()) return current;
+    final found = _wholeLines(current, before);
     if (found.length == 1) {
-      return current.replaceRange(found.single.start, found.single.end, after);
+      return current.replaceRange(
+        found.single,
+        found.single + before.length,
+        after,
+      );
     }
-    // Already made, here or on another device.
-    if (found.isEmpty && fresh && current.contains(after)) return current;
-    return null;
+    return found.isEmpty && made() ? current : null;
   }
 
   Map<String, Object> toJson() => {
@@ -239,8 +272,21 @@ class AgentEdit {
     if (kind == 'replace') ...{'start': start, 'before': before},
     'after': after,
     'base': ?base,
-    if (!fresh) 'fresh': false,
+    // `fresh` is what versions before `had` read.
+    if (had > 0) ...{'fresh': false, 'had': had},
   };
+
+  /// Whether [other] asks for the same change. A tool gives each task a new
+  /// random id and a clock the time of the call, so those don't count.
+  bool _isSameAs(AgentEdit other) {
+    String text(AgentEdit edit) => edit.after
+        .replaceAll(RegExp('mcp-[0-9a-f]{32}'), '')
+        .replaceAll(RegExp(r'\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d\.\d{3,6}Z'), '');
+    return path == other.path &&
+        kind == other.kind &&
+        before == other.before &&
+        text(this) == text(other);
+  }
 
   static AgentEdit _fromJson(Map json) {
     final edit = AgentEdit._(
@@ -250,7 +296,7 @@ class AgentEdit {
       after: json['after'] as String,
       start: json['start'] as int? ?? 0,
       base: json['base'] as String?,
-      fresh: json['fresh'] != false,
+      had: json['had'] as int? ?? (json['fresh'] == false ? _unknown : 0),
     );
     if (!const {'create', 'append', 'replace'}.contains(edit.kind) ||
         !_isProposablePath(edit.path)) {
@@ -339,7 +385,8 @@ class AgentProposal {
   }
 }
 
-/// Saves a proposal and returns it. Refuses one more than
+/// Saves a proposal and returns it, or the one that already waits when an agent
+/// asks for the same change again. Refuses one more than
 /// [maxWaitingAgentProposals].
 Future<AgentProposal> saveAgentProposal(
   VaultStorage storage, {
@@ -355,6 +402,16 @@ Future<AgentProposal> saveAgentProposal(
     }
   }
   final waiting = await waitingAgentProposals(storage);
+  for (final proposal in waiting) {
+    if (proposal.tool == tool &&
+        proposal.edits.length == edits.length &&
+        [
+          for (final (i, edit) in edits.indexed)
+            edit._isSameAs(proposal.edits[i]),
+        ].every((same) => same)) {
+      return proposal;
+    }
+  }
   if (waiting.length >= maxWaitingAgentProposals) {
     throw FormatException(
       '${waiting.length} proposals are waiting for the user. Ask the user to '

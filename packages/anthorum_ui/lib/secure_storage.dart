@@ -35,12 +35,33 @@ class SafeSecureStorage extends FlutterSecureStorage {
     WebOptions? webOptions,
     AppleOptions? mOptions,
     WindowsOptions? wOptions,
+  }) async => (await readOrSay(
+    key: key,
+    iOptions: iOptions,
+    aOptions: aOptions,
+    lOptions: lOptions,
+    webOptions: webOptions,
+    mOptions: mOptions,
+    wOptions: wOptions,
+  )).value;
+
+  /// [read], and whether the keychain failed: no value then doesn't mean that
+  /// none is saved.
+  Future<({String? value, bool failed})> readOrSay({
+    required String key,
+    AppleOptions? iOptions,
+    AndroidOptions? aOptions,
+    LinuxOptions? lOptions,
+    WebOptions? webOptions,
+    AppleOptions? mOptions,
+    WindowsOptions? wOptions,
   }) async {
     // Present only when the keychain refused the last write: newer than what
     // the keychain still holds.
     final refused = await KeychainFallback.read(key);
-    if (refused != null) return refused;
+    if (refused != null) return (value: refused, failed: false);
     String? value;
+    var failed = false;
     try {
       value = await super.read(
         key: keychainKey(key),
@@ -53,8 +74,10 @@ class SafeSecureStorage extends FlutterSecureStorage {
       );
     } catch (error) {
       _log('read', key, error);
+      failed = true;
     }
-    return value ?? FolderSecrets.saved(key);
+    value ??= FolderSecrets.saved(key);
+    return (value: value, failed: failed && value == null);
   }
 
   @override

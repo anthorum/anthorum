@@ -64,3 +64,14 @@ def test_needs_a_screenshots_server(tmp_path):
 def test_key_comes_from_this_machine(tmp_path, monkeypatch):
     monkeypatch.setenv("ANTHORUM_KEY_PC", "local-key")
     assert drop_worker.connection_key({"id": "pc"}) == "local-key"
+
+
+def test_a_key_is_for_one_address(tmp_path, monkeypatch):
+    monkeypatch.delenv("ANTHORUM_KEY_PC", raising=False)
+    monkeypatch.setattr(drop_worker, "KEYS_PATH", tmp_path / "keys.json")
+    drop_worker.KEYS_PATH.write_text('{"pc http://pc/v1": "secret", "pc": "old"}')
+    assert drop_worker.connection_key({"id": "pc", "url": "http://pc/v1/"}) == "secret"
+    assert drop_worker.connection_key({"id": "pc", "url": "https://other.example.org/v1"}) is None
+    # A file made by hand, with ids only.
+    drop_worker.KEYS_PATH.write_text('{"pc": "by hand"}')
+    assert drop_worker.connection_key({"id": "pc", "url": "http://pc/v1"}) == "by hand"

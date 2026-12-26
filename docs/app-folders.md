@@ -40,7 +40,8 @@ What stays outside the Anthorum folder, and why:
 |---|---|---|
 | The program | wherever it is installed (`%LOCALAPPDATA%\Anthorum\app` with the Windows launcher, `/Applications`) | it is the app, not your data |
 | Pointer to a non-default Anthorum folder | `HKCU\Software\Anthorum\Home` (Windows), `defaults` key `AnthorumHome` of `org.anthorum.app` (macOS), `~/.config/anthorum/home` (Linux); choosing a folder fails with a message when it can't be written | the app must find the folder before it can read it; absent for the default folder |
-| Worker key mirror `keys.json` | machine folder | plain text for the Mac workers: never inside a copy of the Anthorum folder |
+| Worker key mirror `keys.json` | machine folder | plain text for the Mac workers: never inside a copy of the Anthorum folder. Each key is under `<server id> <address>`, so it goes to that address only |
+| The command line's name for this computer, `cli-device-id` | machine folder | a copy of the Anthorum folder or of a vault on another computer needs a name of its own |
 | Developer tooling: installed Mac workers, CLI Typst copy, launchd job state, benchmark and persona output | machine folder | owner-only tools; launchd jobs cannot read `~/Documents` on macOS |
 | Saved passwords | system password store | always kept there too; with an Anthorum password also locked inside `System/` (see Passwords) |
 | Damaged `vaults.json`, `keys.json` or `secrets.json` | the same folder, `<name>.corrupt-<time>` | an unreadable list is put aside under a name of its own, never written over |
@@ -50,7 +51,7 @@ What stays outside the Anthorum folder, and why:
 The machine folder is the OS app folder: `~/Library/Application
 Support/org.anthorum.app` (macOS), `%LOCALAPPDATA%\Anthorum` (Windows),
 `~/.local/share/org.anthorum.app` (Linux). A normal user's machine folder
-stays empty or holds only `keys.json` (and `secrets.json` where the
+stays empty or holds only `keys.json` and `cli-device-id` (and `secrets.json` where the
 password store refuses writes).
 
 Code: `AppPaths` in `packages/anthorum_core/lib/src/app_paths.dart` (and
