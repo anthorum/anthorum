@@ -333,6 +333,7 @@ void main() {
 
   testWidgets('source conflict and failure are surfaced', (tester) async {
     final state = await _open(tester);
+    state.controller.conflictScreen = tester; // A screen that will ask.
     state.source.result = SaveResult.changedOnDisk;
     await tester.tap(find.text('mara@x.org'));
     await tester.pumpAndSettle();
@@ -345,6 +346,8 @@ void main() {
     // The screen's conflict dialog reports it; the peek shows no second message.
     expect(find.text('Changed on another device. Not saved.'), findsNothing);
     state.source.result = SaveResult.failed;
+    await state.controller.reload(); // The screen's answer.
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Peek'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('mara@x.org'));

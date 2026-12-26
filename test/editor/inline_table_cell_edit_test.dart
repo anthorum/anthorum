@@ -8,7 +8,10 @@ Future<void> _pump(WidgetTester tester, AnthorumEditingController controller) =>
     tester.pumpWidget(
       MaterialApp(
         home: Scaffold(
-          body: AnthorumRichEditor(controller: controller, onInsert: () async {}),
+          body: AnthorumRichEditor(
+            controller: controller,
+            onInsert: () async {},
+          ),
         ),
       ),
     );
@@ -46,6 +49,40 @@ void main() {
       expect(opened, hasLength(2));
     },
   );
+
+  for (final (name, width) in [('fits', 360.0), ('too narrow', 170.0)]) {
+    testWidgets('the buttons cover no header of narrow columns ($name)', (
+      tester,
+    ) async {
+      final controller =
+          AnthorumEditingController(
+              source:
+                  '#table(columns: 3, [*Description*], [*Unit*], [*Qty*], '
+                  '[a long line of words about apples], [kg], [3])',
+              onSourceChanged: (_) {},
+              onError: (_) {},
+              onProtectedTap: (_) {},
+            )
+            ..onTableCellTap = ((_, _, _) {})
+            ..tablesLockedByDefault = () => false;
+      addTearDown(controller.dispose);
+      tester.view.physicalSize = Size(width, 800);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      await _pump(tester, controller);
+      for (final header in ['Description', 'Unit', 'Qty']) {
+        for (final button in ['table-open', 'table-lock']) {
+          expect(
+            tester
+                .getRect(find.text(header))
+                .overlaps(tester.getRect(find.byKey(Key(button)))),
+            isFalse,
+            reason: '$header under $button',
+          );
+        }
+      }
+    });
+  }
 
   testWidgets('no lock icon when inline editing is off', (tester) async {
     final controller = AnthorumEditingController(

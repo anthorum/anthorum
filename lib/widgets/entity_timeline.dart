@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:anthorum_core/anthorum_core.dart';
 
 import 'package:anthorum_ui/ds/constants.dart';
+import '../index_views.dart';
 
 class EntityTimeline extends StatefulWidget {
   const EntityTimeline({
@@ -28,15 +29,14 @@ class _EntityTimelineState extends State<EntityTimeline> {
   bool _expanded = true;
   List<({String day, String title, String path, String kind})>? _entries;
 
+  /// What [_entries] was made from. The workspace changes its index in place,
+  /// so its revision counts too.
+  Object? _entriesOf;
+
   @override
   void didUpdateWidget(EntityTimeline oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (oldWidget.entity.path != widget.entity.path) _limit = 20;
-    if (oldWidget.entity.path != widget.entity.path ||
-        !identical(oldWidget.index, widget.index) ||
-        !identical(oldWidget.resolver, widget.resolver)) {
-      _entries = null;
-    }
   }
 
   List<({String day, String title, String path, String kind})> _buildEntries() {
@@ -69,13 +69,9 @@ class _EntityTimelineState extends State<EntityTimeline> {
         ));
       }
     }
-    final indexedTasks = index.tasksByEntityPath;
-    final candidateTasks = indexedTasks == null
-        ? index.tasks
-        : indexedTasks[widget.entity.path] ?? const <TaskRef>[];
-    for (final task in candidateTasks) {
+    // Not [VaultIndex.tasksByEntityPath]: it stays as the first scan made it.
+    for (final task in index.tasks) {
       final linked =
-          indexedTasks != null ||
           task.assignees.any(
             (target) => resolver.resolve(target).path == widget.entity.path,
           ) ||
@@ -108,6 +104,16 @@ class _EntityTimelineState extends State<EntityTimeline> {
 
   @override
   Widget build(BuildContext context) {
+    final of = (
+      widget.entity.path,
+      widget.index,
+      widget.index.viewsRevision,
+      widget.resolver,
+    );
+    if (of != _entriesOf) {
+      _entriesOf = of;
+      _entries = null;
+    }
     final entries = _expanded ? (_entries ??= _buildEntries()) : _entries;
     final dayStyle = Theme.of(context).textTheme.labelMedium;
     final count = math.min(_limit, entries?.length ?? 0);

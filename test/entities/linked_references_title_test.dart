@@ -1,6 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:anthorum_core/models.dart';
+import 'package:anthorum/index_views.dart';
 import 'package:anthorum/widgets/linked_references.dart';
 import 'package:anthorum_core/scanner.dart' show PagePart, Passage;
 
@@ -160,6 +161,57 @@ void main() {
       ),
     );
     expect(find.byIcon(Icons.expand_more), findsOneWidget);
+  });
+
+  testWidgets('shows the new text after a scan changed the index in place', (
+    tester,
+  ) async {
+    NoteRef note(String hash) => NoteRef(
+      id: 'c',
+      path: 'daily/c.typ',
+      title: 'C',
+      contentHash: hash,
+      outgoingLinks: const ['ch2'],
+    );
+    final index = VaultIndex(
+      notesByPath: {'daily/c.typ': note('1')},
+      backlinksByTarget: {},
+    );
+    var text = 'old #tylog.ref-note("ch2")[Ch 2]';
+    var reads = 0;
+    Widget panel() => MaterialApp(
+      home: Scaffold(
+        body: LinkedReferences(
+          title: 'In place',
+          backlinks: const ['daily/c.typ'],
+          index: index,
+          targets: const {'ch2'},
+          initiallyExpanded: true,
+          readSource: (_) async {
+            reads++;
+            return text;
+          },
+          onOpenPath: (_) {},
+        ),
+      ),
+    );
+    await tester.pumpWidget(panel());
+    await tester.pumpAndSettle();
+    expect(find.text('old Ch 2'), findsOneWidget);
+
+    // Another page changed: this one is not read again.
+    index.viewsChanged();
+    await tester.pumpWidget(panel());
+    await tester.pumpAndSettle();
+    expect(reads, 1);
+
+    text = 'new #tylog.ref-note("ch2")[Ch 2]';
+    index.notesByPath['daily/c.typ'] = note('2');
+    index.viewsChanged();
+    await tester.pumpWidget(panel());
+    await tester.pumpAndSettle();
+    expect(find.text('new Ch 2'), findsOneWidget);
+    expect(find.text('old Ch 2'), findsNothing);
   });
 
   testWidgets('starts collapsed: header and count only', (tester) async {

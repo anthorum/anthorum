@@ -104,6 +104,122 @@ Future<void> keepUnsavedRow(
   );
 }
 
+/// Edits the Typst source of a note-table cell in its dialog. The rest of the
+/// row is written as the table has it at that moment: it can be read again
+/// while the dialog is open. The row's place when it was saved, else null.
+Future<int?> editRichTableCell(
+  BuildContext context,
+  DatabaseController controller,
+  int row,
+  int column,
+) async {
+  var seen = controller.data!;
+  final name = seen.columns[column].name;
+  var source = seen.richSources[row]![column]!;
+  final saved = await editRichCell(
+    context,
+    source: source,
+    submit: (text) async {
+      final now = controller.data!;
+      if (!identical(now, seen)) {
+        final at = controller.rowAfter(seen, row);
+        final place = now.columns.indexWhere((c) => c.name == name);
+        if (at == null || place < 0) {
+          return 'This row is not in the table any more. Copy your text '
+              'before you close this.';
+        }
+        final theirs = now.richSources[at]?[place] ?? now.rows[at][place];
+        final changed = theirs != source;
+        (seen, row, column, source) = (now, at, place, theirs);
+        if (changed) {
+          return 'This cell changed on the other device too. Save again to '
+              'keep your text.';
+        }
+      }
+      final values = [
+        ...now.rows[row],
+        for (var i = now.rows[row].length; i < now.columns.length; i++) '',
+      ];
+      values[column] = text;
+      return await controller.commitRow(row, values) == SaveResult.saved
+          ? null
+          : controller.refusal ?? 'Could not save.';
+    },
+  );
+  return saved ? row : null;
+}
+
+/// [values] typed over [row] of [before] in a table whose screen is gone:
+/// writes them when the row still reads the same, else opens the record with
+/// them over what is on screen now.
+Future<void> keepLeftRow(
+  NavigatorState navigator,
+  DatabaseController left,
+  TableData before,
+  int row,
+  List<String> values, {
+  RecordActions? recordActions,
+  void Function(String url)? onOpenUrl,
+  PickRelation? pickRelation,
+}) async {
+  if (!navigator.mounted) return;
+  // The screen's own controller goes with it.
+  final controller = DatabaseController(left.source);
+  try {
+    await controller.load();
+    if (controller.data == null) {
+      if (navigator.mounted) showSnack(navigator.context, 'Could not save.');
+      return;
+    }
+    final typed = controller.typedAfter(before, row, values);
+    if (typed.row case final at?) {
+      final now = controller.data!.rows[at];
+      if (listEquals(now, typed.values)) return;
+      if (row < before.rows.length &&
+          listEquals(now, before.rows[row]) &&
+          await controller.commitRow(at, typed.values) == SaveResult.saved) {
+        await controller.written();
+        return;
+      }
+      if (controller.hasConflict) await controller.reload();
+    }
+    if (!navigator.mounted) return;
+    await keepUnsavedRow(
+      navigator.context,
+      controller,
+      (row: typed.row, values: typed.values),
+      recordActions: recordActions,
+      onOpenUrl: onOpenUrl,
+      pickRelation: pickRelation,
+    );
+  } finally {
+    controller.dispose();
+  }
+}
+
+/// [keepLeftRow] for what a record handed on when it closed.
+Future<void> keepLeftUnsaved(
+  NavigatorState navigator,
+  DatabaseController left,
+  UnsavedRow unsaved, {
+  RecordActions? recordActions,
+  void Function(String url)? onOpenUrl,
+  PickRelation? pickRelation,
+}) async {
+  if (left.data case final data?) {
+    await keepLeftRow(
+      navigator,
+      left,
+      data,
+      unsaved.row ?? -1,
+      unsaved.values,
+      recordActions: recordActions,
+      onOpenUrl: onOpenUrl,
+      pickRelation: pickRelation,
+    );
+  }
+}
+
 /// Opens the record of [row]. [draft] are values typed earlier and not saved
 /// yet; [notice] is a line about them.
 Future<void> showRecordPeek(
@@ -119,6 +235,7 @@ Future<void> showRecordPeek(
   String? notice,
 }) async {
   _PeekState? peek;
+  final navigator = Navigator.of(context);
   final paths = controller.data?.rowPaths ?? const <String>[];
   // A drag closes a sheet without a question, so none for record actions.
   final drag =
@@ -147,13 +264,31 @@ Future<void> showRecordPeek(
             pickRelation: pickRelation,
             recordActions: recordActions,
             onReady: (state) => peek = state,
-            onClose: (path) => Navigator.of(sheet).pop(path),
+            onClose: (path) {
+              // A dialog or a picker can stand over the sheet.
+              final route = ModalRoute.of(sheet);
+              if (route == null || route.isCurrent) {
+                Navigator.of(sheet).pop(path);
+              } else {
+                Navigator.of(sheet).removeRoute(route, path);
+              }
+            },
           ),
         ),
       ).whenComplete(() async {
         await peek?._leave();
       });
-  if (peek?._unsaved case final unsaved? when context.mounted) {
+  if (peek?._unsaved case final unsaved?) {
+    if (!context.mounted) {
+      return keepLeftUnsaved(
+        navigator,
+        controller,
+        unsaved,
+        recordActions: recordActions,
+        onOpenUrl: onOpenUrl,
+        pickRelation: pickRelation,
+      );
+    }
     return keepUnsavedRow(
       context,
       controller,
@@ -287,6 +422,17 @@ class _PeekState extends State<_Peek> implements OpenRecord {
   /// What is typed here and not in the table, after [_leave].
   UnsavedRow? _unsaved;
 
+  /// The text of a field that is still open, by its column's name.
+  final _open = <String, String>{};
+  bool _left = false; // [_leave] has it
+  late NavigatorState _navigator;
+
+  /// The values with the text of a field that is still open.
+  List<String> get _withOpen => [
+    for (final (i, value) in _draft.indexed)
+      _open[_opened.columns[i].name] ?? value,
+  ];
+
   /// What the record actions hold typed ([RecordPeekScope.unsaved]).
   final _typing = <bool Function()>{};
 
@@ -304,11 +450,47 @@ class _PeekState extends State<_Peek> implements OpenRecord {
   );
 
   @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _navigator = Navigator.of(context);
+  }
+
+  @override
   void dispose() {
     _lifecycle.dispose();
     widget.controller.openRecords.remove(this);
     exitSavers.remove(_commitOnClose);
+    if (!_left && !_closingCommitted && _loadedRow >= 0) _keepAfterwards();
     super.dispose();
+  }
+
+  /// The screen went away with typed values in its panel.
+  void _keepAfterwards() {
+    final keep = widget;
+    final before = _opened;
+    final row = _loadedRow;
+    final values = _withOpen;
+    if (before.readOnly || before.isLocked(row)) return;
+    unawaited(() async {
+      await _pendingCommit;
+      if (listEquals(values, _loaded)) return;
+      await keepLeftRow(
+        _navigator,
+        keep.controller,
+        // The row as it was opened or last saved.
+        TableData(
+          title: before.title,
+          columns: before.columns,
+          rows: List.of(before.rows)..[row] = List.of(_loaded),
+          rowPaths: before.rowPaths,
+        ),
+        row,
+        values,
+        recordActions: keep.recordActions,
+        onOpenUrl: keep.onOpenUrl,
+        pickRelation: keep.pickRelation,
+      );
+    }());
   }
 
   @override
@@ -332,6 +514,12 @@ class _PeekState extends State<_Peek> implements OpenRecord {
 
   @override
   int get openRow => _loadedRow;
+
+  /// Builds the fields anew: the open one goes with its text.
+  void _resetFields() {
+    _open.clear();
+    _revision++;
+  }
 
   bool get _dirty => !listEquals(_draft, _loaded);
 
@@ -374,8 +562,12 @@ class _PeekState extends State<_Peek> implements OpenRecord {
       _draft,
     );
     if (row == null) {
-      _gone = _dirty && !discarded;
-      if (_gone) _draft = values;
+      // The open field goes with the record: its text counts too.
+      final typed = _withOpen;
+      _gone = !listEquals(typed, _loaded) && !discarded;
+      if (_gone) {
+        _draft = widget.controller.typedAfter(before, _loadedRow, typed).values;
+      }
       return false;
     }
     _opened = now;
@@ -384,7 +576,7 @@ class _PeekState extends State<_Peek> implements OpenRecord {
     _draft = discarded ? List.of(_loaded) : values;
     if (discarded) {
       _failed = false;
-      _revision++;
+      _resetFields();
     }
     return true;
   }
@@ -471,12 +663,19 @@ class _PeekState extends State<_Peek> implements OpenRecord {
   /// The sheet or panel goes away: saves, and leaves in [_unsaved] what could
   /// not be. A conflict is the screen's to ask about.
   Future<void> _leave() async {
-    await _commitOnClose();
+    _left = true;
     final controller = widget.controller;
+    await _commitOnClose();
     controller.openRecords.remove(this);
     if (_gone) {
       _unsaved = (row: null, values: _draft);
-    } else if (_failed && _dirty && !_stale && !controller.hasConflict) {
+    } else if (_failed && _dirty && controller.hasConflict) {
+      if (controller.conflictScreen != null) return;
+      final before = _opened;
+      await controller.reload();
+      final typed = controller.typedAfter(before, _loadedRow, _draft);
+      _unsaved = (row: typed.row, values: typed.values);
+    } else if (_failed && _dirty && identical(controller.data, _opened)) {
       _unsaved = (row: _loadedRow, values: _draft);
     }
   }
@@ -516,26 +715,18 @@ class _PeekState extends State<_Peek> implements OpenRecord {
       await _unfocus();
       if (!await _commit()) return;
       final data = widget.controller.data;
-      final row = _loadedRow;
-      final source = data?.richSources[row]?[column];
-      if (!mounted || _stale || data == null || source == null) return;
-      final saved = await editRichCell(
+      if (!mounted ||
+          _stale ||
+          data?.richSources[_loadedRow]?[column] == null) {
+        return;
+      }
+      final row = await editRichTableCell(
         context,
-        source: source,
-        submit: (text) async {
-          final values = [
-            ...data.rows[row],
-            for (var i = data.rows[row].length; i < data.columns.length; i++)
-              '',
-          ];
-          values[column] = text;
-          return await widget.controller.commitRow(row, values) ==
-                  SaveResult.saved
-              ? null
-              : widget.controller.refusal ?? 'Could not save.';
-        },
+        widget.controller,
+        _loadedRow,
+        column,
       );
-      if (!saved || !mounted) return;
+      if (row == null || !mounted) return;
       _following = true;
       try {
         await widget.controller.reload();
@@ -546,9 +737,10 @@ class _PeekState extends State<_Peek> implements OpenRecord {
       if (!mounted || next == null || row >= next.rows.length) return;
       setState(() {
         _opened = next;
+        _loadedRow = row;
         _loaded = List.of(next.rows[row]);
         _draft = List.of(_loaded);
-        _revision++;
+        _resetFields();
       });
     } finally {
       _busy = false;
@@ -582,6 +774,7 @@ class _PeekState extends State<_Peek> implements OpenRecord {
     if (next != null) {
       setState(() {
         _loadedRow = next;
+        _open.clear();
         _draft = List.of(widget.controller.data!.rows[_loadedRow]);
         _loaded = List.of(_draft);
       });
@@ -635,7 +828,7 @@ class _PeekState extends State<_Peek> implements OpenRecord {
         // Undo or another writer changed the row: follow the controller.
         _loaded = List.of(data.rows[_loadedRow]);
         _draft = List.of(_loaded);
-        _revision++;
+        _resetFields();
       }
       final rows = widget.controller.rows;
       final position = rows.indexOf(_loadedRow);
@@ -722,6 +915,10 @@ class _PeekState extends State<_Peek> implements OpenRecord {
               ? const {}
               : data.fixedLinks[_loadedRow]?[data.columns[index].name] ??
                     const {},
+          onTyping: (index, text) {
+            final name = data.columns[index].name;
+            text == null ? _open.remove(name) : _open[name] = text;
+          },
           onChanged: (index, text) {
             setState(() => _draft[index] = text);
             if (widget.panel) unawaited(_changed());

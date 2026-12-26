@@ -1,20 +1,29 @@
 import 'dart:convert';
 import 'package:crypto/crypto.dart';
 import 'package:anthorum_core/anthorum_core.dart';
+import '../index_views.dart';
 import '../vault.dart';
 import '../controlled_editor.dart';
 import 'package:anthorum_ui/kind_registry.dart';
 import 'package:anthorum_ui/github_client.dart';
 
 String? issueGithubRepo(IssueRef issue, VaultIndex index) {
+  // One list for all cards of a board: the first note by id, title or alias.
+  final byName = index.view('pages by name', () {
+    final names = <String, NoteRef>{};
+    for (final note in index.notesByPath.values) {
+      for (final name in [note.id, note.title, ...note.aliases]) {
+        names.putIfAbsent(name, () => note);
+      }
+    }
+    return names;
+  });
   final queue = <String>[issue.projectId];
   final seen = <String>{};
   while (queue.isNotEmpty) {
     final id = queue.removeAt(0);
     if (!seen.add(id)) continue;
-    final note = index.notesByPath.values
-        .where((n) => n.id == id || n.title == id || n.aliases.contains(id))
-        .firstOrNull;
+    final note = byName[id];
     if (note == null) continue;
     final repo = note.properties['github'];
     if (repo is String && RegExp(r'^[^/\s]+/[^/\s]+$').hasMatch(repo)) {
