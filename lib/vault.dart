@@ -278,16 +278,6 @@ class Vault {
     return directory;
   }
 
-  /// [deviceId] enables the cross-device cache: this device's notes are
-  /// published to `_system/index/<deviceId>.json` after the scan, and a scan
-  /// that has no usable local index seeds itself from the other devices'
-  /// donors instead of re-querying Typst for every note. Omit it and the
-  /// rebuild is purely local.
-  ///
-  /// [stale] overrides this instance's own pending set, for the worker isolate:
-  /// it holds a different [Vault] than the one whose [saveNote] recorded the
-  /// edits, so the caller passes the snapshot in and clears it via
-  /// [clearStaleNotes] once the scan reports back.
   /// Has [maintenance] keep the engine from a page whose read ended the app
   /// (see [PageReads]). [counts] is false where an end says nothing about the
   /// page, as in the background service.
@@ -311,6 +301,16 @@ class Vault {
     ).retry(paths);
   }
 
+  /// [deviceId] enables the cross-device cache: this device's notes are
+  /// published to `_system/index/<deviceId>.json` after the scan, and a scan
+  /// that has no usable local index seeds itself from the other devices'
+  /// donors instead of re-querying Typst for every note. Omit it and the
+  /// rebuild is purely local.
+  ///
+  /// [stale] overrides this instance's own pending set, for the worker isolate:
+  /// it holds a different [Vault] than the one whose [saveNote] recorded the
+  /// edits, so the caller passes the snapshot in and clears it via
+  /// [clearStaleNotes] once the scan reports back.
   Future<VaultIndex> rebuildIndex({
     TypstInspector? inspector,
     bool force = false,
