@@ -1089,7 +1089,7 @@ extension _HomePanes on _HomeScreenState {
         : noteLockReason(currentNote, headerPacks);
     final headerPicker = relationPickerFor(
       notes: () => index?.notes ?? const [],
-      external: () => oltEntityNotes(_olt.cache),
+      external: () => _lives.outsideNotes,
       ontology: kindOntology,
       createNote: (title, kind) => _magic.writeEntityNote(title, kind),
     );
@@ -1206,22 +1206,15 @@ extension _HomePanes on _HomeScreenState {
                       resolve: resolveLink,
                     ),
                   ),
-                  onOpenLoans:
-                      currentNote.kind == 'equipment' &&
-                          index != null &&
-                          workspace.shows(Surface.entityLoans)
-                      ? () => showLoanSheet(
-                          context,
-                          title: '${currentNote.title}: loans',
-                          loans: loanHistoryFor(index!, currentNote.id),
-                          summary: _equipmentLoanSummary(
-                            index!,
-                            currentNote.id,
-                          ),
-                          titleOf: _loanTitle,
-                          onOpen: _openLoan,
-                        )
-                      : null,
+                  extensionActions: [
+                    if (index case final index?)
+                      for (final extension in _extensions)
+                        for (final line in extension.pageActions(
+                          index,
+                          currentNote,
+                        ))
+                          (line, () => unawaited(line.open(_host))),
+                  ],
                   onOpenTimeline: index == null
                       ? null
                       : () => showAppSheet<void>(
@@ -1382,22 +1375,11 @@ extension _HomePanes on _HomeScreenState {
     Widget? incomingView;
     Widget? referencesView;
     final day = isoDay(currentDaily);
-    final external = oltIncomingOnDay(
-      _olt.cache,
-      _olt.decided,
-      day,
-      pending: day == isoDay(DateTime.now()),
-    );
-    if (day == isoDay(DateTime.now())) {
+    final isToday = day == isoDay(DateTime.now());
+    final external = _lives.incoming(day, pending: isToday);
+    if (isToday) {
       external.addAll(githubConflictNotes(workspace.githubConflicts));
-      external.addAll(
-        labRefusalIncoming(
-          index?.tasks ?? const [],
-          labResultsNotifier.value,
-          _olt.decided,
-          day,
-        ),
-      );
+      external.addAll(_lives.taskIncoming(index?.tasks ?? const [], day));
     }
     final botMountIds = workspace.mounts
         .where((mount) => mount.source.extra['botVault'] == true)
@@ -1414,12 +1396,13 @@ extension _HomePanes on _HomeScreenState {
         external.length +
         reviewCount +
         formatFixes.length;
-    final loans = index == null || !workspace.shows(Surface.todayOutNow)
-        ? <TaskRef>[]
-        : openLoanTasks(index!);
+    final extensionLines = [
+      if (index case final index?)
+        for (final extension in _extensions) ...extension.dayLines(index),
+    ];
     referenceTotal =
         (dailyReferences == null ? 0 : backlinks.length) +
-        (loans.isEmpty ? 0 : 1);
+        extensionLines.length;
     if (incomingTotal > 0) {
       incomingView = Column(
         mainAxisSize: MainAxisSize.min,
@@ -1491,27 +1474,21 @@ extension _HomePanes on _HomeScreenState {
       referencesView = Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          if (loans.isNotEmpty)
+          for (final line in extensionLines)
             Builder(
               builder: (context) => ListTile(
-                key: const ValueKey('loans-out-now'),
-                title: const Text('Out now'),
+                key: ValueKey(line.key),
+                title: Text(line.surface.label),
                 trailing: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    Text('${loans.length}'),
+                    if (line.count case final count?) Text('$count'),
                     const Icon(Icons.chevron_right),
                   ],
                 ),
                 onTap: () {
                   Navigator.of(context).pop();
-                  showLoanSheet(
-                    this.context,
-                    title: 'Out now',
-                    loans: loans,
-                    titleOf: _loanTitle,
-                    onOpen: _openLoan,
-                  );
+                  unawaited(line.open(_host));
                 },
               ),
             ),
@@ -1552,17 +1529,5 @@ extension _HomePanes on _HomeScreenState {
       referencesView,
       documentContent,
     );
-  }
-
-  String _loanTitle(String id) =>
-      index?.notesByPath.values
-          .where((note) => note.id == id)
-          .firstOrNull
-          ?.title ??
-      id;
-
-  void _openLoan(TaskRef task) {
-    Navigator.pop(context);
-    _openPath(task.notePath);
   }
 }

@@ -79,7 +79,8 @@ import 'github/github_auth.dart';
 import 'package:anthorum_ui/github_client.dart';
 import 'github/github_outbox.dart';
 import 'github/module_updates.dart';
-import 'olt/olt_client.dart';
+import 'package:anthorum_ui/extension.dart';
+import 'extensions.dart';
 import 'play_build.dart';
 import 'retrieval/hybrid_search.dart' show withRecentResults;
 import 'retrieval/recent_writes.dart';
@@ -162,7 +163,7 @@ class WorkspaceController extends ChangeNotifier {
     this.githubClientFactory,
     this.mountCacheDirectory,
     this.unsavedFolder,
-    this.hasOltSession,
+    this.extensionInUse,
     this.onDevice = false,
   }) : _reconcileTasks = reconcileTasks ?? taskScheduler.reconcile,
        _now = now ?? DateTime.now,
@@ -193,10 +194,10 @@ class WorkspaceController extends ChangeNotifier {
   /// Where [keepUnsaved] writes; the app's own folder when null.
   final Directory? unsavedFolder;
 
-  /// Whether this device holds an OpenLabTwin sign-in. A vault that has not
-  /// chosen yet turns OpenLabTwin on when it does, so a lab user keeps it
-  /// after the update that made it optional (EXT.3).
-  final Future<bool> Function()? hasOltSession;
+  /// Stands in for [AppExtension.inUse]. A vault that has not chosen yet
+  /// turns an extension on that this device already uses, so a lab user keeps
+  /// OpenLabTwin after the update that made it optional (EXT.3).
+  final Future<bool> Function(AppExtension extension)? extensionInUse;
 
   /// The optional built-in extensions switched on in the open vault (EXT.3).
   final enabledExtensions = ValueNotifier<Set<String>>(const {});
@@ -208,24 +209,22 @@ class WorkspaceController extends ChangeNotifier {
   /// Whether GitHub shows where it is not used yet: the Developer extension.
   bool get githubTools => shows(Surface.boardGitHub);
 
-  Future<bool> _oltSignedIn() async {
+  /// Turns [extension] on for a vault that has not chosen yet when this
+  /// device already uses it (EXT.3).
+  Future<void> _adoptExtension(
+    AppExtension extension,
+    Vault opened,
+    int generation,
+  ) async {
     try {
-      return await (hasOltSession ??
-          () async => (await oltClient.session) != null)();
-    } catch (_) {
-      return false;
-    }
-  }
-
-  /// Turns OpenLabTwin on for a vault that has not chosen yet when this
-  /// device is signed in to it (EXT.3).
-  Future<void> _adoptOltSignIn(Vault opened, int generation) async {
-    if (!await _oltSignedIn() || !_owns(opened, generation)) return;
-    try {
-      if ((await readExtensionChoices(opened.storage)).containsKey('olt')) {
+      if (!await (extensionInUse?.call(extension) ?? extension.inUse) ||
+          !_owns(opened, generation) ||
+          (await readExtensionChoices(
+            opened.storage,
+          )).containsKey(extension.id)) {
         return;
       }
-      await setExtensionEnabled('olt', true);
+      await setExtensionEnabled(extension.id, true);
     } catch (_) {
       // The switch on the Extensions page still works.
     }
@@ -1063,9 +1062,12 @@ class WorkspaceController extends ChangeNotifier {
         opened.storage,
         domains: domains,
       );
-      if (extensionOffered('olt') && !choices.containsKey('olt')) {
-        // In the background: a keychain read must not hold up the registry.
-        unawaited(_adoptOltSignIn(opened, generation));
+      for (final extension in appExtensions) {
+        if (extensionOffered(extension.id) &&
+            !choices.containsKey(extension.id)) {
+          // In the background: a keychain read must not hold up the registry.
+          unawaited(_adoptExtension(extension, opened, generation));
+        }
       }
       final commands = await loadShortCommands(opened.storage);
       if (_owns(opened, generation)) {

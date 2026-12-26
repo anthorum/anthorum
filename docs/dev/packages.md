@@ -4,7 +4,7 @@
 |---|---|---|
 | `anthorum_core` | Everything about a vault: files, index, search, tasks, tables, boards, sync rules, the command line and the MCP server | no |
 | `anthorum_ui` | What the app and its extensions draw with: the design system (`ds/`), lists and tables (`table/`), the graph and the tree of sizes, the picture viewer, icons, error texts, the app log; also the network limits, the GitHub client, the key storage and the Anthorum folder | yes |
-| `anthorum_digitisation`, `anthorum_news`, `anthorum_flashcards`, `anthorum_repo_map` | One extension each, or a part of one: see below | yes |
+| `anthorum_digitisation`, `anthorum_news`, `anthorum_flashcards`, `anthorum_openlabtwin`, `anthorum_repo_map` | One extension each, or a part of one: see below | yes |
 | `anthorum_audio` | Record, trim and share a voice note | yes |
 | `anthorum_scan` | Find a paper page in a photo and make it flat | no |
 | `anthorum_import_core` (Rust) | Turn Markdown, Logseq and Obsidian notes into Typst | no |
@@ -27,9 +27,10 @@ It holds what two sides need: the app and an extension that is a package of its 
 | `anthorum_digitisation` | Digitisation, with the camera | `scan` |
 | `anthorum_news` | News desk and channels | `news` |
 | `anthorum_flashcards` | Flashcards | `flashcards` |
+| `anthorum_openlabtwin` | OpenLabTwin: the lab's bookings and answers, loans on a page and on today, IADE calendars | `olt` |
 | `anthorum_repo_map` | A part of Developer (`dev`): the repo map page, its strips and its updates | `repo-map` |
 
-The app knows them by one list, `lib/extensions.dart`, and one class, `AppExtension` (`packages/anthorum_ui/lib/extension.dart`): rows in More, controls in the peek of a record, and the kinds of page that offer no New. What an extension needs from the app comes in as `ExtensionHost`. If it needs something new, add it there; never import the app.
+The app knows them by one list, `lib/extensions.dart`, and one class, `AppExtension` (`packages/anthorum_ui/lib/extension.dart`): rows in More, in the menu of a page and on today, controls in the peek of a record, chips of a task, calendars, a tree for a whiteboard, its settings, and the kinds of page that offer no New. An extension that does something by itself (events, items for Incoming, a server it asks) gives an `ExtensionLife`; the home screen starts it, tells it about switches, days and changed pages, and disposes it (`lib/app_mobile/extension_lives.dart`). What an extension needs from the app comes in as `ExtensionHost`. If it needs something new, add it there; never import the app.
 
 The repo map is only a part of Developer, and the rest of Developer stays in the app. So it has a list (`repoMapParts`) and a class (`RepoMapPart`, `packages/anthorum_ui/lib/repo_maps.dart`) of its own, no switch, and no line in `packagedExtensions`. Without it a repository in the graph opens on GitHub. `tool/explore.sh` and the `repo-map` command need only `anthorum_core`.
 
@@ -40,9 +41,9 @@ To make one more extension a package:
 3. Add its line to the list and its id to `packagedExtensions` in `lib/extensions.dart`, and the package to `pubspec.yaml`.
 4. Give the package its place in `design/features.json`.
 
-A build without some of them: `python3 tool/leave_out.py scan news`, `flutter pub get`, then build as always. Settings and Browse then don't list them. `flutter test $(python3 tool/leave_out.py --tests)` runs the tests that are left. A test that opens an extension through the home screen needs a `skip` for such a build. A vault that has one switched on keeps that choice for its other devices. CI builds the app without all of them on every pull request that changes code.
+A build without some of them: `python3 tool/leave_out.py scan news`, `flutter pub get`, then build as always. Settings and Browse then don't list them. `flutter test $(python3 tool/leave_out.py --tests)` runs the tests that are left. A test that can compile without an extension but needs it to be there has the tag `extension`, or a `skip` for such a build. A vault that has one switched on keeps that choice for its other devices. CI builds the app without all of them on every pull request that changes code, and every night it runs the tests that are left: add `--exclude-tags extension`.
 
-What stays in the app when an extension is left out: its files and rules in `anthorum_core` (the command line and the index use them), its texts in the list of extensions, and for News desk the bot vaults in Settings and Incoming.
+What stays in the app when an extension is left out: its files and rules in `anthorum_core` (the command line and the index use them), its texts in the list of extensions, for News desk the bot vaults in Settings and Incoming, and for OpenLabTwin loans in suggestions and `/loan`.
 
 ## anthorum_audio
 

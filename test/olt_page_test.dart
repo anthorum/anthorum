@@ -2,8 +2,8 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
-import 'package:anthorum/olt/olt_client.dart';
-import 'package:anthorum/widgets/settings/olt_page.dart';
+import 'package:anthorum_openlabtwin/src/olt_client.dart';
+import 'package:anthorum_openlabtwin/src/olt_page.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 

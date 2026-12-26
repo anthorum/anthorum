@@ -29,7 +29,6 @@
     "lib/app_mobile/home_panes.dart": {
       "Edit": "pageViews",
       "Incoming suggestions": "moreReview",
-      "Out now": "todayOutNow",
       "Preview": "pageViews",
       "Read": "pageViews",
       "Source": "pageViews",
@@ -127,7 +126,6 @@
       "Change kind icon": "entityKindIcon",
       "Edit details": "entityEditDetails",
       "Family tree": "entityFamilyTree",
-      "Loans": "entityLoans",
       "Fill info": "entityFillInfo"
     },
     "lib/widgets/entity_relationships.dart": "relations",
@@ -165,7 +163,6 @@
     "lib/widgets/settings/calendars_page.dart": {
       "Copy link": "settingsCalendars",
       "Google Calendar": "settingsCalendars",
-      "IADE": "settingsCalendars",
       "Microsoft Outlook": "settingsCalendars",
       "Other (ICS link)": "settingsCalendars",
       "Save events and tasks as a file": "settingsCalendars",

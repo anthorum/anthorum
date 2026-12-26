@@ -4,7 +4,8 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:anthorum/lab_results.dart';
+import 'package:anthorum_openlabtwin/anthorum_openlabtwin.dart';
+import 'package:anthorum_ui/extension.dart';
 import 'package:anthorum/github/github_auth.dart';
 import 'package:anthorum_ui/table/display_sheet.dart';
 import 'package:anthorum_ui/ds/constants.dart';
@@ -181,8 +182,8 @@ void main() {
     testWidgets('iade_calendar_dialog ${brightness.name} frame', (
       tester,
     ) async {
-      openLabTwinOn.value = true;
-      addTearDown(() => openLabTwinOn.value = false);
+      activeExtensions = const [OpenLabTwinExtension()];
+      addTearDown(() => activeExtensions = const []);
       await _pump(tester, brightness, CalendarsPage(settings: _settings()));
       await tester.tap(find.text('Add calendar'));
       await tester.pumpAndSettle();

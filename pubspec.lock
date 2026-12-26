@@ -60,6 +60,13 @@ packages:
       relative: true
     source: path
     version: "0.1.0"
+  anthorum_openlabtwin:
+    dependency: "direct main"
+    description:
+      path: "packages/anthorum_openlabtwin"
+      relative: true
+    source: path
+    version: "0.1.0"
   anthorum_repo_map:
     dependency: "direct main"
     description:

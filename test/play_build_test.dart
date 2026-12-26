@@ -1,3 +1,6 @@
+@Tags(['extension'])
+library;
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:anthorum/play_build.dart';
 

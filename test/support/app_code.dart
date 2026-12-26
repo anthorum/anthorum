@@ -245,7 +245,7 @@ class _Reader extends RecursiveAstVisitor<void> {
       code.pages.add((file: file, name: _pageName(node, arguments!)));
     } else if (_dialogCall.hasMatch(name)) {
       _visitDialog(node, arguments!);
-    } else if (name == 'ExtensionEntry') {
+    } else if (name == 'ExtensionEntry' || name == 'ExtensionLine') {
       // Its name is the one of its surface.
       _addEntry(arguments!.arguments.first.argumentExpression.toSource());
     } else if (_entryCalls.contains(name)) {

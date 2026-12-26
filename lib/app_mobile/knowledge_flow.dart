@@ -63,7 +63,7 @@ abstract interface class KnowledgeHost implements HomeHost {
 
   Surface get libraryTab;
 
-  void loadOltForToday();
+  void extensionDayShown();
 
   int get openGeneration;
 
@@ -131,7 +131,7 @@ class KnowledgeFlow extends HomeFlow<KnowledgeHost> {
     if (!context.mounted) return;
     final v = vault;
     if (v == null) return;
-    home.loadOltForToday();
+    home.extensionDayShown();
     final generation = ++home.destinationGeneration;
     ++home.openGeneration;
     final previousDestination = home.primaryDestination;

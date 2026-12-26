@@ -1,6 +1,7 @@
 // The full suite runs these beside ~2400 other tests; 30 s (the package:test
 // default) timed out under load while each test passes alone in seconds.
 @Timeout(Duration(seconds: 120))
+@Tags(['extension'])
 library;
 
 import 'dart:convert';
@@ -206,7 +207,7 @@ void main() {
           taskScheduler: TaskScheduler(),
           inspector: _Inspector(),
           reconcileTasks: (_) async {},
-          hasOltSession: () async => false,
+          extensionInUse: (_) async => false,
         );
         await workspace.openVault(
           VaultEntry(id: 'test', name: 'Test', path: '${root.path}/vault'),
@@ -294,7 +295,7 @@ void main() {
         taskScheduler: TaskScheduler(),
         inspector: _Inspector(),
         reconcileTasks: (_) async {},
-        hasOltSession: () async => false,
+        extensionInUse: (_) async => false,
       );
       await workspace.openVault(
         VaultEntry(id: 'test', name: 'Test', path: '${root.path}/vault'),
@@ -355,7 +356,7 @@ void main() {
         taskScheduler: TaskScheduler(),
         inspector: _Inspector(),
         reconcileTasks: (_) async {},
-        hasOltSession: () async => true,
+        extensionInUse: (e) async => e.id == 'olt',
       );
       await workspace.openVault(
         VaultEntry(id: 'test', name: 'Test', path: '${root.path}/vault'),

@@ -9,13 +9,11 @@ import 'package:anthorum_core/anthorum_core.dart'
         Board,
         countYear,
         Decision,
-        equipmentUsage,
         GroupSpace,
         HighlightedBook,
         InstalledModule,
         LinkStatus,
         loadLinkStatuses,
-        loanHistoryFor,
         Ontology,
         picturePaths,
         picturesField,
@@ -102,9 +100,6 @@ import 'screenshots_host.dart';
 import 'widgets/screenshot_asks.dart';
 import 'incoming_day.dart';
 import 'widgets/screenshot_strip.dart';
-import 'lab_results.dart';
-import 'olt/olt_cache.dart';
-import 'connectors/olt_today.dart';
 import 'mobile_share_intake.dart';
 import 'day_events.dart';
 import 'index_views.dart';
@@ -159,7 +154,6 @@ import 'package:anthorum_ui/ds/constants.dart';
 import 'package:anthorum_ui/date_format.dart';
 import 'widgets/entity_header.dart';
 import 'widgets/family_tree_view.dart' show isFamilyBoard;
-import 'widgets/loan_list.dart';
 import 'package:anthorum_ui/table/board_filter.dart' show boardViewPref;
 import 'widgets/unified_board.dart';
 import 'widgets/whiteboard.dart' show openWhiteboard;
@@ -246,6 +240,7 @@ import 'app_mobile/p2p_flow.dart';
 
 import 'app_mobile/enrich_ledger_flow.dart';
 import 'app_mobile/enrich_answers_flow.dart';
+import 'app_mobile/extension_lives.dart';
 import 'app_mobile/proposals_flow.dart';
 import 'app_mobile/incoming_sheet.dart';
 import 'app_mobile/enrich_flow.dart';
@@ -275,14 +270,6 @@ export 'widgets/work_surface.dart'
 part 'app_mobile/home_host.dart';
 part 'app_mobile/navigation_flow.dart';
 part 'app_mobile/home_panes.dart';
-
-String? _equipmentLoanSummary(VaultIndex index, String equipmentId) {
-  final usage = equipmentUsage(index)[equipmentId];
-  if (usage == null || usage.loans == 0) return null;
-  final returned = usage.lastReturned;
-  final date = returned == null ? '' : ' · last returned ${dayMonth(returned)}';
-  return '${usage.loans} loans · ${usage.hoursOut.round()} h out$date';
-}
 
 class AnthorumApp extends StatefulWidget {
   const AnthorumApp({super.key, this.onDevice = false});
@@ -722,7 +709,8 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   String? _lastSnackedSyncError;
   int _lastSnackedConflictCount = 0;
   bool _newPageInFlight = false;
-  late final _olt = OltToday()..addListener(_kindRegistryChanged);
+
+  late final _lives = ExtensionLives()..addListener(_kindRegistryChanged);
 
   // Link badges of the open note, cached by (vault, note, index revision).
   Map<String, LinkStatus> _linkStatuses = const {};
@@ -779,14 +767,13 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     showSnack(context, 'Link removed');
   }
 
-  void _loadOltForToday() {
-    if (!widget.onDevice) return;
-    unawaited(_olt.load());
+  void _extensionDayShown() {
+    if (widget.onDevice) _lives.dayShown();
   }
 
-  void _oltSwitched() {
-    if (!_olt.follow(workspace.enabledExtensions.value)) return;
-    _labResultsRevision = null;
+  void _extensionsSwitched() {
+    if (!_lives.follow(workspace.enabledExtensions.value)) return;
+    _notesRevision = null;
     _workspaceChanged();
   }
 
@@ -1267,9 +1254,8 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
         (name: P2pNode.instance.deviceName, nodeId: P2pNode.instance.nodeId);
     workspace.enabledExtensions
       ..addListener(_webSave.updateWebClipServer)
-      ..addListener(_oltSwitched);
+      ..addListener(_extensionsSwitched);
     kindRegistry.addListener(_kindRegistryChanged);
-    labResultsNotifier.addListener(_kindRegistryChanged);
     WidgetsBinding.instance.addObserver(this);
     _shareChannel.setMethodCallHandler((call) async {
       if (call.method == 'shareAvailable') await _handlePendingShares();
@@ -1330,8 +1316,8 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     unawaited(_webSave.webClipServer?.then((server) => server?.close()));
     workspace.enabledExtensions
       ..removeListener(_webSave.updateWebClipServer)
-      ..removeListener(_oltSwitched);
-    _olt.dispose();
+      ..removeListener(_extensionsSwitched);
+    _lives.dispose();
     _previewDebounceTimer?.cancel();
     _dueOffer.dueOfferTimer?.cancel();
     _batteryMode
@@ -1342,7 +1328,6 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     _processingJobs.dispose();
     WidgetsBinding.instance.removeObserver(this);
     kindRegistry.removeListener(_kindRegistryChanged);
-    labResultsNotifier.removeListener(_kindRegistryChanged);
     workspace
       ..removeListener(_workspaceChanged)
       ..dispose();
@@ -1459,20 +1444,15 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     if (mounted) setState(() {});
   }
 
-  (Vault?, int)? _labResultsRevision;
+  (Vault?, int)? _notesRevision;
 
   void _workspaceChanged() {
     if (!mounted || _exiting) return;
     final revision = (vault, workspace.indexRevision);
-    if (_labResultsRevision != revision) {
-      _labResultsRevision = revision;
+    if (_notesRevision != revision) {
+      _notesRevision = revision;
       _databaseController?.notesChanged();
-      final storage = vault?.storage;
-      if (storage != null && workspace.shows(Surface.todayLabRefusals)) {
-        unawaited(refreshLabResults(storage));
-      } else {
-        labResultsNotifier.value = const {};
-      }
+      _lives.notesChanged(vault?.storage);
     }
     if (workspace.entry == null) {
       _semantic?.dispose();
@@ -3269,7 +3249,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     if (mode == 'graph' || mode == 'library' || mode == 'database') {
       unawaited(workspace.refreshDerived());
     }
-    if ((_navDay ?? _dailyDateOf(current)) != null) _loadOltForToday();
+    if ((_navDay ?? _dailyDateOf(current)) != null) _extensionDayShown();
     _loadLinkStatuses(v, current, index);
   }
 
@@ -3481,7 +3461,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
           onAddField: _addDatabaseField,
           pickRelation: relationPickerFor(
             notes: () => index?.notes ?? const [],
-            external: () => oltEntityNotes(_olt.cache),
+            external: () => _lives.outsideNotes,
             ontology: kindOntology,
             createNote: (title, kind) => _magic.writeEntityNote(title, kind),
           ),
@@ -3785,7 +3765,8 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                 index,
                 workspace.calendar,
                 workspace.feedEvents,
-                _olt.cache,
+                _lives.events,
+                _lives.revision,
                 isoDay(currentDaily),
               ),
               revision: index?.viewsRevision,
@@ -3795,17 +3776,9 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
               recent: _reading.recentNotes(),
               editor: documentContent,
               onOpenPath: (path) {
-                if (path.startsWith('olt:')) {
-                  final item = oltCalendarOnDay(
-                    _olt.cache,
-                    isoDay(currentDaily),
-                  ).where((event) => event.notePath == path).firstOrNull;
-                  showSnack(
-                    context,
-                    item == null
-                        ? path
-                        : '${item.title} · ${item.start ?? ''} · ${item.detail ?? ''}',
-                  );
+                final text = _lives.eventText(path, isoDay(currentDaily));
+                if (text != null) {
+                  showSnack(context, text);
                   return;
                 }
                 unawaited(_openPath(path));

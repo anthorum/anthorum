@@ -56,6 +56,6 @@ def test_tests_of_what_is_left_out_go_too(copy):
 
 def test_an_unknown_name_changes_nothing(copy):
     before = (copy / "pubspec.yaml").read_text()
-    with pytest.raises(SystemExit, match="olt"):
-        leave_out(["news", "olt"], copy)
+    with pytest.raises(SystemExit, match="nothing"):
+        leave_out(["news", "nothing"], copy)
     assert (copy / "pubspec.yaml").read_text() == before

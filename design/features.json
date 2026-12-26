@@ -1026,15 +1026,11 @@
         "USER_MANUAL.md#Lab loans"
       ],
       "files": [
-        "lib/connectors/",
-        "lib/lab_results.dart",
-        "lib/olt/",
-        "lib/widgets/loan_list.dart",
-        "lib/widgets/settings/olt_page.dart",
         "packages/anthorum_core/lib/src/loan.dart",
         "packages/anthorum_core/lib/src/loan_accept.dart",
         "packages/anthorum_core/lib/src/loan_due.dart",
-        "packages/anthorum_core/tool/olt_places_pack.dart"
+        "packages/anthorum_core/tool/olt_places_pack.dart",
+        "packages/anthorum_openlabtwin/"
       ]
     },
     "github": {
@@ -1124,6 +1120,7 @@
         "USER_MANUAL.md#Core and extensions"
       ],
       "files": [
+        "lib/app_mobile/extension_lives.dart",
         "lib/extensions.dart",
         "lib/play_build.dart",
         "packages/anthorum_ui/lib/surfaces.dart",

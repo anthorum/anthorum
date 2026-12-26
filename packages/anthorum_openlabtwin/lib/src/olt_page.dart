@@ -2,8 +2,8 @@ import 'dart:io';
 
 import 'package:material_ui/material_ui.dart';
 
-import '../../olt/olt_client.dart';
-import '../../olt/olt_cache.dart';
+import 'olt_client.dart';
+import 'olt_cache.dart';
 import 'package:anthorum_ui/ds/constants.dart';
 
 class OltSection extends StatefulWidget {

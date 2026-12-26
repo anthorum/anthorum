@@ -3,7 +3,7 @@ import 'dart:io';
 
 import 'package:anthorum/desktop_updater.dart';
 import 'package:anthorum_ui/http_limits.dart';
-import 'package:anthorum/olt/olt_client.dart';
+import 'package:anthorum_openlabtwin/src/olt_client.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 /// A server that takes the connection and then says nothing must not hold the

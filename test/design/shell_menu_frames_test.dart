@@ -137,7 +137,7 @@ void main() {
       await _save(tester, 'main_more_sheet_${mode.name}');
       _expectFrame(tester, 'main_more_sheet', mode);
       await tester.pumpWidget(const SizedBox());
-    });
+    }, tags: 'extension');
 
     testWidgets('note_page_menu ${mode.name} frame', (tester) async {
       final home = await _open(tester, phone, mode);

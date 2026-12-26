@@ -14,6 +14,7 @@ import '../family_trees.dart';
 import '../calendar_feeds.dart' show googleCalendarTemplateUrl;
 import '../models.dart';
 import 'package:anthorum_ui/ds/constants.dart';
+import 'package:anthorum_ui/extension.dart';
 import 'package:anthorum_ui/ds/property_pill.dart';
 import 'package:anthorum_ui/ds/record_properties.dart';
 import 'package:anthorum_ui/ds/snack.dart';
@@ -57,7 +58,7 @@ class EntityHeader extends StatefulWidget {
     this.onChangeKindIcon,
     this.onOpenBoard,
     this.onOpenTimeline,
-    this.onOpenLoans,
+    this.extensionActions = const [],
     this.relationships,
     this.onGithubChanged,
     this.onFillInfo,
@@ -101,7 +102,9 @@ class EntityHeader extends StatefulWidget {
   final VoidCallback? onChangeKindIcon;
   final VoidCallback? onOpenBoard;
   final VoidCallback? onOpenTimeline;
-  final VoidCallback? onOpenLoans;
+
+  /// Rows of extensions in the menu, with what a tap does.
+  final List<(ExtensionLine, VoidCallback)> extensionActions;
   final NoteRef note;
   final void Function(String url) onOpenUrl;
   final Future<Uint8List?> Function(String path)? imageResolver;
@@ -130,7 +133,6 @@ class _EntityHeaderState extends State<EntityHeader> {
   VoidCallback? get onChangeKindIcon => widget.onChangeKindIcon;
   VoidCallback? get onOpenBoard => widget.onOpenBoard;
   VoidCallback? get onOpenTimeline => widget.onOpenTimeline;
-  VoidCallback? get onOpenLoans => widget.onOpenLoans;
   VoidCallback? get onFillInfo => widget.onFillInfo;
   VoidCallback? get onEditDetails => widget.onEditDetails;
   void Function(String url) get onOpenUrl => widget.onOpenUrl;
@@ -230,11 +232,11 @@ class _EntityHeaderState extends State<EntityHeader> {
                 : const Text('Mark public to search the web'),
           ),
         ),
-      if (onOpenLoans != null)
+      for (final (line, open) in widget.extensionActions)
         PopupMenuItem(
-          key: const Key('entity-loans'),
-          value: onOpenLoans!,
-          child: const Text('Loans'),
+          key: Key(line.key),
+          value: open,
+          child: Text(line.surface.label),
         ),
       if (widget.familyTree != null && note.kind == 'person')
         PopupMenuItem(
