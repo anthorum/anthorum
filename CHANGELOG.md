@@ -26,7 +26,7 @@ their history is in the commit log and the GitHub release notes.
 
 ### Fixed
 
-- Sync: a long page (over about 2,000 lines, such as a big board) that two devices changed in different places is merged like a short one, instead of stopping on "both copies changed".
+- Sync: a long page (over about 2,000 lines, such as a big board) that two devices changed in different places is merged like a short one, instead of stopping on "both copies changed". One that already waits settles by itself.
 - A selection dragged to the upper or lower edge of a page scrolls it and goes on, with the mouse and with the handles on a phone. Very long pages of plain text still select one line at a time.
 - Preview no longer starts drawing again when something else on the screen changes, such as the index being ready. A slow page shows sooner, and so does the message that it takes too long.
 - Search says what it waits for while your pages are read for the first time.
