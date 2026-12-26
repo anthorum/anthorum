@@ -1240,21 +1240,21 @@ This is the one list of planned work. Every planned task is on it, under its goa
 #tylog.task(
   id: "AUD.45.36",
   text: "The Devices page counts devices right after one is removed (row D.64 of the device check of 26 Dec 2026,...",
-  status: "todo",
+  status: "done",
   tags: ("g1",),
 )
 
 #tylog.task(
   id: "AUD.45.37",
   text: "The Devices page names the file that is being sent (row D.65 of the device check of 26 Dec 2026, detail in...",
-  status: "todo",
+  status: "done",
   tags: ("g1",),
 )
 
 #tylog.task(
   id: "AUD.45.38",
   text: "A big file sent to a paired device goes on after a break instead of starting again (row D.66 of the device...",
-  status: "todo",
+  status: "done",
   tags: ("g1",),
 )
 
@@ -4068,7 +4068,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
 #tylog.task(
   id: "FZ.5.6",
   text: "Agents search through the same word index, with quotes for the exact text",
-  status: "todo",
+  status: "done",
   tags: ("g11",),
 )
 
