@@ -77,8 +77,9 @@ void main() {
     expect(titles, [
       'Evaluation',
       'Evaluation of mobile LLMs',
-      'RAGAS: Automated Evaluation of RAG',
+      // Equal matches stand by title, as they do for `@`.
       'MELTing Point: Mobile Evaluation',
+      'RAGAS: Automated Evaluation of RAG',
     ]);
   });
 

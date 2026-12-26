@@ -1,8 +1,7 @@
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:anthorum_core/models.dart';
-import 'package:anthorum_core/anthorum_core.dart'
-    show queryNeedles, containsAnyNeedle;
+import 'package:anthorum_core/anthorum_core.dart' show NameQuery, PageNames;
 
 import 'app_icons.dart';
 import 'constants.dart';
@@ -133,6 +132,7 @@ class NotePickerSheet extends StatelessWidget {
     this.showDismissHint = true,
     this.subtitleFor = _idSubtitle,
     this.searchHint = 'Filter pages',
+    this.recency = const {},
   });
 
   static const createSentinel = 'create';
@@ -160,6 +160,9 @@ class NotePickerSheet extends StatelessWidget {
   /// The search field's hint; name what the rows are when they are not notes.
   final String searchHint;
 
+  /// See [NameQuery.recency].
+  final Map<String, int> recency;
+
   static String _idSubtitle(NoteRef note) => note.id;
 
   @override
@@ -174,6 +177,7 @@ class NotePickerSheet extends StatelessWidget {
       showDismissHint: showDismissHint,
       subtitleFor: subtitleFor,
       searchHint: searchHint,
+      recency: recency,
     ),
   );
 }
@@ -192,9 +196,11 @@ class _PickerList extends StatefulWidget {
     this.autofocus = false,
     this.inlineTitle = false,
     this.searchHint = 'Filter pages',
+    this.recency = const {},
   });
 
   final String searchHint;
+  final Map<String, int> recency;
   final List<NoteRef> notes;
   final String? heading;
   final String? createLabel;
@@ -213,43 +219,25 @@ class _PickerListState extends State<_PickerList> {
   var _query = '';
   var _visibleLimit = 50;
 
-  /// 0 exact title or alias, 1 title prefix, 2 a title word starting with
-  /// [q], 3 elsewhere in the title, 4 alias, 5 id; null when nothing matches.
-  static int? _rank(
-    NoteRef note,
-    String q,
-    RegExp wordStart,
-    List<String> needles,
-  ) {
-    final title = note.title.toLowerCase();
-    final aliases = [for (final alias in note.aliases) alias.toLowerCase()];
-    if (title == q || aliases.contains(q)) return 0;
-    if (title.startsWith(q)) return 1;
-    if (wordStart.hasMatch(title)) return 2;
-    if (title.contains(q) || containsAnyNeedle(note.title, needles)) return 3;
-    if (aliases.any((alias) => alias.contains(q)) ||
-        note.aliases.any((alias) => containsAnyNeedle(alias, needles))) {
-      return 4;
-    }
-    if (note.id.toLowerCase().contains(q)) return 5;
-    return null;
+  /// Folded at the first letter typed, and again for another list.
+  List<PageNames>? _names;
+
+  @override
+  void didUpdateWidget(_PickerList old) {
+    super.didUpdateWidget(old);
+    if (!identical(old.notes, widget.notes)) _names = null;
   }
 
   @override
   Widget build(BuildContext context) {
     final q = _query.trim().toLowerCase();
-    final wordStart = RegExp(
-      '(?:^|[^\\p{L}\\p{N}])${RegExp.escape(q)}',
-      unicode: true,
-    );
-    final needles = queryNeedles(q);
-    // Best match first, vault order within a tier.
-    final tiers = List.generate(6, (_) => <NoteRef>[]);
-    for (final note in widget.notes) {
-      final rank = q.isEmpty ? 0 : _rank(note, q, wordStart, needles);
-      if (rank != null) tiers[rank].add(note);
-    }
-    final filtered = [for (final tier in tiers) ...tier];
+    // Best match first; the order of the list while nothing is typed.
+    final filtered = q.isEmpty
+        ? widget.notes
+        : NameQuery(
+            _query,
+            recency: widget.recency,
+          ).rank(_names ??= [for (final note in widget.notes) PageNames(note)]);
     final visible = filtered.take(_visibleLimit).toList();
     final typed = _query.trim();
     final create =
