@@ -30,7 +30,6 @@ import 'board_levels.dart';
 import 'board_table.dart';
 import '../table/add_field_dialog.dart';
 import '../table/database_controller.dart';
-import '../desktop.dart';
 
 class EntityBoard extends StatefulWidget {
   const EntityBoard({

@@ -1,9 +1,9 @@
 import 'dart:async';
 
-import 'package:flutter/foundation.dart' show defaultTargetPlatform;
 import 'package:flutter/semantics.dart' show CustomSemanticsAction;
 import 'package:material_ui/material_ui.dart';
 
+import '../../desktop.dart';
 import '../constants.dart';
 
 /// What stands in a [KanbanColumn], from top to bottom.
@@ -330,12 +330,7 @@ class _KanbanBoardState extends State<KanbanBoard> {
     final face = _face(card);
     final data = card.data;
     if (data == null) return face;
-    final desktop = switch (defaultTargetPlatform) {
-      TargetPlatform.macOS ||
-      TargetPlatform.windows ||
-      TargetPlatform.linux => true,
-      _ => false,
-    };
+    final desktop = isDesktopTarget();
     final drag = _Drag(data, column.id);
     final feedback = Transform.rotate(
       key: const Key('board-drag-feedback'),
