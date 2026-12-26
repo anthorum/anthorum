@@ -7,7 +7,6 @@ import 'package:anthorum/live/live_text.dart';
 import 'package:anthorum/nextcloud_sync.dart';
 import 'package:anthorum/p2p/vault_dav_server.dart';
 import 'package:anthorum/rich_editor.dart';
-import 'package:anthorum/scanner.dart';
 import 'package:anthorum/task_scheduler.dart';
 import 'package:anthorum/vault_registry.dart';
 import 'package:anthorum_ui/vault_storage.dart';
@@ -16,26 +15,8 @@ import 'package:anthorum/workspace_controller.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../support/scan_inspector.dart';
 import '../support/temp_dir.dart';
-
-class _Inspector implements TypstInspector {
-  @override
-  Future<List<TypstMetadataRecord>> inspect(TypstDocumentInput input) async {
-    final note = scanNote(input.path, input.source);
-    return [
-      TypstMetadataRecord(
-        label: '<tylog-note>',
-        value: {
-          'schema': 1,
-          'entity': 'note',
-          'id': note.id,
-          'title': note.title,
-          'kind': note.kind,
-        },
-      ),
-    ];
-  }
-}
 
 /// A link joined to others in memory. Messages go through their bytes.
 class _MemoryLink extends LiveLink {
@@ -98,7 +79,7 @@ class _Device {
   int syncs = 0;
   late final workspace = WorkspaceController(
     taskScheduler: TaskScheduler(),
-    inspector: _Inspector(),
+    inspector: ScanInspector(),
     reconcileTasks: (_) async {},
     unsavedFolder: Directory('${root.path}-unsaved'),
   )..onLiveChange = changes.add;

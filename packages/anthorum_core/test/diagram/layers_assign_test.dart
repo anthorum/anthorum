@@ -1,6 +1,8 @@
 import 'package:test/test.dart';
 import 'package:anthorum_core/anthorum_core.dart';
 
+import '../support/timing.dart';
+
 void main() {
   test('assigns layers along a chain', () {
     expect(assignLayers(['a', 'b', 'c'], [('a', 'b'), ('b', 'c')]), {
@@ -57,7 +59,7 @@ void main() {
     final layers = assignLayers(ids, edges);
     stopwatch.stop();
 
-    expect(stopwatch.elapsed, lessThan(const Duration(seconds: 1)));
+    expect(stopwatch.elapsed, lessThan(timeLimit(const Duration(seconds: 1))));
     expect(layers.length, 2000);
     expect(layers['n0'], 0);
     expect(layers['n1999'], 1999);

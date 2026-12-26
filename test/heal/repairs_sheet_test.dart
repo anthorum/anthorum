@@ -8,7 +8,6 @@ import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_local_notifications_platform_interface/flutter_local_notifications_platform_interface.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:plugin_platform_interface/plugin_platform_interface.dart';
 import 'package:anthorum/app_mobile.dart';
 import 'package:anthorum/vault.dart';
 import 'package:anthorum/vault_registry.dart';
@@ -16,6 +15,8 @@ import 'package:anthorum/widgets/enrich_review.dart';
 import 'package:anthorum_ui/ds/loading.dart';
 import 'package:anthorum_core/anthorum_core.dart';
 // ignore: unused_import
+import '../support/incoming_sheet.dart';
+import '../support/notifications.dart';
 import '../support/settle.dart';
 
 Future<void> _emptyStartup() async {}
@@ -172,17 +173,10 @@ bool _incomingLoaded() =>
     find.byKey(const ValueKey('enrich-sheet-scroll')).evaluate().isNotEmpty &&
     find.byType(LoadingIndicator).evaluate().isEmpty;
 
-/// The Incoming sheet is one lazy list: build the row before asking for it.
-/// The dock label also reads "Incoming"; the Incoming sheet's title is the one in a bottom sheet.
-Finder _reviewTitle() => find.descendant(
-  of: find.byType(BottomSheet),
-  matching: find.text('Incoming'),
-);
-
 Future<void> _reveal(WidgetTester tester, Finder finder) async {
   // Expand to full height first: dragging the list would otherwise move the
   // sheet before it scrolls.
-  final title = _reviewTitle();
+  final title = reviewTitle();
   if (title.hitTestable().evaluate().isNotEmpty) {
     await tester.drag(title, const Offset(0, -800));
     await tester.pump();
@@ -294,15 +288,8 @@ Future<(dynamic, _MemoryStorage)> _repairFixture(
   return (home, storage);
 }
 
-// A mutation refreshes the index, which reconciles reminders through the plugin.
-class _NoNotifications extends FlutterLocalNotificationsPlatform
-    with MockPlatformInterfaceMixin {
-  @override
-  Future<void> cancelAll() async {}
-}
-
 void main() {
-  FlutterLocalNotificationsPlatform.instance = _NoNotifications();
+  FlutterLocalNotificationsPlatform.instance = NoNotifications();
   // FR device pass 2026-12-03: Today links the sheet only on days with
   // incoming items, so More > Review is the way in on a quiet day.
   testWidgets('More > Review opens the sheet with Repairs', (tester) async {

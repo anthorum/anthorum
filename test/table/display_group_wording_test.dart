@@ -5,7 +5,9 @@ import 'package:anthorum_ui/table/display_sheet.dart';
 import 'package:anthorum_ui/ds/app_sheet.dart';
 import 'package:anthorum_core/table.dart';
 
-class _Source implements TableSource {
+import '../support/load_only_source.dart';
+
+class _Source extends LoadOnlySource {
   @override
   Future<TableData> load() async => TableData(
     title: 'People',
@@ -14,18 +16,6 @@ class _Source implements TableSource {
       <String>['Ana'],
     ],
   );
-
-  @override
-  Future<SaveResult> save(TableChanges changes) async => SaveResult.saved;
-
-  @override
-  Future<String?> saveCopy(TableChanges changes) async => null;
-
-  @override
-  TableSettings get settings => const TableSettings();
-
-  @override
-  Future<void> saveSettings(TableSettings settings) async {}
 }
 
 Finder _sheetText(String text) =>

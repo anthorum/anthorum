@@ -6,12 +6,14 @@ import 'package:anthorum_ui/table/database_controller.dart';
 import 'package:anthorum_ui/table/database_screen.dart';
 import 'package:anthorum_ui/table/database_view_store.dart';
 import 'package:anthorum_ui/ds/record_card.dart';
-import 'package:anthorum_core/storage.dart';
 import 'package:anthorum_core/table.dart';
+
+import '../support/load_only_source.dart';
+import '../support/mem_storage.dart';
 
 final _now = DateTime.utc(2026, 12, 2);
 
-class _Source implements TableSource {
+class _Source extends LoadOnlySource {
   @override
   Future<TableData> load() async => TableData(
     title: 'People',
@@ -31,28 +33,6 @@ class _Source implements TableSource {
       null,
     ],
   );
-
-  @override
-  Future<SaveResult> save(TableChanges changes) async => SaveResult.saved;
-  @override
-  Future<String?> saveCopy(TableChanges changes) async => null;
-  @override
-  TableSettings get settings => const TableSettings();
-  @override
-  Future<void> saveSettings(TableSettings settings) async {}
-}
-
-class _MemStorage extends Fake implements VaultStorage {
-  final files = <String, String>{};
-  @override
-  Future<bool> exists(String path) async => files.containsKey(path);
-  @override
-  Future<String> readText(String path) async => files[path]!;
-  @override
-  Future<void> createDirectory(String path) async {}
-  @override
-  Future<void> writeText(String path, String value) async =>
-      files[path] = value;
 }
 
 class _CountingStore extends DatabaseViewStore {
@@ -107,7 +87,7 @@ Future<void> _closeSheet(WidgetTester tester) async {
   await tester.pumpAndSettle();
 }
 
-Future<_CountingStore> _store(_MemStorage storage) async {
+Future<_CountingStore> _store(MemStorage storage) async {
   final store = _CountingStore(storage, 'people');
   await store.load();
   return store;
@@ -117,7 +97,7 @@ void main() {
   testWidgets(
     'quick chip visibility is saved and restored from the views file',
     (tester) async {
-      final storage = _MemStorage();
+      final storage = MemStorage();
       final store = await _store(storage);
       final controller = await _controller();
       await _pump(tester, controller, store: store);
@@ -174,7 +154,7 @@ void main() {
   testWidgets('hiding selected chip clears its filter and shows every record', (
     tester,
   ) async {
-    final storage = _MemStorage();
+    final storage = MemStorage();
     final store = await _store(storage);
     final controller = await _controller();
     await _pump(tester, controller, store: store);
@@ -194,7 +174,7 @@ void main() {
   testWidgets(
     'hiding every quick chip removes the chip row without views or preset',
     (tester) async {
-      final storage = _MemStorage();
+      final storage = MemStorage();
       final store = await _store(storage);
       await _pump(tester, await _controller(), store: store);
       for (final id in ['recent', 'organization', 'Email']) {
@@ -212,7 +192,7 @@ void main() {
   testWidgets(
     'blocked views file restores the switch and leaves chip visible',
     (tester) async {
-      final storage = _MemStorage()
+      final storage = MemStorage()
         ..files[DatabaseViewStore.pathFor('people')] =
             '{"schema":2,"views":[]}';
       final store = await _store(storage);

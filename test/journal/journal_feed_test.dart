@@ -28,13 +28,13 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_local_notifications_platform_interface/flutter_local_notifications_platform_interface.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:plugin_platform_interface/plugin_platform_interface.dart';
 import 'package:anthorum/app_mobile.dart';
 import 'package:anthorum/models.dart';
 import 'package:anthorum/rich_editor.dart';
 import 'package:anthorum/vault.dart';
 import 'package:anthorum/vault_registry.dart';
 import 'package:anthorum/widgets/journal_feed.dart';
+import '../support/notifications.dart';
 import '../support/read_link.dart';
 import '../support/settle.dart';
 import '../support/temp_dir.dart';
@@ -71,22 +71,6 @@ class _CountingTasks extends ListBase<TaskRef> {
   @override
   void operator []=(int index, TaskRef value) =>
       throw UnsupportedError('immutable');
-}
-
-class _FakeNotificationsPlatform extends FlutterLocalNotificationsPlatform
-    with MockPlatformInterfaceMixin {
-  @override
-  Future<void> cancelAll() async {}
-
-  @override
-  Future<void> zonedSchedule({
-    required int id,
-    String? title,
-    String? body,
-    required dynamic scheduledDate,
-    String? payload,
-    dynamic matchDateTimeComponents,
-  }) async {}
 }
 
 /// Points `getApplicationDocumentsDirectory()` at a fresh temp directory,
@@ -202,7 +186,7 @@ Finder dayRows() => find.byWidgetPredicate(
 
 void main() {
   LiveTestWidgetsFlutterBinding.ensureInitialized();
-  FlutterLocalNotificationsPlatform.instance = _FakeNotificationsPlatform();
+  FlutterLocalNotificationsPlatform.instance = NoNotifications();
 
   testWidgets('journal reuses sorted days until the index changes', (
     tester,

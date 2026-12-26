@@ -7,6 +7,8 @@ import 'package:anthorum_ui/table/table_grid.dart';
 import 'package:anthorum_ui/ds/ds.dart';
 import 'package:anthorum_core/table.dart';
 
+import '../support/load_only_source.dart';
+
 const _date = TableColumn('contact', ColumnType.date, label: 'Last contact');
 const _columns = [TableColumn('title', ColumnType.text), _date];
 
@@ -33,21 +35,6 @@ Future<void> _pumpPropertyField(
       ),
     ),
   );
-}
-
-class _Source implements TableSource {
-  _Source(this.data);
-  final TableData data;
-  @override
-  Future<TableData> load() async => data;
-  @override
-  Future<SaveResult> save(TableChanges changes) async => SaveResult.saved;
-  @override
-  Future<String?> saveCopy(TableChanges changes) async => null;
-  @override
-  TableSettings get settings => const TableSettings();
-  @override
-  Future<void> saveSettings(TableSettings settings) async {}
 }
 
 TableData _data(String value) => TableData(
@@ -139,7 +126,7 @@ void main() {
     ]) {
       tester.view.physicalSize = size;
       tester.view.devicePixelRatio = 1;
-      final controller = DatabaseController(_Source(_data(value)));
+      final controller = DatabaseController(DataSource(_data(value)));
       await controller.load();
       await tester.pumpWidget(
         MaterialApp(

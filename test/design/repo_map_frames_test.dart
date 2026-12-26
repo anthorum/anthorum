@@ -1,5 +1,4 @@
 import 'dart:convert';
-import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -8,6 +7,7 @@ import 'package:anthorum_repo_map/src/repo_map_view.dart';
 import 'package:anthorum_core/anthorum_core.dart';
 
 import 'support/frame_digest.dart';
+import 'support/frame_spec.dart';
 import 'support/screen_compare.dart';
 
 const _repo = GitHubRepoRef('berlogabob', 'flutter-FlowGroove-app');
@@ -62,25 +62,6 @@ RepoMap _map() {
     ),
   );
 }
-
-Map<String, Object?> _spec(String frame, Brightness brightness) =>
-    (jsonDecode(
-              File(
-                'design/figcraft/specs/${frame}_${brightness.name}.json',
-              ).readAsStringSync(),
-            )
-            as Map)
-        .cast<String, Object?>();
-
-Set<String> _drift(String frame) =>
-    ((((jsonDecode(File('design/screens.json').readAsStringSync())
-                            as Map)['frames']
-                        as Map)[frame]
-                    as Map)['knownDrift']
-                as List? ??
-            const [])
-        .cast<String>()
-        .toSet();
 
 Future<void> _pump(
   WidgetTester tester,
@@ -164,7 +145,7 @@ void main() {
       await tester.pumpAndSettle();
       final result = compareScreen(
         tester,
-        frameDigest(_spec('repo_map_page_code', brightness)),
+        frameDigest(frameSpec('repo_map_page_code', brightness)),
         brightness: brightness,
         // Beside the title, so read before the line under it.
         unordered: const {'6 lines'},
@@ -183,9 +164,9 @@ void main() {
       );
       final result = compareScreen(
         tester,
-        frameDigest(_spec('repo_map_page_note', brightness)),
+        frameDigest(frameSpec('repo_map_page_note', brightness)),
         brightness: brightness,
-        knownDrift: _drift('repo_map_page_note'),
+        knownDrift: knownDrift('repo_map_page_note'),
       );
       expect(result.ok, isTrue, reason: result.toString());
     });
@@ -221,9 +202,9 @@ void main() {
       await tester.pumpAndSettle();
       final result = compareScreen(
         tester,
-        frameDigest(_spec('repo_map_page', brightness)),
+        frameDigest(frameSpec('repo_map_page', brightness)),
         brightness: brightness,
-        knownDrift: _drift('repo_map_page'),
+        knownDrift: knownDrift('repo_map_page'),
       );
       expect(result.ok, isTrue, reason: result.toString());
       // The change line opens to the files it names.

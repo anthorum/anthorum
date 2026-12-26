@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Print, as base64, the R3 RC4-128 PDF that pdf_reader_native_test holds."""
+"""Print, as base64, the R3 RC4-128 PDF that integration_test/ci/pdf_reader_test holds."""
 import base64
 import hashlib
 import struct

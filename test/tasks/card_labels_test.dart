@@ -5,12 +5,14 @@ import 'package:anthorum_ui/table/database_screen.dart';
 import 'package:anthorum_ui/ds/record_card.dart';
 import 'package:anthorum_core/table.dart';
 
+import '../support/load_only_source.dart';
+
 const _columns = [
   TableColumn('Name', ColumnType.text),
   TableColumn('Qty', ColumnType.text),
 ];
 
-class _Source implements TableSource {
+class _Source extends LoadOnlySource {
   @override
   Future<TableData> load() async => TableData(
     title: 'Inventory',
@@ -22,18 +24,6 @@ class _Source implements TableSource {
     ],
     fixedRows: const {0: 'Header', 2: 'Footer'},
   );
-
-  @override
-  Future<SaveResult> save(TableChanges changes) async => SaveResult.saved;
-
-  @override
-  Future<String?> saveCopy(TableChanges changes) async => null;
-
-  @override
-  TableSettings get settings => const TableSettings();
-
-  @override
-  Future<void> saveSettings(TableSettings settings) async {}
 }
 
 void main() {

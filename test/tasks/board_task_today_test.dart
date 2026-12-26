@@ -1,5 +1,4 @@
 import 'dart:async';
-import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -7,31 +6,14 @@ import 'package:anthorum/reading_log.dart';
 import 'package:anthorum/vault.dart';
 import 'package:anthorum/widgets/entity_board.dart';
 import 'package:anthorum_core/anthorum_core.dart';
-import '../support/temp_dir.dart';
+import '../support/task_board.dart';
 import '../support/typst_compile.dart';
-
-Future<Directory> _tmp(WidgetTester tester) async {
-  final dir = await tester.runAsync(
-    () => Directory.systemTemp.createTemp('w67-board'),
-  );
-  if (dir == null) throw StateError('No temp directory');
-  addTearDown(() => deleteTempDir(dir));
-  return dir;
-}
-
-/// Frames are pumped outside runAsync; the board load needs real I/O time.
-Future<void> _io(WidgetTester tester) async {
-  await tester.runAsync(
-    () => Future<void>.delayed(const Duration(milliseconds: 50)),
-  );
-  await tester.pump();
-}
 
 Future<(Completer<bool>, List<String>)> _mount(
   WidgetTester tester,
   List<String> logged,
 ) async {
-  final dir = await _tmp(tester);
+  final dir = await boardFolder(tester);
   const entity = NoteRef(
     id: 'p',
     path: 'notes/p.typ',
@@ -66,7 +48,7 @@ Future<(Completer<bool>, List<String>)> _mount(
     i < 100 && find.byKey(const Key('board-add-task')).evaluate().isEmpty;
     i++
   ) {
-    await _io(tester);
+    await letFilesFinish(tester);
   }
   await tester.tap(find.byKey(const Key('board-add-task')));
   await tester.pumpAndSettle();
@@ -84,7 +66,7 @@ Future<(Completer<bool>, List<String>)> _mount(
         find.widgetWithText(Card, 'Book the table').evaluate().isEmpty;
     i++
   ) {
-    await _io(tester);
+    await letFilesFinish(tester);
   }
   return (write, started);
 }
@@ -97,7 +79,7 @@ void main() {
     final (write, _) = await _mount(tester, logged);
     expect(logged, isEmpty);
     write.complete(true);
-    await _io(tester);
+    await letFilesFinish(tester);
     expect(logged, ['p|Book the table']);
   });
 
@@ -105,7 +87,7 @@ void main() {
     final logged = <String>[];
     final (write, _) = await _mount(tester, logged);
     write.complete(false);
-    await _io(tester);
+    await letFilesFinish(tester);
     await tester.pumpAndSettle();
     expect(logged, isEmpty);
   });

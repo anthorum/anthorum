@@ -1,0 +1,117 @@
+import 'dart:convert';
+import 'dart:io';
+
+import 'package:test/test.dart';
+import 'package:tylog_core/tylog_core.dart';
+
+void main() {
+  final path = Platform.environment['PROBE_NOTES']!;
+  final notes =
+      (jsonDecode(File(path).readAsStringSync()) as Map<String, dynamic>).map(
+        (key, value) => MapEntry(key, value as String),
+      );
+
+  void probe(int number, bool Function() check) {
+    test('probe $number', () {
+      var passed = false;
+      try {
+        passed = check();
+      } catch (_) {
+        passed = false;
+      }
+      stdout.writeln('PROBE $number ${passed ? 'ok' : 'FAIL'}');
+      expect(passed, isTrue);
+    });
+  }
+
+  probe(1, () {
+    final parent = scanNote('notes/par-1.typ', notes['par-1']!);
+    final kid = scanNote('notes/kid-off.typ', notes['kid-off']!);
+    return childrenByParent([parent, kid])['par-1']?.any(
+          (child) => child.id == 'kid-off',
+        ) ==
+        true;
+  });
+
+  probe(2, () {
+    final kid = scanNote('notes/kid-on.typ', notes['kid-on']!);
+    return (kid.properties['part_of'] as List<String>).length == 1 &&
+        (kid.properties['part_of'] as List<String>).single ==
+            '[[par-1|Parent One]]' &&
+        kid.outgoingLinks.contains('par-1');
+  });
+
+  probe(3, () {
+    final parent = scanNote('notes/par-1.typ', notes['par-1']!);
+    final kid = scanNote('notes/kid-on.typ', notes['kid-on']!);
+    return childrenByParent([parent, kid])['par-1']?.any(
+          (child) => child.id == 'kid-on',
+        ) !=
+        true;
+  });
+
+  probe(4, () {
+    final source = notes['kid-on']!;
+    final before = scanNote('notes/kid-on.typ', source).properties['part_of'];
+    final after = scanNote(
+      'notes/kid-on.typ',
+      replaceNoteProperty(source, 'status', 'open'),
+    ).properties['part_of'];
+    return before is List<String> && after is List<String> &&
+        before.single == '[[par-1|Parent One]]' &&
+        after.single == before.single;
+  });
+
+  probe(5, () {
+    final source = notes['kid-on']!;
+    final scan = scanNote('notes/kid-on.typ', source);
+    final after = replaceNotePartOf(
+      source,
+      NoteMetadataDraft.fromNote(scan),
+      scan.properties['part_of'] as List<String>,
+    );
+    final value = scanNote('notes/kid-on.typ', after).properties['part_of'];
+    return value is List<String> &&
+        value.single == '[[par-1|Parent One]]';
+  });
+
+  probe(6, () {
+    final result = retargetLinks(
+      notes['kid-on']!,
+      links: {'par-1': 'par-2'},
+      plain: {'par-1': 'par-2'},
+      plainKeys: {'part_of'},
+    );
+    final value = scanNote('notes/kid-on.typ', result).properties['part_of'];
+    return value is List<String> &&
+        value.single == '[[par-2|Parent One]]';
+  });
+
+  probe(7, () {
+    bool unchanged(String id) {
+      final source = notes[id]!;
+      final before = scanNote('notes/$id.typ', source).properties['part_of'];
+      final unrelated = replaceNoteProperty(source, 'status', 'open');
+      final afterUnrelated =
+          scanNote('notes/$id.typ', unrelated).properties['part_of'];
+      final scan = scanNote('notes/$id.typ', source);
+      final sameValue = replaceNotePartOf(
+        source,
+        NoteMetadataDraft.fromNote(scan),
+        scan.properties['part_of'] as List<String>,
+      );
+      final afterSameValue =
+          scanNote('notes/$id.typ', sameValue).properties['part_of'];
+      return before is List<String> &&
+          afterUnrelated is List<String> &&
+          afterSameValue is List<String> &&
+          before.length == 1 &&
+          afterUnrelated.length == 1 &&
+          afterSameValue.length == 1 &&
+          before.single == afterUnrelated.single &&
+          before.single == afterSameValue.single;
+    }
+
+    return unchanged('kid-title') && unchanged('kid-wiki');
+  });
+}

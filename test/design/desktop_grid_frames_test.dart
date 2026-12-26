@@ -10,9 +10,10 @@ import 'package:anthorum_ui/table/database_screen.dart';
 import 'package:anthorum_ui/table/database_view_store.dart';
 import 'package:anthorum_ui/table/display_sheet.dart';
 import 'package:anthorum_ui/ds/constants.dart';
-import 'package:anthorum_core/storage.dart';
 import 'package:anthorum_core/table.dart';
 
+import '../support/load_only_source.dart';
+import '../support/mem_storage.dart';
 import 'support/frame_digest.dart';
 import 'support/screen_compare.dart';
 
@@ -34,34 +35,6 @@ const _role = TableColumn(
 final _now = DateTime(2026, 3, 30);
 int _ago(int days) =>
     _now.subtract(Duration(days: days)).millisecondsSinceEpoch;
-
-class _Source implements TableSource {
-  _Source(this.data);
-  final TableData data;
-  @override
-  Future<TableData> load() async => data;
-  @override
-  Future<SaveResult> save(TableChanges changes) async => SaveResult.saved;
-  @override
-  Future<String?> saveCopy(TableChanges changes) async => null;
-  @override
-  TableSettings get settings => const TableSettings();
-  @override
-  Future<void> saveSettings(TableSettings settings) async {}
-}
-
-class _MemStorage extends Fake implements VaultStorage {
-  final files = <String, String>{};
-  @override
-  Future<bool> exists(String path) async => files.containsKey(path);
-  @override
-  Future<String> readText(String path) async => files[path]!;
-  @override
-  Future<void> createDirectory(String path) async {}
-  @override
-  Future<void> writeText(String path, String value) async =>
-      files[path] = value;
-}
 
 const _northwind = '[[o1|Northwind Labs]]';
 const _harbor = '[[o2|Harbor Press]]';
@@ -218,7 +191,7 @@ void main() {
         final grid = frame == 'db_people_grid_desktop';
         final sheet = frame == 'db_display_sheet';
         final store = frame == 'db_people_grid_desktop_chips'
-            ? DatabaseViewStore(_MemStorage(), 'people')
+            ? DatabaseViewStore(MemStorage(), 'people')
             : null;
         if (store != null) {
           await store.load();
@@ -231,7 +204,7 @@ void main() {
           );
         }
         final controller = DatabaseController(
-          _Source(_people(desktop: true)),
+          DataSource(_people(desktop: true)),
           clock: () => _now,
         );
         await controller.load();

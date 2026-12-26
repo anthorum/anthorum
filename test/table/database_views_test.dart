@@ -17,9 +17,11 @@ import 'package:anthorum_core/storage.dart';
 import 'package:anthorum_core/table.dart';
 
 import '../support/filter_editor.dart';
+import '../support/load_only_source.dart';
+import '../support/mem_storage.dart';
 import '../support/unnamed.dart';
 
-class _Source implements TableSource {
+class _Source extends LoadOnlySource {
   _Source({this.checkbox = false});
   final bool checkbox;
 
@@ -49,14 +51,6 @@ class _Source implements TableSource {
         [...row, if (checkbox) row.first == 'Ana' ? 'true' : 'false'],
     ],
   );
-  @override
-  Future<SaveResult> save(TableChanges changes) async => SaveResult.saved;
-  @override
-  Future<String?> saveCopy(TableChanges changes) async => null;
-  @override
-  TableSettings get settings => const TableSettings();
-  @override
-  Future<void> saveSettings(TableSettings settings) async {}
 }
 
 class _Dates extends _Source {
@@ -100,22 +94,7 @@ Future<DatabaseController> _controller({bool checkbox = false}) async {
   return controller;
 }
 
-// Real file I/O never completes under the test's fake clock, so the store
-// runs on an in-memory storage with the same file semantics.
-class _MemStorage extends Fake implements VaultStorage {
-  final files = <String, String>{};
-  @override
-  Future<bool> exists(String path) async => files.containsKey(path);
-  @override
-  Future<String> readText(String path) async => files[path]!;
-  @override
-  Future<void> createDirectory(String path) async {}
-  @override
-  Future<void> writeText(String path, String value) async =>
-      files[path] = value;
-}
-
-Future<_MemStorage> _storage() async => _MemStorage();
+Future<MemStorage> _storage() async => MemStorage();
 
 Future<void> _pump(
   WidgetTester tester,

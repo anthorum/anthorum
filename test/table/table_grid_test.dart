@@ -5,6 +5,7 @@ import 'package:anthorum_ui/table/table_grid.dart';
 import 'package:anthorum_ui/ds/ds.dart';
 import 'package:anthorum_core/table.dart';
 
+import '../../packages/anthorum_core/test/support/timing.dart';
 import '../support/fake_table_source.dart';
 
 void main() {
@@ -311,7 +312,7 @@ void main() {
       ),
     );
     watch.stop();
-    expect(watch.elapsed, lessThan(const Duration(seconds: 3)));
+    expect(watch.elapsed, lessThan(timeLimit(const Duration(seconds: 3))));
     expect(find.byType(TableView), findsOneWidget);
     expect(
       find
@@ -333,7 +334,7 @@ void main() {
       await tester.pump();
     }
     watch.stop();
-    expect(watch.elapsed, lessThan(const Duration(milliseconds: 1500)));
+    expect(watch.elapsed, lessThan(timeLimit(const Duration(milliseconds: 1500))));
   });
 
   testWidgets('shows headers and cell values', (tester) async {

@@ -1,10 +1,10 @@
 import 'dart:convert';
 import 'dart:io';
-import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:anthorum/audio/processing_policy.dart';
 import 'package:anthorum_core/anthorum_core.dart';
+import '../support/priority_only_storage.dart';
 import '../support/temp_dir.dart';
 
 void main() {
@@ -27,7 +27,7 @@ void main() {
   });
 
   test('policy uses priority reads; damaged data is not the default', () async {
-    final priority = _PriorityOnlyStorage(dir);
+    final priority = PriorityOnlyStorage(dir);
     expect((await readAudioPolicy(priority)).transcribe, isFalse);
     await storage.writeText(
       processingSettingsPath,
@@ -132,33 +132,3 @@ void main() {
   });
 }
 
-class _PriorityOnlyStorage extends LocalVaultStorage {
-  _PriorityOnlyStorage(super.root);
-
-  @override
-  Future<bool> exists(String path) => throw StateError('Queued exists');
-
-  @override
-  Future<String> readText(String path) => throw StateError('Queued readText');
-
-  @override
-  Future<Uint8List> readBytes(String path) => throw StateError('Queued read');
-
-  @override
-  Future<List<VaultStorageEntry>> list({
-    String path = '',
-    bool recursive = false,
-  }) => throw StateError('Queued list');
-
-  @override
-  Future<bool> existsNow(String path) => super.exists(path);
-
-  @override
-  Future<Uint8List> readBytesNow(String path) => super.readBytes(path);
-
-  @override
-  Future<List<VaultStorageEntry>> listNow({
-    String path = '',
-    bool recursive = false,
-  }) => super.list(path: path, recursive: recursive);
-}

@@ -6,6 +6,7 @@ import 'package:anthorum_core/src/heal_detect.dart';
 import 'package:anthorum_core/src/heal_record.dart';
 
 import '../support/heal_test_support.dart';
+import '../support/timing.dart';
 
 void main() {
   test('detectHeal over 8,000 notes and 3,000 broken links is fast', () async {
@@ -38,6 +39,6 @@ void main() {
     watch.stop();
     expect(records.where((r) => r.detector == 'case-only'), hasLength(1000));
     // Old code: 23 s on a Mac (minutes on a phone); now under 1 s.
-    expect(watch.elapsed, lessThan(const Duration(seconds: 5)));
+    expect(watch.elapsed, lessThan(timeLimit(const Duration(seconds: 5))));
   }, timeout: const Timeout(Duration(minutes: 10)));
 }

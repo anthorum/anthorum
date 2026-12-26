@@ -18,7 +18,7 @@ void main() {
       }
     });
 
-    test('fresh creation has schema version 5', () async {
+    test('fresh creation has the current schema version', () async {
       final file = File('${tempDir.path}/fresh.db');
       final db = await openDatabaseWithFile(file);
       expect(db.schemaVersion, equals(9));
@@ -89,7 +89,7 @@ void main() {
       await db.close();
     });
 
-    test('v1 database migrates to v5, preserving rows', () async {
+    test('a version 1 database migrates to the current one, preserving rows', () async {
       final file = File('${tempDir.path}/v1_migration.db');
 
       // Create a v1 database file using sqlite3

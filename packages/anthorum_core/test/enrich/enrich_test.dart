@@ -4,6 +4,8 @@ import 'dart:io';
 import 'package:test/test.dart';
 import 'package:anthorum_core/anthorum_core.dart';
 
+import '../support/timing.dart';
+
 NoteRef entity(
   String id,
   String title, {
@@ -320,7 +322,7 @@ void main() {
     final watch = Stopwatch()..start();
     final result = resolveMentions(batch, note, memory);
     expect(result, hasLength(1000));
-    expect(watch.elapsedMilliseconds, lessThan(1000));
+    expect(watch.elapsed, lessThan(timeLimit(const Duration(seconds: 1))));
   });
 
   final silva = entity('andre-silva', 'André Silva');

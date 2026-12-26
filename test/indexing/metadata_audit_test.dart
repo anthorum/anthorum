@@ -37,13 +37,12 @@ String _bucketError(String raw) {
 
 void main() {
   test('METADATA AUDIT: query / fallback / failed distribution', () async {
-    if (Platform.environment['AUDIT_VAULT'] != '1') {
-      markTestSkipped('set AUDIT_VAULT=1 to run the sweep');
+    final path = Platform.environment['AUDIT_VAULT'];
+    if (path == null) {
+      markTestSkipped('AUDIT_VAULT names no vault copy to sweep');
       return;
     }
-    final vault = Directory(
-      '${Platform.environment['HOME']}/Nextcloud/TyLogVault',
-    );
+    final vault = Directory(path);
     if (!vault.existsSync()) {
       markTestSkipped('configured audit vault is unavailable');
       return;

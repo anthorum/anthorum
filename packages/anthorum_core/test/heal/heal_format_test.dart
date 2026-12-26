@@ -6,6 +6,7 @@ import 'package:anthorum_core/src/heal_record.dart';
 import 'package:anthorum_core/src/models.dart';
 
 import '../support/heal_test_support.dart';
+import '../support/timing.dart';
 
 const _path = 'daily/2026-12-01.typ';
 final _now = DateTime.utc(2026, 12, 25);
@@ -195,6 +196,6 @@ void main() {
     );
     await detectHeal(again.index, again.read, HealLedger(const []));
     printOnFailure('$first, then ${watch.elapsed}');
-    expect(watch.elapsed, lessThan(first));
+    expect(watch.elapsed, lessThan(timeLimit(first)));
   });
 }

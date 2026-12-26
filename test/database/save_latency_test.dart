@@ -3,6 +3,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:anthorum/database/note_persistence.dart';
 import 'package:anthorum/database/anthorum_database.dart';
 
+import '../../packages/anthorum_core/test/support/timing.dart';
+
 int p95(List<int> values) {
   final sorted = [...values]..sort();
   return sorted[((sorted.length * 95 + 99) ~/ 100) - 1];
@@ -40,8 +42,12 @@ void main() {
     final saveP50 = saves..sort();
     // These are the plan gates in plan.md; the test is intentionally host-only
     // until a release/profile Android run supplies device evidence.
-    expect(startupP95, lessThanOrEqualTo(2000));
-    expect(saveP95, lessThanOrEqualTo(150));
+    expect(startupP95, lessThanOrEqualTo(
+        timeLimit(const Duration(seconds: 2)).inMilliseconds,
+      ));
+    expect(saveP95, lessThanOrEqualTo(
+        timeLimit(const Duration(milliseconds: 150)).inMilliseconds,
+      ));
     // Keep the measurements visible in CI output without logging vault data.
     // ignore: avoid_print
     print(

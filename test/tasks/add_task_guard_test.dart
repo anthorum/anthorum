@@ -1,31 +1,13 @@
-import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:anthorum/vault.dart';
 import 'package:anthorum/widgets/entity_board.dart';
 import 'package:anthorum_core/anthorum_core.dart';
-import '../support/temp_dir.dart';
-
-Future<Directory> _tmp(WidgetTester tester) async {
-  final dir = await tester.runAsync(
-    () => Directory.systemTemp.createTemp('w67-board'),
-  );
-  if (dir == null) throw StateError('No temp directory');
-  addTearDown(() => deleteTempDir(dir));
-  return dir;
-}
-
-/// Frames are pumped outside runAsync; the board load needs real I/O time.
-Future<void> _io(WidgetTester tester) async {
-  await tester.runAsync(
-    () => Future<void>.delayed(const Duration(milliseconds: 50)),
-  );
-  await tester.pump();
-}
+import '../support/task_board.dart';
 
 Future<void> _mount(WidgetTester tester, NoteRef entity, VaultIndex index) async {
-  final dir = await _tmp(tester);
+  final dir = await boardFolder(tester);
   await tester.pumpWidget(
     MaterialApp(
       home: EntityBoard(
@@ -43,7 +25,7 @@ Future<void> _mount(WidgetTester tester, NoteRef entity, VaultIndex index) async
     var i = 0; i < 100 && find.byKey(const Key('board-add-task')).evaluate().isEmpty;
     i++
   ) {
-    await _io(tester);
+    await letFilesFinish(tester);
   }
 }
 

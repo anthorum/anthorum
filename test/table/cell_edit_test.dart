@@ -7,6 +7,8 @@ import 'package:anthorum_ui/table/database_screen.dart';
 import 'package:anthorum_ui/table/table_grid.dart';
 import 'package:anthorum_core/table.dart';
 
+import '../support/load_only_source.dart';
+
 const _columns = [
   TableColumn('Name', ColumnType.text),
   TableColumn('Email', ColumnType.email),
@@ -24,7 +26,7 @@ const _rows = [
   ['', 'z@x.org', '', '', 'no', 'Team C', '', ''],
 ];
 
-class _Source implements TableSource {
+class _Source extends LoadOnlySource {
   _Source({this.lockedRows = const {}, this.readOnly = false});
 
   final Map<int, String> lockedRows;
@@ -47,13 +49,6 @@ class _Source implements TableSource {
     saves.add(changes);
     return SaveResult.saved;
   }
-
-  @override
-  Future<String?> saveCopy(TableChanges changes) async => null;
-  @override
-  TableSettings get settings => const TableSettings();
-  @override
-  Future<void> saveSettings(TableSettings settings) async {}
 }
 
 const _mouse = PointerDeviceKind.mouse;

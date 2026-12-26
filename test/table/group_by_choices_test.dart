@@ -7,8 +7,9 @@ import 'package:anthorum_ui/ds/app_sheet.dart';
 import 'package:anthorum_core/table.dart';
 
 import '../support/filter_editor.dart';
+import '../support/load_only_source.dart';
 
-class _Source implements TableSource {
+class _Source extends LoadOnlySource {
   const _Source({this.onlyTitle = false});
 
   final bool onlyTitle;
@@ -37,15 +38,6 @@ class _Source implements TableSource {
       ],
     ],
   );
-
-  @override
-  Future<SaveResult> save(TableChanges changes) async => SaveResult.saved;
-  @override
-  Future<String?> saveCopy(TableChanges changes) async => null;
-  @override
-  TableSettings get settings => const TableSettings();
-  @override
-  Future<void> saveSettings(TableSettings settings) async {}
 }
 
 Future<DatabaseController> _controller({bool onlyTitle = false}) async {

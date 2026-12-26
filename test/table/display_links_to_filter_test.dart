@@ -9,8 +9,9 @@ import 'package:anthorum_core/table.dart';
 import 'package:anthorum_core/anthorum_core.dart' show NoteRef;
 
 import '../support/filter_editor.dart';
+import '../support/load_only_source.dart';
 
-class _Source implements TableSource {
+class _Source extends LoadOnlySource {
   @override
   Future<TableData> load() async => const TableData(
     title: 'People',
@@ -29,15 +30,6 @@ class _Source implements TableSource {
       ['Cal', ''],
     ],
   );
-
-  @override
-  Future<SaveResult> save(TableChanges changes) async => SaveResult.saved;
-  @override
-  Future<String?> saveCopy(TableChanges changes) async => null;
-  @override
-  TableSettings get settings => const TableSettings();
-  @override
-  Future<void> saveSettings(TableSettings settings) async {}
 }
 
 class _Picker {

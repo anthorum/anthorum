@@ -5,6 +5,7 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:anthorum/rich_editor.dart';
 import 'package:anthorum/widgets/fold_store.dart';
+import '../../packages/anthorum_core/test/support/timing.dart';
 import '../support/temp_dir.dart';
 
 const _source =
@@ -417,7 +418,7 @@ void main() {
     final watch = Stopwatch()..start();
     final ranges = subtreeRanges(lines);
     expect(ranges.length, parents.length);
-    expect(watch.elapsedMilliseconds, lessThan(200));
+    expect(watch.elapsed, lessThan(timeLimit(const Duration(milliseconds: 200))));
   });
 
   test('search reveal keeps offsets after a folded subtree', () {

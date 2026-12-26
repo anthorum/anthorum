@@ -4,9 +4,11 @@ import 'package:anthorum_ui/table/database_controller.dart';
 import 'package:anthorum_ui/table/database_screen.dart';
 import 'package:anthorum_core/table.dart';
 
+import '../support/load_only_source.dart';
+
 final _now = DateTime.utc(2026, 12, 2);
 
-class _Source implements TableSource {
+class _Source extends LoadOnlySource {
   @override
   Future<TableData> load() async => TableData(
     title: 'People',
@@ -26,15 +28,6 @@ class _Source implements TableSource {
       null,
     ],
   );
-
-  @override
-  Future<SaveResult> save(TableChanges changes) async => SaveResult.saved;
-  @override
-  Future<String?> saveCopy(TableChanges changes) async => null;
-  @override
-  TableSettings get settings => const TableSettings();
-  @override
-  Future<void> saveSettings(TableSettings settings) async {}
 }
 
 Future<DatabaseController> _controller() async {

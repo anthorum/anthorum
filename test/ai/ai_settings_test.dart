@@ -8,6 +8,7 @@ import 'package:anthorum/ai/ai_settings.dart';
 import 'package:anthorum/ai/api_keys.dart';
 import 'package:anthorum/ai/provider_presets.dart';
 import 'package:anthorum_core/anthorum_core.dart';
+import '../support/priority_only_storage.dart';
 import '../support/temp_dir.dart';
 
 void main() {
@@ -470,7 +471,7 @@ void main() {
   });
 
   test('AI settings use priority reads and tell a damaged file', () async {
-    final priority = _PriorityOnlyStorage(dir);
+    final priority = PriorityOnlyStorage(dir);
     expect(
       (await readAiSettings(priority)).toJson(),
       const AiSettings().toJson(),
@@ -738,7 +739,7 @@ void main() {
   test(
     'workers reading skips corrupt files and non-heartbeat entries',
     () async {
-      final priority = _PriorityOnlyStorage(dir);
+      final priority = PriorityOnlyStorage(dir);
       expect(await readWorkers(priority), isEmpty);
       await storage.createDirectory('_system/workers/nested.json');
       // Recent: readWorkers drops heartbeats older than 7 days (W67.G-4).
@@ -864,37 +865,6 @@ void main() {
       );
     },
   );
-}
-
-class _PriorityOnlyStorage extends LocalVaultStorage {
-  _PriorityOnlyStorage(super.root);
-
-  @override
-  Future<bool> exists(String path) => throw StateError('Queued exists');
-
-  @override
-  Future<String> readText(String path) => throw StateError('Queued readText');
-
-  @override
-  Future<Uint8List> readBytes(String path) => throw StateError('Queued read');
-
-  @override
-  Future<List<VaultStorageEntry>> list({
-    String path = '',
-    bool recursive = false,
-  }) => throw StateError('Queued list');
-
-  @override
-  Future<bool> existsNow(String path) => super.exists(path);
-
-  @override
-  Future<Uint8List> readBytesNow(String path) => super.readBytes(path);
-
-  @override
-  Future<List<VaultStorageEntry>> listNow({
-    String path = '',
-    bool recursive = false,
-  }) => super.list(path: path, recursive: recursive);
 }
 
 class _FailingReadStorage extends LocalVaultStorage {

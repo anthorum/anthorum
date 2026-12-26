@@ -17,18 +17,8 @@ import 'package:anthorum_ui/ds/remove_asks.dart';
 import 'package:anthorum/widgets/settings/sync_overview_page.dart';
 
 import 'support/frame_digest.dart';
+import 'support/frame_spec.dart';
 import 'support/screen_compare.dart';
-
-/// The sync overview (Settings > Devices) and its device sheet against their
-/// FigCraft frames: three vaults, three devices, one tagged `family`.
-Map<String, Object?> _spec(String frame, Brightness brightness) =>
-    (jsonDecode(
-              File(
-                'design/figcraft/specs/${frame}_${brightness.name}.json',
-              ).readAsStringSync(),
-            )
-            as Map)
-        .cast<String, Object?>();
 
 final _offer = PendingVaultOffer(
   from: 'mac',
@@ -184,7 +174,7 @@ void _check(
 }) {
   final result = compareScreen(
     tester,
-    frameDigest(_spec(frame, brightness)),
+    frameDigest(frameSpec(frame, brightness)),
     brightness: brightness,
     unordered: unordered,
     knownDrift: knownDrift,
@@ -604,7 +594,7 @@ void main() {
       await tester.pumpAndSettle();
       final result = compareScreen(
         tester,
-        frameDigest(_spec('sync_device_remove_dialog', brightness)),
+        frameDigest(frameSpec('sync_device_remove_dialog', brightness)),
         brightness: brightness,
         unordered: {'Cancel'},
       );

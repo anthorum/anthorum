@@ -7,42 +7,14 @@ import 'package:anthorum_ui/table/database_controller.dart';
 import 'package:anthorum_ui/table/database_screen.dart';
 import 'package:anthorum_ui/table/database_view_store.dart';
 import 'package:anthorum_ui/ds/constants.dart';
-import 'package:anthorum_core/storage.dart';
 import 'package:anthorum_core/table.dart';
 
+import '../support/load_only_source.dart';
+import '../support/mem_storage.dart';
 import 'support/frame_digest.dart';
 import 'support/screen_compare.dart';
 
 final _now = DateTime(2026, 3, 30);
-
-class _Source implements TableSource {
-  _Source(this.data);
-  final TableData data;
-
-  @override
-  Future<TableData> load() async => data;
-  @override
-  Future<SaveResult> save(TableChanges changes) async => SaveResult.saved;
-  @override
-  Future<String?> saveCopy(TableChanges changes) async => null;
-  @override
-  TableSettings get settings => const TableSettings();
-  @override
-  Future<void> saveSettings(TableSettings settings) async {}
-}
-
-class _MemStorage extends Fake implements VaultStorage {
-  final files = <String, String>{};
-  @override
-  Future<bool> exists(String path) async => files.containsKey(path);
-  @override
-  Future<String> readText(String path) async => files[path]!;
-  @override
-  Future<void> createDirectory(String path) async {}
-  @override
-  Future<void> writeText(String path, String value) async =>
-      files[path] = value;
-}
 
 TableData _people() => TableData(
   title: 'People',
@@ -192,11 +164,11 @@ void main() {
           'db_papers_cards' => _papers(),
           _ => _storage(),
         };
-        final controller = DatabaseController(_Source(data), clock: () => _now);
+        final controller = DatabaseController(DataSource(data), clock: () => _now);
         await controller.load();
         addTearDown(controller.dispose);
         final store = frame == 'db_papers_cards'
-            ? DatabaseViewStore(_MemStorage(), 'papers')
+            ? DatabaseViewStore(MemStorage(), 'papers')
             : null;
         if (store != null) {
           await store.load();

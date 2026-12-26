@@ -1,32 +1,14 @@
 import 'dart:async';
-import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:anthorum/vault.dart';
 import 'package:anthorum/widgets/entity_board.dart';
 import 'package:anthorum_core/anthorum_core.dart';
-import '../support/temp_dir.dart';
-
-Future<Directory> _tmp(WidgetTester tester) async {
-  final dir = await tester.runAsync(
-    () => Directory.systemTemp.createTemp('w67-board'),
-  );
-  if (dir == null) throw StateError('No temp directory');
-  addTearDown(() => deleteTempDir(dir));
-  return dir;
-}
-
-/// Frames are pumped outside runAsync; the board load needs real I/O time.
-Future<void> _io(WidgetTester tester) async {
-  await tester.runAsync(
-    () => Future<void>.delayed(const Duration(milliseconds: 50)),
-  );
-  await tester.pump();
-}
+import '../support/task_board.dart';
 
 Future<(Completer<bool>, List<String>)> _mount(WidgetTester tester) async {
-  final dir = await _tmp(tester);
+  final dir = await boardFolder(tester);
   const entity = NoteRef(
     id: 'p',
     path: 'notes/p.typ',
@@ -60,7 +42,7 @@ Future<(Completer<bool>, List<String>)> _mount(WidgetTester tester) async {
     i < 100 && find.byKey(const Key('board-add-task')).evaluate().isEmpty;
     i++
   ) {
-    await _io(tester);
+    await letFilesFinish(tester);
   }
   await tester.tap(find.byKey(const Key('board-add-task')));
   await tester.pumpAndSettle();
@@ -78,7 +60,7 @@ Future<(Completer<bool>, List<String>)> _mount(WidgetTester tester) async {
         find.widgetWithText(Card, 'Book the table').evaluate().isEmpty;
     i++
   ) {
-    await _io(tester);
+    await letFilesFinish(tester);
   }
   return (write, started);
 }
@@ -89,7 +71,7 @@ void main() {
     await tester.pump();
     expect(find.widgetWithText(Card, 'Book the table'), findsOneWidget);
     write.complete(true);
-    await _io(tester);
+    await letFilesFinish(tester);
     expect(find.widgetWithText(Card, 'Book the table'), findsOneWidget);
     await tester.pumpWidget(const SizedBox());
   });
@@ -102,7 +84,7 @@ void main() {
       i < 50 && find.textContaining('Could not add task').evaluate().isEmpty;
       i++
     ) {
-      await _io(tester);
+      await letFilesFinish(tester);
     }
     expect(find.textContaining('Could not add task'), findsOneWidget);
     expect(find.widgetWithText(Card, 'Book the table'), findsNothing);

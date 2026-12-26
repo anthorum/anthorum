@@ -1,6 +1,4 @@
 import 'dart:async';
-import 'dart:convert';
-import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
@@ -12,23 +10,13 @@ import 'package:anthorum/widgets/share_sheets.dart';
 import 'package:anthorum_core/anthorum_core.dart';
 
 import 'support/frame_digest.dart';
+import 'support/frame_spec.dart';
 import 'support/screen_compare.dart';
-
-/// The sharing sheets and dialogs (docs/sharing.md) against their FigCraft
-/// frames, with made-up shares.
-Map<String, Object?> _spec(String frame, Brightness brightness) =>
-    (jsonDecode(
-              File(
-                'design/figcraft/specs/${frame}_${brightness.name}.json',
-              ).readAsStringSync(),
-            )
-            as Map)
-        .cast<String, Object?>();
 
 void _expectFrame(WidgetTester tester, String frame, Brightness brightness) {
   final result = compareScreen(
     tester,
-    frameDigest(_spec(frame, brightness)),
+    frameDigest(frameSpec(frame, brightness)),
     brightness: brightness,
     unordered: const {'Cancel', 'Copy'},
   );

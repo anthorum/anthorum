@@ -5,6 +5,8 @@ import 'dart:typed_data';
 import 'package:test/test.dart';
 import 'package:anthorum_core/anthorum_core.dart';
 
+import '../support/timing.dart';
+
 Future<PkmsSearchIndex> _buildIndex(
   Directory root,
   Map<String, String> notes,
@@ -137,7 +139,7 @@ void main() {
     });
     final watch = Stopwatch()..start();
     final hits = index.search('a', limit: 1000);
-    expect(watch.elapsedMilliseconds, lessThan(2000));
+    expect(watch.elapsed, lessThan(timeLimit(const Duration(seconds: 2))));
     expect(hits, hasLength(300));
     // 40 unique a-words each, plus three "apple" in note 7.
     final byId = {for (final hit in hits) hit.id: hit.textHits};

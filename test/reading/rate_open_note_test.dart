@@ -9,6 +9,7 @@ import 'package:anthorum/vault_registry.dart';
 import 'package:anthorum_ui/vault_storage.dart';
 import 'package:anthorum/workspace_controller.dart';
 
+import '../support/scan_inspector.dart';
 import '../support/temp_dir.dart';
 
 const _path = 'articles/zz-sync-test-20261204.typ';
@@ -39,7 +40,7 @@ void main() {
 
     final controller = WorkspaceController(
       taskScheduler: TaskScheduler(),
-      inspector: _ScanInspector(),
+      inspector: ScanInspector(),
       reconcileTasks: (_) async {},
     );
     addTearDown(controller.dispose);
@@ -74,25 +75,3 @@ void main() {
   });
 }
 
-class _ScanInspector implements TypstInspector {
-  @override
-  Future<List<TypstMetadataRecord>> inspect(TypstDocumentInput input) async {
-    final note = scanNote(input.path, input.source);
-    return [
-      TypstMetadataRecord(
-        label: '<tylog-note>',
-        value: {
-          'schema': 1,
-          'entity': 'note',
-          'id': note.id,
-          'title': note.title,
-          'kind': note.kind,
-          'date': note.date,
-          'tags': note.tags,
-          'aliases': note.aliases,
-          'properties': note.properties,
-        },
-      ),
-    ];
-  }
-}

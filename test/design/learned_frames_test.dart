@@ -31,18 +31,8 @@ import 'package:material_ui/material_ui.dart';
 
 import '../support/temp_dir.dart';
 import 'support/frame_digest.dart';
+import 'support/frame_spec.dart';
 import 'support/screen_compare.dart';
-
-/// "What Anthorum learned" (SL.10) against its frames, with made-up names.
-/// `RENDER_DIR=<folder>` also saves a picture of each.
-Map<String, Object?> _spec(String frame, Brightness brightness) =>
-    (jsonDecode(
-              File(
-                'design/figcraft/specs/${frame}_${brightness.name}.json',
-              ).readAsStringSync(),
-            )
-            as Map)
-        .cast<String, Object?>();
 
 final _renderDir = Platform.environment['RENDER_DIR'];
 final _shot = GlobalKey();
@@ -231,7 +221,7 @@ void main() {
   void expectFrame(WidgetTester tester, String frame, Brightness brightness) {
     final result = compareScreen(
       tester,
-      frameDigest(_spec(frame, brightness)),
+      frameDigest(frameSpec(frame, brightness)),
       brightness: brightness,
     );
     expect(result.ok, isTrue, reason: result.toString());

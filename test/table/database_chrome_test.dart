@@ -6,11 +6,12 @@ import 'package:anthorum_ui/table/database_view_store.dart';
 import 'package:anthorum_ui/table/quick_filters.dart';
 import 'package:anthorum_ui/ds/app_icons.dart';
 import 'package:anthorum_ui/ds/library_toolbar.dart';
-import 'package:anthorum_core/storage.dart';
 import 'package:anthorum_core/table.dart';
 import '../support/choose_layout.dart';
+import '../support/load_only_source.dart';
+import '../support/mem_storage.dart';
 
-class _Source implements TableSource {
+class _Source extends LoadOnlySource {
   @override
   Future<TableData> load() async => const TableData(
     title: 'People',
@@ -23,35 +24,6 @@ class _Source implements TableSource {
       ['Bo', ''],
     ],
   );
-
-  @override
-  Future<SaveResult> save(TableChanges changes) async => SaveResult.saved;
-
-  @override
-  Future<String?> saveCopy(TableChanges changes) async => null;
-
-  @override
-  TableSettings get settings => const TableSettings();
-
-  @override
-  Future<void> saveSettings(TableSettings settings) async {}
-}
-
-class _MemStorage extends Fake implements VaultStorage {
-  final files = <String, String>{};
-
-  @override
-  Future<bool> exists(String path) async => files.containsKey(path);
-
-  @override
-  Future<String> readText(String path) async => files[path]!;
-
-  @override
-  Future<void> createDirectory(String path) async {}
-
-  @override
-  Future<void> writeText(String path, String value) async =>
-      files[path] = value;
 }
 
 Future<DatabaseController> _controller() async {
@@ -62,7 +34,7 @@ Future<DatabaseController> _controller() async {
 }
 
 Future<DatabaseViewStore> _store() async {
-  final storage = _MemStorage();
+  final storage = MemStorage();
   final store = DatabaseViewStore(storage, 'people');
   await store.load();
   return store;

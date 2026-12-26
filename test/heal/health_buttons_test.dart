@@ -13,6 +13,7 @@ import 'package:anthorum/widgets/enrich_review.dart';
 import 'package:anthorum_ui/ds/loading.dart';
 import 'package:anthorum_core/anthorum_core.dart';
 
+import '../support/incoming_sheet.dart';
 import '../support/settle.dart';
 
 Future<void> _emptyStartup() async {}
@@ -169,33 +170,6 @@ Future<void> _settle(WidgetTester tester, bool Function() done) async {
   await tester.pumpAndSettle();
 }
 
-/// The Incoming sheet is one lazy list: build the row before asking for it.
-/// The dock label also reads "Incoming"; the Incoming sheet's title is the one in a bottom sheet.
-Finder _reviewTitle() => find.descendant(
-  of: find.byType(BottomSheet),
-  matching: find.text('Incoming'),
-);
-
-Future<void> _reveal(WidgetTester tester, Finder finder) async {
-  // Expand to full height first: dragging the list would otherwise move the
-  // sheet before it scrolls.
-  final title = _reviewTitle();
-  if (title.hitTestable().evaluate().isNotEmpty) {
-    await tester.drag(title, const Offset(0, -800));
-    await tester.pump();
-    await tester.pump(const Duration(milliseconds: 400));
-  }
-  await tester.scrollUntilVisible(
-    finder,
-    200,
-    scrollable: find.descendant(
-      of: find.byKey(const ValueKey('enrich-sheet-scroll')),
-      matching: find.byType(Scrollable),
-    ),
-  );
-  await tester.ensureVisible(finder);
-}
-
 Future<void> _openIncoming(WidgetTester tester) async {
   await tester.tap(find.byKey(const ValueKey('today-dock-incoming')));
   await tester.pumpAndSettle();
@@ -248,7 +222,7 @@ void main() {
       }),
     );
     await openIncoming(tester);
-    await _reveal(tester, find.text('notes/kz.typ').first);
+    await revealInSheet(tester, find.text('notes/kz.typ').first);
     expect(find.text('Open page'), findsOneWidget);
     expect(find.text('Edit source'), findsOneWidget);
     expect(find.text('Open'), findsNothing);
@@ -276,7 +250,7 @@ void main() {
         }),
       );
       await openIncoming(tester);
-      await _reveal(tester, find.text(path).first);
+      await revealInSheet(tester, find.text(path).first);
       expect(find.text('Fix 2 lines'), findsOneWidget);
       expect(
         find.text('A Markdown heading; Typst headings start with = (\u00d72)'),

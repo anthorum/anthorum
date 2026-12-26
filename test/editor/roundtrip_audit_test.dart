@@ -224,10 +224,9 @@ void main() {
     expect(editRevert, 0, reason: 'synthetic boundary edits must succeed');
 
     // Real-vault sweep is opt-in (slow + machine-specific): run with
-    // `AUDIT_VAULT=1 flutter test test/editor/roundtrip_audit_test.dart --tags audit`.
-    final vault = Platform.environment['AUDIT_VAULT'] == '1'
-        ? Directory('${Platform.environment['HOME']}/Nextcloud/TyLogVault')
-        : null;
+    // `AUDIT_VAULT=<vault copy> flutter test test/editor/roundtrip_audit_test.dart --tags audit`.
+    final path = Platform.environment['AUDIT_VAULT'];
+    final vault = path == null ? null : Directory(path);
     var vaultFiles = 0;
     var editSample = 0;
     if (vault != null && vault.existsSync()) {

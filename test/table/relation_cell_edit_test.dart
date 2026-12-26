@@ -7,6 +7,8 @@ import 'package:anthorum_ui/table/table_grid.dart';
 import 'package:anthorum_ui/ds/ds.dart';
 import 'package:anthorum_core/table.dart';
 
+import '../support/load_only_source.dart';
+
 const _columns = [
   TableColumn('Name', ColumnType.text),
   TableColumn('Contact', ColumnType.relation),
@@ -14,7 +16,7 @@ const _columns = [
 ];
 const _row = ['Ana', 'Ana Silva (https://example.org/ana)', ''];
 
-class _Source implements TableSource {
+class _Source extends LoadOnlySource {
   _Source({this.readOnly = false});
 
   final bool readOnly;
@@ -35,13 +37,6 @@ class _Source implements TableSource {
     saves.add(changes);
     return SaveResult.saved;
   }
-
-  @override
-  Future<String?> saveCopy(TableChanges changes) async => null;
-  @override
-  TableSettings get settings => const TableSettings();
-  @override
-  Future<void> saveSettings(TableSettings settings) async {}
 }
 
 const _mouse = PointerDeviceKind.mouse;

@@ -1,6 +1,8 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:anthorum/rich_editor.dart';
 
+import '../../packages/anthorum_core/test/support/timing.dart';
+
 void main() {
   const header =
       '#import "/_system/tylog.typ" as tylog\n'
@@ -33,6 +35,6 @@ void main() {
     final b = AnthorumDocument.parse('$header$body\n\n');
     final watch = Stopwatch()..start();
     expect(sameWrittenBlocks(a, b), isTrue);
-    expect(watch.elapsedMilliseconds, lessThan(160));
+    expect(watch.elapsed, lessThan(timeLimit(const Duration(milliseconds: 160))));
   });
 }

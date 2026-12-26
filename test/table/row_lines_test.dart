@@ -7,10 +7,12 @@ import 'package:anthorum_ui/table/database_screen.dart';
 import 'package:anthorum_ui/table/database_view_store.dart';
 import 'package:anthorum/table/table_entry.dart';
 import 'package:anthorum_ui/table/table_grid.dart';
-import 'package:anthorum_core/storage.dart';
 import 'package:anthorum_core/table.dart';
 
-class _Source implements TableSource {
+import '../support/load_only_source.dart';
+import '../support/mem_storage.dart';
+
+class _Source extends LoadOnlySource {
   _Source({this.fixed = true});
   final bool fixed;
   final settingsSaved = <TableSettings>[];
@@ -29,28 +31,8 @@ class _Source implements TableSource {
     fixedColumns: fixed,
   );
   @override
-  Future<SaveResult> save(TableChanges changes) async => SaveResult.saved;
-  @override
-  Future<String?> saveCopy(TableChanges changes) async => null;
-  @override
-  TableSettings get settings => const TableSettings();
-  @override
   Future<void> saveSettings(TableSettings settings) async =>
       settingsSaved.add(settings);
-}
-
-// Real file I/O never completes under the test's fake clock.
-class _MemStorage extends Fake implements VaultStorage {
-  final files = <String, String>{};
-  @override
-  Future<bool> exists(String path) async => files.containsKey(path);
-  @override
-  Future<String> readText(String path) async => files[path]!;
-  @override
-  Future<void> createDirectory(String path) async {}
-  @override
-  Future<void> writeText(String path, String value) async =>
-      files[path] = value;
 }
 
 Future<DatabaseController> _controller(_Source source) async {
@@ -79,7 +61,7 @@ int _lines(WidgetTester tester) =>
     tester.widget<TableGrid>(find.byType(TableGrid)).rowLines;
 
 Future<DatabaseViewStore> _store(Object? rowLines) async {
-  final storage = _MemStorage();
+  final storage = MemStorage();
   storage.files[DatabaseViewStore.pathFor('people')] = jsonEncode({
     'schema': 1,
     'views': [
@@ -128,7 +110,7 @@ void main() {
     tester,
   ) async {
     final c = await _controller(_Source());
-    final storage = _MemStorage();
+    final storage = MemStorage();
     final store = DatabaseViewStore(storage, 'people');
     await store.load();
     await _pump(tester, screen(c, store: store));

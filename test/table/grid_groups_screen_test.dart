@@ -6,7 +6,9 @@ import 'package:anthorum_ui/table/display_sheet.dart';
 import 'package:anthorum_ui/table/table_grid.dart';
 import 'package:anthorum_core/table.dart';
 
-class _Source implements TableSource {
+import '../support/load_only_source.dart';
+
+class _Source extends LoadOnlySource {
   @override
   Future<TableData> load() async => const TableData(
     title: 'People',
@@ -25,14 +27,6 @@ class _Source implements TableSource {
       ['Cal', '', 'n3'],
     ],
   );
-  @override
-  Future<SaveResult> save(TableChanges changes) async => SaveResult.saved;
-  @override
-  Future<String?> saveCopy(TableChanges changes) async => null;
-  @override
-  TableSettings get settings => const TableSettings();
-  @override
-  Future<void> saveSettings(TableSettings settings) async {}
 }
 
 Future<DatabaseController> _controller({bool grouped = false}) async {
