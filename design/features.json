@@ -1885,7 +1885,6 @@
         "button_walk.json",
         "integration_test/",
         "packages/button_walk/",
-        "scripts/",
         "tool/app_audit/",
         "tool/design_ratchet.dart",
         "tool/mac_drive/",
