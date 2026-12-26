@@ -3226,6 +3226,14 @@ This is the one list of planned work. Every planned task is on it, under its goa
   properties: (column: "backlog"),
 )
 
+#tylog.task(
+  id: "SL.13",
+  text: "Healing is seen to work on the owner's Mac: the last repair in the log is of 8 December and the note of...",
+  status: "todo",
+  tags: ("g8",),
+  properties: (column: "backlog"),
+)
+
 == G9 Thesis evaluation and writing
 
 #tylog.task(
@@ -4181,6 +4189,62 @@ This is the one list of planned work. Every planned task is on it, under its goa
   id: "FZ.5.7",
   text: "Page picker and @ rank names in one way",
   status: "done",
+  tags: ("g11",),
+)
+
+#tylog.task(
+  id: "FAST.61",
+  text: "One set of library versions for the app and its packages, as a Dart workspace: today anthorum_core,...",
+  status: "todo",
+  tags: ("g11",),
+)
+
+#tylog.task(
+  id: "FAST.62",
+  text: "tool/ratchet.py counts places that compare a VaultIndex object or keep a value per index object: the index...",
+  status: "todo",
+  tags: ("g11",),
+)
+
+#tylog.task(
+  id: "FAST.63",
+  text: "Tests start the command line from one compiled file: each start from source takes about 7 seconds, a...",
+  status: "todo",
+  tags: ("g11",),
+)
+
+#tylog.task(
+  id: "FAST.64",
+  text: "Planted faults show what the tests miss: a script changes one line at a time in the code that writes,...",
+  status: "todo",
+  tags: ("g11",),
+)
+
+#tylog.task(
+  id: "FAST.65",
+  text: "One shared list of difficult names (long Cyrillic names, over 100 bytes, й in both forms, only capitals...",
+  status: "todo",
+  tags: ("g11",),
+)
+
+#tylog.task(
+  id: "FAST.66",
+  text: "Random sync runs with a seed, as Dropbox tests its sync: two or three made-up devices edit, rename,...",
+  status: "todo",
+  tags: ("g11",),
+)
+
+#tylog.task(
+  id: "FAST.67",
+  text: "A repair brings its test: tool/pr_notes.py asks a pull request that changes app code and no test for No...",
+  status: "todo",
+  tags: ("g11",),
+)
+
+#tylog.task(
+  id: "FAST.68",
+  text: "The saved FigCraft file is rebuilt before each release: 24 frames wait again half a day after a full rebuild",
+  status: "todo",
   tags: ("g11",),
 )
 
