@@ -28,6 +28,9 @@ their history is in the commit log and the GitHub release notes.
 ### Fixed
 
 - Sync, conflicts and backup, small faults: text you type or another program writes while you answer a conflict or rename a page is never replaced; a page with the new name that arrives during a rename stays; a joined text that could not be checked is not saved. A device paired again starts fresh. More files come back from a damaged backup made up to 0.50.1, with their full names. A screenshot copied only halfway is copied again.
+- Group spaces: two people who join at the same time are both in the member list, "Take theirs" on that list no longer removes you from it, and two names in Cyrillic are two members. Your search index no longer goes out with your changes, and a file saved while you make an invite no longer breaks it.
+- Extension packs: a reschedule that was stopped halfway no longer shifts notes twice, a damaged record no longer keeps the list from opening (install the pack again to repair it), and Uninstall always asks first.
+- Reviews: a mark you resolved stays resolved when the reviewer sends a newer review, unless they changed it. Marks on `C++` and `C#` go into two notes.
 - Sync: "Keep both" on a conflict of a long page (over about 2,000 lines) no longer writes nearly the whole page twice, and the screen shows the changed lines instead of two big blocks.
 - Linux: when a PDF or another file can't be saved because the desktop has no file window, a message says so and what to install. Before, nothing happened.
 - A WebDAV server that is not Nextcloud is no longer called Nextcloud when a sign-in or a sync fails, and the Sync page no longer says "Syncing…" behind the set-up window.
