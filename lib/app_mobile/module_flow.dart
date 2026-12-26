@@ -206,15 +206,7 @@ class ModuleFlow extends HomeFlow<ModuleHost> {
         );
         message = 'Rescheduled ${module.name}';
       } else {
-        final confirmed = await showConfirmDialog(
-          context,
-          title: 'Uninstall ${module.name}?',
-          message:
-              'Only unedited files will be removed. Edited files are kept.',
-          confirmLabel: 'Uninstall',
-          destructive: true,
-        );
-        if (!confirmed || !context.mounted) return;
+        if (!await _confirmUninstall(module.name) || !context.mounted) return;
         final result = await _withModuleProgress(
           'Removing extension',
           () => uninstallModule(v.storage, module.id),
@@ -230,6 +222,14 @@ class ModuleFlow extends HomeFlow<ModuleHost> {
       }
     }
   }
+
+  Future<bool> _confirmUninstall(String name) => showConfirmDialog(
+    context,
+    title: 'Uninstall $name?',
+    message: 'Only unedited files will be removed. Edited files are kept.',
+    confirmLabel: 'Uninstall',
+    destructive: true,
+  );
 
   /// Extensions > Browse: a listed pack goes through the start-date and
   /// install steps, a listed vault opens as a vault of its own.
@@ -334,6 +334,7 @@ class ModuleFlow extends HomeFlow<ModuleHost> {
       );
       if (action == null || !context.mounted) return;
       if (action == 'uninstall') {
+        if (!await _confirmUninstall(pack.name) || !context.mounted) return;
         final result = await _withModuleProgress(
           'Removing extension',
           () => uninstallModule(v.storage, pack.id),
