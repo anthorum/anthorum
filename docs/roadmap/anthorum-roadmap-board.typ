@@ -974,7 +974,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
 #tylog.task(
   id: "AUD.44",
   text: "Closing check of the total audit, every finding (about 1,006) is fixed, gone, or has a task and a written...",
-  status: "todo",
+  status: "done",
   tags: ("g1",),
 )
 
@@ -1317,6 +1317,13 @@ This is the one list of planned work. Every planned task is on it, under its goa
 #tylog.task(
   id: "AUD.45.50",
   text: "The tries the device check could not make are made on the release build, with the list in the private...",
+  status: "todo",
+  tags: ("g1",),
+)
+
+#tylog.task(
+  id: "AUD.44.1",
+  text: "The eight rows the closing check of 26 Dec 2026 left open are settled, each fixed or kept with a written...",
   status: "todo",
   tags: ("g1",),
 )
@@ -3998,7 +4005,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
 #tylog.task(
   id: "CON.12",
   text: "Tests say what they test and all of them run",
-  status: "todo",
+  status: "done",
   tags: ("g11",),
 )
 
