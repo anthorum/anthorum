@@ -84,7 +84,6 @@ part 'rich_editor/editor_parse.dart';
 part 'rich_editor/editor_serialize.dart';
 part 'rich_editor/editor_spans.dart';
 part 'rich_editor/plain_page.dart';
-part 'rich_editor/window_controller.dart';
 
 bool shouldUseVirtualPlainEditor(AnthorumEditingController controller) {
   final document = controller.document;

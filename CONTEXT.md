@@ -28,7 +28,7 @@ Planned work is on the vault board "Anthorum roadmap board"; detail is in `docs/
 
 - Self-healing: a new heal detector gets a fixture test of the real breakage first, then an entry in `detectorTier` and `detectorLevel` (source, vault or compile); `heal_levels_test.dart` enforces both. Editor requests run source and vault levels only, a phone that repairs only source ones. Formatting checks (`heal_format.dart`) wrap `page_format.dart`; a fix chosen in Incoming is logged the same way.
 - `anthorum lsp`: a bug or a new feature gets a case in `spec/fixtures/lsp/cases.jsonl` with its recorded snapshot (`UPDATE_LSP_SNAPSHOTS=1`, see that folder's README).
-- The rich editor has a windowed mode (`debugEnableEditorWindow`, `lib/rich_editor/window_controller.dart`), off until the parity suite passes; tests switch it on. Long plain notes use `VirtualPlainEditor` instead.
+- A long page of plain text is edited in `VirtualPlainEditor`, one field per line; a selection over several lines belongs to the page (`lib/widgets/plain_page_selection.dart`).
 - The desktop app stays in the tray or menu bar when closed, and installs Finder Quick Look, Linux thumbnails, and Windows Explorer thumbnails and preview (`lib/cli_setup.dart`, `docs/app-folders.md`).
 - Keep transient shell and graph status in overlays; use AnimatedSize only for docks that reserve space, and settle animations before tapping them.
 - Default Flutter-test startup suppresses database and updater side effects; injected fixture vaults are supported.

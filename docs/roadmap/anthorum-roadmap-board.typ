@@ -980,7 +980,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
 #tylog.task(
   id: "AUD.28.2",
   text: "Text can be selected across lines on a very long page (from AUD.28",
-  status: "todo",
+  status: "done",
   tags: ("g1",),
 )
 

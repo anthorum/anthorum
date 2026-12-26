@@ -2118,39 +2118,6 @@ class AnthorumEditingController extends TextEditingController {
     return findSearchRevealRange(text, query, preferredOffset: preferredOffset);
   }
 
-  /// Spans for visible-text range [start, end): the blocks overlapping it,
-  /// sliced to the range with the same span code (P12k editing window and
-  /// the static chunks around it).
-  TextSpan rangeSpan(
-    BuildContext context,
-    TextStyle? style, {
-    required int start,
-    required int end,
-    required bool withComposing,
-  }) {
-    final ranges = document.blockRanges;
-    if (ranges.isEmpty || start >= end) return TextSpan(style: style);
-    int blockAt(int offset) {
-      for (var i = 0; i < ranges.length - 1; i++) {
-        if (offset < ranges[i + 1].start) return i;
-      }
-      return ranges.length - 1;
-    }
-
-    final first = blockAt(start);
-    final last = blockAt(end - 1);
-    final full = _textSpan(
-      context,
-      style,
-      withComposing: withComposing,
-      firstBlock: first,
-      lastBlock: last,
-      trailingGap: true,
-    );
-    final base = ranges[first].start;
-    return _sliceSpan(full, start - base, end - base);
-  }
-
   TextSpan _textSpan(
     BuildContext context,
     TextStyle? style, {
@@ -2158,9 +2125,6 @@ class AnthorumEditingController extends TextEditingController {
     bool interactive = true,
     bool tappable = false,
     Widget Function(String source)? taskBuilder,
-    int firstBlock = 0,
-    int? lastBlock,
-    bool trailingGap = false,
     TextRange? revealRange,
   }) {
     late final lets = _letLines();
@@ -2286,13 +2250,8 @@ class AnthorumEditingController extends TextEditingController {
       );
     }
 
-    // An empty document has no blocks: the window then renders nothing.
-    final last = math.min(
-      lastBlock ?? document.blocks.length - 1,
-      document.blocks.length - 1,
-    );
-    var global = firstBlock == 0 ? 0 : document.blockRanges[firstBlock].start;
-    for (var i = firstBlock; i <= last; i++) {
+    var global = 0;
+    for (var i = 0; i < document.blocks.length; i++) {
       final block = document.blocks[i];
       final previous = i > 0 ? document.blocks[i - 1] : null;
       final stripHeight = interactive && previous != null
@@ -2859,9 +2818,7 @@ class AnthorumEditingController extends TextEditingController {
       // Must be the same gap document.visibleText used: the span's plain text
       // has to stay byte-identical to value.text or the TextField's caret and
       // selection geometry desync from the model.
-      final gap = i < last || trailingGap || lastBlock == null
-          ? document.gapAfter(i)
-          : '';
+      final gap = document.gapAfter(i);
       if (gap.isNotEmpty) {
         if (foldScope == null || FoldStore.instance == null) {
           children.add(TextSpan(text: gap, style: style));

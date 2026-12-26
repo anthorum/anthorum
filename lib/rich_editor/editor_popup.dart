@@ -469,15 +469,13 @@ extension _EditorPopup on _AnthorumRichEditorState {
   ) => ValueListenableBuilder<_AutocompleteState?>(
     valueListenable: _autocomplete,
     builder: (context, state, _) {
-      final editable = _window != null
-          ? _windowEditable()
-          : editableIn(_editorKey.currentContext);
+      final editable = editableIn(_editorKey.currentContext);
       if (state == null || editable == null || _covered) {
         return const SizedBox.shrink();
       }
       final overlay =
           Overlay.of(context).context.findRenderObject()! as RenderBox;
-      final selection = (_window ?? widget.controller).selection;
+      final selection = widget.controller.selection;
       if (!selection.isValid) return const SizedBox.shrink();
       // The overlay can build before the field consumes the latest edit.
       final caretLocal = editable.getLocalRectForCaret(

@@ -1,36 +1,5 @@
 part of '../rich_editor.dart';
 
-/// [root]'s flat children cut to text offsets [from, to); a WidgetSpan
-/// (chip) counts as one character, as in `visibleText`.
-TextSpan _sliceSpan(TextSpan root, int from, int to) {
-  final out = <InlineSpan>[];
-  var pos = 0;
-  for (final child in root.children ?? const <InlineSpan>[]) {
-    if (pos >= to) break;
-    if (child is TextSpan) {
-      final text = child.text ?? '';
-      final a = math.max(from, pos);
-      final b = math.min(to, pos + text.length);
-      if (a < b) {
-        out.add(
-          a == pos && b == pos + text.length
-              ? child
-              : TextSpan(
-                  text: text.substring(a - pos, b - pos),
-                  style: child.style,
-                  recognizer: child.recognizer,
-                ),
-        );
-      }
-      pos += text.length;
-    } else {
-      if (pos >= from) out.add(child);
-      pos += 1;
-    }
-  }
-  return TextSpan(style: root.style, children: out);
-}
-
 void _addTextSpans(
   List<InlineSpan> target,
   String text,
@@ -194,68 +163,6 @@ TextStyle _styleFor(
   );
 }
 
-/// Line starts every [linesPerChunk] lines in [from, to): the static text
-/// around the editing window is split so each chunk is laid out once.
-List<int> _chunkStarts(
-  String text,
-  int from,
-  int to, {
-  int linesPerChunk = 20,
-}) {
-  if (from >= to) return const [];
-  final starts = [from];
-  var lines = 0;
-  for (var i = from; i < to - 1; i++) {
-    if (text.codeUnitAt(i) == 0x0A && ++lines == linesPerChunk) {
-      starts.add(i + 1);
-      lines = 0;
-    }
-  }
-  return starts;
-}
-
-/// Static text outside the editing window; a tap places the caret at the
-/// tapped character.
-class _StaticChunk extends StatefulWidget {
-  const _StaticChunk({
-    required this.span,
-    required this.strutStyle,
-    required this.onTapOffset,
-  });
-
-  final TextSpan span;
-  final StrutStyle? strutStyle;
-  final ValueChanged<int> onTapOffset;
-
-  @override
-  State<_StaticChunk> createState() => _StaticChunkState();
-}
-
-class _StaticChunkState extends State<_StaticChunk> {
-  final _key = GlobalKey();
-
-  @override
-  Widget build(BuildContext context) => GestureDetector(
-    behavior: HitTestBehavior.opaque,
-    onTapUp: (details) {
-      final paragraph = _key.currentContext?.findRenderObject();
-      if (paragraph is! RenderParagraph) return;
-      widget.onTapOffset(
-        paragraph
-            .getPositionForOffset(
-              paragraph.globalToLocal(details.globalPosition),
-            )
-            .offset,
-      );
-    },
-    child: RichText(
-      key: _key,
-      text: widget.span,
-      strutStyle: widget.strutStyle,
-    ),
-  );
-}
-
 bool _taskHasStrip(AnthorumBlock block) {
   if (block.style != AnthorumBlockStyle.taskLine) return false;
   final source = block.originalSource;
@@ -271,14 +178,12 @@ bool _taskHasStrip(AnthorumBlock block) {
 class _TaskStripFlow extends FlowDelegate {
   _TaskStripFlow({
     required this.controller,
-    required this.window,
     required this.failedJobs,
     required this.editable,
     required this.origin,
     required super.repaint,
   });
   final AnthorumEditingController controller;
-  final AnthorumWindowController? window;
   final Map<String, ProcessingJob> failedJobs;
   final RenderEditable? Function() editable;
   final RenderBox? Function() origin;
@@ -299,7 +204,7 @@ class _TaskStripFlow extends FlowDelegate {
       final block = controller.document.blocks[range.index];
       if (block.style != AnthorumBlockStyle.taskLine) {
         if (failedJobs.containsKey(block.id)) {
-          final offset = range.end - (window?.start ?? 0);
+          final offset = range.end;
           final current = child++;
           if (offset >= 0 && offset <= field.plainText.length) {
             final reservedHeight = context.getChildSize(current)!.height + 2;
@@ -326,7 +231,7 @@ class _TaskStripFlow extends FlowDelegate {
         }
         continue;
       }
-      final start = range.start - (window?.start ?? 0);
+      final start = range.start;
       final checkbox = child++;
       if (start >= 0 && start + 2 <= field.plainText.length) {
         final caret = field.getLocalRectForCaret(TextPosition(offset: start));
@@ -350,7 +255,7 @@ class _TaskStripFlow extends FlowDelegate {
         }
       }
       if (!_taskHasStrip(block)) continue;
-      final offset = range.end - (window?.start ?? 0);
+      final offset = range.end;
       if (offset < 0 || offset > field.plainText.length) {
         child++;
         continue;
