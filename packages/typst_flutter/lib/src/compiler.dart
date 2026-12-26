@@ -1,5 +1,7 @@
 import 'dart:ffi';
+import 'dart:math';
 
+import 'package:flutter/foundation.dart' show visibleForTesting;
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 import 'package:typst_flutter/src/document.dart';
 import 'package:typst_flutter/src/exceptions.dart';
@@ -129,27 +131,13 @@ class TypstCompiler implements Finalizable {
   /// is a single contiguous allocation of that size, which aborted the app
   /// on a memory-constrained Android device.
   Future<void> setBaseFiles(Map<String, Uint8List> files) async {
-    const chunkBytes = 48 << 20;
-    var batch = <api.VirtualFile>[];
-    var batchSize = 0;
     var first = true;
-    Future<void> flush({required bool last}) async {
-      await _engine.addBaseFiles(files: batch, first: first, last: last);
+    for (final message in baseFileMessages(files)) {
+      await _engine.addBaseFiles(files: message, first: first, last: false);
       first = false;
-      batch = [];
-      batchSize = 0;
     }
-
-    for (final e in files.entries) {
-      // A file that does not fit starts a message of its own, so only a single
-      // file larger than the limit ever makes a larger message.
-      if (batch.isNotEmpty && batchSize + e.value.length > chunkBytes) {
-        await flush(last: false);
-      }
-      batch.add(api.VirtualFile(path: e.key, bytes: e.value));
-      batchSize += e.value.length;
-    }
-    await flush(last: true); // Also clears the layer for an empty map.
+    // Also clears the layer for an empty map.
+    await _engine.addBaseFiles(files: const [], first: first, last: true);
   }
 
   /// Returns and clears the canonical VFS paths requested by the last compile.
@@ -162,4 +150,35 @@ class TypstCompiler implements Finalizable {
     required TypstDocument document,
     required String selector,
   }) async => _engine.query(document: document.inner, selector: selector);
+}
+
+/// [files] in messages of at most [limit] bytes. A larger file comes in parts,
+/// one after the other under the same path; the engine joins them.
+@visibleForTesting
+Iterable<List<api.VirtualFile>> baseFileMessages(
+  Map<String, Uint8List> files, {
+  int limit = 48 << 20,
+}) sync* {
+  var message = <api.VirtualFile>[];
+  var size = 0;
+  for (final MapEntry(key: path, value: bytes) in files.entries) {
+    var start = 0;
+    do {
+      final end = min(start + limit, bytes.length);
+      if (message.isNotEmpty && size + end - start > limit) {
+        yield message;
+        message = [];
+        size = 0;
+      }
+      message.add(
+        api.VirtualFile(
+          path: path,
+          bytes: Uint8List.sublistView(bytes, start, end),
+        ),
+      );
+      size += end - start;
+      start = end;
+    } while (start < bytes.length);
+  }
+  if (message.isNotEmpty) yield message;
 }

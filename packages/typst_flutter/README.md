@@ -36,7 +36,7 @@ try {
 - `create` loads the library once. Make one compiler and keep it.
 - `compile` throws `TypstCompileException`; its `diagnostics` say where.
 - Dispose each document when a newer one replaces it, and each compiler at the end. They hold memory outside Dart. After `dispose` a document throws `StateError`.
-- Files a text needs go in `files`, by the exact path written in the text. Files that every compile needs go once to `setBaseFiles`, which sends them in parts of 48 MB. A single larger file is still sent whole, and can be too much for a phone.
+- Files a text needs go in `files`, by the exact path written in the text. Files that every compile needs go once to `setBaseFiles`, which sends them in parts of 48 MB, a larger file too.
 - `takeRequestedFiles` names the files the last compile asked for, so the app loads only those.
 - `TypstDocumentViewer` and `TypstView` show pages as widgets.
 
