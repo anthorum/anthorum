@@ -20,6 +20,9 @@ class CliRunner {
 
   final Directory _folder;
 
+  /// The compiled command line, for a test that starts it from a shell.
+  String get program => '${_folder.path}/anthorum.dill';
+
   /// The app folder of the calls: backups and the like go here.
   Directory get app => Directory('${_folder.path}/app');
 
@@ -28,7 +31,7 @@ class CliRunner {
     Map<String, String> environment = const {},
   }) => Process.run(
     Platform.resolvedExecutable,
-    ['${_folder.path}/anthorum.dill', ...arguments],
+    [program, ...arguments],
     environment: {
       'ANTHORUM_HEAL_SKIP_APP_CHECK': '1',
       'ANTHORUM_REPOSITORY_ROOT': Directory.current.parent.parent.path,

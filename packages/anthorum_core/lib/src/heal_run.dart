@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'dart:io';
 
+import 'app_paths.dart' show RunProcess;
 import 'heal_actions.dart';
 import 'heal_apply.dart';
 import 'heal_record.dart';
@@ -235,17 +236,59 @@ Future<bool> phoneMayHeal(
   return false;
 }
 
-/// True when a process named TyLog runs (`pgrep -x 'Anthorum|TyLog'`); `ANTHORUM_HEAL_SKIP_APP_CHECK=1` in [environment] makes it false.
-bool anthorumAppRunning({Map<String, String>? environment}) {
+/// Whether the app runs on this computer, also when that can't be found out;
+/// `ANTHORUM_HEAL_SKIP_APP_CHECK=1` in [environment] makes it false.
+///
+/// On Linux and Windows the command line has the app's name, so the name is not
+/// enough: the app has Flutter's files beside it, or its library loaded.
+bool anthorumAppRunning({
+  Map<String, String>? environment,
+  String? os,
+  RunProcess run = Process.runSync,
+}) {
   if ((environment ?? Platform.environment)['ANTHORUM_HEAL_SKIP_APP_CHECK'] ==
       '1') {
     return false;
   }
   try {
-    return (Process.runSync('pgrep', ['-x', 'Anthorum|TyLog']).stdout as String)
-        .isNotEmpty;
+    switch (os ?? Platform.operatingSystem) {
+      case 'windows':
+        final result = run('tasklist', [
+          '/M',
+          'flutter_windows.dll',
+          '/FO',
+          'CSV',
+          '/NH',
+        ]);
+        return result.exitCode != 0 ||
+            RegExp(
+              '"(anthorum|tylog)[.]exe"',
+              caseSensitive: false,
+            ).hasMatch('${result.stdout}');
+      case 'linux':
+        final found = run('pgrep', ['-x', '[Aa]nthorum|[Tt]y[Ll]og']);
+        return const LineSplitter()
+            .convert('${found.stdout}')
+            .map((line) => line.trim())
+            .any((id) => id.isNotEmpty && _isLinuxApp(id));
+      default:
+        final found = run('pgrep', ['-x', 'Anthorum|TyLog']);
+        return '${found.stdout}'.trim().isNotEmpty;
+    }
   } on ProcessException {
-    return false;
+    return true;
+  }
+}
+
+/// Whether process [id] is the app and not the command line. A program that was
+/// replaced while it runs shows as `<path> (deleted)`.
+bool _isLinuxApp(String id) {
+  try {
+    final program = Link('/proc/$id/exe').targetSync();
+    final folder = File(program).parent.path;
+    return Directory('$folder/data/flutter_assets').existsSync();
+  } on FileSystemException {
+    return true; // Another user's, or gone just now.
   }
 }
 

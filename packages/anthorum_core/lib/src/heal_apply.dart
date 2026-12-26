@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:math' show min;
 
 import 'package:crypto/crypto.dart';
 
@@ -19,37 +20,118 @@ void _guard(List<HealEdit> edits) {
 }
 
 /// [current] with every edit of [r] applied, or null when it cannot be done safely.
-String? applyEdits(String current, HealRecord r) {
+String? applyEdits(String current, HealRecord r) =>
+    applyEditsWithLines(current, r)?.text;
+
+/// [applyEdits], and for each edit (by place) what [revertEdits] needs to find
+/// it again on a page that changed: the [healSha] of the whole lines it stands
+/// in now and where in them it starts. Kept as `evidence['lines']`.
+({String text, List<Object> lines})? applyEditsWithLines(
+  String current,
+  HealRecord r,
+) {
   final edits = r.edits;
   _guard(edits);
   if (edits.isEmpty) return null;
   if (edits.any((e) => e.before.isEmpty && e.start == 0)) {
-    return edits.length == 1 && current.isEmpty ? edits.first.after : null;
+    return edits.length == 1 && current.isEmpty
+        ? (text: edits.first.after, lines: const [])
+        : null;
   }
+  final sorted = [...edits]..sort((a, b) => a.start.compareTo(b.start));
+  final List<int> places;
   if (edits.every(
     (e) =>
         e.start >= 0 &&
         e.start <= current.length &&
         current.startsWith(e.before, e.start),
   )) {
-    final sorted = [...edits]..sort((a, b) => b.start.compareTo(a.start));
-    for (final edit in sorted) {
-      current = current.replaceRange(
-        edit.start,
-        edit.start + edit.before.length,
-        edit.after,
-      );
+    places = [for (final edit in sorted) edit.start];
+  } else {
+    final first = edits.first;
+    if (first.before.isEmpty ||
+        edits.any((e) => e.before != first.before || e.after != first.after)) {
+      return null;
     }
-    return current;
+    places = [for (final m in first.before.allMatches(current)) m.start];
+    if (places.length != edits.length) return null;
   }
-  final first = edits.first;
-  if (first.before.isEmpty ||
-      edits.any((e) => e.before != first.before || e.after != first.after)) {
-    return null;
+  for (var i = sorted.length - 1; i >= 0; i--) {
+    current = current.replaceRange(
+      places[i],
+      places[i] + sorted[i].before.length,
+      sorted[i].after,
+    );
   }
-  return first.before.allMatches(current).length == edits.length
-      ? current.replaceAll(first.before, first.after)
-      : null;
+  final lines = <Object>[];
+  var delta = 0;
+  for (final (i, edit) in sorted.indexed) {
+    final start = places[i] + delta;
+    delta += edit.after.length - edit.before.length;
+    final line = _lineStart(current, start);
+    lines.add([
+      healSha(
+        current.substring(line, _lineEnd(current, start + edit.after.length)),
+      ),
+      start - line,
+    ]);
+  }
+  return (text: current, lines: lines);
+}
+
+int _lineStart(String text, int at) =>
+    at == 0 ? 0 : text.lastIndexOf('\n', at - 1) + 1;
+
+int _lineEnd(String text, int at) {
+  final end = text.indexOf('\n', at);
+  return end < 0 ? text.length : end;
+}
+
+/// Where the texts of [sorted] stand in [current], found by the [lines] that
+/// were written down with them, or null when one of those lines changed.
+List<int>? _repairedPlaces(
+  String current,
+  List<HealEdit> sorted,
+  List<Object?> lines,
+) {
+  if (lines.length != sorted.length) return null;
+  final starts = [0, for (final m in '\n'.allMatches(current)) m.end];
+  final places = <int>[];
+  for (final (i, edit) in sorted.indexed) {
+    if (edit.after.isEmpty) return null;
+    if (lines[i] case [final String sha, final int column]) {
+      final found = [
+        for (final start in starts)
+          if (current.startsWith(
+                edit.after,
+                min(start + column, current.length),
+              ) &&
+              healSha(
+                    current.substring(
+                      start,
+                      _lineEnd(current, start + column + edit.after.length),
+                    ),
+                  ) ==
+                  sha)
+            start + column,
+      ];
+      // The same line twice: both must be repaired ones.
+      final same = [
+        for (final (j, other) in lines.indexed)
+          if (other case [final String s, final int c]
+              when s == sha &&
+                  c == column &&
+                  sorted[j].after == edit.after &&
+                  sorted[j].before == edit.before)
+            j,
+      ];
+      if (found.length != same.length) return null;
+      places.add(found[same.indexOf(i)]);
+    } else {
+      return null;
+    }
+  }
+  return places;
 }
 
 /// [current] with [r] undone, or null ("cannot undo automatically").
@@ -82,6 +164,21 @@ String? revertEdits(String current, HealRecord r) {
     }
     return current;
   }
+  if (r.evidence['lines'] case final List<Object?> lines) {
+    final places = _repairedPlaces(current, sorted, lines);
+    if (places == null) return null;
+    final order = [for (var i = 0; i < places.length; i++) i]
+      ..sort((a, b) => places[b].compareTo(places[a]));
+    for (final i in order) {
+      current = current.replaceRange(
+        places[i],
+        places[i] + sorted[i].after.length,
+        sorted[i].before,
+      );
+    }
+    return current;
+  }
+  // A repair from before the lines were written down.
   final first = edits.first;
   if (edits.any((e) => e.before != first.before || e.after != first.after)) {
     // The page changed elsewhere: undo each edit where its text is still

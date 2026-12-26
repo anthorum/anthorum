@@ -162,19 +162,23 @@ void main() {
   });
 
   test('two computers of one name have two ids; each keeps its own', () async {
+    final donors = Directory('$vault/_system/index');
     Future<String> id(String computer) async {
-      await Directory('$vault/.anthorum').create();
-      final file = File('$vault/.anthorum/cli-device-id');
-      if (await file.exists()) await file.delete();
+      if (donors.existsSync()) donors.deleteSync(recursive: true);
+      // An id that came with a copy of the vault.
+      File('$vault/.anthorum/cli-device-id')
+        ..createSync(recursive: true)
+        ..writeAsStringSync('cli-0123456789ab');
       final run = await cli(
         ['index', vault],
         environment: {'ANTHORUM_APP_DIR': '${temp.path}/$computer'},
       );
       expect(run.exitCode, 0, reason: '${run.stderr}');
-      return file.readAsString();
+      return donors.listSync().single.path;
     }
 
     final first = await id('one');
+    expect(first, isNot(contains('0123456789ab')));
     expect(await id('two'), isNot(first));
     expect(await id('one'), first);
   });
@@ -198,5 +202,19 @@ void main() {
     expect(await out.readAsString(), map);
     final said = await ok(['repo-map', repo.path, '--out', '/dev/stdout']);
     expect(said, contains(map.trim()));
+    // `>> file`: what the file held stays.
+    final log = File('${temp.path}/log')..writeAsStringSync('before\n');
+    final call = [
+      Platform.resolvedExecutable,
+      cli.program,
+      'repo-map',
+      repo.path,
+      '--out',
+      '/dev/stdout',
+    ].map((part) => "'$part'").join(' ');
+    final run = await Process.run('sh', ['-c', "$call >> '${log.path}'"]);
+    expect(run.exitCode, 0, reason: '${run.stderr}');
+    expect(log.readAsStringSync(), startsWith('before\n'));
+    expect(log.readAsStringSync(), contains(map.trim()));
   }, testOn: '!windows');
 }

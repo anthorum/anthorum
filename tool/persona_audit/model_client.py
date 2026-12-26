@@ -26,7 +26,7 @@ import app_paths  # noqa: E402
 import worker  # noqa: E402
 
 
-def key():
+def key(url):
     for env in ("ANTHORUM_LLM_KEY", "ANTHORUM_KEY_STUDIO"):
         if os.environ.get(env):
             return os.environ[env]
@@ -35,14 +35,15 @@ def key():
         return (home / ".unsloth_key").read_text().strip()
     keys = app_paths.keys_path()
     if keys.is_file():
-        return json.loads(keys.read_text()).get("studio", "")
+        saved = json.loads(keys.read_text())
+        return app_paths.server_key(saved, "studio", url.split("/v1/")[0] + "/v1") or ""
     return ""
 
 
 def call(url, payload, timeout=900, secret=None):
     """One request to an OpenAI-compatible server; `secret` replaces the key this computer has for Studio."""
     data = json.dumps(payload).encode() if payload else None
-    secret = key() if secret is None else secret
+    secret = key(url) if secret is None else secret
     req = urllib.request.Request(url, data=data, headers={
         "Content-Type": "application/json", **({"Authorization": f"Bearer {secret}"} if secret else {})})
     with urllib.request.urlopen(req, timeout=timeout) as r:

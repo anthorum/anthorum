@@ -492,6 +492,7 @@ void main() {
   });
 
   test('api key not written to ai.json', () async {
+    const url = 'https://api.openai.com/v1';
     const settings = AiSettings(
       connections: [
         AiConnection(
@@ -502,8 +503,8 @@ void main() {
       ],
     );
     await writeAiSettings(storage, settings);
-    await writeApiKey('openai', 'secret-key');
-    addTearDown(() => writeApiKey('openai', null));
+    await writeApiKey('openai', url, 'secret-key');
+    addTearDown(() => writeApiKey('openai', url, null));
     final raw = await storage.readBytesNow(aiSettingsPath);
     expect(utf8.decode(raw), isNot(contains('secret-key')));
   });

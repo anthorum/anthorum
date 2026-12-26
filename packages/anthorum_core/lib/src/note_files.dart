@@ -124,6 +124,9 @@ class NoteLookup {
       <String, ({int? size, DateTime? modified, String? id, String? title})>{};
   VaultIndex? _index;
 
+  /// The text of the pages in small letters, for [containing] only.
+  final _lower = <String, String>{};
+
   /// Pages that can't be read as text, as [_refresh] last saw them.
   List<String> get unreadable => [
     for (final MapEntry(:key, :value) in _known.entries)
@@ -153,6 +156,7 @@ class NoteLookup {
             known.modified == entry.modified) {
           continue;
         }
+        _lower.remove(path);
         String? id, title;
         try {
           final note = scanNote(path, await storage.readText(path));
@@ -171,6 +175,7 @@ class NoteLookup {
       }
     }
     _known.removeWhere((path, _) => !here.contains(path));
+    _lower.removeWhere((path, _) => !here.contains(path));
   }
 
   /// The ids of all notes, by path.
@@ -179,6 +184,33 @@ class NoteLookup {
     return {
       for (final MapEntry(:key, :value) in _known.entries) key: ?value.id,
     };
+  }
+
+  /// The pages that hold every one of [words] (in small letters) somewhere in
+  /// their text, by path. A page is read again only when it changed.
+  Future<List<({String id, String title, String path})>> containing(
+    List<String> words,
+  ) async {
+    await _refresh();
+    if (words.isEmpty) return const [];
+    final storage = LocalVaultStorage(root);
+    final found = <({String id, String title, String path})>[];
+    for (final path in _known.keys.toList()..sort()) {
+      final (:id, :title, size: _, modified: _) = _known[path]!;
+      if (id == null || title == null) continue;
+      final String text;
+      try {
+        text = _lower[path] ??= (await storage.readText(path)).toLowerCase();
+      } on FileSystemException {
+        continue; // Gone since the listing.
+      } on FormatException {
+        continue; // Written over since, and no longer text.
+      }
+      if (words.every(text.contains)) {
+        found.add((id: id, title: title, path: path));
+      }
+    }
+    return found;
   }
 
   /// The one note whose id is [id], with its text as it is now, or a

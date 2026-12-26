@@ -1,7 +1,11 @@
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:material_ui/material_ui.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
+// ignore: depend_on_referenced_packages
+import 'package:flutter_secure_storage_platform_interface/flutter_secure_storage_platform_interface.dart';
 import 'package:anthorum/ai/api_keys.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:anthorum/ai/ai_settings.dart';
@@ -174,7 +178,7 @@ void main() {
     final added = saved!.connections.last;
     expect(added.cloud, isTrue);
     expect(saved!.toJson().toString(), isNot(contains('sk-cloud')));
-    expect(await readApiKey(added.id), 'sk-cloud');
+    expect((await readApiKey(added.id, added.url)).key, 'sk-cloud');
     expect(saved!.defaultConnection?.id, 'studio');
   });
 
@@ -246,7 +250,7 @@ void main() {
       ),
       onChanged: (next) => saved = next,
     );
-    await writeApiKey('studio', 'sk-1');
+    await writeApiKey('studio', studio.url, 'sk-1');
     await tap(tester, find.text('Studio'));
     await tap(tester, find.text('Delete'));
     expect(find.text('Delete server?'), findsOneWidget);
@@ -263,7 +267,7 @@ void main() {
     );
     expect(saved!.connections, isEmpty);
     // The next server with this id must not open with the old key.
-    expect(await readApiKey('studio'), isNull);
+    expect((await readApiKey('studio', studio.url)).key, isNull);
     expect(saved!.translate.connection, isNull);
     expect(saved!.translate.model, isNull);
     expect(find.text('Studio'), findsNothing);
@@ -343,13 +347,134 @@ void main() {
     );
     // The editor opens with an empty field, as when the read is late or fails.
     await tap(tester, find.text('Studio'));
-    await writeApiKey('studio', 'sk-1');
+    await writeApiKey('studio', studio.url, 'sk-1');
     await tap(tester, find.text('Save'));
-    expect(await readApiKey('studio'), 'sk-1');
+    expect((await readApiKey('studio', studio.url)).key, 'sk-1');
     // Emptied by hand, it goes.
     await tap(tester, find.text('Studio'));
     await tester.enterText(field('API key'), '');
     await tap(tester, find.text('Save'));
-    expect(await readApiKey('studio'), isNull);
+    expect((await readApiKey('studio', studio.url)).key, isNull);
+  });
+
+  testWidgets('a key opens only the server at its own address', (tester) async {
+    await writeApiKey('studio', studio.url, 'sk-1');
+    // Another server under the same id, as from a pack or another vault.
+    const other = AiConnection(
+      id: 'studio',
+      label: 'Studio',
+      url: 'https://other.example.org/v1',
+    );
+    String? sent;
+    await pumpSection(
+      tester,
+      initial: const AiSettings(connections: [other]),
+      onChanged: (_) {},
+      probe: (url, {key, kind = 'openai-compatible', client}) async {
+        sent = key;
+        return const ProbeResult(ok: true);
+      },
+    );
+    await tap(tester, find.text('Studio'));
+    await tap(tester, find.text('Test connection'));
+    expect(sent, '');
+    await tap(tester, find.text('Save'));
+    expect((await readApiKey('studio', other.url)).key, isNull);
+    expect((await readApiKey('studio', '${studio.url}/')).key, 'sk-1');
+  });
+
+  testWidgets('a key moves with the address the person changes', (
+    tester,
+  ) async {
+    await writeApiKey('studio', studio.url, 'sk-1');
+    await pumpSection(
+      tester,
+      initial: const AiSettings(connections: [studio]),
+      onChanged: (_) {},
+    );
+    await tap(tester, find.text('Studio'));
+    await tester.enterText(field('Server URL'), 'http://new:1/v1');
+    await tap(tester, find.text('Save'));
+    expect((await readApiKey('studio', 'http://new:1/v1')).key, 'sk-1');
+    expect((await readApiKey('studio', studio.url)).key, isNull);
+  });
+
+  testWidgets('a key from before is asked for again, not used', (tester) async {
+    FlutterSecureStorage.setMockInitialValues({'ai-key:studio': 'sk-old'});
+    await pumpSection(
+      tester,
+      initial: const AiSettings(connections: [studio]),
+      onChanged: (_) {},
+    );
+    await tap(tester, find.text('Studio'));
+    expect(
+      tester.widget<TextField>(field('API key')).controller!.text,
+      isEmpty,
+    );
+    expect(find.textContaining('Enter the key again'), findsOneWidget);
+    await tester.enterText(field('API key'), 'sk-new');
+    await tap(tester, find.text('Save'));
+    final saved = await readApiKey('studio', studio.url);
+    expect((saved.key, saved.old), ('sk-new', false));
+  });
+
+  testWidgets('a key that can not be read says so and stays', (tester) async {
+    const channel = MethodChannel(
+      'plugins.it_nomads.com/flutter_secure_storage',
+    );
+    final calls = <String>[];
+    FlutterSecureStoragePlatform.instance = MethodChannelFlutterSecureStorage();
+    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(channel, (
+      call,
+    ) async {
+      calls.add(call.method);
+      throw PlatformException(code: 'locked');
+    });
+    addTearDown(
+      () => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+        channel,
+        null,
+      ),
+    );
+    await pumpSection(
+      tester,
+      initial: const AiSettings(connections: [studio]),
+      onChanged: (_) {},
+    );
+    await tap(tester, find.text('Studio'));
+    expect(find.textContaining('could not be read'), findsOneWidget);
+    calls.clear();
+    await tap(tester, find.text('Save'));
+    expect(calls, isEmpty);
+  });
+
+  test('old keys go to the servers of the first vault, once', () async {
+    final home = await Directory.systemTemp.createTemp('claim-');
+    addTearDown(() => home.delete(recursive: true));
+    final file = File('${home.path}/keys.json');
+    await file.writeAsString('{"studio": "sk-old", "hand": "sk-hand"}');
+    FlutterSecureStorage.setMockInitialValues({
+      'ai-key:studio': 'sk-old',
+      'ai-key:elsewhere': 'sk-2',
+    });
+    resetClaimedApiKeys();
+    addTearDown(resetClaimedApiKeys);
+    await claimOldApiKeys([
+      (id: 'studio', url: studio.url),
+      (id: 'hand', url: 'http://hand/v1/'),
+      (id: 'none', url: 'http://none/v1'),
+    ], supportDir: home.path);
+    expect((await readApiKey('studio', studio.url)).key, 'sk-old');
+    expect(jsonDecode(await file.readAsString()), {
+      'studio': 'sk-old',
+      'hand': 'sk-hand',
+      'studio http://studio/v1': 'sk-old',
+      'hand http://hand/v1': 'sk-hand',
+    });
+    // A server that comes later gets no old key.
+    resetClaimedApiKeys();
+    const later = 'https://other.example.org/v1';
+    await claimOldApiKeys([(id: 'elsewhere', url: later)]);
+    expect((await readApiKey('elsewhere', later)).key, isNull);
   });
 }

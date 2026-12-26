@@ -66,11 +66,10 @@ class _AiConnectionsSectionState extends State<AiConnectionsSection> {
     return id;
   }
 
-  /// The key goes with its server: kept, it would open the next server that
-  /// gets the same id.
-  Future<void> _forgetKey(String id) async {
+  /// The key goes with its server.
+  Future<void> _forgetKey(AiConnection server) async {
     try {
-      await writeApiKey(id, null);
+      await writeApiKey(server.id, server.url, null);
     } catch (error, stack) {
       if (mounted) {
         showError(
@@ -106,7 +105,7 @@ class _AiConnectionsSectionState extends State<AiConnectionsSection> {
             ? null
             : () {
                 _probes.remove(connection.id);
-                unawaited(_forgetKey(connection.id));
+                unawaited(_forgetKey(connection));
                 widget.onModelsChanged?.call(connection.id, const []);
                 widget.onChanged(
                   widget.settings.removeConnection(connection.id),
@@ -120,7 +119,7 @@ class _AiConnectionsSectionState extends State<AiConnectionsSection> {
         : saved.connection;
     if (saved.apiKey case final key?) {
       try {
-        await writeApiKey(next.id, key);
+        await writeApiKey(next.id, next.url, key);
       } catch (error, stack) {
         AppLog.instance?.record('save the API key', error, stack);
         if (mounted) {
@@ -132,6 +131,10 @@ class _AiConnectionsSectionState extends State<AiConnectionsSection> {
         }
       }
       if (!mounted) return;
+      if (connection != null && connection.url != next.url) {
+        await _forgetKey(connection);
+        if (!mounted) return;
+      }
     }
     if (latest != null && latestUrl == next.url) {
       setState(() => _probes[next.id] = latest!);
@@ -233,7 +236,8 @@ class _ConnectionEdit {
   const _ConnectionEdit(this.connection, this.apiKey);
   final AiConnection connection;
 
-  /// Null when the key field was not touched: the saved key stays as it is.
+  /// Null when the saved key stays as it is: the field was not touched, or it
+  /// is empty at a new address.
   final String? apiKey;
 }
 
@@ -247,6 +251,9 @@ class _ConnectionEditorState extends State<_ConnectionEditor> {
   );
   final _key = TextEditingController();
   bool _keyTyped = false;
+
+  /// Why the field is empty although this device has a key.
+  String? _keyNote;
   late String _kind =
       widget.preset?.kind ??
       (_kinds.containsKey(widget.connection?.kind)
@@ -267,12 +274,31 @@ class _ConnectionEditorState extends State<_ConnectionEditor> {
   @override
   void initState() {
     super.initState();
-    final id = widget.connection?.id;
-    if (id != null) {
-      readApiKey(id).then((key) {
-        if (mounted && !_keyTyped && key != null) _key.text = key;
-      });
+    if (widget.connection case final server?) unawaited(_showKey(server));
+  }
+
+  Future<void> _showKey(AiConnection server) async {
+    final saved = await readApiKey(server.id, server.url);
+    if (!mounted || _keyTyped) return;
+    if (saved.key case final key?) _key.text = key;
+    if (saved.failed || saved.old) {
+      setState(
+        () => _keyNote = saved.failed
+            ? 'The saved key could not be read. It stays unless you enter '
+                  'another one.'
+            : 'Enter the key again: this device now keeps a key together with '
+                  'the address of its server.',
+      );
     }
+  }
+
+  /// The key to save, or null to leave the saved one alone. A key the person
+  /// sees here moves with the address they changed.
+  String? _keyToSave() {
+    final server = widget.connection;
+    if (_keyTyped || server == null) return _key.text;
+    final moved = normalizeConnectionUrl(_url.text) != server.url;
+    return moved && _key.text.isNotEmpty ? _key.text : null;
   }
 
   @override
@@ -393,7 +419,11 @@ class _ConnectionEditorState extends State<_ConnectionEditor> {
                 controller: _key,
                 enabled: !_busy,
                 obscureText: true,
-                decoration: const InputDecoration(labelText: 'API key'),
+                decoration: InputDecoration(
+                  labelText: 'API key',
+                  helperText: _keyNote,
+                  helperMaxLines: 4,
+                ),
                 onChanged: (_) => _keyTyped = true,
               ),
               TextButton(
@@ -469,9 +499,7 @@ class _ConnectionEditorState extends State<_ConnectionEditor> {
                                   kind: _kind,
                                   cloud: _public || _marked,
                                 ),
-                                _keyTyped || widget.connection == null
-                                    ? _key.text
-                                    : null,
+                                _keyToSave(),
                               ),
                             );
                           },

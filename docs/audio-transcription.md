@@ -167,8 +167,9 @@ For a selected connection with id `X`, the first non-empty key wins:
 2. Environment variable `ANTHORUM_KEY_<X>`, with the id uppercased and each
    non-alphanumeric character replaced by `_` (e.g. `my-server` becomes
    `ANTHORUM_KEY_MY_SERVER`).
-3. The matching id in local `keys.json` in the app folder ([app folders](app-folders.md)), a JSON object such as
-   `{"my-server": "your-api-key"}`. Missing or corrupt files are ignored.
+3. The matching id and address in local `keys.json` in the app folder ([app folders](app-folders.md)), a JSON object such as
+   `{"my-server http://my-server:8888/v1": "your-api-key"}`. Another server that gets the same id never gets the key.
+   A plain id (`{"my-server": "your-api-key"}`) counts only in a file where no name has an address. Missing or corrupt files are ignored.
 4. `providers.<connection id>.apiKey` in `~/.pi/agent/models.json`.
 
 Translation and heartbeat probes use the same key lookup. Keys are never
