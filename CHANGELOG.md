@@ -20,9 +20,13 @@ their history is in the commit log and the GitHub release notes.
 - The weekly report shows ignored offers, removed links and where suggestions came from. When more than 90% of the answers in four weeks were a yes, it names ten accepted links to look at again.
 
 - Problems and the health report show when the vault was last repaired automatically and with what result, and name the healer computer when it has not run for two days.
+- Sharing: one device can be taken off a share (its name in the share's sheet), the others keep it.
+- Sharing: people you share with can send recordings as well as pictures to be read by your AI, and the note that comes back shows the picture or recording. The sheet says that you can see what they send. File names in any alphabet work. Both sides need this version for recordings.
 
 ### Fixed
 
+- Shared spaces: after the first check for updates, sending pictures and further checks did nothing until the app was restarted, and then only once. The connection between devices now switches off and on again as it should.
+- Shared spaces: the notes your sender's AI wrote for you show in Library and Search. A share of one note opens on that note. When a computer is off or no longer takes your files, the app says so.
 - The download of the search model stops with an error when the server goes silent, instead of waiting for ever. A screenshot sent over a slow line is no longer cut off after ten minutes.
 - Text saved in the same instant in which a sync writes, moves or deletes the page is no longer replaced, and a save no longer replaces what the sync just wrote. Both are kept, or you are asked.
 - Calendars you follow refresh every hour again; the first typed letter used to stop it.

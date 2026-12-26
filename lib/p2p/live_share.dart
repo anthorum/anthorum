@@ -185,11 +185,23 @@ Future<LiveShareFetch> fetchLiveShare({
   }
 }
 
-/// Family AI (decision 0059): sends screenshots from a shared space to the
+/// The owner's device answered that it does not take the files.
+class DropRefused extends HttpException {
+  const DropRefused(super.message);
+}
+
+/// What the file picker offers for [sendLiveShareDrops].
+final dropPickExtensions = [
+  for (final extension in [...dropImageExtensions, ...dropAudioExtensions])
+    extension.substring(1),
+];
+
+/// Family AI (decision 0059): sends pictures and recordings from a shared space to the
 /// owner's device at [baseUrl] for its AI to read. Returns how many it took;
-/// throws [HttpException] with the answer when the owner refuses (the share
-/// does not take screenshots) or its device fails, so that the caller tries
-/// again. A file it will never take (too big, not a picture) is left out.
+/// throws [DropRefused] with the answer when the owner refuses (the share
+/// does not take screenshots) or another error when its device fails, so that
+/// the caller tries again. A file it will never take (too big, another type)
+/// is left out.
 Future<int> sendLiveShareDrops({
   required VaultStorage space,
   required String baseUrl,
@@ -199,12 +211,13 @@ Future<int> sendLiveShareDrops({
   Duration timeout = const Duration(seconds: 60),
 }) async {
   final installed = await readShareSpace(space);
-  if (installed == null) throw const HttpException('Not a shared space');
+  if (installed == null) throw const DropRefused('Not a shared space');
   final auth = basicAuth(user, password);
   final client = HttpClient()..connectionTimeout = timeout;
   var sent = 0;
   try {
-    for (final (name, bytes) in files) {
+    for (final (picked, bytes) in files) {
+      final name = dropSendName(picked, bytes);
       final uri = Uri.parse(
         '$baseUrl${VaultDavServer.dropPath}'
         '${Uri.encodeComponent(installed.id)}/${Uri.encodeComponent(name)}',
@@ -217,10 +230,13 @@ Future<int> sendLiveShareDrops({
       final response = await request.close().timeout(timeout);
       await response.drain<void>();
       if (response.statusCode == HttpStatus.forbidden && sent == 0) {
-        throw const HttpException('The owner has not switched this on');
+        throw const DropRefused('The owner has not switched this on');
       }
       if (response.statusCode == HttpStatus.created) {
+        await keepSentDrop(space, name, bytes);
         sent++;
+      } else if (response.statusCode == HttpStatus.insufficientStorage) {
+        throw const DropRefused('Too many files wait there. Try again later');
       } else if (response.statusCode != HttpStatus.requestEntityTooLarge &&
           response.statusCode != HttpStatus.forbidden) {
         throw HttpException(

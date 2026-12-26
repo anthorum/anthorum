@@ -80,7 +80,7 @@ void main() {
       var status = HttpStatus.created;
       final base = await serve(
         (request) =>
-            request.response.statusCode = request.uri.path.endsWith('big.png')
+            request.response.statusCode = request.uri.path.contains('/big-')
             ? HttpStatus.requestEntityTooLarge
             : status,
       );

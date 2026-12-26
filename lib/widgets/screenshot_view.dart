@@ -576,6 +576,8 @@ class _ScreenshotPictureState extends State<_ScreenshotPicture> {
               bytes,
               fit: BoxFit.contain,
               gaplessPlayback: true,
+              errorBuilder: (_, _, _) =>
+                  const Center(child: Icon(Icons.broken_image_outlined)),
             );
           },
         ),

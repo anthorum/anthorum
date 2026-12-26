@@ -1298,6 +1298,10 @@
       "status": "covered",
       "test": "test/design/remove_asks_frames_test.dart"
     },
+    "share_device_remove_dialog": {
+      "status": "covered",
+      "test": "test/design/remove_asks_frames_test.dart"
+    },
     "pair_confirm_sheet": {
       "status": "covered",
       "test": "test/design/pair_confirm_frames_test.dart"
@@ -1556,7 +1560,7 @@
     }
   },
   "baseline": {
-    "covered": 213,
+    "covered": 214,
     "manual": 12,
     "drift": 259,
     "hashes": {
@@ -1660,10 +1664,10 @@
       "w64_family_card_menu": "5cd1f6f2489245a8fa381ede003d38a931ec601f106024a15fa6d5e87c392c2f",
       "w64_family_path": "9b73beb63b0eeedfa458c0f2118bb2d67fde7d56701d699655b3cb77763984fb",
       "shares_sheet": "17b4e580adbeb609676ed24600eb854388284ed51c1c21536df7b6ebf19b7d40",
-      "share_editor": "352657ed0094d9ff3baab68b6c0098891d4c38834b32b721dbf961b516def5b7",
+      "share_editor": "02c8b04d32e0b08b7586f6deaa03635cdea4d5245f9fb9312c83a02dc6cb764c",
       "share_passphrase": "f9b58ae2f5d5fa2aa1e15b62bb0fb41ef92c3186d31eb40ce8fb3388a2324397",
       "share_open_passphrase": "ef096fb9cc284427a4d18fb7345bad8a893254f3316a26ef21f1926f020035c5",
-      "shares_sheet_space": "46fdc374ae74d417a8f7e7a3d11cd25459db5b02186c1d86505c52e03706e632",
+      "shares_sheet_space": "9f8e0138848c5cf04c266039686c77f50dce1de1787ed33cb6598cbd9ee3afa3",
       "share_invite": "9d17765e123fd62813e3dc0a695853826a63193ba43f669141bd2e9b50f3d831",
       "share_join": "579ffd9487bccb18d3942d916e357cde27228326430fa465ebc4a159e0667b31",
       "reading_review": "70a28ff2abc1781e06630adc06e632556cb2873e6abfaa3759f9128832ed91ba",
@@ -1712,6 +1716,7 @@
       "news_peek_removed": "e8841ad8faf1cae1bdf589dfd094b50534780cfbc4371768a8956432ebb6084a",
       "channel_peek_removed": "5b3a531faaf25adce2bfa8d3f6e01f0841c53e5662fad75834d41f9c334483c0",
       "share_remove_dialog": "6d63d086c2bea46e04613d07aa2ad51ae59ffe7d33503c68110e1153158351f5",
+      "share_device_remove_dialog": "df208f568b6b8a02c51c96dd4ff24e669c9b3648a5e4ad86d5d458c3a11a35a5",
       "pair_confirm_sheet": "8f9724cdeaffdd9a67510432f06c349b91ae64052b14a058fbe6f4444f9b3f8c",
       "sync_overview_tag": "b5d27338108666225756f883247502fcf7330fe5e12be3d58d30e34633f30136",
       "sync_give_vault_sheet": "36f28a5930a710fc265edab197157ef9d0309031473793a5c2ff2878a7a40293",

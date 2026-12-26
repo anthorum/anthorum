@@ -542,7 +542,9 @@
         "lib/screenshots_pull.dart",
         "lib/widgets/screenshot_strip.dart",
         "packages/anthorum_core/lib/src/family_drops.dart",
-        "tool/drop_worker.py"
+        "tool/drop_worker.py",
+        "tool/local_ai/local_ai.py",
+        "tool/build_local_ai.py"
       ]
     },
     "share_in": {

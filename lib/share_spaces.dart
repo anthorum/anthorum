@@ -5,6 +5,7 @@ import 'dart:typed_data';
 import 'package:anthorum_core/anthorum_core.dart';
 
 import 'p2p/live_share.dart';
+import 'p2p/p2p_service.dart';
 import 'vault_registry.dart';
 
 /// Said when live updates need the direct link and it does not run.
@@ -314,4 +315,27 @@ ShareRecord newShareRecord({
     living: ShareRecord.defaultLiving(select),
     password: password,
   );
+}
+
+/// Stops sending the open vault's share [shareId] to the devices [ids], and
+/// stops taking files from them. [service] is null while P2P is off.
+Future<void> removeShareDevices(
+  VaultRegistry registry,
+  P2pService? service,
+  String shareId,
+  List<String> ids,
+) async {
+  if (service != null) {
+    for (final id in ids) {
+      await service.removeRecipient(id, shareId: shareId);
+    }
+  } else if (ids.isNotEmpty) {
+    await registry.setShareRecipients(registry.active.id, [
+      for (final r in registry.active.shareRecipients)
+        if (!ids.contains(r.nodeId) || !r.shares.contains(shareId))
+          r
+        else if (r.shares.length > 1)
+          r.copyWith(shares: [...r.shares]..remove(shareId)),
+    ]);
+  }
 }

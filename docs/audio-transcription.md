@@ -382,6 +382,8 @@ again only by Re-process (also used when a transcript came back empty).
 
 ## Running the worker (macOS)
 
+Testers use a package of its own instead, with Ollama only: [Local AI](modules/workers/local-ai.md).
+
 `faster-whisper` 1.2.x breaks with `av` 19 (`open() got an unexpected keyword
 argument 'metadata_errors'`); pin `av==17.0.1`:
 

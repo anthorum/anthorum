@@ -68,6 +68,12 @@ settings_repairs_dark.json	missing
 settings_repairs_light.json	missing
 settings_sync_storage_dark.json	stale
 settings_sync_storage_light.json	stale
+share_device_remove_dialog_dark.json	missing
+share_device_remove_dialog_light.json	missing
+share_editor_dark.json	stale
+share_editor_light.json	stale
+shares_sheet_space_dark.json	stale
+shares_sheet_space_light.json	stale
 sync_changes_page_dark.json	missing
 sync_changes_page_light.json	missing
 sync_dashboard_page_dark.json	stale
