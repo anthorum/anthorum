@@ -218,6 +218,11 @@ void main() {
         'notes/reviews/chapters-01-intro.typ',
       );
       expect(reviewNotePath('x', inShare: true), 'mine/reviews/x.typ');
+      // Signs that no file name takes still tell two pages apart.
+      expect({
+        for (final name in ['C++', 'C#', 'C']) reviewNotePath('pages/$name'),
+      }, hasLength(3));
+      expect(reviewNotePaths('pages/C#').first, 'notes/reviews/pages-c.typ');
       expect(reviewNoteId('Chapter 1'), 'review-chapter-1');
       expect(isReviewNotePath('mine/reviews/x.typ'), isTrue);
       expect(isReviewNotePath('mine/reviews/a/x.typ'), isFalse);

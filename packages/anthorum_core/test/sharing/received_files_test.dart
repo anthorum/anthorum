@@ -210,6 +210,64 @@ void main() {
     expect(ids, {'review-a-from-p-thesis', 'review-a-from-p-draft'});
   });
 
+  test('a mark the owner has settled stays settled', () async {
+    final vault = LocalVaultStorage(await _dir('review-settled-'));
+    Annotation mark(String id, String comment) => Annotation(
+      id: id,
+      target: 'a',
+      kind: AnnotationKind.comment,
+      quote: 'some words',
+      comment: comment,
+    );
+    Future<List<Annotation>> install(String day, List<Annotation> marks) async {
+      final result = await installReview(
+        vault,
+        _review({
+          'a': renderReviewNote(
+            target: 'a',
+            targetTitle: 'A',
+            annotations: marks,
+          ),
+        }, builtAt: '2026-12-${day}T00:00:00Z'),
+        ownerId: 'owner1',
+      );
+      return parseAnnotations(await vault.readText(result.written.single));
+    }
+
+    await install('01', [mark('m1', 'x'), mark('m2', 'x')]);
+    final path = (await vault.list(
+      path: 'notes/reviews',
+      recursive: true,
+    )).singleWhere((e) => e.path.endsWith('.typ')).path;
+    var text = await vault.readText(path);
+    for (final id in ['m1', 'm2']) {
+      text = setAnnotationResolved(text, id, true);
+    }
+    await vault.writeText(path, text);
+    final next = await install('02', [mark('m1', 'x'), mark('m2', 'changed')]);
+    expect({for (final m in next) m.id: m.resolved}, {'m1': true, 'm2': false});
+  });
+
+  test('files sent at the same moment stay under the limit', () async {
+    final vault = LocalVaultStorage(await _dir('drops-'));
+    var refused = 0;
+    await Future.wait([
+      for (var i = 0; i < dropMaxWaiting + 5; i++)
+        saveDrop(
+          vault,
+          share: 'family',
+          recipient: 'r1',
+          name: 'photo$i.jpg',
+          bytes: Uint8List.fromList([1]),
+        ).then<void>((_) {}, onError: (_) => refused++),
+    ]);
+    expect(refused, 5);
+    expect(
+      await pendingDrops(vault, share: 'family', recipient: 'r1'),
+      dropMaxWaiting,
+    );
+  });
+
   test('a share may not ask for a gigabyte of memory', () async {
     final locked = await ageEncrypt(
       utf8.encode('x'),

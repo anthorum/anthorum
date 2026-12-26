@@ -230,15 +230,28 @@ class GroupBundle {
   final List<GroupChange> changes;
 }
 
-/// Files that travel: everything but `_system/` (each member keeps their
-/// own), build output and dot folders. The group record itself travels.
+/// Files that travel: everything but `_system/` and `_index/` (each member
+/// keeps their own), build output and dot folders. The group record itself
+/// travels.
 bool _groupPath(String path) {
   if (!isSafeVaultPath(path)) return false;
   if (path == groupSpacePath) return true;
-  final segments = path.split('/');
-  if (segments.first == '_system' || segments.first == 'outputs') return false;
-  return !segments.any((s) => s.startsWith('.') || s == 'build');
+  if (const {'_SYSTEM', '_INDEX', 'OUTPUTS'}.contains(_topFolder(path))) {
+    return false;
+  }
+  return !path.split('/').any((s) => s.startsWith('.') || s == 'build');
 }
+
+/// The first folder of [path] as a disk that ignores case sees it, so another
+/// spelling can't reach `_system/`.
+String _topFolder(String path) =>
+    path.split('/').first.toUpperCase().replaceFirst(RegExp(r'[. ]+$'), '');
+
+/// Versions up to 0.50.1 also sent the member's search index.
+bool _isOldIndexChange(Object? change) =>
+    change is Map &&
+    change['path'] is String &&
+    _topFolder(change['path'] as String) == '_INDEX';
 
 String _digest(List<int> bytes) => sha256.convert(bytes).toString();
 
@@ -287,7 +300,9 @@ Future<List<GroupChange>> pendingGroupChanges(
   final applied = await _appliedIds(storage);
   final at = now.toUtc().toIso8601String();
   final changes = <GroupChange>[];
-  for (final path in {...state.keys, ...current.keys}.toList()..sort()) {
+  // What earlier versions sent and this one does not is no deletion.
+  final sent = state.keys.where(_groupPath);
+  for (final path in {...sent, ...current.keys}.toList()..sort()) {
     final base = state[path] as String?;
     final digest = current[path];
     if (base == digest) continue;
@@ -489,6 +504,7 @@ Future<GroupApplyResult> applyGroupBundle(
       in (manifest['changes'] is List
           ? manifest['changes'] as List
           : const [])) {
+    if (_isOldIndexChange(raw)) continue;
     final change = GroupChange.fromJson(raw);
     if (change == null) throw const FormatException('Broken change');
     if (change.digest != null) {
@@ -522,6 +538,10 @@ Future<GroupApplyResult> applyGroupBundle(
         await storage.writeBytes(c.path, files['files/${c.path}']!);
       }
       written.add(c.path);
+    } else if (c.path == groupSpacePath &&
+        c.digest != null &&
+        await _mergeMembers(storage, files['files/${c.path}']!)) {
+      written.add(c.path);
     } else {
       if (c.digest == null) {
         // Deleted there, edited here: keep ours, it is the newer work.
@@ -549,6 +569,37 @@ Future<GroupApplyResult> applyGroupBundle(
   await _writeJson(storage, groupAppliedPath, applied.toList()..sort());
   if (kept.isNotEmpty) await _writeJson(storage, groupConflictsPath, conflicts);
   return GroupApplyResult(applied: written, skipped: skipped, kept: kept);
+}
+
+/// Two people who joined from the same invite each send a list with only
+/// themselves added: the list here gets everyone of both. The bytes [theirs]
+/// are the agreed state afterwards, so what they lack goes out with the next
+/// changes. False when one of the lists can't be read.
+Future<bool> _mergeMembers(VaultStorage storage, List<int> theirs) async {
+  final ours = await readGroupSpace(storage);
+  final GroupSpace? other;
+  try {
+    other = GroupSpace.fromJson(jsonDecode(utf8.decode(theirs)));
+  } on FormatException {
+    return false;
+  }
+  if (ours == null || other == null || ours.id != other.id) return false;
+  final merged = GroupSpace(
+    id: ours.id,
+    name: ours.name,
+    members: [
+      ...other.members,
+      for (final m in ours.members)
+        if (other.member(m.id) == null) m,
+    ],
+  );
+  if (merged.members.length == other.members.length &&
+      merged.name == other.name) {
+    await storage.writeBytes(groupSpacePath, theirs);
+  } else {
+    await _writeJson(storage, groupSpacePath, merged.toJson());
+  }
+  return true;
 }
 
 Future<String> _freeCopyPath(
@@ -584,19 +635,23 @@ Future<GroupBundle> buildGroupInvite(
   final copies = (await _readJson(storage, groupConflictsPath)).keys.toSet();
   final archive = Archive();
   final changes = <GroupChange>[];
-  final current = await _digests(storage);
-  for (final path in current.keys.toList()..sort()) {
+  final paths = [
+    for (final entry in await storage.list(recursive: true))
+      if (!entry.isDirectory && _groupPath(entry.path)) entry.path,
+  ]..sort();
+  for (final path in paths) {
     if (copies.contains(path)) continue;
+    // Read once: a file saved in between must not come with another digest.
+    final bytes = await storage.readBytes(path);
     changes.add(
       GroupChange(
         path: path,
         base: null,
-        digest: current[path],
+        digest: _digest(bytes),
         author: memberId,
         at: at,
       ),
     );
-    final bytes = await storage.readBytes(path);
     archive.addFile(ArchiveFile('files/$path', bytes.length, bytes));
   }
   // The new member has these ids seen. A file deleted later and made again with
