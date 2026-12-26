@@ -23,6 +23,7 @@ their history is in the commit log and the GitHub release notes.
 
 ### Fixed
 
+- The download of the search model stops with an error when the server goes silent, instead of waiting for ever. A screenshot sent over a slow line is no longer cut off after ten minutes.
 - Text saved in the same instant in which a sync writes, moves or deletes the page is no longer replaced, and a save no longer replaces what the sync just wrote. Both are kept, or you are asked.
 - Calendars you follow refresh every hour again; the first typed letter used to stop it.
 - After you delete a page, the app and its agents no longer read every page of the vault again to look for it.
@@ -35,6 +36,7 @@ their history is in the commit log and the GitHub release notes.
 - Mac: the space-bar preview and the file icons read only the files a note uses, not the whole vault, and leave no copy of the note behind. Double-clicking a `.typ` file no longer opens Anthorum only to refuse it.
 - iPhone and iPad: the camera question names page scanning too, the app asks for the local network with a reason, and a background sync that failed is no longer reported as done.
 - Windows: two shared files opened at the same moment both arrive.
+- A paired device in the same home shows "on this network" also when both use public IPv6 addresses; it showed "direct" before.
 - A news bot's decision list that was cut off by a crash takes new decisions again.
 - `anthorum dedupe --apply` no longer throws away what you wrote: imported articles are removed only when their text is the same, a second page of a day keeps its tags, properties and the text above its title, and every changed page is copied to the app's backup folder first. Like `migrate-mentions --apply`, it asks you to quit Anthorum first.
 - `anthorum share-build` refuses `--recipient` and `--passphrase` for a share that is set to go without a password, and both together. `--passphrase -` reads the passphrase from standard input.

@@ -24,16 +24,18 @@ extension _WebDavClient on NextcloudSync {
       timer.reset();
     }
 
-    final request = await _open(
-      'PROPFIND',
+    final response = await _propfind(
       folder.isEmpty ? config.rootUri : _remoteUri(folder),
+      depth,
+      const [
+        'd:resourcetype',
+        'd:getlastmodified',
+        'd:getetag',
+        'd:getcontentlength',
+        'oc:checksums',
+      ],
+      onOpen: () => lap('open'),
     );
-    lap('open');
-    request.headers.set('Depth', depth);
-    request.write(
-      '''<?xml version="1.0"?><d:propfind xmlns:d="DAV:" xmlns:oc="http://owncloud.org/ns"><d:prop><d:resourcetype/><d:getlastmodified/><d:getetag/><d:getcontentlength/><oc:checksums/></d:prop></d:propfind>''',
-    );
-    final response = await request.close().timeout(const Duration(seconds: 60));
     lap('wait');
     if (allowMissing && response.statusCode == HttpStatus.notFound) {
       _discard(response);
@@ -281,6 +283,31 @@ extension _WebDavClient on NextcloudSync {
     }
   }
 
+  /// Asks for [properties] of [uri] and, by [depth], of what is in it.
+  Future<HttpClientResponse> _propfind(
+    Uri uri,
+    String depth,
+    List<String> properties, {
+    void Function()? onOpen,
+  }) async {
+    final request = await _open('PROPFIND', uri);
+    onOpen?.call();
+    request.headers.set('Depth', depth);
+    request.write(propfindBody(properties));
+    return request.close().timeout(const Duration(seconds: 60));
+  }
+
+  /// The first entry of a multistatus [body] whose decoded href [fits].
+  static DavEntry? _firstEntry(String body, bool Function(String href) fits) {
+    DavEntry? found;
+    readDavEntries(body, (entry) {
+      final href = entry.href;
+      if (found != null || href == null) return;
+      if (fits(Uri.decodeComponent(href))) found = entry;
+    });
+    return found;
+  }
+
   /// The body of a PROPFIND answer, whole: an error status, a redirect or a cut
   /// answer throws instead of reading as an empty folder.
   Future<String> _multistatus(HttpClientResponse response) async {
@@ -293,9 +320,7 @@ extension _WebDavClient on NextcloudSync {
         .transform(utf8.decoder)
         .join()
         .timeout(NextcloudSync.propfindBodyTimeout);
-    if (!RegExp(
-      r'<[^:>/]*:?multistatus\b[^>]*(?:/\s*>|>[\s\S]*</[^:>]*:?multistatus\s*>)\s*$',
-    ).hasMatch(body)) {
+    if (!isWholeMultistatus(body)) {
       throw const HttpException('PROPFIND invalid multistatus response');
     }
     return body;
@@ -337,57 +362,30 @@ extension _WebDavClient on NextcloudSync {
   /// and always answers with some other resource must not produce a
   /// misleading match.
   Future<String?> _rootEtag() async {
-    final request = await _open('PROPFIND', config.rootUri);
-    request.headers.set('Depth', '0');
-    request.write(
-      '''<?xml version="1.0"?><d:propfind xmlns:d="DAV:"><d:prop><d:getetag/></d:prop></d:propfind>''',
-    );
-    final response = await request.close().timeout(const Duration(seconds: 60));
+    final response = await _propfind(config.rootUri, '0', const ['d:getetag']);
     final body = await _multistatus(response);
-    for (final match in RegExp(
-      r'<[^:>]*:?response[^>]*>(.*?)</[^:>]*:?response>',
-      dotAll: true,
-    ).allMatches(body)) {
-      final block = match.group(1)!;
-      final hrefValue = _xmlValue(block, 'href');
-      if (hrefValue == null) continue;
-      if (_isRootHref(Uri.decodeComponent(hrefValue))) {
-        return _xmlValue(block, 'getetag');
-      }
-    }
-    return null;
+    return _firstEntry(body, _isRootHref)?.etag;
   }
 
   /// Single-resource Depth:0 probe used by resolveConflict — one request
   /// instead of a whole-tree PROPFIND to check one file's current etag.
   Future<_RemoteFile?> _probeRemoteFile(String path) async {
-    final request = await _open('PROPFIND', _remoteUri(path));
-    request.headers.set('Depth', '0');
-    request.write(
-      '''<?xml version="1.0"?><d:propfind xmlns:d="DAV:"><d:prop><d:getlastmodified/><d:getetag/></d:prop></d:propfind>''',
-    );
-    final response = await request.close().timeout(const Duration(seconds: 60));
+    final response = await _propfind(_remoteUri(path), '0', const [
+      'd:getlastmodified',
+      'd:getetag',
+    ]);
     if (response.statusCode == HttpStatus.notFound) {
       _discard(response);
       return null;
     }
     final body = await _multistatus(response);
-    String? block;
-    for (final match in RegExp(
-      r'<[^:>]*:?response[^>]*>(.*?)</[^:>]*:?response>',
-      dotAll: true,
-    ).allMatches(body)) {
-      final candidate = match.group(1)!;
-      final hrefValue = _xmlValue(candidate, 'href');
-      if (hrefValue == null) continue;
-      if (_relativeRemotePath(Uri.decodeComponent(hrefValue)) ==
-          nfcPath(path)) {
-        block = candidate;
-        break;
-      }
-    }
-    if (block == null) return null;
-    final modifiedValue = _xmlValue(block, 'getlastmodified');
+    final wanted = nfcPath(path);
+    final entry = _firstEntry(
+      body,
+      (href) => _relativeRemotePath(href) == wanted,
+    );
+    if (entry == null) return null;
+    final modifiedValue = entry.modified;
     if (modifiedValue == null) {
       throw const HttpException(
         'PROPFIND invalid file metadata: missing getlastmodified',
@@ -395,7 +393,7 @@ extension _WebDavClient on NextcloudSync {
     }
     return _RemoteFile(
       modified: HttpDate.parse(modifiedValue),
-      etag: _xmlValue(block, 'getetag'),
+      etag: entry.etag,
     );
   }
 

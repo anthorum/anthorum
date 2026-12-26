@@ -2,6 +2,8 @@ import 'dart:io';
 
 import 'package:crypto/crypto.dart';
 
+import '../http_limits.dart';
+
 const kSemanticModelId = 'multilingual-e5-small@ccc66d3/O4';
 
 class SemanticModelFile {
@@ -69,7 +71,7 @@ class SemanticModelStore {
   }) async {
     await root.create(recursive: true);
     await _delete(File('${root.path}/$_marker'));
-    final http = (client ?? HttpClient.new)();
+    final http = (client ?? limitedClient)();
     try {
       final totalBytes = manifest.fold<int>(0, (sum, item) => sum + item.bytes);
       var doneBytes = 0;
@@ -78,27 +80,26 @@ class SemanticModelStore {
         final part = File('${root.path}/${item.name}.part');
         final target = File('${root.path}/${item.name}');
         await _delete(part);
-        final request = await http.getUrl(Uri.parse('$baseUrl/${item.name}'));
-        final response = await request.close();
+        final uri = Uri.parse('$baseUrl/${item.name}');
+        final response = await sendWithin(http, 'GET', uri);
         if (response.statusCode != HttpStatus.ok) {
           throw HttpException('download failed: ${response.statusCode}');
         }
-        final sink = part.openWrite();
         final digestSink = _DigestSink();
         final converter = sha256.startChunkedConversion(digestSink);
         var received = 0;
-        try {
-          await for (final bytes in response) {
+        await saveBody(
+          response,
+          uri,
+          part,
+          hash: converter,
+          onReceived: (bytes) {
             if (cancelled?.call() ?? false) throw _Cancelled();
-            sink.add(bytes);
-            converter.add(bytes);
-            received += bytes.length;
+            received = bytes;
             onProgress?.call(doneBytes + received, totalBytes);
-          }
-          converter.close();
-        } finally {
-          await sink.close();
-        }
+          },
+        );
+        converter.close();
         if (received != item.bytes || digestSink.value != item.sha256) {
           throw StateError('verification failed for ${item.name}');
         }

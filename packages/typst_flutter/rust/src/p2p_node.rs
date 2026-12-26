@@ -10,10 +10,11 @@
 
 use crate::api::p2p_tunnel::{PairedPeer, PeerError, PeerErrorKind};
 use crate::frb_generated::StreamSink;
-use iroh::endpoint::{Connection, RecvStream, SendStream};
+use iroh::endpoint::{Connection, LocalTransportAddr, RecvStream, SendStream};
 use iroh::{Endpoint, EndpointAddr, EndpointId, SecretKey, TransportAddr};
 use serde_json::{Value, json};
 use std::collections::{HashMap, HashSet};
+use std::net::IpAddr;
 use std::sync::atomic::{AtomicU16, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
@@ -62,24 +63,33 @@ fn route_of(conn: &Connection) -> &'static str {
     match selected {
         Some(path) if path.is_relay() && !path.is_ip() => "relay",
         // Same router (LAN, cable or Wi-Fi): works with no internet at all.
-        Some(path) if is_local(path.remote_addr()) => "lan",
+        Some(path) if same_network(path.remote_addr(), path.local_addr()) => "lan",
         Some(_) => "direct",
         None => "offline",
     }
 }
 
-/// A private, link-local or loopback address: the peer is on this network.
-pub(crate) fn is_local(addr: &TransportAddr) -> bool {
-    let TransportAddr::Ip(socket) = addr else {
+/// Whether the peer is on this network: a private, link-local or loopback
+/// address, this machine's own one, or an IPv6 address in the /64 of ours. A
+/// home network with IPv6 gives its devices public addresses, and iroh moves a
+/// connection to them when they answer faster.
+pub(crate) fn same_network(remote: &TransportAddr, local: &LocalTransportAddr) -> bool {
+    let TransportAddr::Ip(socket) = remote else {
         return false;
     };
-    match socket.ip() {
-        std::net::IpAddr::V4(ip) => ip.is_private() || ip.is_link_local() || ip.is_loopback(),
-        std::net::IpAddr::V6(ip) => {
-            let first = ip.segments()[0];
-            ip.is_loopback() || (first & 0xfe00) == 0xfc00 || (first & 0xffc0) == 0xfe80
+    let ip = socket.ip().to_canonical();
+    let private = match ip {
+        IpAddr::V4(ip) => ip.is_private() || ip.is_link_local() || ip.is_loopback(),
+        IpAddr::V6(ip) => ip.is_loopback() || ip.is_unique_local() || ip.is_unicast_link_local(),
+    };
+    let LocalTransportAddr::Ip(Some(own)) = local else {
+        return private;
+    };
+    private
+        || match (ip, own.to_canonical()) {
+            (IpAddr::V6(ip), IpAddr::V6(own)) => ip.segments()[..4] == own.segments()[..4],
+            (ip, own) => ip == own,
         }
-    }
 }
 
 /// Logs the selected route whenever it changes, as `p2p_folder` does.

@@ -120,7 +120,8 @@ fn bytes_round_trip_through_the_tunnel() {
             one.len()
         );
         assert_eq!(two, b"hello");
-        // Loopback in tests: a path on this network, which works offline.
+        // Loopback, or this machine's own address once iroh moved the
+        // connection there: both are on this network and work offline.
         assert_eq!(a.node.peer_route(&id).await, "lan");
 
         a.node.close_peer_port(&id);
@@ -284,12 +285,23 @@ fn pairing_code_round_trips() {
 
 #[test]
 fn lan_addresses_count_as_this_network() {
-    let ip = |s: &str| TransportAddr::Ip(s.parse().unwrap());
-    assert!(is_local(&ip("192.168.1.42:7000")));
-    assert!(is_local(&ip("10.0.0.5:1")));
-    assert!(is_local(&ip("169.254.3.4:1")));
-    assert!(is_local(&ip("[fe80::1]:1")));
-    assert!(is_local(&ip("[fd12::1]:1")));
-    assert!(!is_local(&ip("85.240.1.2:7000")));
-    assert!(!is_local(&ip("[2001:db8::1]:1")));
+    let on = |remote: &str, own: Option<&str>| {
+        same_network(
+            &TransportAddr::Ip(remote.parse().unwrap()),
+            &LocalTransportAddr::Ip(own.map(|ip| ip.parse().unwrap())),
+        )
+    };
+    assert!(on("192.168.1.42:7000", None));
+    assert!(on("10.0.0.5:1", None));
+    assert!(on("169.254.3.4:1", None));
+    assert!(on("[fe80::1]:1", None));
+    assert!(on("[fd12::1]:1", None));
+    assert!(!on("85.240.1.2:7000", None));
+    assert!(!on("[2001:db8::1]:1", None));
+    // Public addresses inside one home: the same /64, or this very machine.
+    assert!(on("[2001:db8:0:7::1]:1", Some("2001:db8:0:7::2")));
+    assert!(!on("[2001:db8:0:8::1]:1", Some("2001:db8:0:7::2")));
+    assert!(on("85.240.1.2:7000", Some("85.240.1.2")));
+    assert!(!on("85.240.1.2:7000", Some("85.240.1.3")));
+    assert!(!on("85.240.1.2:7000", Some("192.168.1.42")));
 }
