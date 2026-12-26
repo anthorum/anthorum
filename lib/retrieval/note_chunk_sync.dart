@@ -30,6 +30,11 @@ class NoteChunkSyncResult {
   final int chunks;
 }
 
+/// A page to cut into passages. [stamp] says which content of the page this is
+/// (its hash in the vault index); it is kept, so a later start knows without
+/// reading the page that nothing changed.
+typedef PageText = ({String title, String text, String? stamp});
+
 /// Upserts [notes] (changed or new notes; unchanged ones are no-ops) and
 /// removes note sources whose path is not in [allPaths] (default: the keys of
 /// [notes], i.e. a full sync).
@@ -37,21 +42,61 @@ Future<NoteChunkSyncResult> syncNoteChunks(
   AnthorumDatabase db,
   Map<String, ({String title, String text})> notes, {
   Set<String>? allPaths,
-}) => _syncTextChunks(db, notes, kind: 'note', allPaths: allPaths);
+}) => _syncTextChunks(
+  db,
+  notes.keys,
+  _inMemory(notes),
+  kind: 'note',
+  keep: allPaths ?? notes.keys.toSet(),
+);
+
+/// Makes the passages match the pages of the vault: [stamps] holds every page
+/// with the hash of its content, and only a page with another hash than last
+/// time is asked from [read]. A page [read] leaves out keeps its passages and
+/// is asked for again next time.
+Future<NoteChunkSyncResult> syncPageChunks(
+  AnthorumDatabase db,
+  Map<String, String> stamps,
+  Future<Map<String, PageText>> Function(List<String> paths) read,
+) => _syncTextChunks(
+  db,
+  stamps.keys,
+  read,
+  kind: 'note',
+  keep: stamps.keys.toSet(),
+  stamps: stamps,
+);
 
 /// A full sync of bundled docs; cleanup is scoped to doc sources.
 Future<NoteChunkSyncResult> syncDocChunks(
   AnthorumDatabase db,
   Map<String, ({String title, String text})> docs,
-) => _syncTextChunks(db, docs, kind: 'doc');
+) => _syncTextChunks(
+  db,
+  docs.keys,
+  _inMemory(docs),
+  kind: 'doc',
+  keep: docs.keys.toSet(),
+);
+
+Future<Map<String, PageText>> Function(List<String>) _inMemory(
+  Map<String, ({String title, String text})> pages,
+) =>
+    (paths) async => {
+      for (final path in paths)
+        path: (title: pages[path]!.title, text: pages[path]!.text, stamp: null),
+    };
+
+String _attributes(String? stamp) => jsonEncode({'stamp': ?stamp});
 
 Future<NoteChunkSyncResult> _syncTextChunks(
   AnthorumDatabase db,
-  Map<String, ({String title, String text})> notes, {
+  Iterable<String> paths,
+  Future<Map<String, PageText>> Function(List<String> paths) read, {
   required String kind,
-  Set<String>? allPaths,
+  required Set<String> keep,
+  Map<String, String>? stamps,
 }) async {
-  final keep = allPaths ?? notes.keys.toSet();
   var added = 0;
   var unchanged = 0;
   var removed = 0;
@@ -79,13 +124,14 @@ Future<NoteChunkSyncResult> _syncTextChunks(
               .get())
           .toSet();
 
-  Future<void> write(String path, ({String title, String text}) note) async {
+  Future<void> write(String path, PageText note) async {
     final sourceId = '$kind:$path';
     final digest = sha256
         .convert(utf8.encode(withOldHelperName(note.text)))
         .toString();
     final versionId = '$sourceId:$digest';
     final source = sources[sourceId];
+    final attributes = _attributes(note.stamp);
     if (source == null) {
       await db
           .into(db.sources)
@@ -95,11 +141,14 @@ Future<NoteChunkSyncResult> _syncTextChunks(
               kind: kind,
               title: Value(note.title),
               locator: Value(path),
+              attributesJson: Value(attributes),
               createdAtMs: now,
               updatedAtMs: now,
             ),
           );
-    } else if (source.title != note.title || source.locator != path) {
+    } else if (source.title != note.title ||
+        source.locator != path ||
+        source.attributesJson != attributes) {
       // Unchanged notes must not write: an idle resync is a no-op.
       await (db.update(
         db.sources,
@@ -107,6 +156,7 @@ Future<NoteChunkSyncResult> _syncTextChunks(
         SourcesCompanion(
           title: Value(note.title),
           locator: Value(path),
+          attributesJson: Value(attributes),
           updatedAtMs: Value(now),
         ),
       );
@@ -155,15 +205,27 @@ Future<NoteChunkSyncResult> _syncTextChunks(
 
   // A few notes at a time: other writers of the database wait for the end of a
   // transaction, and a stop in between keeps the notes already done.
-  for (final part in _parts(notes.entries.toList())) {
+  // The text is read before the transaction, for the same reason, and never
+  // the whole vault at once.
+  final written = <String, String>{};
+  final wanted = [
+    for (final path in paths)
+      if (sources['$kind:$path'] case final source
+          when stamps == null ||
+              source?.locator != path ||
+              source?.attributesJson != _attributes(stamps[path]))
+        path,
+  ];
+  for (final part in _parts(wanted)) {
+    final pages = await read(part);
     await db.transaction(() async {
-      for (final entry in part) {
-        await write(entry.key, entry.value);
+      for (final MapEntry(key: path, value: page) in pages.entries) {
+        await write(path, page);
+        // A note just written has its right path again.
+        written['$kind:$path'] = path;
       }
     });
   }
-  // A note just written has its right path again.
-  final written = {for (final path in notes.keys) '$kind:$path': path};
   final gone = [
     for (final source in sources.values)
       if (!keep.contains(written[source.id] ?? source.locator)) source.id,

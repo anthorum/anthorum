@@ -4,10 +4,12 @@ import 'dart:typed_data';
 
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:anthorum/database/note_persistence.dart';
 import 'package:anthorum/database/anthorum_database.dart';
+import 'package:anthorum/retrieval/note_chunk_sync.dart';
 import 'package:anthorum/retrieval/semantic_model.dart';
 import 'package:anthorum/retrieval/semantic_search_controller.dart';
+
+import 'support/semantic_pages.dart';
 
 List<int> _vector(double x, double y) =>
     Float32List.fromList([x, y]).buffer.asUint8List().toList(growable: false);
@@ -21,6 +23,7 @@ void main() {
       await db.close();
       await root.delete(recursive: true);
     });
+    final pages = FakePages();
     final store = SemanticModelStore(
       root,
       manifest: const [
@@ -32,6 +35,7 @@ void main() {
       db: db,
       modelRoot: root,
       modelStore: store,
+      pages: pages.call,
       passageEmbedderFactory: (_, _) =>
           (_) async => _vector(1, 0),
       queryEmbedderFactory: (_, _) =>
@@ -53,6 +57,7 @@ void main() {
     await File('${root.path}/model_O4.onnx').writeAsString('x');
     await File('${root.path}/tokenizer.json').writeAsString('y');
     await File('${root.path}/verified').writeAsString('verified');
+    final pages = FakePages();
     final store = SemanticModelStore(
       root,
       manifest: const [
@@ -60,12 +65,8 @@ void main() {
         SemanticModelFile('tokenizer.json', 1, 'y'),
       ],
     );
-    await persistNoteSource(
-      database: db,
-      path: 'notes/alpha.typ',
-      source: '#show: tylog.note.with(id: "alpha", title: "Alpha")\nalpha',
-      updatedAtMs: 1,
-    );
+    pages.sources['notes/alpha.typ'] =
+        '#show: tylog.note.with(id: "alpha", title: "Alpha")\nalpha';
     final started = Completer<void>();
     final release = Completer<void>();
     var factories = 0;
@@ -73,6 +74,7 @@ void main() {
       db: db,
       modelRoot: root,
       modelStore: store,
+      pages: pages.call,
       passageEmbedderFactory: (_, _) {
         factories++;
         return (text) async {
@@ -113,6 +115,7 @@ void main() {
     await File('${root.path}/model_O4.onnx').writeAsString('x');
     await File('${root.path}/tokenizer.json').writeAsString('y');
     await File('${root.path}/verified').writeAsString('verified');
+    final pages = FakePages();
     final store = SemanticModelStore(
       root,
       manifest: const [
@@ -121,18 +124,15 @@ void main() {
       ],
     );
     for (final name in ['alpha', 'beta']) {
-      await persistNoteSource(
-        database: db,
-        path: 'notes/$name.typ',
-        source: '#show: tylog.note.with(id: "$name", title: "$name")\n$name',
-        updatedAtMs: 1,
-      );
+      pages.sources['notes/$name.typ'] =
+          '#show: tylog.note.with(id: "$name", title: "$name")\n$name';
     }
     final embedded = <String>[];
     final controller = SemanticSearchController(
       db: db,
       modelRoot: root,
       modelStore: store,
+      pages: pages.call,
       passageEmbedderFactory: (_, _) => (text) async {
         embedded.add(text);
         return _vector(1, 0);
@@ -149,20 +149,96 @@ void main() {
     await controller.refreshNotes(); // nothing changed
     expect(embedded, isEmpty);
 
-    await persistNoteSource(
-      database: db,
-      path: 'notes/alpha.typ',
-      source: '#show: tylog.note.with(id: "alpha", title: "alpha")\nalpha v2',
-      updatedAtMs: 2,
-    );
+    pages.sources['notes/alpha.typ'] =
+        '#show: tylog.note.with(id: "alpha", title: "alpha")\nalpha v2';
     await controller.refreshNotes();
     expect(embedded.single, contains('alpha v2'));
 
-    await db.customStatement(
-      "DELETE FROM nodes WHERE json_extract(attributes_json, '\$.path') = 'notes/beta.typ'",
-    );
+    pages.sources.remove('notes/beta.typ');
     await controller.refreshNotes();
     final paths = (await controller.searchNotes('q')).map((hit) => hit.id);
     expect(paths, ['notes/alpha.typ']);
   });
+
+  test(
+    'a new start reads only what changed and embeds nothing twice',
+    () async {
+      final db = AnthorumDatabase(NativeDatabase.memory());
+      final root = await Directory.systemTemp.createTemp('semantic-test-');
+      addTearDown(() async {
+        await db.close();
+        await root.delete(recursive: true);
+      });
+      for (final name in ['model_O4.onnx', 'tokenizer.json', 'verified']) {
+        await File('${root.path}/$name').writeAsString('x');
+      }
+      await File('${root.path}/verified').writeAsString('verified');
+      final pages = FakePages();
+      for (final name in ['alpha', 'beta', 'gamma']) {
+        pages.sources['notes/$name.typ'] = 'Text of $name';
+      }
+      final embedded = <String>[];
+      Future<SemanticSearchController> start() async {
+        final controller = SemanticSearchController(
+          db: db,
+          modelRoot: root,
+          pages: pages.call,
+          modelStore: SemanticModelStore(
+            root,
+            manifest: const [
+              SemanticModelFile('model_O4.onnx', 1, 'x'),
+              SemanticModelFile('tokenizer.json', 1, 'y'),
+            ],
+          ),
+          passageEmbedderFactory: (_, _) => (text) async {
+            embedded.add(text);
+            return _vector(1, 0);
+          },
+          queryEmbedderFactory: (_, _) =>
+              (_) async => _vector(1, 0),
+        );
+        addTearDown(controller.dispose);
+        await controller.init();
+        await controller.refreshNotes();
+        return controller;
+      }
+
+      // Passages of an older version have no stamp: every page is read once
+      // more, and no vector is made again.
+      await syncNoteChunks(db, {
+        for (final MapEntry(:key, :value) in pages.sources.entries)
+          key: (title: pageTitle(key), text: value),
+      });
+      await start();
+      expect(embedded, hasLength(3));
+      expect(pages.read, hasLength(3));
+      pages.read.clear();
+      embedded.clear();
+
+      await start();
+      expect(pages.read, isEmpty);
+      expect(embedded, isEmpty);
+
+      // Changed, removed and moved outside the app, by a sync for example.
+      pages.sources['notes/alpha.typ'] = 'New text';
+      pages.sources.remove('notes/beta.typ');
+      final last = await start();
+      expect(pages.read, ['notes/alpha.typ']);
+      expect(embedded, ['New text']);
+      expect(
+        (await last.searchNotes('q')).map((hit) => hit.id),
+        unorderedEquals(['notes/alpha.typ', 'notes/gamma.typ']),
+      );
+
+      // No index yet, or a folder that can't be reached: nothing is lost.
+      final kept = {...pages.sources};
+      pages.sources.clear();
+      await last.refreshNotes();
+      pages
+        ..open = false
+        ..sources.addAll(kept);
+      await last.refreshNotes();
+      expect(await last.searchNotes('q again'), hasLength(2));
+    },
+  );
 }
