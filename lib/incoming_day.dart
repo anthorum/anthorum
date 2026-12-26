@@ -1,4 +1,5 @@
-import 'package:anthorum_core/anthorum_core.dart' show attentionOf;
+import 'package:anthorum_core/anthorum_core.dart'
+    show attentionOf, dropImageExtensions, dropResultsDir;
 
 import 'github/github_outbox.dart';
 import 'models.dart';
@@ -79,6 +80,18 @@ List<NoteRef> botIncomingOnDay(VaultIndex? index, Set<String> botMountIds) =>
       ..sort((a, b) => a.path.compareTo(b.path));
 
 String? screenshotAssetPath(NoteRef note) {
+  // A note that came back from the owner of a shared space names the picture
+  // that was sent (docs/sharing.md, Family AI).
+  if (note.id.startsWith('drop-')) {
+    for (final attachment in note.attachments) {
+      final sent = attachment.path.replaceFirst(RegExp(r'^/+'), '');
+      if (sent.startsWith('$dropResultsDir/') &&
+          dropImageExtensions.any(sent.toLowerCase().endsWith)) {
+        return sent;
+      }
+    }
+    return null;
+  }
   final date = note.date;
   if (date == null ||
       !RegExp(r'^\d{4}-\d{2}-\d{2}$').hasMatch(date) ||

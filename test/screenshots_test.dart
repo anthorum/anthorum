@@ -324,6 +324,16 @@ void main() {
       'assets/screenshots/2026/10/shot-0123456789abcdef.webp',
     );
     expect(screenshotAssetPath(article), isNull);
+    // What the owner of a shared space sent back shows the picture sent.
+    final back = scanNote(
+      'mine/screenshots/menu-0a1b2c.typ',
+      '#import "/_system/anthorum.typ" as anthorum\n'
+          '#show: anthorum.note.with(\n  id: "drop-menu-0a1b2c",\n'
+          '  title: "Menu",\n  kind: "screenshot",\n)\n\n'
+          '#anthorum.attachment("/mine/screenshots/menu-0a1b2c.JPG", '
+          'kind: "image")[Picture]\n',
+    );
+    expect(screenshotAssetPath(back), 'mine/screenshots/menu-0a1b2c.JPG');
     expect(standardNoteKinds, contains('screenshot'));
     expect(screenshotsOnDay(index, '2026-10-04'), [shot]);
     expect(isSyncableVaultPath(shot.path), isTrue);
