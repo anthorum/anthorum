@@ -2138,7 +2138,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
 #tylog.task(
   id: "FZ.6",
   text: "One front door",
-  status: "todo",
+  status: "done",
   tags: ("g7",),
   properties: (column: "backlog"),
 )
@@ -2405,7 +2405,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
 #tylog.task(
   id: "RC.27",
   text: "One name for each feature in the whole app, as a list for the guide and onboarding",
-  status: "todo",
+  status: "done",
   tags: ("g8",),
   properties: (column: "backlog"),
 )
