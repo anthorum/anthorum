@@ -139,12 +139,18 @@ const _tools = [
   },
   {
     'name': 'daily_append',
-    'description': 'Append literal text to an existing daily note.',
+    'description':
+        'Append literal text, and a link to a note, to an existing daily note.',
     'inputSchema': {
       'type': 'object',
       'properties': {
         'date': {'type': 'string', 'description': 'Day in YYYY-MM-DD format'},
         'text': {'type': 'string', 'minLength': 1},
+        'link': {
+          'type': 'string',
+          'minLength': 1,
+          'description': 'ID of a note to link after the text',
+        },
       },
       'required': ['date', 'text'],
     },
@@ -1446,9 +1452,11 @@ Future<Object> callMcpTool(
   if (name == 'daily_append') {
     final date = args['date'];
     final text = args['text'];
+    final link = args['link'];
     if (date is! String ||
         !RegExp(r'^\d{4}-\d{2}-\d{2}$').hasMatch(date) ||
         DateTime.tryParse(date)?.toIso8601String().substring(0, 10) != date ||
+        (link != null && (link is! String || link.isEmpty)) ||
         text is! String ||
         text.trim().isEmpty ||
         RegExp(r'[\x00-\x1f\x7f]').hasMatch(text)) {
@@ -1488,10 +1496,14 @@ Future<Object> callMcpTool(
           dailyDayOf(note) != date) {
         throw const FormatException('Target is not the requested daily note');
       }
-      final updated = appendAboveAutoBlock(
-        source,
-        '#text(${typstString(text)})',
-      );
+      var line = '#text(${typstString(text)})';
+      if (link is String) {
+        final target = await notes.single(link);
+        final title = scanNote(target.path, target.source).title;
+        line +=
+            ' #${helperNameIn(source)}.ref-note(${typstString(link)})[${escapeMarkup(title)}]';
+      }
+      final updated = appendAboveAutoBlock(source, line);
       await writes.note(path, source, updated);
       if (writes.propose) return reply(await writes.send(note.title));
       await logAgentWrite(

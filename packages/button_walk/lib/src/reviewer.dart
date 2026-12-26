@@ -1,9 +1,11 @@
 // Who answers the questions: a local model, the owner's personal Claude, or
 // the helpers of an agent that started the run.
-// The calls are those of tool/persona_audit/local_review.py. No Flutter here.
+// The model is asked by tool/persona_audit/model_client.py of this repository,
+// which the persona audit uses too. No Flutter here.
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
+import 'dart:isolate';
 
 /// The account has no requests left for now.
 class AtLimit implements Exception {
@@ -46,19 +48,91 @@ bool isPrivate(Directory folder) {
   }
 }
 
-const _timeout = Duration(minutes: 10);
+/// The client stops by itself after 10 minutes.
+const _timeout = Duration(minutes: 11);
+
+/// Sends [payload], a chat request, to [url] ("claude" is the owner's personal
+/// Claude); empty when the reply was cut off. [client] is another script for
+/// tests.
+Future<String> askModel(
+  String url,
+  Map<String, Object?> payload, {
+  File? client,
+}) async {
+  final process = await Process.start(
+    Platform.isWindows ? 'python' : 'python3',
+    [(client ?? await _client()).path],
+  );
+  final out = utf8.decodeStream(process.stdout);
+  final err = utf8.decodeStream(process.stderr);
+  try {
+    process.stdin.add(
+      utf8.encode(jsonEncode({'url': url, 'payload': payload})),
+    );
+    await process.stdin.close();
+  } on IOException {
+    // It ended before it read all: the exit code below says why.
+  }
+  final code = await process.exitCode.timeout(
+    _timeout,
+    onTimeout: () {
+      process.kill();
+      throw TimeoutException('$url did not answer', _timeout);
+    },
+  );
+  if (code == 0) return (jsonDecode(await out) as Map)['text'] as String;
+  final why = (await err).trim();
+  throw code == 3
+      ? AtLimit(why)
+      : ProcessException('model_client.py', [url], why, code);
+}
+
+/// The package comes with its whole repository, also as a git dependency.
+Future<File> _client() async {
+  final lib = await Isolate.resolvePackageUri(
+    Uri.parse('package:button_walk/'),
+  );
+  final file = File.fromUri(
+    lib!.resolve('../../../tool/persona_audit/model_client.py'),
+  );
+  if (!file.existsSync()) throw FileSystemException('Not found', file.path);
+  return file;
+}
+
+Map<String, Object?> _payload(
+  String model,
+  String system,
+  String user,
+  File? picture,
+) => {
+  'model': model,
+  'temperature': 0,
+  'reasoning_effort': 'none',
+  'max_tokens': 4000,
+  'messages': [
+    {'role': 'system', 'content': system},
+    {
+      'role': 'user',
+      'content': [
+        {'type': 'text', 'text': user},
+        if (picture != null)
+          {
+            'type': 'image_url',
+            'image_url': {
+              'url':
+                  'data:image/png;base64,'
+                  '${base64Encode(picture.readAsBytesSync())}',
+            },
+          },
+      ],
+    },
+  ],
+};
 
 class OllamaReviewer implements Reviewer {
-  OllamaReviewer(
-    this.model, {
-    this.url = 'http://localhost:11434/v1',
-    this.connecting = const Duration(seconds: 30),
-  });
+  OllamaReviewer(this.model, {this.url = 'http://localhost:11434/v1'});
   final String model;
   final String url;
-
-  /// How long opening the connection may take.
-  final Duration connecting;
 
   @override
   String get name => 'ollama:$model';
@@ -67,83 +141,8 @@ class OllamaReviewer implements Reviewer {
   bool get uploads => false;
 
   @override
-  Future<String> ask(String system, String user, File? picture) async {
-    final client = HttpClient()..connectionTimeout = connecting;
-    try {
-      final request = await client
-          .postUrl(Uri.parse('$url/chat/completions'))
-          .timeout(connecting);
-      request.headers.contentType = ContentType.json;
-      request.add(
-        utf8.encode(
-          jsonEncode({
-            'model': model,
-            'temperature': 0,
-            'reasoning_effort': 'none',
-            'max_tokens': 4000,
-            'messages': [
-              {'role': 'system', 'content': system},
-              {
-                'role': 'user',
-                'content': [
-                  {'type': 'text', 'text': user},
-                  if (picture != null)
-                    {
-                      'type': 'image_url',
-                      'image_url': {
-                        'url':
-                            'data:image/png;base64,'
-                            '${base64Encode(picture.readAsBytesSync())}',
-                      },
-                    },
-                ],
-              },
-            ],
-          }),
-        ),
-      );
-      final response = await request.close().timeout(_timeout);
-      final body = await utf8.decodeStream(response).timeout(_timeout);
-      if (response.statusCode != 200) {
-        throw HttpException('${response.statusCode}: $body');
-      }
-      final choice =
-          ((jsonDecode(body) as Map)['choices'] as List).first as Map;
-      // A cut-off reply is not an answer.
-      if (choice['finish_reason'] == 'length') return '';
-      return (choice['message'] as Map)['content'] as String? ?? '';
-    } finally {
-      client.close(force: true);
-    }
-  }
-}
-
-final _limit = RegExp(
-  r'((hit|reached) your( [\w-]+)?|usage|session|weekly|rate)[ -]limit'
-  r'|limit reached|too many requests',
-  caseSensitive: false,
-);
-
-/// The text of the result line; throws when Claude failed or is at its limit.
-String claudeAnswer(String stdout, [String stderr = '']) {
-  Never fail(String text) => throw _limit.hasMatch(text)
-      ? AtLimit(text)
-      : ProcessException('claude', const [], text);
-  for (final line in const LineSplitter().convert(stdout)) {
-    Object? row;
-    try {
-      row = jsonDecode(line);
-    } on FormatException {
-      continue;
-    }
-    if (row is Map && row['type'] == 'result') {
-      final text = '${row['result'] ?? ''}';
-      if (row['is_error'] != true) return text;
-      fail(text);
-    }
-  }
-  final text = '$stdout$stderr'.trim();
-  fail(text.isEmpty ? 'no answer' : text);
+  Future<String> ask(String system, String user, File? picture) =>
+      askModel(url, _payload(model, system, user, picture));
 }
 
 /// One page to the owner's personal Claude: no tools, no project files,
@@ -163,58 +162,7 @@ class ClaudeReviewer implements Reviewer {
     if (picture != null && isPrivate(picture.parent)) {
       throw StateError('${picture.path} shows real notes: local models only');
     }
-    final empty = Directory.systemTemp.createTempSync('review');
-    try {
-      final environment = {
-        for (final MapEntry(:key, :value) in Platform.environment.entries)
-          if (!RegExp('^(ANTHROPIC_|CLAUDE|OPENAI_|CODEX_)').hasMatch(key))
-            key: value,
-        'CLAUDE_CONFIG_DIR': '${Platform.environment['HOME']}/.claude-personal',
-      };
-      final process = await Process.start(
-        'claude',
-        [
-          '-p', '--model', model, '--system-prompt', system, '--tools', '', //
-          '--strict-mcp-config', '--setting-sources', '',
-          '--disable-slash-commands', '--no-session-persistence',
-          '--input-format', 'stream-json',
-          '--output-format', 'stream-json', '--verbose',
-        ],
-        workingDirectory: empty.path,
-        environment: environment,
-        includeParentEnvironment: false,
-      );
-      final out = utf8.decodeStream(process.stdout);
-      final err = utf8.decodeStream(process.stderr);
-      process.stdin.add(
-        utf8.encode(
-          '${jsonEncode({
-            'type': 'user',
-            'message': {
-              'role': 'user',
-              'content': [
-                {'type': 'text', 'text': user},
-                if (picture != null) {
-                    'type': 'image',
-                    'source': {'type': 'base64', 'media_type': 'image/png', 'data': base64Encode(picture.readAsBytesSync())},
-                  },
-              ],
-            },
-          })}\n',
-        ),
-      );
-      await process.stdin.close();
-      await process.exitCode.timeout(
-        _timeout,
-        onTimeout: () {
-          process.kill();
-          throw TimeoutException('claude did not answer', _timeout);
-        },
-      );
-      return claudeAnswer(await out, await err);
-    } finally {
-      empty.deleteSync(recursive: true);
-    }
+    return askModel('claude', _payload(model, system, user, picture));
   }
 }
 

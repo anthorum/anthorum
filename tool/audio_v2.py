@@ -22,10 +22,12 @@ import zlib
 from pathlib import Path
 from urllib.request import Request, urlopen
 
-import transcribe_worker as worker
+import transcribe_files as files
+import transcribe_model as client
+import transcribe_speech as stt
 import typst_text
 import vault_files
-from transcribe_worker import collapse_repeats, escape_markup, format_ts
+from transcribe_files import collapse_repeats, escape_markup, format_ts
 
 SAMPLE_RATE = 16000
 # Studio STT passes (Task 3 decision). Engine and model ids as /api/inference/audio/stt/* expects them.
@@ -65,7 +67,7 @@ def speech_regions(audio_path, min_silence_ms=2000):
     from faster_whisper import decode_audio
     from faster_whisper.vad import VadOptions, get_speech_timestamps
 
-    audio = worker.decode_nonempty(audio_path, decode_audio)  # PyAV reads some raw .aac as 0 s
+    audio = stt.decode_nonempty(audio_path, decode_audio)  # PyAV reads some raw .aac as 0 s
     stamps = get_speech_timestamps(audio, VadOptions(min_silence_duration_ms=min_silence_ms),
                                    sampling_rate=SAMPLE_RATE)
     return [(s["start"] / SAMPLE_RATE, s["end"] / SAMPLE_RATE) for s in stamps]
@@ -542,7 +544,7 @@ def _studio_request(root, key, method, path, body=None, *, seconds):
         data = json.dumps(body).encode("utf-8")
         headers["Content-Type"] = "application/json"
     request = Request(root + path, data=data, method=method, headers=headers)
-    with worker.deadline(seconds), urlopen(request, timeout=seconds) as response:
+    with client.deadline(seconds), urlopen(request, timeout=seconds) as response:
         raw = response.read()
     try:
         return json.loads(raw) if raw.strip() else {}
@@ -596,7 +598,7 @@ class StudioSTT:
         reply = self._call("POST", "/api/inference/audio/transcribe", {
             "audio": base64.b64encode(Path(wav).read_bytes()).decode("ascii"),
             "engine": name, "model": model, "language": self.lang, "device": STUDIO_DEVICE,
-        }, seconds=worker.STUDIO_DEADLINE)
+        }, seconds=stt.STUDIO_DEADLINE)
         # A silent chunk has an empty text. An answer without one is a failure: saved as "" it would never be
         # asked again, and that speech would stay a gap.
         if not isinstance(reply, dict) or not isinstance(reply.get("text"), str):
@@ -621,7 +623,7 @@ class MacSTT:
     """
 
     def __init__(self, model, lang, *, studio_failed=False):
-        self.model_name = worker.min_model(model, worker.LOCAL_MODEL_CAP)
+        self.model_name = stt.min_model(model, stt.LOCAL_MODEL_CAP)
         self.lang = lang
         self.studio_failed = studio_failed
         self.model = None
@@ -631,9 +633,9 @@ class MacSTT:
         if engine != PRIMARY:
             return None
         if self.model is None:
-            if not worker.mac_fallback_allowed():
-                raise RuntimeError(worker.fallback_refusal(self.studio_failed))
-            worker.lower_priority()
+            if not stt.mac_fallback_allowed():
+                raise RuntimeError(stt.fallback_refusal(self.studio_failed))
+            stt.lower_priority()
             from faster_whisper import WhisperModel
 
             options = {"device": "cpu", "compute_type": "int8"}
@@ -667,9 +669,9 @@ def context_messages(context_text, target, window, song=None, source=None):
     `song` ({"artist", "title"}) names the recording as a song and asks the summary for what the song is about.
     `source` is the transcript's language when it is one known language: named outright, because "the language
     of the transcript" alone got English summaries for short Russian recordings (2026-11-25)."""
-    written = (f"in {worker.LANGUAGE_NAMES.get(source, source)}, the language of the transcript" if source
+    written = (f"in {files.LANGUAGE_NAMES.get(source, source)}, the language of the transcript" if source
                else "in the language of the transcript")
-    language = worker.LANGUAGE_NAMES.get(target, target)
+    language = files.LANGUAGE_NAMES.get(target, target)
     schema = ('{"summary": string, "scenes": [{"line": int, "title": string}], '
               f'"glossary": [{{"heard": string, "spelling": string, "{target}": string}}], '
               '"references": [{"line": int, "term": string, "explanation": string}], "action_items": [{"line": int, "text": string, "date": string or null, "kind": "task" or "agenda"}], '
@@ -703,7 +705,7 @@ def context_messages(context_text, target, window, song=None, source=None):
 
 def summary_messages(target, summaries):
     """Prompt that merges the window summaries of a long transcript into one."""
-    language = worker.LANGUAGE_NAMES.get(target, target)
+    language = files.LANGUAGE_NAMES.get(target, target)
     system = (f"Combine the partial summaries of one recording into one summary of 5 to 10 sentences in {language}. "
               'Reply with one JSON object and nothing else: {"summary": string}.')
     return [{"role": "system", "content": system}, {"role": "user", "content": "\n\n".join(summaries)}]
@@ -846,7 +848,7 @@ def translated_context(result, translate, source_langs, target):
             replies = translate(texts, (source_langs or [""])[0], target, source_langs)
         except (ValueError, OSError):
             return None
-        texts = [original if reply == worker.FAILED_TRANSLATION else reply for original, reply in zip(texts, replies)]
+        texts = [original if reply == files.FAILED_TRANSLATION else reply for original, reply in zip(texts, replies)]
     values = iter(texts)  # the order context_texts gives; dict values are built left to right
     return {
         **result,

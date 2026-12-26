@@ -17,7 +17,9 @@ import pytest
 sys.path[:0] = [str(Path(__file__).parent), str(Path(__file__).parent / "local_ai")]
 import build_local_ai  # noqa: E402
 import local_ai  # noqa: E402
-import transcribe_worker as worker  # noqa: E402
+import transcribe_model as client  # noqa: E402
+import transcribe_files as files  # noqa: E402
+import transcribe_translation as translation  # noqa: E402
 
 CONFIG = {"text": "gemma4:e4b", "speech": "gemma4:e4b", "languages": ["en", "pt"]}
 
@@ -72,8 +74,9 @@ def ollama(monkeypatch, tmp_path):
     Ollama.seen.clear()
     monkeypatch.setattr(local_ai, "OLLAMA", f"http://127.0.0.1:{server.server_port}")
     monkeypatch.setattr(local_ai.app_paths, "workers_dir", lambda: tmp_path / "machine")
-    for name in ("TRANSLATION_LANGS", "LANGUAGE_NAMES", "TRANSLATION_WINDOW", "REVIEW"):
-        monkeypatch.setattr(worker, name, getattr(worker, name))  # put back after the test
+    for part, name in ((translation, "TRANSLATION_LANGS"), (files, "LANGUAGE_NAMES"), (translation, "TRANSLATION_WINDOW"),
+                       (translation, "REVIEW")):
+        monkeypatch.setattr(part, name, getattr(part, name))  # put back after the test
     yield server
     server.shutdown()
     server.server_close()
@@ -170,8 +173,8 @@ def test_a_line_already_in_the_target_language_stays_in_a_mixed_recording(monkey
         assert "(Portuguese). Write European Portuguese" in messages[0]["content"]
         return json.dumps(json.loads(messages[-1]["content"].splitlines()[-1]))  # everything comes back unchanged
 
-    monkeypatch.setattr(worker, "llm_chat", lambda settings: ("m", chat))
-    assert worker.translate(["Bom dia a todos nós"], "en", "pt", ["en", "pt"]) == ["Bom dia a todos nós"]
+    monkeypatch.setattr(client, "llm_chat", lambda settings: ("m", chat))
+    assert translation.translate(["Bom dia a todos nós"], "en", "pt", ["en", "pt"]) == ["Bom dia a todos nós"]
 
 
 def test_without_a_person_no_vault_is_taken(vault, monkeypatch):
@@ -248,7 +251,7 @@ def test_answers_what_a_phone_sent_and_deletes_the_file(vault, ollama, monkeypat
     local_ai.answer_drops(vault, CONFIG, state)  # nothing sent yet
     picture, read = sent(vault, "Shot 1.png")
     sound, heard = sent(vault, "Voice 1.m4a", b"sound")
-    monkeypatch.setattr(worker, "TRANSLATION_LANGS", ("en", "pt"))
+    monkeypatch.setattr(translation, "TRANSLATION_LANGS", ("en", "pt"))
     assert local_ai.answer_drops(vault, CONFIG, state) == 2
     text = read.read_text(encoding="utf-8")
     assert "LOJA AZUL" in text and "== Translation en" in text and "== Translation pt" not in text
@@ -302,7 +305,7 @@ def test_the_model_saying_no_is_not_speech(monkeypatch):
 
 def test_the_words_come_back_when_the_translation_fails(vault, ollama, monkeypatch):
     monkeypatch.setattr(local_ai, "samples_of", lambda path: tone(30))
-    monkeypatch.setattr(worker, "translate", lambda *_, **__: (_ for _ in ()).throw(ValueError("no")))
+    monkeypatch.setattr(translation, "translate", lambda *_, **__: (_ for _ in ()).throw(ValueError("no")))
     _, note = sent(vault, "a.m4a")
     assert local_ai.answer_drops(vault, CONFIG, {}) == 1
     text = note.read_text(encoding="utf-8")

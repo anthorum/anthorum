@@ -1,6 +1,5 @@
 """What the persona audit's scripts may touch, and what they count. Everything here is made up."""
 import json
-import re
 import subprocess
 import sys
 from pathlib import Path
@@ -10,6 +9,7 @@ import pytest
 ROOT = Path(__file__).resolve().parent.parent
 PERSONA = ROOT / "tool/persona_audit"
 sys.path.insert(0, str(PERSONA))
+import explorer_device  # noqa: E402
 import extensions  # noqa: E402
 import local_review  # noqa: E402
 
@@ -28,20 +28,18 @@ def test_a_real_vault_is_never_filled_or_emptied(tmp_path, more):
 
 
 def test_only_a_test_copy_is_put_back(tmp_path, monkeypatch):
-    source = (PERSONA / "explorer.py").read_text(encoding="utf-8")
-    body = re.search(r"^def reset_vault\(\):\n.*?(?=^\S)", source, re.S | re.M)[0]
     seed, vault = tmp_path / "seed", tmp_path / "vault"
     seed.mkdir(), vault.mkdir()
     (seed / "new.typ").write_text("seed")
     (vault / "mine.typ").write_text("mine")
-    scope = {"SEED": seed, "DESK": True, "Path": Path, "opt": lambda *_: str(vault), "EXTENSIONS": ["ai"], "sys": sys}
-    exec(body, scope)
+    for name, value in {"SEED": seed, "DESK": True, "argv": ["--vault", str(vault)], "EXTENSIONS": ["ai"]}.items():
+        monkeypatch.setattr(explorer_device.run, name, value, raising=False)
     with pytest.raises(SystemExit, match="not a test vault"):
-        scope["reset_vault"]()
+        explorer_device.reset_vault()
     assert (vault / "mine.typ").exists()
     (vault / ".test-copy").touch()
     for _ in range(2):  # the mark is there again afterwards
-        scope["reset_vault"]()
+        explorer_device.reset_vault()
         assert (vault / "new.typ").exists() and not (vault / "mine.typ").exists()
 
 
