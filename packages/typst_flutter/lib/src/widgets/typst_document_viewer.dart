@@ -91,14 +91,29 @@ class _TypstDocumentViewerState extends State<TypstDocumentViewer> {
   @override
   void didUpdateWidget(TypstDocumentViewer old) {
     super.didUpdateWidget(old);
-    // `files` is rebuilt fresh on every parent build, so this must stay a deep
-    // compare — identity would recompile the preview on every keystroke.
     if (widget.source != old.source ||
         widget.date != old.date ||
         !mapEquals(widget.inputs, old.inputs) ||
-        !mapEquals(widget.files, old.files)) {
+        !_sameFiles(widget.files, old.files)) {
       unawaited(_compileDocument());
     }
+  }
+
+  /// The parent makes `files` again on every build, bytes included, and two
+  /// byte lists with the same content are not `==`: without this look at the
+  /// bytes any rebuild around the page would draw it from the start.
+  static bool _sameFiles(
+    Map<String, Uint8List>? files,
+    Map<String, Uint8List>? old,
+  ) {
+    if (identical(files, old)) return true;
+    if (files == null || old == null || files.length != old.length) {
+      return false;
+    }
+    for (final MapEntry(:key, :value) in files.entries) {
+      if (!listEquals(value, old[key])) return false;
+    }
+    return true;
   }
 
   @override

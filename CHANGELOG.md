@@ -26,6 +26,9 @@ their history is in the commit log and the GitHub release notes.
 
 ### Fixed
 
+- A selection dragged to the upper or lower edge of a page scrolls it and goes on, with the mouse and with the handles on a phone. Very long pages of plain text still select one line at a time.
+- Preview no longer starts drawing again when something else on the screen changes, such as the index being ready. A slow page shows sooner, and so does the message that it takes too long.
+- Search says what it waits for while your pages are read for the first time.
 - Text on a page that can't be saved (a read-only folder, a full disk) is kept on the device while you type. Before, it was gone when the app was stopped without a normal quit.
 - Ctrl or Cmd with Z, B, I or U and the arrow keys in the `/` and `@` lists work on every page you open. After the first page, Cmd+Z put the cursor at the end of the page, and the others could do nothing.
 - On a very long page of plain text, Enter splits the line at the cursor again; it added an empty line at the very end of the page and closed the keyboard. Undo brings back a line that was joined, and the keyboard stays open. Letters typed on an empty line between two paragraphs are kept; they were refused with "That edit couldn't be applied". Ctrl+Z or Cmd+Z undoes the last change of the page, not only of one line.

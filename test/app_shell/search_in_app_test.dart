@@ -578,11 +578,13 @@ void main() {
       ),
     );
     expect(find.text('Indexing search…'), findsOneWidget);
+    expect(find.textContaining('slow to draw'), findsOneWidget);
     expect(calls, 0);
     state.publish(ready: true, revision: 1);
     await tester.pump();
     await tester.pump();
     expect(find.text('Ready result'), findsOneWidget);
+    expect(find.textContaining('slow to draw'), findsNothing);
     expect(calls, 1);
   });
 

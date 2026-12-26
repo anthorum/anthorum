@@ -275,6 +275,7 @@ class _AnthorumRichEditorState extends State<AnthorumRichEditor>
               .findRenderObject()!
           as RenderBox;
   final ScrollController _taskScroll = ScrollController();
+  late final SelectionDragScroll _dragScroll;
   final _caretOnTable = ValueNotifier(false);
   final ValueNotifier<_AutocompleteState?> _autocomplete = ValueNotifier(null);
   OverlayEntry? _overlayEntry;
@@ -307,6 +308,20 @@ class _AnthorumRichEditorState extends State<AnthorumRichEditor>
     _taskScroll.addListener(_schedulePopupLayout);
     _windowScroll.addListener(_schedulePopupLayout);
     if (debugEnableEditorWindow) _attachWindow();
+    _dragScroll = SelectionDragScroll(
+      selection: () => focusNode.hasFocus && _window == null
+          ? widget.controller.selection
+          : const TextSelection.collapsed(offset: -1),
+      select: (selection) => widget.controller.selection = selection,
+      offsetAt: (global) => _editableIn(
+        _editorKey.currentContext,
+      )?.getPositionForPoint(global).offset,
+      view: () =>
+          (_pageKey.currentContext ?? _editorKey.currentContext)
+                  ?.findRenderObject()
+              as RenderBox?,
+      scroll: () => _inPage ? widget.pageScroll : _taskScroll,
+    );
     focusNode = widget.focusNode ?? FocusNode();
     focusNode.onKeyEvent = _handleKey;
     _dateFocus.onKeyEvent = _handleKey;
@@ -851,6 +866,7 @@ class _AnthorumRichEditorState extends State<AnthorumRichEditor>
 
   @override
   void dispose() {
+    _dragScroll.dispose();
     _caretOnTable.dispose();
     WidgetsBinding.instance.removeObserver(this);
     _autocomplete.removeListener(_schedulePopupLayout);

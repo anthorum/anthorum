@@ -1037,7 +1037,12 @@ class _KnowledgeScreenState extends State<KnowledgeScreen> {
               _isSearchReady ? Icons.search_off : Icons.hourglass_top,
             ),
             title: Text(_isSearchReady ? 'No matches' : 'Indexing search…'),
-            subtitle: _isSearchReady && (widget.indexing?.call() ?? false)
+            subtitle: !_isSearchReady
+                ? const Text(
+                    'Your pages are being read. A page that is slow to draw '
+                    'makes this longer. You can keep writing.',
+                  )
+                : widget.indexing?.call() ?? false
                 ? const Text(
                     'New changes are still being read. More may show soon.',
                   )

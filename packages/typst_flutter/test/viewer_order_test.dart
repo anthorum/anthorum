@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:typed_data';
 
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 import 'package:flutter_svg/flutter_svg.dart';
@@ -120,6 +121,32 @@ void main() {
       library.engine.compiles[name]!.completeError(StateError('stopped'));
     }
     await tester.pump();
+  });
+
+  testWidgets('the same page and files built again do not draw it again', (
+    tester,
+  ) async {
+    Widget page(int byte) => MaterialApp(
+      home: TypstDocumentViewer(
+        source: 'with files',
+        files: {
+          'helper.typ': Uint8List.fromList([1, 2, byte]),
+        },
+      ),
+    );
+    await tester.pumpWidget(page(3));
+    await tester.pump();
+    final first = library.engine.numbers['with files']!;
+    await tester.pumpWidget(page(3));
+    await tester.pump();
+    expect(library.engine.numbers['with files'], first);
+    expect(library.stopped, isNot(contains(first)));
+
+    await tester.pumpWidget(page(4));
+    await tester.pump();
+    expect(library.engine.numbers['with files'], isNot(first));
+    expect(library.stopped, contains(first));
+    await tester.pumpWidget(const SizedBox());
   });
 
   testWidgets('a late error of older text does not hide the page', (
