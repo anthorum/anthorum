@@ -1374,6 +1374,7 @@
         "lib/widgets/settings/maintenance_page.dart",
         "packages/anthorum_core/lib/maintenance.dart",
         "packages/anthorum_core/lib/src/health_report.dart",
+        "packages/anthorum_core/lib/src/json_pieces.dart",
         "packages/anthorum_core/lib/src/maintenance.dart",
         "packages/anthorum_core/lib/src/origin.dart",
         "packages/anthorum_core/lib/src/problem_codes.dart",

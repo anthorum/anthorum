@@ -2,7 +2,10 @@ import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
 
+import 'package:crypto/crypto.dart';
+
 import 'helper_name.dart';
+import 'json_pieces.dart';
 import 'models.dart';
 import 'scanner.dart';
 import 'storage.dart';
@@ -16,6 +19,50 @@ import 'storage.dart';
 /// [decodeVaultIndexBytes] still reads the old plain format.
 Uint8List encodeVaultIndexBytes(VaultIndex index) =>
     Uint8List.fromList(gzip.encode(utf8.encode(jsonEncode(index.toJson()))));
+
+/// [encodeVaultIndexBytes] in short pieces, with the SHA-256 of the bytes: in
+/// one piece it held the app's worker for seconds, and a search asked then
+/// waited for it. On this isolate, because sending the index to another one
+/// copies all of it.
+Future<({Uint8List bytes, String digest})> packVaultIndex(
+  VaultIndex index,
+) async {
+  final bytes = ByteCollector();
+  final digest = _DigestCollector();
+  await writeJsonPieces(
+    index.jsonParts,
+    gzip.encoder.startChunkedConversion(_Both(bytes, digest)),
+  );
+  return (bytes: bytes.take(), digest: digest.value);
+}
+
+class _Both implements Sink<List<int>> {
+  _Both(this.bytes, _DigestCollector digest)
+    : hash = sha256.startChunkedConversion(digest);
+
+  final ByteCollector bytes;
+  final Sink<List<int>> hash;
+
+  @override
+  void add(List<int> data) {
+    bytes.add(data);
+    hash.add(data);
+  }
+
+  @override
+  void close() => hash.close();
+}
+
+/// Takes the one digest a chunked hash ends with.
+class _DigestCollector implements Sink<Digest> {
+  late final String value;
+
+  @override
+  void add(Digest data) => value = '$data';
+
+  @override
+  void close() {}
+}
 
 /// Decodes bytes written by [encodeVaultIndexBytes], accepting both the
 /// gzip format (magic `1f 8b`) and the plain JSON written by older builds.

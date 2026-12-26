@@ -201,11 +201,12 @@ void main() {
       );
       await receipts.delete(AnthorumVaultPaths.index);
       final phone = VaultMaintenance(receipts, publishDonor: false);
-      for (final force in [false, false, true]) {
+      // The second pass has all of them already and leaves the donor alone.
+      for (final (force, taken) in [(false, 6731), (false, 0), (true, 6731)]) {
         final indexed = await run(phone, 'phone', force: force);
         expect(indexed.index.notes.length, 6731);
         expect(indexed.parsedNotes, 0);
-        expect(indexed.donorReuse.notes, 6731);
+        expect(indexed.donorReuse.notes, taken);
         expect(receipts.bodyReads, 0);
         expect(receipts.hashReads, 0);
         expect(indexed.durationMs, lessThan(20000));
