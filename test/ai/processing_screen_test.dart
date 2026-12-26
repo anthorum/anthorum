@@ -5,7 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:anthorum/app_mobile.dart';
 import 'package:anthorum/audio/processing_policy.dart';
-import 'package:anthorum/models.dart';
+import 'package:anthorum_core/models.dart';
 import 'package:anthorum/processing_jobs.dart';
 import 'package:anthorum/vault.dart';
 import 'package:anthorum/widgets/processing_screen.dart';

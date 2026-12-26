@@ -22,7 +22,7 @@ import 'package:anthorum_ui/ds/loading.dart';
 import 'package:anthorum_ui/ds/snack.dart';
 import 'package:anthorum_ui/graph.dart';
 import '../graph_export.dart';
-import '../models.dart';
+import 'package:anthorum_core/models.dart';
 import 'package:anthorum_ui/surfaces.dart';
 import '../thesis/project_bibliography.dart';
 import '../vault.dart';

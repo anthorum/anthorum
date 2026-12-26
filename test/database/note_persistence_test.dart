@@ -46,7 +46,7 @@ Body''';
       expect(await database.select(database.outboxEntries).get(), hasLength(1));
       expect(
         await database.select(database.derivedInvalidations).get(),
-        hasLength(1),
+        isEmpty,
       );
     },
   );
@@ -72,10 +72,7 @@ Body''';
     expect(second.revision.parentRevisionId, first.revision.id);
     expect(await database.select(database.revisions).get(), hasLength(2));
     expect(await database.select(database.outboxEntries).get(), hasLength(2));
-    expect(
-      await database.select(database.derivedInvalidations).get(),
-      hasLength(2),
-    );
+    expect(await database.select(database.derivedInvalidations).get(), isEmpty);
   });
 
   test('deleted note retains a tombstone revision', () async {

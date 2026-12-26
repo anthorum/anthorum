@@ -42,6 +42,10 @@ Future<void> main() async {
       markTestSkipped('P21 native acceptance targets macOS and Android.');
     }
 
+    // Outside debug mode Flutter drops typed text without a registered keyboard.
+    tester.testTextInput.register();
+    addTearDown(tester.testTextInput.unregister);
+
     final inputs = await awaitP21Inputs();
     final modelRoot = await _prepareModel(inputs?.model);
     if (modelRoot == null) return;
@@ -124,8 +128,7 @@ Future<void> main() async {
         final elapsed = indexingStarted.elapsed;
         final notesSynced = await _p21Count(
           database,
-          "SELECT COUNT(*) AS count FROM nodes "
-          "WHERE json_extract(attributes_json, '\$.path') IS NOT NULL",
+          'SELECT COUNT(*) AS count FROM sources',
         );
         final chunksTotal = await _p21Count(
           database,

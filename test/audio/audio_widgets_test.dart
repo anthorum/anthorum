@@ -6,7 +6,7 @@ import 'package:anthorum/ai/ai_settings.dart';
 import 'package:anthorum/audio/audio_note_doc.dart';
 import 'package:anthorum/audio/processing_policy.dart';
 import '../support/library_fixture.dart';
-import 'package:anthorum/models.dart';
+import 'package:anthorum_core/models.dart';
 import 'package:anthorum/widgets/audio_inline_card.dart';
 import 'package:anthorum/widgets/audio_note_screen.dart';
 import 'package:anthorum/widgets/ai_processing_settings.dart';

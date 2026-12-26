@@ -321,9 +321,7 @@ extension _WorkspaceIndex on WorkspaceController {
           break;
       }
     }
-    if (indexedIndex case final built?) {
-      await _projectIndexToDatabase(opened, built, generation);
-    }
+    if (indexedIndex != null) _removePageCopy(opened, generation);
   }
 
   /// Pre-worker path, kept for controllers built with an explicit [inspector]
@@ -358,7 +356,7 @@ extension _WorkspaceIndex on WorkspaceController {
                 _reportRebuildProgress(complete, total);
               },
       );
-      await _projectIndexToDatabase(opened, built, generation);
+      _removePageCopy(opened, generation);
       if (!_owns(opened, generation)) return;
       // Notes and tasks first, as the worker path does: the checks and the
       // search build below read many files.
@@ -401,135 +399,29 @@ extension _WorkspaceIndex on WorkspaceController {
     }
   }
 
-  /// Projects indexed notes that have no node yet into the node table, so DB
-  /// search covers notes that were never saved or ingested on this device
-  /// (desktop-client copies, imports). Rows only (no revisions): nothing is
-  /// published. Existing nodes win.
-  Future<void> _projectIndexToDatabase(
-    Vault opened,
-    VaultIndex built,
-    int generation,
-  ) async {
-    try {
-      await _projectNotes(opened, built, generation);
-    } catch (_) {
-      // The vault was closed meanwhile and its database with it: the next
-      // index build adds what is missing.
-      if (_owns(opened, generation)) rethrow;
-    }
-  }
-
-  Future<void> _projectNotes(
-    Vault opened,
-    VaultIndex built,
-    int generation,
-  ) async {
-    final activeEntry = entry;
-    final db = activeEntry != null && databaseForVault != null
-        ? await databaseForVault!(activeEntry)
-        : await database;
-    if (db == null || !_owns(opened, generation)) return;
-    // Most scans follow one edit. Only what changed since the last pass is
-    // compared with the database then; the first pass compares every note.
-    final known = _projected;
-    final before = known != null && identical(known.$1, opened)
-        ? known.$2
-        : const <String, (String, String?)>{};
-    final now = {
-      for (final note in built.notes) note.path: (note.id, note.contentHash),
-    };
-    final changed = [
-      for (final note in built.notes)
-        if (note.contentHash == null || before[note.path] != now[note.path])
-          note,
-    ];
-    if (changed.isEmpty) {
-      _projected = (opened, now);
+  /// Removes the copy of the pages that older versions kept in the database
+  /// for search. Once for an open vault, beside the scan: a failure waits for
+  /// the next start.
+  void _removePageCopy(Vault opened, int generation) {
+    if (!_owns(opened, generation) || identical(_pageCopyRemoval, opened)) {
       return;
     }
-    final few = changed.length <= 200;
-    // An imported file keeps its mapped node id (as persistNoteSource does),
-    // so a header id never duplicates the imported node.
-    final imports = db.select(db.importItems)
-      ..where((t) => t.targetNodeId.isNotNull());
-    if (few) {
-      imports.where(
-        (t) => t.targetPath.isIn([for (final n in changed) n.path]),
-      );
-    }
-    final mapped = {
-      for (final item in await imports.get())
-        ?item.targetPath: item.targetNodeId!,
-    };
-    final ids = {
-      for (final note in changed) ...[note.id, ?mapped[note.path]],
-    };
-    // Stored content hash per node: a node whose file changed since its row
-    // was written is projected again (projectNodes rewrites projection-only
-    // rows), so text added later stays searchable.
-    final have = {
-      for (final row
-          in await db
-              .customSelect(
-                "SELECT id, json_extract(attributes_json, '\$.contentHash') AS hash "
-                'FROM nodes'
-                "${few ? ' WHERE id IN (${List.filled(ids.length, '?').join(', ')})' : ''}",
-                variables: [if (few) ...ids.map(Variable.withString)],
-              )
-              .get())
-        row.read<String>('id'): row.read<String?>('hash'),
-    };
-    // Earlier projections (before the mapping) wrote some imported notes
-    // under their header id too; drop those rows.
-    await db.dropProjectedNodes([
-      for (final note in changed)
-        if (mapped[note.path] case final id?
-            when id != note.id && have.containsKey(note.id))
-          note.id,
-    ]);
-    final notes = [
-      for (final note in changed)
-        if ((mapped[note.path] ?? note.id) case final id
-            when id.isNotEmpty &&
-                (!have.containsKey(id) ||
-                    (have[id] != null &&
-                        note.contentHash != null &&
-                        have[id] != note.contentHash)))
-          (id, note),
-    ];
-    // ponytail: 200-note chunks bound memory; an interrupted run is finished
-    // by the next index build, which only reads notes still missing.
-    for (var i = 0; i < notes.length; i += 200) {
-      final chunk = <NodeData>[];
-      for (final (id, note) in notes.skip(i).take(200)) {
-        if (!_owns(opened, generation)) return;
-        final String source;
-        try {
-          source = await opened.storage.readText(note.path);
-        } on Exception {
-          now.remove(note.path); // read again after the next scan
-          continue;
+    _pageCopyRemoval = opened;
+    final activeEntry = entry;
+    unawaited(() async {
+      try {
+        final db = activeEntry != null && databaseForVault != null
+            ? await databaseForVault!(activeEntry)
+            : await database;
+        if (db == null || !_owns(opened, generation)) return;
+        await db.removePageCopy(isCancelled: () => !_owns(opened, generation));
+      } catch (error, stack) {
+        // A vault closed meanwhile takes its database with it: no error.
+        if (_owns(opened, generation)) {
+          unawaited(AppLog.instance?.record('page-copy', error, stack));
         }
-        final at = note.modifiedMillis ?? _now().millisecondsSinceEpoch;
-        chunk.add(
-          NodeData(
-            id: id,
-            type: note.kind,
-            title: note.title,
-            content: source,
-            attributesJson: jsonEncode(note.toJson()),
-            eventStartMs: null,
-            eventEndMs: null,
-            createdAtMs: at,
-            updatedAtMs: at,
-          ),
-        );
       }
-      await db.projectNodes(chunk);
-    }
-    if (!_owns(opened, generation)) return;
-    await db.markNodeProjectionComplete(0);
-    _projected = (opened, now);
+    }());
   }
 
   Future<({PkmsValidationReport report, PkmsSearchIndex search})> _readPkms(

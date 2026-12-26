@@ -1,7 +1,7 @@
 import 'package:anthorum_core/anthorum_core.dart';
 
 import 'calendar_feeds.dart';
-import 'models.dart';
+import 'package:anthorum_core/models.dart';
 import 'review_queue.dart';
 import 'package:anthorum_ui/date_format.dart';
 

@@ -5,6 +5,8 @@ import 'package:anthorum_core/anthorum_core.dart';
 
 void main() {
   test('namespace header fields are balanced and compile', () async {
+    final typst = Process.runSync('which', ['typst']).exitCode == 0;
+    if (!typst) markTestSkipped('no typst here: the pages are not compiled');
     final root = Directory.current.path.endsWith('packages/anthorum_core')
         ? Directory.current.parent.parent.path
         : Directory.current.path;
@@ -30,7 +32,7 @@ void main() {
       expect(note.title, 'B');
       expect(note.aliases, containsAll(['old', 'A/B']));
       expect(note.partOf, ['parent']);
-      if (Process.runSync('which', ['typst']).exitCode == 0) {
+      if (typst) {
         final file = File('${dir.path}/test.typ');
         await file.writeAsString(
           '#import "/typst/tylog/lib.typ" as tylog\n$output\n',

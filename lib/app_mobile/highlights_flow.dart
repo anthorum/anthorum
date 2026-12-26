@@ -19,7 +19,7 @@ import 'package:anthorum_ui/diagnostics/app_log.dart';
 import 'package:anthorum_ui/ds/dialogs.dart';
 import 'package:anthorum_ui/ds/snack.dart';
 import '../import_error.dart';
-import '../models.dart';
+import 'package:anthorum_core/models.dart';
 import '../reading_log.dart';
 import '../vault.dart';
 import 'home_flow.dart';

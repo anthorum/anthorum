@@ -13,7 +13,7 @@ import 'package:anthorum_ui/date_format.dart';
 import 'package:anthorum_ui/ds/app_search_field.dart';
 import 'package:anthorum_ui/ds/app_sheet.dart';
 import 'package:anthorum_ui/ds/constants.dart';
-import '../models.dart';
+import 'package:anthorum_core/models.dart';
 import '../platform_file_actions.dart';
 import '../report.dart';
 import '../thesis/project_bibliography.dart';

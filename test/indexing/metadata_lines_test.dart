@@ -1,6 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:anthorum/metadata_lines.dart';
-import 'package:anthorum/models.dart';
+import 'package:anthorum_core/models.dart';
 import 'package:anthorum_core/anthorum_core.dart'
     show partOfWritesLinks, scanNote;
 

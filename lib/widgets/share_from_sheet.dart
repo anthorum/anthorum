@@ -2,7 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:anthorum_core/anthorum_core.dart'
     show queryNeedles, containsAnyNeedle;
 
-import '../models.dart';
+import 'package:anthorum_core/models.dart';
 import 'package:anthorum_ui/ds/constants.dart';
 import 'package:anthorum_ui/ds/app_search_field.dart';
 import 'package:anthorum_ui/ds/app_sheet.dart';

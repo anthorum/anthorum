@@ -18,7 +18,7 @@ import 'package:anthorum_ui/ds/dialogs.dart';
 import 'package:anthorum_ui/ds/loading.dart';
 import 'package:anthorum_ui/ds/snack.dart';
 import '../knowledge_screen.dart';
-import '../models.dart';
+import 'package:anthorum_core/models.dart';
 import '../project_file_guard.dart';
 import '../retrieval/hybrid_search.dart' show ChunkCitation;
 import '../retrieval/semantic_search_controller.dart';

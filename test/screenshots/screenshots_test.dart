@@ -4,13 +4,14 @@ import 'package:anthorum_ui/surfaces.dart';
 import 'package:drift/native.dart';
 import 'package:anthorum_core/storage.dart';
 import 'package:anthorum_core/scanner.dart';
+import 'package:anthorum_core/search_index.dart';
 import 'package:anthorum/database/anthorum_database.dart';
 import 'package:anthorum/database/note_persistence.dart';
 import 'package:anthorum/retrieval/note_chunk_sync.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:anthorum/models.dart';
+import 'package:anthorum_core/models.dart';
 import 'package:anthorum/month_calendar.dart';
 import 'package:anthorum/nextcloud_sync.dart';
 import 'package:anthorum/screenshots_ocr.dart';
@@ -304,8 +305,16 @@ void main() {
         source: source,
         updatedAtMs: 1,
       );
-      expect(await db.searchNodeIds('nebula'), [shot.id]);
-      expect(await db.searchNodeIds('quasar'), [shot.id]);
+      final dir = await Directory.systemTemp.createTemp('screenshots-words-');
+      addTearDown(() => deleteTempDir(dir));
+      final storage = LocalVaultStorage(dir);
+      await storage.writeText(shot.path, source);
+      final words = await PkmsSearchIndex.buildStorage(
+        storage,
+        await scanVaultStorage(storage, force: true),
+      );
+      expect(words.search('nebula').map((hit) => hit.id), [shot.id]);
+      expect(words.search('quasar').map((hit) => hit.id), [shot.id]);
       await syncNoteChunks(db, {
         shot.path: (title: saved.node.title, text: saved.node.content),
       });

@@ -7,7 +7,7 @@ import 'package:rrule/rrule.dart';
 import 'package:timezone/data/latest.dart' as tzdata;
 import 'package:timezone/timezone.dart' as tz;
 import 'package:anthorum_core/values.dart' show foldAccents;
-import 'models.dart';
+import 'package:anthorum_core/models.dart';
 import 'windows_time_zones.dart';
 
 /// A blank URL turns the feed off; anything else must be an https URL.

@@ -13,7 +13,7 @@ import 'note_list.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../index_views.dart';
-import '../models.dart';
+import 'package:anthorum_core/models.dart';
 import '../controlled_editor.dart' show localTime;
 import '../article_jobs.dart';
 import 'package:anthorum_ui/surfaces.dart' show Surface;

@@ -1,5 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:anthorum/models.dart';
+import 'package:anthorum_core/models.dart';
 
 void main() {
   test('calendarDayMarks separates journal days from reference-only days', () {

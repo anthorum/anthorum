@@ -5,7 +5,7 @@ import 'package:anthorum_ui/ds/app_icons.dart';
 import 'package:anthorum_core/anthorum_core.dart' show boardColumnLabel;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:anthorum/knowledge_screen.dart';
-import 'package:anthorum/models.dart';
+import 'package:anthorum_core/models.dart';
 import 'package:anthorum/saved_searches.dart';
 import 'package:anthorum/vault.dart';
 import 'package:anthorum/widgets/calendar_tab.dart';

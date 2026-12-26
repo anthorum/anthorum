@@ -37,6 +37,7 @@ their history is in the commit log and the GitHub release notes.
 - Lists for choosing a page, `@` and `[[` put matching pages in one order, and all find a name without its accents or in the other script.
 - Search and the Library find words with or without accents: "acao" finds "Ação". They also find a page by its file name.
 - Search puts a short page about a word before a long day that mentions it often.
+- Sync with a WebDAV server that has no folder in its address works with `rclone serve webdav` again; the first listing crashed it.
 - Sync: two devices whose Nextcloud address differs only by a "/" at the end no longer send one small settings file back and forth at every sync.
 - A crash, a stopped app or a full disk no longer leaves half a file: settings, passwords, backups and files from the command line are written whole or stay as they were. A write that found no room also leaves no half copy behind.
 - When the list of extensions, calendars, page kinds or cluster names in a vault is damaged, a change is refused and says so. Before, the change could replace the whole list on all your devices. A change also keeps what a sync brought in a moment earlier.
@@ -342,6 +343,7 @@ their history is in the commit log and the GitHub release notes.
 
 ### Changed
 
+- The app's database gets smaller: pages are no longer kept twice for search. The room is given back after the first index of each vault.
 - One word for each thing, everywhere: Page (was also Note), Add to page, Sync (was Devices and sync), Extension (was also Module), Line and Whiteboard for drawings, Board for tasks, Group on the graph (was also cluster, community and topic). Your files, folders and formats are the same.
 - Settings > Maintenance shows only what everybody needs. Disk space, Rebuild index, Relink vault, the two updates of old pages and the health report are there when the Developer extension is on. Extension packs moved to Settings > Extensions, Semantic search to Settings > AI. The handbook has a table of every feature, its name and its place.
 - Task boards, GitHub project boards and the board view of a table are the same Kanban now: columns on a ground with the number of their cards, cards that tilt while you hold them, and a screen reader can move a card to another column. On a computer a card of a table's board moves at once when you drag it.

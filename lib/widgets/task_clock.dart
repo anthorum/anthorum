@@ -3,7 +3,7 @@ import 'dart:async';
 import 'package:material_ui/material_ui.dart';
 import 'package:anthorum_ui/ds/constants.dart';
 
-import '../models.dart';
+import 'package:anthorum_core/models.dart';
 
 String trackedTime(Duration duration) {
   final hours = duration.inHours;

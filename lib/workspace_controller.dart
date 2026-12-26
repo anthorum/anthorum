@@ -2,7 +2,6 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
-import 'package:drift/drift.dart' show Variable;
 import 'package:flutter/foundation.dart';
 import 'package:anthorum_ui/surfaces.dart';
 import 'package:crypto/crypto.dart';
@@ -103,7 +102,7 @@ import 'database/revision_publisher.dart';
 import 'database/anthorum_database.dart';
 import 'diagnostics/startup_trace.dart';
 import 'index_views.dart';
-import 'models.dart';
+import 'package:anthorum_core/models.dart';
 import 'nextcloud_sync.dart';
 import 'sync_notices.dart';
 import 'sync_versions.dart';
@@ -808,8 +807,8 @@ class WorkspaceController extends ChangeNotifier {
   Future<VaultWorkerClient?>? _workerRestart;
   (Vault, DateTime)? _arrivalsRecorded;
 
-  /// The notes that search in the database holds: path to id and text hash.
-  (Vault, Map<String, (String, String?)>)? _projected;
+  /// The open vault whose database was checked for an old copy of the pages.
+  Vault? _pageCopyRemoval;
   @visibleForTesting
   VaultWorkerClient? get worker => _worker;
 
@@ -1706,7 +1705,6 @@ class WorkspaceController extends ChangeNotifier {
       return;
     }
     rebuilding = true;
-    if (force) _projected = null;
     _rebuildProgressClock.stop();
     cancelRebuild = false;
     rebuildProgress = 0;

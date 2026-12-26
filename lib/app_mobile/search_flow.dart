@@ -4,7 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../database/anthorum_database.dart';
 import '../knowledge_screen.dart';
-import '../models.dart';
+import 'package:anthorum_core/models.dart';
 import '../retrieval/hybrid_search.dart';
 import '../vault_registry.dart';
 import 'home_flow.dart';

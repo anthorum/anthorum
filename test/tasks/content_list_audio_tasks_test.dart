@@ -1,7 +1,7 @@
 import 'dart:convert';
 
 import '../support/library_fixture.dart';
-import 'package:anthorum/models.dart';
+import 'package:anthorum_core/models.dart';
 import 'package:anthorum_ui/table/content_list.dart';
 import 'package:anthorum/widgets/audio_shelf.dart';
 import 'package:anthorum_ui/ds/constants.dart' show kListMaxWidth;

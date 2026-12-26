@@ -4,7 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:anthorum_ui/ds/app_icons.dart';
 import 'package:anthorum_ui/ds/constants.dart';
 import 'package:anthorum_ui/date_format.dart';
-import '../models.dart';
+import 'package:anthorum_core/models.dart';
 import '../controlled_editor.dart' show localTime;
 import '../incoming_day.dart';
 import 'package:anthorum_ui/ds/kept_picture.dart';

@@ -9,7 +9,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:anthorum/app_mobile.dart';
 import 'package:anthorum/knowledge_screen.dart';
 import 'package:anthorum/main.dart';
-import 'package:anthorum/models.dart';
+import 'package:anthorum_core/models.dart';
 import 'package:anthorum/retrieval/cosine_search.dart';
 import 'package:anthorum/saved_searches.dart';
 import 'package:anthorum_core/search_index.dart';

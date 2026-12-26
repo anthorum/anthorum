@@ -1,6 +1,4 @@
 /// A made-up vault and questions with the page that must come first.
-///
-/// The app's test (`test/search/search_agreement_test.dart`) asks the same.
 library;
 
 String _page(

@@ -11,7 +11,7 @@ import 'package:material_ui/material_ui.dart';
 import '../support/temp_dir.dart';
 
 /// A vault that does not open is never swapped for an empty one without a yes
-/// (AUD.17).
+/// (AUD.17), and disconnecting one keeps its files.
 void main() {
   late Directory base;
   const pathProvider = MethodChannel('plugins.flutter.io/path_provider');
@@ -72,56 +72,102 @@ void main() {
     await tester.pump(const Duration(milliseconds: 400));
   }
 
+  /// The app on its vault Mine, with a second one, Theirs, in the list.
+  Future<dynamic> openMine(WidgetTester tester) async {
+    final mine = '${base.path}/mine';
+    final theirs = '${base.path}/theirs';
+    final registry = (await tester.runAsync(() async {
+      await Vault(Directory(mine)).ensureCreated();
+      await File('${base.path}/vaults.json').writeAsString(
+        jsonEncode({
+          'version': 3,
+          'active': 'mine',
+          'deviceId': 'this-device',
+          'onboardingComplete': true,
+          'vaults': [
+            VaultEntry(id: 'mine', name: 'Mine', path: mine).toJson(),
+            VaultEntry(id: 'theirs', name: 'Theirs', path: theirs).toJson(),
+          ],
+        }),
+      );
+      return VaultRegistry.load();
+    }))!;
+    tester.view.physicalSize = const Size(800, 1400);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(
+      MaterialApp(home: HomeScreen(startup: () async {})),
+    );
+    await tester.pump();
+    final dynamic home = tester.state(find.byType(HomeScreen));
+    home.vaultRegistry = registry;
+    final open = Vault(Directory(mine));
+    home.workspace.vault = open;
+    home.workspace.notifyListeners();
+    await tester.pump(const Duration(seconds: 1));
+    return home;
+  }
+
+  Future<void> disconnect(WidgetTester tester, Finder actions) async {
+    await tester.tap(actions);
+    await turn(tester);
+    await turn(tester);
+    await tester.tap(find.text('Disconnect (keep files)'));
+    await turn(tester);
+    await turn(tester);
+  }
+
+  Future<void> showVaults(WidgetTester tester) async {
+    await tester.tap(find.text('More').last);
+    await turn(tester);
+    await tester.tap(find.text('Vaults'));
+    await settle(tester, find.text('Theirs'));
+    await turn(tester);
+  }
+
+  testWidgets('a disconnected vault leaves the list and keeps its files', (
+    tester,
+  ) async {
+    final home = await openMine(tester);
+    final open = home.workspace.vault;
+    final note = File('${base.path}/theirs/notes/a.typ')
+      ..createSync(recursive: true)
+      ..writeAsStringSync('Their words');
+    Future<List<String>> listed() async => [
+      for (final entry
+          in (await tester.runAsync(VaultRegistry.load))!.entries)
+        entry.name,
+    ];
+
+    await showVaults(tester);
+    await disconnect(tester, find.byTooltip('Vault actions').last);
+    await tester.tap(find.text('Cancel'));
+    await turn(tester);
+    expect(await listed(), ['Mine', 'Theirs']);
+
+    if (find.text('Theirs').evaluate().isEmpty) await showVaults(tester);
+    await disconnect(tester, find.byTooltip('Vault actions').last);
+    await tester.tap(find.text('Disconnect'));
+    await settle(tester, find.text('no such text'));
+    expect(await listed(), ['Mine']);
+    expect(note.readAsStringSync(), 'Their words');
+    expect(home.workspace.vault, same(open));
+    await tester.pumpWidget(const SizedBox());
+    await tester.pump(const Duration(minutes: 2));
+  });
+
   for (final way in ['switching to it', 'disconnecting the open one']) {
     testWidgets('a registered vault whose folder is not there asks when '
         '$way, and Cancel makes nothing', (tester) async {
-      final mine = '${base.path}/mine';
-      final theirs = '${base.path}/theirs';
-      final registry = (await tester.runAsync(() async {
-        await Vault(Directory(mine)).ensureCreated();
-        await File('${base.path}/vaults.json').writeAsString(
-          jsonEncode({
-            'version': 3,
-            'active': 'mine',
-            'deviceId': 'this-device',
-            'onboardingComplete': true,
-            'vaults': [
-              VaultEntry(id: 'mine', name: 'Mine', path: mine).toJson(),
-              VaultEntry(id: 'theirs', name: 'Theirs', path: theirs).toJson(),
-            ],
-          }),
-        );
-        return VaultRegistry.load();
-      }))!;
-      tester.view.physicalSize = const Size(800, 1400);
-      tester.view.devicePixelRatio = 1;
-      addTearDown(tester.view.reset);
-      await tester.pumpWidget(
-        MaterialApp(home: HomeScreen(startup: () async {})),
-      );
-      await tester.pump();
-      final dynamic home = tester.state(find.byType(HomeScreen));
-      home.vaultRegistry = registry;
-      final open = Vault(Directory(mine));
-      home.workspace.vault = open;
-      home.workspace.notifyListeners();
-      await tester.pump(const Duration(seconds: 1));
+      final home = await openMine(tester);
+      final open = home.workspace.vault;
       final before = folders();
 
-      await tester.tap(find.text('More').last);
-      await turn(tester);
-      await tester.tap(find.text('Vaults'));
-      await settle(tester, find.text('Theirs'));
-      await turn(tester);
+      await showVaults(tester);
       if (way == 'switching to it') {
         await tester.tap(find.text('Theirs'));
       } else {
-        await tester.tap(find.byTooltip('Vault actions').first);
-        await turn(tester);
-        await turn(tester);
-        await tester.tap(find.text('Disconnect (keep files)'));
-        await turn(tester);
-        await turn(tester);
+        await disconnect(tester, find.byTooltip('Vault actions').first);
         await tester.tap(find.text('Disconnect'));
       }
       await settle(tester, find.text('Theirs did not open'));

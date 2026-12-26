@@ -10,7 +10,7 @@ import 'package:flutter/foundation.dart'
 import 'package:anthorum_ui/diagnostics/app_log.dart';
 import 'package:anthorum_ui/ds/snack.dart';
 import '../enrich_support.dart';
-import '../models.dart';
+import 'package:anthorum_core/models.dart';
 import '../review_queue.dart';
 import '../scanner.dart';
 import '../vault.dart';
