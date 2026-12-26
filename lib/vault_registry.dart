@@ -6,6 +6,7 @@ import 'dart:io';
 import 'dart:math';
 
 import 'package:crypto/crypto.dart';
+import 'package:flutter/foundation.dart' show visibleForTesting;
 import 'package:anthorum_core/anthorum_core.dart' show AppPaths, corruptCopyOf;
 import 'package:path_provider/path_provider.dart';
 
@@ -215,6 +216,40 @@ String rebaseIosVaultPath(String path, String documentsPath, {bool? ios}) {
   return match == null ? path : '$documentsPath/${match.group(1)}';
 }
 
+/// Where a vault at [path] is once its Anthorum folder is at [home], or null
+/// when it is where the list says. The folder can be a copy, a restored backup
+/// or moved to another computer ([savedHome] is where the list was written),
+/// and the vaults inside it came along. A list written up to 0.50.1 does not
+/// say where: then only a vault that is gone, and that was directly in a
+/// folder called Anthorum, is looked for.
+String? vaultPathInHome(
+  String path, {
+  required String home,
+  required String? savedHome,
+  bool Function(String path)? exists,
+}) {
+  final there = exists ?? (path) => Directory(path).existsSync();
+  List<String> parts(String path) => path.split(RegExp(r'[/\\]'));
+  final at = parts(path);
+  final List<String> inside;
+  if (savedHome != null) {
+    final from = parts(savedHome);
+    if (savedHome == home ||
+        at.length <= from.length ||
+        at.take(from.length).join('/') != from.join('/')) {
+      return null;
+    }
+    inside = at.sublist(from.length);
+  } else {
+    if (at.length < 2 || at[at.length - 2] != 'Anthorum' || there(path)) {
+      return null;
+    }
+    inside = [at.last];
+  }
+  final moved = [home, ...inside].join(Platform.pathSeparator);
+  return inside.last.isNotEmpty && moved != path && there(moved) ? moved : null;
+}
+
 /// Where a computer's first vault goes, and the one made after the last was
 /// deleted: in the chosen Anthorum folder, unless ANTHORUM_VAULT_DIR names one.
 Future<String> firstVaultPath([Directory? documents]) async {
@@ -328,6 +363,12 @@ class VaultRegistry {
 
   VaultEntry get active => entries.firstWhere((entry) => entry.id == activeId);
 
+  /// The Anthorum folder of this computer; null on a phone.
+  @visibleForTesting
+  static String? Function() anthorumFolder = _anthorumFolder;
+  static String? _anthorumFolder() =>
+      AnthorumHome.active ? AppPaths.current().anthorum : null;
+
   static Future<VaultRegistry> load() async {
     final documents = await getApplicationDocumentsDirectory();
     // A computer keeps vaults.json in the Anthorum folder (docs/app-folders.md).
@@ -380,7 +421,12 @@ class VaultRegistry {
           'read. The list is kept as ${kept.uri.pathSegments.last}; add the '
           'folder again under Vaults.';
     }
-    var migrated = unreadable > 0;
+    final home = anthorumFolder();
+    final savedHome = switch (json['folder']) {
+      final String folder when folder.isNotEmpty => folder,
+      _ => null,
+    };
+    var migrated = unreadable > 0 || home != null && home != savedHome;
     // Hydrate each cloud password from the OS keystore (migrating any legacy
     // inline password out of vaults.json on first load after upgrade).
     final entries = <VaultEntry>[];
@@ -397,6 +443,18 @@ class VaultRegistry {
       if (rebasedPath != entry.path && await Directory(rebasedPath).exists()) {
         entry = entry.copyWith(path: rebasedPath);
         migrated = true;
+      }
+      // The id stays: passwords, paired devices and the database belong to it.
+      if (home != null && entry.storageKind != 'android-tree') {
+        final moved = vaultPathInHome(
+          entry.path,
+          home: home,
+          savedHome: savedHome,
+        );
+        if (moved != null && !parsed.any((other) => other.path == moved)) {
+          entry = entry.copyWith(path: moved);
+          migrated = true;
+        }
       }
       final cloud = entry.cloud;
       if (cloud == null) {
@@ -1038,6 +1096,8 @@ class VaultRegistry {
     final bytes = utf8.encode(
       jsonEncode({
         'version': 3,
+        // Where the vaults inside it were (vaultPathInHome).
+        'folder': ?anthorumFolder(),
         'active': activeId,
         'deviceId': deviceId,
         'onboardingComplete': onboardingComplete,
