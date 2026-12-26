@@ -3816,7 +3816,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
 #tylog.task(
   id: "CON.9",
   text: "Extension seam, proven on scan, news, flashcards (total audit of 25 Dec 2026,...",
-  status: "todo",
+  status: "done",
   tags: ("g11",),
 )
 
