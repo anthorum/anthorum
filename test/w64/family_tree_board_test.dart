@@ -15,8 +15,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:anthorum_ui/ds/constants.dart';
-import 'package:anthorum/widgets/entity_header.dart';
-import 'package:anthorum/widgets/family_tree_view.dart';
+import 'package:anthorum_family_tree/src/family_trees.dart';
 import 'package:anthorum/widgets/whiteboard.dart';
 import 'package:anthorum/widgets/whiteboard_pictures.dart';
 import 'package:anthorum_core/anthorum_core.dart';
@@ -112,7 +111,8 @@ void main() {
 
   Future<Board> draw(WidgetTester tester) async => (await tester.runAsync(
     () => createFamilyTreeBoard(
-      FamilyTreeHost(storage: storage, index: index, onOpenBoard: (_, _) {}),
+      storage,
+      index.notes,
       index.notes.firstWhere((n) => n.id == 'ann'),
     ),
   ))!;
@@ -214,15 +214,14 @@ void main() {
   });
 
   testWidgets('More > Family tree draws the best-linked person, then reopens the saved tree (F-004)', (tester) async {
-    final host = FamilyTreeHost(storage: storage, index: index);
-    final first = await tester.runAsync(() => openFamilyTreeBoard(host));
+    final first = await tester.runAsync(() => openFamilyTreeBoard(storage, index.notes));
     // Kate has the most links (parents John and Jane, partners Max and Leo).
     expect(first?.scopeEntity, 'kate');
     expect(first!.cards.where((c) => c.type == 'person'), hasLength(_people.length));
     // A tree saved later (here: Ann's) is the one that opens next.
-    final ann = (await tester.runAsync(() => createFamilyTreeBoard(host, index.notes.firstWhere((n) => n.id == 'ann'))))!;
+    final ann = (await tester.runAsync(() => createFamilyTreeBoard(storage, index.notes, index.notes.firstWhere((n) => n.id == 'ann'))))!;
     File('${dir.path}/${boardPath(ann.id)}').setLastModifiedSync(DateTime.now().add(const Duration(minutes: 1)));
-    final again = await tester.runAsync(() => openFamilyTreeBoard(host));
+    final again = await tester.runAsync(() => openFamilyTreeBoard(storage, index.notes));
     expect(again?.id, ann.id);
   });
 
@@ -236,12 +235,7 @@ void main() {
       properties: {'parents': ?parents},
     );
     Future<Board?> tree(List<NoteRef> people) => tester.runAsync<Board?>(
-      () => openFamilyTreeBoard(
-        FamilyTreeHost(
-          storage: storage,
-          index: VaultIndex(notesByPath: {for (final n in people) n.path: n}, backlinksByTarget: const {}),
-        ),
-      ),
+      () => openFamilyTreeBoard(storage, people),
     );
     // Words that name nobody are not a family.
     expect(await tree([person('ann', 'not known, asked twice, no answer')]), isNull);
@@ -256,7 +250,7 @@ void main() {
 
   testWidgets('More > Family tree finds nothing in a vault without family links', (tester) async {
     final empty = VaultIndex(notesByPath: const {}, backlinksByTarget: const {});
-    final board = await tester.runAsync(() => openFamilyTreeBoard(FamilyTreeHost(storage: storage, index: empty)));
+    final board = await tester.runAsync(() => openFamilyTreeBoard(storage, empty.notes));
     expect(board, isNull);
   });
 
@@ -402,7 +396,7 @@ void main() {
     await write(tester, broken);
     await open(tester, (await draw(tester)), Brightness.light);
     final state = tester.state(find.byType(Whiteboard)) as dynamic;
-    expect(state.family, isNotNull);
+    expect(state.drawing, isNotNull);
     expect(find.byTooltip('Whole tree'), findsOne);
     expect(find.byTooltip('Draw'), findsNothing);
   });

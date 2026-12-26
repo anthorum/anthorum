@@ -46,6 +46,13 @@ packages:
       relative: true
     source: path
     version: "0.1.0"
+  anthorum_family_tree:
+    dependency: "direct main"
+    description:
+      path: "packages/anthorum_family_tree"
+      relative: true
+    source: path
+    version: "0.1.0"
   anthorum_flashcards:
     dependency: "direct main"
     description:

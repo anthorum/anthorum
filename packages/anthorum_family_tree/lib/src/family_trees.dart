@@ -1,5 +1,5 @@
 /// The family trees of a vault: which one is up to date, drawing and saving
-/// it. The page that shows one is `familyTreeRoute` (widgets/entity_header).
+/// it. The app opens one as it opens every whiteboard.
 library;
 
 import 'dart:async';
@@ -7,40 +7,8 @@ import 'dart:convert';
 
 import 'package:anthorum_core/anthorum_core.dart';
 import 'package:crypto/crypto.dart';
-import 'package:flutter/widgets.dart';
 
 import 'package:anthorum_ui/diagnostics/app_log.dart';
-
-/// What the Family tree button needs; a header without it has no button.
-class FamilyTreeHost {
-  const FamilyTreeHost({
-    required this.storage,
-    required this.index,
-    this.deviceId = 'unknown',
-    this.onOpenBoard,
-    this.onOpenPath,
-    this.onAddPicture,
-    this.prefs,
-    this.onPrefs,
-  });
-  final VaultStorage storage;
-  final VaultIndex index;
-  final String deviceId;
-
-  /// Opens the saved board; the default pushes the whiteboard.
-  final void Function(BuildContext context, Board board)? onOpenBoard;
-
-  /// Opens the page of a person in the tree [board].
-  final void Function(Board board, String path)? onOpenPath;
-
-  /// Asks for a picture of the person and writes it on their page; gives its
-  /// path, or null when there is none.
-  final Future<String?> Function(NoteRef person)? onAddPicture;
-
-  /// See [Whiteboard.prefs]; read when the board opens.
-  final Map<String, String> Function()? prefs;
-  final ValueChanged<Map<String, String>>? onPrefs;
-}
 
 /// What a family tree shows, whatever its cards' places: its people and the
 /// lines between them. The pieces of a children's bar are left out, because
@@ -140,8 +108,11 @@ Future<List<Board>> _savedFamilyTrees(
 /// rearranged one stays, and the new drawing is saved next to it. When a saved
 /// tree holds more people than the new drawing, that tree is returned and
 /// nothing is written.
-Future<Board> createFamilyTreeBoard(FamilyTreeHost host, NoteRef person) async {
-  final storage = host.storage;
+Future<Board> createFamilyTreeBoard(
+  VaultStorage storage,
+  Iterable<NoteRef> notes,
+  NoteRef person,
+) async {
   final pack = '$ontologyDir/family.json';
   if (!await storage.exists(pack)) {
     await storage.createDirectory(ontologyDir);
@@ -152,7 +123,7 @@ Future<Board> createFamilyTreeBoard(FamilyTreeHost host, NoteRef person) async {
   }
   // Parents, adoptive parents, spouses and partners, until no new person
   // turns up.
-  final family = familyOf(person.id, host.index.notes);
+  final family = familyOf(person.id, notes);
   final drawn = familyBoard(family.people, extras: family.extras);
   // A drawing that finds fewer people than a saved tree of this person is
   // missing data (0.38.4 lost every spouse written as a bare id): open the
@@ -209,8 +180,10 @@ Future<Board> createFamilyTreeBoard(FamilyTreeHost host, NoteRef person) async {
 /// the person with the most family links ([createFamilyTreeBoard] draws every
 /// reachable relative, so any well-linked person gives the whole tree).
 /// Returns null when the vault has no person with family links.
-Future<Board?> openFamilyTreeBoard(FamilyTreeHost host) async {
-  final storage = host.storage;
+Future<Board?> openFamilyTreeBoard(
+  VaultStorage storage,
+  Iterable<NoteRef> notes,
+) async {
   if (await storage.exists('boards')) {
     final saved =
         [
@@ -230,10 +203,10 @@ Future<Board?> openFamilyTreeBoard(FamilyTreeHost host) async {
           .replaceFirst(RegExp(r'\.board\.json$'), '');
       final board = await _readTree(storage, id);
       if (board == null) continue;
-      final person = host.index.notes
+      final person = notes
           .where((n) => n.id == board.scopeEntity)
           .firstOrNull;
-      return person == null ? board : createFamilyTreeBoard(host, person);
+      return person == null ? board : createFamilyTreeBoard(storage, notes, person);
     }
   }
   // `[[id|Name]]` links, several to a value ("[[a]], [[b]]"), or bare ids and
@@ -253,7 +226,7 @@ Future<Board?> openFamilyTreeBoard(FamilyTreeHost host) async {
   }
 
   final people = [
-    for (final n in host.index.notes)
+    for (final n in notes)
       if (n.kind == 'person') n,
   ];
   final linked = [
@@ -263,7 +236,7 @@ Future<Board?> openFamilyTreeBoard(FamilyTreeHost host) async {
   // Bare words may name nobody ("unknown"): the first one with a relative.
   for (final person in linked.take(20)) {
     if (familyOf(person.note.id, people).people.length > 1) {
-      return createFamilyTreeBoard(host, person.note);
+      return createFamilyTreeBoard(storage, notes, person.note);
     }
   }
   return null;

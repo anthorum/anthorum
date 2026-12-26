@@ -944,19 +944,14 @@
         "USER_MANUAL.md#Family tree"
       ],
       "files": [
-        "lib/family_trees.dart",
-        "lib/widgets/family_life_lines.dart",
-        "lib/widgets/family_marks.dart",
-        "lib/widgets/family_table.dart",
-        "lib/widgets/family_tree_view.dart",
-        "lib/widgets/family_year_ruler.dart",
         "packages/anthorum_core/lib/src/diagram/family_cards.dart",
         "packages/anthorum_core/lib/src/diagram/family_layout.dart",
         "packages/anthorum_core/lib/src/diagram/family_life_lines.dart",
         "packages/anthorum_core/lib/src/diagram/family_notes.dart",
         "packages/anthorum_core/lib/src/diagram/family_pack.dart",
         "packages/anthorum_core/lib/src/diagram/family_table.dart",
-        "packages/anthorum_core/lib/src/diagram/family_view.dart"
+        "packages/anthorum_core/lib/src/diagram/family_view.dart",
+        "packages/anthorum_family_tree/"
       ]
     },
     "scan": {
@@ -1122,6 +1117,7 @@
       ],
       "files": [
         "lib/app_mobile/extension_lives.dart",
+        "lib/board_kinds.dart",
         "lib/extensions.dart",
         "lib/play_build.dart",
         "packages/anthorum_ui/lib/surfaces.dart",
@@ -1131,6 +1127,7 @@
         "packages/anthorum_core/lib/src/extension_registry.dart",
         "packages/anthorum_core/lib/src/extension_settings.dart",
         "registry/index.json",
+        "packages/anthorum_ui/lib/extension_boards.dart",
         "packages/anthorum_ui/lib/extension.dart",
         "tool/leave_out.py"
       ]

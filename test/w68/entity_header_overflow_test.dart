@@ -1,4 +1,3 @@
-import 'dart:io';
 
 import 'package:anthorum_ui/extension.dart';
 import 'package:anthorum_ui/surfaces.dart';
@@ -25,6 +24,11 @@ final event = const NoteRef(
 ).copyWith(date: '2026-11-12');
 
 final _loans = ExtensionLine(Surface.entityLoans, 'entity-loans', (_) async {});
+final _tree = ExtensionLine(
+  Surface.entityFamilyTree,
+  'entity-family-tree',
+  (_) async {},
+);
 
 void main() {
   Future<void> pumpHeader(
@@ -39,19 +43,14 @@ void main() {
           body: EntityHeader(
             note: note,
             onOpenUrl: onOpenUrl,
-            extensionActions: [(_loans, () {})],
+            extensionActions: [
+              (_loans, () {}),
+              if (note.kind == 'person') (_tree, () {}),
+            ],
             onOpenTimeline: () {},
             onOpenBoard: () {},
             onFillInfo: () {},
             onEditDetails: onEditDetails,
-            familyTree: FamilyTreeHost(
-              storage: LocalVaultStorage(Directory.systemTemp),
-              index: VaultIndex(
-                notesByPath: {person.path: person},
-                backlinksByTarget: const {},
-              ),
-              onOpenBoard: (_, _) {},
-            ),
           ),
         ),
       ),

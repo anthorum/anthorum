@@ -632,13 +632,3 @@ Future<void> showFamilyPath(
     ],
   ),
 );
-
-/// A family tree board as Family tree draws it: pinned to a person, only
-/// person cards and connector points. A tree that Family tree saved (its
-/// scope has `familyLinks`) stays one with another card on it: a pasted
-/// picture once turned such a tree into a plain whiteboard.
-bool isFamilyBoard(Board board) =>
-    board.scopeEntity != null &&
-    board.cards.any((c) => c.type == 'person') &&
-    (board.scopeExtra.containsKey('familyLinks') ||
-        board.cards.every((c) => c.type == 'person' || c.type == 'point'));

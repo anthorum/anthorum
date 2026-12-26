@@ -1,4 +1,5 @@
 import 'package:anthorum_digitisation/anthorum_digitisation.dart';
+import 'package:anthorum_family_tree/anthorum_family_tree.dart';
 import 'package:anthorum_flashcards/anthorum_flashcards.dart';
 import 'package:anthorum_news/anthorum_news.dart';
 import 'package:anthorum_openlabtwin/anthorum_openlabtwin.dart';
@@ -14,11 +15,12 @@ const appExtensions = <AppExtension>[
   NewsExtension(),
   FlashcardsExtension(),
   OpenLabTwinExtension(),
+  FamilyTreeExtension(),
 ];
 
 /// The ids that need a package. One that is not in [appExtensions] is not in
 /// this build, so the app does not offer it.
-const packagedExtensions = {'scan', 'news', 'flashcards', 'olt'};
+const packagedExtensions = {'scan', 'news', 'flashcards', 'olt', 'family'};
 
 /// The repo map, or nothing in a build without it. It is one part of Developer
 /// (`dev`), which stays in the app, so it is not in [packagedExtensions].

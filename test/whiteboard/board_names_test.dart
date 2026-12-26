@@ -127,7 +127,7 @@ void main() {
       expect(await png(card('person', extra)), isNot(person), reason: '$extra');
     }
     expect(await png(card('person'), {'sign': 'married'}), isNot(plain));
-  });
+  }, tags: 'extension');
 
   testWidgets('a preview in a note names the pages on the board', (
     tester,

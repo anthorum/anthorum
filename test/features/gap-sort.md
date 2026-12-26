@@ -72,13 +72,13 @@ Kinds: real_missing 94, other_wording 25, icon_only 21, elsewhere 20. Result: mi
 | family_tree | FTT-EDIT-PERSON | real_missing |  |  | missing |  |
 | family_tree | FTT-EMPTY | elsewhere | lib/app_mobile.dart:2983 |  | unframed |  |
 | family_tree | FTT-ERROR | real_missing |  |  | missing |  |
-| family_tree | FTT-FILTER-BORN | other_wording | lib/widgets/family_tree_view.dart:408 | 1931 – 2019 | gap closed |  |
+| family_tree | FTT-FILTER-BORN | other_wording | packages/anthorum_family_tree/lib/src/family_tree_view.dart:408 | 1931 – 2019 | gap closed |  |
 | family_tree | FTT-OPEN-PERSON | real_missing |  |  | missing |  |
 | family_tree | FTT-REMOVE | real_missing |  |  | missing |  |
 | family_tree | FTT-REMOVE-ASK | real_missing |  |  | missing |  |
 | family_tree | FTT-RENAME | real_missing |  |  | missing |  |
 | family_tree | FTT-SCOPE-TREE | other_wording |  |  | missing | no evidence line |
-| family_tree | FTT-VIEW-DATES | other_wording | lib/widgets/family_tree_view.dart:408 | Born | gap closed |  |
+| family_tree | FTT-VIEW-DATES | other_wording | packages/anthorum_family_tree/lib/src/family_tree_view.dart:408 | Born | gap closed |  |
 | family_tree | FTT-VIEW-DEATH | other_wording | lib/widgets/date_format.dart:20 | Died | gap closed |  |
 | graph | GRAPH-ADD-NOTE | real_missing |  |  | missing |  |
 | graph | GRAPH-EDIT-LINK | real_missing |  |  | missing |  |

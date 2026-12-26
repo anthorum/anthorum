@@ -69,7 +69,13 @@ class _HomeHost
   VaultStorage get storage => _s.vault!.storage;
 
   @override
+  VaultStorage get markedStorage => _s.vault!.markedStorage;
+
+  @override
   Iterable<NoteRef> get notes => _s.index?.notes ?? const [];
+
+  @override
+  bool get notesReady => _s.index != null;
 
   @override
   String get deviceId => _s.vaultRegistry?.deviceId ?? 'unknown';
@@ -876,6 +882,9 @@ class _HomeHost
 
   @override
   bool get vaultOpening => _s._vaultOpening;
+
+  @override
+  void openBoard(Board board) => _s._openBoardScreen(context, board);
 
   @override
   void openBoardScreen(BuildContext context, Board board) =>

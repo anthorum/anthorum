@@ -2,7 +2,7 @@
  "name": "Family tree table \u00b7 Light",
  "page": "Main pages",
  "mode": "light",
- "source": "lib/widgets/family_table.dart + lib/table/database_screen.dart",
+ "source": "packages/anthorum_family_tree/lib/src/family_table.dart + lib/table/database_screen.dart",
  "slot": 92,
  "top": [
   {

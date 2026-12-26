@@ -22,8 +22,8 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:anthorum_ui/ds/constants.dart';
-import 'package:anthorum/widgets/entity_header.dart';
-import 'package:anthorum/widgets/family_tree_view.dart';
+import 'package:anthorum_family_tree/src/family_trees.dart';
+import 'package:anthorum_family_tree/src/family_tree_view.dart';
 import 'package:anthorum/widgets/whiteboard.dart';
 import 'package:anthorum_core/anthorum_core.dart';
 
@@ -138,7 +138,8 @@ void main() {
 
   Future<Board> draw(WidgetTester tester) async => (await tester.runAsync(
     () => createFamilyTreeBoard(
-      FamilyTreeHost(storage: storage, index: index, onOpenBoard: (_, _) {}),
+      storage,
+      index.notes,
       index.notes.firstWhere((n) => n.id == 'ann'),
     ),
   ))!;
@@ -418,9 +419,9 @@ void main() {
     // "Reed Ann" is surname first, so the whole birth name shows.
     expect(find.text('born Vale Ann'), findsOneWidget);
     expect(find.text('* 1982'), findsOneWidget);
-    expect(find.byKey(const ValueKey('family-sex-ann')), findsOneWidget);
+    expect(find.byKey(const ValueKey('card-mark-ann')), findsOneWidget);
     await openAt(tester, 'sam');
-    expect(find.byKey(const ValueKey('family-adopted-sam')), findsOneWidget);
+    expect(find.byKey(const ValueKey('card-frame-sam')), findsOneWidget);
     await openAt(tester, 'may');
     expect(find.text('* 1931  † 2009'), findsOneWidget);
 
@@ -436,7 +437,7 @@ void main() {
     }
     expect(find.byKey(const Key('family-filters-reset')), findsNothing);
     expect(find.text('* 1931  † 2009'), findsNothing);
-    expect(find.byKey(const ValueKey('family-sex-may')), findsNothing);
+    expect(find.byKey(const ValueKey('card-mark-may')), findsNothing);
   });
 
   testWidgets('parts hidden on this device stay hidden', (tester) async {
@@ -462,8 +463,15 @@ void main() {
     );
     expect(ann.extra.containsKey('sex'), isFalse);
     expect(ann.extra['lines'], ['born Vale Ann', '* 1982']);
-    state.setFamilyCards(<FamilyCardPart>{FamilyCardPart.symbols});
+    await tester.tap(find.byKey(const Key('family-filters')));
     await settle(tester);
+    for (final part in ['symbols', 'dates', 'birthName']) {
+      final chip = find.byKey(ValueKey('family-cards-$part'));
+      await tester.ensureVisible(chip);
+      await settle(tester);
+      await tester.tap(chip);
+      await settle(tester);
+    }
     expect(kept, {'family.cards.hidden': 'dates,birthName'});
   });
 

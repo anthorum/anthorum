@@ -115,16 +115,6 @@ extension _HomePanes on _HomeScreenState {
     _redraw();
   }
 
-  FamilyTreeHost _familyTreeHost(Vault v, VaultIndex index) => FamilyTreeHost(
-    storage: v.markedStorage,
-    index: index,
-    deviceId: vaultRegistry?.deviceId ?? 'unknown',
-    onOpenPath: (board, path) => unawaited(_openFromBoard(board, path)),
-    onAddPicture: _addPersonPicture,
-    prefs: () => vaultRegistry?.shelfPrefs ?? const {},
-    onPrefs: _keepShelfPrefs,
-  );
-
   void _openBoardScreen(BuildContext context, Board board) {
     final v = vault;
     if (v == null) return;
@@ -147,10 +137,18 @@ extension _HomePanes on _HomeScreenState {
     // then keep showing that copy, whatever changes in the family.
     if (board.id.startsWith('family-') && isFamilyBoard(board)) {
       Navigator.of(context).push(
-        familyTreeRoute(
-          _familyTreeHost(v, boardIndex),
-          board,
-          imageResolver: _readAsset,
+        MaterialPageRoute<void>(
+          builder: (_) => Whiteboard(
+            board: board,
+            storage: v.markedStorage,
+            index: boardIndex,
+            deviceId: vaultRegistry?.deviceId ?? 'unknown',
+            imageResolver: _readAsset,
+            onOpenPath: (path) => unawaited(_openFromBoard(board, path)),
+            onAddPicture: _addPersonPicture,
+            prefs: vaultRegistry?.shelfPrefs ?? const {},
+            onPrefs: _keepShelfPrefs,
+          ),
         ),
       );
       return;
@@ -1150,12 +1148,6 @@ extension _HomePanes on _HomeScreenState {
                       : null,
                   columns: headerColumns,
                   lockedReason: headerLock,
-                  familyTree:
-                      v == null ||
-                          index == null ||
-                          !workspace.shows(Surface.entityFamilyTree)
-                      ? null
-                      : _familyTreeHost(v, index!),
                   onAddPicture: headerLock == null
                       ? () => _addPersonPicture(currentNote)
                       : null,
