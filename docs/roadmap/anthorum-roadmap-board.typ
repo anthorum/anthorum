@@ -4194,7 +4194,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
 #tylog.task(
   id: "FAST.62",
   text: "tool/ratchet.py counts places that compare a VaultIndex object or keep a value per index object: the index...",
-  status: "todo",
+  status: "done",
   tags: ("g11",),
 )
 
@@ -4229,7 +4229,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
 #tylog.task(
   id: "FAST.67",
   text: "A repair brings its test: tool/pr_notes.py asks a pull request that changes app code and no test for No...",
-  status: "todo",
+  status: "done",
   tags: ("g11",),
 )
 

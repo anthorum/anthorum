@@ -53,7 +53,7 @@ jobs:
       - name: No new import cycle, upward import or larger biggest library
         if: github.event_name == 'pull_request'
         run: python3 tool/cycles.py --base HEAD^1
-      - name: No new raw error on screen, swallowed error, direct write, bare client or print
+      - name: No new raw error on screen, swallowed error, direct write, bare client, print or stale index
         if: github.event_name == 'pull_request'
         run: python3 tool/ratchet.py --base HEAD^1
       - name: Nothing private in a public repository

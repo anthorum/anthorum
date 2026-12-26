@@ -14,8 +14,9 @@ Start: `python3 tool/brief.py [task id or words]` prints the goals in progress, 
 CI runs `python3 tool/pr_notes.py --base <ref>` on each pull request; run it before a push.
 - An app change needs a line in `CHANGELOG.md`, or `No user change: <reason>`.
 - A changed file that a guide describes needs that guide, or `Guide unchanged: <reason>`.
+- Changed Dart or Rust code of the app needs a changed test, or `No test: <reason>`. A repair's test fails without the repair.
 - A new code file needs its line in `design/features.json` (`files` of one feature).
-- Either reason line goes in the pull request's description or a commit message.
+- A reason line goes in the pull request's description or a commit message.
 
 ## Workers: save this session's tokens
 
@@ -47,7 +48,7 @@ The vault board "Anthorum roadmap board" lists all planned work; `docs/plans/act
 - Screen, sheet or dialog: the same change updates its frame (light and dark, `design/figcraft/specs/`), `design/screens.json`, its test and `design/screen_inventory.json`. Never save the `.figcraft` file from a worktree; commit `build.py audit --queue` output.
 - Any UI: read `docs/design-system.md` first; new persona findings fail CI (`tool/persona_audit/README.md`).
 - A text with "board" or "review" in a new place: another word, or a rule in `tool/glossary.json` (`python3 tool/glossary.py`).
-- Something that can fail in a screen: `guarded` (a button), `LoadView` (something that loads), `withProgress` (long work), `UnsavedGuard` (typed values), `limitedClient` (network). CI fails when a pull request adds a raw error on screen, a swallowed error, a direct file write, a bare `HttpClient` or a `print` (`python3 tool/ratchet.py`, `docs/design-system.md` → When something can fail).
+- Something that can fail in a screen: `guarded` (a button), `LoadView` (something that loads), `withProgress` (long work), `UnsavedGuard` (typed values), `limitedClient` (network). CI fails when a pull request adds a raw error on screen, a swallowed error, a direct file write, a bare `HttpClient`, a `print` or a comparison of the index object (it changes in place: `index.view`, `viewsRevision`) (`python3 tool/ratchet.py`, `docs/design-system.md` → When something can fail).
 - A list of content (files, notes, people, tasks) is a `ContentList` (`packages/anthorum_ui/lib/table/content_list.dart`), never its own list.
 - Startup, indexing, editor layout, sync, release tooling: read `CONTEXT.md`, Engineering rules.
 - Machines, releases, cloud work log: read `docs/dev/facts.md` (check a fact before you use it).
