@@ -27,7 +27,7 @@ their history is in the commit log and the GitHub release notes.
 ### Fixed
 
 - Sync: "Keep both" on a conflict of a long page (over about 2,000 lines) no longer writes nearly the whole page twice, and the screen shows the changed lines instead of two big blocks.
-- Encrypted backup: pages with long names (over 100 bytes with the folder, about 45 Cyrillic letters) are kept. Before, their names were cut or the restore missed them without a word. Make a new backup after this update; restoring says when files are missing.
+- Encrypted backup: pages with long names (over 100 bytes with the folder, about 45 Cyrillic letters) are kept. Before, a restore lost them and often everything after the first one, without a word. Backups made earlier stay damaged: make a new one after this update. Restoring from Settings works again (it always said "Could not restore the backup") and says when files are missing.
 - Settings > Calendars: a calendar you just added stays in the list when you leave the page and open it again, and adding another no longer removes it.
 - Tables: adding or removing a link keeps the words behind the other links, such as a partner's marriage and divorce dates.
 - Reviews from readers whose names are in Cyrillic or another alphabet no longer replace each other. The next review of such a reader goes into a new folder; the old one stays.

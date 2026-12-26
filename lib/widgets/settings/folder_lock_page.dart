@@ -5,6 +5,7 @@ import 'package:anthorum_core/anthorum_core.dart'
     show
         AgeNoMatch,
         AppPaths,
+        DamagedBackup,
         restoreEncryptedBackup,
         writeEncryptedBackup,
         writeHomePointer;
@@ -140,9 +141,7 @@ class _FolderLockPageState extends State<FolderLockPage> {
     }
     final output = path;
     await _run('make the backup', () async {
-      final count = await Isolate.run(
-        () => writeEncryptedBackup(folder, output, password),
-      );
+      final count = await _backupApart(folder, output, password);
       return 'Backup saved: $count files in $output';
     });
   }
@@ -175,9 +174,7 @@ class _FolderLockPageState extends State<FolderLockPage> {
       if (password == null) return;
       setState(() => _busy = true);
       try {
-        final count = await Isolate.run(
-          () => restoreEncryptedBackup(backup, into, password),
-        );
+        final count = await _restoreApart(backup, into, password);
         if (!mounted) return;
         setState(() => _busy = false);
         final use = await showConfirmDialog(
@@ -195,6 +192,12 @@ class _FolderLockPageState extends State<FolderLockPage> {
         return;
       } on AgeNoMatch {
         wrong = true;
+      } on DamagedBackup catch (error) {
+        if (mounted) {
+          // Long enough to read where the files are.
+          showSnack(context, '$error', duration: const Duration(minutes: 1));
+        }
+        return;
       } catch (error, stack) {
         if (mounted) {
           showError(
@@ -255,3 +258,12 @@ class _FolderLockPageState extends State<FolderLockPage> {
     );
   }
 }
+
+// Top level, so that the isolate gets only the three texts: a closure made
+// inside the page took the page along, and no backup could be restored.
+
+Future<int> _backupApart(String folder, String output, String password) =>
+    Isolate.run(() => writeEncryptedBackup(folder, output, password));
+
+Future<int> _restoreApart(String backup, String target, String password) =>
+    Isolate.run(() => restoreEncryptedBackup(backup, target, password));
