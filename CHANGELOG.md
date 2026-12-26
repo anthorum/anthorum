@@ -31,6 +31,7 @@ their history is in the commit log and the GitHub release notes.
 - A table opened while notes are still being indexed fills when that ends, instead of staying at 0.
 - After switching vaults on a computer the second vault gets its topics grouped too, and shows nothing of the first.
 - Sync messages about a paired device no longer speak of Nextcloud.
+- A paired device in the same home shows "on this network" also when both use public IPv6 addresses; it showed "direct" before.
 - A news bot's decision list that was cut off by a crash takes new decisions again.
 - `anthorum dedupe --apply` no longer throws away what you wrote: imported articles are removed only when their text is the same, a second page of a day keeps its tags, properties and the text above its title, and every changed page is copied to the app's backup folder first. Like `migrate-mentions --apply`, it asks you to quit Anthorum first.
 - `anthorum share-build` refuses `--recipient` and `--passphrase` for a share that is set to go without a password, and both together. `--passphrase -` reads the passphrase from standard input.
