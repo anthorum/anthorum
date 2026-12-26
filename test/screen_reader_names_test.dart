@@ -1,7 +1,7 @@
 import 'dart:io';
 import 'dart:math';
 
-import 'package:anthorum/atlas.dart';
+import 'package:anthorum_ui/atlas.dart';
 import 'package:anthorum/models.dart';
 import 'package:anthorum/rich_editor.dart';
 import 'package:anthorum/widgets/atlas_bar.dart';
