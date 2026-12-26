@@ -49,6 +49,7 @@ their history is in the commit log and the GitHub release notes.
 - Devices: while a big file is on its way, the page names that file, not a small one that is done. A removed device is no longer counted as online.
 - Android: when a shared file can't be read, the text shared with it still arrives. Many big screenshots taken in the same second are all sent.
 - Importing a Logseq or Obsidian vault: a `#tag` in the text becomes a tag. Pages with the same name and text in two folders are both imported. The report counts right: files that were here already are not "left out", a second import of the same files says "Unchanged", and a link counts as having a page only when it really finds one.
+- News desk: a choice that could not be sent says so in the record, and closing or leaving a record with a correction you have not saved asks first.
 - A whiteboard removed while its last change is still being saved stays removed, and Undo and Older versions have that last change.
 - A search database that is damaged somewhere in the middle is made anew at the next start. Before, only one that could not be opened was.
 - `anthorum dedupe`: pages it leaves for you to merge keep their ID. Before, the next index gave one of them a new one.

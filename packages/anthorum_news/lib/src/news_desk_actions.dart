@@ -9,6 +9,7 @@ import 'package:anthorum_ui/ds/app_icons.dart';
 import 'package:anthorum_ui/ds/constants.dart';
 import 'package:anthorum_ui/ds/library_toolbar.dart';
 import 'package:anthorum_ui/ds/snack.dart';
+import 'package:anthorum_ui/error_text.dart';
 
 /// News desk decisions in a record's peek (contract:
 /// docs/modules/workers/news-desk.md). The record belongs to the
@@ -89,8 +90,26 @@ class _NewsDeskActionsState extends State<NewsDeskActions> {
   /// The correction being typed; null when not editing.
   TextEditingController? _editing;
 
+  /// The text the correction started from.
+  String _editedFrom = '';
+
+  /// Why the last decision was not sent, shown here: a snack is under the sheet.
+  String? _notSent;
+
+  /// The peek's list of what is typed and not saved.
+  Set<bool Function()>? _unsaved;
+
+  bool _typed() => _editing != null && _editing!.text != _editedFrom;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _unsaved = RecordPeekScope.unsavedOf(context)?..add(_typed);
+  }
+
   @override
   void dispose() {
+    _unsaved?.remove(_typed);
     _editing?.dispose();
     super.dispose();
   }
@@ -153,7 +172,10 @@ class _NewsDeskActionsState extends State<NewsDeskActions> {
     String? then,
   ]) async {
     if (_busy) return;
-    setState(() => _busy = true);
+    setState(() {
+      _busy = true;
+      _notSent = null;
+    });
     try {
       final decision = await writeNewsDecision(
         widget.storage,
@@ -177,13 +199,9 @@ class _NewsDeskActionsState extends State<NewsDeskActions> {
       });
       showSnack(context, 'Sent to ${widget.owner}');
     } on Object catch (error, stack) {
+      AppLog.instance?.record('send this', error, stack);
       if (mounted) {
-        showError(
-          ScaffoldMessenger.of(context),
-          'send this',
-          error,
-          stack: stack,
-        );
+        setState(() => _notSent = errorText(error, doing: 'send this'));
       }
     } finally {
       if (mounted) setState(() => _busy = false);
@@ -274,8 +292,10 @@ class _NewsDeskActionsState extends State<NewsDeskActions> {
     label: const Text('Undo'),
   );
 
-  void _startEditing() =>
-      setState(() => _editing = TextEditingController(text: _draftBody));
+  void _startEditing() => setState(() {
+    _editedFrom = _draftBody;
+    _editing = TextEditingController(text: _draftBody);
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -319,6 +339,7 @@ class _NewsDeskActionsState extends State<NewsDeskActions> {
                 ),
               ],
             ),
+          if (_notSent case final line?) Text(line),
           if (_editing == null) ...children,
         ],
       ),
