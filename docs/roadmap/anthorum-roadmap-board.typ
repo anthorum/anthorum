@@ -3592,7 +3592,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
 #tylog.task(
   id: "FZ.4",
   text: "The home screen object loses one flow at a time to controllers with a narrow interface, under the import...",
-  status: "todo",
+  status: "done",
   tags: ("g11",),
 )
 
