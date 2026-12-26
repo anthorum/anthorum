@@ -61,7 +61,7 @@ void main() {
       await _io(tester);
     }
     final horizontal = find.byWidgetPredicate(
-      (w) => w is SingleChildScrollView && w.scrollDirection == Axis.horizontal,
+      (w) => w is ListView && w.scrollDirection == Axis.horizontal,
     );
     double offset() => tester
         .state<ScrollableState>(

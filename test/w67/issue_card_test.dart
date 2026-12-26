@@ -38,6 +38,10 @@ Future<void> _board(
   );
   if (dir == null) throw StateError('No temp directory');
   addTearDown(() => deleteTempDir(dir));
+  // Room for all the columns: one out of view is not built.
+  tester.view.physicalSize = const Size(1600, 900);
+  tester.view.devicePixelRatio = 1;
+  addTearDown(tester.view.reset);
   final vault = Vault(dir);
   final index = VaultIndex(
     notesByPath: {
