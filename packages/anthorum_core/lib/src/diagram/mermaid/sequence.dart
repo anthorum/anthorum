@@ -8,13 +8,9 @@ import 'text.dart';
 
 /// Label text as Mermaid shows it: without its quotes, with `<br>` and `\n` as
 /// line breaks and `#quot;`-style codes as their characters.
-String sequenceMermaidText(String raw) {
-  var text = raw.trim();
-  if (text.length >= 2 && text.startsWith('"') && text.endsWith('"')) {
-    text = text.substring(1, text.length - 1);
-  }
-  return mermaidDecode(text).split('\n').map((line) => line.trim()).join('\n');
-}
+String sequenceMermaidText(String raw) => mermaidDecode(
+  mermaidUnquote(raw),
+).split('\n').map((line) => line.trim()).join('\n');
 
 /// A trailing `;`, but not the one that closes a `#59;` code.
 final sequenceTrailingSemicolon = RegExp(r'(?<!#\w{1,8});$');

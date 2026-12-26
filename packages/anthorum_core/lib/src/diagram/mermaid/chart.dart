@@ -17,11 +17,9 @@ const _palette = [
 ];
 
 String _label(String value) {
-  var s = value.trim();
-  if (s.startsWith('"') && s.endsWith('"') && s.length >= 2) {
-    s = s.substring(1, s.length - 1).replaceAll(r'\"', '"');
-  }
-  return mermaidDecode(s);
+  final bare = mermaidUnquote(value);
+  final quoted = bare.length < value.trim().length;
+  return mermaidDecode(quoted ? bare.replaceAll(r'\"', '"') : bare);
 }
 
 String _n(num v) => v.toStringAsFixed(5);

@@ -41,7 +41,7 @@ MermaidNode? parseFlowNode(String token) {
         rest.length < open.length + close.length) {
       continue;
     }
-    var label = rest.substring(open.length, rest.length - close.length).trim();
+    final label = rest.substring(open.length, rest.length - close.length).trim();
     var quoted = false;
     for (final char in label.split('')) {
       if (char == '"') {
@@ -50,10 +50,7 @@ MermaidNode? parseFlowNode(String token) {
         return null;
       }
     }
-    if (label.length >= 2 && label.startsWith('"') && label.endsWith('"')) {
-      label = label.substring(1, label.length - 1);
-    }
-    return MermaidNode(id, label, shape: shape);
+    return MermaidNode(id, mermaidUnquote(label), shape: shape);
   }
   return null;
 }
@@ -425,22 +422,15 @@ MermaidDiagram parseFlowchart(String text) {
 /// `id`, `id[Title]`, `id ["Title"]`, `"Title"` or `Title with spaces`
 /// (the last two get [autoId], as in Mermaid). Null when it is not one.
 (String, String)? _subgraphHeader(String rest, String Function() autoId) {
-  String unquote(String text) {
-    final t = text.trim();
-    return t.length >= 2 && t.startsWith('"') && t.endsWith('"')
-        ? t.substring(1, t.length - 1).trim()
-        : t;
-  }
-
   if (rest.isEmpty) return null;
   final titled = RegExp(r'^([A-Za-z0-9_-]+)\s*\[(.*)\]$').firstMatch(rest);
   if (titled != null) {
-    final title = unquote(titled.group(2)!);
+    final title = mermaidUnquote(titled.group(2)!).trim();
     return (titled.group(1)!, title.isEmpty ? titled.group(1)! : title);
   }
   if (RegExp(r'^[A-Za-z0-9_-]+$').hasMatch(rest)) return (rest, rest);
   if (RegExp(r'[\[\](){}]').hasMatch(rest)) return null;
-  final title = unquote(rest);
+  final title = mermaidUnquote(rest).trim();
   if (title.isEmpty) return null;
   return (autoId(), title);
 }
