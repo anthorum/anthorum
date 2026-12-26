@@ -53,6 +53,9 @@
       "Tip": "editor",
       "Warning": "editor"
     },
+    "lib/rich_editor/document_model.dart": {
+      "Special block (code)": "editor"
+    },
     "lib/rich_editor/editor_choices.dart": {
       "Attachment": "editor",
       "Audio": "editor",
@@ -71,7 +74,6 @@
       "Part of…": "editor",
       "Report": "editor",
       "Save links as articles": "editor",
-      "Special block (code)": "editor",
       "Strikethrough": "editor",
       "Table": "editor",
       "Tag": "editor",
