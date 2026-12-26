@@ -539,10 +539,8 @@ class _AnthorumRichEditorState extends State<AnthorumRichEditor>
     // The date field of a task undoes its own words.
     if (node != focusNode ||
         event is! KeyDownEvent ||
-        event.logicalKey != LogicalKeyboardKey.keyZ) {
-      return KeyEventResult.ignored;
-    }
-    if (!keyboard.isControlPressed && !keyboard.isMetaPressed) {
+        event.logicalKey != LogicalKeyboardKey.keyZ ||
+        !keyboard.isControlPressed && !keyboard.isMetaPressed) {
       return KeyEventResult.ignored;
     }
     keyboard.isShiftPressed
@@ -869,7 +867,9 @@ class _AnthorumRichEditorState extends State<AnthorumRichEditor>
     widget.controller.onAutocompleteEnter = null;
     _dateInput.dispose();
     _dateFocus.dispose();
-    focusNode.onKeyEvent = null;
+    // The next page's editor may have the same focus node already: its keys
+    // stay.
+    if (focusNode.onKeyEvent == _handleKey) focusNode.onKeyEvent = null;
     if (widget.focusNode == null) focusNode.dispose();
     super.dispose();
   }
