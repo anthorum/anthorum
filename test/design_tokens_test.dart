@@ -314,11 +314,21 @@ void main() {
   test('every design-system component is exported and documented', () {
     final barrel = sources['lib/ds/ds.dart']!;
     final reference = File('docs/design-system.md').readAsStringSync();
+    // Shared helpers in lib/ds that are no part of the design system: the
+    // generated tokens (constants.dart is their door) and four app pieces.
+    const helpers = {
+      'debounced_search_paths.dart',
+      'kept_picture.dart',
+      'note_picker_sheet.dart',
+      'remove_asks.dart',
+      'tokens.g.dart',
+    };
     for (final path in sources.keys.where(
       (p) => p.startsWith('lib/ds/') && !isFile(p, 'ds.dart'),
     )) {
       final file = path.split('/').last;
-      expect(barrel, contains("export '$file';"), reason: path);
+      if (helpers.contains(file)) continue;
+      expect(barrel, contains("export '$file'"), reason: path);
       // Public classes only; a private State is part of its widget.
       for (final match in RegExp(
         r'^class ([A-Z]\w*) extends',

@@ -154,7 +154,7 @@ message: it goes to the app log and behind a Details button.
 | A button that writes, sends or opens | `guarded(context, 'save the note', () => ...)` (`lib/ds/guarded.dart`). `false` from the action counts as failed. |
 | A failure caught by hand | `showError(ScaffoldMessenger.of(context), 'save the note', error, stack: stack)`; `errorText` (`lib/error_text.dart`) for a line that is not a snack |
 | Something that loads | `LoadView` (`lib/ds/load_view.dart`): spinner, content, or `AppEmptyState.error` with Try again. Not a `FutureBuilder`. |
-| Long work nobody may leave | `withProgress(context, 'Importing vault', (progress) => ...)` (`lib/ds/progress_dialog.dart`): Back does not close it |
+| Long work nobody may leave | `withProgress(context, 'Importing vault', (progress) => ...)` (`lib/ds/progress_dialog.dart`), the action reports steps through a `WorkProgress`: Back does not close it |
 | A file outside the vault | `writeFileAtomic` (`anthorum_core`, `storage.dart`): the old file or the new one, never half. `ownerOnly: true` for secrets, `writeFileAtomicSync` where the app may be gone the next moment. Inside a vault: `VaultStorage`. |
 | A settings file in the vault | `readSettingsMap`, `readSettingsJson` or `readMounts` before a save: a damaged file throws `UnreadableSettings` and is never saved over |
 | Typed values that Back would lose | `UnsavedGuard` (`lib/ds/unsaved_guard.dart`): saves first, or asks. Open a guarded sheet with `enableDrag: false`. |
