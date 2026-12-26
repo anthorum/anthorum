@@ -296,7 +296,7 @@ class _InlineImageState extends State<_InlineImage> {
         if (snapshot.connectionState != ConnectionState.done) {
           return Semantics(
             label: 'Image',
-            child: const LoadingIndicator(size: 18, strokeWidth: 2),
+            child: const LoadingIndicator(size: kIconDense, strokeWidth: 2),
           );
         }
         final data = snapshot.data;
