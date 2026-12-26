@@ -91,6 +91,7 @@ their history is in the commit log and the GitHub release notes.
 - Arduino library: `millis()` can be added as it is, and a number that is too long is refused instead of cut.
 - Graph: a deleted saved view has Undo, and tags that name no topic (journal, inbox, a number) are no longer hubs.
 - Settings > Extensions says when the installed packs could not be read or the update check failed, and Allow editing comes back by itself after a moment without a network.
+- Vaults: when the list of vaults cannot be read, the first start now opens the default folder at once and says how to add your other vaults again.
 - Errors of extensions, GitHub sources, repo maps and OpenLabTwin are said in plain words.
 - An issue sent to GitHub no longer names the page it came from.
 - A GitHub source says how many files over 20 MB it left out.
