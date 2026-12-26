@@ -1553,6 +1553,16 @@ class WorkspaceController extends ChangeNotifier {
     return changed;
   }
 
+  /// Indexes again, for a failed index and for "Try again" on pages that are
+  /// kept from the engine.
+  Future<void> readAgain(List<PkmsProblem> problems) async {
+    await vault?.retryPageReads([
+      for (final problem in problems)
+        if (problem.code == 'metadata-query-skipped') problem.subject,
+    ]);
+    await refreshIndex(always: true);
+  }
+
   /// [always] runs the scan even when the editor-revision guard says nothing
   /// was saved — for vault mutations the editor never sees (imports, deletes,
   /// bulk repairs). It does *not* disable the mtime+size scan cache: an
