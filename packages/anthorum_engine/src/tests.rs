@@ -29,7 +29,10 @@ mod tempdir {
             // The clock alone gives two tests at once the same folder.
             static NEXT: std::sync::atomic::AtomicU32 = std::sync::atomic::AtomicU32::new(0);
             let n = NEXT.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
-            let n = format!("{}_{n}", std::time::UNIX_EPOCH.elapsed().unwrap().as_nanos());
+            let n = format!(
+                "{}_{n}",
+                std::time::UNIX_EPOCH.elapsed().unwrap().as_nanos()
+            );
             let path =
                 std::env::temp_dir().join(format!("anthorum_engine_{n}_{}", std::process::id()));
             std::fs::create_dir_all(&path).unwrap();
@@ -383,10 +386,16 @@ fn a_vault_with_the_old_marker_folder_is_a_vault() {
 #[test]
 fn a_home_folder_is_no_vault() {
     for dir in ["/", "/Users", "/Users/sam", "/home", "/home/sam"] {
-        assert!(thumbnail::is_home_or_above(std::path::Path::new(dir)), "{dir}");
+        assert!(
+            thumbnail::is_home_or_above(std::path::Path::new(dir)),
+            "{dir}"
+        );
     }
     for dir in ["/Users/sam/Notes", "/data", "/home/sam/a/b", "notes", ""] {
-        assert!(!thumbnail::is_home_or_above(std::path::Path::new(dir)), "{dir}");
+        assert!(
+            !thumbnail::is_home_or_above(std::path::Path::new(dir)),
+            "{dir}"
+        );
     }
 }
 
@@ -394,8 +403,13 @@ fn a_home_folder_is_no_vault() {
 #[test]
 fn a_thumbnail_reads_only_what_a_note_may() {
     let (_, outside) = engine_with(&[("secret.txt", "secret")]);
-    let (_, dir) = engine_with(&[("_system/x", ""), (".hidden/key.txt", "key"), ("a.txt", "fine")]);
-    let link = |to: std::path::PathBuf, name| std::os::unix::fs::symlink(to, dir.0.join(name)).unwrap();
+    let (_, dir) = engine_with(&[
+        ("_system/x", ""),
+        (".hidden/key.txt", "key"),
+        ("a.txt", "fine"),
+    ]);
+    let link =
+        |to: std::path::PathBuf, name| std::os::unix::fs::symlink(to, dir.0.join(name)).unwrap();
     link(outside.0.join("secret.txt"), "out.txt");
     link(dir.0.join(".hidden/key.txt"), "key.txt");
     link("/dev/zero".into(), "zero.txt");

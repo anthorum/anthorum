@@ -119,7 +119,10 @@ impl EngineFiles {
 /// counts. The macOS preview has the same rule (`read_inside` in
 /// packages/typst_flutter/rust/src/quicklook_ffi.rs).
 fn confined(root: &FsRoot, id: FileId) -> FileResult<()> {
-    let hidden = |p: &Path| p.components().any(|c| c.as_os_str().to_string_lossy().starts_with('.'));
+    let hidden = |p: &Path| {
+        p.components()
+            .any(|c| c.as_os_str().to_string_lossy().starts_with('.'))
+    };
     let written = Path::new(id.vpath().get_without_slash());
     let path = root.resolve(id.vpath())?;
     let real = |p: &Path| std::fs::canonicalize(p).map_err(|e| FileError::from_io(e, p));
