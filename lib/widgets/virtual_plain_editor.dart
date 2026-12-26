@@ -6,6 +6,27 @@ import 'package:material_ui/material_ui.dart';
 import '../live/live_text.dart' show mergedText, movedValue;
 import 'package:anthorum_ui/ds/constants.dart';
 
+/// [after] with the caret where it differs from [before]. The page reads a new
+/// line at the caret, so one at the end of the text put every Enter there.
+TextEditingValue editedValue(String before, String after) {
+  final shortest = min(before.length, after.length);
+  var start = 0;
+  while (start < shortest &&
+      before.codeUnitAt(start) == after.codeUnitAt(start)) {
+    start++;
+  }
+  var end = 0;
+  while (end < shortest - start &&
+      before.codeUnitAt(before.length - 1 - end) ==
+          after.codeUnitAt(after.length - 1 - end)) {
+    end++;
+  }
+  return TextEditingValue(
+    text: after,
+    selection: TextSelection.collapsed(offset: after.length - end),
+  );
+}
+
 /// Plain-note editor that keeps only visible rows in the render tree.
 ///
 /// The controllers are cheap model state; the lazy sliver list is the important
@@ -99,6 +120,13 @@ class VirtualPlainEditorState extends State<VirtualPlainEditor> {
   /// [flush] first.
   void takeSource(String source) {
     if (source == _source) return;
+    _show(source);
+    _undo.clear();
+    _redo.clear();
+    widget.onHistoryChanged?.call();
+  }
+
+  void _show(String source) {
     final next = source.split('\n');
     final old = _controllers;
     final shortest = min(old.length, next.length);
@@ -124,15 +152,12 @@ class VirtualPlainEditorState extends State<VirtualPlainEditor> {
     setState(() {
       _source = source;
       _controllers = kept;
-      _undo.clear();
-      _redo.clear();
     });
     WidgetsBinding.instance.addPostFrameCallback((_) {
       for (final controller in gone) {
         controller.dispose();
       }
     });
-    widget.onHistoryChanged?.call();
   }
 
   String _readSource() =>
@@ -163,10 +188,7 @@ class VirtualPlainEditorState extends State<VirtualPlainEditor> {
   }
 
   void _restore(String source) {
-    setState(() {
-      _source = source;
-      _replaceControllers(source);
-    });
+    _show(source);
     _emitTimer?.cancel();
     _emitPending = false;
     widget.onChanged(source);

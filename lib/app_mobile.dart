@@ -3529,9 +3529,9 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
           source: richController.text,
           onChanged: (visibleText) {
             if (!identical(vault, v) || note != current) return;
-            richController.value = TextEditingValue(
-              text: visibleText,
-              selection: TextSelection.collapsed(offset: visibleText.length),
+            richController.value = editedValue(
+              richController.text,
+              visibleText,
             );
           },
         );
