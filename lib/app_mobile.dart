@@ -2009,7 +2009,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   void _maybeSnackNewSyncTrouble() {
     final error = syncError;
     if (error != null && error != _lastSnackedSyncError) {
-      showSnack(context, 'Sync failed: $error');
+      showSnack(context, syncErrorNotice(error));
     }
     _lastSnackedSyncError = error;
 

@@ -382,19 +382,29 @@ extension _WorkspaceNoteIo on WorkspaceController {
     } catch (_) {
       return;
     }
+    final waiting = <String>{};
     for (final (file, page) in await _unsaved!.left(vaultId)) {
       if (!identical(vault, opened)) return;
       final (:path, :text, :known) = page;
-      final healed = selfHealAutoEntities(text);
-      final disk = await opened.storage.exists(path)
-          ? await opened.storage.readText(path)
-          : null;
-      if (disk == null ||
-          !{text, healed, withAnthorumImport(path, healed)}.contains(disk)) {
-        _knownOnDisk[path] = {...known};
-        await _persistNote(opened, path, text, keepForeign: true);
+      try {
+        final healed = selfHealAutoEntities(text);
+        final disk = await opened.storage.exists(path)
+            ? await opened.storage.readText(path)
+            : null;
+        if (disk == null ||
+            !{text, healed, withAnthorumImport(path, healed)}.contains(disk)) {
+          _knownOnDisk[path] = {...known};
+          await _persistNote(opened, path, text, keepForeign: true);
+        }
+        await file.delete();
+      } on Object catch (error) {
+        // This page waits, with its file; the others are still written.
+        waiting.add(path);
+        debugPrint('Kept text of $path waits: $error');
       }
-      await file.delete();
+    }
+    if (identical(vault, opened) && waiting.isNotEmpty) {
+      syncError = keptTextWaiting(waiting);
     }
   }
 

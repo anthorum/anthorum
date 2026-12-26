@@ -50,6 +50,7 @@ their history is in the commit log and the GitHub release notes.
 - `anthorum share-build` refuses `--recipient` and `--passphrase` for a share that is set to go without a password, and both together. `--passphrase -` reads the passphrase from standard input.
 - One damaged page no longer stops search, reading, memory and writing for connected agents; the answer names the page.
 - When an agent starts the clock of a new task, the running task is stopped only after the new one is saved.
+- At start, a page that cannot be written yet no longer holds back the text kept for other pages; a message names the page that waits.
 - `anthorum preview` follows changes in a project that lies in a hidden folder.
 - Connected agents get answers faster in a big vault: pages that did not change are not read again for each question.
 - A page that never finishes compiling no longer hangs the health report, `anthorum export` or `repair-merges`; it is stopped after a minute and named.
