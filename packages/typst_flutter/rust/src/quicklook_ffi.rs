@@ -142,7 +142,7 @@ fn compile_note(
 }
 
 /// The bytes of `path` inside `root`; None when it is missing, hidden, or a
-/// link that leads out of the vault.
+/// link that leads to a hidden file or out of the vault.
 fn read_inside(root: &Path, path: &str, left: &mut u64) -> Result<Option<Vec<u8>>, String> {
     if path.split('/').any(|part| part.is_empty() || part.starts_with('.')) {
         return Ok(None);
@@ -153,7 +153,9 @@ fn read_inside(root: &Path, path: &str, left: &mut u64) -> Result<Option<Vec<u8>
     let Some(size) = file.metadata().ok().filter(|m| m.is_file()).map(|m| m.len()) else {
         return Ok(None);
     };
-    if !file.starts_with(&root) {
+    // Where a link leads counts, not how it is called.
+    let hidden = |p: &Path| p.components().any(|c| c.as_os_str().to_string_lossy().starts_with('.'));
+    if file.strip_prefix(&root).map_or(true, hidden) {
         return Ok(None);
     }
     *left = left
@@ -255,8 +257,9 @@ mod tests {
         let outside = vault("outside", &[("secret.txt", "secret")]);
         let vault = vault("inside", &[(".anthorum/key.txt", "key"), ("a.txt", "fine")]);
         std::os::unix::fs::symlink(outside.0.join("secret.txt"), vault.0.join("link.txt")).unwrap();
+        std::os::unix::fs::symlink(vault.0.join(".anthorum/key.txt"), vault.0.join("key.txt")).unwrap();
         compile(&vault, "#read(\"a.txt\")", &[]).unwrap();
-        for path in ["link.txt", ".anthorum/key.txt", "../secret.txt"] {
+        for path in ["link.txt", "key.txt", ".anthorum/key.txt", "../secret.txt"] {
             assert!(compile(&vault, &format!("#read(\"{path}\")"), &[]).is_err(), "{path}");
         }
     }

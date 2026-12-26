@@ -6,7 +6,7 @@
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 
-use typst::diag::{FileResult, PackageError};
+use typst::diag::{FileError, FileResult, PackageError};
 use typst::foundations::{Bytes, Datetime, Duration};
 use typst::syntax::package::PackageSpec;
 use typst::syntax::{FileId, RootedPath, Source, VirtualPath, VirtualRoot};
@@ -42,6 +42,9 @@ pub struct PackageOptions {
     pub paths: Vec<PathBuf>,
     /// Never download: a package not found locally is an error.
     pub offline: bool,
+    /// Only plain, visible files inside the root are read (thumbnails, which
+    /// the system makes by itself).
+    pub confined: bool,
 }
 
 /// Project files from the vault; packages from, in order: the vault's
@@ -55,6 +58,7 @@ pub struct EngineFiles {
     local: Vec<FsPackages>,
     system: SystemPackages,
     offline: bool,
+    confined: bool,
 }
 
 impl EngineFiles {
@@ -71,6 +75,7 @@ impl EngineFiles {
                 env!("CARGO_PKG_VERSION")
             ))),
             offline: options.offline,
+            confined: options.confined,
         }
     }
 
@@ -110,9 +115,31 @@ impl EngineFiles {
     }
 }
 
+/// Refuses all but a plain, visible file inside [root]; where a link leads
+/// counts. The macOS preview has the same rule (`read_inside` in
+/// packages/typst_flutter/rust/src/quicklook_ffi.rs).
+fn confined(root: &FsRoot, id: FileId) -> FileResult<()> {
+    let hidden = |p: &Path| {
+        p.components()
+            .any(|c| c.as_os_str().to_string_lossy().starts_with('.'))
+    };
+    let written = Path::new(id.vpath().get_without_slash());
+    let path = root.resolve(id.vpath())?;
+    let real = |p: &Path| std::fs::canonicalize(p).map_err(|e| FileError::from_io(e, p));
+    let (file, base) = (real(&path)?, real(root.path())?);
+    if hidden(written) || file.strip_prefix(&base).map_or(true, hidden) || !file.is_file() {
+        return Err(FileError::AccessDenied);
+    }
+    Ok(())
+}
+
 impl FileLoader for EngineFiles {
     fn load(&self, id: FileId) -> FileResult<typst::foundations::Bytes> {
-        self.root(id)?.load(id.vpath())
+        let root = self.root(id)?;
+        if self.confined {
+            confined(&root, id)?;
+        }
+        root.load(id.vpath())
     }
 }
 

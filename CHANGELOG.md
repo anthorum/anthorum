@@ -76,6 +76,7 @@ their history is in the commit log and the GitHub release notes.
 - `anthorum export` and the editors' PDF export never leave a broken or outdated PDF: when the note has an error, or writing fails, the last good file stays as it was.
 - The page preview always shows the newest text: a slow older version no longer replaces it.
 - `datetime.today()` in a note gives today's date where you are, also around midnight.
+- Mac: previews and file icons follow a link inside the vault only to files a note may read, and a note that is in no vault is previewed with the files beside it.
 - A fault inside the Typst engine shows as an error on the page and no longer closes the app.
 - A scanned or imported page is kept from the moment you press Save page, and comes back if the app closes before it is stored.
 - The last moment of a voice recording is kept, and a damaged sound file no longer breaks its page.
