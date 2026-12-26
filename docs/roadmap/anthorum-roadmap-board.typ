@@ -486,7 +486,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   dependencies: ("g7",),
   assignees: (),
   tags: ("roadmap",),
-  properties: (exit: "anthorum.org download, @preview/anthorum, VS Code / Zed extension, forum post", open-items: "57"),
+  properties: (exit: "anthorum.org download, @preview/anthorum, VS Code / Zed extension, forum post", open-items: "56"),
 )
 
 #tylog.task(
@@ -2746,7 +2746,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
 #tylog.task(
   id: "RC.33",
   text: "Note history: see, compare and bring back older versions of a note",
-  status: "todo",
+  status: "done",
   tags: ("g8",),
   properties: (column: "backlog"),
 )

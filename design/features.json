@@ -647,6 +647,22 @@
         "lib/widgets/settings/sync_versions_page.dart"
       ]
     },
+    "page_versions": {
+      "name": "Older versions of a page",
+      "group": "core",
+      "where": "Page menu",
+      "surfaces": [
+        "pageVersions"
+      ],
+      "guides": [
+        "USER_MANUAL.md#Backup and troubleshooting"
+      ],
+      "files": [
+        "lib/app_mobile/versions_flow.dart",
+        "lib/page_versions.dart",
+        "lib/widgets/page_versions_page.dart"
+      ]
+    },
     "sync_bg": {
       "name": "Background sync and sync notices",
       "group": "core",
@@ -1637,6 +1653,7 @@
         "moreYear"
       ],
       "files": [
+        "lib/app_mobile/year_recap_open.dart",
         "lib/usage_counter.dart",
         "lib/widgets/year_recap_page.dart",
         "packages/anthorum_core/lib/src/year_recap.dart"

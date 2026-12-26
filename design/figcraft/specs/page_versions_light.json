@@ -1,0 +1,158 @@
+{
+ "name": "Older versions of a page · Light",
+ "page": "Main pages",
+ "mode": "light",
+ "source": "lib/widgets/page_versions_page.dart",
+ "slot": 946,
+ "top": [
+  {
+   "t": "appbar",
+   "leading": "arrow_back",
+   "v": "Older versions",
+   "sub": "Garden plan"
+  }
+ ],
+ "body": [
+  {
+   "t": "col",
+   "name": "Versions",
+   "gap": 0,
+   "pad": [
+    0,
+    "s8"
+   ],
+   "c": [
+    {
+     "t": "row",
+     "name": "Day",
+     "pad": [
+      "s16",
+      "s8",
+      "s4",
+      "s8"
+     ],
+     "c": [
+      {
+       "t": "text",
+       "v": "Today",
+       "style": "labelMedium",
+       "color": "onSurfaceVariant",
+       "w": "fill"
+      }
+     ]
+    },
+    {
+     "t": "tile",
+     "name": "Version",
+     "title": "14:20",
+     "sub": "3 lines removed",
+     "pad": [
+      "s8",
+      "s8"
+     ],
+     "radius": 0,
+     "trail": [
+      {
+       "t": "pill",
+       "v": "Now",
+       "tone": "neutral"
+      }
+     ]
+    },
+    {
+     "t": "tile",
+     "name": "Version",
+     "title": "09:05",
+     "sub": "1 line added",
+     "pad": [
+      "s8",
+      "s8"
+     ],
+     "radius": 0
+    },
+    {
+     "t": "row",
+     "name": "Day",
+     "pad": [
+      "s16",
+      "s8",
+      "s4",
+      "s8"
+     ],
+     "c": [
+      {
+       "t": "text",
+       "v": "Mon 21 Dec",
+       "style": "labelMedium",
+       "color": "onSurfaceVariant",
+       "w": "fill"
+      }
+     ]
+    },
+    {
+     "t": "tile",
+     "name": "Version",
+     "title": "18:40",
+     "sub": "3 lines added, 1 removed",
+     "pad": [
+      "s8",
+      "s8"
+     ],
+     "radius": 0
+    },
+    {
+     "t": "tile",
+     "name": "Version",
+     "title": "18:32",
+     "sub": "1 line added, in a second copy of the page",
+     "pad": [
+      "s8",
+      "s8"
+     ],
+     "radius": 0
+    },
+    {
+     "t": "row",
+     "name": "Day",
+     "pad": [
+      "s16",
+      "s8",
+      "s4",
+      "s8"
+     ],
+     "c": [
+      {
+       "t": "text",
+       "v": "Sat 19 Dec",
+       "style": "labelMedium",
+       "color": "onSurfaceVariant",
+       "w": "fill"
+      }
+     ]
+    },
+    {
+     "t": "tile",
+     "name": "Version",
+     "title": "11:15",
+     "sub": "5 lines added",
+     "pad": [
+      "s8",
+      "s8"
+     ],
+     "radius": 0
+    },
+    {
+     "t": "tile",
+     "name": "Version",
+     "title": "10:50",
+     "sub": "First version",
+     "pad": [
+      "s8",
+      "s8"
+     ],
+     "radius": 0
+    }
+   ]
+  }
+ ]
+}

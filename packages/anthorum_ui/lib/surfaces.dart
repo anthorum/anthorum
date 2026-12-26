@@ -31,7 +31,7 @@ const coreBudget = {
   SurfacePlace.bar: 4,
   SurfacePlace.libraryTab: 6,
   SurfacePlace.more: 4,
-  SurfacePlace.page: 7,
+  SurfacePlace.page: 8, // Older versions: text is lost on every page (RC.33)
   SurfacePlace.create: 2,
   SurfacePlace.settingsGroup: 6,
   SurfacePlace.settingsRow: 3,
@@ -82,6 +82,7 @@ enum Surface {
   pageAddTime(SurfacePlace.page, 'Add a line with the time'),
   pageViews(SurfacePlace.page, 'Read or edit'),
   pageNamespace(SurfacePlace.page, 'Convert namespace'),
+  pageVersions(SurfacePlace.page, 'Older versions'),
   pageDelete(SurfacePlace.page, 'Delete page…'),
 
   // New in the Library.

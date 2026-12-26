@@ -7,6 +7,7 @@ their history is in the commit log and the GitHub release notes.
 
 ### Added
 
+- Older versions of a page: ⋮ > Older versions lists them by day, shows what changed since, and brings back a whole version or only the lines you tick. The page as it was stays in the list, and Undo takes it back.
 - Settings > Maintenance > What Anthorum learned: one list of the names it links for you, what you said no to, the decisions agents use, and the repairs of the last 30 days. Each has Forget or Undo. A forgotten name or answer no longer counts on any of your devices once they all have this version; links already in your pages stay.
 - Settings > Maintenance > Repairs: choose the device that repairs notes by itself, or turn automatic repairs off. No command line is needed any more. When nobody was chosen, a phone takes the job and does the checks that read one note at a time.
 - Formatting mistakes on daily pages are now repairs like broken links. Sure ones (Markdown headings, bold, links, * bullets) are fixed by the repair device and can be undone in Incoming; tables, tasks and guessed links ask first, one card per page. Code blocks, math, comments and addresses are left as they are.
@@ -26,6 +27,7 @@ their history is in the commit log and the GitHub release notes.
 
 ### Fixed
 
+- Sync: changes on two devices also merge when the page last came from the other device and another program changed it here, and on pages over 256 KB (up to 2 MB). Before, both stopped on "both copies changed".
 - Sync: a long page (over about 2,000 lines, such as a big board) that two devices changed in different places is merged like a short one, instead of stopping on "both copies changed". One that already waits settles by itself.
 - A selection dragged to the upper or lower edge of a page scrolls it and goes on, with the mouse and with the handles on a phone. Very long pages of plain text still select one line at a time.
 - On a very long page of plain text a selection goes over several lines: with the mouse, with Shift and the arrows, with the handles on a phone, and with "Select all" for the whole page. Copy, cut, paste, delete and typing work on it, each as one step of Undo. Before, every line could only be selected by itself.
