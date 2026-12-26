@@ -124,6 +124,7 @@ final List<Feature> features = [
     files: [
       'index_donor.dart',
       'maintenance.dart',
+      'page_reads.dart',
       'scanner.dart',
       'scanner/issues.dart',
       'scanner/link_resolution.dart',

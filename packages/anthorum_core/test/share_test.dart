@@ -400,6 +400,49 @@ void main() {
     expect(package.droppedFields, {'email': 3, 'work_phone': 1});
   });
 
+  test('a removed field goes from the header in every spelling', () async {
+    final (storage, _) = await _vault();
+    const path = 'notes/records/person/family-aunt.typ';
+    const limitedPath = 'notes/records/person/family-niece.typ';
+    await storage.writeText('assets/people/aunt.jpg', 'aunt');
+    await storage.writeText(
+      path,
+      _person(
+        'family-aunt',
+        'Aunt Example',
+        props:
+            '"died": "1999", "Work Phone": "555", "work-phone": "556", '
+            '"Portrait Photo": "assets/people/aunt.jpg", "likes": "tea",',
+      ),
+    );
+    await storage.writeText(
+      limitedPath,
+      _person(
+        'family-niece',
+        'Niece Example',
+        props: '"born": "1990-05-06", "Work_Phone": "557",',
+      ),
+    );
+    final index = await scanVaultStorage(storage);
+    final record = ShareRecord.fromJson({
+      ..._record.toJson(),
+      'living': 'limited',
+      'fields': {
+        'drop': ['work_phone', 'portrait_photo', 'Born'],
+      },
+    });
+    final package = await _build(storage, index, record);
+    final text = _texts(package.zip)[path]!;
+    expect(text, isNot(contains('555')));
+    expect(text, isNot(contains('556')));
+    expect(text, isNot(contains('aunt.jpg')));
+    expect(text, contains('"likes": "tea"'));
+    expect(_texts(package.zip), isNot(contains('assets/people/aunt.jpg')));
+    final limited = _texts(package.zip)[limitedPath]!;
+    expect(limited, isNot(contains('557')));
+    expect(limited, isNot(contains('1990')));
+  });
+
   test(
     'warns, never blocks, when person notes go without a password',
     () async {

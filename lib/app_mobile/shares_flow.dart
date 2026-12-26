@@ -121,14 +121,15 @@ extension _SharesFlow on _HomeScreenState {
 
   Future<void> _editShare(ShareRecord initial, {bool isNew = false}) async {
     final v = vault;
-    final idx = index;
+    var idx = index;
     if (!mounted || v == null || idx == null) return;
     final result = await showAppSheet<ShareEditResult>(
       context,
       isScrollControlled: true,
       builder: (context) => ShareEditorSheet(
         initial: initial,
-        preview: (record) => previewShare(v.storage, idx, record),
+        // The file is built from the index of the list last shown.
+        preview: (r) => previewShare(v.storage, idx = index ?? idx!, r),
         devices: [
           for (final r in vaultRegistry?.active.shareRecipients ?? const [])
             if (r.shares.contains(initial.id)) (id: r.nodeId, name: r.name),
@@ -143,10 +144,7 @@ extension _SharesFlow on _HomeScreenState {
       ),
     );
     if (result == null || !mounted || vault != v) return;
-    if (result.action == ShareEditAction.remove) {
-      await _removeShare(initial);
-      return;
-    }
+    if (result.action == ShareEditAction.remove) return _removeShare(initial);
     var record = result.record;
     if (isNew) {
       final existing = await listShareRecords(v.storage);
@@ -169,7 +167,7 @@ extension _SharesFlow on _HomeScreenState {
         return;
       }
       _magic.magicFeedback('Building ${record.name}…');
-      final file = await buildShareFile(v.storage, idx, record);
+      final file = await buildShareFile(v.storage, idx!, record);
       if (!mounted) return;
       if (file.passphrase case final phrase?) {
         await showDialog<void>(

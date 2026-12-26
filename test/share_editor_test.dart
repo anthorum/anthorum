@@ -160,4 +160,56 @@ void main() {
     expect(find.text('Moto'), findsOneWidget);
     expect(find.textContaining('1 device'), findsOneWidget);
   });
+
+  testWidgets('Send file sends only the list that was shown', (tester) async {
+    final asked = <Completer<SharePreview>>[];
+    ShareEditResult? sent;
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Builder(
+          builder: (context) => TextButton(
+            onPressed: () async => sent = await showModalBottomSheet(
+              context: context,
+              isScrollControlled: true,
+              builder: (_) => ShareEditorSheet(
+                initial: newShareRecord(name: 'Class', tags: const ['class']),
+                preview: (_) {
+                  asked.add(Completer<SharePreview>());
+                  return asked.last.future;
+                },
+              ),
+            ),
+            child: const Text('open'),
+          ),
+        ),
+      ),
+    );
+    Future<void> answer(int notes) async {
+      asked.last.complete(_preview(notes));
+      await tester.pump();
+    }
+
+    const changed = 'The list has changed. Check it, then send.';
+    await tester.tap(find.text('open'));
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 1));
+    await answer(2);
+
+    await tester.tap(find.text('Send file'));
+    await tester.pump();
+    expect(asked, hasLength(2));
+    expect(canSend(tester), isFalse);
+    await answer(3);
+    await tester.pump(const Duration(seconds: 1));
+    expect(sent, isNull);
+    expect(find.text('3 pages'), findsOneWidget);
+    expect(find.text(changed), findsOneWidget);
+
+    await tester.tap(find.text('Send file'));
+    await tester.pump();
+    await answer(3);
+    await tester.pump(const Duration(seconds: 1));
+    expect(sent?.action, ShareEditAction.send);
+    expect(asked, hasLength(3));
+  });
 }

@@ -114,6 +114,7 @@ export 'src/duplicate_ids.dart';
 export 'src/group_space.dart';
 export 'src/tree_layout.dart';
 export 'src/ascii_tree.dart';
+export 'src/page_reads.dart';
 export 'src/pictures.dart';
 export 'src/validation.dart';
 export 'src/year_recap.dart';

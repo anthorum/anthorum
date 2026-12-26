@@ -404,6 +404,8 @@ class _PropertyFieldState extends State<PropertyField> {
           ColumnType.url => TextInputType.url,
           _ => TextInputType.text,
         },
+        // A field of one line would glue the lines of its text together.
+        maxLines: _opened.contains('\n') ? null : 1,
         textInputAction: TextInputAction.done,
         decoration: InputDecoration(
           border: kFieldBorder,

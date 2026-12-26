@@ -348,17 +348,31 @@ extension _VaultLifecycle on _HomeScreenState {
     final registry = vaultRegistry;
     if (registry == null || registry.activeId == entry.id) return;
     if (dirty && !await _save(syncAfter: false)) return;
-    var next = entry;
-    if (vaultNeedsAndroidTreeMigration(next)) {
-      if (!await _migrateAndroidVault(next)) {
-        _closeVault('Choose a vault folder to continue', nextCloud: next.cloud);
+    if (vaultNeedsAndroidTreeMigration(entry)) {
+      if (!await _migrateAndroidVault(entry)) {
+        _closeVault(
+          'Choose a vault folder to continue',
+          nextCloud: entry.cloud,
+        );
         return;
       }
-      next = registry.active;
-    } else {
-      await registry.select(next);
+      return _openVault(registry.active);
     }
-    await _openVault(next);
+    if (!mounted) return;
+    await openRegisteredVault(context, registry, entry, _openVault);
+  }
+
+  /// Another vault became the open one: the same check as at start.
+  Future<void> _openActive() async {
+    final r = vaultRegistry!;
+    if (!mounted) return;
+    await openRegisteredVault(
+      context,
+      r,
+      r.active,
+      _openVault,
+      refused: _closeVault,
+    );
   }
 
   Future<bool> _pickVault({bool closeCurrent = true}) async {
@@ -674,9 +688,11 @@ extension _VaultLifecycle on _HomeScreenState {
     while (mounted) {
       AndroidTreeSelection? selection;
       try {
-        selection = explainAccess
-            ? await _requestAndroidVaultAccess()
-            : await AndroidTreeVaultStorage.pick();
+        selection = !explainAccess
+            ? await AndroidTreeVaultStorage.pick()
+            : mounted
+            ? await requestAndroidVaultAccess(context)
+            : null;
         explainAccess = false;
       } catch (error) {
         if (!await chooseAgain(
@@ -735,21 +751,6 @@ extension _VaultLifecycle on _HomeScreenState {
     return null;
   }
 
-  Future<AndroidTreeSelection?> _requestAndroidVaultAccess() async {
-    final allowed = await showConfirmDialog(
-      context,
-      title: 'Choose the folder for your pages',
-      message:
-          'Android opens its folder picker next. Go to the folder with your '
-          'pages, often inside your sync app\'s folder, then tap '
-          '“Use this folder”. Anthorum sees only that folder.',
-      confirmLabel: 'Choose folder',
-      barrierDismissible: false,
-    );
-    if (!allowed || !mounted) return null;
-    return AndroidTreeVaultStorage.pick();
-  }
-
   Future<void> _forgetVault(VaultEntry entry) async {
     final confirmed = await showConfirmDialog(
       context,
@@ -774,7 +775,7 @@ extension _VaultLifecycle on _HomeScreenState {
         await _dropVaultDatabase(entry);
         return;
       }
-      if (wasActive) await _openVault(registry.active);
+      if (wasActive) await _openActive();
       await _dropVaultDatabase(entry);
       if (mounted) _rebuild(() => status = 'Forgot ${entry.name}; files kept');
     } catch (e) {
@@ -831,9 +832,7 @@ extension _VaultLifecycle on _HomeScreenState {
         await _open();
         return;
       }
-      if (wasActive && registry.entries.isNotEmpty) {
-        await _openVault(registry.active);
-      }
+      if (wasActive && registry.entries.isNotEmpty) await _openActive();
       await _dropVaultDatabase(entry);
       if (mounted) {
         _rebuild(() => status = 'Deleted ${entry.name} and its files');

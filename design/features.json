@@ -1520,6 +1520,7 @@
         "packages/anthorum_core/lib/src/ascii_tree.dart",
         "packages/anthorum_core/lib/src/link_resolver.dart",
         "packages/anthorum_core/lib/src/models.dart",
+        "packages/anthorum_core/lib/src/page_reads.dart",
         "packages/anthorum_core/lib/src/scanner.dart",
         "packages/anthorum_core/lib/src/scanner/rename_helper.dart"
       ],

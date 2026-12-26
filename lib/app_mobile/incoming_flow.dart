@@ -28,7 +28,7 @@ extension _IncomingFlow on _HomeScreenState {
       if (mounted) showSnack(context, 'Could not update ${draft.title}');
       return false;
     }
-    await _appendIncomingDecision(
+    final recorded = _appendIncomingDecision(
       v,
       device,
       incomingDecision(
@@ -39,6 +39,7 @@ extension _IncomingFlow on _HomeScreenState {
         target: draft.note,
       ),
     );
+    await (accept ? afterPageWrite(recorded) : recorded);
     if (accept) {
       unawaited(workspace.refreshIndex(updateStatus: false, always: true));
     }
@@ -60,7 +61,7 @@ extension _IncomingFlow on _HomeScreenState {
       if (mounted) showSnack(context, 'Could not update that page.');
       return false;
     }
-    await _appendIncomingDecision(
+    final recorded = _appendIncomingDecision(
       v,
       device,
       incomingDecision(
@@ -71,6 +72,7 @@ extension _IncomingFlow on _HomeScreenState {
         target: proposal.note,
       ),
     );
+    await (accept ? afterPageWrite(recorded) : recorded);
     if (accept) {
       unawaited(workspace.refreshIndex(updateStatus: false, always: true));
     }
@@ -345,7 +347,10 @@ extension _IncomingFlow on _HomeScreenState {
       action: action,
       target: action == 'scheduled' ? targetDay : null,
     );
-    await _appendIncomingDecision(v, device, row);
+    final recorded = _appendIncomingDecision(v, device, row);
+    // A lab item that was only dismissed changed no page.
+    final paged = !external || action != 'dismissed';
+    await (paged ? afterPageWrite(recorded) : recorded);
     unawaited(workspace.refreshIndex(updateStatus: false, always: true));
     return true;
   }

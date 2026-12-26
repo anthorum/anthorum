@@ -1,10 +1,15 @@
+import 'dart:io';
+
 import 'package:material_ui/material_ui.dart';
 
 import '../ds/app_icons.dart';
-import '../vault_registry.dart';
-import '../ds/dialogs.dart';
 import '../ds/app_sheet.dart';
 import '../ds/app_tile.dart';
+import '../ds/dialogs.dart';
+import '../ds/snack.dart';
+import '../error_text.dart';
+import '../vault_registry.dart';
+import '../vault_storage.dart';
 
 class VaultsSheet extends StatelessWidget {
   const VaultsSheet({
@@ -176,3 +181,53 @@ Future<VaultEntry?> askNewVault(
     )
     ? registry.addBeside(entry)
     : null;
+
+/// Selects the registered [entry] and opens it with [open]. When its folder is
+/// not there, asks first (see [askNewVault]): on no, nothing is selected or
+/// opened and [refused] gets the reason.
+Future<void> openRegisteredVault(
+  BuildContext context,
+  VaultRegistry registry,
+  VaultEntry entry,
+  Future<void> Function(VaultEntry entry) open, {
+  void Function(String reason)? refused,
+}) async {
+  VaultEntry? next = entry;
+  try {
+    await registry.checkFolder(entry);
+  } on StateError catch (error) {
+    if (!context.mounted) return;
+    try {
+      next = await askNewVault(context, registry, entry, error.message);
+    } on FileSystemException catch (e) {
+      if (context.mounted) {
+        showSnack(context, failedLine('Could not open the folder', e));
+      }
+      next = null;
+    }
+    if (next == null) {
+      refused?.call('${entry.name} did not open: ${error.message}');
+    }
+  }
+  if (next == null) return;
+  await registry.select(next);
+  await open(next);
+}
+
+/// Says what to pick, then opens the Android folder picker.
+Future<AndroidTreeSelection?> requestAndroidVaultAccess(
+  BuildContext context,
+) async {
+  final allowed = await showConfirmDialog(
+    context,
+    title: 'Choose the folder for your pages',
+    message:
+        'Android opens its folder picker next. Go to the folder with your '
+        'pages, often inside your sync app\'s folder, then tap '
+        '“Use this folder”. Anthorum sees only that folder.',
+    confirmLabel: 'Choose folder',
+    barrierDismissible: false,
+  );
+  if (!allowed || !context.mounted) return null;
+  return AndroidTreeVaultStorage.pick();
+}
