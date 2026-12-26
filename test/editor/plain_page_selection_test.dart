@@ -325,6 +325,24 @@ void main() {
     },
   );
 
+  testWidgets('the menu at the upper edge leaves the start handle free', (
+    tester,
+  ) async {
+    await _pump(tester);
+    // From the first line to a line far below the screen.
+    await tester.longPressAt(_at(tester, 'line 0 has some words', 20));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Select all'));
+    await tester.pumpAndSettle();
+    final first = tester.getRect(_line('line 0 has some words'));
+    // The handle hangs 24 px below the line.
+    expect(
+      tester.getRect(find.text('Copy')).top,
+      greaterThan(first.bottom + 24),
+    );
+    expect(tester.getRect(find.text('Copy')).bottom, lessThan(600));
+  }, variant: android);
+
   testWidgets('the menu goes when another screen covers the page', (
     tester,
   ) async {

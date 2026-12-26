@@ -652,8 +652,9 @@ mixin PlainPageSelection<T extends StatefulWidget> on State<T> {
       screen.top,
       screen.bottom - 2 * kMinInteractiveDimension,
     );
+    final lowestText = last != null && last.top < screen.bottom ? last : caret;
     final under = inView(
-      (last?.bottomCenter ?? place) + const Offset(0, kSpace24),
+      (lowestText?.bottomCenter ?? place) + const Offset(0, kSpace24),
     );
     final below = Offset(under.dx, min(under.dy, lowest));
     _menu.show(
@@ -662,7 +663,7 @@ mixin PlainPageSelection<T extends StatefulWidget> on State<T> {
         anchors: TextSelectionToolbarAnchors(
           primaryAnchor: inView(place),
           // Without room above the text it stands below, under the handle.
-          secondaryAnchor: at != null || last == null ? null : below,
+          secondaryAnchor: at != null || lowestText == null ? null : below,
         ),
         buttonItems: [
           if (canEdit)
