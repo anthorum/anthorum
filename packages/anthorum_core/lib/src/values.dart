@@ -97,9 +97,15 @@ final _stringEscape = RegExp(r'\\(?:u\{([0-9a-fA-F]{1,6})\}|(.))');
 /// The inverse of [unescapeMarkup]. Anything interpolating user text into
 /// markup — a heading, a chip label, a list item — has to go through this, or a
 /// title containing `#` or `[` silently produces a note that will not compile.
+/// Two slashes would start a comment; a web address keeps its own.
 String escapeMarkup(String value) => value.replaceAllMapped(
-  RegExp(r'[\\#\[\]\$*_@`<]'),
-  (match) => '\\${match.group(0)}',
+  _markupSpecial,
+  (match) => match[1] ?? '\\${match[0]}',
+);
+
+final _markupSpecial = RegExp(
+  // What Typst reads as one link, then what needs a backslash.
+  r"(https?://[0-9A-Za-z!%&+,\-./:;=?~'()]*)|[\\#\[\]\$*_@`<]|/(?=/)",
 );
 
 /// Undoes `anthorum_import_core`'s markup escaping.
@@ -115,9 +121,13 @@ String unescapeMarkup(String value) => value.replaceAllMapped(
 /// [value] as Typst text that a line may start with: nothing in it turns into
 /// markup, also not a comment, a list or a heading. For text from outside.
 String escapeProse(String value, {bool lineStarts = true}) {
-  final text = escapeMarkup(
-    value,
-  ).replaceAll('~', r'\~').replaceAllMapped(RegExp('/(?=/)'), (_) => r'\/');
+  final text = escapeMarkup(value)
+      .replaceAll('~', r'\~')
+      .replaceAllMapped(
+        // Also in a web address: no link out of text from outside.
+        RegExp(r'(?<!\\)/(?=/)'),
+        (_) => r'\/',
+      );
   return lineStarts ? escapeProseLines(text) : text;
 }
 

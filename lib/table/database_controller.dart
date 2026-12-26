@@ -11,6 +11,11 @@ import 'quick_filters.dart' as qf show quickFilters;
 /// One edit of a row, for Undo.
 typedef _Edit = ({int row, List<String> previous, List<String> values});
 
+/// A table that is part of a page: a save reaches the disk with the page.
+abstract interface class PageTableSource {
+  Future<bool> written();
+}
+
 /// A record sheet or panel, see [DatabaseController.openRecords].
 abstract interface class OpenRecord {
   /// The row it holds; negative for a new one.
@@ -834,6 +839,12 @@ class DatabaseController extends ChangeNotifier {
       _nextTurn();
     }
     return result;
+  }
+
+  /// Whether what was saved is in its file.
+  Future<bool> written() async {
+    final Object page = source;
+    return page is! PageTableSource || await page.written();
   }
 
   bool get hasConflict => _hasConflict;

@@ -597,18 +597,29 @@ class ScanArchive {
     return collection;
   }
 
-  /// Saves a new scan: both images, its record and its note.
+  /// Saves a new scan: both images, its record and its note. A scan [id] that
+  /// is stored already is returned as it is.
   Future<ScanRecord> addScan(
     ScanCollection collection, {
     required Uint8List original,
     required Uint8List page,
     String? source,
     DateTime? at,
+    String? id,
   }) async {
     final created = at ?? _clock();
-    var id = newScanId(created, random);
-    while (await storage.exists(scanRecordPath(collection.id, id))) {
-      id = newScanId(created, random);
+    if (id != null) {
+      if (await scan(collection.id, id) case final stored?) {
+        // The note is written after the record: it may still be missing.
+        if (!await storage.exists(scanNotePath(collection.id, id))) {
+          await save(stored);
+        }
+        return stored;
+      }
+    } else {
+      do {
+        id = newScanId(created, random);
+      } while (await storage.exists(scanRecordPath(collection.id, id)));
     }
     await storage.writeBytes(scanOriginalPath(collection.id, id), original);
     await storage.writeBytes(scanPagePath(collection.id, id), page);
@@ -935,8 +946,11 @@ class ScanArchive {
 
 /// [escapeMarkup], and also the characters that make a dash, a comment, a
 /// heading or a list out of what a form says.
-String _typstText(String value) =>
-    escapeMarkup(value).replaceAllMapped(RegExp('[>=/~-]'), (m) => '\\${m[0]}');
+String _typstText(String value) => escapeMarkup(value).replaceAllMapped(
+  // What is escaped already stays as it is.
+  RegExp(r'(\\.)|[>=/~-]'),
+  (m) => m[1] ?? '\\${m[0]}',
+);
 
 String renderScanCollectionNote(ScanCollection collection) {
   final buffer = StringBuffer()

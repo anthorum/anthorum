@@ -334,23 +334,27 @@ class VaultRegistry {
     final file = File('${(await registryDirectory()).path}/vaults.json');
     try {
       return await _load(file, documents);
-    } catch (error) {
+    } catch (error, stack) {
       if (error is! FormatException && error is! TypeError) rethrow;
+      unawaited(AppLog.instance?.record('vaults.json', error, stack));
       final kept = corruptCopyOf(file);
       await file.rename(kept.path);
-      return VaultRegistry(
+      // With the file gone this is a first start: the same setup, at once.
+      return _load(
         file,
-        [],
-        '',
-        onboardingComplete: false,
-        loadWarning:
-            'Could not read vaults.json; saved as '
-            '${kept.uri.pathSegments.last}: $error',
+        documents,
+        'The list of vaults could not be read. No vault was changed. Add your '
+        'other vaults again under Vaults, with Add or create vault. The old '
+        'list is kept as ${kept.uri.pathSegments.last}.',
       );
     }
   }
 
-  static Future<VaultRegistry> _load(File file, Directory documents) async {
+  static Future<VaultRegistry> _load(
+    File file,
+    Directory documents, [
+    String? loadWarning,
+  ]) async {
     // One odd value costs that value: a setting falls back to its default, a
     // vault that can't be read is left out and the file is kept as a copy.
     final json = await file.exists()
@@ -368,7 +372,6 @@ class VaultRegistry {
     if (parsed.isEmpty && unreadable > 0) {
       throw const FormatException('No vault in it can be read');
     }
-    String? loadWarning;
     if (unreadable > 0) {
       final kept = corruptCopyOf(file);
       await file.copy(kept.path);

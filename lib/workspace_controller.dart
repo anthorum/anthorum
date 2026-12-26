@@ -127,6 +127,7 @@ import 'short_command_registry.dart';
 import 'package:anthorum_core/values.dart';
 import 'heal_card.dart';
 import 'desktop.dart';
+import 'package:anthorum/stay_awake.dart';
 
 part 'workspace_heal.dart';
 part 'workspace_note_rename.dart';
@@ -1926,11 +1927,14 @@ class WorkspaceController extends ChangeNotifier {
     var ok = false;
     late final Future<bool> flight;
     flight =
-        _syncNow(
-              trigger: trigger,
-              configOverride: configOverride,
-              initialMode: initialMode,
-              remoteChanged: remoteChanged,
+        StayAwake.during(
+              'Syncing',
+              () => _syncNow(
+                trigger: trigger,
+                configOverride: configOverride,
+                initialMode: initialMode,
+                remoteChanged: remoteChanged,
+              ),
             )
             .then((result) {
               ok = result;

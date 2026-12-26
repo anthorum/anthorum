@@ -57,4 +57,4 @@ On Linux the app prints lines that start with `ANTHORUM_GTK` (window size and sc
 
 ## The Mac menu
 
-The menu at the top of the screen is `macos/Runner/Base.lproj/MainMenu.xib`, the standard one from Flutter. The menu of the icon in the menu bar is made in `macos/Runner/AppDelegate.swift`.
+The menu at the top of the screen is `macos/Runner/Base.lproj/MainMenu.xib`, the standard one from Flutter. The menu of the icon in the menu bar is made in `macos/Runner/AppDelegate.swift`. The same file holds the activity that keeps App Nap away while the app indexes, syncs, saves or exports; `lib/stay_awake.dart` counts the jobs.

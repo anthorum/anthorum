@@ -6,6 +6,7 @@ import 'package:flutter/foundation.dart' show debugPrint;
 
 import 'error_text.dart';
 import 'vault_registry.dart';
+import 'package:anthorum/stay_awake.dart';
 
 /// Group spaces among the registry's vaults, by vault id (GW.1b).
 Future<Map<String, GroupSpace>> groupSpaces(List<VaultEntry> entries) async {
@@ -81,10 +82,9 @@ Future<void> sendGroupFile(
   final now = DateTime.now();
   switch (file) {
     case GroupFile.changes:
-      final bundle = await buildGroupBundle(
-        storage,
-        memberId: memberId,
-        now: now,
+      final bundle = await StayAwake.during(
+        'Exporting',
+        () => buildGroupBundle(storage, memberId: memberId, now: now),
       );
       if (await share(bundle.zip)) await markGroupBundleSent(storage, bundle);
     case GroupFile.lastChanges:
@@ -92,10 +92,9 @@ Future<void> sendGroupFile(
       if (last == null) throw StateError('No changes were sent yet');
       await share(last);
     case GroupFile.invite:
-      final invite = await buildGroupInvite(
-        storage,
-        memberId: memberId,
-        now: now,
+      final invite = await StayAwake.during(
+        'Exporting',
+        () => buildGroupInvite(storage, memberId: memberId, now: now),
       );
       await share(invite.zip);
   }

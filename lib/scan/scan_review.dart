@@ -15,6 +15,7 @@ import '../ds/loading.dart';
 import '../widgets/picture_split.dart';
 import '../widgets/picture_viewer.dart';
 import '../ds/snack.dart';
+import '../ds/unsaved_guard.dart';
 import 'scan_keep.dart';
 import 'scan_words.dart';
 
@@ -192,7 +193,9 @@ class _ScanReviewScreenState extends State<ScanReviewScreen> {
   bool _fromDraft = false;
 
   /// A phone may close the app while it is out of view.
-  late final _lifecycle = AppLifecycleListener(onHide: _keepDraft);
+  late final _lifecycle = AppLifecycleListener(
+    onHide: () => unawaited(_keepDraft()),
+  );
 
   Map<String, String> get _texts => {
     for (final MapEntry(:key, :value) in _controllers.entries) key: value.text,
@@ -202,7 +205,7 @@ class _ScanReviewScreenState extends State<ScanReviewScreen> {
 
   /// Keeps what was typed and is not marked reviewed: it is back when this
   /// scan is opened again.
-  void _keepDraft() {
+  Future<void> _keepDraft() async {
     final stored = _stored;
     if (stored == null || _locked) return;
     final typed = {
@@ -210,8 +213,8 @@ class _ScanReviewScreenState extends State<ScanReviewScreen> {
         if (value != stored[key]) key: value,
     };
     if (typed.isNotEmpty || _fromDraft) {
-      unawaited(_keep.keepDraft(record, typed));
       _fromDraft = typed.isNotEmpty;
+      await _keep.keepDraft(record, typed);
     }
   }
 
@@ -233,12 +236,14 @@ class _ScanReviewScreenState extends State<ScanReviewScreen> {
       _controllers.putIfAbsent(field.key, TextEditingController.new);
     }
     _lifecycle;
+    exitSavers.add(_keepDraft);
     unawaited(_load());
   }
 
   @override
   void dispose() {
-    _keepDraft();
+    unawaited(_keepDraft());
+    exitSavers.remove(_keepDraft);
     _lifecycle.dispose();
     for (final c in _controllers.values) {
       c.dispose();
@@ -431,7 +436,7 @@ class _ScanReviewScreenState extends State<ScanReviewScreen> {
       if (id != to.id && id != keep) _forget(id);
     }
     _view.value = _view.value.next();
-    _keepDraft();
+    unawaited(_keepDraft());
     setState(() {
       record = to;
       _stored = null;

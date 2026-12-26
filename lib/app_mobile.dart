@@ -185,6 +185,7 @@ import 'table/typed_property.dart';
 import 'package:anthorum_core/values.dart';
 
 import 'widgets/pick_link_target_sheet.dart';
+import 'ds/unsaved_guard.dart';
 
 import 'package:anthorum_core/safe_file_name.dart'
     show exportFileStem, safeNoteFileName;
@@ -1712,9 +1713,10 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     // The app closes after three seconds, also when the vault is slower.
     if (_shutdownFuture == null) _keepUnsaved();
     try {
-      await (_shutdownFuture ??= _shutdown()).timeout(
-        const Duration(seconds: 3),
-      );
+      await (_shutdownFuture ??= saveBeforeExit().then((_) {
+        _keepUnsaved();
+        return _shutdown();
+      })).timeout(const Duration(seconds: 3));
     } catch (error, stack) {
       debugPrint('Desktop shutdown did not finish: $error\n$stack');
     }
@@ -2109,8 +2111,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
         key == _loadedAssetKey &&
         identical(vault, _loadedAssetVault) &&
         referencedAssetPaths(source).every(
-          (p) =>
-              _noteAssetFiles.containsKey(p.replaceFirst(RegExp(r'^/+'), '')),
+          (p) => _noteAssetFiles.containsKey(p.startsWith('/') ? p : '/$p'),
         )) {
       return _assetLoadFuture!;
     }
@@ -2133,17 +2134,17 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
       }
       return;
     }
-    final paths = referencedAssetPaths(source);
-    for (final path in paths) {
+    for (final path in referencedAssetPaths(source)) {
       final relative = path.replaceFirst(RegExp(r'^/+'), '');
       try {
         final bytes = await v.storage.readBytes(relative);
         loaded[relative] = bytes;
         loaded['/$relative'] = bytes;
       } catch (_) {
-        // Missing asset: leave it out; the compiler reports file-not-found.
+        // Left out. A picture the vault lacks gets its stand-in below.
       }
     }
+    loaded.addAll(await missingPictureStandIns(v.storage, source, note ?? ''));
     if (!mounted || revision != _assetRevision || vault != v) return;
     _noteAssetFiles
       ..clear()

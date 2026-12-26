@@ -8,6 +8,8 @@ Code: `lib/database/`. `anthorum_database.dart` has the tables (Drift) and the r
 
 The first vault that claims it owns `tylog.db` in the app's support folder (`database_owner_vault_id` in `database_metadata`); every other vault has `tylog-<sha256 of the vault id>.db`. The names are kept from before the rename, so an update finds its data. `openDatabaseForVault` picks the file. When a vault is disconnected, a separate file is deleted and the shared one is emptied (`eraseForNewOwner`).
 
+A file that SQLite cannot open because it is damaged or no database is renamed to `<name>.corrupt-<time>` with its side files, and a new empty one is opened, which the index fills. Rows that exist only there (marks not yet moved to their page, unwritten revisions, drafts) stay in the copy. A busy file, a full disk, missing permission or a newer schema leave the file as it is.
+
 The connection runs in a background isolate, in WAL mode, with foreign keys on. Always `await db.close()`; do not kill the isolate.
 
 ## Tables

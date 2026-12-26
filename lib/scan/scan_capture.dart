@@ -371,14 +371,22 @@ Future<Uint8List> _blackAndWhitePreview(RgbaImage image, Quad quad) =>
 Future<ScanResult> _flattenPhoto(Uint8List photo, RgbaImage image, Quad quad) =>
     Isolate.run(() => scanFromDecoded(photo, image, quad));
 
-/// A page the reviewer accepted: the flat page is still being made (in an
-/// isolate) while the camera goes on.
+/// The flat page of a kept photo, its corners already chosen.
+Future<ScanResult> flattenKept(Uint8List photo, Quad quad) async =>
+    _flattenPhoto(photo, await decodeOnPlatform(photo), quad);
+
+/// A page the reviewer accepted: the flat page is made (in an isolate) while
+/// the camera goes on, once somebody asks for [result].
 class PendingScan {
-  const PendingScan(this.result, {this.photo});
-  final Future<ScanResult> result;
+  PendingScan(this._flatten, {required this.photo, required this.quad});
+  final Future<ScanResult> Function() _flatten;
+  late final Future<ScanResult> result = _flatten();
 
   /// The photo as taken, saved as the page when flattening fails.
-  final Uint8List? photo;
+  final Uint8List photo;
+
+  /// The page's corners in [photo].
+  final Quad quad;
 }
 
 /// Corners of the found page over the photo: drag to fix, then save the flat
@@ -584,16 +592,18 @@ class _PageCheckScreenState extends State<PageCheckScreen> {
   }
 
   /// Hands the page back at once; flattening and encoding (seconds on a
-  /// phone at 2160p) finish in the background.
+  /// phone at 2160p) run in the background.
   void _save() {
     final quad = _quad, image = _image;
     if (quad == null || image == null || _saving) return;
     setState(() => _saving = true);
+    final photo = widget.photo;
     Navigator.pop(
       context,
       PendingScan(
-        _flattenPhoto(widget.photo, image, quad),
-        photo: widget.photo,
+        () => _flattenPhoto(photo, image, quad),
+        photo: photo,
+        quad: quad,
       ),
     );
   }
