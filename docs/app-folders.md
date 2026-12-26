@@ -133,7 +133,8 @@ Settings › Devices and sync › Lock and backup (computers only,
    travels. Forgetting the password loses only the saved passwords, never
    notes. When the keychain does not answer while the password is set, the page
    says that what only it holds is not in the folder yet. Remove Anthorum password first keeps every one of them on this
-   computer (its keychain, or `secrets.json`) and reads it back; when one can't
+   computer (its keychain, or `secrets.json`; a value already here wins over
+   the folder's) and reads it back; when one can't
    be kept, the lock and the folder's copy stay and the page says why.
 2. **Encrypted backup**: Make encrypted backup writes one
    `Anthorum-backup-<date>.age` file of the whole Anthorum folder (a tar
