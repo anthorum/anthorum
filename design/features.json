@@ -7,8 +7,9 @@
       "group": "core",
       "where": "Journal tab; Today dock and sheet",
       "surfaces": [
-        "Add a line with the time",
-        "todayIdeaHub"
+        "pageAddTime",
+        "todayIdeaHub",
+        "barJournal"
       ],
       "guides": [
         "USER_MANUAL.md#Workspace",
@@ -100,7 +101,7 @@
       "group": "core",
       "where": "block in a page",
       "surfaces": [
-        "Habits"
+        "habits"
       ],
       "guides": [
         "docs/vault-format.md"
@@ -179,8 +180,8 @@
       "group": "core",
       "where": "page view menu",
       "surfaces": [
-        "Page views",
-        "Line hints"
+        "pageViews",
+        "lineHints"
       ],
       "files": [
         "lib/widgets/virtual_plain_editor.dart"
@@ -283,8 +284,8 @@
       "group": "core",
       "where": "bottom bar, rail, Library",
       "surfaces": [
-        "Bottom bar",
-        "Library add buttons"
+        "barLibrary",
+        "barMore"
       ],
       "guides": [
         "USER_MANUAL.md#Workspace",
@@ -304,7 +305,7 @@
       "group": "core",
       "where": "Search tab, Cmd/Ctrl+K",
       "surfaces": [
-        "Search"
+        "barSearch"
       ],
       "guides": [
         "USER_MANUAL.md#Backup and troubleshooting"
@@ -358,7 +359,7 @@
       "group": "core",
       "where": "Library kind views; page tables; CSV",
       "surfaces": [
-        "Tables"
+        "tables"
       ],
       "guides": [
         "USER_MANUAL.md#Tables"
@@ -377,8 +378,8 @@
       "surfaces": [
         "libraryBoards",
         "entityBoard",
-        "Board table",
-        "Gantt"
+        "boardTable",
+        "boardGantt"
       ],
       "files": [
         "lib/table/database_board.dart",
@@ -398,7 +399,7 @@
       "group": "core",
       "where": "Library > Boards; view menu",
       "surfaces": [
-        "Whiteboard"
+        "whiteboard"
       ],
       "guides": [
         "USER_MANUAL.md#Whiteboards"
@@ -434,7 +435,7 @@
       "group": "core",
       "where": "editor, preview, table Diagram menu",
       "surfaces": [
-        "Diagrams"
+        "diagrams"
       ],
       "guides": [
         "USER_MANUAL.md#Diagrams from text"
@@ -562,7 +563,7 @@
       "group": "core",
       "where": "OS share sheet, double click",
       "surfaces": [
-        "Share sheet"
+        "shareSheet"
       ],
       "guides": [
         "docs/sharing.md"
@@ -698,7 +699,7 @@
       "group": "core",
       "where": "switch per device",
       "surfaces": [
-        "Live editing"
+        "typingTogether"
       ],
       "guides": [
         "docs/sharing.md"
@@ -712,7 +713,7 @@
       "group": "core",
       "where": "More > Vaults, Settings, CLI share-build",
       "surfaces": [
-        "Shares"
+        "shares"
       ],
       "guides": [
         "USER_MANUAL.md#Sync",
@@ -733,7 +734,7 @@
       "group": "core",
       "where": "More > Vaults",
       "surfaces": [
-        "Group spaces"
+        "vaultsGroupSpace"
       ],
       "guides": [
         "docs/sharing.md"
@@ -811,7 +812,7 @@
       "extension": "web",
       "where": "share sheet; browser button",
       "surfaces": [
-        "Save from the web"
+        "webPages"
       ],
       "guides": [
         "USER_MANUAL.md#Links from your day log",
@@ -867,7 +868,7 @@
       "group": "core",
       "where": "tap a PDF attachment",
       "surfaces": [
-        "PDF reader"
+        "pdfReader"
       ],
       "guides": [
         "USER_MANUAL.md#Books and PDFs"
@@ -901,7 +902,7 @@
       "extension": "highlights",
       "where": "Settings > Extensions",
       "surfaces": [
-        "Book highlights"
+        "bookHighlights"
       ],
       "guides": [
         "USER_MANUAL.md#Book highlights"
@@ -1040,7 +1041,7 @@
       "extension": "dev",
       "where": "editor selection; Boards; entity board",
       "surfaces": [
-        "GitHub project boards"
+        "boardGitHub"
       ],
       "files": [
         "lib/github/",
@@ -1055,7 +1056,6 @@
       "extension": "dev",
       "where": "Today strip; CLI; MCP",
       "surfaces": [
-        "Repo map",
         "todayRepoMap"
       ],
       "guides": [
@@ -1089,9 +1089,9 @@
     "disk_space": {
       "name": "Disk space and size tree",
       "group": "core",
-      "where": "Settings > Maintenance; CLI",
+      "where": "Settings > Maintenance, with Developer on; CLI",
       "surfaces": [
-        "Disk space"
+        "maintenanceDisk"
       ],
       "files": [
         "lib/widgets/disk_space_page.dart",
@@ -1137,9 +1137,9 @@
     "packs": {
       "name": "Extension packs, short commands, AI setup packs",
       "group": "core",
-      "where": "Settings > Maintenance > Extension packs; CLI pack-*",
+      "where": "Settings > Extensions > Extension packs; CLI pack-*",
       "surfaces": [
-        "Extension packs"
+        "extensionPacks"
       ],
       "guides": [
         "USER_MANUAL.md#Short commands from extensions",
@@ -1278,6 +1278,9 @@
         "packages/anthorum_core/lib/src/heal_record.dart",
         "packages/anthorum_core/lib/src/heal_run.dart",
         "packages/anthorum_core/lib/src/page_format.dart"
+      ],
+      "surfaces": [
+        "maintenanceRepairs"
       ]
     },
     "learning": {
@@ -1291,6 +1294,9 @@
         "lib/widgets/settings/learned_page.dart",
         "packages/anthorum_core/lib/src/enrich_signals.dart",
         "packages/anthorum_core/lib/src/lessons.dart"
+      ],
+      "surfaces": [
+        "maintenanceLearned"
       ]
     },
     "facts": {
@@ -1324,8 +1330,9 @@
       "where": "Maintenance; CLI doctor, vault-health",
       "surfaces": [
         "settingsMaintenance",
-        "Problems",
-        "Vault health report"
+        "maintenanceProblems",
+        "maintenanceHealth",
+        "maintenanceRelink"
       ],
       "guides": [
         "USER_MANUAL.md#Backup and troubleshooting"
@@ -1348,7 +1355,7 @@
       "group": "core",
       "where": "Maintenance > Duplicates; CLI dedupe; vault_*.py",
       "surfaces": [
-        "Duplicates"
+        "maintenanceDuplicates"
       ],
       "files": [
         "lib/workspace_note_merge.dart",
@@ -1361,7 +1368,9 @@
       "group": "core",
       "where": "page menu; Maintenance; CLI rename-helper, clean-legacy",
       "surfaces": [
-        "pageNamespace"
+        "pageNamespace",
+        "maintenanceTitles",
+        "maintenanceKinds"
       ],
       "files": [
         "lib/namespace_migration.dart",
@@ -1375,7 +1384,8 @@
       "group": "core",
       "where": "Maintenance > Import vault; CLI logseq_import",
       "surfaces": [
-        "Import vault"
+        "maintenanceImport",
+        "maintenanceCleanImport"
       ],
       "guides": [
         "USER_MANUAL.md#Import a Logseq or Obsidian vault"
@@ -1411,7 +1421,7 @@
       "where": "first start; More > Vaults",
       "surfaces": [
         "moreVaults",
-        "First start"
+        "firstStart"
       ],
       "guides": [
         "USER_MANUAL.md#Vault format",
@@ -1437,7 +1447,7 @@
       "group": "core",
       "where": "More > Vaults; first start",
       "surfaces": [
-        "Tutorial"
+        "vaultsTutorial"
       ],
       "guides": [
         "USER_MANUAL.md#Tutorial"
@@ -1512,6 +1522,9 @@
         "packages/anthorum_core/lib/src/models.dart",
         "packages/anthorum_core/lib/src/scanner.dart",
         "packages/anthorum_core/lib/src/scanner/rename_helper.dart"
+      ],
+      "surfaces": [
+        "maintenanceIndex"
       ]
     },
     "settings": {
@@ -1603,7 +1616,7 @@
       "group": "core",
       "where": "More > Your year",
       "surfaces": [
-        "Your year"
+        "moreYear"
       ],
       "files": [
         "lib/usage_counter.dart",
@@ -1689,9 +1702,9 @@
       "name": "Semantic search",
       "group": "extension",
       "extension": "ai",
-      "where": "Maintenance > Semantic search",
+      "where": "Settings > AI > Semantic search",
       "surfaces": [
-        "Semantic search"
+        "semanticSearch"
       ],
       "files": [
         "lib/retrieval/",

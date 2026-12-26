@@ -285,6 +285,7 @@ their history is in the commit log and the GitHub release notes.
 ### Changed
 
 - One word for each thing, everywhere: Page (was also Note), Add to page, Sync (was Devices and sync), Extension (was also Module), Line and Whiteboard for drawings, Board for tasks, Group on the graph (was also cluster, community and topic). Your files, folders and formats are the same.
+- Settings > Maintenance shows only what everybody needs. Disk space, Rebuild index, Relink vault, the two updates of old pages and the health report are there when the Developer extension is on. Extension packs moved to Settings > Extensions, Semantic search to Settings > AI. The handbook has a table of every feature, its name and its place.
 - Task boards, GitHub project boards and the board view of a table are the same Kanban now: columns on a ground with the number of their cards, cards that tilt while you hold them, and a screen reader can move a card to another column. On a computer a card of a table's board moves at once when you drag it.
 - The picture of a whiteboard, and its small preview in a note, show the cards as the board does: the same size, shadow, icon and words, with the first lines of a page, the state of a task, the address of a link and the picture of a person. Frames have the same colours.
 - The handbook starts with **First steps**: seven short steps for a new person. What the files look like stands at the end now. Developers find new guides on the database, search, sync between paired devices, the packages, the tools and which Mermaid text is understood in `docs/`.

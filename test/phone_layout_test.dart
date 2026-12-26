@@ -1,3 +1,4 @@
+import 'package:anthorum/surfaces.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:anthorum/ds/app_icons.dart';
 import 'package:flutter/rendering.dart';
@@ -135,7 +136,7 @@ void main() {
           home: Scaffold(
             body: WorkSurface(
               child: LibraryView(
-                initialTab: 2,
+                initialTab: Surface.libraryScreenshots,
                 index: VaultIndex(
                   notesByPath: {for (final note in notes) note.path: note},
                   backlinksByTarget: const {},

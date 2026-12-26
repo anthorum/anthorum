@@ -416,12 +416,12 @@ every 5 minutes; an app-storage vault changes only through the app's own sync.
 
 ## Maintenance actions rewrite many notes
 
-Settings → Maintenance has these tiles: Problems, Repairs, What Anthorum learned, Duplicates, Disk space, Rebuild index,
-Relink vault, Update old kinds, Turn titles like A/B into parts of a page, Clean up imported
-notes, Import vault, Modules, Semantic search (plus a Latest health report tile
-when a report exists). Some of them can rewrite many notes in one pass.
+Settings → Maintenance has these tiles: Problems, Repairs, What Anthorum learned,
+Duplicates, Import vault and Clean up imported pages. With the Developer extension on
+it also has Disk space, Rebuild index, Relink vault, Update old kinds, Turn titles like
+A/B into parts of a page, and Latest health report when a report exists. Some of them can rewrite many notes in one pass.
 
-Update old kinds and Clean up imported notes show how many notes will
+Update old kinds and Clean up imported pages show how many notes will
 change, then copy each of those notes to `.anthorum/undo/<stamp>/` first; if the
 copy fails, nothing is rewritten. Turn titles like A/B into parts of a page also copies the
 affected notes before applying. The app has no one-tap undo: restoring means
