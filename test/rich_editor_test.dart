@@ -3077,6 +3077,101 @@ void main() {
     },
   );
 
+  // Backspace at the start of a line, or Delete at the end of the one before,
+  // joins the text without that line's bullet or number.
+  for (final (name, source, before, shown, saved) in [
+    (
+      'a list after a heading',
+      '== Lists\n- first\n- second',
+      '• first',
+      'Listsfirst\n\n• second',
+      null,
+    ),
+    (
+      'a list after a paragraph',
+      'alpha\n\n- first\n- second',
+      '• first',
+      'alpha\nfirst\n\n• second',
+      null,
+    ),
+    (
+      'a list after a list',
+      '- a\n- b\n\n- c\n- d',
+      '• c',
+      '• a\n• bc\n• d',
+      '- a\n- bc\n- d',
+    ),
+    (
+      'an item',
+      '- first\n- second\n- third',
+      '• second',
+      '• firstsecond\n• third',
+      '- firstsecond\n- third',
+    ),
+    (
+      'a nested item',
+      '- first\n  - inner\n- third',
+      '  • inner',
+      '• firstinner\n• third',
+      '- firstinner\n- third',
+    ),
+    (
+      'a numbered item',
+      '+ one\n+ two\n+ three',
+      '2. two',
+      '1. onetwo\n2. three',
+      '+ onetwo\n+ three',
+    ),
+    (
+      'a numbered list after a heading',
+      '== Steps\n+ one\n+ two',
+      '1. one',
+      'Stepsone\n\n1. two',
+      null,
+    ),
+  ]) {
+    test('joining $name drops the joined marker', () {
+      final errors = <Object>[];
+      final c = backspaceController(source, errors);
+      addTearDown(c.dispose);
+      final original = c.text;
+      final at = c.text.indexOf(before);
+      // The newline in front of the line: Backspace there, Delete before it.
+      c.selection = TextSelection.collapsed(offset: at);
+      c.value = TextEditingValue(
+        text: c.text.replaceRange(at - 1, at, ''),
+        selection: TextSelection.collapsed(offset: at - 1),
+      );
+
+      expect(errors, isEmpty);
+      expect(c.text, shown);
+      final written = c.document.toSource();
+      if (saved != null) expect(written, saved);
+      expect(written, isNot(contains('•')));
+      expect(AnthorumDocument.parse(written).visibleText, shown);
+      c.undo();
+      expect(c.text, original);
+    });
+  }
+
+  test('backspace before a task under a list leaves the task', () {
+    final errors = <Object>[];
+    final c = backspaceController(
+      '- a\n\n#anthorum.task(id: "t1", text: "Buy putty")',
+      errors,
+    );
+    addTearDown(c.dispose);
+    final original = c.text;
+    final at = c.text.indexOf('☐');
+    c.selection = TextSelection.collapsed(offset: at);
+    c.value = TextEditingValue(
+      text: c.text.replaceRange(at - 1, at, ''),
+      selection: TextSelection.collapsed(offset: at - 1),
+    );
+    expect(errors, isEmpty);
+    expect(c.text, original);
+  });
+
   test('backspace before a paragraph after a paragraph merges the two', () {
     final errors = <Object>[];
     final c = backspaceController('alpha\n\nbeta', errors);
