@@ -4455,7 +4455,7 @@ Owner 2026-12-24: research what people ask of a whiteboard, then plan and add a 
 
 ## PV. A project in its own vault, shared (2026-12-24)
 
-Owner, 2026-12-24: a project that grows inside the main vault (freelance job, course) must move out and be shared: a designer edits, a client sees a few notes or the task board, students get class materials. Research and shape: `docs/research/2026-12-24-project-vaults.md`. Plan only; nothing is built before the owner says so.
+Owner, 2026-12-24: a project that grows inside the main vault (freelance job, course) must move out and be shared: a designer edits, a client sees a few notes or the task board, students get class materials. Research and shape: vault note `20261226-004458-project-in-its-own-vault-shared-research-and-plan-pv`. Choice 2026-12-24: a moved project is opened as its own vault; the main vault finds and links it, never writes into it. Plan only; nothing is built before the owner says so.
 
 - [ ] `later` PV.1 Core: move a project into a new vault. A dry run lists the project page, the notes and tasks that name it, its boards and the files they use; the move makes a backup, copies, compares every file and only then removes them from the main vault, leaving a link; a second call puts everything back (done-when: a test with a made-up project moves out and back with the main vault equal to its start, and a broken copy removes nothing; files: packages/anthorum_core/lib/src/project_vault.dart, its test, CLI `anthorum project-move`)
 - [ ] `later` PV.2 Project page: "Move to its own vault" with the list to confirm, and "Put back" (after PV.1 and EV.3; through the design system, with frames)
