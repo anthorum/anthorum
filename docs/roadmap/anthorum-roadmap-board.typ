@@ -1871,6 +1871,14 @@ This is the one list of planned work. Every planned task is on it, under its goa
   properties: (column: "backlog"),
 )
 
+#tylog.task(
+  id: "AIP.14",
+  text: "phone and computer on one Wi-Fi: files went through a relay at 100 to 150 KB/s",
+  status: "todo",
+  tags: ("g5",),
+  properties: (column: "backlog"),
+)
+
 == G6 Paper archive results
 
 #tylog.task(

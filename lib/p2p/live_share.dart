@@ -8,7 +8,7 @@ import 'package:anthorum_core/anthorum_core.dart';
 import 'package:flutter/foundation.dart' show debugPrint;
 
 import '../error_text.dart' show errorCause;
-import '../http_limits.dart' show basicAuth;
+import '../http_limits.dart' show basicAuth, sendBody;
 import 'vault_dav_server.dart';
 
 /// Live shares over P2P (docs/sharing.md → Deliveries): the owner's device
@@ -260,8 +260,12 @@ Future<int> sendLiveShareDrops({
       request.headers
         ..set(HttpHeaders.authorizationHeader, auth)
         ..contentLength = bytes.length;
-      request.add(bytes);
-      final response = await request.close().timeout(timeout);
+      await sendBody(request, Stream.value(bytes));
+      // The direct link may still carry what it took: at 30 KB a second, a
+      // slow line gets the time a big file needs.
+      final response = await request.close().timeout(
+        timeout + Duration(seconds: bytes.length ~/ (30 * 1024)),
+      );
       await response.drain<void>();
       if (response.statusCode == HttpStatus.forbidden && sent == 0) {
         throw const DropRefused('The owner has not switched this on');
