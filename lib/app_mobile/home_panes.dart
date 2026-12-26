@@ -304,9 +304,7 @@ extension _HomePanes on _HomeScreenState {
       processingJobs: _processingJobs,
       onSetStatus: _setTaskStatus,
       onSetField: _setTaskField,
-      events: workspace.calendar
-          .where((e) => e.kind != CalendarItemKind.daily)
-          .toList(),
+      events: journalEvents(index, workspace.calendar),
       vault: v,
       index: index,
       indexRevision: workspace.indexRevision,

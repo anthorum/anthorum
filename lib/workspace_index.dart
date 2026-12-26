@@ -655,7 +655,7 @@ extension _WorkspaceIndex on WorkspaceController {
     // against the index *object*: the whole point of retaining is that the
     // identity never changes, so `identical(index, cached)` would be true
     // forever and the cache would never invalidate.
-    indexRevision++;
+    _indexChanged();
     // Every index assignment funnels through here, which makes this the one
     // place that can guarantee the resolver is never stale-or-absent while an
     // index exists. That matters because the callers that need it run inside
@@ -697,6 +697,7 @@ extension _WorkspaceIndex on WorkspaceController {
       ..addAll(next.issueLines);
     // This scan began before these were written: their new tasks stay in view.
     recentWrites.writtenAfter(_scanStamp).forEach(showWrittenTasks);
+    current.viewsChanged();
     return current;
   }
 }

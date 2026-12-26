@@ -175,6 +175,8 @@ import 'mobile_share_intake.dart';
 import 'live/live_setting.dart';
 import 'live/live_session.dart';
 import 'live/live_text.dart';
+import 'day_events.dart';
+import 'index_views.dart';
 import 'models.dart';
 import 'month_calendar.dart';
 import 'nextcloud_sync.dart';
@@ -4260,21 +4262,14 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
               indexing: workspace.awaitingIndex,
               shownDay: currentDaily,
               onOpenDay: (day) => _stepDay(0, target: day),
-              events: [
-                for (final event in workspace.feedEvents)
-                  CalendarItem(
-                    date: event.date,
-                    start: event.properties['start']?.toString(),
-                    end: event.properties['end']?.toString(),
-                    detail: event.properties['rooms']?.toString(),
-                    source: 'ics',
-                    kind: CalendarItemKind.dateRef,
-                    title: event.title,
-                    notePath: event.path,
-                  ),
-                ...noteEvents(workspace.calendar, index, workspace.feedEvents),
-                ...oltCalendarOnDay(_olt.cache, isoDay(currentDaily)),
-              ],
+              events: todayEvents(
+                index,
+                workspace.calendar,
+                workspace.feedEvents,
+                _olt.cache,
+                isoDay(currentDaily),
+              ),
+              revision: index?.viewsRevision,
               tasks: workspace.todayTasks,
               notes: index?.notesByPath ?? const {},
               onAllTasks: () => unawaited(_selectDestination(2, libraryTab: 3)),

@@ -22,6 +22,7 @@ class TaskList extends StatefulWidget {
     super.key,
     required this.tasks,
     required this.notes,
+    this.revision,
     required this.onOpenPath,
     required this.onSetStatus,
     this.onSetField,
@@ -35,6 +36,10 @@ class TaskList extends StatefulWidget {
 
   final List<TaskRef> tasks;
   final Map<String, NoteRef> notes;
+
+  /// Another value when [tasks] or [notes] changed. Without it they are
+  /// compared on each build.
+  final Object? revision;
   final ValueChanged<String> onOpenPath;
   final Future<void> Function(TaskRef task, String status) onSetStatus;
   final Future<void> Function(TaskRef, String, String)? onSetField;
@@ -51,8 +56,41 @@ class TaskList extends StatefulWidget {
 
 class _TaskListState extends State<TaskList> {
   Timer? _dayTimer;
-  Object? _orderedFor;
+  Object? _readFor;
+  Object? _cells;
   List<TaskRef> _ordered = const [];
+  var _statuses = const <String>[];
+  var _priorities = const <String>[];
+  var _projects = const <String>[];
+  var _tags = const <String>[];
+  var _people = const <String>[];
+
+  /// Reads all tasks once for each change of the index.
+  void _read(String today) {
+    final revision = widget.revision;
+    final key = (revision, today);
+    if (revision != null && _readFor == key) return;
+    _readFor = key;
+    final cells = Object.hashAll([
+      today,
+      for (final task in widget.tasks) ...[task, widget.notes[task.notePath]],
+    ]);
+    if (_cells == cells) return;
+    _cells = cells;
+    // A copy: the workspace updates its index in place.
+    _ordered = tasksInAgendaOrder(widget.tasks, widget.notes);
+    _statuses = {
+      for (final status in taskStatuses) boardColumnLabel(status),
+      for (final task in _ordered) boardColumnLabel(task.status),
+    }.toList();
+    _priorities = {
+      ...taskPriorities,
+      for (final task in _ordered) task.priority,
+    }.toList();
+    _projects = _choices([for (final t in _ordered) t.project ?? '']);
+    _tags = _choices([for (final t in _ordered) ...t.tags]);
+    _people = _choices([for (final t in _ordered) ...t.assignees]);
+  }
 
   @override
   void initState() {
@@ -141,10 +179,7 @@ class _TaskListState extends State<TaskList> {
           ColumnType.select,
           label: 'Status',
           ordered: true,
-          options: {
-            for (final status in taskStatuses) boardColumnLabel(status),
-            for (final task in widget.tasks) boardColumnLabel(task.status),
-          }.toList(),
+          options: _statuses,
         ),
         (task) => boardColumnLabel(task.status),
         write: _status,
@@ -156,10 +191,7 @@ class _TaskListState extends State<TaskList> {
           label: 'Priority',
           ordered: true,
           readOnly: !editable,
-          options: {
-            ...taskPriorities,
-            for (final task in widget.tasks) task.priority,
-          }.toList(),
+          options: _priorities,
         ),
         (task) => task.priority,
         write: _field('priority'),
@@ -185,7 +217,7 @@ class _TaskListState extends State<TaskList> {
           ColumnType.select,
           label: 'Project',
           readOnly: true,
-          options: _choices([for (final t in widget.tasks) t.project ?? '']),
+          options: _projects,
         ),
         (task) => task.project ?? '',
       ),
@@ -204,7 +236,7 @@ class _TaskListState extends State<TaskList> {
           ColumnType.multiSelect,
           label: 'Tags',
           readOnly: true,
-          options: _choices([for (final t in widget.tasks) ...t.tags]),
+          options: _tags,
         ),
         (task) => _sorted(task.tags),
       ),
@@ -214,7 +246,7 @@ class _TaskListState extends State<TaskList> {
           ColumnType.multiSelect,
           label: 'People',
           readOnly: true,
-          options: _choices([for (final t in widget.tasks) ...t.assignees]),
+          options: _people,
         ),
         (task) => _sorted(task.assignees),
       ),
@@ -239,21 +271,13 @@ class _TaskListState extends State<TaskList> {
   @override
   Widget build(BuildContext context) {
     final today = isoDay(DateTime.now());
-    final revision = Object.hashAll([
-      today,
-      for (final task in widget.tasks) ...[task, widget.notes[task.notePath]],
-    ]);
-    if (_orderedFor != revision) {
-      _orderedFor = revision;
-      // A copy: the workspace updates its index in place.
-      _ordered = tasksInAgendaOrder(widget.tasks, widget.notes);
-    }
+    _read(today);
     return ContentList<TaskRef>(
       name: 'tasks',
       title: 'Tasks',
       icon: Icons.checklist,
       items: _ordered,
-      revision: revision,
+      revision: _cells,
       fields: _fields(today),
       pathOf: (task) => task.notePath,
       onOpen: (task) => widget.onOpenPath(task.notePath),
