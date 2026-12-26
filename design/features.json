@@ -1657,6 +1657,7 @@
       ],
       "files": [
         "packages/anthorum_core/bin/anthorum.dart",
+        "packages/anthorum_core/lib/src/add_note.dart",
         "packages/anthorum_core/lib/src/command_docs.dart",
         "packages/anthorum_core/tool/command_docs.dart"
       ]
