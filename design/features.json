@@ -331,13 +331,13 @@
       ],
       "files": [
         "lib/app_mobile/graph_flow.dart",
-        "lib/atlas.dart",
+        "packages/anthorum_ui/lib/atlas.dart",
         "lib/atlas_views.dart",
-        "lib/graph.dart",
+        "packages/anthorum_ui/lib/graph.dart",
         "lib/graph_export.dart",
-        "lib/graph_layout.dart",
+        "packages/anthorum_ui/lib/graph_layout.dart",
         "lib/widgets/atlas_bar.dart",
-        "lib/widgets/graph_label.dart",
+        "packages/anthorum_ui/lib/widgets/graph_label.dart",
         "packages/anthorum_core/lib/graph.dart",
         "packages/anthorum_core/lib/src/graph.dart"
       ]
@@ -1096,7 +1096,7 @@
       ],
       "files": [
         "lib/widgets/disk_space_page.dart",
-        "lib/widgets/size_tree_view.dart",
+        "packages/anthorum_ui/lib/widgets/size_tree_view.dart",
         "packages/anthorum_core/lib/src/disk_space.dart",
         "packages/anthorum_core/lib/src/size_tree.dart"
       ]
@@ -1247,7 +1247,7 @@
         "lib/incoming_writes.dart",
         "lib/review_queue.dart",
         "lib/widgets/enrich_review.dart",
-        "lib/widgets/proposed_entities.dart",
+        "packages/anthorum_ui/lib/widgets/proposed_entities.dart",
         "lib/widgets/topic_change_tile.dart",
         "packages/anthorum_core/lib/enrich.dart",
         "packages/anthorum_core/lib/src/attention.dart",

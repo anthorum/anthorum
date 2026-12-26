@@ -57,7 +57,7 @@ LAYERS = [
         web_clip_server.dart write_turns.dart"""),
     ("state", "audio_note_writes.dart incoming_writes.dart screenshot_import.dart vault_service.dart vault_worker.dart workspace_controller.dart"),
     ("ui", """
-        atlas.dart atlas_views.dart board_pdf.dart graph.dart graph_export.dart graph_layout.dart image_crop.dart knowledge_screen.dart month_calendar.dart
+        atlas_views.dart board_pdf.dart graph_export.dart image_crop.dart knowledge_screen.dart month_calendar.dart
         pdf/pdf_reader_screen.dart pdf/pdf_text_view.dart review rich_editor.dart
         rich_editor/block_palette.dart rich_editor/block_write.dart rich_editor/math_view.dart table voronoi_view.dart widgets"""),
     ("app", "app_mobile app_mobile.dart cli_setup.dart main.dart"),

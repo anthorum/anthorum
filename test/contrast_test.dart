@@ -2,7 +2,7 @@ import 'dart:math' as math;
 
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:anthorum/graph.dart';
+import 'package:anthorum_ui/graph.dart';
 import 'package:anthorum_ui/ds/constants.dart';
 
 // ---------------------------------------------------------------------------
@@ -23,7 +23,7 @@ double _linearize(double channel) => channel <= 0.03928
 /// normalized to 0..1 — rather than `.red`/`.green`/`.blue`/`.value`, which
 /// this SDK deprecated when `Color` moved to wide-gamut floating-point
 /// components. The rest of the app already relies on that same API surface
-/// (`Color.withValues(alpha: ...)` throughout `lib/graph.dart`).
+/// (`Color.withValues(alpha: ...)` throughout `packages/anthorum_ui/lib/graph.dart`).
 double _luminance(Color c) {
   final r = _linearize(c.r);
   final g = _linearize(c.g);

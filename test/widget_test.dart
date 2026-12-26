@@ -21,7 +21,7 @@ import 'package:plugin_platform_interface/plugin_platform_interface.dart';
 import 'package:anthorum/app_mobile.dart';
 import 'package:anthorum/article_jobs.dart';
 import 'package:anthorum/controlled_editor.dart';
-import 'package:anthorum/graph.dart';
+import 'package:anthorum_ui/graph.dart';
 import 'package:anthorum/knowledge_screen.dart';
 import 'package:anthorum/main.dart';
 import 'package:anthorum/models.dart';

@@ -13,14 +13,14 @@ import 'package:file_picker/file_picker.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:share_plus/share_plus.dart';
 
-import '../atlas.dart';
+import 'package:anthorum_ui/atlas.dart';
 import '../atlas_views.dart';
 import 'package:anthorum_ui/date_format.dart';
 import 'package:anthorum_ui/desktop.dart';
 import 'package:anthorum_ui/ds/guarded.dart';
 import 'package:anthorum_ui/ds/loading.dart';
 import 'package:anthorum_ui/ds/snack.dart';
-import '../graph.dart';
+import 'package:anthorum_ui/graph.dart';
 import '../graph_export.dart';
 import '../models.dart';
 import 'package:anthorum_ui/surfaces.dart';

@@ -145,7 +145,7 @@
     },
     "lib/widgets/processing_policy_editor.dart": "settingsAi",
     "lib/widgets/processing_screen.dart": "moreProcessing",
-    "lib/widgets/proposed_entities.dart": "moreReview",
+    "packages/anthorum_ui/lib/widgets/proposed_entities.dart": "moreReview",
     "lib/widgets/reading_mode.dart": "pageViews",
     "lib/widgets/screenshot_view.dart": "libraryScreenshots",
     "lib/widgets/settings/about_page.dart": {

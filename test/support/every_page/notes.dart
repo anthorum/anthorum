@@ -14,7 +14,7 @@ import 'package:anthorum/widgets/enrich_review.dart';
 import 'package:anthorum_flashcards/src/flashcards_screen.dart';
 import 'package:anthorum/widgets/link_part_sheet.dart';
 import 'package:anthorum/widgets/pick_link_target_sheet.dart';
-import 'package:anthorum/widgets/proposed_entities.dart';
+import 'package:anthorum_ui/widgets/proposed_entities.dart';
 import 'package:anthorum/widgets/review_sheet.dart';
 import 'package:anthorum/widgets/task_edit_sheet.dart';
 import 'package:anthorum/widgets/task_pictures.dart';

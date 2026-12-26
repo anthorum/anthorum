@@ -87,7 +87,7 @@ import 'thesis/project_preview.dart';
 import 'controlled_editor.dart';
 import 'editor_autocomplete.dart'
     show MentionQueryCache, pagesForPart, partSuggestions, wikiLinkPart;
-import 'graph.dart';
+import 'package:anthorum_ui/graph.dart';
 import 'knowledge_screen.dart';
 import 'package:anthorum_ui/extension.dart';
 import 'package:anthorum_ui/surfaces.dart';
@@ -204,7 +204,7 @@ import 'widgets/task_pictures.dart' show pickPictures;
 import 'widgets/task_remove.dart';
 import 'widgets/virtual_plain_editor.dart';
 import 'workspace_controller.dart';
-import 'atlas.dart';
+import 'package:anthorum_ui/atlas.dart';
 import 'widgets/compact_date_title.dart';
 import 'package:anthorum_ui/desktop.dart';
 import 'app_mobile/home_flow.dart';

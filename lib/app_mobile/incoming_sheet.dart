@@ -18,7 +18,7 @@ import 'package:anthorum_core/anthorum_core.dart'
 import 'package:anthorum_core/enrich.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../atlas.dart';
+import 'package:anthorum_ui/atlas.dart';
 import '../connectors/olt_today.dart';
 import 'package:anthorum_ui/date_format.dart';
 import 'package:anthorum_ui/diagnostics/app_log.dart';
@@ -29,7 +29,7 @@ import 'package:anthorum_ui/ds/guarded.dart';
 import 'package:anthorum_ui/ds/loading.dart';
 import 'package:anthorum_ui/ds/snack.dart';
 import '../enrich_support.dart';
-import '../graph.dart';
+import 'package:anthorum_ui/graph.dart';
 import '../incoming_writes.dart';
 import '../models.dart';
 import '../olt/olt_cache.dart';
@@ -41,7 +41,7 @@ import '../widgets/enrich_review.dart';
 import '../widgets/fact_decision_tile.dart';
 import '../widgets/format_fix_dialog.dart';
 import '../widgets/heal_cards.dart';
-import '../widgets/proposed_entities.dart';
+import 'package:anthorum_ui/widgets/proposed_entities.dart';
 import '../widgets/slm_card.dart';
 import '../widgets/topic_change_tile.dart';
 import 'enrich_view.dart';

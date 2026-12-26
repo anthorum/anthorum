@@ -3,7 +3,7 @@
 | Package | For | Uses Flutter |
 |---|---|---|
 | `anthorum_core` | Everything about a vault: files, index, search, tasks, tables, boards, sync rules, the command line and the MCP server | no |
-| `anthorum_ui` | What the app and its extensions draw with: the design system (`ds/`), lists and tables (`table/`), the picture viewer, icons, error texts, the app log | yes |
+| `anthorum_ui` | What the app and its extensions draw with: the design system (`ds/`), lists and tables (`table/`), the graph and the tree of sizes, the picture viewer, icons, error texts, the app log | yes |
 | `anthorum_digitisation`, `anthorum_news`, `anthorum_flashcards` | One extension each: see below | yes |
 | `anthorum_audio` | Record, trim and share a voice note | yes |
 | `anthorum_scan` | Find a paper page in a photo and make it flat | no |

@@ -32,7 +32,7 @@
         "lib/app_mobile/incoming_sheet.dart",
         "packages/anthorum_ui/lib/surfaces.dart",
         "lib/widgets/enrich_review.dart",
-        "lib/widgets/proposed_entities.dart"
+        "packages/anthorum_ui/lib/widgets/proposed_entities.dart"
       ],
       "Comments and highlights on a text, own or sent by a reader": [
         "lib/app_mobile/shares_flow.dart",

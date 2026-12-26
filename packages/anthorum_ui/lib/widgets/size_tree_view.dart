@@ -5,10 +5,10 @@ import 'package:anthorum_core/anthorum_core.dart'
     show SizeNode, SizeTree, layoutTreeIds, sizeInWords;
 
 import '../graph.dart';
-import 'package:anthorum_ui/ds/app_icons.dart';
-import 'package:anthorum_ui/ds/constants.dart';
-import 'package:anthorum_ui/ds/app_section.dart';
-import 'package:anthorum_ui/ds/library_toolbar.dart';
+import '../ds/app_icons.dart';
+import '../ds/constants.dart';
+import '../ds/app_section.dart';
+import '../ds/library_toolbar.dart';
 
 /// Height of the drawing in a [SizeTreeView].
 const sizeTreeHeight = 380.0;

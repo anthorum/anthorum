@@ -9,7 +9,7 @@ import 'package:integration_test/integration_test.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:anthorum/app_mobile.dart';
 import 'package:anthorum/database/anthorum_database.dart';
-import 'package:anthorum/graph.dart';
+import 'package:anthorum_ui/graph.dart';
 import 'package:anthorum/scanner.dart';
 import 'package:anthorum/vault.dart';
 import 'package:anthorum_ui/vault_storage.dart';

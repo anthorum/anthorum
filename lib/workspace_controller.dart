@@ -2268,7 +2268,7 @@ String friendlySyncError(Object error, {bool peer = false}) {
 }
 
 /// Top-level entry for `compute()` — runs community detection off the UI
-/// thread. Mirrors `runForceLayout` in lib/graph.dart. `computeCommunities` is
+/// thread. Mirrors `runForceLayout` in packages/anthorum_ui/lib/graph.dart. `computeCommunities` is
 /// deterministic and touches nothing but its argument, so it is isolate-safe.
 CommunityMap computeCommunitiesIsolate(VaultIndex index) =>
     computeCommunities(index);

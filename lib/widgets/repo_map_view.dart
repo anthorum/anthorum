@@ -5,12 +5,12 @@ import 'package:material_ui/material_ui.dart';
 import 'package:anthorum_core/anthorum_core.dart';
 
 import 'package:anthorum_ui/diagnostics/app_log.dart';
-import '../graph.dart';
+import 'package:anthorum_ui/graph.dart';
 import 'package:anthorum_ui/ds/constants.dart';
 import 'extension_error.dart';
 import 'package:anthorum_ui/ds/loading.dart';
 import 'repo_map_graph.dart';
-import 'size_tree_view.dart';
+import 'package:anthorum_ui/widgets/size_tree_view.dart';
 
 /// Height of the area graph on the map page.
 const repoMapGraphHeight = 420.0;
