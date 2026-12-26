@@ -761,101 +761,65 @@ void main() {
     },
   );
 
-  test(
-    'desktop-managed indexing projects every note into its database',
-    () async {
-      final storage = MemoryVault();
-      final database = AnthorumDatabase(NativeDatabase.memory());
-      addTearDown(database.close);
-      final controller = WorkspaceController(
-        taskScheduler: TaskScheduler(),
-        inspector: ScanInspector(),
-        reconcileTasks: (_) async {},
-        databaseForVault: (_) async => database,
-      );
-      addTearDown(controller.dispose);
-      final entry = VaultEntry(
-        id: 'desktop',
-        name: 'Desktop vault',
-        path: '/projection-test',
-      );
-      await controller.openVault(entry, storage: storage);
-      for (var i = 0; i < 50; i++) {
-        await storage.writeText(
-          'notes/note-$i.typ',
-          '#show: tylog.note.with(id: "note-$i", title: "Note $i")\nBody',
+  test('an index pass writes no page row and removes an old copy', () async {
+    final storage = MemoryVault();
+    final database = AnthorumDatabase(NativeDatabase.memory());
+    addTearDown(database.close);
+    // What an older version left: the full-text table and a row for a page.
+    await database.customStatement(
+      'CREATE VIRTUAL TABLE node_search_fts USING fts5('
+      'node_id UNINDEXED, title, content, attributes)',
+    );
+    await database
+        .into(database.nodes)
+        .insert(
+          const NodeData(
+            id: 'note-0',
+            type: 'note',
+            title: 'Copy',
+            content: 'Body',
+            attributesJson: '{}',
+            createdAtMs: 1,
+            updatedAtMs: 1,
+          ),
         );
-      }
+    final controller = WorkspaceController(
+      taskScheduler: TaskScheduler(),
+      inspector: ScanInspector(),
+      reconcileTasks: (_) async {},
+      databaseForVault: (_) async => database,
+    );
+    addTearDown(controller.dispose);
+    await controller.openVault(
+      VaultEntry(id: 'desktop', name: 'Desktop vault', path: '/page-copy-test'),
+      storage: storage,
+    );
+    for (var i = 0; i < 50; i++) {
+      await storage.writeText(
+        'notes/note-$i.typ',
+        '#show: tylog.note.with(id: "note-$i", title: "Note $i")\nBody',
+      );
+    }
+    await controller.refreshIndex(always: true);
+    expect(controller.index!.notes.length, greaterThanOrEqualTo(50));
 
-      // A duplicate an earlier projection wrote under the header id of an
-      // imported note; it has no revisions and must be removed.
-      await database.projectNodes([
-        const NodeData(
-          id: 'note-1',
-          type: 'note',
-          title: 'Dup',
-          content: '',
-          attributesJson: '{"path":"notes/note-1.typ"}',
-          createdAtMs: 1,
-          updatedAtMs: 1,
-        ),
-      ]);
-      await database.projectNodes([
-        const NodeData(
-          id: 'note-0',
-          type: 'note',
-          title: 'Kept',
-          content: '',
-          attributesJson: '{}',
-          createdAtMs: 1,
-          updatedAtMs: 1,
-        ),
-      ]);
+    Future<bool> copyLeft() async =>
+        (await database
+                .customSelect(
+                  "SELECT 1 FROM sqlite_master WHERE name = 'node_search_fts' "
+                  'UNION ALL SELECT 1 FROM database_metadata '
+                  "WHERE key = 'page-copy-space'",
+                )
+                .get())
+            .isNotEmpty;
+    for (var i = 0; i < 200 && await copyLeft(); i++) {
+      await Future<void>.delayed(const Duration(milliseconds: 10));
+    }
+    expect(await copyLeft(), isFalse);
+    expect(await database.select(database.nodes).get(), isEmpty);
+  });
 
-      // An imported file keeps its mapped node id, as in persistNoteSource.
-      await database
-          .into(database.importJobs)
-          .insert(
-            const ImportJobData(
-              id: 'job',
-              sourceKind: 'logseq',
-              sourceFingerprint: 'sha',
-              status: 'completed',
-              totalCount: 1,
-              completedCount: 1,
-              createdAtMs: 1,
-              updatedAtMs: 1,
-              errorJson: '{}',
-            ),
-          );
-      await database
-          .into(database.importItems)
-          .insert(
-            const ImportItemData(
-              jobId: 'job',
-              sourcePath: 'pages/n1.md',
-              sourceSha256: 'x',
-              state: 'written',
-              targetNodeId: 'imported-1',
-              targetPath: 'notes/note-1.typ',
-              errorJson: '{}',
-              updatedAtMs: 2,
-            ),
-          );
-
-      await controller.refreshIndex(always: true);
-
-      final rows = await database.select(database.nodes).get();
-      expect(rows.map((n) => n.id), contains('imported-1'));
-      expect(rows.map((n) => n.id), isNot(contains('note-1')));
-      expect(rows, hasLength(50));
-      expect(rows.firstWhere((n) => n.id == 'note-0').title, 'Kept');
-      expect(await database.searchNodeIds('note 7'), contains('note-7'));
-      expect(await database.nodeProjectionComplete(), isTrue);
-    },
-  );
-
-  test('closing the vault while the index goes into its database is no '
+  test('closing the vault while the old page copy is removed is no '
       'error', () async {
     final root = await Directory.systemTemp.createTemp('closing-');
     addTearDown(() => deleteTempDir(root));
@@ -876,7 +840,7 @@ void main() {
       '#show: tylog.note.with(id: "a", title: "A")\nBody',
     );
     await controller.refreshIndex(always: true);
-    expect(database.asked, isTrue);
+    await database.asked.future;
   });
 
   test('a page sync deleted leaves the index after the poll scan and a '
@@ -952,17 +916,17 @@ class _GatedPollInspector extends ScanInspector {
   }
 }
 
-/// Its vault is closed while notes are written to it.
+/// Its vault is closed while the old copy of the pages is removed.
 class _ClosedDatabase extends AnthorumDatabase {
-  _ClosedDatabase(this.onProject) : super(NativeDatabase.memory());
+  _ClosedDatabase(this.onRemove) : super(NativeDatabase.memory());
 
-  final void Function() onProject;
-  var asked = false;
+  final void Function() onRemove;
+  final asked = Completer<void>();
 
   @override
-  Future<void> projectNodes(Iterable<NodeData> projected) async {
-    if (!asked) onProject();
-    asked = true;
+  Future<bool> removePageCopy({bool Function()? isCancelled}) async {
+    onRemove();
+    asked.complete();
     throw StateError('the connection was closed');
   }
 }

@@ -1,8 +1,5 @@
 import 'dart:io';
-import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:anthorum/database/note_persistence.dart';
-import 'package:anthorum/database/anthorum_database.dart';
 import 'package:anthorum/scanner.dart';
 import 'package:anthorum_ui/vault_storage.dart';
 import 'package:anthorum_core/search_index.dart';
@@ -30,17 +27,7 @@ void main() {
     }
     final index = await scanVaultStorage(storage, force: true);
     final search = await PkmsSearchIndex.buildStorage(storage, index);
-    final db = AnthorumDatabase(NativeDatabase.memory());
-    addTearDown(db.close);
-    for (final note in index.notes) {
-      await persistNoteSource(
-        database: db,
-        path: note.path,
-        source: await storage.readText(note.path),
-      );
-    }
     for (final query in ['MONSANTOS', 'monsant']) {
-      expect(await db.searchNodeIds(query), contains('shot-7f61352333c11c52'));
       expect(
         search.search(query).map((e) => e.id),
         contains('shot-7f61352333c11c52'),

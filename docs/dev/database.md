@@ -1,6 +1,6 @@
 # The app's database
 
-Each vault has a SQLite file next to the app's settings. It holds a copy of the notes that search and the graph can query, the history of each note, and what waits to be sent. The `.typ` files stay the real notes: the note rows are built from them.
+Each vault has a SQLite file next to the app's settings. It holds the history of each note, the passages for semantic search, and what waits to be sent. The `.typ` files stay the real notes. There is no copy of the pages for search: word search has its own index, and semantic search reads the pages.
 
 Code: `lib/database/`. `anthorum_database.dart` has the tables (Drift) and the rules, `note_persistence.dart` saves a note, and `revision_publisher.dart` writes the files other devices read.
 
@@ -17,15 +17,19 @@ The connection runs in a background isolate, in WAL mode, with foreign keys on. 
 | Table | Holds |
 |---|---|
 | `database_metadata` | Small key and value rows: owner, `note-draft:<revision>`, `note-envelope:<revision>`, `revision-fork:<revision>` |
-| `nodes`, with a full-text table | One row per page: kind, title, text, header as JSON |
+| `nodes` | Kind, title, text and header as JSON, only for a page with a history, an import record or an edge on this device |
 | `edges` | Links between nodes |
 | `sources`, `source_versions` | A PDF or note used for passages, and each version of its bytes, extracted or not. A note's `stamp` is the hash of the content its passages were cut from |
 | `annotations` | Marks and comments on a source |
 | `chunks` | Passages for semantic search with their vector: pending, complete or failed |
 | `revisions` | The history: each saved version of a node or an annotation, with its parent |
 | `outbox_entries` | Revisions not yet written for other devices |
-| `derived_invalidations` | What has to be computed again after a revision |
+| `derived_invalidations` | Empty and unused; kept so that older versions open the file |
 | `import_jobs`, `import_items` | An import, file by file, so that it can go on after a stop |
+
+## The old copy of the pages
+
+Older versions also kept every page in `nodes` and in a full-text table, `node_search_fts`. `removePageCopy` removes it, once for an open vault and beside the first index pass. It deletes, 500 at a time, the rows of `nodes` that no revision, edge or import record names, empties `derived_invalidations`, drops the table and runs `VACUUM`. The table goes last, so a stopped clean-up goes on at the next start; the `page-copy-space` metadata row does the same for `VACUUM`. When there is no room for `VACUUM`, the file keeps its size. The schema version stays, so an older version opens the file and makes the copy again, and the next start removes it again.
 
 ## Rules for revisions
 

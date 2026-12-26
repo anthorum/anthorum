@@ -128,8 +128,7 @@ Future<void> main() async {
         final elapsed = indexingStarted.elapsed;
         final notesSynced = await _p21Count(
           database,
-          "SELECT COUNT(*) AS count FROM nodes "
-          "WHERE json_extract(attributes_json, '\$.path') IS NOT NULL",
+          'SELECT COUNT(*) AS count FROM sources',
         );
         final chunksTotal = await _p21Count(
           database,

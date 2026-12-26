@@ -326,7 +326,7 @@ void main() {
     expect(await db.select(db.nodes).get(), hasLength(1));
     expect(await db.select(db.revisions).get(), hasLength(1));
     expect(await db.select(db.outboxEntries).get(), hasLength(1));
-    expect(await db.select(db.derivedInvalidations).get(), hasLength(1));
+    expect(await db.select(db.derivedInvalidations).get(), isEmpty);
     expect((await db.select(db.importItems).getSingle()).state, 'written');
     final job = await db.select(db.importJobs).getSingle();
     expect(job.completedCount, 1);

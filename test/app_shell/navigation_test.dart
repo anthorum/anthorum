@@ -360,14 +360,10 @@ void main() {
           source: '#show: tylog.note.with(id: "$id", title: "$id")\n',
         );
       }
-      await db.markNodeProjectionComplete(0);
     });
     await tester.pumpWidget(
       MaterialApp(
-        home: HomeScreen(
-          startup: emptyStartup,
-          databaseOpener: () async => db,
-        ),
+        home: HomeScreen(startup: emptyStartup, databaseOpener: () async => db),
       ),
     );
     await tester.pumpAndSettle();

@@ -600,10 +600,7 @@ void main() {
     expect(await database.select(database.nodes).get(), hasLength(1));
     expect(await database.select(database.revisions).get(), hasLength(1));
     expect(await database.select(database.outboxEntries).get(), hasLength(1));
-    expect(
-      await database.select(database.derivedInvalidations).get(),
-      hasLength(1),
-    );
+    expect(await database.select(database.derivedInvalidations).get(), isEmpty);
   });
 
   test(

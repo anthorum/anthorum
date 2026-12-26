@@ -1,13 +1,9 @@
-import 'dart:convert';
 import 'dart:io';
 
-import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:anthorum/database/anthorum_database.dart';
 import 'package:anthorum/scanner.dart';
 import 'package:anthorum/task_scheduler.dart';
 import 'package:anthorum/vault.dart';
-import 'package:anthorum/vault_registry.dart';
 import 'package:anthorum_ui/vault_storage.dart';
 import 'package:anthorum/workspace_controller.dart';
 import 'package:anthorum_core/anthorum_core.dart' show readDeletionReceipts;
@@ -98,53 +94,5 @@ void main() {
       isFalse,
     );
     expect(workspace.source, 'As it was');
-  });
-
-  test('after an edit only the changed page is compared with search', () async {
-    final database = AnthorumDatabase(NativeDatabase.memory());
-    final workspace = WorkspaceController(
-      taskScheduler: TaskScheduler(),
-      reconcileTasks: (_) async {},
-      database: Future.value(database),
-      fetchFeed: (_) async => '',
-    );
-    addTearDown(() async {
-      await workspace.shutdown();
-      workspace.dispose();
-      await database.close();
-    });
-    await workspace.openVault(
-      VaultEntry(id: 'one', name: 'one', path: root.path),
-    );
-    final clock = Stopwatch()..start();
-    while (workspace.index == null &&
-        clock.elapsed < const Duration(seconds: 20)) {
-      await Future<void>.delayed(const Duration(milliseconds: 20));
-    }
-    Future<void> write(String id, String body) =>
-        File('${root.path}/notes/$id.typ').writeAsString(_page(id, body));
-    await write('a', 'Apple');
-    await write('b', 'Bread');
-    await workspace.refreshIndex(always: true);
-
-    Future<Map<String, String>> rows() async => {
-      for (final node in await database.select(database.nodes).get())
-        if (node.id == 'a' || node.id == 'b')
-          node.id: jsonEncode(node.toJson()),
-    };
-    expect((await rows()).keys, unorderedEquals(['a', 'b']));
-
-    await (database.delete(
-      database.nodes,
-    )..where((t) => t.id.equals('a'))).go();
-    await write('b', 'Butter and jam');
-    await workspace.refreshIndex(always: true);
-    final after = await rows();
-    expect(after.keys, ['b'], reason: 'page a did not change');
-    expect(after['b'], contains('Butter and jam'));
-
-    // A full rebuild looks at every page again.
-    await workspace.rebuildIndex(force: true);
-    expect((await rows()).keys, unorderedEquals(['a', 'b']));
   });
 }
