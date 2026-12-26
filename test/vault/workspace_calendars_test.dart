@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 import 'package:crypto/crypto.dart';
@@ -102,6 +103,51 @@ void main() {
       await controller.shutdown();
     },
   );
+
+  test('a changed list of calendars is known before it is saved', () async {
+    final storage = MemoryVault();
+    final answer = Completer<String>();
+    final controller = WorkspaceController(
+      taskScheduler: TaskScheduler(),
+      inspector: ScanInspector(),
+      reconcileTasks: (_) async {},
+      fetchFeed: (_) => answer.future,
+    );
+    addTearDown(controller.dispose);
+    await controller.openVault(
+      const VaultEntry(id: 'list', name: 'List', path: '/list'),
+      storage: storage,
+    );
+    Map<String, dynamic> feed(String id) => {
+      'id': id,
+      'kind': 'ics',
+      'name': id,
+      'url': 'https://example.org/$id.ics',
+    };
+    List<Object?> shown() => [
+      for (final feed in controller.calendarSettings['feeds'] as List)
+        (feed as Map)['id'],
+    ];
+    // The first save waits for the server; the second waits for the first.
+    final first = controller.configureCalendars({
+      'feeds': [feed('one')],
+    });
+    await pumpEventQueue();
+    final second = controller.configureCalendars({
+      'feeds': [feed('one'), feed('two')],
+    });
+    expect(shown(), ['one', 'two']);
+    await pumpEventQueue();
+    expect(shown(), ['one', 'two']);
+    answer.complete('BEGIN:VCALENDAR\nEND:VCALENDAR');
+    await Future.wait([first, second]);
+    expect(shown(), ['one', 'two']);
+    final saved = jsonDecode(
+      await storage.readText(WorkspaceController.calendarsSyncPath),
+    );
+    expect([for (final feed in saved['feeds']) feed['id']], ['one', 'two']);
+    await controller.shutdown();
+  });
 
   test('migrates legacy calendar keys without changing event ids', () async {
     final storage = MemoryVault();

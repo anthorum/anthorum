@@ -2,6 +2,7 @@ import 'dart:io';
 import 'dart:math';
 
 import 'package:anthorum_core/anthorum_core.dart';
+import 'package:archive/archive_io.dart';
 import 'package:test/test.dart';
 
 void main() {
@@ -109,6 +110,72 @@ void main() {
       () => restoreEncryptedBackup(out, restored, 'pw'),
       throwsA(isA<FileSystemException>()),
     );
+  });
+
+  test('encrypted backup keeps files with long names', () async {
+    final home = '${temp.path}/Anthorum';
+    // Around the 100 bytes of a tar name, in one and in two bytes a letter.
+    final names = {
+      for (final letter in ['a', 'ж'])
+        for (var n = 20; n <= 120; n += 10) 'Vault/notes/${letter * n}.typ',
+      'Vault/${'Folder with a long name/' * 5}page.typ',
+      'Vault/${'Папка с длинным именем/' * 5}page.typ',
+    };
+    for (final name in names) {
+      File('$home/$name')
+        ..createSync(recursive: true)
+        ..writeAsStringSync('= $name\n');
+    }
+    final out = '${temp.path}/backup.age';
+    expect(await writeEncryptedBackup(home, out, 'pw'), names.length);
+    final restored = '${temp.path}/Restored';
+    expect(await restoreEncryptedBackup(out, restored, 'pw'), names.length);
+    for (final name in names) {
+      expect(File('$restored/$name').readAsStringSync(), '= $name\n');
+    }
+  });
+
+  test('a damaged backup says that files are missing', () async {
+    final tar = File('${temp.path}/backup.tar');
+    final encoder = TarFileEncoder()..create(tar.path);
+    for (final name in ['a.typ', 'b.typ', 'c.typ']) {
+      final file = File('${temp.path}/$name')..writeAsStringSync(name);
+      await encoder.addFile(file, name);
+    }
+    await encoder.close();
+    // The header of b.typ, after the header and the text of a.typ.
+    final bytes = tar.readAsBytesSync()..fillRange(1024, 1024 + 512, 65);
+    tar.writeAsBytesSync(bytes);
+    final out = File('${temp.path}/backup.age');
+    await ageEncryptFile(tar, out, passphrase: 'pw');
+    final restored = '${temp.path}/Restored';
+    await expectLater(
+      restoreEncryptedBackup(out.path, restored, 'pw'),
+      throwsA(
+        isA<FormatException>().having(
+          (e) => e.message,
+          'message',
+          contains('some files are missing'),
+        ),
+      ),
+    );
+    expect(File('$restored/a.typ').readAsStringSync(), 'a.typ');
+  });
+
+  test('two files with one name in an old backup are both kept', () async {
+    final tar = File('${temp.path}/backup.tar');
+    final encoder = TarFileEncoder()..create(tar.path);
+    for (final text in ['one', 'two']) {
+      final file = File('${temp.path}/$text')..writeAsStringSync(text);
+      await encoder.addFile(file, 'notes/cut na');
+    }
+    await encoder.close();
+    final out = File('${temp.path}/backup.age');
+    await ageEncryptFile(tar, out, passphrase: 'pw');
+    final restored = '${temp.path}/Restored';
+    expect(await restoreEncryptedBackup(out.path, restored, 'pw'), 2);
+    expect(File('$restored/notes/cut na').readAsStringSync(), 'one');
+    expect(File('$restored/notes/cut na 2').readAsStringSync(), 'two');
   });
 
   test('file and memory age agree', () async {

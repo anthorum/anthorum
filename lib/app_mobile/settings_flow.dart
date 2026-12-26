@@ -215,7 +215,7 @@ class SettingsFlow extends HomeFlow<SettingsHost> {
                   },
                   onOpenProcessing: () => unawaited(home.showProcessing()),
                   storage: vault?.storage,
-                  calendarSettings: workspace.calendarSettings,
+                  calendarSettings: () => workspace.calendarSettings,
                   onConfigureCalendars: workspace.configureCalendars,
                   onExportCalendar: vault == null || index == null
                       ? null

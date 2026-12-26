@@ -12,7 +12,7 @@ void main() {
   }) => SettingsSheet(
     entries: settingsSearchEntries,
     onExportCalendar: onExport,
-    calendarSettings: calendars,
+    calendarSettings: () => calendars,
     onConfigureCalendars: onConfigure,
     vaultPath: '/vault',
     syncStatusSubtitle: 'Offline',
@@ -77,6 +77,44 @@ void main() {
     await tester.pumpAndSettle();
     expect(saved?['feeds'], hasLength(1));
     expect(saved?['feeds'].single['kind'], 'ics');
+  });
+
+  testWidgets('Calendars opened again shows what was added', (tester) async {
+    final calendars = <String, dynamic>{'feeds': <Object?>[]};
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: sheet(
+            calendars: calendars,
+            onConfigure: (value) async => calendars.addAll(value),
+          ),
+        ),
+      ),
+    );
+    Future<void> add(String name) async {
+      await tester.tap(find.text('Calendars'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Add calendar'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Other (ICS link)'));
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byType(TextField).at(0), name);
+      await tester.enterText(
+        find.byType(TextField).at(1),
+        'https://example.org/$name.ics',
+      );
+      await tester.tap(find.text('Save'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Done'));
+      await tester.pumpAndSettle();
+    }
+
+    await add('One');
+    await add('Two');
+    expect(
+      [for (final feed in calendars['feeds'] as List) feed['name']],
+      ['One', 'Two'],
+    );
   });
 
   testWidgets('a calendar change is saved without Done', (tester) async {

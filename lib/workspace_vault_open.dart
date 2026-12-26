@@ -9,7 +9,8 @@ extension _WorkspaceVaultOpen on WorkspaceController {
     _indexPending = false;
     _forgetShown();
     feedEvents = [];
-    calendarSettings = {};
+    _calendars = {};
+    _changedCalendars = null;
     kindRegistry.value = const {};
     ontologyDomains.value = const [];
     vault = null;
@@ -136,7 +137,8 @@ extension _WorkspaceVaultOpen on WorkspaceController {
       // the UI is usable immediately, instead of waiting on a full index +
       // search-index rebuild (thousands of sequential reads on SAF vaults).
       feedEvents = [];
-      calendarSettings = {};
+      _calendars = {};
+      _changedCalendars = null;
       _forgetShown();
       vault = opened;
       entry = next;

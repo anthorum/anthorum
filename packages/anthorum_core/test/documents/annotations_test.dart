@@ -157,7 +157,15 @@ void main() {
 
     test('reviewer ids are folder-safe', () {
       expect(reviewerIdFromName('Prof. Ana Lopes'), 'prof-ana-lopes');
-      expect(reviewerIdFromName('Андрей'), 'reviewer');
+      expect(reviewerIdFromName('João Álvares'), 'jo-o-lvares');
+      final ids = [
+        for (final name in ['Мария', 'Иван', 'Ana Мария', 'Ana Иван', 'Ana'])
+          reviewerIdFromName(name),
+      ];
+      expect(ids.toSet(), hasLength(5));
+      expect(ids.first, startsWith('reviewer-'));
+      expect(ids.first, reviewerIdFromName(' мария '));
+      expect(ids, everyElement(matches(RegExp(r'^[a-z0-9][a-z0-9-]{0,63}$'))));
       expect(reviewerIdFromName('  -X-  '), 'x');
     });
 

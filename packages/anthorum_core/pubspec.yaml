@@ -7,7 +7,7 @@ environment:
   sdk: ^3.12.2
 
 dependencies:
-  archive: ^4.0.9
+  archive: ^4.8.3
   crypto: ^3.0.7
   cryptography: ^2.9.0
   fsrs: ^2.0.1

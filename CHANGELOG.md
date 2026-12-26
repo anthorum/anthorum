@@ -26,6 +26,10 @@ their history is in the commit log and the GitHub release notes.
 
 ### Fixed
 
+- Encrypted backup: pages with long names (over 100 bytes with the folder, about 45 Cyrillic letters) are kept. Before, their names were cut or the restore missed them without a word. Make a new backup after this update; restoring says when files are missing.
+- Settings > Calendars: a calendar you just added stays in the list when you leave the page and open it again, and adding another no longer removes it.
+- Tables: adding or removing a link keeps the words behind the other links, such as a partner's marriage and divorce dates.
+- Reviews from readers whose names are in Cyrillic or another alphabet no longer replace each other. The next review of such a reader goes into a new folder; the old one stays.
 - Sync: a long page (over about 2,000 lines, such as a big board) that two devices changed in different places is merged like a short one, instead of stopping on "both copies changed". One that already waits settles by itself.
 - Search answers sooner: it no longer waits until its own file is written after each change, a phone keeps the search index for 5 minutes instead of one, and opening Search or typing one letter is about twice as fast.
 - A change to one page is in the lists and in Search sooner in a large vault: the pass after it no longer reads every line of every page again (2.9 s became 0.9 s on 15,000 made-up pages), and a search asked meanwhile waits 0.4 s instead of 2.
