@@ -1,5 +1,7 @@
 import 'package:anthorum_core/anthorum_core.dart'
     show
+        GitHubRepoRef,
+        RepoFileMention,
         EnrichArticleTag,
         AddFieldStatus,
         addOntologyField,
@@ -8,7 +10,6 @@ import 'package:anthorum_core/anthorum_core.dart'
         countYear,
         Decision,
         equipmentUsage,
-        GitHubRepoRef,
         GroupSpace,
         HighlightedBook,
         InstalledModule,
@@ -21,8 +22,6 @@ import 'package:anthorum_core/anthorum_core.dart'
         readBoard,
         recapYear,
         RegistryEntry,
-        RepoFileMention,
-        repoOfProperties,
         runningWorkTask,
         withMermaidDrawings;
 import 'widgets/edit_details_dialog.dart';
@@ -87,9 +86,11 @@ import 'thesis/project_preview.dart';
 import 'controlled_editor.dart';
 import 'editor_autocomplete.dart'
     show MentionQueryCache, pagesForPart, partSuggestions, wikiLinkPart;
-import 'graph.dart';
+import 'package:anthorum_ui/graph.dart';
 import 'knowledge_screen.dart';
 import 'package:anthorum_ui/extension.dart';
+import 'package:anthorum_ui/github_client.dart' show GitHubClient;
+import 'package:anthorum_ui/repo_maps.dart' show RepoMapHost;
 import 'package:anthorum_ui/surfaces.dart';
 import 'extensions.dart';
 
@@ -205,14 +206,13 @@ import 'widgets/task_pictures.dart' show pickPictures;
 import 'widgets/task_remove.dart';
 import 'widgets/virtual_plain_editor.dart';
 import 'workspace_controller.dart';
-import 'atlas.dart';
+import 'package:anthorum_ui/atlas.dart';
 import 'widgets/compact_date_title.dart';
 import 'package:anthorum_ui/desktop.dart';
 import 'app_mobile/home_flow.dart';
 import 'app_mobile/note_text.dart';
 import 'app_mobile/audio_flow.dart';
 import 'app_mobile/markdown_import_flow.dart';
-import 'app_mobile/repo_map_flow.dart';
 import 'app_mobile/update_flow.dart';
 import 'app_mobile/reading_flow.dart';
 import 'app_mobile/review_flow.dart';
@@ -419,7 +419,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   late final _review = ReviewFlow(_host);
   late final _reading = ReadingFlow(_host);
   late final _update = UpdateFlow(_host);
-  late final _repoMap = RepoMapFlow(_host);
+  late final _repoMap = repoMapParts.firstOrNull?.start(_host);
   late final _markdownImport = MarkdownImportFlow(_host);
   late final _audio = AudioFlow(_host);
   late final Future<AnthorumDatabase?> database;
@@ -473,8 +473,6 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
       workspace.awaitingIndex || (vault == null && _vaultOpening);
   final Completer<void> _vaultOpened = Completer<void>();
   bool _editScreenshot = false;
-
-  Timer? _repoMapTimer;
 
   String? _searchRevealQuery;
   int? _searchRevealOffset;
@@ -1300,14 +1298,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     // Skipped under `flutter test`: it would hit GitHub and leave an unawaited
     // rootBundle/HTTP load pending past teardown, wedging the asset channel for
     // the next test (appVersion hangs).
-    // Repo maps follow their default branch (FAST.9). The first tick is well
-    // after startup; a tick asks GitHub only for a map not checked in 6 hours.
-    if (_repoMap.repoMapFollower.desktop && widget.onDevice) {
-      _repoMapTimer = Timer.periodic(
-        const Duration(minutes: 5),
-        (_) => unawaited(_repoMap.followRepoMaps()),
-      );
-    }
+    _repoMap; // starts it
     if ((Platform.isMacOS || updater.windowsSelfUpdatable()) &&
         widget.onDevice) {
       WidgetsBinding.instance.addPostFrameCallback(
@@ -1322,7 +1313,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     unawaited(_p2p.stopClosedP2p());
     _screenshotsApplyTimer?.cancel();
     _screenshotsPullTimer?.cancel();
-    _repoMapTimer?.cancel();
+    _repoMap?.dispose();
     _enrichBundleTimer?.cancel();
     for (final timer in _startTimers) {
       timer.cancel();
@@ -3667,25 +3658,11 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
       );
     }
     if (mode == 'normal' && currentNote != null) {
-      // Repo maps belong to the Developer extension (CX.3).
-      final dev = workspace.shows(Surface.todayRepoMap);
-      final own = dev ? repoOfProperties(currentNote.properties) : null;
-      final named = dev
-          ? _repoMap.filesNamedInNote(v, richController.text)
-          : const <RepoFileMention>[];
-      if (own != null || named.isNotEmpty) {
+      final strips = _repoMap?.strips(currentNote, richController.text);
+      if (strips != null && strips.isNotEmpty) {
         documentContent = Column(
           children: [
-            if (own != null) _repoMap.repoMapStrip(own),
-            for (final repo in {for (final m in named) m.repo})
-              _repoMap.namedFilesStrip(
-                GitHubRepoRef(repo.split('/').first, repo.split('/').last),
-                [
-                  for (final m in named)
-                    if (m.repo == repo) m,
-                ],
-                currentNote,
-              ),
+            ...strips,
             Expanded(child: documentContent),
           ],
         );

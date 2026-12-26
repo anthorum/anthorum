@@ -55,6 +55,8 @@ dependencies:
     path: packages/anthorum_flashcards
   anthorum_news:
     path: packages/anthorum_news
+  anthorum_repo_map:
+    path: packages/anthorum_repo_map
   just_audio: ^0.10.0
   just_audio_media_kit: 2.1.0
   just_waveform: ^0.0.7

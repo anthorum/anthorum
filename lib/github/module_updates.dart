@@ -5,7 +5,7 @@ import 'package:pub_semver/pub_semver.dart';
 import 'package:anthorum_core/anthorum_core.dart';
 
 import '../module_pack_io.dart';
-import 'github_client.dart';
+import 'package:anthorum_ui/github_client.dart';
 
 Version _moduleVersion(String value) {
   var text = value.startsWith('v') ? value.substring(1) : value;

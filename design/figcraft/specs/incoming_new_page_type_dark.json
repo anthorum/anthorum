@@ -2,7 +2,7 @@
  "name": "New page type · Dark",
  "page": "Sheets & Dialogs",
  "mode": "dark",
- "source": "lib/widgets/proposed_entities.dart",
+ "source": "packages/anthorum_ui/lib/widgets/proposed_entities.dart",
  "slot": 37,
  "body": [
   {

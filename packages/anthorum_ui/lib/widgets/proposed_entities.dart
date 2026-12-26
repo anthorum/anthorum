@@ -1,8 +1,8 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:anthorum_core/anthorum_core.dart';
 
-import 'package:anthorum_ui/ds/app_icons.dart';
-import 'package:anthorum_ui/ds/constants.dart';
+import '../ds/app_icons.dart';
+import '../ds/constants.dart';
 
 String proposalPlainLine(String source) => enrichPlainLine(
   source,

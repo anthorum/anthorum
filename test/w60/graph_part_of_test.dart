@@ -2,7 +2,7 @@ import 'dart:math' as math;
 
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:anthorum/graph.dart';
+import 'package:anthorum_ui/graph.dart';
 import 'package:anthorum_ui/ds/constants.dart';
 
 double _linearize(double channel) => channel <= 0.03928

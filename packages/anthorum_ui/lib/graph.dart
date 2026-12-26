@@ -2,7 +2,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:anthorum_ui/ds/constants.dart';
+import 'ds/constants.dart';
 import 'package:flutter/semantics.dart';
 import 'package:anthorum_core/graph.dart';
 import 'package:anthorum_core/anthorum_core.dart' show KnowledgeStatus;
@@ -10,9 +10,9 @@ import 'package:anthorum_core/anthorum_core.dart' show KnowledgeStatus;
 import 'atlas.dart';
 import 'graph_layout.dart';
 import 'widgets/graph_label.dart';
-import 'package:anthorum_ui/ds/app_icons.dart';
-import 'package:anthorum_ui/ds/app_empty_state.dart';
-import 'package:anthorum_ui/ds/loading.dart';
+import 'ds/app_icons.dart';
+import 'ds/app_empty_state.dart';
+import 'ds/loading.dart';
 
 export 'graph_layout.dart';
 export 'widgets/proposed_entities.dart'

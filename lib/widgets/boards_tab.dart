@@ -8,7 +8,7 @@ import 'package:material_ui/material_ui.dart';
 
 import 'package:anthorum_ui/diagnostics/app_log.dart';
 import 'package:anthorum_ui/error_text.dart';
-import '../github/github_client.dart';
+import 'package:anthorum_ui/github_client.dart';
 import '../github/github_projects.dart';
 import 'package:anthorum_ui/ds/app_icons.dart';
 import 'board_removal.dart';

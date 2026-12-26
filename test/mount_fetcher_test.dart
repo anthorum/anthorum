@@ -5,7 +5,7 @@ import 'dart:typed_data';
 import 'package:archive/archive.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:anthorum/github/github_auth.dart';
-import 'package:anthorum/github/github_client.dart';
+import 'package:anthorum_ui/github_client.dart';
 import 'package:anthorum/github/github_outbox.dart';
 import 'package:anthorum/github/mount_fetcher.dart';
 import 'package:anthorum_core/anthorum_core.dart';

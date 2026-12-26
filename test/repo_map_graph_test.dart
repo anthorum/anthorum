@@ -1,7 +1,7 @@
 import 'dart:convert';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:anthorum/widgets/repo_map_graph.dart';
+import 'package:anthorum_repo_map/src/repo_map_graph.dart';
 import 'package:anthorum_core/anthorum_core.dart';
 
 RepoMap _map({int extra = 0}) => buildRepoMap(

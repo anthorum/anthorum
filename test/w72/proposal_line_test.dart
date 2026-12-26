@@ -1,24 +1,30 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:anthorum/widgets/proposed_entities.dart';
+import 'package:anthorum_ui/widgets/proposed_entities.dart';
 
 void main() {
   group('proposalPlainLine', () {
-    test('removes metadata, resolves escapes and unwraps inline references', () {
-      expect(
-        proposalPlainLine(
-          r'- 14:38 close\-up of #tylog.ref-note("x")[Vo LTE] bread',
-        ),
-        'close-up of Vo LTE bread',
-      );
-    });
+    test(
+      'removes metadata, resolves escapes and unwraps inline references',
+      () {
+        expect(
+          proposalPlainLine(
+            r'- 14:38 close\-up of #tylog.ref-note("x")[Vo LTE] bread',
+          ),
+          'close-up of Vo LTE bread',
+        );
+      },
+    );
 
     test('unescapes a literal hash', () {
       expect(proposalPlainLine(r'\#tag'), '#tag');
     });
 
     test('leaves plain text unchanged', () {
-      expect(proposalPlainLine('A plain proposal line.'), 'A plain proposal line.');
+      expect(
+        proposalPlainLine('A plain proposal line.'),
+        'A plain proposal line.',
+      );
     });
   });
 
@@ -29,7 +35,10 @@ void main() {
     });
 
     test('does not match a name embedded in a handle', () {
-      expect(proposalBoldRange("account 'paodelo.lisbon' and", 'lisbon'), isNull);
+      expect(
+        proposalBoldRange("account 'paodelo.lisbon' and", 'lisbon'),
+        isNull,
+      );
     });
 
     test('does not match a name embedded in an identifier', () {

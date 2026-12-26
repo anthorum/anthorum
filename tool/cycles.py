@@ -45,8 +45,8 @@ LAYERS = [
         legacy_data.dart live login_start.dart markdown_article_import.dart metadata_lines.dart
         mobile_share_intake.dart module_pack_io.dart namespace_migration.dart nextcloud_sync
         nextcloud_sync.dart olt open_requests.dart p2p pdf platform_file_actions.dart preview_tree.dart
-        processing_jobs.dart project_file_guard.dart reading_log.dart repo_map_follow.dart
-        repo_map_service.dart report.dart retrieval review_queue.dart rich_editor sample_vault.dart
+        processing_jobs.dart project_file_guard.dart reading_log.dart
+        report.dart retrieval review_queue.dart rich_editor sample_vault.dart
         marking_storage.dart saved_searches.dart screenshot_events.dart screenshots_auto_send.dart
         screenshots_host.dart screenshots_ocr.dart
         screenshots_pull.dart search_match_label.dart share_senders.dart share_spaces.dart sync_notices.dart sync_paths.dart
@@ -57,7 +57,7 @@ LAYERS = [
         web_clip_server.dart write_turns.dart"""),
     ("state", "audio_note_writes.dart incoming_writes.dart screenshot_import.dart vault_service.dart vault_worker.dart workspace_controller.dart"),
     ("ui", """
-        atlas.dart atlas_views.dart board_pdf.dart graph.dart graph_export.dart graph_layout.dart image_crop.dart knowledge_screen.dart month_calendar.dart
+        atlas_views.dart board_pdf.dart graph_export.dart image_crop.dart knowledge_screen.dart month_calendar.dart
         pdf/pdf_reader_screen.dart pdf/pdf_text_view.dart review rich_editor.dart
         rich_editor/block_palette.dart rich_editor/block_write.dart rich_editor/math_view.dart table voronoi_view.dart widgets"""),
     ("app", "app_mobile app_mobile.dart cli_setup.dart main.dart"),

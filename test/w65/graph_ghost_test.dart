@@ -1,7 +1,7 @@
 import 'dart:convert';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:anthorum/atlas.dart';
+import 'package:anthorum_ui/atlas.dart';
 import 'package:anthorum/atlas_views.dart';
 import 'package:anthorum_core/anthorum_core.dart';
 

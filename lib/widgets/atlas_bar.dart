@@ -1,7 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:anthorum_core/graph.dart' show NoteOrigin;
 
-import '../atlas.dart';
+import 'package:anthorum_ui/atlas.dart';
 import '../atlas_views.dart';
 import 'package:anthorum_ui/ds/constants.dart';
 import 'package:anthorum_ui/ds/app_icons.dart';

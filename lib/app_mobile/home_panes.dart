@@ -200,7 +200,7 @@ extension _HomePanes on _HomeScreenState {
       prefs: vaultRegistry?.shelfPrefs ?? const {},
       onPrefs: _keepShelfPrefs,
       onOpenPath: (path) => unawaited(_openFromBoard(board, path)),
-      onOpenRepoFiles: _repoMap.openTaskFiles,
+      onOpenRepoFiles: _repoMap?.openTaskFiles,
       vault: v,
       index: boardIndex,
       setStatus: _setTaskStatus,

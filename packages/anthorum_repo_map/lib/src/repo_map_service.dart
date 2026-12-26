@@ -3,7 +3,7 @@ import 'dart:isolate';
 import 'package:anthorum_core/anthorum_core.dart';
 import 'package:flutter/foundation.dart';
 
-import 'github/github_client.dart';
+import 'package:anthorum_ui/github_client.dart';
 
 /// The repository has no commits yet, so there is nothing to map.
 class EmptyRepoError implements Exception {

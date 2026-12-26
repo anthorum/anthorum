@@ -10,7 +10,7 @@ import '../enrich_support.dart';
 import '../models.dart';
 import '../vault.dart';
 import '../widgets/enrich_review.dart';
-import '../widgets/proposed_entities.dart';
+import 'package:anthorum_ui/widgets/proposed_entities.dart';
 import 'enrich_view.dart';
 import 'home_flow.dart';
 
