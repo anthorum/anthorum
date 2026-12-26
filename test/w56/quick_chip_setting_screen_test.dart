@@ -224,7 +224,7 @@ void main() {
       await tester.tap(emailSwitch);
       await tester.pumpAndSettle();
       await _closeSheet(tester);
-      expect(find.text('Views file is unreadable. Not saved.'), findsOneWidget);
+      expect(find.textContaining('Update this app first'), findsOneWidget);
       expect(find.byKey(const Key('quick-chip-Email')), findsOneWidget);
       await _openDisplay(tester);
       expect(
