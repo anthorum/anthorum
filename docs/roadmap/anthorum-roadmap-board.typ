@@ -1062,6 +1062,20 @@ This is the one list of planned work. Every planned task is on it, under its goa
   tags: ("g1",),
 )
 
+#tylog.task(
+  id: "AUD.45.11",
+  text: "A rename that was cut off is finished at the next start, so old links show the new title (found by the...",
+  status: "todo",
+  tags: ("g1",),
+)
+
+#tylog.task(
+  id: "AUD.45.12",
+  text: "Import keeps a Markdown link [text](Page.md) between two imported pages as a link (found by the device...",
+  status: "todo",
+  tags: ("g1",),
+)
+
 == G2 Plan in the app
 
 #tylog.task(
@@ -3634,7 +3648,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
 #tylog.task(
   id: "CON.8",
   text: "Cut cycles and upward imports (total audit of 25 Dec 2026, docs/audits/2026-12-25/F-total-audit.md); done-when",
-  status: "todo",
+  status: "done",
   tags: ("g11",),
 )
 
