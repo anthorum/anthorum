@@ -139,12 +139,12 @@ extension _WorkspaceVaultOpen on WorkspaceController {
       calendarSettings = {};
       _forgetShown();
       vault = opened;
+      entry = next;
       kindRegistry.value = const {};
       ontologyDomains.value = const [];
       await reloadKindRegistry();
       await reloadClusterSnapshot();
       if (!_owns(opened, generation)) return;
-      entry = next;
       note = today;
       // The worker owns the production index cache. Decoding the complete
       // compressed index here duplicates its work and can stall the root
