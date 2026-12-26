@@ -318,7 +318,7 @@ calls
 - packages/anthorum_core/lib/src/repo_map.dart#dartCallSites  line 2132
 ... 6 more (ask with relation=calls)
 called by
-- packages/anthorum_core/test/repo_map_test.dart#main  line 11  (inferred: by name through an import)
+- packages/anthorum_core/test/graph/repo_map_test.dart#main  line 11  (inferred: by name through an import)
 ... 7 more (ask with relation=calls)
 declared in
 - packages/anthorum_core/lib/src/repo_map.dart

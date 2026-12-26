@@ -1,6 +1,6 @@
-"""Family tree view frames (FV.3) from the renders of test/w64/family_tree_views_test.dart.
+"""Family tree view frames (FV.3) from the renders of test/family/family_tree_views_test.dart.
 
-    RENDER_DIR=/tmp/render flutter test test/w64/family_tree_views_test.dart
+    RENDER_DIR=/tmp/render flutter test test/family/family_tree_views_test.dart
     uv run --no-project python design/figcraft/family_frames.py /tmp/render
 
 Writes design/figcraft/specs/w64_family_*_{light,dark}.json and adds the toolbar row to

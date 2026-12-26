@@ -33,7 +33,7 @@ void main() {
 
   testWidgets('every button', (tester) async {
     // On a phone: handed over with adb, seed/ and config.json. Without one:
-    // test/every_button_test.dart.
+    // test/app_shell/every_button_test.dart.
     final folder = walkFolder();
     final box =
         folder ??

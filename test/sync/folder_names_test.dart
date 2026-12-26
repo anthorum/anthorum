@@ -5,7 +5,7 @@ import 'package:anthorum/nextcloud_sync.dart';
 import 'package:anthorum/vault.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-import '../sync_hard/dav.dart';
+import '../support/dav.dart';
 
 /// Folder names that mean something in an address: a space, letters outside
 /// ASCII, `#`, `?`, `:` and `%`.

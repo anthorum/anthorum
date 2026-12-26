@@ -3,7 +3,7 @@
 `vault/` is a small made-up Anthorum vault. Each line of `cases.jsonl` is one
 request to `anthorum lsp` against it (zero-based `line`, UTF-16 `character`);
 `snapshots/<name>.json` is the recorded answer, with file URIs written as
-`vault:///<path>`. `packages/anthorum_core/test/lsp_fixtures_test.dart` replays
+`vault:///<path>`. `packages/anthorum_core/test/engine/lsp_fixtures_test.dart` replays
 every case and compares.
 
 Add a case: add a line to `cases.jsonl`, run

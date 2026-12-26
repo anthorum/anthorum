@@ -1,5 +1,5 @@
 /// Reads the app's sources as code (not as text) for the two lists that must know what a
-/// person can meet in the app: `test/surfaces_test.dart` (menu entries and
+/// person can meet in the app: `test/app_shell/surfaces_test.dart` (menu entries and
 /// pages, FAST.45) and `test/design/screen_inventory_test.dart` (dialogs and
 /// sheets built in a function, FAST.46).
 library;

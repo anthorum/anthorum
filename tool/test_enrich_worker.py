@@ -152,7 +152,7 @@ def test_content_sha_ignores_trailing_blanks_like_the_app():
     with_block = "= Day\n\nв точку .\n\n" + enrich.AUTO_MARKER + "\n"
     assert enrich.content_sha(body) != enrich.content_sha(with_block)
     assert enrich.content_sha(with_block) != enrich.content_sha(with_block + "new text\n")
-    # Pinned in packages/anthorum_core/test/enrich_test.dart too.
+    # Pinned in packages/anthorum_core/test/enrich/enrich_test.dart too.
     assert enrich.content_sha(body) == "98e4ab71821ed482817f51df3f49becd38aea18e74b37327571cc5b29397e91a"
 
 

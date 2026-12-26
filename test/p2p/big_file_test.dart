@@ -194,7 +194,10 @@ void main() {
     final first = named.indexOf(path);
     expect(first, isNonNegative);
     expect(named.where((name) => name != path), isNotEmpty);
-    expect(named.skip(first).toSet(), {path});
+    // Once it has arrived, small files may still be on their way.
+    final last = named.lastIndexOf(path);
+    expect(last, greaterThan(first));
+    expect(named.sublist(first, last + 1).toSet(), {path});
   });
 
   test('an earlier version on the other device gets the file whole', () async {

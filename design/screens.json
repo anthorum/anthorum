@@ -760,19 +760,19 @@
     },
     "w64_db_diagram_sheet": {
       "status": "covered",
-      "test": "test/w64/database_diagram_menu_test.dart"
+      "test": "test/table/database_diagram_menu_test.dart"
     },
     "w64_db_menu_diagram": {
       "status": "covered",
-      "test": "test/w64/database_diagram_menu_test.dart"
+      "test": "test/table/database_diagram_menu_test.dart"
     },
     "w64_note_mermaid_converted": {
       "status": "covered",
-      "test": "test/w64/mermaid_convert_test.dart"
+      "test": "test/whiteboard/mermaid_convert_test.dart"
     },
     "w64_note_mermaid_fence": {
       "status": "covered",
-      "test": "test/w64/mermaid_convert_test.dart"
+      "test": "test/whiteboard/mermaid_convert_test.dart"
     },
     "w64_people_family_fields": {
       "status": "pending",
@@ -780,35 +780,35 @@
     },
     "w64_person_family_tree": {
       "status": "covered",
-      "test": "test/w64/family_tree_action_test.dart"
+      "test": "test/family/family_tree_action_test.dart"
     },
     "w64_whiteboard_desktop": {
       "status": "covered",
-      "test": "test/w64/whiteboard_print_test.dart"
+      "test": "test/whiteboard/whiteboard_print_test.dart"
     },
     "w64_whiteboard": {
       "status": "covered",
-      "test": "test/w64/whiteboard_print_test.dart"
+      "test": "test/whiteboard/whiteboard_print_test.dart"
     },
     "whiteboard_find": {
       "status": "covered",
-      "test": "test/whiteboard_find_test.dart"
+      "test": "test/whiteboard/whiteboard_find_test.dart"
     },
     "whiteboard_ink": {
       "status": "covered",
-      "test": "test/whiteboard_ink_test.dart"
+      "test": "test/whiteboard/whiteboard_ink_test.dart"
     },
     "whiteboard_colors": {
       "status": "covered",
-      "test": "test/whiteboard_colors_test.dart"
+      "test": "test/whiteboard/whiteboard_colors_test.dart"
     },
     "whiteboard_palette": {
       "status": "covered",
-      "test": "test/whiteboard_colors_test.dart"
+      "test": "test/whiteboard/whiteboard_colors_test.dart"
     },
     "w67_block_palette": {
       "status": "covered",
-      "test": "test/w67/block_palette_sheet_test.dart"
+      "test": "test/editor/block_palette_sheet_test.dart"
     },
     "sync_devices_page": {
       "status": "covered",
@@ -872,11 +872,11 @@
     },
     "w64_family_tree_board": {
       "status": "covered",
-      "test": "test/w64/family_tree_board_test.dart"
+      "test": "test/family/family_tree_board_test.dart"
     },
     "w64_family_tree_board_zoom": {
       "status": "covered",
-      "test": "test/w64/family_tree_board_test.dart"
+      "test": "test/family/family_tree_board_test.dart"
     },
     "settings_home": {
       "status": "covered",
@@ -1008,15 +1008,15 @@
     },
     "w64_family_tree_right": {
       "status": "covered",
-      "test": "test/w64/family_tree_views_test.dart"
+      "test": "test/family/family_tree_views_test.dart"
     },
     "w64_family_tree_years": {
       "status": "covered",
-      "test": "test/w64/family_tree_views_test.dart"
+      "test": "test/family/family_tree_views_test.dart"
     },
     "w64_family_tree_focus": {
       "status": "covered",
-      "test": "test/w64/family_tree_views_test.dart",
+      "test": "test/family/family_tree_views_test.dart",
       "unordered": [
         "2",
         "3"
@@ -1024,19 +1024,19 @@
     },
     "w64_family_life_lines": {
       "status": "covered",
-      "test": "test/w64/family_tree_views_test.dart"
+      "test": "test/family/family_tree_views_test.dart"
     },
     "w64_family_filters": {
       "status": "covered",
-      "test": "test/w64/family_tree_views_test.dart"
+      "test": "test/family/family_tree_views_test.dart"
     },
     "w64_family_card_menu": {
       "status": "covered",
-      "test": "test/w64/family_tree_views_test.dart"
+      "test": "test/family/family_tree_views_test.dart"
     },
     "w64_family_path": {
       "status": "covered",
-      "test": "test/w64/family_tree_views_test.dart"
+      "test": "test/family/family_tree_views_test.dart"
     },
     "shares_sheet": {
       "status": "covered",
@@ -1108,7 +1108,7 @@
     },
     "board_print_sheet": {
       "status": "covered",
-      "test": "test/w64/whiteboard_print_test.dart"
+      "test": "test/whiteboard/whiteboard_print_test.dart"
     },
     "review_sheet": {
       "status": "covered",
@@ -1204,23 +1204,23 @@
       "driftReasons": {
         "Kitchen plan": "frame: the app bar node is titleLarge; the board draws its title with BarTitle"
       },
-      "test": "test/whiteboard_selection_bar_test.dart"
+      "test": "test/whiteboard/whiteboard_selection_bar_test.dart"
     },
     "whiteboard_shapes": {
       "status": "covered",
-      "test": "test/whiteboard_shapes_test.dart"
+      "test": "test/whiteboard/whiteboard_shapes_test.dart"
     },
     "w64_whiteboard_frame_menu": {
       "status": "covered",
-      "test": "test/whiteboard_frames_test.dart"
+      "test": "test/whiteboard/whiteboard_frames_test.dart"
     },
     "w64_whiteboard_crop": {
       "status": "covered",
-      "test": "test/whiteboard_pictures_test.dart"
+      "test": "test/whiteboard/whiteboard_pictures_test.dart"
     },
     "w64_whiteboard_removed": {
       "status": "covered",
-      "test": "test/w64/whiteboard_undo_test.dart"
+      "test": "test/whiteboard/whiteboard_undo_test.dart"
     },
     "extension_detail_off": {
       "status": "covered",
@@ -1344,7 +1344,7 @@
     },
     "keep_syncing_dialog": {
       "status": "covered",
-      "test": "test/sync_notices_test.dart"
+      "test": "test/sync/sync_notices_test.dart"
     },
     "gantt_board": {
       "status": "covered",
@@ -1392,7 +1392,7 @@
     },
     "w64_family_table": {
       "status": "covered",
-      "test": "test/w64/family_table_test.dart"
+      "test": "test/family/family_table_test.dart"
     },
     "library_screenshots": {
       "status": "covered",
@@ -1464,15 +1464,15 @@
     },
     "w64_edge_bar": {
       "status": "covered",
-      "test": "test/w64/edge_bar_test.dart"
+      "test": "test/family/edge_bar_test.dart"
     },
     "w64_edge_bar_menu": {
       "status": "covered",
-      "test": "test/w64/edge_bar_test.dart"
+      "test": "test/family/edge_bar_test.dart"
     },
     "w64_edge_bar_desktop": {
       "status": "covered",
-      "test": "test/w64/edge_bar_test.dart"
+      "test": "test/family/edge_bar_test.dart"
     },
     "task_edit_dialog": {
       "status": "covered",

@@ -12,7 +12,7 @@ import 'package:anthorum/widgets/whiteboard.dart';
 import 'package:anthorum_core/anthorum_core.dart';
 
 import '../support/temp_dir.dart';
-import '../../packages/anthorum_core/test/diagram_samples.dart';
+import '../../packages/anthorum_core/test/support/diagram_samples.dart';
 
 final _out = Platform.environment['AUDIT_OUT'];
 

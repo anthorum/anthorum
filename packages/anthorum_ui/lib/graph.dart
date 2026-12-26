@@ -1195,7 +1195,7 @@ class GraphPainter extends CustomPainter {
 }
 
 /// Edge stroke color for [kind] on [brightness]. Public (rather than the
-/// `_edgeColor` this used to be) so `test/contrast_test.dart` can assert on
+/// `_edgeColor` this used to be) so `test/design/contrast_test.dart` can assert on
 /// the real values instead of a duplicated set of literals. The light-mode
 /// values are contrast-floored at 3:1 against the app's light surface
 /// (`#F8FAFC`) — that test enforces it, so don't drop one back below the bar.

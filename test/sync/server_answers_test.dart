@@ -12,7 +12,7 @@ import 'package:anthorum/workspace_controller.dart'
 import 'package:flutter_test/flutter_test.dart';
 
 import '../support/temp_dir.dart';
-import '../sync_hard/dav.dart';
+import '../support/dav.dart';
 
 /// What the sync makes of answers that are neither a clear yes nor a clear no.
 void main() {
