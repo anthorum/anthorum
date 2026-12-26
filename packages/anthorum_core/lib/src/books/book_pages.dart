@@ -468,8 +468,13 @@ class _Writer {
         case 'ul' || 'ol' when _depth < _maxNesting:
           _places(node);
           _depth++;
-          add(_list(node));
+          final items = _list(node);
           _depth--;
+          // An index is one list as long as a book part: it goes in pieces
+          // that can stand on two pages.
+          for (final part in _depth == 0 ? _cutList(items) : [items]) {
+            add(part.join('\n'));
+          }
         case 'blockquote' when _depth < _maxNesting:
           _places(node);
           // Old Kindle books indent with one quote in another.
@@ -645,7 +650,28 @@ class _Writer {
     return inner.length == 1 && !inner.first.isText ? inner.first : null;
   }
 
-  String _list(BookNode node) {
+  /// [items] of a list in runs of at most half a page. A numbered run starts
+  /// with its number.
+  static List<List<String>> _cutList(List<String> items) {
+    final parts = <List<String>>[];
+    var length = 0;
+    for (final (i, item) in items.indexed) {
+      if (parts.isEmpty || length + item.length > _maxChars ~/ 2) {
+        parts.add([
+          i > 0 && item.startsWith('+ ')
+              ? '${i + 1}. ${item.substring(2)}'
+              : item,
+        ]);
+        length = item.length;
+      } else {
+        parts.last.add(item);
+        length += item.length;
+      }
+    }
+    return parts;
+  }
+
+  List<String> _list(BookNode node) {
     final mark = node.tag == 'ol' ? '+' : '-';
     final items = <String>[];
     for (final item in node.children) {
@@ -665,7 +691,7 @@ class _Writer {
       }
       items.add('$mark ${'$text'.replaceAll(RegExp(r'\n(?!\n)'), '\n  ')}');
     }
-    return items.join('\n');
+    return items;
   }
 
   static String _raw(BookNode node) {

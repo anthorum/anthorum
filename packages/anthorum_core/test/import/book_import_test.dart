@@ -113,6 +113,45 @@ void main() {
     expect(book, contains('ref-note("${pages.id}-001")[Fog]'));
   });
 
+  test('a list as long as a book part goes over several pages', () {
+    for (final tag in ['ul', 'ol']) {
+      final items = [
+        for (var i = 1; i <= 2000; i++)
+          '<li>Entry $i, ${'with many words about the sea ' * 3}</li>',
+      ].join();
+      final pages = bookPages(
+        readBook(
+          _epub(
+            more: {
+              'OPS/c2.xhtml': _page('<h1>Harbour</h1><$tag>$items</$tag>'),
+            },
+          ),
+          'tides.epub',
+        ),
+      );
+      final text = [
+        for (var i = 0; i < pages.chapters.length; i++)
+          pages.chapterSource(i, pages.id, 'Tides'),
+      ];
+      expect(text.every((page) => page.length < 65000), isTrue);
+      final all = text.join();
+      for (final i in [1, 777, 2000]) {
+        expect('Entry $i,'.allMatches(all), hasLength(1));
+      }
+      // Each run after the first names its number.
+      for (final run in RegExp(
+        r'^(\d+)\. Entry (\d+),',
+        multiLine: true,
+      ).allMatches(all)) {
+        expect(run[1], run[2]);
+      }
+      expect(
+        all.contains(RegExp(r'^\d+\. Entry', multiLine: true)),
+        tag == 'ol',
+      );
+    }
+  });
+
   test('chapters go above the highlights a page has already', () {
     final pages = bookPages(readBook(_epub(), 'tides.epub'));
     for (final heading in ['== Highlights', '= Marked passages']) {
