@@ -390,7 +390,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   dependencies: (),
   assignees: (),
   tags: ("roadmap",),
-  properties: (exit: "Phone, Mac and Linux sync one vault for 3 days with no \"no server\", crash or freeze; release", open-items: "27"),
+  properties: (exit: "Phone, Mac and Linux sync one vault for 3 days with no \"no server\", crash or freeze; release", open-items: "29"),
 )
 
 #tylog.task(
@@ -455,7 +455,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   dependencies: ("g1",),
   assignees: (),
   tags: ("roadmap",),
-  properties: (exit: "Devices view of the 19 Dec concept in the app; jobs fall back from PC to Mac", open-items: "34"),
+  properties: (exit: "Devices view of the 19 Dec concept in the app; jobs fall back from PC to Mac", open-items: "35"),
 )
 
 #tylog.task(
@@ -533,7 +533,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   dependencies: (),
   assignees: (),
   tags: ("roadmap",),
-  properties: (exit: "Checks under 15 minutes; a new cloud session has map, tests and decisions; next task in one command", open-items: "22"),
+  properties: (exit: "Checks under 15 minutes; a new cloud session has map, tests and decisions; next task in one command", open-items: "21"),
 )
 
 #tylog.task(
@@ -1058,6 +1058,20 @@ This is the one list of planned work. Every planned task is on it, under its goa
 #tylog.task(
   id: "AUD.45.10",
   text: "Owner's choice, how much memory or time one page may take in preview and PDF, then the limit is built...",
+  status: "todo",
+  tags: ("g1",),
+)
+
+#tylog.task(
+  id: "AUD.45.11",
+  text: "A rename that was cut off is finished at the next start, so old links show the new title (found by the...",
+  status: "todo",
+  tags: ("g1",),
+)
+
+#tylog.task(
+  id: "AUD.45.12",
+  text: "Import keeps a Markdown link [text](Page.md) between two imported pages as a link (found by the device...",
   status: "todo",
   tags: ("g1",),
 )
@@ -3634,7 +3648,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
 #tylog.task(
   id: "CON.8",
   text: "Cut cycles and upward imports (total audit of 25 Dec 2026, docs/audits/2026-12-25/F-total-audit.md); done-when",
-  status: "todo",
+  status: "done",
   tags: ("g11",),
 )
 
