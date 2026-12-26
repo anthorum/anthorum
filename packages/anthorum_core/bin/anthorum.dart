@@ -877,9 +877,8 @@ Future<int> _heal(List<String> args) async {
     refused = error.reason;
   }
   if (out != null) {
-    final file = File(out);
-    await writeFileAtomic(
-      file,
+    await _writeOut(
+      out,
       utf8.encode(
         jsonEncode({
           'refused': refused,
@@ -4063,15 +4062,23 @@ Future<int> _learnReport(List<String> args) async {
 
 /// Writes a file the caller named, whole or not at all. A link stays a link,
 /// and `/dev/stdout` or a pipe gets the bytes directly.
-Future<void> _writeOut(String path, List<int> bytes) async {
+Future<void> _writeOut(
+  String path,
+  List<int> bytes, {
+  bool ownerOnly = false,
+}) async {
   final file = File(path);
   final stat = await file.stat();
   if (stat.type == FileSystemEntityType.notFound) {
-    return writeFileAtomic(file, bytes);
+    return writeFileAtomic(file, bytes, ownerOnly: ownerOnly);
   }
   if (stat.mode & 0xF000 != 0x8000) {
     final sink = file.openWrite()..add(bytes);
     return sink.close();
   }
-  await writeFileAtomic(File(await file.resolveSymbolicLinks()), bytes);
+  await writeFileAtomic(
+    File(await file.resolveSymbolicLinks()),
+    bytes,
+    ownerOnly: ownerOnly,
+  );
 }
