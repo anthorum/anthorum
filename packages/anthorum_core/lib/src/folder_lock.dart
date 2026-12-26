@@ -235,7 +235,7 @@ bool _skipInBackup(String relative) {
 /// empty. Throws [AgeNoMatch] for a wrong password and [FormatException]
 /// for a damaged file or an entry that would land outside [target]. A backup
 /// with a damaged part (up to 0.50.1 a long name in another alphabet broke
-/// it) is unpacked as far as it can be read, and then throws.
+/// it) is unpacked as far as it can be read, and then throws [DamagedBackup].
 Future<int> restoreEncryptedBackup(
   String backup,
   String target,
@@ -286,15 +286,27 @@ Future<int> restoreEncryptedBackup(
       await input.close();
     }
     if (!whole) {
-      throw FormatException(
-        'This backup is damaged and some files are missing. '
-        'The $count files that could be read are in $target.',
-      );
+      throw DamagedBackup(count, target);
     }
   } finally {
     await temp.delete(recursive: true);
   }
   return count;
+}
+
+/// Only a part of a backup could be unpacked.
+class DamagedBackup implements Exception {
+  const DamagedBackup(this.count, this.target);
+
+  /// The files that could be read, and the folder they are in.
+  final int count;
+  final String target;
+
+  /// Written for the reader.
+  @override
+  String toString() =>
+      'The backup is damaged and some files are missing. '
+      'The files that could be read ($count) are in $target.';
 }
 
 /// Without this check the reader stops at a damaged entry as if the file
