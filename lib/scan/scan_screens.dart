@@ -3,6 +3,7 @@ import 'dart:typed_data';
 
 import 'package:material_ui/material_ui.dart';
 import 'package:anthorum_core/anthorum_core.dart';
+import 'package:anthorum_scan/anthorum_scan.dart' show ScanResult;
 
 import '../table/content_list.dart';
 import '../table/content_picture.dart';
@@ -390,28 +391,42 @@ class _CollectionScreenState extends State<CollectionScreen> {
   Future<void> _save(PendingScan pending) {
     late final Future<void> job;
     job = () async {
-      Uint8List original, page;
-      try {
-        final result = await pending.result;
-        (original, page) = (result.original, result.page);
-      } catch (_) {
-        // Not flattened: the photo as it was taken is better than nothing.
-        final photo = pending.photo;
-        if (photo == null) rethrow;
-        original = page = photo;
-      }
-      await _store(await _keep.page(widget.collection.id, original, page));
+      // Kept first: flattening takes seconds, and the app can stop meanwhile.
+      final kept = await _keep.page(
+        widget.collection.id,
+        pending.photo,
+        pending.quad,
+      );
+      await _store(kept, () => pending.result);
     }().whenComplete(() => _storing.remove(job));
     _storing.add(job);
     return job;
   }
 
-  Future<void> _store(KeptPage page) async {
+  /// [flatten] makes the flat page of a page that has none yet.
+  Future<void> _store(
+    KeptPage page, [
+    Future<ScanResult> Function()? flatten,
+  ]) async {
     try {
+      var flat = page.page;
+      if (flat == null) {
+        try {
+          final result =
+              await (flatten?.call() ??
+                  flattenKept(page.original, page.corners!));
+          flat = result.page;
+        } catch (_) {
+          // Not flattened: the photo as it was taken is better than nothing.
+          flat = page.original;
+        }
+        page.page = flat;
+      }
       await widget.archive.addScan(
         widget.collection,
         original: page.original,
-        page: page.page,
+        page: flat,
+        id: page.id,
       );
     } catch (_) {
       if (mounted) {
@@ -456,8 +471,12 @@ class _CollectionScreenState extends State<CollectionScreen> {
     if (_unsaved.isNotEmpty) {
       showSnack(
         context,
-        'Could not save ${pages(_unsaved.length)}. '
-        '${_unsaved.length == 1 ? 'It is' : 'They are'} kept on this device.',
+        _unsaved.every((page) => page.onDevice)
+            ? 'Could not save ${pages(_unsaved.length)}. '
+                  '${_unsaved.length == 1 ? 'It is' : 'They are'} kept on this '
+                  'device.'
+            : 'Could not save ${pages(_unsaved.length)}. Keep this screen open, '
+                  'free some space and try again.',
         action: SnackBarAction(
           label: 'Try again',
           onPressed: () => unawaited(_storeUnsaved()),
