@@ -114,6 +114,17 @@ void main() {
     expect(out.single!.durationMs, 128); // both frames
   });
 
+  testWidgets('Cancel during a recording asks too', (tester) async {
+    final out = await record(tester);
+    await tester.tap(find.text('Cancel'));
+    await tester.pumpAndSettle();
+    expect(out, isEmpty);
+    expect(find.text('Discard recording?'), findsOneWidget);
+    await tester.tap(find.text('Discard'));
+    await settleUntil(tester, () => out.isNotEmpty);
+    expect(out.single, isNull);
+  });
+
   testWidgets('Back and Discard ends it and leaves no file', (tester) async {
     final out = await record(tester, spool: TakeSpool(root));
     expect(root.listSync(), hasLength(1));

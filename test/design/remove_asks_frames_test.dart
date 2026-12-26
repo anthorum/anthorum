@@ -1,6 +1,6 @@
 // frames: server_delete_dialog, page_delete_dialog, vault_delete_dialog,
-// share_remove_dialog, share_device_remove_dialog, library_delete_dialog, recording_discard_dialog,
-// row_edits_discard_dialog
+// share_remove_dialog, share_device_remove_dialog, library_delete_dialog, quit_unsaved_dialog,
+// recording_discard_dialog, row_edits_discard_dialog
 import 'dart:convert';
 import 'dart:io';
 
@@ -20,6 +20,7 @@ import 'support/screen_compare.dart';
 void main() {
   final asks = <String, Future<bool> Function(BuildContext)>{
     'server_delete_dialog': confirmDeleteServer,
+    'quit_unsaved_dialog': confirmQuitUnsaved,
     'recording_discard_dialog': confirmDiscardRecording,
     'row_edits_discard_dialog': confirmDiscardRowEdits,
     'page_delete_dialog': (c) =>

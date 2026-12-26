@@ -18,6 +18,7 @@ import 'package:anthorum/pdf/pdf_reader_screen.dart';
 import 'package:anthorum/report.dart';
 import 'package:anthorum/retrieval/semantic_model.dart';
 import 'package:anthorum/retrieval/semantic_search_controller.dart';
+import 'package:anthorum/retrieval/vault_pages.dart';
 import 'package:anthorum/scanner.dart';
 import 'package:anthorum/saved_searches.dart';
 import 'package:anthorum/vault.dart';
@@ -91,7 +92,11 @@ Future<void> main() async {
         source: await vault.storage.readText(path),
       );
     }
-    final controller = SemanticSearchController(db: database, modelRoot: model);
+    final controller = SemanticSearchController(
+      db: database,
+      modelRoot: model,
+      pages: () => vaultPages(index, vault.storage),
+    );
     addTearDown(controller.dispose);
     await controller.init();
     await controller.refreshNotes();

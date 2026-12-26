@@ -2518,7 +2518,9 @@ Future<int> _dedupe(List<String> args) async {
 
   /// Pages left for the user: the reindex below must not touch them.
   final leftAlone = <String>{};
+  final sharing = <NoteRef>[];
   void skip(List<NoteRef> notes) {
+    sharing.addAll(notes);
     leftAlone.addAll(notes.map((note) => note.path));
     skipped++;
   }
@@ -2759,6 +2761,17 @@ Future<int> _dedupe(List<String> args) async {
       failed++;
       leftAlone.addAll(group.value.map((note) => note.path));
       stderr.writeln('${group.key} | failed: $error');
+    }
+  }
+  if (apply && sharing.isNotEmpty) {
+    try {
+      await keepSharedIds(storage, await _cliDeviceId(storage), sharing);
+    } on Exception catch (error) {
+      failed++;
+      stderr.writeln(
+        'The pages left alone could not be recorded, so all but one of each '
+        'group get a new id at the next index: $error',
+      );
     }
   }
   stdout.writeln(

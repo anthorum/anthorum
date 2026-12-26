@@ -60,7 +60,7 @@ LAYERS = [
         atlas_views.dart board_pdf.dart graph_export.dart image_crop.dart knowledge_screen.dart month_calendar.dart
         pdf/pdf_reader_screen.dart pdf/pdf_text_view.dart review rich_editor.dart
         rich_editor/block_palette.dart rich_editor/block_write.dart rich_editor/math_view.dart table voronoi_view.dart widgets"""),
-    ("app", "app_mobile app_mobile.dart cli_setup.dart main.dart"),
+    ("app", "app_mobile app_mobile.dart cli_setup.dart exit_request.dart main.dart"),
 ]
 RANK = {f"lib/{name}": rank for rank, (_, names) in enumerate(LAYERS) for name in names.split()}
 SERVICES = 1  # what a file without a place counts as

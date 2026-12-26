@@ -26,6 +26,7 @@ their history is in the commit log and the GitHub release notes.
 ### Fixed
 
 - The Library finds everything that Search finds, also a page saved a moment ago. Lists for choosing a page open complete at once.
+- Search by meaning no longer shows pages that a sync removed, and a start reads only the pages that changed.
 - Search and the Library find words with or without accents: "acao" finds "Ação". They also find a page by its file name.
 - Search puts a short page about a word before a long day that mentions it often.
 - Sync: two devices whose Nextcloud address differs only by a "/" at the end no longer send one small settings file back and forth at every sync.
@@ -34,6 +35,19 @@ their history is in the commit log and the GitHub release notes.
 - Shared spaces: after the first check for updates, sending pictures and further checks did nothing until the app was restarted, and then only once. The connection between devices now switches off and on again as it should.
 - Shared spaces: the notes your sender's AI wrote for you show in Library and Search. A share of one note opens on that note. When a computer is off or no longer takes your files, the app says so.
 - On the Mac, the question about devices on your local network says why Anthorum asks: with a yes, your devices talk directly, not over the internet.
+- On a computer, when the last change can't be saved in the vault (a full disk, a lost folder), Anthorum asks before it quits. The text is kept on the device either way.
+- A numbered list that starts at another number, such as 7, shows that number in the page, and an edit keeps it.
+- When the saved views of a list are damaged, the list says so when it opens and offers "Start again", which keeps the old file as a copy.
+- A vault that a newer version changed says that this device needs the update, not only that it can't be opened.
+- When a computer can't keep a saved password, the Anthorum password stays on and the message names the server or sign-in, not a code.
+- Cancel in the recorder asks before it throws the recording away, as Back does.
+- A chapter with the normal page header builds in the PDF of its project.
+- New cards on a whiteboard no longer lie exactly on top of each other, and older versions of a whiteboard show its title.
+- Android: when a shared file can't be read, the text shared with it still arrives. Many big screenshots taken in the same second are all sent.
+- Importing a Logseq or Obsidian vault: a `#tag` in the text becomes a tag. Pages with the same name and text in two folders are both imported. The report counts right: files that were here already are not "left out", a second import of the same files says "Unchanged", and a link counts as having a page only when it really finds one.
+- A whiteboard removed while its last change is still being saved stays removed, and Undo and Older versions have that last change.
+- A search database that is damaged somewhere in the middle is made anew at the next start. Before, only one that could not be opened was.
+- `anthorum dedupe`: pages it leaves for you to merge keep their ID. Before, the next index gave one of them a new one.
 - Shared spaces: a big recording is no longer cut off after a minute on a slow connection, and the app says when the connection is too slow.
 - Shared spaces: messages name the person who shares, not their computer. A check for updates says at once that it asks. A phone that was taken off a share says so.
 - Shared spaces: joining no longer shows an error at first. A check for updates no longer stops a sending that still runs. The app says that it is sending, how many files arrived when the sending stops halfway, and when the notes could not be fetched. HEIC pictures are sent as PNG. A returned note you deleted stays deleted. A file that could not be read can be sent again.

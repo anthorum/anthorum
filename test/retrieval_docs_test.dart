@@ -3,11 +3,12 @@ import 'dart:typed_data';
 
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:anthorum/database/note_persistence.dart';
 import 'package:anthorum/database/anthorum_database.dart';
 import 'package:anthorum/retrieval/note_chunk_sync.dart';
 import 'package:anthorum/retrieval/semantic_model.dart';
 import 'package:anthorum/retrieval/semantic_search_controller.dart';
+
+import 'support/semantic_pages.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -31,12 +32,9 @@ void main() {
           SemanticModelFile('tokenizer.json', 1, 'y'),
         ],
       );
-      await persistNoteSource(
-        database: db,
-        path: 'notes/alpha.typ',
-        source: '#show: tylog.note.with(id: "alpha", title: "Alpha")\nalpha',
-        updatedAtMs: 1,
-      );
+      final pages = FakePages();
+      pages.sources['notes/alpha.typ'] =
+          '#show: tylog.note.with(id: "alpha", title: "Alpha")\nalpha';
       // What an older version left: its own documents among the notes.
       await syncDocChunks(db, {
         'spec/tylog-format-v1.md': (title: 'Format', text: 'TyLog format'),
@@ -46,6 +44,7 @@ void main() {
         db: db,
         modelRoot: root,
         modelStore: store,
+        pages: pages.call,
         passageEmbedderFactory: (_, _) => (text) async {
           embeddings++;
           return Float32List.fromList(
