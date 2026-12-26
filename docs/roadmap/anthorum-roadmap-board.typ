@@ -1270,7 +1270,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
 #tylog.task(
   id: "PT.5d",
   text: "Night run survives PC crashes",
-  status: "todo",
+  status: "done",
   tags: ("g4",),
   properties: (column: "backlog"),
 )
@@ -3692,13 +3692,20 @@ This is the one list of planned work. Every planned task is on it, under its goa
 #tylog.task(
   id: "CON.20",
   text: "App code that nothing reaches (the editor window mode, the PDF citation path, the audio trim and marker...",
-  status: "todo",
+  status: "done",
   tags: ("g11",),
 )
 
 #tylog.task(
   id: "CON.21",
   text: "The two biggest scripts become modules: tool/transcribe_worker.py (speech, model client, translation,...",
+  status: "todo",
+  tags: ("g11",),
+)
+
+#tylog.task(
+  id: "FAST.60",
+  text: "The command line can link a note from the daily page and make a note from a file: daily_append wraps its...",
   status: "todo",
   tags: ("g11",),
 )
