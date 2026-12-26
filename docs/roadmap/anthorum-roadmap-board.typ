@@ -1446,6 +1446,15 @@ This is the one list of planned work. Every planned task is on it, under its goa
   tags: ("g1",),
 )
 
+#tylog.task(
+  id: "NU.1",
+  text: "Deleting a vault asks for the word delete instead of the vault's full name: the word is shown as code or...",
+  status: "todo",
+  priority: "high",
+  dependencies: ("AUD.46",),
+  tags: ("g1",),
+)
+
 == G2 Plan in the app
 
 #tylog.task(
