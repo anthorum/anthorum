@@ -111,8 +111,10 @@ Future<String> generateHealthReport(Directory root, {Duration? budget}) async {
 }
 
 final _plaintextCredential = RegExp(
-  r'\b(?:pswrd|password|passwd|backup\s+code|2fa\s+code)\s*::?\s*\S',
+  // Not \b: it knows Latin letters only.
+  r'(?<![\p{L}\p{N}_])(?:pswrd|password|passwd|пароль|backup\s+code|2fa\s+code)\s*::?\s*\S',
   caseSensitive: false,
+  unicode: true,
 );
 
 /// Link lookups for format fixes, from the cached index; null without one.

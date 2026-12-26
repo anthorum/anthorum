@@ -71,7 +71,9 @@ void main() {
       '#show: tylog.note.with(id: "secret", title: "Secret")\n'
       '\n'
       'pswrd:: abc123\n'
-      'Remember to request a password reset.\n',
+      'Remember to request a password reset.\n'
+      'Пароль: abc123\n'
+      'Попросить новый пароль завтра.\n',
     );
     final result = await Process.run(Platform.resolvedExecutable, [
       'run',
@@ -88,20 +90,16 @@ void main() {
         )
         .readAsString();
     final issues = ((jsonDecode(report) as Map)['issues'] as List).cast<Map>();
-    final secret = issues.singleWhere(
-      (issue) => issue['code'] == 'plaintext-secret',
-    );
-    expect(secret, {
-      'path': 'notes/secret.typ',
-      'code': 'plaintext-secret',
-      'line': 3,
-      'message': 'Looks like a password is written in this page',
-    });
+    expect(issues.where((issue) => issue['code'] == 'plaintext-secret'), [
+      for (final line in [3, 5])
+        {
+          'path': 'notes/secret.typ',
+          'code': 'plaintext-secret',
+          'line': line,
+          'message': 'Looks like a password is written in this page',
+        },
+    ]);
     expect(report, isNot(contains('abc123')));
-    expect(
-      issues.where((issue) => issue['code'] == 'plaintext-secret'),
-      hasLength(1),
-    );
   });
 
   test('reports auto-entities only on standalone non-list lines', () async {
