@@ -109,7 +109,7 @@ should write the source form above instead of manufacturing metadata records.
 
 The standard structural kinds are `daily`, `note`, `article`, `research`,
 `screenshot`, and `idea`. The standard entity-page kinds are `person`,
-`organization`, `place`, `website`, `event`, and `project`. Audio notes also
+`organization`, `place`, `website`, `event`, `project`, and `software`. Audio notes also
 use `kind: "audio"`. The vocabulary can grow; readers must preserve unfamiliar
 kind strings rather than rejecting a note. A note's kind is distinct from its
 folder name.
