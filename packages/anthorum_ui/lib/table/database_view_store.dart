@@ -1,5 +1,6 @@
 import 'dart:convert';
 
+import 'package:anthorum_core/anthorum_core.dart' show UnreadableSettings;
 import 'package:anthorum_core/storage.dart';
 import 'package:anthorum_core/table.dart';
 
@@ -14,38 +15,50 @@ class DatabaseViewStore {
   static String pathFor(String name) => '_system/databases/$name.views.json';
 
   DatabaseViews _views = DatabaseViews.defaults();
-  bool _blocked = false;
+  Object? _problem;
   String? _loadedText;
 
   DatabaseViews get views => _views;
-  bool get blocked => _blocked;
+
+  /// Why the views file could not be read; null when it was, or there is none.
+  Object? get problem => _problem;
+  bool get blocked => _problem != null;
 
   Future<DatabaseViews> load() async {
+    final path = pathFor(name);
+    _loadedText = null;
+    _problem = null;
     try {
-      final path = pathFor(name);
-      if (!await storage.exists(path)) {
-        _loadedText = null;
-        _blocked = false;
-        return _views = DatabaseViews.defaults();
-      }
+      if (!await storage.exists(path)) return _views = DatabaseViews.defaults();
       final text = await storage.readText(path);
       final decoded = jsonDecode(text);
-      if (decoded is! Map || decoded['schema'] != 1) {
-        _blocked = true;
-        return _views = DatabaseViews.defaults();
+      final schema = decoded is Map ? decoded['schema'] : null;
+      if (schema != 1) {
+        throw UnreadableSettings(
+          storage,
+          path,
+          newer: schema is int && schema > 1,
+        );
       }
       _views = DatabaseViews.parse(text);
       _loadedText = text;
-      _blocked = false;
       return _views;
-    } catch (_) {
-      _blocked = true;
-      return _views = DatabaseViews.defaults();
+    } on FormatException {
+      _problem = UnreadableSettings(storage, path);
+    } catch (error) {
+      _problem = error;
     }
+    return _views = DatabaseViews.defaults();
   }
 
   Future<ViewSaveResult> save(DatabaseViews next) async {
-    if (_blocked) return ViewSaveResult.blocked;
+    if (blocked) {
+      // The person may have put the damaged file aside, or a sync mended it.
+      await load();
+      if (blocked) return ViewSaveResult.blocked;
+      // [next] was made without the views in the mended file.
+      if (_loadedText != null) return ViewSaveResult.changedOnDisk;
+    }
     try {
       final path = pathFor(name);
       final text = await storage.exists(path)

@@ -81,6 +81,8 @@ import 'table/typed_property.dart';
 import 'package:anthorum_core/values.dart';
 
 import 'package:anthorum_ui/ds/unsaved_guard.dart';
+import 'package:anthorum_ui/ds/remove_asks.dart' show confirmQuitUnsaved;
+import 'exit_request.dart';
 
 import 'package:anthorum_core/safe_file_name.dart' show safeNoteFileName;
 
@@ -439,7 +441,6 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   final List<AnthorumDatabase> _additionalDatabases = [];
   bool _exiting = false;
 
-  Future<void>? _shutdownFuture;
   Future<void>? _databaseCloseFuture;
   final _mentionQueryCache = MentionQueryCache();
   final _actionableSidecars = ActionableSidecarSummary();
@@ -1371,19 +1372,20 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   }
 
   @override
-  Future<AppExitResponse> didRequestAppExit() async {
-    // The app closes after three seconds, also when the vault is slower.
-    if (_shutdownFuture == null) _keepUnsaved();
-    try {
-      await (_shutdownFuture ??= saveBeforeExit().then((_) {
-        _keepUnsaved();
-        return _shutdown();
-      })).timeout(const Duration(seconds: 3));
-    } catch (error, stack) {
-      debugPrint('Desktop shutdown did not finish: $error\n$stack');
-    }
-    return AppExitResponse.exit;
-  }
+  Future<AppExitResponse> didRequestAppExit() => _exitRequest.answer();
+
+  late final _exitRequest = ExitRequest(
+    save: () async {
+      // Before anything is awaited: the vault may be slower than the app's end.
+      _keepUnsaved();
+      await saveBeforeExit();
+      _keepUnsaved();
+      if (!workspace.dirty) return true;
+      return await _save(syncAfter: false) || !workspace.dirty;
+    },
+    quitUnsaved: () async => !mounted || await confirmQuitUnsaved(context),
+    shutdown: _shutdown,
+  );
 
   Future<void> _shutdown() async {
     // The workspace saves only what it has been given.

@@ -1200,7 +1200,11 @@ class _WhiteboardState extends State<Whiteboard>
       const Offset(origin, origin);
 
   void addCard(String type, {String? ref, String? text}) {
-    final point = centre;
+    var corner = centre - const Offset(120, 60);
+    // Not exactly on another card: the one below would look gone.
+    while (board.cards.any((c) => c.x == corner.dx && c.y == corner.dy)) {
+      corner += const Offset(kSpace24, kSpace24);
+    }
     change(
       board.addCard(
         BoardCard(
@@ -1208,8 +1212,8 @@ class _WhiteboardState extends State<Whiteboard>
           type: type,
           ref: ref,
           text: text,
-          x: point.dx - 120,
-          y: point.dy - 60,
+          x: corner.dx,
+          y: corner.dy,
         ),
       ),
     );

@@ -158,6 +158,32 @@ void main() {
     await tester.pumpWidget(const SizedBox());
   });
 
+  testWidgets('a refused last save asks before the app quits', (tester) async {
+    final home = await openPage(tester, title: 'Page');
+    home.richController.value = const TextEditingValue(
+      text: 'Words that find no room',
+      selection: TextSelection.collapsed(offset: 23),
+    );
+    (home.workspace.vault.storage as dynamic).full = true;
+    final WidgetsBindingObserver observer = home;
+
+    final first = observer.didRequestAppExit();
+    await tester.pumpAndSettle();
+    expect(find.text('Quit without saving?'), findsOneWidget);
+    await tester.tap(find.text('Cancel'));
+    await tester.pumpAndSettle();
+    expect(await first, AppExitResponse.cancel);
+    expect((home as dynamic).richController.text, contains('find no room'));
+
+    final second = observer.didRequestAppExit();
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Quit'));
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 3));
+    expect(await second, AppExitResponse.exit);
+    await tester.pumpWidget(const SizedBox());
+  });
+
   testWidgets('desktop exit writes what is typed in an open record', (
     tester,
   ) async {

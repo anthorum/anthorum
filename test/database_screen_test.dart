@@ -353,4 +353,26 @@ void main() {
     expect(tester.getTopLeft(find.byKey(const Key('record-card-0'))).dy, listTop);
     await tester.tap(find.text('Undo'));
   });
+
+  testWidgets('a damaged views file is told on opening, with Start again', (
+    tester,
+  ) async {
+    final store = DatabaseViewStore(_Storage()..text = '{"schema"', 'person');
+    await store.load();
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: DatabaseScreen(
+            controller: DatabaseController(_Source())..load(),
+            title: 'People',
+            icon: Icons.people,
+            store: store,
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.textContaining('is damaged'), findsOneWidget);
+    expect(find.text('Start again'), findsOneWidget);
+  });
 }

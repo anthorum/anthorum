@@ -648,6 +648,8 @@ extension _HomePanes on _HomeScreenState {
                     ? 'This page has broken markup on line $markupLine.'
                     : saveFailed
                     ? 'Could not save your page. Your edits are still here.'
+                    : status.contains(NewerVaultFormat.said)
+                    ? status.substring('Open failed: '.length)
                     : 'Could not open this vault. Nothing in it was changed.',
                 style: TextStyle(
                   color: Theme.of(context).colorScheme.onErrorContainer,

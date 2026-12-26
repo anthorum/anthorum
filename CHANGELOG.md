@@ -25,6 +25,15 @@ their history is in the commit log and the GitHub release notes.
 
 ### Fixed
 
+- On a computer, when the last change can't be saved in the vault (a full disk, a lost folder), Anthorum asks before it quits. The text is kept on the device either way.
+- A numbered list that starts at another number, such as 7, shows that number in the page, and an edit keeps it.
+- When the saved views of a list are damaged, the list says so when it opens and offers "Start again", which keeps the old file as a copy.
+- A vault that a newer version changed says that this device needs the update, not only that it can't be opened.
+- When a computer can't keep a saved password, the Anthorum password stays on and the message names the server or sign-in, not a code.
+- Cancel in the recorder asks before it throws the recording away, as Back does.
+- A chapter with the normal page header builds in the PDF of its project.
+- New cards on a whiteboard no longer lie exactly on top of each other, and older versions of a whiteboard show its title.
+- Android: when a shared file can't be read, the text shared with it still arrives. Many big screenshots taken in the same second are all sent.
 - Importing a Logseq or Obsidian vault: a `#tag` in the text becomes a tag. Pages with the same name and text in two folders are both imported. The report counts right: files that were here already are not "left out", a second import of the same files says "Unchanged", and a link counts as having a page only when it really finds one.
 - A whiteboard removed while its last change is still being saved stays removed, and Undo and Older versions have that last change.
 - A search database that is damaged somewhere in the middle is made anew at the next start. Before, only one that could not be opened was.

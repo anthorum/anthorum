@@ -106,6 +106,18 @@ void main() {
     await tester.pumpWidget(const SizedBox());
   });
 
+  testWidgets('a second new card does not cover the first', (tester) async {
+    final state = await open(tester, LocalVaultStorage(dir));
+    for (final words in ['One', 'Two', 'Three']) {
+      state.addCard('text', text: words);
+    }
+    final places = {
+      for (final card in (state.board as Board).cards) (card.x, card.y),
+    };
+    expect(places, hasLength(4));
+    await tester.pumpWidget(const SizedBox());
+  });
+
   testWidgets('a clipboard that cannot be read says so', (tester) async {
     BoardPictureSource.current = BoardPictureSource(
       image: () async => throw StateError('raw words'),
