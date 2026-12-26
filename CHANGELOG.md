@@ -27,7 +27,7 @@ their history is in the commit log and the GitHub release notes.
 
 - Shared spaces: after the first check for updates, sending pictures and further checks did nothing until the app was restarted, and then only once. The connection between devices now switches off and on again as it should.
 - Shared spaces: the notes your sender's AI wrote for you show in Library and Search. A share of one note opens on that note. When a computer is off or no longer takes your files, the app says so.
-- Shared spaces: messages name the person who shares, not their computer. A phone that was taken off a share says so.
+- Shared spaces: messages name the person who shares, not their computer. A check for updates says at once that it asks. A phone that was taken off a share says so.
 - Shared spaces: joining no longer shows an error at first. A check for updates no longer stops a sending that still runs. The app says that it is sending, how many files arrived when the sending stops halfway, and when the notes could not be fetched. HEIC pictures are sent as PNG. A returned note you deleted stays deleted. A file that could not be read can be sent again.
 - The download of the search model stops with an error when the server goes silent, instead of waiting for ever. A screenshot sent over a slow line is no longer cut off after ten minutes.
 - Text saved in the same instant in which a sync writes, moves or deletes the page is no longer replaced, and a save no longer replaces what the sync just wrote. Both are kept, or you are asked.

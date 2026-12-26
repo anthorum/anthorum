@@ -289,14 +289,14 @@ extension _SharesFlow on _HomeScreenState {
     }
   }
 
-  /// Shared space: fetches a newer version from the owner's device, if any.
-  /// [quiet] reports only an update (the check on opening the space).
+  /// Shared space: fetches a newer version; [quiet] reports only an update.
   Future<void> _checkLiveShare({bool quiet = false}) => _withShareSource((
     service,
     source,
     space,
     name,
   ) async {
+    if (!quiet) _magicFeedback('Asking $name…');
     final fetched = await service.fetchShare(source);
     List<String>? back;
     if (fetched.status != LiveShareStatus.unavailable) {
