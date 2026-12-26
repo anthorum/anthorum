@@ -100,8 +100,12 @@ extension _WorkspaceMountsCalendar on WorkspaceController {
     final generation = _vaultGeneration;
     final operation = _settingsWriteTail.then((_) async {
       if (!_owns(opened, generation)) return;
-      final before = await opened.storage.readText(Vault.settingsPath);
-      final settings = jsonDecode(before) as Map<String, dynamic>;
+      final settings = await readSettingsMap(
+        opened.storage,
+        Vault.settingsPath,
+      );
+      if (settings == null) throw StateError('The vault has no settings file');
+      final before = jsonEncode(settings);
       if (!_owns(opened, generation)) return;
       await transform(settings);
       if (!_owns(opened, generation)) return;
@@ -114,10 +118,13 @@ extension _WorkspaceMountsCalendar on WorkspaceController {
     return operation;
   }
 
-  Future<void> _writeMounts(List<Mount> updated) async {
+  /// Changes the list in the file, which a sync may have replaced since the
+  /// last reload. A damaged file throws and stays as it is.
+  Future<void> _writeMounts(List<Mount> Function(List<Mount>) change) async {
     final opened = vault;
     if (opened == null) throw StateError('No vault is open');
     final path = await settingsPathFor(opened.storage, mountsSettingsPath);
+    final updated = change(await readMounts(opened.storage, path));
     await opened.storage.createDirectory('_system/settings');
     await opened.storage.writeText(path, encodeMounts(updated));
     await reloadMounts();
@@ -132,9 +139,7 @@ extension _WorkspaceMountsCalendar on WorkspaceController {
     shareSpace = await readShareSpace(storage);
     try {
       final path = await settingsPathFor(storage, mountsSettingsPath);
-      final loaded = await storage.existsNow(path)
-          ? parseMounts(await storage.readText(path))
-          : <Mount>[];
+      final loaded = await readMounts(storage, path);
       final paths = <String, String>{};
       final unavailable = <String>[];
       for (final mount in loaded) {
@@ -204,14 +209,19 @@ extension _WorkspaceMountsCalendar on WorkspaceController {
     if (_owns(opened, generation)) notifyListeners();
   }
 
-  Future<void> _writeSharedCalendars(Vault opened, List<Object?> feeds) async =>
-      opened.storage.writeText(
-        await settingsPathFor(
-          opened.storage,
-          WorkspaceController.calendarsSyncPath,
-        ),
-        const JsonEncoder.withIndent('  ').convert({'feeds': feeds}),
-      );
+  Future<void> _writeSharedCalendars(Vault opened, List<Object?> feeds) async {
+    final path = await settingsPathFor(
+      opened.storage,
+      WorkspaceController.calendarsSyncPath,
+    );
+    // A damaged file throws: this device shows its own list then, and saving
+    // that would replace the calendars of every device.
+    final all = await readSettingsMap(opened.storage, path) ?? {};
+    await opened.storage.writeText(
+      path,
+      const JsonEncoder.withIndent('  ').convert({...all, 'feeds': feeds}),
+    );
+  }
 
   /// Own events and dated tasks, without what became private since the scan.
   Future<String> _ownCalendar(Vault opened, VaultIndex current) async {
@@ -343,11 +353,8 @@ extension _WorkspaceMountsCalendar on WorkspaceController {
         opened.storage,
         WorkspaceController.calendarsSyncPath,
       );
-      if (!await opened.storage.existsNow(path)) return null;
-      final json = jsonDecode(
-        utf8.decode(await opened.storage.readBytesNow(path)),
-      );
-      if (json is! Map || json['feeds'] is! List) return null;
+      final json = await readSettingsMap(opened.storage, path, now: true);
+      if (json == null || json['feeds'] is! List) return null;
       return _calendarFeeds({'feeds': json['feeds']});
     } catch (_) {
       return null;
@@ -360,8 +367,7 @@ extension _WorkspaceMountsCalendar on WorkspaceController {
     if (opened == null) return;
     try {
       final settings =
-          jsonDecode(await opened.storage.readText(Vault.settingsPath))
-              as Map<String, dynamic>;
+          await readSettingsMap(opened.storage, Vault.settingsPath) ?? {};
       if (!_owns(opened, generation)) return;
       calendarLink ??= CalendarLink.fromJson(settings['calendarLink']);
       var config = Map<String, dynamic>.from(

@@ -1,6 +1,8 @@
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:anthorum_core/storage.dart'
+    show writeFileAtomic, writeFileAtomicSync;
 import 'package:crypto/crypto.dart';
 
 import 'http_limits.dart';
@@ -244,8 +246,11 @@ Future<void> downloadAndApply(
     final helperPath = windowsPath(temp, 'anthorum-update.cmd');
     await downloadUpdate(info, File(newPath), onProgress: onProgress);
     onProgress?.call(1);
-    await File(helperPath).writeAsString(
-      windowsUpdateScript().replaceAll('\r\n', '\n').replaceAll('\n', '\r\n'),
+    await writeFileAtomic(
+      File(helperPath),
+      utf8.encode(
+        windowsUpdateScript().replaceAll('\r\n', '\n').replaceAll('\n', '\r\n'),
+      ),
     );
     // Not detached: a detached cmd has no console, and tasklist then prints
     // nothing, so the helper never sees this process (and `tasklist | find`
@@ -269,7 +274,7 @@ Future<void> downloadAndApply(
   final parent = File(appPath).parent.path;
   final probe = File('$parent/.anthorum_update_probe');
   try {
-    probe.writeAsStringSync('x');
+    writeFileAtomicSync(probe, utf8.encode('x'));
     probe.deleteSync();
   } on FileSystemException {
     throw UpdateNotWritable(appPath);
@@ -298,7 +303,9 @@ Future<void> downloadAndApply(
   // all if the copy failed halfway. On any failure the previous bundle is put
   // back and relaunched.
   final scriptPath = '${work.path}/apply.sh';
-  await File(scriptPath).writeAsString('''
+  await writeFileAtomic(
+    File(scriptPath),
+    utf8.encode('''
 #!/bin/bash
 PID="\$1"; ZIP="\$2"; APP="\$3"; WORK="\$4"; STAGE="\$(mktemp -d)"
 while kill -0 "\$PID" 2>/dev/null; do sleep 0.2; done
@@ -317,7 +324,8 @@ fi
 /usr/bin/xattr -dr com.apple.quarantine "\$APP" 2>/dev/null
 /usr/bin/open "\$APP"
 rm -rf "\$STAGE" "\$WORK"
-''');
+'''),
+  );
 
   await Process.start('/bin/bash', [
     scriptPath,

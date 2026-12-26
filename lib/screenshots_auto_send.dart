@@ -2,6 +2,8 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter/services.dart';
+import 'package:anthorum_core/anthorum_core.dart'
+    show UnreadableSettings, readSettingsMap;
 import 'package:anthorum_core/storage.dart';
 
 import 'play_build.dart';
@@ -36,13 +38,10 @@ class ScreenshotsSend {
 
 Future<ScreenshotsSend> readScreenshotsSend(VaultStorage space) async {
   try {
-    if (!await space.exists(screenshotsSendPath)) {
-      return const ScreenshotsSend();
-    }
     return ScreenshotsSend.fromJson(
-      jsonDecode(await space.readText(screenshotsSendPath)),
+      await readSettingsMap(space, screenshotsSendPath),
     );
-  } on FormatException {
+  } on UnreadableSettings {
     return const ScreenshotsSend();
   }
 }

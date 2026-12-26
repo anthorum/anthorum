@@ -375,7 +375,7 @@ Future<int> _repoMap(List<String> args) async {
   map.dead = findDeadCode(files, map).certain;
   if (out != null) {
     final file = File(out).absolute;
-    await file.writeAsString(map.encode());
+    await _writeOut(file.path, utf8.encode(map.encode()));
     // Saved into a vault's repo map folder: write the map's claims beside it
     // (docs/graph-format.md section 2). A failure never undoes the map.
     if (file.parent.uri.path.endsWith('/$repoMapDir/')) {
@@ -877,19 +877,16 @@ Future<int> _heal(List<String> args) async {
     refused = error.reason;
   }
   if (out != null) {
-    final file = File(out);
-    if (!await file.exists()) await file.create();
-    // Windows has no chmod; a file there has the rights of its folder.
-    if (!Platform.isWindows) {
-      final chmod = await Process.run('chmod', ['600', out]);
-      if (chmod.exitCode != 0) throw StateError('Could not secure JSON output');
-    }
-    await file.writeAsString(
-      jsonEncode({
-        'refused': refused,
-        'broken': broken,
-        'records': records.map((record) => record.toJson()).toList(),
-      }),
+    await _writeOut(
+      out,
+      utf8.encode(
+        jsonEncode({
+          'refused': refused,
+          'broken': broken,
+          'records': records.map((record) => record.toJson()).toList(),
+        }),
+      ),
+      ownerOnly: true,
     );
   }
   if (refused != null) {
@@ -1037,15 +1034,19 @@ Future<int> _loans(List<String> args) async {
   ];
   if (options['--csv'] case final path?) {
     String quote(String value) => '"${value.replaceAll('"', '""')}"';
-    await File(path).writeAsString(
-      '${[header, ...rows].map((row) => row.map(quote).join(',')).join('\n')}\n',
+    await _writeOut(
+      path,
+      utf8.encode(
+        '${[header, ...rows].map((row) => row.map(quote).join(',')).join('\n')}\n',
+      ),
     );
   }
   if (options['--jsonl'] case final path?) {
     final rows = loanRows(index);
-    await File(
+    await _writeOut(
       path,
-    ).writeAsString(rows.isEmpty ? '' : '${rows.map(jsonEncode).join('\n')}\n');
+      utf8.encode(rows.isEmpty ? '' : '${rows.map(jsonEncode).join('\n')}\n'),
+    );
   }
   stdout.writeln(header.join('\t'));
   for (final row in rows) {
@@ -1601,9 +1602,10 @@ Future<int> _evalLinks(List<String> args) async {
   }
   if (count != null) {
     final rows = await sampleLinks(storage, index, count, ambiguous: ambiguous);
-    await File(
+    await _writeOut(
       options['--out']!,
-    ).writeAsString('${rows.map(jsonEncode).join('\n')}\n');
+      utf8.encode('${rows.map(jsonEncode).join('\n')}\n'),
+    );
     stdout.writeln('Wrote ${rows.length} mentions to ${options['--out']}');
   } else if (ask) {
     final (:rows, :leftOut) = await linkQuestions(
@@ -1683,7 +1685,7 @@ Future<int> _exportDomain(List<String> args) async {
   );
   final out = await Directory(options['--out']!).create(recursive: true);
   for (final entry in files.entries) {
-    await File('${out.path}/${entry.key}').writeAsString(entry.value);
+    await _writeOut('${out.path}/${entry.key}', utf8.encode(entry.value));
   }
   stdout.writeln('Wrote ${files.keys.join(', ')} to ${out.path}');
   return 0;
@@ -1734,7 +1736,7 @@ Future<int> _packBuild(List<String> args) async {
     throw StateError('No readable vault index; run anthorum index first');
   }
   final pack = await buildClassPack(storage, index, spec);
-  if (!dryRun) await File(options['--out']!).writeAsBytes(pack.zip);
+  if (!dryRun) await _writeOut(options['--out']!, pack.zip);
   final plan = pack.plan;
   stdout.writeln(
     '${spec.id} 1.0.0: ${plan.notePaths.length} notes, '
@@ -1803,7 +1805,7 @@ Future<int> _packVault(List<String> args) async {
     stderr.writeln('invalid: ${error.message}');
     return 1;
   }
-  await File(args[4]).writeAsBytes(bytes);
+  await _writeOut(args[4], bytes);
   stdout.writeln(
     '${pack.id} ${pack.version}: ${pack.files.length} files, '
     'sha256 ${sha256.convert(bytes)}',
@@ -1856,7 +1858,7 @@ Future<int> _aiPack(List<String> args) async {
     for (final f in ZipDecoder().decodeBytes(bytes))
       if (f.isFile) f.name: f.content,
   });
-  await File(args[3]).writeAsBytes(bytes);
+  await _writeOut(args[3], bytes);
   stdout.writeln(
     '${args[1]}: ${(piece['connections'] as List?)?.length ?? 0} servers, '
     'tasks ${((piece['tasks'] as Map?)?.keys ?? const []).join(', ')}',
@@ -1958,7 +1960,7 @@ Future<int> _shareBuild(List<String> args) async {
       passphrase: passphrase,
     );
   }
-  await File(args[2]).writeAsBytes(bytes);
+  await _writeOut(args[2], bytes);
   await writeShareRecord(
     storage,
     record.copyWith(
@@ -2044,7 +2046,7 @@ Future<int> _reviewBuild(List<String> args) async {
     stderr.writeln(error.message);
     return 1;
   }
-  await File(args[1]).writeAsBytes(package.zip);
+  await _writeOut(args[1], package.zip);
   stdout.writeln('${package.paths.length} review notes -> ${args[1]}');
   return 0;
 }
@@ -2063,7 +2065,7 @@ Future<int> _groupSyncBuild(List<String> args) async {
       memberId: args[1],
       now: DateTime.now(),
     );
-    await File(args[2]).writeAsBytes(bundle.zip, flush: true);
+    await _writeOut(args[2], bundle.zip);
     await markGroupBundleSent(storage, bundle);
     stdout.writeln('${bundle.changes.length} changes -> ${args[2]}');
     return 0;
@@ -2890,7 +2892,7 @@ Future<int> _export(List<String> args) async {
   if (drawn != source) {
     final name = input.uri.pathSegments.last;
     copy = File('${input.parent.path}/.$name.export.typ');
-    await copy.writeAsString(drawn);
+    await writeFileAtomic(copy, utf8.encode(drawn));
     packages = await Directory.systemTemp.createTemp('anthorum-packages');
     final target = Directory('${packages.path}/preview/anthorum-diagram/0.1.0');
     Directory? from;
@@ -3431,7 +3433,7 @@ Future<int> _graphExport(List<String> args) async {
   if (out == null) {
     stdout.write(text);
   } else {
-    await File(out).writeAsString(text);
+    await _writeOut(out, utf8.encode(text));
     stdout.writeln('Wrote $out');
   }
   return 0;
@@ -4056,4 +4058,27 @@ Future<int> _learnReport(List<String> args) async {
           ].join('\n\n'),
   );
   return 0;
+}
+
+/// Writes a file the caller named, whole or not at all. A link stays a link,
+/// and `/dev/stdout` or a pipe gets the bytes directly.
+Future<void> _writeOut(
+  String path,
+  List<int> bytes, {
+  bool ownerOnly = false,
+}) async {
+  final file = File(path);
+  final stat = await file.stat();
+  if (stat.type == FileSystemEntityType.notFound) {
+    return writeFileAtomic(file, bytes, ownerOnly: ownerOnly);
+  }
+  if (stat.mode & 0xF000 != 0x8000) {
+    final sink = file.openWrite()..add(bytes);
+    return sink.close();
+  }
+  await writeFileAtomic(
+    File(await file.resolveSymbolicLinks()),
+    bytes,
+    ownerOnly: ownerOnly,
+  );
 }

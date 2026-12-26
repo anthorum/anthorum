@@ -128,7 +128,6 @@ import 'package:anthorum_core/anthorum_core.dart'
     show aiSettingsPieceFrom, buildAiSettingsPack;
 
 import 'import_error.dart';
-import 'settings_path.dart' show settingsPathFor;
 import 'screenshots_auto_send.dart';
 import 'widgets/ai_setup_share_sheet.dart';
 import 'article_jobs.dart';
@@ -393,8 +392,7 @@ import 'package:anthorum_core/anthorum_core.dart'
         groupLastSentPath,
         resolveGroupCopy,
         peekGroupBundle,
-        mountsSettingsPath,
-        parseMounts,
+        readMounts,
         createDocumentFromTemplate,
         ReviewPackageContents,
         parseReviewPackage,
@@ -3643,8 +3641,8 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                 ? 'Added to favorites'
                 : 'Removed from favorites',
           );
-        } catch (_) {
-          if (mounted) showSnack(context, 'Could not save favorites');
+        } catch (error, stack) {
+          _failed('save favorites', error, stack);
         } finally {
           _favoriteSaving = false;
         }

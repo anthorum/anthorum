@@ -16,7 +16,7 @@ void main() {
 
   test('delete writes a redirect from the deleted note id', () async {
     final root = await Directory.systemTemp.createTemp('delete-redirect-');
-    addTearDown(() => root.delete(recursive: true));
+    addTearDown(() => deleteTempDir(root));
     final storage = LocalVaultStorage(root);
     final vault = Vault.withStorage(storage);
     await vault.ensureCreated();

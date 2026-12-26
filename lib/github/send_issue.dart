@@ -52,10 +52,7 @@ Future<void> sendIssueToGithub({
   final publicMarker = 'anthorum-issue: ${sha256.convert(utf8.encode(marker))}';
   final client = await githubClient();
   final recoveryPath = '.anthorum/github-issues.json';
-  final recovery = await vault.storage.exists(recoveryPath)
-      ? (jsonDecode(await vault.storage.readText(recoveryPath)) as Map)
-            .cast<String, dynamic>()
-      : <String, dynamic>{};
+  final recovery = await readSettingsMap(vault.storage, recoveryPath) ?? {};
   final recoveryKey = '$repo|$marker';
   int? number = (recovery[recoveryKey] as num?)?.toInt();
   final legacyKey = '$repo|$legacyMarker';

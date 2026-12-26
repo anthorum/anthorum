@@ -132,17 +132,20 @@ class MountFetcher {
         if (meta?['sha'] case final String old)
           {'sha': old, 'fetchedAt': ?meta?['fetchedAt']},
       ];
-      await File('${tmp.path}/.tylog-mount.json').writeAsString(
-        jsonEncode({
-          'sha': sha,
-          'fetchedAt': DateTime.now().toUtc().toIso8601String(),
-          'blobs': blobs,
-          if (tooLarge.isNotEmpty) 'tooLarge': tooLarge,
-          // Local edits kept over the snapshot: their bytes are in no commit.
-          if (drafts.isNotEmpty) 'drafts': drafts..sort(),
-          if (pins.isNotEmpty)
-            'pins': pins.sublist(pins.length > 50 ? pins.length - 50 : 0),
-        }),
+      await writeFileAtomic(
+        File('${tmp.path}/.tylog-mount.json'),
+        utf8.encode(
+          jsonEncode({
+            'sha': sha,
+            'fetchedAt': DateTime.now().toUtc().toIso8601String(),
+            'blobs': blobs,
+            if (tooLarge.isNotEmpty) 'tooLarge': tooLarge,
+            // Local edits kept over the snapshot: their bytes are in no commit.
+            if (drafts.isNotEmpty) 'drafts': drafts..sort(),
+            if (pins.isNotEmpty)
+              'pins': pins.sublist(pins.length > 50 ? pins.length - 50 : 0),
+          }),
+        ),
       );
       if (await backup.exists()) await backup.delete(recursive: true);
       final hadOld = await target.exists();

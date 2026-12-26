@@ -1,6 +1,7 @@
 import 'dart:convert';
 
-import 'package:anthorum_core/anthorum_core.dart' show VaultStorage;
+import 'package:anthorum_core/anthorum_core.dart'
+    show VaultStorage, readSettingsMap;
 
 import '../nextcloud_sync.dart';
 import '../p2p/peer_entry.dart';
@@ -96,9 +97,8 @@ class NextcloudHint {
 /// The vault's Nextcloud hint, or null when it has none or it is unreadable.
 Future<NextcloudHint?> readNextcloudHint(VaultStorage storage) async {
   try {
-    if (!await storage.exists(nextcloudHintPath)) return null;
     return NextcloudHint.fromJson(
-      jsonDecode(await storage.readText(nextcloudHintPath)),
+      await readSettingsMap(storage, nextcloudHintPath),
     );
   } catch (_) {
     return null;

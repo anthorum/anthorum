@@ -69,8 +69,8 @@ Future<RenameVaultResult> renameVaultHelper(
     final copy = File('${backup.path}/$path');
     // The first copy is the original; a second run must not replace it.
     if (!await copy.exists()) {
-      await copy.parent.create(recursive: true);
-      await copy.writeAsBytes(bytes, flush: true);
+      // Whole or not there: a second run takes what it finds as the original.
+      await writeFileAtomic(copy, bytes);
     }
     final now = await file.readAsBytes();
     if (!_same(now, bytes)) {
