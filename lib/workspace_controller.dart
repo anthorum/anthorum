@@ -1818,6 +1818,12 @@ class WorkspaceController extends ChangeNotifier {
     final opened = vault;
     final path = note;
     if (opened == null || path == null) return;
+    // First the page: a copy equal to the file on disk counts as settled and
+    // is removed (loadSyncConflicts).
+    await save();
+    if (await opened.storage.readText(path) == outside) {
+      throw FileSystemException('The page could not be saved', path);
+    }
     await createSyncConflict(
       opened,
       path,

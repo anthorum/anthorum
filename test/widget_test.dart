@@ -4942,6 +4942,9 @@ void main() {
       dynamic home,
       String outside,
     ) async {
+      // The other program wrote the file; the app read it.
+      final storage = home.workspace.vault.storage as VaultStorage;
+      await storage.writeText(home.workspace.note as String, outside);
       home.workspace.source = outside;
       home.workspace.notifyListeners();
       await tester.pump();
