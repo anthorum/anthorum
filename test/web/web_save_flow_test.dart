@@ -12,16 +12,12 @@ import 'package:flutter/services.dart';
 import 'package:flutter_local_notifications_platform_interface/flutter_local_notifications_platform_interface.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:plugin_platform_interface/plugin_platform_interface.dart';
 
+import '../support/notifications.dart';
 import '../support/temp_dir.dart';
 
-class _FakeNotifications extends Fake
-    with MockPlatformInterfaceMixin
-    implements FlutterLocalNotificationsPlatform {}
-
 void main() {
-  FlutterLocalNotificationsPlatform.instance = _FakeNotifications();
+  FlutterLocalNotificationsPlatform.instance = NoNotifications();
 
   // In a widget test every web request is answered 400, a page that can't
   // be had: the link must survive that.

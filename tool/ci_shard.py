@@ -15,10 +15,14 @@ from pathlib import Path
 # Only a balance hint: a missing or wrong entry never drops a test.
 SLOW = {
     "publish_15k_test.dart": 60,
-    "nextcloud_sync_test.dart": 48,
-    "widget_test.dart": 36,
+    "nextcloud_state_test.dart": 20,
+    "nextcloud_transfer_test.dart": 15,
     "enrich_flow_test.dart": 31,
-    "mcp_cli_test.dart": 144,
+    "mcp_save_conversation_test.dart": 70,
+    "mcp_records_test.dart": 25,
+    "mcp_protocol_test.dart": 22,
+    "mcp_health_report_test.dart": 15,
+    "mcp_notes_test.dart": 12,
     "share_cli_test.dart": 38,
     "session_log_test.dart": 37,
     "cli_test.dart": 33,

@@ -5,10 +5,10 @@ import 'package:test/test.dart';
 import 'package:anthorum_core/anthorum_core.dart';
 
 /// Extracts `git archive v0.30.0+189 packages/tylog_core` into a temp dir, runs `dart pub get --offline`,
-/// copies the fixture in as `test/w61_old_probe_test.dart`, runs `dart test` there with `W61_NOTES` set,
+/// copies the fixture in as `test/old_core_probe_test.dart`, runs `dart test` there with `PROBE_NOTES` set,
 /// and returns the `PROBE ` lines of its stdout. Throws when the tag does not exist.
 Future<List<String>> runOldCore(Map<String, String> notes) async {
-  final dir = await Directory.systemTemp.createTemp('w61_old_core_');
+  final dir = await Directory.systemTemp.createTemp('old_core_');
   try {
     Future<ProcessResult> run(
       String executable,
@@ -48,15 +48,15 @@ Future<List<String>> runOldCore(Map<String, String> notes) async {
       pub = await run('dart', ['pub', 'get'], workingDirectory: core);
     }
     check(pub, 'dart pub get');
-    await File('$repo/packages/anthorum_core/test/fixtures/w61_old_probe_test.dart.txt')
-        .copy('$core/test/w61_old_probe_test.dart');
+    await File('$repo/packages/anthorum_core/test/fixtures/old_core_part_of_probe.dart.txt')
+        .copy('$core/test/old_core_probe_test.dart');
     final notesPath = '${dir.path}/notes.json';
     await File(notesPath).writeAsString(jsonEncode(notes));
     final probe = await run(
       'dart',
-      ['test', 'test/w61_old_probe_test.dart'],
+      ['test', 'test/old_core_probe_test.dart'],
       workingDirectory: core,
-      environment: {'W61_NOTES': notesPath},
+      environment: {'PROBE_NOTES': notesPath},
     );
     check(probe, 'dart test');
     return const LineSplitter()

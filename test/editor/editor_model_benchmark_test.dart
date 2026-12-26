@@ -2,6 +2,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter/widgets.dart';
 import 'package:anthorum/rich_editor.dart';
 
+import '../../packages/anthorum_core/test/support/timing.dart';
+
 void main() {
   test('P12 model append benchmark stays bounded for a long plain note', () {
     final controller = AnthorumEditingController(
@@ -30,7 +32,10 @@ void main() {
       'p95_us=$p95 max_us=${samples.last}',
     );
     expect(controller.text, contains('model-1199'));
-    expect(p95, lessThan(50000));
+    expect(
+      p95,
+      lessThan(timeLimit(const Duration(milliseconds: 50)).inMicroseconds),
+    );
   });
 }
 

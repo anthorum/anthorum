@@ -24,7 +24,7 @@ help:
 	@echo "  make test-core     # run Flutter-independent core and CLI tests"
 	@echo "  make test-typst    # compile/query the Typst package and format fixture"
 	@echo "  make verify        # run analysis, tests, native integration, and release builds"
-	@echo "  make verify-android # every integration test, on a real device"
+	@echo "  make verify-android # the integration tests in ci/ and device/, on a real device"
 	@echo "  make bump-version   # KIND=build|patch|minor|major (default build)"
 	@echo "  make build-android  # build release APK"
 	@echo "  make release        # bump, test, APK, commit, tag, push; Actions publishes"
@@ -93,7 +93,10 @@ test: test-core test-typst
 # Platform exclusions belong in the test as `skip:`, next to the reason for them
 # (see vault_worker_saf_test.dart). Never `if (!Platform.isX) return;` — that
 # reports a PASS for a test that never ran, which is how this rotted.
-INTEGRATION_TESTS := $(wildcard integration_test/*.dart)
+# ci/ is what integration.yml runs too, device/ needs a phone or a quiet machine;
+# private/ needs files of your own and never runs from here (docs/dev/testing.md).
+INTEGRATION_TESTS := $(wildcard integration_test/ci/*.dart)
+DEVICE_TESTS := $(INTEGRATION_TESTS) $(wildcard integration_test/device/*.dart)
 
 verify: test
 	@for t in $(INTEGRATION_TESTS); do echo "== $$t"; flutter test $$t -d macos -r expanded || exit 1; done
@@ -112,7 +115,7 @@ GRADLE_JAVA_HOME ?= /Applications/Android Studio.app/Contents/jbr/Contents/Home
 verify-android:
 	@if [ -z "$(ANDROID_DEVICE)" ]; then echo "No Android device attached (adb devices)."; exit 1; fi
 	@echo "Using device $(ANDROID_DEVICE)"
-	@for t in $(INTEGRATION_TESTS); do echo "== $$t"; flutter test $$t -d $(ANDROID_DEVICE) -r expanded || exit 1; done
+	@for t in $(DEVICE_TESTS); do echo "== $$t"; flutter test $$t -d $(ANDROID_DEVICE) --no-uninstall -r expanded || exit 1; done
 	# Kotlin instrumented tests. These cover SafBridge.writeAtomic against a
 	# provider that de-duplicates on rename, which is the one path that can lose
 	# a note and the one the Dart suite structurally cannot reach: its "SAF"

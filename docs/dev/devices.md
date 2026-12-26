@@ -5,7 +5,7 @@ Read this before any device work (phone, emulator install, `adb`), and before wo
 ## On-device profiling (Android)
 On the P30, use only the isolated `org.anthorum.app.profiletest` package for device builds and measurements. Never install, uninstall, clear, or launch `org.anthorum.app` (the real app) or `org.tylog.tylog` (the old TyLog, until the owner removes it) during development; verify its recorded `firstInstallTime` remains unchanged before and after device work. The `.profiletest` app already has a real-vault copy for measurements.
 
-For integration tests, prefer `flutter test integration_test/<test_file>.dart -d <device-id> --no-uninstall`. If the test requires a separately installed APK, build with the `.profiletest` suffix and run it with `adb install -r` plus `adb shell am instrument`; do not use `flutter drive` on phones that have the real app, because it can uninstall the production package. Keep profile measurements release-signed when the matching key is available:
+For integration tests, prefer `flutter test integration_test/<folder>/<test_file>.dart -d <device-id> --no-uninstall`. If the test requires a separately installed APK, build with the `.profiletest` suffix and run it with `adb install -r` plus `adb shell am instrument`; do not use `flutter drive` on phones that have the real app, because it can uninstall the production package. Keep profile measurements release-signed when the matching key is available:
 ```bash
 cd android && ./gradlew :app:assembleProfile -PtylogProfileSuffix=.profiletest && \
   ~/Library/Android/sdk/platform-tools/adb -s <device-id> install -r app/build/outputs/apk/profile/app-profile.apk

@@ -7,6 +7,8 @@ import 'package:anthorum_ui/table/table_grid.dart';
 import 'package:anthorum_core/table.dart';
 import 'package:anthorum_core/anthorum_core.dart';
 
+import '../support/load_only_source.dart';
+
 const _columns = [
   TableColumn('Name', ColumnType.text),
   TableColumn('organization', ColumnType.entity, label: 'Organization', multiple: true),
@@ -19,7 +21,7 @@ const _rows = [
 const _panel = Key('record-side-panel');
 Finder _cell(int row, int column) => find.byKey(Key('grid-cell-$row-$column'));
 
-class _Source implements TableSource {
+class _Source extends LoadOnlySource {
   _Source({this.lockedRows = const {}, this.readOnly = false});
   final Map<int, String> lockedRows;
   final bool readOnly;
@@ -34,12 +36,6 @@ class _Source implements TableSource {
   );
   @override
   Future<SaveResult> save(TableChanges changes) async { saves.add(changes); return SaveResult.saved; }
-  @override
-  Future<String?> saveCopy(TableChanges changes) async => null;
-  @override
-  TableSettings get settings => const TableSettings();
-  @override
-  Future<void> saveSettings(TableSettings settings) async {}
 }
 
 class _Picker {

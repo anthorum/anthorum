@@ -94,11 +94,7 @@ verified universal `x86_64` + `arm64` bundle under Xcode 27.
 
 For an iPad development run, sign `ios/Runner.xcworkspace` with an Apple development team, then run `flutter run -d <device-id>`. The explicit native setup also prepares the checked local plugin for CocoaPods and Swift Package Manager; no build step downloads the compiler.
 
-The complete release gates are:
-
-```sh
-make verify
-```
+A release is checked in GitHub Actions by `.github/workflows/ci.yml` and `integration.yml`. `make verify` is an extra local run on a Mac.
 
 Linux is built and published on release tags, like the other platforms.
 

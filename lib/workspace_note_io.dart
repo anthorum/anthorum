@@ -499,7 +499,7 @@ extension _WorkspaceNoteIo on WorkspaceController {
       );
       _githubPushTimer?.cancel();
       _githubPushTimer = Timer(
-        const Duration(seconds: 30),
+        WorkspaceController.githubPushDelay,
         pushPendingInBackground,
       );
       notifyListeners();

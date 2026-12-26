@@ -1,28 +1,10 @@
-import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:anthorum/vault.dart';
 import 'package:anthorum/widgets/entity_board.dart';
 import 'package:anthorum_core/anthorum_core.dart';
-import '../support/temp_dir.dart';
-
-Future<Directory> _tmp(WidgetTester tester) async {
-  final dir = await tester.runAsync(
-    () => Directory.systemTemp.createTemp('w67-board'),
-  );
-  if (dir == null) throw StateError('No temp directory');
-  addTearDown(() => deleteTempDir(dir));
-  return dir;
-}
-
-/// Frames are pumped outside runAsync; the board load needs real I/O time.
-Future<void> _io(WidgetTester tester) async {
-  await tester.runAsync(
-    () => Future<void>.delayed(const Duration(milliseconds: 50)),
-  );
-  await tester.pump();
-}
+import '../support/task_board.dart';
 
 void main() {
   testWidgets('dragging a card to the right edge scrolls the columns', (
@@ -32,7 +14,7 @@ void main() {
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
-    final dir = await _tmp(tester);
+    final dir = await boardFolder(tester);
     const entity = NoteRef(
       id: 'p',
       path: 'notes/p.typ',
@@ -58,7 +40,7 @@ void main() {
       ),
     );
     for (var i = 0; i < 50 && find.text('A task').evaluate().isEmpty; i++) {
-      await _io(tester);
+      await letFilesFinish(tester);
     }
     final horizontal = find.byWidgetPredicate(
       (w) => w is ListView && w.scrollDirection == Axis.horizontal,

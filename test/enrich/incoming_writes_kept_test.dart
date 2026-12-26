@@ -6,39 +6,20 @@ import 'package:anthorum/database/anthorum_database.dart';
 import 'package:anthorum/incoming_writes.dart';
 import 'package:anthorum/models.dart';
 import 'package:anthorum/review_queue.dart';
-import 'package:anthorum/scanner.dart';
 import 'package:anthorum/screenshot_events.dart';
 import 'package:anthorum/task_scheduler.dart';
 import 'package:anthorum/vault_registry.dart';
 import 'package:anthorum_ui/vault_storage.dart';
 import 'package:anthorum/workspace_controller.dart';
+import '../support/scan_inspector.dart';
 import '../support/temp_dir.dart';
-
-class _Inspector implements TypstInspector {
-  @override
-  Future<List<TypstMetadataRecord>> inspect(TypstDocumentInput input) async {
-    final note = scanNote(input.path, input.source);
-    return [
-      TypstMetadataRecord(
-        label: '<tylog-note>',
-        value: {
-          'schema': 1,
-          'entity': 'note',
-          'id': note.id,
-          'title': note.title,
-          'kind': note.kind,
-        },
-      ),
-    ];
-  }
-}
 
 /// Refuses or breaks the write of chosen pages.
 class _Workspace extends WorkspaceController {
   _Workspace(Future<AnthorumDatabase> database)
     : super(
         taskScheduler: TaskScheduler(),
-        inspector: _Inspector(),
+        inspector: ScanInspector(),
         reconcileTasks: (_) async {},
         database: database,
       );

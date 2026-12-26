@@ -27,23 +27,8 @@ import 'package:anthorum_core/anthorum_core.dart'
 
 import '../support/temp_dir.dart';
 import 'support/frame_digest.dart';
+import 'support/frame_spec.dart';
 import 'support/screen_compare.dart';
-
-// frame: extensions_browse
-// frame: extension_detail
-// frame: extension_settings
-// frame: extension_detail_off
-
-/// Settings > Extensions against its FigCraft frame (EXT.4): a personal pack,
-/// OpenLabTwin off, one GitHub source on one line (made-up repository).
-Map<String, Object?> _spec(String frame, Brightness brightness) =>
-    (jsonDecode(
-              File(
-                'design/figcraft/specs/${frame}_${brightness.name}.json',
-              ).readAsStringSync(),
-            )
-            as Map)
-        .cast<String, Object?>();
 
 /// Lets real file I/O started in the fake zone finish, frame by frame.
 Future<void> _settle(WidgetTester tester, bool Function() done) async {
@@ -145,7 +130,7 @@ void main() {
         }
         final result = compareScreen(
           tester,
-          frameDigest(_spec(frame, brightness)),
+          frameDigest(frameSpec(frame, brightness)),
           brightness: brightness,
         );
         expect(result.ok, isTrue, reason: result.toString());
@@ -236,7 +221,7 @@ void main() {
       await tester.pumpAndSettle();
       final result = compareScreen(
         tester,
-        frameDigest(_spec('extensions_browse', brightness)),
+        frameDigest(frameSpec('extensions_browse', brightness)),
         brightness: brightness,
       );
       expect(result.ok, isTrue, reason: result.toString());
@@ -260,7 +245,7 @@ void main() {
       await tester.pumpAndSettle();
       final result = compareScreen(
         tester,
-        frameDigest(_spec('extension_detail', brightness)),
+        frameDigest(frameSpec('extension_detail', brightness)),
         brightness: brightness,
       );
       expect(result.ok, isTrue, reason: result.toString());
@@ -303,7 +288,7 @@ void main() {
       expect(workspace.enabledExtensions.value, isNot(contains('family')));
       final result = compareScreen(
         tester,
-        frameDigest(_spec('extension_detail_off', brightness)),
+        frameDigest(frameSpec('extension_detail_off', brightness)),
         brightness: brightness,
       );
       expect(result.ok, isTrue, reason: result.toString());

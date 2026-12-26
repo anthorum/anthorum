@@ -9,6 +9,8 @@ import 'package:anthorum_ui/table/database_screen.dart';
 import 'package:anthorum_ui/table/display_sheet.dart';
 import 'package:anthorum_core/table.dart';
 
+import '../support/load_only_source.dart';
+
 const _name = TableColumn('Name', ColumnType.text);
 const _role = TableColumn(
   'Role',
@@ -74,7 +76,7 @@ Future<void> _longDrag(
   await tester.pumpAndSettle();
 }
 
-class _Source implements TableSource {
+class _Source extends LoadOnlySource {
   _Source({this.data = _boardData, this.result = SaveResult.saved, this.wait});
 
   final TableData data;
@@ -89,13 +91,6 @@ class _Source implements TableSource {
     saves.add(changes);
     return wait?.future ?? Future.value(result);
   }
-
-  @override
-  Future<String?> saveCopy(TableChanges changes) async => null;
-  @override
-  TableSettings get settings => const TableSettings();
-  @override
-  Future<void> saveSettings(TableSettings settings) async {}
 }
 
 Future<({DatabaseController controller, _Source source})> _pumpScreen(

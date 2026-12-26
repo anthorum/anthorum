@@ -8,6 +8,7 @@ import 'package:anthorum_news/src/news_desk_actions.dart';
 import 'package:anthorum_ui/table/database_controller.dart';
 import 'package:anthorum_ui/table/record_peek.dart';
 
+import '../support/load_only_source.dart';
 import '../support/settle.dart';
 import '../support/temp_dir.dart';
 
@@ -27,7 +28,7 @@ class _Storage extends LocalVaultStorage {
       : super.writeText(path, value);
 }
 
-class _Source implements TableSource {
+class _Source extends LoadOnlySource {
   @override
   Future<TableData> load() async => TableData(
     title: 'News items',
@@ -39,14 +40,6 @@ class _Source implements TableSource {
     rowPaths: const ['r0.typ', 'r1.typ'],
     fixedColumns: true,
   );
-  @override
-  Future<SaveResult> save(TableChanges changes) async => SaveResult.saved;
-  @override
-  Future<String?> saveCopy(TableChanges changes) async => null;
-  @override
-  TableSettings get settings => const TableSettings();
-  @override
-  Future<void> saveSettings(TableSettings settings) async {}
 }
 
 Future<_Storage> _open(WidgetTester tester) async {

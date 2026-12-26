@@ -5,6 +5,8 @@ import 'package:anthorum_ui/table/database_screen.dart';
 import 'package:anthorum_ui/table/record_peek.dart';
 import 'package:anthorum_core/table.dart';
 
+import '../support/load_only_source.dart';
+
 const _columns = [
   TableColumn('Name', ColumnType.text),
   TableColumn('Email', ColumnType.email),
@@ -16,7 +18,7 @@ const _rows = [
   ['Ines', 'ines@example.org', 'Engineer'],
 ];
 
-class _Source implements TableSource {
+class _Source extends LoadOnlySource {
   @override
   Future<TableData> load() async => TableData(
     title: 'People',
@@ -25,15 +27,6 @@ class _Source implements TableSource {
     rowPaths: const ['mara.typ', 'teo.typ', 'ines.typ'],
     fixedColumns: true,
   );
-
-  @override
-  Future<SaveResult> save(TableChanges changes) async => SaveResult.saved;
-  @override
-  Future<String?> saveCopy(TableChanges changes) async => null;
-  @override
-  TableSettings get settings => const TableSettings();
-  @override
-  Future<void> saveSettings(TableSettings settings) async {}
 }
 
 final _panel = find.byKey(const Key('record-side-panel'));

@@ -8,6 +8,7 @@ import 'package:anthorum/workspace_controller.dart';
 import 'package:anthorum_ui/vault_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import '../support/scan_inspector.dart';
 import '../support/temp_dir.dart';
 
 /// The app is killed after [writes] more writes and deletes in `notes/`.
@@ -45,25 +46,6 @@ class _KilledStorage extends LocalVaultStorage {
   }
 }
 
-class _Inspector implements TypstInspector {
-  @override
-  Future<List<TypstMetadataRecord>> inspect(TypstDocumentInput input) async {
-    final note = scanNote(input.path, input.source);
-    return [
-      TypstMetadataRecord(
-        label: '<tylog-note>',
-        value: {
-          'schema': 1,
-          'entity': 'note',
-          'id': note.id,
-          'title': note.title,
-          'kind': note.kind,
-        },
-      ),
-    ];
-  }
-}
-
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   const links = 200;
@@ -98,7 +80,7 @@ void main() {
     storage = _KilledStorage(root);
     controller = WorkspaceController(
       taskScheduler: TaskScheduler(),
-      inspector: _Inspector(),
+      inspector: ScanInspector(),
       reconcileTasks: (_) async {},
       databaseForVault: (_) async => null,
       useForegroundService: false,

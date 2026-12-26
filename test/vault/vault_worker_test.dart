@@ -11,18 +11,9 @@ import 'package:anthorum_ui/vault_storage.dart';
 import 'package:anthorum/vault_worker.dart';
 import '../support/temp_dir.dart';
 
-/// The worker's only automated coverage that CI actually runs.
-///
-/// `ci.yml` runs `flutter analyze` + `flutter test`, and until this file existed
-/// neither reached `lib/vault_worker.dart` at all: `WorkspaceController._useWorker`
-/// is `inspector == null`, every controller test supplies a fake inspector, and the
-/// four `integration_test/vault_worker_*.dart` files are invoked by nothing — not
-/// CI, not `make test`, not `make verify`. So the whole worker protocol shipped
-/// with a hand-run test as its only guard.
-///
-/// This needs no native Typst: `_createInspector` fails here and the scan falls
-/// back to source parsing, which is exactly what makes it runnable on a bare CI
-/// box. The native path stays covered by the integration tests.
+/// The worker's protocol, without the native Typst: `_createInspector` fails
+/// here and the scan falls back to source parsing. The native path is covered by
+/// `integration_test/ci/vault_worker_test.dart`.
 /// Waits until the worker has dropped its idle search index. The limit only
 /// ends a wait that would never succeed; the `expect` after it then fails.
 Future<void> _searchReleased(VaultWorkerClient worker) async {

@@ -164,15 +164,15 @@ make test-typst
 flutter analyze
 flutter test
 cargo test --manifest-path packages/anthorum_import_core/Cargo.toml
-flutter test integration_test/pkms_native_test.dart -d macos
+flutter test integration_test/ci/typst_metadata_test.dart -d macos
 flutter build apk --release
 flutter build macos --release
 ```
 
 The native integration test compares normalized Format v1 metadata from the
 official CLI and embedded runtime, then verifies fallback indexing on
-intentionally malformed source. `make verify` runs the full local gate,
-including both release builds.
+intentionally malformed source. A release is checked in GitHub Actions
+(`ci.yml`, `integration.yml`); `make verify` is an extra run on a Mac.
 
 Private SQLite projections, annotations, and durable revision envelopes already ship; the [database guide](dev/database.md) describes them, note-file authority and projection retry.
 

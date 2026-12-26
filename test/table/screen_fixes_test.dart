@@ -6,6 +6,8 @@ import 'package:anthorum_ui/table/database_screen.dart';
 import 'package:anthorum_ui/table/quick_filters.dart';
 import 'package:anthorum_core/table.dart';
 
+import '../support/load_only_source.dart';
+
 const _reason =
     "This row holds a merged cell: edit the table's source to delete it.";
 
@@ -299,7 +301,7 @@ void main() {
   );
 }
 
-class _Board implements TableSource {
+class _Board extends LoadOnlySource {
   @override
   Future<TableData> load() async => TableData(
     title: 'Roster',
@@ -319,16 +321,4 @@ class _Board implements TableSource {
     // Grid rows: 0 header, 1 names, 2 Mara, 3 Ines: Role spans Mara and Ines.
     merges: const [TableMerge(row: 2, column: 1, rowSpan: 2, colSpan: 1)],
   );
-
-  @override
-  Future<SaveResult> save(TableChanges changes) async => SaveResult.saved;
-
-  @override
-  Future<String?> saveCopy(TableChanges changes) async => null;
-
-  @override
-  TableSettings get settings => const TableSettings();
-
-  @override
-  Future<void> saveSettings(TableSettings settings) async {}
 }

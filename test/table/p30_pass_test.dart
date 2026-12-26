@@ -10,7 +10,9 @@ import 'package:anthorum_ui/ds/app_sheet.dart';
 import 'package:anthorum/widgets/today_dock.dart';
 import 'package:anthorum_core/table.dart';
 
-class _Source implements TableSource {
+import '../support/load_only_source.dart';
+
+class _Source extends LoadOnlySource {
   @override
   Future<TableData> load() async => TableData(
     title: 'Articles',
@@ -20,17 +22,9 @@ class _Source implements TableSource {
     ],
     fixedColumns: true,
   );
-  @override
-  Future<SaveResult> save(TableChanges changes) async => SaveResult.saved;
-  @override
-  Future<String?> saveCopy(TableChanges changes) async => null;
-  @override
-  TableSettings get settings => const TableSettings();
-  @override
-  Future<void> saveSettings(TableSettings settings) async {}
 }
 
-class _SlowSource implements TableSource {
+class _SlowSource extends LoadOnlySource {
   final gate = Completer<SaveResult>();
   @override
   Future<TableData> load() async => TableData(
@@ -47,12 +41,6 @@ class _SlowSource implements TableSource {
   );
   @override
   Future<SaveResult> save(TableChanges changes) => gate.future;
-  @override
-  Future<String?> saveCopy(TableChanges changes) async => null;
-  @override
-  TableSettings get settings => const TableSettings();
-  @override
-  Future<void> saveSettings(TableSettings settings) async {}
 }
 
 void main() {

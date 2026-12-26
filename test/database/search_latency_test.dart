@@ -4,6 +4,8 @@ import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:anthorum/database/anthorum_database.dart';
 
+import '../../packages/anthorum_core/test/support/timing.dart';
+
 int _p95(List<int> values) {
   final sorted = [...values]..sort();
   return sorted[((sorted.length * 95 + 99) ~/ 100) - 1];
@@ -43,7 +45,9 @@ void main() {
     }
     final p95 = _p95(timings);
     // P13's keyword-search gate is <=200 ms p95 at full scale.
-    expect(p95, lessThanOrEqualTo(200));
+    expect(p95, lessThanOrEqualTo(
+        timeLimit(const Duration(milliseconds: 200)).inMilliseconds,
+      ));
     // ignore: avoid_print
     print(
       'P13 FTS 10k query_ms p95=$p95 max=${([...timings]..sort()).last} samples=100',

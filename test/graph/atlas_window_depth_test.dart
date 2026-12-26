@@ -3,24 +3,8 @@ import 'dart:convert';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:anthorum_ui/atlas.dart';
 import 'package:anthorum/atlas_views.dart';
-import 'package:anthorum_core/storage.dart';
 
-class _MemStorage extends Fake implements VaultStorage {
-  final files = <String, String>{};
-
-  @override
-  Future<bool> exists(String path) async => files.containsKey(path);
-
-  @override
-  Future<String> readText(String path) async => files[path]!;
-
-  @override
-  Future<void> createDirectory(String path) async {}
-
-  @override
-  Future<void> writeText(String path, String value) async =>
-      files[path] = value;
-}
+import '../support/mem_storage.dart';
 
 void main() {
   test('defaults to the standard Timeline window and Neighbourhood depth', () {
@@ -60,7 +44,7 @@ void main() {
   });
 
   test('saved views round-trip the window and depth JSON values', () async {
-    final storage = _MemStorage();
+    final storage = MemStorage();
     await writeAtlasViews(storage, const [
       AtlasView(name: 'Timeline', state: AtlasState(windowDays: 7, depth: 3)),
     ]);
@@ -76,7 +60,7 @@ void main() {
   test(
     'old and invalid saved values use defaults and preserve unknown keys',
     () async {
-      final storage = _MemStorage();
+      final storage = MemStorage();
       storage.files[atlasViewsPath] = jsonEncode({
         'schema': 1,
         'views': [

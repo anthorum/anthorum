@@ -5,7 +5,9 @@ import 'package:anthorum_ui/table/database_controller.dart';
 import 'package:anthorum_ui/table/record_peek.dart';
 import 'package:anthorum_ui/ds/snack.dart';
 
-class _Source implements TableSource {
+import '../support/load_only_source.dart';
+
+class _Source extends LoadOnlySource {
   _Source({this.lockedRows = const {}});
 
   final Map<int, String> lockedRows;
@@ -41,13 +43,6 @@ class _Source implements TableSource {
     saves.add(changes);
     return result;
   }
-
-  @override
-  Future<String?> saveCopy(TableChanges changes) async => null;
-  @override
-  TableSettings get settings => const TableSettings();
-  @override
-  Future<void> saveSettings(TableSettings settings) async {}
 }
 
 Future<({WidgetTester tester, _Source source, DatabaseController controller})>

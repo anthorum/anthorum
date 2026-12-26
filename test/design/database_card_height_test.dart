@@ -5,23 +5,9 @@ import 'package:anthorum_ui/table/database_screen.dart';
 import 'package:anthorum_ui/ds/constants.dart';
 import 'package:anthorum_core/table.dart';
 
+import '../support/load_only_source.dart';
+
 final _now = DateTime(2026, 3, 30);
-
-class _Source implements TableSource {
-  _Source(this.data);
-  final TableData data;
-
-  @override
-  Future<TableData> load() async => data;
-  @override
-  Future<SaveResult> save(TableChanges changes) async => SaveResult.saved;
-  @override
-  Future<String?> saveCopy(TableChanges changes) async => null;
-  @override
-  TableSettings get settings => const TableSettings();
-  @override
-  Future<void> saveSettings(TableSettings settings) async {}
-}
 
 TableData _people() => TableData(
   title: 'People',
@@ -83,7 +69,7 @@ void main() {
       ],
       fixedColumns: true,
     );
-    final controller = DatabaseController(_Source(data), clock: () => _now);
+    final controller = DatabaseController(DataSource(data), clock: () => _now);
     await controller.load();
     addTearDown(controller.dispose);
     await tester.pumpWidget(

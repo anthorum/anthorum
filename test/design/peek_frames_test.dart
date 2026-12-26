@@ -11,10 +11,11 @@ import 'package:anthorum_ui/ds/constants.dart';
 import 'package:anthorum_core/table.dart';
 import 'package:anthorum_core/anthorum_core.dart';
 
+import '../support/load_only_source.dart';
 import 'support/frame_digest.dart';
 import 'support/screen_compare.dart';
 
-class _Source implements TableSource {
+class _Source extends LoadOnlySource {
   @override
   Future<TableData> load() async => TableData(
     title: 'People',
@@ -85,14 +86,6 @@ class _Source implements TableSource {
     ],
     fixedColumns: true,
   );
-  @override
-  Future<SaveResult> save(TableChanges changes) async => SaveResult.saved;
-  @override
-  Future<String?> saveCopy(TableChanges changes) async => null;
-  @override
-  TableSettings get settings => const TableSettings();
-  @override
-  Future<void> saveSettings(TableSettings settings) async {}
 }
 
 void main() {

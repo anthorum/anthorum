@@ -1,6 +1,4 @@
 import 'dart:async';
-import 'dart:convert';
-import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -19,28 +17,8 @@ import 'package:anthorum/widgets/settings/settings_catalog.dart';
 import 'package:anthorum/widgets/update_available_dialog.dart';
 
 import 'support/frame_digest.dart';
+import 'support/frame_spec.dart';
 import 'support/screen_compare.dart';
-
-/// Settings dialogs against their FigCraft frames, each opened from the page
-/// that opens it in the app (made-up calendars and accounts).
-Map<String, Object?> _spec(String frame, Brightness brightness) =>
-    (jsonDecode(
-              File(
-                'design/figcraft/specs/${frame}_${brightness.name}.json',
-              ).readAsStringSync(),
-            )
-            as Map)
-        .cast<String, Object?>();
-
-Set<String> _drift(String frame) =>
-    ((((jsonDecode(File('design/screens.json').readAsStringSync())
-                            as Map)['frames']
-                        as Map)[frame]
-                    as Map)['knownDrift']
-                as List? ??
-            const [])
-        .cast<String>()
-        .toSet();
 
 SettingsSheet _settings({VoidCallback? onNextcloud}) => SettingsSheet(
   entries: settingsSearchEntries,
@@ -124,9 +102,9 @@ void _expectFrame(
 }) {
   final result = compareScreen(
     tester,
-    frameDigest(_spec(frame, brightness)),
+    frameDigest(frameSpec(frame, brightness)),
     brightness: brightness,
-    knownDrift: _drift(frame),
+    knownDrift: knownDrift(frame),
     // Cancel sits left of the dialog's main action on the same row.
     unordered: {cancel},
   );

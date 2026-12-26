@@ -13,6 +13,7 @@ import 'package:anthorum_ui/ds/app_sheet.dart';
 import 'package:anthorum_core/table.dart';
 import 'package:anthorum_core/anthorum_core.dart';
 
+import '../support/load_only_source.dart';
 import '../support/settle.dart';
 import '../support/temp_dir.dart';
 import 'support/frame_digest.dart';
@@ -20,7 +21,7 @@ import 'support/screen_compare.dart';
 
 /// News desk peeks against their FigCraft frames: a pending news item with
 /// its decisions, and a channel with its status and roles. Made-up data.
-class _Source implements TableSource {
+class _Source extends LoadOnlySource {
   _Source(this.news);
   final bool news;
 
@@ -76,14 +77,6 @@ class _Source implements TableSource {
     lockedRows: {for (var i = 0; i < 3; i++) i: 'owner:amadora-news'},
     fixedColumns: true,
   );
-  @override
-  Future<SaveResult> save(TableChanges changes) async => SaveResult.saved;
-  @override
-  Future<String?> saveCopy(TableChanges changes) async => null;
-  @override
-  TableSettings get settings => const TableSettings();
-  @override
-  Future<void> saveSettings(TableSettings settings) async {}
 }
 
 Widget _alone(VaultStorage storage) => MaterialApp(

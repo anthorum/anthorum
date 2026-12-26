@@ -4,7 +4,6 @@ import 'dart:io';
 import 'dart:ui' as ui;
 
 import 'package:flutter/rendering.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:anthorum/rich_editor.dart';
@@ -15,6 +14,7 @@ import 'package:anthorum/widgets/reading_mode.dart';
 import 'package:anthorum/widgets/review_sheet.dart';
 import 'package:anthorum_core/anthorum_core.dart';
 
+import '../support/material_fonts.dart';
 import 'support/frame_digest.dart';
 import 'support/screen_compare.dart';
 
@@ -70,20 +70,6 @@ Map<String, Object?> _spec(Brightness brightness) =>
             as Map)
         .cast<String, Object?>();
 
-Future<void> _loadFonts() async {
-  final cache =
-      '${File(Platform.resolvedExecutable).parent.parent.parent.path}/material_fonts';
-  Future<ByteData> bytes(String name) async =>
-      ByteData.sublistView(File('$cache/$name').readAsBytesSync());
-  await (FontLoader('Roboto')
-        ..addFont(bytes('Roboto-Regular.ttf'))
-        ..addFont(bytes('Roboto-Medium.ttf')))
-      .load();
-  await (FontLoader(
-    'MaterialIcons',
-  )..addFont(bytes('MaterialIcons-Regular.otf'))).load();
-}
-
 void main() {
   _reviewSheetTests();
   final renderDir = Platform.environment['RENDER_DIR'];
@@ -91,7 +77,7 @@ void main() {
 
   for (final brightness in Brightness.values) {
     testWidgets('reading review frame (${brightness.name})', (tester) async {
-      if (renderDir != null) await tester.runAsync(_loadFonts);
+      if (renderDir != null) await tester.runAsync(loadMaterialFonts);
       tester.view.physicalSize = const Size(360, 776);
       tester.view.devicePixelRatio = 1;
       addTearDown(tester.view.reset);

@@ -9,10 +9,11 @@ import 'package:material_ui/material_ui.dart';
 
 import '../support/choose_layout.dart';
 import '../support/filter_editor.dart';
+import '../support/load_only_source.dart';
 
 const _count = 26000;
 
-class _Source implements TableSource {
+class _Source extends LoadOnlySource {
   @override
   Future<TableData> load() async => TableData(
     title: 'Notes',
@@ -36,14 +37,6 @@ class _Source implements TableSource {
         ],
     ],
   );
-  @override
-  Future<SaveResult> save(TableChanges changes) async => SaveResult.saved;
-  @override
-  Future<String?> saveCopy(TableChanges changes) async => null;
-  @override
-  TableSettings get settings => const TableSettings();
-  @override
-  Future<void> saveSettings(TableSettings settings) async {}
 }
 
 /// A field with a value per note (P30, 26,000 other names) froze the app and

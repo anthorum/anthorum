@@ -9,9 +9,10 @@ import 'package:anthorum_ui/table/database_screen.dart';
 import 'package:anthorum_core/table.dart';
 import 'package:anthorum_core/anthorum_core.dart';
 
+import '../support/load_only_source.dart';
 import '../support/temp_dir.dart';
 
-class _People implements TableSource {
+class _People extends LoadOnlySource {
   _People([this.many = 0]);
   final int many;
   @override
@@ -33,14 +34,6 @@ class _People implements TableSource {
           rowPaths: ['notes/byron.typ', 'notes/ada.typ'],
           fixedColumns: true,
         );
-  @override
-  Future<SaveResult> save(TableChanges changes) async => SaveResult.saved;
-  @override
-  Future<String?> saveCopy(TableChanges changes) async => null;
-  @override
-  TableSettings get settings => const TableSettings();
-  @override
-  Future<void> saveSettings(TableSettings settings) async {}
 }
 
 void main() {

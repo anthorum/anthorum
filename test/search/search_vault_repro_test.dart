@@ -50,7 +50,9 @@ void main() {
 
   test('real copied vault does not return unrelated note for Пробежка', () async {
     final sample = Platform.environment['ANTHORUM_SEARCH_SAMPLE'];
-    if (sample == null) return;
+    if (sample == null) {
+      return markTestSkipped('ANTHORUM_SEARCH_SAMPLE names no vault copy');
+    }
     final root = await Directory.systemTemp.createTemp(
       'anthorum_search_repro_',
     );

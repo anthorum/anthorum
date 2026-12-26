@@ -7,12 +7,12 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:anthorum/database/anthorum_database.dart';
 import 'package:anthorum/database/revision_publisher.dart';
-import 'package:anthorum/scanner.dart';
 import 'package:anthorum/nextcloud_sync.dart';
 import 'package:anthorum/task_scheduler.dart';
 import 'package:anthorum/vault_registry.dart';
 import 'package:anthorum_ui/vault_storage.dart';
 import 'package:anthorum/workspace_controller.dart';
+import '../support/scan_inspector.dart';
 import '../support/temp_dir.dart';
 
 void main() {
@@ -36,7 +36,7 @@ void main() {
         addTearDown(database.close);
         final controller = WorkspaceController(
           taskScheduler: TaskScheduler(),
-          inspector: _FakeInspector(),
+          inspector: ScanInspector(),
           reconcileTasks: (_) async {},
           databaseForVault: (_) async => database,
           useForegroundService: false,
@@ -218,7 +218,7 @@ void main() {
     addTearDown(database.close);
     final controller = WorkspaceController(
       taskScheduler: TaskScheduler(),
-      inspector: _FakeInspector(),
+      inspector: ScanInspector(),
       reconcileTasks: (_) async {},
       databaseForVault: (_) async => database,
       useForegroundService: false,
@@ -277,32 +277,6 @@ class _CountingStorage extends LocalVaultStorage {
     return [
       for (final entry in entries)
         VaultStorageEntry(path: entry.path, isDirectory: entry.isDirectory),
-    ];
-  }
-}
-
-class _FakeInspector implements TypstInspector {
-  int calls = 0;
-
-  @override
-  Future<List<TypstMetadataRecord>> inspect(TypstDocumentInput input) async {
-    calls++;
-    final note = scanNote(input.path, input.source);
-    return [
-      TypstMetadataRecord(
-        label: '<tylog-note>',
-        value: {
-          'schema': 1,
-          'entity': 'note',
-          'id': note.id,
-          'title': note.title,
-          'kind': note.kind,
-          'date': note.date,
-          'tags': note.tags,
-          'aliases': note.aliases,
-          'properties': note.properties,
-        },
-      ),
     ];
   }
 }

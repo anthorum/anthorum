@@ -6,6 +6,7 @@ import 'package:test/test.dart';
 import 'package:anthorum_core/anthorum_core.dart';
 
 import '../support/diagram_samples.dart';
+import '../support/timing.dart';
 
 typedef P = (double, double);
 
@@ -572,7 +573,7 @@ void main() {
     }
     final watch = Stopwatch()..start();
     final drawn = _Drawn(mermaidBoard(parseMermaid(lines.join('\n'))));
-    expect(watch.elapsed, lessThan(const Duration(seconds: 2)));
+    expect(watch.elapsed, lessThan(timeLimit(const Duration(seconds: 2))));
     expect(drawn.overlaps(), isEmpty);
   });
 }
