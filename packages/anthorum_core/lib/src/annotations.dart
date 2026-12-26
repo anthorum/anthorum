@@ -284,7 +284,8 @@ String reviewNotePath(String target, {bool inShare = false}) =>
     '${inShare ? shareReviewsDir : reviewsDir}/${_reviewName(target)}.typ';
 
 /// Every path that can hold [target]'s marks, the oldest name first. Before
-/// 0.50.2 targets that differ only in letters outside a-z shared one note.
+/// 0.50.2 targets that differ only in letters or signs outside a-z shared one
+/// note.
 List<String> reviewNotePaths(String target, {bool inShare = false}) => {
   '${inShare ? shareReviewsDir : reviewsDir}/${_safeSegment(target)}.typ',
   reviewNotePath(target, inShare: inShare),
@@ -297,12 +298,16 @@ String reviewNoteId(String target) => 'review-${_reviewName(target)}';
 /// end, a short hash of the whole target keeps two targets apart.
 String _reviewName(String target) {
   final safe = _safeSegment(target);
-  if (target.length <= 80 && !target.codeUnits.any((code) => code > 127)) {
+  if (target.length <= 80 && !target.contains(_leftOut)) {
     return safe;
   }
   final hash = sha256.convert(utf8.encode(target)).toString().substring(0, 10);
   return '$safe-$hash';
 }
+
+/// Signs that tell two targets apart (`C++` and `C#`) and have no place in a
+/// file name. Spaces and slashes, in every other path, only become dashes.
+final _leftOut = RegExp(r'[^A-Za-z0-9._/ -]');
 
 String _safeSegment(String value) {
   final cleaned = value

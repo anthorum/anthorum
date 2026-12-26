@@ -259,6 +259,61 @@ void main() {
     expect((await listInstalledModules(storage)).single.unit, 'exercises');
   });
 
+  test('a reschedule stopped halfway shifts no note twice', () async {
+    const task = '#tylog.task(id: "a", due: "{{due:0}}", status: "todo")';
+    final pack = ModulePack.parse(
+      archive({
+        for (final n in ['1', '2', '3']) 'notes/$n.typ': task,
+      }),
+    );
+    final first = DateTime(2026, 1, 1);
+    await installModule(storage, pack, first);
+    // The disk is full at the third note.
+    final full = _FullAfter(dir, notes: 2);
+    await expectLater(
+      rescheduleModule(full, 'p1', DateTime(2026, 1, 8), first),
+      throwsA(isA<FileSystemException>()),
+    );
+    // Someone writes in a note that was reached.
+    final written = [
+      for (final n in ['1', '2', '3'])
+        if ((await storage.readText('projects/p1/$n.typ')).contains('01-08')) n,
+    ];
+    expect(written, hasLength(2));
+    final edited = 'projects/p1/${written.first}.typ';
+    await storage.writeText(edited, '${await storage.readText(edited)}\nMine');
+
+    final start = (await listInstalledModules(storage)).single.start!;
+    await rescheduleModule(storage, 'p1', DateTime(2026, 1, 15), start);
+    for (final n in ['1', '2', '3']) {
+      expect(
+        await storage.readText('projects/p1/$n.typ'),
+        contains('due: "2026-01-15"'),
+      );
+    }
+    expect(
+      (await listInstalledModules(storage)).single.start,
+      DateTime(2026, 1, 15),
+    );
+    // Only the edited note counts as the user's.
+    expect((await uninstallModule(storage, 'p1')).skipped, [edited]);
+  });
+
+  test(
+    'a damaged record stops nothing and is repaired by installing',
+    () async {
+      final pack = ModulePack.parse(archive(files));
+      await installModule(storage, pack, DateTime(2026, 1, 1));
+      for (final damaged in ['{"id": "p1", "fi', '{"id": "p1"}', '[]']) {
+        await storage.writeText(moduleRecordPath('p1'), damaged);
+        expect((await moduleProgress(storage, 'p1')).total, 0);
+      }
+      await installModule(storage, pack, DateTime(2026, 1, 1));
+      expect((await listInstalledModules(storage)).single.name, pack.name);
+      expect((await uninstallModule(storage, 'p1')).skipped, isEmpty);
+    },
+  );
+
   test('unit must be a string', () {
     expect(
       () => ModulePack.parse(archive(files, unit: 72)),
@@ -570,4 +625,18 @@ score:: 32/40
     expect(modules.map((m) => m.id), ['a-cut', 'b-list', 'c-types', 'p1']);
     expect(modules.first.name, 'a-cut');
   });
+}
+
+/// A disk with room for so many [notes].
+class _FullAfter extends LocalVaultStorage {
+  _FullAfter(super.root, {required this.notes});
+  int notes;
+
+  @override
+  Future<void> writeText(String path, String text) async {
+    if (path.startsWith('projects/') && notes-- <= 0) {
+      throw const FileSystemException('No space left');
+    }
+    await super.writeText(path, text);
+  }
 }
