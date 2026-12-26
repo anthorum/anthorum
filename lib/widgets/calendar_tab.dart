@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import 'app_icons.dart';
 import 'screenshot_strip.dart';
 
+import '../index_views.dart';
 import '../models.dart';
 import '../month_calendar.dart';
 import 'date_format.dart';
@@ -47,20 +48,46 @@ class CalendarTab extends StatefulWidget {
 
 class _CalendarTabState extends State<CalendarTab> {
   DateTime selected = DateTime.now();
-  List<CalendarItem>? _countedFor;
-  Set<String> _screenshotDays = const {};
 
-  /// Counted once for each calendar: the workspace makes a new list whenever
-  /// its index changes, while the index itself is changed in place.
-  Set<String> get _shotDays {
-    if (!identical(_countedFor, widget.calendar)) {
-      _countedFor = widget.calendar;
-      _screenshotDays = {
-        for (final n in widget.index?.notes ?? const <NoteRef>[])
-          if (n.kind == 'screenshot' && n.date != null) n.date!,
-      };
+  Set<String> get _shotDays =>
+      widget.index?.view(
+        'screenshot days',
+        () => {
+          for (final n in widget.index!.notesOfKindView('screenshot')) ?n.date,
+        },
+      ) ??
+      const {};
+
+  List<CalendarItem>? _itemsFor;
+  Map<String, List<CalendarItem>> _itemsByDay = const {};
+
+  /// The calendar is a new list whenever the index changes.
+  List<CalendarItem> _itemsOn(String day) {
+    if (!identical(_itemsFor, widget.calendar)) {
+      _itemsFor = widget.calendar;
+      _itemsByDay = {};
+      for (final item in widget.calendar) {
+        if (item.kind == CalendarItemKind.task) continue;
+        (_itemsByDay[item.date] ??= []).add(item);
+      }
     }
-    return _screenshotDays;
+    return _itemsByDay[day] ?? const [];
+  }
+
+  List<TaskRef> _tasksOn(String day) {
+    final byDay = widget.index?.view('tasks by day', () {
+      final days = <String, List<TaskRef>>{};
+      for (final task in widget.index!.tasks) {
+        for (final day in {
+          for (final date in [task.due, task.scheduled])
+            if (date != null && date.length >= 10) date.substring(0, 10),
+        }) {
+          (days[day] ??= []).add(task);
+        }
+      }
+      return days;
+    });
+    return byDay?[day] ?? const [];
   }
 
   @override
@@ -81,17 +108,8 @@ class _CalendarTabState extends State<CalendarTab> {
 
   Widget _list(BuildContext context, double endInset) {
     final iso = isoDay(selected);
-    final items = widget.calendar.where((item) => item.date == iso).toList();
-    final tasks =
-        widget.index?.tasks
-            .where(
-              (t) =>
-                  (t.due?.startsWith(iso) ?? false) ||
-                  (t.scheduled?.startsWith(iso) ?? false),
-            )
-            .toList() ??
-        <TaskRef>[];
-    items.removeWhere((item) => item.kind == CalendarItemKind.task);
+    final items = _itemsOn(iso);
+    final tasks = _tasksOn(iso);
     const headerCount = 4;
     final itemCount =
         headerCount +

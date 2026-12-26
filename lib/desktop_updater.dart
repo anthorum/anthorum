@@ -242,23 +242,7 @@ Future<void> downloadAndApply(
     final temp = Directory.systemTemp.path;
     final newPath = windowsPath(temp, 'Anthorum-update-${info.version}.exe');
     final helperPath = windowsPath(temp, 'anthorum-update.cmd');
-    final http = HttpClient()..connectionTimeout = const Duration(seconds: 30);
-    try {
-      await downloadWithin(
-        http,
-        Uri.parse(info.zipUrl),
-        File(newPath),
-        headers: updaterHeaders,
-        onProgress: onProgress,
-      );
-      await verifyDownloadedZip(File(newPath), info, http);
-    } catch (_) {
-      final downloaded = File(newPath);
-      if (downloaded.existsSync()) downloaded.deleteSync();
-      rethrow;
-    } finally {
-      http.close(force: true);
-    }
+    await downloadUpdate(info, File(newPath), onProgress: onProgress);
     onProgress?.call(1);
     await File(helperPath).writeAsString(
       windowsUpdateScript().replaceAll('\r\n', '\n').replaceAll('\n', '\r\n'),
@@ -298,21 +282,11 @@ Future<void> downloadAndApply(
   final zipPath = '${work.path}/$_macAsset';
 
   // Stream the zip to a temp file, reporting progress.
-  final http = HttpClient()..connectionTimeout = const Duration(seconds: 30);
   try {
-    await downloadWithin(
-      http,
-      Uri.parse(info.zipUrl),
-      File(zipPath),
-      headers: updaterHeaders,
-      onProgress: onProgress,
-    );
-    await verifyDownloadedZip(File(zipPath), info, http);
+    await downloadUpdate(info, File(zipPath), onProgress: onProgress);
   } catch (_) {
     work.deleteSync(recursive: true);
     rethrow;
-  } finally {
-    http.close(force: true);
   }
   onProgress?.call(1);
 
@@ -400,6 +374,31 @@ echo %date% %time% starting %~3 >> "%LOG%"
 if not defined ANTHORUM_UPDATE_NO_START start "" "%~3"
 del "%~f0"
 ''';
+
+/// Downloads the release file of [info] into [target] and checks it against
+/// its published SHA-256. A download that fails or does not match is deleted.
+Future<void> downloadUpdate(
+  UpdateInfo info,
+  File target, {
+  void Function(double progress)? onProgress,
+}) async {
+  final http = limitedClient();
+  try {
+    await downloadWithin(
+      http,
+      Uri.parse(info.zipUrl),
+      target,
+      headers: updaterHeaders,
+      onProgress: onProgress,
+    );
+    await verifyDownloadedZip(target, info, http);
+  } catch (_) {
+    if (target.existsSync()) target.deleteSync();
+    rethrow;
+  } finally {
+    http.close(force: true);
+  }
+}
 
 /// Verifies the downloaded asset against its published SHA-256.
 Future<void> verifyDownloadedZip(

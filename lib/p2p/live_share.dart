@@ -8,6 +8,7 @@ import 'package:anthorum_core/anthorum_core.dart';
 import 'package:flutter/foundation.dart' show debugPrint;
 
 import '../error_text.dart' show errorCause;
+import '../http_limits.dart' show basicAuth;
 import 'vault_dav_server.dart';
 
 /// Live shares over P2P (docs/sharing.md → Deliveries): the owner's device
@@ -111,7 +112,7 @@ Future<LiveShareFetch> fetchLiveShare({
   final uri = Uri.parse(
     '$baseUrl${VaultDavServer.sharePath}${Uri.encodeComponent(installed.id)}',
   );
-  final auth = 'Basic ${base64Encode(utf8.encode('$user:$password'))}';
+  final auth = basicAuth(user, password);
   final client = HttpClient()..connectionTimeout = timeout;
   try {
     Future<HttpClientResponse> send(String method) async {
@@ -211,7 +212,7 @@ Future<int> sendLiveShareDrops({
 }) async {
   final installed = await readShareSpace(space);
   if (installed == null) throw const DropRefused('Not a shared space');
-  final auth = 'Basic ${base64Encode(utf8.encode('$user:$password'))}';
+  final auth = basicAuth(user, password);
   final client = HttpClient()..connectionTimeout = timeout;
   var sent = 0;
   try {
@@ -270,7 +271,7 @@ Future<List<String>> fetchLiveShareDropResults({
     final request = await client.getUrl(uri).timeout(timeout);
     request.headers.set(
       HttpHeaders.authorizationHeader,
-      'Basic ${base64Encode(utf8.encode('$user:$password'))}',
+      basicAuth(user, password),
     );
     final response = await request.close().timeout(timeout);
     final body = await utf8.decodeStream(response).timeout(timeout);

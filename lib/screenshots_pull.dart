@@ -6,6 +6,7 @@ import 'package:crypto/crypto.dart' show sha256;
 
 import 'http_limits.dart';
 import 'nextcloud_sync.dart' show NextcloudConfig;
+import 'nextcloud_sync/dav_xml.dart';
 import 'screenshots_ocr.dart' show findUv;
 
 /// The phone's instant-upload folder, relative to the user's Nextcloud files.
@@ -66,9 +67,8 @@ Future<ScreenshotsPullResult> pullScreenshotUploads(
   if (config.isWebDav) {
     throw StateError('Screenshot uploads need a Nextcloud account');
   }
-  final http = client ?? (HttpClient()..connectionTimeout = HttpLimits.answer);
-  final auth =
-      'Basic ${base64Encode(utf8.encode('${config.username.trim()}:${config.password}'))}';
+  final http = client ?? limitedClient();
+  final auth = basicAuth(config.username.trim(), config.password);
   final root = config.filesUri.resolve(
     '${remoteFolder.split('/').where((s) => s.isNotEmpty).map(Uri.encodeComponent).join('/')}/',
   );
@@ -85,10 +85,11 @@ Future<ScreenshotsPullResult> pullScreenshotUploads(
           HttpHeaders.contentTypeHeader: 'application/xml; charset=utf-8',
           'Depth': '1',
         },
-        body:
-            '<?xml version="1.0"?><d:propfind xmlns:d="DAV:"><d:prop>'
-            '<d:resourcetype/><d:getcontentlength/><d:getlastmodified/>'
-            '</d:prop></d:propfind>',
+        body: propfindBody(const [
+          'd:resourcetype',
+          'd:getcontentlength',
+          'd:getlastmodified',
+        ]),
       );
       final body = await textOf(response, uri);
       if (response.statusCode == 404 && rel.isEmpty) return;
@@ -141,7 +142,7 @@ Future<ScreenshotsPullResult> pullScreenshotUploads(
       }
       await file.parent.create(recursive: true);
       final part = File('${file.path}.part');
-      await bodyOf(response, uri).pipe(part.openWrite());
+      await saveBody(response, uri, part);
       if (entry.size != null && await part.length() != entry.size) {
         await part.delete();
         throw HttpException('Download ${entry.path} was cut short');
@@ -188,29 +189,19 @@ List<ScreenshotsDavItem> parseScreenshotsPropfind(
 ) {
   final items = <ScreenshotsDavItem>[];
   final rootDecoded = Uri.decodeComponent(rootPath);
-  for (final match in RegExp(
-    r'<[^:>]*:?response[^>]*>(.*?)</[^:>]*:?response>',
-    dotAll: true,
-  ).allMatches(body)) {
-    final block = match.group(1)!;
-    String? tag(String name) => RegExp(
-      '<[^:>]*:?$name[^>]*>(.*?)</[^:>]*:?$name>',
-      dotAll: true,
-    ).firstMatch(block)?.group(1)?.trim();
-    final href = tag('href');
-    if (href == null) continue;
-    var path = Uri.decodeComponent(Uri.parse(href).path);
-    if (!path.startsWith(rootDecoded)) continue;
-    path = path.substring(rootDecoded.length);
-    final isFolder = RegExp(r'<[^:>]*:?collection\s*/?>').hasMatch(block);
-    final modified = tag('getlastmodified');
+  readDavEntries(body, (entry) {
+    final href = entry.href;
+    if (href == null) return;
+    final path = Uri.decodeComponent(Uri.parse(href).path);
+    if (!path.startsWith(rootDecoded)) return;
+    final modified = entry.modified;
     items.add((
-      path: path,
-      isFolder: isFolder,
-      size: int.tryParse(tag('getcontentlength') ?? ''),
+      path: path.substring(rootDecoded.length),
+      isFolder: entry.isCollection,
+      size: int.tryParse(entry.length ?? ''),
       modified: modified == null ? null : _parseHttpDate(modified),
     ));
-  }
+  });
   return items;
 }
 
@@ -383,7 +374,6 @@ Future<List<String>> sendOwnScreenshots({
   required DateTime since,
   String remoteFolder = screenshotsRemoteFolder,
   HttpClient? client,
-  Duration uploadLimit = const Duration(minutes: 10),
 }) async {
   final pending = await _newScreenshots(sources, since);
   if (pending.isEmpty) return const [];
@@ -403,9 +393,8 @@ Future<List<String>> sendOwnScreenshots({
     }
     return sent;
   }
-  final http = client ?? (HttpClient()..connectionTimeout = HttpLimits.answer);
-  final auth =
-      'Basic ${base64Encode(utf8.encode('${config.username.trim()}:${config.password}'))}';
+  final http = client ?? limitedClient();
+  final auth = basicAuth(config.username.trim(), config.password);
   final root = config.filesUri.resolve(
     '${remoteFolder.split('/').where((s) => s.isNotEmpty).map(Uri.encodeComponent).join('/')}/',
   );
@@ -422,16 +411,11 @@ Future<List<String>> sendOwnScreenshots({
       request.headers
         ..set('Depth', '1')
         ..contentType = ContentType('application', 'xml', charset: 'utf-8');
-      request.write(
-        '<?xml version="1.0"?><d:propfind xmlns:d="DAV:"><d:prop>'
-        '<d:resourcetype/></d:prop></d:propfind>',
-      );
+      request.write(propfindBody(const ['d:resourcetype']));
     }
     if (body != null) {
       request.headers.contentLength = await body.length();
-      await request
-          .addStream(body.openRead())
-          .timeout(uploadLimit, onTimeout: silent);
+      await sendBody(request, body.openRead());
     }
     final response = await request.close().timeout(
       HttpLimits.answer,

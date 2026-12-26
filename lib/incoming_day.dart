@@ -2,6 +2,7 @@ import 'package:anthorum_core/anthorum_core.dart'
     show attentionOf, dropImageExtensions, dropResultsDir;
 
 import 'github/github_outbox.dart';
+import 'index_views.dart';
 import 'models.dart';
 import 'screenshot_events.dart' show kEventFoundOn;
 
@@ -22,8 +23,8 @@ DateTime? screenshotCapturedAt(NoteRef note) =>
     DateTime.tryParse('${note.properties['captured_at'] ?? ''}')?.toLocal();
 
 List<NoteRef> screenshotsOnDay(VaultIndex? index, String day) =>
-    (index?.notes ?? const <NoteRef>[])
-        .where((n) => n.kind == 'screenshot' && n.date == day)
+    (index?.notesOfKindView('screenshot') ?? const <NoteRef>[])
+        .where((n) => n.date == day)
         .toList()
       ..sort((a, b) {
         final first = screenshotCapturedAt(a);
@@ -37,7 +38,7 @@ List<NoteRef> screenshotsOnDay(VaultIndex? index, String day) =>
       });
 
 List<NoteRef> incomingOnDay(VaultIndex? index, String day) {
-  final notes = (index?.notes ?? const <NoteRef>[]).where((note) {
+  final notes = (index?.notesView ?? const <NoteRef>[]).where((note) {
     if (attentionOf(note) != 'new') return false;
     // An event found in a screenshot is news on the day it was found.
     if (note.kind == 'event') return note.properties[kEventFoundOn] == day;
@@ -68,7 +69,7 @@ List<NoteRef> incomingOnDay(VaultIndex? index, String day) {
 }
 
 List<NoteRef> botIncomingOnDay(VaultIndex? index, Set<String> botMountIds) =>
-    (index?.notes ?? const <NoteRef>[])
+    (index?.notesView ?? const <NoteRef>[])
         .where(
           (note) => botMountIds.any(
             (id) => RegExp(
