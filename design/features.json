@@ -455,7 +455,7 @@
         "libraryAudio"
       ],
       "guides": [
-        "USER_MANUAL.md#Audio notes"
+        "USER_MANUAL.md#Recordings"
       ],
       "files": [
         "lib/app_mobile/audio_flow.dart",
@@ -509,7 +509,7 @@
         "libraryScreenshots"
       ],
       "guides": [
-        "USER_MANUAL.md#Screenshot notes",
+        "USER_MANUAL.md#Screenshot pages",
         "USER_MANUAL.md#Screenshots"
       ],
       "files": [
