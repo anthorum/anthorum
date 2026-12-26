@@ -523,6 +523,8 @@ void main() {
 
   for (final contents in [
     'garbage',
+    '',
+    '{"vaults":[{"id":"a"',
     '[]',
     '{"vaults":{}}',
     '{"readingNightMode":true,"vaults":[{"id":7}]}',
@@ -549,8 +551,19 @@ void main() {
 
       final registry = await VaultRegistry.load();
 
-      expect(registry.entries, isEmpty);
-      expect(registry.loadWarning, isNotNull);
+      // A computer goes on with the default folder at once; a phone asks.
+      expect(registry.entries, hasLength(Platform.isAndroid ? 0 : 1));
+      expect(registry.active.path, defaultVaultDirectory(base).absolute.path);
+      expect(
+        registry.loadWarning,
+        allOf(
+          contains('The list of vaults could not be read'),
+          contains('No vault was changed'),
+          contains('Add or create vault'),
+          isNot(contains('Exception')),
+          isNot(contains('type ')),
+        ),
+      );
       expect(registry.readingNightMode, isFalse);
       expect(registry.readingFontScale, 1);
       expect(await corrupt.readAsString(), 'older corrupt registry');
@@ -559,7 +572,7 @@ void main() {
           if (f.path.contains('.corrupt-')) await f.readAsString(),
       ];
       expect(kept, [contents]);
-      expect(await file.exists(), isFalse);
+      expect(await file.readAsString(), contains(registry.activeId));
     });
   }
 
