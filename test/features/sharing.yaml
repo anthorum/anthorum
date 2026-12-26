@@ -47,12 +47,12 @@ flows:
   - id: SH-VIEW-COUNTS
     verb: view
     why: "the count of what leaves is the number a person checks before sending, since it is the size of the surprise"
-    expect: "42 notes · 3 files · 1 board"
+    expect: "42 pages · 3 files · 1 whiteboard"
     on: [share_editor]
   - id: SH-VIEW-LINKS
     verb: view
     why: "links pointing outside the share must be told they stop working, or the receiver will think something broke"
-    expect: "2 links to notes outside the share become plain text"
+    expect: "2 links to pages outside the share become plain text"
     on: [share_editor]
   - id: SH-VIEW-PASSPHRASE-WHY
     verb: view

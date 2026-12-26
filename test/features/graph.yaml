@@ -28,7 +28,7 @@ flows:
   - id: GRAPH-GROUP-SIZE
     verb: view
     why: "before opening a group you want to know how big it is"
-    expect: "5 notes in part-of relations"
+    expect: "5 pages in part-of relations"
     on: [graph_structure]
   - id: GRAPH-OPEN-NODE
     verb: view
