@@ -1,5 +1,6 @@
 import 'package:anthorum_core/anthorum_core.dart'
     show
+        EnrichArticleTag,
         AddFieldStatus,
         addOntologyField,
         AgentProposal,
@@ -245,6 +246,10 @@ import 'app_mobile/share_flow.dart';
 
 import 'app_mobile/p2p_flow.dart';
 
+import 'app_mobile/enrich_ledger_flow.dart';
+import 'app_mobile/enrich_answers_flow.dart';
+import 'app_mobile/proposals_flow.dart';
+import 'app_mobile/incoming_sheet.dart';
 import 'app_mobile/enrich_flow.dart';
 import 'app_mobile/enrich_view.dart';
 
@@ -394,6 +399,10 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   late final _knowledge = KnowledgeFlow(_host);
   late final _graph = GraphFlow(_host);
   late final _incoming = IncomingFlow(_host);
+  late final _enrichLedger = EnrichLedgerFlow(_host);
+  late final _enrichAnswers = EnrichAnswersFlow(_host);
+  late final _proposals = ProposalsFlow(_host);
+  late final _incomingSheet = IncomingSheetFlow(_host);
   late final _enrich = EnrichFlow(_host);
   late final _p2p = P2pFlow(_host);
   late final _documents = DocumentFlow(_host);
@@ -759,7 +768,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
       (source) => unlinkRefNote(source, target.id),
     );
     if (!saved) return;
-    await _enrich.appendEnrichLedger(v, enrichFeedbackDir, device, [
+    await _enrichLedger.appendEnrichLedger(v, enrichFeedbackDir, device, [
       EnrichFeedback(
         surface: link,
         entity: target.id,
@@ -3254,7 +3263,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
       case _ShellAction.processing:
         await _showProcessing();
       case _ShellAction.review:
-        await _enrich.showEnrichIncoming();
+        await _incomingSheet.showEnrichIncoming();
     }
   }
 

@@ -1230,7 +1230,12 @@
         "USER_MANUAL.md#Links from your day log"
       ],
       "files": [
+        "lib/app_mobile/enrich_answers_flow.dart",
         "lib/app_mobile/enrich_flow.dart",
+        "lib/app_mobile/enrich_ledger_flow.dart",
+        "lib/app_mobile/enrich_view.dart",
+        "lib/app_mobile/incoming_sheet.dart",
+        "lib/app_mobile/proposals_flow.dart",
         "lib/app_mobile/incoming_flow.dart",
         "lib/enrich_ledger_retry.dart",
         "lib/enrich_support.dart",
