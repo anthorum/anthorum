@@ -3,7 +3,6 @@ import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
 
-import 'package:crypto/crypto.dart';
 import 'package:flutter/foundation.dart' show visibleForTesting;
 import 'package:anthorum_core/scanner.dart' show recoverStrandedWrites;
 import 'package:anthorum_core/storage.dart';
@@ -622,7 +621,7 @@ class VaultDavServer {
     final bytes = await storage.readBytes(path);
     response.headers.set(HttpHeaders.etagHeader, _etag(entry));
     if (request.headers.value('X-Hash')?.toLowerCase() == 'sha256') {
-      response.headers.set('X-Hash-SHA256', sha256.convert(bytes).toString());
+      response.headers.set('X-Hash-SHA256', await sha256Of(bytes));
     }
     // The rest of a file whose first part the device already has.
     final from = RegExp(r'^bytes=(\d+)-$')
@@ -722,7 +721,7 @@ class VaultDavServer {
       }
       bytes = await part.readAsBytes();
     }
-    final digest = sha256.convert(bytes).toString();
+    final digest = await sha256Of(bytes);
     final checksum = request.headers.value('OC-Checksum');
     if (checksum != null &&
         checksum.toUpperCase().startsWith('SHA256:') &&

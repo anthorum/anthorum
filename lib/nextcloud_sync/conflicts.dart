@@ -84,7 +84,7 @@ extension _SyncConflicts on NextcloudSync {
   }) async {
     final file = await _privateTempFile();
     if (archive != null && archive.contains(path)) {
-      final bytes = archive.read(path);
+      final (bytes, _) = await archive.readHashed(path);
       await file.writeAsBytes(bytes, flush: true);
       return (file: file, etag: remoteFile?.etag);
     }
@@ -325,6 +325,32 @@ extension _SyncConflicts on NextcloudSync {
     } catch (_) {
       return null;
     }
+  }
+
+  /// The remote's copy that [conflict] holds, when [remoteFile] is still that
+  /// one: a question that waits for days is not downloaded at every sync. Null
+  /// when it has to be fetched. A revision always is, as its upload needs the
+  /// version of the answer itself.
+  Future<({File file, String? etag})?> _keptRemote(
+    Vault vault,
+    SyncConflict conflict,
+    _RemoteFile remoteFile,
+  ) async {
+    final etag = NextcloudSync._normEtag(remoteFile.etag);
+    if (etag == null ||
+        etag != NextcloudSync._normEtag(conflict.remoteEtag) ||
+        _conflictFromElsewhere(conflict) ||
+        !conflict.remoteExists ||
+        isMachineRevisionPath(conflict.path)) {
+      return null;
+    }
+    final bytes = await _conflictRemoteBytes(vault, conflict);
+    if (bytes == null) return null;
+    final expected = remoteFile.sha256;
+    if (expected != null && await sha256Of(bytes) != expected) return null;
+    final file = await _privateTempFile();
+    await file.writeAsBytes(bytes, flush: true);
+    return (file: file, etag: remoteFile.etag);
   }
 
   /// Whether a paired device, not the remote in use, recorded [conflict].

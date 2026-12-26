@@ -1,9 +1,21 @@
 import 'dart:convert';
 import 'dart:io';
+import 'dart:isolate';
 
 import 'package:crypto/crypto.dart';
 import 'package:flutter/foundation.dart' show visibleForTesting;
 import 'package:path_provider/path_provider.dart';
+
+/// The SHA-256 of [bytes]. That of a big file is counted beside the screen's
+/// thread, which would stand still for as long as it takes.
+Future<String> sha256Of(List<int> bytes) async =>
+    bytes.length < PartialFiles.minBytes
+    ? '${sha256.convert(bytes)}'
+    : await _sha256Apart(bytes);
+
+/// Of its own, so the isolate is sent only the bytes.
+Future<String> _sha256Apart(List<int> bytes) =>
+    Isolate.run(() => '${sha256.convert(bytes)}');
 
 /// Big files that are only partly here: what a paired device sent, or what
 /// this device fetched from one, before the connection broke. The next try

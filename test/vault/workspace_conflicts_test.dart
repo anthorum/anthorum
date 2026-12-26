@@ -1487,7 +1487,82 @@ void main() {
       );
     },
   );
+
+  group('texts of two programs on this device', () {
+    late _WatchedVault storage;
+    late WorkspaceController controller;
+    const path = 'notes/a.typ';
+
+    setUp(() async {
+      storage = _WatchedVault();
+      controller = WorkspaceController(
+        taskScheduler: TaskScheduler(),
+        inspector: ScanInspector(),
+        reconcileTasks: (_) async {},
+      );
+      addTearDown(controller.dispose);
+      await controller.openVault(
+        const VaultEntry(id: 'local', name: 'Local', path: '/not-used'),
+        storage: storage,
+      );
+      await waitUntil(() => controller.index != null);
+      await storage.writeText(path, 'Mine');
+      controller.replaceNote(path, 'Mine');
+    });
+
+    test('a choice does not replace an edit made since it was shown', () async {
+      await createSyncConflict(
+        controller.vault!,
+        path,
+        localBytes: utf8.encode('Mine'),
+        remoteBytes: utf8.encode('Theirs'),
+        local: true,
+      );
+      final conflict = (await loadSyncConflicts(controller.vault!)).single;
+      await storage.writeText(path, 'Mine, and more');
+      final resolved = await controller.resolveConflict(
+        conflict,
+        SyncConflictResolution.keepRemote,
+        here: (bytes: utf8.encode('Mine')),
+        reindex: false,
+      );
+      expect(resolved, isFalse);
+      expect(
+        controller.syncError,
+        contains(NextcloudSync.localMovedDuringResolve),
+      );
+      expect(await storage.readText(path), 'Mine, and more');
+      expect(await loadSyncConflicts(controller.vault!), hasLength(1));
+    });
+
+    test('the outside text is kept before the page replaces it', () async {
+      await storage.writeText(path, 'Outside');
+      controller.edit('Typed here');
+      List<SyncConflict>? atSave;
+      storage.beforeWrite = (written) async {
+        if (written == path) {
+          atSave ??= await loadSyncConflicts(controller.vault!);
+        }
+      };
+      await controller.keepOutsideText('Outside');
+      expect(atSave, isNotNull);
+      expect(await storage.readText(path), contains('Typed here'));
+      final kept = (await loadSyncConflicts(controller.vault!)).single;
+      expect(controller.syncConflicts.single.path, path);
+      expect(await storage.readText(kept.remoteSnapshot!), 'Outside');
+    });
+  });
 }
 
 /// Real sockets, past the test binding's fake HttpClient.
 class _RealHttp extends HttpOverrides {}
+
+class _WatchedVault extends MemoryVault {
+  Future<void> Function(String path)? beforeWrite;
+
+  @override
+  Future<void> writeText(String path, String value) async {
+    await beforeWrite?.call(path);
+    await super.writeText(path, value);
+  }
+}

@@ -48,6 +48,44 @@ void main() {
     expect(find.text('my own words'), findsOneWidget);
   });
 
+  testWidgets('a joined text that could not be checked is not saved', (
+    tester,
+  ) async {
+    ConflictDecision? decision;
+    var checks = 0;
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Builder(
+          builder: (context) => TextButton(
+            onPressed: () async => decision = await showDialog(
+              context: context,
+              builder: (_) => SyncConflictDialog(
+                path: 'notes/a.typ',
+                localText: 'one\nhere\n',
+                remoteText: 'one\nthere\n',
+                localBytes: 9,
+                remoteBytes: 10,
+                remoteExists: true,
+                readsAsPage: (_) async {
+                  checks++;
+                  throw StateError('no compiler');
+                },
+              ),
+            ),
+            child: const Text('open'),
+          ),
+        ),
+      ),
+    );
+    await tester.tap(find.text('open'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byType(FilledButton).last);
+    await tester.pumpAndSettle();
+    expect(checks, 1);
+    expect(decision, isNull);
+    expect(find.textContaining("can't be joined safely"), findsOneWidget);
+  });
+
   testWidgets('review one by one opens each until one is left open', (
     tester,
   ) async {
@@ -95,6 +133,58 @@ void main() {
     await tester.tap(find.text('Review one by one'));
     await tester.pumpAndSettle();
     expect(opened, ['a', 'b']);
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('a conflict settled with the one before is not opened', (
+    tester,
+  ) async {
+    SyncConflict conflict(String id) => SyncConflict(
+      id: id,
+      path: 'notes/$id.typ',
+      recordPath: '.anthorum/conflicts/$id.json',
+      createdAt: DateTime.utc(2026, 8, 7),
+      localExists: true,
+      remoteExists: true,
+      localSnapshot: '.anthorum/conflicts/$id.local',
+      remoteSnapshot: '.anthorum/conflicts/$id.remote',
+    );
+    final left = [conflict('a'), conflict('b'), conflict('c')];
+    final opened = <String>[];
+    await tester.pumpWidget(
+      MaterialApp(
+        home: SyncDashboardScreen(
+          load: () async => SyncDashboardData(
+            storageName: 'Vault',
+            storageLocation: '/v',
+            cloud: null,
+            syncing: false,
+            vaultOpen: true,
+            desktopManaged: false,
+            storageHealthy: true,
+            conflicts: List.of(left),
+            events: const [],
+          ),
+          onSync: () async {},
+          onConfigure: () async => true,
+          onResolve: (item) async {
+            opened.add(item.id);
+            left.removeWhere(
+              (c) => c.id == item.id || item.id == 'a' && c.id == 'b',
+            );
+          },
+          onResolveAll: (_) async => fail('no side was picked'),
+          onCopyDiagnostics: () async {},
+        ),
+      ),
+    );
+    await tester.pump();
+    await tester.scrollUntilVisible(find.text('Resolve all 3'), 200);
+    await tester.tap(find.text('Resolve all 3'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Review one by one'));
+    await tester.pumpAndSettle();
+    expect(opened, ['a', 'c']);
     await tester.pumpWidget(const SizedBox());
   });
 }

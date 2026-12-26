@@ -112,9 +112,7 @@ _parsePropfindBody(
       if (lengthValue != null && length == null) {
         throw const FormatException('invalid getcontentlength');
       }
-      final syncInternal =
-          isSyncInternalPath(path) || !isSyncableVaultPath(path);
-      if (args.includeNonSyncable || !syncInternal) {
+      if (args.includeNonSyncable || !isSyncInternalPath(path)) {
         if (files.containsKey(path)) {
           throw const FormatException('remote paths have the same NFC name');
         }
@@ -300,6 +298,35 @@ class RemoteArchiveSnapshot {
     file.writeContent(out, freeMemory: true);
     return out.getBytes();
   }
+
+  /// [read] with the hash of the bytes. A big file is unpacked beside the
+  /// screen's thread, which would stand still for as long as it takes.
+  Future<(Uint8List, String)> readHashed(String path) async {
+    final file = files[nfcPath(path)];
+    if (file == null || file.size < PartialFiles.minBytes) {
+      final bytes = read(path);
+      return (bytes, sha256.convert(bytes).toString());
+    }
+    return _unpackApart(source.path, file.name);
+  }
+
+  /// Of its own, so the isolate is sent only the two names.
+  static Future<(Uint8List, String)> _unpackApart(String zip, String name) =>
+      Isolate.run(() async {
+        final input = InputFileStream(zip);
+        try {
+          final file = ZipDecoder().decodeStream(input).findFile(name);
+          if (file == null) {
+            throw FormatException('Archive file is unreadable: $name');
+          }
+          final out = OutputMemoryStream();
+          file.writeContent(out, freeMemory: true);
+          final bytes = out.getBytes();
+          return (bytes, sha256.convert(bytes).toString());
+        } finally {
+          await input.close();
+        }
+      });
 
   Future<void> close() async {
     for (final file in files.values) {

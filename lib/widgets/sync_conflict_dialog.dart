@@ -1,3 +1,7 @@
+import 'dart:async';
+
+import 'package:anthorum_core/anthorum_core.dart' show sizeInWords;
+import 'package:anthorum_ui/diagnostics/app_log.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../nextcloud_sync.dart';
@@ -95,11 +99,13 @@ class _SyncConflictDialogState extends State<SyncConflictDialog> {
     remoteName: _isPage ? widget.remoteName : null,
   );
 
-  Future<bool> _reads(String text) async {
+  /// Null when it could not be checked.
+  Future<bool?> _reads(String text) async {
     try {
       return await widget.readsAsPage(text);
-    } catch (_) {
-      return false; // Not checked is not safe.
+    } catch (error, stack) {
+      unawaited(AppLog.instance?.record('check a merged page', error, stack));
+      return null;
     }
   }
 
@@ -111,7 +117,10 @@ class _SyncConflictDialogState extends State<SyncConflictDialog> {
       final started = _merged == widget.remoteText
           ? widget.remoteText!
           : widget.localText!;
-      final fine = await _reads(text) || !await _reads(started);
+      // Not checked is not safe.
+      final reads = await _reads(text);
+      final fine =
+          reads == true || reads == false && await _reads(started) == false;
       if (!mounted) return;
       setState(() {
         _checking = false;
@@ -437,11 +446,8 @@ class _SyncConflictDialogState extends State<SyncConflictDialog> {
   }
 
   /// "12 KB · 10 Dec 10:12", as far as it is known.
-  static String _details(int? bytes, DateTime? time) => [
-    if (bytes != null)
-      bytes < 1024 ? 'Less than 1 KB' : '${(bytes / 1024).round()} KB',
-    ?_time(time),
-  ].join(' · ');
+  static String _details(int? bytes, DateTime? time) =>
+      [if (bytes != null) sizeInWords(bytes), ?_time(time)].join(' · ');
 
   static String? _time(DateTime? time) =>
       time == null ? null : shortStamp(time.toIso8601String());

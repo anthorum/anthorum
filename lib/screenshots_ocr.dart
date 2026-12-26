@@ -116,7 +116,8 @@ String? screenshotScriptsHealth(String folder) =>
     : 'Screenshot scripts not found in $folder';
 
 /// Inspects which LaunchAgents are installed to report the active screenshot
-/// OCR mode. Returns 'both' if both agents exist, 'watch' if only the watch
+/// OCR mode. A job that was set up by hand is never one of the app's, also
+/// beside one that is. Returns 'both' if both agents exist, 'watch' if only the watch
 /// agent exists and runs ollama OCR, 'schedule' if only the watch agent exists
 /// and runs backfill (or only the schedule agent exists), 'other' when the
 /// job was set up by hand (tool/screenshots_launchd), else 'off'.
@@ -130,17 +131,15 @@ Future<String> installedScreenshotMode({String? home}) async {
   );
   final watchExists = await watch.exists();
   final scheduleExists = await schedule.exists();
+  for (final file in [if (watchExists) watch, if (scheduleExists) schedule]) {
+    if (!_isAppAgent(await file.readAsString())) return 'other';
+  }
   if (watchExists && scheduleExists) return 'both';
   if (watchExists) {
     final content = await watch.readAsString();
-    if (!_isAppAgent(content)) return 'other';
     return content.contains('ollama_ocr.py') ? 'watch' : 'schedule';
   }
-  if (scheduleExists) {
-    final content = await schedule.readAsString();
-    if (content.contains('backfill.py')) return 'schedule';
-  }
-  return 'off';
+  return scheduleExists ? 'schedule' : 'off';
 }
 
 /// The app's own agents start one of the two scripts themselves.
@@ -225,7 +224,8 @@ Future<void> configureScreenshotsOcr(
   if (await installedScreenshotMode(home: homeDir) == 'other') {
     throw StateError(
       'This Mac reads screenshots with a job set up by hand. Remove '
-      '$homeDir/Library/LaunchAgents/$watchLabel.plist to set it here',
+      'it (org.anthorum.screenshots in $homeDir/Library/LaunchAgents) to set '
+      'it here',
     );
   }
   final uid = (await exec('/usr/bin/id', ['-u'])).stdout.toString().trim();

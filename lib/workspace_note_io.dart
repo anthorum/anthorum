@@ -5,6 +5,11 @@ class _WrittenMeanwhile implements Exception {
   const _WrittenMeanwhile();
 }
 
+/// Another page has the name that a page was to get.
+class _NameTaken implements Exception {
+  const _NameTaken();
+}
+
 extension _WorkspaceNoteIo on WorkspaceController {
   /// The open page's text, with its header on a day that had none yet.
   String _textToSave(String path) {
@@ -301,12 +306,15 @@ extension _WorkspaceNoteIo on WorkspaceController {
     return true;
   }
 
+  /// [over]: only while the file holds this text. [moves]: the page moves to
+  /// [path], which must be free or hold one of these, what the move wrote.
   Future<void> _persistNote(
     Vault opened,
     String path,
     String? value, {
     bool keepForeign = false,
     String? over,
+    Set<String>? moves,
   }) {
     if (path.startsWith('ext/') &&
         (_pushMountFor(path) == null || value == null)) {
@@ -320,6 +328,18 @@ extension _WorkspaceNoteIo on WorkspaceController {
     Future<void> write() => inWriteTurn(opened.storage, path, () async {
       if (over != null && await opened.readText(path) != over) {
         throw const _WrittenMeanwhile();
+      }
+      if (moves != null && await opened.storage.exists(path)) {
+        final there = await opened.storage.readText(path);
+        // The file can hold more than was given: saving adds the import line.
+        if (!moves.any((text) {
+          final healed = selfHealAutoEntities(text);
+          return there == text ||
+              there == healed ||
+              there == withAnthorumImport(path, healed);
+        })) {
+          throw const _NameTaken();
+        }
       }
       final mount = _pushMountFor(path);
       final foreign =

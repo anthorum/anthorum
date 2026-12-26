@@ -70,8 +70,7 @@ extension _SyncStatePersistence on NextcloudSync {
     return now.millisecondsSinceEpoch != previousMillis;
   }
 
-  bool _isSyncInternal(String path) =>
-      isSyncInternalPath(path) || !isSyncableVaultPath(path);
+  bool _isSyncInternal(String path) => isSyncInternalPath(path);
 
   String get _remoteKey {
     // A peer's loopback port changes every run; its identity is the peer id.

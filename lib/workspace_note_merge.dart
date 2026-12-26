@@ -250,13 +250,12 @@ extension _DuplicateMerge on WorkspaceController {
             for (final entry in custom.entries) {
               if (metadata.properties.containsKey(entry.key)) {
                 if (_importBookkeepingKeys.contains(entry.key)) continue;
-                if ((entry.value == null ||
-                        entry.value is String ||
-                        entry.value is num ||
-                        entry.value is bool) &&
-                    metadata.properties[entry.key].runtimeType ==
-                        entry.value.runtimeType &&
-                    metadata.properties[entry.key] == entry.value) {
+                // Also a list: a merge that stopped before the other page was
+                // deleted has put it here already.
+                final kept = metadata.properties[entry.key];
+                final value = entry.value;
+                if (kept == value ||
+                    kept is List && value is List && listEquals(kept, value)) {
                   continue;
                 }
                 throw StateError('Both pages have the property ${entry.key}.');

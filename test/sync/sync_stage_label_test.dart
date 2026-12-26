@@ -46,9 +46,13 @@ void main() {
         'Your pages are saved on this device; sync will retry.',
       );
     }
+    // No error of the program: what it said goes to the log.
     expect(
       friendlySyncError(WebDavStatusException('MKCOL 409', 409)),
-      'Sync stopped before completion: MKCOL 409',
+      allOf(
+        startsWith('Sync stopped before completion: '),
+        isNot(contains('409')),
+      ),
     );
   });
 }
