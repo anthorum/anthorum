@@ -1884,6 +1884,7 @@
       "files": [
         ".maestro/",
         "button_walk.json",
+        "integration_test/",
         "packages/button_walk/",
         "scripts/",
         "tool/app_audit/",
