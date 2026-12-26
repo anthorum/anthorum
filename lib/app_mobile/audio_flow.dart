@@ -230,37 +230,40 @@ class AudioFlow extends HomeFlow<AudioHost> {
 
   /// Saves that failed, by recording. Each holds its sound in memory, which may
   /// be the only copy, so one message taking the place of another loses none:
-  /// Try again and the next save that works start those of the open vault.
+  /// Try again starts them all, and one of another vault says where it belongs.
+  /// The next save that works starts only those of the [openVault].
   final _unsaved = <String, (String? vaultId, VoidCallback save)>{};
 
-  void _saveUnsaved() {
+  void _saveUnsaved({bool openVault = false}) {
     final open = workspace.entry?.id;
     for (final asset in [..._unsaved.keys]) {
       final (vaultId, save) = _unsaved[asset]!;
-      if (vaultId != open) continue;
+      if (openVault && vaultId != open) continue;
       _unsaved.remove(asset);
       save();
     }
   }
 
   /// Tells the user a background save started and how it ended, and keeps
-  /// the pending bytes servable until the copy lands.
+  /// the pending bytes servable until the copy lands. [vaultId] is the vault it
+  /// belongs to, the open one when not given.
   void trackSave(
     String label,
     String path,
     Future<void> work, {
     VoidCallback? retry,
+    String? vaultId,
   }) {
     if (context.mounted) showSnack(context, 'Saving $label…');
-    final vaultId = workspace.entry?.id;
+    final owner = vaultId ?? workspace.entry?.id;
     home.attachTasks[path] = work
         .then<void>(
           (_) {
             if (context.mounted) showSnack(context, 'Saved $label');
-            _saveUnsaved();
+            _saveUnsaved(openVault: true);
           },
           onError: (Object error, StackTrace stack) {
-            if (retry != null) _unsaved[path] = (vaultId, retry);
+            if (retry != null) _unsaved[path] = (owner, retry);
             _saveFailed('save $label', error, stack, again: retry != null);
           },
         )
@@ -384,7 +387,7 @@ class AudioFlow extends HomeFlow<AudioHost> {
       );
       void start() {
         final work = persist().then((_) => _pendingAudio.remove(asset));
-        trackSave('recording', asset, work, retry: start);
+        trackSave('recording', asset, work, retry: start, vaultId: vaultId);
         _audioNoteTasks[asset] = home.attachTasks[asset]!.whenComplete(
           () => _audioNoteTasks.remove(asset),
         );
@@ -396,7 +399,7 @@ class AudioFlow extends HomeFlow<AudioHost> {
     Future<bool> run() async {
       try {
         final path = await persist();
-        _saveUnsaved();
+        _saveUnsaved(openVault: true);
         if (!open || !mounted) return true;
         final note =
             index?.notesByPath[path] ??
