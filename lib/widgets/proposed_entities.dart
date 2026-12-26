@@ -4,10 +4,9 @@ import 'package:anthorum_core/anthorum_core.dart';
 import '../ds/app_icons.dart';
 import '../ds/constants.dart';
 
-String proposalPlainLine(String source) => enrichPlainLine(source).replaceAllMapped(
-  RegExp(r'\\(.)'),
-  (match) => match[1]!,
-);
+String proposalPlainLine(String source) => enrichPlainLine(
+  source,
+).replaceAllMapped(RegExp(r'\\(.)'), (match) => match[1]!);
 
 TextRange? proposalBoldRange(String line, String name) {
   if (name.isEmpty) return null;
@@ -25,6 +24,40 @@ typedef ProposedMention = ({
   String subtitle,
   String line,
 });
+
+/// The lines of the pages that name [entity]; [read] gives a page's text.
+Future<List<ProposedMention>> proposedLines(
+  ProposedEntity entity,
+  Map<String, EnrichMentions> mentions,
+  VaultIndex index,
+  Future<String> Function(String path) read,
+) async {
+  final variants = entity.surfaces.map(enrichKey).toSet();
+  final result = <ProposedMention>[];
+  for (final path in entity.notes) {
+    final matching =
+        mentions[path]?.mentions
+            .where((m) => variants.contains(enrichKey(m.surface)))
+            .toList() ??
+        [];
+    if (matching.isEmpty) continue;
+    try {
+      final sourceLines = (await read(path)).split('\n');
+      for (final mention in matching) {
+        if (mention.line < 1 || mention.line > sourceLines.length) continue;
+        result.add((
+          path: path,
+          title: index.notesByPath[path]?.title ?? path,
+          subtitle: path.split('/').first,
+          line: proposalPlainLine(sourceLines[mention.line - 1]),
+        ));
+      }
+    } catch (_) {
+      // A missing note must not prevent other proposals from loading.
+    }
+  }
+  return result;
+}
 
 class ProposedEntityCard extends StatelessWidget {
   const ProposedEntityCard({

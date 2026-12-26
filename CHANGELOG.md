@@ -51,6 +51,7 @@ their history is in the commit log and the GitHub release notes.
 - Decisions recorded at the same moment, by several agents or commands, now each keep their own record and their accepted state.
 - Android: when a shared file cannot be read, the app says so. The launcher's Record audio shortcut of a test build opens that build, not the real app. A long list of new screenshots is sent in parts, so a small phone does not run out of memory.
 - `anthorum heal` on a folder that is missing or is no vault now says so, ends with an error and creates nothing.
+- Incoming: an answer that the vault cannot take yet waits on this device and is written later, and the sheet says so; when a page was changed and only the decision could not be recorded, the sheet says that.
 - Mac: the space-bar preview and the file icons read only the files a note uses, not the whole vault, and leave no copy of the note behind. Double-clicking a `.typ` file no longer opens Anthorum only to refuse it.
 - iPhone and iPad: the camera question names page scanning too, the app asks for the local network with a reason, and a background sync that failed is no longer reported as done.
 - Windows: two shared files opened at the same moment both arrive.

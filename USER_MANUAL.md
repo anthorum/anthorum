@@ -404,6 +404,8 @@ Each decision is kept in `_system/enrich/feedback/<device>.jsonl` and teaches An
 
 The Incoming sheet has **Recluster now** (rebuild the topic groups) and **Run suggestions now** (ask the worker for a new pass).
 
+When the vault cannot take an answer (a folder that is read-only, a full disk), the sheet says so. Anthorum keeps the answer on this device and writes it at the next chance, also after a restart. When a page was changed and only your decision could not be recorded, the card stays and the sheet says that the page was changed.
+
 ## Record from anywhere (Android)
 
 Choose Anthorum under Settings > Apps > Default apps > Digital assistant app, then set the power button long press to the assistant (on some phones: Settings > System > Gestures). It opens the recorder and starts recording at once. Without being the assistant, add the "Record audio" Quick Settings tile or long-press the Anthorum icon. From the lock screen Android may ask to unlock first.
