@@ -582,6 +582,7 @@ const helpers = <String, String>{
   'record_write.dart': 'writes of the agent tools and their log',
   'models.dart': 'shared data types',
   'settings_file.dart': 'reads a settings file without losing a damaged one',
+  'shown_typst.dart': 'the part of a page that Typst draws',
   'storage.dart': 'file access',
   'tree_layout.dart': 'shared tree layout',
   'typst_engine.dart': 'Typst compiler interface',

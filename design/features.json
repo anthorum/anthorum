@@ -713,7 +713,8 @@
         "lib/share_spaces.dart",
         "lib/widgets/share_sheets.dart",
         "packages/anthorum_core/lib/src/age.dart",
-        "packages/anthorum_core/lib/src/share.dart"
+        "packages/anthorum_core/lib/src/share.dart",
+        "packages/anthorum_core/lib/src/shown_typst.dart"
       ]
     },
     "groups": {

@@ -298,6 +298,79 @@ void main() {
     ]);
   });
 
+  Future<SharePackage> buildAunt(
+    String body, [
+    ShareRecord record = _record,
+  ]) async {
+    final (storage, _) = await _vault();
+    for (final name in const ['old', 'shown', 'wide', 'typed']) {
+      await storage.writeText('assets/sharing/$name.jpg', name);
+    }
+    await storage.writeText(
+      'notes/records/person/family-aunt.typ',
+      _person('family-aunt', 'Aunt Example', body: body),
+    );
+    final index = await scanVaultStorage(storage);
+    return _build(storage, index, record);
+  }
+
+  List<String> sharing(SharePackage package) => [
+    for (final path in package.plan.assetPaths)
+      if (path.startsWith('assets/sharing/')) path,
+  ];
+
+  test('a path in a comment or raw text does not add its picture', () async {
+    const call =
+        '#tylog.attachment("/assets/sharing/old.jpg", kind: "image")[Old]';
+    final dropPortrait = ShareRecord.fromJson({
+      ..._record.toJson(),
+      'fields': {
+        'drop': ['portrait'],
+      },
+    });
+    for (final extra in const [
+      '// before: /assets/sharing/old.jpg',
+      '/* before:\n/assets/sharing/old.jpg */',
+      '`/assets/sharing/old.jpg`',
+      '```\n#image("/assets/sharing/old.jpg")\n```',
+      '#let path = "/assets/sharing/old.jpg"',
+    ]) {
+      // The line that shows the photo is removed; only this still names it.
+      final package = await buildAunt(
+        'portrait:: $call\n\n$extra\n',
+        dropPortrait,
+      );
+      expect(sharing(package), isEmpty, reason: extra);
+    }
+    // Shown after text that only looks like the start of a comment.
+    for (final before in const [
+      'See https://example.org/a ',
+      '`//` ',
+      '#let p = "/assets/sharing/old.jpg"\n#image(p)\n',
+    ]) {
+      final package = await buildAunt('$before$call\n');
+      expect(sharing(package), ['assets/sharing/old.jpg'], reason: before);
+    }
+  });
+
+  test('a picture shown with a plain image call goes along', () async {
+    final package = await buildAunt(
+      '#let s = "/*"\n'
+      '#link("//server/a")[x] #image("/assets/sharing/shown.jpg")\n'
+      '#for p in ("//a",) [#p] '
+      '#figure(image(width: 50%, "../../../assets/sharing/wide.jpg"))\n'
+      '#let a = [#box(image("/assets/sharing/typed.jpg", alt: "a // b"))]\n'
+      '#image("/assets/sharing/absent.jpg")\n'
+      '// #image("/assets/sharing/old.jpg")\n',
+    );
+    expect(sharing(package), [
+      'assets/sharing/shown.jpg',
+      'assets/sharing/typed.jpg',
+      'assets/sharing/wide.jpg',
+    ]);
+    expect(_texts(package.zip).keys, containsAll(package.plan.assetPaths));
+  });
+
   test('a removed field goes from the body too', () async {
     final (storage, _) = await _vault();
     const path = 'notes/records/person/family-aunt.typ';
