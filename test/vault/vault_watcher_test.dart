@@ -381,6 +381,46 @@ void main() {
         await open();
       }
 
+      test(
+        'a refused save is kept as well, with what was typed after it',
+        () async {
+          await open();
+          final storage = _RefusingStorage(root);
+          await controller.openVault(
+            VaultEntry(id: 'ext', name: 'Ext', path: root.path),
+            storage: storage,
+          );
+          storage.refuse = true;
+          for (final body in ['the first word', 'the last word']) {
+            controller.edit(_note('today', body));
+            expect(await controller.save(syncAfter: false), isFalse);
+          }
+          // Killed here: nothing told the app that it ends.
+          await startAgain();
+          expect(controller.source, contains('the last word'));
+          expect(unsaved().listSync(), isEmpty);
+        },
+      );
+
+      test(
+        'a save that works after a refused one leaves nothing kept',
+        () async {
+          await open();
+          final storage = _RefusingStorage(root);
+          await controller.openVault(
+            VaultEntry(id: 'ext', name: 'Ext', path: root.path),
+            storage: storage,
+          );
+          storage.refuse = true;
+          controller.edit(_note('today', 'the last word'));
+          expect(await controller.save(syncAfter: false), isFalse);
+          expect(unsaved().listSync(), hasLength(1));
+          storage.refuse = false;
+          expect(await controller.save(syncAfter: false), isTrue);
+          expect(unsaved().listSync(), isEmpty);
+        },
+      );
+
       test('the next start brings it back', () async {
         final path = await closedWhileWaiting();
         await startAgain();
@@ -620,4 +660,23 @@ class _CountingStorage extends LocalVaultStorage {
     writes.update(path, (n) => n + 1, ifAbsent: () => 1);
     return super.writeText(path, text);
   }
+}
+
+/// A vault whose pages can't be written: a read-only folder, a full disk.
+class _RefusingStorage extends LocalVaultStorage {
+  _RefusingStorage(super.root);
+  bool refuse = false;
+
+  Future<void> _write(String path, Future<void> Function() write) =>
+      refuse && path.endsWith('.typ')
+      ? Future.error(FileSystemException('Refused', path))
+      : write();
+
+  @override
+  Future<void> writeBytes(String path, List<int> bytes) =>
+      _write(path, () => super.writeBytes(path, bytes));
+
+  @override
+  Future<void> writeText(String path, String text) =>
+      _write(path, () => super.writeText(path, text));
 }

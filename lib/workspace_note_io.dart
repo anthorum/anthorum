@@ -91,6 +91,8 @@ extension _WorkspaceNoteIo on WorkspaceController {
         error,
       );
       _setDirty(true);
+      // A kill gives no warning, and the text is in memory only.
+      if (path == note) keepUnsaved();
       // Sync rests while a page is unsaved, so the save goes on by itself.
       if (path == note && !(_autosave?.isActive ?? false)) {
         _autosave = Timer(saveRetry, () {

@@ -26,6 +26,7 @@ their history is in the commit log and the GitHub release notes.
 
 ### Fixed
 
+- Text on a page that can't be saved (a read-only folder, a full disk) is kept on the device while you type. Before, it was gone when the app was stopped without a normal quit.
 - Ctrl or Cmd with Z, B, I or U and the arrow keys in the `/` and `@` lists work on every page you open. After the first page, Cmd+Z put the cursor at the end of the page, and the others could do nothing.
 - On a very long page of plain text, Enter splits the line at the cursor again; it added an empty line at the very end of the page and closed the keyboard. Undo brings back a line that was joined, and the keyboard stays open. Letters typed on an empty line between two paragraphs are kept; they were refused with "That edit couldn't be applied". Ctrl+Z or Cmd+Z undoes the last change of the page, not only of one line.
 - Linux: a fault while a page is drawn, or a page over the drawing limit, shows its message. It closed the app.
