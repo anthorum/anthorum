@@ -116,7 +116,7 @@ deleted by hand: run `regsvr32 /u` on that DLL first.
 
 ## Passwords and encrypted backup
 
-Settings › Devices and sync › Lock and backup (computers only,
+Settings › Sync › Lock and backup (computers only,
 `lib/widgets/settings/folder_lock_page.dart`, frames `settings_folder_lock`,
 `anthorum_password_set`, `anthorum_password_unlock`):
 

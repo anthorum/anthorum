@@ -3,7 +3,7 @@
 id: databases
 title: "Databases: rows, fields, views"
 thing: "a database of structured records"
-why: "keep people, papers and tasks as rows you can filter, sort and reuse, not as loose notes"
+why: "keep people, papers and tasks as rows you can filter, sort and reuse, not as loose pages"
 flows:
   - id: DB-ADD-DB
     verb: add

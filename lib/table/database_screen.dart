@@ -1537,7 +1537,7 @@ class _DiagramSheetState extends State<_DiagramSheet> {
       FilledButton.icon(
         onPressed: () => Navigator.of(context).pop(_choice),
         icon: const Icon(Icons.dashboard),
-        label: const Text('Create board'),
+        label: const Text('Create whiteboard'),
       ),
     ],
   );

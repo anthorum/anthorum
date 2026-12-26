@@ -533,7 +533,7 @@ class _AiProcessingSettingsState extends State<AiProcessingSettings> {
               label: 'Links in your day log',
               help:
                   'Saved as articles; each link then points to its article. '
-                  'Add to note > Save links as articles does it right now.',
+                  'Add to page > Save links as articles does it right now.',
               off: 'Off (only when I ask)',
               onChanged: _aiBusy
                   ? null

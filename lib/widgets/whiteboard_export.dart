@@ -210,7 +210,7 @@ Future<void> exportBoardPicture(
       mimeType: 'image/png',
     );
   } catch (error, stack) {
-    showError(messenger, 'export the board', error, stack: stack);
+    showError(messenger, 'export the whiteboard', error, stack: stack);
   }
 }
 
@@ -363,7 +363,7 @@ class _BoardPreviewState extends State<BoardPreview> {
     if (shown == null || boardBounds(shown) == null) return widget.fallback;
     return Semantics(
       button: true,
-      label: 'Open board ${widget.title}',
+      label: 'Open whiteboard ${widget.title}',
       child: Card(
         key: ValueKey('board-preview-${widget.id}'),
         clipBehavior: Clip.antiAlias,

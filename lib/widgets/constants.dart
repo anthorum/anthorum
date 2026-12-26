@@ -315,9 +315,14 @@ const kUnnamedKind = 'Item';
 String labelForKind(String kind, {KindRegistry? registry}) {
   final entry = (registry ?? kindRegistry.value)[kind];
   final label = entry is Map ? entry['label'] : null;
-  if (label is String && label.trim().isNotEmpty) return label;
+  // Vaults carry 'Note' as the label of the plain kind; the app says Page.
+  if (label is String &&
+      label.trim().isNotEmpty &&
+      !(kind == 'note' && label.trim() == 'Note')) {
+    return label;
+  }
   return switch (kind) {
-    'note' => 'Note',
+    'note' => 'Page',
     'daily' => 'Journal',
     'article' => 'Article',
     'audio' => 'Audio',
@@ -358,7 +363,7 @@ String pluralLabelForKind(String kind, {KindRegistry? registry}) {
     return label as String;
   }
   return switch (kind) {
-    'note' => 'Notes',
+    'note' => 'Pages',
     'article' => 'Articles',
     'task' => 'Tasks',
     'file' => 'Files',

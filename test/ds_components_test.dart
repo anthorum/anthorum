@@ -1514,7 +1514,7 @@ void main() {
       _app(
         const AppEmptyState(
           icon: AppIcons.daily,
-          title: 'No notes yet',
+          title: 'No pages yet',
           hint: 'Write in Today.',
         ),
       ),
@@ -1534,11 +1534,11 @@ void main() {
               onPressed: () => showAppSheet<void>(
                 context,
                 builder: (_) => AppSheet(
-                  title: 'Choose note',
+                  title: 'Choose page',
                   children: [
                     AppSearchField(
                       fieldKey: const Key('search'),
-                      hintText: 'Filter notes',
+                      hintText: 'Filter pages',
                       onChanged: changes.add,
                     ),
                   ],
@@ -1553,7 +1553,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(
         tester.getTopLeft(find.byKey(const Key('search'))).dx,
-        tester.getTopLeft(find.text('Choose note')).dx,
+        tester.getTopLeft(find.text('Choose page')).dx,
       );
       expect(find.byTooltip('Clear search'), findsNothing);
       await tester.enterText(find.byKey(const Key('search')), 'ana');

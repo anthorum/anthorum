@@ -63,14 +63,14 @@ void main() {
       'Task reminders',
     ]);
     await openGroup('Calendars', ['No calendars configured']);
-    await openGroup('Devices and sync', ['Local folder', 'Vaults', 'Sync']);
+    await openGroup('Sync', ['Local folder', 'Vaults', 'This vault']);
     await openGroup('Maintenance', [
       'Problems',
       'What Anthorum learned',
       'Duplicates',
       'Import vault',
-      'Modules',
-      'Clean up imported notes',
+      'Extension packs',
+      'Clean up imported pages',
       'Rebuild index',
       'Relink vault',
       'Update old kinds',

@@ -94,5 +94,5 @@ Safety rules that look like "nothing happens" but are on purpose:
    Select the page to keep and tap **Merge 2 pages** to check the files before
    confirming. Choose **Not duplicates** to hide a match in this vault.
 10. **A note is gone after a sync.** Another device deleted it. Open **Settings →
-    Devices and sync**, then the vault, then **Older versions**, and restore it.
+    Sync**, then the vault, then **Older versions**, and restore it.
     Copies of files up to 10 MB stay 30 days on this device.

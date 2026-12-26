@@ -90,7 +90,7 @@ void main() {
         tester.getTopLeft(find.text(title)).dy,
     ];
     expect(titles, orderedEquals([...titles]..sort()));
-    expect(find.text('Recent · Note'), findsNWidgets(2));
+    expect(find.text('Recent · Page'), findsNWidgets(2));
 
     // Typing searches as before, without the Recent marks.
     await tester.enterText(find.byType(TextField), 'eta');
@@ -423,7 +423,7 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    for (final label in ['Note', 'Article', 'Task', 'Item']) {
+    for (final label in ['Page', 'Article', 'Task', 'Item']) {
       expect(find.text(label), findsOneWidget);
     }
     for (final kind in ['note', 'article', 'task', 'custom_kind']) {
@@ -834,7 +834,7 @@ void main() {
     );
     await tester.pumpAndSettle();
     expect(find.text('Vector note'), findsOneWidget);
-    expect(find.text('Note'), findsOneWidget);
+    expect(find.text('Page'), findsOneWidget);
     expect(find.text('note'), findsNothing);
   });
 
@@ -1005,13 +1005,13 @@ void main() {
           ],
           problems: const [],
           onOpenNote: (_) {},
-          initialKind: 'Notes',
+          initialKind: 'Pages',
           initialQuery: 'winter',
         ),
       ),
     );
     await tester.pumpAndSettle(const Duration(seconds: 1));
-    expect(find.text('No matches in Notes'), findsOneWidget);
+    expect(find.text('No matches in Pages'), findsOneWidget);
     expect(find.text('1 in Articles · 2 in Tasks'), findsOneWidget);
     await tester.tap(find.byKey(const ValueKey('search-elsewhere')));
     await tester.pumpAndSettle();
@@ -1056,7 +1056,7 @@ void main() {
       expect(find.text('Plain page'), findsOneWidget);
       await tester.tap(find.byKey(const Key('kind-menu')));
       await tester.pumpAndSettle();
-      await tester.tap(find.byKey(const ValueKey('search-kind-Notes')));
+      await tester.tap(find.byKey(const ValueKey('search-kind-Pages')));
       await tester.pumpAndSettle();
       expect(find.text('Paper one'), findsNothing);
       expect(find.text('Plain page'), findsOneWidget);

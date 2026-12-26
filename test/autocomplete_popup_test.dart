@@ -23,7 +23,10 @@ void main() {
     await tester.pumpWidget(
       MaterialApp(
         home: Scaffold(
-          body: AnthorumRichEditor(controller: controller, onInsert: () async {}),
+          body: AnthorumRichEditor(
+            controller: controller,
+            onInsert: () async {},
+          ),
         ),
       ),
     );
@@ -46,7 +49,7 @@ void main() {
     await tester.pumpWidget(const SizedBox.shrink());
   });
 
-  testWidgets('Add to note stays first and visible when the dock scrolls', (
+  testWidgets('Add to page stays first and visible when the dock scrolls', (
     tester,
   ) async {
     final controller = AnthorumEditingController(
@@ -59,13 +62,16 @@ void main() {
     await tester.pumpWidget(
       MaterialApp(
         home: Scaffold(
-          body: AnthorumRichEditor(controller: controller, onInsert: () async {}),
+          body: AnthorumRichEditor(
+            controller: controller,
+            onInsert: () async {},
+          ),
         ),
       ),
     );
     await tester.tap(find.byKey(const Key('rich-journal-editor')));
     await tester.pumpAndSettle();
-    final add = find.byTooltip('Add to note');
+    final add = find.byTooltip('Add to page');
     final before = tester.getRect(add);
     expect(before.left, lessThan(tester.getRect(find.byTooltip('Undo')).left));
     await tester.drag(find.byTooltip('Bold'), const Offset(-600, 0));
@@ -391,7 +397,9 @@ void main() {
   testWidgets('selecting a future class twice creates one note and links it', (
     tester,
   ) async {
-    final root = Directory.systemTemp.createTempSync('anthorum_future_mention_');
+    final root = Directory.systemTemp.createTempSync(
+      'anthorum_future_mention_',
+    );
     addTearDown(() => deleteTempDir(root));
     final vault = Vault(root);
     final workspace = WorkspaceController(taskScheduler: TaskScheduler());

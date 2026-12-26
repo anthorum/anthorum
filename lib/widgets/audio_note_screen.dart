@@ -444,7 +444,7 @@ class _AudioNoteScreenState extends State<AudioNoteScreen> {
       if (_peaks.isEmpty) _peaks = decodePeaks(_props['peaks']);
       final path = audioPathOf(source);
       if (path == null) {
-        setState(() => _error = 'No audio file in this note');
+        setState(() => _error = 'No audio file on this page');
         return;
       }
       setState(() {
@@ -538,7 +538,7 @@ class _AudioNoteScreenState extends State<AudioNoteScreen> {
       final source = await widget.readSource(widget.note.path);
       if (mounted) setState(() => _applySource(source));
     } catch (error, stack) {
-      _failed('read this note', error, stack, quiet: quiet);
+      _failed('read this page', error, stack, quiet: quiet);
     }
   }
 
@@ -744,7 +744,7 @@ class _AudioNoteScreenState extends State<AudioNoteScreen> {
         title: BarTitle(_aliases.isEmpty ? widget.note.title : _aliases.first),
         actions: [
           PopupMenuButton<String>(
-            tooltip: 'Audio note menu',
+            tooltip: 'Recording menu',
             onSelected: (action) {
               if (action == 'copy') {
                 unawaited(_showCopyAll());
@@ -1318,7 +1318,7 @@ class _AudioNoteScreenState extends State<AudioNoteScreen> {
         row('Waveform', _peaks.isEmpty ? null : '${_peaks.length} samples'),
         row('Language', _lang == null ? null : _name(_lang!)),
         row('Audio file', _audioPath),
-        row('Note', widget.note.path),
+        row('Page', widget.note.path),
       ],
     );
   }

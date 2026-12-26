@@ -263,7 +263,7 @@ void main() {
           },
         ),
       );
-      await tester.tap(find.text('Sync'));
+      await tester.tap(find.text('This vault'));
       await tester.pumpAndSettle();
       _expectFrame(tester, 'nextcloud_connect', brightness);
     });

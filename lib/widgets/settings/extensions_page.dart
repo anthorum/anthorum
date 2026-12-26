@@ -692,7 +692,7 @@ class _ExtensionsPageState extends State<ExtensionsPage> {
         : null,
     subtitle:
         '${mount.source.path ?? mount.source.repo ?? mount.source.kind} · '
-        '${workspace.index?.notes.where((note) => note.path.startsWith('ext/${mount.id}/')).length ?? 0} notes'
+        '${workspace.index?.notes.where((note) => note.path.startsWith('ext/${mount.id}/')).length ?? 0} pages'
         '${_lastRefresh == null ? '' : ' · ${shortStamp(_lastRefresh!.toIso8601String())}'}',
     trailing: Row(
       mainAxisSize: MainAxisSize.min,

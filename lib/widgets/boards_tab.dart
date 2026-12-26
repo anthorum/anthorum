@@ -216,14 +216,24 @@ class _BoardsTabState extends State<BoardsTab> {
     ].join(' · ');
   }
 
+  /// Whether a row is a drawing of its own; the others open as a page's or a
+  /// GitHub project's board of tasks.
+  bool _drawn(Board board) =>
+      isBoardCopy(board) ||
+      (board.scopeEntity == null &&
+          board.scopeExtra['github_project'] is! Map &&
+          !const {'columns', 'gantt', 'table'}.contains(board.layout));
+
+  String _word(Board board) => _drawn(board) ? 'whiteboard' : 'board';
+
   Future<void> _rename(Board board) async {
     final controller = TextEditingController(text: board.title);
     final name = await showDialog<String>(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text('Rename board'),
+        title: Text('Rename ${_word(board)}'),
         content: Semantics(
-          label: 'Board name',
+          label: 'Name',
           child: TextField(
             controller: controller,
             autofocus: true,
@@ -246,7 +256,7 @@ class _BoardsTabState extends State<BoardsTab> {
     if (!mounted) return;
     await guarded(
       context,
-      'rename the board',
+      'rename the ${_word(board)}',
       () => writeBoard(
         widget.storage,
         Board.fromJson({...board.toJson(), 'title': name}),
@@ -263,21 +273,21 @@ class _BoardsTabState extends State<BoardsTab> {
     final own = boardOwnContent(behind);
     final ok = await showConfirmDialog(
       context,
-      title: 'Delete board?',
+      title: 'Delete ${_word(board)}?',
       message:
-          'Deletes the board layout of "$title"'
+          'Deletes the ${_word(board)} layout of "$title"'
           '${own.isEmpty ? '' : ', with $own'}. '
-          'Notes and tasks stay, and Older versions keeps a copy.',
-      confirmLabel: 'Delete board',
+          'Pages and tasks stay, and Older versions keeps a copy.',
+      confirmLabel: 'Delete ${_word(board)}',
       destructive: true,
     );
     if (!ok || !mounted) return;
-    await guarded(context, 'delete the board', () async {
+    await guarded(context, 'delete the ${_word(board)}', () async {
       final gone = await deleteBoardFiles(storage, behind.map((b) => b.id));
       if (mounted) {
         showUndoSnack(
           context,
-          'Deleted board $title',
+          'Deleted ${_word(board)} $title',
           () => _putBack(storage, gone),
           duration: const Duration(seconds: 10),
         );
@@ -305,7 +315,7 @@ class _BoardsTabState extends State<BoardsTab> {
     final canRename = board.scopeEntity == null || isBoardCopy(board);
     return PopupMenuButton<String>(
       key: ValueKey('board-menu-${board.id}'),
-      tooltip: 'Board actions',
+      tooltip: '${_drawn(board) ? 'Whiteboard' : 'Board'} actions',
       onSelected: (value) =>
           value == 'rename' ? _rename(board) : _delete(board),
       itemBuilder: (_) => [
@@ -321,7 +331,7 @@ class _BoardsTabState extends State<BoardsTab> {
           enabled: hasFile,
           child: Text(
             hasFile
-                ? 'Delete board'
+                ? 'Delete ${_word(board)}'
                 : 'Remove (no board file; listed for its tasks or children)',
           ),
         ),
@@ -331,7 +341,7 @@ class _BoardsTabState extends State<BoardsTab> {
 
   Future<void> open(Board board, {bool create = false}) async {
     if (create) {
-      final made = await guarded(context, 'add the board', () async {
+      final made = await guarded(context, 'add the ${_word(board)}', () async {
         await writeBoard(widget.storage, board);
         hashes[board.id] = await widget.storage.hash(boardPath(board.id));
         return true;
@@ -339,10 +349,7 @@ class _BoardsTabState extends State<BoardsTab> {
       if (!made) return;
     }
     // The board screens go by the page and would open the board itself.
-    if (!isBoardCopy(board) &&
-        (board.scopeEntity != null ||
-            board.scopeExtra['github_project'] is Map ||
-            const {'columns', 'gantt', 'table'}.contains(board.layout))) {
+    if (!_drawn(board)) {
       if (mounted) widget.onOpenColumns?.call(context, board);
       return;
     }
@@ -450,7 +457,7 @@ class _BoardsTabState extends State<BoardsTab> {
       return const AppEmptyState(
         icon: Icons.dashboard_outlined,
         title: 'No boards yet',
-        hint: 'Boards you add show here.',
+        hint: 'Whiteboards and task boards show here.',
       );
     }
     // A column, not a lazy list: board rows are cheap and all must exist.

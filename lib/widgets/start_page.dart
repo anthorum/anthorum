@@ -61,7 +61,7 @@ class _StartPageState extends State<StartPage> {
     return _StartFrame(
       picture: const AnthorumMark(),
       title: 'Anthorum',
-      text: 'Your days, notes and tasks in one place. No account needed.',
+      text: 'Your days, pages and tasks in one place. No account needed.',
       actions: [
         FilledButton(
           key: const ValueKey('start-fresh'),
@@ -81,7 +81,7 @@ class _StartPageState extends State<StartPage> {
       ],
       footer: widget.onChangeFolder == null
           ? Text(
-              'Your notes stay on this device.',
+              'Your pages stay on this device.',
               textAlign: TextAlign.center,
               style: quiet,
             )
@@ -113,7 +113,7 @@ class StartExistingSheet extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => AppSheet(
-    title: 'Where are your notes?',
+    title: 'Where are your pages?',
     children: [
       for (final (way, icon, title, subtitle) in [
         (
@@ -162,7 +162,7 @@ class ErrorReportsPage extends StatelessWidget {
     title: 'Help us fix problems',
     text:
         'This test version sends crash reports, errors and which screens you '
-        'used. It never sends your notes, what you type or file names.',
+        'used. It never sends your pages, what you type or file names.',
     actions: [
       for (final (agreed, label) in const [(true, 'Agree'), (false, 'Not now')])
         FilledButton.tonal(

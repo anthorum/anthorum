@@ -170,7 +170,7 @@ extension _BookImportFlow on _HomeScreenState {
       if (!mounted || vault != opened) return false;
       final first = pages.chapters.first.id;
       if (source != null && source.contains(typstString(first))) {
-        showSnack(context, '${pages.source.title} is in your notes already');
+        showSnack(context, '${pages.source.title} is in your pages already');
         beforeOpen?.call();
         await _openPath(pagePath!);
         return false;
@@ -184,7 +184,7 @@ extension _BookImportFlow on _HomeScreenState {
         context,
         title: '$verb “$title”?',
         message:
-            '${_counted(pages.chapters.length, 'page')} in Notes'
+            '${_counted(pages.chapters.length, 'page')} in Pages'
             '${pages.pictures.isEmpty ? '' : ' with ${_counted(pages.pictures.length, 'picture')}'}'
             '${page == null ? '' : ', listed on “${page.title}”'}.'
             '$left${check == null ? '' : ' $check'}',

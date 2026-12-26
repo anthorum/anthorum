@@ -46,7 +46,7 @@ class _AddToNoteSheetState extends State<AddToNoteSheet> {
   Widget build(BuildContext context) => PopoverScope.of(context)
       ? _columns(context)
       : AppSheet(
-          title: 'Add to note',
+          title: 'Add to page',
           children: [
             for (final MapEntry(:key, :value) in _groups.entries) ...[
               _heading(context, key),
@@ -123,7 +123,7 @@ class _AddToNoteSheetState extends State<AddToNoteSheet> {
     final searching = _query.trim().isNotEmpty;
     final matches = searching ? _matches : const <MagicAction>[];
     return AppSheet(
-      title: 'Add to note',
+      title: 'Add to page',
       children: [
         AppSearchField(
           hintText: 'Search all ${groups.values.expand((g) => g).length}',

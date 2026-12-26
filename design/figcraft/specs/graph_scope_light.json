@@ -222,7 +222,7 @@
        },
        {
         "t": "text",
-        "v": "Its notes and the notes they link with.",
+        "v": "Its pages and the pages they link with.",
         "style": "bodySmall",
         "color": "onSurfaceVariant"
        },
@@ -241,7 +241,7 @@
        },
        {
         "t": "text",
-        "v": "How far from the open note the map reaches.",
+        "v": "How far from the open page the map reaches.",
         "style": "bodySmall",
         "color": "onSurfaceVariant"
        },

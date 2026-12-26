@@ -425,7 +425,7 @@ class _TaskEditSheetState extends State<TaskEditSheet> {
             TextButton(
               key: const Key('task-edit-open-note'),
               onPressed: widget.onOpenNote,
-              child: const Text('Open note'),
+              child: const Text('Open page'),
             ),
         ],
       ),

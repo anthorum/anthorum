@@ -43,7 +43,7 @@
       "c": [
        {
         "t": "text",
-        "v": "This permanently deletes all notes, pages, assets, metadata, and sync state in Thesis. There is no recovery.",
+        "v": "This permanently deletes all pages, assets, metadata, and sync state in Thesis. There is no recovery.",
         "style": "bodyMedium",
         "w": "fill"
        }

@@ -51,7 +51,7 @@
        },
        {
         "t": "text",
-        "v": "This test version sends crash reports, errors and which screens you used. It never sends your notes, what you type or file names.",
+        "v": "This test version sends crash reports, errors and which screens you used. It never sends your pages, what you type or file names.",
         "style": "bodyLarge",
         "color": "onSurfaceVariant",
         "align": "center",

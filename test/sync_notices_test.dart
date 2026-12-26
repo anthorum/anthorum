@@ -77,7 +77,7 @@ void main() {
     final activity = SyncActivity();
     activity.progress('Archive', 'Syncing 40/113');
     expect(activity.value.summary, 'Archive · Syncing 40/113');
-    activity.progress('Journal', 'Checking local notes');
+    activity.progress('Journal', 'Checking local pages');
     activity.finished('Journal', error: 'Signed out');
     expect(activity.value.vault, 'Archive');
     expect(activity.value.busy, isTrue);

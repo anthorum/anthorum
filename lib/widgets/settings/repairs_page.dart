@@ -146,7 +146,7 @@ class _RepairsPageState extends State<RepairsPage> {
         AppTile(
           key: const Key('repairs-auto'),
           icon: Icons.healing,
-          title: 'Repair notes automatically',
+          title: 'Repair pages automatically',
           subtitle: 'Only sure fixes. Each can be undone in Incoming',
           trailing: Switch(
             value: !off,
@@ -168,7 +168,7 @@ class _RepairsPageState extends State<RepairsPage> {
               icon: _phone ? Icons.smartphone : Icons.computer,
               title: 'Use $_thisDevice instead',
               subtitle: _phone
-                  ? 'A phone does only the checks that read one note at a time'
+                  ? 'A phone does only the checks that read one page at a time'
                   : 'A computer does every check',
               onTap: () => unawaited(_claim()),
             ),

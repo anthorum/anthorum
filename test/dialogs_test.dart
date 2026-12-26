@@ -108,7 +108,7 @@ void main() {
           body: SizedBox(
             height: 250,
             child: AppSheet.body(
-              title: 'Choose note',
+              title: 'Choose page',
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [

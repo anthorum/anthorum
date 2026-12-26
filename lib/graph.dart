@@ -283,7 +283,7 @@ class _GraphViewState extends State<GraphView>
           : const AppEmptyState(
               icon: AppIcons.graph,
               title: 'Graph is empty',
-              hint: 'Link notes to each other and they appear here.',
+              hint: 'Link pages to each other and they appear here.',
             );
     }
     final displayGraph = widget.graph;
@@ -348,7 +348,7 @@ class _GraphViewState extends State<GraphView>
             child: Align(
               alignment: Alignment.centerLeft,
               child: Text(
-                '${displayGraph.nodes.length} ${displayGraph.nodes.length == 1 ? 'note' : 'notes'} in part-of relations',
+                '${displayGraph.nodes.length} ${displayGraph.nodes.length == 1 ? 'page' : 'pages'} in part-of relations',
                 style: Theme.of(
                   context,
                 ).textTheme.bodySmall?.copyWith(color: scheme.onSurfaceVariant),
@@ -372,9 +372,9 @@ class _GraphViewState extends State<GraphView>
                     elevation: kElevation2,
                     content: Text(
                       total > shown
-                          ? 'Showing the $shown best-linked of $total notes. '
+                          ? 'Showing the $shown best-linked of $total pages. '
                                 'Filters or Neighbourhood show the rest.'
-                          : '$shown notes in view — this can get hard to read.',
+                          : '$shown pages in view — this can get hard to read.',
                     ),
                     actions: [
                       if (widget.onAtlasChanged != null)
@@ -1269,7 +1269,7 @@ class GraphLegend extends StatelessWidget {
           kind: GraphEdgeKind.link,
           color: edgeColor(GraphEdgeKind.link, Theme.of(context).brightness),
           label: 'Links',
-          hint: 'Notes that link to each other with [[ ]]',
+          hint: 'Pages that link to each other with [[ ]]',
           selected: visibleKinds.contains(GraphEdgeKind.link),
           onToggle: onToggle,
         ),
@@ -1281,7 +1281,7 @@ class GraphLegend extends StatelessWidget {
             Theme.of(context).brightness,
           ),
           label: 'Cites',
-          hint: 'A note cites this source',
+          hint: 'A page cites this source',
           dashed: true,
           selected: visibleKinds.contains(GraphEdgeKind.citation),
           onToggle: onToggle,
@@ -1291,7 +1291,7 @@ class GraphLegend extends StatelessWidget {
           kind: GraphEdgeKind.tag,
           color: edgeColor(GraphEdgeKind.tag, Theme.of(context).brightness),
           label: 'Same tag',
-          hint: 'Notes that share a tag',
+          hint: 'Pages that share a tag',
           selected: visibleKinds.contains(GraphEdgeKind.tag),
           onToggle: onToggle,
         ),
@@ -1303,7 +1303,7 @@ class GraphLegend extends StatelessWidget {
           kind: GraphEdgeKind.read,
           color: edgeColor(GraphEdgeKind.read, Theme.of(context).brightness),
           label: 'Read on',
-          hint: 'Day you opened this note',
+          hint: 'Day you opened this page',
           selected: visibleKinds.contains(GraphEdgeKind.read),
           onToggle: onToggle,
         ),
@@ -1324,7 +1324,7 @@ class GraphLegend extends StatelessWidget {
           kind: GraphEdgeKind.added,
           color: edgeColor(GraphEdgeKind.added, Theme.of(context).brightness),
           label: 'Added on',
-          hint: 'Day this note was added',
+          hint: 'Day this page was added',
           selected: visibleKinds.contains(GraphEdgeKind.added),
           onToggle: onToggle,
         ),
@@ -1335,8 +1335,8 @@ class GraphLegend extends StatelessWidget {
             GraphEdgeKind.cooccurs,
             Theme.of(context).brightness,
           ),
-          label: 'Shared notes',
-          hint: 'Topics that appear on the same notes; thicker = more notes',
+          label: 'Shared pages',
+          hint: 'Topics that appear on the same pages; thicker = more pages',
           selected: visibleKinds.contains(GraphEdgeKind.cooccurs),
           onToggle: onToggle,
         ),
@@ -1345,7 +1345,7 @@ class GraphLegend extends StatelessWidget {
           kind: GraphEdgeKind.partOf,
           color: edgeColor(GraphEdgeKind.partOf, Theme.of(context).brightness),
           label: 'Part of',
-          hint: 'A note is part of this one',
+          hint: 'A page is part of this one',
           selected: visibleKinds.contains(GraphEdgeKind.partOf),
           onToggle: onToggle,
         ),
@@ -1446,22 +1446,22 @@ String? connectionReason(
       } else if (edge.mutual && (isLinked || isLinkedBack)) {
         reasons.add('Linked both ways');
       } else {
-        if (isLinked) reasons.add('This note links to it');
-        if (isLinkedBack) reasons.add('It links to this note');
+        if (isLinked) reasons.add('This page links to it');
+        if (isLinkedBack) reasons.add('It links to this page');
       }
     } else if (edge.kind == GraphEdgeKind.citation) {
-      if (isLinked) reasons.add('Cited by this note');
-      if (isLinkedBack) reasons.add('It cites this note');
+      if (isLinked) reasons.add('Cited by this page');
+      if (isLinkedBack) reasons.add('It cites this page');
     }
     if (edge.kind == GraphEdgeKind.partOf) {
       // The edge runs child to parent.
-      if (isLinked) reasons.add('It contains this note');
-      if (isLinkedBack) reasons.add('This note contains it');
+      if (isLinked) reasons.add('It contains this page');
+      if (isLinkedBack) reasons.add('This page contains it');
       continue;
     }
     if (edge.kind == GraphEdgeKind.cooccurs) {
       if (isLinked || isLinkedBack) {
-        reasons.add('Together on ${edge.weight} notes');
+        reasons.add('Together on ${edge.weight} pages');
       }
     } else if ((isLinked || isLinkedBack) &&
         selected?.kind == GraphNodeKind.concept) {

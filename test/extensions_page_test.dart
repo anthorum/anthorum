@@ -1163,13 +1163,13 @@ void main() {
     });
     await settleUntil(
       tester,
-      () => find.textContaining('1 notes').evaluate().isNotEmpty,
+      () => find.textContaining('1 pages').evaluate().isNotEmpty,
     );
     await _waitIdle(tester, 'Remove Reference');
     expect(pickerCalled.isCompleted, isTrue);
     expect(workspace.mounts, isNotEmpty);
     expect(find.text('Reference'), findsOneWidget);
-    expect(find.textContaining('1 notes'), findsOneWidget);
+    expect(find.textContaining('1 pages'), findsOneWidget);
     expect(
       (jsonDecode(await tester.runAsync(settings.readAsString) as String)
               as List)

@@ -217,7 +217,7 @@ Future<void> _showRunSearch(WidgetTester tester, dynamic home) async {
     find.byWidgetPredicate(
       (widget) =>
           widget is TextField &&
-          widget.decoration?.hintText == 'Search notes, tasks, and attachments',
+          widget.decoration?.hintText == 'Search pages, tasks, and attachments',
     ),
     'пробежка',
   );
@@ -233,7 +233,7 @@ Future<void> _openCervejariaResult(WidgetTester tester, dynamic home) async {
     find.byWidgetPredicate(
       (widget) =>
           widget is TextField &&
-          widget.decoration?.hintText == 'Search notes, tasks, and attachments',
+          widget.decoration?.hintText == 'Search pages, tasks, and attachments',
     ),
     'cervejaria',
   );
@@ -769,7 +769,7 @@ void main() {
       return kind;
     }
 
-    expect(await kindFrom({'research'}), 'Notes');
+    expect(await kindFrom({'research'}), 'Pages');
     expect(await kindFrom({}), isNull);
     await tester.pumpWidget(const SizedBox());
   });
@@ -852,7 +852,7 @@ void main() {
           .widgetList<MenuItemButton>(find.byType(MenuItemButton))
           .toList();
       expect(items.map((item) => (item.child as Text).data), [
-        'Notes',
+        'Pages',
         if (research) 'Articles',
         'Screenshots',
         'Tasks',
@@ -1037,7 +1037,7 @@ void main() {
 
     await import();
     expect(find.text('Import 1 highlight?'), findsOneWidget);
-    expect(find.text('From 1 book, 1 new page in Notes.'), findsOneWidget);
+    expect(find.text('From 1 book, 1 new page in Pages.'), findsOneWidget);
     // Nothing is written before the answer.
     expect(storage._files.keys, isNot(contains('notes/Tides.typ')));
     await confirm();
@@ -1140,7 +1140,7 @@ void main() {
     await tester.tap(find.text('Import book or PDF'));
     await until(() => shows(find.byKey(const ValueKey('book-import-confirm'))));
     expect(find.text('Import “The Made-up Book: a test”?'), findsOneWidget);
-    expect(find.text('2 pages in Notes with 1 picture.'), findsOneWidget);
+    expect(find.text('2 pages in Pages with 1 picture.'), findsOneWidget);
     // Nothing is written before the answer.
     bool ofBook(String path) => path.contains('Made-up Book');
     expect(storage._files.keys.where(ofBook), isEmpty);
@@ -1183,7 +1183,7 @@ void main() {
     await tester.pumpAndSettle(const Duration(seconds: 5));
     await openNew();
     await tester.tap(find.text('Import book or PDF'));
-    await until(() => shows(find.textContaining('is in your notes already')));
+    await until(() => shows(find.textContaining('is in your pages already')));
     expect(storage._files.keys.where(ofBook), hasLength(4));
 
     // Copy protection and other files say so instead.
@@ -1219,7 +1219,9 @@ void main() {
     expect(find.text('New GitHub project board'), findsOneWidget);
     await tester.tapAt(const Offset(1, 1));
     await tester.pumpAndSettle();
-    await tester.tap(find.widgetWithText(FloatingActionButton, 'New board'));
+    await tester.tap(
+      find.widgetWithText(FloatingActionButton, 'New whiteboard'),
+    );
     await tester.pumpAndSettle();
     final storage = home.workspace.vault.storage as _GatedStorage;
     expect(
@@ -1296,7 +1298,7 @@ void main() {
   });
 
   for (final tab in [
-    'Notes',
+    'Pages',
     'Articles',
     'Screenshots',
     'Tasks',
@@ -1536,7 +1538,7 @@ void main() {
         (widget) =>
             widget is TextField &&
             widget.decoration?.hintText ==
-                'Search notes, tasks, and attachments',
+                'Search pages, tasks, and attachments',
       ),
       'cervejaria',
     );
@@ -1564,7 +1566,7 @@ void main() {
     );
     await tester.pumpAndSettle();
     expect(find.text('André Salino'), findsOneWidget);
-    await tester.tap(find.text('Note').last);
+    await tester.tap(find.text('Page').last);
     await tester.pumpAndSettle();
     await tester.tap(find.text('Person').last);
     await tester.pumpAndSettle();
@@ -1841,7 +1843,7 @@ void main() {
         (widget) =>
             widget is TextField &&
             widget.decoration?.hintText ==
-                'Search notes, tasks, and attachments',
+                'Search pages, tasks, and attachments',
       ),
       'пробежка',
     );
@@ -1866,7 +1868,7 @@ void main() {
         (widget) =>
             widget is TextField &&
             widget.decoration?.hintText ==
-                'Search notes, tasks, and attachments',
+                'Search pages, tasks, and attachments',
       ),
       'пробежка',
     );
@@ -1905,7 +1907,7 @@ void main() {
     final searchField = find.byWidgetPredicate(
       (widget) =>
           widget is TextField &&
-          widget.decoration?.hintText == 'Search notes, tasks, and attachments',
+          widget.decoration?.hintText == 'Search pages, tasks, and attachments',
     );
     await tester.enterText(searchField, 'cervejaria');
     await tester.pump(const Duration(milliseconds: 200));

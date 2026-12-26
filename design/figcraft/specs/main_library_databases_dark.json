@@ -27,7 +27,7 @@
    "c": [
     {
      "t": "text",
-     "v": "Notes",
+     "v": "Pages",
      "style": "titleMedium",
      "w": "hug"
     },
@@ -402,7 +402,7 @@
       {
        "t": "tile",
        "lead": "description",
-       "title": "Notes",
+       "title": "Pages",
        "sub": null,
        "trail": [
         {

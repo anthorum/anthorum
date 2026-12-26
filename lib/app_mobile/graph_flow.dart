@@ -439,7 +439,7 @@ extension _GraphFlow on _HomeScreenState {
               return Scaffold(
                 appBar: AppBar(
                   title: Text(
-                    ids.length == 1 ? '1 note' : '${ids.length} notes',
+                    ids.length == 1 ? '1 page' : '${ids.length} pages',
                   ),
                   actions: [
                     if (!library.addsInOneMenu(tab)) ?libraryAddMenu(adds),

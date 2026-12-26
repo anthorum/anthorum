@@ -10,7 +10,7 @@ You don't start from an empty page. Anthorum reads a whole Logseq graph or Obsid
 1. Make a copy of your vault folder and work with the copy. Your old app keeps its own files.
 2. In Anthorum, open Settings > Maintenance > Import vault and choose the copied folder.
 3. Wait until it finishes. A large vault can take a while.
-4. If the vault came from Logseq, run Settings > Maintenance > Clean up imported notes once. It removes empty drawers and trailing blank lines.
+4. If the vault came from Logseq, run Settings > Maintenance > Clean up imported pages once. It removes empty drawers and trailing blank lines.
 
 ## What comes over
 

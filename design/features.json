@@ -159,11 +159,11 @@
       ]
     },
     "autocomplete": {
-      "name": "Insert menus: autocomplete, Add to note, blocks",
+      "name": "Insert menus: autocomplete, Add to page, blocks",
       "group": "core",
       "where": "editor dock and popups",
       "guides": [
-        "USER_MANUAL.md#Add to note"
+        "USER_MANUAL.md#Add to page"
       ],
       "files": [
         "lib/app_mobile/magic_flow.dart",
@@ -470,7 +470,7 @@
     "recording": {
       "name": "Recording (in app, tile, assistant, shortcut)",
       "group": "core",
-      "where": "Add to note > Audio; Android tile and shortcut",
+      "where": "Add to page > Audio; Android tile and shortcut",
       "guides": [
         "USER_MANUAL.md#Record from anywhere (Android)"
       ],
@@ -572,7 +572,7 @@
     "nextcloud": {
       "name": "Nextcloud and WebDAV sync",
       "group": "core",
-      "where": "Settings > Devices and sync",
+      "where": "Settings > Sync",
       "guides": [
         "USER_MANUAL.md#Sync",
         "docs/sync-troubleshooting-android.md"
@@ -635,7 +635,7 @@
     "p2p": {
       "name": "Device-to-device sync and pairing",
       "group": "core",
-      "where": "Settings > Devices and sync",
+      "where": "Settings > Sync",
       "surfaces": [
         "settingsSync"
       ],
@@ -775,7 +775,7 @@
       "name": "Articles queue and saving links",
       "group": "extension",
       "extension": "research",
-      "where": "Library > Articles; Add to note",
+      "where": "Library > Articles; Add to page",
       "surfaces": [
         "libraryArticles"
       ],
@@ -1123,9 +1123,9 @@
     "packs": {
       "name": "Extension packs, short commands, AI setup packs",
       "group": "core",
-      "where": "Settings > Maintenance > Modules; CLI pack-*",
+      "where": "Settings > Maintenance > Extension packs; CLI pack-*",
       "surfaces": [
-        "Modules"
+        "Extension packs"
       ],
       "guides": [
         "USER_MANUAL.md#Short commands from extensions",
@@ -1433,7 +1433,7 @@
     "lock_backup": {
       "name": "Password lock and encrypted backup",
       "group": "core",
-      "where": "Settings > Devices and sync",
+      "where": "Settings > Sync",
       "guides": [
         "USER_MANUAL.md#Backup and troubleshooting",
         "docs/app-folders.md"

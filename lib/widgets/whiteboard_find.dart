@@ -16,7 +16,7 @@ List<PopupMenuEntry<String>> boardViewItems({
   required bool hasItems,
   required bool hasSelection,
 }) => [
-  const PopupMenuItem(value: 'view:find', child: Text('Find on board')),
+  const PopupMenuItem(value: 'view:find', child: Text('Find on whiteboard')),
   PopupMenuItem(
     value: 'view:fit',
     enabled: hasItems,
@@ -181,7 +181,7 @@ class _BoardFindBarState extends State<BoardFindBar> {
                       focusNode: focus,
                       autofocus: true,
                       decoration: const InputDecoration(
-                        hintText: 'Find on board',
+                        hintText: 'Find on whiteboard',
                         border: InputBorder.none,
                         isDense: true,
                       ),

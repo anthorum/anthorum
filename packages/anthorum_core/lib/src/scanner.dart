@@ -968,10 +968,10 @@ Future<VaultIndex> scanVaultStorage(
               severity: PkmsSeverity.warning,
               subject: relative,
               message:
-                  'Typst stopped responding during the scan; later notes '
+                  'Typst stopped responding during the scan; later pages '
                   'fell back to legacy parsing.',
               fix:
-                  'Repair the notes that failed to read, then rebuild the '
+                  'Repair the pages that failed to read, then rebuild the '
                   'index.',
             ),
           );
@@ -1014,7 +1014,7 @@ Future<VaultIndex> scanVaultStorage(
           code: 'metadata-query-failed',
           severity: PkmsSeverity.warning,
           subject: relative,
-          message: "A note's formatting couldn't be read.",
+          message: "A page's formatting couldn't be read.",
           fix: 'Fix the metadata header or convert it to managed metadata.',
           detail: 'Typst metadata query failed: $error',
         ),
@@ -1381,7 +1381,7 @@ PkmsProblem _fallbackProblem(String path) => PkmsProblem(
   subject: path,
   message:
       'The title and details at the top of this page could not be read fully.',
-  fix: 'Convert this note to the managed metadata header.',
+  fix: 'Convert this page to the managed metadata header.',
 );
 
 VaultIndex _buildVaultIndex(
@@ -1492,7 +1492,7 @@ VaultIndex _buildVaultIndex(
             // (unresolvedLinkTargets) to offer bulk page creation — keep the
             // `<status> link: <target>` shape.
             message: '${resolved.status.name} link: $target',
-            fix: 'Choose a unique note ID or create the missing note.',
+            fix: 'Choose a unique page ID or create the missing page.',
           ),
         );
       }

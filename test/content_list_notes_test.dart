@@ -152,7 +152,7 @@ void main() {
       tester
           .widgetList<AppSectionHeader>(find.byType(AppSectionHeader))
           .map((header) => (header.title, header.count)),
-      [('Notes', 1), ('People', 1), ('Projects', 1)],
+      [('Pages', 1), ('People', 1), ('Projects', 1)],
     );
   });
 

@@ -7,7 +7,7 @@
  "top": [
   {
    "t": "appbar",
-   "v": "Devices and sync",
+   "v": "Sync",
    "leading": "arrow_back"
   }
  ],
@@ -59,7 +59,7 @@
     {
      "t": "tile",
      "lead": "sync_outlined",
-     "title": "Sync",
+     "title": "This vault",
      "sub": "Nextcloud \u00b7 synced 2 min ago"
     },
     {
@@ -72,7 +72,7 @@
      "t": "tile",
      "lead": "share_outlined",
      "title": "Shares",
-     "sub": "Send notes to family or a class"
+     "sub": "Send pages to family or a class"
     }
    ]
   }

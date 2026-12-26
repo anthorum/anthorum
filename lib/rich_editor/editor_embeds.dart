@@ -903,7 +903,7 @@ class _ProtectedChip extends StatelessWidget {
     final radius = BorderRadius.circular(block ? kRadiusMedium : kRadiusSmall);
     return Semantics(
       button: onTap != null,
-      label: '$label, in the note',
+      label: '$label, in the page',
       child: Padding(
         padding: EdgeInsets.symmetric(
           horizontal: block ? 0 : 1,

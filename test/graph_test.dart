@@ -601,7 +601,7 @@ void main() {
     );
     expect(
       connectionReason(graph, 'concept:x', 'concept:y'),
-      'Together on 4 notes',
+      'Together on 4 pages',
     );
   });
 
@@ -1013,10 +1013,10 @@ void main() {
         GraphEdge(from: 'c', to: 'concept:x', kind: GraphEdgeKind.tag),
       ],
     );
-    expect(connectionReason(graph, 'a', 'b'), 'This note links to it');
+    expect(connectionReason(graph, 'a', 'b'), 'This page links to it');
     expect(
       connectionReason(graph, 'a', 'c'),
-      'It links to this note · Both tagged #x',
+      'It links to this page · Both tagged #x',
     );
     expect(connectionReason(graph, 'a', 'concept:x'), 'Tag #x');
     expect(connectionReason(graph, 'a', 'a'), isNull);

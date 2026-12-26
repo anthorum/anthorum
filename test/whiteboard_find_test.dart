@@ -52,7 +52,7 @@ void main() {
     await tester.pumpWidget(MaterialApp(home: Whiteboard(board: board, storage: storage, index: null)));
     await tester.tap(find.byTooltip('Find and share'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Find on board'));
+    await tester.tap(find.text('Find on whiteboard'));
     await tester.pumpAndSettle();
     await tester.enterText(find.byKey(const Key('board-find-field')), 'needle');
     await tester.pump();
@@ -116,7 +116,7 @@ void main() {
       await tester.pump();
       await tester.tap(find.byTooltip('More'));
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Find on board'));
+      await tester.tap(find.text('Find on whiteboard'));
       await tester.pumpAndSettle();
       final spec = (jsonDecode(File(
         'design/figcraft/specs/whiteboard_find_${brightness.name}.json',

@@ -366,7 +366,7 @@ extension _P2pFlow on _HomeScreenState {
     if (open) {
       _flushTyping();
       if (dirty && !await _save(syncAfter: false)) {
-        if (mounted) showSnack(context, 'Could not save the open note.');
+        if (mounted) showSnack(context, 'Could not save the open page.');
         return;
       }
       if (!mounted) return;

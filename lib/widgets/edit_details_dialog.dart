@@ -12,7 +12,10 @@ Future<String Function(String source)?> showEditDetailsDialog(
   Iterable<NoteRef> notes,
 ) async {
   final title = TextEditingController(text: note.title);
-  final kind = TextEditingController(text: note.kind);
+  // The plain kind is `note` in the file and Page on the screen.
+  final kind = TextEditingController(
+    text: note.kind == 'note' ? 'page' : note.kind,
+  );
   final details = TextEditingController(text: metadataLines(note, notes));
   final hidden = metadataNotInLines(note);
   String? unreadable;
@@ -39,7 +42,7 @@ Future<String Function(String source)?> showEditDetailsDialog(
                 controller: kind,
                 decoration: const InputDecoration(
                   labelText: 'Kind',
-                  hintText: 'note, project, person, place…',
+                  hintText: 'page, project, person, place…',
                   border: kFieldBorder,
                 ),
               ),
@@ -85,7 +88,8 @@ Future<String Function(String source)?> showEditDetailsDialog(
     ),
   );
   if (saved != true) return null;
-  final newTitle = title.text.trim(), newKind = kind.text.trim();
+  final newTitle = title.text.trim(), typed = kind.text.trim();
+  final newKind = typed.toLowerCase() == 'page' ? 'note' : typed;
   return (source) => editMetadataLines(
     source,
     note,

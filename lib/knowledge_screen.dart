@@ -662,7 +662,7 @@ class _KnowledgeScreenState extends State<KnowledgeScreen> {
   /// Library's kinds as filters over one answer: Search is Library's search,
   /// so its results narrow by the same menu (All first: dailies and pages of
   /// no kind).
-  static const _kinds = ['Notes', 'Articles', 'Screenshots', 'Tasks', 'Audio'];
+  static const _kinds = ['Pages', 'Articles', 'Screenshots', 'Tasks', 'Audio'];
   String? _kind;
 
   /// Library's row: the kind menu, and at its end Save and List/Tree. The row
@@ -674,7 +674,7 @@ class _KnowledgeScreenState extends State<KnowledgeScreen> {
       kinds: [
         for (final (kind, icon) in const [
           (null, AppIcons.library),
-          ('Notes', Icons.description_outlined),
+          ('Pages', Icons.description_outlined),
           ('Articles', Icons.article_outlined),
           ('Screenshots', AppIcons.screenshot),
           ('Tasks', Icons.checklist),
@@ -829,7 +829,7 @@ class _KnowledgeScreenState extends State<KnowledgeScreen> {
         .toSet();
     final hasTree = treeNodes.isNotEmpty;
     // Passages are notes and docs; a shelf filter other than Notes hides them.
-    final citations = _kind == null || _kind == 'Notes'
+    final citations = _kind == null || _kind == 'Pages'
         ? _citations
         : const <ChunkCitation>[];
     return ListView.builder(
@@ -910,7 +910,7 @@ class _KnowledgeScreenState extends State<KnowledgeScreen> {
                       AppSearchField(
                         controller: _searchController,
                         autofocus: true,
-                        hintText: 'Search notes, tasks, and attachments',
+                        hintText: 'Search pages, tasks, and attachments',
                         onChanged: (value) {
                           setState(() => query = value);
                           _runSearch();
@@ -1273,7 +1273,7 @@ class _KnowledgeScreenState extends State<KnowledgeScreen> {
       subtitle: Text(
         expanded
             ? group.map((problem) => problem.subject).join('\n')
-            : '${group.length} notes · ${group.take(2).map((problem) => problem.subject).join(', ')}…',
+            : '${group.length} pages · ${group.take(2).map((problem) => problem.subject).join(', ')}…',
       ),
       trailing: Row(
         mainAxisSize: MainAxisSize.min,

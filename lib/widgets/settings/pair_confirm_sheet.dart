@@ -33,8 +33,8 @@ class PairConfirmSheet extends StatelessWidget {
 
   static String _notes(int? count) => switch (count) {
     null => '',
-    1 => ' (1 note)',
-    _ => ' ($count notes)',
+    1 => ' (1 page)',
+    _ => ' ($count pages)',
   };
 
   @override
@@ -44,22 +44,22 @@ class PairConfirmSheet extends StatelessWidget {
       title: 'Join $theirVault?',
       subtitle: switch (theirNotes) {
         null => 'On the other device',
-        1 => 'On the other device · 1 note',
-        final count => 'On the other device · $count notes',
+        1 => 'On the other device · 1 page',
+        final count => 'On the other device · $count pages',
       },
       children: [
         Text(
           myNotes == 0
-              ? 'This device\'s vault $myVault is empty. The notes of '
+              ? 'This device\'s vault $myVault is empty. The pages of '
                     '$theirVault will come here and both stay in sync.'
               : 'This device\'s vault $myVault${_notes(myNotes)} and '
-                    '$theirVault will become one: every note goes both ways.',
+                    '$theirVault will become one: every page goes both ways.',
           style: theme.textTheme.bodyMedium,
         ),
         if (mixes) ...[
           const SizedBox(height: kSpace12),
           Text(
-            '$myVault already has notes and another name. To keep them apart, '
+            '$myVault already has pages and another name. To keep them apart, '
             'cancel, make a new empty vault here and pair from it.',
             key: const ValueKey('pair-mix-warning'),
             style: theme.textTheme.bodyMedium?.copyWith(

@@ -69,13 +69,13 @@ extension _MagicFlow on _HomeScreenState {
         notes: notes,
         pendingNotes: _pagedPickerNotes(kind: kind),
         heading: heading,
-        createLabel: create ? 'Create ${kind ?? 'note'}' : null,
+        createLabel: create ? 'Create ${kind ?? 'page'}' : null,
       ),
     );
     if (chosen is NoteRef) return chosen;
     if (chosen != NotePickerSheet.createSentinel) return null;
     final title = await _askText(
-      'New ${kind ?? 'note'}',
+      'New ${kind ?? 'page'}',
       initialValue: _selectedText(),
     );
     if (title == null || title.isEmpty || vault == null) return null;
@@ -896,7 +896,7 @@ extension _MagicFlow on _HomeScreenState {
             children: [
               SegmentedButton<bool>(
                 segments: const [
-                  ButtonSegment(value: false, label: Text('In this note')),
+                  ButtonSegment(value: false, label: Text('In this page')),
                   ButtonSegment(value: true, label: Text('Data table')),
                 ],
                 selected: {dataTable},

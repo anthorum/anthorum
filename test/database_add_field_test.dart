@@ -315,7 +315,7 @@ void main() {
     );
     await tester.tap(find.text('Link to'));
     await tester.pump();
-    expect(find.text('Kind of note'), findsOneWidget);
+    expect(find.text('Kind of page'), findsOneWidget);
     expect(find.text('Several'), findsOneWidget);
     await tester.enterText(
       find.byWidgetPredicate(
@@ -324,7 +324,7 @@ void main() {
       'Organization',
     );
     final kind = find.byWidgetPredicate(
-      (w) => w is TextField && w.decoration?.labelText == 'Kind of note',
+      (w) => w is TextField && w.decoration?.labelText == 'Kind of page',
     );
     await tester.enterText(kind, 'organization');
     await tester.tap(find.text('Several'));

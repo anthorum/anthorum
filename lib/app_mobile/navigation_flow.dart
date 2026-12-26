@@ -161,7 +161,7 @@ extension _NavigationFlow on _HomeScreenState {
     final title = await showDialog<String>(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text('Rename note'),
+        title: const Text('Rename page'),
         content: TextFormField(
           initialValue: currentTitle,
           onChanged: (value) => draftTitle = value,
@@ -250,7 +250,7 @@ extension _NavigationFlow on _HomeScreenState {
       final board = storage == null ? null : await readBoard(storage, boardId);
       if (!mounted) return;
       if (board == null) {
-        showSnack(context, 'Board not found');
+        showSnack(context, 'Whiteboard not found');
       } else {
         _openBoardScreen(context, board);
       }
@@ -391,7 +391,7 @@ extension _NavigationFlow on _HomeScreenState {
       context: context,
       builder: (context) => StatefulBuilder(
         builder: (context, setDialogState) => AlertDialog(
-          title: const Text('Create note?'),
+          title: const Text('Create page?'),
           content: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
@@ -406,7 +406,7 @@ extension _NavigationFlow on _HomeScreenState {
               DropdownButton<String>(
                 value: kind,
                 items: const [
-                  DropdownMenuItem(value: 'note', child: Text('Note')),
+                  DropdownMenuItem(value: 'note', child: Text('Page')),
                   DropdownMenuItem(value: 'person', child: Text('Person')),
                 ],
                 onChanged: (value) => setDialogState(() => kind = value!),
@@ -938,7 +938,7 @@ extension _NavigationFlow on _HomeScreenState {
         children: [
           SimpleDialogOption(
             onPressed: () => Navigator.pop(context),
-            child: const Text('Blank note'),
+            child: const Text('Blank page'),
           ),
           for (final file in templates)
             SimpleDialogOption(

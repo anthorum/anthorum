@@ -130,7 +130,7 @@ class NotePickerSheet extends StatelessWidget {
     this.showDismissHint = true,
     this.subtitleFor = _idSubtitle,
     this.pendingNotes,
-    this.searchHint = 'Filter notes',
+    this.searchHint = 'Filter pages',
   });
 
   static const createSentinel = 'create';
@@ -168,7 +168,7 @@ class NotePickerSheet extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => AppSheet.body(
-    title: heading ?? 'Choose note',
+    title: heading ?? 'Choose page',
     child: _PickerList(
       notes: notes,
       heading: heading,
@@ -197,7 +197,7 @@ class _PickerList extends StatefulWidget {
     this.autofocus = false,
     this.inlineTitle = false,
     this.pendingNotes,
-    this.searchHint = 'Filter notes',
+    this.searchHint = 'Filter pages',
   });
 
   final String searchHint;

@@ -66,7 +66,7 @@ void main() {
             'name': 'voice.m4a',
             'mime': 'audio/mp4',
           },
-          'Save as audio note',
+          'Save as recording',
           Icons.audiotrack,
         ),
         (

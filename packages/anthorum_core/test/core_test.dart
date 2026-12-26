@@ -146,7 +146,7 @@ void main() {
     final problem = index.problems.singleWhere(
       (problem) => problem.code == 'metadata-query-failed',
     );
-    expect(problem.message, "A note's formatting couldn't be read.");
+    expect(problem.message, "A page's formatting couldn't be read.");
     expect(
       problem.detail,
       'Typst metadata query failed: Bad state: fixture does not compile',

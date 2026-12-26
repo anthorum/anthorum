@@ -166,11 +166,11 @@ void main() {
     const same = LiveShareFetch(LiveShareStatus.upToDate, version: 2);
     expect(
       liveShareNews('Desk', same, null, quiet: false),
-      startsWith('Could not get the notes from Desk'),
+      startsWith('Could not get the pages from Desk'),
     );
     expect(
       liveShareNews('Desk', same, ['a'], quiet: true),
-      '1 note back from Desk, in Library',
+      '1 page back from Desk, in Library',
     );
     expect(liveShareNews('Desk', same, const [], quiet: true), isNull);
   });

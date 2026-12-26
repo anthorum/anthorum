@@ -19,7 +19,7 @@ extension _ModuleFlow on _HomeScreenState {
         context,
         isScrollControlled: true,
         builder: (context) => AppSheet(
-          title: 'Modules',
+          title: 'Extension packs',
           children: [
             for (final module in modules) ...[
               AppTile(
@@ -29,7 +29,7 @@ extension _ModuleFlow on _HomeScreenState {
                     '${progress[module.id]!.done}/${progress[module.id]!.total} ${module.unit}'
                     '${progress[module.id]!.scores.isEmpty ? '' : ' · ${progress[module.id]!.scores.length} scores'}',
                 trailing: PopupMenuButton<String>(
-                  tooltip: 'Module actions',
+                  tooltip: 'Extension actions',
                   onSelected: (action) =>
                       Navigator.pop(context, (action: action, module: module)),
                   itemBuilder: (_) => [
@@ -166,7 +166,7 @@ extension _ModuleFlow on _HomeScreenState {
         );
         if (start == null || !mounted) return;
         await _withModuleProgress(
-          'Rescheduling module',
+          'Rescheduling extension',
           () => rescheduleModule(v.storage, module.id, start, oldStart),
         );
         message = 'Rescheduled ${module.name}';
@@ -181,7 +181,7 @@ extension _ModuleFlow on _HomeScreenState {
         );
         if (!confirmed || !mounted) return;
         final result = await _withModuleProgress(
-          'Removing module',
+          'Removing extension',
           () => uninstallModule(v.storage, module.id),
         );
         message =
@@ -300,7 +300,7 @@ extension _ModuleFlow on _HomeScreenState {
       if (action == null || !mounted) return;
       if (action == 'uninstall') {
         final result = await _withModuleProgress(
-          'Removing module',
+          'Removing extension',
           () => uninstallModule(v.storage, pack.id),
         );
         if (mounted) {
@@ -328,7 +328,7 @@ extension _ModuleFlow on _HomeScreenState {
       title: '${pack.name} ${pack.version}',
       message: [
         if (notes > 0)
-          '$notes ${notes == 1 ? 'note' : 'notes'}, '
+          '$notes ${notes == 1 ? 'page' : 'pages'}, '
               '${size < 1e5 ? 'under 0.1' : (size / 1e6).toStringAsFixed(1)} '
               'MB.',
         if (pack.aiSettings != null)
@@ -354,7 +354,7 @@ extension _ModuleFlow on _HomeScreenState {
     String message;
     try {
       final result = await _withModuleProgress(
-        'Installing module',
+        'Installing extension',
         () => installModule(v.storage, pack, start, github: github),
       );
       workspace.moduleUpdates.remove(pack.id);

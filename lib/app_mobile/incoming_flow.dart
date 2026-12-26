@@ -57,7 +57,7 @@ extension _IncomingFlow on _HomeScreenState {
       return false;
     }
     if (accept && !await writeAudioProposal(workspace, proposal, sourceNote)) {
-      if (mounted) showSnack(context, 'Could not update that note.');
+      if (mounted) showSnack(context, 'Could not update that page.');
       return false;
     }
     await _appendIncomingDecision(

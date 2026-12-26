@@ -105,7 +105,7 @@ Future<bool> confirmDeleteVault(BuildContext context, String name) =>
       context,
       title: 'Delete vault and files?',
       message:
-          'This permanently deletes all notes, pages, assets, metadata, and '
+          'This permanently deletes all pages, assets, metadata, and '
           'sync state in $name. There is no recovery.',
       confirmLabel: 'Delete permanently',
       destructive: true,
@@ -136,7 +136,7 @@ Future<bool> confirmRemoveShareDevice(BuildContext context, String name) =>
       context,
       title: 'Remove $name?',
       message:
-          'It gets no more updates and can send nothing. Notes it already '
+          'It gets no more updates and can send nothing. Pages it already '
           'has stay there. To add it again, make a new code.',
       confirmLabel: 'Remove',
       destructive: true,

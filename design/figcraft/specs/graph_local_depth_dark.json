@@ -210,7 +210,7 @@
               },
               {
                 "t": "text",
-                "v": "How far from the open note the map reaches.",
+                "v": "How far from the open page the map reaches.",
                 "style": "bodySmall",
                 "color": "onSurfaceVariant"
               },

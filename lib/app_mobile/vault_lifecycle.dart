@@ -256,7 +256,7 @@ extension _VaultLifecycle on _HomeScreenState {
         return (way: choice.way, home: null, existing: null);
       }
       final picked = await FilePicker.getDirectoryPath(
-        dialogTitle: 'Choose the folder with your notes',
+        dialogTitle: 'Choose the folder with your pages',
       );
       if (picked == null) continue;
       switch (await findNotesFolder(picked)) {
@@ -276,9 +276,9 @@ extension _VaultLifecycle on _HomeScreenState {
           await showDialog<void>(
             context: context,
             builder: (context) => AlertDialog(
-              title: const Text('No Anthorum notes here'),
+              title: const Text('No Anthorum pages here'),
               content: Text(
-                'Anthorum found no notes of its own in $picked. '
+                'Anthorum found no pages of its own in $picked. '
                 'Nothing was changed.',
               ),
               actions: [
@@ -729,7 +729,7 @@ extension _VaultLifecycle on _HomeScreenState {
           ? 'This folder has a malformed or unsupported Anthorum vault marker.'
           : allowEmpty
           ? 'This folder contains other files. Choose an empty folder or an existing Anthorum vault.'
-          : 'This folder holds no Anthorum notes. Choose the folder they are in.';
+          : 'This folder holds no Anthorum pages. Choose the folder they are in.';
       if (!await chooseAgain(message)) return null;
     }
     return null;
@@ -738,10 +738,10 @@ extension _VaultLifecycle on _HomeScreenState {
   Future<AndroidTreeSelection?> _requestAndroidVaultAccess() async {
     final allowed = await showConfirmDialog(
       context,
-      title: 'Choose the folder for your notes',
+      title: 'Choose the folder for your pages',
       message:
           'Android opens its folder picker next. Go to the folder with your '
-          'notes, often inside your sync app\'s folder, then tap '
+          'pages, often inside your sync app\'s folder, then tap '
           '“Use this folder”. Anthorum sees only that folder.',
       confirmLabel: 'Choose folder',
       barrierDismissible: false,

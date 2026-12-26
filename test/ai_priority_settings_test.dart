@@ -84,7 +84,7 @@ void main() {
     expect(find.text('Sends your text off-device'), findsNWidgets(2));
     expect(
       find.text(
-        'Note text leaves this device when an earlier connection fails',
+        'Page text leaves this device when an earlier connection fails',
       ),
       findsNWidgets(2),
     );
@@ -113,7 +113,7 @@ void main() {
     expect(find.text('blank'), findsOneWidget);
     expect(
       find.text(
-        'Note text leaves this device when an earlier connection fails',
+        'Page text leaves this device when an earlier connection fails',
       ),
       findsOneWidget,
     );

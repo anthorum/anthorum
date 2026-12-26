@@ -68,13 +68,13 @@ Future<void> runBulkRewrite(
     return;
   }
 
-  final count = '${pending.length} note${pending.length == 1 ? '' : 's'}';
+  final count = '${pending.length} page${pending.length == 1 ? '' : 's'}';
   final confirmed = await showConfirmDialog(
     context,
     title: title,
     message:
         'This rewrites $count and cannot be undone from inside Anthorum.\n\n'
-        'A copy of each note as it is now will be written to '
+        'A copy of each page as it is now will be written to '
         '.anthorum/undo/ first.',
     confirmLabel: confirmLabel,
     destructive: true,
@@ -85,7 +85,7 @@ Future<void> runBulkRewrite(
   // Persist it before taking the undo snapshot, so the backup and the
   // subsequent mutateNote both start from the latest user-visible source.
   if (pending.contains(workspace.note) && workspace.dirty && !await save()) {
-    if (context.mounted) showSnack(context, 'Could not save the open note.');
+    if (context.mounted) showSnack(context, 'Could not save the open page.');
     return;
   }
 

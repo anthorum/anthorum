@@ -931,7 +931,7 @@ extension _WorkspaceSync on WorkspaceController {
       final saved = await save(syncAfter: false);
       if (!_owns(opened, generation)) return false;
       if (!saved || dirty) {
-        syncError = 'Save the open note before resolving this conflict.';
+        syncError = 'Save the open page before resolving this conflict.';
         status = 'Needs attention';
         notifyListeners();
         return false;

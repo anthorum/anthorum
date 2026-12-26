@@ -439,7 +439,7 @@ void main() {
           'ai': ['ai', 'llm', 'agents', 'rag', 'ollama', 'extra'],
         },
       ),
-      'Merge graph topics · llm, agents, rag, ollama +1',
+      'Merge groups · llm, agents, rag, ollama +1',
     );
     expect(
       clusterChangeSubtitle(
@@ -452,7 +452,7 @@ void main() {
           'thesis': ['thesis'],
         },
       ),
-      'Merge graph topics',
+      'Merge groups',
     );
   });
 

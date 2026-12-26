@@ -24,7 +24,7 @@
     {
      "t": "switchrow",
      "lead": "healing",
-     "title": "Repair notes automatically",
+     "title": "Repair pages automatically",
      "sub": "Only sure fixes. Each can be undone in Incoming",
      "on": true
     },
@@ -38,7 +38,7 @@
      "t": "tile",
      "lead": "smartphone",
      "title": "Use this phone instead",
-     "sub": "A phone does only the checks that read one note at a time"
+     "sub": "A phone does only the checks that read one page at a time"
     },
     {
      "t": "tile",

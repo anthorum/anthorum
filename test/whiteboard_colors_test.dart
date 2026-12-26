@@ -219,7 +219,7 @@ void main() {
     await settleUntil(tester, () => state.fileExists == true);
     await loaded(tester);
     await dropletOn(tester);
-    expect(find.text('Tap the board to pick a colour'), findsOneWidget);
+    expect(find.text('Tap the whiteboard to pick a colour'), findsOneWidget);
 
     // The pixels are read from what is drawn: nothing is replaced here.
     await pick(tester, state, tester.getCenter(find.byType(Image)));

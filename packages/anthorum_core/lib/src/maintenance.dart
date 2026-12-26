@@ -822,7 +822,7 @@ class VaultMaintenance {
           severity: PkmsSeverity.warning,
           subject: AnthorumVaultPaths.index,
           message:
-              'The last scan found far fewer notes than before, so the saved index was kept.',
+              'The last scan found far fewer pages than before, so the saved index was kept.',
           fix:
               'Check that the vault folder is fully synced and mounted; a deliberate mass delete is accepted by a forced rebuild.',
         ),

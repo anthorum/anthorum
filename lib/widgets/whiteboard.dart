@@ -55,7 +55,8 @@ Future<bool> confirmLeavingUnsavedBoard(BuildContext context) =>
     showConfirmDialog(
       context,
       title: 'Leave without saving?',
-      message: 'The board could not be saved. Your last change will be lost.',
+      message:
+          'The whiteboard could not be saved. Your last change will be lost.',
       cancelLabel: 'Stay',
       confirmLabel: 'Leave without saving',
       destructive: true,
@@ -931,7 +932,7 @@ class _WhiteboardState extends State<Whiteboard>
               transform.addListener(viewportChanged);
               showSnack(
                 context,
-                'Board changed on another device - your version saved as a copy',
+                'Whiteboard changed on another device - your version saved as a copy',
               );
             }
             return;
@@ -944,7 +945,7 @@ class _WhiteboardState extends State<Whiteboard>
           if (mounted) {
             showError(
               ScaffoldMessenger.of(context),
-              'save the board',
+              'save the whiteboard',
               error,
               stack: stack,
               retry: () {
@@ -1087,7 +1088,7 @@ class _WhiteboardState extends State<Whiteboard>
         subject: board.title,
       );
     } catch (error, stack) {
-      showError(messenger, 'print the board', error, stack: stack);
+      showError(messenger, 'print the whiteboard', error, stack: stack);
     }
   }
 
@@ -1308,7 +1309,7 @@ class _WhiteboardState extends State<Whiteboard>
   /// text or links. True (and says so) on a family tree.
   bool familyTakesNone() {
     if (family == null) return false;
-    showSnack(context, 'A family tree takes no pictures or notes.');
+    showSnack(context, 'A family tree takes no pictures or pages.');
     return true;
   }
 
@@ -2801,7 +2802,7 @@ class BoardPrintSheet extends StatelessWidget {
   const BoardPrintSheet({super.key});
 
   static const layouts = <(String?, String, String)>[
-    ('a4', 'One page, A4', 'The whole board on one sheet'),
+    ('a4', 'One page, A4', 'The whole whiteboard on one sheet'),
     ('a3', 'One page, A3', 'Larger text when printed on A3'),
     ('poster', 'One page, full size', 'Poster: zoom in, or scale to any paper'),
     (null, 'Readable pages', 'A4 pages at a readable text size'),

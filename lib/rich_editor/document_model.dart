@@ -6,7 +6,7 @@ const _object = '\uFFFC';
 /// reused by both the Magic bottom-sheet menu (`app_mobile.dart`) and the
 /// inline "/" command palette.
 const Map<MagicAction, (IconData, String)> kMagicActionDisplay = {
-  MagicAction.noteLink: (AppIcons.link, 'Note link'),
+  MagicAction.noteLink: (AppIcons.link, 'Page link'),
   MagicAction.mention: (Icons.alternate_email, 'Mention'),
   MagicAction.tag: (Icons.tag, 'Tag'),
   MagicAction.task: (Icons.task_alt, 'Task'),
