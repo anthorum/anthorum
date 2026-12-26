@@ -4323,21 +4323,21 @@ This is the one list of planned work. Every planned task is on it, under its goa
 #tylog.task(
   id: "FAST.64",
   text: "Planted faults show what the tests miss: a script changes one line at a time in the code that writes,...",
-  status: "todo",
+  status: "done",
   tags: ("g11",),
 )
 
 #tylog.task(
   id: "FAST.65",
   text: "One shared list of difficult names (long Cyrillic names, over 100 bytes, й in both forms, only capitals...",
-  status: "todo",
+  status: "done",
   tags: ("g11",),
 )
 
 #tylog.task(
   id: "FAST.66",
   text: "Random sync runs with a seed, as Dropbox tests its sync: two or three made-up devices edit, rename,...",
-  status: "todo",
+  status: "done",
   tags: ("g11",),
 )
 
@@ -4351,6 +4351,13 @@ This is the one list of planned work. Every planned task is on it, under its goa
 #tylog.task(
   id: "FAST.68",
   text: "The saved FigCraft file is rebuilt before each release: 24 frames wait again half a day after a full rebuild",
+  status: "todo",
+  tags: ("g11",),
+)
+
+#tylog.task(
+  id: "FAST.69",
+  text: "One helper for a bad moment, used on every place that saves, through the page: a write that is refused,...",
   status: "todo",
   tags: ("g11",),
 )

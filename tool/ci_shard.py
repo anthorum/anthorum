@@ -16,6 +16,7 @@ from pathlib import Path
 SLOW = {
     "publish_15k_test.dart": 60,
     "nextcloud_state_test.dart": 20,
+    "random_devices_test.dart": 25,
     "nextcloud_transfer_test.dart": 15,
     "enrich_flow_test.dart": 31,
     "downloaded_cli_test.dart": 30,
