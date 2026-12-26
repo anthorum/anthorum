@@ -120,7 +120,10 @@ Future<bool> adoptLegacyVaultState(VaultStorage storage) async {
   }
 }
 
+/// What [storage] holds. Throws [NewerVaultFormat] for a vault that a newer
+/// version converted, before anything is changed.
 Future<VaultStorageInspection> inspectVaultStorage(VaultStorage storage) async {
+  await storage.checkVaultFormat(fresh: true);
   await adoptLegacyVaultState(storage);
   final entries = (await storage.list())
       .where((entry) => entry.path.split('/').last != '.DS_Store')
@@ -350,7 +353,10 @@ Future<void> writeNoMedia(VaultStorage storage) async {
 /// moved into a synced folder later, and a stray exclude file in a folder no
 /// client watches is inert. It does not remove what has already been uploaded —
 /// that is a deliberate deletion, not something to do behind the user's back.
-Future<void> writeSyncExcludes(VaultStorage storage) async {
+///
+/// Returns why the list could not be written, or null: the vault still opens
+/// without it, but the caller should say so somewhere.
+Future<Object?> writeSyncExcludes(VaultStorage storage) async {
   const path = '.sync-exclude.lst';
   const contents = '''
 # Written by Anthorum. Device-local caches — rebuildable, and large.
@@ -374,12 +380,12 @@ _index
         final end = existing.endsWith('\n') ? '' : '\n';
         await storage.writeText(path, '$existing$end$vaultStateDir\n');
       }
-      return;
+      return null;
     }
     await storage.writeText(path, contents);
-  } catch (_) {
-    // A read-only or restricted vault still opens; this is a hardening step,
-    // not a precondition.
+    return null;
+  } catch (error) {
+    return error;
   }
 }
 

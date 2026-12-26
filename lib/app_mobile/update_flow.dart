@@ -64,85 +64,61 @@ extension _UpdateFlow on _HomeScreenState {
   /// Android: downloads and checks the APK behind a progress dialog, then the
   /// system asks to install it (Android never installs silently).
   Future<void> _installAndroidUpdate(updater.UpdateInfo update) async {
-    final progress = ValueNotifier<double>(0);
     if (!mounted) return;
-    unawaited(
-      showDialog<void>(
-        context: context,
-        barrierDismissible: false,
-        builder: (_) => AlertDialog(
-          title: const Text('Downloading update…'),
-          content: ValueListenableBuilder<double>(
-            valueListenable: progress,
-            builder: (_, value, _) =>
-                LinearProgressIndicator(value: value == 0 ? null : value),
-          ),
-        ),
-      ),
-    );
-    String? failure;
+    final messenger = ScaffoldMessenger.of(context);
     try {
-      await apk_updater.downloadAndInstallApk(
-        update,
-        directory: await getTemporaryDirectory(),
-        onProgress: (p) => progress.value = p,
+      await withProgress(
+        context,
+        'Downloading update…',
+        (progress) async => apk_updater.downloadAndInstallApk(
+          update,
+          directory: await getTemporaryDirectory(),
+          onProgress: (p) => progress.say('', done: p),
+        ),
       );
     } on apk_updater.ApkRejected catch (error) {
-      failure = error.toString();
+      if (mounted) showSnack(context, error.toString());
     } on updater.UpdateNotVerified {
-      failure = 'Update failed its checksum and was deleted';
-    } on Exception {
-      failure = "Couldn't download the update";
-    } finally {
-      if (mounted) Navigator.of(context, rootNavigator: true).pop();
-      progress.dispose();
+      if (mounted) showSnack(context, _updateDamaged);
+    } on Exception catch (error, stack) {
+      showError(messenger, 'download the update', error, stack: stack);
     }
-    if (failure != null && mounted) showSnack(context, failure);
   }
 
   /// Downloads and applies [update] behind a progress dialog. On success the app
   /// quits and relaunches itself; on a non-writable location it falls back to
   /// opening the release page for a manual install.
   Future<void> _applyUpdate(updater.UpdateInfo update) async {
-    final progress = ValueNotifier<double>(0);
     if (!mounted) return;
-    unawaited(
-      showDialog<void>(
-        context: context,
-        barrierDismissible: false,
-        builder: (_) => AlertDialog(
-          title: const Text('Updating…'),
-          content: ValueListenableBuilder<double>(
-            valueListenable: progress,
-            builder: (_, value, _) =>
-                LinearProgressIndicator(value: value == 0 ? null : value),
-          ),
-        ),
-      ),
-    );
+    final messenger = ScaffoldMessenger.of(context);
     try {
       // On success this never returns — the process exits and relaunches.
-      await updater.downloadAndApply(
-        update,
-        onProgress: (p) => progress.value = p,
+      await withProgress(
+        context,
+        'Updating…',
+        (progress) => updater.downloadAndApply(
+          update,
+          onProgress: (p) => progress.say('', done: p),
+        ),
       );
+    } on updater.UpdateNotVerified {
+      // Not the release page: the same download would come from there.
+      if (mounted) showSnack(context, _updateDamaged);
     } on updater.UpdateNotWritable {
       if (mounted) {
-        Navigator.of(context, rootNavigator: true).pop();
         showSnack(
           context,
           "Can't replace the app here — opening the release page",
         );
-        _openUrl(update.htmlUrl);
       }
-    } on Exception {
-      if (mounted) {
-        Navigator.of(context, rootNavigator: true).pop();
-        showSnack(context, 'Update failed — opening the release page');
-        _openUrl(update.htmlUrl);
-      }
-    } finally {
-      progress.dispose();
+      _openUrl(update.htmlUrl);
+    } on Exception catch (error, stack) {
+      showError(messenger, 'update the app', error, stack: stack);
+      _openUrl(update.htmlUrl);
     }
   }
 }
+
+const _updateDamaged =
+    'The download did not match the published release and was deleted. '
+    'Nothing was changed. Try again later.';

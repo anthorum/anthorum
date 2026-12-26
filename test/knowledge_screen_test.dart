@@ -6,7 +6,7 @@ import 'package:anthorum/retrieval/hybrid_search.dart';
 import 'package:anthorum/retrieval/cosine_search.dart';
 import 'package:anthorum_core/models.dart';
 import 'package:anthorum_core/search_index.dart';
-import 'package:anthorum/widgets/date_format.dart';
+import 'package:anthorum/date_format.dart';
 import 'package:anthorum/saved_searches.dart';
 import 'package:anthorum/widgets/entity_tree.dart';
 import 'package:anthorum/widgets/ds/ds.dart';
@@ -423,7 +423,7 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    for (final label in ['Note', 'Article', 'Task', 'Entity']) {
+    for (final label in ['Note', 'Article', 'Task', 'Item']) {
       expect(find.text(label), findsOneWidget);
     }
     for (final kind in ['note', 'article', 'task', 'custom_kind']) {

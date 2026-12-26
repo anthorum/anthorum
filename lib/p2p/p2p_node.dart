@@ -6,6 +6,8 @@ import 'dart:math';
 import 'package:flutter/services.dart';
 import 'package:typst_flutter/typst_flutter.dart' as native;
 
+import '../diagnostics/app_log.dart';
+import '../error_text.dart';
 import '../secure_storage.dart';
 import 'vault_dav_server.dart';
 
@@ -47,12 +49,13 @@ class P2pNode {
   /// The vault each open pairing code is for.
   final _codeOwners = <String, P2pVaultHost>{};
 
+  static const notInBuild = 'This version cannot connect devices directly.';
+
   /// Why P2P is off on this device, or null while it runs.
   String? unavailable;
 
   String? get nodeId => _nodeId;
   bool get running => _nodeId != null;
-  Iterable<String> get vaultIds => _hosts.keys;
 
   /// Adds [host] and starts the node if it is the first. Returns the node id,
   /// or null when P2P cannot run ([unavailable] says why).
@@ -126,7 +129,7 @@ class P2pNode {
           'org.anthorum.app/share',
         ).invokeMethod<bool>('initP2p');
         if (ready != true) {
-          unavailable = 'P2P is not included in this build';
+          unavailable = notInBuild;
           return;
         }
         try {
@@ -143,8 +146,8 @@ class P2pNode {
         } catch (_) {}
       }
       final front = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
-      front.listen((request) => unawaited(_route(request)));
       _front = front;
+      front.listen((request) => unawaited(_route(request)));
       _nodeId = await native.p2pStart(
         await _nodeKey(),
         front.port,
@@ -155,18 +158,27 @@ class P2pNode {
         if (owner != null) unawaited(owner.paired(peer));
       });
       unavailable = null;
-    } on native.PeerError catch (error) {
+    } on Object catch (error, stack) {
+      // Any fault, not only the node's own (the keystore, no free port): half
+      // started, it would count as running and answer nobody.
       await _front?.close(force: true);
       _front = null;
       _nodeId = null;
-      unavailable = error.kind == native.PeerErrorKind.notEnabled
-          ? 'P2P is not included in this build'
-          : error.message;
+      if (error is native.PeerError) {
+        unavailable = error.kind == native.PeerErrorKind.notEnabled
+            ? notInBuild
+            : error.message;
+      } else {
+        unawaited(AppLog.instance?.record('p2p-start', error, stack));
+        unavailable = errorText(error, doing: 'start direct device sync');
+      }
     }
   }
 
   Future<void> _stop() async {
-    await _pairedEvents?.cancel();
+    // Not awaited: the native stream ends only when the node does, below, so
+    // waiting for it here never came back and P2P stayed stuck.
+    unawaited(_pairedEvents?.cancel());
     _pairedEvents = null;
     for (final peer in _openPorts.keys.toList()) {
       await native.p2pClosePeerPort(peer);
@@ -187,8 +199,9 @@ class P2pNode {
       await request.drain<void>();
       response.statusCode = HttpStatus.unauthorized;
       response.headers.set('WWW-Authenticate', 'Basic realm="Anthorum"');
-    } finally {
       await response.close();
+    } on IOException {
+      // The caller hung up before its answer.
     }
   }
 

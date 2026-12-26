@@ -1,5 +1,5 @@
-import 'diagram/board_source.dart' show typstStringLiteral;
 import 'scanner.dart';
+import 'values.dart' show typstLineString;
 
 /// A repeating task as a habit: every day it was done, from its `completed`
 /// list. Nothing else is stored, so a tick anywhere in the app counts.
@@ -166,9 +166,9 @@ String _habitTypst(Habit habit, DateTime today) {
     marks.write(habit.days.contains(day) ? '1' : '0');
   }
   return '#block(width: 100%, breakable: false, above: 1em, below: 1em, {\n'
-      '  strong(${typstStringLiteral(habit.text)})\n'
+      '  strong(${typstLineString(habit.text)})\n'
       '  h(1fr)\n'
-      '  text(size: 0.8em, ${typstStringLiteral(habitSummary(habit, today))})\n'
+      '  text(size: 0.8em, ${typstLineString(habitSummary(habit, today))})\n'
       '  layout(size => {\n'
       '    let step = calc.min(size.width / $habitWeeks, 12pt)\n'
       '    block(width: 100%, height: 7 * step, above: 0.5em, {\n'

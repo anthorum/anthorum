@@ -12,7 +12,6 @@ import 'annotation_migration.dart';
 import 'pdf_extraction.dart';
 import 'pdf_reader_store.dart';
 import 'pdf_text_view.dart';
-import '../widgets/banner.dart';
 import '../widgets/snack.dart';
 import '../widgets/constants.dart';
 import '../widgets/ds/app_empty_state.dart';
@@ -25,9 +24,6 @@ class PdfReaderScreen extends StatefulWidget {
     required this.bytes,
     required this.path,
     required this.database,
-    this.initialSourceVersionId,
-    this.initialStartOffset,
-    this.initialEndOffset,
     this.passages = const [],
     this.passageIdStem,
     this.onSavePassage,
@@ -41,9 +37,6 @@ class PdfReaderScreen extends StatefulWidget {
   final Uint8List bytes;
   final String path;
   final AnthorumDatabase? database;
-  final String? initialSourceVersionId;
-  final int? initialStartOffset;
-  final int? initialEndOffset;
   final List<Passage> passages;
   final String? passageIdStem;
   final Future<bool> Function(Passage)? onSavePassage;
@@ -123,11 +116,7 @@ class _PdfReaderScreenState extends State<PdfReaderScreen> {
       }
       if (!mounted) return;
       final extraction = widget.database == null
-          ? versionPdfText(
-              sourceVersionId: '',
-              bytes: widget.bytes,
-              pageTexts: pages,
-            )
+          ? await readPdfText(bytes: widget.bytes, pageTexts: pages)
           : await persistPdfReaderExtraction(
               database: widget.database!,
               path: widget.path,
@@ -142,12 +131,11 @@ class _PdfReaderScreenState extends State<PdfReaderScreen> {
       }
       if (mounted) {
         setState(() {
-          _status = extraction.status == PdfExtractionStatus.unsupported
-              ? 'No selectable text. You can still read this PDF.'
-              : null;
+          _status = extraction.status == PdfExtractionStatus.extracted
+              ? null
+              : 'No selectable text. You can still read this PDF.';
         });
       }
-      await _openInitialCitation(extraction);
       final initialPassage = widget.initialPassage;
       if (initialPassage != null) {
         final target = anchorPassage(
@@ -203,42 +191,6 @@ class _PdfReaderScreenState extends State<PdfReaderScreen> {
       _passwordRequired = false;
       _viewerGeneration++;
     });
-  }
-
-  Future<void> _openInitialCitation(PdfExtraction extraction) async {
-    final versionId = widget.initialSourceVersionId;
-    final start = widget.initialStartOffset;
-    final end = widget.initialEndOffset;
-    if (versionId == null || start == null || end == null) return;
-    if (versionId != extraction.sourceVersionId) {
-      if (mounted) setState(() => _status = 'This citation is out of date.');
-      return;
-    }
-    final range = pdfPageRangeForOffset(extraction, start, end);
-    if (range == null || range.end <= range.start) {
-      if (mounted) setState(() => _status = 'This citation cannot be opened.');
-      return;
-    }
-    final document = _document;
-    if (document == null ||
-        range.page < 0 ||
-        range.page >= document.pages.length) {
-      return;
-    }
-    try {
-      final pageText = await document.pages[range.page].loadStructuredText();
-      if (!mounted || range.end > pageText.fullText.length) return;
-      await _controller.goToPage(pageNumber: range.page + 1);
-      if (!mounted) return;
-      await _controller.textSelectionDelegate.setTextSelectionPointRange(
-        PdfTextSelectionRange.fromPoints(
-          PdfTextSelectionPoint(pageText, range.start),
-          PdfTextSelectionPoint(pageText, range.end - 1),
-        ),
-      );
-    } catch (_) {
-      if (mounted) setState(() => _status = 'This citation cannot be opened.');
-    }
   }
 
   Future<List<AnnotationData>> _refreshAnnotations() async {
@@ -590,11 +542,7 @@ class _PdfReaderScreenState extends State<PdfReaderScreen> {
         endOffset: annotation.endOffset,
       );
     }
-    return reattachAnnotation(
-      quote: annotation.quote,
-      oldStartOffset: annotation.startOffset,
-      pages: extraction.pages,
-    );
+    return reattachAnnotation(quote: annotation.quote, pages: extraction.pages);
   }
 
   Future<void> _navigate(ReattachedAnnotation target) async {
@@ -689,9 +637,13 @@ class _PdfReaderScreenState extends State<PdfReaderScreen> {
           children: [
             const ListTile(title: Text('Highlights')),
             if (_annotations.isEmpty && _passages.isEmpty)
-              const Padding(
-                padding: EdgeInsets.all(kSpace16),
-                child: Text('Select text, then choose Save highlight.'),
+              Padding(
+                padding: const EdgeInsets.all(kSpace16),
+                child: Text(
+                  widget.database == null && widget.onSavePassage == null
+                      ? 'No highlights'
+                      : 'Select text, then choose Save highlight.',
+                ),
               ),
             Expanded(
               child: ListView(
@@ -701,10 +653,17 @@ class _PdfReaderScreenState extends State<PdfReaderScreen> {
                   for (final passage in _passages)
                     Builder(
                       builder: (context) {
-                        final target = anchorPassage(
-                          passage: passage,
-                          pages: _extraction?.pages ?? const [],
-                        );
+                        // Until the text is read, the page it was marked on.
+                        final target = switch (_extraction?.pages) {
+                          final pages? => anchorPassage(
+                            passage: passage,
+                            pages: pages,
+                          ),
+                          null => ReattachedAnnotation(
+                            status: ReattachmentStatus.exact,
+                            page: passage.page - 1,
+                          ),
+                        };
                         return ListTile(
                           title: Text(
                             passage.quote,
@@ -803,7 +762,7 @@ class _PdfReaderScreenState extends State<PdfReaderScreen> {
             child: Text(_status!),
           ),
         if (_offersConvert)
-          appBanner(
+          MaterialBanner(
             key: const ValueKey('pdf-convert-offer'),
             backgroundColor: null,
             content: const Text(
@@ -826,7 +785,7 @@ class _PdfReaderScreenState extends State<PdfReaderScreen> {
             ],
           ),
         if (_reassigningAnnotation != null)
-          appBanner(
+          MaterialBanner(
             backgroundColor: null,
             content: const Text(
               'Select replacement text, then save highlight.',

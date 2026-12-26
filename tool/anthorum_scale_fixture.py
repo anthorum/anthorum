@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Generate deterministic, synthetic TyLog+ scale fixtures."""
+"""Generate deterministic, synthetic Anthorum scale fixtures."""
 
 import argparse
 import hashlib
@@ -122,7 +122,7 @@ def generate(output_dir, nodes=DEFAULTS["nodes"], edges=DEFAULTS["edges"], chunk
 
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--output-dir", default="tylog-scale-fixture")
+    parser.add_argument("--output-dir", default="anthorum-scale-fixture")
     for name in ("nodes", "edges", "chunks", "seed"):
         parser.add_argument("--" + name, type=int, default=DEFAULTS[name])
     args = parser.parse_args(argv)

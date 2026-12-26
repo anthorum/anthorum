@@ -658,12 +658,12 @@ void main() {
       source.pendingSave = pending;
       final first = controller.commitRow(0, ['Ann', '11', 'open']);
       expect(controller.busy, isTrue);
-      expect(
-        await controller.commitRow(1, ['Bob', '3', 'done']),
-        SaveResult.failed,
-      );
+      final second = controller.commitRow(1, ['Bob', '3', 'done']);
+      expect(source.saveCalls, hasLength(1));
       pending.complete(SaveResult.saved);
       expect(await first, SaveResult.saved);
+      expect(await second, SaveResult.saved);
+      expect(source.saveCalls, hasLength(2));
       expect(controller.busy, isFalse);
     });
 

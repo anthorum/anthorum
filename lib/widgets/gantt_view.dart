@@ -1,19 +1,17 @@
 import 'dart:math' as math;
 
-import 'package:flutter/foundation.dart';
 import 'package:flutter/gestures.dart' show DragStartBehavior;
 import 'package:material_ui/material_ui.dart';
 import 'package:anthorum_core/anthorum_core.dart';
-import 'package:anthorum_core/table.dart' show TaskTree;
+import 'package:anthorum_core/table.dart';
 
 import 'board_filter.dart';
 import 'board_levels.dart';
 import 'constants.dart';
 import 'ds/app_empty_state.dart';
 import 'ds/library_toolbar.dart';
-
-/// One task's new dates, written by [GanttView.onSetDates].
-typedef GanttChange = ({TaskRef task, String? scheduled, String? due});
+import '../desktop.dart';
+import '../date_format.dart';
 
 /// Timeline zoom: how wide one day is and what the header labels.
 enum GanttZoom { week, month, quarter }
@@ -30,174 +28,6 @@ extension on GanttZoom {
     GanttZoom.quarter => 'Quarter',
   };
 }
-
-/// The calendar day of a task date (`2026-12-20` or `2026-12-20T09:00`).
-DateTime? ganttDay(String? value) {
-  if (value == null || value.length < 10) return null;
-  final day = DateTime.tryParse(value.substring(0, 10));
-  return day == null ? null : DateTime.utc(day.year, day.month, day.day);
-}
-
-/// [value] moved by [days] whole days; a time after the date is kept.
-String shiftTaskDate(String value, int days) {
-  final day = ganttDay(value)!.add(Duration(days: days));
-  return '${_ymd(day)}${value.substring(10)}';
-}
-
-String _ymd(DateTime d) =>
-    '${d.year.toString().padLeft(4, '0')}-'
-    '${d.month.toString().padLeft(2, '0')}-'
-    '${d.day.toString().padLeft(2, '0')}';
-
-const _months = [
-  'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', //
-  'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec',
-];
-
-bool _isDone(TaskRef t) => t.status == 'done' || t.status == 'cancelled';
-
-/// A task's bar: start and end day (inclusive). A task with only a due date
-/// is a milestone (start == end, [milestone] true); only a start date is one
-/// day long. With a [tree], a parent takes each date it lacks from what is
-/// below it: the first start, the last end. Dates in [moved] replace the
-/// task's own. Null when there are no dates.
-({DateTime start, DateTime end, bool milestone})? ganttSpan(
-  TaskRef t, {
-  TaskTree? tree,
-  Map<TaskRef, GanttChange> moved = const {},
-}) {
-  final now = moved[t];
-  var start = ganttDay(now == null ? t.scheduled : now.scheduled);
-  var due = ganttDay(now == null ? t.due : now.due);
-  if ((start == null || due == null) &&
-      tree != null &&
-      tree.childrenOf(t).isNotEmpty) {
-    final below = _below(t, tree, moved);
-    if (below != null) {
-      start ??= due != null && due.isBefore(below.start) ? due : below.start;
-      due ??= below.end.isBefore(start) ? start : below.end;
-      return (start: start, end: due, milestone: false);
-    }
-  }
-  if (start == null && due == null) return null;
-  if (start == null) return (start: due!, end: due, milestone: true);
-  if (due == null || due.isBefore(start)) {
-    return (start: start, end: start, milestone: false);
-  }
-  return (start: start, end: due, milestone: false);
-}
-
-/// First start and last end of the tasks under [t]; cancelled ones do not
-/// count.
-({DateTime start, DateTime end})? _below(
-  TaskRef t,
-  TaskTree tree, [
-  Map<TaskRef, GanttChange> moved = const {},
-]) {
-  DateTime? first, last;
-  for (final task in tree.descendantsOf(t)) {
-    if (task.status == 'cancelled') continue;
-    final span = ganttSpan(task, moved: moved);
-    if (span == null) continue;
-    if (first == null || span.start.isBefore(first)) first = span.start;
-    if (last == null || span.end.isAfter(last)) last = span.end;
-  }
-  return first == null ? null : (start: first, end: last!);
-}
-
-/// The date changes of moving [task] by [days] (or only its start or end,
-/// with [edge]). Moving a parent moves everything below it. Followers (tasks
-/// that list it, directly or through others, in `dependencies`) are pushed
-/// forward when the move makes them start before their predecessor ends,
-/// keeping their length; done tasks never move.
-List<GanttChange> planGanttMove(
-  TaskRef task,
-  int days,
-  List<TaskRef> all, {
-  GanttEdge edge = GanttEdge.both,
-  TaskTree? tree,
-}) {
-  final levels = tree ?? TaskTree(all);
-  final span = ganttSpan(task, tree: levels);
-  if (days == 0 || span == null) return const [];
-  final changes = <TaskRef, GanttChange>{};
-  final queue = <TaskRef>[];
-
-  /// Moves [top] and the open tasks below it, and queues whatever now ends
-  /// at another day, so that its followers are looked at.
-  void move(TaskRef top, int by) {
-    final parents = levels.ancestorsOf(top);
-    final ends = [
-      for (final parent in parents)
-        ganttSpan(parent, tree: levels, moved: changes)?.end,
-    ];
-    final push = Duration(days: by);
-    for (final t in [top, ...levels.descendantsOf(top)]) {
-      if (t != top && _isDone(t)) continue;
-      queue.add(t);
-      final own = ganttSpan(t, moved: changes);
-      if (own == null) continue;
-      changes[t] = _datesFor(t, own.start.add(push), own.end.add(push));
-    }
-    for (final (i, parent) in parents.indexed) {
-      final end = ganttSpan(parent, tree: levels, moved: changes)?.end;
-      if (end != null && end != ends[i]) queue.add(parent);
-    }
-  }
-
-  if (span.milestone || edge == GanttEdge.both) {
-    move(task, days);
-  } else {
-    final shift = Duration(days: days);
-    final start = edge == GanttEdge.start ? span.start.add(shift) : span.start;
-    final end = edge == GanttEdge.end ? span.end.add(shift) : span.end;
-    if (end.isBefore(start)) return const [];
-    changes[task] = _datesFor(task, start, end);
-    queue.addAll([task, ...levels.ancestorsOf(task)]);
-  }
-  final fixed = {
-    task,
-    if (edge == GanttEdge.both) ...levels.descendantsOf(task),
-  };
-  // Tasks that wait for each other would push for ever.
-  for (var i = 0; i < queue.length && i < all.length * 8; i++) {
-    final before = queue[i];
-    final end = ganttSpan(before, tree: levels, moved: changes)?.end;
-    if (end == null) continue;
-    for (final follower in all) {
-      if (!follower.dependencies.contains(before.id)) continue;
-      if (fixed.contains(follower) || _isDone(follower)) continue;
-      if (levels.ancestorsOf(follower).contains(before) ||
-          levels.ancestorsOf(before).contains(follower)) {
-        continue;
-      }
-      final start = ganttSpan(follower, tree: levels, moved: changes)?.start;
-      if (start == null || start.isAfter(end)) continue;
-      move(follower, end.difference(start).inDays + 1);
-    }
-  }
-  return changes.values.toList();
-}
-
-/// [task]'s dates for a bar from [start] to [end]; a time after a date is
-/// kept, a due-only task (milestone) keeps only its due date.
-GanttChange _datesFor(TaskRef task, DateTime start, DateTime end) {
-  String write(String? old, DateTime day) =>
-      '${_ymd(day)}${old != null && old.length > 10 ? old.substring(10) : ''}';
-  if (task.scheduled == null) {
-    return (task: task, scheduled: null, due: write(task.due, end));
-  }
-  final hasDue = ganttDay(task.due) != null;
-  return (
-    task: task,
-    scheduled: write(task.scheduled, start),
-    due: hasDue || end != start
-        ? write(hasDue ? task.due : null, end)
-        : task.due,
-  );
-}
-
-enum GanttEdge { both, start, end }
 
 /// A line of the chart: the header of a section, or a task at its level.
 typedef _Row = ({String? header, LevelRow? task});
@@ -274,11 +104,27 @@ class _GanttViewState extends State<GanttView> {
   GanttEdge _dragEdge = GanttEdge.both;
   double _dragDx = 0;
 
+  // Worked out once per list of tasks: a drag builds the chart at each day.
+  late TaskTree _tree;
+  late Set<String> _ids;
+
+  void _readTasks() {
+    _tree = TaskTree(widget.tasks);
+    _ids = {for (final task in widget.tasks) task.id};
+  }
+
+  @override
+  void didUpdateWidget(GanttView old) {
+    super.didUpdateWidget(old);
+    _readTasks();
+  }
+
   static String _key(TaskRef t) => '${t.notePath}#${t.id}';
 
   @override
   void initState() {
     super.initState();
+    _readTasks();
     _body.addListener(() {
       if (_head.hasClients && _head.offset != _body.offset) {
         _head.jumpTo(_body.offset);
@@ -298,16 +144,9 @@ class _GanttViewState extends State<GanttView> {
     return DateTime.utc(now.year, now.month, now.day);
   }
 
-  bool get _desktop => switch (defaultTargetPlatform) {
-    TargetPlatform.macOS ||
-    TargetPlatform.windows ||
-    TargetPlatform.linux => true,
-    _ => false,
-  };
-
   bool _late(TaskRef t) {
     final due = ganttDay(t.due);
-    return !_isDone(t) && due != null && due.isBefore(_today);
+    return !isTaskClosed(t) && due != null && due.isBefore(_today);
   }
 
   /// First Monday on or before the earliest date (or a week before today),
@@ -338,7 +177,7 @@ class _GanttViewState extends State<GanttView> {
         final kept = widget.shown ?? all;
         final shown = _lateOnly ? kept.where(_late).toList() : kept;
         final dated = shown.where((t) => ganttSpan(t) != null).toList();
-        final tree = TaskTree(all);
+        final tree = _tree;
         // A chosen grouping replaces the levels.
         final levels = tree.hasLevels && widget.groups == null;
         // Under a parent, a task without dates has a row of its own.
@@ -346,7 +185,7 @@ class _GanttViewState extends State<GanttView> {
             .where(
               (t) =>
                   ganttSpan(t) == null &&
-                  !_isDone(t) &&
+                  !isTaskClosed(t) &&
                   !(levels &&
                       (tree.parentOf(t) != null ||
                           tree.childrenOf(t).isNotEmpty)),
@@ -498,8 +337,8 @@ class _GanttViewState extends State<GanttView> {
             widget.onSetDates([
               (
                 task: details.data,
-                scheduled: _ymd(day),
-                due: _ymd(day.add(const Duration(days: 2))),
+                scheduled: ganttDate(day),
+                due: ganttDate(day.add(const Duration(days: 2))),
               ),
             ]);
           },
@@ -773,7 +612,7 @@ class _GanttViewState extends State<GanttView> {
       color: Colors.transparent,
       child: Chip(label: Text(t.text)),
     );
-    return _desktop
+    return isDesktopTarget()
         ? Draggable<TaskRef>(data: t, feedback: feedback, child: chip)
         : LongPressDraggable<TaskRef>(data: t, feedback: feedback, child: chip);
   }
@@ -797,7 +636,7 @@ class _GanttViewState extends State<GanttView> {
     final dragging =
         _dragId == _key(t) ||
         (_dragEdge == GanttEdge.both &&
-            !_isDone(t) &&
+            !isTaskClosed(t) &&
             _dragId != null &&
             tree.ancestorsOf(t).any((parent) => _key(parent) == _dragId));
     if (span == null) {
@@ -827,7 +666,7 @@ class _GanttViewState extends State<GanttView> {
           barW = math.max(dayW, barW + shift * dayW);
       }
     }
-    final done = _isDone(t);
+    final done = isTaskClosed(t);
     final doing = taskColumn(t) == 'doing';
     final bg = done
         ? scheme.surfaceContainerHighest
@@ -839,7 +678,7 @@ class _GanttViewState extends State<GanttView> {
         : doing
         ? scheme.onPrimary
         : scheme.onSurface;
-    final waits = t.dependencies.any((d) => all.any((o) => o.id == d));
+    final waits = t.dependencies.any(_ids.contains);
     // On a phone there is no name column, so the name sits in or after the bar.
     final labelInside = barW >= 96;
 
@@ -850,7 +689,13 @@ class _GanttViewState extends State<GanttView> {
         _dragEdge = edge;
         _dragDx = 0;
       });
-      void update(double dx) => setState(() => _dragDx += dx);
+      // Bars go by whole days: the steps between them change nothing.
+      void update(double dx) {
+        final before = (_dragDx / dayW).round();
+        _dragDx += dx;
+        if ((_dragDx / dayW).round() != before) setState(() {});
+      }
+
       void end() {
         final days = (_dragDx / dayW).round();
         setState(() => _dragId = null);
@@ -859,7 +704,7 @@ class _GanttViewState extends State<GanttView> {
       }
 
       void cancel() => setState(() => _dragId = null);
-      if (_desktop) {
+      if (isDesktopTarget()) {
         return GestureDetector(
           behavior: HitTestBehavior.opaque,
           // Counts the whole distance, slop included, so a bar lands where
@@ -899,7 +744,7 @@ class _GanttViewState extends State<GanttView> {
     );
 
     if (below) {
-      final last = _below(t, tree)?.end;
+      final last = ganttBelow(t, tree)?.end;
       final late = !done && last != null && last.isAfter(span.end)
           ? last.difference(span.end).inDays
           : 0;
@@ -929,7 +774,7 @@ class _GanttViewState extends State<GanttView> {
               child: Semantics(
                 button: true,
                 label:
-                    '${t.text}, ${_ymd(span.start)} to ${_ymd(span.end)}'
+                    '${t.text}, ${ganttDate(span.start)} to ${ganttDate(span.end)}'
                     '${late > 0 ? ', a task below ends later' : ''}',
                 child: gesture(
                   edge: GanttEdge.both,
@@ -1074,7 +919,8 @@ class _GanttViewState extends State<GanttView> {
             top: kSpace8,
             child: Semantics(
               button: true,
-              label: '${t.text}, ${_ymd(span.start)} to ${_ymd(span.end)}',
+              label:
+                  '${t.text}, ${ganttDate(span.start)} to ${ganttDate(span.end)}',
               child: gesture(
                 edge: GanttEdge.both,
                 child: InkWell(
@@ -1208,7 +1054,7 @@ class _RowName extends StatelessWidget {
       maxLines: 1,
       overflow: TextOverflow.ellipsis,
       style: style?.copyWith(
-        color: row.found && !_isDone(task)
+        color: row.found && !isTaskClosed(task)
             ? scheme.onSurface
             : scheme.onSurfaceVariant,
       ),
@@ -1295,11 +1141,11 @@ class _DateHeader extends StatelessWidget {
           label = '${day.day}';
         case GanttZoom.month:
           span = math.min(7, days - i);
-          label = '${day.day} ${_months[day.month - 1]}';
+          label = dayMonth(day);
         case GanttZoom.quarter:
           final next = DateTime.utc(day.year, day.month + 1);
           span = math.min(next.difference(day).inDays, days - i);
-          label = _months[day.month - 1];
+          label = monthName(day.month, short: true);
       }
       final isToday = zoom == GanttZoom.week && day == today;
       final weekend = zoom == GanttZoom.week && day.weekday >= 6;

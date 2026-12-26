@@ -5,8 +5,9 @@ import '../nextcloud_sync/conflict_choice.dart';
 import '../nextcloud_sync/conflict_merge.dart';
 import 'app_icons.dart';
 import 'constants.dart';
-import 'date_format.dart';
+import '../date_format.dart';
 import 'ds/page_header.dart';
+import 'unsaved_guard.dart';
 
 /// What the person decided. [text] is set only for
 /// [SyncConflictResolution.merge].
@@ -140,22 +141,25 @@ class _SyncConflictDialogState extends State<SyncConflictDialog> {
     final name = conflictPageName(widget.path);
     final deleted = widget.localBytes == null || !widget.remoteExists;
     return Dialog.fullscreen(
-      child: Scaffold(
-        appBar: AppBar(
-          title: BarTitle(
-            deleted ? '$name, keep or delete?' : '$name, two versions',
+      child: UnsavedGuard(
+        unsaved: () => _editing && _edited.text != _merged,
+        child: Scaffold(
+          appBar: AppBar(
+            title: BarTitle(
+              deleted ? '$name, keep or delete?' : '$name, two versions',
+            ),
+            leading: IconButton(
+              tooltip: 'Close',
+              onPressed: () => Navigator.maybePop(context),
+              icon: const Icon(AppIcons.close),
+            ),
           ),
-          leading: IconButton(
-            tooltip: 'Close',
-            onPressed: () => Navigator.pop(context),
-            icon: const Icon(AppIcons.close),
-          ),
-        ),
-        body: _texts ? _textBody(context) : _choiceBody(context, deleted),
-        bottomNavigationBar: SafeArea(
-          child: Padding(
-            padding: const EdgeInsets.all(kSpace12),
-            child: _texts ? _textAction(context) : _choiceAction(context),
+          body: _texts ? _textBody(context) : _choiceBody(context, deleted),
+          bottomNavigationBar: SafeArea(
+            child: Padding(
+              padding: const EdgeInsets.all(kSpace12),
+              child: _texts ? _textAction(context) : _choiceAction(context),
+            ),
           ),
         ),
       ),

@@ -14,17 +14,27 @@ abstract interface class TypstEngine {
 
 /// Talks to a `anthorum-engine` process over JSON lines.
 class TypstEngineProcess implements TypstEngine {
-  TypstEngineProcess._(this._process) {
+  TypstEngineProcess(this._process, {this.timeout = answerTimeout}) {
     _process.stdout
-        .transform(utf8.decoder)
+        .transform(const Utf8Decoder(allowMalformed: true))
         .transform(const LineSplitter())
-        .listen(_reply, onDone: _failAll);
+        .listen(_reply, onError: (_) => _failAll(), onDone: _failAll);
     _process.stderr.drain<void>();
+    // Writing to an engine that just died is reported by [_failAll].
+    unawaited(_process.stdin.done.then<void>((_) {}, onError: (_) {}));
   }
+
+  /// Long enough for a first compile that downloads packages.
+  static const answerTimeout = Duration(minutes: 2);
+
+  /// A request without an answer for this long fails. The engine is kept: a
+  /// slow page may still finish, and the next requests are answered then.
+  final Duration timeout;
 
   final Process _process;
   final _pending = <int, Completer<Object?>>{};
   var _next = 0;
+  var _stopped = false;
 
   /// Starts the engine for [root], or returns null when it is not installed.
   ///
@@ -51,7 +61,7 @@ class TypstEngineProcess implements TypstEngine {
           root,
           if (offline) '--offline',
         ]);
-        return TypstEngineProcess._(process);
+        return TypstEngineProcess(process);
       } on ProcessException {
         continue;
       }
@@ -61,20 +71,30 @@ class TypstEngineProcess implements TypstEngine {
 
   @override
   Future<Object?> request(Map<String, Object?> request) {
+    if (_stopped) return Future.error(StateError('anthorum-engine stopped'));
     final id = ++_next;
     final completer = Completer<Object?>();
     _pending[id] = completer;
     _process.stdin.writeln(jsonEncode({...request, 'id': id}));
-    return completer.future;
+    return completer.future.timeout(
+      timeout,
+      onTimeout: () {
+        _pending.remove(id);
+        throw StateError(
+          'anthorum-engine gave no answer for ${timeout.inSeconds} seconds',
+        );
+      },
+    );
   }
 
   void _reply(String line) {
-    final Map<String, Object?> message;
+    final Object? message;
     try {
-      message = jsonDecode(line) as Map<String, Object?>;
+      message = jsonDecode(line);
     } on FormatException {
       return;
     }
+    if (message is! Map) return;
     final completer = _pending.remove(message['id']);
     if (completer == null) return;
     if (message.containsKey('error')) {
@@ -85,6 +105,7 @@ class TypstEngineProcess implements TypstEngine {
   }
 
   void _failAll() {
+    _stopped = true;
     for (final completer in _pending.values) {
       completer.completeError(StateError('anthorum-engine stopped'));
     }

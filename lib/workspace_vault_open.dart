@@ -5,38 +5,13 @@ extension _WorkspaceVaultOpen on WorkspaceController {
     // The search file is a cache; a vault that vanished mid-close just loses it.
     _workerShutdowns.add(flushSearch().catchError((_) {}));
     _vaultGeneration++;
-    _stopVaultWatch();
-    _autoClusterStarted = false;
-    _clusterSnapshot = null;
-    _clusterNames = const {};
-    _mountFetcher = null;
-    _feedFlight = null;
-    _eventCreates.clear();
-    if (_foregroundGeneration != null) {
-      _foregroundGeneration = null;
-      unawaited(_stopSyncForeground());
-    }
-    _cancelTimers();
-    _shutdownWorker();
-    _noteMutations.clear();
-    _noteMutationVersions.clear();
-    _mutationRefreshFuture = null;
-    _rescanQueued = false;
-    syncing = false;
-    syncStage = null;
-    rebuilding = false;
+    _stopWork();
     _indexPending = false;
-    rebuildProgress = null;
+    _forgetShown();
     feedEvents = [];
     calendarSettings = {};
-    _calendarLinkTimer?.cancel();
-    calendarLink = null;
-    calendarLinkError = null;
     kindRegistry.value = const {};
     ontologyDomains.value = const [];
-    mounts = const [];
-    githubConflicts = [];
-    _mountPaths = const {};
     vault = null;
     entry = null;
     note = null;
@@ -46,10 +21,6 @@ extension _WorkspaceVaultOpen on WorkspaceController {
     // resolver behind that still answers for the old one.
     linkResolver = null;
     _publishCalendar(null);
-    // Was left behind on vault switch, so a freshly opened vault could show the
-    // previous one's clusters until its first derivation landed.
-    communities = null;
-    _derivedRevision = -1;
     validation = null;
     searchIndex = PkmsSearchIndex.empty();
     searchReady = false;
@@ -84,27 +55,23 @@ extension _WorkspaceVaultOpen on WorkspaceController {
     notifyListeners();
   }
 
-  Future<void> _openVault(
-    VaultEntry next, {
-    String? trigger,
-    VaultStorage? storage,
-  }) async {
-    startupMark('open-start', {'trigger': trigger});
-    final generation = ++_vaultGeneration;
+  /// Ends the timers, the worker and the running work of the vault that is
+  /// open. Closing and switching both start with it.
+  void _stopWork() {
     _stopVaultWatch();
-    typstPackagesReady = false;
-    typstPackageFiles = const {};
     _mountFetcher = null;
     _feedFlight = null;
     _eventCreates.clear();
     mounts = const [];
     _mountPaths = const {};
-    _mountWarning = null;
     _cancelTimers();
+    _feedTimer?.cancel();
+    _calendarLinkTimer?.cancel();
     _shutdownWorker();
     _noteMutations.clear();
     _noteMutationVersions.clear();
     _mutationRefreshFuture = null;
+    _rescanQueued = false;
     if (_foregroundGeneration != null) {
       _foregroundGeneration = null;
       unawaited(_stopSyncForeground());
@@ -113,6 +80,32 @@ extension _WorkspaceVaultOpen on WorkspaceController {
     syncStage = null;
     rebuilding = false;
     rebuildProgress = null;
+  }
+
+  /// What was derived from the vault that was open: the next one must not
+  /// show it, nor count its own as done.
+  void _forgetShown() {
+    _autoClusterStarted = false;
+    _clusterSnapshot = null;
+    _clusterNames = const {};
+    communities = null;
+    _derivedRevision = -1;
+    githubConflicts = [];
+    calendarLink = null;
+    calendarLinkError = null;
+  }
+
+  Future<void> _openVault(
+    VaultEntry next, {
+    String? trigger,
+    VaultStorage? storage,
+  }) async {
+    startupMark('open-start', {'trigger': trigger});
+    final generation = ++_vaultGeneration;
+    _stopWork();
+    typstPackagesReady = false;
+    typstPackageFiles = const {};
+    _mountWarning = null;
     _pollInFlight = false;
     _indexPending = true;
     _indexFailed = false;
@@ -144,6 +137,7 @@ extension _WorkspaceVaultOpen on WorkspaceController {
       // search-index rebuild (thousands of sequential reads on SAF vaults).
       feedEvents = [];
       calendarSettings = {};
+      _forgetShown();
       vault = opened;
       kindRegistry.value = const {};
       ontologyDomains.value = const [];
@@ -175,9 +169,7 @@ extension _WorkspaceVaultOpen on WorkspaceController {
       // index does: this is the fast path, so the editor starts rendering
       // mention chips well before the first scan finishes, and until now
       // linkResolver stayed null for all of that window.
-      linkResolver = entityIndex == null
-          ? null
-          : LinkResolver(entityIndex!.notes);
+      linkResolver = index == null ? null : LinkResolver(index!.notes);
       _publishCalendar(loaded);
       validation = null;
       searchIndex = PkmsSearchIndex.empty();
@@ -314,7 +306,7 @@ extension _WorkspaceVaultOpen on WorkspaceController {
       }());
     } catch (error) {
       if (!_disposed && generation == _vaultGeneration) {
-        close('Open failed: $error', nextCloud: next.cloud);
+        close(failedLine('Open failed', error), nextCloud: next.cloud);
       }
     }
   }
@@ -415,16 +407,13 @@ extension _WorkspaceVaultOpen on WorkspaceController {
   /// in sync with the snapshot. Malformed or unreadable data falls back to {}.
   Future<Map<String, String>> _readClusterNames(Vault opened) async {
     try {
-      if (!await opened.storage.exists('_system/clusters/names.json')) {
-        return const {};
-      }
-      final json =
-          jsonDecode(
-                await opened.storage.readText('_system/clusters/names.json'),
-              )
-              as Map;
-      final raw = json['names'];
-      if (json['schema'] == 1 && raw is Map) {
+      final json = await readSettingsMap(
+        opened.storage,
+        '_system/clusters/names.json',
+        schema: 1,
+      );
+      final raw = json?['names'];
+      if (raw is Map) {
         return {
           for (final e in raw.entries)
             if (e.key is String && e.value is String)
@@ -436,11 +425,7 @@ extension _WorkspaceVaultOpen on WorkspaceController {
   }
 
   void _startAutoCluster(VaultIndex current) {
-    if (Platform.environment.containsKey('FLUTTER_TEST') ||
-        _autoClusterStarted ||
-        !(Platform.isMacOS || Platform.isWindows || Platform.isLinux)) {
-      return;
-    }
+    if (!autoCluster || _autoClusterStarted) return;
     _autoClusterStarted = true;
     unawaited(_autoClusterIfStale(current));
   }
@@ -513,6 +498,30 @@ extension _WorkspaceVaultOpen on WorkspaceController {
     _restedScanAsked = false;
     _lastScanEndedAt = null;
     stopCloudPolling();
+  }
+
+  /// The worker, or a new one when it died: a crash must not end indexing and
+  /// search until the vault is opened again. Null while the vault has none.
+  Future<VaultWorkerClient?> _livingWorker() {
+    final worker = _worker;
+    if (worker == null || !worker.stopped) return Future.value(worker);
+    return _workerRestart ??= _restartWorker(
+      worker,
+    ).whenComplete(() => _workerRestart = null);
+  }
+
+  Future<VaultWorkerClient?> _restartWorker(VaultWorkerClient dead) async {
+    unawaited(
+      AppLog.instance?.record('vault-worker', 'stopped; starting again', null),
+    );
+    _workerShutdowns.add(dead.dispose());
+    final next = await VaultWorkerClient.spawn(
+      entry: entry!,
+      deviceId: deviceId,
+    );
+    if (identical(_worker, dead)) return _worker = next;
+    _workerShutdowns.add(next.dispose());
+    return _worker;
   }
 
   void _shutdownWorker() {

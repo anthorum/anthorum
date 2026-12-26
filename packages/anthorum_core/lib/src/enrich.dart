@@ -643,17 +643,37 @@ Future<List<EnrichFeedback>> _loadEnrichLedger(
   bool Function(EnrichFeedback event) keep,
 ) async {
   final events = <EnrichFeedback>[];
-  try {
-    for (final file in await storage.list(path: directory)) {
-      if (file.isDirectory || !file.path.endsWith('.jsonl')) continue;
-      events.addAll(
-        EnrichFeedback.parseLedger(
-          await storage.readText(file.path),
-        ).where(keep),
-      );
-    }
-  } catch (_) {}
+  await readLedgers(
+    storage,
+    directory,
+    (text) => events.addAll(EnrichFeedback.parseLedger(text).where(keep)),
+  );
   return events;
+}
+
+/// Gives the text of each `.jsonl` log in [directory] to [add]. One log that
+/// can't be read does not hide the others.
+Future<void> readLedgers(
+  VaultStorage storage,
+  String directory,
+  void Function(String text) add, {
+  void Function(String path)? onUnreadable,
+}) async {
+  final List<VaultStorageEntry> files;
+  try {
+    files = await storage.list(path: directory);
+  } catch (_) {
+    // No folder yet: nothing was decided.
+    return;
+  }
+  for (final file in files) {
+    if (file.isDirectory || !file.path.endsWith('.jsonl')) continue;
+    try {
+      add(await storage.readText(file.path));
+    } catch (_) {
+      onUnreadable?.call(file.path);
+    }
+  }
 }
 
 /// What a note says about its surroundings: the entities it links, its
@@ -1422,10 +1442,7 @@ String selfHealAutoEntities(String source) {
       ).allMatches(line);
       if (tagMatches.isNotEmpty) {
         tags.addAll(
-          tagMatches.map(
-            (tag) =>
-                tag.group(1)!.replaceAllMapped(RegExp(r'\\(.)'), (m) => m[1]!),
-          ),
+          tagMatches.map((tag) => unescapeTypstString(tag.group(1)!)),
         );
         continue;
       }

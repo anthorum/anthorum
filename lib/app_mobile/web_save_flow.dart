@@ -26,7 +26,7 @@ extension _WebSaveFlow on _HomeScreenState {
     final wanted =
         _webOn &&
         vault != null &&
-        (Platform.isLinux || Platform.isMacOS || Platform.isWindows) &&
+        isDesktopPlatform &&
         !Platform.environment.containsKey('FLUTTER_TEST');
     if (wanted == (_webClipServer != null)) return;
     if (!wanted) {
@@ -109,8 +109,8 @@ extension _WebSaveFlow on _HomeScreenState {
       for (final job in jobs) {
         if (job.status != 'queued' || job.device != device) continue;
         final last = _pageTries[job.path];
-        if (last != null && now.difference(last).inMinutes < 5) continue;
-        _pageTries[job.path] = now;
+        if (last != null && now.difference(last.at).inMinutes < 5) continue;
+        _pageTries[job.path] = (at: now, failed: last?.failed ?? 0);
         try {
           final page = await fetchWebPage(job.url);
           final saved = await _saveWebPage(
@@ -126,8 +126,23 @@ extension _WebSaveFlow on _HomeScreenState {
         } on WebPageUnreadable catch (error) {
           await releaseArticleJob(v.storage, job.path, reason: error.reason);
           _sayPage('Only the link was kept: ${error.reason}');
-        } catch (error) {
-          debugPrint('Page not saved yet: ${job.url}: $error');
+        } catch (error, stack) {
+          final site = Uri.tryParse(job.url)?.host ?? '';
+          unawaited(AppLog.instance?.record('web page $site', error, stack));
+          // Without a connection it waits; a page that keeps failing goes to
+          // the article worker instead of being tried for ever.
+          final failed = (last?.failed ?? 0) + 1;
+          if (error is! SocketException && error is! TimeoutException) {
+            _pageTries[job.path] = (at: now, failed: failed);
+            if (failed >= 3) {
+              const reason = 'the page could not be read';
+              await releaseArticleJob(v.storage, job.path, reason: reason);
+              _sayPage('Only the link was kept: $reason');
+              v.restoreWriteMarkers(job.path, stale: false, pendingSync: true);
+              finished = true;
+              continue;
+            }
+          }
           if (last == null) _sayPage('Not saved yet. Anthorum tries again.');
           continue;
         }

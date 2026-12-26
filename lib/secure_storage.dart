@@ -3,7 +3,8 @@ import 'dart:io';
 import 'dart:async';
 import 'dart:convert';
 
-import 'package:anthorum_core/anthorum_core.dart' show AppPaths, corruptCopyOf;
+import 'package:anthorum_core/anthorum_core.dart'
+    show AppPaths, corruptCopyOf, writeFileAtomic;
 import 'package:flutter/foundation.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 
@@ -265,19 +266,6 @@ abstract final class KeychainFallback {
     await put(key, null);
   }
 
-  static Future<void> _write(File file, Map<String, String> values) async {
-    await file.parent.create(recursive: true);
-    final temp = File('${file.path}.tmp');
-    // Owner-only before any secret is written into it.
-    await temp.writeAsString('');
-    if (!Platform.isWindows) {
-      final chmod = await Process.run('chmod', ['600', temp.path]);
-      if (chmod.exitCode != 0) {
-        await temp.delete();
-        throw FileSystemException('chmod 600 failed', temp.path);
-      }
-    }
-    await temp.writeAsString(jsonEncode(values), flush: true);
-    await temp.rename(file.path);
-  }
+  static Future<void> _write(File file, Map<String, String> values) =>
+      writeFileAtomic(file, utf8.encode(jsonEncode(values)), ownerOnly: true);
 }

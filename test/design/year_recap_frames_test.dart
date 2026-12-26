@@ -52,7 +52,7 @@ void main() {
               year: 2026,
               today: DateTime(2026, 12, 24),
               count: (_) async => demoYear(),
-              share: (png, name) async {
+              share: (png, name, _) async {
                 picture = png;
                 return true;
               },

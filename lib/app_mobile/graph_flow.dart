@@ -120,14 +120,9 @@ extension _GraphFlow on _HomeScreenState {
           for (final p in await loadTypstProjects(v.storage))
             (label: p.displayName, root: p.root),
         ];
-        final names = <String, String>{};
-        if (await v.storage.exists(mountsSettingsPath)) {
-          for (final m in parseMounts(
-            await v.storage.readText(mountsSettingsPath),
-          )) {
-            names[m.id] = m.name;
-          }
-        }
+        final names = {
+          for (final m in await readMounts(v.storage)) m.id: m.name,
+        };
         if (mounted && identical(vault, v)) {
           _rebuild(() {
             _atlasDocuments = documents;
@@ -141,19 +136,22 @@ extension _GraphFlow on _HomeScreenState {
   }
 
   /// Re-reads the file first so a view saved on another device is kept.
-  Future<void> _changeAtlasViews(
+  /// False when nothing was saved.
+  Future<bool> _changeAtlasViews(
     List<AtlasView> Function(List<AtlasView> current) change,
   ) async {
     final v = vault;
-    if (v == null) return;
+    if (v == null) return false;
     try {
       final next = change(await readAtlasViews(v.storage));
       await writeAtlasViews(v.storage, next);
       if (mounted && identical(vault, v)) {
         _rebuild(() => _atlasViews = next);
       }
+      return true;
     } catch (error) {
       if (mounted) showSettingsError(context, 'Could not save views', error);
+      return false;
     }
   }
 
@@ -177,14 +175,27 @@ extension _GraphFlow on _HomeScreenState {
     if (target != null) _rebuild(() => _graphSelectedPath = target.path);
   }
 
-  void _deleteAtlasView(AtlasView view) => unawaited(
-    _changeAtlasViews(
-      (views) => [
+  Future<void> _deleteAtlasView(AtlasView view) async {
+    bool same(AtlasView v) => v.name.toLowerCase() == view.name.toLowerCase();
+    var at = 0;
+    final removed = await _changeAtlasViews((views) {
+      at = views.indexWhere(same);
+      return [
         for (final v in views)
-          if (v.name.toLowerCase() != view.name.toLowerCase()) v,
-      ],
-    ),
-  );
+          if (!same(v)) v,
+      ];
+    });
+    if (!removed || at < 0 || !mounted) return;
+    showUndoSnack(context, 'Removed ${view.name}', () {
+      unawaited(
+        _changeAtlasViews(
+          (views) => views.any(same)
+              ? views
+              : ([...views]..insert(at.clamp(0, views.length), view)),
+        ),
+      );
+    });
+  }
 
   /// The claims of the notes on screen as Mermaid or GraphML (GF.6): a save
   /// dialog on desktop, the share sheet on phones.
@@ -194,22 +205,11 @@ extension _GraphFlow on _HomeScreenState {
     NoteGraph shown,
     String format,
   ) async {
-    try {
-      final ids = {
-        for (final node in shown.nodes)
-          if (index.notesByPath[node.path] case final note?)
-            note.id.isEmpty ? note.path : note.id,
-      };
-      final claims = [
-        for (final c in await allClaims(v.storage, index))
-          if (ids.contains(c.s) || ids.contains(c.o)) c,
-      ];
-      final bytes = Uint8List.fromList(
-        utf8.encode(exportClaims(claims, format: format)),
-      );
+    await guarded(context, 'export the graph', () async {
+      final bytes = await graphClaimsFile(v.storage, index, shown, format);
       final ext = format == 'mermaid' ? 'mmd' : 'graphml';
       final filename = 'graph.$ext';
-      if (Platform.isMacOS || Platform.isWindows || Platform.isLinux) {
+      if (isDesktopPlatform) {
         final saved = await FilePicker.saveFile(
           fileName: filename,
           bytes: bytes,
@@ -219,7 +219,7 @@ extension _GraphFlow on _HomeScreenState {
         if (mounted) {
           showSnack(context, saved == null ? 'Not saved' : 'Saved $filename');
         }
-        return;
+        return true;
       }
       await SharePlus.instance.share(
         ShareParams(
@@ -234,9 +234,8 @@ extension _GraphFlow on _HomeScreenState {
           fileNameOverrides: [filename],
         ),
       );
-    } catch (error) {
-      if (mounted) showSnack(context, 'Could not export: $error');
-    }
+      return true;
+    });
   }
 
   Widget _graphPane(VaultIndex? index, String? current) {
@@ -286,7 +285,7 @@ extension _GraphFlow on _HomeScreenState {
           views: _atlasViews,
           onSaveView: _saveAtlasView,
           onApplyView: _applyAtlasView,
-          onDeleteView: _deleteAtlasView,
+          onDeleteView: (view) => unawaited(_deleteAtlasView(view)),
           onExport: v == null || index == null || graph == null
               ? null
               : (format) =>
@@ -388,7 +387,11 @@ extension _GraphFlow on _HomeScreenState {
             Theme.of(context).colorScheme,
           ),
     clusterNames: workspace.clusterNames,
-    onRenameCluster: workspace.renameCluster,
+    onRenameCluster: (label, name) => guarded(
+      context,
+      'save the name',
+      () => workspace.renameCluster(label, name),
+    ),
     initialSelectedPath: _graphSelectedPath,
     onSelectionChanged: (path) => _rebuild(() => _graphSelectedPath = path),
     onOpenPath: (path) => unawaited(_openPath(path)),

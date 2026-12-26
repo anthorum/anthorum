@@ -4,7 +4,6 @@ library;
 
 import 'helper_name.dart';
 import 'models.dart';
-import 'scanner.dart' show unescapeMarkup;
 import 'values.dart';
 
 /// A bare URL as written in the source (`\_` escapes and all) and as the

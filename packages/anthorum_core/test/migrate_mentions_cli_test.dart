@@ -6,6 +6,8 @@ void main() {
   test('migrates marked notes outside daily folders', () async {
     final vault = await Directory.systemTemp.createTemp('anthorum_mentions_');
     addTearDown(() => vault.delete(recursive: true));
+    final app = await Directory.systemTemp.createTemp('anthorum_mentions_app_');
+    addTearDown(() => app.delete(recursive: true));
     final settings = File('${vault.path}/.anthorum/settings.json');
     await settings.parent.create(recursive: true);
     await settings.writeAsString('{"version":5}');
@@ -27,6 +29,7 @@ Alice met #tylog.ref-note("bob")[Bob].
     Future<ProcessResult> run(List<String> args) => Process.run(
       Platform.resolvedExecutable,
       ['run', 'bin/anthorum.dart', 'migrate-mentions', vault.path, ...args],
+      environment: _environment(app),
     );
 
     final preview = await run([]);
@@ -35,7 +38,7 @@ Alice met #tylog.ref-note("bob")[Bob].
       expect(preview.stdout, contains(path));
       expect(await File('${vault.path}/$path').readAsString(), source);
     }
-    expect(await Directory('${vault.path}/_system/backups').exists(), isFalse);
+    expect(await Directory('${app.path}/backups').exists(), isFalse);
 
     final applied = await run(['--apply']);
     expect(applied.exitCode, 0, reason: '${applied.stderr}');
@@ -46,7 +49,7 @@ Alice met #tylog.ref-note("bob")[Bob].
     }
     expect(
       await Directory(
-        '${vault.path}/_system/backups',
+        '${app.path}/backups',
       ).list(recursive: true).where((entry) => entry is File).length,
       2,
     );
@@ -55,6 +58,8 @@ Alice met #tylog.ref-note("bob")[Bob].
   test('previews and backs up a migrated daily note', () async {
     final vault = await Directory.systemTemp.createTemp('anthorum_mentions_');
     addTearDown(() => vault.delete(recursive: true));
+    final app = await Directory.systemTemp.createTemp('anthorum_mentions_app_');
+    addTearDown(() => app.delete(recursive: true));
     final settings = File('${vault.path}/.anthorum/settings.json');
     await settings.parent.create(recursive: true);
     await settings.writeAsString('{"version":5}');
@@ -76,6 +81,7 @@ Alice met #tylog.ref-note("bob")[Bob].
     Future<ProcessResult> run(List<String> args) => Process.run(
       Platform.resolvedExecutable,
       ['run', 'bin/anthorum.dart', 'migrate-mentions', vault.path, ...args],
+      environment: _environment(app),
     );
 
     final preview = await run([]);
@@ -90,7 +96,7 @@ Alice met #tylog.ref-note("bob")[Bob].
       ),
     );
     expect(await note.readAsString(), source);
-    expect(await Directory('${vault.path}/_system/backups').exists(), isFalse);
+    expect(await Directory('${app.path}/backups').exists(), isFalse);
 
     final applied = await run(['--apply']);
     expect(applied.exitCode, 0, reason: '${applied.stderr}');
@@ -99,7 +105,9 @@ Alice met #tylog.ref-note("bob")[Bob].
     expect(migrated, contains('#tylog.ref-note("bob")[Bob]'));
     expect(migrated, contains('"design"'));
     expect(migrated, isNot(contains('// tylog:auto-entities')));
-    final backups = Directory('${vault.path}/_system/backups').listSync();
+    // Not in the vault: every file there syncs to all devices.
+    expect(await Directory('${vault.path}/_system/backups').exists(), isFalse);
+    final backups = Directory('${app.path}/backups').listSync();
     expect(backups, hasLength(1));
     expect(await File('${backups.single.path}/$path').readAsString(), source);
     final root = Directory.current.parent.parent.path;
@@ -117,9 +125,33 @@ Alice met #tylog.ref-note("bob")[Bob].
     expect(result.exitCode, 0, reason: '${result.stderr}');
   });
 
+  test('changes nothing while the app runs', () async {
+    final vault = await Directory.systemTemp.createTemp('anthorum_mentions_');
+    addTearDown(() => vault.delete(recursive: true));
+    final settings = File('${vault.path}/.anthorum/settings.json');
+    await settings.parent.create(recursive: true);
+    await settings.writeAsString('{"version":5}');
+    // A `pgrep` that finds the app.
+    final bin = Directory('${vault.path}/bin')..createSync();
+    final pgrep = File('${bin.path}/pgrep');
+    await pgrep.writeAsString('#!/bin/sh\necho 1\n');
+    await Process.run('chmod', ['755', pgrep.path]);
+    for (final command in ['migrate-mentions', 'dedupe']) {
+      final run = await Process.run(
+        Platform.resolvedExecutable,
+        ['run', 'bin/anthorum.dart', command, vault.path, '--apply'],
+        environment: {'PATH': '${bin.path}:${Platform.environment['PATH']}'},
+      );
+      expect(run.exitCode, 1, reason: command);
+      expect(run.stderr, contains('quit Anthorum first'));
+    }
+  }, testOn: '!windows');
+
   test('retains unplaceable links and computed tags', () async {
     final vault = await Directory.systemTemp.createTemp('anthorum_mentions_');
     addTearDown(() => vault.delete(recursive: true));
+    final app = await Directory.systemTemp.createTemp('anthorum_mentions_app_');
+    addTearDown(() => app.delete(recursive: true));
     final settings = File('${vault.path}/.anthorum/settings.json');
     await settings.parent.create(recursive: true);
     await settings.writeAsString('{"version":5}');
@@ -134,7 +166,7 @@ Alice met #tylog.ref-note("bob")[Bob].
       'migrate-mentions',
       vault.path,
       '--apply',
-    ]);
+    ], environment: _environment(app));
     expect(result.exitCode, 0, reason: '${result.stderr}');
     expect(
       await note.readAsString(),
@@ -144,3 +176,8 @@ Alice met #tylog.ref-note("bob")[Bob].
     expect(await note.readAsString(), contains('tags: custom'));
   });
 }
+
+Map<String, String> _environment(Directory app) => {
+  'ANTHORUM_HEAL_SKIP_APP_CHECK': '1',
+  'ANTHORUM_APP_DIR': app.path,
+};

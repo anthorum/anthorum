@@ -161,7 +161,8 @@ extension _WorkspaceIndex on WorkspaceController {
   }) async {
     scanPasses++;
     final revision = savedRevision;
-    final worker = _worker;
+    final worker = await _livingWorker();
+    if (!_owns(opened, generation)) return;
     if (worker == null) {
       await _scanInProcess(
         opened,
@@ -239,12 +240,11 @@ extension _WorkspaceIndex on WorkspaceController {
           }
           notifyListeners();
           unawaited(_reconcileTasks(index.tasks));
-        case CommunitiesBuiltEvent():
-          break;
         case PkmsBuiltEvent(:final report):
           // No search index to copy — it stays in the worker and is reached
           // through [searchNotes].
           validation = _retainValidation(report);
+          _recordArrivals(opened, indexedIndex);
           if (showProgress) {
             status = 'Index rebuilt';
           } else if (updateStatus) {
@@ -256,7 +256,7 @@ extension _WorkspaceIndex on WorkspaceController {
           searchReady = true;
           searchRevision = revision;
           notifyListeners();
-        case WorkFailedEvent(:final message, :final cancelled):
+        case WorkFailedEvent(:final message, :final cancelled, :final line):
           // A refresh that builds nothing must leave a trace: without this
           // line a refused or failed scan looks like a finished one (W56.T13).
           startupMark('scan-failed', {
@@ -268,7 +268,8 @@ extension _WorkspaceIndex on WorkspaceController {
             notifyListeners();
           } else if (showProgress || updateStatus) {
             _indexFailed = true;
-            status = 'Index refresh failed: $message';
+            status = line ?? 'Index refresh failed: Try again.';
+            unawaited(AppLog.instance?.record('index', message, null));
             notifyListeners();
           }
         case WorkDoneEvent():
@@ -339,29 +340,16 @@ extension _WorkspaceIndex on WorkspaceController {
               },
       );
       await _projectIndexToDatabase(opened, built, generation);
+      if (!_owns(opened, generation)) return;
+      // Notes and tasks first, as the worker path does: the checks and the
+      // search build below read many files.
+      index = _retainIndex(built);
+      indexedRevision = revision;
       if (showProgress) {
-        if (!_owns(opened, generation)) return;
-        index = _retainIndex(built);
-        indexedRevision = revision;
         status = 'Indexed · ${built.notes.length} notes · building search…';
-        notifyListeners();
-        unawaited(_reconcileTasks(built.tasks));
-        final pkms = await _readPkms(
-          opened,
-          built,
-          rebuildSearch: force,
-          isCancelled: () => !_owns(opened, generation),
-        );
-        if (!_owns(opened, generation)) return;
-        unawaited(_traceInProcessIndex(opened, built));
-        validation = _retainValidation(pkms.report);
-        searchIndex.replaceWith(pkms.search);
-        searchReady = true;
-        searchRevision++;
-        status = 'Index rebuilt';
-        notifyListeners();
-        return;
       }
+      notifyListeners();
+      unawaited(_reconcileTasks(built.tasks));
       final pkms = await _readPkms(
         opened,
         built,
@@ -370,15 +358,16 @@ extension _WorkspaceIndex on WorkspaceController {
       );
       if (!_owns(opened, generation)) return;
       unawaited(_traceInProcessIndex(opened, built));
-      index = _retainIndex(built);
       validation = _retainValidation(pkms.report);
       searchIndex.replaceWith(pkms.search);
       searchReady = true;
       searchRevision++;
-      indexedRevision = revision;
-      if (updateStatus) status = 'Indexed · ${pkms.report.summary()}';
+      if (showProgress) {
+        status = 'Index rebuilt';
+      } else if (updateStatus) {
+        status = 'Indexed · ${pkms.report.summary()}';
+      }
       notifyListeners();
-      unawaited(_reconcileTasks(built.tasks));
     } on IndexBuildCancelled {
       if (_owns(opened, generation)) {
         status = 'Index rebuild cancelled';
@@ -387,7 +376,7 @@ extension _WorkspaceIndex on WorkspaceController {
     } catch (error) {
       if (_owns(opened, generation) && (showProgress || updateStatus)) {
         _indexFailed = true;
-        status = 'Index refresh failed: $error';
+        status = failedLine('Index refresh failed', error);
         notifyListeners();
       }
     }
@@ -421,6 +410,41 @@ extension _WorkspaceIndex on WorkspaceController {
         ? await databaseForVault!(activeEntry)
         : await database;
     if (db == null || !_owns(opened, generation)) return;
+    // Most scans follow one edit. Only what changed since the last pass is
+    // compared with the database then; the first pass compares every note.
+    final known = _projected;
+    final before = known != null && identical(known.$1, opened)
+        ? known.$2
+        : const <String, (String, String?)>{};
+    final now = {
+      for (final note in built.notes) note.path: (note.id, note.contentHash),
+    };
+    final changed = [
+      for (final note in built.notes)
+        if (note.contentHash == null || before[note.path] != now[note.path])
+          note,
+    ];
+    if (changed.isEmpty) {
+      _projected = (opened, now);
+      return;
+    }
+    final few = changed.length <= 200;
+    // An imported file keeps its mapped node id (as persistNoteSource does),
+    // so a header id never duplicates the imported node.
+    final imports = db.select(db.importItems)
+      ..where((t) => t.targetNodeId.isNotNull());
+    if (few) {
+      imports.where(
+        (t) => t.targetPath.isIn([for (final n in changed) n.path]),
+      );
+    }
+    final mapped = {
+      for (final item in await imports.get())
+        ?item.targetPath: item.targetNodeId!,
+    };
+    final ids = {
+      for (final note in changed) ...[note.id, ?mapped[note.path]],
+    };
     // Stored content hash per node: a node whose file changed since its row
     // was written is projected again (projectNodes rewrites projection-only
     // rows), so text added later stays searchable.
@@ -429,29 +453,23 @@ extension _WorkspaceIndex on WorkspaceController {
           in await db
               .customSelect(
                 "SELECT id, json_extract(attributes_json, '\$.contentHash') AS hash "
-                'FROM nodes',
+                'FROM nodes'
+                "${few ? ' WHERE id IN (${List.filled(ids.length, '?').join(', ')})' : ''}",
+                variables: [if (few) ...ids.map(Variable.withString)],
               )
               .get())
         row.read<String>('id'): row.read<String?>('hash'),
     };
-    // An imported file keeps its mapped node id (as persistNoteSource does),
-    // so a header id never duplicates the imported node.
-    final mapped = {
-      for (final item in await (db.select(
-        db.importItems,
-      )..where((t) => t.targetNodeId.isNotNull())).get())
-        ?item.targetPath: item.targetNodeId!,
-    };
     // Earlier projections (before the mapping) wrote some imported notes
     // under their header id too; drop those rows.
     await db.dropProjectedNodes([
-      for (final note in built.notes)
+      for (final note in changed)
         if (mapped[note.path] case final id?
             when id != note.id && have.containsKey(note.id))
           note.id,
     ]);
     final notes = [
-      for (final note in built.notes)
+      for (final note in changed)
         if ((mapped[note.path] ?? note.id) case final id
             when id.isNotEmpty &&
                 (!have.containsKey(id) ||
@@ -469,10 +487,11 @@ extension _WorkspaceIndex on WorkspaceController {
         final String source;
         try {
           source = await opened.storage.readText(note.path);
-        } catch (_) {
+        } on Exception {
+          now.remove(note.path); // read again after the next scan
           continue;
         }
-        final now = note.modifiedMillis ?? _now().millisecondsSinceEpoch;
+        final at = note.modifiedMillis ?? _now().millisecondsSinceEpoch;
         chunk.add(
           NodeData(
             id: id,
@@ -482,14 +501,16 @@ extension _WorkspaceIndex on WorkspaceController {
             attributesJson: jsonEncode(note.toJson()),
             eventStartMs: null,
             eventEndMs: null,
-            createdAtMs: now,
-            updatedAtMs: now,
+            createdAtMs: at,
+            updatedAtMs: at,
           ),
         );
       }
       await db.projectNodes(chunk);
     }
-    if (_owns(opened, generation)) await db.markNodeProjectionComplete(0);
+    if (!_owns(opened, generation)) return;
+    await db.markNodeProjectionComplete(0);
+    _projected = (opened, now);
   }
 
   Future<({PkmsValidationReport report, PkmsSearchIndex search})> _readPkms(
@@ -508,20 +529,47 @@ extension _WorkspaceIndex on WorkspaceController {
     // not anthorum_core) into the same Problems report the UI already shows.
     report.problems.addAll(validateTaskRecurrences(built.tasks));
     report.problems.addAll(
-      await leftoverProblems(opened.storage).catchError((_) => <PkmsProblem>[]),
+      await leftoverProblems(
+        opened.storage,
+        scanned: built,
+      ).catchError((_) => <PkmsProblem>[]),
     );
     opened.maintenance.stageMillis['validate'] = timer.elapsedMilliseconds;
-    if (deviceId case final device?) {
-      unawaited(
-        recordArrived(opened.storage, device: device).catchError((_) {}),
-      );
-    }
+    _recordArrivals(opened, built);
     final search = await opened.maintenance.buildSearch(
       built,
       rebuildSearch: rebuildSearch,
       isCancelled: isCancelled,
     );
     return (report: report, search: search);
+  }
+
+  /// Notes which deletions and held decisions reached this device. It reads
+  /// every decision log, so at most once in ten minutes for a vault.
+  void _recordArrivals(Vault opened, VaultIndex? scanned) {
+    final device = deviceId;
+    final now = _now();
+    final last = _arrivalsRecorded;
+    if (device == null ||
+        (last != null &&
+            identical(last.$1, opened) &&
+            now.difference(last.$2).abs() < const Duration(minutes: 10))) {
+      return;
+    }
+    _arrivalsRecorded = (opened, now);
+    unawaited(
+      recordArrived(
+        opened.storage,
+        device: device,
+        scanned: scanned,
+      ).then<void>(
+        (_) {},
+        onError: (Object error, StackTrace stack) {
+          _arrivalsRecorded = null; // again after the next scan
+          unawaited(AppLog.instance?.record('arrivals', error, stack));
+        },
+      ),
+    );
   }
 
   Future<void> _traceInProcessIndex(Vault opened, VaultIndex built) =>
@@ -548,10 +596,9 @@ extension _WorkspaceIndex on WorkspaceController {
   }
 
   void _publishCalendar(VaultIndex? source) {
+    final feedPaths = {for (final event in feedEvents) event.path};
     calendar = [
-      ...?source?.calendar.where(
-        (item) => !feedEvents.any((event) => event.path == item.notePath),
-      ),
+      ...?source?.calendar.where((item) => !feedPaths.contains(item.notePath)),
       for (final event in feedEvents)
         CalendarItem(
           date: event.date,
@@ -564,7 +611,7 @@ extension _WorkspaceIndex on WorkspaceController {
       for (final note in source?.notes ?? const <NoteRef>[])
         if (note.kind == 'event' &&
             note.date != null &&
-            !feedEvents.any((e) => e.path == note.path))
+            !feedPaths.contains(note.path))
           CalendarItem(
             date: note.date!,
             start: note.properties['start']?.toString(),
@@ -608,14 +655,13 @@ extension _WorkspaceIndex on WorkspaceController {
     // against the index *object*: the whole point of retaining is that the
     // identity never changes, so `identical(index, cached)` would be true
     // forever and the cache would never invalidate.
-    indexRevision++;
+    _indexChanged();
     // Every index assignment funnels through here, which makes this the one
     // place that can guarantee the resolver is never stale-or-absent while an
     // index exists. That matters because the callers that need it run inside
     // build: without a retained resolver they each construct a whole-vault one
     // per link (O(vault) per mention chip per repaint).
-    final merged = _mergeExternal(next);
-    linkResolver = LinkResolver(merged.notes);
+    linkResolver = LinkResolver(next.notes);
     // From `next`, never `index`: the retain path below mutates the *existing*
     // object in place, so reading `index` here would derive from pre-update
     // contents.
@@ -626,14 +672,8 @@ extension _WorkspaceIndex on WorkspaceController {
     if (current == null ||
         identical(current, next) ||
         current.version != next.version) {
-      _mergedSource = next;
-      _mergedRevision = indexRevision;
-      _mergedIndex = merged;
       return next;
     }
-    _mergedSource = current;
-    _mergedRevision = indexRevision;
-    _mergedIndex = merged;
     current.notesByPath
       ..clear()
       ..addAll(next.notesByPath);
@@ -657,6 +697,7 @@ extension _WorkspaceIndex on WorkspaceController {
       ..addAll(next.issueLines);
     // This scan began before these were written: their new tasks stay in view.
     recentWrites.writtenAfter(_scanStamp).forEach(showWrittenTasks);
+    current.viewsChanged();
     return current;
   }
 }

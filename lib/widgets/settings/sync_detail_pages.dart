@@ -10,14 +10,12 @@ import '../../p2p/sync_overview.dart';
 import '../../sync_notices.dart';
 import '../app_icons.dart';
 import '../constants.dart';
+import '../../date_format.dart';
 import '../remove_asks.dart';
 import '../ds/app_section.dart';
 import '../ds/app_tile.dart';
 import '../snack.dart';
 import 'sync_overview_page.dart';
-
-String _changesWaiting(int count) =>
-    count == 1 ? '1 change waiting' : '$count changes waiting';
 
 String _routeWords(String? route) => switch (route) {
   'lan' => 'On this network',
@@ -183,7 +181,7 @@ class _SyncDevicePageState extends State<SyncDevicePage> {
         return link.error != null
             ? 'Last try failed: ${link.error}'
             : link.pending > 0
-            ? _changesWaiting(link.pending)
+            ? changesWaiting(link.pending)
             : link.lastSyncAt == null
             ? 'Not synced yet'
             : 'Synced ${syncAgo(link.lastSyncAt!)}${routeSuffix(link.route)}';
@@ -283,7 +281,7 @@ class _SyncDevicePageState extends State<SyncDevicePage> {
                 if (waiting.isNotEmpty)
                   AppTile(
                     icon: Icons.schedule,
-                    title: _changesWaiting(waiting.length),
+                    title: changesWaiting(waiting.length),
                     subtitle: 'Shows the files',
                     chevron: true,
                     onTap: () =>
@@ -693,7 +691,7 @@ class _SyncVaultPageState extends State<SyncVaultPage> {
                   AppTile(
                     icon: Icons.schedule,
                     title: 'For ${device.name}',
-                    subtitle: _changesWaiting(files.length),
+                    subtitle: changesWaiting(files.length),
                     chevron: true,
                     onTap: () => unawaited(_openWaiting(context, data, files)),
                   ),

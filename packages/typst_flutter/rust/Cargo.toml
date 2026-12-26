@@ -21,6 +21,7 @@ typst-utils = "0.15.0"
 comemo = "0.5.1"
 flutter_rust_bridge = "=2.12.0"
 time = "0.3.47"
+chrono = { version = "0.4", default-features = false, features = ["clock"] }
 anthorum_import_core = { path = "../../anthorum_import_core" }
 
 # ponytail: ort prebuilts cover arm64 Android and Apple-silicon macOS only;
@@ -36,7 +37,8 @@ opt-level = "z"      # optimise for binary size
 lto = "thin"         # cross-crate link-time optimisation (smaller binaries)
 codegen-units = 1    # maximum intra-crate optimisation (thin LTO handles parallelism)
 strip = true         # strip debug symbols from the output
-panic = "abort"      # smaller binary: no unwinding tables
+# No `panic = "abort"`: a panic inside Typst must reach Dart as an error
+# (flutter_rust_bridge catches it), not end the app with unsaved text.
 
 [features]
 # Shipped builds sync with paired devices; build with --no-default-features
@@ -44,9 +46,6 @@ panic = "abort"      # smaller binary: no unwinding tables
 default = ["p2p"]
 # The peer-to-peer tunnel and pairing (api/p2p_tunnel.rs, src/p2p_node.rs).
 p2p = ["dep:iroh", "dep:iroh-mdns-address-lookup", "dep:tokio", "dep:jni", "dep:getrandom"]
-# The dev-only scratch harness on top of it; banned from shipped libraries by
-# tool/assert_source_built.sh.
-p2p-harness = ["p2p", "dep:sha2"]
 
 [dependencies.iroh]
 version = "1.4.0"
@@ -61,10 +60,6 @@ features = ["rt-multi-thread", "time", "sync", "net", "io-util", "macros"]
 
 [target.'cfg(target_os = "android")'.dependencies]
 jni = { version = "0.21", optional = true }
-
-[dependencies.sha2]
-version = "0.10"
-optional = true
 
 [dependencies.getrandom]
 version = "0.3"

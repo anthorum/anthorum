@@ -92,8 +92,8 @@ def table(sessions):
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("--since", default="2026-12-22", help="first day, YYYY-MM-DD (by the log's last change)")
-    ap.add_argument("--project", default="TypstSeq", help="part of the project folder's name")
+    ap.add_argument("--since", default=None, help="first day, YYYY-MM-DD (by the log's last change); default: the last 7 days")
+    ap.add_argument("--project", default="anthorum", help="part of the project folder's name, upper or lower case (the old checkout: TypstSeq)")
     ap.add_argument("--config", nargs="*", default=["~/.claude", "~/.claude-personal"])
     ap.add_argument("--files", nargs="*", help="these logs instead, each one session")
     args = ap.parse_args()
@@ -101,9 +101,11 @@ def main():
         logs = [Path(f) for f in args.files]
     else:
         import datetime
-        first = datetime.datetime.fromisoformat(args.since).timestamp()
-        logs = [f for c in args.config for f in Path(c).expanduser().glob(f"projects/*{args.project}*/*.jsonl")
-                if f.stat().st_mtime >= first]
+        day = datetime.datetime.fromisoformat(args.since) if args.since else \
+            datetime.datetime.now() - datetime.timedelta(days=7)
+        first = day.timestamp()
+        logs = [f for c in args.config for f in Path(c).expanduser().glob("projects/*/*.jsonl")
+                if args.project.lower() in f.parent.name.lower() and f.stat().st_mtime >= first]
     sessions = [measure(f.read_text(encoding="utf-8", errors="replace").splitlines()) for f in logs]
     print(table([s for s in sessions if s["steps"]]))
 

@@ -16,6 +16,8 @@ import 'storage.dart';
 import 'typst_projects.dart';
 import 'values.dart';
 
+export 'values.dart' show unescapeMarkup;
+
 part 'scanner/call_merge.dart';
 part 'scanner/task_mutation.dart';
 part 'scanner/issues.dart';
@@ -503,8 +505,6 @@ Future<VaultIndex> scanVaultStorage(
   stageMillis?['support-files'] = 0;
   stageMillis?['support-publish'] = 0;
   final listing = entries ?? await storage.list(recursive: true);
-  // shortcut: editing this manifest needs a forced rescan; hash it into the
-  // index stamp if users begin changing project roots often.
   final projects = listing.any((entry) => entry.path == kTypstProjectsPath)
       ? parseTypstProjects(
           utf8.decode(await storage.readBytes(kTypstProjectsPath)),
@@ -552,6 +552,7 @@ Future<VaultIndex> scanVaultStorage(
   // simply means no merges.
   stageTimer.reset();
   final synonyms = await loadTagSynonyms(storage);
+  final synonymsStamp = tagSynonymsStamp(synonyms);
   final synonymsMs = stageTimer.elapsedMilliseconds;
   stageMillis?['tag-synonyms'] = synonymsMs;
 
@@ -643,11 +644,17 @@ Future<VaultIndex> scanVaultStorage(
     // second granularity, so a same-size edit inside the same second as the
     // previous scan looks unchanged to both gates below — a writer must never
     // depend on the clock to be seen.
-    final reusable =
+    final current =
         (!force || donated) &&
         cachedIndex?.version == kVaultIndexVersion &&
         cached != null &&
-        (donated || !stale.contains(relative));
+        (donated || !stale.contains(relative)) &&
+        !await _projectChanged(storage, cached, projects);
+    // Tags folded with other synonyms: derived again, not compiled again.
+    // A donor with other synonyms was left out where the donors are read.
+    final refold =
+        current && !donated && previous!.synonymsStamp != synonymsStamp;
+    final reusable = current && !refold;
     // An entry from an older index version whose *query* half is current: the
     // derivation moved, not the expensive part. Re-derived below against the
     // note's bytes instead of recompiling it. This is the difference between a
@@ -667,7 +674,7 @@ Future<VaultIndex> scanVaultStorage(
     // and saves a Typst query, which is orders of magnitude more expensive.
     String? contentHash;
     var matchesDisk = false;
-    if ((reusable || rederivable) && cached != null) {
+    if ((current || rederivable) && cached != null) {
       if (donorHash == null && cached.fingerprint == fingerprint) {
         matchesDisk = true;
       } else if (cached.contentHash != null) {
@@ -760,7 +767,18 @@ Future<VaultIndex> scanVaultStorage(
                   _noteText(await storage.readBytes(relative)),
                 );
       final trustFacts = cachedIndex!.queryVersion == kVaultQueryVersion;
-      notes[relative] = cached!.fingerprint == fingerprint && trustFacts
+      // Without query facts the tags come from the source again.
+      notes[relative] = refold
+          ? cached.copyWith(
+              fingerprint: fingerprint,
+              tags: _fallbackNote(
+                relative,
+                _noteText(await storage.readBytes(relative)),
+                synonyms: synonyms,
+              ).tags,
+              clearQueryFacts: !trustFacts,
+            )
+          : cached!.fingerprint == fingerprint && trustFacts
           ? cached
           : cached.copyWith(
               fingerprint: fingerprint,
@@ -801,14 +819,7 @@ Future<VaultIndex> scanVaultStorage(
             id: relative.replaceFirst(_typExtension, ''),
             title: projectFileTitle(source, stem),
             kind: projectFileKind(relative, project),
-            partOf: projectFileKind(relative, project) == 'chapter'
-                ? [
-                    '${project.root}/${project.main}'.replaceFirst(
-                      _typExtension,
-                      '',
-                    ),
-                  ]
-                : const [],
+            partOf: _projectParent(relative, project),
             metadataSource: 'project-file',
             contentHash: sha256.convert(bytes).toString(),
           );
@@ -1024,6 +1035,7 @@ Future<VaultIndex> scanVaultStorage(
   final issues = await _scanIssues(storage, issueLines, notes);
   final loaded = await loadOntology(storage);
   final index = _buildVaultIndex(
+    synonymsStamp: synonymsStamp,
     notes,
     problems: [...problems, ...loaded.problems],
     ontology: loaded.ontology,
@@ -1048,6 +1060,9 @@ const _noteRoots = [
   'scans/',
   'collections/',
   'ext/',
+  // In a shared space: what the owner's AI wrote for this device
+  // (family_drops.dart).
+  'mine/screenshots/',
 ];
 
 /// The hidden temp/backup copies of the Android SAF atomic write
@@ -1375,6 +1390,7 @@ VaultIndex _buildVaultIndex(
   List<TaskRef> tasks = const [],
   List<IssueRef> issues = const [],
   Map<String, List<String>> issueLines = const {},
+  String synonymsStamp = '',
   Ontology? ontology,
   NoteClaimsCache? claimsCache,
 }) {
@@ -1488,6 +1504,7 @@ VaultIndex _buildVaultIndex(
     }
   }
   return VaultIndex(
+    synonymsStamp: synonymsStamp,
     notesByPath: notes,
     backlinksByTarget: _setsToSortedLists(backlinks),
     attachmentBacklinksByPath: _setsToSortedLists(attachmentBacklinks),
@@ -1960,13 +1977,13 @@ List<TaskRef> _fallbackTasks(String path, List<TypstCall> calls) => calls
 /// depends on the name. _field runs ~6 times per note and ~10 times per task,
 /// and compiling a RegExp each time is not free.
 final _fieldPatterns = <String, RegExp>{};
-final _escapedChar = RegExp(r'\\(.)');
 
-String? _field(String source, String name) =>
-    (_fieldPatterns[name] ??= RegExp('$name\\s*:\\s*"((?:\\\\.|[^"\\\\])*)"'))
-        .firstMatch(source)
-        ?.group(1)
-        ?.replaceAllMapped(_escapedChar, (match) => match.group(1)!);
+String? _field(String source, String name) {
+  final match = (_fieldPatterns[name] ??= RegExp(
+    '$name\\s*:\\s*"((?:\\\\.|[^"\\\\])*)"',
+  )).firstMatch(source);
+  return match == null ? null : unescapeTypstString(match.group(1)!);
+}
 
 /// A bare domain, optionally with a path — the shape of legacy
 /// `source:: [[site.tld]]` entity references.
@@ -2114,7 +2131,7 @@ final _linksOnlyLine = RegExp(
   if (match == null) return null;
   var value = match[2]!.trim();
   if (_wholeRefNote.firstMatch(value) case final m?) {
-    final target = m[1]!.replaceAllMapped(RegExp(r'\\(.)'), (e) => e[1]!);
+    final target = unescapeTypstString(m[1]!);
     value = '[[$target|${m[2]!.trim()}]]';
   } else if (_wholeLink.firstMatch(value) case final m?) {
     value = unescapeMarkup(m[1]!).trim(); // `#link("mailto:…")[a@b.c]`
@@ -2186,16 +2203,6 @@ _bodyProperties(String source) {
   }
   return (aliases: aliases, partOf: partOf, properties: properties);
 }
-
-/// Undoes `anthorum_import_core`'s markup escaping.
-///
-/// The importer escapes Typst's special characters when it writes body text, so
-/// a recovered `tags::` line arrives as `\#Python \#разработка`. Left in place
-/// the backslashes become part of the tag and it matches nothing.
-String unescapeMarkup(String value) => value.replaceAllMapped(
-  RegExp(r'\\([\\#$*_`<>@\[\]~=\-+/.])'),
-  (m) => m[1]!,
-);
 
 /// Recovers tags from legacy Logseq-style `tags::` lines that the Typst parser
 /// never sees. Imported articles keep these instead of canonical
@@ -2408,6 +2415,46 @@ String normalizeTag(String tag, [Map<String, String> synonyms = const {}]) {
   return synonyms[folded] ?? folded;
 }
 
+/// Tells one set of [synonyms] from another; '' for none.
+String tagSynonymsStamp(Map<String, String> synonyms) => synonyms.isEmpty
+    ? ''
+    : sha256
+          .convert(
+            utf8.encode(
+              jsonEncode([
+                for (final key in synonyms.keys.toList()..sort())
+                  [key, synonyms[key]],
+              ]),
+            ),
+          )
+          .toString();
+
+/// The main file a chapter of [project] belongs to.
+List<String> _projectParent(String path, TypstProject project) =>
+    projectFileKind(path, project) == 'chapter'
+    ? ['${project.root}/${project.main}'.replaceFirst(_typExtension, '')]
+    : const [];
+
+/// Whether [cached] was read as a page and is now a file of a project, or the
+/// other way round, or has another place in its project.
+Future<bool> _projectChanged(
+  VaultStorage storage,
+  NoteRef cached,
+  List<TypstProject> projects,
+) async {
+  final project = typstProjectFor(cached.path, projects);
+  if (cached.metadataSource == 'project-file') {
+    return project == null ||
+        cached.kind != projectFileKind(cached.path, project) ||
+        cached.partOf.join('\n') !=
+            _projectParent(cached.path, project).join('\n');
+  }
+  // A page with a header stays a page inside a project.
+  return project != null &&
+      cached.metadataSource != 'typst-query' &&
+      !hasAnthorumHeader(_noteText(await storage.readBytes(cached.path)));
+}
+
 /// Reads `_system/tag-synonyms.json`, or an empty map if it is absent or
 /// unusable. Tag folding is an enhancement, never a reason to fail a scan.
 Future<Map<String, String>> loadTagSynonyms(VaultStorage storage) async {
@@ -2481,6 +2528,16 @@ int? _balancedContentEnd(String source, int open) {
       i = _skipBlockComment(source, i);
       continue;
     }
+    if (source.codeUnitAt(i) == 92) {
+      i += 2;
+      continue;
+    }
+    if (source.codeUnitAt(i) == 96) {
+      // One without an end is a character, in a string of a call for example.
+      final past = _skipRaw(source, i);
+      i = past < source.length ? past : i + 1;
+      continue;
+    }
     // No string-skipping here: `[...]` is markup, where a `"` is literal text
     // like any other character. Treating it as a delimiter makes an odd number
     // of quotes in a task's text swallow the closing `]` and run to the next
@@ -2515,6 +2572,7 @@ int _skipRaw(String source, int start) {
       source.codeUnitAt(start + ticks) == 96) {
     ticks++;
   }
+  if (ticks == 2) return start + 2; // an empty raw text
   final delimiter = List.filled(ticks, '`').join();
   final end = source.indexOf(delimiter, start + ticks);
   return end < 0 ? source.length : end + ticks;

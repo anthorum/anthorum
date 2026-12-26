@@ -1,9 +1,11 @@
+import 'dart:math' show max;
+
 import 'package:flutter/services.dart';
 import 'package:anthorum_core/helper_name.dart';
-import 'package:anthorum_core/scanner.dart' show unescapeMarkup;
 import 'package:anthorum_core/values.dart';
 
 import 'rich_editor/math_syntax.dart';
+import 'typst_brackets.dart';
 
 enum ControlledBlockKind {
   heading,
@@ -136,7 +138,7 @@ int? _semanticBlockEnd(String source, int start, int limit) {
   for (final prefix in const ['#tylog.task(', '#anthorum.task(', '#table(']) {
     if (!source.startsWith(prefix, callStart)) continue;
     final open = source.indexOf('(', callStart);
-    final close = _balancedParenEnd(source, open);
+    final close = parenEnd(source, open);
     if (close != null && close <= limit) return close;
   }
   return null;
@@ -186,18 +188,10 @@ String controlledBlockPreview(ControlledBlock block) {
     ControlledBlockKind.task => _namedString(source, 'text') ?? 'Task',
     ControlledBlockKind.table => 'Table',
     ControlledBlockKind.equation => mathText(source),
-    ControlledBlockKind.raw => 'Custom Typst block',
+    ControlledBlockKind.raw => 'Special block (code)',
     ControlledBlockKind.paragraph => _inlinePreview(source),
   };
 }
-
-/// The display-text excerpts of every block in [source] that mentions one of
-/// [targets] (a page's lowercased id / title / aliases) — via a
-/// `#tylog.ref-note("id")`, a bare `@id`, or a `[[title]]` wiki-link. Used to
-/// show *where* a backlink references the current page (Logseq linked-references).
-List<String> mentionExcerpts(String source, Set<String> targets) => [
-  for (final mention in mentionParts(source, targets)) mention.text,
-];
 
 /// Each block of [source] that mentions one of [targets], with the section
 /// ([heading]) or passage ([label]) its first link there points at; both
@@ -217,16 +211,8 @@ List<({String text, String? heading, String? label})> mentionParts(
         .where((m) => targets.contains(m.group(1)!.trim().toLowerCase()))
         .firstOrNull
         ?.group(2);
-    String? field(String name) => args == null
-        ? null
-        : RegExp(
-                '\\b$name'
-                r'\s*:\s*"((?:\\.|[^"])*)"',
-              )
-              .firstMatch(args)
-              ?.group(1)
-              ?.replaceAll(r'\"', '"')
-              .replaceAll(r'\\', r'\');
+    String? field(String name) =>
+        args == null ? null : _namedString(args, r'\b' + name);
     result.add((text: text, heading: field('heading'), label: field('label')));
   }
   return result;
@@ -301,7 +287,7 @@ bool _inlineCodeDelimited(String raw) {
     // A backtick span is raw: `_parseInline` does no markup parsing inside it,
     // so a `#` in there never becomes a call and must not be judged as one.
     // Without this a password like `uW!w9AfvTQU3SS#77` made inlineCallEnd
-    // return null and collapsed the whole note into one "Custom Typst" box.
+    // return null and collapsed the whole note into one special block.
     // Same condition as the parser: only a *closed* span is raw.
     //
     // ponytail: this unlocks 596 previously-uneditable blocks across the real
@@ -328,63 +314,6 @@ bool _inlineCodeDelimited(String raw) {
     i = end - 1;
   }
   return true;
-}
-
-/// Exclusive end of an inline `#name.sub(...)[...]…` call starting at
-/// [start], or null when it is not cleanly delimited. At least one `(...)`
-/// or `[...]` group is required, so statements like `#show: …` or
-/// `#import "…"` stay unsupported.
-int? inlineCallEnd(String source, int start) {
-  final name = RegExp(
-    r'#[A-Za-z][A-Za-z0-9_-]*(?:\.[A-Za-z][A-Za-z0-9_-]*)*',
-  ).matchAsPrefix(source, start);
-  if (name == null) return null;
-  var i = name.end;
-  var groups = 0;
-  if (i < source.length && source.codeUnitAt(i) == 40) {
-    final close = _balancedParenEnd(source, i);
-    if (close == null) return null;
-    i = close;
-    groups++;
-  }
-  while (i < source.length && source.codeUnitAt(i) == 91) {
-    final close = _balancedSquareEnd(source, i);
-    if (close == null) return null;
-    i = close;
-    groups++;
-  }
-  return groups == 0 ? null : i;
-}
-
-/// Where the bracket groups of the call [source] begin: after its name and
-/// its `(...)`, so an argument such as `attribution: [Source]` is not one.
-/// Null when nothing but arguments follow the name.
-int? callBodyStart(String source) {
-  final name = RegExp(r'#[A-Za-z][A-Za-z0-9_.-]*').matchAsPrefix(source);
-  if (name == null) return null;
-  final start = source.startsWith('(', name.end)
-      ? _balancedParenEnd(source, name.end)
-      : name.end;
-  return start != null && source.startsWith('[', start) ? start : null;
-}
-
-int? _balancedSquareEnd(String source, int open) {
-  var depth = 0;
-  for (var i = open; i < source.length; i++) {
-    final code = source.codeUnitAt(i);
-    if (code == 92) {
-      i++;
-      continue;
-    }
-    if (code == 36) {
-      final end = mathEnd(source, i);
-      if (end != null) i = end - 1;
-      continue;
-    }
-    if (code == 91) depth++;
-    if (code == 93 && --depth == 0) return i + 1;
-  }
-  return null;
 }
 
 // Call arguments; a quoted string may hold `)`, e.g. a heading
@@ -455,16 +384,13 @@ String? _namedString(String source, String name) {
   return match == null ? null : unescapeTypstString(match.group(1)!);
 }
 
-String unescapeTypstString(String value) =>
-    value.replaceAll(r'\"', '"').replaceAll(r'\\', r'\');
-
 int _bodyStart(String source) {
   final match = RegExp(
     r'#show\s*:\s*(?:tylog|anthorum)\.note\.with\s*\(',
   ).firstMatch(source);
   if (match == null) return 0;
   final open = source.indexOf('(', match.start);
-  final end = _balancedParenEnd(source, open);
+  final end = parenEnd(source, open);
   if (end == null) return 0;
   var cursor = end;
   while (cursor < source.length &&
@@ -472,26 +398,6 @@ int _bodyStart(String source) {
     cursor++;
   }
   return cursor;
-}
-
-int? _balancedParenEnd(String source, int open) {
-  var depth = 0;
-  var inString = false;
-  for (var i = open; i < source.length; i++) {
-    final code = source.codeUnitAt(i);
-    if (code == 34 && (i == 0 || source.codeUnitAt(i - 1) != 92)) {
-      inString = !inString;
-    }
-    if (inString) continue;
-    if (code == 36) {
-      final end = mathEnd(source, i);
-      if (end != null) i = end - 1;
-      continue;
-    }
-    if (code == 40) depth++;
-    if (code == 41 && --depth == 0) return i + 1;
-  }
-  return null;
 }
 
 /// A [MagicRequest.value] of this means "remove the highlight" for
@@ -776,42 +682,36 @@ String _tableSnippet(int rows, int columns) {
   return '#table(columns: $columns, table.header($names), $cells)';
 }
 
-/// A Markdown pipe table (a header row, a `---` row, then data rows) as the
-/// source of one Typst table with a bold header row, else null. Leading and
-/// trailing pipes are optional; a short row is padded with empty cells.
-String? markdownTableSource(String text) {
-  final lines = text
-      .replaceAll('\r', '')
-      .trim()
-      .split('\n')
-      .map((line) => line.trim())
-      .where((line) => line.isNotEmpty)
-      .toList();
-  // Header and rule need a pipe; a body row may be a bare cell, as in GFM.
-  if (lines.length < 2 || lines.take(2).any((line) => !line.contains('|'))) {
-    return null;
-  }
-  List<String> cells(String line) {
-    var row = line;
-    if (row.startsWith('|')) row = row.substring(1);
-    if (row.endsWith('|') && !row.endsWith(r'\|')) {
-      row = row.substring(0, row.length - 1);
-    }
-    return row
-        .split(RegExp(r'(?<!\\)\|'))
-        .map((cell) => cell.trim().replaceAll(r'\|', '|'))
-        .toList();
-  }
+/// The lines of a table in plain text, without empty ones.
+List<String> _tableLines(String text) => [
+  for (final line in text.replaceAll('\r', '').split('\n'))
+    if (line.trim() case final trimmed when trimmed.isNotEmpty) trimmed,
+];
 
-  final header = cells(lines[0]);
-  final rule = cells(lines[1]);
-  final columns = header.length;
-  if (columns < 2 ||
-      rule.length != columns ||
-      !rule.every((cell) => RegExp(r'^:?-{3,}:?$').hasMatch(cell))) {
-    return null;
+/// Without the dash of a list item.
+String _withoutBullet(String line) => line.replaceFirst(RegExp(r'^[-*] '), '');
+
+/// One line split into cells; `\|` in a cell is a pipe of its text.
+List<String> _tableCells(String line, String separator) {
+  if (separator != '|') {
+    return [for (final cell in line.split(separator)) cell.trim()];
   }
-  String row(List<String> values, {bool bold = false}) => [
+  final cells = [
+    for (final cell in line.split(RegExp(r'(?<!\\)\|')))
+      cell.trim().replaceAll(r'\|', '|'),
+  ];
+  // The pipes around the row are not cells.
+  if (cells.length > 1 && cells.first.isEmpty) cells.removeAt(0);
+  if (cells.length > 1 && cells.last.isEmpty) cells.removeLast();
+  return cells;
+}
+
+final _tableRule = RegExp(r'^:?-{3,}:?$');
+
+/// [rows] as the source of one Typst table; with [header] the first row is
+/// bold. A short row is padded with empty cells.
+String _rowsSource(List<List<String>> rows, int columns, {bool header = true}) {
+  String row(List<String> values, {required bool bold}) => [
     for (var i = 0; i < columns; i++)
       switch (i < values.length ? values[i] : '') {
         '' => '[]',
@@ -822,11 +722,29 @@ String? markdownTableSource(String text) {
   return [
     '#table(',
     '  columns: $columns,',
-    '  ${row(header, bold: true)},',
-    for (final line in lines.skip(2))
-      if (line.isNotEmpty) '  ${row(cells(line))},',
+    for (final (i, values) in rows.indexed)
+      '  ${row(values, bold: header && i == 0)},',
     ')',
   ].join('\n');
+}
+
+/// A Markdown pipe table (a header row, a `---` row, then data rows) as the
+/// source of one Typst table with a bold header row, else null. Leading and
+/// trailing pipes are optional; a short row is padded with empty cells.
+String? markdownTableSource(String text) {
+  final lines = _tableLines(text);
+  // Header and rule need a pipe; a body row may be a bare cell, as in GFM.
+  if (lines.length < 2 || lines.take(2).any((line) => !line.contains('|'))) {
+    return null;
+  }
+  final rows = [for (final line in lines) _tableCells(line, '|')];
+  final columns = rows.first.length;
+  if (columns < 2 ||
+      rows[1].length != columns ||
+      !rows[1].every(_tableRule.hasMatch)) {
+    return null;
+  }
+  return _rowsSource([rows.first, ...rows.skip(2)], columns);
 }
 
 String _citationKey(String value) {
@@ -844,44 +762,15 @@ String localTime(DateTime time) =>
 /// The separator every non-empty line of [text] shares (`|`, tab, `;`, `:`,
 /// `,`, first match wins), splitting each line into the same 2+ cells; else null.
 String? detectTableSeparator(String text) {
-  final lines = text
-      .replaceAll('\r', '')
-      .split('\n')
-      .map((line) => line.trim())
-      .where((line) => line.isNotEmpty)
-      .map((line) => line.replaceFirst(RegExp(r'^[-*] '), ''))
-      .toList();
+  final lines = [for (final line in _tableLines(text)) _withoutBullet(line)];
   if (lines.length < 2) return null;
-
-  const separators = ['|', '\t', ';', ':', ','];
-  final rulePattern = RegExp(r'^:?-{3,}:?$');
-  for (final separator in separators) {
-    final rows = <List<String>>[];
-    var valid = true;
-    for (final line in lines) {
-      if (!line.contains(separator)) {
-        valid = false;
-        break;
-      }
-      var cells = line.split(separator).map((cell) => cell.trim()).toList();
-      if (separator == '|') {
-        if (cells.isNotEmpty && cells.first.isEmpty) {
-          cells = cells.skip(1).toList();
-        }
-        if (cells.isNotEmpty && cells.last.isEmpty) {
-          cells = cells.take(cells.length - 1).toList();
-        }
-      }
-      rows.add(cells);
-    }
-    if (!valid) continue;
-
-    final dataRows = rows
-        .where((row) => !row.every(rulePattern.hasMatch))
-        .toList();
-    if (dataRows.isEmpty) continue;
-    final count = dataRows.first.length;
-    if (count >= 2 && dataRows.every((row) => row.length == count)) {
+  for (final separator in ['|', '\t', ';', ':', ',']) {
+    if (!lines.every((line) => line.contains(separator))) continue;
+    final rows = [for (final line in lines) _tableCells(line, separator)]
+      ..removeWhere((row) => row.every(_tableRule.hasMatch));
+    if (rows.isEmpty) continue;
+    final count = rows.first.length;
+    if (count >= 2 && rows.every((row) => row.length == count)) {
       return separator;
     }
   }
@@ -895,51 +784,10 @@ String delimitedTableSource(
   String separator, {
   required bool header,
 }) {
-  final rulePattern = RegExp(r'^:?-{3,}:?$');
-  final lines = text
-      .replaceAll('\r', '')
-      .split('\n')
-      .map((line) => line.trim())
-      .where((line) => line.isNotEmpty)
-      .map((line) => line.replaceFirst(RegExp(r'^[-*] '), ''))
-      .toList();
-  List<String> cells(String line) {
-    var values = line.split(separator).map((cell) => cell.trim()).toList();
-    if (separator == '|') {
-      if (values.isNotEmpty && values.first.isEmpty) {
-        values = values.skip(1).toList();
-      }
-      if (values.isNotEmpty && values.last.isEmpty) {
-        values = values.take(values.length - 1).toList();
-      }
-    }
-    return values;
-  }
-
-  final rows = <List<String>>[];
-  for (final line in lines) {
-    final values = cells(line);
-    if (values.every(rulePattern.hasMatch)) continue;
-    rows.add(values);
-  }
-  final columns = rows.fold<int>(
-    0,
-    (max, row) => row.length > max ? row.length : max,
-  );
-  String rowSource(List<String> values, {bool bold = false}) => [
-    for (var i = 0; i < columns; i++)
-      switch (i < values.length ? values[i] : '') {
-        '' => '[]',
-        final value when bold => '[*${escapeMarkup(value)}*]',
-        final value => '[${escapeMarkup(value)}]',
-      },
-  ].join(', ');
-
-  return [
-    '#table(',
-    '  columns: $columns,',
-    for (var i = 0; i < rows.length; i++)
-      '  ${rowSource(rows[i], bold: header && i == 0)},',
-    ')',
-  ].join('\n');
+  final rows = [
+    for (final line in _tableLines(text))
+      _tableCells(_withoutBullet(line), separator),
+  ]..removeWhere((row) => row.every(_tableRule.hasMatch));
+  final columns = rows.fold(0, (most, row) => max(most, row.length));
+  return _rowsSource(rows, columns, header: header);
 }

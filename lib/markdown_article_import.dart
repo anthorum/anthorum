@@ -11,6 +11,7 @@ import 'package:anthorum_core/storage.dart';
 import 'package:anthorum_core/safe_file_name.dart' show exportFileStem;
 import 'package:typst_flutter/typst_flutter.dart';
 import 'package:yaml/yaml.dart';
+import 'package:anthorum_core/values.dart' show unescapeTypstString;
 
 import 'article_status.dart';
 import 'http_limits.dart';
@@ -206,7 +207,7 @@ downloadArticleImages({
     for (final match in matches) {
       out.write(typst.substring(cursor, match.start));
       cursor = match.end;
-      final url = _unescapeTypstString(match.group(1)!);
+      final url = unescapeTypstString(match.group(1)!);
       try {
         final bytes = await _fetchBytes(http, url, fetchTimeout, maxImageBytes);
         // Named by what it is: the address and the server can both be wrong,
@@ -239,9 +240,6 @@ downloadArticleImages({
 final _imageLinkPattern = RegExp(
   r'#link\("((?:\\.|[^"\\])*)"\)\[Image: ?((?:\\.|[^\]\\])*)\]',
 );
-
-String _unescapeTypstString(String value) =>
-    value.replaceAllMapped(RegExp(r'\\(.)'), (match) => match.group(1)!);
 
 Future<Uint8List> _fetchBytes(
   HttpClient client,

@@ -8,11 +8,13 @@ import 'package:anthorum_core/table.dart';
 
 import '../vault.dart';
 import '../github/github_client.dart';
+import '../github/issue_board_sync.dart';
 import '../github/send_issue.dart';
 import '../controlled_editor.dart';
 import 'constants.dart';
 import 'app_icons.dart';
 import 'snack.dart';
+import 'whiteboard_names.dart';
 import 'loading.dart';
 import 'task_clock.dart';
 import 'task_edit_sheet.dart';
@@ -20,6 +22,7 @@ import 'task_fields.dart' show setOneTaskField;
 import 'task_pictures.dart';
 import 'gantt_view.dart';
 import 'ds/app_sheet.dart';
+import 'ds/kanban.dart';
 import 'ds/page_header.dart' show BarTitle;
 import 'note_picker_sheet.dart';
 import 'board_filter.dart';
@@ -38,6 +41,7 @@ class EntityBoard extends StatefulWidget {
     required this.mutateNote,
     required this.refreshIndex,
     this.githubClient,
+    this.githubTools = true,
     this.onOpenUrl,
     this.onOpenPath,
     this.onOpenRepoFiles,
@@ -67,6 +71,10 @@ class EntityBoard extends StatefulWidget {
   /// The open parents, shared by the Gantt and Table views.
   final BoardFolds? folds;
   final Future<GitHubClient> Function()? githubClient;
+
+  /// Whether the GitHub buttons show on a board that has no GitHub issue or
+  /// repository yet: the Developer extension.
+  final bool githubTools;
   final void Function(String)? onOpenUrl;
   final ValueChanged<String>? onOpenPath;
 
@@ -92,42 +100,6 @@ class EntityBoard extends StatefulWidget {
 }
 
 class _EntityBoardState extends State<EntityBoard> {
-  Widget _draggable({
-    required Object data,
-    required Widget feedback,
-    required Widget childWhenDragging,
-    required Widget child,
-  }) {
-    final desktop = switch (defaultTargetPlatform) {
-      TargetPlatform.macOS ||
-      TargetPlatform.windows ||
-      TargetPlatform.linux => true,
-      _ => false,
-    };
-    if (desktop) {
-      return Draggable<Object>(
-        data: data,
-        feedback: feedback,
-        childWhenDragging: childWhenDragging,
-        onDragUpdate: _edgeScroll,
-        onDragEnd: (_) => _stopEdge(),
-        onDraggableCanceled: (_, _) => _stopEdge(),
-        onDragCompleted: _stopEdge,
-        child: child,
-      );
-    }
-    return LongPressDraggable<Object>(
-      data: data,
-      feedback: feedback,
-      childWhenDragging: childWhenDragging,
-      onDragUpdate: _edgeScroll,
-      onDragEnd: (_) => _stopEdge(),
-      onDraggableCanceled: (_, _) => _stopEdge(),
-      onDragCompleted: _stopEdge,
-      child: child,
-    );
-  }
-
   late final String id =
       widget.boardId ??
       base64Url.encode(utf8.encode(widget.entity.id)).replaceAll('=', '');
@@ -153,6 +125,19 @@ class _EntityBoardState extends State<EntityBoard> {
 
   String? get repo => board.extra['github_repo'] as String?;
 
+  void _failed(String doing, Object error, StackTrace stack) {
+    if (!mounted) return;
+    showError(ScaffoldMessenger.of(context), doing, error, stack: stack);
+  }
+
+  /// Whether the board shows its GitHub buttons: with Developer on, or when it
+  /// already works with GitHub.
+  bool _showsGithub(List<IssueRef> issues) =>
+      widget.githubClient != null &&
+      (widget.githubTools ||
+          repo != null ||
+          issues.any((i) => i.githubNumber != null));
+
   @override
   void initState() {
     super.initState();
@@ -164,45 +149,11 @@ class _EntityBoardState extends State<EntityBoard> {
 
   final _folds = BoardFolds();
 
-  final _hScroll = ScrollController();
-  Timer? _edgeTimer;
-  double _edgeDx = 0;
-
   @override
   void dispose() {
     widget.view?.removeListener(_viewChanged);
-    _edgeTimer?.cancel();
-    _hScroll.dispose();
     _newPictures.dispose();
     super.dispose();
-  }
-
-  /// Scrolls the columns while a card is held near the left or right edge (W67.A2-24).
-  void _edgeScroll(DragUpdateDetails d) {
-    final w = MediaQuery.sizeOf(context).width;
-    final x = d.globalPosition.dx;
-    _edgeDx = x < kMinTapTarget
-        ? -12
-        : x > w - kMinTapTarget
-        ? 12
-        : 0;
-    if (_edgeDx == 0) {
-      _stopEdge();
-      return;
-    }
-    _edgeTimer ??= Timer.periodic(const Duration(milliseconds: 16), (_) {
-      if (!_hScroll.hasClients) return;
-      final p = _hScroll.position;
-      _hScroll.jumpTo(
-        (p.pixels + _edgeDx).clamp(p.minScrollExtent, p.maxScrollExtent),
-      );
-    });
-  }
-
-  void _stopEdge() {
-    _edgeTimer?.cancel();
-    _edgeTimer = null;
-    _edgeDx = 0;
   }
 
   @override
@@ -225,13 +176,13 @@ class _EntityBoardState extends State<EntityBoard> {
         });
         await _sync();
       }
-    } catch (e) {
+    } catch (e, stack) {
       if (mounted) {
         setState(() {
           loading = false;
           loadFailed = true;
         });
-        showSnack(context, 'Could not load board: $e');
+        _failed('load the board', e, stack);
       }
     }
   }
@@ -313,17 +264,32 @@ class _EntityBoardState extends State<EntityBoard> {
             )) {
           showSnack(context, 'Stopped the other running timer');
         }
-      } catch (e) {
+      } catch (e, stack) {
         if (!mounted) return;
         setState(() {
           if (_moved[key] == column) _moved.remove(key);
           clearSent();
         });
-        showSnack(context, 'Could not update board: $e');
+        _failed('move the card', e, stack);
       }
     });
     _writes = write;
     await write;
+  }
+
+  /// [cards] by their key in the board's saved order: the task's id, and with
+  /// the note's path for another task of the same id (two notes may use one).
+  static Map<String, TaskRef> _cardsByKey(Iterable<TaskRef> cards) {
+    final byKey = <String, TaskRef>{};
+    for (final task in cards) {
+      var key = task.id;
+      if (byKey.containsKey(key)) key = '${task.notePath}#$key';
+      while (byKey.containsKey(key)) {
+        key = '$key+';
+      }
+      byKey[key] = task;
+    }
+    return byKey;
   }
 
   Future<void> _drop(
@@ -339,178 +305,59 @@ class _EntityBoardState extends State<EntityBoard> {
     if (busy) return;
     setState(() => busy = true);
     try {
-      if (task.status != column) {
-        final stopped =
-            column == 'doing' &&
-            task.properties['loan'] != true &&
-            index.tasks.any(
-              (other) =>
-                  (other.id != task.id || other.notePath != task.notePath) &&
-                  other.properties['loan'] != true &&
-                  other.runningClock != null,
+      if (loadFailed) throw StateError('Board file could not be read');
+      final ordered = _cardsByKey(cards).keys.toList();
+      // Not the same object when the index was read again during the drag.
+      final same = cards.indexOf(task);
+      final old = same >= 0
+          ? same
+          : cards.indexWhere(
+              (t) => t.id == task.id && t.notePath == task.notePath,
             );
-        await widget.setStatus(task, column);
-        final updated = await widget.refreshIndex();
-        if (!mounted) return;
-        if (updated != null) index = updated;
-        if (stopped &&
-            index.tasks.any(
-              (t) =>
-                  t.id == task.id &&
-                  t.notePath == task.notePath &&
-                  t.runningClock != null,
-            )) {
-          showSnack(context, 'Stopped the other running timer');
-        }
-      } else {
-        if (loadFailed) throw StateError('Board file could not be read');
-        final ordered = cards.map((t) => t.id).toList();
-        final old = ordered.indexOf(task.id);
-        if (old < 0) return;
-        ordered.removeAt(old);
-        if (old < position) position--;
-        ordered.insert(position.clamp(0, ordered.length), task.id);
-        final current = await readBoard(widget.vault.storage, id) ?? board;
-        final next = Board.fromJson({
-          ...current.toJson(),
-          'schema': 2,
-          'order': {...current.order, column: ordered},
-        });
-        await writeBoard(widget.vault.storage, next);
-        widget.vault.restoreWriteMarkers(
-          boardPath(id),
-          stale: false,
-          pendingSync: true,
-        );
-        board = next;
-      }
-    } catch (e) {
-      if (mounted) {
-        showSnack(context, 'Could not update board: $e');
-      }
+      if (old < 0) return;
+      final key = ordered.removeAt(old);
+      if (old < position) position--;
+      ordered.insert(position.clamp(0, ordered.length), key);
+      final current = await readBoard(widget.vault.storage, id) ?? board;
+      final next = Board.fromJson({
+        ...current.toJson(),
+        'schema': 2,
+        'order': {...current.order, column: ordered},
+      });
+      await writeBoard(widget.vault.storage, next);
+      widget.vault.restoreWriteMarkers(
+        boardPath(id),
+        stale: false,
+        pendingSync: true,
+      );
+      board = next;
+    } catch (e, stack) {
+      _failed('move the card', e, stack);
     } finally {
       if (mounted) setState(() => busy = false);
     }
   }
 
+  IssueBoardSync get _github => IssueBoardSync(
+    storage: widget.vault.storage,
+    connect: widget.githubClient,
+    mutateNote: widget.mutateNote,
+  );
+
   Future<void> _dropIssue(IssueRef issue, String column) async {
     if (busy || issue.status == column) return;
     setState(() => busy = true);
     try {
-      var target = column;
-      String? moveId;
       final repository = _repo(issue);
-      if (issue.githubNumber != null) {
-        if (repository == null ||
-            widget.githubClient == null ||
-            !['todo', 'doing', 'done'].contains(column)) {
-          throw StateError(
-            'GitHub issue requires a connection and a supported column',
-          );
-        }
-        final client = await widget.githubClient!();
-        final remote = await client.issue(repository, issue.githubNumber!);
-        final current = _remoteColumn(remote);
-        if (current != issue.status) {
-          target = current;
-          await _recordConflict(
-            repository,
-            issue.githubNumber!,
-            current,
-            'attempted $column from ${issue.status}',
-          );
-        } else {
-          final labels = (remote['labels'] as List? ?? [])
-              .whereType<Map>()
-              .map((label) => label['name'])
-              .whereType<String>()
-              .toList();
-          moveId = DateTime.now().toUtc().microsecondsSinceEpoch.toString();
-          await _recordRepositoryMove(
-            repository,
-            issue.githubNumber!,
-            moveId,
-            'sent',
-            column,
-            source: 'linked-issue-move',
-          );
-          var updated = false;
-          try {
-            await client.updateIssueColumn(
-              repository,
-              issue.githubNumber!,
-              column,
-              labels,
-              currentColumn: current,
-            );
-            updated = true;
-            final actual = await client.issue(repository, issue.githubNumber!);
-            target = _remoteColumn(actual);
-            if (target != column) {
-              await _recordConflict(
-                repository,
-                issue.githubNumber!,
-                target,
-                'attempted $column; status changed during move',
-              );
-            }
-          } catch (error) {
-            Map<String, dynamic> actual;
-            try {
-              actual = await client.issue(repository, issue.githubNumber!);
-            } catch (_) {
-              try {
-                final rows = await client.repositoryIssues(repository);
-                actual = rows.firstWhere(
-                  (row) => row['number'] == issue.githubNumber,
-                );
-              } catch (_) {
-                await _recordUnknownMove(
-                  repository,
-                  issue.githubNumber!,
-                  column,
-                  error,
-                );
-                return;
-              }
-            }
-            target = _remoteColumn(actual);
-            await _recordConflict(
-              repository,
-              issue.githubNumber!,
-              target,
-              updated
-                  ? 'move to $column could not be verified individually: $error'
-                  : 'move to $column failed: $error',
-            );
-            if (mounted) {
-              _showMoveResult(error, repository, issue.githubNumber!, column);
-            }
-          }
-        }
-      }
-      if (!await widget.mutateNote(
-        issue.notePath,
-        (source) => setIssueStatus(source, issue, target),
-      )) {
-        throw StateError('Issue could not be saved');
-      }
-      if (moveId != null) {
-        await _recordRepositoryMove(
-          repository!,
-          issue.githubNumber!,
-          moveId,
-          'seen',
-          target,
-          source: 'linked-issue-move',
-        );
+      final move = await _github.moveLinked(issue, repository, column);
+      if (move != null) {
+        _showMoveResult(move, repository!, issue.githubNumber!, column);
+        if (move.column == null) return;
       }
       final next = await widget.refreshIndex();
       if (mounted && next != null) index = next;
-    } catch (e) {
-      if (mounted) {
-        showSnack(context, 'Could not update board: $e');
-      }
+    } catch (e, stack) {
+      _failed('move the card', e, stack);
     } finally {
       if (mounted) setState(() => busy = false);
     }
@@ -532,10 +379,8 @@ class _EntityBoardState extends State<EntityBoard> {
       );
       final next = await widget.refreshIndex();
       if (mounted && next != null) index = next;
-    } catch (e) {
-      if (mounted) {
-        showSnack(context, 'Could not send issue: $e');
-      }
+    } catch (e, stack) {
+      _failed('send the issue', e, stack);
     } finally {
       if (mounted) setState(() => busy = false);
     }
@@ -595,8 +440,8 @@ class _EntityBoardState extends State<EntityBoard> {
         pendingSync: true,
       );
       if (mounted) setState(() => board = next);
-    } catch (e) {
-      if (mounted) showSnack(context, 'Could not add column: $e');
+    } catch (e, stack) {
+      _failed('add the column', e, stack);
     }
   }
 
@@ -620,8 +465,8 @@ class _EntityBoardState extends State<EntityBoard> {
             .whenComplete(_written),
       );
       return true;
-    } catch (e) {
-      if (mounted) showSnack(context, 'Could not update that task: $e');
+    } catch (e, stack) {
+      _failed('change the task', e, stack);
       return false;
     } finally {
       if (!refreshing) _written();
@@ -696,8 +541,8 @@ class _EntityBoardState extends State<EntityBoard> {
         task,
         {..._picturesOf(_current(task)), ...paths}.toList(),
       );
-    } catch (e) {
-      if (mounted) showSnack(context, 'Could not add the picture: $e');
+    } catch (e, stack) {
+      _failed('add the picture', e, stack);
     }
   }
 
@@ -797,15 +642,14 @@ class _EntityBoardState extends State<EntityBoard> {
       );
       if (mounted) setState(() => board = next);
       return true;
-    } catch (e) {
-      if (mounted) showSnack(context, 'Could not save the fields: $e');
+    } catch (e, stack) {
+      _failed('save the fields', e, stack);
       return false;
     }
   }
 
   void _addField() => showAddFieldDialog(
     context,
-    kind: 'task',
     types: const {
       ColumnType.text,
       ColumnType.number,
@@ -986,142 +830,72 @@ class _EntityBoardState extends State<EntityBoard> {
         remoteIssues = [];
       });
       await _sync();
-    } catch (e) {
-      if (mounted) {
-        showSnack(context, 'Could not save repository: $e');
-      }
+    } catch (e, stack) {
+      _failed('save the repository', e, stack);
     }
-  }
-
-  String _remoteColumn(Map<String, dynamic> issue) {
-    if (issue['state'] == 'closed') return 'done';
-    final labels = issue['labels'] as List? ?? [];
-    return labels.any((label) => label is Map && label['name'] == 'doing')
-        ? 'doing'
-        : 'todo';
   }
 
   Future<void> _dropRemote(Map<String, dynamic> shown, String column) async {
     final repository = repo;
+    final connect = widget.githubClient;
     if (busy ||
         repository == null ||
-        widget.githubClient == null ||
-        !['todo', 'doing', 'done'].contains(column) ||
-        _remoteColumn(shown) == column) {
+        connect == null ||
+        !githubIssueColumns.contains(column) ||
+        githubIssueColumn(shown) == column) {
       return;
     }
     setState(() => busy = true);
     try {
-      final client = await widget.githubClient!();
       final number = (shown['number'] as num).toInt();
-      final current = await client.issue(repository, number);
-      if (_remoteColumn(current) != _remoteColumn(shown)) {
-        await _recordConflict(
-          repository,
-          number,
-          _remoteColumn(current),
-          'attempted $column from ${_remoteColumn(shown)}',
-        );
-        if (mounted) {
-          showSnack(context, 'Issue changed on GitHub; GitHub version kept');
-        }
-      } else {
-        final labels = (current['labels'] as List? ?? [])
-            .whereType<Map>()
-            .map((label) => label['name'])
-            .whereType<String>()
-            .toList();
-        final moveId = DateTime.now().toUtc().microsecondsSinceEpoch.toString();
-        await _recordRepositoryMove(repository, number, moveId, 'sent', column);
-        var updated = false;
-        try {
-          await client.updateIssueColumn(
-            repository,
-            number,
-            column,
-            labels,
-            currentColumn: _remoteColumn(current),
-          );
-          updated = true;
-          final actual = await client.issue(repository, number);
-          if (mounted && repo == repository) {
-            setState(
-              () => remoteIssues = [
-                for (final row in remoteIssues)
-                  if (row['number'] == number) {...row, ...actual} else row,
-              ],
-            );
-          }
-          if (_remoteColumn(actual) != column) {
-            await _recordConflict(
-              repository,
-              number,
-              _remoteColumn(actual),
-              'attempted $column; status changed during move',
-            );
-          }
-          await _recordRepositoryMove(
-            repository,
-            number,
-            moveId,
-            'seen',
-            _remoteColumn(actual),
-          );
-        } catch (error) {
-          Map<String, dynamic> actual;
-          try {
-            actual = await client.issue(repository, number);
-          } catch (_) {
-            try {
-              final rows = await client.repositoryIssues(repository);
-              actual = rows.firstWhere((row) => row['number'] == number);
-              if (mounted && repo == repository) {
-                setState(() => remoteIssues = rows);
-              }
-            } catch (_) {
-              await _recordUnknownMove(repository, number, column, error);
-              return;
-            }
-          }
-          await _recordConflict(
-            repository,
-            number,
-            _remoteColumn(actual),
-            updated
-                ? 'move to $column could not be verified individually: $error'
-                : 'move to $column failed: $error',
-          );
-          await _recordRepositoryMove(
-            repository,
-            number,
-            moveId,
-            'seen',
-            _remoteColumn(actual),
-          );
-          if (mounted) {
-            _showMoveResult(error, repository, number, column);
-          }
-        }
+      final move = await _github.moveRemote(repository, shown, column);
+      if (!mounted) return;
+      if (move.changedBefore) {
+        showSnack(context, 'Issue changed on GitHub; GitHub version kept');
       }
-      final rows = await client.repositoryIssues(repository);
-      if (mounted && repo == repository) setState(() => remoteIssues = rows);
-    } catch (e) {
-      if (mounted) {
-        showSnack(context, 'Could not update GitHub issue: $e');
+      _showMoveResult(move, repository, number, column);
+      if (move.column == null) return;
+      void show(List<Map<String, dynamic>> rows) {
+        if (mounted && repo == repository) setState(() => remoteIssues = rows);
       }
+
+      show(
+        move.rows ??
+            [
+              for (final row in remoteIssues)
+                if (row['number'] == number) {...row, ...?move.issue} else row,
+            ],
+      );
+      final client = await connect();
+      show(await client.repositoryIssues(repository));
+    } catch (e, stack) {
+      _failed('move the GitHub issue', e, stack);
     } finally {
       if (mounted) setState(() => busy = false);
     }
   }
 
+  /// Says what the user has to do when a move did not simply go through.
   void _showMoveResult(
-    Object error,
+    IssueMove move,
     String repository,
     int number,
     String column,
   ) {
-    if (error is! GitHubManualMoveRequired) {
-      showSnack(context, 'GitHub move refreshed: $error');
+    if (!mounted || move.error == null) return;
+    if (move.column == null) {
+      showSnack(
+        context,
+        'GitHub did not answer, so the move is not certain. '
+        'Press Sync with GitHub.',
+      );
+      return;
+    }
+    if (move.error is! GitHubManualMoveRequired) {
+      showSnack(
+        context,
+        'GitHub did not keep the move. The card shows its place on GitHub.',
+      );
       return;
     }
     final instruction = switch (column) {
@@ -1131,7 +905,7 @@ class _EntityBoardState extends State<EntityBoard> {
     };
     showSnack(
       context,
-      '$instruction on GitHub, then refresh the board.',
+      '$instruction on GitHub, then press Sync with GitHub.',
       duration: const Duration(seconds: 10),
       action: widget.onOpenUrl == null
           ? null
@@ -1144,192 +918,35 @@ class _EntityBoardState extends State<EntityBoard> {
     );
   }
 
-  Future<void> _recordUnknownMove(
-    String repository,
-    int number,
-    String column,
-    Object error,
-  ) async {
-    await _recordConflict(
-      repository,
-      number,
-      'unknown',
-      'move to $column could not be reconciled: $error; remote status unknown',
-    );
-    if (mounted) {
-      showSnack(context, 'GitHub status unknown; refresh to reconcile');
-    }
-  }
-
-  Future<void> _recordConflict(
-    String repository,
-    int number,
-    String target,
-    String detail,
-  ) async {
-    await appendDecisions(widget.vault.storage, 'github', [
-      Decision(
-        at: DateTime.now().toIso8601String(),
-        device: 'github',
-        item: '$repository#$number',
-        source: 'issue',
-        action: 'seen',
-        target: target,
-        context:
-            'GitHub conflict: $detail${target == 'unknown' ? '' : '; GitHub won'}',
-      ),
-    ]);
-  }
-
-  Future<void> _recordRepositoryMove(
-    String repository,
-    int number,
-    String id,
-    String action,
-    String column, {
-    String source = 'repository-issue-move',
-  }) async {
-    await appendDecisions(widget.vault.storage, 'github', [
-      Decision(
-        at: DateTime.now().toIso8601String(),
-        device: 'github',
-        item: '$repository#$number',
-        source: source,
-        action: action,
-        target: column,
-        context: id,
-      ),
-    ]);
-  }
-
-  Future<void> _reconcileRepositoryMoves(
-    String repository,
-    List<Map<String, dynamic>> rows,
-  ) async {
-    const path = '$decisionsDir/github.jsonl';
-    if (!await widget.vault.storage.exists(path)) return;
-    final decisions = Decision.parseLog(
-      await widget.vault.storage.readText(path),
-    );
-    final pending = <String, Decision>{};
-    for (final decision in decisions) {
-      if (decision.source != 'repository-issue-move' ||
-          !decision.item.startsWith('$repository#') ||
-          decision.context == null) {
-        continue;
-      }
-      final key = '${decision.item}:${decision.context}';
-      if (decision.action == 'sent') pending[key] = decision;
-      if (decision.action == 'seen') pending.remove(key);
-    }
-    for (final move in pending.values) {
-      final number = int.tryParse(move.item.substring(repository.length + 1));
-      if (number == null) continue;
-      final matches = rows.where((row) => row['number'] == number);
-      if (matches.isEmpty) continue;
-      final actual = _remoteColumn(matches.first);
-      await _recordConflict(
-        repository,
-        number,
-        actual,
-        'interrupted move to ${move.target}; reconciled on board refresh',
-      );
-      await _recordRepositoryMove(
-        repository,
-        number,
-        move.context!,
-        'seen',
-        actual,
-      );
-    }
-  }
-
-  Future<void> _reconcileLinkedMoves(
-    String repository,
-    int number,
-    String column,
-  ) async {
-    const path = '$decisionsDir/github.jsonl';
-    if (!await widget.vault.storage.exists(path)) return;
-    final pending = <String, Decision>{};
-    for (final decision in Decision.parseLog(
-      await widget.vault.storage.readText(path),
-    )) {
-      if (decision.source != 'linked-issue-move' ||
-          decision.item != '$repository#$number' ||
-          decision.context == null) {
-        continue;
-      }
-      if (decision.action == 'sent') pending[decision.context!] = decision;
-      if (decision.action == 'seen') pending.remove(decision.context);
-    }
-    for (final move in pending.values) {
-      await _recordConflict(
-        repository,
-        number,
-        column,
-        'interrupted move to ${move.target}; reconciled on board refresh',
-      );
-      await _recordRepositoryMove(
-        repository,
-        number,
-        move.context!,
-        'seen',
-        column,
-        source: 'linked-issue-move',
-      );
-    }
-  }
-
   Future<void> _sync() async {
     if (busy || widget.githubClient == null) return;
-    final issues = issuesForEntity(
-      widget.entity.id,
-      index,
-    ).where((i) => i.githubNumber != null && _repo(i) != null).toList();
-    if (issues.isEmpty && repo == null) return;
+    final linked = [
+      for (final issue in issuesForEntity(widget.entity.id, index))
+        if (issue.githubNumber != null)
+          if (_repo(issue) case final repo?) (issue, repo),
+    ];
+    if (linked.isEmpty && repo == null) return;
     setState(() => busy = true);
     try {
-      final client = await widget.githubClient!();
-      if (repo != null) {
-        final rows = await client.repositoryIssues(repo!);
-        await _reconcileRepositoryMoves(repo!, rows);
-        if (mounted) setState(() => remoteIssues = rows);
-      }
-      for (final issue in issues) {
-        final repo = _repo(issue)!;
-        Map<String, dynamic> remote;
-        try {
-          remote = await client.issue(repo, issue.githubNumber!);
-        } catch (_) {
-          final rows = await client.repositoryIssues(repo);
-          remote = rows.firstWhere(
-            (row) => row['number'] == issue.githubNumber,
-          );
-        }
-        final column = _remoteColumn(remote);
-        if (column != issue.status) {
-          if (!await widget.mutateNote(
-            issue.notePath,
-            (s) => setIssueStatus(s, issue, column),
-          )) {
-            throw StateError('Issue could not be saved');
-          }
-          await _recordConflict(
-            repo,
-            issue.githubNumber!,
-            column,
-            'local status ${issue.status}',
-          );
-        }
-        await _reconcileLinkedMoves(repo, issue.githubNumber!, column);
-      }
+      final unread = await _github.sync(
+        repo: repo,
+        linked: linked,
+        onRows: (rows) {
+          if (mounted) setState(() => remoteIssues = rows);
+        },
+      );
       final next = await widget.refreshIndex();
       if (mounted && next != null) index = next;
-    } catch (e) {
-      if (mounted) {
-        showSnack(context, 'Could not sync GitHub issues: $e');
+      if (unread != null) {
+        final numbers = [for (final number in unread.numbers) '#$number'];
+        _failed(
+          'read ${numbers.join(', ')} on GitHub',
+          unread.error,
+          unread.stack,
+        );
       }
+    } catch (e, stack) {
+      _failed('sync with GitHub', e, stack);
     } finally {
       if (mounted) setState(() => busy = false);
     }
@@ -1417,7 +1034,7 @@ class _EntityBoardState extends State<EntityBoard> {
           );
         }),
       );
-    } catch (e) {
+    } catch (e, stack) {
       if (mounted) {
         if (added != null) {
           setState(() {
@@ -1426,23 +1043,28 @@ class _EntityBoardState extends State<EntityBoard> {
             ]);
           });
         }
-        showSnack(context, 'Could not add task: $e');
+        _failed('add task', e, stack);
       }
     } finally {
       if (mounted) setState(() => busy = false);
     }
   }
 
-  static List<String> _labels(Map<String, dynamic> issue) => [
-    for (final label in issue['labels'] as List? ?? const [])
-      if (label is Map && label['name'] is String) label['name'] as String,
-  ];
+  String _noteTitle(String id) => BoardNames.of(index)?.note(id)?.title ?? id;
 
-  String _noteTitle(String id) {
-    for (final n in index.notes) {
-      if (n.id == id) return n.title;
-    }
-    return id;
+  VaultIndex? _readIndex;
+  late List<TaskRef> _tasks;
+  late List<IssueRef> _issues;
+  late int _kids;
+
+  /// What the index says of this board, read once for each index: a rebuild
+  /// for a filter or a drag needs it again and again.
+  void _readBoardData() {
+    if (identical(_readIndex, index)) return;
+    _readIndex = index;
+    _tasks = tasksForEntity(widget.entity.id, index);
+    _issues = issuesForEntity(widget.entity.id, index);
+    _kids = childrenByParent(index.notes)[widget.entity.id]?.length ?? 0;
   }
 
   String _sourceTitle(String path) {
@@ -1529,9 +1151,8 @@ class _EntityBoardState extends State<EntityBoard> {
 
   @override
   Widget build(BuildContext context) {
-    final tasks = tasksForEntity(widget.entity.id, index);
-    final issues = issuesForEntity(widget.entity.id, index);
-    final kids = childrenByParent(index.notes)[widget.entity.id]?.length ?? 0;
+    _readBoardData();
+    final (tasks, issues) = (_tasks, _issues);
     final tasksByStatus = <String, List<TaskRef>>{};
     final current = <TaskRef>[];
     for (var task in tasks) {
@@ -1572,7 +1193,7 @@ class _EntityBoardState extends State<EntityBoard> {
     final remoteByStatus = <String, List<Map<String, dynamic>>>{};
     for (final remote in remoteIssues) {
       if (!linkedNumbers.contains(remote['number'])) {
-        (remoteByStatus[_remoteColumn(remote)] ??= []).add(remote);
+        (remoteByStatus[githubIssueColumn(remote)] ??= []).add(remote);
       }
     }
     final columns = [
@@ -1634,18 +1255,18 @@ class _EntityBoardState extends State<EntityBoard> {
             );
     }
     final actions = [
-      if (widget.githubClient != null)
+      if (_showsGithub(issues)) ...[
         IconButton(
           tooltip: 'GitHub repository',
           onPressed: busy || loading ? null : _configureRepo,
           icon: const Icon(AppIcons.settings),
         ),
-      if (widget.githubClient != null)
         IconButton(
           tooltip: 'Sync with GitHub',
           onPressed: busy || loading ? null : _sync,
           icon: const Icon(AppIcons.sync),
         ),
+      ],
     ];
     return Scaffold(
       // Embedded, the board screen has the title and the back arrow. The
@@ -1692,333 +1313,174 @@ class _EntityBoardState extends State<EntityBoard> {
             ),
       body: loading
           ? const Center(child: LoadingIndicator())
-          : SingleChildScrollView(
-              controller: _hScroll,
-              scrollDirection: Axis.horizontal,
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  for (final column in columns)
-                    Builder(
-                      builder: (context) {
-                        final matching = tasksByStatus[column] ?? <TaskRef>[];
-                        final orderedIds = board.orderCards(
+          : KanbanBoard(
+              columns: [
+                for (final column in columns)
+                  _column(
+                    column,
+                    tasksByStatus[column] ?? const [],
+                    [
+                      for (final issue
+                          in issuesByStatus[column] ?? const <IssueRef>[])
+                        if (shown.keepsIssue(
+                          issue.text,
                           column,
-                          matching.map((t) => t.id),
-                        );
-                        final byId = <String, TaskRef>{};
-                        for (final task in matching) {
-                          byId.putIfAbsent(task.id, () => task);
-                        }
-                        final cards = [for (final id in orderedIds) byId[id]!];
-                        // An int is the drop place before that card of the
-                        // whole column, a String a group's heading.
-                        final entries = shown.columnEntries(cards);
-                        // The tasks and issues of one column pass the same
-                        // filter.
-                        final columnIssues = [
-                          for (final issue
-                              in issuesByStatus[column] ?? <IssueRef>[])
-                            if (shown.keepsIssue(
-                              issue.text,
-                              column,
-                              tags: [_noteTitle(issue.marker)],
-                            ))
-                              issue,
-                        ];
-                        final columnRemote = [
-                          for (final remote
-                              in remoteByStatus[column] ??
-                                  <Map<String, dynamic>>[])
-                            if (shown.keepsIssue(
-                              remote['title'] as String? ?? '',
-                              column,
-                              tags: _labels(remote),
-                            ))
-                              remote,
-                        ];
-                        Widget target(int position, {bool fill = false}) =>
-                            DragTarget<Object>(
-                              onWillAcceptWithDetails: (d) =>
-                                  d.data is TaskRef || !busy,
-                              onAcceptWithDetails: (details) {
-                                final item = details.data;
-                                if (item is TaskRef) {
-                                  // Sorted or grouped cards have no order of
-                                  // their own to change.
-                                  if (shown.ordered ||
-                                      taskColumn(item) != column) {
-                                    _drop(item, column, position, cards);
-                                  }
-                                } else if (item is IssueRef) {
-                                  _dropIssue(item, column);
-                                } else if (item is Map<String, dynamic>) {
-                                  _dropRemote(item, column);
-                                }
-                              },
-                              builder: (context, candidates, rejected) =>
-                                  Container(
-                                    key: ValueKey('board-$column-$position'),
-                                    height: fill
-                                        ? null
-                                        : (candidates.isEmpty ? 16 : 40),
-                                    constraints: fill
-                                        ? const BoxConstraints(minHeight: 16)
-                                        : null,
-                                    color: candidates.isEmpty
-                                        ? Colors.transparent
-                                        : Theme.of(
-                                            context,
-                                          ).colorScheme.primaryContainer,
-                                  ),
-                            );
-                        return SizedBox(
-                          key: ValueKey('board-column-$column'),
-                          width: 260,
-                          child: Padding(
-                            padding: const EdgeInsets.all(kSpace8),
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.stretch,
-                              children: [
-                                SizedBox(
-                                  height: 48,
-                                  child: Row(
-                                    children: [
-                                      Expanded(
-                                        child: Text(
-                                          boardColumnLabel(column),
-                                          style: Theme.of(
-                                            context,
-                                          ).textTheme.titleMedium,
-                                        ),
-                                      ),
-                                      if (column == 'todo')
-                                        IconButton(
-                                          key: const Key('board-add-task'),
-                                          tooltip: widget.entity.path.isEmpty
-                                              ? 'Open or create the page first'
-                                              : 'Add task',
-                                          onPressed:
-                                              busy || widget.entity.path.isEmpty
-                                              ? null
-                                              : _addTask,
-                                          icon: const Icon(Icons.add),
-                                        ),
-                                    ],
-                                  ),
-                                ),
-                                if (column == 'todo' &&
-                                    tasks.isEmpty &&
-                                    issues.isEmpty &&
-                                    remoteIssues.isEmpty)
-                                  Padding(
-                                    padding: const EdgeInsets.only(
-                                      top: kSpace8,
-                                    ),
-                                    child: Text(
-                                      kids > 0 && widget.entity.path.isEmpty
-                                          ? '$kids child page${kids == 1 ? '' : 's'}. Switch to Whiteboard to see them.'
-                                          : 'No tasks yet. Tap + or write a task on '
-                                                'any page that is part of '
-                                                '${widget.entity.title}. Drag cards '
-                                                'between columns to change status.',
-                                      style: Theme.of(
-                                        context,
-                                      ).textTheme.bodySmall,
-                                    ),
-                                  ),
-                                Expanded(
-                                  child: CustomScrollView(
-                                    slivers: [
-                                      SliverList.builder(
-                                        itemCount:
-                                            entries.length +
-                                            columnIssues.length +
-                                            columnRemote.length,
-                                        itemBuilder: (context, itemIndex) {
-                                          if (itemIndex < entries.length) {
-                                            final entry = entries[itemIndex];
-                                            if (entry is int) {
-                                              return target(entry);
-                                            }
-                                            if (entry is String) {
-                                              return BoardGroupHeading(entry);
-                                            }
-                                            final card = entry as TaskRef;
-                                            return _draggable(
-                                              data: card,
-                                              feedback: Material(
-                                                elevation: kBoardDragElevation,
-                                                child: SizedBox(
-                                                  width: 240,
-                                                  child: ListTile(
-                                                    title: Text(card.text),
-                                                  ),
-                                                ),
-                                              ),
-                                              childWhenDragging: const SizedBox(
-                                                height: 48,
-                                              ),
-                                              child: Card(
-                                                child: _cardTile(card, tree),
-                                              ),
-                                            );
-                                          }
-                                          final issueIndex =
-                                              itemIndex - entries.length;
-                                          if (issueIndex <
-                                              columnIssues.length) {
-                                            final issue =
-                                                columnIssues[issueIndex];
-                                            return _draggable(
-                                              data: issue,
-                                              feedback: Material(
-                                                child: SizedBox(
-                                                  width: 240,
-                                                  child: ListTile(
-                                                    title: Text(
-                                                      issuePreview(issue.text),
-                                                    ),
-                                                  ),
-                                                ),
-                                              ),
-                                              childWhenDragging: const SizedBox(
-                                                height: 48,
-                                              ),
-                                              child: Card(
-                                                child: ListTile(
-                                                  onTap:
-                                                      widget.onOpenPath == null
-                                                      ? null
-                                                      : () =>
-                                                            widget.onOpenPath!(
-                                                              issue.notePath,
-                                                            ),
-                                                  title: Text(
-                                                    issuePreview(issue.text),
-                                                  ),
-                                                  trailing:
-                                                      issue.githubNumber ==
-                                                              null &&
-                                                          _repo(issue) !=
-                                                              null &&
-                                                          widget.githubClient !=
-                                                              null
-                                                      ? IconButton(
-                                                          tooltip:
-                                                              'Send to GitHub',
-                                                          onPressed: busy
-                                                              ? null
-                                                              : () => _send(
-                                                                  issue,
-                                                                ),
-                                                          icon: const Icon(
-                                                            Icons.upload,
-                                                          ),
-                                                        )
-                                                      : null,
-                                                  subtitle: Wrap(
-                                                    children: [
-                                                      if (issue.githubNumber !=
-                                                              null &&
-                                                          _repo(issue) != null)
-                                                        ActionChip(
-                                                          label: Text(
-                                                            '#${issue.githubNumber}',
-                                                          ),
-                                                          onPressed: () => widget
-                                                              .onOpenUrl
-                                                              ?.call(
-                                                                'https://github.com/${_repo(issue)}/issues/${issue.githubNumber}',
-                                                              ),
-                                                        ),
-                                                      Chip(
-                                                        avatar: Icon(
-                                                          iconForKind(
-                                                            issue.marker,
-                                                          ),
-                                                        ),
-                                                        label: Text(
-                                                          _noteTitle(
-                                                            issue.marker,
-                                                          ),
-                                                        ),
-                                                      ),
-                                                      Chip(
-                                                        key: ValueKey(
-                                                          'issue-source-${issue.notePath}:${issue.line}',
-                                                        ),
-                                                        label: Text(
-                                                          _sourceTitle(
-                                                            issue.notePath,
-                                                          ),
-                                                        ),
-                                                      ),
-                                                    ],
-                                                  ),
-                                                ),
-                                              ),
-                                            );
-                                          }
-                                          final remote =
-                                              columnRemote[issueIndex -
-                                                  columnIssues.length];
-                                          return _draggable(
-                                            data: remote,
-                                            feedback: Material(
-                                              child: SizedBox(
-                                                width: 240,
-                                                child: ListTile(
-                                                  title: Text(
-                                                    remote['title']
-                                                            as String? ??
-                                                        '',
-                                                  ),
-                                                ),
-                                              ),
-                                            ),
-                                            childWhenDragging: const SizedBox(
-                                              height: 48,
-                                            ),
-                                            child: Card(
-                                              child: ListTile(
-                                                title: Text(
-                                                  remote['title'] as String? ??
-                                                      '',
-                                                ),
-                                                subtitle: Text(
-                                                  'GitHub #${remote['number']}',
-                                                ),
-                                                onTap: () => widget.onOpenUrl?.call(
-                                                  'https://github.com/$repo/issues/${remote['number']}',
-                                                ),
-                                              ),
-                                            ),
-                                          );
-                                        },
-                                      ),
-                                      SliverFillRemaining(
-                                        hasScrollBody: false,
-                                        child: target(cards.length, fill: true),
-                                      ),
-                                    ],
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                        );
-                      },
-                    ),
-                  IconButton(
-                    key: const ValueKey('board-add-column'),
-                    tooltip: 'Add column',
-                    onPressed: busy ? null : _addColumn,
-                    icon: const Icon(Icons.add),
+                          tags: [_noteTitle(issue.marker)],
+                        ))
+                          issue,
+                    ],
+                    [
+                      for (final remote
+                          in remoteByStatus[column] ??
+                              const <Map<String, dynamic>>[])
+                        if (shown.keepsIssue(
+                          remote['title'] as String? ?? '',
+                          column,
+                          tags: githubIssueLabels(remote),
+                        ))
+                          remote,
+                    ],
+                    shown: shown,
+                    tree: tree,
+                    empty:
+                        tasks.isEmpty && issues.isEmpty && remoteIssues.isEmpty,
                   ),
-                ],
+              ],
+              trailing: IconButton(
+                key: const ValueKey('board-add-column'),
+                tooltip: 'Add column',
+                onPressed: busy ? null : _addColumn,
+                icon: const Icon(Icons.add),
               ),
             ),
     );
   }
+
+  /// A column with its tasks in the board's order, then the issues of the
+  /// notes, then the ones that are only on GitHub.
+  KanbanColumn _column(
+    String column,
+    List<TaskRef> tasks,
+    List<IssueRef> issues,
+    List<Map<String, dynamic>> remote, {
+    required BoardFilterResult shown,
+    required TaskTree tree,
+    required bool empty,
+  }) {
+    final byKey = _cardsByKey(tasks);
+    final cards = [
+      for (final key in board.orderCards(column, byKey.keys)) byKey[key]!,
+    ];
+    // An int is the drop place before that card of the whole column, a String
+    // a group's heading.
+    final entries = shown.columnEntries(cards);
+    final isTodo = column == 'todo';
+    return KanbanColumn(
+      id: column,
+      title: boardColumnLabel(column),
+      count:
+          entries.whereType<TaskRef>().length + issues.length + remote.length,
+      actions: [
+        if (isTodo)
+          IconButton(
+            key: const Key('board-add-task'),
+            tooltip: widget.entity.path.isEmpty
+                ? 'Open or create the page first'
+                : 'Add task',
+            onPressed: busy || widget.entity.path.isEmpty ? null : _addTask,
+            icon: const Icon(Icons.add),
+          ),
+      ],
+      hint: isTodo && empty
+          ? Text(
+              _kids > 0 && widget.entity.path.isEmpty
+                  ? '$_kids child page${_kids == 1 ? '' : 's'}. Switch to Whiteboard to see them.'
+                  : 'No tasks yet. Tap + or write a task on '
+                        'any page that is part of '
+                        '${widget.entity.title}. Drag cards '
+                        'between columns to change status.',
+              style: Theme.of(context).textTheme.bodySmall,
+            )
+          : null,
+      endPosition: cards.length,
+      canDrop: (data) => data is TaskRef || !busy,
+      onDrop: (data, position) {
+        switch (data) {
+          case final TaskRef task:
+            // Sorted or grouped cards have no order of their own to change.
+            if (shown.ordered || taskColumn(task) != column) {
+              _drop(task, column, position ?? cards.length, cards);
+            }
+          case final IssueRef issue:
+            _dropIssue(issue, column);
+          case final Map<String, dynamic> remote:
+            _dropRemote(remote, column);
+        }
+      },
+      itemCount: entries.length + issues.length + remote.length,
+      item: (_, i) {
+        if (i < entries.length) {
+          return switch (entries[i]) {
+            final int position => KanbanPlace(position),
+            final String heading => KanbanLine(BoardGroupHeading(heading)),
+            final task => KanbanCard(
+              data: task,
+              child: _cardTile(task as TaskRef, tree),
+            ),
+          };
+        }
+        i -= entries.length;
+        return i < issues.length
+            ? KanbanCard(data: issues[i], child: _issueTile(issues[i]))
+            : KanbanCard(
+                data: remote[i - issues.length],
+                child: _remoteTile(remote[i - issues.length]),
+              );
+      },
+    );
+  }
+
+  Widget _issueTile(IssueRef issue) {
+    final number = issue.githubNumber, repo = _repo(issue);
+    return ListTile(
+      onTap: widget.onOpenPath == null
+          ? null
+          : () => widget.onOpenPath!(issue.notePath),
+      title: Text(issuePreview(issue.text)),
+      trailing: number == null && repo != null && widget.githubClient != null
+          ? IconButton(
+              tooltip: 'Send to GitHub',
+              onPressed: busy ? null : () => _send(issue),
+              icon: const Icon(Icons.upload),
+            )
+          : null,
+      subtitle: Wrap(
+        children: [
+          if (number != null && repo != null)
+            ActionChip(
+              label: Text('#$number'),
+              onPressed: () => widget.onOpenUrl?.call(
+                'https://github.com/$repo/issues/$number',
+              ),
+            ),
+          Chip(
+            avatar: Icon(iconForKind(issue.marker)),
+            label: Text(_noteTitle(issue.marker)),
+          ),
+          Chip(
+            key: ValueKey('issue-source-${issue.notePath}:${issue.line}'),
+            label: Text(_sourceTitle(issue.notePath)),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _remoteTile(Map<String, dynamic> remote) => ListTile(
+    title: Text(remote['title'] as String? ?? ''),
+    subtitle: Text('GitHub #${remote['number']}'),
+    onTap: () => widget.onOpenUrl?.call(
+      'https://github.com/$repo/issues/${remote['number']}',
+    ),
+  );
 }

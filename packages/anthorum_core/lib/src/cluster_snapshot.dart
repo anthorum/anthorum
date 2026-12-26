@@ -20,13 +20,16 @@ class ClusterSnapshot {
   final String? grouping;
 
   factory ClusterSnapshot.fromJson(Map value) {
-    if (value['schema'] != 1 || value['clusters'] is! Map) {
+    final clusters = value['clusters'];
+    if (value['schema'] != 1 ||
+        clusters is! Map ||
+        clusters.values.any((tags) => tags is! List)) {
       throw const FormatException('Unsupported cluster snapshot');
     }
     return ClusterSnapshot(
       generatedAt: value['generated_at']?.toString() ?? '',
       grouping: value['grouping']?.toString(),
-      clusters: (value['clusters'] as Map).map(
+      clusters: clusters.map(
         (key, tags) => MapEntry(
           key.toString(),
           (tags as List).map((tag) => tag.toString()).toSet(),

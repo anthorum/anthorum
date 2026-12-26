@@ -1,7 +1,7 @@
 import '../github/github_client.dart';
 import 'dart:async';
 import 'package:anthorum_core/anthorum_core.dart' show VaultStorage, Board;
-import 'whiteboard.dart';
+import 'boards_tab.dart';
 import 'dart:typed_data';
 import 'agenda_timeline.dart';
 import 'article_list.dart';
@@ -12,6 +12,7 @@ import 'note_list.dart';
 
 import 'package:material_ui/material_ui.dart';
 
+import '../index_views.dart';
 import '../models.dart';
 import '../controlled_editor.dart' show localTime;
 import '../article_jobs.dart';
@@ -21,7 +22,7 @@ import '../table/list_shell.dart'
 import 'calendar_tab.dart';
 import 'constants.dart';
 import 'ds/kind_menu.dart';
-import 'date_format.dart';
+import '../date_format.dart';
 import 'task_row.dart';
 import 'task_agenda.dart';
 import 'task_list.dart';
@@ -69,6 +70,7 @@ class TodayPage extends StatefulWidget {
     this.onReadPath,
     this.onAllTasks,
     this.notes = const {},
+    this.revision,
     this.indexing = false,
     this.typing = false,
     this.incomingView,
@@ -84,6 +86,9 @@ class TodayPage extends StatefulWidget {
   final bool typing;
   final VoidCallback? onAllTasks;
   final Map<String, NoteRef> notes;
+
+  /// Another value when [tasks] or [notes] changed in place.
+  final Object? revision;
   final List<CalendarItem> events;
   final DateTime? shownDay;
   final ValueChanged<DateTime>? onOpenDay;
@@ -102,6 +107,13 @@ class TodayPage extends StatefulWidget {
   @override
   State<TodayPage> createState() => _TodayPageState();
 }
+
+typedef _DayPlan = ({
+  List<TaskRef> agenda,
+  List<TaskRef> overdue,
+  List<CalendarItem> todayEvents,
+  List<CalendarItem> upcoming,
+});
 
 class _TodayPageState extends State<TodayPage> {
   List<CalendarItem> get events => widget.events;
@@ -129,23 +141,14 @@ class _TodayPageState extends State<TodayPage> {
   Map<TodaySection, WidgetBuilder> _sections = const {};
   final _changes = ValueNotifier(0);
 
-  @override
-  void didUpdateWidget(TodayPage old) {
-    super.didUpdateWidget(old);
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted) _changes.value++;
-    });
-  }
+  /// The day's tasks and events, sorted once per list of tasks and events.
+  _DayPlan? _plan;
+  Object? _planKey;
 
-  @override
-  void dispose() {
-    _changes.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final today = isoDay(shownDay ?? DateTime.now());
+  _DayPlan _planOf(String today) {
+    final key = (tasks, notes, widget.revision, events, today);
+    if (_plan case final plan? when _planKey == key) return plan;
+    _planKey = key;
     final ordered = tasksInAgendaOrder(tasks, notes);
     List<TaskRef> when(String value) => [
       for (final task in ordered)
@@ -168,6 +171,32 @@ class _TodayPageState extends State<TodayPage> {
                 b.start?.split('T').last ?? '9999',
               );
       });
+    return _plan = (
+      agenda: agenda,
+      overdue: overdue,
+      todayEvents: todayEvents,
+      upcoming: upcoming,
+    );
+  }
+
+  @override
+  void didUpdateWidget(TodayPage old) {
+    super.didUpdateWidget(old);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) _changes.value++;
+    });
+  }
+
+  @override
+  void dispose() {
+    _changes.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final today = isoDay(shownDay ?? DateTime.now());
+    final (:agenda, :overdue, :todayEvents, :upcoming) = _planOf(today);
     final next = todayEvents.isEmpty ? upcoming.firstOrNull : null;
     final nextDay = DateTime.tryParse(next?.date ?? '');
     final nextStart = DateTime.tryParse(
@@ -215,7 +244,7 @@ class _TodayPageState extends State<TodayPage> {
               if (agendaCount == 0 && next != null)
                 ListTile(
                   title: Text(
-                    'No classes · Next: ${compactHumanDate(nextDay!, now: nextDay)} ${nextStart == null ? '' : '${localTime(nextStart)} '}${next.title}',
+                    'Nothing today · Next: ${compactHumanDate(nextDay!, now: nextDay)} ${nextStart == null ? '' : '${localTime(nextStart)} '}${next.title}',
                   ),
                   onTap: onOpenDay == null
                       ? null
@@ -585,6 +614,9 @@ class LibraryView extends StatelessWidget {
     page: _page,
   );
 
+  List<NoteRef> _ofKind(String kind) =>
+      pagedNotes ?? index?.notesOfKindView(kind) ?? const <NoteRef>[];
+
   Widget _page(int tab) => switch (tab) {
     0 => NoteList(
       searchOpen: searchOpen,
@@ -613,7 +645,7 @@ class LibraryView extends StatelessWidget {
       searchReady: searchReady,
     ),
     1 => ArticleList(
-      notes: pagedNotes ?? index?.notes ?? const <NoteRef>[],
+      notes: _ofKind('article'),
       notesByPath: index?.notesByPath ?? const <String, NoteRef>{},
       jobs: articleJobs,
       progressByPath: progressByPath,
@@ -633,7 +665,7 @@ class LibraryView extends StatelessWidget {
       searchRevision: searchRevision,
     ),
     2 => ScreenshotList(
-      notes: pagedNotes ?? index?.notes ?? const <NoteRef>[],
+      notes: _ofKind('screenshot'),
       imageResolver: imageResolver,
       onReadPath: onReadPath,
       onSetReadStatus: onSetReadStatus,
@@ -651,6 +683,7 @@ class LibraryView extends StatelessWidget {
     3 => TaskList(
       tasks: index?.tasks ?? const <TaskRef>[],
       notes: index?.notesByPath ?? const <String, NoteRef>{},
+      revision: index == null ? null : (index, index!.viewsRevision),
       indexing: indexing,
       onOpenPath: onOpenPath,
       onSetStatus: onSetTaskStatus,
@@ -673,7 +706,7 @@ class LibraryView extends StatelessWidget {
       onOpenDay: onOpenDay,
       onDaySelected: (day) => addTarget?.day = day,
     ),
-    5 => audioShelf!(pagedNotes ?? index?.notes ?? const <NoteRef>[], (
+    5 => audioShelf!(_ofKind('audio'), (
       storage: boardStorage,
       prefs: shelfPrefs,
       onPrefsChanged: onShelfPrefsChanged,
@@ -691,6 +724,8 @@ class LibraryView extends StatelessWidget {
       onOpenPath: onOpenPath,
       imageResolver: imageResolver,
       controller: boardsController,
+      prefs: shelfPrefs,
+      onPrefs: onShelfPrefsChanged,
     ),
   };
 }

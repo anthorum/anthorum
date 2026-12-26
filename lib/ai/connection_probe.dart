@@ -2,6 +2,8 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
+import 'server_reach.dart';
+
 class ProbeModel {
   const ProbeModel({required this.id, this.loaded, this.contextLength});
   final String id;
@@ -42,6 +44,10 @@ class ConnectionProbe {
   final HttpClient Function() clientFactory;
   static const _timeout = Duration(seconds: 6);
 
+  /// A big local model is first read from disk, so its answer takes longer
+  /// than the list of models does.
+  static const modelTimeout = Duration(minutes: 2);
+
   Future<Object?> _request(
     String url,
     String endpoint,
@@ -49,6 +55,7 @@ class ConnectionProbe {
     HttpClient? client, {
     String kind = 'openai-compatible',
     Map<String, Object?>? body,
+    Duration timeout = _timeout,
   }) async {
     HttpClient? active;
     HttpClientRequest? request;
@@ -59,7 +66,16 @@ class ConnectionProbe {
         final uri = Uri.parse(
           '${url.trim().replaceFirst(RegExp(r'/+$'), '')}/$endpoint',
         );
-        request = await active!.openUrl(body == null ? 'GET' : 'POST', uri);
+        if (uri.scheme == 'http' &&
+            key != null &&
+            key.trim().isNotEmpty &&
+            isPublicServer(url)) {
+          throw const HttpException('Use an https address');
+        }
+        // Connecting is quick or not at all, whatever the answer takes.
+        request = await active!
+            .openUrl(body == null ? 'GET' : 'POST', uri)
+            .timeout(_timeout);
         if (finished) {
           request!.abort();
           throw TimeoutException('Timed out');
@@ -86,7 +102,7 @@ class ConnectionProbe {
           );
         }
         return jsonDecode(await utf8.decoder.bind(response).join());
-      })().timeout(_timeout);
+      })().timeout(timeout);
     } finally {
       finished = true;
       request?.abort();
@@ -151,6 +167,7 @@ class ConnectionProbe {
         key,
         client,
         kind: kind,
+        timeout: modelTimeout,
         body: {
           'model': model,
           if (kind != 'anthropic') 'temperature': 0,

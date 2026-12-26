@@ -2,6 +2,7 @@ import 'enrich.dart';
 import 'loan.dart';
 import 'models.dart';
 import 'scanner.dart' show locateTypstCalls, taskField;
+import 'values.dart' show unescapeTypstString;
 
 enum EnrichRowState { linked, willLink, ambiguous, propose }
 
@@ -192,9 +193,7 @@ List<EnrichLineCard> enrichLineCards({
           for (final note in loan.equipment) {
             if (targets.contains(note.id)) continue;
             final matching = matches.where(
-              (match) =>
-                  match[1]!.replaceAllMapped(RegExp(r'\\(.)'), (m) => m[1]!) ==
-                  note.id,
+              (match) => unescapeTypstString(match[1]!) == note.id,
             );
             add(
               EnrichRowState.linked,

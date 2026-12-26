@@ -48,8 +48,8 @@ extension _EnrichFlow on _HomeScreenState {
       try {
         await v.storage.createDirectory(enrichSkippedDir);
         await v.storage.writeText('$enrichSkippedDir/$device.json', contents);
-      } catch (error) {
-        debugPrint('Could not save skipped enrichment lines: $error');
+      } catch (error, stack) {
+        AppLog.instance?.record('save skipped lines', error, stack);
       }
     });
   }
@@ -126,13 +126,11 @@ extension _EnrichFlow on _HomeScreenState {
         workspace.indexRevision != navigation.$3) {
       return;
     }
-    final resolution = await compute(enrichDayWork, (
-      mentions,
-      ref,
+    final resolution = (await compute(resolveEnrichPage, (
+      [(path: path, ref: ref, source: source, mentions: mentions)],
       memory,
       currentIndex,
-      source,
-    ));
+    ))).single;
     final links = resolution.decisions
         .where((decision) => decision.status == EnrichStatus.linked)
         .toList();
@@ -202,8 +200,7 @@ extension _EnrichFlow on _HomeScreenState {
     unawaited(_refreshHealthFindings(v));
     unawaited(_recordEnrichSignals(v, currentIndex));
     final path = note;
-    final isDay = path != null;
-    if (!isDay) {
+    if (path == null) {
       if (_enrichDecisions != null) _rebuild(() => _enrichDecisions = null);
       return;
     }
@@ -244,7 +241,8 @@ extension _EnrichFlow on _HomeScreenState {
     final signals = await dueEnrichSignals(v, currentIndex, device);
     if (signals.isEmpty || !mounted || !identical(vault, v)) return;
     await _appendEnrichLedger(v, enrichFeedbackDir, device, signals);
-    _enrichMemoryCache = _enrichMemo = null;
+    _enrichMemoryCache = null;
+    _enrichMemo.clear();
   }
 
   Future<void> _refreshHealthFindings(Vault v) async {
@@ -284,12 +282,6 @@ extension _EnrichFlow on _HomeScreenState {
     _rebuild(() {});
   }
 
-  /// Rebuilt at most every 10 minutes or after a decision: ~30 ms on a Mac
-  /// for 10k notes, several times that on a phone, and index revisions
-  /// arrive on every save while the user types in the day note. Priors
-  /// barely move between saves.
-  // ponytail: time-based staleness; key on entity/link changes if new pages
-  // must resolve within the 10 minutes.
   /// Logcat is the only way to see on a phone what enrichment did. Counts,
   /// times and error types only: paths and error texts name pages and people.
   void _enrichTrace(String message) {
@@ -297,6 +289,12 @@ extension _EnrichFlow on _HomeScreenState {
     print('ANTHORUM_ENRICH $message');
   }
 
+  /// Rebuilt at most every 10 minutes or after a decision: ~30 ms on a Mac
+  /// for 10k notes, several times that on a phone, and index revisions
+  /// arrive on every save while the user types in the day note. Priors
+  /// barely move between saves.
+  // ponytail: time-based staleness; key on entity/link changes if new pages
+  // must resolve within the 10 minutes.
   Future<EnrichMemory> _enrichMemory(Vault v, VaultIndex currentIndex) async {
     final currentIndexRevision = workspace.indexRevision;
     final cached = _enrichMemoryCache;
@@ -330,81 +328,20 @@ extension _EnrichFlow on _HomeScreenState {
     }
   }
 
-  /// Returns suggestions only when they match the current note text.
+  /// Suggestions for one page; none when it can't be read.
   Future<_EnrichView> _applyEnrichment(
     String path,
     EnrichMemory memory,
     VaultIndex currentIndex,
     int currentIndexRevision,
-  ) async {
-    const none = _noEnrich;
-    final v = vault;
-    final ref = currentIndex.notesByPath[path];
-    if (v == null || ref == null) return none;
-    final mentions = await _readMentions(v, path);
-    final source = path == note
-        ? workspace.source
-        : await v.storage.readText(path);
-    final typed = typedLoanOffers(
-      source,
-      ref.id,
-      currentIndex,
-      noteDate: DateTime.tryParse(dailyDayOf(ref) ?? ref.date ?? ''),
-    );
-    if (mentions == null || enrichContentSha(source) != mentions.contentSha) {
-      return (
-        decisions: <EnrichDecision>[],
-        tags: <String>[],
-        markers: <EnrichMarkerOffer>[],
-        loans: typed,
-        articleTags: <EnrichArticleTag>[],
-        source: source,
-      );
-    }
-    // Index revisions arrive every sync poll; most change nothing here.
-    final memoKey = (
-      path,
-      source,
-      mentions.contentSha,
-      memory,
-      currentIndexRevision,
-    );
-    if (_enrichMemo case (final key, final result) when key == memoKey) {
-      return result;
-    }
-    if (enrichContentSha(source) != mentions.contentSha) {
-      _enrichTrace('edited-since-extraction');
-      return none;
-    }
-    final resolution = await compute(enrichDayWork, (
-      mentions,
-      ref,
-      memory,
-      currentIndex,
-      source,
-    ));
-    final _EnrichView result = (
-      decisions: resolution.decisions
-          .where((d) => !typed.any((t) => t.line == d.mention.line))
-          .toList(),
-      tags: resolution.tags,
-      markers: resolution.markers,
-      loans: [
-        ...resolution.loans.where(
-          (offer) => !typed.any((t) => t.line == offer.line),
-        ),
-        ...typed,
-      ],
-      articleTags: enrichArticleTags(
-        source.split('\n'),
+  ) async =>
+      (await _applyEnrichmentPage(
+        [path],
+        memory,
         currentIndex,
-        memory: memory,
-      ),
-      source: source,
-    );
-    _enrichMemo = (memoKey, result);
-    return result;
-  }
+        currentIndexRevision,
+      ))[path] ??
+      _noEnrich;
 
   Future<Map<String, _EnrichView>> _applyEnrichmentPage(
     List<String> paths,
@@ -413,49 +350,30 @@ extension _EnrichFlow on _HomeScreenState {
     int currentIndexRevision,
   ) async {
     final results = <String, _EnrichView>{};
-    final pending = <EnrichPageWork>[];
+    final pending = <(Object, EnrichPageWork)>[];
     for (final path in paths) {
       try {
         final ref = currentIndex.notesByPath[path];
         final v = vault;
         if (v == null || ref == null) continue;
         final mentions = await _readMentions(v, path);
-        if (mentions == null) {
-          results[path] = await _applyEnrichment(
-            path,
-            memory,
-            currentIndex,
-            currentIndexRevision,
-          );
-          continue;
-        }
         final source = path == note
             ? workspace.source
             : await v.storage.readText(path);
-        if (enrichContentSha(source) != mentions.contentSha) {
-          results[path] = await _applyEnrichment(
-            path,
-            memory,
-            currentIndex,
-            currentIndexRevision,
-          );
+        // Suggestions only for the text the worker read, not a changed one.
+        if (mentions == null ||
+            enrichContentSha(source) != mentions.contentSha) {
+          results[path] = enrichView(ref, source, null, memory, currentIndex);
           continue;
         }
-        final memoKey = (
-          path,
-          source,
-          mentions.contentSha,
-          memory,
-          currentIndexRevision,
-        );
-        if (_enrichMemo case (final key, final result) when key == memoKey) {
-          results[path] = result;
+        // Index revisions arrive every sync poll; most change nothing here.
+        final key = (source, mentions.contentSha, memory, currentIndexRevision);
+        if (_enrichMemo[path] case (final old, final view) when old == key) {
+          results[path] = view;
         } else {
           pending.add((
-            path: path,
-            ref: ref,
-            source: source,
-            mentions: mentions,
+            key,
+            (path: path, ref: ref, source: source, mentions: mentions),
           ));
         }
       } catch (error) {
@@ -463,67 +381,36 @@ extension _EnrichFlow on _HomeScreenState {
       }
     }
     if (pending.isEmpty) return results;
-    late final List<EnrichDayResolution> resolutions;
+    final List<EnrichDayResolution> resolutions;
     try {
       resolutions = await compute(resolveEnrichPage, (
-        pending,
+        [for (final (_, work) in pending) work],
         memory,
         currentIndex,
       ));
     } catch (error) {
-      _enrichTrace('incoming page resolution error ${error.runtimeType}');
-      for (final work in pending) {
-        try {
-          results[work.path] = await _applyEnrichment(
-            work.path,
-            memory,
-            currentIndex,
-            currentIndexRevision,
-          );
-        } catch (error) {
-          _enrichTrace('page error ${error.runtimeType}');
-        }
+      _enrichTrace('page resolution error ${error.runtimeType}');
+      if (pending.length == 1) return results;
+      // One bad page must not take the others with it.
+      for (final (_, work) in pending) {
+        results[work.path] = await _applyEnrichment(
+          work.path,
+          memory,
+          currentIndex,
+          currentIndexRevision,
+        );
       }
       return results;
     }
-    for (var i = 0; i < pending.length; i++) {
-      final work = pending[i];
-      final resolution = resolutions[i];
-      final typed = typedLoanOffers(
+    for (final (i, (key, work)) in pending.indexed) {
+      final view = enrichView(
+        work.ref,
         work.source,
-        work.ref.id,
-        currentIndex,
-        noteDate: DateTime.tryParse(
-          dailyDayOf(work.ref) ?? work.ref.date ?? '',
-        ),
-      );
-      final view = (
-        decisions: resolution.decisions
-            .where((d) => !typed.any((t) => t.line == d.mention.line))
-            .toList(),
-        tags: resolution.tags,
-        markers: resolution.markers,
-        loans: [
-          ...resolution.loans.where(
-            (offer) => !typed.any((t) => t.line == offer.line),
-          ),
-          ...typed,
-        ],
-        articleTags: enrichArticleTags(
-          work.source.split('\n'),
-          currentIndex,
-          memory: memory,
-        ),
-        source: work.source,
-      );
-      final memoKey = (
-        work.path,
-        work.source,
-        work.mentions.contentSha,
+        resolutions[i],
         memory,
-        currentIndexRevision,
+        currentIndex,
       );
-      _enrichMemo = (memoKey, view);
+      _enrichMemo[work.path] = (key, view);
       results[work.path] = view;
     }
     return results;
@@ -565,7 +452,7 @@ extension _EnrichFlow on _HomeScreenState {
         identical(cache.$1, v) &&
         cache.$2 == workspace.indexRevision) {
       cache.$4.addFeedback(event);
-      _enrichMemo = null;
+      _enrichMemo.clear();
     }
   }
 
@@ -616,10 +503,16 @@ extension _EnrichFlow on _HomeScreenState {
           );
         });
         if (error != null) throw error;
-      } catch (error) {
-        debugPrint('Could not save enrichment feedback: $error');
+      } catch (error, stack) {
         if (mounted && vault == v) {
-          showSnack(context, 'Could not save enrichment feedback: $error');
+          showError(
+            ScaffoldMessenger.of(context),
+            'save your answer',
+            error,
+            stack: stack,
+          );
+        } else {
+          AppLog.instance?.record('save your answer', error, stack);
         }
       }
     });
@@ -1013,17 +906,16 @@ extension _EnrichFlow on _HomeScreenState {
     await _refreshEnrichDay(path);
   }
 
-  /// One decision at a time: a second tap while the first is still writing
-  /// recorded the same accept twice.
-  Future<void> _enrichOnce(Future<void> Function() action) async {
-    if (_enrichBusy) return;
-    _enrichBusy = true;
-    try {
-      await action();
-    } finally {
-      _enrichBusy = false;
-    }
-  }
+  Future<void> _enrichOnce(
+    Future<void> Function() action, {
+    bool wait = false,
+    VoidCallback? onBusy,
+  }) => _enrichAnswers.run(
+    action,
+    onBusy: wait
+        ? null
+        : onBusy ?? () => mounted ? showSnack(context, _stillSaving) : null,
+  );
 
   Future<void> _createFromEnrich(String path, EnrichMention mention) async {
     final created = await _createEntity(
@@ -1044,6 +936,9 @@ typedef _ProposalData = ({
 final _proposalCache = Expando<(Vault, int, Future<_ProposalData>)>();
 final _proposalShown = Expando<Set<(Vault, String)>>();
 
+const _notSaved = 'Nothing was saved. It is still here.';
+const _stillSaving = 'Your last answer was still being saved. Tap again.';
+
 extension _EnrichIncoming on _HomeScreenState {
   Future<_ProposalData> _loadProposals(Vault v, VaultIndex currentIndex) {
     final revision = workspace.indexRevision;
@@ -1052,12 +947,7 @@ extension _EnrichIncoming on _HomeScreenState {
       return cached.$3;
     }
     final future = () async {
-      final mentions = await loadAllEnrichMentions(v.storage);
-      final ledger = [
-        for (final row in await loadEnrichLessons(v.storage))
-          if (row.signal == null) row,
-        ...await loadEnrichShown(v.storage),
-      ];
+      final (:mentions, :ledger) = await readProposalInputs(v.storage);
       final all = proposedEntities(mentions, currentIndex, ledger);
       final proposals = weeklyProposals(all, ledger, DateTime.now());
       final rejected = {
@@ -1092,9 +982,7 @@ extension _EnrichIncoming on _HomeScreenState {
                 path: path,
                 title: currentIndex.notesByPath[path]?.title ?? path,
                 subtitle: path.split('/').first,
-                line: enrichPlainLine(
-                  sourceLines[mention.line - 1],
-                ).replaceAllMapped(RegExp(r'\\(.)'), (match) => match[1]!),
+                line: proposalPlainLine(sourceLines[mention.line - 1]),
               ));
             }
           } catch (_) {
@@ -1111,6 +999,18 @@ extension _EnrichIncoming on _HomeScreenState {
       );
     }();
     _proposalCache[this] = (v, revision, future);
+    // A failed read is tried again at the next look, not kept.
+    future.ignore();
+    unawaited(
+      future.then<void>(
+        (_) {},
+        onError: (Object _) {
+          if (identical(_proposalCache[this]?.$3, future)) {
+            _proposalCache[this] = null;
+          }
+        },
+      ),
+    );
     return future;
   }
 
@@ -1288,7 +1188,8 @@ extension _EnrichIncoming on _HomeScreenState {
     var ocrOffset = 0;
     List<Decision>? decisionSnapshot;
     Object? loadError;
-    var notSaved = false;
+    String? problem;
+    var unreadLogs = false;
     final views = <String, _EnrichView>{};
     final decidedClusters = <String>{};
     final decidedFills = <String>{};
@@ -1373,7 +1274,11 @@ extension _EnrichIncoming on _HomeScreenState {
         final proposalsFuture = _loadProposals(v, currentIndex);
         final mentionsFuture = load(next: next, refreshPath: refreshPath);
         final decisionsFuture = decisionSnapshot == null
-            ? loadDecisions(v.storage, includeEnrichment: false)
+            ? loadDecisions(
+                v.storage,
+                includeEnrichment: false,
+                onUnreadable: (_) => unreadLogs = true,
+              )
             : Future.value(decisionSnapshot!);
         proposalData = await proposalsFuture;
         final shown = _proposalShown[this] ??= <(Vault, String)>{};
@@ -1414,7 +1319,8 @@ extension _EnrichIncoming on _HomeScreenState {
         }
         try {
           healCards = await workspace.loadHealCards();
-        } catch (_) {
+        } catch (error, stack) {
+          AppLog.instance?.record('load repair cards', error, stack);
           healCards = (
             cards: <HealCard>[],
             recent: <HealRecord>[],
@@ -1423,19 +1329,22 @@ extension _EnrichIncoming on _HomeScreenState {
         }
         try {
           slmCards = await loadSlmCards(v.storage, currentIndex);
-        } catch (_) {
+        } catch (error, stack) {
+          AppLog.instance?.record('load model cards', error, stack);
           slmCards = <ClassReadiness>[];
         }
         try {
           factCards = !workspace.shows(Surface.todayFactDecisions)
               ? []
               : await waitingFacts(v.storage);
-        } catch (_) {
+        } catch (error, stack) {
+          AppLog.instance?.record('load decisions', error, stack);
           factCards = [];
         }
-        agentEdits = await waitingAgentEdits(
-          v.storage,
-        ).catchError((Object _) => <AgentEditRow>[]);
+        agentEdits = await waitingAgentEdits(v.storage).onError((error, stack) {
+          AppLog.instance?.record('load agent suggestions', error!, stack);
+          return <AgentEditRow>[];
+        });
         final queue = await Future.wait<Object>([
           loadOcrReviewRows(
             v.storage,
@@ -1450,9 +1359,10 @@ extension _EnrichIncoming on _HomeScreenState {
             offset: audioOffset,
             summary: _actionableSidecars,
           ),
-          loadHealthFindings(
-            v.storage,
-          ).then((all) => withoutRepairCards(all, healCards.refused)),
+          loadHealthFindings(v.storage).then(
+            (all) =>
+                withoutRepairCards(all, healCards.cards.map((c) => c.record)),
+          ),
           loadFillDrafts(v.storage, decisions),
         ]);
         return (
@@ -1463,7 +1373,8 @@ extension _EnrichIncoming on _HomeScreenState {
           proposalRows,
           queue[3] as List<FillDraft>,
         );
-      } catch (error) {
+      } catch (error, stack) {
+        AppLog.instance?.record('load Incoming', error, stack);
         loadError = error;
         return (
           <String, _EnrichView>{},
@@ -1500,24 +1411,68 @@ extension _EnrichIncoming on _HomeScreenState {
             Decision? decision,
           }) {
             unawaited(
-              _enrichOnce(() async {
-                try {
-                  final Future<Object?> done = action();
-                  notSaved = await done == false;
-                } catch (_) {
-                  notSaved = true;
-                }
-                if (decision case final row?
-                    when !notSaved && row.device.isNotEmpty) {
-                  decisionSnapshot = [...?decisionSnapshot, row];
-                }
-                if (context.mounted) {
-                  setSheetState(() {
-                    future = loadQueue(refreshPath: path);
-                  });
-                }
-              }),
+              _enrichOnce(
+                onBusy: () {
+                  problem = _stillSaving;
+                  updateProposals?.call();
+                },
+                () async {
+                  var notSaved = true;
+                  problem = null;
+                  try {
+                    final Future<Object?> done = action();
+                    notSaved = await done == false;
+                  } catch (error, stack) {
+                    AppLog.instance?.record('incoming', error, stack);
+                  }
+                  if (notSaved) problem = _notSaved;
+                  if (decision case final row?
+                      when !notSaved && row.device.isNotEmpty) {
+                    decisionSnapshot = [...?decisionSnapshot, row];
+                  }
+                  if (context.mounted) {
+                    setSheetState(() {
+                      future = loadQueue(refreshPath: path);
+                    });
+                  }
+                },
+              ),
             );
+          }
+
+          Future<bool> decideCluster(String id, String action) async {
+            final device = vaultRegistry?.deviceId;
+            if (device == null) return false;
+            await _appendIncomingDecision(
+              v,
+              device,
+              Decision(
+                at: DateTime.now().toIso8601String(),
+                device: device,
+                item: id,
+                source: 'clusters',
+                action: action,
+                target: id,
+              ),
+            );
+            return decidedClusters.add(id);
+          }
+
+          void decideOcr(OcrReviewRow row, String action) {
+            final decision = Decision(
+              at: DateTime.now().toIso8601String(),
+              device: vaultRegistry?.deviceId ?? '',
+              item: row.id,
+              source: 'ocr',
+              action: action,
+            );
+            Future<bool> save() async {
+              if (decision.device.isEmpty) return false;
+              await _appendIncomingDecision(v, decision.device, decision);
+              return true;
+            }
+
+            decide(save, decision: decision);
           }
 
           // One scroll for the whole sheet: the controller below drives both
@@ -1605,98 +1560,82 @@ extension _EnrichIncoming on _HomeScreenState {
                               mainAxisSize: MainAxisSize.min,
                               children: [
                                 IconButton(
-                                  tooltip: 'Recluster now',
+                                  tooltip: 'Regroup topics',
                                   icon: const Icon(Icons.hub),
                                   onPressed: () async {
-                                    try {
-                                      final currentIndex = index;
-                                      if (currentIndex == null) {
-                                        throw StateError(
-                                          'Vault index is not ready',
-                                        );
-                                      }
-                                      await runClusterStep(
-                                        v.storage,
-                                        currentIndex,
-                                        now: DateTime.now(),
+                                    final currentIndex = index;
+                                    if (currentIndex == null) {
+                                      showSnack(
+                                        context,
+                                        'Still reading your notes. Try again soon.',
                                       );
-                                      await workspace.reloadClusterSnapshot();
-                                      await workspace.refreshDerived();
-                                      if (context.mounted) {
+                                      return;
+                                    }
+                                    await guarded(
+                                      context,
+                                      'regroup the topics',
+                                      () async {
+                                        await runClusterStep(
+                                          v.storage,
+                                          currentIndex,
+                                          now: DateTime.now(),
+                                        );
+                                        await workspace.reloadClusterSnapshot();
+                                        await workspace.refreshDerived();
+                                        if (!context.mounted) return null;
                                         setSheetState(() {
                                           future = loadQueue();
                                         });
-                                      }
-                                      if (context.mounted) {
-                                        showSnack(context, 'Clusters updated');
-                                      }
-                                    } catch (error) {
-                                      if (context.mounted) {
-                                        showSnack(
-                                          context,
-                                          'Cluster update failed: $error',
-                                        );
-                                      }
-                                    }
+                                        showSnack(context, 'Topics regrouped');
+                                        return null;
+                                      },
+                                    );
                                   },
                                 ),
                                 IconButton(
                                   tooltip: 'Run suggestions now',
                                   icon: const Icon(Icons.refresh),
                                   onPressed: () async {
-                                    await v.storage.writeText(
-                                      '_system/enrich/run-request.json',
-                                      '${jsonEncode({'requested_at': DateTime.now().toUtc().toIso8601String()})}\n',
+                                    final asked = await requestSuggestions(
+                                      v.storage,
                                     );
-                                    if (context.mounted) {
-                                      showSnack(
-                                        context,
-                                        'Suggestions will update in a few minutes',
-                                      );
-                                    }
+                                    if (!context.mounted) return;
+                                    showSnack(
+                                      context,
+                                      asked
+                                          ? 'Suggestions will update in a few minutes'
+                                          : 'Could not ask for new suggestions. Try again.',
+                                    );
                                   },
                                 ),
                               ],
                             ),
                           ),
+                          if (problem case final text?)
+                            ListTile(title: Text(text)),
+                          if (unreadLogs)
+                            const ListTile(
+                              title: Text(
+                                'Some earlier answers could not be read, so '
+                                'answered items may show again.',
+                              ),
+                            ),
                           for (final change in clusters)
                             TopicChangeTile(
                               change: change,
                               snapshot: workspace.clusterSnapshot,
-                              onAccept: () => decide(() async {
-                                final device = vaultRegistry?.deviceId;
-                                if (device == null) return;
-                                await _appendIncomingDecision(
-                                  v,
-                                  device,
-                                  Decision(
-                                    at: DateTime.now().toIso8601String(),
-                                    device: device,
-                                    item: change['id'] as String,
-                                    source: 'clusters',
-                                    action: 'accepted',
-                                    target: change['id'] as String,
-                                  ),
-                                );
-                                decidedClusters.add(change['id'] as String);
-                              }),
-                              onReject: () => decide(() async {
-                                final device = vaultRegistry?.deviceId;
-                                if (device == null) return;
-                                await _appendIncomingDecision(
-                                  v,
-                                  device,
-                                  Decision(
-                                    at: DateTime.now().toIso8601String(),
-                                    device: device,
-                                    item: change['id'] as String,
-                                    source: 'clusters',
-                                    action: 'rejected',
-                                    target: change['id'] as String,
-                                  ),
-                                );
-                                decidedClusters.add(change['id'] as String);
-                              }),
+                              onAccept: () => decide(
+                                () => decideCluster(
+                                  change['id'] as String,
+                                  'accepted',
+                                ),
+                              ),
+                              onReject: () => decide(
+                                () => decideCluster(
+                                  change['id'] as String,
+                                  'rejected',
+                                ),
+                              ),
                             ),
                           // Agent memory decisions (ADR 0009, AMS.5): the
                           // same human decision row as `anthorum facts`.
@@ -1705,9 +1644,9 @@ extension _EnrichIncoming on _HomeScreenState {
                               fact: item.fact,
                               status: item.status,
                               now: item.now,
-                              onAccept: () => decide(() async {
-                                await acceptWaitingFact(v.storage, item);
-                              }),
+                              onAccept: () => decide(
+                                () => acceptWaitingFact(v.storage, item),
+                              ),
                               onRetract: () => decide(() async {
                                 await recordFactDecision(
                                   v.storage,
@@ -1723,12 +1662,6 @@ extension _EnrichIncoming on _HomeScreenState {
                               () => _decideAgentProposal(proposal, accept),
                             ),
                           ),
-                          if (notSaved)
-                            const ListTile(
-                              title: Text(
-                                'Nothing was saved. It is still here.',
-                              ),
-                            ),
                           if (loadError != null || snapshot.hasError)
                             ListTile(
                               title: const Text('Could not load suggestions'),
@@ -1783,40 +1716,31 @@ extension _EnrichIncoming on _HomeScreenState {
                                         .split('/')
                                         .last
                                         .replaceFirst('.typ', ''),
-                                onAccept: (card) async {
-                                  await workspace.acceptHealCard(card);
-                                  setSheetState(() {
-                                    future = loadQueue();
-                                  });
-                                },
-                                onDecline: (card) async {
-                                  await workspace.declineHealCard(card);
-                                  setSheetState(() {
-                                    future = loadQueue();
-                                  });
-                                },
-                                onLater: (card) async {
-                                  await workspace.laterHealCard(card);
-                                  setSheetState(() {
-                                    future = loadQueue();
-                                  });
-                                },
-                                onUndo: (record) async {
-                                  await workspace.undoHealFix(record);
-                                  setSheetState(() {
-                                    future = loadQueue();
-                                  });
-                                },
+                                onAccept: (card) async => decide(
+                                  () async =>
+                                      await workspace.acceptHealCard(card) !=
+                                      HealOutcome.failed,
+                                ),
+                                onDecline: (card) async => decide(
+                                  () => workspace.declineHealCard(card),
+                                ),
+                                onLater: (card) async =>
+                                    decide(() => workspace.laterHealCard(card)),
+                                onUndo: (record) async => decide(
+                                  () async =>
+                                      await workspace.undoHealFix(record) !=
+                                      HealOutcome.failed,
+                                ),
                               ),
                             ],
                             if (type == ReviewQueueType.health &&
                                 health.isNotEmpty) ...[
                               ListTile(title: Text(type.label)),
-                              for (final (path, findings) in _healthByPage(
+                              for (final (path, findings) in healthByPage(
                                 splitProtected(health).open,
                               ))
                                 if (path.startsWith('_system/'))
-                                  ListTile(title: Text(_healthLabels(findings)))
+                                  ListTile(title: Text(healthLabels(findings)))
                                 else
                                   ListTile(
                                     title: Text(path),
@@ -1824,7 +1748,7 @@ extension _EnrichIncoming on _HomeScreenState {
                                       crossAxisAlignment:
                                           CrossAxisAlignment.start,
                                       children: [
-                                        Text(_healthLabels(findings)),
+                                        Text(healthLabels(findings)),
                                         Wrap(
                                           spacing: kSpace8,
                                           children: [
@@ -1905,11 +1829,11 @@ extension _EnrichIncoming on _HomeScreenState {
                                 ExpansionTile(
                                   key: const ValueKey('health-protected-group'),
                                   title: Text(
-                                    'Thesis folder (${_healthByPage(protected).length} page${_healthByPage(protected).length == 1 ? '' : 's'}, protected)',
+                                    'Protected folder (${healthByPage(protected).length} page${healthByPage(protected).length == 1 ? '' : 's'})',
                                   ),
                                   subtitle: const Text(kProtectedHealthReason),
                                   children: [
-                                    for (final (path, _) in _healthByPage(
+                                    for (final (path, _) in healthByPage(
                                       protected,
                                     ))
                                       ListTile(
@@ -2062,16 +1986,27 @@ extension _EnrichIncoming on _HomeScreenState {
                                     _enrichSkipped.skip(entry.key, key);
                                     _saveEnrichSkipped(v);
                                   }),
-                                  batch: (body) => _enrichOnce(() async {
-                                    await body();
-                                    if (context.mounted) {
-                                      setSheetState(() {
-                                        future = loadQueue(
-                                          refreshPath: entry.key,
-                                        );
-                                      });
-                                    }
-                                  }),
+                                  batch: (body) =>
+                                      _enrichOnce(wait: true, () async {
+                                        problem = null;
+                                        try {
+                                          await body();
+                                        } catch (error, stack) {
+                                          AppLog.instance?.record(
+                                            'incoming',
+                                            error,
+                                            stack,
+                                          );
+                                          problem = _notSaved;
+                                        }
+                                        if (context.mounted) {
+                                          setSheetState(() {
+                                            future = loadQueue(
+                                              refreshPath: entry.key,
+                                            );
+                                          });
+                                        }
+                                      }),
                                   onAcceptLoan: (offer) =>
                                       _acceptEnrichLoan(entry.key, offer),
                                   onRejectLoan: (offer) =>
@@ -2187,44 +2122,30 @@ extension _EnrichIncoming on _HomeScreenState {
                               for (final draft in fills)
                                 ListTile(
                                   key: ValueKey('fill-${draft.item}'),
-                                  title: Text(
-                                    draft.status == null
-                                        ? 'Info for ${draft.title}'
-                                        : 'Nothing reliable found for '
-                                              '${draft.title}',
-                                  ),
+                                  title: Text('Info for ${draft.title}'),
                                   subtitle: Text(
-                                    draft.status != null
-                                        ? (draft.status == 'mismatch'
-                                              ? 'Sources were about something else'
-                                              : 'No public sources found')
-                                        : [
-                                            for (final entry
-                                                in draft.properties.entries)
-                                              '${entry.key}: ${entry.value}',
-                                            for (final entry
-                                                in draft.sections.entries)
-                                              '${entry.key}: ${entry.value}',
-                                          ].join('\n'),
+                                    [
+                                      for (final entry
+                                          in draft.properties.entries)
+                                        '${entry.key}: ${entry.value}',
+                                      for (final entry
+                                          in draft.sections.entries)
+                                        '${entry.key}: ${entry.value}',
+                                    ].join('\n'),
                                     maxLines: 6,
                                     overflow: TextOverflow.ellipsis,
                                   ),
                                   trailing: Wrap(
                                     children: [
-                                      if (draft.status == null)
-                                        TextButton(
-                                          onPressed: () =>
-                                              decide(() => fill(draft, true)),
-                                          child: const Text('Add to page'),
-                                        ),
+                                      TextButton(
+                                        onPressed: () =>
+                                            decide(() => fill(draft, true)),
+                                        child: const Text('Add to page'),
+                                      ),
                                       TextButton(
                                         onPressed: () =>
                                             decide(() => fill(draft, false)),
-                                        child: Text(
-                                          draft.status == null
-                                              ? 'Reject'
-                                              : 'Dismiss',
-                                        ),
+                                        child: const Text('Reject'),
                                       ),
                                     ],
                                   ),
@@ -2242,66 +2163,14 @@ extension _EnrichIncoming on _HomeScreenState {
                                       IconButton(
                                         tooltip: 'Accept',
                                         icon: const Icon(Icons.check),
-                                        onPressed: () => decide(
-                                          () async {
-                                            final device =
-                                                vaultRegistry?.deviceId;
-                                            if (device == null) return;
-                                            await _appendIncomingDecision(
-                                              v,
-                                              device,
-                                              Decision(
-                                                at: DateTime.now()
-                                                    .toIso8601String(),
-                                                device: device,
-                                                item: row.id,
-                                                source: 'ocr',
-                                                action: 'accepted',
-                                              ),
-                                            );
-                                          },
-                                          decision: Decision(
-                                            at: DateTime.now()
-                                                .toIso8601String(),
-                                            device:
-                                                vaultRegistry?.deviceId ?? '',
-                                            item: row.id,
-                                            source: 'ocr',
-                                            action: 'accepted',
-                                          ),
-                                        ),
+                                        onPressed: () =>
+                                            decideOcr(row, 'accepted'),
                                       ),
                                       IconButton(
                                         tooltip: 'Reject',
                                         icon: const Icon(AppIcons.close),
-                                        onPressed: () => decide(
-                                          () async {
-                                            final device =
-                                                vaultRegistry?.deviceId;
-                                            if (device == null) return;
-                                            await _appendIncomingDecision(
-                                              v,
-                                              device,
-                                              Decision(
-                                                at: DateTime.now()
-                                                    .toIso8601String(),
-                                                device: device,
-                                                item: row.id,
-                                                source: 'ocr',
-                                                action: 'rejected',
-                                              ),
-                                            );
-                                          },
-                                          decision: Decision(
-                                            at: DateTime.now()
-                                                .toIso8601String(),
-                                            device:
-                                                vaultRegistry?.deviceId ?? '',
-                                            item: row.id,
-                                            source: 'ocr',
-                                            action: 'rejected',
-                                          ),
-                                        ),
+                                        onPressed: () =>
+                                            decideOcr(row, 'rejected'),
                                       ),
                                     ],
                                   ),
@@ -2412,25 +2281,4 @@ extension _EnrichIncoming on _HomeScreenState {
       ),
     );
   }
-}
-
-/// Health findings grouped by page, in report order.
-/// One line per distinct label, with a count when it repeats.
-String _healthLabels(List<HealthFinding> findings) {
-  final counts = <String, int>{};
-  for (final f in findings) {
-    counts[f.label] = (counts[f.label] ?? 0) + 1;
-  }
-  return [
-    for (final e in counts.entries)
-      e.value == 1 ? e.key : '${e.key} (\u00d7${e.value})',
-  ].join('\n');
-}
-
-List<(String, List<HealthFinding>)> _healthByPage(List<HealthFinding> health) {
-  final byPage = <String, List<HealthFinding>>{};
-  for (final finding in health) {
-    byPage.putIfAbsent(finding.path, () => []).add(finding);
-  }
-  return [for (final entry in byPage.entries) (entry.key, entry.value)];
 }

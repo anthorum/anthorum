@@ -29,6 +29,28 @@ def test_repo_board_and_tracker_are_the_same_list():
     roadmap.main(["check"])
 
 
+def test_check_ignores_a_stale_count_but_not_a_missed_task(tmp_path, monkeypatch):
+    copy, notes = tmp_path / "board.typ", tmp_path / "plan.md"
+    monkeypatch.setattr(roadmap, "COPY", copy)
+    monkeypatch.setattr(roadmap, "TRACKER", notes)
+    new, tracker, _ = roadmap.merge(board(goal("g1", "doing"), goal("g2", "todo")), TRACKER)
+    synced = roadmap.public(new, tracker)
+    notes.write_text(tracker)
+    stale = synced.replace('open-items: "1"', 'open-items: "2"')
+    assert stale != synced
+    copy.write_text(stale)
+    roadmap.main(["check"])
+    roadmap.main(["sync"])
+    assert copy.read_text() == stale, "a pull request does not touch the counts"
+    note = tmp_path / "note.typ"
+    note.write_text(new)
+    roadmap.main(["sync", str(note)])
+    assert (copy.read_text(), note.read_text()) == (synced, new)
+    notes.write_text(tracker.replace("- [ ]", "- [x]", 1))
+    with pytest.raises(SystemExit):
+        roadmap.main(["check"])
+
+
 def test_closed_on_either_side_closes_both():
     new, tracker, _ = roadmap.merge(board(task("A.1", "g1"), task("A.2", "g1", "cancelled")), TRACKER)
     assert statuses(new)["A.1"] == "done"
@@ -40,10 +62,23 @@ def test_new_tracker_item_lands_under_its_goal_and_is_counted():
     new, tracker, _ = roadmap.merge(board(goal("g1", "doing"), goal("g2", "todo")), TRACKER)
     assert tracker == TRACKER
     assert new.index("== G1") < new.index('"A.2"') < new.index("== G2") < new.index('"A.4"') < new.index("== Later")
-    assert 'text: "new item"' in new and 'text: "open"' in new
+    assert 'text: "new item"' in new and 'text: "open: with detail"' in new
     assert new.count('column: "backlog"') == 2  # not A.2: its goal is being worked on
     assert new.count('open-items: "1"') == 2
     assert roadmap.merge(new, tracker)[:2] == (new, tracker)
+
+
+def test_a_title_with_a_colon_stays_whole():
+    tracker = ("- [ ] `G1` A.5 Nobody loses this: the app shell (audit); done-when: x\n"
+               "- [ ] `G1` A.6 Nobody loses this: the tools\n- [ ] `G1` A.7 Alone: kept as the owner sees it\n")
+    old = board(goal("g1", "doing"), task("A.5", "g1").replace("Title A.5", "Nobody loses this"),
+                task("A.6", "g1").replace("Title A.6", "Nobody loses this"), task("A.7", "g1").replace("Title A.7", "Alone"))
+    new, same, _ = roadmap.merge(old, tracker)
+    assert 'text: "Nobody loses this: the app shell (audit)"' in new and 'text: "Nobody loses this: the tools"' in new
+    assert 'text: "Alone"' in new
+    assert roadmap.merge(new, same)[:2] == (new, same)
+    fresh, _, _ = roadmap.merge(board(goal("g1", "doing")), tracker)
+    assert 'text: "Nobody loses this: the tools"' in fresh and 'text: "Alone: kept as the owner sees it"' in fresh
 
 
 def test_the_board_decides_the_goal():
@@ -75,7 +110,7 @@ def test_an_idea_waits_in_its_own_column_until_it_gets_a_goal():
     assert roadmap.merge(new, same)[:2] == (new, same)
 
     # Dragged to another column, but nobody said which goal it serves.
-    assert roadmap.unplanned(new.replace('"ideas"', '"backlog"')) == [("ID.1", "think about it")]
+    assert roadmap.unplanned(new.replace('"ideas"', '"backlog"')) == [("ID.1", "think about it: details")]
 
     # Planned: the board gives it a goal, so it leaves the column.
     planned, tracker, _ = roadmap.merge(new.replace('("idea",)', '("g1",)'), tracker)

@@ -1,6 +1,6 @@
 # Anthorum roadmap
 
-Status: draft for the owner. Dates are suggestions until the owner answers the questions at the end.
+Status: draft for the owner. Dates are suggestions until the owner answers the questions at the end. The state of each task is on the board, not here.
 Master copy: the owner's vault (note `20261220-anthorum-roadmap`); this file is the repo copy.
 The tasks themselves are on the roadmap board (One list, below); this file says what each goal means and when.
 
@@ -14,7 +14,7 @@ Owner, 2026-12-22: the roadmap must be one source of truth for planning and work
 | `docs/plans/activity-plan.md` | The technical detail of the same tasks, under the same ids, and the history. |
 | `docs/roadmap/anthorum-roadmap-board.typ` | Public copy of the board, made by the script. The website reads it. Do not edit it by hand. |
 
-`python3 tool/roadmap.py sync [board note]` makes them equal: the board decides title, goal, column and dates; an item closed on either side is closed on both (to open it again, open both); a new tracker item goes onto the board; a board task without a tracker id is reported and stays out of the public copy. CI fails when the tracker and the copy differ. The vault itself is not reachable from CI, so whoever works with the vault runs the sync with the board note: run it on a fresh copy of the note, write it back only if the note has not changed meanwhile, and give an id to every task it lists.
+`python3 tool/roadmap.py sync [board note]` makes them equal: the board decides title, goal, column and dates; an item closed on either side is closed on both (to open it again, open both); a new tracker item goes onto the board; a board task without a tracker id is reported and stays out of the public copy. CI fails when the tracker and the copy differ; the stored number of open tasks per goal may be behind, because `sync` without the note leaves it alone and the Mac's sync job writes it. The vault itself is not reachable from CI, so whoever works with the vault runs the sync with the board note: run it on a fresh copy of the note, write it back only if the note has not changed meanwhile, and give an id to every task it lists.
 
 To pick work, `python3 tool/roadmap.py next [goal]` lists the open tasks that can start now and `python3 tool/roadmap.py show ID` prints one task with its section of the tracker, so nobody reads the tracker whole.
 
@@ -46,8 +46,8 @@ From 6 to 20 December the project shipped a lot (0.38.6 to 0.44.1, the rename, s
 
 | # | Goal | Window | Exit test | Depends on |
 |---|---|---|---|---|
-| G1 | **Sync works again** (Nextcloud + P2P, rename fallout fixed) | 21 Dec - 3 Jan | Phone, Mac and Linux sync one vault for 3 days with no "no server", no crash, no freeze; release 0.45 | - |
-| G2 | **Plan in the app**: Gantt view + roadmap level (Gantt view built 20 Dec, ships with G1's release) | 21 Dec - 10 Jan | This roadmap is a board in the vault, shown as Gantt on Mac and phone | design answers |
+| G1 | **Sync works again** (Nextcloud + P2P, rename fallout fixed) | 21 Dec - 3 Jan | Phone, Mac and Linux sync one vault for 3 days with no "no server", no crash, no freeze; a release with these fixes | - |
+| G2 | **Plan in the app**: Gantt view + roadmap level (the Gantt view shipped in 0.45.0) | 21 Dec - 10 Jan | This roadmap is a board in the vault, shown as Gantt on Mac and phone | design answers |
 | G3 | **Thesis proposal approved** (gap from literature, supervisor feedback) | 21 Dec - 15 Jan | The supervisor's written OK on the proposal | supervisor |
 | G4 | **Lab back**: device checks and PC jobs | 5 - 31 Jan | PC and Linux node restarted; the device-check backlog (about 46) is run once and closed or re-filed | campus opens 4 Jan |
 | G5 | **Sync and devices redesign** (dashboard, roles, jobs, pairing as devices only) | Jan - Feb | Devices view of the 19 Dec concept in the app; jobs fall back from PC to Mac | G1 |
@@ -55,8 +55,8 @@ From 6 to 20 December the project shipped a lot (0.38.6 to 0.44.1, the rename, s
 | G7 | **Extensions and marketplace** (core vs extensions plan of 15 Dec) | Feb - Mar | Digitisation, News desk, OpenLabTwin install from the Installed list | G5 |
 | G8 | **Public test** (website, stores, Universe packages, editor extensions) | Mar - Apr | anthorum.org download, `@preview/anthorum` on Universe, VS Code / Zed extension, forum post | G7 |
 | G9 | **Thesis evaluation and writing** | Mar - Jun | Chapters drafted from the vault, with UML class and sequence figures; evaluation data from G6, G10 and the persona fleet | G3, G6 |
-| G10 | **Local AI benchmark** (model alone vs Anthorum vs 5 local-first apps, Mac + generic Windows laptop, own small model, yearly competition; plan `docs/plans/2026-12-21-local-ai-benchmark-plan.md`) | Later (owner 21 Dec: future task) | Results tables for B1-B4 on both tiers; "Recommended for this device" packs in the app; data in G9 and the articles | G1, GF |
-| G11 | **Faster development**: plan, repo map, memory and tests work as one path (plan `docs/plans/2026-12-22-faster-development-plan.md`; owner 22 Dec: main focus) | 23 Dec - 10 Jan | Checks under 15 minutes; a new cloud session has map, tests and decisions; the next task in one command | small projects test (RC.77): next release |
+| G10 | **Local AI benchmark** (model alone vs Anthorum vs 5 local-first apps, Mac + generic Windows laptop, own small model, yearly competition) | Later (owner 21 Dec: future task) | Results tables for B1-B4 on both tiers; "Recommended for this device" packs in the app; data in G9 and the articles | G1, GF |
+| G11 | **Faster development**: plan, repo map, memory and tests work as one path (owner 22 Dec: main focus) | 23 Dec - 10 Jan | Checks under 15 minutes; a new cloud session has map, tests and decisions; the next task in one command | small projects test (RC.77): next release |
 
 The core of the app and the thesis is how it learns from decisions and repairs notes (tasks SL.1 to SL.12, goal G8, done before the first testers): [How Anthorum learns and repairs](learning-and-repair.md).
 
@@ -71,11 +71,12 @@ Order until 10 January (campus closed until the 4th, remote only): G1 and G11, w
 | Nextcloud shows "no server" on the phone again | open, sync thread |
 | Mac app crashes after a Nextcloud sync; Linux freezes at sync end | open |
 | `@preview/anthorum` and `anthorum-diagram` on Typst Universe | ready 24 Dec, waiting for the Universe review (RN.2, TV.3) |
-| GitHub repo still named TypstSeq; sibling repos; vault rewrite | open, needs owner yes; the vault rewrite only after testing |
+| GitHub repository | moved to the `anthorum` organisation on 24 Dec |
+| Old helper name in the notes of existing vaults | `anthorum rename-helper` is in 0.49.1; run it per vault, after testing |
 
 ## Publications (article series, added 2026-12-21, parked)
 
-Owner 2026-12-21: future task, not in the current goals; every AR item is tagged `later`. Seven articles (A1-A7); each is also a thesis chapter. Plan with venues, deadlines, evidence and state: `docs/plans/2026-12-21-article-series-plan.md` (vault note `20261221-article-series-plan`). Tasks: activity plan section AR.
+Owner 2026-12-21: future task, not in the current goals; every AR item is tagged `later`. Seven articles (A1-A7); each is also a thesis chapter. Plan with venues, deadlines, evidence and state: vault note `20261221-article-series-plan`. Tasks: activity plan section AR.
 
 | Article | Goal it will belong to | Venue | Deadline |
 |---|---|---|---|
@@ -95,7 +96,7 @@ IoT sensors and hubs, Syncthing-style introducer, ontology-anything ideas (RM-OA
 
 Every open item in `docs/plans/activity-plan.md` gets one goal tag (G1-G9) or `later`. Items with neither are closed as stale. Device checks go to G4 in one batch instead of one per feature.
 
-Done 2026-12-20 (`docs/plans/2026-12-20-roadmap-triage.md`): 164 open items -> G1 5, G2 3, G3 1, G4 24, G5 16, G6 2, G7 4, G8 25, G9 6, later 66, 11 closed as stale. A new item takes its goal tag when it is added.
+Done 2026-12-20: 164 open items -> G1 5, G2 3, G3 1, G4 24, G5 16, G6 2, G7 4, G8 25, G9 6, later 66, 11 closed as stale. A new item takes its goal tag when it is added.
 
 2026-12-22: the owner missed UML and Mermaid in the roadmap. Added UD (class and sequence diagrams in G9, the rest later) and RG (sync steps, links across vaults, extension vaults, update channels and other planned work that had no tracker item). The full list moved onto the board the same day.
 

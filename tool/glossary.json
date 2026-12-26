@@ -21,6 +21,7 @@
         "lib/rich_editor/editor_widgets.dart",
         "lib/share_spaces.dart",
         "lib/surfaces.dart :: ^Boards$",
+        "lib/widgets/boards_tab.dart",
         "lib/widgets/whiteboard*.dart",
         "lib/widgets/work_surface.dart"
       ]

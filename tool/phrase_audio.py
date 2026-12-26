@@ -19,6 +19,7 @@ from urllib.request import Request, urlopen
 
 import helper_name
 import transcribe_worker as worker
+import vault_files
 
 STT_MODEL = "large-v3-turbo"
 TTS_MODEL = "audio-cpp/audio.cpp-gguf/Chatterbox-GGUF"  # won the speech comparison of 24 November 2026
@@ -185,12 +186,12 @@ def run_job(vault, job, speech):
     target.write_bytes(best)
     target.with_name(target.name + ".peaks").write_text(peaks_hex(target), encoding="ascii")
     note = vault / job["note"]
-    source = note.read_text(encoding="utf-8")
+    source = worker.read_note(note)
     line = f'#{helper_name.name_in(source)}.attachment("{relative}", kind: "audio")[Audio]'
     if relative not in source:
         source = re.sub(r"^(== (?:Corrected|Translation pt|Replies)\n)", lambda m: m[1] + "\n" + line + "\n", source,
                         count=1, flags=re.MULTILINE)
-        note.write_text(source, encoding="utf-8")
+        vault_files.write_text(note, source)
     for path in (job["note"], relative, relative + ".peaks"):
         phrase_notes.record_file(vault, path)
     job.update(score=round(score, 2), audio=relative, sha256=hashlib.sha256(best).hexdigest())

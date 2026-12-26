@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:isolate';
 import 'dart:math';
 import 'dart:typed_data';
 
@@ -21,7 +22,7 @@ import 'scanner.dart'
         replaceNoteProperty;
 import 'storage.dart';
 import 'validation.dart' show isSafeVaultPath;
-import 'values.dart' show escapeMarkup;
+import 'values.dart' show escapeMarkup, unescapeTypstString;
 
 /// Shares: vault content other people open in Anthorum (docs/sharing.md).
 ///
@@ -554,9 +555,7 @@ Future<SharePackage> buildSharePackage(
     ).reversed) {
       final m = _firstString.firstMatch(call.source);
       if (m == null) continue;
-      final target = m
-          .group(1)!
-          .replaceAllMapped(RegExp(r'\\(.)'), (x) => x[1]!);
+      final target = unescapeTypstString(m.group(1)!);
       final inside = call.name == 'tylog.ref-note'
           ? shared.containsKey(target) || sharedPaths.contains(target)
           : sharedPaths.contains(target) ||
@@ -661,7 +660,11 @@ Future<SharePackage> buildSharePackage(
     'ownerId': ownerId,
     'mode': 'read-only',
     'builtAt': when,
-    if (plan.boardPaths.isNotEmpty) 'open': plan.boardPaths.first,
+    // A share of one note opens on it, not on an empty journal.
+    if (plan.boardPaths.isNotEmpty)
+      'open': plan.boardPaths.first
+    else if (plan.notes.length == 1)
+      'open': plan.notes.single.path,
     // The extensions a recipient needs to see it (CX.6): a family tree
     // share asks for Family tree.
     if (requires.isNotEmpty) 'requires': {'builtin': requires},
@@ -988,18 +991,26 @@ Future<ShareInstallResult> installShare(
 }
 
 /// Locks a package for paired devices' age [recipients], or with
-/// [passphrase] (age allows one or the other).
+/// [passphrase] (age allows one or the other). Off the calling isolate, so the
+/// app stays usable; not with a [random] of a test, which has to stay here.
 Future<Uint8List> lockSharePackage(
   Uint8List zip, {
   List<String> recipients = const [],
   String? passphrase,
   Random? random,
-}) => ageEncrypt(
-  zip,
-  recipients: recipients,
-  passphrase: passphrase,
-  random: random,
-);
+}) {
+  if (random != null) {
+    return ageEncrypt(
+      zip,
+      recipients: recipients,
+      passphrase: passphrase,
+      random: random,
+    );
+  }
+  return Isolate.run(
+    () => ageEncrypt(zip, recipients: recipients, passphrase: passphrase),
+  );
+}
 
 /// Reads a `.anthorumshare` file, unlocking it first when it is an age file.
 /// Throws [AgeNoMatch] when the identities or passphrase do not open it.
@@ -1011,11 +1022,13 @@ Future<SharePackageContents> readShareFile(
   String? passphrase,
 }) async => parseSharePackage(
   isAgeFile(bytes)
-      ? await ageDecrypt(
-          bytes,
-          identities: identities,
-          passphrase: passphrase,
-          maxScryptLogN: ageMaxReceivedScryptLogN,
+      ? await Isolate.run(
+          () => ageDecrypt(
+            bytes,
+            identities: identities,
+            passphrase: passphrase,
+            maxScryptLogN: ageMaxReceivedScryptLogN,
+          ),
         )
       : bytes,
 );

@@ -21,9 +21,8 @@ All paths below are vault-relative paths.
 | `finished_at` | Optional completion time as a UTC ISO 8601 string. |
 | `error` | Optional error text; required when the worker reports failure. |
 
-The app creates jobs with `status: queued`. Re-requesting a queued, claimed
-(`processing`), or completed (`done`) job leaves it unchanged. A failed job is
-re-queued by the app with a new `requested_at`; optional fields are not retained.
+The app creates jobs with `status: queued`. What happens when a job is
+asked for again: [Sync and failures](#sync-and-failures).
 
 ## Worker lifecycle
 
@@ -140,8 +139,8 @@ This synced file contains no credentials:
 {
   "schema": 1,
   "connections": [
-    {"id": "studio", "kind": "openai-compatible", "label": "Studio PC",
-     "url": "http://studio-pc:8888/v1"}
+    {"id": "studio", "kind": "openai-compatible", "label": "Computer with Studio",
+     "url": "http://ai-computer:8888/v1"}
   ],
   "tasks": {
     "transcribe": {"quality": "best", "model": null},
@@ -378,10 +377,12 @@ On any error, set `status: failed` with descriptive `error` text. Every claimed
 job must finish as `done` or `failed`; never leave it in `processing` without
 finishing. A claim older than 2 hours counts as abandoned and is taken over.
 Re-requesting a queued or claimed (`processing`) job leaves it unchanged. A failed
-job is queued again with a new `requested_at`. A `done` transcript job is queued
+job is queued again with a new `requested_at`; optional fields are not kept. A `done` transcript job is queued
 again only by Re-process (also used when a transcript came back empty).
 
 ## Running the worker (macOS)
+
+Testers use a package of its own instead, with Ollama only: [Local AI](modules/workers/local-ai.md).
 
 `faster-whisper` 1.2.x breaks with `av` 19 (`open() got an unexpected keyword
 argument 'metadata_errors'`); pin `av==17.0.1`:
@@ -401,6 +402,8 @@ uv run --with faster-whisper --with av==17.0.1 --with speechbrain --with torchau
 
 Use these extra dependencies in the launchd command for diarization. Omit
 `--diarize` to enable it only for transcript jobs containing `"diarize": true`.
+Speaker labels come only from the older way of transcribing: the job also needs
+`"engine": "v1"`.
 The first use downloads the public `speechbrain/spkrec-ecapa-voxceleb` model
 to the local cache. Embeddings use 16 kHz mono audio on CPU; segments shorter
 than 1.5 seconds include neighbouring segments for embedding only. Average-linkage

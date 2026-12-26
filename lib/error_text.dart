@@ -1,7 +1,9 @@
 import 'dart:async';
 import 'dart:io';
 
-import 'package:anthorum_core/anthorum_core.dart' show UnreadableSettings;
+import 'package:anthorum_core/anthorum_core.dart' show NewerVaultFormat, UnreadableSettings;
+
+import 'diagnostics/app_log.dart';
 
 /// What a person reads when something failed: "Could not save the note. The
 /// disk is full. Free some space, then try again."
@@ -14,6 +16,19 @@ String errorText(Object error, {required String doing}) {
   return cause == null ? 'Could not $doing.' : 'Could not $doing. $cause';
 }
 
+/// A status line that says what stopped and why: "Save failed: The disk is
+/// full. Free some space, then try again." The raw error goes to the app log.
+/// Errors the app raises itself carry a sentence for the person.
+String failedLine(String what, Object error, [StackTrace? stack]) {
+  unawaited(AppLog.instance?.record(what, error, stack));
+  final cause = switch (error) {
+    StateError(message: final said) => said,
+    FormatException(message: final said) => said,
+    _ => errorCause(error),
+  };
+  return '$what: ${cause ?? 'Try again.'}';
+}
+
 /// Why it failed and what to try, in plain words; null when the error says
 /// nothing a person can use.
 String? errorCause(Object error) {
@@ -21,8 +36,8 @@ String? errorCause(Object error) {
     return 'The disk is full. Free some space, then try again.';
   }
   return switch (error) {
-    // Its text is written for the person.
-    UnreadableSettings() => '$error',
+    // Their texts are written for the person.
+    UnreadableSettings() || NewerVaultFormat() => '$error',
     PathNotFoundException() => 'The file or folder is no longer there.',
     FileSystemException() when _notAllowed(error) =>
       'Anthorum is not allowed to use that file or folder.',

@@ -1,10 +1,9 @@
-import 'dart:async';
-
 import 'package:material_ui/material_ui.dart';
 import 'package:anthorum_core/table.dart';
 
 import '../widgets/constants.dart';
 import '../widgets/ds/app_empty_state.dart';
+import '../widgets/ds/kanban.dart';
 import '../widgets/ds/record_card.dart';
 
 /// The records of a database as columns: one per group of the view's group
@@ -54,24 +53,8 @@ class DatabaseBoard extends StatefulWidget {
 }
 
 class _DatabaseBoardState extends State<DatabaseBoard> {
-  static const _tick = Duration(milliseconds: 16);
-  final _scroll = ScrollController();
-  Timer? _timer;
-  double _dir = 0;
-
-  /// The column a card is held from: it stays built while the board scrolls
-  /// away from it, or the drag would end without a word.
-  String? _held;
-
   /// The columns drawn last time: one that loses its last card stays, count 0.
   List<RowGroup> _shown = const [];
-
-  TableData get data => widget.data;
-  List<TableColumn> get fields => widget.fields;
-  ValueChanged<int> get onOpen => widget.onOpen;
-  bool Function(int row)? get canMove => widget.canMove;
-  void Function(int row, RowGroup from, RowGroup to)? get onMove =>
-      widget.onMove;
 
   @override
   void didUpdateWidget(DatabaseBoard old) {
@@ -95,44 +78,8 @@ class _DatabaseBoardState extends State<DatabaseBoard> {
   }
 
   @override
-  void dispose() {
-    _timer?.cancel();
-    _scroll.dispose();
-    super.dispose();
-  }
-
-  void _stopScroll() {
-    _timer?.cancel();
-    _timer = null;
-  }
-
-  void _dragEnd() {
-    _stopScroll();
-    if (mounted && _held != null) setState(() => _held = null);
-  }
-
-  /// Scrolls sideways while a held card is within [kBoardEdgeZone] of an edge.
-  void _dragUpdate(DragUpdateDetails d) {
-    final box = context.findRenderObject() as RenderBox;
-    final x = box.globalToLocal(d.globalPosition).dx;
-    final dir = x < kBoardEdgeZone
-        ? -1.0
-        : x > box.size.width - kBoardEdgeZone
-        ? 1.0
-        : 0.0;
-    _dir = dir;
-    if (dir == 0) return _stopScroll();
-    _timer ??= Timer.periodic(_tick, (_) {
-      if (!_scroll.hasClients) return;
-      final p = _scroll.position;
-      final step = kBoardEdgeSpeed * _tick.inMilliseconds / 1000;
-      _scroll.jumpTo((p.pixels + _dir * step).clamp(0.0, p.maxScrollExtent));
-    });
-  }
-
-  @override
   Widget build(BuildContext context) {
-    final groups = widget.groups;
+    final groups = widget.groups, onMove = widget.onMove;
     if (groups == null) {
       _shown = const [];
       return AppEmptyState(
@@ -148,13 +95,9 @@ class _DatabaseBoardState extends State<DatabaseBoard> {
               ),
       );
     }
-    final columns = _withKept(groups);
-    final at = {for (final (i, g) in columns.indexed) g.key: i};
-    // Only the columns in view: a field can have thousands of values.
-    return ListView.builder(
-      key: const Key('database-board'),
-      controller: _scroll,
-      scrollDirection: Axis.horizontal,
+    return KanbanBoard(
+      listKey: const Key('database-board'),
+      keepColumns: false,
       // Room under the columns for the floating New button.
       padding: const EdgeInsets.fromLTRB(
         kSpace16,
@@ -162,183 +105,46 @@ class _DatabaseBoardState extends State<DatabaseBoard> {
         kSpace16,
         kMinTapTarget + kSpace16 * 2,
       ),
-      itemExtent: kBoardColumnWidth + kSpace8,
-      itemCount: columns.length,
-      findChildIndexCallback: (key) => at[(key as ValueKey<String>).value],
-      itemBuilder: (context, i) => _KeptColumn(
-        key: ValueKey(columns[i].key),
-        keep: columns[i].key == _held,
-        child: Align(
-          alignment: Alignment.topLeft,
-          child: _column(context, columns[i]),
-        ),
-      ),
-    );
-  }
-
-  Widget _column(BuildContext context, RowGroup group) {
-    final theme = Theme.of(context);
-    final scheme = theme.colorScheme;
-    return Padding(
-      padding: const EdgeInsets.only(right: kSpace8, bottom: kSpace8),
-      child: SizedBox(
-        key: Key('board-column-${group.key}'),
-        width: kBoardColumnWidth,
-        child: DragTarget<_Drag>(
-          onWillAcceptWithDetails: (d) =>
-              onMove != null && d.data.from.key != group.key,
-          onAcceptWithDetails: (d) =>
-              onMove?.call(d.data.row, d.data.from, group),
-          builder: (context, candidates, _) => DecoratedBox(
-            decoration: BoxDecoration(
-              color: candidates.isEmpty
-                  ? scheme.surfaceContainerHigh
-                  : scheme.primaryContainer,
-              borderRadius: const BorderRadius.all(
-                Radius.circular(kRadiusLarge),
-              ),
-            ),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Padding(
-                  padding: const EdgeInsets.all(kSpace12),
-                  child: Row(
-                    children: [
-                      Expanded(
-                        child: Text(
-                          group.name.isEmpty ? 'No value' : group.name,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: theme.textTheme.labelLarge,
-                        ),
-                      ),
-                      DecoratedBox(
-                        key: Key('board-count-${group.key}'),
-                        decoration: BoxDecoration(
-                          color: scheme.secondaryContainer,
-                          borderRadius: const BorderRadius.all(
-                            Radius.circular(kRadiusLarge),
-                          ),
-                        ),
-                        child: Padding(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: kSpace8,
-                            vertical: kSpace4,
-                          ),
-                          child: Text(
-                            '${group.rows.length}',
-                            style: theme.textTheme.labelSmall,
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                Flexible(
-                  child: ListView.builder(
-                    shrinkWrap: true,
-                    padding: const EdgeInsets.symmetric(horizontal: kSpace8),
-                    itemCount: group.rows.length,
-                    itemBuilder: (_, i) => _card(context, group, group.rows[i]),
-                  ),
-                ),
-              ],
-            ),
+      columns: [
+        for (final group in _withKept(groups))
+          KanbanColumn(
+            id: group.key,
+            title: group.name.isEmpty ? 'No value' : group.name,
+            count: group.rows.length,
+            itemCount: group.rows.length,
+            item: (_, i) => _card(group, group.rows[i]),
+            onDrop: onMove == null
+                ? null
+                : (data, _) {
+                    final (row, from) = data as (int, RowGroup);
+                    onMove(row, from, group);
+                  },
           ),
-        ),
-      ),
+      ],
     );
   }
 
-  Widget _card(BuildContext context, RowGroup group, int row) {
-    final card = _cardBody(context, group, row);
-    if (onMove == null || canMove?.call(row) != true) return card;
-    return LongPressDraggable<_Drag>(
-      data: _Drag(row, group),
-      feedback: Transform.rotate(
-        key: const Key('board-drag-feedback'),
-        angle: -kBoardDragTilt,
-        child: SizedBox(
-          width: kBoardColumnWidth - kSpace8 * 2,
-          child: _cardBody(context, group, row, feedback: true),
+  KanbanItem _card(RowGroup group, int row) => KanbanCard(
+    data: widget.onMove != null && widget.canMove?.call(row) == true
+        ? (row, group)
+        : null,
+    child: _record(row, key: Key('board-card-${group.key}-$row')),
+    heldChild: _record(row),
+  );
+
+  Widget _record(int row, {Key? key}) => RecordCard(
+    key: key,
+    title: widget.data.rows[row].first,
+    fields: [
+      for (final col in widget.fields)
+        (
+          column: col,
+          value: widget.data.rows[row][widget.data.columns.indexOf(col)],
         ),
-      ),
-      onDragStarted: () => setState(() => _held = group.key),
-      onDragUpdate: _dragUpdate,
-      onDragEnd: (_) => _dragEnd(),
-      onDraggableCanceled: (_, _) => _dragEnd(),
-      onDragCompleted: _dragEnd,
-      childWhenDragging: Opacity(opacity: kBoardGhostOpacity, child: card),
-      child: card,
-    );
-  }
-
-  Widget _cardBody(
-    BuildContext context,
-    RowGroup group,
-    int row, {
-    bool feedback = false,
-  }) {
-    final scheme = Theme.of(context).colorScheme;
-    return Padding(
-      padding: const EdgeInsets.only(bottom: kSpace8),
-      child: Material(
-        color: scheme.surface,
-        elevation: feedback ? kBoardDragElevation : kElevation0,
-        clipBehavior: Clip.antiAlias,
-        shape: RoundedRectangleBorder(
-          borderRadius: const BorderRadius.all(Radius.circular(kRadiusMedium)),
-          side: BorderSide(color: scheme.outlineVariant),
-        ),
-        child: RecordCard(
-          key: feedback ? null : Key('board-card-${group.key}-$row'),
-          title: data.rows[row].first,
-          fields: [
-            for (final col in fields)
-              (column: col, value: data.rows[row][data.columns.indexOf(col)]),
-          ],
-          locked: data.isLocked(row),
-          stacked: true,
-          picture: widget.pictureOf?.call(row),
-          onTap: () => onOpen(row),
-        ),
-      ),
-    );
-  }
-}
-
-/// A column that stays built while [keep], also out of view.
-class _KeptColumn extends StatefulWidget {
-  const _KeptColumn({super.key, required this.keep, required this.child});
-  final bool keep;
-  final Widget child;
-
-  @override
-  State<_KeptColumn> createState() => _KeptColumnState();
-}
-
-class _KeptColumnState extends State<_KeptColumn>
-    with AutomaticKeepAliveClientMixin {
-  @override
-  bool get wantKeepAlive => widget.keep;
-
-  @override
-  void didUpdateWidget(_KeptColumn old) {
-    super.didUpdateWidget(old);
-    if (old.keep != widget.keep) updateKeepAlive();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    super.build(context);
-    return widget.child;
-  }
-}
-
-/// What a dragged card carries: its row and the column it came from.
-class _Drag {
-  const _Drag(this.row, this.from);
-  final int row;
-  final RowGroup from;
+    ],
+    locked: widget.data.isLocked(row),
+    stacked: true,
+    picture: widget.pictureOf?.call(row),
+    onTap: () => widget.onOpen(row),
+  );
 }

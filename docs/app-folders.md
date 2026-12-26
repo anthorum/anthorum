@@ -37,7 +37,7 @@ What stays outside the Anthorum folder, and why:
 | What | Where | Why |
 |---|---|---|
 | The program | wherever it is installed (`%LOCALAPPDATA%\Anthorum\app` with the Windows launcher, `/Applications`) | it is the app, not your data |
-| Pointer to a non-default Anthorum folder | `HKCU\Software\Anthorum\Home` (Windows), `defaults` key `AnthorumHome` of `org.anthorum.app` (macOS), `~/.config/anthorum/home` (Linux) | the app must find the folder before it can read it; absent for the default folder |
+| Pointer to a non-default Anthorum folder | `HKCU\Software\Anthorum\Home` (Windows), `defaults` key `AnthorumHome` of `org.anthorum.app` (macOS), `~/.config/anthorum/home` (Linux); choosing a folder fails with a message when it can't be written | the app must find the folder before it can read it; absent for the default folder |
 | Worker key mirror `keys.json` | machine folder | plain text for the Mac workers: never inside a copy of the Anthorum folder |
 | Developer tooling: installed Mac workers, CLI Typst copy, launchd job state, benchmark and persona output | machine folder | owner-only tools; launchd jobs cannot read `~/Documents` on macOS |
 | Saved passwords | system password store | always kept there too; with an Anthorum password also locked inside `System/` (see Passwords) |
@@ -77,7 +77,7 @@ Linux binary): `anthorum`, `anthorum-engine`, `typst/`, `skills/` and a
 copies it to `System/bin` when the two `VERSION` files differ (through
 `bin.new`, so a cut copy never leaves half a tool), then makes `anthorum` a
 terminal command: a link `~/.local/bin/anthorum` on macOS and Linux (a
-separate copy there would stay old, so it moves to `System/bin-replaced` first), `System\bin` added to the user `Path` on Windows (no admin rights; new
+separate copy there would stay old, so it moves to `System/bin-replaced` first), `System\bin` added to the user `Path` on Windows (no admin rights, entries such as `%USERPROFILE%` stay as written; new
 terminals see it). Development runs have no bundled CLI and skip this. The
 separate CLI downloads stay for computers without the app.
 
@@ -92,11 +92,12 @@ A note's page 1 shows as its file icon, and as a quick preview where the
 system has one. One renderer does it on every OS: `anthorum-engine thumbnail
 <note.typ> <out.png> --size N` (`packages/anthorum_engine/src/thumbnail.rs`;
 offline, embedded and vault fonts only; the vault root is the nearest folder
-above the note with `.anthorum` or `_system`; the Mac extensions also accept the old `.tylog`).
+above the note with `.anthorum`, the old `.tylog` or `_system`, the same on every
+system).
 
 | | Quick preview | File icons |
 |---|---|---|
-| macOS | Quick Look (space bar): `macos/TypstQuickLook`, all pages | Quick Look thumbnail: `macos/TypstThumbnail`, reads only `_system/` and the note's folder |
+| macOS | Quick Look (space bar): `macos/TypstQuickLook`, all pages | Quick Look thumbnail: `macos/TypstThumbnail`; both read only the files the note uses |
 | Windows | Explorer preview pane (Alt+P): page 1 | Explorer thumbnails |
 | Linux | none on Xfce (GNOME Sushi not wired) | `.thumbnailer` entry: Thunar (tumbler), Nautilus, Nemo, Caja |
 
@@ -110,11 +111,12 @@ handler, both running the engine from `System\bin`); the app copies it to
 `System\shell\<version>\` (Explorer keeps a loaded DLL locked, so never
 `bin`) and runs `regsvr32 /s` on it, which writes only HKCU
 (`installWindowsShell`). A note that does not compile keeps the plain icon;
-the preview pane shows the error.
+the preview pane says so. Nothing undoes this when the app's folder is
+deleted by hand: run `regsvr32 /u` on that DLL first.
 
 ## Passwords and encrypted backup
 
-Settings › Devices and backup › Lock and backup (computers only,
+Settings › Devices and sync › Lock and backup (computers only,
 `lib/widgets/settings/folder_lock_page.dart`, frames `settings_folder_lock`,
 `anthorum_password_set`, `anthorum_password_unlock`):
 
@@ -162,14 +164,14 @@ memory); `lib/folder_secrets.dart` ties the lock to the app's secure storage.
 | `~/.tylog-enrich-state.json`, `~/.tylog-transcribe-state.json` | machine folder `workers/` |
 | `~/.tylog-enrich.lock` | deleted |
 | `~/.tylog-screenshots-pull.log` | `System/logs/screenshots-pull.log` |
-| `~/Library/Logs/tylog-*.log` | `~/Library/Logs/Anthorum/*.log` (launchd job logs) |
+| `~/Library/Logs/tylog-*.log` | stay; the reinstalled launchd jobs write to `~/Library/Logs/Anthorum/` |
 | `~/.local/bin/tylog`, `~/.local/share/tylog` | removed by `make install-indexer` (it re-renders the cluster and indexer jobs first) |
 | `<vault>/.tylog/` | `<vault>/.anthorum/` (on vault open) |
 | scheduled task "TyLog persona night" | "Anthorum persona night" (`night_task.ps1 -Install` removes the old one) |
 
 How the move happens: the desktop app moves the OS app-support folder into
 `System/` once the Anthorum folder is settled, then the old `~/.tylog` files
-(rename, or copy, check size, delete; an existing target is kept).
+(rename, or copy under a `.part` name, check size, rename, delete; an existing target is kept).
 `anthorum clean-legacy` lists the same moves and what is left;
 `--apply` does them. On the Mac, `make install-indexer` re-renders the jobs and
 reinstalls the workers, then removes `~/.local/bin/tylog` and

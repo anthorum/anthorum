@@ -56,7 +56,7 @@ You can't add a new channel from Anthorum. The bot looks for new sites every Sat
 Each news item and channel is an ordinary Typst note under `notes/records/`, so you can search it and link to it. In a note, type `[[` and pick the item by its title, or write the Typst yourself:
 
 ```typst
-#tylog.ref-note("amadora-1234")[Title of the news item]
+#anthorum.ref-note("amadora-1234")[Title of the news item]
 ```
 
 Put your own comments in your own note. Don't edit the files under `notes/records/`: the bot overwrites them. A decision works only through the buttons, not by changing `status` in the file.
@@ -86,6 +86,6 @@ journalctl --user -u amadora-news -n 50
 systemctl --user restart amadora-news
 ```
 
-`tylog-upload.timer` copies the bot's records to Nextcloud every 5 minutes. These lines in the bot's `.env` connect it to Anthorum: `ANTHORUM_MCP_CMD` (writes the records), `ANTHORUM_CHANNELS=1` (sends the channels) and `ANTHORUM_OUTBOX_REMOTE` (the Nextcloud folder with your decisions).
+`tylog-upload.timer` copies the bot's records to Nextcloud every 5 minutes. These lines in the bot's `.env` connect it to Anthorum: `TYLOG_MCP_CMD` (writes the records), `TYLOG_CHANNELS=1` (sends the channels) and `TYLOG_OUTBOX_REMOTE` (the Nextcloud folder with your decisions). The settings keep the app's old name. Since 25 December 2026 the bot writes its records with the new name, `anthorum`; only its optional export to a bot vault, which is switched off, still writes the old one.
 
 The file format is in the [News desk contract](modules/workers/news-desk.md).

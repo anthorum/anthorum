@@ -1,7 +1,6 @@
 part of '../app_mobile.dart';
 
-// How Library's add button reaches the Boards list. Top level because a part
-// file cannot add State fields; one Library is mounted at a time.
+// Library's add button reaches the Boards list. A part can't add State fields.
 final _boardsController = BoardsTabController();
 
 /// The hint in today's empty page on the Journal.
@@ -43,7 +42,7 @@ extension _HomePanes on _HomeScreenState {
     recentPaths: _recentPaths(),
     boardStorage: v?.markedStorage,
     boardsController: _boardsController,
-    githubClient: workspace.githubClient,
+    githubClient: workspace.githubTools ? workspace.githubClient : null,
     boardDeviceId: vaultRegistry?.deviceId ?? 'unknown',
     onOpenColumns: _openBoardScreen,
     showArticles: workspace.shows(Surface.libraryArticles),
@@ -164,31 +163,52 @@ extension _HomePanes on _HomeScreenState {
         );
     Navigator.of(context).push(
       MaterialPageRoute<void>(
-        builder: (_) => UnifiedBoard(
-          savedView: vaultRegistry?.shelfPrefs[boardViewPref(entity.id)],
-          onViewChanged: (view) => _saveBoardView(entity.id, view),
-          onTaskAdded: _logBoardTask,
-          entity: entity,
+        builder: (_) => _unifiedBoard(
+          entity,
+          v,
+          boardIndex,
           sourceBoardId: board.id,
-          deviceId: vaultRegistry?.deviceId ?? 'unknown',
-          imageResolver: _readAsset,
-          onAddPicture: _addPersonPicture,
-          prefs: vaultRegistry?.shelfPrefs ?? const {},
-          onPrefs: _keepShelfPrefs,
-          onOpenPath: (path) => unawaited(_openFromBoard(board, path)),
-          onOpenRepoFiles: _openTaskFiles,
-          vault: v,
-          index: boardIndex,
-          setStatus: _setTaskStatus,
-          mutateNote: workspace.mutateNote,
-          githubClient: workspace.githubClient,
-          onOpenUrl: _openUrl,
-          refreshIndex: () async {
-            await workspace.waitForMutationRefresh();
-            return index;
-          },
+          openedFrom: board,
         ),
       ),
+    );
+  }
+
+  /// The board of [entity], or the one saved as [openedFrom].
+  Widget _unifiedBoard(
+    NoteRef entity,
+    Vault v,
+    VaultIndex boardIndex, {
+    String? sourceBoardId,
+    Board? openedFrom,
+  }) {
+    final board =
+        openedFrom ??
+        Board(id: entity.id, title: entity.title, scopeEntity: entity.id);
+    return UnifiedBoard(
+      savedView: vaultRegistry?.shelfPrefs[boardViewPref(entity.id)],
+      onViewChanged: (view) => _saveBoardView(entity.id, view),
+      onTaskAdded: _logBoardTask,
+      entity: entity,
+      sourceBoardId: sourceBoardId,
+      deviceId: vaultRegistry?.deviceId ?? 'unknown',
+      imageResolver: _readAsset,
+      onAddPicture: _addPersonPicture,
+      prefs: vaultRegistry?.shelfPrefs ?? const {},
+      onPrefs: _keepShelfPrefs,
+      onOpenPath: (path) => unawaited(_openFromBoard(board, path)),
+      onOpenRepoFiles: _openTaskFiles,
+      vault: v,
+      index: boardIndex,
+      setStatus: _setTaskStatus,
+      mutateNote: workspace.mutateNote,
+      githubClient: workspace.githubClient,
+      githubTools: workspace.githubTools,
+      onOpenUrl: _openUrl,
+      refreshIndex: () async {
+        await workspace.waitForMutationRefresh();
+        return index;
+      },
     );
   }
 
@@ -284,9 +304,7 @@ extension _HomePanes on _HomeScreenState {
       processingJobs: _processingJobs,
       onSetStatus: _setTaskStatus,
       onSetField: _setTaskField,
-      events: workspace.calendar
-          .where((e) => e.kind != CalendarItemKind.daily)
-          .toList(),
+      events: journalEvents(index, workspace.calendar),
       vault: v,
       index: index,
       indexRevision: workspace.indexRevision,
@@ -339,10 +357,8 @@ extension _HomePanes on _HomeScreenState {
                   mutateNote: workspace.mutateNote,
                 );
                 await workspace.waitForMutationRefresh();
-              } catch (e) {
-                if (mounted) {
-                  showSnack(context, 'Could not send issue: $e');
-                }
+              } catch (error, stack) {
+                _failed('send the issue to GitHub', error, stack);
               }
             };
           }
@@ -374,10 +390,8 @@ extension _HomePanes on _HomeScreenState {
                   githubClient: workspace.githubClient,
                 );
                 if (mounted) showSnack(context, result);
-              } catch (e) {
-                if (mounted) {
-                  showSnack(context, 'Could not close issue: $e');
-                }
+              } catch (error, stack) {
+                _failed('close the issue on GitHub', error, stack);
               }
             };
           }
@@ -620,7 +634,7 @@ extension _HomePanes on _HomeScreenState {
           : null;
       final failed = openFailed || saveFailed || markupLine != null;
       final banner = failed
-          ? appBanner(
+          ? MaterialBanner(
               key: ValueKey(
                 markupLine == null ? 'status-error' : 'markup-error',
               ),
@@ -630,12 +644,23 @@ extension _HomePanes on _HomeScreenState {
                     ? 'This note has broken markup on line $markupLine.'
                     : saveFailed
                     ? 'Could not save your note. Your edits are still here.'
-                    : status,
+                    : 'Could not open this vault. Nothing in it was changed.',
                 style: TextStyle(
                   color: Theme.of(context).colorScheme.onErrorContainer,
                 ),
               ),
               actions: [
+                if (openFailed)
+                  TextButton(
+                    onPressed: () => unawaited(
+                      showErrorDetails(
+                        context,
+                        'Could not open this vault.',
+                        status,
+                      ),
+                    ),
+                    child: const Text('Details'),
+                  ),
                 TextButton(
                   onPressed: () =>
                       markupLine != null && !openFailed && !saveFailed
@@ -702,10 +727,7 @@ extension _HomePanes on _HomeScreenState {
     final notesAdd = _libraryShown?.addsInOneMenu(_libraryTab) ?? false;
     final canGoBack =
         _backViews.isNotEmpty || primaryDestination != 0 || mode != 'normal';
-    final desktop =
-        Theme.of(context).platform == TargetPlatform.macOS ||
-        Theme.of(context).platform == TargetPlatform.windows ||
-        Theme.of(context).platform == TargetPlatform.linux;
+    final desktop = isDesktopTarget(Theme.of(context).platform);
     // What belongs to the open page sits in its app bar. On a phone the title
     // keeps its room: the line with the time and the star move into the ⋮, and
     // the Undo and Redo of long pages wait for an edit. The Journal keeps its
@@ -1227,15 +1249,14 @@ extension _HomePanes on _HomeScreenState {
                                 'after your computer has made it.',
                               );
                             }
-                          } catch (error) {
-                            if (mounted) {
-                              showSnack(context, 'Could not request: $error');
-                            }
+                          } catch (error, stack) {
+                            _failed('ask for it', error, stack);
                           }
                         },
                   relationships: EntityRelationships(
                     note: scanNote(currentNote.path, _currentSource()),
                     index: index,
+                    indexRevision: workspace.indexRevision,
                     onAdd: _addParent,
                     onRemove: (id) => _updatePartOf(id, remove: true),
                     onOpen: _openPath,
@@ -1246,7 +1267,8 @@ extension _HomePanes on _HomeScreenState {
                       _openEntityKindTable(kind, partOfId: currentNote.id),
                     ),
                     ontology: kindOntology,
-                    kindTitle: (kind) => pluralLabelForKind(kind) == 'Entity'
+                    kindTitle: (kind) =>
+                        pluralLabelForKind(kind) == kUnnamedKind
                         ? kind
                         : pluralLabelForKind(kind),
                     onOpenRelationTable: (kind, field) => unawaited(
@@ -1263,40 +1285,8 @@ extension _HomePanes on _HomeScreenState {
                   onOpenBoard: v != null && index != null
                       ? () => Navigator.of(context).push(
                           MaterialPageRoute<void>(
-                            builder: (_) => UnifiedBoard(
-                              savedView: vaultRegistry
-                                  ?.shelfPrefs[boardViewPref(currentNote.id)],
-                              onViewChanged: (view) =>
-                                  _saveBoardView(currentNote.id, view),
-                              onTaskAdded: _logBoardTask,
-                              entity: currentNote,
-                              onOpenPath: (path) => unawaited(
-                                _openFromBoard(
-                                  Board(
-                                    id: currentNote.id,
-                                    title: currentNote.title,
-                                    scopeEntity: currentNote.id,
-                                  ),
-                                  path,
-                                ),
-                              ),
-                              onOpenRepoFiles: _openTaskFiles,
-                              imageResolver: _readAsset,
-                              onAddPicture: _addPersonPicture,
-                              prefs: vaultRegistry?.shelfPrefs ?? const {},
-                              onPrefs: _keepShelfPrefs,
-                              deviceId: vaultRegistry?.deviceId ?? 'unknown',
-                              githubClient: workspace.githubClient,
-                              onOpenUrl: _openUrl,
-                              vault: v,
-                              index: index!,
-                              setStatus: _setTaskStatus,
-                              mutateNote: workspace.mutateNote,
-                              refreshIndex: () async {
-                                await workspace.waitForMutationRefresh();
-                                return index;
-                              },
-                            ),
+                            builder: (_) =>
+                                _unifiedBoard(currentNote, v, index!),
                           ),
                         )
                       : null,
@@ -1317,14 +1307,12 @@ extension _HomePanes on _HomeScreenState {
                       await workspace.configureKind(
                         currentNote.kind,
                         icon: icon,
-                        label: labelForKind(currentNote.kind) == 'Entity'
+                        label: labelForKind(currentNote.kind) == kUnnamedKind
                             ? currentNote.kind
                             : labelForKind(currentNote.kind),
                       );
-                    } catch (error) {
-                      if (mounted) {
-                        showSnack(context, 'Could not save kind: $error');
-                      }
+                    } catch (error, stack) {
+                      _failed('save the icon', error, stack);
                     }
                   },
                 ),

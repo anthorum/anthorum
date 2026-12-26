@@ -11,6 +11,7 @@ import 'package:material_ui/material_ui.dart';
 
 import 'constants.dart';
 import 'ds/app_sheet.dart';
+import 'whiteboard_card_look.dart';
 import 'whiteboard_selection.dart';
 import 'whiteboard_selection_bar.dart';
 
@@ -20,11 +21,6 @@ const boardShapes = [
   ('triangle', 'Triangle', Icons.change_history),
   ('diamond', 'Diamond', Icons.crop_square),
 ];
-
-bool isBoardShape(BoardCard card) {
-  final shape = cardShape(card);
-  return card.type == 'text' && boardShapes.any((s) => s.$1 == shape);
-}
 
 /// Picks a shape, asks for its text and gives the new card, or null when
 /// either was cancelled. It lies in the middle of [centre].
@@ -74,11 +70,6 @@ class BoardShapeSheet extends StatelessWidget {
   );
 }
 
-/// Room for the text inside the slanted and curved shapes.
-EdgeInsets boardShapePadding(BoardCard card) => cardShape(card) == 'triangle'
-    ? EdgeInsets.fromLTRB(card.w * 0.25, card.h * 0.4, card.w * 0.25, kSpace4)
-    : EdgeInsets.symmetric(horizontal: card.w * 0.15, vertical: card.h * 0.15);
-
 /// The outline of [shape] in [r], as the board and its picture draw it.
 Path boardShapePath(String shape, Rect r) => switch (shape) {
   'ellipse' => Path()..addOval(r),
@@ -92,6 +83,31 @@ Path boardShapePath(String shape, Rect r) => switch (shape) {
       r.centerLeft,
     ], true),
   _ => Path()..addRect(r),
+};
+
+/// Draws the ground and the line of a shape, on the board and in its picture.
+void paintBoardShape(
+  Canvas canvas,
+  Path path,
+  Color fill,
+  Color stroke,
+  double width,
+) {
+  canvas.drawPath(path, Paint()..color = fill);
+  if (width <= 0) return;
+  canvas.drawPath(
+    path,
+    Paint()
+      ..color = stroke
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = width,
+  );
+}
+
+/// The width of a shape's line: `strokeWidth`, 0 is none.
+double boardShapeLine(BoardCard card) => switch (card.extra['strokeWidth']) {
+  final num width => width.toDouble(),
+  _ => 1,
 };
 
 class _ShapePainter extends CustomPainter {
@@ -116,16 +132,7 @@ class _ShapePainter extends CustomPainter {
           ..style = PaintingStyle.stroke,
       );
     }
-    canvas.drawPath(path, Paint()..color = fill);
-    if (width > 0) {
-      canvas.drawPath(
-        path,
-        Paint()
-          ..color = stroke
-          ..style = PaintingStyle.stroke
-          ..strokeWidth = width,
-      );
-    }
+    paintBoardShape(canvas, path, fill, stroke, width);
   }
 
   @override
@@ -136,11 +143,6 @@ class _ShapePainter extends CustomPainter {
       old.width != width ||
       old.box != box;
 }
-
-Color? _colour(Object? hex) =>
-    hex is String && RegExp(r'^#[0-9a-fA-F]{6}$').hasMatch(hex)
-    ? Color(int.parse(hex.substring(1), radix: 16) | 0xFF000000)
-    : null;
 
 /// The body of a shape's card. It is painted, not clipped, so the corner
 /// handles outside an ellipse or triangle still take the pointer.
@@ -165,7 +167,6 @@ class BoardShapeView extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
-    final width = card.extra['strokeWidth'];
     final mark = boardSelectionSide(context);
     return Padding(
       // A card's own margin, so arrows and handles sit as on other cards.
@@ -177,12 +178,8 @@ class BoardShapeView extends StatelessWidget {
           fill ?? scheme.surfaceContainerLow,
           selected
               ? mark.color
-              : _colour(card.extra['stroke']) ?? scheme.outline,
-          selected
-              ? mark.width
-              : width is num
-              ? width.toDouble()
-              : 1,
+              : boardHexColor(card.extra['stroke']) ?? scheme.outline,
+          selected ? mark.width : boardShapeLine(card),
           selected && cardShape(card) == 'diamond' ? scheme.outline : null,
         ),
         child: child,
@@ -230,7 +227,7 @@ List<BoardSelectionAction> boardShapeActions(BoardSelectionHost host) {
       menu: [
         entry('default', 'Plain outline', 'stroke', null),
         for (final (id, label, hex) in boardColours)
-          entry(id, '$label outline', 'stroke', hex, _colour(hex)),
+          entry(id, '$label outline', 'stroke', hex, boardHexColor(hex)),
         entry('none', 'No outline', 'strokeWidth', 0),
         entry('thin', 'Thin outline', 'strokeWidth', null),
         entry('thick', 'Thick outline', 'strokeWidth', 4),

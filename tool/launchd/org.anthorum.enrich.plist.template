@@ -5,7 +5,9 @@
   <key>Label</key><string>org.anthorum.enrich</string>
   <key>ProgramArguments</key>
   <array>
-    <!-- Same launch shape as org.anthorum.transcribe; enrich_worker imports transcribe_worker from its folder.
+    <!-- Load it with tool/install_worker.sh enrich: macOS keeps background jobs out of ~/Documents, so that
+         script copies the workers into the app folder and points this path there.
+         Same launch shape as org.anthorum.transcribe; enrich_worker imports transcribe_worker from its folder.
          Mode and time come from _system/settings/ai.json tasks.enrich, so this agent just polls. -->
     <string>/opt/homebrew/bin/uv</string>
     <string>run</string>

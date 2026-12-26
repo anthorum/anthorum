@@ -3,9 +3,10 @@ import 'package:material_ui/material_ui.dart';
 import 'app_icons.dart';
 import 'screenshot_strip.dart';
 
+import '../index_views.dart';
 import '../models.dart';
 import '../month_calendar.dart';
-import 'date_format.dart';
+import '../date_format.dart';
 import 'loading.dart';
 import 'task_row.dart';
 import 'constants.dart';
@@ -48,6 +49,47 @@ class CalendarTab extends StatefulWidget {
 class _CalendarTabState extends State<CalendarTab> {
   DateTime selected = DateTime.now();
 
+  Set<String> get _shotDays =>
+      widget.index?.view(
+        'screenshot days',
+        () => {
+          for (final n in widget.index!.notesOfKindView('screenshot')) ?n.date,
+        },
+      ) ??
+      const {};
+
+  List<CalendarItem>? _itemsFor;
+  Map<String, List<CalendarItem>> _itemsByDay = const {};
+
+  /// The calendar is a new list whenever the index changes.
+  List<CalendarItem> _itemsOn(String day) {
+    if (!identical(_itemsFor, widget.calendar)) {
+      _itemsFor = widget.calendar;
+      _itemsByDay = {};
+      for (final item in widget.calendar) {
+        if (item.kind == CalendarItemKind.task) continue;
+        (_itemsByDay[item.date] ??= []).add(item);
+      }
+    }
+    return _itemsByDay[day] ?? const [];
+  }
+
+  List<TaskRef> _tasksOn(String day) {
+    final byDay = widget.index?.view('tasks by day', () {
+      final days = <String, List<TaskRef>>{};
+      for (final task in widget.index!.tasks) {
+        for (final day in {
+          for (final date in [task.due, task.scheduled])
+            if (date != null && date.length >= 10) date.substring(0, 10),
+        }) {
+          (days[day] ??= []).add(task);
+        }
+      }
+      return days;
+    });
+    return byDay?[day] ?? const [];
+  }
+
   @override
   void initState() {
     super.initState();
@@ -66,17 +108,8 @@ class _CalendarTabState extends State<CalendarTab> {
 
   Widget _list(BuildContext context, double endInset) {
     final iso = isoDay(selected);
-    final items = widget.calendar.where((item) => item.date == iso).toList();
-    final tasks =
-        widget.index?.tasks
-            .where(
-              (t) =>
-                  t.due?.split('T').first == iso ||
-                  t.scheduled?.split('T').first == iso,
-            )
-            .toList() ??
-        <TaskRef>[];
-    items.removeWhere((item) => item.kind == CalendarItemKind.task);
+    final items = _itemsOn(iso);
+    final tasks = _tasksOn(iso);
     const headerCount = 4;
     final itemCount =
         headerCount +
@@ -95,10 +128,7 @@ class _CalendarTabState extends State<CalendarTab> {
           case 0:
             return MonthCalendar(
               dayMarks: widget.dayMarks,
-              screenshotDays: {
-                for (final n in widget.index?.notes ?? const <NoteRef>[])
-                  if (n.kind == 'screenshot' && n.date != null) n.date!,
-              },
+              screenshotDays: _shotDays,
               initialMonth: selected,
               onDaySelected: _select,
               onOpenDay: widget.onOpenDay,

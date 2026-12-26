@@ -292,7 +292,7 @@ void main() {
   );
 
   test(
-    'family AI: a recipient sends screenshots and fetches the notes',
+    'family AI: a recipient sends pictures and recordings, fetches the notes',
     () async {
       final (storage, index) = await _vault();
       final support = await _dir('share-drop-support-');
@@ -358,38 +358,43 @@ void main() {
       expect(
         await send([
           ('Screenshot_1.png', png),
-          ('../evil.png', png),
+          ('Gravação 1.m4a', png),
           ('a.sh', png),
         ]),
-        1,
+        2,
       );
-      final dropped = '$dropsDir/${record.id}/mama/Screenshot_1.png';
-      expect(await storage.readBytes(dropped), png);
+      final name = dropSendName('Screenshot_1.png', png);
+      final note = '${name.substring(0, name.length - 4)}.typ';
+      expect(name, matches(r'^Screenshot_1-[0-9a-f]{6}\.png$'));
+      expect(await storage.readBytes('$dropsDir/${record.id}/mama/$name'), png);
       expect(
         await pendingDrops(storage, share: record.id, recipient: 'mama'),
-        1,
+        2,
       );
 
       // The AI machine wrote a note; the recipient fetches it into mine/.
       await storage.createDirectory('$dropsOutDir/${record.id}/mama');
       await storage.writeText(
-        '$dropsOutDir/${record.id}/mama/Screenshot_1.typ',
-        'note text',
+        '$dropsOutDir/${record.id}/mama/$note',
+        '#import "/_system/tylog.typ" as tylog\nnote text\n',
       );
       expect(
         await pendingDrops(storage, share: record.id, recipient: 'mama'),
-        0,
+        1,
       );
-      Future<List<String>> fetch() => fetchLiveShareDropResults(
+      Future<List<String>?> fetch() => fetchLiveShareDropResults(
         space: opened.entry.storage,
         baseUrl: base,
         user: 'mama',
         password: 'secret',
       );
-      expect(await fetch(), ['$dropResultsDir/Screenshot_1.typ']);
+      expect(await fetch(), ['$dropResultsDir/$note']);
+      // The note shows the picture this device kept.
       expect(
-        await opened.entry.storage.readText('$dropResultsDir/Screenshot_1.typ'),
-        'note text',
+        await opened.entry.storage.readText('$dropResultsDir/$note'),
+        '#import "/_system/tylog.typ" as tylog\nnote text\n\n'
+        '#tylog.attachment("/$dropResultsDir/$name", kind: "image")'
+        '[#image("/$dropResultsDir/$name", width: 100%)]\n',
       );
       expect(await fetch(), isEmpty);
 

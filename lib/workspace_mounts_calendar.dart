@@ -1,7 +1,7 @@
 part of 'workspace_controller.dart';
 
 extension _WorkspaceMountsCalendar on WorkspaceController {
-  Future<void> _checkModuleUpdates() async {
+  Future<void> _checkModuleUpdates({required bool automatic}) async {
     final opened = vault;
     if (opened == null) return;
     try {
@@ -15,7 +15,9 @@ extension _WorkspaceMountsCalendar on WorkspaceController {
         final last =
             DateTime.tryParse(record['updateAttemptedAt'] as String? ?? '') ??
             module.updateCheckedAt;
-        if (last != null && _now().difference(last) < const Duration(days: 7)) {
+        if (automatic &&
+            last != null &&
+            _now().difference(last) < const Duration(days: 7)) {
           continue;
         }
         record['updateAttemptedAt'] = _now().toIso8601String();
@@ -83,24 +85,6 @@ extension _WorkspaceMountsCalendar on WorkspaceController {
     if (_owns(opened, generation)) await loadGitHubConflicts();
   }
 
-  VaultIndex _mergeExternal(VaultIndex current) {
-    if (externalEntities.isEmpty) return current;
-    return VaultIndex(
-      version: current.version,
-      queryVersion: current.queryVersion,
-      notesByPath: {
-        ...current.notesByPath,
-        for (final entity in externalEntities) entity.id: entity.toNoteRef(),
-      },
-      backlinksByTarget: current.backlinksByTarget,
-      attachmentBacklinksByPath: current.attachmentBacklinksByPath,
-      problems: current.problems,
-      tasks: current.tasks,
-      issues: current.issues,
-      issueLines: current.issueLines,
-    );
-  }
-
   Mount? _pushMountFor(String path) {
     final parts = path.split('/');
     if (parts.length < 3 || parts.first != 'ext') return null;
@@ -116,8 +100,12 @@ extension _WorkspaceMountsCalendar on WorkspaceController {
     final generation = _vaultGeneration;
     final operation = _settingsWriteTail.then((_) async {
       if (!_owns(opened, generation)) return;
-      final before = await opened.storage.readText(Vault.settingsPath);
-      final settings = jsonDecode(before) as Map<String, dynamic>;
+      final settings = await readSettingsMap(
+        opened.storage,
+        Vault.settingsPath,
+      );
+      if (settings == null) throw StateError('The vault has no settings file');
+      final before = jsonEncode(settings);
       if (!_owns(opened, generation)) return;
       await transform(settings);
       if (!_owns(opened, generation)) return;
@@ -130,10 +118,13 @@ extension _WorkspaceMountsCalendar on WorkspaceController {
     return operation;
   }
 
-  Future<void> _writeMounts(List<Mount> updated) async {
+  /// Changes the list in the file, which a sync may have replaced since the
+  /// last reload. A damaged file throws and stays as it is.
+  Future<void> _writeMounts(List<Mount> Function(List<Mount>) change) async {
     final opened = vault;
     if (opened == null) throw StateError('No vault is open');
     final path = await settingsPathFor(opened.storage, mountsSettingsPath);
+    final updated = change(await readMounts(opened.storage, path));
     await opened.storage.createDirectory('_system/settings');
     await opened.storage.writeText(path, encodeMounts(updated));
     await reloadMounts();
@@ -148,9 +139,7 @@ extension _WorkspaceMountsCalendar on WorkspaceController {
     shareSpace = await readShareSpace(storage);
     try {
       final path = await settingsPathFor(storage, mountsSettingsPath);
-      final loaded = await storage.existsNow(path)
-          ? parseMounts(await storage.readText(path))
-          : <Mount>[];
+      final loaded = await readMounts(storage, path);
       final paths = <String, String>{};
       final unavailable = <String>[];
       for (final mount in loaded) {
@@ -180,7 +169,7 @@ extension _WorkspaceMountsCalendar on WorkspaceController {
         } catch (error) {
           unavailable.add(
             mount.source.extra['botVault'] == true
-                ? '${mount.name} ($error)'
+                ? failedLine(mount.name, error)
                 : mount.name,
           );
         }
@@ -214,20 +203,25 @@ extension _WorkspaceMountsCalendar on WorkspaceController {
           loadGeneration != _mountLoadGeneration) {
         return;
       }
-      _mountWarning = 'Could not read extensions: $error';
+      _mountWarning = failedLine('Could not read extensions', error);
       status = _mountWarning!;
     }
     if (_owns(opened, generation)) notifyListeners();
   }
 
-  Future<void> _writeSharedCalendars(Vault opened, List<Object?> feeds) async =>
-      opened.storage.writeText(
-        await settingsPathFor(
-          opened.storage,
-          WorkspaceController.calendarsSyncPath,
-        ),
-        const JsonEncoder.withIndent('  ').convert({'feeds': feeds}),
-      );
+  Future<void> _writeSharedCalendars(Vault opened, List<Object?> feeds) async {
+    final path = await settingsPathFor(
+      opened.storage,
+      WorkspaceController.calendarsSyncPath,
+    );
+    // A damaged file throws: this device shows its own list then, and saving
+    // that would replace the calendars of every device.
+    final all = await readSettingsMap(opened.storage, path) ?? {};
+    await opened.storage.writeText(
+      path,
+      const JsonEncoder.withIndent('  ').convert({...all, 'feeds': feeds}),
+    );
+  }
 
   /// Own events and dated tasks, without what became private since the scan.
   Future<String> _ownCalendar(Vault opened, VaultIndex current) async {
@@ -359,11 +353,8 @@ extension _WorkspaceMountsCalendar on WorkspaceController {
         opened.storage,
         WorkspaceController.calendarsSyncPath,
       );
-      if (!await opened.storage.existsNow(path)) return null;
-      final json = jsonDecode(
-        utf8.decode(await opened.storage.readBytesNow(path)),
-      );
-      if (json is! Map || json['feeds'] is! List) return null;
+      final json = await readSettingsMap(opened.storage, path, now: true);
+      if (json == null || json['feeds'] is! List) return null;
       return _calendarFeeds({'feeds': json['feeds']});
     } catch (_) {
       return null;
@@ -376,8 +367,7 @@ extension _WorkspaceMountsCalendar on WorkspaceController {
     if (opened == null) return;
     try {
       final settings =
-          jsonDecode(await opened.storage.readText(Vault.settingsPath))
-              as Map<String, dynamic>;
+          await readSettingsMap(opened.storage, Vault.settingsPath) ?? {};
       if (!_owns(opened, generation)) return;
       calendarLink ??= CalendarLink.fromJson(settings['calendarLink']);
       var config = Map<String, dynamic>.from(
@@ -400,6 +390,8 @@ extension _WorkspaceMountsCalendar on WorkspaceController {
       // Event ids stay stable: the migrated IADE feeds ('classes', 'lab')
       // keep their original ids; every other ICS feed prefixes its own id,
       // so two calendars can never collide (event notes are keyed by id).
+      // One `now` for all, or a repeat's window could move between two reads.
+      final now = _now();
       List<FeedEvent> parse(Map<String, dynamic> feed, String body) =>
           feed['kind'] == 'iade-timetable'
           ? parseTimetable(
@@ -411,6 +403,7 @@ extension _WorkspaceMountsCalendar on WorkspaceController {
           : parseIcsCalendar(
               body,
               idPrefix: feed['id'] == 'lab' ? '' : '${feed['id']}:',
+              now: now,
             );
 
       final cached = <FeedEvent>[];
@@ -441,11 +434,6 @@ extension _WorkspaceMountsCalendar on WorkspaceController {
             final body = await fetchFeed(url);
             final next = parse(feed, body);
             if (!_owns(opened, generation)) return;
-            previous[key] = {
-              'url': url,
-              'body': body,
-              'fetched': _now().toIso8601String(),
-            };
             final byId = {for (final e in next) e.id: e};
             if (old != null && old['url'] == url) {
               for (final before in parse(feed, old['body'] as String)) {
@@ -468,11 +456,23 @@ extension _WorkspaceMountsCalendar on WorkspaceController {
                 }
               }
             }
-          } catch (error) {
+            // After the marks: when one fails, the next refresh still sees
+            // what changed and marks it then.
+            previous[key] = {
+              'url': url,
+              'body': body,
+              'fetched': _now().toIso8601String(),
+            };
+          } catch (error, stack) {
+            unawaited(
+              AppLog.instance?.record('refresh a calendar', error, stack),
+            );
             previous[key] = {
               ...?previous[key] as Map?,
               'url': url,
-              'error': error.toString(),
+              'error': error is FormatException
+                  ? 'The link gives no calendar.'
+                  : errorCause(error) ?? 'It could not be refreshed.',
             };
           }
         }
@@ -496,8 +496,9 @@ extension _WorkspaceMountsCalendar on WorkspaceController {
       calendarSettings = config;
       _publishCalendar(index);
       notifyListeners();
-    } catch (_) {
-      /* A broken cache must not prevent opening the vault. */
+    } catch (error, stack) {
+      // A broken cache must not prevent opening the vault.
+      unawaited(AppLog.instance?.record('refresh the calendars', error, stack));
     }
   }
 

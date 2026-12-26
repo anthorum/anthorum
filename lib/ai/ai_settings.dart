@@ -1,7 +1,8 @@
 import 'dart:convert';
 import 'dart:io';
 
-import 'package:anthorum_core/anthorum_core.dart' show readSettingsMap;
+import 'package:anthorum_core/anthorum_core.dart'
+    show UnreadableSettings, readSettingsMap;
 import 'package:anthorum_core/storage.dart';
 
 import '../settings_path.dart';
@@ -70,6 +71,9 @@ String? validateConnectionUrl(String value) {
       !['http', 'https'].contains(uri.scheme) ||
       uri.host.isEmpty) {
     return 'Enter an http or https URL with a server host';
+  }
+  if (uri.scheme == 'http' && isPublicServer(value)) {
+    return 'A server on the internet needs an https address';
   }
   return null;
 }
@@ -483,14 +487,24 @@ Future<AiSettings> readAiSettings(VaultStorage storage) async {
   return AiSettings.fromJson(await readSettingsMap(storage, path, now: true));
 }
 
+/// Everything in the AI settings file, to cut a setup pack from. A damaged
+/// file shares nothing.
+Future<Map<String, Object?>> readAiSettingsToShare(VaultStorage storage) async {
+  final path = await settingsPathFor(storage, aiSettingsPath);
+  try {
+    return await readSettingsMap(storage, path) ?? {};
+  } on UnreadableSettings {
+    return {};
+  }
+}
+
 Future<({String device, String? name, DateTime at})?> readAiSettingsWriter(
   VaultStorage storage,
 ) async {
   try {
     final path = await settingsPathFor(storage, aiSettingsPath);
-    if (!await storage.existsNow(path)) return null;
-    final data = jsonDecode(utf8.decode(await storage.readBytesNow(path)));
-    if (data is! Map || data['_written_by'] is! Map) return null;
+    final data = await readSettingsMap(storage, path, now: true);
+    if (data == null || data['_written_by'] is! Map) return null;
     final writer = data['_written_by'] as Map;
     final device = writer['device'];
     final at = writer['at'];
@@ -514,6 +528,15 @@ Future<void> writeAiSettings(
   final path = await settingsPathFor(storage, aiSettingsPath);
   final all = await readSettingsMap(storage, path) ?? {};
   final tasks = all['tasks'];
+  // What this version does not know, or does not mention, stays in the file.
+  Map<String, Object?> mergeTask(String name, AiTask task) => {
+    if (tasks is Map)
+      if (tasks[name] case final Map existing)
+        for (final MapEntry(:key, :value) in existing.entries)
+          if (!const {'quality', 'model', 'connection'}.contains(key))
+            '$key': value,
+    ...task.toJson(),
+  };
   Map<String, Object?> mergeServerTask(String name, AiServerTask task) {
     final existing = tasks is Map ? tasks[name] : null;
     return {
@@ -535,14 +558,8 @@ Future<void> writeAiSettings(
   all.addAll(settings.toJson());
   all['tasks'] = {
     if (tasks is Map) ...tasks.cast<String, Object?>(),
-    'transcribe': settings.transcribe.toJson(),
-    'translate': {
-      // The worker's connection order stays unless the settings mention it.
-      if (tasks is Map)
-        if (tasks['translate'] case {'priority': final List order})
-          'priority': order,
-      ...settings.translate.toJson(),
-    },
+    'transcribe': mergeTask('transcribe', settings.transcribe),
+    'translate': mergeTask('translate', settings.translate),
     'articles': mergeServerTask('articles', settings.articles),
     'screenshots': mergeServerTask('screenshots', settings.screenshots),
     'enrich':

@@ -90,7 +90,11 @@ final List<Feature> features = [
   ),
   _feature(
     'task list',
-    files: ['table/task_table.dart', 'task_tools.dart'],
+    files: [
+      'table/task_table.dart',
+      'table/task_timeline.dart',
+      'task_tools.dart',
+    ],
     cli: 'tasks',
     mcp: 'list_tasks',
   ),
@@ -136,6 +140,7 @@ final List<Feature> features = [
     'vault health',
     files: [
       'duplicate_ids.dart',
+      'health_report.dart',
       'page_format.dart',
       'problem_codes.dart',
       'validation.dart',
@@ -241,7 +246,15 @@ final List<Feature> features = [
   ),
   _feature(
     'code map',
-    files: ['graph_repo_claims.dart', 'repo_checkout.dart', 'repo_map.dart'],
+    files: [
+      'graph_repo_claims.dart',
+      'doc_edges.dart',
+      'native_edges.dart',
+      'repo_checkout.dart',
+      'repo_map.dart',
+      'repo_file.dart',
+      'script_edges.dart',
+    ],
     cli: 'repo-map',
     mcp: 'repo_map',
   ),
@@ -271,13 +284,34 @@ final List<Feature> features = [
   ),
   _feature(
     'dead code',
-    files: ['dead_code.dart', 'call_sites.dart'],
+    files: [
+      'dead_code.dart',
+      'dead_members.dart',
+      'call_sites.dart',
+      'dart_members.dart',
+    ],
     cli: 'dead-code',
     noMcp: 'no agent needs it: it reads a checkout',
   ),
   _feature(
+    'total audit of a checkout',
+    files: [
+      'audit.dart',
+      'audit_findings.dart',
+      'feature_list.dart',
+      'file_users.dart',
+    ],
+    cli: 'audit',
+    noMcp: 'no agent needs it: it reads a checkout',
+  ),
+  _feature(
     'agent memory',
-    files: ['agent_facts.dart', 'fact_store.dart', 'passages.dart'],
+    files: [
+      'agent_facts.dart',
+      'fact_store.dart',
+      'fact_write.dart',
+      'passages.dart',
+    ],
     cli: 'recall',
     mcp: 'recall',
   ),
@@ -330,9 +364,9 @@ final List<Feature> features = [
       'diagram/mermaid/parse.dart',
       'diagram/mermaid/sequence.dart',
       'diagram/mermaid/state.dart',
+      'diagram/mermaid/text.dart',
       'diagram/mermaid/timeline.dart',
       'diagram/mermaid/usecase.dart',
-      'diagram/sequence_board.dart',
       'diagram/uml.dart',
     ],
     maps: ['whiteboard'],
@@ -543,6 +577,9 @@ const helpers = <String, String>{
   'command_docs.dart': 'the help text and the pages made from it',
   'file_types.dart': 'names of the own file types, new and old',
   'helper_name.dart': 'the helper name in notes, new and old',
+  'note_files.dart': 'reads the notes of a vault on disk and backs pages up',
+  'typst_run.dart': 'runs typst and stops it when a page never ends',
+  'record_write.dart': 'writes of the agent tools and their log',
   'models.dart': 'shared data types',
   'settings_file.dart': 'reads a settings file without losing a damaged one',
   'storage.dart': 'file access',
@@ -565,6 +602,8 @@ const List<({String function, String cli, String? mcp})> doors = [
   (function: 'testsReaching', cli: 'explore', mcp: null),
   // RC.89: reads a checkout, so no MCP tool.
   (function: 'findDeadCode', cli: 'dead-code', mcp: null),
+  // FAST.49: reads a checkout, so no MCP tool.
+  (function: 'auditLedger', cli: 'audit', mcp: null),
   // GF.4b: agents propose decisions; recall answers as of a day.
   (function: 'checkFactProposal', cli: 'facts propose', mcp: 'remember'),
   (function: 'factIsMemoryOn', cli: 'recall', mcp: 'recall'),

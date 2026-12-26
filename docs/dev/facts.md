@@ -19,11 +19,12 @@ Collected on 13 December 2026, corrected on 25 December. Check a fact before you
 
 ## Decisions worth knowing
 
-- Search is part of Library (ADR 0007). Short commands write readable words (ADR 0005). Students from loan lines go to OpenLabTwin, never to person pages.
+- Search is a place of its own beside Journal, Library and More (ADR 0011). Short commands write readable words (ADR 0005). Students from loan lines go to OpenLabTwin, never to person pages.
 - Clipped GitHub articles are notes: don't map their repositories in bulk.
 - A real vault holds about 14,000 notes: measure speed at that size.
 
 ## Finished experiments
 
 - Left main on 25 December 2026, to a private archive of the owner, folder `experiments-2026-12-25` (with the paths they had here): the agent memory test, the comparisons of local models, the training of a small model, the measurements of search by meaning, and the Python link repairs that the app's own repairs replaced. Ask the owner for access. The last commit that holds them here is `db53ba3`.
+- App code that nothing reached is in the same archive, folder `app-code-2026-12-25`: opening a PDF at a quoted place from Search, cutting a recording, and the test pages for sync. `removal.patch` there puts it back.
 - An experiment that is over goes there too, not into `tool/`.

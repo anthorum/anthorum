@@ -48,12 +48,11 @@ Future<void> sendIssueToGithub({
       .length;
   final legacyMarker = 'tylog-issue: ${issue.notePath}#$lineHash';
   final marker = '$legacyMarker:${issue.line}:$occurrence';
+  // The repository can be public: the issue names no page, only a hash of it.
+  final publicMarker = 'anthorum-issue: ${sha256.convert(utf8.encode(marker))}';
   final client = await githubClient();
   final recoveryPath = '.anthorum/github-issues.json';
-  final recovery = await vault.storage.exists(recoveryPath)
-      ? (jsonDecode(await vault.storage.readText(recoveryPath)) as Map)
-            .cast<String, dynamic>()
-      : <String, dynamic>{};
+  final recovery = await readSettingsMap(vault.storage, recoveryPath) ?? {};
   final recoveryKey = '$repo|$marker';
   int? number = (recovery[recoveryKey] as num?)?.toInt();
   final legacyKey = '$repo|$legacyMarker';
@@ -73,7 +72,7 @@ Future<void> sendIssueToGithub({
   }
   if (number == null) {
     try {
-      final matches = await client.searchIssues(repo, marker);
+      final matches = await client.searchIssues(repo, publicMarker);
       if (matches.isNotEmpty) {
         number = (matches.first['number'] as num).toInt();
       }
@@ -85,7 +84,7 @@ Future<void> sendIssueToGithub({
     final result = await client.createIssue(
       repo,
       issuePreview(issue.text),
-      'From Anthorum ${issue.notePath}, $date\n\n$marker',
+      'From Anthorum, $date\n\n$publicMarker',
       [label],
     );
     number = (result['number'] as num).toInt();

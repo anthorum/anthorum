@@ -4,6 +4,7 @@ import 'dart:convert';
 import 'package:flutter/widgets.dart';
 
 import 'package:anthorum_core/maintenance.dart';
+import 'package:anthorum_core/storage.dart' show readVaultFormat, vaultFormat;
 
 import 'nextcloud_sync.dart';
 import 'scanner.dart';
@@ -67,6 +68,8 @@ Future<void> _runOnce(DateTime deadline) async {
 
   // Startup and SAF waits must not extend the host's absolute deadline.
   if (!DateTime.now().isBefore(deadline)) return;
+  // Not a failure: the system would only try again. The app says it when opened.
+  if ((await readVaultFormat(storage) ?? 0) > vaultFormat) return;
   if (!await VaultLock.acquire(storage, 'service', validUntil: deadline)) {
     debugPrint('vaultService: UI holds the vault lock, skipping');
     return;

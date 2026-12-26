@@ -3,26 +3,23 @@
 library;
 
 import 'dart:convert';
-import 'dart:io' show Platform;
 import 'dart:math' as math;
 import 'dart:typed_data';
 import 'dart:ui' as ui;
 
 import 'package:anthorum_core/anthorum_core.dart';
 import 'package:anthorum_core/safe_file_name.dart' show exportFileStem;
-import 'package:file_picker/file_picker.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:perfect_freehand/perfect_freehand.dart';
-import 'package:share_plus/share_plus.dart';
 
 import 'constants.dart';
-import 'edge_marks.dart';
+import 'family_tree_view.dart' show isFamilyBoard;
+import 'save_or_share.dart';
 import 'snack.dart';
-import 'whiteboard.dart' show cardOutline, cardTint, isPlainText, textMargin;
+import 'whiteboard_card_text.dart';
 import 'whiteboard_find.dart';
-import 'whiteboard_ink.dart' show highlightPaint;
+import 'whiteboard_names.dart';
+import 'whiteboard_paint.dart';
 import 'whiteboard_pictures.dart';
-import 'whiteboard_shapes.dart';
 
 const _margin = kSpace24;
 const _maxSide = 4096.0;
@@ -31,319 +28,6 @@ const _maxSide = 4096.0;
 /// that.
 double boardPictureScale(Rect bounds) =>
     math.min(2, _maxSide / math.max(bounds.width, bounds.height));
-
-/// What the theme gives a drawn board, taken from the widget tree.
-class BoardLook {
-  BoardLook.of(BuildContext context, Board board)
-    : colors = Theme.of(context).colorScheme,
-      text = Theme.of(context).textTheme.bodyMedium ?? const TextStyle(),
-      shapes = {
-        for (final c in board.cards)
-          c.id:
-              cardOutline(context, c) ??
-              RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(kRadiusMedium),
-                side: BorderSide(
-                  color: Theme.of(context).colorScheme.outlineVariant,
-                ),
-              ),
-      },
-      fills = {
-        for (final c in board.cards)
-          c.id:
-              cardTint(context, c) ??
-              Theme.of(context).colorScheme.surfaceContainerLow,
-      };
-
-  final ColorScheme colors;
-  final TextStyle text;
-  final Map<String, ShapeBorder> shapes;
-  final Map<String, Color> fills;
-}
-
-Color? _hex(Object? value) =>
-    value is String && RegExp(r'^#[0-9a-fA-F]{6}$').hasMatch(value)
-    ? Color(int.parse(value.substring(1), radix: 16) | 0xFF000000)
-    : null;
-
-Rect _rect(num x, num y, num w, num h) =>
-    Rect.fromLTWH(x.toDouble(), y.toDouble(), w.toDouble(), h.toDouble());
-
-void _words(
-  Canvas canvas,
-  String words,
-  TextStyle style,
-  Rect room, {
-  int lines = 6,
-}) {
-  if (room.width <= 0 || room.height <= 0) return;
-  final painter = TextPainter(
-    text: TextSpan(text: words, style: style),
-    textDirection: TextDirection.ltr,
-    maxLines: lines,
-    ellipsis: '…',
-  )..layout(maxWidth: room.width);
-  canvas.save();
-  canvas.clipRect(room);
-  painter.paint(canvas, room.topLeft);
-  canvas.restore();
-  painter.dispose();
-}
-
-/// Draws [board] in board units: frames, links, cards, then pen strokes.
-void paintBoard(
-  Canvas canvas,
-  Board board,
-  BoardLook look, {
-  required String Function(String id) titleOf,
-  Map<String, ui.Image> pictures = const {},
-}) {
-  final colors = look.colors;
-  final ink = look.text.copyWith(color: colors.onSurface);
-  for (final frame in board.frames) {
-    final rect = _rect(frame.x, frame.y, frame.w, frame.h);
-    final box = RRect.fromRectAndRadius(
-      rect,
-      const Radius.circular(kRadiusMedium),
-    );
-    final colour = _hex(frame.extra['color']);
-    canvas.drawRRect(
-      box,
-      Paint()
-        ..color =
-            colour?.withValues(alpha: 0.28) ?? colors.surfaceContainerHighest,
-    );
-    canvas.drawRRect(
-      box,
-      Paint()
-        ..color = colors.outline
-        ..style = PaintingStyle.stroke,
-    );
-    _words(canvas, frame.title, ink, rect.deflate(kSpace8), lines: 1);
-  }
-  final cards = {for (final c in board.cards) c.id: c};
-  // Labels go over the cards, so none is hidden under one.
-  final labels = <VoidCallback>[];
-  // The outline an arrow ends on is the one that is drawn: an ellipse or a
-  // triangle that is shown as a box ends at the box.
-  String? outline(BoardCard c) =>
-      isBoardShape(c) || cardShape(c) == 'diamond' ? cardShape(c) : null;
-  for (final edge in board.edges) {
-    final from = cards[edge.from], to = cards[edge.to];
-    if (from == null || to == null) continue;
-    final route = edgeRoute(
-      edge,
-      edgeBoxOf(from),
-      edgeBoxOf(to),
-      fromShape: outline(from),
-      toShape: outline(to),
-    );
-    if (route == null) continue;
-    final points = [for (final (x, y) in route) Offset(x, y)];
-    final style = edgeStyleOf(edge);
-    final line = Paint()
-      ..color = colors.outline
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 2;
-    paintEdgeLine(canvas, points, style.style, line);
-    for (final (kind, end, before) in [
-      (style.head, points.last, points[points.length - 2]),
-      (style.tail, points.first, points[1]),
-    ]) {
-      paintEdgeEnd(
-        canvas,
-        kind,
-        end,
-        before,
-        color: colors.outline,
-        surface: colors.surface,
-      );
-    }
-    if (edge.label.isNotEmpty) {
-      final (x, y) = routeMidpoint(route, at: edgeLabelAt(edge));
-      labels.add(() => _label(canvas, edge.label, ink, Offset(x, y), colors));
-    }
-  }
-  for (final card in board.cards) {
-    if (card.type == 'point' || card.extra['role'] == 'year') continue;
-    final rect = _rect(card.x, card.y, card.w, card.h);
-    final fill = look.fills[card.id]!;
-    // A palette colour is shown as it is, so its text turns black or white.
-    final words = card.extra['swatch'] == true && fill.a > 0
-        ? ink.copyWith(
-            color: fill.computeLuminance() > 0.5 ? Colors.black : Colors.white,
-          )
-        : ink;
-    if (isBoardShape(card)) {
-      _shape(canvas, card, rect, fill, words, colors);
-      continue;
-    }
-    final shape = look.shapes[card.id]!;
-    final path = shape.getOuterPath(rect, textDirection: TextDirection.ltr);
-    canvas.drawPath(path, Paint()..color = fill);
-    canvas.save();
-    canvas.clipPath(path);
-    if (pictures[card.id] case final picture?) {
-      paintBoardPicture(canvas, card, picture);
-    } else {
-      final text = card.type == 'text' ? card.text ?? '' : titleOf(card.id);
-      if (cardShape(card) == 'diamond') {
-        // In its middle half, as on the board.
-        final room = EdgeInsets.symmetric(
-          horizontal: card.w * 0.25,
-          vertical: card.h * 0.25,
-        ).deflateRect(rect.deflate(kSpace4));
-        _middle(canvas, text, words, room);
-      } else {
-        _words(
-          canvas,
-          text,
-          words,
-          rect.deflate(isPlainText(card) ? 0 : kSpace12),
-        );
-      }
-    }
-    canvas.restore();
-    shape.paint(canvas, rect, textDirection: TextDirection.ltr);
-  }
-  for (final label in labels) {
-    label();
-  }
-  for (final stroke in board.strokes) {
-    _stroke(canvas, stroke, colors);
-  }
-}
-
-// An arrow's label on its own ground, centred on the line, as on the board.
-void _label(
-  Canvas canvas,
-  String label,
-  TextStyle style,
-  Offset middle,
-  ColorScheme colors,
-) {
-  final painter = TextPainter(
-    text: TextSpan(text: label, style: style),
-    textDirection: TextDirection.ltr,
-    maxLines: 1,
-    ellipsis: '…',
-  )..layout(maxWidth: 160);
-  final box = Rect.fromCenter(
-    center: middle,
-    width: painter.width + 8,
-    height: painter.height + 4,
-  );
-  canvas.drawRect(box, Paint()..color = colors.surface);
-  painter.paint(canvas, box.topLeft + const Offset(4, 2));
-  painter.dispose();
-}
-
-// Text in the middle of [room], only whole lines of it.
-void _middle(Canvas canvas, String words, TextStyle style, Rect room) {
-  if (room.width <= 0 || room.height <= 0) return;
-  final painter = TextPainter(
-    text: TextSpan(text: words, style: style),
-    textDirection: TextDirection.ltr,
-    textAlign: TextAlign.center,
-    ellipsis: '…',
-  );
-  painter
-    ..maxLines = (room.height / painter.preferredLineHeight).floor().clamp(1, 6)
-    ..layout(minWidth: room.width, maxWidth: room.width);
-  canvas.save();
-  canvas.clipRect(room);
-  painter.paint(
-    canvas,
-    Offset(
-      room.left,
-      room.top + math.max(0, (room.height - painter.height) / 2),
-    ),
-  );
-  canvas.restore();
-  painter.dispose();
-}
-
-// A shape as `BoardShapeView` draws it: inside the card's margin, with the
-// outline chosen by hand and its text in the middle.
-void _shape(
-  Canvas canvas,
-  BoardCard card,
-  Rect rect,
-  Color fill,
-  TextStyle style,
-  ColorScheme colors,
-) {
-  final box = rect.deflate(kSpace4);
-  final path = boardShapePath(cardShape(card)!, box);
-  canvas.drawPath(path, Paint()..color = fill);
-  final width = card.extra['strokeWidth'];
-  final line = width is num ? width.toDouble() : 1.0;
-  if (line > 0) {
-    canvas.drawPath(
-      path,
-      Paint()
-        ..color = _hex(card.extra['stroke']) ?? colors.outline
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = line,
-    );
-  }
-  _middle(
-    canvas,
-    card.text ?? '',
-    style,
-    boardShapePadding(card).deflateRect(box),
-  );
-}
-
-/// Where a picture card shows its picture: inside the card's margin and
-/// padding, as on the board.
-Rect boardPictureArea(BoardCard card) {
-  final v = textMargin(card);
-  return Rect.fromLTRB(
-    card.x + kSpace4 + 10,
-    card.y + kSpace4 + v,
-    card.x + card.w - kSpace4 - 10,
-    card.y + card.h - kSpace4 - v,
-  );
-}
-
-/// The whole picture of [card] in board units: its area, or more when the
-/// card shows only a part (the crop).
-Rect _pictureBox(BoardCard card) {
-  final area = boardPictureArea(card);
-  final crop = pictureCrop(card);
-  if (crop == null) return area;
-  final w = area.width / crop.width, h = area.height / crop.height;
-  return Rect.fromLTWH(
-    area.left - crop.left * w,
-    area.top - crop.top * h,
-    w,
-    h,
-  );
-}
-
-/// Draws [picture] on [card] as the board shows it: filling its area,
-/// cropped, grey and flipped as the card says.
-void paintBoardPicture(Canvas canvas, BoardCard card, ui.Image picture) {
-  final area = boardPictureArea(card);
-  if (area.width <= 0 || area.height <= 0) return;
-  canvas.save();
-  canvas.clipRect(area);
-  if (pictureFlip(card)) {
-    canvas
-      ..translate(area.left + area.right, 0)
-      ..scale(-1, 1);
-  }
-  paintImage(
-    canvas: canvas,
-    rect: _pictureBox(card),
-    image: picture,
-    fit: BoxFit.cover,
-    colorFilter: pictureGrey(card) ? pictureGreyFilter : null,
-    filterQuality: FilterQuality.medium,
-  );
-  canvas.restore();
-}
 
 /// The picture in [bytes] for [card], decoded no bigger than it is drawn at
 /// [scale] pixels a board unit and never above [maxSide] pixels, so a board
@@ -360,7 +44,7 @@ Future<ui.Image?> decodeBoardPicture(
   try {
     buffer = await ui.ImmutableBuffer.fromUint8List(bytes);
     descriptor = await ui.ImageDescriptor.encoded(buffer);
-    final box = _pictureBox(card);
+    final box = boardPictureBox(card);
     final w = descriptor.width, h = descriptor.height;
     if (w <= 0 || h <= 0 || box.isEmpty) return null;
     // Cover: the picture fills its box, so the larger of the two ratios.
@@ -382,48 +66,6 @@ Future<ui.Image?> decodeBoardPicture(
     descriptor?.dispose();
     buffer?.dispose();
   }
-}
-
-// The same line as the pen layer draws (whiteboard_ink.dart).
-void _stroke(Canvas canvas, BoardStroke stroke, ColorScheme colors) {
-  if (stroke.points.isEmpty) return;
-  final highlight = stroke.tool == 'highlighter';
-  final color =
-      _hex(stroke.color) ?? (highlight ? _hex('#fbc02d')! : colors.onSurface);
-  final width = stroke.width.toDouble();
-  final paint = highlight
-      ? highlightPaint(color, dark: colors.brightness == Brightness.dark)
-      : (Paint()..color = color);
-  if (stroke.dash) {
-    paint
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = width
-      ..strokeCap = StrokeCap.round;
-    final line = Path()
-      ..addPolygon([
-        for (final p in stroke.points) Offset(p.x.toDouble(), p.y.toDouble()),
-      ], false);
-    for (final metric in line.computeMetrics()) {
-      for (var at = 0.0; at < metric.length; at += width * 5) {
-        canvas.drawPath(metric.extractPath(at, at + width * 3), paint);
-      }
-    }
-    return;
-  }
-  final outline = getStroke(
-    [
-      for (final p in stroke.points)
-        PointVector(p.x.toDouble(), p.y.toDouble(), p.pressure.toDouble()),
-    ],
-    options: StrokeOptions(
-      size: width,
-      thinning: highlight ? 0 : 0.5,
-      streamline: 0.3,
-      simulatePressure: false,
-      isComplete: true,
-    ),
-  );
-  canvas.drawPath(Path()..addPolygon(outline, true), paint);
 }
 
 /// The picture of [card] for a print: a PNG the size of the card, clear but
@@ -454,12 +96,17 @@ Future<Uint8List?> boardPrintPicture(BoardCard card, Uint8List bytes) async {
 }
 
 /// The whole of [board] as PNG bytes; null for an empty board. [readPicture]
-/// gives the file of a picture card.
+/// gives the file of a picture card, and of the picture [portraitOf] a person.
+/// With an [index] the cards say what they say on the board, with the words of
+/// their pages from [previewOf].
 Future<Uint8List?> boardPngBytes(
   Board board,
   BoardLook look, {
   required String Function(String id) titleOf,
   Future<Uint8List?> Function(String path)? readPicture,
+  String? Function(BoardCard person)? portraitOf,
+  VaultIndex? index,
+  Future<String> Function(NoteRef note)? previewOf,
 }) async {
   final content = boardBounds(board);
   if (content == null) return null;
@@ -469,9 +116,14 @@ Future<Uint8List?> boardPngBytes(
   // until the board is drawn together take about the memory of the result.
   final pictures = <String, ui.Image>{};
   for (final card in board.cards) {
-    if (!isPicture(card) || readPicture == null) continue;
+    final path = isPicture(card)
+        ? card.ref
+        : card.type == 'person'
+        ? portraitOf?.call(card)
+        : null;
+    if (path == null || readPicture == null) continue;
     try {
-      final bytes = await readPicture(card.ref!);
+      final bytes = await readPicture(path);
       if (bytes == null) continue;
       final image = await decodeBoardPicture(bytes, card, scale);
       if (image != null) pictures[card.id] = image;
@@ -479,12 +131,39 @@ Future<Uint8List?> boardPngBytes(
       // A missing or unreadable picture shows its name.
     }
   }
+  final names = BoardNames.of(index);
+  final lines = <String, List<BoardLine>>{};
+  if (index != null) {
+    for (final card in board.cards) {
+      final note = card.type == 'text' ? null : names?.note(card.ref);
+      String? preview;
+      if (note != null && !note.path.startsWith('olt:')) {
+        try {
+          preview = await previewOf?.call(note);
+        } catch (_) {
+          // A page that cannot be read shows its title.
+        }
+      }
+      lines[card.id] = boardCardLines(card, index, preview: preview);
+    }
+  }
   final recorder = ui.PictureRecorder();
   final canvas = Canvas(recorder)
     ..drawColor(look.colors.surface, BlendMode.src)
     ..scale(scale)
     ..translate(-bounds.left, -bounds.top);
-  paintBoard(canvas, board, look, titleOf: titleOf, pictures: pictures);
+  paintBoard(
+    canvas,
+    board,
+    look,
+    titleOf: titleOf,
+    // A picture that could not be read shows its name.
+    linesOf: (card) => switch (lines[card.id]) {
+      final lines? when lines.isNotEmpty => lines,
+      _ => null,
+    },
+    pictures: pictures,
+  );
   final picture = recorder.endRecording();
   try {
     final image = await picture.toImage(
@@ -508,41 +187,30 @@ Future<void> exportBoardPicture(
   Board board, {
   required String Function(String id) titleOf,
   Future<Uint8List?> Function(String path)? readPicture,
+  String? Function(BoardCard person)? portraitOf,
+  VaultIndex? index,
+  Future<String> Function(NoteRef note)? previewOf,
 }) async {
+  final messenger = ScaffoldMessenger.of(context);
   try {
     final png = await boardPngBytes(
       board,
       BoardLook.of(context, board),
       titleOf: titleOf,
       readPicture: readPicture,
+      portraitOf: portraitOf,
+      index: index,
+      previewOf: previewOf,
     );
     if (png == null || !context.mounted) return;
-    final filename = '${exportFileStem(board.title)}.png';
-    if (Platform.isMacOS || Platform.isWindows || Platform.isLinux) {
-      final saved = await FilePicker.saveFile(
-        fileName: filename,
-        bytes: png,
-        mimeType: 'image/png',
-        allowedExtensions: const ['png'],
-        type: FileType.custom,
-      );
-      if (context.mounted) {
-        showSnack(context, saved == null ? 'Not saved' : 'Saved $filename');
-      }
-      return;
-    }
-    final box = context.findRenderObject() as RenderBox?;
-    await SharePlus.instance.share(
-      ShareParams(
-        files: [XFile.fromData(png, mimeType: 'image/png', name: filename)],
-        fileNameOverrides: [filename],
-        sharePositionOrigin: box == null
-            ? null
-            : box.localToGlobal(Offset.zero) & box.size,
-      ),
+    await saveOrShareFile(
+      context,
+      '${exportFileStem(board.title)}.png',
+      png,
+      mimeType: 'image/png',
     );
-  } catch (e) {
-    if (context.mounted) showSnack(context, 'Could not export: $e');
+  } catch (error, stack) {
+    showError(messenger, 'export the board', error, stack: stack);
   }
 }
 
@@ -561,6 +229,10 @@ class BoardPreview extends StatefulWidget {
     required this.fallback,
     this.onTap,
   });
+
+  /// The vault index the open app has, so that a preview deep in a note's text
+  /// names the pages, people and tasks on the board.
+  static VaultIndex? Function()? index;
 
   final String id;
   final String title;
@@ -582,6 +254,23 @@ class _BoardPreviewState extends State<BoardPreview> {
   Board? board;
   Map<String, ui.Image> pictures = const {};
   int _reading = 0;
+
+  /// [board] with what the vault knows of a family tree's people on its cards;
+  /// made again for another board or index only.
+  Board? _shown;
+  (Board, VaultIndex?)? _shownFrom;
+  Board? get shown {
+    final board = this.board, index = BoardPreview.index?.call();
+    if (board == null) return null;
+    if (_shownFrom != (board, index)) {
+      final person = board.scopeEntity;
+      _shownFrom = (board, index);
+      _shown = index == null || person == null || !isFamilyBoard(board)
+          ? board
+          : familyDecorated(board, familyOf(person, index.notes));
+    }
+    return _shown;
+  }
 
   @override
   void dispose() {
@@ -670,7 +359,7 @@ class _BoardPreviewState extends State<BoardPreview> {
 
   @override
   Widget build(BuildContext context) {
-    final shown = board;
+    final shown = this.shown;
     if (shown == null || boardBounds(shown) == null) return widget.fallback;
     return Semantics(
       button: true,
@@ -693,6 +382,7 @@ class _BoardPreviewState extends State<BoardPreview> {
                       shown,
                       BoardLook.of(context, shown),
                       pictures,
+                      BoardPreview.index?.call(),
                     ),
                   ),
                 ),
@@ -714,8 +404,23 @@ class _BoardPreviewState extends State<BoardPreview> {
 }
 
 class _PreviewPainter extends CustomPainter {
-  _PreviewPainter(this.board, this.look, this.pictures);
+  _PreviewPainter(this.board, this.look, this.pictures, this.index);
 
+  late final _cards = {for (final c in board.cards) c.id: c};
+
+  /// Empty for a page this vault does not have, never its id.
+  String titleOf(String id) {
+    final card = _cards[id]!;
+    final names = BoardNames.of(index);
+    final known =
+        card.text != null ||
+        isPicture(card) ||
+        names?.note(card.ref) != null ||
+        names?.task(card.ref) != null;
+    return known ? boardCardTitle(card, index, unnamed: '') : '';
+  }
+
+  final VaultIndex? index;
   final Board board;
   final BoardLook look;
   final Map<String, ui.Image> pictures;
@@ -737,10 +442,10 @@ class _PreviewPainter extends CustomPainter {
       canvas,
       board,
       look,
-      // Never a card's id or the path of its file.
-      titleOf: (id) {
-        final card = board.cards.firstWhere((c) => c.id == id);
-        return card.text ?? (isPicture(card) ? pictureName(card) : '');
+      titleOf: titleOf,
+      linesOf: (card) {
+        final lines = boardCardLines(card, index);
+        return lines.isEmpty || titleOf(card.id).isEmpty ? null : lines;
       },
       pictures: pictures,
     );

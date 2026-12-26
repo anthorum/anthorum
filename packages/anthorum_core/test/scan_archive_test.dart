@@ -78,6 +78,20 @@ void main() {
     expect(await storage.exists(scanNotePath(forms.id, scan.id)), isTrue);
   });
 
+  test('a folder that cannot be tidied does not cost the Undo', () async {
+    final forms = await archive.createCollection('Forms');
+    final scan = await archive.addScan(forms, original: original, page: page);
+    final failing = _FailingStorage(dir)..tidy = false;
+    final broken = ScanArchive(failing, clock: () => now, random: Random(1));
+    final files = await broken.deleteScan(scan);
+    expect(files[scanOriginalPath(forms.id, scan.id)], original);
+    await broken.restoreScan(files);
+    expect(
+      await storage.readBytes(scanOriginalPath(forms.id, scan.id)),
+      original,
+    );
+  });
+
   test('create collections, unique ids, list sorted', () async {
     final a = await archive.createCollection('IADE loan forms');
     final b = await archive.createCollection('IADE loan forms', type: 'paper');
@@ -471,6 +485,13 @@ class _FailingStorage extends LocalVaultStorage {
 
   String? keep;
   String? full;
+  bool tidy = true;
+
+  @override
+  Future<void> deleteEmptyDirectory(String path) async {
+    if (!tidy) throw const FileSystemException('in use');
+    await super.deleteEmptyDirectory(path);
+  }
 
   @override
   Future<void> delete(String path) async {

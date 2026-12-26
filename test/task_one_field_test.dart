@@ -46,8 +46,8 @@ void main() {
       );
       await tester.tap(find.text('open'));
       await tester.pumpAndSettle();
-      expect(find.text('none'), findsOneWidget);
-      await tester.tap(find.text('none'));
+      expect(find.text('None'), findsOneWidget);
+      await tester.tap(find.text('None'));
       await tester.pumpAndSettle();
       expect(picked, 'none');
       final out = setOneTaskField(source, 't1', field, picked!);

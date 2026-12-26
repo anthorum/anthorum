@@ -35,14 +35,14 @@ import 'package:anthorum_core/anthorum_core.dart'
 import 'package:anthorum_core/values.dart';
 
 import 'controlled_editor.dart';
-import 'live/live_text.dart' show movedValue;
+import 'live/live_text.dart' show mergedText, movedValue;
 import 'table/to_table_sheet.dart';
 import 'processing_jobs.dart';
 import 'widgets/failed_article_row.dart';
 import 'image_crop.dart';
 import 'widgets/app_icons.dart';
 import 'widgets/constants.dart';
-import 'widgets/date_format.dart';
+import 'date_format.dart';
 import 'widgets/fold_store.dart';
 import 'widgets/habit_chart.dart';
 import 'widgets/whiteboard_export.dart' show BoardPreview, linkedBoardId;
@@ -56,7 +56,10 @@ import 'widgets/task_checkbox.dart';
 import 'widgets/task_chip_strip.dart';
 import 'widgets/task_fields.dart';
 import 'widgets/snack.dart';
+import 'diagnostics/app_log.dart';
 import 'short_command_registry.dart';
+import 'desktop.dart';
+import 'typst_brackets.dart';
 export 'widgets/task_fields.dart' show autocompletePopupRect;
 
 export 'editor_autocomplete.dart'
@@ -64,7 +67,6 @@ export 'editor_autocomplete.dart'
         MentionSuggestion,
         MentionKind,
         AutocompleteTriggerKind,
-        foldAccents,
         mentionScore,
         mentionSubtitle;
 

@@ -120,7 +120,6 @@ Board familyViewBoard(
   final (:shown, :faded) = familyShown(data, view, home: home);
   final drawn = familyBoard(
     shown.people,
-    titleOf: (id) => shown.titles[id] ?? id,
     extras: shown.extras,
     direction: view.direction,
     bornYears: view.years ? familyBornYears(shown) : null,
@@ -632,12 +631,6 @@ Future<void> showFamilyPath(
         ),
     ],
   ),
-);
-
-/// The focus person's card outline: the primary colour, 2 px.
-ShapeBorder familyFocusOutline(BuildContext context) => RoundedRectangleBorder(
-  borderRadius: BorderRadius.circular(kRadiusMedium),
-  side: BorderSide(color: Theme.of(context).colorScheme.primary, width: 2),
 );
 
 /// A family tree board as Family tree draws it: pinned to a person, only

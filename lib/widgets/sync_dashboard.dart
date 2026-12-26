@@ -9,7 +9,7 @@ import '../nextcloud_sync/conflict_choice.dart';
 import '../nextcloud_sync/vault_hint.dart';
 import '../vault_registry.dart';
 import 'constants.dart';
-import 'date_format.dart';
+import '../date_format.dart';
 import 'loading.dart';
 import 'snack.dart';
 import 'sync_status.dart';
@@ -242,6 +242,7 @@ class _SyncDashboardScreenState extends State<SyncDashboardScreen> {
   }) async {
     final count = conflicts.length;
     const listed = 5;
+    var review = false;
     final choice = await showAppSheet<SyncConflictResolution>(
       context,
       isScrollControlled: true,
@@ -259,7 +260,10 @@ class _SyncDashboardScreenState extends State<SyncDashboardScreen> {
             leading: const Icon(AppIcons.checkNext),
             title: const Text('Review one by one'),
             subtitle: const Text('Nothing is lost: you see both versions'),
-            onTap: () => Navigator.pop(sheet),
+            onTap: () {
+              review = true;
+              Navigator.pop(sheet);
+            },
           ),
           ListTile(
             leading: const Icon(Icons.smartphone),
@@ -277,6 +281,17 @@ class _SyncDashboardScreenState extends State<SyncDashboardScreen> {
         ],
       ),
     );
+    if (review) {
+      for (final conflict in conflicts) {
+        if (!mounted) return;
+        await _resolve(conflict);
+        // Closed without a choice: the person has had enough for now.
+        if (data?.conflicts.any((left) => left.id == conflict.id) ?? true) {
+          return;
+        }
+      }
+      return;
+    }
     if (choice == null || !mounted) return;
     // Every row it covers, for the same reason a single resolve marks its own:
     // a batch is N network writes, and without this the whole list sits
@@ -384,10 +399,12 @@ class _SyncDashboardScreenState extends State<SyncDashboardScreen> {
                       child: ListTile(
                         leading: const Icon(AppIcons.warning),
                         title: Text(
-                          '${value.result!.skippedPaths.length} files skipped on this computer',
+                          value.result!.skippedPaths.length == 1
+                              ? '1 file was skipped'
+                              : '${value.result!.skippedPaths.length} files were skipped',
                         ),
                         subtitle: Text(
-                          'Windows cannot use these names:\n${value.result!.skippedPaths.join('\n')}',
+                          '${value.result!.skippedPaths.length == 1 ? 'Its name does' : 'Their names do'} not work on Windows:\n${value.result!.skippedPaths.join('\n')}',
                         ),
                       ),
                     ),
@@ -469,8 +486,8 @@ class _SyncDashboardScreenState extends State<SyncDashboardScreen> {
                         [
                           readableVaultLocation(value.storageLocation),
                           value.storageHealthy
-                              ? 'Permission and safe writes verified'
-                              : 'Folder access or safe writes unavailable',
+                              ? 'Anthorum can read and save files here.'
+                              : 'Anthorum cannot save files here.',
                           if (value.backupPath != null)
                             'Recovery backup: ${value.backupPath}',
                         ].join('\n'),
@@ -575,67 +592,77 @@ class _SyncDashboardScreenState extends State<SyncDashboardScreen> {
                     _SyncDistribution(result: value.result!),
                   ],
                   const SizedBox(height: kSpace24),
-                  Text(
-                    'Diagnostics log',
-                    style: Theme.of(context).textTheme.titleLarge,
-                  ),
-                  if (value.events.isEmpty)
-                    const ListTile(title: Text('No sync events recorded')),
-                  for (final event in value.events)
-                    ExpansionTile(
-                      title: Text(
-                        '${event['event'] ?? 'event'} · ${event['trigger'] ?? 'unknown'}',
-                      ),
-                      subtitle: Text(event['timestamp']?.toString() ?? ''),
-                      children: [
-                        if (event['stage'] != null)
-                          ListTile(
-                            title: Text('Stage: ${event['stage']}'),
-                            subtitle: event['path'] == null
-                                ? null
-                                : Text(event['path'].toString()),
-                          ),
-                        if (event['errorMessage'] != null)
-                          ListTile(
-                            leading: const Icon(Icons.error_outline),
-                            title: Text(event['errorMessage'].toString()),
-                          ),
-                        // Recorded on every pass since the timings landed, and
-                        // rendered nowhere — the numbers that decided what to
-                        // optimise had to be read out of the clipboard.
-                        if (event['stageMillis'] is Map)
-                          for (final stage
-                              in (event['stageMillis']! as Map).entries)
-                            ListTile(
-                              dense: true,
-                              title: Text(stage.key.toString()),
-                              trailing: Text('${stage.value} ms'),
-                            ),
-                        if (event['reusedNotes'] != null)
-                          ListTile(
-                            dense: true,
-                            title: Text(
-                              'Reused ${event['reusedNotes']} notes from '
-                              '${event['reusedDevices']} device(s)',
-                            ),
-                            subtitle: Text(
-                              '${event['notes']} notes indexed · '
-                              '${event['skippedDonors']} donor(s) skipped',
-                            ),
-                          ),
-                        for (final decision
-                            in event['decisions'] is List
-                                ? event['decisions']! as List
-                                : const [])
-                          ListTile(
-                            dense: true,
-                            title: Text((decision as Map)['path'].toString()),
-                            subtitle: Text(
-                              '${decision['action']} · ${decision['reason']}',
-                            ),
-                          ),
-                      ],
+                  // For a fault report, not for the person: closed, and in
+                  // the sync's own words inside.
+                  ExpansionTile(
+                    key: const Key('sync-technical-details'),
+                    tilePadding: EdgeInsets.zero,
+                    title: const Text('Technical details'),
+                    subtitle: Text(
+                      value.events.isEmpty
+                          ? 'No sync events recorded'
+                          : 'What each sync did, to find a fault',
                     ),
+                    children: [
+                      for (final event in value.events)
+                        ExpansionTile(
+                          title: Text(
+                            '${event['event'] ?? 'event'} · ${event['trigger'] ?? 'unknown'}',
+                          ),
+                          subtitle: Text(event['timestamp']?.toString() ?? ''),
+                          children: [
+                            if (event['stage'] != null)
+                              ListTile(
+                                title: Text('Stage: ${event['stage']}'),
+                                subtitle: event['path'] == null
+                                    ? null
+                                    : Text(event['path'].toString()),
+                              ),
+                            if (event['errorMessage'] != null)
+                              ListTile(
+                                leading: const Icon(Icons.error_outline),
+                                title: Text(event['errorMessage'].toString()),
+                              ),
+                            // Recorded on every pass since the timings landed, and
+                            // rendered nowhere — the numbers that decided what to
+                            // optimise had to be read out of the clipboard.
+                            if (event['stageMillis'] is Map)
+                              for (final stage
+                                  in (event['stageMillis']! as Map).entries)
+                                ListTile(
+                                  dense: true,
+                                  title: Text(stage.key.toString()),
+                                  trailing: Text('${stage.value} ms'),
+                                ),
+                            if (event['reusedNotes'] != null)
+                              ListTile(
+                                dense: true,
+                                title: Text(
+                                  'Reused ${event['reusedNotes']} notes from '
+                                  '${event['reusedDevices']} device(s)',
+                                ),
+                                subtitle: Text(
+                                  '${event['notes']} notes indexed · '
+                                  '${event['skippedDonors']} donor(s) skipped',
+                                ),
+                              ),
+                            for (final decision
+                                in event['decisions'] is List
+                                    ? event['decisions']! as List
+                                    : const [])
+                              ListTile(
+                                dense: true,
+                                title: Text(
+                                  (decision as Map)['path'].toString(),
+                                ),
+                                subtitle: Text(
+                                  '${decision['action']} · ${decision['reason']}',
+                                ),
+                              ),
+                          ],
+                        ),
+                    ],
+                  ),
                   const SizedBox(height: kSpace12),
                   OutlinedButton.icon(
                     onPressed: widget.onCopyDiagnostics,
@@ -682,7 +709,7 @@ class SyncIconButton extends StatefulWidget {
   });
 
   /// The sync has not had the server's first answer yet. Only then can 30
-  /// seconds without one mean "Server unreachable": a long upload is not that.
+  /// seconds without one mean that it does not answer: a long upload is not that.
   final bool waitingForServer;
 
   final int pairedDevices;
@@ -760,7 +787,7 @@ class _SyncIconButtonState extends State<SyncIconButton> {
     // The name says the state and what a tap does, so a screen reader or a
     // long press tells more than the icon (persona roles 2026-12-16).
     final label = _unreachable
-        ? 'Server unreachable'
+        ? 'Still trying to connect…'
         : kind == SyncStatusKind.notConfigured
         ? '${syncStatusTitle(kind)}. Set up sync'
         : syncStatusTitle(kind, conflicts: w.conflicts);
@@ -781,7 +808,7 @@ class _SyncIconButtonState extends State<SyncIconButton> {
         : Icon(_unreachable ? AppIcons.warning : icon);
     if (w.showLabel) {
       final where = _unreachable
-          ? 'Server unreachable'
+          ? 'Still trying to connect…'
           : syncStatusBadge(kind, conflicts: w.conflicts);
       final text = switch (w.saved) {
         null => where,
@@ -993,9 +1020,9 @@ class _SyncStatusCard extends StatelessWidget {
       SyncStatusKind.conflicts =>
         'Everything else keeps syncing. Your files are safe.',
       SyncStatusKind.ready => 'No sync has completed in this session.',
-      SyncStatusKind.upToDate => _lastChecked(lastSyncAt),
+      SyncStatusKind.upToDate => _lastChecked,
       SyncStatusKind.synced =>
-        '${result!.uploaded} uploaded · ${result!.downloaded} downloaded · ${_lastChecked(lastSyncAt).toLowerCase()}',
+        '${result!.uploaded} uploaded · ${result!.downloaded} downloaded · ${_lastChecked.toLowerCase()}',
     };
     final color = switch (kind) {
       SyncStatusKind.vaultClosed ||
@@ -1087,13 +1114,8 @@ class _SyncStatusCard extends StatelessWidget {
     );
   }
 
-  String _lastChecked(DateTime? value) {
-    if (value == null) return 'Ready to sync';
-    final minutes = DateTime.now().difference(value).inMinutes;
-    if (minutes < 1) return 'Checked just now';
-    if (minutes == 1) return 'Checked 1 minute ago';
-    return 'Checked $minutes minutes ago';
-  }
+  String get _lastChecked =>
+      lastSyncAt == null ? 'Ready to sync' : 'Checked ${syncAgo(lastSyncAt!)}';
 }
 
 /// The Nextcloud card's line when only another device has the server.

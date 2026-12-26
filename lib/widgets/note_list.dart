@@ -4,14 +4,16 @@ import 'dart:typed_data';
 import 'package:anthorum_core/anthorum_core.dart'
     show VaultStorage, notePicture;
 import 'package:anthorum_core/table.dart';
+import 'package:flutter/foundation.dart' show listEquals;
 import 'package:material_ui/material_ui.dart';
 
+import '../index_views.dart';
 import '../models.dart';
 import '../table/content_list.dart';
 import '../table/content_picture.dart';
 import '../table/display_sheet.dart' show viewWith;
 import 'constants.dart';
-import 'date_format.dart';
+import '../date_format.dart';
 import 'entity_tree.dart';
 
 /// Library's Notes: pages, projects, people and every other kind in one list.
@@ -66,14 +68,39 @@ class NoteList extends StatefulWidget {
   State<NoteList> createState() => _NoteListState();
 }
 
+String _kindLabel(String kind) {
+  final plural = pluralLabelForKind(kind);
+  return plural == kUnnamedKind ? kind : plural;
+}
+
+/// What the list shows of all notes, without the search and the filters.
+class _Shelf {
+  _Shelf(List<NoteRef> source, {required bool articles, required bool audio})
+    : all = [
+        for (final note in source)
+          if (note.kind != 'daily') note,
+      ],
+      byId = {for (final note in source) note.id: note} {
+    notes = [
+      for (final note in all)
+        if (note.kind != 'screenshot' &&
+            (articles || note.kind != 'article') &&
+            (audio || note.kind != 'audio'))
+          note,
+    ]..sort((a, b) => a.title.compareTo(b.title));
+    kinds = {for (final note in notes) note.kind}.toList()..sort();
+    tags = {for (final note in notes) ...note.tags}.toList()..sort();
+  }
+
+  final List<NoteRef> all;
+  final Map<String, NoteRef> byId;
+  late final List<NoteRef> notes;
+  late final List<String> kinds, tags;
+}
+
 class _NoteListState extends State<NoteList> {
   static const _name = 'notes';
   static const _home = DatabaseView(id: 'all', name: 'All');
-
-  static String _kindLabel(String kind) {
-    final plural = pluralLabelForKind(kind);
-    return plural == 'Entity' ? kind : plural;
-  }
 
   /// The tree chosen before this list kept its own view.
   Map<String, String> get _prefs {
@@ -82,6 +109,34 @@ class _NoteListState extends State<NoteList> {
     if (prefs[key] != null || prefs['notes.view'] != 'tree') return prefs;
     final tree = viewWith(_home, extra: {ListShell.treeKey: true});
     return {...prefs, key: jsonEncode(tree.toJson())};
+  }
+
+  List<NoteRef> _treeAll = const [], _treeShown = const [];
+  List<EntityTreeNode> _treeNodes = const [];
+
+  /// The tree of [all], made again only when a page or the filter changed.
+  List<EntityTreeNode> _tree(List<NoteRef> all, List<NoteRef> shown) {
+    if (!listEquals(all, _treeAll) || !listEquals(shown, _treeShown)) {
+      _treeAll = all;
+      _treeShown = shown;
+      _treeNodes = buildEntityTree(all, {for (final note in shown) note.path});
+    }
+    return _treeNodes;
+  }
+
+  /// Read once for each change of the index, or of the notes given instead.
+  _Shelf _shelf() {
+    _Shelf make() => _Shelf(
+      widget.pagedNotes ?? widget.index?.notesView ?? const [],
+      articles: widget.listArticles,
+      audio: widget.listAudio,
+    );
+    return widget.index?.view(
+          'notes shelf',
+          make,
+          on: (widget.pagedNotes, widget.listArticles, widget.listAudio),
+        ) ??
+        make();
   }
 
   Widget _picture(NoteRef note, double size) => ContentPicture(
@@ -94,23 +149,12 @@ class _NoteListState extends State<NoteList> {
 
   @override
   Widget build(BuildContext context) {
-    final source =
-        widget.pagedNotes ?? widget.index?.notes ?? const <NoteRef>[];
-    final all = source.where((note) => note.kind != 'daily').toList();
-    final notes = [
-      for (final note in all)
-        if (note.kind != 'screenshot' &&
-            (widget.listArticles || note.kind != 'article') &&
-            (widget.listAudio || note.kind != 'audio'))
-          note,
-    ]..sort((a, b) => a.title.compareTo(b.title));
-    final byId = {for (final note in source) note.id: note};
-    final favorites = widget.favoriteIds.toSet();
-    final recent = widget.recentPaths.toSet();
-    final kinds = {for (final note in notes) note.kind}.toList()..sort();
+    final _Shelf(:all, :notes, :byId, :kinds, :tags) = _shelf();
+    // The names of kinds can change without the index.
     final labels = {for (final kind in kinds) kind: _kindLabel(kind)};
     final kindOptions = {...labels.values}.toList();
-    final tags = {for (final note in notes) ...note.tags}.toList()..sort();
+    final favorites = widget.favoriteIds.toSet();
+    final recent = widget.recentPaths.toSet();
 
     ContentField<NoteRef> field(
       String name,
@@ -222,9 +266,7 @@ class _NoteListState extends State<NoteList> {
           ),
           children: [
             EntityTree(
-              nodes: buildEntityTree(all, {
-                for (final note in shown) note.path,
-              }),
+              nodes: _tree(all, shown),
               expand: shown.length < notes.length,
               onOpen: widget.onOpenPath,
             ),

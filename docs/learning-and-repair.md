@@ -16,7 +16,7 @@ Anthorum does two things with your notes over time. It **learns**: your yes and 
 | Nightly health report | Lists what is wrong and changes nothing | Incoming; Settings > Maintenance | `page_format.dart`, `anthorum vault-health` |
 | Agent memory | Keeps facts an AI proposed and you accepted | Incoming | `fact_store.dart`, `agent_facts.dart` |
 | Agents only suggest | Turns an agent's edit into a suggestion | Settings > AI | `agent_edits.dart`, `anthorum proposals` |
-| Corrections | Holds back a fact when its source changed | Incoming | `corrections.dart`, `anthorum corrections` |
+| Corrections | Holds back a fact when its source changed | Incoming | `corrections.dart`, `held_facts.dart`, `passages.dart`, `standing_claims.dart`, `anthorum corrections` |
 | Other repairs | Small fixes at fixed moments, listed below | Mostly silent | listed below |
 | Numbers | Counts how often the suggestions were right | Command line, MCP | `learn_report.dart`, `anthorum learn-report` |
 
@@ -35,19 +35,19 @@ Code without a folder is in `packages/anthorum_core/lib/src/`.
 | Leave a suggestion that was on your screen for 7 days while you answered others | A weak no |
 | Take an accepted link out of the text again, a day or more later | A weak no |
 
-A weak no forbids nothing. An ignored page only moves down the list; a link you took out is not made automatically again until you accept it once more. Only suggestions that were really on the screen count as ignored.
+A weak no forbids nothing. An ignored page only moves down the list; a link you took out is not made automatically again until you accept it once more. Only suggestions that were really on the screen count as ignored, and only when you answered another one later. Suggested new pages ("New pages?") are logged when Incoming loads them, seen or not, so they never count as ignored.
 
-**Whose text it is.** Links, tags and calendar events are accepted automatically only in text from your own devices. Text from a share, an extension pack, a feed or an agent always waits for you (`proposal_origin.dart`).
+**Whose text it is.** Links, tags and calendar events are accepted automatically only in text from your own devices. Text from a share, an extension pack, a feed or an agent always waits for you (`proposal_origin.dart`). It goes by where the page is: text of someone else that you saved or imported into your own notes counts as yours.
 
 **Checking itself.** If you accept more than 90% of at least 20 suggestions in four weeks, the report picks 10 of those links for a second look, because saying yes to everything teaches nothing.
 
 ## Repair
 
-**One device repairs, all devices ask.** Settings > Maintenance > Repairs says which device makes the automatic repairs, or turns them off. If you choose none, a phone may take the job. The page also shows the last run, even when nothing needed fixing.
+**One device repairs, all devices ask.** Settings > Maintenance > Repairs says which device makes the automatic repairs, or turns them off. If you choose none, a phone may take the job; with sync set up it waits for one sync first, so that another device's claim can arrive. If the choice can't be read, repairs stay off until you choose again. The page also shows the last run, even when nothing needed fixing.
 
-**What it checks.** Broken links in the whole vault, and formatting leftovers (such as Markdown headings or star bullets) on daily pages. Sure repairs are made; where Anthorum would have to guess, you get a card. In text from someone else every repair is a card.
+**What it checks.** Broken links in the whole vault, and formatting leftovers (such as Markdown headings or star bullets) on daily pages. Sure repairs are made; where Anthorum would have to guess, you get a card. A formatting problem whose card you rejected or put off stays in the list Vault health. In text from someone else every repair is a card.
 
-**Safety.** The repair is logged before the file changes. A run that leaves more broken links than before is taken back. Each automatic repair can be undone under "Recently auto-fixed" in Incoming.
+**Safety.** The repair is logged before the file changes; when it can't be logged, it is not made. A run that leaves more broken links than before is taken back. Each automatic repair can be undone under "Recently auto-fixed" in Incoming.
 
 **It learns to stop.** If you decline the same check three times in a row, that check is switched off until you turn it on again on the Repairs page.
 
@@ -68,9 +68,9 @@ Agents can be limited to suggestions with the switch in Settings > AI; then you 
 
 ## What Anthorum learned
 
-Settings > Maintenance > What Anthorum learned is one list in four groups: **Names** (words that stand for a page, except the page's own name), **Said no** (what you rejected, and links you took out of a page), **Decisions** (what agents may use) and **Repairs** (of the last 30 days). A tap on a line opens its page.
+Settings > Maintenance > What Anthorum learned is one list in four groups: **Names** (words that stand for a page, except the page's own name), **Said no** (what you rejected, and links you took out of a page), **Decisions** (what you accepted for agents; one that they do not get now says why) and **Repairs** (of the last 30 days). A tap on a line opens its page.
 
-**Forget** makes the next suggestion as if you had never answered; a forgotten decision is no longer given to agents. Links already in your pages stay, and you can take the forgetting back at once. Nothing is deleted: a line is added to the log that cancels your earlier answers, so it reaches your other devices too. **Undo** puts back the text from before a repair, unless the page changed there since.
+**Forget** makes the next suggestion as if you had never answered; a forgotten decision is no longer given to agents. A name you forgot, and a link you took out of a page, no longer count as a mention in what agents read about your pages. Links already in your pages stay, and you can take the forgetting back at once. Nothing is deleted: a line is added to the log that cancels your earlier answers, so it reaches your other devices too. **Undo** puts back the text from before a repair, unless the page changed there since.
 
 ## The four steps
 
@@ -86,7 +86,7 @@ Research on systems that look after themselves describes a loop called MAPE-K: m
 
 ## What is not proven yet
 
-- **That learning makes the suggestions better.** The test needs a set of links answered by hand; it is being made (task SL.5). `anthorum learn-report <vault>` counts answers, which is not the same as being right.
+- **That learning makes the suggestions better.** Measured on 25 December 2026 on the owner's vault, with each name's own answers held back: of 16,258 places where a name is mentioned, the decision log changes the first suggestion for 14, and it makes 3 more links by itself. The names mostly have one page or none to choose from, so there was little to learn. The test cannot say more than that: pages made by accepting a suggestion stay in the vault, so "without the log" already profits from earlier answers. `anthorum eval-links --ask` finds the names worth asking about; `anthorum learn-report <vault>` counts answers, which is not the same as being right.
 - **That agent memory helps an agent.** Three test stages showed no effect.
 - **That a correction changes what an AI answers.** The measurement used made-up notes and shows what an agent is given, not what it then says.
 

@@ -152,6 +152,22 @@ void main() {
     expect(issues.single.code, 'missing-note-header');
   });
 
+  test('a half written report leaves the one before it', () async {
+    final dir = await Directory.systemTemp.createTemp('health-half');
+    addTearDown(() => deleteTempDir(dir));
+    final storage = LocalVaultStorage(dir);
+    await storage.writeText(
+      '_system/health/2026-11-04.json',
+      '{"issues":[{"pa',
+    );
+    await expectLater(loadHealthFindings(storage), throwsFormatException);
+    await storage.writeText(
+      '_system/health/2026-11-03.json',
+      '{"issues":[{"path":"notes/old.typ","code":"unreadable"}]}',
+    );
+    expect((await loadHealthFindings(storage)).single.path, 'notes/old.typ');
+  });
+
   test('health format findings carry their fix and drop when stale', () async {
     final dir = await Directory.systemTemp.createTemp('health-format');
     addTearDown(() => deleteTempDir(dir));
@@ -514,4 +530,44 @@ void main() {
       expect(result.exitCode, 0, reason: result.stderr.toString());
     },
   );
+
+  test('only a formatting problem that a card asks about leaves the list', () {
+    PageFormatFinding table(String text) => PageFormatFinding.fromJson({
+      'code': 'markdown-table',
+      'line': 1,
+      'original': text,
+      'fix': '#table()',
+      'message': 'A Markdown table',
+    });
+    final asked = HealthFinding(
+      'notes/a.typ',
+      'markdown-table',
+      format: table('| a |'),
+    );
+    final other = HealthFinding(
+      'notes/b.typ',
+      'markdown-table',
+      format: table('| a |'),
+    );
+    const plain = HealthFinding('notes/a.typ', 'broken-link');
+    final all = [asked, other, plain];
+    final card = HealRecord.proposed(
+      detector: 'markdown-table',
+      tier: 2,
+      at: '2026-12-25T10:00:00Z',
+      device: 'mac',
+      subject: 'notes/a.typ',
+      edits: const [
+        HealEdit(
+          path: 'notes/a.typ',
+          start: 0,
+          before: '| a |',
+          after: '#table()',
+        ),
+      ],
+    );
+    expect(withoutRepairCards(all, [card]), [other, plain]);
+    // No card: not loaded, rejected, or put off with Later.
+    expect(withoutRepairCards(all, const []), all);
+  });
 }

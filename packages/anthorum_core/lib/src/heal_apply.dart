@@ -87,10 +87,21 @@ String? revertEdits(String current, HealRecord r) {
     // The page changed elsewhere: undo each edit where its text is still
     // there exactly once, all or none.
     for (final edit in edits) {
-      if (edit.after.isEmpty || edit.after.allMatches(current).length != 1) {
-        return null;
-      }
-      current = current.replaceFirst(edit.after, edit.before);
+      if (edit.after.isEmpty) return null;
+      // Formatting is repaired by the line: the same words inside another
+      // line are not what was repaired.
+      final places = formatDetectorTier.containsKey(r.detector)
+          ? RegExp(
+              '^${RegExp.escape(edit.after)}\$',
+              multiLine: true,
+            ).allMatches(current).toList()
+          : edit.after.allMatches(current).toList();
+      if (places.length != 1) return null;
+      current = current.replaceRange(
+        places.single.start,
+        places.single.end,
+        edit.before,
+      );
     }
     return current;
   }

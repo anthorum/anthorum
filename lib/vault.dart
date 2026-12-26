@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 import 'dart:convert';
 import 'package:crypto/crypto.dart';
@@ -11,9 +12,11 @@ import 'package:anthorum_core/scanner.dart';
 import 'package:anthorum_core/storage.dart';
 import 'package:anthorum_core/vault.dart';
 import 'package:anthorum_core/daily_note.dart';
+import 'package:anthorum_core/values.dart' show slugify;
 import 'flutter_typst_inspector.dart';
-import 'widgets/date_format.dart';
+import 'date_format.dart';
 import 'anthorum_assets.dart';
+import 'diagnostics/app_log.dart';
 import 'marking_storage.dart';
 
 export 'package:anthorum_core/daily_note.dart';
@@ -193,7 +196,12 @@ class Vault {
   ///
   /// `_index/` is derived data — the note index, the search index, the tag
   /// embeddings — and Anthorum never syncs it: it is not in `isSyncableVaultPath`.
-  Future<void> _writeSyncExcludes() => writeSyncExcludes(storage);
+  Future<void> _writeSyncExcludes() async {
+    final error = await writeSyncExcludes(storage);
+    if (error != null) {
+      unawaited(AppLog.instance?.record('sync-exclude list', error, null));
+    }
+  }
 
   Future<String> todayNote([DateTime? now]) async {
     final instant = now ?? DateTime.now();
@@ -215,12 +223,7 @@ class Vault {
   }) async {
     final safe = safeNoteFileName(title.trim());
     if (title.trim().isEmpty) throw ArgumentError('Page title is empty');
-    final directory = switch (kind) {
-      'article' => 'articles',
-      'screenshot' => 'screenshots',
-      _ => 'notes',
-    };
-    final path = eventPath ?? '$directory/$safe.typ';
+    final path = eventPath ?? '${pageFolder(kind)}/$safe.typ';
     if (!await storage.exists(path)) {
       final noteId =
           metadata?.id ??
@@ -378,11 +381,7 @@ class Vault {
         '${instant.hour.toString().padLeft(2, '0')}'
         '${instant.minute.toString().padLeft(2, '0')}'
         '${instant.second.toString().padLeft(2, '0')}';
-    final slug = text
-        .trim()
-        .toLowerCase()
-        .replaceAll(RegExp(r'[^a-z0-9]+'), '-')
-        .replaceAll(RegExp(r'^-|-$'), '');
+    final slug = slugify(text);
     return slug.isEmpty ? stamp : '$stamp-$slug';
   }
 
@@ -621,6 +620,17 @@ class Vault {
   Future<List<int>> readBytes(String path) => storage.readBytes(path);
   Future<bool> exists(String path) => storage.exists(path);
 }
+
+/// The folder a new page of [kind] goes to.
+String pageFolder(String kind) => switch (kind) {
+  'article' => 'articles',
+  'screenshot' => 'screenshots',
+  _ => 'notes',
+};
+
+/// The file name of a page without `.typ`.
+String pageStem(String path) =>
+    path.split('/').last.replaceFirst(RegExp(r'\.typ$'), '');
 
 Directory defaultVaultDirectory(
   Directory appDocuments, {

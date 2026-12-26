@@ -1,6 +1,7 @@
 import 'dart:io';
 
 import 'package:anthorum_core/anthorum_core.dart';
+import 'package:anthorum_core/src/fact_write.dart';
 import 'package:test/test.dart';
 
 import '../bin/mcp.dart';

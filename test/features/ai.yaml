@@ -82,8 +82,8 @@ flows:
     on: [review_slm_card]
   - id: AI-SLM-TRY
     verb: act
-    why: "trying it is opt-in and reversible; nothing switches over by itself"
-    expect: "Try it"
+    why: "the answer is only noted; nothing switches over by itself"
+    expect: "Mark as ready"
     on: [review_slm_card]
   - id: AI-SLM-LATER
     verb: undo

@@ -40,9 +40,6 @@ class _FakeP2p extends P2pService {
   @override
   bool get running => true;
 
-  @override
-  bool leads(String peerId) => peerId == 'pixel';
-
   /// Codes handed out and codes used to pair.
   int codes = 0;
   final pairedWith = <String>[];

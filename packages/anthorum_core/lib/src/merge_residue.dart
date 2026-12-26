@@ -1,5 +1,5 @@
 /// Repairs pages damaged by the 2026-11-13 bulk duplicate merge
-/// (`tool/vault_dedupe.py`), and Logseq `key:: value` lines stranded below a
+/// (`vault_dedupe.py`, removed in December 2026), and Logseq `key:: value` lines stranded below a
 /// heading by an import.
 ///
 /// The merge appended each duplicate as
@@ -19,7 +19,7 @@ import 'helper_name.dart';
 import 'scanner.dart';
 import 'values.dart';
 
-/// `// merged from <path> id <id> tags …` as `tool/vault_dedupe.py` wrote it.
+/// `// merged from <path> id <id> tags …` as `vault_dedupe.py` wrote it.
 final _marker = RegExp(r'^// merged from (.+?) id (\S+) tags (.*)$');
 final _mergedHeading = RegExp(
   r'^==[ \t]+Merged from (.+?)(?: \(\d{4}-\d{2}-\d{2}\))?[ \t]*$',
@@ -291,7 +291,7 @@ String? _pageTitle(String source) {
     r'^\s*title:\s*"((?:\\.|[^"\\])*)"',
     multiLine: true,
   ).firstMatch(source);
-  return match?[1]!.replaceAll(r'\"', '"').replaceAll(r'\\', r'\');
+  return match == null ? null : unescapeTypstString(match[1]!);
 }
 
 ({String key, String label, String value})? _parse(String line) {

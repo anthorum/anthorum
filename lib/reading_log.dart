@@ -26,14 +26,10 @@ String readingLogLine(
   var line = '$base — 🗑';
   final rawUrl = url?.trim() ?? '';
   if (rawUrl.isNotEmpty) {
-    final escaped = rawUrl.replaceAll('\\', '\\\\').replaceAll('"', '\\"');
-    line += ' #link("$escaped")';
+    line += ' #link(${typstString(rawUrl)})';
   }
   return line;
 }
-
-String addedLogLine(String safeTitle) =>
-    readingLogLine(safeTitle, verb: 'Added');
 
 const kAddedBulkLimit = 10;
 

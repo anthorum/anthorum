@@ -72,6 +72,7 @@ export 'app_sheet.dart';
 export 'app_tile.dart';
 export 'edge_fade.dart';
 export 'field_type_icons.dart';
+export 'kanban.dart';
 export 'kind_menu.dart';
 export 'library_toolbar.dart';
 export 'load_view.dart';

@@ -120,7 +120,8 @@ fn bytes_round_trip_through_the_tunnel() {
             one.len()
         );
         assert_eq!(two, b"hello");
-        // Loopback in tests: a path on this network, which works offline.
+        // Loopback, or this machine's own address once iroh moved the
+        // connection there: both are on this network and work offline.
         assert_eq!(a.node.peer_route(&id).await, "lan");
 
         a.node.close_peer_port(&id);
@@ -144,6 +145,68 @@ fn unpaired_node_is_refused() {
         // Unpairing cuts off the live connection at its next stream.
         b.node.set_paired_peers(vec![]).unwrap();
         assert!(round_trip(port, b"again").await.is_empty());
+    });
+}
+
+#[test]
+fn unpairing_ends_an_open_stream() {
+    run(async {
+        let (a, b) = (peer("Ay").await, peer("Bee").await);
+        let id = introduce(&a, &b).await;
+        b.node.set_paired_peers(vec![a.node.id()]).unwrap();
+        let port = a.node.open_peer_port(&id).await.unwrap();
+        let mut tcp = TcpStream::connect(("127.0.0.1", port)).await.unwrap();
+        tcp.write_all(b"ping").await.unwrap();
+        let mut back = [0u8; 4];
+        tcp.read_exact(&mut back).await.unwrap();
+
+        // The stream stays open, as an HTTP keep-alive does.
+        b.node.set_paired_peers(vec![]).unwrap();
+        let ended = tokio::time::timeout(Duration::from_secs(5), async {
+            loop {
+                let _ = tcp.write_all(b"more").await;
+                match tcp.read(&mut back).await {
+                    Ok(0) | Err(_) => break,
+                    Ok(_) => tokio::time::sleep(Duration::from_millis(20)).await,
+                }
+            }
+        });
+        ended.await.expect("the open stream outlived the pairing");
+        assert!(b.node.shared.incoming.lock().unwrap().is_empty());
+    });
+}
+
+#[test]
+fn two_callers_share_one_port() {
+    run(async {
+        let (a, b) = (peer("Ay").await, peer("Bee").await);
+        let id = introduce(&a, &b).await;
+        b.node.set_paired_peers(vec![a.node.id()]).unwrap();
+        let (one, two) = tokio::join!(a.node.open_peer_port(&id), a.node.open_peer_port(&id));
+        assert_eq!(one.unwrap(), two.unwrap());
+    });
+}
+
+#[test]
+fn silent_pairing_callers_are_limited() {
+    run(async {
+        let (a, b) = (peer("Ay").await, peer("Bee").await);
+        let addr = loopback(b.node.addr().await);
+        let mut silent = Vec::new();
+        for _ in 0..PAIR_CALLERS {
+            let conn = a.node.endpoint.connect(addr.clone(), PAIR_ALPN).await;
+            silent.push(conn.unwrap());
+        }
+        while b.node.shared.pair_callers.available_permits() > 0 {
+            tokio::time::sleep(Duration::from_millis(10)).await;
+        }
+        let extra = a.node.endpoint.connect(addr, PAIR_ALPN).await.unwrap();
+        extra.closed().await;
+        // A place is free again once a caller leaves.
+        silent.pop().unwrap().close(0u32.into(), b"");
+        while b.node.shared.pair_callers.available_permits() == 0 {
+            tokio::time::sleep(Duration::from_millis(10)).await;
+        }
     });
 }
 
@@ -222,12 +285,23 @@ fn pairing_code_round_trips() {
 
 #[test]
 fn lan_addresses_count_as_this_network() {
-    let ip = |s: &str| TransportAddr::Ip(s.parse().unwrap());
-    assert!(is_local(&ip("192.168.1.42:7000")));
-    assert!(is_local(&ip("10.0.0.5:1")));
-    assert!(is_local(&ip("169.254.3.4:1")));
-    assert!(is_local(&ip("[fe80::1]:1")));
-    assert!(is_local(&ip("[fd12::1]:1")));
-    assert!(!is_local(&ip("85.240.1.2:7000")));
-    assert!(!is_local(&ip("[2001:db8::1]:1")));
+    let on = |remote: &str, own: Option<&str>| {
+        same_network(
+            &TransportAddr::Ip(remote.parse().unwrap()),
+            &LocalTransportAddr::Ip(own.map(|ip| ip.parse().unwrap())),
+        )
+    };
+    assert!(on("192.168.1.42:7000", None));
+    assert!(on("10.0.0.5:1", None));
+    assert!(on("169.254.3.4:1", None));
+    assert!(on("[fe80::1]:1", None));
+    assert!(on("[fd12::1]:1", None));
+    assert!(!on("85.240.1.2:7000", None));
+    assert!(!on("[2001:db8::1]:1", None));
+    // Public addresses inside one home: the same /64, or this very machine.
+    assert!(on("[2001:db8:0:7::1]:1", Some("2001:db8:0:7::2")));
+    assert!(!on("[2001:db8:0:8::1]:1", Some("2001:db8:0:7::2")));
+    assert!(on("85.240.1.2:7000", Some("85.240.1.2")));
+    assert!(!on("85.240.1.2:7000", Some("85.240.1.3")));
+    assert!(!on("85.240.1.2:7000", Some("192.168.1.42")));
 }

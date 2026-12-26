@@ -1,4 +1,8 @@
+import 'dart:convert';
 import 'dart:io';
+import 'desktop.dart';
+
+import 'package:anthorum_core/storage.dart' show writeFileAtomic;
 
 /// Start Anthorum when the user logs in, hidden in the tray / menu bar, so
 /// sync, the vault watcher and AI processing run without opening a window.
@@ -7,7 +11,7 @@ import 'dart:io';
 /// to store in the vault and the OS settings show the same state:
 /// - macOS: `~/Library/LaunchAgents/org.anthorum.app.login.plist`, which runs
 ///   `open -a Anthorum.app --args --hidden` at login;
-/// - Windows: the `TyLog` value under
+/// - Windows: the `Anthorum` value under
 ///   `HKCU\Software\Microsoft\Windows\CurrentVersion\Run`;
 /// - Linux: `~/.config/autostart/org.anthorum.app.desktop` (XDG autostart,
 ///   honoured by Xfce, GNOME, KDE).
@@ -33,9 +37,8 @@ class LoginStart {
   /// test copy beside the real app: `ANTHORUM_INSTANCE`, whose login entry
   /// would replace the real app's).
   static LoginStart? forPlatform([Map<String, String>? environment]) =>
-      (Platform.isMacOS || Platform.isWindows || Platform.isLinux) &&
-          ((environment ?? Platform.environment)['ANTHORUM_INSTANCE']
-                      ?.trim() ??
+      isDesktopPlatform &&
+          ((environment ?? Platform.environment)['ANTHORUM_INSTANCE']?.trim() ??
                   '')
               .isEmpty
       ? LoginStart()
@@ -85,9 +88,9 @@ class LoginStart {
       final agent = _macAgent;
       if (agent == null) throw StateError('No home folder');
       if (on) {
-        await agent.parent.create(recursive: true);
-        await agent.writeAsString(
-          macLoginAgentPlist(macAppBundle(_executable)),
+        await writeFileAtomic(
+          agent,
+          utf8.encode(macLoginAgentPlist(macAppBundle(_executable))),
         );
       } else if (await agent.exists()) {
         await agent.delete();
@@ -98,12 +101,14 @@ class LoginStart {
       final entry = _linuxEntry;
       if (entry == null) throw StateError('No home folder');
       if (on) {
-        await entry.parent.create(recursive: true);
         // An AppImage runs from a temporary mount: start the AppImage itself.
         final appImage = _environment['APPIMAGE'];
-        await entry.writeAsString(
-          linuxAutostartEntry(
-            appImage != null && appImage.isNotEmpty ? appImage : _executable,
+        await writeFileAtomic(
+          entry,
+          utf8.encode(
+            linuxAutostartEntry(
+              appImage != null && appImage.isNotEmpty ? appImage : _executable,
+            ),
           ),
         );
       } else if (await entry.exists()) {

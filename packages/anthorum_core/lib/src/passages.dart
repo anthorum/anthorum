@@ -8,7 +8,7 @@ import 'package:crypto/crypto.dart';
 
 import 'attention.dart' show loadDecisions, redirectDecisionSource;
 import 'maintenance.dart' show loadVaultIndex;
-import 'models.dart' show NoteRef;
+import 'models.dart' show NoteRef, VaultIndex, kVaultIndexVersion;
 import 'scanner.dart';
 import 'storage.dart';
 
@@ -71,11 +71,16 @@ String? passageWith(String source, String words) {
 /// renamed or merged is found under its new id. An id without an entry has
 /// no note here. The saved index only says where to look first: an
 /// entry is what the file says at this moment.
+///
+/// [scanned] is the index of a scan that has just ended: a note it lacks isn't
+/// here, so the vault isn't searched for it. Without it the vault is listed,
+/// and only files that changed since the saved index are read.
 Future<Map<String, List<({String path, String source})>>> readNotesById(
   VaultStorage storage,
-  Set<String> ids,
-) async {
-  final out = await _readNotes(storage, ids);
+  Set<String> ids, {
+  VaultIndex? scanned,
+}) async {
+  final out = await _readNotes(storage, ids, scanned);
   final missing = ids.where((id) => !out.containsKey(id)).toSet();
   if (missing.isEmpty) return out;
   final movedTo = {
@@ -92,7 +97,7 @@ Future<Map<String, List<({String path, String source})>>> readNotesById(
     }
     if (target != null) targets[id] = target;
   }
-  final moved = await _readNotes(storage, targets.values.toSet());
+  final moved = await _readNotes(storage, targets.values.toSet(), scanned);
   for (final MapEntry(key: id, value: target) in targets.entries) {
     if (moved[target] case final notes?) out[id] = notes;
   }
@@ -102,6 +107,7 @@ Future<Map<String, List<({String path, String source})>>> readNotesById(
 Future<Map<String, List<({String path, String source})>>> _readNotes(
   VaultStorage storage,
   Set<String> ids,
+  VaultIndex? scanned,
 ) async {
   final out = <String, List<({String path, String source})>>{};
   if (ids.isEmpty) return out;
@@ -117,17 +123,31 @@ Future<Map<String, List<({String path, String source})>>> _readNotes(
   }
 
   final tried = <String>{};
-  final index = await loadVaultIndex(storage);
-  for (final note in index?.notes ?? const <NoteRef>[]) {
-    if (ids.contains(note.id) && tried.add(note.path)) await read(note.path);
+  final index = scanned ?? await loadVaultIndex(storage);
+  // A list of its own: the app changes its index in place between the reads.
+  final named = [
+    for (final note in index?.notes ?? const <NoteRef>[])
+      if (ids.contains(note.id)) note.path,
+  ];
+  for (final path in named) {
+    if (tried.add(path)) await read(path);
   }
-  if (ids.every(out.containsKey)) return out;
+  if (scanned != null || ids.every(out.containsKey)) return out;
+  final indexed = index?.version == kVaultIndexVersion
+      ? index!.notesByPath
+      : const <String, NoteRef>{};
   for (final entry in await storage.list(recursive: true)) {
     if (entry.isDirectory ||
         !entry.path.endsWith('.typ') ||
         // Not the kept earlier versions in .anthorum either.
         entry.path.startsWith(RegExp(r'[_.]')) ||
         !tried.add(entry.path)) {
+      continue;
+    }
+    // Not written since it was indexed, so its id is the one in the index,
+    // which is none of [ids]. A deleted note's id would else read every file.
+    final modified = entry.modified?.millisecondsSinceEpoch;
+    if (modified != null && indexed[entry.path]?.modifiedMillis == modified) {
       continue;
     }
     await read(entry.path);

@@ -76,7 +76,9 @@ Future<List<String>> giveDuplicateIdsNewIds(
         copies.contains(path)) {
       continue;
     }
-    final bytes = await storage.readBytes(path);
+    // Gone or locked since the scan: the next one sees it again.
+    final bytes = await _tryRead(storage, path);
+    if (bytes == null) continue;
     if (note.contentHash != null &&
         sha256.convert(bytes).toString() != note.contentHash) {
       continue;
@@ -95,11 +97,20 @@ Future<List<String>> giveDuplicateIdsNewIds(
     }
     // shortcut: a save landing between this check and the write is lost;
     // storage has no conditional write. The window is one hash long.
-    if (!_same(await storage.readBytes(path), bytes)) continue;
+    final now = await _tryRead(storage, path);
+    if (now == null || !_same(now, bytes)) continue;
     await storage.writeBytes(path, utf8.encode(text));
     written.add(path);
   }
   return written;
+}
+
+Future<List<int>?> _tryRead(VaultStorage storage, String path) async {
+  try {
+    return await storage.readBytes(path);
+  } on Exception {
+    return null;
+  }
 }
 
 bool _same(List<int> a, List<int> b) {

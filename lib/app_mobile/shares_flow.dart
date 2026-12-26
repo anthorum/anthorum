@@ -129,11 +129,12 @@ extension _SharesFlow on _HomeScreenState {
       builder: (context) => ShareEditorSheet(
         initial: initial,
         preview: (record) => previewShare(v.storage, idx, record),
-        liveDevices:
-            _liveDevices(
-              vaultRegistry?.active.shareRecipients ?? const [],
-            )[initial.id] ??
-            0,
+        devices: [
+          for (final r in vaultRegistry?.active.shareRecipients ?? const [])
+            if (r.shares.contains(initial.id)) (id: r.nodeId, name: r.name),
+        ],
+        onRemoveDevice: (id) =>
+            removeShareDevices(vaultRegistry!, _p2p, initial.id, [id]),
         canRemove: !isNew,
       ),
     );
@@ -187,7 +188,7 @@ extension _SharesFlow on _HomeScreenState {
         mimeType: 'application/octet-stream',
       );
     } catch (error) {
-      if (mounted) showSnack(context, 'Could not share: $error');
+      if (mounted) showShareError(context, 'share', error);
     }
   }
 
@@ -211,24 +212,13 @@ extension _SharesFlow on _HomeScreenState {
       return;
     }
     try {
-      final service = _p2p;
-      if (service != null) {
-        for (final r in recipients) {
-          await service.removeRecipient(r.nodeId, shareId: share.id);
-        }
-      } else if (recipients.isNotEmpty) {
-        await registry.setShareRecipients(registry.active.id, [
-          for (final r in registry.active.shareRecipients)
-            if (!r.shares.contains(share.id))
-              r
-            else if (r.shares.length > 1)
-              r.copyWith(shares: [...r.shares]..remove(share.id)),
-        ]);
-      }
+      await removeShareDevices(registry, _p2p, share.id, [
+        for (final r in recipients) r.nodeId,
+      ]);
       await v.storage.delete(shareRecordPath(share.id));
       if (mounted) showSnack(context, 'Removed ${share.name}');
     } catch (error) {
-      if (mounted) showSnack(context, 'Could not remove: $error');
+      if (mounted) showShareError(context, 'remove the share', error);
     }
   }
 
@@ -245,7 +235,7 @@ extension _SharesFlow on _HomeScreenState {
     final service = _p2p;
     if (!mounted || service == null) return;
     if (!service.running) {
-      showSnack(context, service.unavailable ?? 'P2P is off');
+      showSnack(context, service.unavailable ?? kDeviceSyncOff);
       return;
     }
     final code = await service.shareInviteCode(record.id);
@@ -285,7 +275,7 @@ extension _SharesFlow on _HomeScreenState {
       final service = _p2p;
       if (!mounted || service == null) return;
       if (!service.running) {
-        showSnack(context, service.unavailable ?? 'P2P is off');
+        showSnack(context, service.unavailable ?? kDeviceSyncOff);
         return;
       }
       try {
@@ -301,96 +291,91 @@ extension _SharesFlow on _HomeScreenState {
 
   /// Shared space: fetches a newer version from the owner's device, if any.
   /// [quiet] reports only an update (the check on opening the space).
-  Future<void> _checkLiveShare({bool quiet = false}) async {
-    final registry = vaultRegistry;
-    final source = registry?.active.shareSource;
-    if (registry == null || source == null) return;
-    final entry = registry.active;
-    await _startP2p(force: true);
-    final service = _p2p;
-    if (service == null || !service.running) {
-      if (mounted && !quiet) {
-        showSnack(context, service?.unavailable ?? 'P2P is off');
-      }
-      return;
-    }
+  Future<void> _checkLiveShare({bool quiet = false}) => _withShareSource((
+    service,
+    source,
+    space,
+  ) async {
     final fetched = await service.fetchShare(source);
+    List<String>? back;
     if (fetched.status != LiveShareStatus.unavailable) {
       // New phone screenshots, when the space sends them by itself.
       try {
         await sendNewScreenshots(
-          space: entry.storage,
+          space: space,
           send: (files) => service.sendShareDrops(source, files),
         );
-      } catch (_) {
-        // The owner switched it off or went offline: the next check retries.
+      } catch (error, stack) {
+        unawaited(AppLog.instance?.record('send screenshots', error, stack));
       }
+      // Notes the owner's AI finished from files sent earlier.
+      back = await service.fetchShareDropResults(source);
     }
-    // Notes the owner's AI finished from screenshots sent earlier.
-    final read = fetched.status == LiveShareStatus.unavailable
-        ? const <String>[]
-        : await service.fetchShareDropResults(source);
-    if (fetched.status == LiveShareStatus.updated || read.isNotEmpty) {
+    if (fetched.status == LiveShareStatus.updated ||
+        (back?.isNotEmpty ?? false)) {
       await workspace.refreshIndex(updateStatus: false, always: true);
     }
-    if (read.isNotEmpty && mounted) {
-      showSnack(
-        context,
-        '${read.length} ${read.length == 1 ? 'screenshot' : 'screenshots'} '
-        'read by ${source.name}',
-      );
-    }
-    if (mounted) {
-      switch (fetched.status) {
-        case LiveShareStatus.updated:
-          showSnack(context, 'Updated to version ${fetched.version}');
-        case LiveShareStatus.upToDate when !quiet:
-          showSnack(context, 'Up to date, version ${fetched.version}');
-        case LiveShareStatus.unavailable when !quiet:
-          showSnack(
-            context,
-            'Could not reach ${source.name}: ${fetched.error ?? 'offline'}',
-          );
-        default:
-      }
-    }
-    // A shared space serves nothing: the node goes once the check is done.
-    if (registry.active.id == entry.id &&
-        registry.active.peers.isEmpty &&
-        registry.active.shareRecipients.isEmpty) {
-      await _stopP2p();
-    }
+    final news = liveShareNews(source.name, fetched, back, quiet: quiet);
+    if (news != null && mounted) showSnack(context, news);
+  }, quiet: quiet);
+
+  /// Runs [use] with the direct link to the owner's device. A shared space
+  /// serves nothing, so the link goes when nothing uses it any more.
+  Future<void> _withShareSource(
+    Future<void> Function(P2pService service, PeerEntry source, VaultStorage)
+    use, {
+    bool quiet = false,
+  }) async {
+    final registry = vaultRegistry;
+    final source = registry?.active.shareSource;
+    if (registry == null || source == null) return;
+    final entry = registry.active;
+    await _shareTurns.run(
+      () async {
+        await _startP2p(force: true);
+        final service = _p2p;
+        if (service != null && service.running) {
+          await use(service, source, entry.storage);
+        } else if (mounted && !quiet) {
+          showSnack(context, service?.unavailable ?? kDeviceSyncOff);
+        }
+      },
+      idle: () async {
+        if (registry.active.id == entry.id &&
+            registry.active.peers.isEmpty &&
+            registry.active.shareRecipients.isEmpty) {
+          await _stopP2p();
+        }
+      },
+    );
   }
 
-  /// Shared space -> Send screenshots: picks images and sends them to the
-  /// owner's device, whose AI reads them (decision 0059); the notes arrive
+  /// Shared space -> Send pictures or recordings: picks files and sends them to
+  /// the owner's device, whose AI reads them (decision 0059); the notes arrive
   /// with a later "Check for updates".
   Future<void> _sendShareScreenshots() async {
-    final source = vaultRegistry?.active.shareSource;
-    if (source == null) return;
-    final picked = await FilePicker.pickFiles(type: FileType.image);
+    final picked = await FilePicker.pickFiles(
+      type: FileType.custom,
+      allowedExtensions: dropPickExtensions,
+    );
     if (picked.isEmpty || !mounted) return;
-    await _startP2p(force: true);
-    final service = _p2p;
-    if (service == null || !service.running) {
-      if (mounted) showSnack(context, service?.unavailable ?? 'P2P is off');
-      return;
-    }
-    String message;
-    try {
-      final files = <(String, Uint8List)>[
-        for (final file in picked) (file.name, await file.readAsBytes()),
-      ];
-      final sent = await service.sendShareDrops(source, files);
-      message = sent == 0
-          ? 'Nothing sent: only PNG, JPEG, WebP or HEIC up to 20 MB'
-          : 'Sent $sent to ${source.name}; notes arrive with Check for updates';
-    } on HttpException catch (error) {
-      message = 'Not sent: ${error.message}';
-    } on PeerError catch (error) {
-      message = 'Could not reach ${source.name}: ${error.message}';
-    }
-    if (mounted) showSnack(context, message);
+    await _withShareSource((service, source, _) async {
+      String message;
+      _magicFeedback('Sending ${picked.length} to ${source.name}…');
+      try {
+        final files = [
+          for (final file in picked)
+            await pictureToSend(file.name, await file.readAsBytes()),
+        ];
+        final sent = await service.sendShareDrops(source, files);
+        message = screenshotsSentText(sent, files.length, source.name);
+      } on Exception catch (error) {
+        // The computer is off, the tunnel is cut, or this phone was removed.
+        debugPrint('Send files: $error');
+        message = notSentText(error, picked.length, source.name);
+      }
+      if (mounted) showSnack(context, message);
+    });
   }
 
   /// Shared space -> Send new screenshots: asks for photo access when turned
@@ -475,7 +460,7 @@ extension _SharesFlow on _HomeScreenState {
         mimeType: 'application/octet-stream',
       );
     } catch (error) {
-      if (mounted) showSnack(context, 'Could not build the review: $error');
+      if (mounted) showShareError(context, 'send the review', error);
     }
   }
 
@@ -501,8 +486,8 @@ extension _SharesFlow on _HomeScreenState {
         '${result.annotations == 1 ? 'mark' : 'marks'} in '
         '${result.written.length} ${result.written.length == 1 ? 'note' : 'notes'}',
       );
-    } on StateError catch (error) {
-      if (mounted) showSnack(context, error.message);
+    } catch (error) {
+      if (mounted) showShareError(context, 'add the review', error);
     }
   }
 
@@ -550,9 +535,11 @@ extension _SharesFlow on _HomeScreenState {
             .replaceFirst(RegExp(r'\.board\.json$'), '');
         final board = await readBoard(opened.entry.storage, id);
         if (board != null && mounted) _openBoardScreen(context, board);
+      } else if (open != null) {
+        await _openPath(open);
       }
-    } on StateError catch (error) {
-      if (mounted) showSnack(context, error.message);
+    } catch (error) {
+      if (mounted) showShareError(context, 'open the share', error);
     }
   }
 }

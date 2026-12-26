@@ -195,14 +195,17 @@ class _InlineImageState extends State<_InlineImage> {
                         onPressed: _crop,
                         icon: const Icon(Icons.crop),
                       ),
-                    for (final (label, width) in [
-                      ('S', 33),
-                      ('M', 60),
-                      ('Full', 100),
+                    for (final (label, tooltip, width) in [
+                      ('S', 'Small', 33),
+                      ('M', 'Medium', 60),
+                      ('Full', 'Full width', 100),
                     ])
-                      TextButton(
-                        onPressed: () => _edit(width: width),
-                        child: Text(label),
+                      Tooltip(
+                        message: tooltip,
+                        child: TextButton(
+                          onPressed: () => _edit(width: width),
+                          child: Text(label),
+                        ),
                       ),
                     for (final (align, icon) in [
                       ('left', Icons.format_align_left),
@@ -430,8 +433,6 @@ class _InlineImageState extends State<_InlineImage> {
   }
 }
 
-/// A plain `#table(...)` drawn as a table. Tapping it opens the Typst source,
-/// the same as the chip it replaces.
 /// One position of the note-view table grid. [right] and [bottom] say whether
 /// the cell's edge is drawn there; inside a merged cell they are false.
 class _InlineCell {
@@ -902,7 +903,7 @@ class _ProtectedChip extends StatelessWidget {
     final radius = BorderRadius.circular(block ? kRadiusMedium : kRadiusSmall);
     return Semantics(
       button: onTap != null,
-      label: '$label, protected Typst',
+      label: '$label, in the note',
       child: Padding(
         padding: EdgeInsets.symmetric(
           horizontal: block ? 0 : 1,

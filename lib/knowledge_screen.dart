@@ -22,9 +22,9 @@ import 'widgets/property_select_chip.dart';
 import 'widgets/snack.dart';
 import 'widgets/task_row.dart';
 import 'widgets/task_agenda.dart';
-import 'widgets/date_format.dart';
+import 'diagnostics/app_log.dart';
+import 'date_format.dart';
 import 'widgets/dialogs.dart';
-import 'widgets/banner.dart';
 import 'search_match_label.dart';
 
 enum KnowledgeView { search, problems }
@@ -251,10 +251,17 @@ class _KnowledgeScreenState extends State<KnowledgeScreen> {
           );
         });
       }
-    } catch (error) {
+    } catch (error, stack) {
       // A failed SAF write used to vanish into a discarded future — the
       // button then "did nothing" with no explanation.
-      if (mounted) showSnack(context, 'Fix failed: $error');
+      if (mounted) {
+        showError(
+          ScaffoldMessenger.of(context),
+          'fix this',
+          error,
+          stack: stack,
+        );
+      }
     } finally {
       if (mounted) setState(() => _fixing = false);
     }
@@ -322,6 +329,8 @@ class _KnowledgeScreenState extends State<KnowledgeScreen> {
       // answer on screen until the new one arrives (it used to blank first).
       _isSearchReady = true;
       _observedSearchRevision = revision;
+      _sources.clear();
+      _matchLines.clear();
       _runSearch(immediate: true);
     }
   }
@@ -395,6 +404,8 @@ class _KnowledgeScreenState extends State<KnowledgeScreen> {
           text.trim().length >= 3 &&
           (vectorSearch != null || citedSearch != null);
       setState(() {
+        if (text != _answeredQuery) _matchLines.clear();
+        _answeredQuery = text;
         _results = keyword;
         _citations = const [];
         _searchPending = semantic;
@@ -403,12 +414,16 @@ class _KnowledgeScreenState extends State<KnowledgeScreen> {
       final (hits, citations) = await (
         vectorSearch == null
             ? Future.value(const <VectorHit>[])
-            : vectorSearch(text).catchError((Object _) => const <VectorHit>[]),
+            : vectorSearch(text).catchError((Object error, StackTrace stack) {
+                AppLog.instance?.record('semantic search', error, stack);
+                return const <VectorHit>[];
+              }),
         citedSearch == null
             ? Future.value(const <ChunkCitation>[])
-            : citedSearch(
-                text,
-              ).catchError((Object _) => const <ChunkCitation>[]),
+            : citedSearch(text).catchError((Object error, StackTrace stack) {
+                AppLog.instance?.record('passage search', error, stack);
+                return const <ChunkCitation>[];
+              }),
       ).wait;
       if (stale()) return;
       setState(() {
@@ -450,9 +465,14 @@ class _KnowledgeScreenState extends State<KnowledgeScreen> {
         if (mounted) {
           setState(() => _savedSearches.remove(preset));
         }
-      } catch (error) {
+      } catch (error, stack) {
         if (mounted) {
-          showSettingsError(context, 'Could not delete search', error);
+          showError(
+            ScaffoldMessenger.of(context),
+            'delete the search',
+            error,
+            stack: stack,
+          );
         }
       } finally {
         if (mounted) setState(() => _presetBusy = false);
@@ -505,9 +525,14 @@ class _KnowledgeScreenState extends State<KnowledgeScreen> {
             _savedSearches.add(search);
           });
         }
-      } catch (error) {
+      } catch (error, stack) {
         if (mounted) {
-          showSettingsError(context, 'Could not save search', error);
+          showError(
+            ScaffoldMessenger.of(context),
+            'save the search',
+            error,
+            stack: stack,
+          );
         }
       } finally {
         if (mounted) setState(() => _presetBusy = false);
@@ -560,7 +585,7 @@ class _KnowledgeScreenState extends State<KnowledgeScreen> {
                 left: 0,
                 right: 0,
                 bottom: 0,
-                child: appBanner(
+                child: MaterialBanner(
                   backgroundColor: Theme.of(context).colorScheme.errorContainer,
                   content: const Text('Search failed. Try again.'),
                   actions: [
@@ -741,7 +766,9 @@ class _KnowledgeScreenState extends State<KnowledgeScreen> {
     final tagCounts = _tagCountsOf(widget.index);
     final tagSuggestions = query.isEmpty
         ? const <String>[]
-        : (tagCounts.keys.where((tag) => tag.contains(query)).toList()
+        : (tagCounts.keys
+                  .where((tag) => tag.contains(query.trim().toLowerCase()))
+                  .toList()
                 ..sort((a, b) => tagCounts[b]!.compareTo(tagCounts[a]!)))
               .take(8)
               .toList();
@@ -943,8 +970,7 @@ class _KnowledgeScreenState extends State<KnowledgeScreen> {
               key: ValueKey('citation-${citation.chunkId}'),
               icon: AppIcons.citation,
               title: citation.sourceTitle ?? citation.sourceLocator,
-              subtitle:
-                  '${citation.sourceLocator} · characters ${citation.startOffset}–${citation.endOffset}',
+              subtitle: citation.content.replaceAll(RegExp(r'\s+'), ' ').trim(),
               onTap:
                   widget.onOpenCitation == null &&
                       widget.onOpenSearchCitation == null
@@ -1067,19 +1093,14 @@ class _KnowledgeScreenState extends State<KnowledgeScreen> {
         );
         final read = widget.readSource;
         if (read == null ||
-            query.trim().isEmpty ||
+            _answeredQuery.trim().isEmpty ||
             // The device's database doesn't say where it found the words.
             !const {SearchMatch.text, null}.contains(result.matchedIn) ||
             result.kind == 'file') {
           return row(subtitle);
         }
         // the line that matched, instead of "text, 1 hit" (persona night N-013)
-        final future = _matchLines.putIfAbsent(
-          '${result.path}\u0000$query',
-          () => read(result.path)
-              .then((source) => matchingLine(source, query))
-              .catchError((_) => null),
-        );
+        final future = _matchLine(result.path, read);
         return FutureBuilder<String?>(
           future: future,
           builder: (context, snap) {
@@ -1095,7 +1116,32 @@ class _KnowledgeScreenState extends State<KnowledgeScreen> {
     );
   }
 
+  /// The query that the shown results answer; the field may be ahead of it.
+  String _answeredQuery = '';
+
+  /// The line that matched per path, for [_answeredQuery].
   final _matchLines = <String, Future<String?>>{};
+
+  /// The note files behind the rows, so that a new query reads none again.
+  final _sources = <String, Future<String?>>{};
+  static const _maxSources = 100;
+
+  Future<String?> _matchLine(
+    String path,
+    Future<String> Function(String path) read,
+  ) => _matchLines.putIfAbsent(path, () async {
+    final query = _answeredQuery;
+    if (_sources.length >= _maxSources) _sources.remove(_sources.keys.first);
+    final source = await _sources.putIfAbsent(path, () async {
+      try {
+        return await read(path);
+      } catch (error, stack) {
+        AppLog.instance?.record('read a search hit', error, stack);
+        return null;
+      }
+    });
+    return source == null ? null : matchingLine(source, query);
+  });
 
   /// A daily page's title is its ISO date; show it the way Journal does.
   String _resultTitle(PkmsSearchResult result) {

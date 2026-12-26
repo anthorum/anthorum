@@ -2,6 +2,8 @@ import 'dart:typed_data';
 
 import 'package:material_ui/material_ui.dart';
 
+import '../widgets/kept_picture.dart';
+
 /// The small round picture of an item, such as a face, or [icon] while there
 /// is none.
 class ContentPicture extends StatefulWidget {
@@ -24,17 +26,7 @@ class ContentPicture extends StatefulWidget {
 
 class _ContentPictureState extends State<ContentPicture> {
   // Read once per path: a fresh read on each rebuild blanks the picture.
-  String? _path;
-  Future<Uint8List?>? _bytes;
-
-  Future<Uint8List?>? _load() {
-    final path = widget.path;
-    if (path != _path || _bytes == null) {
-      _path = path;
-      _bytes = path == null ? null : widget.imageResolver?.call(path);
-    }
-    return _bytes;
-  }
+  final _picture = KeptPicture();
 
   @override
   Widget build(BuildContext context) {
@@ -42,7 +34,7 @@ class _ContentPictureState extends State<ContentPicture> {
     return SizedBox.square(
       dimension: widget.size,
       child: FutureBuilder<Uint8List?>(
-        future: _load(),
+        future: _picture.of(widget.path, widget.imageResolver),
         builder: (context, snapshot) {
           final data = snapshot.data;
           if (data == null || data.isEmpty) return Center(child: icon);

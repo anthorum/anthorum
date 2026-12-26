@@ -77,13 +77,18 @@ fn pool(hidden: &Array3<f32>, mask: &Array2<i64>) -> Vec<Vec<f32>> {
 fn inputs(
     tokenizer: &Tokenizer,
     texts: &[String],
-    width: usize,
+    width: Option<usize>, // None: as wide as the longest text
 ) -> (Array2<i64>, Array2<i64>, Array2<i64>, Vec<usize>) {
+    let encodings: Vec<_> = texts
+        .iter()
+        .map(|text| tokenizer.encode(format!("passage: {text}"), true).unwrap())
+        .collect();
+    let width =
+        width.unwrap_or_else(|| encodings.iter().map(|encoding| encoding.len()).max().unwrap());
     let mut ids = vec![0; texts.len() * width];
     let mut mask = vec![0; texts.len() * width];
     let mut lengths = Vec::with_capacity(texts.len());
-    for (row, text) in texts.iter().enumerate() {
-        let encoding = tokenizer.encode(format!("passage: {text}"), true).unwrap();
+    for (row, encoding) in encodings.iter().enumerate() {
         let length = encoding.len().min(width);
         lengths.push(length);
         ids[row * width..row * width + length].copy_from_slice(
@@ -118,15 +123,7 @@ fn run(
     let mut lengths = Vec::new();
     let start = Instant::now();
     for group in texts.chunks(batch) {
-        let width = if dynamic {
-            group
-                .iter()
-                .map(|text| token_length(tokenizer, text))
-                .max()
-                .unwrap()
-        } else {
-            512
-        };
+        let width = if dynamic { None } else { Some(512) };
         let (ids, mask, types, group_lengths) = inputs(tokenizer, group, width);
         let outputs = session
             .run(ort::inputs![

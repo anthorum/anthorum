@@ -193,7 +193,7 @@ String _appendTaskStringList(String value, String id) {
   }
   final ids = _quoted
       .allMatches(value)
-      .map((m) => m.group(1)!.replaceAllMapped(RegExp(r'\\(.)'), (m) => m[1]!));
+      .map((m) => unescapeTypstString(m.group(1)!));
   if (ids.contains(id)) return value;
   final close = value.lastIndexOf(')');
   return value.replaceRange(close, close, '${typstString(id)},');
@@ -459,6 +459,43 @@ String _removeTaskField(String callSource, String name) {
   return callSource.replaceRange(start, end, '');
 }
 
+/// Whether [value] is one dictionary written out, `("a": 1)` or `(:)`: not a
+/// call, not a sum of two, not a name in parentheses.
+bool _isDictLiteral(String value) {
+  if (!value.startsWith('(') || _groupEnd(value) != value.length) return false;
+  final inner = value.substring(1, value.length - 1);
+  if (inner.trim() case '' || ':') return true;
+  final entry = RegExp(r'^(?:\.\.|"(?:\\.|[^"\\])*"\s*:|[\w-]+\s*:)');
+  return _splitTopLevel(inner)
+      .map((part) => part.substring(_skipTrivia(part, 0)))
+      .where((part) => part.isNotEmpty)
+      .every(entry.hasMatch);
+}
+
+/// Where the group that opens at the start of [source] ends; -1 if it doesn't.
+int _groupEnd(String source) {
+  var depth = 0;
+  var i = 0;
+  while (i < source.length) {
+    if (source.startsWith('//', i)) {
+      final end = source.indexOf('\n', i);
+      if (end < 0) return -1;
+      i = end;
+    } else if (source.startsWith('/*', i)) {
+      i = _skipBlockComment(source, i);
+    } else if (source[i] == '"') {
+      i = _skipString(source, i);
+    } else if (source[i] == '`') {
+      i = _skipRaw(source, i);
+    } else {
+      if ('([{'.contains(source[i])) depth++;
+      if (')]}'.contains(source[i]) && --depth == 0) return i + 1;
+      i++;
+    }
+  }
+  return -1;
+}
+
 /// Sets (or removes, when [rawValue] is null) `properties[key]` on a task
 /// call, leaving every other argument byte-identical.
 ///
@@ -491,6 +528,9 @@ String _setTaskProperty(String callSource, String key, String? rawValue) {
   } else if (rawValue == null) {
     return callSource;
   } else {
+    if (!_isDictLiteral(dict)) {
+      throw StateError('Task properties must be a literal dictionary');
+    }
     next = _appendDictEntry(dict, key, rawValue);
   }
   return callSource.replaceRange(field.valueStart, field.valueEnd, next);
@@ -557,7 +597,7 @@ String stopTaskClock(String source, String id, String endIso) {
 
 String replaceTaskText(String source, String id, String text) {
   final call = _locateTaskCall(source, id);
-  final quoted = '"${text.replaceAll('\\', '\\\\').replaceAll('"', '\\"')}"';
+  final quoted = typstString(text);
   final field = _locateTopLevelField(call.source, 'text');
   final replacement = field == null
       ? _appendCallField(
@@ -580,9 +620,7 @@ String? taskField(String callSource, String name) {
   final value = callSource.substring(field.valueStart, field.valueEnd);
   final quoted = RegExp(r'^"((?:\\.|[^"\\])*)"$').firstMatch(value);
   if (quoted == null) return null;
-  return quoted
-      .group(1)!
-      .replaceAllMapped(RegExp(r'\\(.)'), (m) => m.group(1)!);
+  return unescapeTypstString(quoted.group(1)!);
 }
 
 /// Locates the single `tylog.task(...)` call whose `id` field equals [id].

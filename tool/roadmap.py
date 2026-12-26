@@ -35,6 +35,7 @@ import sys
 from pathlib import Path
 
 import helper_name
+import vault_files
 
 ROOT = Path(__file__).resolve().parents[1]
 TRACKER = ROOT / "docs/plans/activity-plan.md"
@@ -133,8 +134,23 @@ def problems(text):
 def short(words):
     """A first title from the tracker's words; edit it on the board."""
     words = re.sub(r"[`*]", "", words)
-    words = re.split(r"(?<=\w)[.;] |: ", words)[0]
+    words = re.split(r"(?<=\w)[.;] |; ?(?=done-when|files)", words)[0]
     return words if len(words) <= 110 else words[:107].rsplit(" ", 1)[0] + "..."
+
+
+def cut_titles(board, opened):
+    """Titles that ended at their colon, so that several tasks read the same (FAST.59), whole again."""
+    cut = {}
+    for block in (m[0] for m in TASK.finditer(board)):
+        tid = field(block, "id")
+        words = re.sub(r"[`*]", "", opened[tid][1]) if tid in opened else ""
+        head = words.split(": ")[0]
+        if head != words and field(block, "text") == head:
+            cut.setdefault(head, []).append((block, short(words)))
+    for head, blocks in cut.items():
+        for block, title in blocks if len(blocks) > 1 else ():
+            board = board.replace(block, block.replace(f'text: "{quote(head)}"', f'text: "{quote(title)}"', 1), 1)
+    return board
 
 
 def new_task(tid, goal, title, column=None):
@@ -159,6 +175,7 @@ def merge(board, tracker):
     closed = {tid for tid, _, done, _ in items.values() if done} - set(opened)
     lines = tracker.split("\n")
 
+    board = cut_titles(board, opened)
     blocks = {field(m[0], "id"): m[0] for m in TASK.finditer(board)}
     doing = {tid for tid, b in blocks.items() if is_goal(tid) and status_of(b) == "doing"}
     unknown = []
@@ -196,6 +213,18 @@ def unplanned(board):
     return [(field(m[0], "id"), field(m[0], "text")) for m in TASK.finditer(board)
             if goal_of(m[0]) == "idea" and column_of(m[0]) != IDEAS
             and status_of(m[0]) not in ("done", "cancelled")]
+
+
+def keep_counts(board, old):
+    """The board with the `open-items` that `old` has stored."""
+    count = r'open-items: "\d*"'
+    stored = {field(m[0], "id"): re.search(count, m[0]) for m in TASK.finditer(old)}
+
+    def fix(m):
+        was = stored.get(field(m[0], "id"))
+        return re.sub(count, was[0], m[0]) if was else m[0]
+
+    return TASK.sub(fix, board)
 
 
 def count_open(board):
@@ -420,13 +449,19 @@ def main(argv):
     new_board, new_tracker, unknown = merge(board, tracker)
     new_copy = public(new_board, new_tracker)
     if argv[0] == "check":
-        if (new_copy, new_tracker) != (copy, tracker):
+        # Not the stored counts: they may be behind, see below.
+        if (new_copy, new_tracker) != (count_open(copy), tracker):
             sys.exit("The roadmap board and the tracker differ. Run: python3 tool/roadmap.py sync")
         return
+    if not vault:
+        # A pull request leaves the counts alone: every one that closes a task
+        # would change the same line, and conflict with the others. The Mac's
+        # sync job (roadmap_sync.py) writes them.
+        new_copy = keep_counts(new_copy, copy)
     if vault and new_board != board:
-        vault.write_text(helper_name.like(page, new_board), encoding="utf-8")
-    TRACKER.write_text(new_tracker, encoding="utf-8")
-    COPY.write_text(new_copy, encoding="utf-8")
+        vault_files.write_text(vault, helper_name.like(page, new_board))
+    vault_files.write_text(TRACKER, new_tracker)
+    vault_files.write_text(COPY, new_copy)
     print(f"open tasks: {sum(1 for i in tracker_items(new_tracker).values() if not i[2])}")
     for tid, text in unknown:
         print(f"needs a tracker id: {text} ({tid})")

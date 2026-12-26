@@ -40,6 +40,10 @@ Future<RenameVaultResult> renameVaultHelper(
   if (backup != null && helper != null) {
     await storage.writeBytes(helperPathFor(to), helper);
   }
+  // First: a device that knows less stops before the first converted note.
+  if (backup != null && to == newHelperName) {
+    await raiseVaultFormat(storage, 2);
+  }
   await for (final file in _notes(root)) {
     result.notes++;
     final path = file.path
@@ -65,8 +69,8 @@ Future<RenameVaultResult> renameVaultHelper(
     final copy = File('${backup.path}/$path');
     // The first copy is the original; a second run must not replace it.
     if (!await copy.exists()) {
-      await copy.parent.create(recursive: true);
-      await copy.writeAsBytes(bytes, flush: true);
+      // Whole or not there: a second run takes what it finds as the original.
+      await writeFileAtomic(copy, bytes);
     }
     final now = await file.readAsBytes();
     if (!_same(now, bytes)) {

@@ -8,7 +8,7 @@
 /// // 1. Compile to PDF
 /// final compiler = await TypstCompiler.create();
 /// final doc = await compiler.compile(source: r'= Hello, Typst!');
-/// // doc.pdf is a Uint8List of raw PDF bytes
+/// final pdf = await doc.exportPdf(); // the raw PDF bytes
 ///
 /// // 2. Render a page as a Flutter widget (live reload)
 /// TypstDocumentViewer(source: myMarkupString)
@@ -30,5 +30,4 @@ export 'src/rust/api/embedding.dart' show EmbeddingResult, embed;
 export 'src/widgets/typst_document_viewer.dart';
 export 'src/widgets/typst_view.dart';
 
-export 'src/p2p_harness.dart';
 export 'src/p2p_tunnel.dart';

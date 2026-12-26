@@ -2,7 +2,7 @@
  "name": "Scan \u00b7 Light",
  "page": "Main pages",
  "mode": "light",
- "source": "lib/scan/scan_screens.dart",
+ "source": "lib/scan/scan_capture.dart",
  "slot": 70,
  "top": [
   {

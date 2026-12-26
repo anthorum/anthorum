@@ -22,8 +22,6 @@ class _MemoryStorage extends Fake implements VaultStorage {
 SettingsSheet _sheet(VaultStorage storage) => SettingsSheet(
   vaultPath: '/vault',
   storage: storage,
-  cloud: null,
-  syncing: false,
   syncStatusSubtitle: 'Offline',
   onNextcloud: () {},
   vaultCount: 1,

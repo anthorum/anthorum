@@ -5,6 +5,7 @@
 library;
 
 import 'scanner.dart' show noteHeaderEnd, scanNote;
+import 'values.dart' show unescapeTypstString;
 
 /// Turns note [source] into terminal text. [color] adds ANSI styles; without
 /// it the output is plain text. [width] is the wrap column.
@@ -516,9 +517,7 @@ String _value(String? raw) {
   if (raw == null) return '';
   final r = raw.trim();
   if (r.length >= 2 && r.startsWith('"') && r.endsWith('"')) {
-    return r
-        .substring(1, r.length - 1)
-        .replaceAllMapped(RegExp(r'\\(.)'), (m) => m.group(1)!);
+    return unescapeTypstString(r.substring(1, r.length - 1));
   }
   if (r.length >= 2 && r.startsWith('[') && r.endsWith(']')) {
     return r.substring(1, r.length - 1);
@@ -567,8 +566,12 @@ String _renderCall(_Parsed c, _Style s) {
       final extra = [
         if (_value(c.named('scheduled')).isNotEmpty)
           'scheduled ${_value(c.named('scheduled'))}',
-        if (_value(c.named('deadline')).isNotEmpty)
-          'due ${_value(c.named('deadline'))}',
+        // `deadline` is the old name of the field.
+        for (final due in [
+          _value(c.named('due')),
+          _value(c.named('deadline')),
+        ].where((due) => due.isNotEmpty).take(1))
+          'due $due',
       ];
       final line = _inline(shown, s);
       return '$box ${done ? s.dim(line) : line}'

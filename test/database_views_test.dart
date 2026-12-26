@@ -1,3 +1,4 @@
+import 'package:flutter/gestures.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:anthorum/table/database_controller.dart';
@@ -252,10 +253,13 @@ void main() {
       find.byKey(const Key('record-card-0')),
     );
     final data = controller.data!;
-    expect(row.line, [
-      for (final name in ['Role', 'Age'])
-        data.rows[0][data.columns.indexWhere((c) => c.name == name)],
-    ].where((v) => v.isNotEmpty).join(' · '));
+    expect(
+      row.line,
+      [
+        for (final name in ['Role', 'Age'])
+          data.rows[0][data.columns.indexWhere((c) => c.name == name)],
+      ].where((v) => v.isNotEmpty).join(' · '),
+    );
   });
 
   testWidgets('save button is absent without callback', (tester) async {
@@ -657,8 +661,10 @@ void main() {
         DatabaseViews.parse(await storage.readText(path)).views.last.name,
         'Team',
       );
-      await tester.longPress(
+      // A right click opens the same menu.
+      await tester.tap(
         find.byKey(Key('database-chip-${saved.views.last.id}')),
+        buttons: kSecondaryButton,
       );
       await tester.pumpAndSettle();
       await _tap(tester, 'Delete');

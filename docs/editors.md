@@ -8,7 +8,7 @@ the file you edit, which a Typst language server cannot:
 | Go to definition | On `#anthorum.ref-note("…")`, jump to the note (by id, alias, title or file name) |
 | References | On a link: every note that links to the same target. Anywhere else: the backlinks of the current note |
 | Hover | Title, kind, backlink count and the first lines of the linked note |
-| Diagnostics | Dead links (warning) and links that match more than one note (information), checked as you type. Saving a note opened through this server updates diagnostics in other open notes. Changes made to files outside the editor need a server restart |
+| Diagnostics | Dead links (warning) and links that match more than one note (information), checked as you type. Notes made, changed, moved or deleted outside the editor count at once in an editor that watches files, else at the next save |
 | Quick fixes | On a dead link, the vault's self-healing fixes (the same as `anthorum heal` and the app's Fix): fix the letter case, link to the renamed note, create the missing note, and more |
 | Completion | Inside `ref-note("` the note ids; after `[[` a full `#anthorum.ref-note("id")[Title]` link |
 | Outline | Headings as a nested outline (code samples skipped) |
@@ -54,6 +54,9 @@ when a file in the project changes; a broken edit keeps the last good pages
 and shows the error on top. Click a word on a page and the terminal prints
 its place in the source (`path:line:column`). `--port N` picks the port,
 `--no-open` only prints the address.
+
+When Typst stops, or gives no answer for two minutes, the last good pages stay
+and a red bar says so.
 
 From the editor, run the `anthorum.preview` command: the preview follows what
 you type (no save needed) and a click on a page moves the editor's cursor to

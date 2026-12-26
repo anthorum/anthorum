@@ -11,6 +11,7 @@ import 'package:anthorum_core/anthorum_core.dart'
         enrichLessons,
         factStatus,
         forgetLesson,
+        heldFactIds,
         loadEnrichLessons,
         loadHealLedger,
         readFactDecisions,
@@ -22,7 +23,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../workspace_controller.dart';
 import '../app_icons.dart';
 import '../constants.dart';
-import '../date_format.dart';
+import '../../date_format.dart';
 import '../ds/app_empty_state.dart';
 import '../ds/app_section.dart';
 import '../ds/app_tile.dart';
@@ -115,6 +116,7 @@ class _LearnedPageState extends State<LearnedPage> {
         for (final fact in await readFactRecords(storage))
           if (factStatus(fact, decisions) == 'accepted') fact,
       ]..sort((a, b) => b.since.compareTo(a.since));
+      final held = await heldFactIds(storage, facts);
       final repairs = recentHeals(
         await loadHealLedger(storage),
         DateTime.now(),
@@ -123,7 +125,7 @@ class _LearnedPageState extends State<LearnedPage> {
       ).where((r) => r.detector != 'create-page' && r.edits.isNotEmpty);
       final rows = [
         for (final lesson in lessons) _lesson(lesson),
-        for (final fact in facts) _fact(fact),
+        for (final fact in facts) _fact(fact, held.contains(fact.id)),
         for (final record in repairs) _repair(record),
       ];
       if (mounted) {
@@ -187,7 +189,7 @@ class _LearnedPageState extends State<LearnedPage> {
     );
   }
 
-  _Row _fact(AgentFact fact) {
+  _Row _fact(AgentFact fact, bool held) {
     Future<void> decide(String decision) =>
         recordFactDecision(_workspace.vault!.storage, fact, decision);
     return _Row(
@@ -195,7 +197,11 @@ class _LearnedPageState extends State<LearnedPage> {
       fact.id,
       icon: Icons.fact_check_outlined,
       title: fact.statement,
-      subtitle: 'Agents use it'.withDay(_day(fact.since)),
+      subtitle: held
+          ? 'Held back from agents: the text it rests on changed'
+          : fact.validOn(DateTime.now().toIso8601String().substring(0, 10))
+          ? 'Agents use it'.withDay(_day(fact.since))
+          : 'Agents do not use it: its dates have passed',
       path: fact.path,
       takeBack: () async {
         await decide('retracted');
@@ -261,9 +267,16 @@ class _LearnedPageState extends State<LearnedPage> {
         if (mounted) _say(problem);
         return;
       }
-    } on Object catch (error) {
+    } on Object catch (error, stack) {
       putBack();
-      if (mounted) _say('Could not save: $error');
+      if (mounted) {
+        showError(
+          ScaffoldMessenger.of(context),
+          'save this',
+          error,
+          stack: stack,
+        );
+      }
       return;
     }
     if (!mounted) return;
@@ -281,8 +294,15 @@ class _LearnedPageState extends State<LearnedPage> {
         try {
           await restore();
           putBack();
-        } on Object catch (error) {
-          if (mounted) _say('Could not save: $error');
+        } on Object catch (error, stack) {
+          if (mounted) {
+            showError(
+              ScaffoldMessenger.of(context),
+              'save this',
+              error,
+              stack: stack,
+            );
+          }
         }
       },
     );

@@ -73,9 +73,6 @@ class LiveText {
     final now = text;
     return old == now ? null : LiveTextChange(old, now);
   }
-
-  /// Everything this copy holds, for a device that missed updates.
-  Uint8List state() => _doc.binaryExportChanges();
 }
 
 class LiveTextChange {
@@ -90,6 +87,19 @@ class LiveTextChange {
     if (offset >= _span.oldEnd) return offset + _span.newEnd - _span.oldEnd;
     return min(offset, _span.newEnd);
   }
+}
+
+/// [theirs] with the change from [before] to [mine] made in it too.
+String mergedText({
+  required String before,
+  required String mine,
+  required String theirs,
+}) {
+  final own = LiveText(before);
+  final change = own.replace(mine);
+  final text = LiveText(before)..replace(theirs);
+  if (change != null) text.apply(change);
+  return text.text;
 }
 
 /// [old] with its text changed to [text]: the caret, the selection and the word

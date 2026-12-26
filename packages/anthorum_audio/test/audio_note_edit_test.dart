@@ -94,6 +94,17 @@ void main() {
       expect(parseWav(m4a), isNull);
     });
 
+    test('returns null for a header of zeros, which nothing can divide by', () {
+      for (final (at, bytes) in [(22, 2), (24, 4), (34, 2)]) {
+        final wav = _wav(50)..fillRange(at, at + bytes, 0);
+        expect(parseWav(wav), isNull, reason: 'field at $at');
+        expect(audioDurationMs(wav), isNull, reason: 'field at $at');
+      }
+      final fourBit = _wav(50);
+      ByteData.sublistView(fourBit).setUint16(34, 4, Endian.little);
+      expect(audioDurationMs(fourBit), isNull);
+    });
+
     test('returns null for a truncated header', () {
       expect(parseWav(Uint8List(8)), isNull);
     });
@@ -113,85 +124,6 @@ void main() {
 
     test('is null for non-WAV', () {
       expect(wavDurationMs(Uint8List.fromList('not audio'.codeUnits)), isNull);
-    });
-  });
-
-  group('trimWav', () {
-    test('keeps only the requested window', () {
-      final trimmed = trimWav(_wav(1000), startMs: 200, endMs: 700)!;
-      expect(wavDurationMs(trimmed), 500);
-    });
-
-    test('rewrites the RIFF and data sizes to match', () {
-      final trimmed = trimWav(_wav(1000), startMs: 0, endMs: 250)!;
-      final view = ByteData.sublistView(trimmed);
-      final dataSize = view.getUint32(40, Endian.little);
-      expect(dataSize, 250 * _bytesPerMs);
-      expect(view.getUint32(4, Endian.little), 36 + dataSize);
-      expect(trimmed.length, 44 + dataSize);
-    });
-
-    test('copies the right samples out of the source', () {
-      final source = _wav(1000);
-      final info = parseWav(source)!;
-      final trimmed = trimWav(source, startMs: 200, endMs: 700)!;
-      final expectedFirst = source[info.offset + 200 * _bytesPerMs];
-      expect(trimmed[44], expectedFirst);
-    });
-
-    test('trims a WAV whose data chunk is not at byte 44', () {
-      final trimmed = trimWav(_wavWithListChunk(1000), startMs: 100, endMs: 400)!;
-      expect(wavDurationMs(trimmed), 300);
-      // Slicing at a hardcoded 44 would have started inside the LIST chunk.
-      final source = _wavWithListChunk(1000);
-      final info = parseWav(source)!;
-      expect(trimmed[44], source[info.offset + 100 * _bytesPerMs]);
-    });
-
-    test('snaps offsets to frame boundaries on stereo sources', () {
-      final stereo = wavFromPcm16(
-        Uint8List(1000 * _bytesPerMs * 2),
-        sampleRate: _rate,
-        channels: 2,
-      );
-      // 3ms at 8kHz stereo = 96 bytes, but pick a start that lands off-frame
-      // for a 4-byte frame if snapping were skipped.
-      final trimmed = trimWav(stereo, startMs: 7, endMs: 500)!;
-      final info = parseWav(trimmed)!;
-      expect(info.channels, 2);
-      expect(info.length % 4, 0, reason: 'sliced on a whole stereo frame');
-    });
-
-    test('returns null for m4a bytes', () {
-      final m4a = Uint8List.fromList([
-        0, 0, 0, 32, ...'ftypM4A '.codeUnits, 0, 0, 0, 0,
-      ]);
-      expect(trimWav(m4a, startMs: 0, endMs: 100), isNull);
-    });
-
-    test('returns null for an empty or inverted window', () {
-      expect(trimWav(_wav(1000), startMs: 500, endMs: 500), isNull);
-      expect(trimWav(_wav(1000), startMs: 700, endMs: 200), isNull);
-    });
-
-    test('clamps an end past the recording instead of overrunning', () {
-      final trimmed = trimWav(_wav(500), startMs: 100, endMs: 9999)!;
-      expect(wavDurationMs(trimmed), 400);
-    });
-
-    test('is exact at 44.1kHz across a full-length 4-minute take', () {
-      // The real capture format. Byte offsets here run to ~2.1e10, past 32-bit
-      // — and on web Dart ints are doubles, so this is where sloppy math would
-      // start dropping samples.
-      const totalMs = 240000;
-      final wav = wavFromPcm16(
-        Uint8List(totalMs * 44100 * 2 ~/ 1000),
-        sampleRate: 44100,
-      );
-      expect(wavDurationMs(wav), totalMs);
-      final trimmed = trimWav(wav, startMs: 1500, endMs: 238500)!;
-      expect(wavDurationMs(trimmed), 237000);
-      expect(parseWav(trimmed)!.sampleRate, 44100);
     });
   });
 
@@ -257,62 +189,13 @@ void main() {
     });
   });
 
-  group('trimAdts', () {
-    test('keeps the frames covering the window', () {
-      // 100 frames ~= 2322ms. Ask for 500..1500ms.
-      final trimmed = trimAdts(_adts(100), startMs: 500, endMs: 1500)!;
-      final kept = parseAdtsFrames(trimmed)!;
-      expect(kept.length, (1500 / _frameMs).ceil() - (500 / _frameMs).floor());
-      expect(adtsDurationMs(trimmed), greaterThanOrEqualTo(1000));
-    });
-
-    test('never splits a frame', () {
-      final trimmed = trimAdts(_adts(50), startMs: 111, endMs: 777)!;
-      expect(trimmed.length % 107, 0, reason: 'whole 107-byte frames only');
-      expect(parseAdtsFrames(trimmed), isNotNull);
-    });
-
-    test('copies the right frames out of the source', () {
-      final source = _adts(20);
-      final first = (300 / _frameMs).floor();
-      final trimmed = trimAdts(source, startMs: 300, endMs: 900)!;
-      // Payload bytes are zero in the fixture, so compare the whole header run.
-      expect(
-        trimmed.sublist(0, 7),
-        source.sublist(first * 107, first * 107 + 7),
-      );
-    });
-
-    test('clamps an end past the stream', () {
-      final trimmed = trimAdts(_adts(10), startMs: 0, endMs: 999999)!;
-      expect(parseAdtsFrames(trimmed)!.length, 10);
-    });
-
-    test('returns null for an inverted window or non-ADTS input', () {
-      expect(trimAdts(_adts(10), startMs: 500, endMs: 100), isNull);
-      expect(trimAdts(_wav(100), startMs: 0, endMs: 50), isNull);
-    });
-  });
-
-  group('trimAudio / audioDurationMs dispatch', () {
-    test('routes RIFF to the WAV path', () {
-      final trimmed = trimAudio(_wav(1000), startMs: 200, endMs: 700)!;
-      expect(wavDurationMs(trimmed), 500);
+  group('audioDurationMs', () {
+    test('reads WAV and ADTS, and answers null for m4a', () {
       expect(audioDurationMs(_wav(2500)), 2500);
-    });
-
-    test('routes an ADTS syncword to the AAC path', () {
-      final trimmed = trimAudio(_adts(100), startMs: 500, endMs: 1500)!;
-      expect(parseAdtsFrames(trimmed), isNotNull);
-      expect(wavDurationMs(trimmed), isNull, reason: 'still AAC, not WAV');
       expect(audioDurationMs(_adts(43)), (43 * _frameMs).floor());
-    });
-
-    test('refuses m4a and returns null duration', () {
       final m4a = Uint8List.fromList([
         0, 0, 0, 32, ...'ftypM4A '.codeUnits, 0, 0, 0, 0,
       ]);
-      expect(trimAudio(m4a, startMs: 0, endMs: 100), isNull);
       expect(audioDurationMs(m4a), isNull);
     });
   });
@@ -402,94 +285,9 @@ void main() {
     });
   });
 
-  group('trimPeaks', () {
-    test('reslices proportionally', () {
-      final peaks = List.generate(100, (i) => i);
-      final out = trimPeaks(peaks, 0.25, 0.75);
-      expect(out.first, 25);
-      expect(out.last, 74);
-    });
-
-    test('handles the full range and empties', () {
-      expect(trimPeaks(List.generate(10, (i) => i), 0, 1).length, 10);
-      expect(trimPeaks(const [], 0, 1), isEmpty);
-      expect(trimPeaks(List.generate(10, (i) => i), 0.5, 0.5), isEmpty);
-    });
-  });
-
-  group('markers', () {
-    test('parses MM:SS and M:SS lines, sorted', () {
-      final markers = parseMarkers('01:15 tempo drops\n0:42 good chorus entry');
-      expect(markers.map((m) => m.ms), [42000, 75000]);
-      expect(markers.first.text, 'good chorus entry');
-    });
-
-    test('ignores prose lines and bad timestamps', () {
-      final markers = parseMarkers(
-        'just a note\n00:42 real one\n99 nope\n01:75 bad seconds\n',
-      );
-      expect(markers.length, 1);
-      expect(markers.single.text, 'real one');
-    });
-
-    test('is empty for null or blank bodies', () {
-      expect(parseMarkers(null), isEmpty);
-      expect(parseMarkers(''), isEmpty);
-    });
-
-    test('formatMarkers round-trips parseMarkers', () {
-      const body = '00:42 good chorus entry\n01:15 tempo drops';
-      expect(formatMarkers(parseMarkers(body)), body);
-    });
-
     test('formatTimestamp pads minutes for lines, not for readouts', () {
       expect(formatTimestamp(42000), '00:42');
       expect(formatTimestamp(42000, padMinutes: false), '0:42');
       expect(formatTimestamp(605000), '10:05');
     });
-  });
-
-  group('shiftMarkers', () {
-    test('rebases onto the trimmed window and drops what fell outside', () {
-      final markers = parseMarkers('00:05 head\n00:20 keep\n01:00 tail');
-      final shifted = shiftMarkers(markers, startMs: 10000, durationMs: 30000);
-      expect(shifted.map((m) => m.text), ['keep']);
-      expect(shifted.single.ms, 10000, reason: '20s - 10s trimmed off the head');
-    });
-
-    test('keeps a marker landing exactly on either edge', () {
-      final markers = [(ms: 10000, text: 'start'), (ms: 40000, text: 'end')];
-      final shifted = shiftMarkers(markers, startMs: 10000, durationMs: 30000);
-      expect(shifted.map((m) => m.ms), [0, 30000]);
-    });
-  });
-
-  group('upsertMarker / activeMarkerIndex', () {
-    test('replaces a marker on the same second', () {
-      final markers = [(ms: 42000, text: 'old'), (ms: 75000, text: 'other')];
-      final out = upsertMarker(markers, (ms: 42400, text: 'new'));
-      expect(out.length, 2);
-      expect(out.first.text, 'new');
-    });
-
-    test('inserts sorted', () {
-      final out = upsertMarker(
-        [(ms: 75000, text: 'late')],
-        (ms: 42000, text: 'early'),
-      );
-      expect(out.map((m) => m.text), ['early', 'late']);
-    });
-
-    test('activeMarkerIndex tracks the playhead', () {
-      final markers = [(ms: 0, text: 'a'), (ms: 10000, text: 'b')];
-      expect(activeMarkerIndex(markers, 0), 0);
-      expect(activeMarkerIndex(markers, 9999), 0);
-      expect(activeMarkerIndex(markers, 10000), 1);
-      expect(activeMarkerIndex(const [], 5000), -1);
-    });
-
-    test('activeMarkerIndex is -1 before the first marker', () {
-      expect(activeMarkerIndex([(ms: 5000, text: 'a')], 100), -1);
-    });
-  });
 }

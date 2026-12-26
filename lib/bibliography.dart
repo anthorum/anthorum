@@ -64,30 +64,10 @@ List<HayagrivaEntry> parseBibtexBibliography(
   String origin = 'zotero',
 }) {
   final entries = <HayagrivaEntry>[];
-  var i = 0;
-  while (true) {
-    i = source.indexOf('@', i);
-    if (i < 0) break;
-    i++;
-    final typeMatch = RegExp(r'[A-Za-z]+').matchAsPrefix(source, i);
-    if (typeMatch == null) continue;
-    final type = typeMatch.group(0)!.toLowerCase();
-    i = typeMatch.end;
-    final open = source.indexOf(RegExp(r'[{(]'), i);
-    if (open < 0) break;
-    // Only whitespace may sit between the entry type and its delimiter;
-    // anything else (`@garbage` prose, emails) is not a BibTeX entry.
-    if (source.substring(i, open).trim().isNotEmpty) continue;
-    final close = _matchBrace(source, open);
-    if (close < 0) break;
-    final body = source.substring(open + 1, close);
-    i = close + 1;
-    if (type == 'comment' || type == 'preamble' || type == 'string') continue;
-    final comma = body.indexOf(',');
-    if (comma < 0) continue;
-    final key = body.substring(0, comma).trim();
-    if (key.isEmpty) continue;
-    final fields = _bibFields(body.substring(comma + 1));
+  for (final (start: _, end: _, :type, :key, :fieldText) in _bibtexEntries(
+    source,
+  )) {
+    final fields = _bibFields(fieldText);
     final title = _stripBraces(fields['title'] ?? '').trim();
     if (title.isEmpty) continue;
     final year =
@@ -117,8 +97,10 @@ List<HayagrivaEntry> parseBibtexBibliography(
   return entries;
 }
 
-/// Each BibTeX entry in [source] as (start of `@`, end after its close, key).
-Iterable<(int, int, String)> _bibtexSpans(String source) sync* {
+/// Each BibTeX entry in [source]: from its `@` to after its close, with the
+/// text after the key. Comments, preambles and strings are left out.
+Iterable<({int start, int end, String type, String key, String fieldText})>
+_bibtexEntries(String source) sync* {
   var i = 0;
   while (true) {
     final at = source.indexOf('@', i);
@@ -129,6 +111,8 @@ Iterable<(int, int, String)> _bibtexSpans(String source) sync* {
     final type = typeMatch.group(0)!.toLowerCase();
     final open = source.indexOf(RegExp(r'[{(]'), typeMatch.end);
     if (open < 0) return;
+    // Only whitespace may sit between the entry type and its delimiter;
+    // anything else (`@garbage` prose, emails) is not a BibTeX entry.
     if (source.substring(typeMatch.end, open).trim().isNotEmpty) continue;
     final close = _matchBrace(source, open);
     if (close < 0) return;
@@ -137,13 +121,20 @@ Iterable<(int, int, String)> _bibtexSpans(String source) sync* {
     final body = source.substring(open + 1, close);
     final comma = body.indexOf(',');
     final key = comma < 0 ? '' : body.substring(0, comma).trim();
-    if (key.isNotEmpty) yield (at, close + 1, key);
+    if (key.isEmpty) continue;
+    yield (
+      start: at,
+      end: close + 1,
+      type: type,
+      key: key,
+      fieldText: body.substring(comma + 1),
+    );
   }
 }
 
 /// The citation keys of the BibTeX entries in [source].
 Set<String> bibtexKeys(String source) => {
-  for (final (_, _, key) in _bibtexSpans(source)) key,
+  for (final entry in _bibtexEntries(source)) entry.key,
 };
 
 /// [source] without the BibTeX entries whose key is in [keys]. Typst refuses
@@ -152,10 +143,10 @@ String withoutBibtexKeys(String source, Set<String> keys) {
   if (keys.isEmpty) return source;
   final out = StringBuffer();
   var last = 0;
-  for (final (start, end, key) in _bibtexSpans(source)) {
-    if (!keys.contains(key)) continue;
-    out.write(source.substring(last, start));
-    last = end;
+  for (final entry in _bibtexEntries(source)) {
+    if (!keys.contains(entry.key)) continue;
+    out.write(source.substring(last, entry.start));
+    last = entry.end;
   }
   return (out..write(source.substring(last))).toString();
 }

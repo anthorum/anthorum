@@ -1,24 +1,24 @@
 import 'package:test/test.dart';
-import 'package:anthorum_core/anthorum_core.dart';
+import 'package:anthorum_core/src/values.dart' show typstLineString;
 
 void main() {
   test('escapes quotes and backslashes', () {
-    expect(typstStringLiteral('a"b\\c'), '"a\\"b\\\\c"');
+    expect(typstLineString('a"b\\c'), '"a\\"b\\\\c"');
   });
 
   test('escapes newlines', () {
-    expect(typstStringLiteral('a\nb'), '"a\\nb"');
+    expect(typstLineString('a\nb'), '"a\\nb"');
   });
 
   test('preserves non-ASCII text', () {
-    expect(typstStringLiteral('Привет'), '"Привет"');
+    expect(typstLineString('Привет'), '"Привет"');
   });
 
   test('wraps empty text', () {
-    expect(typstStringLiteral(''), '""');
+    expect(typstLineString(''), '""');
   });
 
   test('escapes tabs and carriage returns', () {
-    expect(typstStringLiteral('\t\r'), '"\\t\\r"');
+    expect(typstLineString('\t\r'), '"\\t\\r"');
   });
 }

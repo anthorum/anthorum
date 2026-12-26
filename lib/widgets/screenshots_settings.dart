@@ -105,7 +105,9 @@ class _ScreenshotsSettingsState extends State<ScreenshotsSettings> {
       } catch (_) {}
       if (mounted) {
         setState(() {
-          health = line;
+          health = installed == 'other'
+              ? 'A job set up by hand reads them on this Mac'
+              : line;
           if (installed != null) mode = installed;
         });
       }
@@ -127,14 +129,14 @@ class _ScreenshotsSettingsState extends State<ScreenshotsSettings> {
     if (mounted) setState(() => status = next);
   }
 
-  Future<void> perform(Future<void> Function() action) async {
+  Future<void> perform(String doing, Future<void> Function() action) async {
     setState(() => busy = true);
     try {
       await action();
       await refresh();
-    } catch (error) {
+    } catch (error, stack) {
       if (mounted) {
-        showSnack(context, '$error');
+        showError(ScaffoldMessenger.of(context), doing, error, stack: stack);
       }
     } finally {
       if (mounted) setState(() => busy = false);
@@ -166,7 +168,7 @@ class _ScreenshotsSettingsState extends State<ScreenshotsSettings> {
                 ? 'schedule'
                 : 'off';
             unawaited(
-              perform(() async {
+              perform('change when screenshots are read', () async {
                 await widget.onConfigure(next, nextTime);
                 if (mounted) {
                   setState(() {
@@ -177,7 +179,9 @@ class _ScreenshotsSettingsState extends State<ScreenshotsSettings> {
               }),
             );
           },
-          onProcessNow: () => unawaited(perform(widget.onProcessNow)),
+          onProcessNow: () => unawaited(
+            perform('start reading the screenshots', widget.onProcessNow),
+          ),
         ),
         if (widget.onSendOwnChanged case final change?)
           SwitchListTile(
@@ -195,7 +199,7 @@ class _ScreenshotsSettingsState extends State<ScreenshotsSettings> {
             onChanged: busy
                 ? null
                 : (on) => unawaited(
-                    perform(() async {
+                    perform('change the sending of screenshots', () async {
                       await change(on);
                       if (mounted) setState(() => sendOwn = on);
                     }),
@@ -207,14 +211,15 @@ class _ScreenshotsSettingsState extends State<ScreenshotsSettings> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [Text('Screenshot folder'), ScopeNote('This Mac')],
             ),
-            subtitle: Text(
-              widget.folder ?? '~/Nextcloud/InstantUpload/Screenshots',
-            ),
+            subtitle: Text(widget.folder ?? defaultScreenshotsFolder('~')),
             trailing: const Icon(AppIcons.folderOpen),
             onTap: () async {
               final path = await FilePicker.getDirectoryPath();
               if (path != null) {
-                await perform(() => widget.onFolderChanged!(path));
+                await perform(
+                  'use that folder',
+                  () => widget.onFolderChanged!(path),
+                );
               }
             },
           ),

@@ -1,6 +1,8 @@
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:anthorum_core/storage.dart'
+    show writeFileAtomic, writeFileAtomicSync;
 import 'package:crypto/crypto.dart';
 
 import 'http_limits.dart';
@@ -242,26 +244,13 @@ Future<void> downloadAndApply(
     final temp = Directory.systemTemp.path;
     final newPath = windowsPath(temp, 'Anthorum-update-${info.version}.exe');
     final helperPath = windowsPath(temp, 'anthorum-update.cmd');
-    final http = HttpClient()..connectionTimeout = const Duration(seconds: 30);
-    try {
-      await downloadWithin(
-        http,
-        Uri.parse(info.zipUrl),
-        File(newPath),
-        headers: updaterHeaders,
-        onProgress: onProgress,
-      );
-      await verifyDownloadedZip(File(newPath), info, http);
-    } catch (_) {
-      final downloaded = File(newPath);
-      if (downloaded.existsSync()) downloaded.deleteSync();
-      rethrow;
-    } finally {
-      http.close(force: true);
-    }
+    await downloadUpdate(info, File(newPath), onProgress: onProgress);
     onProgress?.call(1);
-    await File(helperPath).writeAsString(
-      windowsUpdateScript().replaceAll('\r\n', '\n').replaceAll('\n', '\r\n'),
+    await writeFileAtomic(
+      File(helperPath),
+      utf8.encode(
+        windowsUpdateScript().replaceAll('\r\n', '\n').replaceAll('\n', '\r\n'),
+      ),
     );
     // Not detached: a detached cmd has no console, and tasklist then prints
     // nothing, so the helper never sees this process (and `tasklist | find`
@@ -285,7 +274,7 @@ Future<void> downloadAndApply(
   final parent = File(appPath).parent.path;
   final probe = File('$parent/.anthorum_update_probe');
   try {
-    probe.writeAsStringSync('x');
+    writeFileAtomicSync(probe, utf8.encode('x'));
     probe.deleteSync();
   } on FileSystemException {
     throw UpdateNotWritable(appPath);
@@ -298,21 +287,11 @@ Future<void> downloadAndApply(
   final zipPath = '${work.path}/$_macAsset';
 
   // Stream the zip to a temp file, reporting progress.
-  final http = HttpClient()..connectionTimeout = const Duration(seconds: 30);
   try {
-    await downloadWithin(
-      http,
-      Uri.parse(info.zipUrl),
-      File(zipPath),
-      headers: updaterHeaders,
-      onProgress: onProgress,
-    );
-    await verifyDownloadedZip(File(zipPath), info, http);
+    await downloadUpdate(info, File(zipPath), onProgress: onProgress);
   } catch (_) {
     work.deleteSync(recursive: true);
     rethrow;
-  } finally {
-    http.close(force: true);
   }
   onProgress?.call(1);
 
@@ -324,7 +303,9 @@ Future<void> downloadAndApply(
   // all if the copy failed halfway. On any failure the previous bundle is put
   // back and relaunched.
   final scriptPath = '${work.path}/apply.sh';
-  await File(scriptPath).writeAsString('''
+  await writeFileAtomic(
+    File(scriptPath),
+    utf8.encode('''
 #!/bin/bash
 PID="\$1"; ZIP="\$2"; APP="\$3"; WORK="\$4"; STAGE="\$(mktemp -d)"
 while kill -0 "\$PID" 2>/dev/null; do sleep 0.2; done
@@ -343,7 +324,8 @@ fi
 /usr/bin/xattr -dr com.apple.quarantine "\$APP" 2>/dev/null
 /usr/bin/open "\$APP"
 rm -rf "\$STAGE" "\$WORK"
-''');
+'''),
+  );
 
   await Process.start('/bin/bash', [
     scriptPath,
@@ -401,6 +383,31 @@ if not defined ANTHORUM_UPDATE_NO_START start "" "%~3"
 del "%~f0"
 ''';
 
+/// Downloads the release file of [info] into [target] and checks it against
+/// its published SHA-256. A download that fails or does not match is deleted.
+Future<void> downloadUpdate(
+  UpdateInfo info,
+  File target, {
+  void Function(double progress)? onProgress,
+}) async {
+  final http = limitedClient();
+  try {
+    await downloadWithin(
+      http,
+      Uri.parse(info.zipUrl),
+      target,
+      headers: updaterHeaders,
+      onProgress: onProgress,
+    );
+    await verifyDownloadedZip(target, info, http);
+  } catch (_) {
+    if (target.existsSync()) target.deleteSync();
+    rethrow;
+  } finally {
+    http.close(force: true);
+  }
+}
+
 /// Verifies the downloaded asset against its published SHA-256.
 Future<void> verifyDownloadedZip(
   File zip,
@@ -412,7 +419,7 @@ Future<void> verifyDownloadedZip(
   final expected = stable && info.digest != null
       ? info.digest
       : await _fetchDigest(info.digestUrl, http);
-  final actual = sha256.convert(await zip.readAsBytes()).toString();
+  final actual = '${await sha256.bind(zip.openRead()).first}';
   if (expected == null || expected != actual) {
     throw UpdateNotVerified(expected: expected, actual: actual);
   }

@@ -56,8 +56,8 @@
          {
           "t": "tile",
           "lead": "add_photo_alternate_outlined",
-          "title": "Send screenshots",
-          "sub": "Ana's AI reads them, notes come back here"
+          "title": "Send pictures or recordings",
+          "sub": "Ana can see them. Their AI writes notes that come back here"
          },
          {
           "t": "switchrow",

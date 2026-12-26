@@ -111,4 +111,39 @@ void main() {
     // The command line heals only where the owner said so.
     expect(await readHealer(storage), isNull);
   });
+
+  test("a lost phone's claim ends though another device repairs", () async {
+    final start = DateTime.utc(2026, 12, 1);
+    await claimHealer(storage, host: 'p1', now: start, auto: true);
+    await writeHealRun(storage, host: 'mac', now: start.add(const Duration(days: 6)));
+    await phoneMayHeal(storage, device: 'p2', name: 'p2', now: start.add(const Duration(days: 8)));
+    expect((await readHealerClaim(storage))!.host, 'p2');
+  });
+
+  test('a phone that syncs repairs only after a sync since its claim', () async {
+    final start = DateTime.utc(2026, 12, 1);
+    Future<bool> may(DateTime? synced) => phoneMayHeal(
+      storage,
+      device: 'p1',
+      name: 'p1',
+      now: start.add(const Duration(hours: 1)),
+      syncs: true,
+      syncedAt: synced,
+    );
+    await claimHealer(storage, host: 'p1', now: start, auto: true);
+    expect(await may(null), isFalse);
+    expect(await may(start.subtract(const Duration(minutes: 1))), isFalse);
+    expect(await may(start.add(const Duration(minutes: 1))), isTrue);
+  });
+
+  test('a choice that cannot be read counts as off', () async {
+    final now = DateTime.utc(2026, 12, 1);
+    await claimHealer(storage, host: 'p1', now: now, auto: true);
+    await storage.writeText('_system/heal/healer.json', '{"host": "m');
+    expect((await readHealerClaim(storage))!.off, isTrue);
+    expect(
+      await phoneMayHeal(storage, device: 'p1', name: 'p1', now: now.add(const Duration(days: 1))),
+      isFalse,
+    );
+  });
 }

@@ -1,5 +1,5 @@
 // frames: server_delete_dialog, page_delete_dialog, vault_delete_dialog,
-// share_remove_dialog, library_delete_dialog, recording_discard_dialog,
+// share_remove_dialog, share_device_remove_dialog, library_delete_dialog, recording_discard_dialog,
 // row_edits_discard_dialog
 import 'dart:convert';
 import 'dart:io';
@@ -35,6 +35,7 @@ void main() {
     ),
     'share_remove_dialog': (c) =>
         confirmRemoveShare(c, 'Family tree', liveDevices: 2),
+    'share_device_remove_dialog': (c) => confirmRemoveShareDevice(c, 'Pixel 8'),
   };
   for (final MapEntry(key: frame, value: ask) in asks.entries) {
     for (final brightness in Brightness.values) {

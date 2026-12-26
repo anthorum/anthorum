@@ -13,8 +13,12 @@ library;
 import 'dart:convert';
 import 'dart:math' as math;
 
+import 'package:crypto/crypto.dart';
+
 import 'helper_name.dart';
 import 'validation.dart' show isSafeVaultPath;
+import 'values.dart'
+    show escapeProse, slugify, typstLineString, unescapeTypstString;
 
 /// Folder of the owner's review notes (a note root, so search finds them).
 const reviewsDir = 'notes/reviews';
@@ -250,8 +254,7 @@ final _annotationLine = RegExp(
 List<Annotation> parseAnnotations(String source) {
   final byId = <String, Annotation>{};
   for (final match in _annotationLine.allMatches(source)) {
-    final raw = _decodeTypstString(match[1]!);
-    if (raw == null) continue;
+    final raw = _annotationJson(match);
     try {
       final annotation = Annotation.fromJson(jsonDecode(raw));
       if (annotation != null) {
@@ -267,18 +270,34 @@ List<Annotation> parseAnnotations(String source) {
 
 /// One `#metadata("<json>") <tylog-annotation>` line.
 String annotationLine(Annotation annotation) =>
-    '#metadata(${_typstString(jsonEncode(annotation.toJson()))}) '
+    '#metadata(${typstLineString(jsonEncode(annotation.toJson()))}) '
     '<tylog-annotation>';
 
 /// Vault path of the review note for [target]; [inShare] puts it under the
 /// shared space's own `mine/` folder.
-String reviewNotePath(String target, {bool inShare = false}) {
-  final name = _safeSegment(target);
-  return inShare ? '$shareReviewsDir/$name.typ' : '$reviewsDir/$name.typ';
-}
+String reviewNotePath(String target, {bool inShare = false}) =>
+    '${inShare ? shareReviewsDir : reviewsDir}/${_reviewName(target)}.typ';
+
+/// Every path that can hold [target]'s marks, the oldest name first. Before
+/// 0.50.2 targets that differ only in letters outside a-z shared one note.
+List<String> reviewNotePaths(String target, {bool inShare = false}) => {
+  '${inShare ? shareReviewsDir : reviewsDir}/${_safeSegment(target)}.typ',
+  reviewNotePath(target, inShare: inShare),
+}.toList();
 
 /// The note id of the review note for [target].
-String reviewNoteId(String target) => 'review-${_safeSegment(target)}';
+String reviewNoteId(String target) => 'review-${_reviewName(target)}';
+
+/// A readable file name for [target]. When that name leaves out letters or an
+/// end, a short hash of the whole target keeps two targets apart.
+String _reviewName(String target) {
+  final safe = _safeSegment(target);
+  if (target.length <= 80 && !target.codeUnits.any((code) => code > 127)) {
+    return safe;
+  }
+  final hash = sha256.convert(utf8.encode(target)).toString().substring(0, 10);
+  return '$safe-$hash';
+}
 
 String _safeSegment(String value) {
   final cleaned = value
@@ -302,18 +321,18 @@ String renderReviewNote({
     ..writeln('#import "/_system/$helperName.typ" as $helperName')
     ..writeln()
     ..writeln('#show: $helperName.note.with(')
-    ..writeln('  id: ${_typstString(reviewNoteId(target))},')
-    ..writeln('  title: ${_typstString('Review: $targetTitle')},')
+    ..writeln('  id: ${typstLineString(reviewNoteId(target))},')
+    ..writeln('  title: ${typstLineString('Review: $targetTitle')},')
     ..writeln('  kind: "review",')
-    ..writeln('  date: ${date.isEmpty ? 'none' : _typstString(date)},')
+    ..writeln('  date: ${date.isEmpty ? 'none' : typstLineString(date)},')
     ..writeln('  tags: ("review",),')
     ..writeln('  aliases: (),')
     ..writeln('  project: none,')
-    ..writeln('  properties: ("target": ${_typstString(target)},),')
+    ..writeln('  properties: ("target": ${typstLineString(target)},),')
     ..writeln(')')
     ..writeln()
     ..writeln(
-      '#$helperName.ref-note(${_typstString(target)})[${_typstText(targetTitle)}]',
+      '#$helperName.ref-note(${typstLineString(target)})[${escapeProse(targetTitle)}]',
     );
   for (final a in annotations) {
     buffer
@@ -321,7 +340,7 @@ String renderReviewNote({
       ..writeln(annotationLine(a))
       ..write('- ')
       ..write(a.resolved ? '(resolved) ' : '');
-    final quoted = '#emph(${_typstString(a.quote)})';
+    final quoted = '#emph(${typstLineString(a.quote)})';
     switch (a.kind) {
       case AnnotationKind.highlight:
       case AnnotationKind.comment:
@@ -329,17 +348,17 @@ String renderReviewNote({
       case AnnotationKind.tag:
         buffer.write(quoted);
         if (a.tag != null) {
-          buffer.write(' #$helperName.tag(${_typstString(a.tag!)})');
+          buffer.write(' #$helperName.tag(${typstLineString(a.tag!)})');
         }
       case AnnotationKind.entity:
         buffer.write(
           a.entity == null
               ? quoted
-              : '#$helperName.ref-note(${_typstString(a.entity!)})[$quoted]',
+              : '#$helperName.ref-note(${typstLineString(a.entity!)})[$quoted]',
         );
     }
     if (a.comment != null && a.comment!.trim().isNotEmpty) {
-      buffer.write(': #${_typstString(a.comment!.trim())}');
+      buffer.write(': #${typstLineString(a.comment!.trim())}');
     }
     buffer.writeln();
   }
@@ -363,42 +382,10 @@ bool isReviewNotePath(String path) =>
     path.endsWith('.typ') &&
     !path.substring('$shareReviewsDir/'.length).contains('/');
 
-String _typstString(String value) =>
-    '"${value.replaceAll(r'\', r'\\').replaceAll('"', r'\"').replaceAll('\n', r'\n').replaceAll('\t', r'\t')}"';
-
-String _typstText(String value) =>
-    value.replaceAllMapped(RegExp(r'[\\#\[\]*_`$<>@=/~-]'), (m) => '\\${m[0]}');
-
-String? _decodeTypstString(String raw) {
-  if (raw.length < 2 || !raw.startsWith('"') || !raw.endsWith('"')) {
-    return null;
-  }
-  final out = StringBuffer();
-  for (var i = 1; i < raw.length - 1; i++) {
-    final c = raw[i];
-    if (c != r'\') {
-      out.write(c);
-      continue;
-    }
-    if (i + 1 >= raw.length - 1) return null;
-    final e = raw[++i];
-    switch (e) {
-      case 'n':
-        out.write('\n');
-      case 't':
-        out.write('\t');
-      case 'r':
-        out.write('\r');
-      case '"':
-      case r'\':
-        out.write(e);
-      default:
-        out
-          ..write(r'\')
-          ..write(e);
-    }
-  }
-  return out.toString();
+/// The JSON inside the string literal of an annotation line.
+String _annotationJson(RegExpMatch line) {
+  final literal = line[1]!;
+  return unescapeTypstString(literal.substring(1, literal.length - 1));
 }
 
 /// [source] (a review note) with annotation [id] marked [resolved]: its
@@ -409,8 +396,7 @@ String setAnnotationResolved(String source, String id, bool resolved) {
   for (var i = 0; i < lines.length; i++) {
     final match = _annotationLine.firstMatch(lines[i]);
     if (match == null) continue;
-    final raw = _decodeTypstString(match[1]!);
-    if (raw == null) continue;
+    final raw = _annotationJson(match);
     final Annotation? annotation;
     try {
       annotation = Annotation.fromJson(jsonDecode(raw));
@@ -431,11 +417,5 @@ String setAnnotationResolved(String source, String id, bool resolved) {
 
 /// A reviewer id from a display name: lowercase letters, digits and
 /// dashes, as review package folders need (`from-<id>-<share>`).
-String reviewerIdFromName(String name) {
-  final slug = name
-      .toLowerCase()
-      .replaceAll(RegExp(r'[^a-z0-9]+'), '-')
-      .replaceAll(RegExp(r'^-+|-+$'), '');
-  final cut = slug.length > 40 ? slug.substring(0, 40) : slug;
-  return cut.isEmpty ? 'reviewer' : cut.replaceAll(RegExp(r'-+$'), '');
-}
+String reviewerIdFromName(String name) =>
+    slugify(name, max: 40, fallback: 'reviewer');

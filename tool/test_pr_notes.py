@@ -106,3 +106,13 @@ def test_a_failing_api_falls_back_to_the_event(event, monkeypatch):
     monkeypatch.setattr(pr_notes.urllib.request, "urlopen", urlopen)
     assert pr_notes.description(event) == "old"
     assert pr_notes.description({**event, "GITHUB_EVENT_NAME": "push"}) == ""
+
+
+def test_a_new_code_file_needs_a_feature():
+    features = {"notes": {"files": ["lib/notes/", "lib/note.dart"]}, "tools": {"files": ["tool/count.py"]}}
+    new = ["lib/notes/a.dart", "lib/note.dart", "lib/other.dart", "tool/count.py", "tool/test_count.py",
+           "test/a_test.dart", "docs/a.md", "design/x.py", "packages/a/lib/b.dart"]
+    homeless = pr_notes.without_feature(new, features)
+    assert homeless == ["lib/other.dart", "packages/a/lib/b.dart"]
+    [message] = pr_notes.problems([], True, [""], homeless)
+    assert "lib/other.dart" in message and "design/features.json" in message

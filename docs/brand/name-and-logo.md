@@ -20,7 +20,7 @@ That is what the app does. A journal day, a photo, a log line or a scanned page 
 
 ## The logo: three muses
 
-![App icon](tylog-app-icon.png)
+![App icon](anthorum-app-icon.png)
 
 A round head in the centre with three limbs in a 120° turn: a simplified triskelion. The triskelion is one of the oldest signs of motion (three legs running in a circle); here it becomes a small creature that lives in your notes.
 
@@ -49,9 +49,9 @@ The same mark with two eyes on the head is the mascot. The face appears only at 
 
 Ideas for later: the limbs can move with the app's state (still when idle, turning while indexing or syncing, one limb raised for the muse at work).
 
-### Variants under review (2026-12-15)
+### Variants tried
 
-`design/figcraft/specs/alternatives/logo_legs_matrix_{light,dark}.json` draw fourteen variants, not shipped: running direction (as now, or mirrored), curved or kneed legs, filled, hollow, hollow accent-coloured or thick accent-ring head, all with the head exactly at the centre and a wider gap between head and legs. The shipped icon's head was 6% below the centre until 2026-12-20; it is now centred, the same as step 1 (Centred) of the tree. `logo_legs_tree_{light,dark}` trace every variant back to the shipped icon, one change per step.
+Fourteen variants of the legs and the head (2026-12-15) and the earlier logo directions were drawn and not chosen. On 2026-12-20 the head moved to the exact centre, the first step of that work. The drawings left the repository in December 2026; git history before that keeps them in `design/figcraft/specs/alternatives/`.
 
 ### Source of truth
 
@@ -65,7 +65,7 @@ The previous icon, Swirl (2026-12-12), was the first sketch of this creature: th
 
 ## Names considered
 
-The full search (101 names, two rounds, 2026-12-12) is in `docs/plans/2026-12-13-handoff/name-championship.md`. On 2026-12-14 the logo's myth story was tested against Anthorum:
+The full search (101 names, two rounds, 2026-12-12) is in the private archive. On 2026-12-14 the logo's myth story was tested against Anthorum:
 
 | Name | Idea | Why not |
 |---|---|---|

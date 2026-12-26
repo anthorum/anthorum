@@ -22,7 +22,7 @@ Planned work is on the vault board "Anthorum roadmap board"; detail is in `docs/
 - Deferred: image captions/figure, text wrap and anchors; task session-history view; converting imported checklists to tasks; quick-add date parsing.
 - `wip/incremental-index` is parked.
 - Memory: P30 PSS is ~317 MB idle with a ~171 MB Dart heap; profile what holds it (targets: <=350 MB idle, <=400 MB right after a search).
-- P2P uses the iroh tunnel; the `p2p-harness` Cargo feature is optional. Android installs its JNI context through `Java_org_anthorum_app_MainActivity_initP2p` before the node starts. Native device behaviour still needs verification.
+- P2P uses the iroh tunnel. Android installs its JNI context through `Java_org_anthorum_app_MainActivity_initP2p` before the node starts. Native device behaviour still needs verification.
 
 ## Engineering rules
 

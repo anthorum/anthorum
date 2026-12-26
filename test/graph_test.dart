@@ -1045,19 +1045,42 @@ void main() {
           path: 'd$i.typ',
           title: 'D$i',
           outgoingLinks: const [],
-          tags: const ['journal'],
+          tags: const ['garden'],
         ),
     };
     final index = VaultIndex(notesByPath: notes, backlinksByTarget: const {});
     final local = buildLocalNoteGraph(index, 'd0.typ');
     expect(local.nodes.map((n) => n.path).toSet(), {
       'd0.typ',
-      'concept:journal',
+      'concept:garden',
     });
     // Opening the hub itself still lists its notes.
     expect(
-      buildLocalNoteGraph(index, 'concept:journal').nodes.length,
+      buildLocalNoteGraph(index, 'concept:garden').nodes.length,
       greaterThan(20),
+    );
+  });
+
+  test('a tag that names no topic is no hub', () {
+    NoteRef note(String id) => NoteRef(
+      id: id,
+      path: '$id.typ',
+      title: id,
+      outgoingLinks: const [],
+      tags: const ['garden', 'journal', '2026'],
+    );
+    final graph = buildNoteGraph(
+      VaultIndex(
+        notesByPath: {'a.typ': note('a'), 'b.typ': note('b')},
+        backlinksByTarget: const {},
+      ),
+    );
+    expect(
+      [
+        for (final n in graph.nodes)
+          if (n.kind == GraphNodeKind.concept) n.path,
+      ],
+      ['concept:garden'],
     );
   });
 }

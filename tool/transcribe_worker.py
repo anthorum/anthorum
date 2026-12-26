@@ -11,11 +11,13 @@ import os
 from pathlib import Path
 
 import app_paths
+import vault_files
 import re
 import shutil
 import signal
 import socket
 import subprocess
+import sys
 import tempfile
 import time
 from urllib.request import Request, urlopen
@@ -35,6 +37,10 @@ REVIEW_LOW = 3  # a line scored below this is retranslated once; still below, it
 REVIEW_RETRY_SECONDS = 300  # deadline of the one retranslation request, which thinks
 SCREENSHOT_REVIEW_SECONDS = 600  # one screenshot translation spends at most this long on retranslating weak lines
 LANGUAGE_NAMES = {"ru": "Russian", "en": "English", "pt": "Portuguese"}
+REVIEW = True  # tool/local_ai turns the scoring of translations off: too slow on a small computer
+# Without this, models answer in Brazilian Portuguese (seen with gemma4:12b, 2026-12-25).
+VARIANT = {"pt": "Write European Portuguese as spoken in Portugal (pt-PT), never Brazilian: autocarro, comboio, "
+                 "canalizador, bilhete, telemóvel; \"está a chover\", not \"está chovendo\"; no \"você\". "}
 SCREENSHOT_AUTO_DAYS = 7  # screenshots dated within this many days get translations automatically
 CYRILLIC = re.compile(r"[\u0400-\u04FF]")
 # Ordered by size; a name not listed here counts as the largest.
@@ -168,8 +174,13 @@ def decode_nonempty(audio, decode_audio):
 def deadline(seconds):
     """Raise TimeoutError after a wall-clock limit, even when a socket never times out.
 
-    Uses SIGALRM, so it only works on the main thread (the worker's CLI).
+    Uses SIGALRM, so it only works on the main thread (the worker's CLI). Windows has no SIGALRM: there the
+    requests' own socket timeouts are the only limit.
     """
+    if not hasattr(signal, "SIGALRM"):
+        yield
+        return
+
     def expire(signum, frame):
         raise TimeoutError(f"No answer within {seconds} s")
 
@@ -183,11 +194,18 @@ def deadline(seconds):
 
 
 def _free_memory_bytes():
-    """Free, inactive and speculative bytes from vm_stat; None if unreadable.
+    """Bytes a new model could use: MemAvailable on Linux, vm_stat's free, inactive and
+    speculative pages on a Mac; None where neither can be read (Windows).
 
     Inactive and speculative pages are reclaimable. "Pages free" alone would
     refuse almost every run, since macOS keeps it near zero by design.
     """
+    if sys.platform.startswith("linux"):
+        try:
+            found = re.search(r"^MemAvailable:\s+(\d+) kB", Path("/proc/meminfo").read_text(), re.M)
+        except OSError:
+            return None
+        return int(found[1]) * 1024 if found else None
     try:
         output = subprocess.run(["vm_stat"], capture_output=True, text=True, check=True,
                                 timeout=10).stdout
@@ -208,6 +226,11 @@ def mac_fallback_allowed(free_bytes=None):
     return free_bytes is not None and free_bytes >= MAC_FALLBACK_MIN_FREE
 
 
+def fallback_refusal(studio_failed):
+    why = "free memory cannot be read on this computer" if _free_memory_bytes() is None else "low memory"
+    return ("Studio unreachable; " if studio_failed else "") + f"Mac fallback refused ({why})"
+
+
 def min_model(model, cap):
     """The smaller of two Whisper names; a name not in WHISPER_SIZES counts as the largest."""
     def rank(name):
@@ -225,8 +248,7 @@ def lower_priority():
 def transcribe_local(audio, model, lang=None, *, diarize=False, studio_failed=False):
     """Every local transcription on this Mac: refused under low memory, capped at LOCAL_MODEL_CAP, niced."""
     if not mac_fallback_allowed():
-        prefix = "Studio unreachable; " if studio_failed else ""
-        raise RuntimeError(prefix + "Mac fallback refused (low memory)")
+        raise RuntimeError(fallback_refusal(studio_failed))
     lower_priority()
     options = {"diarize": True} if diarize else {}
     return transcribe(audio, model=min_model(model, LOCAL_MODEL_CAP), lang=lang, **options)
@@ -376,6 +398,8 @@ def looks_translated(source, text, target):
         if not any(char.isalpha() for char in source):
             return True
         return len(CYRILLIC.findall(text)) >= max(1, len(source.split()) // 3)
+    if not any(char.isalpha() for char in source):
+        return True
     return len(source.split()) <= 2 or text.strip() != source.strip()
 
 
@@ -547,7 +571,7 @@ def _glossary_lines(glossary, target):
 def _translation_system(target, source_langs, context):
     """Translation instructions; with a context (summary and glossary from the context pass), both are added."""
     system = (
-        f"Translate faithfully into {target}. Keep names. "
+        f"Translate faithfully into {target} ({LANGUAGE_NAMES.get(target, target)}). {VARIANT.get(target, '')}Keep names. "
         "Segments that are already in the target language must be returned unchanged. "
         f"The source may mix these languages: {', '.join(source_langs)}. "
         "No commentary. Input is a JSON object mapping line ids to source lines; return only a JSON object "
@@ -603,11 +627,13 @@ def translate(texts, source_lang, target, source_langs=None, *, settings=None, c
         nonlocal last_error
         if looks_translated(text, reply, target):
             return reply
+        if target in (source_langs or ()) and reply.strip() == text.strip():
+            return reply  # a line of a mixed recording that was in the target language already
         try:
             retry = chat([
                 {"role": "system", "content": (
                     f"Translate this line into {LANGUAGE_NAMES.get(target, target)}. "
-                    "Reply with the translation only.")},
+                    f"{VARIANT.get(target, '')}Reply with the translation only.")},
                 {"role": "user", "content": text},
             ])
         except (ValueError, OSError) as error:
@@ -871,8 +897,7 @@ def write_heartbeat(vault, settings, state, state_path, now, hostname, probe):
                         if path.is_dir())
         heartbeat = {"host": host, "last_seen": now.isoformat(),
                      "whisper_models": models, "connections": connections}
-        state_path.parent.mkdir(parents=True, exist_ok=True)
-        state_path.write_text(json.dumps(state, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+        vault_files.write_json(state_path, state)
         directory = vault / "_system/workers"
         directory.mkdir(parents=True, exist_ok=True)
         target = directory / (filename + ".json")
@@ -893,10 +918,20 @@ def write_heartbeat(vault, settings, state, state_path, now, hostname, probe):
                 return
         except Exception:
             pass
-        target.write_text(
-            json.dumps(heartbeat, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
-    except Exception:
-        pass
+        vault_files.write_json(target, heartbeat)
+    except Exception as error:
+        print(f"heartbeat not written: {error}", flush=True)
+
+
+def _job(path):
+    """A job file, or {} for one that is broken or that sync has not finished: the others still run."""
+    text = vault_files.read_text(path)
+    try:
+        job = json.loads(text) if text is not None else {}
+    except ValueError as error:
+        print(f"job {path.name} skipped: {error}", flush=True)
+        return {}
+    return job if isinstance(job, dict) else {}
 
 
 def _has_pending_jobs(vault):
@@ -940,7 +975,7 @@ def requeue_translations(vault, transcript):
             job.pop("error", None)
             job.pop("finished_at", None)
             job["status"] = "queued"
-            path.write_text(json.dumps(job, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+            vault_files.write_json(path, job)
 
 
 def _llm_configured(settings):
@@ -1003,7 +1038,7 @@ def review_translation(note, sidecar, target, source_langs, settings, context, m
     """
     import audio_v2
 
-    if not connection_credentials(translate_connection(settings))[0]:
+    if not REVIEW or not connection_credentials(translate_connection(settings))[0]:
         return None
     lines = translation_lines(sidecar["translations"][target])
     texts = [line.get("source", "") for line in lines]
@@ -1076,8 +1111,7 @@ def review_translation(note, sidecar, target, source_langs, settings, context, m
     for i in scores:
         lines[i]["doubt_mark"] = lines[i]["doubt_mark"] or scores[i] < REVIEW_LOW  # the transcript's (?) stays
     note_text, lines = audio_v2.merge_section(read_note(note), f"Translation {target}", lines)
-    with note.open("w", encoding="utf-8", newline="") as stream:
-        stream.write(note_text)
+    vault_files.write_text(note, note_text)
     sidecar["translations"][target] = {"lines": lines, "scores": {str(i): value for i, value in scores.items()}}
     return error
 
@@ -1172,9 +1206,10 @@ def screenshot_translation(note, job, translate, settings):
 
     target, lang = job["target"], job["lang"]
     heading = f"Translation {target}"
-    note_text = read_note(note)
-    source = screenshot_text_lines(note_text)
+    source = screenshot_text_lines(read_note(note))
     translated = iter(translate(source, lang, target, [lang]) if source else [])
+    # Read again after the model ran: a user edit made meanwhile is part of the note now.
+    note_text = read_note(note)
     previous = job.get("lines")
     if _section_body(note_text, f"== {heading}") is None:
         previous = None  # the section was removed on purpose: regenerate, do not keep "deleted" lines
@@ -1196,8 +1231,7 @@ def screenshot_translation(note, job, translate, settings):
     if stale:
         note_text = _drop_section_lines(note_text, heading, stale)
     note_text, lines = audio_v2.merge_section(note_text, heading, built)
-    with note.open("w", encoding="utf-8", newline="") as stream:
-        stream.write(note_text)
+    vault_files.write_text(note, note_text)
     sidecar = {"translations": {target: {"lines": lines, "scores": {}}}}
     job["review_error"] = review_translation(note, sidecar, target, [lang], settings, None,
                                              max_seconds=SCREENSHOT_REVIEW_SECONDS)
@@ -1209,7 +1243,8 @@ def screenshot_translation(note, job, translate, settings):
         job["llm"] = translate.last_model
 
 
-def sweep(vault, now, state, force=False):
+def sweep(vault, now, state, force=False, screenshots=True):
+    """Queues what is missing. With screenshots=False only recordings are looked at (tool/local_ai)."""
     vault = Path(vault).resolve()
     audio_settings = _read_json(_settings_path_for(vault / "_system/settings/processing.json")).get("audio", {})
     transcribe_enabled = audio_settings.get("transcribe", False)
@@ -1235,18 +1270,15 @@ def sweep(vault, now, state, force=False):
     def enqueue(kind, key, job):
         nonlocal created
         path = _job_file(vault, kind, key)
-        path.parent.mkdir(parents=True, exist_ok=True)
-        try:
-            with path.open("x", encoding="utf-8") as stream:
-                json.dump({**job, "requested_at": now.astimezone(timezone.utc).isoformat(),
-                           "status": "queued", "auto": True}, stream, ensure_ascii=False, indent=2)
-                stream.write("\n")
+        if not path.exists():
+            vault_files.write_json(path, {**job, "requested_at": now.astimezone(timezone.utc).isoformat(),
+                                          "status": "queued", "auto": True})
             created += 1
-        except FileExistsError:
-            pass
 
     for note in sorted((vault / "notes").glob("Audio *.typ")):
-        text = note.read_text(encoding="utf-8")
+        text = vault_files.read_text(note)
+        if text is None:
+            continue
         header = re.search(r'#show:\s*(?:tylog|anthorum)\.note\.with\(((?:"(?:\\.|[^"\\])*"|[^")])*)\)',
                            text, re.DOTALL)
         if not header or not re.search(r'\bkind:\s*"audio"', header.group(1)):
@@ -1279,9 +1311,11 @@ def sweep(vault, now, state, force=False):
                              "source_langs": source_langs})
     # Screenshots: the language of the OCR text is asked once (no job or section yet); a language's
     # own translation is skipped. A note with any target's section or job is not looked at again.
-    if llm:
+    if llm and screenshots:
         for note in sorted((vault / "screenshots").rglob("shot-*.typ")):
-            text = note.read_text(encoding="utf-8")
+            text = vault_files.read_text(note)
+            if text is None:
+                continue
             rel = note.relative_to(vault).as_posix()
             if not screenshot_text_lines(text) or not screenshot_is_recent(text, local_now.date()):
                 continue  # older screenshots are translated only on an explicit request
@@ -1291,8 +1325,9 @@ def sweep(vault, now, state, force=False):
                 continue
             try:
                 lang = detect_language("\n".join(screenshot_text_lines(text)), load_ai_settings(vault))
-            except (ValueError, OSError):
-                continue  # asked again on a later sweep
+            except (ValueError, OSError) as error:
+                print(f"language of {rel} not detected, asked again later: {error}", flush=True)
+                continue
             for target in translation_targets([lang], targets):
                 enqueue("translations", rel + "\n" + target,
                         {"note": rel, "target": target, "lang": lang, "screenshot": True})
@@ -1431,8 +1466,7 @@ def context_stage(vault, job, note, sidecar, lines, settings, translate):
     # Read again after the model ran: a user edit made meanwhile is part of the note now.
     previous = audio_v2.load_sidecar(sidecar).get("context_lines", {})
     note_text, context_lines = audio_v2.render_context(read_note(note), previous, shown, speech)
-    with note.open("w", encoding="utf-8", newline="") as stream:
-        stream.write(note_text)
+    vault_files.write_text(note, note_text)
     data = audio_v2.load_sidecar(sidecar)
     data.update(context=result, context_lines=context_lines, context_translated=translated)
     audio_v2.save_sidecar(sidecar, data)
@@ -1461,8 +1495,7 @@ def _render_transcript(note, sidecar, data):
     text, data["lines"] = audio_v2.merge_transcript(
         read_note(note), data.get("lines", []),
         audio_v2.lines_from_chunks(data["chunks"], song=audio_v2.is_song(data)))
-    with note.open("w", encoding="utf-8", newline="") as stream:
-        stream.write(text)
+    vault_files.write_text(note, text)
     audio_v2.save_sidecar(sidecar, data)
 
 
@@ -1541,6 +1574,7 @@ def run_once(vault, model=None, translate=None, *, now=None, state_path=None,
     import phrase_audio
     import phrase_notes
     vault = Path(vault).resolve()
+    vault_files.check_format(vault, fresh=True)
     speech = {}  # the Studio speech session of this pass, opened by the first phrase-audio job
     clock = clock or (lambda: datetime.now(timezone.utc))
     supplied_now = now
@@ -1572,10 +1606,9 @@ def run_once(vault, model=None, translate=None, *, now=None, state_path=None,
             phrase_notes.sweep(vault, now, state, force=force)
         if force:
             state["last_process_now"] = requested_at
-        state_path.parent.mkdir(parents=True, exist_ok=True)
-        state_path.write_text(json.dumps(state, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+        vault_files.write_json(state_path, state)
         # Read once, before any job runs: a translation requeued by a transcript in this pass waits for the next one.
-        jobs = [(kind, path, json.loads(path.read_text(encoding="utf-8")))
+        jobs = [(kind, path, _job(path))
                 for kind in ("transcripts", "translations", "phrases", "phrase-audio")
                 for path in sorted((vault / "_system/jobs" / kind).glob("*.json"))]
         jobs.sort(key=lambda item: _job_rank(item[0], item[2]))
@@ -1585,7 +1618,7 @@ def run_once(vault, model=None, translate=None, *, now=None, state_path=None,
             try:
                 job["status"] = "processing"
                 job["processing_at"] = now.astimezone(timezone.utc).isoformat()
-                job_path.write_text(json.dumps(job, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+                vault_files.write_json(job_path, job)
                 note = _vault_path(vault, job["note"])
                 finish = None
                 if kind == "phrases":
@@ -1596,7 +1629,7 @@ def run_once(vault, model=None, translate=None, *, now=None, state_path=None,
                     updated_note = None
                 elif kind == "translations" and job.get("screenshot"):
                     screenshot_translation(note, job, translate, settings)
-                    updated_note = read_note(note)
+                    updated_note = None  # written there already
                 elif kind == "transcripts" and job.get("engine") != "v1":
                     asked = job.get("lang")
                     updated_note, sidecar_path, lines, language = transcribe_v2_job(
@@ -1632,7 +1665,8 @@ def run_once(vault, model=None, translate=None, *, now=None, state_path=None,
                                 audio, model, lang=job.get("lang") or None,
                                 diarize=diarize or job.get("diarize") is True,
                                 studio_failed=connection is not None)
-                        updated_note = apply_transcript(note_text, segments)
+                        # Read again after the model ran: a user edit made meanwhile is part of the note now.
+                        updated_note = apply_transcript(read_note(note), segments)
                         job["lang"] = language
                         job["langs"] = languages
                     else:
@@ -1649,8 +1683,7 @@ def run_once(vault, model=None, translate=None, *, now=None, state_path=None,
                             context=context)
                         translations[job["target"]] = {"lines": lines, "scores": {}}
                 if updated_note is not None:
-                    with note.open("w", encoding="utf-8", newline="") as stream:
-                        stream.write(updated_note)
+                    vault_files.write_text(note, updated_note)
                 if finish is not None:
                     audio_v2.finish_transcript(*finish)
                     context_stage(vault, job, note, *finish, settings, translate)
@@ -1670,7 +1703,7 @@ def run_once(vault, model=None, translate=None, *, now=None, state_path=None,
             except Exception as error:
                 job["status"] = "failed"
                 job["error"] = str(error)
-            job_path.write_text(json.dumps(job, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+            vault_files.write_json(job_path, job)
     finally:
         phrase_audio.close(speech)
         write_heartbeat(vault, settings, state, state_path,

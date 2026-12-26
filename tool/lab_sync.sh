@@ -15,8 +15,9 @@ tmp="$(mktemp -d)"; loans="$tmp/loans.jsonl"   # outside the vault, as `tylog lo
 trap 'rm -rf "$tmp"' EXIT
 echo "lab_sync $(date -u +%FT%TZ) apply=$apply"
 # The export reads SUPABASE_URL/SUPABASE_SERVICE_KEY from the environment: hand it the OLT .env.
-export UV_ENV_FILE="${UV_ENV_FILE:-$olt/.env}"
-if [ $apply = 1 ]; then (cd "$olt" && nice -n 10 "$uv" run python scripts/export_tylog.py --vault "$vault")
-else (cd "$olt" && nice -n 10 "$uv" run python scripts/export_tylog.py); fi
+# By a relative path: uv splits UV_ENV_FILE at spaces, and "Application Support" has one.
+unset UV_ENV_FILE
+if [ $apply = 1 ]; then (cd "$olt" && UV_ENV_FILE=.env nice -n 10 "$uv" run python scripts/export_tylog.py --vault "$vault")
+else (cd "$olt" && UV_ENV_FILE=.env nice -n 10 "$uv" run python scripts/export_tylog.py); fi
 nice -n 10 "$tylog" loans "$vault" --jsonl "$loans" >/dev/null
 nice -n 10 "$uv" run python "$repo/tool/lab_bridge.py" --jsonl "$loans" --vault "$vault" --env-file "$olt/.env" "$@"

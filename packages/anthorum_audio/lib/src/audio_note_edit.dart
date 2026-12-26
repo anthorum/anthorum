@@ -1,7 +1,7 @@
-/// Pure editing helpers for audio notes: WAV trimming, waveform peaks and the
-/// timestamp comments parsed out of a recording entry's body.
+/// Pure helpers for audio notes: reading WAV and ADTS, durations and waveform
+/// peaks.
 ///
-/// Deliberately plugin-free — no recorder, no player, no Firebase — so every
+/// Deliberately plugin-free — no recorder, no player — so every
 /// branch that can silently corrupt a recording is unit-testable.
 library;
 
@@ -50,6 +50,8 @@ WavInfo? parseWav(Uint8List wav) {
       if (sampleRate == null || channels == null || bitsPerSample == null) {
         return null;
       }
+      // A broken header: every duration below divides by these.
+      if (sampleRate == 0 || channels == 0 || bitsPerSample < 8) return null;
       // A truncated recording can declare more bytes than it carries.
       final length = math.min(size, wav.length - body);
       if (length <= 0) return null;
@@ -73,35 +75,6 @@ int? wavDurationMs(Uint8List wav) {
   if (info == null) return null;
   return _msFromBytes(info.length, info);
 }
-
-/// Returns [wav] cut down to `[startMs, endMs)`, or null if [wav] isn't PCM
-/// WAV (an m4a take, say — byte-slicing an MPEG-4 container yields garbage).
-///
-/// Offsets snap to frame boundaries; slicing mid-frame shifts the sample phase
-/// and turns the whole recording into noise on stereo or 24-bit sources.
-Uint8List? trimWav(Uint8List wav, {required int startMs, required int endMs}) {
-  final info = parseWav(wav);
-  if (info == null) return null;
-  final frame = info.channels * info.bytesPerSample;
-  final totalMs = _msFromBytes(info.length, info);
-
-  final from = _snap(_bytesFromMs(startMs.clamp(0, totalMs), info), frame);
-  final to = _snap(_bytesFromMs(endMs.clamp(0, totalMs), info), frame);
-  if (to <= from) return null;
-
-  final pcm = Uint8List.sublistView(
-    wav,
-    info.offset + from,
-    info.offset + math.min(to, info.length),
-  );
-  return wavFromPcm16(
-    Uint8List.fromList(pcm),
-    sampleRate: info.sampleRate,
-    channels: info.channels,
-  );
-}
-
-// --- ADTS AAC (the native capture format) --------------------------------
 
 /// `sampling_frequency_index` -> Hz, per ISO/IEC 13818-7.
 const _adtsSampleRates = [
@@ -206,38 +179,6 @@ int? adtsDurationMs(Uint8List aac) {
   return frames.length * adtsSamplesPerFrame * 1000 ~/ config.sampleRate;
 }
 
-/// Returns [aac] cut to `[startMs, endMs)`, snapped outward to whole frames.
-///
-/// Granularity is one frame — 23.2ms at 44.1kHz — which is finer than anyone
-/// can place a trim handle.
-Uint8List? trimAdts(Uint8List aac, {required int startMs, required int endMs}) {
-  final frames = parseAdtsFrames(aac);
-  final config = adtsConfig(aac);
-  if (frames == null || config == null || endMs <= startMs) return null;
-
-  final msPerFrame = adtsSamplesPerFrame * 1000 / config.sampleRate;
-  final first = (startMs / msPerFrame).floor().clamp(0, frames.length - 1);
-  final last = (endMs / msPerFrame).ceil().clamp(first + 1, frames.length);
-
-  final from = frames[first].offset;
-  final to = frames[last - 1].offset + frames[last - 1].length;
-  return Uint8List.fromList(Uint8List.sublistView(aac, from, to));
-}
-
-// --- format-agnostic entry points ----------------------------------------
-
-/// Trims whichever capture format this take is in — WAV on web, ADTS AAC on
-/// native. Null for anything else (legacy m4a, an imported mp3), which is what
-/// disables the trim UI.
-Uint8List? trimAudio(
-  Uint8List bytes, {
-  required int startMs,
-  required int endMs,
-}) =>
-    _isAdts(bytes)
-    ? trimAdts(bytes, startMs: startMs, endMs: endMs)
-    : trimWav(bytes, startMs: startMs, endMs: endMs);
-
 /// Duration of a WAV or ADTS take, or null if it's neither.
 int? audioDurationMs(Uint8List bytes) =>
     _isAdts(bytes) ? adtsDurationMs(bytes) : wavDurationMs(bytes);
@@ -246,18 +187,10 @@ int? audioDurationMs(Uint8List bytes) =>
 bool _isAdts(Uint8List bytes) =>
     bytes.length >= 2 && bytes[0] == 0xFF && (bytes[1] & 0xF0) == 0xF0;
 
-/// File extensions this app can trim, matched against the Storage object name.
-const trimmableExtensions = {'wav', 'aac'};
-
 int _msFromBytes(int bytes, WavInfo info) =>
     bytes * 1000 ~/ (info.sampleRate * info.channels * info.bytesPerSample);
 
-int _bytesFromMs(int ms, WavInfo info) =>
-    ms * info.sampleRate * info.channels * info.bytesPerSample ~/ 1000;
-
-int _snap(int bytes, int frame) => bytes - (bytes % frame);
-
-/// Number of bars stored per recording. ~800 bytes on the Firestore doc, which
+/// Number of bars stored per recording. Under 1 kB, which
 /// is what lets the editor draw a waveform without downloading the audio.
 const waveformPeakCount = 200;
 
@@ -312,47 +245,6 @@ List<int>? peaksFromWav(Uint8List wav, {int buckets = waveformPeakCount}) {
   return out;
 }
 
-/// Reslices a stored peak array to the same window a trim applied to the audio,
-/// so committing a trim doesn't need the bytes re-downloaded to redraw.
-List<int> trimPeaks(List<int> peaks, double startFrac, double endFrac) {
-  if (peaks.isEmpty) return const [];
-  final from = (startFrac.clamp(0.0, 1.0) * peaks.length).floor();
-  final to = (endFrac.clamp(0.0, 1.0) * peaks.length).ceil();
-  if (to <= from) return const [];
-  return peaks.sublist(math.min(from, peaks.length - 1), math.min(to, peaks.length));
-}
-
-/// One timestamped comment on a recording.
-typedef AudioMarker = ({int ms, String text});
-
-final _markerLine = RegExp(r'^\s*(\d{1,2}):([0-5]\d)\s+(.+?)\s*$');
-
-/// Parses `00:42 good chorus entry` lines out of an entry body.
-///
-/// ponytail: markers ARE the body text — no new model, no new collection, and
-/// they still export and read as plain notes. Lines that don't match are kept
-/// out of the marker list and preserved by [formatMarkers] callers only if they
-/// re-add them; in practice the whole body is markers.
-List<AudioMarker> parseMarkers(String? body) {
-  if (body == null || body.isEmpty) return const [];
-  final out = <AudioMarker>[];
-  for (final line in body.split('\n')) {
-    final m = _markerLine.firstMatch(line);
-    if (m == null) continue;
-    final ms =
-        (int.parse(m.group(1)!) * 60 + int.parse(m.group(2)!)) * 1000;
-    out.add((ms: ms, text: m.group(3)!));
-  }
-  out.sort((a, b) => a.ms.compareTo(b.ms));
-  return out;
-}
-
-/// Renders markers back to the `MM:SS text` body format.
-String formatMarkers(List<AudioMarker> markers) {
-  final sorted = [...markers]..sort((a, b) => a.ms.compareTo(b.ms));
-  return sorted.map((m) => '${formatTimestamp(m.ms)} ${m.text}').join('\n');
-}
-
 /// `M:SS` for playback readouts, zero-padded `MM:SS` in marker lines.
 String formatTimestamp(int ms, {bool padMinutes = true}) {
   final total = ms ~/ 1000;
@@ -361,39 +253,3 @@ String formatTimestamp(int ms, {bool padMinutes = true}) {
   return '${padMinutes ? minutes.padLeft(2, '0') : minutes}:$seconds';
 }
 
-/// Rebases markers onto a trimmed recording: everything moves back by
-/// [startMs], and anything now outside the take is dropped.
-///
-/// Easy to forget, and forgetting it silently desynchronises every comment.
-List<AudioMarker> shiftMarkers(
-  List<AudioMarker> markers, {
-  required int startMs,
-  required int durationMs,
-}) => [
-  for (final m in markers)
-    if (m.ms >= startMs && m.ms - startMs <= durationMs)
-      (ms: m.ms - startMs, text: m.text),
-];
-
-/// Inserts [marker], replacing any existing one at the same second.
-List<AudioMarker> upsertMarker(List<AudioMarker> markers, AudioMarker marker) {
-  final second = marker.ms ~/ 1000;
-  return [
-    for (final m in markers)
-      if (m.ms ~/ 1000 != second) m,
-    marker,
-  ]..sort((a, b) => a.ms.compareTo(b.ms));
-}
-
-/// Index of the marker the playhead is currently inside, or -1.
-int activeMarkerIndex(List<AudioMarker> markers, int positionMs) {
-  var active = -1;
-  for (var i = 0; i < markers.length; i++) {
-    if (markers[i].ms <= positionMs) {
-      active = i;
-    } else {
-      break;
-    }
-  }
-  return active;
-}

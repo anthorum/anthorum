@@ -124,7 +124,7 @@ extension _NavigationFlow on _HomeScreenState {
       r'^#(?:tylog|anthorum)\.ref-note\s*\(\s*"((?:\\.|[^"\\])*)"',
     ).firstMatch(source.trim());
     if (match == null) return;
-    final target = match[1]!.replaceAllMapped(RegExp(r'\\(.)'), (m) => m[1]!);
+    final target = unescapeTypstString(match[1]!);
     final action = await showAppSheet<String>(
       context,
       builder: (context) => AppSheet(
@@ -274,10 +274,7 @@ extension _NavigationFlow on _HomeScreenState {
       r'^#(?:tylog|anthorum)\.ref-note\("((?:\\.|[^"])*)"',
     ).firstMatch(source);
     if (ref != null) {
-      final target = ref
-          .group(1)!
-          .replaceAll(r'\"', '"')
-          .replaceAll(r'\\', r'\');
+      final target = unescapeTypstString(ref.group(1)!);
       final heading = refNoteHeading(source);
       final passage = refNoteLabel(source);
       final resolution =
@@ -309,10 +306,7 @@ extension _NavigationFlow on _HomeScreenState {
       r'^#(?:tylog|anthorum)\.tag\("((?:\\.|[^"\\])*)"\)$',
     ).firstMatch(source)?.group(1);
     if (tag != null) {
-      await _showKnowledge(
-        initialQuery:
-            '#${tag.replaceAllMapped(RegExp(r'\\(.)'), (m) => m[1]!)}',
-      );
+      await _showKnowledge(initialQuery: '#${unescapeTypstString(tag)}');
       return;
     }
     if (allowEdit && protectedId != null) {
@@ -463,12 +457,17 @@ extension _NavigationFlow on _HomeScreenState {
     final choice = await showAppSheet<String>(
       context,
       builder: (context) => AppSheet(
-        title: '“$target” matches ${candidates.length} notes',
+        title: '“$target” matches ${candidates.length} pages',
         children: [
           for (final path in candidates)
             ListTile(
               leading: const Icon(Icons.description_outlined),
-              title: Text(path),
+              title: Text(
+                workspace.index?.notesByPath[path]?.title ??
+                    path.split('/').last,
+              ),
+              // Two pages can have the same name: the folder tells them apart.
+              subtitle: Text(path),
               onTap: () => Navigator.pop(context, path),
             ),
         ],
@@ -485,9 +484,8 @@ extension _NavigationFlow on _HomeScreenState {
   }
 
   Future<void> _editProtectedBlock(String id) async {
-    final input = TextEditingController(
-      text: richController.protectedSource(id),
-    );
+    final before = richController.protectedSource(id);
+    final input = TextEditingController(text: before);
     final updated = await showDialog<String>(
       context: context,
       builder: (context) => AlertDialog(
@@ -518,7 +516,13 @@ extension _NavigationFlow on _HomeScreenState {
         ],
       ),
     );
-    if (updated != null) richController.replaceProtected(id, updated);
+    if (!mounted || updated == null) return;
+    // The note may have changed while the dialog was open.
+    if (richController.protectedSource(id) != before) {
+      showSnack(context, 'The block changed; try again.');
+      return;
+    }
+    richController.replaceProtected(id, updated);
   }
 
   Future<bool> _openNote(
@@ -531,38 +535,6 @@ extension _NavigationFlow on _HomeScreenState {
     int? searchOffset,
   }) async {
     final request = generation ??= ++_openGeneration;
-    final external = workspace.externalEntities.where(
-      (item) => item.id == path,
-    );
-    if (external.isNotEmpty) {
-      if (dirty && !await _save()) return false;
-      if (!mounted) return false;
-      unawaited(
-        Navigator.of(context).push(
-          MaterialPageRoute<void>(
-            builder: (context) => ExternalEntityPage(
-              entity: external.first,
-              offlineSince: _olt.offlineSince,
-              signedOut: _olt.signedOut,
-              onSignIn: () => unawaited(
-                Navigator.of(context).push(
-                  MaterialPageRoute<void>(
-                    builder: (_) =>
-                        ExtensionsPage(workspace: workspace, only: 'olt'),
-                  ),
-                ),
-              ),
-              notes: index?.notes ?? const <NoteRef>[],
-              onOpen: (path) {
-                Navigator.of(context).pop();
-                unawaited(_openPath(path));
-              },
-            ),
-          ),
-        ),
-      );
-      return true;
-    }
     final v = vault;
     if (v == null) return false;
     if (dirty && !await _save()) return false;
@@ -755,8 +727,8 @@ extension _NavigationFlow on _HomeScreenState {
         WidgetsBinding.instance.ensureVisualUpdate();
       });
       return true;
-    } catch (error) {
-      if (mounted) showSnack(context, 'Could not capture: $error');
+    } catch (error, stack) {
+      _failed('add the line', error, stack);
       return false;
     }
   }
@@ -941,8 +913,8 @@ extension _NavigationFlow on _HomeScreenState {
               : 'Created ${result.path}',
         );
       }
-    } catch (error) {
-      if (mounted) showSnack(context, 'Could not create page: $error');
+    } catch (error, stack) {
+      _failed('make the page', error, stack);
     } finally {
       _newPageInFlight = false;
     }
@@ -1035,7 +1007,11 @@ extension _NavigationFlow on _HomeScreenState {
       if (!mounted) return;
     }
     final edited = await showEditDetailsDialog(context, current, ix.notes);
-    if (edited == null) return;
+    if (edited == null || !mounted) return;
+    if (note != path || !identical(vault, v)) {
+      showSnack(context, 'Another page is open now. Nothing was changed.');
+      return;
+    }
     _loadSource(edited(_currentSource()));
     _queueAutosave();
     await _save();

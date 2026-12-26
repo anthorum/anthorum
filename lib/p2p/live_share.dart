@@ -5,7 +5,10 @@ import 'dart:typed_data';
 
 import 'package:crypto/crypto.dart';
 import 'package:anthorum_core/anthorum_core.dart';
+import 'package:flutter/foundation.dart' show debugPrint;
 
+import '../error_text.dart' show errorCause;
+import '../http_limits.dart' show basicAuth;
 import 'vault_dav_server.dart';
 
 /// Live shares over P2P (docs/sharing.md → Deliveries): the owner's device
@@ -86,7 +89,7 @@ class LiveShareFetch {
   final int? version;
   final ShareInstallResult? result;
 
-  /// Why the owner's device could not be asked (offline, refused).
+  /// Why there is no answer to install, in words for the reader.
   final String? error;
 }
 
@@ -98,6 +101,7 @@ Future<LiveShareFetch> fetchLiveShare({
   required String user,
   required String password,
   Duration timeout = const Duration(seconds: 20),
+  Duration knock = const Duration(seconds: 1),
 }) async {
   final installed = await readShareSpace(space);
   if (installed == null) {
@@ -109,7 +113,7 @@ Future<LiveShareFetch> fetchLiveShare({
   final uri = Uri.parse(
     '$baseUrl${VaultDavServer.sharePath}${Uri.encodeComponent(installed.id)}',
   );
-  final auth = 'Basic ${base64Encode(utf8.encode('$user:$password'))}';
+  final auth = basicAuth(user, password);
   final client = HttpClient()..connectionTimeout = timeout;
   try {
     Future<HttpClientResponse> send(String method) async {
@@ -118,8 +122,24 @@ Future<LiveShareFetch> fetchLiveShare({
       return request.close().timeout(timeout);
     }
 
-    final head = await send('HEAD');
+    var head = await send('HEAD');
     await head.drain<void>();
+    // Right after joining, the owner's device may not have saved this one yet.
+    for (
+      var tries = 0;
+      tries < 5 && head.statusCode == HttpStatus.unauthorized;
+      tries++
+    ) {
+      await Future<void>.delayed(knock);
+      head = await send('HEAD');
+      await head.drain<void>();
+    }
+    if (head.statusCode == HttpStatus.unauthorized) {
+      return const LiveShareFetch(
+        LiveShareStatus.unavailable,
+        error: 'It no longer shares with this device. Ask for a new code',
+      );
+    }
     if (head.statusCode != HttpStatus.ok) {
       return LiveShareFetch(
         LiveShareStatus.unavailable,
@@ -159,21 +179,57 @@ Future<LiveShareFetch> fetchLiveShare({
       result: result,
     );
   } on IOException catch (error) {
-    return LiveShareFetch(LiveShareStatus.unavailable, error: '$error');
+    return LiveShareFetch(
+      LiveShareStatus.unavailable,
+      error: errorCause(error),
+    );
   } on TimeoutException {
     return const LiveShareFetch(
       LiveShareStatus.unavailable,
       error: 'The owner\'s device did not answer',
     );
+  } on FormatException catch (error) {
+    debugPrint('Live share ${installed.id}: $error');
+    return const LiveShareFetch(
+      LiveShareStatus.unavailable,
+      error: 'The owner\'s device sent a damaged file',
+    );
+  } on StateError catch (error) {
+    // The space refused the package; the reason is written for the reader.
+    return LiveShareFetch(LiveShareStatus.unavailable, error: error.message);
   } finally {
     client.close(force: true);
   }
 }
 
-/// Family AI (decision 0059): sends screenshots from a shared space to the
+/// The owner's device answered that it does not take the files.
+class DropRefused extends HttpException {
+  const DropRefused(super.message);
+}
+
+/// The sending stopped after [sent] files had arrived.
+class DropsCut implements Exception {
+  const DropsCut(this.sent, this.cause);
+
+  final int sent;
+  final Exception cause;
+
+  @override
+  String toString() => 'Stopped after $sent: $cause';
+}
+
+/// What the file picker offers for [sendLiveShareDrops].
+final dropPickExtensions = [
+  for (final extension in [...dropImageExtensions, ...dropAudioExtensions])
+    extension.substring(1),
+];
+
+/// Family AI (decision 0059): sends pictures and recordings from a shared space to the
 /// owner's device at [baseUrl] for its AI to read. Returns how many it took;
-/// throws [HttpException] with the answer when the owner refuses (the share
-/// does not take screenshots).
+/// throws [DropRefused] with the answer when the owner refuses (the share
+/// does not take screenshots) or another error when its device fails, so that
+/// the caller tries again; [DropsCut] when some had arrived by then. A file it will never take (too big, another type)
+/// is left out.
 Future<int> sendLiveShareDrops({
   required VaultStorage space,
   required String baseUrl,
@@ -183,12 +239,13 @@ Future<int> sendLiveShareDrops({
   Duration timeout = const Duration(seconds: 60),
 }) async {
   final installed = await readShareSpace(space);
-  if (installed == null) throw const HttpException('Not a shared space');
-  final auth = 'Basic ${base64Encode(utf8.encode('$user:$password'))}';
+  if (installed == null) throw const DropRefused('Not a shared space');
+  final auth = basicAuth(user, password);
   final client = HttpClient()..connectionTimeout = timeout;
   var sent = 0;
   try {
-    for (final (name, bytes) in files) {
+    for (final (picked, bytes) in files) {
+      final name = dropSendName(picked, bytes);
       final uri = Uri.parse(
         '$baseUrl${VaultDavServer.dropPath}'
         '${Uri.encodeComponent(installed.id)}/${Uri.encodeComponent(name)}',
@@ -201,10 +258,23 @@ Future<int> sendLiveShareDrops({
       final response = await request.close().timeout(timeout);
       await response.drain<void>();
       if (response.statusCode == HttpStatus.forbidden && sent == 0) {
-        throw const HttpException('The owner has not switched this on');
+        throw const DropRefused('The owner has not switched this on');
       }
-      if (response.statusCode == HttpStatus.created) sent++;
+      if (response.statusCode == HttpStatus.created) {
+        await keepSentDrop(space, name, bytes);
+        sent++;
+      } else if (response.statusCode == HttpStatus.insufficientStorage) {
+        throw const DropRefused('Too many files wait there. Try again later');
+      } else if (response.statusCode != HttpStatus.requestEntityTooLarge &&
+          response.statusCode != HttpStatus.forbidden) {
+        throw HttpException(
+          'The owner\'s device answered ${response.statusCode}',
+        );
+      }
     }
+  } on Exception catch (error) {
+    if (sent == 0) rethrow;
+    throw DropsCut(sent, error);
   } finally {
     client.close(force: true);
   }
@@ -213,8 +283,9 @@ Future<int> sendLiveShareDrops({
 
 /// Fetches notes the owner's AI finished for this device and writes the new
 /// ones into the space's `mine/screenshots/`. Returns the paths written;
-/// an empty list when the owner's device is offline or has none.
-Future<List<String>> fetchLiveShareDropResults({
+/// an empty list when there are none, null when the owner's device did not
+/// give them.
+Future<List<String>?> fetchLiveShareDropResults({
   required VaultStorage space,
   required String baseUrl,
   required String user,
@@ -232,18 +303,18 @@ Future<List<String>> fetchLiveShareDropResults({
     final request = await client.getUrl(uri).timeout(timeout);
     request.headers.set(
       HttpHeaders.authorizationHeader,
-      'Basic ${base64Encode(utf8.encode('$user:$password'))}',
+      basicAuth(user, password),
     );
     final response = await request.close().timeout(timeout);
     final body = await utf8.decodeStream(response).timeout(timeout);
-    if (response.statusCode != HttpStatus.ok) return const [];
+    if (response.statusCode != HttpStatus.ok) return null;
     return await importDropResults(space, decodeDropResults(body));
   } on IOException {
-    return const [];
+    return null;
   } on TimeoutException {
-    return const [];
+    return null;
   } on FormatException {
-    return const [];
+    return null;
   } finally {
     client.close(force: true);
   }

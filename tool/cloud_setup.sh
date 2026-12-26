@@ -14,24 +14,39 @@ version() { sed -n "s/.*$1: *\([0-9.]*\).*/\1/p" "$action" | head -1; }
 flutter_version=$(version flutter-version)
 typst_version=$(version typst-version)
 sdk=/opt/flutter-$flutter_version
+# Sums of the two downloads; a new version in the CI action needs its own here (Flutter's are in
+# releases_linux.json, for Typst: sha256sum of the release's file).
+flutter_sum=6ea2d806fd57269ae783e6788e2a81fc26eaad782f1e0d0ff38623bb765ff9f5  # 3.50.0
+typst_sum=59b207df01be2dab9f13e80f73d04d7ff8273ffd46b3dd1b9eef5c60f3eeabea  # 0.15.0
 
 if [ "$(uname -sm)" != "Linux x86_64" ]; then
   echo "cloud_setup: for Linux x64 cloud sessions only" >&2; exit 1
 fi
 
+# download <url> <sum> <file>
+download() {
+  curl -fsSL --retry 3 "$1" -o "$3"
+  echo "$2  $3" | sha256sum --check --quiet || { echo "cloud_setup: $1 is not the file with the sum in this script" >&2; return 1; }
+}
+
 install_flutter() {
   [ -x "$sdk/bin/flutter" ] && return
   rm -rf "$sdk.part" && mkdir -p "$sdk.part"
-  curl -fsSL --retry 3 "https://storage.googleapis.com/flutter_infra_release/releases/stable/linux/flutter_linux_$flutter_version-stable.tar.xz" |
-    tar xJ -C "$sdk.part" --strip-components=1
+  download "https://storage.googleapis.com/flutter_infra_release/releases/stable/linux/flutter_linux_$flutter_version-stable.tar.xz" \
+    "$flutter_sum" "$sdk.part.tar.xz" || return 1
+  tar xJf "$sdk.part.tar.xz" -C "$sdk.part" --strip-components=1 || return 1
+  rm -f "$sdk.part.tar.xz"
   mv "$sdk.part" "$sdk"
 }
 
 # The typst command line tool, from GitHub's release page.
 install_typst() {
   typst --version 2>/dev/null | grep -qF "typst $typst_version" && return
-  curl -fsSL --retry 3 "https://github.com/typst/typst/releases/download/v$typst_version/typst-x86_64-unknown-linux-musl.tar.xz" |
-    tar xJ -C /usr/local/bin --strip-components=1 --wildcards '*/typst'
+  file=$(mktemp)
+  download "https://github.com/typst/typst/releases/download/v$typst_version/typst-x86_64-unknown-linux-musl.tar.xz" \
+    "$typst_sum" "$file" || return 1
+  tar xJf "$file" -C /usr/local/bin --strip-components=1 --wildcards '*/typst' || return 1
+  rm -f "$file"
 }
 
 install_flutter & flutter_job=$!

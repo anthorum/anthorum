@@ -1,10 +1,11 @@
 import 'dart:math' as math;
 
+import 'package:flutter/gestures.dart' show kDoubleTapTimeout;
 import 'package:material_ui/material_ui.dart';
 import 'widgets/app_icons.dart';
 import 'widgets/constants.dart';
 
-import 'widgets/date_format.dart';
+import 'date_format.dart';
 
 /// Logseq-style month grid: days carrying journal entries or references are
 /// marked, tapping any day opens (or creates) that day's journal file.
@@ -41,6 +42,7 @@ class MonthCalendar extends StatefulWidget {
 class _MonthCalendarState extends State<MonthCalendar> {
   late DateTime month;
   DateTime? selected;
+  DateTime? _tapped;
 
   static const _weekdays = ['Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa', 'Su'];
   @override
@@ -157,13 +159,22 @@ class _MonthCalendarState extends State<MonthCalendar> {
         if (widget.onDaySelected == null) {
           widget.onOpenDay(day);
         } else {
+          // Two taps open the day. A double-tap detector would hold back every
+          // single tap to wait for the second.
+          final now = DateTime.now();
+          final again =
+              isSelected &&
+              _tapped != null &&
+              now.difference(_tapped!) < kDoubleTapTimeout;
+          _tapped = again ? null : now;
+          if (again) {
+            widget.onOpenDay(day);
+            return;
+          }
           setState(() => selected = day);
           widget.onDaySelected!(day);
         }
       },
-      onDoubleTap: widget.onDaySelected == null
-          ? null
-          : () => widget.onOpenDay(day),
       child: Container(
         alignment: Alignment.center,
         decoration: isSelected || isCurrent
@@ -187,7 +198,16 @@ class _MonthCalendarState extends State<MonthCalendar> {
                       shape: BoxShape.circle,
                     )
                   : null,
-              child: Text('${day.day}'),
+              child: Text(
+                '${day.day}',
+                semanticsLabel: [
+                  '${day.day} ${monthName(day.month)}',
+                  if (isToday) 'today',
+                  if (hasDaily) 'journal',
+                  if (hasRefs) 'mentioned',
+                  if (widget.screenshotDays.contains(iso)) 'screenshots',
+                ].join(', '),
+              ),
             ),
             SizedBox(
               height: 6,

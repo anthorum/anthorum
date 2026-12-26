@@ -286,7 +286,8 @@ Iterable<Claim> _taskFileClaims(VaultIndex index) sync* {
 
 /// Links, accepted mentions, task files, entity slots, citations and
 /// repositories of every note in [index]; [feedback] is the mention ledger
-/// ([loadEnrichFeedback]). [relations], when given, keeps only those
+/// without forgotten answers (`loadEnrichLessons`); a link taken out of the
+/// text is no mention, an ignored offer changes nothing. [relations], when given, keeps only those
 /// relations (the graph reads `links_to`, `cites` and `about`).
 List<Claim> noteClaims(
   VaultIndex index, {
@@ -317,6 +318,7 @@ List<Claim> noteClaims(
     _taskFileClaims(index).forEach(keep);
     final last = <(String, String), EnrichFeedback>{};
     for (final row in feedback) {
+      if (row.signal == enrichIgnored) continue;
       last[(row.note, row.entity)] = row;
     }
     LinkResolver? resolver;

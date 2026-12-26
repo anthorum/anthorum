@@ -43,7 +43,7 @@ Speed: use --fast-dump. Nothing Phone 3, 2026-12-21: a screen read took 2.2 s wi
 (71% of the run, 2.3 presses a minute) and 0.04 s with it. Animations are off and the phone is held
 upright while it runs; both are restored at the end, but not when the run is killed.
 """
-import collections, functools, hashlib, json, math, os, re, subprocess, sys, time
+import atexit, collections, functools, hashlib, json, math, os, re, shlex, subprocess, sys, time
 import xml.etree.ElementTree as ET
 from pathlib import Path
 
@@ -57,6 +57,7 @@ os.environ.update(ANDROID_SERIAL=serial, RUN_DIR=str(out))
 sys.path[:0] = [str(Path(__file__).resolve().parents[2] / "tool/app_audit"), str(Path(__file__).resolve().parent)]
 import crawl  # noqa: E402
 import phone_vault  # noqa: E402
+from extensions import app_extensions  # noqa: E402
 
 DESK = serial == "desktop"
 if DESK:  # the same dump and front-app checks, from the Windows desktop test copy
@@ -151,13 +152,13 @@ LABEL = 60  # a label is cut to this many characters
 
 def link_names(vault):
     """Labels of the web, mail and phone links with a name in the vault's notes, as the app says them:
-    'Name, protected Typst Name'. Links between notes have the same form and are pressed."""
+    'Name, in the note Name'. Links between notes have the same form and are pressed."""
     names = set()
     for note in Path(vault).rglob("*.typ"):
         for name in re.findall(r'#link\("(?:https?|mailto|tel):[^"]*"\)\[((?:\\.|[^\]\\])+)\]',
                                note.read_text(encoding="utf-8", errors="replace")):
             name = re.sub(r"\\(.)", r"\1", name).strip().replace("\n", " ")
-            names.add(f"{name}, protected Typst {name}"[:LABEL].strip())
+            names.add(f"{name}, in the note {name}"[:LABEL].strip())
     return names
 
 
@@ -213,7 +214,7 @@ def identity(root, els):
     of 43 "screens", one per typed text)."""
     overlay = any(e["name"].lower() in OVERLAY for e in els)
     controls = {f"{e['cls']}|{e['name']}" for e in els if not e["inrow"] and e["name"].lower() not in PASSING
-                and "protected typst" not in e["name"].lower()  # a link, a date, a page break in the text
+                and ", in the note" not in e["name"].lower()  # a link, a date, a page break in the text
                 and (overlay or not e["row"]) and " tab # of #" not in e["name"].lower()}
     selected = sorted(e["name"] for e in els if e["sel"] and " tab # of #" in e["name"].lower())
     heading = []
@@ -389,7 +390,7 @@ if os.environ.get("ANTHORUM_SEED_VAULT"):  # a private local test vault, for exa
     if not made_up:
         (out / "PRIVATE").write_text("real notes on these screens: local reviewers only\n", encoding="utf-8")
 LINK_NAMES |= link_names(SEED)
-EXTENSIONS = ["olt", "scan", "news", "family", "research", "web", "books", "highlights", "ai", "dev"]  # extension_settings.dart
+EXTENSIONS = app_extensions()
 PHONE_VAULT = opt("--phone-vault", None)  # night.py --vault: the phone's test vault folder
 
 
@@ -397,13 +398,16 @@ def reset_vault():
     """Reset point: the made-up seed vault again, every extension on, while the app is stopped.
     Without it the text the explorer typed changed Today, so the saved routes stopped matching
     and it relaunched over and over (P30 2026-12-17: 13 of 30 min, relaunches 53%)."""
-    import json as _json, shutil as _shutil, tempfile as _tempfile
+    import json as _json, shlex as _shlex, shutil as _shutil, tempfile as _tempfile
     choices = _json.dumps({"enabled": {e: True for e in EXTENSIONS}, "inferred": 1})
     if DESK:
         vault = Path(opt("--vault", ""))
         if vault.is_dir():
-            _shutil.rmtree(vault, ignore_errors=True)
+            if any(vault.iterdir()) and not any((vault / mark).is_file() for mark in (".test-copy", ".made-up")):
+                sys.exit(f"{vault} is not a test vault (no .test-copy in it): it was not emptied")
+            _shutil.rmtree(vault)
             _shutil.copytree(SEED, vault)
+            (vault / ".test-copy").touch()
             (vault / "_system/settings").mkdir(parents=True, exist_ok=True)
             (vault / "_system/settings/extensions.json").write_text(choices, encoding="utf-8")
         return
@@ -412,12 +416,12 @@ def reset_vault():
     if opt("--phone-seed", None):
         phone_vault.reset(crawl.ADB, PHONE_VAULT, opt("--phone-seed", None))
     else:
-        crawl.adb("shell", f"find {PHONE_VAULT} -mindepth 1 -delete")
+        crawl.adb("shell", f"find {_shlex.quote(PHONE_VAULT)} -mindepth 1 -delete")
         crawl.adb("push", str(SEED) + "/.", PHONE_VAULT + "/")
     with _tempfile.TemporaryDirectory() as tmp:
         f = Path(tmp) / "extensions.json"
         f.write_text(choices)
-        crawl.adb("shell", "mkdir", "-p", f"{PHONE_VAULT}/_system/settings")
+        crawl.adb("shell", "mkdir", "-p", _shlex.quote(f"{PHONE_VAULT}/_system/settings"))
         crawl.adb("push", str(f), f"{PHONE_VAULT}/_system/settings/extensions.json")
 
 
@@ -949,18 +953,27 @@ def scroll():
 
 if not DESK:
     crawl.adb("logcat", "-c")
-scales, rotate = animations(0), auto_rotate()
+rotate = auto_rotate()
+scales = animations(0)
+
+
+@atexit.register
+def put_back():
+    """The phone's own settings, also after an error or Ctrl-C."""
+    if not DESK:
+        animations(scales)
+        upright(rotate)
+
+
 relaunch()
 if PHONE_VAULT and not DESK:
     # The explorer once moved the vault to app storage and then refreshed a folder the app no longer used, for
     # two hours (2026-12-21). An open vault gets its _system/tylog.typ back within seconds.
     for _ in range(20):
-        if "tylog.typ" in crawl.adb("shell", f"ls {PHONE_VAULT}/_system 2>/dev/null"):
+        if "tylog.typ" in crawl.adb("shell", f"ls {shlex.quote(PHONE_VAULT)}/_system 2>/dev/null"):
             break
         time.sleep(1)
     else:
-        animations(scales)
-        upright(rotate)
         sys.exit(f"the app does not have {PHONE_VAULT} open: choose it in More, Vaults, then start again")
 upright()  # after the app is open and the first dump is done, so nothing at the start can undo it
 here, els = look()
@@ -1315,8 +1328,7 @@ while time.time() < deadline:
 if DESK:
     desktop.stop()
 else:
-    animations(scales)
-    upright(rotate)
+    put_back()
     crawl.u2_stop()
 spent = time.time() - timing["started"]
 timing_line = (f"Where the time went this run: {spent / 60:.0f} min, {timing['presses']} presses "

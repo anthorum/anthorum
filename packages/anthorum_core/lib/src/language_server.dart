@@ -5,7 +5,6 @@ import 'dart:io';
 import '../safe_file_name.dart';
 import 'daily_note.dart';
 import 'heal_detect.dart';
-import 'heal_format.dart';
 import 'heal_record.dart';
 import 'helper_name.dart';
 import 'models.dart';
@@ -44,7 +43,13 @@ class AnthorumLanguageServer {
   Directory? _root;
   final _sources = <String, String>{}; // vault-relative path -> text
   final _notes = <String, NoteRef>{};
+
+  /// Time and size of each file at the last look, so a look reads only changes.
+  final _stamps = <String, (DateTime, int)>{};
   final _open = <String>{};
+
+  /// Whether the editor can tell about files changed outside it.
+  var _canWatch = false;
   LinkResolver? _resolver;
   final _links = <String, List<_Link>>{};
 
@@ -81,6 +86,26 @@ class AnthorumLanguageServer {
         'anthorum.heal',
       ],
     },
+    'workspace': {
+      'fileOperations': {
+        'didCreate': _noteFiles,
+        'didRename': _noteFiles,
+        'didDelete': _noteFiles,
+      },
+    },
+  };
+
+  static const _noteFiles = {
+    'filters': [
+      {
+        'scheme': 'file',
+        'pattern': {'glob': '**/*.typ', 'matches': 'file'},
+      },
+      {
+        'scheme': 'file',
+        'pattern': {'glob': '**', 'matches': 'folder'},
+      },
+    ],
   };
 
   /// Handles one request or notification; returns the result for requests.
@@ -107,11 +132,44 @@ class AnthorumLanguageServer {
         _update(path, (changes.last as Map)['text'] as String);
         _publish(path);
         await _engineOpen(path);
-      case 'textDocument/didSave':
-        // A rename or a new note elsewhere can heal links: re-check open notes.
-        for (final path in _open) {
-          _publish(path);
+      case 'initialized':
+        if (_canWatch) {
+          requestClient?.call('client/registerCapability', {
+            'registrations': [
+              {
+                'id': 'anthorum-notes',
+                'method': 'workspace/didChangeWatchedFiles',
+                'registerOptions': {
+                  'watchers': [
+                    {'globPattern': '**/*.typ'},
+                  ],
+                },
+              },
+            ],
+          });
         }
+      case 'textDocument/didSave':
+        // An editor that can't watch files: a save is the moment to look.
+        if (!_canWatch) await _readFiles();
+        // A rename or a new note elsewhere can heal links: re-check open notes.
+        _publishOpen();
+      case 'workspace/didChangeWatchedFiles':
+        await _filesChanged([
+          for (final change in (params['changes'] as List).cast<Map>())
+            change['uri'] as String,
+        ]);
+      case 'workspace/didCreateFiles' || 'workspace/didDeleteFiles':
+        await _filesChanged([
+          for (final file in (params['files'] as List).cast<Map>())
+            file['uri'] as String,
+        ]);
+      case 'workspace/didRenameFiles':
+        await _filesChanged([
+          for (final file in (params['files'] as List).cast<Map>()) ...[
+            file['oldUri'] as String,
+            file['newUri'] as String,
+          ],
+        ]);
       case 'textDocument/didClose':
         final path = _pathOf((params['textDocument'] as Map)['uri'] as String);
         if (path == null) return null;
@@ -119,8 +177,7 @@ class AnthorumLanguageServer {
         _checks.remove(path)?.cancel();
         _typst.remove(path);
         await _engineRequest({'op': 'close', 'path': _absolute(path)});
-        final file = File('${_root!.path}/$path');
-        if (file.existsSync()) _update(path, file.readAsStringSync());
+        await _reread(path);
         notify('textDocument/publishDiagnostics', {
           'uri': _uriOf(path),
           'diagnostics': <Object?>[],
@@ -165,7 +222,22 @@ class AnthorumLanguageServer {
     _root = Directory(
       found.length > 1 ? found.replaceFirst(RegExp(r'[\\/]+$'), '') : found,
     );
-    final files = <String, File>{};
+    final workspace = switch (params['capabilities']) {
+      {'workspace': final Map workspace} => workspace,
+      _ => const {},
+    };
+    _canWatch = switch (workspace['didChangeWatchedFiles']) {
+      {'dynamicRegistration': true} => true,
+      _ => false,
+    };
+    await _readFiles();
+    _engine = await _startEngine(_root!.path);
+  }
+
+  /// Reads every note of the vault that is not open in the editor, and
+  /// forgets those that are gone.
+  Future<void> _readFiles() async {
+    final files = <String>{};
     await for (final entity in _root!.list(
       recursive: true,
       followLinks: false,
@@ -173,17 +245,48 @@ class AnthorumLanguageServer {
       if (entity is! File || !entity.path.endsWith('.typ')) continue;
       final path = _relative(entity.path);
       if (path == null || _skipped(path)) continue;
-      files[path] = entity;
+      files.add(path);
     }
     // Sorted, so answers come in the same order on every machine.
-    for (final path in files.keys.toList()..sort()) {
-      try {
-        _update(path, await files[path]!.readAsString());
-      } on FileSystemException {
-        continue;
-      }
+    for (final path in {...files, ..._sources.keys}.toList()..sort()) {
+      if (_open.contains(path)) continue;
+      final stat = await File(_absolute(path)).stat();
+      final stamp = (stat.modified, stat.size);
+      if (_stamps[path] == stamp) continue;
+      await _reread(path);
+      _stamps[path] = stamp;
     }
-    _engine = await _startEngine(_root!.path);
+  }
+
+  /// Files or folders the editor, or a program beside it, made, changed,
+  /// moved or removed. A note open in the editor keeps the editor's text.
+  Future<void> _filesChanged(List<String> uris) async {
+    for (final uri in uris) {
+      final path = _pathOf(uri);
+      if (path == null || _skipped(path)) continue;
+      if (!path.endsWith('.typ')) {
+        // A folder: its notes are not named one by one.
+        await _readFiles();
+        break;
+      }
+      if (!_open.contains(path)) await _reread(path);
+    }
+    _publishOpen();
+  }
+
+  /// Takes the text of [path] from disk; a file that is gone is forgotten.
+  Future<void> _reread(String path) async {
+    final file = File(_absolute(path));
+    try {
+      final source = await file.readAsString();
+      if (source != _sources[path]) _update(path, source);
+    } on FileSystemException {
+      if (await file.exists()) return;
+      _sources.remove(path);
+      _notes.remove(path);
+      _links.remove(path);
+      _resolver = null;
+    }
   }
 
   /// Stops the engine.
@@ -307,10 +410,7 @@ class AnthorumLanguageServer {
     final stamp =
         '${now.year}${two(now.month)}${two(now.day)}-'
         '${two(now.hour)}${two(now.minute)}${two(now.second)}';
-    final slug = title
-        .toLowerCase()
-        .replaceAll(RegExp(r'[^a-z0-9]+'), '-')
-        .replaceAll(RegExp(r'^-|-$'), '');
+    final slug = slugify(title);
     final id = reserveNoteId(slug.isEmpty ? stamp : '$stamp-$slug', {
       for (final note in _notes.values) note.id,
     });
@@ -822,6 +922,12 @@ class AnthorumLanguageServer {
 
   // ---- diagnostics --------------------------------------------------------
 
+  void _publishOpen() {
+    for (final path in _open) {
+      _publish(path);
+    }
+  }
+
   void _publish(String path) {
     final source = _sources[path];
     if (source == null) return;
@@ -952,7 +1058,7 @@ final _refTarget = RegExp(
 List<_Link> _refLinks(String source) => [
   for (final call in locateTypstCalls(source, names: const {'tylog.ref-note'}))
     if (_refTarget.firstMatch(call.source) case final match?)
-      if (_unescape(match[1]!) case final target
+      if (unescapeTypstString(match[1]!) case final target
           when target.isNotEmpty && target != '{self}')
         _Link(
           target,
@@ -963,18 +1069,15 @@ List<_Link> _refLinks(String source) => [
         ),
 ];
 
-String _unescape(String value) =>
-    value.replaceAllMapped(RegExp(r'\\(.)'), (m) => m[1]!);
-
 /// Whether [offset] sits in a raw block, inline raw or a comment, judged
 /// line by line: good enough for the outline, which only needs to skip
 /// `= headings` shown inside code samples.
 bool _inRawOrComment(String source, int offset) {
-  var fences = 0;
+  var fence = 0;
   for (final line in source.substring(0, offset).split('\n')) {
-    if (line.trimLeft().startsWith('```')) fences++;
+    fence = rawFenceAfter(line, fence);
   }
-  return fences.isOdd;
+  return fence > 0;
 }
 
 int _lineOf(String source, int offset) =>

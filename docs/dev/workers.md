@@ -10,7 +10,7 @@ One command does all of it, on the Mac: `python3 tool/worker.py`.
 
 ## From a cloud thread
 
-Cloud threads can't reach the Mac's programs. Start a Remote Control session on the TypstSeq folder (or give the running one a next step) and send only this:
+Cloud threads can't reach the Mac's programs. Start a Remote Control session on the repository folder (or give the running one a next step) and send only this:
 
 > In a clean work tree of origin/main, run these lines in one step. Don't do the tasks yourself, don't open a pull request, and send back only what they print:
 > `python3 tool/worker.py ID --branch <the Mac session's own branch> --title "..." --check "<command that proves it>"; python3 tool/worker.py "a question"`
@@ -55,6 +55,8 @@ What reminds you: on the Mac `tool/thread_size.py` says it once per 50,000 token
 ## Checking
 
 The script runs `--check` itself, gives the worker one more try with the error, and pushes only when it passes. You still read the diff (`git diff origin/main...`), because a check proves only what it tests. CI runs as always.
+
+`NOT PUSHED` in the answer: the script found something in the change that may be private (a key, a name or folder of this computer, words of a private decision, a picture, a very large file) and names the place. Read the change on the local branch it names, then push that branch by hand or repair it. A worker cannot push by itself.
 
 ## At a limit
 

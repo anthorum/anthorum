@@ -1,10 +1,10 @@
-import 'dart:io' show File, Platform;
+import 'dart:io' show File;
 import 'dart:math' as math;
 import 'dart:typed_data';
 
 import 'package:anthorum_core/anthorum_core.dart';
 import 'package:desktop_drop/desktop_drop.dart';
-import 'package:flutter/foundation.dart' show defaultTargetPlatform;
+import 'package:flutter/services.dart' show MissingPluginException;
 import 'package:material_ui/material_ui.dart';
 import 'package:pasteboard/pasteboard.dart';
 
@@ -13,6 +13,7 @@ import 'ds/app_sheet.dart';
 import 'snack.dart';
 import 'whiteboard_colors.dart';
 import 'whiteboard_selection.dart';
+import '../desktop.dart';
 
 /// Reference pictures on a board, as in PureRef: many added at once and laid
 /// tidy, and per picture grey, flip and crop. All three are kept on the card
@@ -239,36 +240,28 @@ class BoardPictureSource {
 
   static BoardPictureSource current = const BoardPictureSource();
 
-  // In a widget test the plugin never answers, so the clipboard is empty
-  // there unless the test puts its own source in.
-  static final _test = Platform.environment.containsKey('FLUTTER_TEST');
-  static Future<Uint8List?> _clipboardImage() async =>
-      _test ? null : await Pasteboard.image;
-  static Future<List<String>> _clipboardFiles() async =>
-      _test ? const [] : await Pasteboard.files();
+  static Future<Uint8List?> _clipboardImage() => Pasteboard.image;
+  static Future<List<String>> _clipboardFiles() => Pasteboard.files();
 
   static Widget _dropTarget(
     Widget child,
     void Function(List<DroppedFile> files, Offset at) onDrop,
-  ) => switch (defaultTargetPlatform) {
-    TargetPlatform.macOS ||
-    TargetPlatform.windows ||
-    TargetPlatform.linux => DropTarget(
-      onDragDone: (drop) => onDrop([
-        for (final file in drop.files)
-          (name: file.name, read: file.readAsBytes),
-      ], drop.localPosition),
-      child: child,
-    ),
-    _ => child,
-  };
+  ) => isDesktopTarget()
+      ? DropTarget(
+          onDragDone: (drop) => onDrop([
+            for (final file in drop.files)
+              (name: file.name, read: file.readAsBytes),
+          ], drop.localPosition),
+          child: child,
+        )
+      : child;
 }
 
 /// The pictures on the clipboard, and how many of its files could not be
 /// read: copied picture files, else a copied picture. With [text] (the
 /// clipboard's plain text) that says something, a copied picture is left for
 /// the text: a spreadsheet or an editor offers a picture of the copied text
-/// too. Empty when it holds neither, or cannot be read.
+/// too. Empty when it holds neither; throws when it cannot be read.
 Future<(List<PictureFile>, int)> clipboardPictures({String? text}) async {
   final source = BoardPictureSource.current;
   try {
@@ -295,8 +288,8 @@ Future<(List<PictureFile>, int)> clipboardPictures({String? text}) async {
       ],
       0,
     );
-  } catch (_) {
-    // No clipboard on this platform.
+  } on MissingPluginException {
+    // No picture clipboard on this platform.
     return (const <PictureFile>[], 0);
   }
 }
@@ -310,13 +303,18 @@ Future<bool> pasteBoardPictures(
   Future<void> Function(List<PictureFile> files) add, {
   String? text,
 }) async {
-  final (pictures, failed) = await clipboardPictures(text: text);
-  if (context.mounted) showUnreadPictures(context, failed);
-  if (pictures.isEmpty) return failed > 0;
+  final messenger = ScaffoldMessenger.of(context);
+  var read = false;
   try {
+    final (pictures, failed) = await clipboardPictures(text: text);
+    read = true;
+    if (context.mounted) showUnreadPictures(context, failed);
+    if (pictures.isEmpty) return failed > 0;
     await add(pictures);
-  } catch (e) {
-    if (context.mounted) showSnack(context, 'Could not paste picture: $e');
+  } catch (error, stack) {
+    showError(messenger, 'paste the picture', error, stack: stack);
+    // The text beside it can still be pasted.
+    return read || text == null || text.trim().isEmpty;
   }
   return true;
 }
@@ -328,6 +326,7 @@ Future<void> dropBoardPictures(
   List<DroppedFile> files,
   Future<void> Function(List<PictureFile> files) add,
 ) async {
+  final messenger = ScaffoldMessenger.of(context);
   try {
     final named = [
       for (final file in files)
@@ -341,8 +340,8 @@ Future<void> dropBoardPictures(
       showSnack(context, 'Only pictures can be dropped on a board.');
     }
     if (pictures.isNotEmpty) await add(pictures);
-  } catch (e) {
-    if (context.mounted) showSnack(context, 'Could not add pictures: $e');
+  } catch (error, stack) {
+    showError(messenger, 'add the pictures', error, stack: stack);
   }
 }
 

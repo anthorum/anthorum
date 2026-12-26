@@ -19,6 +19,8 @@ class AnthorumLog {
   bool add(const char *name, double value, unsigned char decimals = 2) { return _body.add(name, value, decimals); }
   bool add(const char *name, long value) { return _body.add(name, value); }
   bool add(const char *name, int value) { return _body.add(name, (long)value); }
+  bool add(const char *name, unsigned long value) { return _body.add(name, value); }  // millis()
+  bool add(const char *name, unsigned int value) { return _body.add(name, (unsigned long)value); }
 
   // Sends the values added since the last send and forgets them, whether
   // it worked or not. Needs Wi-Fi to be connected. True when the worker

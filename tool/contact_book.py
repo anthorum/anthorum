@@ -2,7 +2,7 @@
 """A contact book from the introductions in a Telegram group: one person page per member who introduced themselves.
 
     python3 tool/contact_book.py import EXPORT VAULT [--limit N] [--dry-run]
-    python3 tool/contact_book.py pdf VAULT [--title TITLE]
+    python3 tool/contact_book.py pdf VAULT [--title TITLE] [--not-asked]
     python3 tool/contact_book.py tags VAULT
     python3 tool/contact_book.py remove VAULT TELEGRAM_ID
 
@@ -28,6 +28,7 @@ from collections import Counter
 from pathlib import Path
 from urllib.request import Request, urlopen
 
+import vault_files
 from typst_text import breaks as _breaks, mark as _mark, string as _string, strings as _list
 
 URL = os.environ.get("CONTACT_BOOK_URL", "http://127.0.0.1:11434")
@@ -278,9 +279,7 @@ def prepare(vault):
 
 
 def _write(path, data):
-    temporary = path.with_suffix(".tmp")
-    temporary.write_text(json.dumps(data, ensure_ascii=False, indent=1) + "\n", "utf-8")
-    temporary.replace(path)
+    vault_files.write_json(path, data, indent=1)
 
 
 def pages(vault):
@@ -324,8 +323,8 @@ def add_tags(vault):
         old = strings.findall(line.group(1))
         tags = list(dict.fromkeys(old + words))
         if tags != old:
-            file.write_text(source[:line.start()] + f"  tags: ({''.join(tag + ', ' for tag in tags)}),"
-                            + source[line.end():], "utf-8")
+            vault_files.write_text(file, source[:line.start()] + f"  tags: ({''.join(tag + ', ' for tag in tags)}),"
+                                   + source[line.end():])
             changed += 1
     return changed
 
@@ -364,8 +363,8 @@ def run(export, vault, *, ask=None, limit=None, dry_run=False, log=print):
                 member, [m for m in member if m["id"] in entry["intro"]] or member[:1], folder)
             if photo and "  properties: (" in source:
                 picture = entry["photo"] = save_photo(vault, photo)
-                written[uid].write_text(source.replace(
-                    "  properties: (", f'  properties: ("pictures": {_string(picture)}, ', 1), "utf-8")
+                vault_files.write_text(written[uid], source.replace(
+                    "  properties: (", f'  properties: ("pictures": {_string(picture)}, ', 1))
                 counts["photos"] += 1
             continue
         found = candidates(member)
@@ -388,7 +387,7 @@ def run(export, vault, *, ask=None, limit=None, dry_run=False, log=print):
             photo = photo_of(member, person["intro"], folder)
             aliases = [display] if display and display != person["name"] else []
             picture = photo and save_photo(vault, photo)
-            _file(vault, person["name"]).write_text(page(uid, person, data["id"], aliases, picture), "utf-8")
+            vault_files.write_text(_file(vault, person["name"]), page(uid, person, data["id"], aliases, picture))
             people[uid] = {"status": "added", "intro": [m["id"] for m in person["intro"]],
                            **({"photo": picture} if picture else {})}
             counts["added"] += 1
@@ -429,13 +428,16 @@ def _header(source, key):
     return values if match and match.group(1).startswith("(") else (values or [""])[0]
 
 
-def people_of(vault):
-    """What the PDF shows of each page. Somebody who said no to being published is left out."""
-    people = []
+def people_of(vault, not_asked=False):
+    """What the PDF shows of each page: only people who said yes to it. `not_asked` adds those nobody asked yet;
+    a no, and any answer this script does not know, stays out either way."""
+    people, wanted = [], ("yes", "not asked") if not_asked else ("yes",)
     for uid, file in pages(vault).items():
         source = file.read_text("utf-8")
         body = re.search(r"\n== In their own words\n(.*?)\n#link\([^\n]*\)\[Open in Telegram\]", source, re.S)
-        if not body or _header(source, "publish") == "no":
+        said = _header(source, "publish")  # a list when the app saved the field as one
+        said = said if isinstance(said, list) else [said]
+        if not body or not said or not all(answer in wanted for answer in said):
             continue
         name = re.sub(r"\\(.)", r"\1", re.search(r'^  title: "((?:[^"\\]|\\.)*)"', source, re.M).group(1))
         photo = _header(source, "pictures").split(",")[0].strip() if _header(source, "pictures") else ""
@@ -479,9 +481,12 @@ BOOK = r"""#set document(title: TITLE)
 """
 
 
-def book(vault, title):
+def book(vault, title, not_asked=False):
     """The contact book as one Typst source: contents, people by area, keyword index."""
-    people = people_of(vault)
+    people = people_of(vault, not_asked)
+    if not people:
+        raise SystemExit("Nobody's page says publish: \"yes\", so there is nobody to show. --not-asked adds the people "
+                         "nobody asked yet, for a copy you keep to yourself.")
     colors = dict(zip(AREAS, ["#7a4fb5", "#2f6f9f", "#a8453a", "#b5762a", "#3d8a5f", "#8c3f6d", "#c0563f", "#4b6a8a", "#9a5b8f",
                               "#7d6a3a", "#444a55", "#b0563f", "#2d7d7d", "#5f7f2f", "#4f63b0", "#b04a6f", "#6b6b6b"]))
     areas = sorted({a for p in people for a in p["area"]}, key=lambda a: (a == "другое", AREAS.index(a)))
@@ -525,14 +530,15 @@ def book(vault, title):
     return "\n".join(out) + "\n"
 
 
-def pdf(vault, title=None):
+def pdf(vault, title=None, not_asked=False):
     """Writes outputs/<title>.pdf in the vault with the `typst` command and returns its path."""
     vault = Path(vault).expanduser()
     title = title or vault.name
     source = vault / "_system/contact-book/book.typ"
     target = vault / "outputs" / (re.sub(r'[<>:"/\\|?*]', "_", title) + ".pdf")
+    text = book(vault, title, not_asked)
     target.parent.mkdir(exist_ok=True)
-    source.write_text(book(vault, title), "utf-8")
+    vault_files.write_text(source, text)
     try:
         subprocess.run(["typst", "compile", "--root", str(vault), str(source), str(target)], check=True)
     finally:
@@ -551,6 +557,8 @@ def main():
     three = commands.add_parser("pdf")
     three.add_argument("vault")
     three.add_argument("--title")
+    three.add_argument("--not-asked", action="store_true",
+                       help="also people who were not asked yet: for yourself, not to share")
     four = commands.add_parser("tags")
     four.add_argument("vault")
     two = commands.add_parser("remove")
@@ -561,7 +569,7 @@ def main():
         counts = run(args.export, args.vault, limit=args.limit, dry_run=args.dry_run)
         sys.exit(1 if counts.get("failed") else 0)
     if args.command == "pdf":
-        print(pdf(args.vault, args.title))
+        print(pdf(args.vault, args.title, args.not_asked))
         return
     if args.command == "tags":
         print(f"{add_tags(args.vault)} pages got tags")

@@ -1,7 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:intl/intl.dart';
 import '../constants.dart';
-import '../audio_processing_settings.dart';
+import '../ai_processing_settings.dart';
 import '../screenshots_settings.dart';
 import '../settings_sheet.dart';
 import 'agent_writes_switch.dart';
@@ -93,6 +93,7 @@ class _AiPageState extends State<AiPage> {
         title: const Text('Screenshots'),
         subtitle: const Text('OCR model, schedule, and folder'),
         trailing: const Icon(Icons.chevron_right),
+        enabled: settings.readScreenshotsStatus != null,
         onTap: settings.readScreenshotsStatus == null
             ? null
             : () => Navigator.push<void>(
@@ -124,6 +125,7 @@ class _AiPageState extends State<AiPage> {
     title: Text(title),
     subtitle: Text(subtitle),
     trailing: const Icon(Icons.chevron_right),
+    enabled: settings.audioPolicyRead != null,
     onTap: settings.audioPolicyRead == null
         ? null
         : () => Navigator.push<void>(
@@ -148,7 +150,7 @@ Widget aiSectionPage(
         storage: settings.storage!,
         sharedPath: processingSettingsPath,
       ),
-    AudioProcessingSettings(
+    AiProcessingSettings(
       section: section,
       read: settings.audioPolicyRead!,
       write: settings.audioPolicyWrite!,
@@ -176,7 +178,7 @@ Widget screenshotsPage(SettingsSheet settings) => SettingsPage(
   title: 'Screenshots',
   children: [
     if (settings.audioPolicyRead != null)
-      AudioProcessingSettings(
+      AiProcessingSettings(
         section: AiSettingsSection.screenshots,
         read: settings.audioPolicyRead!,
         write: settings.audioPolicyWrite!,

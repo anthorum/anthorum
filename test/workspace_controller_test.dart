@@ -23,8 +23,6 @@ import 'package:anthorum/p2p/vault_dav_server.dart';
 import 'package:anthorum/vault_registry.dart';
 import 'package:anthorum/vault_storage.dart';
 import 'package:anthorum/workspace_controller.dart';
-import 'package:anthorum/connectors/connector.dart';
-import 'package:anthorum/models.dart';
 import 'package:anthorum/kind_registry.dart';
 import 'package:anthorum/widgets/constants.dart';
 import 'package:anthorum/vault.dart' show Vault, emptyDailyTemplate;
@@ -48,47 +46,6 @@ const _labUrl = 'https://example.org/lab.ics';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
-  test('external refresh updates resolver and removes stale aliases', () {
-    final controller = WorkspaceController(
-      taskScheduler: TaskScheduler(),
-      reconcileTasks: (_) async {},
-    );
-    addTearDown(controller.dispose);
-    controller.index = VaultIndex(notesByPath: {}, backlinksByTarget: {});
-    controller.setExternalEntities([
-      const ExternalEntity(
-        id: 'olt:place:1',
-        kind: 'place',
-        title: 'Room',
-        aliases: ['olt:place:R'],
-      ),
-    ]);
-    expect(controller.linkResolver!.resolve('olt:place:R').path, 'olt:place:1');
-    controller.setExternalEntities([]);
-    expect(
-      controller.linkResolver!.resolve('olt:place:R').status,
-      LinkResolutionStatus.unresolved,
-    );
-  });
-
-  test('merged index is reused until external entities change', () {
-    final controller = WorkspaceController(
-      taskScheduler: TaskScheduler(),
-      reconcileTasks: (_) async {},
-    );
-    addTearDown(controller.dispose);
-    controller.index = VaultIndex(notesByPath: {}, backlinksByTarget: {});
-    controller.setExternalEntities([
-      const ExternalEntity(id: 'olt:place:1', kind: 'place', title: 'Room'),
-    ]);
-    final first = controller.entityIndex;
-    expect(identical(first, controller.entityIndex), isTrue);
-    controller.setExternalEntities([
-      const ExternalEntity(id: 'olt:place:2', kind: 'place', title: 'Other'),
-    ]);
-    expect(identical(first, controller.entityIndex), isFalse);
-  });
-
   test('GitHub paths isolate vaults and repository refs', () async {
     final root = await Directory.systemTemp.createTemp('mount-paths');
     addTearDown(() => deleteTempDir(root));
@@ -2624,7 +2581,7 @@ void main() {
         final args = (call.arguments as Map).cast<String, Object?>();
         final path = args['path'] as String? ?? '';
         switch (call.method) {
-          case 'exists':
+          case 'exists' || 'existsNow':
             return backing.exists(path);
           case 'createDirectory':
             await backing.createDirectory(path);
@@ -5241,6 +5198,38 @@ void main() {
       friendlySyncError(const HttpException('PROPFIND 401'), peer: true),
       'The other device does not share this vault yet. Accept it there.',
     );
+    // The digits of a status code in a path or an id are no status code.
+    for (final digits in ['401', '404', '507']) {
+      final said = friendlySyncError(
+        StateError('Could not write notes/room-$digits.typ'),
+      );
+      expect(
+        said,
+        'Sync stopped before completion: '
+        'Could not write notes/room-$digits.typ',
+      );
+    }
+    expect(
+      friendlySyncError(WebDavStatusException('PUT notes/a.typ 507', 507)),
+      'Nextcloud is out of storage space.',
+    );
+    // A paired device is no server: its errors never name Nextcloud.
+    for (final error in <Object>[
+      const SocketException('offline'),
+      TimeoutException('late'),
+      const HandshakeException('bad'),
+      WebDavStatusException('PUT 503', 503),
+      const HttpException('PROPFIND 401'),
+      const HttpException('PROPFIND 404'),
+      const HttpException('PROPFIND invalid file metadata: size'),
+      const HttpException('PUT 507'),
+    ]) {
+      expect(
+        friendlySyncError(error, peer: true),
+        isNot(contains('Nextcloud')),
+        reason: '$error',
+      );
+    }
     // resolveConflict's etag-mismatch guard throws a StateError whose own
     // message tells the user what to do; friendlySyncError must not swallow
     // that into a generic message, since the fallback path is the only thing
@@ -6477,6 +6466,8 @@ class _ResolveHeaders implements HttpHeaders {
 }
 
 class _ResolveRequest implements HttpClientRequest {
+  @override
+  Future<void> addStream(Stream<List<int>> stream) => stream.drain<void>();
   _ResolveRequest(this.url, this.method, this.remoteBody);
   final String? remoteBody;
   @override

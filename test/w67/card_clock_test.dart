@@ -97,7 +97,8 @@ void main() {
   testWidgets('a card with a picture and a running clock keeps room for its text', (
     tester,
   ) async {
-    tester.view.physicalSize = const Size(360, 800);
+    // Room for all the columns: a card is as wide as on a phone.
+    tester.view.physicalSize = const Size(1200, 800);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);

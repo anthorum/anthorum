@@ -360,13 +360,13 @@ void main() {
     }
 
     await selectAll(tester, state);
-    await choose(tester, 'distribute', 'by-name');
+    await choose(tester, 'tidy-menu', 'by-name');
     expect(inReadingOrder(), ['alder.png', 'Birch.png', 'cedar.png']);
     expectApart(board().cards);
     // The file keeps its own order of cards: only the places change.
     expect(board().cards.first.id, '1700000000000003');
 
-    await choose(tester, 'distribute', 'by-added');
+    await choose(tester, 'tidy-menu', 'by-added');
     expect(inReadingOrder(), ['Birch.png', 'alder.png', 'cedar.png']);
     expectApart(board().cards);
 

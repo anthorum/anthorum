@@ -5,7 +5,8 @@ import 'package:flutter/services.dart' show Clipboard, ClipboardData;
 import 'package:anthorum_audio/anthorum_audio.dart' show formatTimestamp;
 
 import '../audio/audio_note_doc.dart';
-import '../audio/processing_policy.dart' show kLanguageNames;
+import '../audio/processing_policy.dart'
+    show kLanguageNames, kTranslatedLanguages;
 import 'constants.dart';
 import 'snack.dart';
 import 'ds/app_sheet.dart';
@@ -50,9 +51,8 @@ class AudioLanguageBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final shown = {
-      'ru',
-      'en',
-      'pt',
+      // The chosen languages; a view without a choice offers all of them.
+      if (selected.isEmpty) ...kTranslatedLanguages,
       ...selected,
       ...translated,
       ...translating.keys,
@@ -117,10 +117,30 @@ class AudioLanguageBar extends StatelessWidget {
                 materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
                 showCheckmark: false,
               )
+            else if (requestable.contains(l) && l != sourceLanguage)
+              ActionChip(
+                tooltip: translating[l] == 'failed'
+                    ? 'Retry ${l.toUpperCase()}'
+                    : 'Translate to ${l.toUpperCase()}',
+                label: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  spacing: kSpace4,
+                  children: [
+                    Text(l.toUpperCase()),
+                    Icon(
+                      requestMissing && translating[l] != 'failed'
+                          ? Icons.translate
+                          : Icons.refresh,
+                      size: kIconSmall,
+                    ),
+                  ],
+                ),
+                onPressed: () => onRequest(l),
+                visualDensity: VisualDensity.compact,
+                materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+              )
             else if (l != sourceLanguage)
               Chip(
-                // A removed delete action must not linger in its exit animation.
-                key: ValueKey((l, requestable.contains(l))),
                 avatar:
                     translating[l] == 'queued' || translating[l] == 'processing'
                     ? const SizedBox(
@@ -130,18 +150,6 @@ class AudioLanguageBar extends StatelessWidget {
                       )
                     : null,
                 label: Text(l.toUpperCase()),
-                onDeleted: requestable.contains(l) ? () => onRequest(l) : null,
-                deleteButtonTooltipMessage: !requestable.contains(l)
-                    ? null
-                    : translating[l] == 'failed'
-                    ? 'Retry ${l.toUpperCase()}'
-                    : 'Translate to ${l.toUpperCase()}',
-                deleteIcon: Icon(
-                  requestMissing && translating[l] != 'failed'
-                      ? Icons.translate
-                      : Icons.refresh,
-                  size: kIconSmall,
-                ),
                 visualDensity: VisualDensity.compact,
                 materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
               ),

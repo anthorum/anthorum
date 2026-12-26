@@ -3,13 +3,14 @@ import 'dart:io';
 
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
+import 'package:anthorum/widgets/task_fields.dart' show taskWord;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:anthorum/rich_editor.dart';
 import 'package:anthorum/vault.dart';
 import 'package:anthorum/workspace_controller.dart';
 import 'package:anthorum/task_scheduler.dart' show TaskScheduler;
 import 'package:anthorum/task_scheduler.dart' show validateTaskRecurrences;
-import 'package:anthorum/widgets/date_format.dart';
+import 'package:anthorum/date_format.dart';
 import 'package:anthorum_core/anthorum_core.dart';
 
 void main() {
@@ -173,7 +174,7 @@ void main() {
       await tester.pump();
       await tester.sendKeyEvent(LogicalKeyboardKey.enter);
       await tester.pump();
-      expect(find.text('daily'), findsOneWidget);
+      expect(find.text('Daily'), findsOneWidget);
       if (leave == 'caret') {
         c.selection = TextSelection.collapsed(offset: c.text.length);
       } else {
@@ -184,7 +185,7 @@ void main() {
         );
       }
       await tester.pump();
-      expect(find.text('daily'), findsNothing);
+      expect(find.text('Daily'), findsNothing);
       expect(c.document.toSource(), isNot(contains('recurrence:')));
       check(c);
       await tester.pumpWidget(const SizedBox.shrink());
@@ -209,8 +210,8 @@ void main() {
       await tester.pump();
       await tester.sendKeyEvent(LogicalKeyboardKey.enter);
       await tester.pump();
-      expect(find.text('none'), findsOneWidget);
-      await tester.tap(find.text('none'));
+      expect(find.text('None'), findsOneWidget);
+      await tester.tap(find.text('None'));
       await tester.pump();
       final out = c.document.toSource();
       final key = field == 'repeat' ? 'recurrence' : field;
@@ -773,7 +774,7 @@ void main() {
       if (command == 'priority') {
         await tester.tap(find.byKey(const Key('autocomplete-task-c')));
       } else if (command == 'repeat') {
-        await tester.tap(find.text('daily'));
+        await tester.tap(find.text('Daily'));
       } else {
         expect(find.byKey(const Key('task-date-input')), findsOneWidget);
         await tester.enterText(
@@ -977,7 +978,7 @@ void main() {
           ),
         );
       } else if (command == 'repeat') {
-        await tester.tap(find.text('weekly'));
+        await tester.tap(find.text('Weekly'));
         await tester.pump();
         expect(
           c.document.toSource(),
@@ -1049,7 +1050,7 @@ void main() {
       await tester.pump();
       await tester.sendKeyEvent(LogicalKeyboardKey.enter);
       await tester.pump();
-      await tester.tap(find.text(repeat));
+      await tester.tap(find.text(taskWord(repeat)));
       await tester.pump();
       expect(
         c.document.toSource(),
@@ -1107,9 +1108,9 @@ void main() {
     );
     await tester.pumpAndSettle();
     for (final status in ['todo', 'doing', 'done', 'cancelled']) {
-      expect(find.text(status), findsOneWidget);
+      expect(find.text(boardColumnLabel(status)), findsOneWidget);
     }
-    await tester.tap(find.text('doing'));
+    await tester.tap(find.text(boardColumnLabel('doing')));
     await tester.pump();
     expect(taskField(c.document.toSource(), 'status'), 'doing');
     check(c);

@@ -9,7 +9,6 @@ import '../battery_mode.dart';
 import '../workspace_controller.dart';
 import '../github/github_auth.dart' show githubToken;
 import '../ai/ai_settings.dart';
-import '../nextcloud_sync.dart';
 import '../audio/processing_policy.dart';
 import 'constants.dart';
 import 'ds/app_search_field.dart';
@@ -28,8 +27,6 @@ class SettingsSheet extends StatefulWidget {
     required this.vaultPath,
     this.storage,
     this.workspace,
-    required this.cloud,
-    required this.syncing,
     required this.syncStatusSubtitle,
     required this.onNextcloud,
     this.onDevices,
@@ -116,8 +113,6 @@ class SettingsSheet extends StatefulWidget {
   final String vaultPath;
   final VaultStorage? storage;
   final WorkspaceController? workspace;
-  final NextcloudConfig? cloud;
-  final bool syncing;
   final String syncStatusSubtitle;
   final VoidCallback onNextcloud;
 
@@ -177,6 +172,11 @@ class SettingsSheet extends StatefulWidget {
 }
 
 class _SettingsSheetState extends State<SettingsSheet> {
+  /// Read once, and again after a page that can sign in or out was open.
+  late Future<bool> _signedIn = _readSignedIn();
+
+  Future<bool> _readSignedIn() async => await githubToken() != null;
+
   String? _paperOverride;
   ThemeMode? _themeOverride;
   String _query = '';
@@ -256,7 +256,7 @@ class _SettingsSheetState extends State<SettingsSheet> {
                       entry.title == 'Extensions' &&
                           (_query.trim().isEmpty || entry.path == entry.title)
                       ? FutureBuilder<bool>(
-                          future: githubToken().then((token) => token != null),
+                          future: _signedIn,
                           builder: (context, snapshot) => Text(
                             _extensionsSummary(snapshot.data ?? false),
                             maxLines: 1,
@@ -286,7 +286,7 @@ class _SettingsSheetState extends State<SettingsSheet> {
       '${_themeLabel(_themeOverride ?? widget.themeMode)} · ${_paperLabel(_paperOverride ?? widget.pdfPaper)}',
     'Calendars' => _calendarSummary,
     'AI' => 'Servers, audio, articles, screenshots',
-    'Devices and backup' => widget.syncStatusSubtitle,
+    'Devices and sync' => widget.syncStatusSubtitle,
     'Maintenance' => 'Fix problems, import notes',
     'About' => 'Version, updates, help',
     _ => entry.path,
@@ -320,8 +320,11 @@ class _SettingsSheetState extends State<SettingsSheet> {
         ),
       ),
     );
-    if (mounted) setState(() {});
-    if (mounted) setState(() {});
+    if (mounted) {
+      setState(() {
+        _signedIn = _readSignedIn();
+      });
+    }
   }
 
   String get _calendarSummary {

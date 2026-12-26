@@ -149,6 +149,7 @@ void main() {
     ]) {
       expect(validateConnectionUrl(url), isNull);
     }
+    expect(validateConnectionUrl('http://api.example.com/v1'), isNotNull);
     expect(normalizeConnectionUrl(' http://host '), 'http://host/v1');
     expect(normalizeConnectionUrl('http://host/'), 'http://host/v1');
     expect(normalizeConnectionUrl('https://host/api/'), 'https://host/api');
@@ -622,8 +623,12 @@ void main() {
         },
         'enrich': {},
         'future_task': {'enabled': true},
-        'transcribe': {'quality': 'fast', 'model': 'small'},
-        'translate': {'quality': 'best', 'connection': 'studio'},
+        'transcribe': {'quality': 'fast', 'model': 'small', 'unknown': true},
+        'translate': {
+          'quality': 'best',
+          'connection': 'studio',
+          'unknown': true,
+        },
       },
     });
     expect((await readAiSettings(storage)).toJson(), settings.toJson());

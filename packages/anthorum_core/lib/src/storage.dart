@@ -21,29 +21,100 @@ String tempFileStamp() =>
     '${(_tempSequence++ % 1000).toString().padLeft(3, '0')}'
     '${_tempRandom.nextInt(1000).toString().padLeft(3, '0')}';
 
-Future<void> writeFileAtomic(File file, List<int> bytes) async {
+/// Writes [file] whole or not at all: a crash, a killed app or a full disk
+/// leaves the old file as it was. The one way to write a file outside
+/// [VaultStorage]. A folder that is not there is made.
+///
+/// With [ownerOnly] only this user can read the file, from before the first
+/// byte is in it; when that can't be set, nothing is written.
+Future<void> writeFileAtomic(
+  File file,
+  List<int> bytes, {
+  bool ownerOnly = false,
+  Future<ProcessResult> Function(String, List<String>) runProcess = Process.run,
+}) async {
   await file.parent.create(recursive: true);
-  // Short sibling name: `<name>.<micros>.tmp` overflowed the 255-byte name
-  // limit for long Cyrillic article titles (errno 36).
-  final temporary = File('${file.parent.path}/.tylog-${tempFileStamp()}.tmp');
-  await temporary.writeAsBytes(bytes, flush: true);
-  for (var attempt = 0; ; attempt++) {
-    try {
-      await temporary.rename(file.path);
-      return;
-    } on PathNotFoundException {
-      // Something outside this write took the temporary file (seen once in CI,
-      // the cause is unknown): write it again, unless the folder went with it.
-      if (attempt == 2 || !await file.parent.exists()) rethrow;
-      await temporary.writeAsBytes(bytes, flush: true);
-    } on FileSystemException {
-      // Windows refuses to replace a file that another handle still has open
-      // (a reader mid-read, a scanner); that clears within milliseconds.
-      if (!Platform.isWindows || attempt == 8) rethrow;
-      await Future<void>.delayed(Duration(milliseconds: 4 << min(attempt, 5)));
+  final temporary = _temporaryFor(file);
+  Future<void> fill() async {
+    // Windows has no chmod; a file there has the rights of its folder.
+    if (ownerOnly && !Platform.isWindows) {
+      await temporary.create();
+      final args = ['600', temporary.path];
+      final chmod = await runProcess('chmod', args);
+      if (chmod.exitCode != 0) {
+        throw ProcessException(
+          'chmod',
+          args,
+          '${chmod.stderr}',
+          chmod.exitCode,
+        );
+      }
     }
+    await temporary.writeAsBytes(bytes, flush: true);
+  }
+
+  try {
+    await fill();
+    for (var attempt = 0; ; attempt++) {
+      try {
+        await temporary.rename(file.path);
+        return;
+      } on PathNotFoundException {
+        // Something outside this write took the temporary file (seen once in
+        // CI, the cause is unknown): write it again, unless the folder went
+        // with it.
+        if (attempt == 2 || !await file.parent.exists()) rethrow;
+        await fill();
+      } on FileSystemException {
+        // Windows refuses to replace a file that another handle still has open
+        // (a reader mid-read, a scanner); that clears within milliseconds.
+        if (!Platform.isWindows || attempt == 8) rethrow;
+        await Future<void>.delayed(
+          Duration(milliseconds: 4 << min(attempt, 5)),
+        );
+      }
+    }
+  } on Object catch (_) {
+    // A half file on a full disk would keep the space it could not use.
+    try {
+      await temporary.delete();
+    } on FileSystemException catch (_) {
+      // Already gone.
+    }
+    rethrow;
   }
 }
+
+/// [writeFileAtomic] without a wait in between, for a moment after which the
+/// app may be gone.
+void writeFileAtomicSync(File file, List<int> bytes) {
+  file.parent.createSync(recursive: true);
+  final temporary = _temporaryFor(file);
+  try {
+    temporary.writeAsBytesSync(bytes, flush: true);
+    for (var attempt = 0; ; attempt++) {
+      try {
+        temporary.renameSync(file.path);
+        return;
+      } on FileSystemException {
+        if (!Platform.isWindows || attempt == 4) rethrow;
+        sleep(Duration(milliseconds: 4 << attempt));
+      }
+    }
+  } on Object catch (_) {
+    try {
+      temporary.deleteSync();
+    } on FileSystemException catch (_) {
+      // Already gone.
+    }
+    rethrow;
+  }
+}
+
+/// Short sibling name: `<name>.<micros>.tmp` overflowed the 255-byte name
+/// limit for long Cyrillic article titles (errno 36).
+File _temporaryFor(File file) =>
+    File('${file.parent.path}/.tylog-${tempFileStamp()}.tmp');
 
 /// Reject invalid UTF-8 and revision envelopes before they replace note text.
 void guardNoteWrite(String path, List<int> bytes) {
@@ -113,8 +184,83 @@ final _writeMarkerRandom = Random.secure();
 
 /// Vault-relative file access (list, read, write, delete, hash). Paths use `/`;
 /// see [validateVaultPath] for what counts as safe.
+/// The newest vault format this version can work with. 1 is the first; 2 is
+/// notes that call the helper `anthorum`. Every conversion of a vault raises
+/// the number, here and in [vaultFormatPath] (docs/vault-format.md, Format
+/// number).
+const vaultFormat = 2;
+
+/// Holds the vault's format, `{"format": 2}`. It syncs, so one converted
+/// device tells the others. Missing means that every version can use the vault.
+const vaultFormatPath = '_system/settings/format.json';
+
+/// A newer version has converted the vault: this one would damage it.
+class NewerVaultFormat extends StateError {
+  NewerVaultFormat(int found)
+    : super(
+        'A newer version of Anthorum changed this vault (format $found, this '
+        'version knows $vaultFormat). Update Anthorum on this device to open '
+        'it. Nothing in it was changed.',
+      );
+
+  /// Without "Bad state": the text is for the person.
+  @override
+  String toString() => message;
+}
+
+/// The format number in [vaultFormatPath], or null when there is none. A file
+/// that is no JSON (cut by a power loss) counts as none: refusing it would lock
+/// a whole vault with no way out in the app.
+Future<int?> readVaultFormat(VaultStorage storage) async {
+  if (!await storage.existsNow(vaultFormatPath)) return null;
+  try {
+    final data = jsonDecode(
+      utf8.decode(await storage.readBytesNow(vaultFormatPath)),
+    );
+    if (data case {'format': final int format}) return format;
+  } on FormatException {
+    // Counts as none.
+  }
+  return null;
+}
+
+/// Says in the vault that it now has [format]; it never goes down. A
+/// conversion calls this before it changes the first note, so that no other
+/// device writes into a half converted vault.
+Future<void> raiseVaultFormat(VaultStorage storage, int format) async {
+  if ((await readVaultFormat(storage) ?? 0) >= format) return;
+  await storage.writeText(
+    vaultFormatPath,
+    '${jsonEncode({'format': format})}\n',
+  );
+}
+
 abstract class VaultStorage {
   Object get syncIdentity => this;
+
+  /// When each vault's format was read last. Another device or program can
+  /// convert a vault while it is open here.
+  static final _formatRead = <Object, (DateTime, int?)>{};
+  static const _formatLasts = Duration(seconds: 30);
+
+  /// Throws [NewerVaultFormat] when a newer version converted this vault. A
+  /// storage calls it before every change it makes, so that nothing can write
+  /// past it: the app, sync, a paired device, the command line or an agent.
+  /// [fresh] reads the number again now.
+  Future<void> checkVaultFormat({bool fresh = false}) async {
+    var (at, format) = _formatRead[syncIdentity] ?? (DateTime(0), null);
+    final age = DateTime.now().difference(at);
+    if (fresh || age.isNegative || age > _formatLasts) {
+      format = await readVaultFormat(this);
+      _formatRead[syncIdentity] = (DateTime.now(), format);
+    }
+    if (format != null && format > vaultFormat) throw NewerVaultFormat(format);
+  }
+
+  /// For a storage that wrote or deleted [path]: a new number counts at once.
+  void forgetVaultFormat(String path) {
+    if (vaultFormatPath.startsWith(path)) _formatRead.remove(syncIdentity);
+  }
 
   /// Persist before writing: unique markers survive crashes and a scanner
   /// only removes writes committed before its scan started.
@@ -300,8 +446,10 @@ class LocalVaultStorage extends VaultStorage {
   ).then((type) => type != FileSystemEntityType.notFound);
 
   @override
-  Future<void> createDirectory(String path) =>
-      Directory(_path(path)).create(recursive: true);
+  Future<void> createDirectory(String path) async {
+    await checkVaultFormat();
+    await Directory(_path(path)).create(recursive: true);
+  }
 
   @override
   Future<List<VaultStorageEntry>> list({
@@ -387,8 +535,10 @@ class LocalVaultStorage extends VaultStorage {
   @override
   Future<void> writeBytes(String path, List<int> bytes) async {
     guardNoteWrite(path, bytes);
+    await checkVaultFormat();
     final marker = await markIndexDirty(path);
     await writeFileAtomic(File(_path(path)), bytes);
+    forgetVaultFormat(path);
     await commitIndexWrite(marker, path);
   }
 
@@ -400,6 +550,7 @@ class LocalVaultStorage extends VaultStorage {
     _appends[target] = done.future;
     try {
       if (previous != null) await previous;
+      await checkVaultFormat();
       final file = File(target);
       if (path.endsWith('.typ')) {
         final existing = await file.exists()
@@ -425,6 +576,7 @@ class LocalVaultStorage extends VaultStorage {
 
   @override
   Future<void> delete(String path) async {
+    await checkVaultFormat();
     final target = _path(path);
     final type = await FileSystemEntity.type(target);
     if (type == FileSystemEntityType.directory) {
@@ -432,11 +584,13 @@ class LocalVaultStorage extends VaultStorage {
     } else if (type != FileSystemEntityType.notFound) {
       await File(target).delete();
     }
+    forgetVaultFormat(path);
   }
 
   /// Renames a folder in place; false when the OS refuses (then the caller
   /// copies file by file).
   Future<bool> renameDirectory(String from, String to) async {
+    await checkVaultFormat();
     try {
       await Directory(_path(from)).rename(_path(to));
       return true;
@@ -447,6 +601,7 @@ class LocalVaultStorage extends VaultStorage {
 
   @override
   Future<void> deleteEmptyDirectory(String path) async {
+    await checkVaultFormat();
     final directory = Directory(_path(path));
     if (await directory.exists() && (await list(path: path)).isEmpty) {
       await directory.delete();

@@ -1,5 +1,10 @@
 part of 'workspace_controller.dart';
 
+/// The file no longer holds the text that a change was made from.
+class _WrittenMeanwhile implements Exception {
+  const _WrittenMeanwhile();
+}
+
 extension _WorkspaceNoteIo on WorkspaceController {
   /// The open page's text, with its header on a day that had none yet.
   String _textToSave(String path) {
@@ -65,7 +70,7 @@ extension _WorkspaceNoteIo on WorkspaceController {
         source = value;
         savedRevision = revision;
         _setDirty(false);
-        status = 'Saved $path';
+        status = 'Saved ${pageStem(path)}';
         if (syncAfter) queueCloudSync();
         notifyListeners();
       }
@@ -78,9 +83,10 @@ extension _WorkspaceNoteIo on WorkspaceController {
       // more character while the write was in flight the failure used to be
       // discarded — no status, no notify, autosave timer already cancelled, so
       // the edit was gone with the UI still claiming a save was pending.
-      status = path == note
-          ? 'Save failed: $error'
-          : 'Save failed for $path: $error';
+      status = failedLine(
+        path == note ? 'Save failed' : 'Save failed for ${pageStem(path)}',
+        error,
+      );
       // Still dirty, so idle maintenance and the next edit both retry.
       _setDirty(true);
       notifyListeners();
@@ -103,12 +109,7 @@ extension _WorkspaceNoteIo on WorkspaceController {
     if (opened == null) throw StateError('No vault is open');
     final safe = safeNoteFileName(title.trim());
     if (title.trim().isEmpty) throw ArgumentError('Page title is empty');
-    final directory = switch (kind) {
-      'article' => 'articles',
-      'screenshot' => 'screenshots', // same as Vault.page
-      _ => 'notes',
-    };
-    var path = event?.path ?? '$directory/$safe.typ';
+    var path = event?.path ?? '${pageFolder(kind)}/$safe.typ';
     final variant = _indexedCaseVariant(path);
     if (variant != null && !exclusive && event == null) {
       if (id != null) recentNotePaths[id] = variant;
@@ -190,7 +191,7 @@ extension _WorkspaceNoteIo on WorkspaceController {
       }
     } catch (error) {
       if (_owns(opened, generation)) {
-        status = 'Save failed for $path: $error';
+        status = failedLine('Save failed for ${pageStem(path)}', error);
         notifyListeners();
       }
       rethrow;
@@ -241,6 +242,7 @@ extension _WorkspaceNoteIo on WorkspaceController {
   ) async {
     if (!_owns(opened, generation)) return false;
     if (note == path) {
+      if (noteIsExtension) return false;
       flushEditor?.call();
       edit(transform(source));
       final saved = await save(syncAfter: false);
@@ -267,13 +269,20 @@ extension _WorkspaceNoteIo on WorkspaceController {
       _queueMutationRefresh();
       return true;
     }
-    final current = await opened.readText(path);
-    if (!_owns(opened, generation)) return false;
-    final next = transform(current);
-    // A writer that changes nothing (a refused row, a no-op) must not touch
-    // the file: a rewrite gives it a new time and starts a sync.
-    if (next == current) return true;
-    await _persistNote(opened, path, next);
+    while (true) {
+      final current = await opened.readText(path);
+      if (!_owns(opened, generation)) return false;
+      final next = transform(current);
+      // A writer that changes nothing (a refused row, a no-op) must not touch
+      // the file: a rewrite gives it a new time and starts a sync.
+      if (next == current) return true;
+      try {
+        await _persistNote(opened, path, next, over: current);
+        break;
+      } on _WrittenMeanwhile {
+        // A sync wrote it since: the change goes on top of the new text.
+      }
+    }
     if (!_owns(opened, generation)) return false;
     opened.markLocallyWritten(path);
     _queueMutationRefresh();
@@ -285,6 +294,7 @@ extension _WorkspaceNoteIo on WorkspaceController {
     String path,
     String? value, {
     bool keepForeign = false,
+    String? over,
   }) {
     if (path.startsWith('ext/') &&
         (_pushMountFor(path) == null || value == null)) {
@@ -295,7 +305,10 @@ extension _WorkspaceNoteIo on WorkspaceController {
         ? Future<void>.value()
         : previous.then<void>((_) {}, onError: (_, _) {});
     late final Future<void> operation;
-    Future<void> write() async {
+    Future<void> write() => inWriteTurn(opened.storage, path, () async {
+      if (over != null && await opened.readText(path) != over) {
+        throw const _WrittenMeanwhile();
+      }
       final mount = _pushMountFor(path);
       final foreign =
           keepForeign &&
@@ -323,7 +336,7 @@ extension _WorkspaceNoteIo on WorkspaceController {
       if (value != null && value.toLowerCase().contains('private')) {
         _queueCalendarLink();
       }
-    }
+    });
 
     // The person's own typing goes first: the app may be closed right after.
     operation = wait.then(

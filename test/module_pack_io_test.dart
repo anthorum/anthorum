@@ -4,6 +4,7 @@ import 'dart:typed_data';
 
 import 'package:crypto/crypto.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:archive/archive.dart';
 import 'package:anthorum/module_pack_io.dart';
 import 'package:anthorum_core/anthorum_core.dart';
 import 'support/temp_dir.dart';
@@ -11,25 +12,27 @@ import 'support/temp_dir.dart';
 // Set ANTHORUM_PORTUGUESE_PACK=/path/to/pt-pt-a2b1.anthorumpack to run.
 void main() {
   test('a number for a name or a note that is not text is refused', () {
-    Map<String, Uint8List> archive(Map<String, Object?> extra, List<int> note) =>
-        {
-          'notes/a.typ': Uint8List.fromList(note),
-          'manifest.json': Uint8List.fromList(
-            utf8.encode(
-              jsonEncode({
-                'schema': 1,
-                'id': 'demo',
-                ...extra,
-                'files': [
-                  {
-                    'path': 'notes/a.typ',
-                    'sha256': sha256.convert(note).toString(),
-                  },
-                ],
-              }),
-            ),
-          ),
-        };
+    Map<String, Uint8List> archive(
+      Map<String, Object?> extra,
+      List<int> note,
+    ) => {
+      'notes/a.typ': Uint8List.fromList(note),
+      'manifest.json': Uint8List.fromList(
+        utf8.encode(
+          jsonEncode({
+            'schema': 1,
+            'id': 'demo',
+            ...extra,
+            'files': [
+              {
+                'path': 'notes/a.typ',
+                'sha256': sha256.convert(note).toString(),
+              },
+            ],
+          }),
+        ),
+      ),
+    };
     for (final bad in [
       archive(const {'name': 5}, const [65]),
       archive(const {'version': 2}, const [65]),
@@ -76,4 +79,51 @@ void main() {
     skip: packPath == null ? 'ANTHORUM_PORTUGUESE_PACK not set' : false,
     timeout: const Timeout(Duration(minutes: 10)),
   );
+
+  test('a large pack is read off the UI isolate, a huge one refused', () async {
+    final note = Uint8List.fromList(
+      utf8.encode(
+        [for (var i = 0; i < 60000; i++) '${i * 7919 % 99991}'].join(),
+      ),
+    );
+    final zip = ZipEncoder().encodeBytes(
+      Archive()
+        ..add(ArchiveFile.bytes('notes/a.typ', note))
+        ..add(
+          ArchiveFile.string(
+            'manifest.json',
+            jsonEncode({
+              'schema': 1,
+              'id': 'demo',
+              'files': [
+                {
+                  'path': 'notes/a.typ',
+                  'sha256': sha256.convert(note).toString(),
+                },
+              ],
+            }),
+          ),
+        ),
+      level: 0,
+    );
+    expect(zip.length, greaterThan(256 * 1024));
+    expect((await readModulePackBytes(zip)).files['notes/a.typ'], note);
+
+    final dir = await Directory.systemTemp.createTemp('pack_big_');
+    addTearDown(() => deleteTempDir(dir));
+    final file = File('${dir.path}/big.anthorumpack');
+    final out = await file.open(mode: FileMode.write);
+    await out.truncate(maxPackBytes + 1);
+    await out.close();
+    await expectLater(
+      readModulePack(file),
+      throwsA(
+        isA<FormatException>().having(
+          (e) => e.message,
+          'message',
+          contains('200 MB'),
+        ),
+      ),
+    );
+  });
 }

@@ -172,8 +172,6 @@ Future<void> main() async {
           bytes: pdfBefore,
           path: pdfPath,
           database: database,
-          initialStartOffset: 0,
-          initialEndOffset: 8,
         ),
       ),
     );
@@ -220,9 +218,6 @@ Future<void> main() async {
           bytes: pdfChanged,
           path: pdfPath,
           database: database,
-          initialSourceVersionId: annotation.sourceVersionId,
-          initialStartOffset: annotation.startOffset,
-          initialEndOffset: annotation.endOffset,
         ),
       ),
     );
@@ -251,11 +246,15 @@ Future<void> main() async {
     final reportSource = await vault.storage.readText(reportPath);
     expect(reportSource, contains('#include "/$notePath"'));
     expect(reportSource, contains('#bibliography'));
-    final pdf1 = await exportReportPdf(root, File('${root.path}/$reportPath'));
-    final bytes1 = await pdf1.readAsBytes();
+    final bytes1 = (await exportReportPdfStorage(
+      vault.storage,
+      reportPath,
+    )).bytes;
     final hash1 = sha256.convert(bytes1).toString();
-    final pdf2 = await exportReportPdf(root, File('${root.path}/$reportPath'));
-    final bytes2 = await pdf2.readAsBytes();
+    final bytes2 = (await exportReportPdfStorage(
+      vault.storage,
+      reportPath,
+    )).bytes;
     expect(sha256.convert(bytes2).toString(), hash1);
     expect(utf8.decode(bytes1.take(4).toList()), '%PDF');
 

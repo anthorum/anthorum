@@ -4,6 +4,7 @@ import 'dart:typed_data';
 
 import 'package:test/test.dart';
 import 'package:anthorum_core/anthorum_core.dart';
+import 'package:anthorum_core/src/values.dart' show typstLineString;
 import 'diagram_samples.dart';
 
 const _note = NoteRef(
@@ -99,7 +100,7 @@ void main() {
     expect(
       boardTypstSource(data),
       '#import "@preview/anthorum-diagram:0.1.0": board\n'
-      '#board(json(bytes(${typstStringLiteral(jsonEncode(data))})))\n',
+      '#board(json(bytes(${typstLineString(jsonEncode(data))})))\n',
     );
   });
 

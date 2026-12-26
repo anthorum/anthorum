@@ -4,6 +4,8 @@ import 'dart:io';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:timezone/data/latest.dart' as tz_data;
+import 'package:timezone/timezone.dart' as tz;
 import 'package:anthorum/models.dart';
 import 'package:anthorum/task_scheduler.dart';
 import 'package:anthorum/controlled_editor.dart';
@@ -22,6 +24,46 @@ class _Unanswered implements FlutterLocalNotificationsPlugin {
 
   @override
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
+
+/// Holds planned and shown notifications, and says which were taken away.
+class _Held implements FlutterLocalNotificationsPlugin {
+  _Held(this.planned, this.shown);
+  final List<int> planned, shown;
+  final cancelled = <int>[];
+
+  @override
+  Future<bool?> initialize({
+    required InitializationSettings settings,
+    DidReceiveNotificationResponseCallback? onDidReceiveNotificationResponse,
+    DidReceiveBackgroundNotificationResponseCallback?
+    onDidReceiveBackgroundNotificationResponse,
+  }) async => true;
+
+  @override
+  Future<List<PendingNotificationRequest>>
+  pendingNotificationRequests() async => [
+    for (final id in planned) PendingNotificationRequest(id, '', '', ''),
+  ];
+
+  @override
+  Future<List<ActiveNotification>> getActiveNotifications() async => [
+    for (final id in shown) ActiveNotification(id: id),
+  ];
+
+  @override
+  Future<void> cancel({required int id, String? tag}) async =>
+      cancelled.add(id);
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
+
+class _HeldScheduler extends TaskScheduler {
+  _HeldScheduler(this.held);
+  final _Held held;
+  @override
+  FlutterLocalNotificationsPlugin get plugin => held;
 }
 
 class _AskingScheduler extends TaskScheduler {
@@ -43,6 +85,18 @@ void main() {
     expect(scheduler.ready, !Platform.isWindows);
   });
 
+  test('reminders leave the notices of others alone', () async {
+    TaskRef task(String id, String status) =>
+        TaskRef(id: id, notePath: 'notes/a.typ', text: id, status: status);
+    final open = stableTaskNotificationId('open');
+    final done = stableTaskNotificationId('done');
+    final held = _Held([1, 2], [open, done, 7300]);
+    await _HeldScheduler(
+      held,
+    ).takeBack([task('open', 'todo'), task('done', 'done')]);
+    expect(held.cancelled, [1, 2, done]);
+  });
+
   test('task reminders handle one-off and recurring tasks', () {
     final now = DateTime.utc(2026, 7, 4, 8);
     const oneOff = TaskRef(
@@ -59,7 +113,29 @@ void main() {
       recurrence: 'RRULE:FREQ=DAILY',
     );
     expect(nextTaskReminder(oneOff, now), DateTime.utc(2026, 7, 4, 9));
-    expect(nextTaskReminder(recurring, now), DateTime.utc(2026, 7, 4, 9));
+    expect(
+      nextTaskReminder(recurring, now)?.toUtc(),
+      DateTime.utc(2026, 7, 4, 9),
+    );
+  });
+
+  test('a repeating reminder keeps its hour when the clock changes', () {
+    tz_data.initializeTimeZones();
+    final lisbon = tz.getLocation('Europe/Lisbon');
+    const task = TaskRef(
+      id: 'daily',
+      notePath: 'notes/a.typ',
+      text: 'Daily',
+      // 09:00 in Lisbon in summer.
+      remind: '2026-10-01T08:00:00Z',
+      recurrence: 'RRULE:FREQ=DAILY',
+    );
+    DateTime? after(DateTime now) =>
+        nextTaskReminder(task, now, zone: lisbon)?.toUtc();
+    expect(after(DateTime.utc(2026, 10, 24, 7)), DateTime.utc(2026, 10, 24, 8));
+    // Winter time starts on 25 October 2026.
+    expect(after(DateTime.utc(2026, 10, 26, 7)), DateTime.utc(2026, 10, 26, 9));
+    expect(after(DateTime.utc(2026, 10, 26, 8)), DateTime.utc(2026, 10, 26, 9));
   });
 
   test('unknown variables get a deterministic source-mode fix', () {

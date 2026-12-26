@@ -159,8 +159,12 @@ void main() {
         find.text(healDetectorLabel(card.record.detector)),
         findsOneWidget,
       );
-      expect(find.text(card.before), findsOneWidget);
-      expect(find.text(card.after), findsOneWidget);
+      // Once, with its label: the bare text under it said the same again.
+      expect(find.textContaining(card.after), findsOneWidget);
+      expect(
+        find.textContaining(card.before),
+        card.record.detector == 'create-page' ? findsNothing : findsOneWidget,
+      );
       for (final action in ['accept', 'decline', 'later']) {
         final key = find.byKey(Key('heal-$action-$id'));
         expect(key, findsOneWidget);

@@ -49,12 +49,7 @@
     "why": "two choices with the same dot",
     "date": "2026-12-24"
   },
-  "D4-WHY|P2pScratchPage|Create ticket": {
-    "verdict": "false",
-    "why": "a developer page, hidden from people",
-    "date": "2026-12-24"
-  },
-  "D4-WHY|SyncDashboardScreen|Every button App storage Permission and safe writes verified": {
+  "D4-WHY|SyncDashboardScreen|Every button App storage Anthorum can read and save files here.": {
     "verdict": "false",
     "why": "Every button is the name of the vault in the test",
     "date": "2026-12-24"

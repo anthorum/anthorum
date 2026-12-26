@@ -6,6 +6,7 @@ import '../edge_style.dart';
 import '../layers_layout.dart';
 import 'flowchart.dart';
 import 'sequence.dart';
+import 'text.dart';
 
 class _Node {
   _Node(this.name) : label = sequenceMermaidText(name);
@@ -93,10 +94,9 @@ _UseCases _parse(String text) {
       continue;
     }
     if (original.isEmpty || original.startsWith('%%')) continue;
-    var line = original
-        .replaceFirst(sequenceTrailingSemicolon, '')
-        .replaceAll(RegExp(r':::[\w-]+'), '')
-        .trim();
+    var line = mermaidDropClasses(
+      original.replaceFirst(sequenceTrailingSemicolon, ''),
+    ).trim();
     if (line.isEmpty) continue;
     if (!header) {
       if (line != 'usecase' && line != 'usecase-beta') fail();
@@ -225,12 +225,13 @@ _UseCases _parse(String text) {
         label = right.substring(0, second.$1);
         right = right.substring(second.$1 + second.$2.length).trim();
       }
+      // The first `:` outside quotes and brackets: `(Pay: cash) : later`.
       final colon = RegExp(
-        r':(?=(?:[^"]*"[^"]*")*[^"]*$)',
+        r'^((?:[^:"()\[\]]|"[^"]*"|\((?:[^()"]|"[^"]*")*\)|\[(?:[^\[\]"]|"[^"]*")*\])*):',
       ).firstMatch(right);
       if (colon != null) {
         label = right.substring(colon.end);
-        right = right.substring(0, colon.start).trim();
+        right = colon.group(1)!.trim();
       }
     }
     final usedOp = op == '--' && label.isNotEmpty

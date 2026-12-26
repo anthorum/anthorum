@@ -13,23 +13,6 @@ extension _SettingsFlow on _HomeScreenState {
     String? tag,
     String? status,
   }) async {
-    final externalResults = <PkmsSearchResult>[
-      if (tag == null && status == null)
-        for (final item in workspace.externalEntities)
-          if (query.trim().isEmpty ||
-              [item.title, item.id, ...item.aliases].any(
-                (text) =>
-                    text.toLowerCase().contains(query.trim().toLowerCase()),
-              ))
-            PkmsSearchResult(
-              id: item.id,
-              path: item.id,
-              title: item.title,
-              kind: item.kind,
-              tags: const [],
-              score: 0,
-            ),
-    ];
     final recent = workspace.recentWrites.search(
       query,
       tag: tag,
@@ -51,7 +34,6 @@ extension _SettingsFlow on _HomeScreenState {
           final byId = {for (final note in fallbackIndex.notes) note.id: note};
           final pathsById = await db.nodePathsForIds(ids);
           return [
-            ...externalResults,
             ...mergeKeywordResults(
               [
                 for (var i = 0; i < ids.length; i++)
@@ -69,7 +51,10 @@ extension _SettingsFlow on _HomeScreenState {
                         score: ids.length - i,
                       ),
               ],
-              await workerResults,
+              // A worker that failed costs its half, not what SQLite found.
+              ids.isEmpty
+                  ? await workerResults
+                  : await workerResults.onError((_, _) => const []),
               recent: recent,
               query: query,
             ),
@@ -80,7 +65,6 @@ extension _SettingsFlow on _HomeScreenState {
       }
     }
     return [
-      ...externalResults,
       ...mergeKeywordResults(
         const [],
         await (workerResults ??
@@ -102,6 +86,10 @@ extension _SettingsFlow on _HomeScreenState {
     final vaultPath = openError
         ? [activeLocation, status].whereType<String>().join('\n')
         : activeLocation ?? status;
+    // The folder for programs; [vaultPath] is text for the person.
+    String vaultFolder() =>
+        _localVaultDirectory?.path ??
+        (throw StateError('The vault is not open in a folder'));
 
     Navigator.of(context)
         .push<void>(
@@ -145,8 +133,6 @@ extension _SettingsFlow on _HomeScreenState {
                       ? null
                       : _exportCalendar,
                   vaultPath: vaultPath,
-                  cloud: cloud,
-                  syncing: syncing,
                   syncStatusSubtitle: syncStatusSubtitle,
                   vaultCount: registry?.entries.length ?? 0,
                   readAi: vault == null
@@ -209,7 +195,7 @@ extension _SettingsFlow on _HomeScreenState {
                     );
                     if (Platform.isMacOS) {
                       await configureScreenshotsOcr(
-                        vaultPath,
+                        vaultFolder(),
                         mode,
                         time,
                         scriptsDir: registry?.screenshotsFolder,
@@ -243,7 +229,7 @@ extension _SettingsFlow on _HomeScreenState {
                           await registry?.setScreenshotsFolder(folder);
                           // Reinstall the agents so they run from the new folder.
                           await configureScreenshotsOcr(
-                            vaultPath,
+                            vaultFolder(),
                             registry?.screenshotsMode ?? 'off',
                             registry?.screenshotsTime ?? '03:00',
                             scriptsDir: folder,
@@ -253,7 +239,7 @@ extension _SettingsFlow on _HomeScreenState {
                   onProcessScreenshots: () async {
                     if (Platform.isMacOS) {
                       await runScreenshotsBackfill(
-                        vaultPath,
+                        vaultFolder(),
                         scriptsDir: registry?.screenshotsFolder,
                       );
                     } else {
@@ -489,7 +475,7 @@ extension _SettingsFlow on _HomeScreenState {
           context,
           v.storage,
           path,
-          onClosed: () => _refreshCsvRowCount(path),
+          onClosed: () => _csvRowCounts.refresh(path),
         )) {
           return;
         }
@@ -676,41 +662,8 @@ extension _SettingsFlow on _HomeScreenState {
           localRoot: _localVaultDirectory,
         );
       }
-    } catch (error) {
-      if (mounted) showSnack(context, 'Could not open file: $error');
-    }
-  }
-
-  Future<void> _openCitation(ChunkCitation citation) async {
-    final v = vault;
-    if (citation.sourceKind == 'note') {
-      return;
-    }
-    if (v == null ||
-        citation.sourceKind != 'pdf' ||
-        !isSafeVaultPath(citation.sourceLocator) ||
-        !citation.sourceLocator.toLowerCase().endsWith('.pdf')) {
-      return;
-    }
-    try {
-      final bytes = await v.storage.readBytes(citation.sourceLocator);
-      final entry = workspace.entry;
-      final db = entry == null ? null : await _databaseForVault(entry);
-      if (!mounted || vault != v || db == null) return;
-      await Navigator.of(context).push<void>(
-        MaterialPageRoute(
-          builder: (_) => PdfReaderScreen(
-            bytes: bytes,
-            path: citation.sourceLocator,
-            database: db,
-            initialSourceVersionId: citation.sourceVersionId,
-            initialStartOffset: citation.startOffset,
-            initialEndOffset: citation.endOffset,
-          ),
-        ),
-      );
-    } catch (error) {
-      if (mounted) showSnack(context, 'Could not open citation: $error');
+    } catch (error, stack) {
+      _failed('open the file', error, stack);
     }
   }
 
@@ -765,16 +718,7 @@ extension _SettingsFlow on _HomeScreenState {
   Future<void> _shareAiSetup(BuildContext sheetContext) async {
     final v = vault;
     if (v == null) return;
-    final path = await settingsPathFor(v.storage, aiSettingsPath);
-    Map<String, Object?> all = {};
-    if (await v.storage.exists(path)) {
-      try {
-        final data = jsonDecode(await v.storage.readText(path));
-        if (data is Map) all = data.cast<String, Object?>();
-      } on FormatException {
-        // An unreadable file shares nothing.
-      }
-    }
+    final all = await readAiSettingsToShare(v.storage);
     final full = aiSettingsPieceFrom(all);
     final servers = [
       for (final c in (full['connections'] as List?) ?? const [])
@@ -809,15 +753,8 @@ extension _SettingsFlow on _HomeScreenState {
       connections: choice.connections,
       tasks: choice.tasks,
     );
-    final id = choice.name
-        .toLowerCase()
-        .replaceAll(RegExp(r'[^a-z0-9]+'), '-')
-        .replaceAll(RegExp(r'^-+|-+$'), '');
     final bytes = buildAiSettingsPack(
-      id: 'ai-${id.isEmpty ? 'setup' : id}'.substring(
-        0,
-        math.min(64, 'ai-${id.isEmpty ? 'setup' : id}'.length),
-      ),
+      id: 'ai-${slugify(choice.name, max: 61, fallback: 'setup')}',
       name: choice.name,
       piece: piece,
     );

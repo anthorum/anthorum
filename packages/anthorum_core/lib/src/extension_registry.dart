@@ -84,7 +84,7 @@ List<RegistryEntry> parseExtensionRegistry(String text) {
   for (final raw in json['entries'] as List) {
     if (raw is! Map) continue;
     final id = raw['id'], kind = raw['kind'], name = raw['name'];
-    if (id is! String || !_idPattern.hasMatch(id) || !seen.add(id)) continue;
+    if (id is! String || !_idPattern.hasMatch(id)) continue;
     if (name is! String || name.trim().isEmpty) continue;
     final repo = raw['repo'];
     if (kind == 'builtin') {
@@ -106,6 +106,8 @@ List<RegistryEntry> parseExtensionRegistry(String text) {
     } else {
       continue;
     }
+    // Only a good entry takes the id: a broken one must not hide it.
+    if (!seen.add(id)) continue;
     String text(String key, String fallback) {
       final value = raw[key];
       return value is String && value.trim().isNotEmpty

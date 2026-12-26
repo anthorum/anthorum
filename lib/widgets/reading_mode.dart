@@ -10,8 +10,9 @@ import 'ds/app_sheet.dart';
 import 'app_icons.dart';
 
 class ReadingMode extends StatefulWidget {
-  const ReadingMode({
-    super.key,
+  /// Every article has a state of its own: its place in the text, its rating.
+  ReadingMode({
+    Key? key,
     required this.source,
     required this.path,
     required this.fontScale,
@@ -31,7 +32,7 @@ class ReadingMode extends StatefulWidget {
     this.selectionActions = const [],
     this.onReview,
     this.reviewOpen = 0,
-  });
+  }) : super(key: key ?? ValueKey(path));
 
   /// Review annotations drawn as highlights.
   final List<Annotation> annotations;
@@ -129,11 +130,6 @@ class _ReadingModeState extends State<ReadingMode> {
   @override
   void didUpdateWidget(covariant ReadingMode oldWidget) {
     super.didUpdateWidget(oldWidget);
-    // Another article in the same screen can be rated again.
-    if (widget.path != oldWidget.path) {
-      _ratingSheetOpen = false;
-      _lastOverscroll = null;
-    }
     if (widget.source != oldWidget.source ||
         widget.revealQuery != oldWidget.revealQuery ||
         widget.revealOffset != oldWidget.revealOffset) {

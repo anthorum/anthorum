@@ -1,8 +1,7 @@
 # Persona audit framework
 
 A fleet of persona test agents plus a designer auditor, kept as data so the
-same framework can serve Anthorum and FlowGroove. Plan and research:
-`docs/plans/2026-12-15-persona-test-fleet-plan.md`. The owner chose (2026-12-15):
+same framework can serve Anthorum and FlowGroove. The owner chose (2026-12-15):
 build it here, app-agnostic, and move it to its own repo when FlowGroove
 adopts it (PT.7).
 

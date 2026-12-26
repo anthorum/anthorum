@@ -17,7 +17,7 @@ const _note = '''#import "/_system/tylog.typ" as tylog
 Asked about the *DevKit* (see #tylog.ref-note("TL-0102")[ESP32 DevKit])
 and `code` with #link("https://typst.app")[Typst].
 
-#tylog.task(id: "t1", text: "Order wick", status: "todo", deadline: "2026-12-20")
+#tylog.task(id: "t1", text: "Order wick", status: "todo", due: "2026-12-20")
 #tylog.task(id: "t2", text: "Flash it", status: "done")
 
 - first #tylog.tag("hardware")

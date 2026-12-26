@@ -3,8 +3,6 @@
 /// one of these words, so the weekly numbers can be split by it.
 library;
 
-import 'dart:convert';
-
 import 'attention.dart';
 import 'group_space.dart' show groupSpacePath;
 import 'mounts.dart';
@@ -53,9 +51,7 @@ Future<String> proposalOrigin(
 Future<String> _mountOrigin(VaultStorage storage, String path) async {
   try {
     final id = path.split('/')[1];
-    for (final mount in parseMounts(
-      utf8.decode(await storage.readBytes(mountsSettingsPath)),
-    )) {
+    for (final mount in await readMounts(storage)) {
       if (mount.id == id && mount.source.extra['botVault'] == true) {
         return feedOrigin;
       }

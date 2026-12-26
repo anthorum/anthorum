@@ -1,0 +1,1873 @@
+{
+  "schema": 1,
+  "about": "One list of what the app and this repository can do. Each code file belongs to one feature: the longest entry of \"files\" that fits it counts, a folder ends in /. \"shared\" are the parts that carry the others. \"surfaces\" are the owners in design/surface_map.json. Tests, settings and vault folders are read from the code: tool/explore.sh --audit features NAME. packages/anthorum_core/test/features_test.dart fails on a file, a surface or a guide without a place here.",
+  "features": {
+    "journal": {
+      "name": "Journal and Today",
+      "group": "core",
+      "where": "Journal tab; Today dock and sheet",
+      "surfaces": [
+        "Add a line with the time",
+        "todayIdeaHub"
+      ],
+      "guides": [
+        "USER_MANUAL.md#Workspace",
+        "USER_MANUAL.md#Agenda"
+      ],
+      "files": [
+        "lib/widgets/idea_hub.dart",
+        "lib/widgets/journal_feed.dart",
+        "lib/widgets/today_dock.dart",
+        "lib/widgets/today_sheet.dart"
+      ]
+    },
+    "agenda": {
+      "name": "Agenda, events and month calendar",
+      "group": "core",
+      "where": "Journal, Library > Calendar",
+      "surfaces": [
+        "libraryCalendar",
+        "todayAgenda",
+        "entityGoogleCalendar"
+      ],
+      "guides": [
+        "USER_MANUAL.md#Agenda"
+      ],
+      "files": [
+        "lib/app_mobile/due_offer_flow.dart",
+        "lib/date_format.dart",
+        "lib/due_phrase.dart",
+        "lib/month_calendar.dart",
+        "lib/widgets/agenda_timeline.dart",
+        "lib/widgets/calendar_tab.dart",
+        "lib/widgets/compact_date_title.dart",
+        "lib/widgets/task_agenda.dart",
+        "packages/anthorum_core/lib/src/date_words.dart"
+      ]
+    },
+    "calendar_feeds": {
+      "name": "Calendar subscriptions and export",
+      "group": "core",
+      "where": "Settings > Calendars",
+      "surfaces": [
+        "settingsCalendars"
+      ],
+      "guides": [
+        "USER_MANUAL.md#Calendars"
+      ],
+      "files": [
+        "lib/calendar_feeds.dart",
+        "lib/calendar_link.dart",
+        "lib/widgets/settings/calendars_page.dart",
+        "packages/anthorum_core/lib/src/calendar_export.dart"
+      ]
+    },
+    "tasks": {
+      "name": "Tasks: list, edit, status, timer, clock",
+      "group": "core",
+      "where": "Library > Tasks; editor slash words; MCP; CLI tasks",
+      "surfaces": [
+        "libraryTasks"
+      ],
+      "guides": [
+        "USER_MANUAL.md#Tasks"
+      ],
+      "files": [
+        "lib/widgets/task_checkbox.dart",
+        "lib/widgets/task_chip_strip.dart",
+        "lib/widgets/task_clock.dart",
+        "lib/widgets/task_edit_sheet.dart",
+        "lib/widgets/task_fields.dart",
+        "lib/widgets/task_list.dart",
+        "lib/widgets/task_pictures.dart",
+        "lib/widgets/task_remove.dart",
+        "lib/widgets/task_row.dart",
+        "packages/anthorum_core/lib/src/scanner/task_mutation.dart",
+        "packages/anthorum_core/lib/src/task_tools.dart"
+      ]
+    },
+    "task_remind": {
+      "name": "Task reminders",
+      "group": "core",
+      "where": "Settings > General",
+      "files": [
+        "lib/task_scheduler.dart"
+      ]
+    },
+    "habits": {
+      "name": "Habits",
+      "group": "core",
+      "where": "block in a page",
+      "surfaces": [
+        "Habits"
+      ],
+      "guides": [
+        "docs/vault-format.md"
+      ],
+      "files": [
+        "lib/widgets/habit_chart.dart",
+        "packages/anthorum_core/lib/src/habits.dart"
+      ]
+    },
+    "pages": {
+      "name": "Pages: create, rename, delete, autosave",
+      "group": "core",
+      "where": "Library +, page menu",
+      "surfaces": [
+        "libraryNotes",
+        "createPage",
+        "pageDelete"
+      ],
+      "guides": [
+        "USER_MANUAL.md#Vault format"
+      ],
+      "files": [
+        "lib/database/note_persistence.dart",
+        "lib/typst_body_check.dart",
+        "lib/unsaved_text.dart",
+        "lib/vault_watcher.dart",
+        "lib/workspace_note_io.dart",
+        "lib/workspace_note_rename.dart",
+        "packages/anthorum_core/lib/daily_note.dart",
+        "packages/anthorum_core/lib/helper_name.dart",
+        "packages/anthorum_core/lib/src/daily_note.dart",
+        "packages/anthorum_core/lib/src/helper_name.dart",
+        "packages/anthorum_core/lib/src/values.dart",
+        "packages/anthorum_core/lib/values.dart",
+        "tool/helper_name.py"
+      ]
+    },
+    "editor": {
+      "name": "Page editor (rich and source)",
+      "group": "core",
+      "where": "any page",
+      "surfaces": [
+        "editor"
+      ],
+      "guides": [
+        "USER_MANUAL.md#Workspace",
+        "USER_MANUAL.md#Formulas",
+        "USER_MANUAL.md#Formatting"
+      ],
+      "files": [
+        "lib/controlled_editor.dart",
+        "lib/typst_brackets.dart",
+        "lib/metadata_lines.dart",
+        "lib/rich_editor.dart",
+        "lib/rich_editor/",
+        "lib/widgets/editor_panel.dart"
+      ]
+    },
+    "autocomplete": {
+      "name": "Insert menus: autocomplete, Add to note, blocks",
+      "group": "core",
+      "where": "editor dock and popups",
+      "guides": [
+        "USER_MANUAL.md#Add to note"
+      ],
+      "files": [
+        "lib/app_mobile/magic_flow.dart",
+        "lib/editor_autocomplete.dart",
+        "lib/rich_editor/block_palette.dart",
+        "lib/rich_editor/editor_popup.dart",
+        "lib/widgets/add_to_note_sheet.dart"
+      ]
+    },
+    "page_views": {
+      "name": "Page views: Read, Preview, Split, plain long-note editor",
+      "group": "core",
+      "where": "page view menu",
+      "surfaces": [
+        "Page views",
+        "Line hints"
+      ],
+      "files": [
+        "lib/widgets/virtual_plain_editor.dart"
+      ]
+    },
+    "folding": {
+      "name": "Folding",
+      "group": "core",
+      "where": "editor",
+      "guides": [
+        "USER_MANUAL.md#Folding"
+      ],
+      "files": [
+        "lib/rich_editor/outline.dart",
+        "lib/widgets/fold_store.dart",
+        "lib/widgets/view_state_file.dart"
+      ]
+    },
+    "images": {
+      "name": "Pictures: insert, crop, view",
+      "group": "core",
+      "where": "editor, task cards",
+      "guides": [
+        "USER_MANUAL.md#Images"
+      ],
+      "files": [
+        "lib/image_crop.dart",
+        "lib/unused_pictures.dart",
+        "lib/widgets/kept_picture.dart",
+        "lib/widgets/picture_split.dart",
+        "lib/widgets/picture_viewer.dart",
+        "packages/anthorum_core/lib/src/pictures.dart"
+      ]
+    },
+    "entities": {
+      "name": "People, places and kinds: entity pages, properties, ontology",
+      "group": "core",
+      "where": "page header; Library tree",
+      "surfaces": [
+        "createEntity",
+        "entityTimeline",
+        "entityEditDetails",
+        "entityKindIcon",
+        "relations"
+      ],
+      "guides": [
+        "USER_MANUAL.md#Workspace",
+        "docs/vault-format.md"
+      ],
+      "files": [
+        "lib/entity_kinds.dart",
+        "lib/kind_registry.dart",
+        "lib/widgets/edit_details_dialog.dart",
+        "lib/widgets/entity_header.dart",
+        "lib/widgets/entity_relationships.dart",
+        "lib/widgets/entity_timeline.dart",
+        "lib/widgets/entity_tree.dart",
+        "lib/widgets/kind_icon_picker.dart",
+        "lib/widgets/property_select_chip.dart",
+        "packages/anthorum_core/lib/src/ontology.dart",
+        "packages/anthorum_core/lib/src/ontology_edit.dart",
+        "packages/anthorum_core/lib/src/part_of.dart"
+      ]
+    },
+    "reading_links": {
+      "name": "Links and linked references",
+      "group": "core",
+      "where": "page footer, Linked pages",
+      "surfaces": [
+        "pageLinkedPages",
+        "todayLinkedReferences"
+      ],
+      "files": [
+        "lib/widgets/link_part_sheet.dart",
+        "lib/widgets/linked_references.dart",
+        "lib/widgets/links_panel.dart",
+        "lib/widgets/note_picker_sheet.dart",
+        "lib/widgets/pick_link_target_sheet.dart",
+        "packages/anthorum_core/lib/src/scanner/link_resolution.dart"
+      ]
+    },
+    "favorites": {
+      "name": "Favorites and Recent",
+      "group": "core",
+      "where": "page star, Library",
+      "surfaces": [
+        "pageFavorite"
+      ],
+      "guides": [
+        "USER_MANUAL.md#Favorites and Recent"
+      ],
+      "files": [
+        "lib/favorites.dart"
+      ]
+    },
+    "library": {
+      "name": "Library shell and navigation",
+      "group": "core",
+      "where": "bottom bar, rail, Library",
+      "surfaces": [
+        "Bottom bar",
+        "Library add buttons"
+      ],
+      "guides": [
+        "USER_MANUAL.md#Workspace",
+        "USER_MANUAL.md#Lists"
+      ],
+      "files": [
+        "lib/app_mobile/home_panes.dart",
+        "lib/app_mobile/library_add_flow.dart",
+        "lib/widgets/library_add_dialogs.dart",
+        "lib/widgets/note_list.dart",
+        "lib/widgets/primary_nav.dart",
+        "lib/widgets/work_surface.dart"
+      ]
+    },
+    "search": {
+      "name": "Search and saved searches",
+      "group": "core",
+      "where": "Search tab, Cmd/Ctrl+K",
+      "surfaces": [
+        "Search"
+      ],
+      "guides": [
+        "USER_MANUAL.md#Backup and troubleshooting"
+      ],
+      "files": [
+        "lib/app_mobile/knowledge_flow.dart",
+        "lib/knowledge_screen.dart",
+        "lib/saved_searches.dart",
+        "lib/search_match_label.dart",
+        "lib/widgets/debounced_search_paths.dart",
+        "lib/widgets/search_reveal.dart",
+        "packages/anthorum_core/lib/search_index.dart",
+        "packages/anthorum_core/lib/src/search_index.dart"
+      ]
+    },
+    "graph": {
+      "name": "Graph",
+      "group": "core",
+      "where": "More > Graph",
+      "surfaces": [
+        "moreGraph"
+      ],
+      "files": [
+        "lib/app_mobile/graph_flow.dart",
+        "lib/atlas.dart",
+        "lib/atlas_views.dart",
+        "lib/graph.dart",
+        "lib/graph_export.dart",
+        "lib/graph_layout.dart",
+        "lib/widgets/atlas_bar.dart",
+        "lib/widgets/graph_label.dart",
+        "packages/anthorum_core/lib/graph.dart",
+        "packages/anthorum_core/lib/src/graph.dart"
+      ]
+    },
+    "clusters": {
+      "name": "Topic territories and topic clusters",
+      "group": "core",
+      "where": "Graph; Incoming; CLI cluster",
+      "files": [
+        "lib/voronoi_view.dart",
+        "packages/anthorum_core/lib/src/cluster_snapshot.dart",
+        "packages/anthorum_core/lib/src/cluster_step.dart",
+        "packages/anthorum_core/lib/src/clusters.dart",
+        "packages/anthorum_core/lib/src/voronoi.dart"
+      ]
+    },
+    "tables": {
+      "name": "Tables and database views",
+      "group": "core",
+      "where": "Library kind views; page tables; CSV",
+      "surfaces": [
+        "Tables"
+      ],
+      "guides": [
+        "USER_MANUAL.md#Tables"
+      ],
+      "files": [
+        "lib/database/",
+        "lib/table/",
+        "packages/anthorum_core/lib/src/table/",
+        "packages/anthorum_core/lib/table.dart"
+      ]
+    },
+    "boards": {
+      "name": "Task boards: Kanban, Gantt, board table",
+      "group": "core",
+      "where": "entity Board; Library > Boards",
+      "surfaces": [
+        "libraryBoards",
+        "entityBoard",
+        "Board table",
+        "Gantt"
+      ],
+      "files": [
+        "lib/table/database_board.dart",
+        "lib/widgets/board_filter.dart",
+        "lib/widgets/board_levels.dart",
+        "lib/widgets/board_removal.dart",
+        "lib/widgets/boards_tab.dart",
+        "lib/widgets/board_table.dart",
+        "lib/widgets/entity_board.dart",
+        "lib/widgets/gantt_view.dart",
+        "lib/widgets/unified_board.dart",
+        "packages/anthorum_core/lib/src/table/task_table.dart"
+      ]
+    },
+    "whiteboard": {
+      "name": "Whiteboard",
+      "group": "core",
+      "where": "Library > Boards; view menu",
+      "surfaces": [
+        "Whiteboard"
+      ],
+      "guides": [
+        "USER_MANUAL.md#Whiteboards"
+      ],
+      "files": [
+        "lib/widgets/edge_bar.dart",
+        "lib/widgets/edge_marks.dart",
+        "lib/widgets/whiteboard.dart",
+        "lib/widgets/whiteboard_card_look.dart",
+        "lib/widgets/whiteboard_card_text.dart",
+        "lib/widgets/whiteboard_colors.dart",
+        "lib/widgets/whiteboard_export.dart",
+        "lib/widgets/whiteboard_find.dart",
+        "lib/widgets/whiteboard_frames.dart",
+        "lib/widgets/whiteboard_history.dart",
+        "lib/widgets/whiteboard_ink.dart",
+        "lib/widgets/whiteboard_names.dart",
+        "lib/widgets/whiteboard_paint.dart",
+        "lib/widgets/whiteboard_pictures.dart",
+        "lib/widgets/whiteboard_selection.dart",
+        "lib/widgets/whiteboard_selection_bar.dart",
+        "lib/widgets/whiteboard_shapes.dart",
+        "packages/anthorum_core/lib/src/board.dart",
+        "packages/anthorum_core/lib/src/board_arrange.dart",
+        "packages/anthorum_core/lib/src/board_ink.dart",
+        "packages/anthorum_core/lib/src/board_palette.dart"
+      ]
+    },
+    "diagrams": {
+      "name": "Diagrams from text (Mermaid) and diagram engine",
+      "group": "core",
+      "where": "editor, preview, table Diagram menu",
+      "surfaces": [
+        "Diagrams"
+      ],
+      "guides": [
+        "USER_MANUAL.md#Diagrams from text"
+      ],
+      "files": [
+        "packages/anthorum_core/lib/src/diagram/",
+        "packages/anthorum_core/lib/src/tree_layout.dart",
+        "typst/packages/"
+      ]
+    },
+    "board_print": {
+      "name": "Board printing and export",
+      "group": "core",
+      "where": "board menu",
+      "files": [
+        "lib/board_pdf.dart"
+      ]
+    },
+    "audio_notes": {
+      "name": "Audio notes",
+      "group": "core",
+      "where": "Library > Audio; audio card",
+      "surfaces": [
+        "libraryAudio"
+      ],
+      "guides": [
+        "USER_MANUAL.md#Audio notes"
+      ],
+      "files": [
+        "lib/app_mobile/audio_flow.dart",
+        "lib/audio/",
+        "lib/audio_note_writes.dart",
+        "lib/audio_path.dart",
+        "lib/widgets/audio_inline_card.dart",
+        "lib/widgets/audio_note_screen.dart",
+        "lib/widgets/audio_shelf.dart"
+      ]
+    },
+    "recording": {
+      "name": "Recording (in app, tile, assistant, shortcut)",
+      "group": "core",
+      "where": "Add to note > Audio; Android tile and shortcut",
+      "guides": [
+        "USER_MANUAL.md#Record from anywhere (Android)"
+      ],
+      "files": [
+        "android/app/src/main/kotlin/org/anthorum/app/RecordTile.kt",
+        "android/app/src/main/kotlin/org/anthorum/app/VoiceAssist.kt",
+        "android/app/src/main/res/xml/shortcuts.xml",
+        "lib/widgets/audio_sheets.dart",
+        "packages/anthorum_audio/"
+      ]
+    },
+    "transcription": {
+      "name": "Transcription and translation of audio and pictures",
+      "group": "core",
+      "where": "audio note screen; Settings > AI; tool/transcribe_worker.py",
+      "guides": [
+        "docs/audio-transcription.md"
+      ],
+      "files": [
+        "lib/audio/audio_info.dart",
+        "lib/audio/processing_policy.dart",
+        "lib/audio/transcript_jobs.dart",
+        "lib/widgets/ai_processing_settings.dart",
+        "lib/widgets/ai_task_fields.dart",
+        "tool/audio_v2.py",
+        "tool/transcribe_worker.py",
+        "tool/typst_text.py",
+        "tool/vault_files.py"
+      ]
+    },
+    "screenshots": {
+      "name": "Screenshots library",
+      "group": "core",
+      "where": "Library > Screenshots",
+      "surfaces": [
+        "libraryScreenshots"
+      ],
+      "guides": [
+        "USER_MANUAL.md#Screenshot notes",
+        "USER_MANUAL.md#Screenshots"
+      ],
+      "files": [
+        "lib/screenshot_import.dart",
+        "lib/screenshots_host.dart",
+        "lib/widgets/screenshot_asks.dart",
+        "lib/widgets/screenshot_list.dart",
+        "lib/widgets/screenshot_view.dart",
+        "lib/widgets/text_note_widgets.dart"
+      ]
+    },
+    "screenshots_ocr": {
+      "name": "Screenshot OCR and automatic events",
+      "group": "extension",
+      "extension": "ai",
+      "where": "Settings > AI",
+      "guides": [
+        "USER_MANUAL.md#Screenshots"
+      ],
+      "files": [
+        "lib/screenshot_events.dart",
+        "lib/screenshots_ocr.dart",
+        "lib/widgets/screenshots_settings.dart"
+      ]
+    },
+    "screenshots_send": {
+      "name": "Screenshot sync between devices and family AI",
+      "group": "extension",
+      "extension": "ai",
+      "where": "Android setting; desktop timers; drop_worker",
+      "files": [
+        "android/app/src/main/kotlin/org/anthorum/app/ScreenshotsBridge.kt",
+        "lib/screenshots_auto_send.dart",
+        "lib/screenshots_pull.dart",
+        "lib/widgets/screenshot_strip.dart",
+        "packages/anthorum_core/lib/src/family_drops.dart",
+        "tool/drop_worker.py",
+        "tool/local_ai/local_ai.py",
+        "tool/build_local_ai.py"
+      ]
+    },
+    "share_in": {
+      "name": "Share into Anthorum and open files",
+      "group": "core",
+      "where": "OS share sheet, double click",
+      "surfaces": [
+        "Share sheet"
+      ],
+      "guides": [
+        "docs/sharing.md"
+      ],
+      "files": [
+        "android/app/src/main/kotlin/org/anthorum/app/MainActivity.kt",
+        "lib/mobile_share_intake.dart",
+        "lib/open_requests.dart",
+        "lib/widgets/share_from_sheet.dart",
+        "packages/anthorum_core/lib/src/file_types.dart"
+      ]
+    },
+    "nextcloud": {
+      "name": "Nextcloud and WebDAV sync",
+      "group": "core",
+      "where": "Settings > Devices and sync",
+      "guides": [
+        "USER_MANUAL.md#Sync",
+        "docs/sync-troubleshooting-android.md"
+      ],
+      "files": [
+        "lib/nextcloud_sync.dart",
+        "lib/nextcloud_sync/",
+        "lib/widgets/nextcloud_connect_dialog.dart",
+        "lib/workspace_sync.dart",
+        "packages/anthorum_core/lib/src/chunked_list.dart"
+      ]
+    },
+    "sync_conflicts": {
+      "name": "Conflict handling",
+      "group": "core",
+      "where": "conflict dialog; auto-merge",
+      "guides": [
+        "USER_MANUAL.md#Sync"
+      ],
+      "files": [
+        "lib/nextcloud_sync/conflict_choice.dart",
+        "lib/nextcloud_sync/conflict_merge.dart",
+        "lib/nextcloud_sync/conflict_store.dart",
+        "lib/nextcloud_sync/conflicts.dart",
+        "lib/nextcloud_sync/line_merge.dart",
+        "lib/nextcloud_sync/page_check.dart",
+        "lib/widgets/sync_conflict_dialog.dart",
+        "packages/anthorum_core/lib/image_identity.dart",
+        "packages/anthorum_core/lib/src/image_identity.dart",
+        "packages/anthorum_core/lib/src/merge_residue.dart",
+        "packages/anthorum_core/lib/src/scanner/call_merge.dart",
+        "tool/backup_android_vault.py"
+      ]
+    },
+    "sync_versions": {
+      "name": "Older versions",
+      "group": "core",
+      "where": "Devices page",
+      "guides": [
+        "USER_MANUAL.md#Sync",
+        "USER_MANUAL.md#Backup and troubleshooting"
+      ],
+      "files": [
+        "lib/sync_versions.dart",
+        "lib/widgets/settings/sync_versions_page.dart"
+      ]
+    },
+    "sync_bg": {
+      "name": "Background sync and sync notices",
+      "group": "core",
+      "where": "Android worker, iOS task, notification",
+      "files": [
+        "android/app/src/main/kotlin/org/anthorum/app/SyncForegroundService.kt",
+        "android/app/src/main/kotlin/org/anthorum/app/VaultSyncWorker.kt",
+        "lib/sync_notices.dart",
+        "lib/vault_service.dart",
+        "lib/widgets/background_sync_notice.dart"
+      ]
+    },
+    "p2p": {
+      "name": "Device-to-device sync and pairing",
+      "group": "core",
+      "where": "Settings > Devices and sync",
+      "surfaces": [
+        "settingsSync"
+      ],
+      "guides": [
+        "USER_MANUAL.md#Sync",
+        "docs/sharing.md"
+      ],
+      "files": [
+        "lib/app_mobile/p2p_flow.dart",
+        "lib/p2p/",
+        "lib/widgets/settings/device_only_switch.dart",
+        "lib/widgets/settings/devices_page.dart",
+        "lib/widgets/settings/pair_confirm_sheet.dart",
+        "packages/anthorum_core/lib/index_donor.dart",
+        "packages/anthorum_core/lib/src/index_donor.dart",
+        "lib/vault_p2p.dart",
+        "packages/typst_flutter/lib/src/p2p_tunnel.dart",
+        "packages/typst_flutter/rust/src/api/p2p_tunnel.rs",
+        "packages/typst_flutter/rust/src/p2p_node.rs",
+        "packages/typst_flutter/rust/src/p2p_stub.rs"
+      ]
+    },
+    "sync_dash": {
+      "name": "Sync status and dashboard",
+      "group": "core",
+      "where": "app bar button; Devices pages",
+      "guides": [
+        "USER_MANUAL.md#Sync"
+      ],
+      "files": [
+        "lib/app_mobile/sync_flow.dart",
+        "lib/p2p/sync_attention.dart",
+        "lib/p2p/sync_file_lists.dart",
+        "lib/p2p/sync_files.dart",
+        "lib/p2p/sync_history.dart",
+        "lib/p2p/sync_overview.dart",
+        "lib/p2p/sync_record.dart",
+        "lib/widgets/settings/sync_changes_page.dart",
+        "lib/widgets/settings/sync_detail_pages.dart",
+        "lib/widgets/settings/sync_overview_page.dart",
+        "lib/widgets/settings/sync_storage_page.dart",
+        "lib/widgets/settings/sync_waiting_page.dart",
+        "lib/widgets/sync_dashboard.dart",
+        "lib/widgets/sync_status.dart"
+      ]
+    },
+    "p2p_live": {
+      "name": "Typing together",
+      "group": "core",
+      "where": "switch per device",
+      "surfaces": [
+        "Live editing"
+      ],
+      "guides": [
+        "docs/sharing.md"
+      ],
+      "files": [
+        "lib/live/"
+      ]
+    },
+    "shares": {
+      "name": "Sharing: shares and shared spaces",
+      "group": "core",
+      "where": "More > Vaults, Settings, CLI share-build",
+      "surfaces": [
+        "Shares"
+      ],
+      "guides": [
+        "USER_MANUAL.md#Sync",
+        "docs/sharing.md"
+      ],
+      "files": [
+        "lib/app_mobile/shares_flow.dart",
+        "lib/p2p/live_share.dart",
+        "lib/share_spaces.dart",
+        "lib/widgets/share_sheets.dart",
+        "packages/anthorum_core/lib/src/age.dart",
+        "packages/anthorum_core/lib/src/share.dart"
+      ]
+    },
+    "groups": {
+      "name": "Group spaces",
+      "group": "core",
+      "where": "More > Vaults",
+      "surfaces": [
+        "Group spaces"
+      ],
+      "guides": [
+        "docs/sharing.md"
+      ],
+      "files": [
+        "lib/app_mobile/group_flow.dart",
+        "lib/group_spaces.dart",
+        "lib/widgets/group_sheet.dart",
+        "packages/anthorum_core/lib/src/group_space.dart"
+      ]
+    },
+    "review_pkg": {
+      "name": "Send a review back",
+      "group": "core",
+      "where": "share screens; CLI review-build/open",
+      "guides": [
+        "docs/sharing.md"
+      ],
+      "files": [
+        "packages/anthorum_core/lib/src/review_package.dart"
+      ]
+    },
+    "review_marks": {
+      "name": "Review marks",
+      "group": "core",
+      "where": "Read view selection menu",
+      "guides": [
+        "USER_MANUAL.md#Review: highlight, comment, tag, entity"
+      ],
+      "files": [
+        "lib/app_mobile/review_flow.dart",
+        "lib/review/review_store.dart",
+        "lib/widgets/review_sheet.dart"
+      ]
+    },
+    "reading": {
+      "name": "Reading mode and reading log",
+      "group": "extension",
+      "extension": "research",
+      "where": "Read view; Today Continue reading",
+      "surfaces": [
+        "todayContinueReading"
+      ],
+      "files": [
+        "lib/app_mobile/reading_flow.dart",
+        "lib/reading_log.dart",
+        "lib/widgets/reading_mode.dart"
+      ]
+    },
+    "articles": {
+      "name": "Articles queue and saving links",
+      "group": "extension",
+      "extension": "research",
+      "where": "Library > Articles; Add to note",
+      "surfaces": [
+        "libraryArticles"
+      ],
+      "guides": [
+        "USER_MANUAL.md#Core and extensions"
+      ],
+      "files": [
+        "lib/app_mobile/article_links_flow.dart",
+        "lib/article_jobs.dart",
+        "lib/article_status.dart",
+        "lib/widgets/article_list.dart",
+        "lib/widgets/failed_article_row.dart",
+        "lib/widgets/triage_list.dart",
+        "packages/anthorum_core/lib/src/article_links.dart",
+        "packages/anthorum_core/lib/src/enrich_article_tags.dart"
+      ]
+    },
+    "web_save": {
+      "name": "Save from the web",
+      "group": "extension",
+      "extension": "web",
+      "where": "share sheet; browser button",
+      "surfaces": [
+        "Save from the web"
+      ],
+      "guides": [
+        "USER_MANUAL.md#Links from your day log",
+        "browser/README.md"
+      ],
+      "files": [
+        "browser/",
+        "lib/app_mobile/web_save_flow.dart",
+        "lib/web_article.dart",
+        "lib/web_clip_server.dart"
+      ]
+    },
+    "research_docs": {
+      "name": "Research documents, papers, citations, PDF builds",
+      "group": "extension",
+      "extension": "research",
+      "where": "New document; page menu Document",
+      "surfaces": [
+        "pageDocument",
+        "createDocument"
+      ],
+      "guides": [
+        "USER_MANUAL.md#Thesis and papers"
+      ],
+      "files": [
+        "lib/bibliography.dart",
+        "lib/thesis/",
+        "lib/widgets/document_sheet.dart",
+        "lib/widgets/new_document_sheet.dart",
+        "packages/anthorum_core/lib/src/class_pack.dart",
+        "packages/anthorum_core/lib/src/document_status.dart",
+        "packages/anthorum_core/lib/src/document_templates.dart",
+        "packages/anthorum_core/lib/src/typst_projects.dart"
+      ]
+    },
+    "share_pdf": {
+      "name": "Share as PDF, reports, .ics and graph SVG",
+      "group": "core",
+      "where": "page menu; Settings",
+      "surfaces": [
+        "pageSharePdf"
+      ],
+      "files": [
+        "lib/app_mobile/share_flow.dart",
+        "lib/report.dart",
+        "packages/anthorum_core/lib/report.dart",
+        "packages/anthorum_core/lib/src/learn_report.dart",
+        "packages/anthorum_core/lib/src/report.dart"
+      ]
+    },
+    "pdf_reader": {
+      "name": "PDF reader",
+      "group": "core",
+      "where": "tap a PDF attachment",
+      "surfaces": [
+        "PDF reader"
+      ],
+      "guides": [
+        "USER_MANUAL.md#Books and PDFs"
+      ],
+      "files": [
+        "lib/pdf/",
+        "packages/anthorum_core/lib/src/annotations.dart"
+      ]
+    },
+    "books": {
+      "name": "Books and PDF import",
+      "group": "extension",
+      "extension": "books",
+      "where": "New in Library; Settings > Extensions",
+      "surfaces": [
+        "createBook"
+      ],
+      "guides": [
+        "USER_MANUAL.md#Books and PDFs"
+      ],
+      "files": [
+        "lib/app_mobile/book_import_flow.dart",
+        "lib/pdf/pdf_convert.dart",
+        "packages/anthorum_core/lib/book_import.dart",
+        "packages/anthorum_core/lib/src/books/"
+      ]
+    },
+    "highlights": {
+      "name": "Book highlights import",
+      "group": "extension",
+      "extension": "highlights",
+      "where": "Settings > Extensions",
+      "surfaces": [
+        "Book highlights"
+      ],
+      "guides": [
+        "USER_MANUAL.md#Book highlights"
+      ],
+      "files": [
+        "lib/app_mobile/highlights_flow.dart",
+        "packages/anthorum_core/lib/src/highlights_import.dart"
+      ]
+    },
+    "flashcards": {
+      "name": "Flashcards",
+      "group": "extension",
+      "extension": "flashcards",
+      "where": "More > Flashcards",
+      "surfaces": [
+        "moreFlashcards"
+      ],
+      "guides": [
+        "USER_MANUAL.md#Flashcards"
+      ],
+      "files": [
+        "lib/widgets/flashcards_screen.dart",
+        "packages/anthorum_core/lib/src/flashcards.dart"
+      ]
+    },
+    "family": {
+      "name": "Family tree",
+      "group": "extension",
+      "extension": "family",
+      "where": "More; entity menu; board",
+      "surfaces": [
+        "moreFamilyTree",
+        "entityFamilyTree"
+      ],
+      "guides": [
+        "USER_MANUAL.md#Family tree"
+      ],
+      "files": [
+        "lib/widgets/family_life_lines.dart",
+        "lib/widgets/family_marks.dart",
+        "lib/widgets/family_table.dart",
+        "lib/widgets/family_tree_view.dart",
+        "lib/widgets/family_year_ruler.dart",
+        "packages/anthorum_core/lib/src/diagram/family_cards.dart",
+        "packages/anthorum_core/lib/src/diagram/family_layout.dart",
+        "packages/anthorum_core/lib/src/diagram/family_life_lines.dart",
+        "packages/anthorum_core/lib/src/diagram/family_notes.dart",
+        "packages/anthorum_core/lib/src/diagram/family_pack.dart",
+        "packages/anthorum_core/lib/src/diagram/family_table.dart",
+        "packages/anthorum_core/lib/src/diagram/family_view.dart"
+      ]
+    },
+    "scan": {
+      "name": "Digitisation",
+      "group": "extension",
+      "extension": "scan",
+      "where": "More > Digitisation",
+      "surfaces": [
+        "moreDigitisation"
+      ],
+      "guides": [
+        "USER_MANUAL.md#Digitisation: scan paper into collections"
+      ],
+      "files": [
+        "lib/scan/",
+        "packages/anthorum_core/lib/src/scan_archive.dart",
+        "packages/anthorum_scan/"
+      ]
+    },
+    "news": {
+      "name": "News desk and channels (bot vaults)",
+      "group": "extension",
+      "extension": "news",
+      "where": "More > News desk; Incoming",
+      "surfaces": [
+        "moreNewsDesk",
+        "moreChannels"
+      ],
+      "guides": [
+        "USER_MANUAL.md#News desk: decide a news bot's drafts",
+        "docs/news-bot-guide.md"
+      ],
+      "files": [
+        "lib/bot_vault/decisions.dart",
+        "lib/widgets/settings/bot_items_dialog.dart",
+        "lib/news/news_desk_actions.dart",
+        "packages/anthorum_core/lib/src/news_desk.dart",
+        "tool/feeds_worker.py"
+      ]
+    },
+    "arduino": {
+      "name": "Sensor readings (server and Arduino library)",
+      "group": "extension",
+      "where": "tool/readings_worker.py, arduino/",
+      "guides": [
+        "docs/modules/workers/readings.md"
+      ],
+      "files": [
+        ".github/workflows/arduino.yml",
+        "arduino/",
+        "tool/readings_worker.py"
+      ]
+    },
+    "olt": {
+      "name": "OpenLabTwin",
+      "also": [
+        "openlabtwin"
+      ],
+      "group": "extension",
+      "extension": "olt",
+      "where": "Settings > Extensions; Today; /loan",
+      "surfaces": [
+        "entityLoans",
+        "todayOutNow",
+        "todayLabRefusals"
+      ],
+      "guides": [
+        "USER_MANUAL.md#Lab loans"
+      ],
+      "files": [
+        "lib/connectors/",
+        "lib/lab_results.dart",
+        "lib/olt/",
+        "lib/widgets/loan_list.dart",
+        "lib/widgets/settings/olt_page.dart",
+        "packages/anthorum_core/lib/src/loan.dart",
+        "packages/anthorum_core/lib/src/loan_accept.dart",
+        "packages/anthorum_core/lib/src/loan_due.dart",
+        "packages/anthorum_core/tool/olt_places_pack.dart"
+      ]
+    },
+    "github": {
+      "name": "GitHub: issues, project boards, sources",
+      "group": "extension",
+      "extension": "dev",
+      "where": "editor selection; Boards; entity board",
+      "surfaces": [
+        "GitHub project boards"
+      ],
+      "files": [
+        "lib/github/",
+        "lib/widgets/github_project_board.dart",
+        "lib/widgets/settings/github_sign_in.dart",
+        "packages/anthorum_core/lib/src/scanner/issues.dart"
+      ]
+    },
+    "repo_map": {
+      "name": "Repo map, dead code, code explore",
+      "group": "extension",
+      "extension": "dev",
+      "where": "Today strip; CLI; MCP",
+      "surfaces": [
+        "Repo map",
+        "todayRepoMap"
+      ],
+      "guides": [
+        "USER_MANUAL.md#Repo map",
+        "docs/dev/audit.md"
+      ],
+      "files": [
+        "lib/app_mobile/repo_map_flow.dart",
+        "lib/repo_map_follow.dart",
+        "lib/repo_map_service.dart",
+        "lib/widgets/repo_map_graph.dart",
+        "lib/widgets/repo_map_view.dart",
+        "packages/anthorum_core/lib/src/audit.dart",
+        "packages/anthorum_core/lib/src/audit_findings.dart",
+        "packages/anthorum_core/lib/src/call_sites.dart",
+        "packages/anthorum_core/lib/src/dart_members.dart",
+        "packages/anthorum_core/lib/src/dead_code.dart",
+        "packages/anthorum_core/lib/src/dead_members.dart",
+        "packages/anthorum_core/lib/src/doc_edges.dart",
+        "packages/anthorum_core/lib/src/feature_list.dart",
+        "packages/anthorum_core/lib/src/file_users.dart",
+        "packages/anthorum_core/lib/src/graph_repo_claims.dart",
+        "packages/anthorum_core/lib/src/native_edges.dart",
+        "packages/anthorum_core/lib/src/repo_checkout.dart",
+        "packages/anthorum_core/lib/src/repo_file.dart",
+        "packages/anthorum_core/lib/src/repo_map.dart",
+        "packages/anthorum_core/lib/src/script_edges.dart"
+      ]
+    },
+    "disk_space": {
+      "name": "Disk space and size tree",
+      "group": "core",
+      "where": "Settings > Maintenance; CLI",
+      "surfaces": [
+        "Disk space"
+      ],
+      "files": [
+        "lib/widgets/disk_space_page.dart",
+        "lib/widgets/size_tree_view.dart",
+        "packages/anthorum_core/lib/src/disk_space.dart",
+        "packages/anthorum_core/lib/src/size_tree.dart"
+      ]
+    },
+    "mounts": {
+      "name": "Extension folders and external mounts",
+      "group": "extension",
+      "where": "Settings > Extensions",
+      "guides": [
+        "USER_MANUAL.md#Folders, add-ons and other tools",
+        "docs/extension-packs.md"
+      ],
+      "files": [
+        "lib/workspace_mounts_calendar.dart",
+        "packages/anthorum_core/lib/src/mounts.dart"
+      ]
+    },
+    "extensions": {
+      "name": "Extension switches and catalogue",
+      "group": "core",
+      "where": "Settings > Extensions",
+      "surfaces": [
+        "settingsExtensions"
+      ],
+      "guides": [
+        "USER_MANUAL.md#Core and extensions"
+      ],
+      "files": [
+        "lib/play_build.dart",
+        "lib/surfaces.dart",
+        "lib/widgets/extension_error.dart",
+        "lib/widgets/settings/extensions_browse_page.dart",
+        "lib/widgets/settings/extensions_page.dart",
+        "packages/anthorum_core/lib/src/extension_registry.dart",
+        "packages/anthorum_core/lib/src/extension_settings.dart",
+        "registry/index.json"
+      ]
+    },
+    "packs": {
+      "name": "Extension packs, short commands, AI setup packs",
+      "group": "core",
+      "where": "Settings > Maintenance > Modules; CLI pack-*",
+      "surfaces": [
+        "Modules"
+      ],
+      "guides": [
+        "USER_MANUAL.md#Short commands from extensions",
+        "docs/extension-packs.md",
+        "docs/modules/PACK-SPEC.md"
+      ],
+      "files": [
+        "lib/app_mobile/module_flow.dart",
+        "lib/module_pack_io.dart",
+        "lib/short_command_registry.dart",
+        "lib/widgets/settings/commands_page.dart",
+        "packages/anthorum_core/lib/src/ai_pack.dart",
+        "packages/anthorum_core/lib/src/module_pack.dart",
+        "packages/anthorum_core/lib/src/short_commands.dart"
+      ]
+    },
+    "phrase_pack": {
+      "name": "Portuguese phrase notes and audio",
+      "group": "extension",
+      "where": "tool/phrase_*.py, /pt commands",
+      "guides": [
+        "docs/audio-transcription.md"
+      ],
+      "files": [
+        "tool/phrase_audio.py",
+        "tool/phrase_notes.py"
+      ]
+    },
+    "ai_settings": {
+      "name": "AI servers and keys",
+      "group": "extension",
+      "extension": "ai",
+      "where": "Settings > AI",
+      "surfaces": [
+        "settingsAi"
+      ],
+      "guides": [
+        "USER_MANUAL.md#AI servers"
+      ],
+      "files": [
+        "lib/ai/",
+        "lib/widgets/ai_connections_settings.dart",
+        "lib/widgets/ai_priority_settings.dart",
+        "lib/widgets/ai_setup_share_sheet.dart",
+        "lib/widgets/settings/ai_page.dart"
+      ]
+    },
+    "slm": {
+      "name": "Small-model offer",
+      "group": "extension",
+      "extension": "ai",
+      "where": "Incoming card; CLI slm-readiness",
+      "files": [
+        "lib/widgets/slm_card.dart",
+        "packages/anthorum_core/lib/src/slm_readiness.dart"
+      ]
+    },
+    "processing": {
+      "name": "Processing queue, fill info and Mac jobs",
+      "group": "extension",
+      "extension": "ai",
+      "where": "More > Processing; launchd",
+      "surfaces": [
+        "moreProcessing",
+        "entityFillInfo"
+      ],
+      "files": [
+        "lib/processing_jobs.dart",
+        "lib/widgets/processing_policy_editor.dart",
+        "lib/widgets/processing_screen.dart",
+        "tool/fill_worker.py",
+        "tool/install_lab.sh",
+        "tool/lab_bridge.py",
+        "tool/lab_sync.sh",
+        "tool/launchd/"
+      ]
+    },
+    "enrichment": {
+      "name": "Incoming suggestions (links, loans, entities)",
+      "group": "extension",
+      "extension": "ai",
+      "where": "More > Review; Today Incoming; CLI eval-links",
+      "surfaces": [
+        "moreReview"
+      ],
+      "guides": [
+        "USER_MANUAL.md#Links from your day log"
+      ],
+      "files": [
+        "lib/app_mobile/enrich_flow.dart",
+        "lib/app_mobile/incoming_flow.dart",
+        "lib/enrich_ledger_retry.dart",
+        "lib/enrich_support.dart",
+        "lib/incoming_day.dart",
+        "lib/incoming_writes.dart",
+        "lib/review_queue.dart",
+        "lib/widgets/enrich_review.dart",
+        "lib/widgets/proposed_entities.dart",
+        "lib/widgets/topic_change_tile.dart",
+        "packages/anthorum_core/lib/enrich.dart",
+        "packages/anthorum_core/lib/src/attention.dart",
+        "packages/anthorum_core/lib/src/enrich.dart",
+        "packages/anthorum_core/lib/src/enrich_alias.dart",
+        "packages/anthorum_core/lib/src/enrich_cards.dart",
+        "packages/anthorum_core/lib/src/enrich_skipped.dart",
+        "packages/anthorum_core/lib/src/eval_links.dart",
+        "packages/anthorum_core/lib/src/link_status.dart",
+        "packages/anthorum_core/lib/src/proposed_entities.dart",
+        "tool/enrich_store.py",
+        "tool/enrich_worker.py"
+      ]
+    },
+    "healing": {
+      "name": "Repairs and automatic healing",
+      "group": "core",
+      "where": "Incoming cards; Maintenance > Repairs; CLI heal",
+      "guides": [
+        "docs/learning-and-repair.md"
+      ],
+      "files": [
+        "lib/widgets/format_fix_dialog.dart",
+        "lib/widgets/heal_cards.dart",
+        "lib/widgets/settings/repairs_page.dart",
+        "lib/workspace_heal.dart",
+        "packages/anthorum_core/lib/page_format.dart",
+        "packages/anthorum_core/lib/src/heal_actions.dart",
+        "packages/anthorum_core/lib/src/heal_apply.dart",
+        "packages/anthorum_core/lib/src/heal_checks.dart",
+        "packages/anthorum_core/lib/src/heal_detect.dart",
+        "packages/anthorum_core/lib/src/heal_format.dart",
+        "packages/anthorum_core/lib/src/heal_record.dart",
+        "packages/anthorum_core/lib/src/heal_run.dart",
+        "packages/anthorum_core/lib/src/page_format.dart"
+      ]
+    },
+    "learning": {
+      "name": "What Anthorum learned",
+      "group": "core",
+      "where": "Maintenance; CLI and MCP learn_report",
+      "guides": [
+        "docs/learning-and-repair.md"
+      ],
+      "files": [
+        "lib/widgets/settings/learned_page.dart",
+        "packages/anthorum_core/lib/src/enrich_signals.dart",
+        "packages/anthorum_core/lib/src/lessons.dart"
+      ]
+    },
+    "facts": {
+      "name": "Facts, decisions, corrections",
+      "group": "extension",
+      "where": "Incoming; CLI facts, corrections, proposals",
+      "surfaces": [
+        "todayFactDecisions"
+      ],
+      "guides": [
+        "USER_MANUAL.md#Correct or delete what a decision rests on",
+        "docs/mcp.md"
+      ],
+      "files": [
+        "lib/widgets/fact_decision_tile.dart",
+        "packages/anthorum_core/lib/src/agent_facts.dart",
+        "packages/anthorum_core/lib/src/corrections.dart",
+        "packages/anthorum_core/lib/src/fact_store.dart",
+        "packages/anthorum_core/lib/src/fact_write.dart",
+        "packages/anthorum_core/lib/src/held_facts.dart",
+        "packages/anthorum_core/lib/src/knowledge.dart",
+        "packages/anthorum_core/lib/src/passages.dart",
+        "packages/anthorum_core/lib/src/proposal_origin.dart",
+        "packages/anthorum_core/lib/src/scanner/passages.dart",
+        "packages/anthorum_core/lib/src/standing_claims.dart"
+      ]
+    },
+    "health": {
+      "name": "Problems, health report, doctor",
+      "group": "core",
+      "where": "Maintenance; CLI doctor, vault-health",
+      "surfaces": [
+        "settingsMaintenance",
+        "Problems",
+        "Vault health report"
+      ],
+      "guides": [
+        "USER_MANUAL.md#Backup and troubleshooting"
+      ],
+      "files": [
+        "lib/widgets/bulk_rewrite.dart",
+        "lib/widgets/settings/maintenance_page.dart",
+        "packages/anthorum_core/lib/maintenance.dart",
+        "packages/anthorum_core/lib/src/health_report.dart",
+        "packages/anthorum_core/lib/src/maintenance.dart",
+        "packages/anthorum_core/lib/src/origin.dart",
+        "packages/anthorum_core/lib/src/problem_codes.dart",
+        "packages/anthorum_core/lib/src/typst_run.dart",
+        "packages/anthorum_core/lib/src/validation.dart",
+        "packages/anthorum_core/lib/validation.dart"
+      ]
+    },
+    "duplicates": {
+      "name": "Duplicate merge and cleanup",
+      "group": "core",
+      "where": "Maintenance > Duplicates; CLI dedupe; vault_*.py",
+      "surfaces": [
+        "Duplicates"
+      ],
+      "files": [
+        "lib/workspace_note_merge.dart",
+        "packages/anthorum_core/lib/src/duplicate_ids.dart",
+        "packages/anthorum_core/lib/src/scanner/link_retarget.dart"
+      ]
+    },
+    "namespace": {
+      "name": "Namespace, type and helper-name migrations",
+      "group": "core",
+      "where": "page menu; Maintenance; CLI rename-helper, clean-legacy",
+      "surfaces": [
+        "pageNamespace"
+      ],
+      "files": [
+        "lib/namespace_migration.dart",
+        "packages/anthorum_core/lib/namespace_plan.dart",
+        "packages/anthorum_core/lib/src/namespace_plan.dart",
+        "packages/anthorum_core/lib/src/scanner/header_repair.dart"
+      ]
+    },
+    "markdown_import": {
+      "name": "Import from Logseq, Obsidian, Markdown",
+      "group": "core",
+      "where": "Maintenance > Import vault; CLI logseq_import",
+      "surfaces": [
+        "Import vault"
+      ],
+      "guides": [
+        "USER_MANUAL.md#Import a Logseq or Obsidian vault"
+      ],
+      "files": [
+        "lib/app_mobile/markdown_import_flow.dart",
+        "lib/app_mobile/vault_import_flow.dart",
+        "lib/import/",
+        "lib/import_error.dart",
+        "lib/markdown_article_import.dart",
+        "packages/anthorum_import_core/",
+        "packages/typst_flutter/lib/src/markdown_import.dart",
+        "packages/typst_flutter/lib/src/vault_import.dart",
+        "packages/typst_flutter/rust/src/api/markdown_import.rs",
+        "packages/typst_flutter/rust/src/api/vault_import.rs"
+      ]
+    },
+    "contacts": {
+      "name": "Contacts import and contact book",
+      "group": "extension",
+      "where": "CLI import-contacts; tool/contact_book.py",
+      "guides": [
+        "docs/modules/workers/contact-book.md"
+      ],
+      "files": [
+        "packages/anthorum_core/lib/src/import_contacts.dart",
+        "tool/contact_book.py"
+      ]
+    },
+    "vaults": {
+      "name": "Vaults: create, open, switch, move, watch",
+      "group": "core",
+      "where": "first start; More > Vaults",
+      "surfaces": [
+        "moreVaults",
+        "First start"
+      ],
+      "guides": [
+        "USER_MANUAL.md#Vault format",
+        "docs/app-folders.md"
+      ],
+      "files": [
+        "lib/anthorum_assets.dart",
+        "lib/app_mobile/vault_lifecycle.dart",
+        "lib/legacy_data.dart",
+        "lib/settings_path.dart",
+        "lib/vault.dart",
+        "lib/vault_registry.dart",
+        "lib/widgets/start_page.dart",
+        "lib/widgets/vaults_sheet.dart",
+        "lib/workspace_vault_open.dart",
+        "packages/anthorum_core/lib/src/rename_vault.dart",
+        "packages/anthorum_core/lib/src/vault.dart",
+        "packages/anthorum_core/lib/vault.dart"
+      ]
+    },
+    "tutorial": {
+      "name": "Tutorial vault",
+      "group": "core",
+      "where": "More > Vaults; first start",
+      "surfaces": [
+        "Tutorial"
+      ],
+      "guides": [
+        "USER_MANUAL.md#Tutorial"
+      ],
+      "files": [
+        "assets/",
+        "lib/sample_vault.dart",
+        "packages/anthorum_core/lib/src/sample_vault.dart",
+        "tool/assert_tutorial_packed.py"
+      ]
+    },
+    "lock_backup": {
+      "name": "Password lock and encrypted backup",
+      "group": "core",
+      "where": "Settings > Devices and sync",
+      "guides": [
+        "USER_MANUAL.md#Backup and troubleshooting",
+        "docs/app-folders.md"
+      ],
+      "files": [
+        "lib/folder_secrets.dart",
+        "lib/project_file_guard.dart",
+        "lib/secure_storage.dart",
+        "lib/vault_lock.dart",
+        "lib/widgets/anthorum_password_dialog.dart",
+        "lib/widgets/settings/folder_lock_page.dart",
+        "packages/anthorum_core/lib/src/folder_lock.dart"
+      ]
+    },
+    "saf_storage": {
+      "name": "Vault storage (files, Android folder access)",
+      "group": "shared",
+      "where": "under everything",
+      "guides": [
+        "docs/app-folders.md"
+      ],
+      "files": [
+        "android/app/src/androidTest/kotlin/org/anthorum/app/SafBridgeWriteTest.kt",
+        "android/app/src/main/kotlin/org/anthorum/app/SafBridge.kt",
+        "lib/marking_storage.dart",
+        "lib/write_turns.dart",
+        "lib/vault_storage.dart",
+        "packages/anthorum_core/lib/src/storage.dart",
+        "packages/anthorum_core/lib/storage.dart",
+        "packages/anthorum_core/lib/sync_paths.dart"
+      ]
+    },
+    "index_core": {
+      "name": "Index, scanner, workspace controller",
+      "group": "shared",
+      "where": "under everything",
+      "guides": [
+        "docs/vault-format.md"
+      ],
+      "files": [
+        "lib/database/revision_publisher.dart",
+        "lib/day_events.dart",
+        "lib/desktop.dart",
+        "lib/index_views.dart",
+        "lib/models.dart",
+        "lib/scanner.dart",
+        "lib/vault_worker.dart",
+        "lib/workspace_controller.dart",
+        "lib/workspace_index.dart",
+        "packages/anthorum_core/lib/anthorum_core.dart",
+        "packages/anthorum_core/lib/models.dart",
+        "packages/anthorum_core/lib/safe_file_name.dart",
+        "packages/anthorum_core/lib/scanner.dart",
+        "packages/anthorum_core/lib/src/ascii_tree.dart",
+        "packages/anthorum_core/lib/src/models.dart",
+        "packages/anthorum_core/lib/src/scanner.dart",
+        "packages/anthorum_core/lib/src/scanner/rename_helper.dart"
+      ]
+    },
+    "settings": {
+      "name": "Settings and theme",
+      "group": "core",
+      "where": "More > Settings",
+      "surfaces": [
+        "moreSettings",
+        "settingsGeneral"
+      ],
+      "guides": [
+        "USER_MANUAL.md#Settings"
+      ],
+      "files": [
+        "lib/app_mobile/settings_flow.dart",
+        "lib/widgets/settings/general_page.dart",
+        "lib/widgets/settings/scope_note.dart",
+        "lib/widgets/settings/settings_catalog.dart",
+        "lib/widgets/settings/settings_page.dart",
+        "lib/widgets/settings_sheet.dart",
+        "packages/anthorum_core/lib/src/settings_file.dart"
+      ]
+    },
+    "power": {
+      "name": "Battery mode",
+      "group": "shared",
+      "where": "Settings > General",
+      "files": [
+        "android/app/src/main/kotlin/org/anthorum/app/PowerBridge.kt",
+        "lib/battery_mode.dart"
+      ]
+    },
+    "desktop_os": {
+      "name": "Desktop integration (folder, tray, Quick Look, thumbnails, CLI install)",
+      "group": "shared",
+      "where": "OS",
+      "guides": [
+        "USER_MANUAL.md#Windows",
+        "USER_MANUAL.md#Mac: preview with the space bar",
+        "docs/app-folders.md"
+      ],
+      "files": [
+        "ios/Runner/AppDelegate.swift",
+        "lib/anthorum_home.dart",
+        "lib/cli_setup.dart",
+        "lib/login_start.dart",
+        "lib/platform_file_actions.dart",
+        "lib/preview_tree.dart",
+        "linux/runner/my_application.cc",
+        "linux/runner/my_application.h",
+        "macos/Runner/AppDelegate.swift",
+        "macos/TypstQuickLook/",
+        "macos/TypstThumbnail/",
+        "packages/anthorum_core/lib/src/app_paths.dart",
+        "packages/anthorum_core/lib/src/cli_install.dart",
+        "packages/anthorum_engine/src/thumbnail.rs",
+        "packages/typst_flutter/rust/src/quicklook_ffi.rs",
+        "tool/app_paths.py",
+        "tool/windows_launcher/",
+        "tool/windows_shell/",
+        "windows/runner/flutter_window.cpp",
+        "windows/runner/flutter_window.h",
+        "windows/runner/main.cpp"
+      ]
+    },
+    "updates": {
+      "name": "Updates and About",
+      "group": "shared",
+      "where": "Settings > About",
+      "surfaces": [
+        "settingsAbout"
+      ],
+      "guides": [
+        "USER_MANUAL.md#Android updates",
+        "USER_MANUAL.md#Updates on a computer"
+      ],
+      "files": [
+        "android/app/src/main/kotlin/org/anthorum/app/AppUpdater.kt",
+        "lib/android_updater.dart",
+        "lib/app_mobile/update_flow.dart",
+        "lib/desktop_updater.dart",
+        "lib/widgets/app_version.dart",
+        "lib/widgets/settings/about_page.dart",
+        "lib/widgets/update_available_dialog.dart"
+      ]
+    },
+    "usage_recap": {
+      "name": "Your year",
+      "group": "core",
+      "where": "More > Your year",
+      "surfaces": [
+        "Your year"
+      ],
+      "files": [
+        "lib/usage_counter.dart",
+        "lib/widgets/year_recap_page.dart",
+        "packages/anthorum_core/lib/src/year_recap.dart"
+      ]
+    },
+    "mcp": {
+      "name": "MCP server and agent writes",
+      "group": "extension",
+      "where": "anthorum mcp; Settings > AI > Agents only suggest",
+      "guides": [
+        "USER_MANUAL.md#Let agents only suggest changes",
+        "docs/mcp.md"
+      ],
+      "files": [
+        "lib/widgets/agent_proposal_tile.dart",
+        "lib/widgets/settings/agent_writes_switch.dart",
+        "packages/anthorum_core/bin/mcp.dart",
+        "packages/anthorum_core/lib/src/agent_edits.dart",
+        "packages/anthorum_core/lib/src/markdown_typst.dart",
+        "packages/anthorum_core/lib/src/note_edit.dart",
+        "packages/anthorum_core/lib/src/note_files.dart",
+        "packages/anthorum_core/lib/src/record_write.dart"
+      ]
+    },
+    "cli": {
+      "name": "Command line",
+      "group": "core",
+      "where": "anthorum <command>",
+      "guides": [
+        "docs/commands.md"
+      ],
+      "files": [
+        "packages/anthorum_core/bin/anthorum.dart",
+        "packages/anthorum_core/lib/src/command_docs.dart",
+        "packages/anthorum_core/tool/command_docs.dart"
+      ]
+    },
+    "graph_claims": {
+      "name": "Graph claims and export",
+      "group": "shared",
+      "where": "CLI graph; MCP explore",
+      "guides": [
+        "docs/graph-format.md"
+      ],
+      "files": [
+        "lib/widgets/graph_svg.dart",
+        "packages/anthorum_core/lib/src/graph_claims.dart",
+        "packages/anthorum_core/lib/src/graph_explore.dart",
+        "packages/anthorum_core/lib/src/graph_export.dart",
+        "packages/anthorum_core/lib/src/graph_note_claims.dart",
+        "spec/"
+      ]
+    },
+    "lsp_editors": {
+      "name": "External editors and browser preview",
+      "group": "extension",
+      "where": "anthorum lsp, preview",
+      "guides": [
+        "docs/editors.md"
+      ],
+      "files": [
+        "packages/anthorum_core/lib/src/language_server.dart",
+        "packages/anthorum_core/lib/src/preview_server.dart",
+        "packages/anthorum_core/lib/src/terminal_render.dart",
+        "spec/fixtures/lsp/"
+      ]
+    },
+    "session_log": {
+      "name": "Coding-session log",
+      "group": "shared",
+      "where": "hook; CLI session-log",
+      "guides": [
+        "docs/mcp.md"
+      ],
+      "files": [
+        "packages/anthorum_core/lib/src/session_log.dart"
+      ]
+    },
+    "semantic": {
+      "name": "Semantic search",
+      "group": "extension",
+      "extension": "ai",
+      "where": "Maintenance > Semantic search",
+      "surfaces": [
+        "Semantic search"
+      ],
+      "files": [
+        "lib/retrieval/",
+        "packages/typst_flutter/rust/src/api/embedding.rs"
+      ]
+    },
+    "typ_runtime": {
+      "name": "Typst engine and native bridge",
+      "group": "shared",
+      "where": "under preview, export",
+      "guides": [
+        "USER_MANUAL.md#Typst interface"
+      ],
+      "files": [
+        "lib/flutter_typst_inspector.dart",
+        "packages/anthorum_core/lib/src/cli_typst_inspector.dart",
+        "packages/anthorum_core/lib/src/typst_engine.dart",
+        "packages/anthorum_engine/",
+        "packages/typst_flutter/",
+        "typst/"
+      ]
+    },
+    "app_shell": {
+      "name": "App shell and start-up",
+      "group": "shared",
+      "where": "whole app",
+      "files": [
+        "lib/app_mobile.dart",
+        "lib/app_mobile/navigation_flow.dart",
+        "lib/http_limits.dart",
+        "lib/main.dart"
+      ]
+    },
+    "diagnostics": {
+      "name": "Logs and traces",
+      "group": "shared",
+      "where": "log folder, build flags",
+      "guides": [
+        "docs/app-folders.md"
+      ],
+      "files": [
+        "lib/diagnostics/",
+        "lib/error_text.dart"
+      ]
+    },
+    "design_assets": {
+      "name": "Design system and frames",
+      "group": "shared",
+      "where": "lib/widgets/ds, design/",
+      "surfaces": [
+        "design system"
+      ],
+      "guides": [
+        "docs/design-system.md"
+      ],
+      "files": [
+        "lib/widgets/app_icons.dart",
+        "lib/widgets/constants.dart",
+        "lib/widgets/dialogs.dart",
+        "lib/widgets/ds/",
+        "lib/widgets/guarded.dart",
+        "lib/widgets/loading.dart",
+        "lib/widgets/on_shown.dart",
+        "lib/widgets/progress_dialog.dart",
+        "lib/widgets/remove_asks.dart",
+        "lib/widgets/save_or_share.dart",
+        "lib/widgets/snack.dart",
+        "lib/widgets/unsaved_guard.dart",
+        "tool/design_tokens_gen.dart",
+        "tool/diagram_goldens.sh"
+      ]
+    },
+    "native_build": {
+      "name": "Platform build files",
+      "group": "shared",
+      "where": "android ios linux macos windows",
+      "guides": [
+        "docs/google-play.md",
+        "docs/ios-legacy.md"
+      ],
+      "files": [
+        "android/",
+        "ios/",
+        "linux/",
+        "macos/",
+        "windows/"
+      ]
+    },
+    "ci": {
+      "name": "Build, CI and release",
+      "group": "shared",
+      "where": ".github, Makefile, tool/",
+      "files": [
+        ".gitattributes",
+        ".github/",
+        ".gitignore",
+        ".metadata",
+        "LICENSE",
+        "Makefile",
+        "analysis_options.yaml",
+        "packages/anthorum_core/analysis_options.yaml",
+        "packages/anthorum_core/pubspec.yaml",
+        "pubspec.yaml",
+        "tool/assert_glibc.sh",
+        "tool/assert_signed.sh",
+        "tool/assert_source_built.sh",
+        "tool/build_macos_arm64.sh",
+        "tool/bump_version.py",
+        "tool/changelog_section.sh",
+        "tool/ci_integration_tests.txt",
+        "tool/ci_scope.py",
+        "tool/ci_shard.py",
+        "tool/cloud_setup.sh",
+        "tool/conftest.py",
+        "tool/cycles.py",
+        "tool/join_coverage.py",
+        "tool/main_folder.py",
+        "tool/package_ios_legacy.py",
+        "tool/play_bundle.py",
+        "tool/pr_notes.py",
+        "tool/prefetch_pdfium.sh",
+        "tool/public_files.py",
+        "tool/quiet.sh",
+        "tool/ratchet.py",
+        "tool/requirements-transcribe.txt",
+        "tool/setup_typst_native.sh"
+      ]
+    },
+    "agent_tools": {
+      "name": "Agent workflow tools",
+      "group": "shared",
+      "where": "tool/, .claude, skills/",
+      "guides": [
+        "docs/dev/workers.md",
+        "docs/dev/roadmap-sync.md"
+      ],
+      "files": [
+        ".claude/",
+        "tool/agent_use.py",
+        "tool/answers.py",
+        "tool/brief.py",
+        "tool/explore.sh",
+        "tool/glossary.json",
+        "tool/glossary.py",
+        "tool/install_worker.sh",
+        "tool/nearby.py",
+        "tool/roadmap.py",
+        "tool/roadmap_sync.py",
+        "tool/thread_size.py",
+        "tool/worker.py"
+      ]
+    },
+    "ui_test_tools": {
+      "name": "UI walkers, persona audit, app drivers",
+      "group": "shared",
+      "where": "packages/button_walk, tool/persona_audit, .maestro, integration_test",
+      "files": [
+        ".maestro/",
+        "button_walk.json",
+        "packages/button_walk/",
+        "scripts/",
+        "tool/app_audit/",
+        "tool/design_ratchet.dart",
+        "tool/mac_drive/",
+        "tool/persona_audit/"
+      ]
+    },
+    "experiments": {
+      "name": "Benchmarks and pilots",
+      "group": "shared",
+      "where": "tool/memory_pilot, championship, distill, arena, p05*",
+      "files": [
+        "packages/anthorum_core/tool/",
+        "tool/anthorum_scale_fixture.py",
+        "tool/distill/",
+        "tool/editor_candidates/",
+        "tool/generate_password_pdf.py",
+        "tool/gliner_baseline.py",
+        "tool/label_links.py",
+        "tool/memory_pilot/",
+        "tool/ontology_hermit_check.py",
+        "tool/p05_ort_bench/",
+        "tool/p05_ort_spike/",
+        "tool/repo_map_parity/",
+        "tool/requirements-p05.txt"
+      ]
+    },
+    "website": {
+      "name": "Website",
+      "group": "shared",
+      "where": "site/",
+      "guides": [
+        "docs/website.md"
+      ],
+      "files": [
+        ".github/workflows/site.yml",
+        "site/"
+      ]
+    }
+  }
+}

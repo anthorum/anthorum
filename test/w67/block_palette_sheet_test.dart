@@ -29,7 +29,7 @@ Future<void> _open(WidgetTester tester) async {
               await showAppSheet<String>(
                 context,
                 isScrollControlled: true,
-                builder: (_) => const BlockPaletteSheet(ready: {'divider'}),
+                builder: (_) => const BlockPaletteSheet(),
               );
             },
             child: const Text('open'),
@@ -86,7 +86,7 @@ void main() {
       );
     });
 
-    testWidgets('a ready tile returns its id', (tester) async {
+    testWidgets('a tile returns its id', (tester) async {
       String? result;
       await tester.pumpWidget(
         MaterialApp(
@@ -97,7 +97,7 @@ void main() {
                 onPressed: () async => result = await showAppSheet<String>(
                   context,
                   isScrollControlled: true,
-                  builder: (_) => const BlockPaletteSheet(ready: {'divider'}),
+                  builder: (_) => const BlockPaletteSheet(),
                 ),
                 child: const Text('open'),
               ),
@@ -107,10 +107,6 @@ void main() {
       );
       await tester.tap(find.text('open'));
       await tester.pumpAndSettle();
-      await tester.tap(find.byKey(const Key('block-tile-note')));
-      await tester.pumpAndSettle();
-      expect(find.text('Blocks'), findsOneWidget);
-      expect(result, isNull);
       await tester.tap(find.byKey(const Key('block-tile-divider')));
       await tester.pumpAndSettle();
       expect(find.text('Blocks'), findsNothing);

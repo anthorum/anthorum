@@ -48,9 +48,7 @@ extension _PathSync on NextcloudSync {
     void Function(String stage, String? path) progress,
   ) async {
     progress('download-archive', null);
-    final temporary = await File(
-      '${Directory.systemTemp.path}/tylog-${tempFileStamp()}.zip',
-    ).create();
+    final temporary = await _privateTempFile();
     InputFileStream? input;
     var keep = false;
     try {
@@ -68,12 +66,10 @@ extension _PathSync on NextcloudSync {
         HttpStatus.unsupportedMediaType,
         HttpStatus.notImplemented,
       }.contains(status)) {
-        await response.drain<void>();
+        _WebDavClient._discard(response);
         return null;
       }
-      if (status >= 400) {
-        throw WebDavStatusException('GET archive $status', status);
-      }
+      await _requireStatus(response, 'GET archive');
       final total = response.contentLength;
       var received = 0;
       final reportWatch = Stopwatch()..start();
@@ -84,17 +80,18 @@ extension _PathSync on NextcloudSync {
             : 'download-archive ${(received / (1024 * 1024)).toStringAsFixed(1)} MiB',
         null,
       );
-      await response
-          .map((chunk) {
-            received += chunk.length;
-            if (reportWatch.elapsedMilliseconds - lastReport >= 500) {
-              lastReport = reportWatch.elapsedMilliseconds;
-              report();
-            }
-            return chunk;
-          })
-          .pipe(temporary.openWrite())
-          .timeout(const Duration(minutes: 5));
+      await saveBody(
+        response,
+        config.rootUri,
+        temporary,
+        onReceived: (bytes) {
+          received = bytes;
+          if (reportWatch.elapsedMilliseconds - lastReport >= 500) {
+            lastReport = reportWatch.elapsedMilliseconds;
+            report();
+          }
+        },
+      );
       report();
       // Skipped for a decompressed body; see _download in webdav_client.dart.
       if (response.compressionState !=
@@ -582,17 +579,13 @@ extension _PathSync on NextcloudSync {
           reason = 'auto-resolved-local-extends-remote';
         } else {
           // Do not fetch again: a peer could have replaced the proven descendant.
-          _requireLocalReplacementAllowed(path);
-          if (await vault.storage.hash(path) != localHash) {
-            throw const SyncDeferred();
-          }
-          await _snapshotBeforeReplacement(
+          await _replaceLocal(
             vault.storage,
             path,
+            revisionRemoteBytes!,
+            replaces: localHash,
             previous: previous,
           );
-          await vault.storage.writeBytes(path, revisionRemoteBytes!);
-          _recordLocalContentChange(path);
           action = SyncAction.download;
           observedRemoteEtag = revisionRemoteEtag;
           downloadedHash = sha256.convert(revisionRemoteBytes).toString();
@@ -659,6 +652,7 @@ extension _PathSync on NextcloudSync {
         final download = await _downloadStorage(
           path,
           vault.storage,
+          replaces: localHash,
           previous: previous,
           protectNonEmpty: true,
           archive: archive,
@@ -698,6 +692,7 @@ extension _PathSync on NextcloudSync {
         final download = await _downloadStorage(
           path,
           vault.storage,
+          replaces: localHash,
           previous: previous,
           remoteFile: remoteFile,
           archive: archive,
@@ -733,6 +728,13 @@ extension _PathSync on NextcloudSync {
           remoteFile: remoteFile,
         );
         observedRemoteEtag = captured.etag;
+        // Read once: the checks below each need both texts.
+        Uint8List? capturedRead;
+        Future<Uint8List> theirs() async =>
+            capturedRead ??= await captured.file.readAsBytes();
+        Uint8List? localRead = localBytes;
+        Future<Uint8List> ours() async =>
+            localRead ??= await vault.storage.readBytes(path);
         final remoteHash = await _sha256(captured.file);
         final latest = (await _loadSyncState(vault)).cursors[nfcPath(path)];
         if (remoteHash == localHash) {
@@ -744,10 +746,7 @@ extension _PathSync on NextcloudSync {
                 ((localStat?.size ?? 0) > 0 &&
                     !isPristineStarterNote(
                       path,
-                      utf8.decode(
-                        localBytes ?? await vault.storage.readBytes(path),
-                        allowMalformed: true,
-                      ),
+                      utf8.decode(await ours(), allowMalformed: true),
                     ))) &&
             (remoteHash == previous?.uploadedSha256 ||
                 remoteHash == latest?.uploadedSha256 ||
@@ -793,10 +792,7 @@ extension _PathSync on NextcloudSync {
             (localStat?.size ?? 0) > 0 &&
             !isPristineStarterNote(
               path,
-              utf8.decode(
-                localBytes ?? await vault.storage.readBytes(path),
-                allowMalformed: true,
-              ),
+              utf8.decode(await ours(), allowMalformed: true),
             )) {
           await captured.file.delete();
           action = SyncAction.upload;
@@ -821,6 +817,7 @@ extension _PathSync on NextcloudSync {
           final download = await _downloadStorage(
             path,
             vault.storage,
+            replaces: localHash,
             previous: previous,
             protectNonEmpty: true,
             archive: archive,
@@ -834,8 +831,8 @@ extension _PathSync on NextcloudSync {
         } else if (config.isPeer &&
             await vault.storage.exists('.anthorum/sync_state.json') &&
             agentRecordFromServer(
-              local: localBytes ?? await vault.storage.readBytes(path),
-              remote: await captured.file.readAsBytes(),
+              local: await ours(),
+              remote: await theirs(),
               path: path,
             )) {
           // Two versions of an agent's record, and the server has the agent's
@@ -846,8 +843,8 @@ extension _PathSync on NextcloudSync {
           leaveCursor = true;
           reason = 'agent-record-left-to-server';
         } else if (_bothChangedWinner(
-              local: localBytes ?? await vault.storage.readBytes(path),
-              remote: await captured.file.readAsBytes(),
+              local: await ours(),
+              remote: await theirs(),
               path: path,
               fromServer: !config.isPeer,
             )
@@ -862,15 +859,13 @@ extension _PathSync on NextcloudSync {
             final download = await _downloadStorage(
               path,
               vault.storage,
+              replaces: localHash,
               previous: previous,
               protectNonEmpty:
                   emptyDailyTemplate(path) == null ||
                   !isPristineStarterNote(
                     path,
-                    utf8.decode(
-                      localBytes ?? await vault.storage.readBytes(path),
-                      allowMalformed: true,
-                    ),
+                    utf8.decode(await ours(), allowMalformed: true),
                   ),
               archive: archive,
               remoteFile: remoteFile,
@@ -894,9 +889,9 @@ extension _PathSync on NextcloudSync {
             reason = 'auto-resolved-local-extends-remote';
           }
           repaired++;
-        } else if (_mergeBothChanged(
-              local: localBytes ?? await vault.storage.readBytes(path),
-              remote: await captured.file.readAsBytes(),
+        } else if (await _mergeBothChanged(
+              local: await ours(),
+              remote: await theirs(),
               path: path,
               // The text both sides last agreed on, when this device kept
               // it: a line one side deleted since then stays deleted.
@@ -908,9 +903,8 @@ extension _PathSync on NextcloudSync {
                         ) ??
                         (path.endsWith('.typ')
                             ? baseBeforeRename([
-                                localBytes ??
-                                    await vault.storage.readBytes(path),
-                                await captured.file.readAsBytes(),
+                                await ours(),
+                                await theirs(),
                               ], previous.localSha256!)
                             : null),
             )
@@ -922,17 +916,13 @@ extension _PathSync on NextcloudSync {
           // conflict on the next pass instead of being overwritten.
           final mergedFromEtag = captured.etag;
           await captured.file.delete();
-          _requireLocalReplacementAllowed(path);
-          if (await vault.storage.hash(path) != localHash) {
-            throw const SyncDeferred();
-          }
-          await _snapshotBeforeReplacement(
+          await _replaceLocal(
             vault.storage,
             path,
+            merged,
+            replaces: localHash,
             previous: previous,
           );
-          await vault.storage.writeBytes(path, merged);
-          _recordLocalContentChange(path);
           localBytes = merged;
           localHash = sha256.convert(merged).toString();
           localStat = await vault.storage.stat(path) ?? localStat;
@@ -981,6 +971,7 @@ extension _PathSync on NextcloudSync {
       final download = await _downloadStorage(
         path,
         vault.storage,
+        replaces: localHash,
         archive: archive,
         remoteFile: remoteFile,
       );
@@ -999,6 +990,7 @@ extension _PathSync on NextcloudSync {
         final download = await _downloadStorage(
           path,
           vault.storage,
+          replaces: localHash,
           previous: previous,
           protectNonEmpty: true,
           archive: archive,
@@ -1032,6 +1024,7 @@ extension _PathSync on NextcloudSync {
         final download = await _downloadStorage(
           path,
           vault.storage,
+          replaces: localHash,
           previous: previous,
           protectNonEmpty: true,
           archive: archive,
@@ -1112,6 +1105,7 @@ extension _PathSync on NextcloudSync {
         final download = await _downloadStorage(
           path,
           vault.storage,
+          replaces: localHash,
           previous: settledByServer ? null : previous,
           protectNonEmpty: true,
           archive: archive,
@@ -1152,23 +1146,19 @@ extension _PathSync on NextcloudSync {
       // here resurrected every vault deletion — and the PUT into the deleted
       // parent collection 404-failed the whole run (2026-08-19). Local edits
       // since the last sync still win: localChanged falls through to upload.
-      _requireLocalReplacementAllowed(path);
-      if (await vault.storage.hash(path) != localHash) {
-        throw const SyncDeferred();
-      }
       action = SyncAction.deleteLocal;
       // The other device may have dropped text it never showed anyone (0.49.1
       // renaming a note with an open conflict), and then this is the last copy:
       // keep it although the server had it once. Large files are not read
       // into memory for that.
       final keepCopy = (localStat?.size ?? keptOnDelete + 1) <= keptOnDelete;
-      await _snapshotBeforeReplacement(
+      await _replaceLocal(
         vault.storage,
         path,
+        null,
+        replaces: localHash,
         previous: keepCopy ? null : previous,
       );
-      await vault.storage.delete(path);
-      _recordLocalContentChange(path);
       deletedLocal++;
       reason = 'remote-deleted';
     } else if ((localExists && !remoteExists) ||
@@ -1503,9 +1493,12 @@ extension _PathSync on NextcloudSync {
           final bytes = source == null
               ? await vault.storage.readBytes(oldStat!.path)
               : await source.readAsBytes();
-          await _snapshotBeforeReplacement(vault.storage, replacement);
-          await vault.storage.writeBytes(replacement, bytes);
-          _recordLocalContentChange(replacement);
+          await _replaceLocal(
+            vault.storage,
+            replacement,
+            bytes,
+            replaces: null,
+          );
           if (await vault.storage.hash(replacement) != group.key) {
             await _snapshotBeforeReplacement(vault.storage, replacement);
             await vault.storage.delete(replacement);
@@ -1513,13 +1506,13 @@ extension _PathSync on NextcloudSync {
           }
         }
         if (oldStat != null) {
-          await _snapshotBeforeReplacement(
+          await _replaceLocal(
             vault.storage,
             oldStat.path,
+            null,
+            replaces: group.key,
             previous: old.value,
           );
-          await vault.storage.delete(oldStat.path);
-          _recordLocalContentChange(oldStat.path);
         }
         final nextStat = await vault.storage.stat(
           replacementStat?.path ?? replacement,
@@ -1654,14 +1647,35 @@ extension _PathSync on NextcloudSync {
 /// A copy both sides changed, merged where the file type has a safe rule:
 /// notes that only gained lines, and the files the app itself keeps
 /// ([_mergeAppState]).
-Uint8List? _mergeBothChanged({
+Future<Uint8List?> _mergeBothChanged({
   required List<int> local,
   required List<int> remote,
   required String path,
   List<int>? base,
-}) =>
-    mergeAddedLines(local: local, remote: remote, path: path, base: base) ??
-    _mergeAppState(local: local, remote: remote, path: path, base: base);
+}) async {
+  final sides = (local: local, remote: remote, path: path, base: base);
+  // Comparing long notes line by line is felt as a stutter while typing; for a
+  // short one the other isolate costs more than the work.
+  return local.length + remote.length < 64 * 1024
+      ? _mergeSides(sides)
+      : compute(_mergeSides, sides);
+}
+
+Uint8List? _mergeSides(
+  ({List<int> local, List<int> remote, String path, List<int>? base}) sides,
+) =>
+    mergeAddedLines(
+      local: sides.local,
+      remote: sides.remote,
+      path: sides.path,
+      base: sides.base,
+    ) ??
+    _mergeAppState(
+      local: sides.local,
+      remote: sides.remote,
+      path: sides.path,
+      base: sides.base,
+    );
 
 /// The app's own files in `_system/`: settings merge key by key, logs keep the
 /// rows of both, a status report keeps the newer copy. Nobody wrote these by

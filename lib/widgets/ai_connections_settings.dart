@@ -2,12 +2,14 @@ import 'dart:async';
 import 'dart:io';
 
 import 'package:material_ui/material_ui.dart';
+import 'package:anthorum_core/values.dart' show slugify;
 
 import '../ai/ai_settings.dart';
 import '../ai/api_keys.dart';
 import '../ai/connection_probe.dart' as connection_probe;
 import '../ai/provider_presets.dart';
 import '../ai/server_reach.dart';
+import '../diagnostics/app_log.dart';
 import 'ds/app_sheet.dart';
 import 'constants.dart';
 import 'remove_asks.dart';
@@ -55,11 +57,7 @@ class _AiConnectionsSectionState extends State<AiConnectionsSection> {
   final _probes = <String, connection_probe.ProbeResult>{};
 
   String _newId(String name) {
-    final slug = name
-        .toLowerCase()
-        .replaceAll(RegExp(r'[^a-z0-9]+'), '-')
-        .replaceAll(RegExp(r'^-+|-+$'), '');
-    final base = slug.isEmpty ? 'server' : slug;
+    final base = slugify(name, fallback: 'server');
     var id = base;
     var suffix = 2;
     while (widget.settings.connections.any((c) => c.id == id)) {
@@ -73,8 +71,15 @@ class _AiConnectionsSectionState extends State<AiConnectionsSection> {
   Future<void> _forgetKey(String id) async {
     try {
       await writeApiKey(id, null);
-    } catch (error) {
-      if (mounted) showSnack(context, 'The saved key was not removed: $error');
+    } catch (error, stack) {
+      if (mounted) {
+        showError(
+          ScaffoldMessenger.of(context),
+          'remove the saved key',
+          error,
+          stack: stack,
+        );
+      }
     }
   }
 
@@ -113,7 +118,21 @@ class _AiConnectionsSectionState extends State<AiConnectionsSection> {
     final next = saved.connection.id.isEmpty
         ? saved.connection.copyWith(id: _newId(saved.connection.label))
         : saved.connection;
-    await writeApiKey(next.id, saved.apiKey);
+    if (saved.apiKey case final key?) {
+      try {
+        await writeApiKey(next.id, key);
+      } catch (error, stack) {
+        AppLog.instance?.record('save the API key', error, stack);
+        if (mounted) {
+          showSnack(
+            context,
+            'The server was saved, but not its key. Open it and enter the key '
+            'again.',
+          );
+        }
+      }
+      if (!mounted) return;
+    }
     if (latest != null && latestUrl == next.url) {
       setState(() => _probes[next.id] = latest!);
       widget.onModelsChanged?.call(next.id, latest!.models);
@@ -213,6 +232,8 @@ class _ConnectionEditor extends StatefulWidget {
 class _ConnectionEdit {
   const _ConnectionEdit(this.connection, this.apiKey);
   final AiConnection connection;
+
+  /// Null when the key field was not touched: the saved key stays as it is.
   final String? apiKey;
 }
 
@@ -225,6 +246,7 @@ class _ConnectionEditorState extends State<_ConnectionEditor> {
     text: widget.connection?.url ?? widget.preset?.url,
   );
   final _key = TextEditingController();
+  bool _keyTyped = false;
   late String _kind =
       widget.preset?.kind ??
       (_kinds.containsKey(widget.connection?.kind)
@@ -248,7 +270,7 @@ class _ConnectionEditorState extends State<_ConnectionEditor> {
     final id = widget.connection?.id;
     if (id != null) {
       readApiKey(id).then((key) {
-        if (mounted && key != null) _key.text = key;
+        if (mounted && !_keyTyped && key != null) _key.text = key;
       });
     }
   }
@@ -372,6 +394,7 @@ class _ConnectionEditorState extends State<_ConnectionEditor> {
                 enabled: !_busy,
                 obscureText: true,
                 decoration: const InputDecoration(labelText: 'API key'),
+                onChanged: (_) => _keyTyped = true,
               ),
               TextButton(
                 onPressed: _busy ? null : _probe,
@@ -446,7 +469,9 @@ class _ConnectionEditorState extends State<_ConnectionEditor> {
                                   kind: _kind,
                                   cloud: _public || _marked,
                                 ),
-                                _key.text,
+                                _keyTyped || widget.connection == null
+                                    ? _key.text
+                                    : null,
                               ),
                             );
                           },

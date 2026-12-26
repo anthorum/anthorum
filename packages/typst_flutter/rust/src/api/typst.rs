@@ -316,6 +316,8 @@ struct SimpleWorld {
     /// Canonical non-main VFS keys requested by Typst since the last drain.
     requested_files: Mutex<BTreeSet<String>>,
     sys_time: Option<i64>,
+    /// The inputs [`Self::library`] was built with.
+    inputs: HashMap<String, String>,
 }
 
 impl SimpleWorld {
@@ -352,6 +354,7 @@ impl SimpleWorld {
             staged_base_keys: std::collections::HashSet::new(),
             requested_files: Mutex::new(BTreeSet::new()),
             sys_time: None,
+            inputs: HashMap::new(),
         }
     }
 
@@ -455,12 +458,16 @@ impl SimpleWorld {
     }
 
     fn set_inputs(&mut self, inputs: Option<HashMap<String, String>>) {
-        let mut dict = Dict::new();
-        if let Some(map) = inputs {
-            for (k, v) in map {
-                dict.insert(k.into(), v.into_value());
-            }
+        let inputs = inputs.unwrap_or_default();
+        // A vault scan compiles thousands of notes with the same inputs.
+        if inputs == self.inputs {
+            return;
         }
+        let mut dict = Dict::new();
+        for (k, v) in &inputs {
+            dict.insert(k.as_str().into(), v.as_str().into_value());
+        }
+        self.inputs = inputs;
         self.library = LazyHash::new(Library::builder().with_inputs(dict).build());
     }
 
@@ -540,8 +547,12 @@ impl typst::World for SimpleWorld {
                 .unwrap_or(0)
         });
 
-        // Offset is given as a Duration by Typst.
-        let offset_secs = offset.map(|d| d.seconds() as i64).unwrap_or(0);
+        // `datetime.today()` is the date here; `today(offset: ..)` counts
+        // from UTC.
+        let offset_secs = match offset {
+            Some(offset) => offset.seconds() as i64,
+            None => local_offset_secs(base_timestamp),
+        };
         let final_timestamp = base_timestamp + offset_secs;
 
         time::OffsetDateTime::from_unix_timestamp(final_timestamp)
@@ -551,6 +562,15 @@ impl typst::World for SimpleWorld {
 }
 
 // ── Helpers ──────────────────────────────────────────────────────────────────
+
+/// This device's distance from UTC at `timestamp`, summer time included.
+fn local_offset_secs(timestamp: i64) -> i64 {
+    use chrono::{Offset, TimeZone};
+    chrono::Local
+        .timestamp_opt(timestamp, 0)
+        .single()
+        .map_or(0, |at| at.offset().fix().local_minus_utc() as i64)
+}
 
 /// Resolves a [DiagSpan] against [world] to a 1-based (line, column) pair.
 ///
@@ -811,10 +831,57 @@ mod tests {
         use typst::World;
         let mut world = SimpleWorld::new();
         world.set_sys_time(Some(1609459200)); // 2021-01-01T00:00:00Z
-        let today = world.today(None).unwrap();
+        let utc = Duration::construct(0, 0, 0, 0, 0);
+        let today = world.today(Some(utc)).unwrap();
         assert_eq!(today.year(), Some(2021));
         assert_eq!(today.month(), Some(1));
         assert_eq!(today.day(), Some(1));
+    }
+
+    /// The time zone is read once per process, so each zone gets its own.
+    #[cfg(unix)]
+    #[test]
+    fn today_is_the_date_in_the_local_time_zone() {
+        use typst::World;
+        const NAME: &str = "api::typst::tests::today_is_the_date_in_the_local_time_zone";
+        if let Ok(day) = std::env::var("ANTHORUM_TEST_DAY") {
+            let mut world = SimpleWorld::new();
+            world.set_sys_time(Some(1609459200 + 11 * 3600)); // 11:00 UTC, 1 January 2021
+            let today = world.today(None).unwrap();
+            assert_eq!(today.day(), Some(day.parse().unwrap()));
+            return;
+        }
+        for (zone, day) in [
+            ("UTC", "1"),
+            ("Pacific/Kiritimati", "2"), // UTC+14
+            ("Pacific/Niue", "1"),       // UTC-11
+            ("Etc/GMT+12", "31"),        // UTC-12
+        ] {
+            let status = std::process::Command::new(std::env::current_exe().unwrap())
+                .args(["--exact", NAME])
+                .env("TZ", zone)
+                .env("ANTHORUM_TEST_DAY", day)
+                .status()
+                .unwrap();
+            assert!(status.success(), "{zone}");
+        }
+    }
+
+    #[test]
+    fn inputs_change_between_compiles_and_go_away() {
+        let mut engine = TypstEngine::new();
+        let mut compile = |inputs: Option<&str>| {
+            let inputs = inputs.map(|v| HashMap::from([("a".to_string(), v.to_string())]));
+            let markup = "#metadata(sys.inputs.at(\"a\", default: \"none\")) <x>";
+            let doc = engine
+                .compile(markup.into(), vec![], None, inputs)
+                .unwrap();
+            engine.query(&doc, "<x>".into()).unwrap()
+        };
+        assert!(compile(Some("one")).contains("one"));
+        assert!(compile(Some("one")).contains("one"));
+        assert!(compile(Some("two")).contains("two"));
+        assert!(compile(None).contains("none"));
     }
 
     #[test]

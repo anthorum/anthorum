@@ -8,6 +8,7 @@ import 'package:crypto/crypto.dart';
 
 import 'repo_map.dart';
 import 'storage.dart';
+import 'values.dart' show slugify;
 
 /// Record kind of a fact: `notes/records/fact/<id>.typ`.
 const factKind = 'fact';
@@ -341,7 +342,11 @@ bool factIsMemoryOn(
   if (!fact.validOn(day)) return false;
   if (!asOf) return factStatus(fact, decisions) == 'accepted';
   final rows = decisions.where(
-    (d) => d.fact == fact.id && d.at.substring(0, 10).compareTo(day) <= 0,
+    // `at` starts with its day; a row without a full one is later than any.
+    (d) =>
+        d.fact == fact.id &&
+        d.at.length >= 10 &&
+        d.at.substring(0, 10).compareTo(day) <= 0,
   );
   if (rows.isEmpty || rows.last.decision != 'accepted') return false;
   // A record edited since that decision is not what was accepted then.
@@ -455,15 +460,9 @@ String newFactId(String statement, DateTime now) {
   String two(int v) => v.toString().padLeft(2, '0');
   final stamp =
       '${now.year}${two(now.month)}${two(now.day)}-${two(now.hour)}${two(now.minute)}${two(now.second)}';
-  final slug = statement
-      .toLowerCase()
-      .replaceAll(RegExp(r'[^a-z0-9]+'), '-')
-      .replaceAll(RegExp(r'^-+|-+$'), '');
   final base = 'fact-$stamp';
-  if (slug.isEmpty) return base;
-  final room = 80 - base.length - 1;
-  final cut = slug.length <= room ? slug : slug.substring(0, room);
-  return '$base-${cut.replaceAll(RegExp(r'-+$'), '')}';
+  final slug = slugify(statement, max: 80 - base.length - 1);
+  return slug.isEmpty ? base : '$base-$slug';
 }
 
 /// Loads readable saved repository maps, keyed by lower-case repository name.

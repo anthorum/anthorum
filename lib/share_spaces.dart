@@ -1,10 +1,99 @@
+import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
+import 'dart:ui' as ui;
 
 import 'package:anthorum_core/anthorum_core.dart';
+import 'package:anthorum_core/values.dart' show slugify;
 
 import 'p2p/live_share.dart';
+import 'p2p/p2p_service.dart';
 import 'vault_registry.dart';
+
+/// Said when live updates need the direct link and it does not run.
+const kDeviceSyncOff = 'Direct device sync is off. Turn it on in Settings';
+
+/// Uses of the direct link by a shared space. The link goes when the last one
+/// ends, so that a check never cuts a sending that still runs.
+class LiveShareTurns {
+  var _running = 0;
+
+  Future<void> run(
+    Future<void> Function() use, {
+    required Future<void> Function() idle,
+  }) async {
+    _running++;
+    try {
+      await use();
+    } finally {
+      if (--_running == 0) await idle();
+    }
+  }
+}
+
+/// What a check for updates found, for the person; null when there is nothing
+/// to say. [back] are the notes that came back, null when they could not be
+/// fetched; [quiet] leaves out that nothing is new.
+String? liveShareNews(
+  String name,
+  LiveShareFetch fetched,
+  List<String>? back, {
+  required bool quiet,
+}) {
+  if (fetched.status == LiveShareStatus.unavailable) {
+    return quiet
+        ? null
+        : 'Could not reach $name: ${fetched.error ?? 'offline'}';
+  }
+  final news = [
+    if (fetched.status == LiveShareStatus.updated)
+      'Updated to version ${fetched.version}',
+    if (back == null && !quiet)
+      'Could not get the notes from $name. Check again later',
+    if (back != null && back.isNotEmpty)
+      '${back.length} ${back.length == 1 ? 'note' : 'notes'} '
+          'back from $name, in Library',
+  ];
+  if (news.isNotEmpty) return news.join('. ');
+  return quiet ? null : 'Up to date, version ${fetched.version}';
+}
+
+/// Why pictures or recordings did not go, or not all, to [name].
+String notSentText(Exception error, int total, String name) => switch (error) {
+  DropRefused(:final message) => 'Not sent: $message',
+  DropsCut(:final sent, cause: DropRefused(:final message)) =>
+    'Sent $sent of $total: $message',
+  DropsCut(:final sent) =>
+    'Sent $sent of $total, then $name went away. Send the others again',
+  _ => 'Not sent: $name is off or no longer takes your files',
+};
+
+/// A HEIC picture as PNG: the models that read pictures don't take HEIC, and
+/// a phone that makes such pictures can open them. Others stay as they are,
+/// and so does one that this device can't open.
+Future<(String, Uint8List)> pictureToSend(String name, Uint8List bytes) async {
+  const longest = 2560;
+  if (!name.toLowerCase().endsWith('.heic')) return (name, bytes);
+  try {
+    final codec = await ui.instantiateImageCodecWithSize(
+      await ui.ImmutableBuffer.fromUint8List(bytes),
+      getTargetSize: (width, height) => width >= height
+          ? ui.TargetImageSize(width: width > longest ? longest : width)
+          : ui.TargetImageSize(height: height > longest ? longest : height),
+    );
+    final image = (await codec.getNextFrame()).image;
+    final png = await image.toByteData(format: ui.ImageByteFormat.png);
+    image.dispose();
+    codec.dispose();
+    if (png == null) return (name, bytes);
+    return (
+      '${name.substring(0, name.length - 5)}.png',
+      png.buffer.asUint8List(png.offsetInBytes, png.lengthInBytes),
+    );
+  } on Exception {
+    return (name, bytes);
+  }
+}
 
 /// App side of sharing (docs/sharing.md): shared spaces on the recipient's
 /// device and building a file to send on the owner's.
@@ -212,8 +301,32 @@ Future<ShareFile> buildShareFile(
   return ShareFile(bytes, version, passphrase);
 }
 
+/// What the stored packages were last found equal to, by share id. An index is
+/// never changed in place, so a changed note comes with a new one.
+final _unchanged = Expando<Map<String, ({String from, DateTime at})>>();
+
+/// The parts of a share the index does not hold: its rules and its boards.
+Future<String> _livePackageSource(
+  VaultStorage storage,
+  ShareRecord record,
+) async {
+  final paths = [
+    for (final id in record.boards) boardPath(id),
+    for (final id in record.ontologies) '$ontologyDir/$id.json',
+  ];
+  return jsonEncode([
+    record.toJson()
+      ..remove('version')
+      ..remove('builtAt'),
+    for (final path in paths)
+      await storage.exists(path) ? await storage.readText(path) : null,
+  ]);
+}
+
 /// The package a live recipient gets: the stored one while the share's
-/// content is the same, otherwise a new version built now.
+/// content is the same, otherwise a new version built now. A check and the
+/// download after it build once: within a minute, nothing is built again for
+/// the same notes, rules and boards.
 Future<LivePackage?> currentLivePackage(
   VaultStorage storage,
   VaultIndex index,
@@ -227,6 +340,15 @@ Future<LivePackage?> currentLivePackage(
   if (record == null) return null;
   final stored = await readLivePackage(storage, id);
   final when = (now ?? DateTime.now()).toUtc();
+  final from = await _livePackageSource(storage, record);
+  final known = _unchanged[index] ??= {};
+  final last = known[id];
+  if (stored != null &&
+      last != null &&
+      last.from == from &&
+      when.difference(last.at).abs() < const Duration(minutes: 1)) {
+    return stored;
+  }
   final package = await buildSharePackage(
     storage,
     index,
@@ -236,7 +358,10 @@ Future<LivePackage?> currentLivePackage(
     builtAt: when,
   );
   final digest = liveDigest(package.manifest);
-  if (stored != null && stored.digest == digest) return stored;
+  if (stored != null && stored.digest == digest) {
+    known[id] = (from: from, at: when);
+    return stored;
+  }
   if (package.plan.notes.isEmpty) return stored;
   final version = package.manifest['version'] as int;
   await writeShareRecord(
@@ -244,6 +369,7 @@ Future<LivePackage?> currentLivePackage(
     record.copyWith(version: version, builtAt: when.toIso8601String()),
   );
   await storeLivePackage(storage, id, version, package.zip, digest: digest);
+  known[id] = (from: from, at: when);
   return LivePackage(version, package.zip, digest);
 }
 
@@ -255,17 +381,13 @@ ShareRecord newShareRecord({
   bool password = true,
 }) {
   final select = ShareSelect(tags: tags);
-  final id = name
-      .toLowerCase()
-      .replaceAll(RegExp(r'[^a-z0-9]+'), '-')
-      .replaceAll(RegExp(r'^-+|-+$'), '');
-  final safe = id.isEmpty
-      ? 'share-${DateTime.now().millisecondsSinceEpoch}'
-      : id.length > 64
-      ? id.substring(0, 64)
-      : id;
+  final id = slugify(
+    name,
+    max: 64,
+    fallback: 'share-${DateTime.now().millisecondsSinceEpoch}',
+  );
   return ShareRecord(
-    id: safe,
+    id: id,
     name: name,
     select: select,
     boards: family ? const ['family'] : const [],
@@ -273,4 +395,27 @@ ShareRecord newShareRecord({
     living: ShareRecord.defaultLiving(select),
     password: password,
   );
+}
+
+/// Stops sending the open vault's share [shareId] to the devices [ids], and
+/// stops taking files from them. [service] is null while P2P is off.
+Future<void> removeShareDevices(
+  VaultRegistry registry,
+  P2pService? service,
+  String shareId,
+  List<String> ids,
+) async {
+  if (service != null) {
+    for (final id in ids) {
+      await service.removeRecipient(id, shareId: shareId);
+    }
+  } else if (ids.isNotEmpty) {
+    await registry.setShareRecipients(registry.active.id, [
+      for (final r in registry.active.shareRecipients)
+        if (!ids.contains(r.nodeId) || !r.shares.contains(shareId))
+          r
+        else if (r.shares.length > 1)
+          r.copyWith(shares: [...r.shares]..remove(shareId)),
+    ]);
+  }
 }

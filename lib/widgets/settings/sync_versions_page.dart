@@ -10,7 +10,7 @@ import '../../sync_versions.dart';
 import '../../table/content_list.dart';
 import '../../vault.dart';
 import '../constants.dart';
-import '../date_format.dart';
+import '../../date_format.dart';
 import '../ds/app_empty_state.dart';
 import '../ds/app_sheet.dart';
 import '../ds/app_tile.dart';
@@ -149,8 +149,8 @@ class _SyncVersionsPageState extends State<SyncVersionsPage> {
               kSpace8,
             ),
             child: Text(
-              'Copies taken before sync replaced a file. They stay 30 days, '
-              'only on this device.',
+              'Copies taken before sync replaced or deleted a file. They stay '
+              '30 days, only on this device. Files over 10 MB have none.',
               style: theme.textTheme.bodyMedium?.copyWith(
                 color: theme.colorScheme.onSurfaceVariant,
               ),

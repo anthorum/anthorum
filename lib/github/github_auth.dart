@@ -3,6 +3,8 @@ import 'dart:io';
 
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import '../secure_storage.dart';
+import '../http_limits.dart';
+import '../desktop.dart';
 
 class DeviceCodeResponse {
   const DeviceCodeResponse({
@@ -30,9 +32,7 @@ class GitHubAuth {
     Uri? baseUri,
     FlutterSecureStorage? storage,
     Future<void> Function(Duration)? delay,
-  }) : _client =
-           client ??
-           (HttpClient()..connectionTimeout = const Duration(seconds: 20)),
+  }) : _client = client ?? limitedClient(),
        _clientId =
            clientId ??
            const String.fromEnvironment(
@@ -149,8 +149,7 @@ Future<String?> githubToken({
     token = await (readToken ?? GitHubAuth().token)();
   } catch (_) {}
   if (token != null && token.isNotEmpty) return token;
-  if (!(desktop ??
-      (Platform.isLinux || Platform.isMacOS || Platform.isWindows))) {
+  if (!(desktop ?? isDesktopPlatform)) {
     return null;
   }
   try {

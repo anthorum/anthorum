@@ -1,6 +1,9 @@
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:anthorum_core/anthorum_core.dart' show corruptCopyOf;
+import 'package:anthorum_core/storage.dart' show writeFileAtomic;
+import 'package:flutter/foundation.dart' show debugPrint;
 import 'package:path_provider/path_provider.dart';
 
 import '../models.dart';
@@ -86,10 +89,15 @@ Future<void> syncOltCache(OltClient client, Directory dir) async {
   // Signed out while the last answer was on its way: keep nothing of it.
   if (client.signOuts.value != signOuts) throw OltSignInNeeded();
   for (final entry in fetched.entries) {
-    final rows = entry.value;
-    await File('${dir.path}/${entry.key}.json').writeAsString(jsonEncode(rows));
+    await _writeJson(dir, entry.key, entry.value);
   }
 }
+
+Future<void> _writeJson(Directory dir, String name, Object? value) =>
+    writeFileAtomic(
+      File('${dir.path}/$name.json'),
+      utf8.encode(jsonEncode(value)),
+    );
 
 /// Signs out and deletes the rows kept on this device: bookings and ideas
 /// carry names of other people. What the person already decided stays (ids
@@ -104,13 +112,19 @@ Future<void> signOutOfOlt(OltClient client, Directory dir) async {
 
 const _oltTables = ['activities', 'ideas', 'places'];
 
+/// The rows kept on this device. A damaged file counts as no rows: the next
+/// refresh fetches them again.
 Future<Map<String, List>> loadOltCache(Directory dir) async {
   final result = <String, List>{};
   for (final table in _oltTables) {
     final file = File('${dir.path}/$table.json');
     if (!await file.exists()) continue;
-    final rows = jsonDecode(await file.readAsString());
-    if (rows is List) result[table] = rows;
+    try {
+      final rows = jsonDecode(await file.readAsString());
+      if (rows is List) result[table] = rows;
+    } catch (error) {
+      debugPrint('OpenLabTwin: $table.json is fetched again: $error');
+    }
   }
   return result;
 }
@@ -138,14 +152,11 @@ Future<OltCacheMeta> loadOltCacheMeta(Directory dir) async {
 }
 
 Future<void> _writeOltMeta(Directory dir, OltCacheMeta meta) async {
-  await dir.create(recursive: true);
-  await File('${dir.path}/meta.json').writeAsString(
-    jsonEncode({
-      'lastSuccess': meta.lastSuccess?.toIso8601String(),
-      'failedAt': meta.failedAt?.toIso8601String(),
-      'error': meta.error,
-    }),
-  );
+  await _writeJson(dir, 'meta', {
+    'lastSuccess': meta.lastSuccess?.toIso8601String(),
+    'failedAt': meta.failedAt?.toIso8601String(),
+    'error': meta.error,
+  });
 }
 
 Future<({Map<String, List> cache, OltCacheMeta meta, bool signedOut})>
@@ -170,7 +181,7 @@ refreshOltCache(OltClient client, Directory dir) async {
     meta = OltCacheMeta(
       lastSuccess: meta.lastSuccess,
       failedAt: DateTime.now(),
-      error: error.toString(),
+      error: oltErrorText(error),
     );
   }
   await _writeOltMeta(dir, meta);
@@ -195,12 +206,13 @@ Future<Set<String>> readDecidedOltIds(Directory dir) async {
 }
 
 Future<void> addDecidedOltId(Directory dir, String id) async {
-  await dir.create(recursive: true);
-  final decided = await readDecidedOltIds(dir)
-    ..add(id);
-  await File(
-    '${dir.path}/decided.json',
-  ).writeAsString(jsonEncode(decided.toList()));
+  final file = File('${dir.path}/decided.json');
+  final decided = await readDecidedOltIds(dir);
+  // Nothing readable in a file that is there: keep it beside the new one.
+  if (decided.isEmpty && await file.exists()) {
+    await file.copy(corruptCopyOf(file).path);
+  }
+  await _writeJson(dir, 'decided', [...decided, id]);
 }
 
 List<NoteRef> oltIncomingOnDay(

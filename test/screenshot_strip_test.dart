@@ -5,6 +5,8 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:anthorum/models.dart';
 import 'package:anthorum/widgets/app_icons.dart';
+import 'package:anthorum/incoming_day.dart';
+import 'package:anthorum_core/enrich.dart' show appendAboveAutoBlock;
 import 'package:anthorum/widgets/screenshot_strip.dart';
 
 final _png = base64Decode(
@@ -212,5 +214,28 @@ void main() {
       appendAboveAutoBlock('- a\n\n// tylog:auto-entities\n#x\n', '- b'),
       '- a\n- b\n\n// tylog:auto-entities\n#x\n',
     );
+  });
+
+  testWidgets('a tap on a conflict asks which text to keep', (tester) async {
+    String? decision;
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: ScreenshotStrip(
+            index: _index(const []),
+            day: '2026-10-21',
+            onOpenPath: (_) {},
+            incoming: true,
+            external: [_note('Two texts', 'github-conflict')],
+            onDecide: (_, action) => decision = action,
+          ),
+        ),
+      ),
+    );
+    await tester.tap(find.text('Two texts'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Keep mine'));
+    await tester.pumpAndSettle();
+    expect(decision, 'keep-mine');
   });
 }

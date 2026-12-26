@@ -1,7 +1,7 @@
 import 'dart:convert';
 import 'dart:typed_data';
 
-import '../controlled_editor.dart' show inlineCallEnd;
+import '../typst_brackets.dart' show inlineCallEnd;
 
 /// True when `#draft[body]` closes exactly at its own final `]`.
 bool draftBodyBalanced(String body) {

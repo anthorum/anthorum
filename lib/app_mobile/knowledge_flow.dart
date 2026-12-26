@@ -182,9 +182,7 @@ extension _KnowledgeFlow on _HomeScreenState {
                           query: query,
                           offset: citation.startOffset,
                         );
-                        return;
                       }
-                      await _openCitation(citation);
                     },
                     onFixProblems: _fixProblems,
                   );

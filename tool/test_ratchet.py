@@ -37,6 +37,8 @@ FINE = [
     "try { f(); } on FormatException catch (_) {}",
     "debugPrint('x'); log.print('y');",
     "final client = limitedClient();",
+    "log.writeAsStringSync('$line\\n', mode: FileMode.append);",
+    "await writeFileAtomic(file, utf8.encode(text));",
 ]
 
 

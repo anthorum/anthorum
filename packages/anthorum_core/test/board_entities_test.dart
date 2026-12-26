@@ -27,7 +27,7 @@ VaultIndex _index({
 );
 
 void main() {
-  test('matches hasBoardItems for project, descendants, and name matches', () {
+  test('finds projects, descendants, and name matches', () {
     final project = _note('P', title: 'Project P', kind: 'project');
     final child = _note('C', partOf: ['P']);
     final grandchild = _note('G', partOf: ['C']);
@@ -55,13 +55,7 @@ void main() {
       ],
     );
 
-    final expected = {
-      for (final note in index.notes)
-        if (hasBoardItems(note.id, index)) note.id,
-    };
-
-    expect(expected, {'P', 'C', 'G', 'Q'});
-    expect(boardEntityIds(index), expected);
+    expect(boardEntityIds(index), {'P', 'C', 'G', 'Q'});
   });
 
   test('terminates on part_of cycles and includes both entities', () {

@@ -6,6 +6,7 @@ import 'dart:ui' as ui;
 
 import 'package:anthorum_core/book_import.dart';
 import 'package:pdfrx/pdfrx.dart';
+import 'pdf_extraction.dart' show hasPdfMark;
 
 /// [document] as pages of text that reflow (ID.48); [title] and [id] are those
 /// of the page it belongs to. [onPage] is told each page as it is read.
@@ -65,9 +66,7 @@ Future<BookPages> convertPdf(
 /// Whether [bytes] open as a PDF with at least one page. One with a password
 /// does: the reader asks for it.
 Future<bool> isReadablePdf(Uint8List bytes) async {
-  // Readers allow some bytes before the mark, so this does too.
-  final start = String.fromCharCodes(bytes.take(1024));
-  if (!start.contains('%PDF-')) return false;
+  if (!hasPdfMark(bytes)) return false;
   await pdfrxFlutterInitialize();
   try {
     final document = await PdfDocument.openData(bytes);

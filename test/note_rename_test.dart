@@ -6,9 +6,10 @@ import 'package:anthorum/task_scheduler.dart';
 import 'package:anthorum/vault.dart';
 import 'package:anthorum/vault_storage.dart';
 import 'package:anthorum/workspace_controller.dart';
+import 'package:anthorum_core/models.dart' show VaultIndex;
 import 'package:anthorum_core/storage.dart' show indexDirtyPath;
 import 'package:anthorum_core/anthorum_core.dart'
-    show loadDecisions, redirectDecisionSource;
+    show Mount, MountSource, loadDecisions, redirectDecisionSource;
 
 import 'w48/typst_compile.dart';
 
@@ -23,6 +24,17 @@ class _Workspace extends WorkspaceController {
   }) async {
     refreshes++;
   }
+}
+
+/// A disk where `Idea.typ` and `idea.typ` are one file.
+class _AnyCaseStorage extends LocalVaultStorage {
+  _AnyCaseStorage(super.root);
+  @override
+  Future<bool> exists(String path) async =>
+      await super.exists(path) ||
+      (await list(
+        path: path.substring(0, path.lastIndexOf('/')),
+      )).any((entry) => entry.path.toLowerCase() == path.toLowerCase());
 }
 
 void _compile(Directory root, String path) {
@@ -83,6 +95,59 @@ void main() {
     workspace.index = await scanVaultStorage(storage);
     workspace.linkResolver = LinkResolver(workspace.index!.notes);
   }
+
+  // Most disks hold two names that differ in case as one file.
+  test('a rename that only changes case keeps the file', () async {
+    await seed();
+    await storage.writeText(
+      'notes/idea.typ',
+      replaceNoteHeader(
+        'Body\n',
+        const NoteMetadataDraft(id: 'idea-id', title: 'idea'),
+      ),
+    );
+    workspace.vault = Vault.withStorage(_AnyCaseStorage(root));
+    workspace.index = await scanVaultStorage(storage);
+    workspace.linkResolver = LinkResolver(workspace.index!.notes);
+    final result = await workspace.renameNote('notes/idea.typ', 'Idea');
+    expect(result.succeeded, isTrue, reason: result.message);
+    expect(result.path, 'notes/idea.typ');
+    final renamed = scanNote(
+      'notes/idea.typ',
+      await storage.readText('notes/idea.typ'),
+    );
+    expect((renamed.title, renamed.id), ('Idea', 'idea-id'));
+  });
+
+  test('an extension page is neither renamed nor deleted', () async {
+    const path = 'ext/pack/page.typ';
+    await seed();
+    await storage.writeText(
+      path,
+      replaceNoteHeader(
+        'Body\n',
+        const NoteMetadataDraft(id: 'pack-page', title: 'Page'),
+      ),
+    );
+    workspace.mounts = [
+      Mount(
+        id: 'pack',
+        name: 'Pack',
+        source: MountSource(kind: 'github'),
+        push: true,
+      ),
+    ];
+    workspace.index = VaultIndex(
+      notesByPath: {path: scanNote(path, await storage.readText(path))},
+      backlinksByTarget: {},
+    );
+    final before = await storage.readText(path);
+    final result = await workspace.renameNote(path, 'Other');
+    expect(result.failure, RenameNoteFailure.unavailable);
+    expect(await workspace.deleteNote(path), isFalse);
+    expect(await storage.readText(path), before);
+    expect(await storage.exists('ext/pack/Other.typ'), isFalse);
+  });
 
   test('rename keeps computed values, unknown fields and escapes', () async {
     const header =

@@ -1,7 +1,8 @@
 import 'dart:math' as math;
 
-import '../board_source.dart';
 import 'flowchart.dart';
+import 'text.dart';
+import '../../values.dart' show typstLineString;
 
 const _number = r'[+-]?(?:\d+(?:\.\d*)?|\.\d+)';
 const _palette = [
@@ -20,19 +21,7 @@ String _label(String value) {
   if (s.startsWith('"') && s.endsWith('"') && s.length >= 2) {
     s = s.substring(1, s.length - 1).replaceAll(r'\"', '"');
   }
-  for (final entry in {
-    '<br>': '\n',
-    '<br/>': '\n',
-    r'\n': '\n',
-    '#quot;': '"',
-    '#lt;': '<',
-    '#gt;': '>',
-    '#amp;': '&',
-    '#59;': ';',
-  }.entries) {
-    s = s.replaceAll(entry.key, entry.value);
-  }
-  return s;
+  return mermaidDecode(s);
 }
 
 String _n(num v) => v.toStringAsFixed(5);
@@ -58,7 +47,7 @@ class _Canvas {
   void text(num x, num y, String s, {num? width}) => put(
     x,
     y,
-    'block(width: ${_n(width ?? this.width - 20)}pt, text(size: 11pt, fill: black, ${typstStringLiteral(s)}))',
+    'block(width: ${_n(width ?? this.width - 20)}pt, text(size: 11pt, fill: black, ${typstLineString(s)}))',
   );
 
   /// Text with its middle at [x] (or its right end, with [align] `right`).
@@ -71,7 +60,7 @@ class _Canvas {
   }) => put(
     x - (align == 'right' ? width : width / 2),
     y,
-    'block(width: ${_n(width)}pt, align($align, text(size: 11pt, fill: black, ${typstStringLiteral(s)})))',
+    'block(width: ${_n(width)}pt, align($align, text(size: 11pt, fill: black, ${typstLineString(s)})))',
   );
   void line(
     num x,
@@ -204,7 +193,7 @@ String mermaidChartTypst(String text, {String title = ''}) {
       c.put(
         0,
         2,
-        'block(width: ${_n(c.width)}pt, align(center, text(size: 13pt, weight: "bold", fill: black, ${typstStringLiteral(title)})))',
+        'block(width: ${_n(c.width)}pt, align(center, text(size: 13pt, weight: "bold", fill: black, ${typstLineString(title)})))',
       );
     }
     return c.finish(height);
@@ -247,7 +236,7 @@ String mermaidChartTypst(String text, {String title = ''}) {
         c.put(
           84 + 54 * math.cos(mid) - 18,
           titleHeight + 90 + 54 * math.sin(mid) - 6,
-          'box(fill: white, inset: 2pt, text(size: 9pt, fill: black, ${typstStringLiteral('${(sweep / (2 * math.pi) * 100).toStringAsFixed(1)}%')}))',
+          'box(fill: white, inset: 2pt, text(size: 9pt, fill: black, ${typstLineString('${(sweep / (2 * math.pi) * 100).toStringAsFixed(1)}%')}))',
         );
       }
       angle += sweep;

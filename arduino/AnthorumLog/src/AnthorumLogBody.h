@@ -17,10 +17,13 @@ class AnthorumLogBody {
 
   // Adds a value under a name of lowercase letters, digits and _ (24 at
   // most, a letter first). Returns false, and adds nothing, for another
-  // name, a ninth value, or a number that is not finite.
+  // name, a ninth value, or a number that is not finite or longer
+  // than 31 characters.
   bool add(const char *name, double value, unsigned char decimals = 2);
   bool add(const char *name, long value);
+  bool add(const char *name, unsigned long value);  // millis()
   bool add(const char *name, int value) { return add(name, (long)value); }
+  bool add(const char *name, unsigned int value) { return add(name, (unsigned long)value); }
 
   // The finished text, or nullptr when there is no value or it did not fit.
   const char *text();

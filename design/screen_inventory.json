@@ -340,18 +340,17 @@
     "PropertyField": "design-system component (lib/widgets/ds), opens a picker dialog",
     "SettingsPage": "design-system shell every Settings page uses, not a screen",
     "TableHost": "controller host around DatabaseScreen, draws nothing of its own",
+    "DeviceOnlySwitch": "a row inside a settings page; it asks with the shared question (askYesOrNo)",
     "_ProgressDialog": "progress only: it closes by itself when the work ends"
   },
   "unframed": {
     "AudioNoteScreen": "lib/widgets/audio_note_screen.dart",
     "EnrichReview": "lib/widgets/enrich_review.dart",
-    "ExternalEntityPage": "lib/widgets/external_entity_page.dart",
     "GitHubProjectBoard": "lib/widgets/github_project_board.dart",
     "HealthReportPage": "lib/widgets/settings/maintenance_page.dart",
     "ImageCropPage": "lib/image_crop.dart",
     "KindIconPicker": "lib/widgets/kind_icon_picker.dart",
     "LinkPartSheet": "lib/widgets/link_part_sheet.dart",
-    "P2pScratchPage": "lib/widgets/settings/p2p_scratch_page.dart",
     "PdfReaderScreen": "lib/pdf/pdf_reader_screen.dart",
     "ProcessingScreen": "lib/widgets/processing_screen.dart",
     "ScreenshotStrip": "lib/widgets/screenshot_strip.dart",
@@ -367,7 +366,7 @@
       "_showMoreMenu: More": [
         "main_more_sheet"
       ],
-      "showConflictDialog: This page changed on another device": [
+      "showConflictDialog": [
         "page_changed_dialog"
       ],
       "showFamilyPath: How are we related?": [
@@ -386,8 +385,9 @@
         "graph_timeline_window"
       ],
       "showTodaySheet: Today": [
-        "today_a_sheet",
-        "today_b_sheet"
+        "today_b_sheet",
+        "today_b_reading",
+        "today_b_incoming"
       ]
     },
     "parts": {
@@ -398,12 +398,9 @@
       "_unlockFolderSecrets: unlockAnthorumDialog()": "shows AnthorumPasswordDialog, which is under \"framed\"",
       "showKindIconPicker: Kind icon": "the dialog around KindIconPicker, which is under \"unframed\"",
       "_addBook: …ing": "progress only: it closes by itself when the work ends",
-      "_withModuleProgress": "progress only: it closes by itself when the work ends",
-      "_installAndroidUpdate: Downloading update…": "progress only: it closes by itself when the work ends",
-      "_applyUpdate: Updating…": "progress only: it closes by itself when the work ends",
       "_moveVaultToAppStorage: Moving vault": "progress only: it closes by itself when the work ends",
-      "_migrateNamespaces": "progress only: it closes by itself when the work ends",
-      "_showDetails: Details": "the Details button of an error message, shows the error text",
+      "showErrorDetails: Details": "the Details button of an error message, shows the error text",
+      "_findValue: Find a value": "the list of a choice in PropertyField, a design-system component",
       "_ProgressDialog": "progress only: it closes by itself when the work ends"
     },
     "unframed": {
@@ -419,9 +416,9 @@
       "_buildProjectPdf: Build PDF": "lib/app_mobile/share_flow.dart",
       "_card: Which “…”?": "lib/widgets/enrich_review.dart",
       "_choose": "lib/table/display_sheet.dart",
-      "_choose: Which “…”?": "lib/widgets/enrich_review.dart",
+      "_choose: Search by page title or alias": "lib/widgets/enrich_review.dart",
       "_chooseCitation: Citations": "lib/app_mobile/share_flow.dart",
-      "_chooseLinkOwner: “…” matches … notes": "lib/app_mobile/navigation_flow.dart",
+      "_chooseLinkOwner: “…” matches … pages": "lib/app_mobile/navigation_flow.dart",
       "_chooseTemplate: Choose template": "lib/app_mobile/navigation_flow.dart",
       "_chooseVaultDialect: What kind of vault is this?": "lib/app_mobile/vault_import_flow.dart",
       "_configureRepo: GitHub repository": "lib/widgets/entity_board.dart",
@@ -429,6 +426,7 @@
       "_ConnectionEditor": "lib/widgets/ai_connections_settings.dart",
       "_createEntity: New person or place": "lib/app_mobile/magic_flow.dart",
       "_createFromLink: Create note?": "lib/app_mobile/navigation_flow.dart",
+      "_decide": "lib/widgets/screenshot_strip.dart",
       "_editDivider: Divider": "lib/app_mobile/navigation_flow.dart",
       "_editPassageComment: Comment on passage": "lib/pdf/pdf_reader_screen.dart",
       "_editProtectedBlock: Edit Typst block": "lib/app_mobile/navigation_flow.dart",
@@ -444,9 +442,10 @@
       "_leaveRunningTask: This timer ran for …": "lib/app_mobile.dart",
       "_longPressProtected: Reference actions": "lib/app_mobile/navigation_flow.dart",
       "_longPressProtected: Rename note": "lib/app_mobile/navigation_flow.dart",
-      "_migrateNamespaces: Migrate namespace titles": "lib/app_mobile.dart",
+      "_migrateNamespaces: Turn titles like A/B into parts of a page": "lib/app_mobile.dart",
       "_moduleRepoDialog": "lib/app_mobile/module_flow.dart",
-      "_moveVaultToAppStorage: Move failed; original kept": "lib/app_mobile/vault_lifecycle.dart",
+      "_moveVaultToAppStorage: The vault was not moved": "lib/app_mobile/vault_lifecycle.dart",
+      "_open: ………": "lib/widgets/screenshot_strip.dart",
       "_openAttachment: Choose a paper page": "lib/app_mobile/settings_flow.dart",
       "_openAttachment: Create a paper page for this PDF?": "lib/app_mobile/settings_flow.dart",
       "_openCitedPaper: No paper page for …": "lib/app_mobile/navigation_flow.dart",
@@ -455,17 +454,13 @@
       "_passageActions: Passage saved": "lib/pdf/pdf_reader_screen.dart",
       "_pickVault: Add or create vault": "lib/app_mobile/vault_lifecycle.dart",
       "_removeField: Remove field": "lib/widgets/entity_board.dart",
-      "_rename: Rename board": "lib/widgets/whiteboard.dart",
-      "_renameCluster: Rename top-level cluster \"…\"": "lib/voronoi_view.dart",
+      "_rename: Rename board": "lib/widgets/boards_tab.dart",
       "_resolveMarkdownDuplicate: Article changed: …": "lib/app_mobile/markdown_import_flow.dart",
       "_review: Highlight needs review": "lib/pdf/pdf_reader_screen.dart",
       "_rowMenu: Link to …": "lib/widgets/enrich_review.dart",
       "_runMagic: Highlight": "lib/app_mobile/magic_flow.dart",
       "_saveCurrentSearch: Save search": "lib/knowledge_screen.dart",
       "askGroupCopy": "lib/widgets/group_sheet.dart",
-      "_showBotItems": "lib/widgets/settings/extensions_page.dart",
-      "_showBotItems: Could not read item": "lib/widgets/settings/extensions_page.dart",
-      "_showBotItems: Could not read item (2)": "lib/widgets/settings/extensions_page.dart",
       "_showCalendarPicker": "lib/app_mobile/navigation_flow.dart",
       "_showEnrichIncoming: Incoming": "lib/app_mobile/enrich_flow.dart",
       "_showLinkedPages: Linked pages": "lib/app_mobile.dart",
@@ -479,23 +474,25 @@
       "add: Add task card": "lib/widgets/whiteboard.dart",
       "chooseNoteText: Which text?": "lib/widgets/text_note_widgets.dart",
       "confirmFormatFixes": "lib/widgets/format_fix_dialog.dart",
-      "newProjectBoard: Choose a GitHub project": "lib/widgets/whiteboard.dart",
+      "newProjectBoard: Choose a GitHub project": "lib/widgets/boards_tab.dart",
       "NotePickerSheet": "lib/app_mobile/magic_flow.dart",
       "prompt": "lib/widgets/whiteboard.dart",
       "ProposedEntitySheet": "lib/app_mobile/enrich_flow.dart",
-      "ScreenshotStrip.build": "lib/widgets/screenshot_strip.dart",
-      "ScreenshotStrip.build: ………": "lib/widgets/screenshot_strip.dart",
       "ShareFromSheet": "lib/app_mobile/audio_flow.dart",
       "showColumnList: Columns": "lib/table/column_menu.dart",
       "showColumnMenu": "lib/table/column_menu.dart",
       "showColumnMenu: Change type": "lib/table/column_menu.dart",
       "showEditDetailsDialog: Edit details": "lib/widgets/edit_details_dialog.dart",
       "showLoanSheet": "lib/widgets/loan_list.dart",
-      "showToTableSheet: To table": "lib/table/to_table_sheet.dart"
+      "showToTableSheet: To table": "lib/table/to_table_sheet.dart",
+      "_renameCluster: Rename group \"…\"": "lib/voronoi_view.dart",
+      "showBotItems": "lib/widgets/settings/bot_items_dialog.dart",
+      "_readBotItem": "lib/widgets/settings/bot_items_dialog.dart",
+      "_sayFailed": "lib/widgets/settings/bot_items_dialog.dart"
     }
   },
   "baseline": {
-    "unframed": 18,
+    "unframed": 16,
     "dialogs": 85
   }
 }

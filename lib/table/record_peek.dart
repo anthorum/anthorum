@@ -224,7 +224,7 @@ class _Peek extends StatefulWidget {
   State<_Peek> createState() => _PeekState();
 }
 
-class _PeekState extends State<_Peek> {
+class _PeekState extends State<_Peek> implements OpenRecord {
   late int _loadedRow;
   late List<String> _draft;
   late List<String> _loaded; // values as opened or last saved
@@ -277,6 +277,9 @@ class _PeekState extends State<_Peek> {
     widget.controller.openRecords.add(this);
     widget.onReady(this);
   }
+
+  @override
+  int get openRow => _loadedRow;
 
   bool get _dirty => !listEquals(_draft, _loaded);
 

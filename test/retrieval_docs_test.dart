@@ -13,7 +13,7 @@ void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
   test(
-    'bundled docs embed once, are searchable, and never delete notes',
+    'developer documents of older versions leave the search, notes stay',
     () async {
       final db = AnthorumDatabase(NativeDatabase.memory());
       final root = await Directory.systemTemp.createTemp('docs-retrieval-');
@@ -37,6 +37,10 @@ void main() {
         source: '#show: tylog.note.with(id: "alpha", title: "Alpha")\nalpha',
         updatedAtMs: 1,
       );
+      // What an older version left: its own documents among the notes.
+      await syncDocChunks(db, {
+        'spec/tylog-format-v1.md': (title: 'Format', text: 'TyLog format'),
+      });
       var embeddings = 0;
       SemanticSearchController controller() => SemanticSearchController(
         db: db,
@@ -58,19 +62,14 @@ void main() {
       expect(first.state, isA<SemanticReady>());
       final chunks = await db.select(db.chunks).get();
       expect(embeddings, chunks.length);
-      expect(embeddings, greaterThan(1));
+      expect((await db.select(db.sources).get()).map((s) => (s.kind, s.id)), [
+        ('note', 'note:notes/alpha.typ'),
+      ]);
       final hits = await first.citations('TyLog format');
-      expect(
-        hits.where((hit) => hit.sourceKind == 'doc').map((hit) => hit.sourceId),
-        containsAll([
-          'doc:spec/tylog-format-v1.md',
-          'doc:docs/modules/PACK-SPEC.md',
-        ]),
-      );
-      expect(
-        (await first.searchNotes('TyLog format')).map((hit) => hit.id),
-        everyElement('notes/alpha.typ'),
-      );
+      expect(hits.where((hit) => hit.sourceKind == 'doc'), isEmpty);
+      expect((await first.searchNotes('TyLog format')).map((hit) => hit.id), [
+        'notes/alpha.typ',
+      ]);
       await first.refreshNotes();
       // A new controller must also reuse the persisted content hashes/vectors.
       final second = controller();
@@ -82,27 +81,6 @@ void main() {
       expect(
         (await db.select(db.chunks).get()).map((c) => c.id),
         chunks.map((c) => c.id),
-      );
-
-      final edited = await syncDocChunks(db, {
-        'spec/tylog-format-v1.md': (
-          title: 'Format',
-          text: 'changed documentation',
-        ),
-      });
-      expect(edited.added, 1);
-      expect(edited.removed, greaterThanOrEqualTo(1));
-      expect(
-        (await db.pendingChunks()).single.content,
-        'changed documentation',
-      );
-      await syncDocChunks(db, {});
-      expect((await db.select(db.sources).get()).map((s) => (s.kind, s.id)), [
-        ('note', 'note:notes/alpha.typ'),
-      ]);
-      expect(
-        (await db.select(db.chunks).get()).single.content,
-        contains('alpha'),
       );
     },
   );

@@ -62,7 +62,7 @@ def find(expect: str):
         if want == label or (len(want) > 3 and want in label):
             return seen[label]
     # "Add device to Journal": the seed vault has another name, so the start must match
-    head = want.rsplit(" to ", 1)[0] if want.startswith("add device to ") or want.startswith("Add device to ") else None
+    head = want.rsplit(" to ", 1)[0] if want.startswith("add device to ") else None
     return next((seen[l] for l in labels if head and l.startswith(head)), None)
 
 

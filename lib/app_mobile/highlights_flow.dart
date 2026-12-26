@@ -24,10 +24,6 @@ extension _HighlightsFlow on _HomeScreenState {
     if (picked.isEmpty || !mounted || vault != opened) return;
     try {
       await _importHighlightsFrom(opened, picked.first);
-    } on FormatException {
-      if (mounted) {
-        showSnack(context, 'No highlights found in ${picked.first.name}');
-      }
     } catch (error, stack) {
       unawaited(AppLog.instance?.record('highlights-import', error, stack));
       if (mounted) {
@@ -40,9 +36,15 @@ extension _HighlightsFlow on _HomeScreenState {
   }
 
   Future<void> _importHighlightsFrom(Vault opened, PlatformFile picked) async {
-    final file = parseHighlights(
-      utf8.decode(await picked.readAsBytes(), allowMalformed: true),
-    );
+    final HighlightsFile file;
+    try {
+      file = parseHighlights(
+        utf8.decode(await picked.readAsBytes(), allowMalformed: true),
+      );
+    } on FormatException {
+      if (mounted) showSnack(context, 'No highlights found in ${picked.name}');
+      return;
+    }
     if (dirty && !await _save(syncAfter: false)) return;
     if (!mounted || vault != opened) return;
 

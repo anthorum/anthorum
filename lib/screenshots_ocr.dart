@@ -1,7 +1,7 @@
 import 'dart:convert';
 import 'dart:io';
 
-import 'widgets/date_format.dart' show shortStamp;
+import 'date_format.dart' show shortStamp;
 import 'package:anthorum_core/storage.dart';
 import 'vault_storage.dart' show userHome;
 
@@ -48,6 +48,7 @@ String screenshotLaunchAgentPlist({
 <key>Label</key><string>${xml(label)}</string>
 <key>StandardOutPath</key><string>${xml('$folder/$label.log')}</string>
 <key>StandardErrorPath</key><string>${xml('$folder/$label.log')}</string>
+<key>EnvironmentVariables</key><dict><key>VAULT_ROOT</key><string>${xml(vault)}</string></dict>
 <key>ProgramArguments</key><array>${args.map((a) => '<string>${xml(a)}</string>').join()}</array>
 ${mode == 'watch' ? '<key>KeepAlive</key><true/><key>RunAtLoad</key><true/>' : '<key>StartCalendarInterval</key><dict><key>Hour</key><integer>$hour</integer><key>Minute</key><integer>$minute</integer></dict>'}
 </dict></plist>''';
@@ -85,17 +86,23 @@ bool screenshotsNeedApply(
 String defaultScreenshotsFolder(String home) =>
     '$home/Nextcloud/InstantUpload/Screenshots';
 
-/// First uv binary found: Homebrew, /usr/local, then the user's own installs.
-/// LaunchAgents get no login PATH, so the plist needs the absolute path.
+/// First uv binary found: Homebrew, /usr/local, then the user's own installs
+/// (`uv.exe` on Windows). LaunchAgents get no login PATH, so the plist needs
+/// the absolute path.
 Future<String?> findUv({
   String? home,
   List<String> system = const ['/opt/homebrew/bin/uv', '/usr/local/bin/uv'],
 }) async {
-  final dir = home ?? userHome();
+  final windows = Platform.isWindows;
+  final dir =
+      home ??
+      (windows ? Platform.environment['USERPROFILE'] : null) ??
+      userHome();
+  final name = windows ? 'uv.exe' : 'uv';
   for (final path in [
-    ...system,
-    if (dir != null) '$dir/.local/bin/uv',
-    if (dir != null) '$dir/.cargo/bin/uv',
+    if (!windows) ...system,
+    if (dir != null) '$dir/.local/bin/$name',
+    if (dir != null) '$dir/.cargo/bin/$name',
   ]) {
     if (await File(path).exists()) return path;
   }
@@ -111,7 +118,8 @@ String? screenshotScriptsHealth(String folder) =>
 /// Inspects which LaunchAgents are installed to report the active screenshot
 /// OCR mode. Returns 'both' if both agents exist, 'watch' if only the watch
 /// agent exists and runs ollama OCR, 'schedule' if only the watch agent exists
-/// and runs backfill (or only the schedule agent exists), else 'off'.
+/// and runs backfill (or only the schedule agent exists), 'other' when the
+/// job was set up by hand (tool/screenshots_launchd), else 'off'.
 Future<String> installedScreenshotMode({String? home}) async {
   final homeDir = home ?? userHome()!;
   final watch = File(
@@ -125,6 +133,7 @@ Future<String> installedScreenshotMode({String? home}) async {
   if (watchExists && scheduleExists) return 'both';
   if (watchExists) {
     final content = await watch.readAsString();
+    if (!_isAppAgent(content)) return 'other';
     return content.contains('ollama_ocr.py') ? 'watch' : 'schedule';
   }
   if (scheduleExists) {
@@ -132,6 +141,26 @@ Future<String> installedScreenshotMode({String? home}) async {
     if (content.contains('backfill.py')) return 'schedule';
   }
   return 'off';
+}
+
+/// The app's own agents start one of the two scripts themselves.
+bool _isAppAgent(String plist) =>
+    plist.contains('ollama_ocr.py') || plist.contains('backfill.py');
+
+/// Whether an agent of the app was installed before it named the vault, so
+/// its scripts may read another vault's settings.
+Future<bool> screenshotAgentsOutdated({String? home}) async {
+  final dir = '${home ?? userHome()!}/Library/LaunchAgents';
+  for (final name in [
+    'org.anthorum.screenshots',
+    'org.anthorum.screenshots.schedule',
+  ]) {
+    final file = File('$dir/$name.plist');
+    if (!await file.exists()) continue;
+    final plist = await file.readAsString();
+    if (_isAppAgent(plist) && !plist.contains('VAULT_ROOT')) return true;
+  }
+  return false;
 }
 
 String? screenshotHealthLine(Map<String, dynamic>? json) {
@@ -158,8 +187,9 @@ Future<void> configureScreenshotsOcr(
   String? home,
   Future<ProcessResult> Function(String executable, List<String> args)? run,
   Duration retryDelay = const Duration(seconds: 1),
+  bool? isMac,
 }) async {
-  if (!Platform.isMacOS) return;
+  if (!(isMac ?? Platform.isMacOS)) return;
   final exec = run ?? Process.run;
   if (!['off', 'watch', 'schedule', 'both'].contains(mode)) {
     throw ArgumentError('Invalid screenshot mode');
@@ -192,6 +222,12 @@ Future<void> configureScreenshotsOcr(
         ),
       ),
   ];
+  if (await installedScreenshotMode(home: homeDir) == 'other') {
+    throw StateError(
+      'This Mac reads screenshots with a job set up by hand. Remove '
+      '$homeDir/Library/LaunchAgents/$watchLabel.plist to set it here',
+    );
+  }
   final uid = (await exec('/usr/bin/id', ['-u'])).stdout.toString().trim();
   final domain = 'gui/$uid';
   File fileFor(String label) =>
@@ -225,6 +261,12 @@ Future<void> configureScreenshotsOcr(
   }
 }
 
+/// Runs in the background with uv, the scripts' folder and the vault as its
+/// arguments, and writes to the log of the agents.
+const screenshotsBackfillCommand =
+    'VAULT_ROOT="\$3" nohup "\$1" run --directory "\$2" python backfill.py '
+    '--vault "\$3" >>"\$2/org.anthorum.screenshots.log" 2>&1 </dev/null &';
+
 Future<void> runScreenshotsBackfill(String vault, {String? scriptsDir}) async {
   final home = userHome()!;
   final uv = await findUv();
@@ -232,8 +274,8 @@ Future<void> runScreenshotsBackfill(String vault, {String? scriptsDir}) async {
   // A detached wrapper lets Process.run return immediately while backfill runs.
   final result = await Process.run('/bin/sh', [
     '-c',
-    'nohup "\$1" run --directory "\$2" python backfill.py --vault "\$3" >/dev/null 2>&1 </dev/null &',
-    'tylog-screenshots',
+    screenshotsBackfillCommand,
+    'anthorum-screenshots',
     uv,
     scriptsDir ?? defaultScreenshotsFolder(home),
     vault,

@@ -5,6 +5,7 @@ import 'dart:typed_data';
 import 'helper_name.dart';
 import 'scanner.dart' show withAnthorumImport;
 import 'storage.dart';
+import 'values.dart' show escapeMarkup, slugify, typstLineString;
 
 /// Digitisation extension (DS.1): paper scans and their collections in an
 /// Archive vault. Plan: docs/plans/2026-12-14-digitisation-extension-plan.md.
@@ -103,20 +104,7 @@ final _slugPattern = RegExp(r'^[a-z0-9][a-z0-9-]{0,63}$');
 final _idPattern = RegExp(r'^\d{8}-\d{6}-[0-9a-f]{4}$');
 
 /// A collection id from a name: lowercase ASCII words joined by `-`.
-String scanCollectionSlug(String name) {
-  const accents = {
-    'á': 'a', 'à': 'a', 'â': 'a', 'ã': 'a', 'ä': 'a', 'é': 'e', 'è': 'e', //
-    'ê': 'e', 'ë': 'e', 'í': 'i', 'ì': 'i', 'î': 'i', 'ï': 'i', 'ó': 'o',
-    'ò': 'o', 'ô': 'o', 'õ': 'o', 'ö': 'o', 'ú': 'u', 'ù': 'u', 'û': 'u',
-    'ü': 'u', 'ç': 'c', 'ñ': 'n',
-  };
-  final lower = name.toLowerCase().split('').map((c) => accents[c] ?? c).join();
-  final slug = lower
-      .replaceAll(RegExp(r'[^a-z0-9]+'), '-')
-      .replaceAll(RegExp(r'^-+|-+$'), '');
-  final cut = slug.length > 64 ? slug.substring(0, 64) : slug;
-  return cut.replaceAll(RegExp(r'-+$'), '');
-}
+String scanCollectionSlug(String name) => slugify(name, max: 64, fold: true);
 
 /// `yyyymmdd-hhmmss-xxxx` (local time and 4 hex digits).
 String newScanId(DateTime at, [Random? random]) {
@@ -367,15 +355,28 @@ class ScanReading {
   }
 }
 
-/// The loan-form fields compared for the reader's accuracy figure.
-const scanCheckedFields = [
-  'out_on',
-  'back_on',
-  'name',
-  'student_number',
-  'course',
-  'lines',
+/// The fields of a loan form, the one list of them.
+const loanFormFields = [
+  ScanFormField(key: 'out_on', label: 'Taken on', kind: 'date'),
+  ScanFormField(key: 'back_on', label: 'Returned on', kind: 'date'),
+  ScanFormField(key: 'name', label: 'Name'),
+  ScanFormField(key: 'student_number', label: 'Student number'),
+  ScanFormField(key: 'course', label: 'Course or project'),
+  ScanFormField(key: 'lines', label: 'Items', kind: 'list'),
 ];
+
+/// The loan-form fields compared for the reader's accuracy figure.
+final scanCheckedFields = [for (final field in loanFormFields) field.key];
+
+/// How many of [records] stand where: by status, or `skip`.
+Map<String, int> scanCounts(Iterable<ScanRecord> records) {
+  final out = <String, int>{};
+  for (final record in records) {
+    final key = record.skip != null ? 'skip' : record.status.label;
+    out[key] = (out[key] ?? 0) + 1;
+  }
+  return out;
+}
 
 /// Which of the reader's fields a person changed when reviewing a scan.
 class ScanCorrections {
@@ -418,11 +419,11 @@ String scanFieldText(Object? value) {
 ScanCorrections scanCorrections(
   Map<String, Object?> read,
   Map<String, Object?> reviewed, {
-  List<String> keys = scanCheckedFields,
+  List<String>? keys,
 }) {
   var checked = 0;
   final changed = <String>[];
-  for (final key in keys) {
+  for (final key in keys ?? scanCheckedFields) {
     final a = scanFieldText(read[key]), b = scanFieldText(reviewed[key]);
     if (a.isEmpty && b.isEmpty) continue;
     checked++;
@@ -796,14 +797,8 @@ class ScanArchive {
   );
 
   /// Counts by status label (and `skip`) for a collection list.
-  Future<Map<String, int>> counts(String collection) async {
-    final out = <String, int>{};
-    for (final record in await scans(collection)) {
-      final key = record.skip != null ? 'skip' : record.status.label;
-      out[key] = (out[key] ?? 0) + 1;
-    }
-    return out;
-  }
+  Future<Map<String, int>> counts(String collection) async =>
+      scanCounts(await scans(collection));
 
   /// A person checked the fields: they become the record's fields. With
   /// the reader's fields ([read]), which ones the person changed is kept
@@ -813,7 +808,7 @@ class ScanArchive {
     required Map<String, Object?> fields,
     String? text,
     Map<String, Object?>? read,
-    List<String> checked = scanCheckedFields,
+    List<String>? checked,
   }) async {
     if (record.status == ScanStatus.sent) {
       throw StateError('a sent scan is changed in openlabtwin, not here');
@@ -890,7 +885,11 @@ class ScanArchive {
       await restoreScan(gone);
       rethrow;
     }
-    await storage.deleteEmptyDirectory(scanFolder(c, id));
+    try {
+      await storage.deleteEmptyDirectory(scanFolder(c, id));
+    } on Exception catch (_) {
+      // An empty folder does no harm; Undo needs the files' bytes.
+    }
     return kept;
   }
 
@@ -934,21 +933,20 @@ class ScanArchive {
   }
 }
 
-String _typstString(String value) =>
-    '"${value.replaceAll(r'\', r'\\').replaceAll('"', r'\"').replaceAll('\n', r'\n')}"';
-
+/// [escapeMarkup], and also the characters that make a dash, a comment, a
+/// heading or a list out of what a form says.
 String _typstText(String value) =>
-    value.replaceAllMapped(RegExp(r'[\\#\[\]*_`$<>@=/~-]'), (m) => '\\${m[0]}');
+    escapeMarkup(value).replaceAllMapped(RegExp('[>=/~-]'), (m) => '\\${m[0]}');
 
 String renderScanCollectionNote(ScanCollection collection) {
   final buffer = StringBuffer()
     ..writeln('#show: $helperName.note.with(')
-    ..writeln('  id: ${_typstString('collection-${collection.id}')},')
-    ..writeln('  title: ${_typstString(collection.name)},')
+    ..writeln('  id: ${typstLineString('collection-${collection.id}')},')
+    ..writeln('  title: ${typstLineString(collection.name)},')
     ..writeln('  kind: "collection",')
     ..writeln(
-      '  properties: (collection: ${_typstString(collection.id)}, '
-      'collection_type: ${_typstString(collection.type)}),',
+      '  properties: (collection: ${typstLineString(collection.id)}, '
+      'collection_type: ${typstLineString(collection.type)}),',
     )
     ..writeln(')')
     ..writeln()
@@ -971,7 +969,7 @@ String renderScanNote(
   String value(Object? v) => switch (v) {
     null => 'none',
     num() || bool() => '$v',
-    _ => _typstString('$v'),
+    _ => typstLineString('$v'),
   };
   final fields = record.fields;
   final name = fields['name'];
@@ -982,23 +980,23 @@ String renderScanNote(
   ].join(' · ');
   final buffer = StringBuffer()
     ..writeln('#show: $helperName.note.with(')
-    ..writeln('  id: ${_typstString('scan-${record.id}')},')
-    ..writeln('  title: ${_typstString(title)},')
+    ..writeln('  id: ${typstLineString('scan-${record.id}')},')
+    ..writeln('  title: ${typstLineString(title)},')
     ..writeln('  kind: "scan",')
     ..writeln(
-      '  date: ${_typstString(record.created.toIso8601String().substring(0, 10))},',
+      '  date: ${typstLineString(record.created.toIso8601String().substring(0, 10))},',
     )
     ..writeln('  properties: (')
     ..writeln(
-      '    part_of: ${_typstString('collection-${record.collection}')},',
+      '    part_of: ${typstLineString('collection-${record.collection}')},',
     )
-    ..writeln('    collection: ${_typstString(record.collection)},')
-    ..writeln('    scan_status: ${_typstString(record.status.label)},');
+    ..writeln('    collection: ${typstLineString(record.collection)},')
+    ..writeln('    scan_status: ${typstLineString(record.status.label)},');
   if (record.skip != null) {
-    buffer.writeln('    skip: ${_typstString(record.skip!)},');
+    buffer.writeln('    skip: ${typstLineString(record.skip!)},');
   }
   if (record.source != null) {
-    buffer.writeln('    source: ${_typstString(record.source!)},');
+    buffer.writeln('    source: ${typstLineString(record.source!)},');
   }
   if (formFields.isEmpty) {
     for (final key in [
@@ -1020,7 +1018,7 @@ String renderScanNote(
     if (v is List) {
       final items = [
         for (final item in v)
-          if ('$item'.trim().isNotEmpty) _typstString('$item'.trim()),
+          if ('$item'.trim().isNotEmpty) typstLineString('$item'.trim()),
       ];
       if (items.isNotEmpty) {
         buffer.writeln(

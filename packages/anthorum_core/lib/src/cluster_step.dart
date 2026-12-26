@@ -1,5 +1,6 @@
 import 'dart:convert';
 
+import 'attention.dart' show loadDecisions;
 import 'clusters.dart';
 import 'cluster_snapshot.dart';
 import 'graph.dart';
@@ -31,8 +32,7 @@ Future<ClusterStepResult> runClusterStep(
   try {
     if (await storage.exists('_system/clusters/snapshot.json')) {
       final snapshot = ClusterSnapshot.fromJson(
-        jsonDecode(await storage.readText('_system/clusters/snapshot.json'))
-            as Map,
+        _object(await storage.readText('_system/clusters/snapshot.json')),
       );
       // Made by another grouping rule: start over without cards.
       if (snapshot.grouping == kClusterGrouping) previous = snapshot.clusters;
@@ -127,6 +127,11 @@ Future<ClusterStepResult> runClusterStep(
   );
 }
 
+Map _object(String text) => switch (jsonDecode(text)) {
+  final Map json => json,
+  _ => throw const FormatException('Unsupported cluster snapshot'),
+};
+
 /// Whether [change] is worth asking about. A merge counts only when at least
 /// two of the topics it joins had two or more tags, and a split only when at
 /// least two of its parts do: one tag joining or leaving a topic is the
@@ -160,28 +165,11 @@ Future<_ClusterChangeDecisions> _clusterChangeDecisions(
 ) async {
   final accepted = <String>{};
   final rejected = <String>{};
-  if (!await storage.exists('_system/decisions')) {
-    return _ClusterChangeDecisions(accepted, rejected);
-  }
-  for (final entry in await storage.list(path: '_system/decisions')) {
-    if (entry.isDirectory || !entry.path.endsWith('.jsonl')) continue;
-    for (final line in (await storage.readText(entry.path)).split('\n')) {
-      try {
-        final row = jsonDecode(line);
-        if (row is Map &&
-            row['source'] == 'clusters' &&
-            row['target'] is String) {
-          if (row['action'] == 'accepted') {
-            accepted.add(row['target'] as String);
-          }
-          if (row['action'] == 'rejected') {
-            rejected.add(row['target'] as String);
-          }
-        }
-      } on FormatException {
-        // Ignore a partial ledger line.
-      }
-    }
+  for (final row in await loadDecisions(storage, includeEnrichment: false)) {
+    final target = row.target;
+    if (row.source != 'clusters' || target == null) continue;
+    if (row.action == 'accepted') accepted.add(target);
+    if (row.action == 'rejected') rejected.add(target);
   }
   return _ClusterChangeDecisions(accepted, rejected);
 }
@@ -203,9 +191,7 @@ Future<String> clusterDiffReport(
     if (!await storage.exists(path)) {
       throw ArgumentError('Missing snapshot: $date');
     }
-    return ClusterSnapshot.fromJson(
-      jsonDecode(await storage.readText(path)) as Map,
-    );
+    return ClusterSnapshot.fromJson(_object(await storage.readText(path)));
   }
 
   final previous = await load(from);

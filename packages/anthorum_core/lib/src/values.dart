@@ -1,30 +1,115 @@
-/// Small value helpers shared by several `lib/src` files.
+/// Small text and value helpers with one home: Typst escaping both ways, ids
+/// made from names, English month and weekday names.
 ///
-/// Each of these used to exist as a byte-identical private copy in every file
-/// that needed it. `typstString` is now re-exported from `values.dart` for the
-/// app too, because copies kept reappearing there — one of them subtly wrong.
-/// `stringList` stays internal.
+/// Each of these used to exist as a private copy in every file that needed it,
+/// some of them subtly wrong. The app gets them through
+/// `package:anthorum_core/values.dart`; `stringList` stays internal.
 library;
+
+import 'package:unorm_dart/unorm_dart.dart' as unorm;
+
+const monthNames = [
+  'January', 'February', 'March', 'April', 'May', 'June', 'July', //
+  'August', 'September', 'October', 'November', 'December',
+];
+
+/// Monday first, as [DateTime.weekday] counts.
+const weekdayNames = [
+  'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', //
+  'Sunday',
+];
+
+/// Lowercase without accents, so "eti" finds "Ética".
+String foldAccents(String s) =>
+    unorm.nfd(s).replaceAll(_marks, '').toLowerCase();
+
+final _marks = RegExp(r'[\u0300-\u036f]');
+final _notAscii = RegExp(r'[^a-z0-9]+');
+final _notLetters = RegExp(r'[^\p{L}\p{M}\p{N}]+', unicode: true);
+final _outerDashes = RegExp(r'^-+|-+$');
+
+/// [text] as an id or a folder name: small letters and digits, everything else
+/// one `-`, none at the ends. At most [max] characters; [fallback] when
+/// nothing is left.
+///
+/// Ids made with it are in people's vaults, so a caller keeps its options:
+/// [fold] writes `João` as `joao` (else `jo-o`), [anyScript] keeps the letters
+/// of every script (else only a to z).
+String slugify(
+  String text, {
+  String fallback = '',
+  int? max,
+  bool fold = false,
+  bool anyScript = false,
+}) {
+  // `ø` is a letter of its own, not an `o` with a mark.
+  final lower = fold
+      ? foldAccents(text).replaceAll('ø', 'o')
+      : text.toLowerCase();
+  var slug = lower
+      .replaceAll(anyScript ? _notLetters : _notAscii, '-')
+      .replaceAll(_outerDashes, '');
+  if (max != null && slug.length > max) {
+    slug = slug.substring(0, max).replaceAll(_outerDashes, '');
+  }
+  return slug.isEmpty ? fallback : slug;
+}
 
 /// Coerces a decoded-JSON value into a list of strings, treating a missing or
 /// non-list value as empty.
 List<String> stringList(Object? value) =>
-    (value as List? ?? const []).map((item) => item.toString()).toList();
+    value is List ? [for (final item in value) '$item'] : [];
 
 /// Renders [value] as a Typst string literal.
 String typstString(String value) =>
     '"${value.replaceAll(r'\', r'\\').replaceAll('"', r'\"')}"';
 
+/// [typstString] on one line: line breaks and tabs are written as `\n`, `\r`
+/// and `\t`.
+String typstLineString(String value) => typstString(
+  value,
+).replaceAll('\n', r'\n').replaceAll('\r', r'\r').replaceAll('\t', r'\t');
+
+/// What the inside of a Typst string literal says, the inverse of
+/// [typstString] and [typstLineString]. The backslash before a character that
+/// needs none is dropped: the index reads ids that way.
+String unescapeTypstString(String value) => !value.contains(r'\')
+    ? value
+    : value.replaceAllMapped(
+        _stringEscape,
+        (m) => switch (m[2]) {
+          'n' => '\n',
+          't' => '\t',
+          'r' => '\r',
+          null => switch (int.parse(m[1]!, radix: 16)) {
+            final code when code <= 0x10FFFF => String.fromCharCode(code),
+            _ => m[0]!,
+          },
+          final character => character,
+        },
+      );
+
+final _stringEscape = RegExp(r'\\(?:u\{([0-9a-fA-F]{1,6})\}|(.))');
+
 /// Escapes Typst's markup-mode special characters so [value] renders as literal
 /// text.
 ///
-/// The inverse of `unescapeMarkup`, which lives beside the importer that needs
-/// it. Anything interpolating user text into markup — a heading, a chip label,
-/// a list item — has to go through this, or a title containing `#` or `[`
-/// silently produces a note that will not compile.
+/// The inverse of [unescapeMarkup]. Anything interpolating user text into
+/// markup — a heading, a chip label, a list item — has to go through this, or a
+/// title containing `#` or `[` silently produces a note that will not compile.
 String escapeMarkup(String value) => value.replaceAllMapped(
   RegExp(r'[\\#\[\]\$*_@`<]'),
   (match) => '\\${match.group(0)}',
+);
+
+/// Undoes `anthorum_import_core`'s markup escaping.
+///
+/// The importer escapes Typst's special characters when it writes body text, so
+/// a recovered `tags::` line arrives as `\#Python \#разработка`. Left in place
+/// the backslashes become part of the tag and it matches nothing.
+String unescapeMarkup(String value) => value.replaceAllMapped(
+  RegExp(r'\\([\\#$*_`<>@\[\]~=\-+/.])'),
+  (m) => m[1]!,
 );
 
 /// [value] as Typst text that a line may start with: nothing in it turns into
@@ -47,3 +132,37 @@ String escapeProseLines(String text) => text
       RegExp(r'^(\d+)\.(?=\s|$)', multiLine: true),
       (m) => '${m[1]}\\.',
     );
+
+/// The number of backticks that close the raw block open after [line], or 0
+/// when none is open; [open] is the same number before the line. A block of
+/// four backticks can show a line of three, and "```x```" opens nothing.
+int rawFenceAfter(String line, int open) {
+  if (open == 0 && line.trimLeft().startsWith('//')) return 0;
+  var i = 0;
+  while (true) {
+    if (open > 0) {
+      final close = line.indexOf('`' * open, i);
+      if (close < 0) return open;
+      i = close + open;
+      open = 0;
+    }
+    final start = line.indexOf('`', i);
+    if (start < 0) return 0;
+    if (start > 0 && line[start - 1] == r'\') {
+      i = start + 1;
+      continue;
+    }
+    var end = start + 1;
+    while (end < line.length && line[end] == '`') {
+      end++;
+    }
+    i = end;
+    if (end - start == 1) {
+      final close = line.indexOf('`', end);
+      if (close < 0) return 0;
+      i = close + 1;
+    } else if (end - start > 2) {
+      open = end - start;
+    }
+  }
+}

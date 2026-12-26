@@ -20,6 +20,13 @@ void main() {
   });
   tearDown(() => root.delete(recursive: true));
 
+  test('a list that could not be written is reported (26.7)', () async {
+    expect(await writeSyncExcludes(storage), isNull);
+    await root.delete(recursive: true);
+    await File(root.path).writeAsString('a file, not a folder');
+    expect(await writeSyncExcludes(storage), isNotNull);
+  });
+
   test('an existing exclude list is never overwritten', () async {
     await storage.writeText('.sync-exclude.lst', '# hand written\nmine\n');
     await writeSyncExcludes(storage);

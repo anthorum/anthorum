@@ -14,6 +14,7 @@ import 'package:anthorum_core/anthorum_core.dart'
         problemTitle,
         VaultIndex,
         VaultStorage;
+import '../../diagnostics/app_log.dart';
 import '../../workspace_controller.dart';
 import '../../surfaces.dart';
 import '../app_icons.dart';
@@ -24,7 +25,7 @@ import 'learned_page.dart';
 import 'repairs_page.dart';
 import 'settings_page.dart';
 import '../constants.dart';
-import '../date_format.dart';
+import '../../date_format.dart';
 import '../disk_space_page.dart';
 import '../snack.dart';
 import '../ds/app_empty_state.dart';
@@ -159,14 +160,14 @@ class MaintenancePage extends StatelessWidget {
             ),
             AppTile(
               icon: Icons.build_outlined,
-              title: 'Migrate entity types',
+              title: 'Update old kinds',
               subtitle: 'Update older notes to the current format',
               onTap: () => unawaited(settings.onMigrateEntityTypes()),
             ),
             AppTile(
               icon: Icons.account_tree_outlined,
-              title: 'Migrate namespace titles',
-              subtitle: 'Turn "a/b" titles into parts of a page',
+              title: 'Turn titles like A/B into parts of a page',
+              subtitle: '"A/B" becomes page B, a part of page A',
               onTap: settings.onMigrateNamespaces == null
                   ? null
                   : () => unawaited(settings.onMigrateNamespaces!()),
@@ -429,6 +430,10 @@ class _DuplicatesPage extends StatefulWidget {
 class _DuplicatesPageState extends State<_DuplicatesPage> {
   final Map<String, String> _selected = {};
   final _hidden = <String>{};
+
+  /// All matches of the index as it was at [_foundAt].
+  List<List<NoteRef>> _found = const [];
+  Object? _foundAt;
   bool _busy = false;
   bool _loading = false;
 
@@ -443,7 +448,13 @@ class _DuplicatesPageState extends State<_DuplicatesPage> {
   }
 
   Future<void> _loadHidden(VaultStorage storage) async {
-    final rows = await loadDecisions(storage, includeEnrichment: false);
+    var rows = const <Decision>[];
+    try {
+      rows = await loadDecisions(storage, includeEnrichment: false);
+    } catch (error, stack) {
+      // Without the answers every pair shows, also one already answered.
+      unawaited(AppLog.instance?.record('duplicates', error, stack));
+    }
     if (!mounted) return;
     setState(() {
       _loading = false;
@@ -585,9 +596,14 @@ class _DuplicatesPageState extends State<_DuplicatesPage> {
 
   Widget _duplicateList(VaultIndex index) {
     if (_loading) return const Center(child: LoadingIndicator());
-    final groups = findDuplicates(
-      index,
-    ).where((group) => !_hidden.contains(_key(group))).toList();
+    final revision = (index, widget.workspace.indexRevision);
+    if (_foundAt != revision) {
+      _foundAt = revision;
+      _found = findDuplicates(index);
+    }
+    final groups = _found
+        .where((group) => !_hidden.contains(_key(group)))
+        .toList();
     if (groups.isEmpty) {
       return const AppEmptyState(
         icon: Icons.check_circle_outline,

@@ -8,6 +8,8 @@ import 'package:anthorum/github/github_auth.dart';
 import 'package:anthorum/github/github_client.dart';
 import 'package:anthorum/image_crop.dart';
 import 'package:anthorum/scan/scan_camera.dart';
+import 'package:anthorum/scan/scan_capture.dart';
+import 'package:anthorum/scan/scan_review.dart';
 import 'package:anthorum/scan/scan_screens.dart';
 import 'package:anthorum/vault.dart';
 import 'package:anthorum/widgets/audio_note_screen.dart';
@@ -30,7 +32,6 @@ import 'package:material_ui/material_ui.dart';
 import 'package:anthorum/widgets/anthorum_password_dialog.dart';
 import 'package:anthorum/widgets/settings/commands_page.dart';
 import 'package:anthorum/widgets/settings/folder_lock_page.dart';
-import 'package:anthorum/widgets/settings/p2p_scratch_page.dart';
 import 'package:anthorum/widgets/start_page.dart';
 import 'package:anthorum/widgets/update_available_dialog.dart';
 
@@ -108,7 +109,7 @@ final Map<String, OpenPage> toolPages = {
       year: 2026,
       today: DateTime(2026, 12, 24),
       count: (_) async => demoYear(),
-      share: (_, _) async => true,
+      share: (_, _, _) async => true,
     ),
   ),
   'ImageCropPage': (context) => openPage(
@@ -168,17 +169,6 @@ final Map<String, OpenPage> toolPages = {
   'FolderLockPage': (context) => openPage(context, const FolderLockPage()),
   'AnthorumPasswordDialog': (context) =>
       openDialog(context, setAnthorumPasswordDialog()),
-  'P2pScratchPage': (context) => openPage(
-    context,
-    P2pScratchPage(
-      start: (_) async => '',
-      receive: (_) async => '',
-      startSnapshot: () async => '',
-      receiveSnapshot: (_) async => '',
-      startDelta: () async => '',
-      receiveDelta: (_) async => '',
-    ),
-  ),
   'StartPage': (context) =>
       openPage(context, StartPage(onChangeFolder: () async => null)),
   'StartExistingSheet': (context) =>

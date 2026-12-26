@@ -1,4 +1,4 @@
-"""Build TyLog design mockups in a running FigCraft app from JSON specs.
+"""Build Anthorum design mockups in a running FigCraft app from JSON specs.
 
 Run the live commands only from the session that owns FigCraft (it must run with its control channel):
   /Applications/FigCraft.app/Contents/MacOS/FigCraft --control 47321 \
@@ -9,7 +9,7 @@ Run the live commands only from the session that owns FigCraft (it must run with
   uv run --no-project python design/figcraft/build.py screen specs/x.json [--png out.png]   # live, owner only
   uv run --no-project python design/figcraft/build.py all [--save]            # live, owner only
   uv run --no-project python design/figcraft/build.py audit [--queue|--check]  # offline: is the saved file current?
-The one canonical FigCraft file is CANONICAL (design/figcraft/tylog-screens.figcraft on main). Only `all --save`
+The one canonical FigCraft file is CANONICAL (design/figcraft/anthorum-screens.figcraft on main). Only `all --save`
 writes it, from every spec; never Save As a copy from a worktree. Frames carry a stamp of their spec and the tokens;
 `audit` lists the frames the saved file lacks or has from an older spec, `--queue` writes them to QUEUE, and
 `--check` (CI) fails while QUEUE does not match the file.
@@ -31,12 +31,13 @@ CONF = {}
 if PROJECT != HERE:
     with open(os.path.join(PROJECT, "project.json")) as _f:
         CONF = json.load(_f)
-COL = CONF.get("name", "TyLog")
+COL = CONF.get("name", "Anthorum")
 DOC_NAME = f"{COL} Screens"
 MODES = {"light": "Light", "dark": "Dark"}  # Light first: it is the collection's default mode
-CANONICAL = os.path.join(PROJECT, CONF.get("file", "tylog-screens.figcraft"))
+CANONICAL = os.path.join(PROJECT, CONF.get("file", "anthorum-screens.figcraft"))
 QUEUE = os.path.join(PROJECT, "rebuild-queue.txt")
-STAMP_KEY = "tylog.spec"
+STAMP_KEY = "anthorum.spec"
+OLD_STAMP_KEY = "tylog.spec"  # in files saved before the rename; still read, never written
 PAGES = CONF.get("pages") or [
     "Databases", "Main pages", "Notes", "Sheets & Dialogs", "Components", "Foundations", "Alternatives"]
 
@@ -1531,8 +1532,9 @@ def _find_stamp(node):
     while stack:
         cur = stack.pop()
         if isinstance(cur, dict):
-            if isinstance(cur.get(STAMP_KEY), str):
-                return cur[STAMP_KEY]
+            for key in (STAMP_KEY, OLD_STAMP_KEY):
+                if isinstance(cur.get(key), str):
+                    return cur[key]
             stack.extend(v for k, v in cur.items() if k != "children")
         elif isinstance(cur, list):
             stack.extend(cur)

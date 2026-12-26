@@ -153,4 +153,23 @@ void main() {
     expect((await probeServer(url, client: client)).error, 'Cannot connect');
     expect((await testModel('not a URL', 'llm', client: client)).ok, isFalse);
   });
+
+  test('Test model waits for a model that loads first', () async {
+    server.listen((request) async {
+      await Future<void>.delayed(const Duration(seconds: 7));
+      request.response.write(
+        jsonEncode({
+          'choices': [
+            {
+              'message': {'content': 'Bom dia'},
+            },
+          ],
+        }),
+      );
+      await request.response.close();
+    });
+    final result = await testModel(url, 'big', client: client);
+    expect(result.error, isNull);
+    expect(result.reply, 'Bom dia');
+  });
 }

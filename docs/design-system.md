@@ -15,7 +15,7 @@ spinners, and that every component here is exported and documented.
 graphics. `test/ds_components_test.dart`
 covers the components and their states.
 
-Decisions behind these rules: `docs/plans/2026-10-14-design-system-and-menus.md`.
+The decisions behind these rules are from 14 October 2026 (private archive).
 
 ## Tokens
 
@@ -42,12 +42,11 @@ Show content, not controls. Never stack control rows under a field or chip row. 
 1. `design/tokens/tokens.json` is the only place a token value is edited.
 2. `dart run tool/design_tokens_gen.dart` writes `lib/widgets/tokens.g.dart` from it (`--check` fails when the file is stale).
 3. FigCraft frames are built from the same JSON: `design/figcraft/build.py`, specs in `design/figcraft/specs/`.
-   There is one FigCraft file, `design/figcraft/tylog-screens.figcraft` on main, built only by `build.py all --save`; `build.py audit` and `design/figcraft/rebuild-queue.txt` (checked in CI) say which frames it lacks or has from an older spec (`design/figcraft/SPEC.md` → The one FigCraft file).
+   There is one FigCraft file, `design/figcraft/anthorum-screens.figcraft` on main, built only by `build.py all --save`; `build.py audit` and `design/figcraft/rebuild-queue.txt` (checked in CI) say which frames it lacks or has from an older spec (`design/figcraft/SPEC.md` → The one FigCraft file).
    Never save it (or a copy) from a worktree or another folder. A spec or token change commits the spec plus the `build.py audit --queue` output (`design/figcraft/rebuild-queue.txt`), which CI checks.
 4. Each framed screen has a widget test that compares the screen with its frame (`test/design/support/frame_digest.dart`, `screen_compare.dart`).
 5. `design/screens.json` and `dart run tool/design_ratchet.dart` keep a matching screen from drifting: covered frames never fall, `manual` never grows, `knownDrift` never grows, and a changed frame forces its screen test to run again (then `dart run tool/design_ratchet.dart --update`).
-
-A new frame is added to `design/screens.json` as `pending` first.
+   A new frame is added to `design/screens.json` as `pending` first.
 6. `design/screen_inventory.json` lists every screen, sheet and dialog class in `lib/` once: `framed` (its frames), `parts` (not a screen of its own) or `unframed` (shipped before the check, no frame yet). `test/design/screen_inventory_test.dart` finds those classes (a widget whose build puts up a `Scaffold`, `SettingsPage`, `AppSheet`, `AlertDialog` or `Dialog`) and fails on one that is not listed, so a new screen cannot land without its frame. `unframed` only shrinks: when a listed screen gets its frame, move it to `framed` and lower `baseline.unframed`. Its `dialogs` part does the same for a dialog or sheet that a function builds without a class (`showDialog`, `showAppSheet`): the key is `function: title`, or the class that is shown; `parts` says why one needs no frame (progress only, a shared question), and `baseline.dialogs` only shrinks.
 
 A new screen, sheet or dialog ships with its FigCraft frame in the same change: light and dark specs in `design/figcraft/specs/`, an entry in `design/screens.json` with a screen test (`test/design/*_frames_test.dart`), and its class under `framed`. Build it from the same `lib/widgets/ds` components and tokens the frame uses. Behaviour with no screen of its own (a sync rule, a merge) needs no frame.
@@ -156,6 +155,8 @@ message: it goes to the app log and behind a Details button.
 | A failure caught by hand | `showError(ScaffoldMessenger.of(context), 'save the note', error, stack: stack)`; `errorText` (`lib/error_text.dart`) for a line that is not a snack |
 | Something that loads | `LoadView` (`lib/widgets/ds/load_view.dart`): spinner, content, or `AppEmptyState.error` with Try again. Not a `FutureBuilder`. |
 | Long work nobody may leave | `withProgress(context, 'Importing vault', (progress) => ...)` (`lib/widgets/progress_dialog.dart`): Back does not close it |
+| A file outside the vault | `writeFileAtomic` (`anthorum_core`, `storage.dart`): the old file or the new one, never half. `ownerOnly: true` for secrets, `writeFileAtomicSync` where the app may be gone the next moment. Inside a vault: `VaultStorage`. |
+| A settings file in the vault | `readSettingsMap`, `readSettingsJson` or `readMounts` before a save: a damaged file throws `UnreadableSettings` and is never saved over |
 | Typed values that Back would lose | `UnsavedGuard` (`lib/widgets/unsaved_guard.dart`): saves first, or asks. Open a guarded sheet with `enableDrag: false`. |
 
 The words after "Could not" are a verb with its object: 'save the note', not
@@ -203,6 +204,12 @@ for each kind and a check on the current one. `KindRow` keeps the list controls
 at the end of that row within `kListMaxWidth`. Filter chips follow below.
 The floating button runs the first action for the kind. Other creation actions
 live in the app bar’s ⋮ menu. Empty lists show an icon, a title and one sentence.
+
+### `KanbanBoard`
+The one Kanban of the app: columns side by side, each with its cards. A
+`KanbanColumn` builds only what is in view, from top to bottom: a `KanbanCard`
+(it can be dragged when it has data), a `KanbanPlace` (the gap a card can drop
+into) or a `KanbanLine` (a group's heading). Never build columns by hand.
 
 ### `LibraryToolbar` and `LibraryFilterChip`
 `AppSearchField`, optional trailing sort and group buttons, and one scrolling

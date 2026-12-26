@@ -18,12 +18,13 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "tool/app_audit"))
 import desktop  # noqa: E402
+from extensions import app_extensions  # noqa: E402
 
 exe, out = sys.argv[1], Path(sys.argv[2]).resolve()
 opt = lambda n, d: sys.argv[sys.argv.index(n) + 1] if n in sys.argv else d  # noqa: E731
 events, seed = int(opt("--events", "1500")), int(opt("--seed", "1000"))
 work = out / "monkey"
-EXTENSIONS = ["olt", "scan", "news", "family", "research", "ai", "dev"]
+EXTENSIONS = app_extensions()
 KEYS = ["a", "b", "x", " ", "{ENTER}", "{TAB}", "{ESC}", "{BACKSPACE}", "{UP}", "{DOWN}", "{LEFT}",
         "{RIGHT}", "^z", "ä", "Ж"]
 

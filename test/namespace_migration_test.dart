@@ -6,6 +6,7 @@ import 'package:anthorum/namespace_migration.dart';
 import 'package:anthorum/vault.dart';
 import 'package:anthorum_core/anthorum_core.dart';
 import 'package:anthorum_core/namespace_plan.dart';
+import 'package:anthorum_core/safe_file_name.dart';
 
 void main() {
   test(
@@ -271,5 +272,35 @@ void main() {
       }
     });
     await tester.pump();
+  });
+
+  test('a new page gets a file name every system can store', () async {
+    final dir = await Directory.systemTemp.createTemp('namespace-names');
+    addTearDown(() => dir.delete(recursive: true));
+    final vault = Vault(dir);
+    await vault.ensureCreated();
+    final long = 'Long ${'word ' * 60}'.trim();
+    await applyNamespacePlan(
+      vault,
+      const [],
+      NamespacePlan([
+        const NamespaceChange(
+          existingId: null,
+          fullPath: 'What? "Now": a|b',
+          newTitle: 'What? "Now": a|b',
+        ),
+        NamespaceChange(existingId: null, fullPath: long, newTitle: long),
+      ], const []),
+      mutate: (_, _) async => true,
+    );
+    final names = [
+      for (final f in Directory('${dir.path}/notes').listSync())
+        f.uri.pathSegments.last,
+    ];
+    expect(names, hasLength(2));
+    for (final name in names) {
+      expect(windowsInvalidPath(name), isFalse, reason: name);
+      expect(name.length, lessThan(160));
+    }
   });
 }

@@ -30,6 +30,7 @@ param([switch]$Install)
 $ErrorActionPreference = "Continue"
 $Repo = (Resolve-Path "$PSScriptRoot\..\..").Path
 $Config = Join-Path (Split-Path $Repo) "night-config.ps1"
+if (-not (Test-Path $Config)) { Write-Host "No $Config (see the head of this file): nothing started"; exit 1 }
 . $Config
 Set-Location $Repo
 if (-not $OutBase) { $OutBase = Join-Path $env:LOCALAPPDATA "Anthorum\dev\persona-night" }

@@ -27,8 +27,9 @@ const decisions = [
 
 Future<void> showReview(
   WidgetTester tester,
-  Future<void> Function(Future<void> Function()) batch,
-) async {
+  Future<void> Function(Future<void> Function()) batch, {
+  void Function(EnrichMention, NoteRef)? onReject,
+}) async {
   await tester.pumpWidget(
     MaterialApp(
       home: Scaffold(
@@ -38,7 +39,7 @@ Future<void> showReview(
               source: 'José Traça\nMet José Traça',
               decisions: decisions,
               onAccept: (_, _) {},
-              onReject: (_, _) {},
+              onReject: onReject ?? (_, _) {},
               onCreate: (_) {},
               onIgnore: (_) {},
               batch: batch,
@@ -110,5 +111,19 @@ void main() {
     await tester.pump(const Duration(milliseconds: 400));
     expect(tester.widget<PopupMenuItem<String>>(skip).enabled, isTrue);
     expect(find.byType(CircularProgressIndicator), findsNothing);
+  });
+
+  testWidgets('a rejected line comes back when it was not saved', (
+    tester,
+  ) async {
+    await showReview(tester, (body) async {
+      try {
+        await body();
+      } catch (_) {}
+    }, onReject: (_, _) => throw StateError('disk full'));
+    final reject = find.byKey(const ValueKey('enrich-row-reject-1-José Traça'));
+    await tester.tap(reject);
+    await tester.pumpAndSettle();
+    expect(reject, findsOneWidget);
   });
 }

@@ -9,7 +9,7 @@ import 'dart:io';
 import 'dart:ui' as ui;
 
 import 'package:anthorum/models.dart';
-import 'package:anthorum/widgets/date_format.dart';
+import 'package:anthorum/date_format.dart';
 import 'package:anthorum/widgets/ds/ds.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';

@@ -1,7 +1,7 @@
 // Draws the Wave 58 table screens (merged cells, header and footer rows, the
 // Edit as Typst dialog, its refusal, the refused row delete, Header and Footer
-// cards) with real fonts and saves PNGs, for a look next to the approved frames
-// db_typst_* in design/render. Skipped unless RENDER_DIR names a folder:
+// cards) with real fonts and saves PNGs, for a look next to the frames
+// db_typst_* of design/figcraft/specs. Skipped unless RENDER_DIR names a folder:
 //
 //   RENDER_DIR=/tmp/render flutter test test/w58/tables_render_test.dart
 //

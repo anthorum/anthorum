@@ -118,9 +118,9 @@ pub fn embed(
         // Lean vocabulary map: the stock Unigram trie held ~384 MiB.
         let tokenizer = crate::lean_tokenizer::load(&tokenizer_path, 512)?;
         let session = Session::builder()
-            .map_err(|_| "session_builder")?
+            .map_err(|e| format!("session_builder: {e}"))?
             .commit_from_file(&model_path)
-            .map_err(|_| "model_load")?;
+            .map_err(|e| format!("model_load: {e}"))?;
         *guard = Some(Loaded {
             model_path: model_path.clone(),
             tokenizer_path: tokenizer_path.clone(),

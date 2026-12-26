@@ -1,6 +1,7 @@
 import 'package:anthorum/vault_storage.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:anthorum/widgets/app_icons.dart';
+import 'package:anthorum_core/anthorum_core.dart' show boardColumnLabel;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:anthorum/knowledge_screen.dart';
 import 'package:anthorum/models.dart';
@@ -330,7 +331,7 @@ void main() {
         if (field == 'due' || field == 'scheduled') {
           expect(
             tester.getTopLeft(find.text('today / tomorrow / +3d')).dx,
-            tester.getTopLeft(find.text('none')).dx,
+            tester.getTopLeft(find.text('None')).dx,
           );
         }
         await tester.binding.handlePopRoute();
@@ -394,9 +395,9 @@ void main() {
         await tester.longPress(find.byTooltip('Task status'));
         await tester.pumpAndSettle();
         for (final state in ['todo', 'doing', 'done', 'cancelled']) {
-          expect(find.text(state), findsOneWidget);
+          expect(find.text(boardColumnLabel(state)), findsOneWidget);
         }
-        await tester.tap(find.text('cancelled'));
+        await tester.tap(find.text(boardColumnLabel('cancelled')));
         await tester.pumpAndSettle();
         expect(changes.last, 'cancelled');
         for (final field in [
@@ -420,7 +421,7 @@ void main() {
       expect(tester.takeException(), isNull);
       await tester.tap(find.byKey(const Key('task-chip-t-priority')));
       await tester.pumpAndSettle();
-      await tester.tap(find.text('urgent'));
+      await tester.tap(find.text('Urgent'));
       await tester.pumpAndSettle();
       expect(changes.last, 'priority:urgent');
       for (final field in ['due', 'scheduled']) {
@@ -442,7 +443,7 @@ void main() {
       }
       await tester.tap(find.byKey(const Key('task-chip-t-repeat')));
       await tester.pumpAndSettle();
-      await tester.tap(find.text('weekly'));
+      await tester.tap(find.text('Weekly'));
       await tester.pumpAndSettle();
       expect(changes.last, 'repeat:RRULE:FREQ=WEEKLY');
       await tester.pumpWidget(const SizedBox());
@@ -490,10 +491,10 @@ void main() {
             .ancestor(
               of: find.text(
                 field == 'priority'
-                    ? 'urgent'
+                    ? 'Urgent'
                     : field == 'repeat'
-                    ? 'daily'
-                    : 'none',
+                    ? 'Daily'
+                    : 'None',
               ),
               matching: find.byType(Material),
             )
@@ -554,7 +555,7 @@ void main() {
                   .getRect(
                     find
                         .ancestor(
-                          of: find.text('none'),
+                          of: find.text('None'),
                           matching: find.byType(ListTile),
                         )
                         .first,
@@ -730,7 +731,7 @@ void main() {
       expect(changed, 'done');
       await tester.longPress(find.byTooltip('Task status'));
       await tester.pumpAndSettle();
-      await tester.tap(find.text('doing'));
+      await tester.tap(find.text(boardColumnLabel('doing')));
       await tester.pumpAndSettle();
       expect(changed, 'doing');
       if (surface == 'Journal') {
@@ -744,7 +745,7 @@ void main() {
       await tester.ensureVisible(find.byKey(const Key('task-chip-t-fields')));
       await openTaskField(tester, 't', 'priority');
       await tester.pumpAndSettle();
-      await tester.tap(find.text('urgent'));
+      await tester.tap(find.text('Urgent'));
       await tester.pumpAndSettle();
       expect(changed, 'priority:urgent');
       expect(tester.takeException(), isNull);

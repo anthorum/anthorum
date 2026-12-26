@@ -27,6 +27,7 @@ import enrich_store
 import fill_worker
 import helper_name
 import transcribe_worker as tw
+import vault_files
 
 
 AUTO_MARKER = "// tylog:auto-entities"
@@ -61,7 +62,7 @@ def reviewed_shas(vault):
     """request_sha of every record a user decision was made on."""
     shas = set()
     for path in (vault / "_system/enrich/feedback").glob("*.jsonl"):
-        for line in path.read_text(encoding="utf-8").splitlines():
+        for line in (vault_files.read_text(path) or "").splitlines():
             try:
                 sha = json.loads(line).get("reviewed")
             except (ValueError, AttributeError):
@@ -150,16 +151,6 @@ def known_entities(index, bases=None):
             if kind in LINKABLE and kind != "equipment"]
 
 
-def legacy_known_entities(index, limit=200):
-    notes = index.get("notes", [])
-    regular = [{"id": note["id"], "title": note["title"], "kind": note["kind"],
-                "aliases": note.get("aliases") or []}
-               for note in notes if note.get("kind") in ENTITY_KINDS and note.get("kind") != "equipment"][:limit]
-    equipment = [{"id": note["id"], "title": note["title"], "kind": "equipment"}
-                 for note in notes if note.get("kind") == "equipment"][:150]
-    return regular + equipment
-
-
 def _fold(text):
     return "".join(c for c in unicodedata.normalize("NFKD", text.casefold())
                    if not unicodedata.combining(c))
@@ -223,7 +214,7 @@ def load_markers(vault, task, index):
     filed = defaultdict(list)  # note id -> filed lines, newest day first
     last_used = {}
     for day in sorted((vault / "daily").glob("*/*/*.typ"), reverse=True):
-        for line in day.read_text(encoding="utf-8").splitlines():
+        for line in (vault_files.read_text(day) or "").splitlines():
             match = _LINE_START_LINK.match(line)
             if not match:
                 continue
@@ -247,26 +238,29 @@ def load_markers(vault, task, index):
     rejected = defaultdict(list)
     answers = []
     for ledger in (vault / "_system/enrich/feedback").glob("*.jsonl"):
-        for row in ledger.read_text(encoding="utf-8").splitlines():
+        for row in (vault_files.read_text(ledger) or "").splitlines():
             try:
                 event = json.loads(row)
             except ValueError:
                 continue
+            if not isinstance(event, dict):
+                continue
             if (event.get("decision") in ("reject", "forgotten", "recalled")
                     and str(event.get("entity", "")).startswith("marker:")):
                 answers.append(event)
-    # What the owner forgot in the app teaches nothing (lessons.dart).
+    # What the owner forgot in the app teaches nothing: every "no" to the line goes, in any spelling (lessons.dart).
     stashed = {}
     for event in sorted(answers, key=lambda e: str(e.get("at", ""))):
         id, surface = event["entity"][7:], event.get("surface", "")
         if event["decision"] == "reject":
             rejected[id].append(surface)
         elif event["decision"] == "forgotten":
-            if surface in rejected[id]:
-                rejected[id].remove(surface)
-                stashed[id, surface] = True
-        elif stashed.pop((id, surface), None):
-            rejected[id].append(surface)
+            gone = [text for text in rejected[id] if _fold(text) == _fold(surface)]
+            if gone:
+                rejected[id] = [text for text in rejected[id] if text not in gone]
+                stashed[id, _fold(surface)] = gone
+        else:
+            rejected[id] += stashed.pop((id, _fold(surface)), [])
     titles = {note["id"]: note["title"] for note in by_name.values()}
     # Fewer examples each when there are many markers: the prompt stays small.
     per = 8 if len(ids) <= 2 else 4
@@ -422,29 +416,6 @@ def build_messages(lines, candidates, markers=(), domain_types=()):
             {"role": "user", "content": "\n\n".join(parts)}]
 
 
-def build_messages_legacy(lines, entities, markers=()):
-    numbered = _numbered_lines(lines)
-    known = json.dumps(entities, ensure_ascii=False)
-    marker_rule = ('- MARKERS: the user starts some lines with a marker page to file them (e.g. "fixit"). Return\n'
-                   '  marker assignments judging by the examples; skip lines already carrying it and counter-examples.\n'
-                   '  Return [] when none fit.\n')
-    system = SYSTEM_PROMPT.replace(
-        '- entity: the id from CANDIDATE ENTITIES, a short list; omit entity when the text does not make it certain.\n',
-        '- entity: the id from KNOWN ENTITIES only when the text makes it certain; otherwise omit.\n')
-    system = system.replace(marker_rule, "")
-    if markers:
-        system += """
-MARKERS: the user starts some lines with a marker page to file them (e.g. "fixit" for a
-problem to fix). Also return "markers": [{"line": int, "marker": id}] for each line the
-user would file under that marker, judging by the examples; skip lines that already
-carry it, and lines like the counter-examples. Return [] when none fit."""
-        guide = json.dumps([{"id": m["id"], "title": m["title"], "examples": m["examples"],
-                             "counter_examples": m["not"]} for m in markers], ensure_ascii=False)
-        known = f"{known}\n\nMARKERS: {guide}"
-    return [{"role": "system", "content": system},
-            {"role": "user", "content": f"KNOWN ENTITIES: {known}\n\nJOURNAL:\n{numbered}"}]
-
-
 def load_task(vault):
     settings = tw._read_json(tw._settings_path_for(vault / "_system/settings/ai.json"))
     tasks = settings.get("tasks") if isinstance(settings.get("tasks"), dict) else {}
@@ -534,11 +505,6 @@ def due(task, state, now, force=False):
     return False
 
 
-def mentions_path(vault, note):
-    """The note's folder bundle (enrich_store), where its record is written."""
-    return enrich_store.bundle_path(vault, note.relative_to(vault))
-
-
 def _entity_name_map(index):
     result = {}
     for entity in known_entities(index):
@@ -563,7 +529,7 @@ def recent_entity_ids(vault, index, day_iso, days=7):
         data = enrich_store.read(vault, relative)
         ids.extend(item.get("entity") for item in data.get("mentions", []) if isinstance(item, dict))
         ids.extend(match.group(1) for match in re.finditer(r'#(?:tylog|anthorum)\.ref-note\("([^"\\]+)"\)',
-                                                           note.read_text(encoding="utf-8") if note.exists() else ""))
+                                                           (vault_files.read_text(note) or "") if note.exists() else ""))
         for name in ids:
             entity_id = names.get(name)
             if entity_id and entity_id not in seen:
@@ -572,16 +538,10 @@ def recent_entity_ids(vault, index, day_iso, days=7):
     return ordered
 
 
-def _write_json_atomic(path: Path, data) -> None:
-    path.parent.mkdir(parents=True, exist_ok=True)
-    temporary = path.with_suffix(path.suffix + ".tmp")
-    temporary.write_text(json.dumps(data, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
-    temporary.replace(path)
-
-
 def run_once(vault, *, chat=None, now=None, state_path=None, limit=20, clock=time.time,
              since_days=90, include_notes=False):
     vault = Path(vault).resolve()
+    vault_files.check_format(vault, fresh=True)
     now = now or datetime.now(timezone.utc)
     state_path = Path(state_path or app_paths.workers_dir() / "enrich-state.json")
     # Old one-file-per-note records go into folder bundles (no-op once done).
@@ -602,7 +562,7 @@ def run_once(vault, *, chat=None, now=None, state_path=None, limit=20, clock=tim
     index = read_index(vault)
     entities = known_entities(index, base_kinds(vault))
     domain_types = domain_mention_types(vault)
-    markers = load_markers(vault, task, index)
+    markers = None  # reads every daily page, so only once a note has to be asked about
     failures = state.setdefault("failures", {})
     reviewed = reviewed_shas(vault)
     done = 0
@@ -613,7 +573,7 @@ def run_once(vault, *, chat=None, now=None, state_path=None, limit=20, clock=tim
              if force or note.stem >= oldest]  # newest day first
     # Voice notes (transcripts) join the journal: speech is where mentions hide.
     notes += [path for path in sorted((vault / "notes").glob("Audio *.typ"))
-              if 'kind: "audio"' in path.read_text(encoding="utf-8")[:800] and path not in notes]
+              if 'kind: "audio"' in (vault_files.read_text(path) or "")[:800] and path not in notes]
     # Screenshots (OCR text + description), newest first, after the journal.
     notes += sorted((vault / "screenshots").rglob("shot-*.typ"), reverse=True)
     if include_notes:
@@ -623,15 +583,24 @@ def run_once(vault, *, chat=None, now=None, state_path=None, limit=20, clock=tim
     for note in notes:
         if done >= limit:
             break
-        if clock() - note.stat().st_mtime < SETTLE_SECONDS:
-            continue  # still being typed
-        text = note.read_text(encoding="utf-8")
+        try:
+            if clock() - note.stat().st_mtime < SETTLE_SECONDS:
+                continue  # still being typed
+        except OSError:
+            continue  # sync or the user removed it since the list was made
+        text = vault_files.read_text(note)
+        if text is None:
+            continue
         sha = content_sha(text)
         relative = note.relative_to(vault).as_posix()
         # A failure (server down, timeout) waits for the note to change or for
         # tomorrow: retrying every run would hammer a broken server.
         today = now.astimezone().date().isoformat()
-        previous = enrich_store.read(vault, relative)
+        try:
+            previous = enrich_store.read(vault, relative, strict=True)
+        except enrich_store.Damaged as error:  # before the model is asked: its answer could not be kept
+            print(f"enrich: {relative}: {error}", file=sys.stderr)
+            continue
         if (previous.get("content_sha") == sha and previous.get("prompt") == PROMPT_VERSION) \
                 or failures.get(relative) == [sha, today]:
             continue
@@ -640,6 +609,8 @@ def run_once(vault, *, chat=None, now=None, state_path=None, limit=20, clock=tim
             if lines:
                 candidates = select_candidates(lines, entities,
                                                recent_entity_ids(vault, index, note.stem))
+                if markers is None:
+                    markers = load_markers(vault, task, index)
                 messages = build_messages(lines, candidates, markers, domain_types)
                 request = request_sha(messages)
                 reply, model, connection = chat(messages)
@@ -664,16 +635,14 @@ def run_once(vault, *, chat=None, now=None, state_path=None, limit=20, clock=tim
         if previous.get("request_sha") in reviewed:
             kept = vault / "_system/enrich/reviewed" / f"{previous['request_sha']}.json"
             if not kept.exists():
-                kept.parent.mkdir(parents=True, exist_ok=True)
-                kept.write_text(json.dumps(previous, ensure_ascii=False, indent=2) + "\n",
-                                encoding="utf-8")
+                vault_files.write_json(kept, previous)
         enrich_store.write(vault, relative, result)
         done += 1
     if force:
         state["last_run_request"] = requested
     if task.get("mode") == "schedule" and done < limit:
         state["last_scheduled_date"] = now.astimezone().date().isoformat()
-    _write_json_atomic(state_path, state)
+    vault_files.write_json(state_path, state)
     return done
 
 
@@ -710,9 +679,12 @@ def _recent_article_links(vault, now, clock):
     for note in sorted((vault / "daily").glob("*/*/*.typ"), reverse=True):
         if note.stem < oldest:
             break
-        if clock() - note.stat().st_mtime < SETTLE_SECONDS:
+        try:
+            if clock() - note.stat().st_mtime < SETTLE_SECONDS:
+                continue
+        except OSError:
             continue
-        for url in bare_links(note.read_text(encoding="utf-8")):
+        for url in bare_links(vault_files.read_text(note) or ""):
             if not _NOT_ARTICLES.search(url):
                 yield note, url
 
@@ -721,7 +693,7 @@ def _note_articles_off(vault, now, clock=time.time):
     marker = vault / "_system/enrich/articles-off.json"
     links = {url for _, url in _recent_article_links(vault, now, clock)}
     if links:
-        _write_json_atomic(marker, {"mode": "off", "links": len(links)})
+        vault_files.write_json(marker, {"mode": "off", "links": len(links)})
     else:
         marker.unlink(missing_ok=True)
 
@@ -734,6 +706,7 @@ def collect_links(vault, now=None, state=None, clock=time.time):
     once the article pipeline is done.
     """
     vault = Path(vault).resolve()
+    vault_files.check_format(vault, fresh=True)
     now = now or datetime.now(timezone.utc)
     state = {} if state is None else state
     settings = tw._read_json(tw._settings_path_for(vault / "_system/settings/ai.json"))
@@ -751,11 +724,9 @@ def collect_links(vault, now=None, state=None, clock=time.time):
         path = jobs / (hashlib.sha1(url.encode("utf-8")).hexdigest() + ".json")
         if path.exists():
             continue
-        jobs.mkdir(parents=True, exist_ok=True)
-        path.write_text(json.dumps({
+        vault_files.write_json(path, {
             "url": url, "shared_at": now.astimezone(timezone.utc).isoformat(),
-            "status": "queued", "origin": note.relative_to(vault).as_posix()}) + "\n",
-            encoding="utf-8")
+            "status": "queued", "origin": note.relative_to(vault).as_posix()})
         queued += 1
     if task.get("mode") == "schedule":
         links_state["last_scheduled_date"] = now.astimezone().date().isoformat()
@@ -787,7 +758,7 @@ def main(argv=None):
             return
         state = tw._read_json(args.state)
         collect_links(args.vault, state=state)
-        _write_json_atomic(args.state, state)
+        vault_files.write_json(args.state, state)
         run_once(args.vault, state_path=args.state, limit=args.limit, since_days=args.since_days,
                  include_notes=args.include_notes)
 

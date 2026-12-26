@@ -269,7 +269,7 @@ final _actions = SyncActions(
   addDevice: () async {},
   syncNow: (_) async => true,
   giveVault: (_, nodes) async => nodes.length,
-  answerOffer: (_, _) async {},
+  answerOffer: (_, _) async => true,
   remove: (_) async {},
   rename: (_, _) async {},
   pauseDevice: (_, _) async {},
