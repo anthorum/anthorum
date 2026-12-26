@@ -5,7 +5,7 @@ import 'dart:typed_data';
 import 'package:anthorum_core/helper_name.dart';
 import 'package:anthorum_core/safe_file_name.dart' show safeNoteFileName;
 import 'package:anthorum_core/scanner.dart'
-    show NoteMetadataDraft, replaceNoteHeader, scanNote;
+    show NoteMetadataDraft, noteHeaderEnd, replaceNoteHeader, scanNote;
 
 import 'audio/audio_note_actions.dart' show audioTypstText;
 import 'audio/audio_note_doc.dart';
@@ -127,8 +127,21 @@ Future<String> createAudioTextPage(
       .where((note) => note.id == id)
       .firstOrNull;
   final knownPath = existing?.path ?? workspace.recentNotePaths[id];
+  // The first try may have ended between the page and its text.
+  Future<String> fill(String path) async {
+    final saved = await workspace.mutateNote(path, (current) {
+      final body = current.substring(noteHeaderEnd(current) ?? 0).trim();
+      if (body.isNotEmpty && !RegExp(r'^= .*$').hasMatch(body)) return current;
+      return '${current.trimRight()}\n\n'
+          'From: #$helperName.ref-note(${jsonEncode(audio.id)})[${audioTypstText(audio.title)}]\n\n'
+          '${lines.map((line) => '- ${audioTypstText(line)}').join('\n')}\n';
+    });
+    if (!saved) throw StateError('Could not save text page');
+    return path;
+  }
+
   if (knownPath != null && await vault.storage.exists(knownPath)) {
-    return knownPath;
+    return fill(knownPath);
   }
   final wanted = '${audio.title} (${language.toUpperCase()})';
   var title = wanted;
@@ -136,17 +149,12 @@ Future<String> createAudioTextPage(
     final path = 'notes/${safeNoteFileName(title.trim())}.typ';
     if (!await vault.storage.exists(path)) break;
     final there = scanNote(path, await vault.storage.readText(path));
-    if (there.id == id) return path;
+    if (there.id == id) return fill(path);
     title = '$wanted $n'; // a page of the person's own has this name
   }
   if (workspace.vault != vault) throw StateError('Vault changed');
-  final created = await workspace.createPage(title, kind: 'text', id: id);
-  final saved = await workspace.mutateNote(
-    created,
-    (current) =>
-        '$current\nFrom: #$helperName.ref-note(${jsonEncode(audio.id)})[${audioTypstText(audio.title)}]\n\n'
-        '${lines.map((line) => '- ${audioTypstText(line)}').join('\n')}\n',
+  // Exclusive: a page whose name differs only in capitals is not this one.
+  return fill(
+    await workspace.createPage(title, kind: 'text', id: id, exclusive: true),
   );
-  if (!saved) throw StateError('Could not save text page');
-  return created;
 }

@@ -7,6 +7,7 @@ import 'package:anthorum/audio/audio_note_doc.dart';
 import 'package:anthorum/audio/audio_notes.dart';
 import 'package:anthorum/audio/processing_policy.dart';
 import 'package:anthorum_core/models.dart';
+import 'package:anthorum/index_views.dart';
 import 'package:anthorum/widgets/audio_inline_card.dart';
 import 'package:anthorum/widgets/audio_note_screen.dart';
 
@@ -48,6 +49,12 @@ void main() {
     expect(audioNoteOf(index, '/assets/audio/two.m4a')?.id, 'two');
     expect(audioNoteOf(index, 'assets/audio/three.m4a'), isNull);
     expect(audioNoteOf(null, 'assets/audio/one.m4a'), isNull);
+
+    // The workspace changes its index in place.
+    final three = _recording('three', 'assets/audio/three.m4a');
+    index.notesByPath[three.path] = three;
+    index.viewsChanged();
+    expect(audioNoteOf(index, 'assets/audio/three.m4a')?.id, 'three');
   });
 
   testWidgets('a card reads no sound before it is played', (tester) async {
@@ -106,8 +113,9 @@ void main() {
 
   Future<int Function()> openText(
     WidgetTester tester,
-    String? Function(String target) job,
-  ) async {
+    String? Function(String target) job, {
+    String source = _transcribed,
+  }) async {
     var reads = 0;
     await tester.pumpWidget(
       MaterialApp(
@@ -116,7 +124,7 @@ void main() {
           initialTab: AudioTab.transcribe,
           readSource: (_) async {
             reads++;
-            return _transcribed;
+            return source;
           },
           readBytes: (_) => Completer<Uint8List>().future,
           writeBytes: (_, _) async {},
@@ -156,6 +164,43 @@ void main() {
     await tester.pump(const Duration(seconds: 9));
     expect(reads(), greaterThan(before));
     await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('a transcript without speech is read again less and less', (
+    tester,
+  ) async {
+    final reads = await openText(
+      tester,
+      (_) => null,
+      source: '#tylog.attachment("/assets/a.m4a", kind: "audio")[A]\n',
+    );
+    final before = reads();
+    for (var i = 0; i < 16; i++) {
+      await tester.pump(const Duration(seconds: 8));
+    }
+    expect(reads() - before, 5);
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('the signs on a card are large enough to tap', (tester) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: AudioInlineCard(
+            label: 'lesson.mp3',
+            peaks: const [1],
+            readBytes: () async => Uint8List(0),
+            extension: 'mp3',
+            onExpand: (_) async {},
+          ),
+        ),
+      ),
+    );
+    final sign = find.ancestor(
+      of: find.byIcon(Icons.subtitles_outlined),
+      matching: find.byType(InkResponse),
+    );
+    expect(tester.getSize(sign.first).shortestSide, greaterThanOrEqualTo(48));
   });
 
   test('the languages that always come have a name', () {

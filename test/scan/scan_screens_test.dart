@@ -71,6 +71,84 @@ class _DraftStorage extends MemoryVaultStorage {
 }
 
 void main() {
+  test('a collection has a folder name in any alphabet', () async {
+    final archive = ScanArchive(MemoryVaultStorage());
+    expect(collectionId('Loan forms 2025'), 'loan-forms-2025');
+    for (final name in ['Анкеты', '貸出票', 'Φόρμες' * 12, '2025']) {
+      final made = await archive.createCollection(name, id: collectionId(name));
+      expect(made.name, name);
+      expect(await archive.collection(made.id), isNotNull);
+    }
+    await archive.summariesSaved;
+  });
+
+  testWidgets('a new collection without a name asks for one', (tester) async {
+    await tester.pumpWidget(const MaterialApp(home: NewCollectionDialog()));
+    await tester.tap(find.text('Create'));
+    await tester.pump();
+    expect(find.text('Give it a name'), findsOneWidget);
+  });
+
+  testWidgets('form fields called notes and lines keep what is typed', (
+    tester,
+  ) async {
+    final storage = MemoryVaultStorage();
+    final archive = ScanArchive(storage);
+    const forms = ScanCollection(
+      id: 'own',
+      name: 'Own',
+      type: 'form',
+      fields: [
+        ScanFormField(key: 'notes', label: 'Remarks'),
+        ScanFormField(key: 'lines', label: 'Things', kind: 'list'),
+      ],
+    );
+    final page = encodeJpeg(RgbaImage(Uint8List(16 * 16 * 4), 16, 16));
+    final scan = await archive.addScan(forms, original: page, page: page);
+    Future<void> open() async {
+      await tester.pumpWidget(
+        MaterialApp(
+          home: ScanReviewScreen(
+            key: UniqueKey(),
+            archive: archive,
+            collection: forms,
+            record: scan,
+          ),
+        ),
+      );
+      await settleUntil(
+        tester,
+        () => find.text('Remarks').evaluate().isNotEmpty,
+      );
+    }
+
+    await open();
+    expect(find.widgetWithText(TextField, 'Notes'), findsNothing);
+    await tester.enterText(
+      find.widgetWithText(TextField, 'Remarks'),
+      'left corner torn',
+    );
+    await tester.enterText(
+      find.widgetWithText(TextField, 'Things, one per line'),
+      'Lamp',
+    );
+    await saveBeforeExit();
+    expect(await ScanKeep(storage).draft(scan), {
+      'notes': 'left corner torn',
+      'lines': 'Lamp',
+    });
+    await open();
+    expect(find.text('left corner torn'), findsOneWidget);
+    await tester.tap(find.byTooltip('Mark reviewed'));
+    await tester.pump();
+    await settleUntil(tester, () => scan.status == ScanStatus.reviewed);
+    final saved = (await archive.scan('own', scan.id))!.fields;
+    expect(saved['notes'], 'left corner torn');
+    expect(saved['lines'], ['Lamp']);
+    await tester.pumpWidget(const SizedBox());
+    await _summariesSaved(tester, archive);
+  });
+
   testWidgets('typing keeps a draft after 400 ms and only when changed', (
     tester,
   ) async {
