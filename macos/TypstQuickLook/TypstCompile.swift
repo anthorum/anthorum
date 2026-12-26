@@ -7,11 +7,11 @@ enum TypstCompile {
         let message: String
     }
 
-    /// Builds the C `TypstQlFile` array (each file registered under both its
-    /// relative path and a leading-`/` variant, matching
-    /// `lib/report.dart`'s `exportReportPdfStorage`) and calls
-    /// `typst_ql_compile_pdf`.
-    static func pdf(markup: String, files: [(path: String, bytes: Data)]) throws -> Data {
+    /// Compiles `markup` as a note of the vault at `root`. The Rust side reads
+    /// the vault files the note asks for; `VaultLookup.bundledFiles` fills in
+    /// packages the vault lacks.
+    static func pdf(markup: String, root: URL) throws -> Data {
+        let files = VaultLookup.bundledFiles()
         var cPaths: [UnsafeMutablePointer<CChar>] = []
         var cBuffers: [UnsafeMutablePointer<UInt8>] = []
         defer {
@@ -20,19 +20,15 @@ enum TypstCompile {
         }
 
         var entries: [TypstQlFile] = []
-        entries.reserveCapacity(files.count * 2)
+        entries.reserveCapacity(files.count)
         for file in files {
             let buffer = UnsafeMutablePointer<UInt8>.allocate(capacity: max(file.bytes.count, 1))
             file.bytes.copyBytes(to: buffer, count: file.bytes.count)
             cBuffers.append(buffer)
 
-            let relativePath = strdup(file.path)!
-            let absolutePath = strdup("/" + file.path)!
-            cPaths.append(relativePath)
-            cPaths.append(absolutePath)
-
-            entries.append(TypstQlFile(path: relativePath, bytes: buffer, bytes_len: file.bytes.count))
-            entries.append(TypstQlFile(path: absolutePath, bytes: buffer, bytes_len: file.bytes.count))
+            let path = strdup(file.path)!
+            cPaths.append(path)
+            entries.append(TypstQlFile(path: path, bytes: buffer, bytes_len: file.bytes.count))
         }
 
         var outPdf: UnsafeMutablePointer<UInt8>?
@@ -40,15 +36,18 @@ enum TypstCompile {
         var outError: UnsafeMutablePointer<CChar>?
 
         let status = markup.withCString { markupPtr in
-            entries.withUnsafeBufferPointer { entriesPtr in
-                typst_ql_compile_pdf(
-                    markupPtr,
-                    entriesPtr.baseAddress,
-                    entriesPtr.count,
-                    &outPdf,
-                    &outPdfLen,
-                    &outError
-                )
+            root.path.withCString { rootPtr in
+                entries.withUnsafeBufferPointer { entriesPtr in
+                    typst_ql_compile_note(
+                        markupPtr,
+                        rootPtr,
+                        entriesPtr.baseAddress,
+                        entriesPtr.count,
+                        &outPdf,
+                        &outPdfLen,
+                        &outError
+                    )
+                }
             }
         }
 

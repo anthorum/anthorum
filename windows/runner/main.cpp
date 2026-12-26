@@ -48,8 +48,10 @@ int APIENTRY wWinMain(_In_ HINSTANCE instance, _In_opt_ HINSTANCE prev,
       folder += L"\\open-inbox" +
                 (test_copy.empty() ? std::wstring() : L"-" + test_copy);
       ::CreateDirectoryW(folder.c_str(), nullptr);
+      // The process id keeps two files opened at the same moment apart.
       std::wstring file = folder + L"\\" +
-                          std::to_wstring(::GetTickCount64()) + L".txt";
+                          std::to_wstring(::GetTickCount64()) + L"-" +
+                          std::to_wstring(::GetCurrentProcessId()) + L".txt";
       HANDLE handle = ::CreateFileW(file.c_str(), GENERIC_WRITE, 0, nullptr,
                                     CREATE_NEW, FILE_ATTRIBUTE_NORMAL, nullptr);
       if (handle != INVALID_HANDLE_VALUE) {

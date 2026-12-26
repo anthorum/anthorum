@@ -97,7 +97,7 @@ system).
 
 | | Quick preview | File icons |
 |---|---|---|
-| macOS | Quick Look (space bar): `macos/TypstQuickLook`, all pages | Quick Look thumbnail: `macos/TypstThumbnail`, reads only `_system/` and the note's folder |
+| macOS | Quick Look (space bar): `macos/TypstQuickLook`, all pages | Quick Look thumbnail: `macos/TypstThumbnail`; both read only the files the note uses |
 | Windows | Explorer preview pane (Alt+P): page 1 | Explorer thumbnails |
 | Linux | none on Xfce (GNOME Sushi not wired) | `.thumbnailer` entry: Thunar (tumbler), Nautilus, Nemo, Caja |
 
