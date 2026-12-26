@@ -7,7 +7,7 @@
 //! message. The rest of the app is not counted and keeps its memory.
 //!
 //! The threads belong to rayon, whose own code must never unwind: there and in
-//! its detached jobs nothing is refused (`rayon_core::may_unwind`).
+//! its detached jobs nothing is refused (`rayon_core::mark_with`).
 
 use std::alloc::{GlobalAlloc, Layout, System};
 use std::cell::Cell;
@@ -20,7 +20,7 @@ use std::time::{Duration, Instant};
 pub(crate) const MIB: i64 = 1024 * 1024;
 
 /// What the pages drawn at the same moment may take together. The biggest real documents stay far below it.
-const MEMORY: i64 = if cfg!(test) {
+const MEMORY: i64 = if cfg!(debug_assertions) {
     256 * MIB
 } else if cfg!(any(target_os = "android", target_os = "ios")) {
     1024 * MIB
@@ -40,9 +40,11 @@ const OUT_OF_TIME: u8 = 2;
 pub(crate) const TOO_MUCH_MEMORY: &str = "This page needs too much memory to draw";
 pub(crate) const TOO_MUCH_TIME: &str = "This page takes too long to draw";
 
-/// The drawings that run now, and what they use together.
+/// The drawings that run now.
 static ACTIVE: AtomicI64 = AtomicI64::new(0);
-static TOTAL: AtomicI64 = AtomicI64::new(0);
+/// What this library holds: the drawings, pages on screen, Typst's cache and
+/// the files of the vault it was given.
+static LIVE: AtomicI64 = AtomicI64::new(0);
 
 /// The thread that readies Typst, see [`ready`].
 static READY: OnceLock<Thread> = OnceLock::new();
@@ -65,7 +67,7 @@ impl Budget {
             return true;
         }
         let used = self.used.fetch_add(bytes, Relaxed) + bytes;
-        let total = TOTAL.fetch_add(bytes, Relaxed) + bytes;
+        let live = LIVE.load(Relaxed);
         if self.stopped.load(Relaxed) != RUNNING {
             return false;
         }
@@ -78,8 +80,8 @@ impl Budget {
         }
         // Too much together stops the page that takes more than its share,
         // not a small one beside it.
-        let share = memory / ACTIVE.load(Relaxed).max(1);
-        let reason = if used > memory || (total > memory && used > share) {
+        let share = (memory / 4).min(memory / ACTIVE.load(Relaxed).max(1));
+        let reason = if used > memory || (live > memory && used > share) {
             OUT_OF_MEMORY
         } else if now() > self.deadline.load(Relaxed) {
             OUT_OF_TIME
@@ -106,11 +108,8 @@ impl Budget {
     /// Why the page was stopped, or [`RUNNING`].
     fn finish(&self) -> u8 {
         self.active.store(false, Relaxed);
-        TOTAL.fetch_sub(self.used.load(Relaxed), Relaxed);
-        if ACTIVE.fetch_sub(1, Relaxed) == 1 {
-            // What a thread counted in between would add up over days.
-            TOTAL.store(0, Relaxed);
-        }
+        ACTIVE.fetch_sub(1, Relaxed);
+        LAST_USED.set(self.used.load(Relaxed));
         self.stopped.load(Relaxed)
     }
 }
@@ -121,14 +120,102 @@ fn now() -> u64 {
 }
 
 thread_local! {
-    /// The budget of a drawing thread; every other thread has none.
-    static BUDGET: Cell<Option<&'static Budget>> = const { Cell::new(None) };
-    static PENDING: Cell<(i64, u32)> = const { Cell::new((0, 0)) };
-    /// The stop has begun on this thread: what unwinding needs is given.
-    static STOPPING: Cell<bool> = const { Cell::new(false) };
+    /// What the last drawing started by this thread left behind.
+    static LAST_USED: Cell<i64> = const { Cell::new(0) };
 }
 
-/// The system allocator, counting on the drawing threads.
+/// A thread whose refused allocation unwinds now: what that needs is given.
+const UNWINDING: u8 = 2;
+
+/// What the allocator knows of a thread.
+struct ThreadState {
+    /// The budget of a drawing thread; every other thread has none.
+    budget: Cell<Option<&'static Budget>>,
+    pending: Cell<(i64, u32)>,
+    /// `rayon_core::POOL`, `rayon_core::JOB` or [`UNWINDING`].
+    mark: Cell<u8>,
+}
+
+/// The state of this thread, or none while the thread ends.
+#[cfg(not(any(target_os = "android", pthread_state)))]
+#[inline]
+fn with_state<T>(read: impl FnOnce(&ThreadState) -> T) -> Option<T> {
+    thread_local! {
+        static STATE: ThreadState = const {
+            ThreadState {
+                budget: Cell::new(None),
+                pending: Cell::new((0, 0)),
+                mark: Cell::new(rayon_core::POOL),
+            }
+        };
+    }
+    STATE.try_with(read).ok()
+}
+
+/// On Android Rust allocates every `thread_local!`, and the allocator would
+/// call itself without end. So the state sits behind a key of the system, in
+/// memory that is not counted.
+/// (`RUSTFLAGS="--cfg pthread_state" cargo test --lib` tries it on Linux.)
+#[cfg(any(target_os = "android", pthread_state))]
+#[inline]
+fn with_state<T>(read: impl FnOnce(&ThreadState) -> T) -> Option<T> {
+    use std::ffi::c_void;
+    use std::sync::atomic::AtomicU32;
+
+    unsafe extern "C" {
+        fn pthread_key_create(key: *mut u32, end: Option<unsafe extern "C" fn(*mut c_void)>)
+        -> i32;
+        fn pthread_key_delete(key: u32) -> i32;
+        fn pthread_getspecific(key: u32) -> *mut c_void;
+        fn pthread_setspecific(key: u32, value: *const c_void) -> i32;
+    }
+    const LAYOUT: Layout = Layout::new::<ThreadState>();
+    const NONE: u32 = u32::MAX;
+    static KEY: AtomicU32 = AtomicU32::new(NONE);
+
+    unsafe extern "C" fn end(state: *mut c_void) {
+        // SAFETY: allocated below with the same layout, by this thread.
+        unsafe { System.dealloc(state.cast(), LAYOUT) };
+    }
+
+    // SAFETY: the key is made once (a thread that loses the race deletes its
+    // own), its value is null or a state of this thread alone.
+    unsafe {
+        let mut key = KEY.load(Relaxed);
+        if key == NONE {
+            let mut made = NONE;
+            if pthread_key_create(&mut made, Some(end)) != 0 {
+                return None;
+            }
+            key = match KEY.compare_exchange(NONE, made, Relaxed, Relaxed) {
+                Ok(_) => made,
+                Err(first) => {
+                    pthread_key_delete(made);
+                    first
+                }
+            };
+        }
+        let mut state = pthread_getspecific(key).cast::<ThreadState>();
+        if state.is_null() {
+            state = System.alloc(LAYOUT).cast();
+            if state.is_null() {
+                return None;
+            }
+            state.write(ThreadState {
+                budget: Cell::new(None),
+                pending: Cell::new((0, 0)),
+                mark: Cell::new(rayon_core::POOL),
+            });
+            if pthread_setspecific(key, state.cast()) != 0 {
+                System.dealloc(state.cast(), LAYOUT);
+                return None;
+            }
+        }
+        Some(read(&*state))
+    }
+}
+
+/// The system allocator, counting.
 struct Counting;
 
 #[global_allocator]
@@ -138,31 +225,42 @@ impl Counting {
     /// Whether `bytes` more (or less, when negative) may be taken.
     #[inline]
     fn allows(bytes: i64) -> bool {
-        let Ok(Some(budget)) = BUDGET.try_with(Cell::get) else {
-            return true;
-        };
-        let (pending, count) = PENDING.get();
-        let pending = pending + bytes;
-        if pending.abs() < BATCH && count < BATCH_COUNT && budget.stopped.load(Relaxed) == RUNNING {
-            PENDING.set((pending, count + 1));
-            return true;
-        }
-        PENDING.set((0, 0));
-        budget.allows(pending) || bytes <= 0 || Self::unwinding() || !rayon_core::may_unwind() || {
+        with_state(|state| {
+            let budget = state.budget.get();
+            let (pending, count) = state.pending.get();
+            let pending = pending + bytes;
+            if pending.abs() < BATCH
+                && count < BATCH_COUNT
+                && budget.is_none_or(|budget| budget.stopped.load(Relaxed) == RUNNING)
+            {
+                state.pending.set((pending, count + 1));
+                return true;
+            }
+            state.pending.set((0, 0));
+            LIVE.fetch_add(pending, Relaxed);
+            let Some(budget) = budget else {
+                return true;
+            };
+            if budget.allows(pending)
+                || bytes <= 0
+                || state.mark.get() != rayon_core::JOB
+                || panicking()
+            {
+                return true;
+            }
             // Refused, so not taken.
             budget.used.fetch_sub(bytes, Relaxed);
-            TOTAL.fetch_sub(bytes, Relaxed);
+            LIVE.fetch_sub(bytes, Relaxed);
             false
-        }
+        })
+        .unwrap_or(true)
     }
+}
 
-    fn unwinding() -> bool {
-        if std::thread::panicking() {
-            STOPPING.set(false);
-            return true;
-        }
-        STOPPING.get()
-    }
+/// Whether a fault in Typst itself unwinds, where a refusal would end the app.
+fn panicking() -> bool {
+    // Reads a `thread_local!`, see `with_state`.
+    cfg!(not(target_os = "android")) && std::thread::panicking()
 }
 
 // SAFETY: every call goes to `System` unchanged, or returns null, which a
@@ -188,10 +286,17 @@ unsafe impl GlobalAlloc for Counting {
     }
 
     unsafe fn realloc(&self, ptr: *mut u8, layout: Layout, new_size: usize) -> *mut u8 {
-        if !Self::allows(new_size as i64 - layout.size() as i64) {
+        let (old, new) = (layout.size() as i64, new_size as i64);
+        // A big block is copied: for a moment both are there.
+        let both = new > old && old >= BATCH;
+        if !Self::allows(if both { new } else { new - old }) {
             return std::ptr::null_mut();
         }
-        unsafe { System.realloc(ptr, layout, new_size) }
+        let moved = unsafe { System.realloc(ptr, layout, new_size) };
+        if both {
+            Self::allows(-old);
+        }
+        moved
     }
 }
 
@@ -201,15 +306,23 @@ struct Stopped;
 /// A refused allocation unwinds instead of ending the app. Without a budget
 /// memory is really gone, and std ends the process as before.
 fn on_refused(_: Layout) {
-    let over = BUDGET
-        .try_with(Cell::get)
-        .ok()
-        .flatten()
-        .is_some_and(|budget| budget.stopped.load(Relaxed) != RUNNING);
-    if over {
-        STOPPING.set(true);
+    let over = with_state(|state| {
+        let over = state
+            .budget
+            .get()
+            .is_some_and(|budget| budget.stopped.load(Relaxed) != RUNNING);
+        if over {
+            state.mark.set(UNWINDING);
+        }
+        over
+    });
+    if over == Some(true) {
         resume_unwind(Box::new(Stopped));
     }
+}
+
+fn set_mark(mark: u8) -> u8 {
+    with_state(|state| state.mark.replace(mark)).unwrap_or(rayon_core::POOL)
 }
 
 /// Sets the hook, and starts a thread that waits for the first page that gets
@@ -218,6 +331,7 @@ fn on_refused(_: Layout) {
 /// that thread builds it in time, without a limit.
 fn ready() -> Thread {
     std::alloc::set_alloc_error_hook(on_refused);
+    rayon_core::mark_with(set_mark);
     let waiting = || {
         while !READY_WANTED.load(Relaxed) {
             std::thread::park();
@@ -256,7 +370,9 @@ impl Drawers {
         let threads = rayon::ThreadPoolBuilder::new()
             .thread_name(|index| format!("typst-{index}"))
             .stack_size(8 * MIB as usize)
-            .start_handler(move |_| BUDGET.set(Some(budget)))
+            .start_handler(move |_| {
+                with_state(|state| state.budget.set(Some(budget)));
+            })
             .build()
             .map_err(|error| error.to_string())?;
         Ok(Self { threads, budget })
@@ -301,7 +417,48 @@ pub(crate) fn limited_to<T: Send>(
 /// are a waste of the memory it ran out of.
 fn forget(reason: &str) -> String {
     comemo::evict(0);
+    give_back();
     reason.to_string()
+}
+
+/// Drops old results after the page was compiled that this thread asked for.
+/// Results are kept for ten more pages, or typing would draw everything again.
+/// A page that takes much keeps only its own newest ones.
+pub(crate) fn tidy() {
+    if LAST_USED.get() > MEMORY / 4 {
+        comemo::evict(1);
+        give_back();
+    } else {
+        comemo::evict(10);
+    }
+}
+
+/// The system keeps freed memory for this app; hand it back.
+fn give_back() {
+    #[cfg(any(target_os = "macos", target_os = "ios"))]
+    {
+        unsafe extern "C" {
+            fn malloc_zone_pressure_relief(zone: *mut std::ffi::c_void, goal: usize) -> usize;
+        }
+        // SAFETY: null is every zone, 0 is as much as possible.
+        unsafe { malloc_zone_pressure_relief(std::ptr::null_mut(), 0) };
+    }
+    #[cfg(target_os = "android")]
+    {
+        unsafe extern "C" {
+            fn mallopt(param: i32, value: i32) -> i32;
+        }
+        // SAFETY: M_PURGE only hands free pages back; an old Android ignores it.
+        unsafe { mallopt(-101, 0) };
+    }
+    #[cfg(all(target_os = "linux", target_env = "gnu"))]
+    {
+        unsafe extern "C" {
+            fn malloc_trim(pad: usize) -> i32;
+        }
+        // SAFETY: only hands free pages back.
+        unsafe { malloc_trim(0) };
+    }
 }
 
 #[cfg(test)]
@@ -371,6 +528,20 @@ mod tests {
     }
 
     #[test]
+    fn memory_freed_by_another_thread_is_counted() {
+        let kept = limited_to(4096 * MIB, TIME, || vec![1u8; 100 * MIB as usize]).unwrap();
+        assert!(LIVE.load(Relaxed) > 90 * MIB);
+        assert!(LAST_USED.get() > 90 * MIB);
+        drop(kept);
+        // The other tests hold some at the same time.
+        let end = Instant::now() + Duration::from_secs(20);
+        while LIVE.load(Relaxed) > 90 * MIB {
+            assert!(Instant::now() < end, "never counted as freed");
+            std::thread::sleep(Duration::from_millis(5));
+        }
+    }
+
+    #[test]
     fn two_pages_share_one_limit() {
         let budget = |used| Budget {
             active: AtomicBool::new(true),
@@ -383,9 +554,9 @@ mod tests {
         // Far more than the other tests use, so they don't disturb it.
         let (big, small) = (budget(900 * MIB), budget(10 * MIB));
         ACTIVE.fetch_add(2, Relaxed);
-        TOTAL.fetch_add(1100 * MIB, Relaxed);
+        LIVE.fetch_add(1100 * MIB, Relaxed);
         let (small_goes_on, big_goes_on) = (small.allows(1), big.allows(1));
-        TOTAL.fetch_sub(1100 * MIB, Relaxed);
+        LIVE.fetch_sub(1100 * MIB, Relaxed);
         ACTIVE.fetch_sub(2, Relaxed);
         assert!(small_goes_on);
         assert!(!big_goes_on);

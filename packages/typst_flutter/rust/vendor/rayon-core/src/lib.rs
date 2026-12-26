@@ -82,7 +82,7 @@ mod spawn;
 mod thread_pool;
 mod unwind;
 
-pub use self::unwind::may_unwind;
+pub use self::unwind::{mark_with, SetMark, JOB, POOL};
 
 
 pub use self::broadcast::{broadcast, spawn_broadcast, BroadcastContext};

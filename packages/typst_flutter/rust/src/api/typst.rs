@@ -248,9 +248,7 @@ impl TypstEngine {
         let warned = limited(|| typst::compile::<PagedDocument>(&self.world))
             .map_err(TypstCompileError::message)?;
 
-        // Evict cache entries that haven't been used in the last 10 compilations
-        // to prevent unbounded memory growth during live editing.
-        comemo::evict(10);
+        crate::limits::tidy();
 
         let warnings: Vec<TypstDiagnostic> = warned
             .warnings

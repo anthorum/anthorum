@@ -32,34 +32,44 @@ impl Drop for AbortIfPanic {
 
 // Anthorum: code that runs a job may unwind (a panic there is caught and handed
 // on); the pool's own code may not. A refused allocation needs to know which
-// one it is in, see `packages/typst_flutter/rust/src/limits.rs`.
+// one it is in, see `packages/typst_flutter/rust/src/limits.rs`. That file keeps
+// the mark itself, because it is read inside the allocator, where Android's
+// `thread_local!` can't be used.
 
-std::thread_local! {
-    static IN_JOB: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
+/// Sets the mark of this thread and returns the one before.
+pub type SetMark = fn(u8) -> u8;
+
+/// The code of the pool.
+pub const POOL: u8 = 0;
+/// The code of a job whose panic is handed on.
+pub const JOB: u8 = 1;
+
+static SET_MARK: std::sync::OnceLock<SetMark> = std::sync::OnceLock::new();
+
+/// Tells the pool where to put the mark. Only the first call counts.
+pub fn mark_with(set: SetMark) {
+    let _ = SET_MARK.set(set);
 }
 
-/// Whether this thread is in the code of a job whose panic is handed on, and
-/// not in the code of the pool.
-#[inline]
-pub fn may_unwind() -> bool {
-    IN_JOB.try_with(std::cell::Cell::get).unwrap_or(false)
+fn mark(mark: u8) -> u8 {
+    SET_MARK.get().map_or(POOL, |set| set(mark))
 }
 
 /// Marks the code until it is dropped.
-pub(super) struct Region(bool);
+pub(super) struct Region(u8);
 
 impl Region {
     pub(super) fn job() -> Self {
-        Region(IN_JOB.replace(true))
+        Region(mark(JOB))
     }
 
     pub(super) fn pool() -> Self {
-        Region(IN_JOB.replace(false))
+        Region(mark(POOL))
     }
 }
 
 impl Drop for Region {
     fn drop(&mut self) {
-        IN_JOB.set(self.0);
+        mark(self.0);
     }
 }
