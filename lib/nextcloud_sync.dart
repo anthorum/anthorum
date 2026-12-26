@@ -12,12 +12,12 @@ import 'package:archive/archive_io.dart';
 import 'package:crypto/crypto.dart';
 import 'package:flutter/foundation.dart'
     show compute, listEquals, mapEquals, visibleForTesting;
-import 'secure_storage.dart';
+import 'package:anthorum_ui/secure_storage.dart';
 // ignore: depend_on_referenced_packages
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
 
-import 'http_limits.dart';
+import 'package:anthorum_ui/http_limits.dart';
 import 'nextcloud_sync/chunked_upload.dart';
 import 'nextcloud_sync/conflict_merge.dart';
 import 'nextcloud_sync/dav_xml.dart';

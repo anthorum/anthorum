@@ -10,10 +10,10 @@ import 'package:anthorum_core/anthorum_core.dart'
 import 'package:typst_flutter/typst_flutter.dart' as native;
 
 import 'package:anthorum_ui/diagnostics/app_log.dart';
-import '../http_limits.dart';
+import 'package:anthorum_ui/http_limits.dart';
 import '../live/live_link.dart';
 import '../nextcloud_sync.dart';
-import '../secure_storage.dart';
+import 'package:anthorum_ui/secure_storage.dart';
 import '../vault.dart';
 import 'package:anthorum_ui/vault_storage.dart';
 import 'live_share.dart';

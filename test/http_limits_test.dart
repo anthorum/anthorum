@@ -2,7 +2,7 @@ import 'dart:async';
 import 'dart:io';
 
 import 'package:anthorum/desktop_updater.dart';
-import 'package:anthorum/http_limits.dart';
+import 'package:anthorum_ui/http_limits.dart';
 import 'package:anthorum/olt/olt_client.dart';
 import 'package:flutter_test/flutter_test.dart';
 

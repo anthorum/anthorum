@@ -2,7 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
-import '../http_limits.dart';
+import 'package:anthorum_ui/http_limits.dart';
 import '../nextcloud_sync.dart';
 
 class NextcloudPushClient {

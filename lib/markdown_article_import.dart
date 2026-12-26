@@ -14,7 +14,7 @@ import 'package:yaml/yaml.dart';
 import 'package:anthorum_core/values.dart' show unescapeTypstString;
 
 import 'article_status.dart';
-import 'http_limits.dart';
+import 'package:anthorum_ui/http_limits.dart';
 
 class MarkdownArticleDiagnostic {
   const MarkdownArticleDiagnostic({

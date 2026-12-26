@@ -3,7 +3,7 @@ import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:anthorum/login_start.dart';
 import 'package:anthorum/open_requests.dart';
-import 'package:anthorum/secure_storage.dart';
+import 'package:anthorum_ui/secure_storage.dart';
 
 /// A test copy beside the real desktop app (ANTHORUM_INSTANCE, the desktop
 /// persona round) must keep its keychain entries, login start and open

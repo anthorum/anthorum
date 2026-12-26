@@ -13,7 +13,7 @@ import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../ai/ai_settings.dart';
-import '../anthorum_home.dart';
+import 'package:anthorum_ui/anthorum_home.dart';
 import '../audio/processing_policy.dart';
 import '../battery_mode.dart';
 import '../controlled_editor.dart';

@@ -13,9 +13,11 @@ dependencies:
   anthorum_core:
     path: ../anthorum_core
   crypto: ^3.0.7
+  flutter_secure_storage: ^10.3.1
   intl: ^0.20.2
   material_ui: ^1.11.0
   path_provider: ^2.1.6
+  path_provider_platform_interface: ^2.1.3
   two_dimensional_scrollables: ^0.5.6
 
 dev_dependencies:

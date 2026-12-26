@@ -1,6 +1,6 @@
 import 'dart:io';
 
-import 'package:anthorum/http_limits.dart';
+import 'package:anthorum_ui/http_limits.dart';
 import 'package:anthorum/nextcloud_sync.dart';
 import 'package:anthorum/screenshots_pull.dart';
 import 'package:flutter_test/flutter_test.dart';
