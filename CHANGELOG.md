@@ -25,6 +25,8 @@ their history is in the commit log and the GitHub release notes.
 
 ### Fixed
 
+- When two agents or commands change one page at the same moment, the second one is told and changes nothing; work logs saved at the same moment each keep their line on the day page.
+- Class packs now also carry pictures that a page shows with a plain `#image`.
 - Sync: two devices whose Nextcloud address differs only by a "/" at the end no longer send one small settings file back and forth at every sync.
 - A crash, a stopped app or a full disk no longer leaves half a file: settings, passwords, backups and files from the command line are written whole or stay as they were. A write that found no room also leaves no half copy behind.
 - When the list of extensions, calendars, page kinds or cluster names in a vault is damaged, a change is refused and says so. Before, the change could replace the whole list on all your devices. A change also keeps what a sync brought in a moment earlier.

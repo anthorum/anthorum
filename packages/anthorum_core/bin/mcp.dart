@@ -1398,13 +1398,21 @@ Future<Object> callMcpTool(
           // A past day gets no clock time: the time of saving is not when the work happened.
           '- ${date == today ? '${two(now.hour)}:${two(now.minute)} ' : ''}#${helperNameIn(dailySource ?? '')}.ref-note(${typstString(id)})[${escapeMarkup(title)}]';
       if (dailySource != null) {
-        // The day may have changed since it was checked above.
-        final current = await storage.readText(dailyPath);
-        await writes.note(
-          dailyPath,
-          current,
-          appendAboveAutoBlock(current, dailyLine),
-        );
+        // The day may have changed since it was checked above, and again before
+        // the line is in: another agent or a sync writes it too.
+        for (var again = 9; ; again--) {
+          final current = await storage.readText(dailyPath);
+          try {
+            await writes.note(
+              dailyPath,
+              current,
+              appendAboveAutoBlock(current, dailyLine),
+            );
+            break;
+          } on FormatException {
+            if (again == 0) rethrow;
+          }
+        }
       } else {
         for (final part in missing) {
           if (part != dailyPath) await Directory('${root.path}/$part').create();

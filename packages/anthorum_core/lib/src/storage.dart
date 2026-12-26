@@ -243,6 +243,10 @@ abstract class VaultStorage {
   static final _formatRead = <Object, (DateTime, int?)>{};
   static const _formatLasts = Duration(seconds: 30);
 
+  /// Runs [change] while no other program is in one on this vault. Calls
+  /// within one program are not kept apart, and must not be nested.
+  Future<T> alone<T>(Future<T> Function() change) => change();
+
   /// Throws [NewerVaultFormat] when a newer version converted this vault. A
   /// storage calls it before every change it makes, so that nothing can write
   /// past it: the app, sync, a paired device, the command line or an agent.
@@ -540,6 +544,30 @@ class LocalVaultStorage extends VaultStorage {
     await writeFileAtomic(File(_path(path)), bytes);
     forgetVaultFormat(path);
     await commitIndexWrite(marker, path);
+  }
+
+  /// The lock file stays: a page is replaced on every write, and a lock on
+  /// the page itself would stay with the old file.
+  @override
+  Future<T> alone<T>(Future<T> Function() change) async {
+    final RandomAccessFile file;
+    try {
+      file = await File(
+        _path('.anthorum/pages.lock'),
+      ).open(mode: FileMode.append);
+    } on FileSystemException {
+      return change(); // A folder that can't be written to: the change says so.
+    }
+    try {
+      try {
+        await file.lock(FileLock.blockingExclusive);
+      } on FileSystemException {
+        // A file system without locks: go on as it is.
+      }
+      return await change();
+    } finally {
+      await file.close();
+    }
   }
 
   @override

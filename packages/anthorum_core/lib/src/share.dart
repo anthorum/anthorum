@@ -527,25 +527,6 @@ bool _names(String text, String path) {
   ).hasMatch(text);
 }
 
-/// The vault file an `image` call in the note at [notePath] opens: a leading
-/// `/` is the vault root, anything else starts at the note's folder. Null when
-/// it is not under `assets/`.
-String? _imagePath(String written, String notePath) {
-  final parts = written.startsWith('/')
-      ? <String>[]
-      : (notePath.split('/')..removeLast());
-  for (final part in written.split('/')) {
-    if (part == '..') {
-      if (parts.isEmpty) return null;
-      parts.removeLast();
-    } else if (part.isNotEmpty && part != '.') {
-      parts.add(part);
-    }
-  }
-  final path = parts.join('/');
-  return path.startsWith('assets/') && isSafeVaultPath(path) ? path : null;
-}
-
 /// Builds the package. [builtAt] becomes the manifest time and every ZIP
 /// entry's time, so equal input gives equal bytes.
 Future<SharePackage> buildSharePackage(
@@ -636,7 +617,7 @@ Future<SharePackage> buildSharePackage(
       noteAssets[note.path]!.where((path) => _names(shown.text, path)),
     );
     for (final written in shown.images) {
-      final path = _imagePath(written, note.path);
+      final path = imageAssetPath(written, note.path);
       if (path != null && await storage.exists(path)) assets.add(path);
     }
   }
