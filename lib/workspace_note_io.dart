@@ -90,8 +90,13 @@ extension _WorkspaceNoteIo on WorkspaceController {
         path == note ? 'Save failed' : 'Save failed for ${pageStem(path)}',
         error,
       );
-      // Still dirty, so idle maintenance and the next edit both retry.
       _setDirty(true);
+      // Sync rests while a page is unsaved, so the save goes on by itself.
+      if (path == note && !(_autosave?.isActive ?? false)) {
+        _autosave = Timer(saveRetry, () {
+          if (dirty) unawaited(save());
+        });
+      }
       notifyListeners();
       return false;
     }

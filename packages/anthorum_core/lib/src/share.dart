@@ -276,9 +276,12 @@ Future<void> writeShareRecord(VaultStorage storage, ShareRecord record) async {
 
 /// The random id that tells recipients two packages come from the same
 /// owner vault; created on first use.
+///
+/// [save] false (a dry run) leaves a new id out of the vault.
 Future<String> ensureShareOwnerId(
   VaultStorage storage, {
   Random? random,
+  bool save = true,
 }) async {
   if (await storage.exists(shareOwnerPath)) {
     final json = jsonDecode(await storage.readText(shareOwnerPath));
@@ -290,6 +293,7 @@ Future<String> ensureShareOwnerId(
     for (var i = 0; i < 16; i++)
       rng.nextInt(256).toRadixString(16).padLeft(2, '0'),
   ].join();
+  if (!save) return id;
   await storage.createDirectory(sharesDir);
   await storage.writeText(shareOwnerPath, jsonEncode({'ownerId': id}));
   return id;
@@ -527,25 +531,6 @@ bool _names(String text, String path) {
   ).hasMatch(text);
 }
 
-/// The vault file an `image` call in the note at [notePath] opens: a leading
-/// `/` is the vault root, anything else starts at the note's folder. Null when
-/// it is not under `assets/`.
-String? _imagePath(String written, String notePath) {
-  final parts = written.startsWith('/')
-      ? <String>[]
-      : (notePath.split('/')..removeLast());
-  for (final part in written.split('/')) {
-    if (part == '..') {
-      if (parts.isEmpty) return null;
-      parts.removeLast();
-    } else if (part.isNotEmpty && part != '.') {
-      parts.add(part);
-    }
-  }
-  final path = parts.join('/');
-  return path.startsWith('assets/') && isSafeVaultPath(path) ? path : null;
-}
-
 /// Builds the package. [builtAt] becomes the manifest time and every ZIP
 /// entry's time, so equal input gives equal bytes.
 Future<SharePackage> buildSharePackage(
@@ -636,7 +621,7 @@ Future<SharePackage> buildSharePackage(
       noteAssets[note.path]!.where((path) => _names(shown.text, path)),
     );
     for (final written in shown.images) {
-      final path = _imagePath(written, note.path);
+      final path = imageAssetPath(written, note.path);
       if (path != null && await storage.exists(path)) assets.add(path);
     }
   }

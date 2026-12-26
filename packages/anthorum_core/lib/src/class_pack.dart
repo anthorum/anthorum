@@ -7,6 +7,7 @@ import 'package:crypto/crypto.dart';
 import 'models.dart';
 import 'pictures.dart' show picturePaths, picturesField;
 import 'scanner.dart' show locateTypstCalls, taskField;
+import 'shown_typst.dart';
 import 'storage.dart';
 import 'values.dart' show escapeMarkup, unescapeTypstString;
 
@@ -134,6 +135,13 @@ Future<ClassPack> buildClassPack(
   final firstString = RegExp(r'^#[\w.]+\s*\(\s*"((?:\\.|[^"\\])*)"');
   for (final entry in destinations.entries) {
     final source = await storage.readText(entry.value);
+    final shown = shownTypst(source);
+    for (final written in shown.images) {
+      final path = imageAssetPath(written, entry.value);
+      if (path != null && !plan.assetPaths.contains(path)) {
+        plan.assetPaths.add(path);
+      }
+    }
     var text = source;
     final external = plan.externalLinks
         .where((ref) => ref.fromPath == entry.value)
@@ -142,15 +150,23 @@ Future<ClassPack> buildClassPack(
     final links = <String>[];
     for (final call in locateTypstCalls(
       source,
-      names: const {'tylog.attachment', 'tylog.link'},
+      names: const {'tylog.attachment', 'tylog.link', 'image'},
     ).reversed) {
       final match = firstString.firstMatch(call.source);
       if (match == null) continue;
       final target = unescapeTypstString(match.group(1)!);
-      if (call.name == 'tylog.attachment') {
-        final path = target.startsWith('/') ? target.substring(1) : target;
+      if (call.name == 'tylog.attachment' || call.name == 'image') {
+        if (call.name == 'image' &&
+            !shown.text.substring(call.start, call.end).contains('image')) {
+          continue;
+        }
+        final path = call.name == 'image'
+            ? imageAssetPath(target, entry.value)
+            : (target.startsWith('/') ? target.substring(1) : target);
         if (!plan.assetPaths.contains(path)) continue;
-        final replacement = 'assets/modules/{{id}}/${path.substring(7)}';
+        final replacement =
+            '${call.name == 'image' ? '/' : ''}'
+            'assets/modules/{{id}}/${path!.substring(7)}';
         final start =
             call.start +
             match.start +
@@ -180,6 +196,7 @@ Future<ClassPack> buildClassPack(
     rewrittenLinks.addAll(links.reversed);
     files[entry.key] = utf8.encode(text);
   }
+  plan.assetPaths.sort();
   for (final path in plan.assetPaths) {
     try {
       files[path] = await storage.readBytes(path);

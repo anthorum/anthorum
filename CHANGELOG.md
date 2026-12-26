@@ -177,6 +177,12 @@ their history is in the commit log and the GitHub release notes.
 - Markdown that an agent writes: lists with * or + and code between ~~~ lines arrive as lists and code.
 - A contact whose page could not be written is made by the next import.
 - Sync works with a cloud folder whose name has a space or an accent ("My Vault"), and notes in a new folder with `#`, `?` or `:` in its name reach the server.
+- When two agents or commands change one page at the same moment, the second one is told and changes nothing; work logs saved at the same moment each keep their line on the day page.
+- Class packs now also carry pictures that a page shows with a plain `#image`.
+- Scans: what you type while checking a page is kept after a short pause, not only when you leave the screen.
+- The health report also finds a password written after the Russian word for it.
+- `anthorum share-build --dry-run` writes nothing into the vault any more.
+- When a page could not be saved, Anthorum tries again every 20 seconds without another edit, and sync goes on after that.
 - Settings > Devices: a vault's page follows a running sync, and a device you removed, renamed or paused is right there when you go back.
 - Older versions, Activity and the Sync page say when they cannot be read, instead of "none" or an old state.
 - A voice recording is written to the device while you speak and stays there until its note is in the vault. When saving fails, the app says so and offers Try again; after a crash the recording is saved at the next start. Back while recording asks before it throws the sound away.
