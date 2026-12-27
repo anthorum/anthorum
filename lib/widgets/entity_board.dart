@@ -41,6 +41,7 @@ class EntityBoard extends StatefulWidget {
     required this.index,
     required this.setStatus,
     required this.mutateNote,
+    this.addToNote,
     required this.refreshIndex,
     this.githubClient,
     this.githubTools = true,
@@ -91,6 +92,11 @@ class EntityBoard extends StatefulWidget {
   final VaultIndex index;
   final Future<void> Function(TaskRef, String) setStatus;
   final Future<bool> Function(String, String Function(String)) mutateNote;
+
+  /// `WorkspaceController.addToNote`: true also when the added text stands in
+  /// the open page and its save is still to come.
+  final Future<bool> Function(String, String, String Function(String))?
+  addToNote;
   final Future<VaultIndex?> Function() refreshIndex;
 
   /// Hears every newer index this board shows, so another view of the board
@@ -1080,10 +1086,15 @@ class _EntityBoardState extends State<EntityBoard> {
           ]);
         });
       }
-      final saved = await widget.mutateNote(widget.entity.path, (source) {
+      String add(String source) {
         final separator = source.isEmpty || source.endsWith('\n') ? '' : '\n';
         return '$source$separator${taskSnippet(id: id, text: text.trim())}\n';
-      });
+      }
+
+      final path = widget.entity.path;
+      final saved =
+          await (widget.addToNote?.call(path, id, add) ??
+              widget.mutateNote(path, add));
       if (!saved) throw StateError('Task could not be saved');
       widget.onTaskAdded?.call(widget.entity, text.trim());
       unawaited(

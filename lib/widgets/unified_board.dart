@@ -27,6 +27,7 @@ class UnifiedBoard extends StatefulWidget {
     required this.index,
     required this.setStatus,
     required this.mutateNote,
+    this.addToNote,
     required this.refreshIndex,
     this.sourceBoardId,
     this.githubClient,
@@ -54,6 +55,11 @@ class UnifiedBoard extends StatefulWidget {
   final VaultIndex index;
   final Future<void> Function(TaskRef, String) setStatus;
   final Future<bool> Function(String, String Function(String)) mutateNote;
+
+  /// `WorkspaceController.addToNote`: true also when the added text stands in
+  /// the open page and its save is still to come.
+  final Future<bool> Function(String, String, String Function(String))?
+  addToNote;
   final Future<VaultIndex?> Function() refreshIndex;
   final Future<GitHubClient> Function()? githubClient;
 
@@ -511,6 +517,7 @@ class _UnifiedBoardState extends State<UnifiedBoard> {
                         index: _index,
                         setStatus: widget.setStatus,
                         mutateNote: widget.mutateNote,
+                        addToNote: widget.addToNote,
                         refreshIndex: widget.refreshIndex,
                         githubClient: widget.githubClient,
                         githubTools: widget.githubTools,

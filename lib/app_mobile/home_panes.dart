@@ -220,6 +220,7 @@ extension _HomePanes on _HomeScreenState {
       index: boardIndex,
       setStatus: _setTaskStatus,
       mutateNote: workspace.mutateNote,
+      addToNote: workspace.addToNote,
       githubClient: workspace.githubClient,
       githubTools: workspace.githubTools,
       onOpenUrl: _openUrl,
