@@ -4447,6 +4447,13 @@ This is the one list of planned work. Every planned task is on it, under its goa
   tags: ("g11",),
 )
 
+#tylog.task(
+  id: "NU.15",
+  text: "A newcomer role for the test team (owner 2026-12-27: \"do we need a special role for exactly this?\"): a...",
+  status: "todo",
+  tags: ("g11",),
+)
+
 == Later: parked, no date
 
 === Diagrams
