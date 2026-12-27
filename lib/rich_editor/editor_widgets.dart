@@ -794,8 +794,7 @@ class _AnthorumRichEditorState extends State<AnthorumRichEditor>
     widget.controller.onAutocompleteEnter = null;
     _dateInput.dispose();
     _dateFocus.dispose();
-    // The next page's editor may have the same focus node already: its keys
-    // stay.
+    // The next page's editor may have this node already: its keys stay.
     if (focusNode.onKeyEvent == _handleKey) focusNode.onKeyEvent = null;
     if (widget.focusNode == null) focusNode.dispose();
     super.dispose();

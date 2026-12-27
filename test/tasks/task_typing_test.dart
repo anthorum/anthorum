@@ -102,6 +102,22 @@ void main() {
     }
   });
 
+  test('a task just made from marked words can be ticked', () async {
+    final c = editor('Buy Tea today\n');
+    addTearDown(c.dispose);
+    final start = c.text.indexOf('Tea');
+    c.selection = TextSelection(baseOffset: start, extentOffset: start + 3);
+    expect(await c.createTaskLine(), isTrue);
+    await c.setTaskStatus(c.currentTaskBlockId!, 'done');
+    final call = locateTypstCalls(
+      c.document.toSource(),
+      names: const {'tylog.task'},
+    ).single;
+    expect(taskField(call.source, 'status'), 'done');
+    expect(taskField(call.source, 'text'), 'Buy Tea today');
+    expect(c.text, AnthorumDocument.parse(c.document.toSource()).visibleText);
+  });
+
   test('TODO typed in a list line makes a task, an old bullet stays', () async {
     for (final (typed, mark) in [
       ('- one\n- \n', '• '),

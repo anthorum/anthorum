@@ -427,9 +427,7 @@ extension _EditorPopup on _AnthorumRichEditorState {
 
   void _cancelAutocomplete() {
     widget.controller.onAutocompleteEnter = null;
-    _taskField = null;
-    _taskFieldBlock = null;
-    _taskFieldText = null;
+    _taskField = _taskFieldBlock = _taskFieldText = null;
     _debounce?.cancel();
     _debounce = null;
     _invalidateMentionQuery();
@@ -444,7 +442,10 @@ extension _EditorPopup on _AnthorumRichEditorState {
     if (overlay == null) return;
     _overlayEntry = OverlayEntry(builder: _buildOverlayContent);
     overlay.insert(_overlayEntry!);
-    _autocompleteHistory = LocalHistoryEntry(onRemove: _cancelAutocomplete);
+    _autocompleteHistory = LocalHistoryEntry(
+      onRemove: () =>
+          _autocompleteHistory == null ? null : _cancelAutocomplete(),
+    );
     ModalRoute.of(context)?.addLocalHistoryEntry(_autocompleteHistory!);
     WidgetsBinding.instance.addPostFrameCallback(
       (_) => _overlayEntry?.markNeedsBuild(),
