@@ -124,7 +124,8 @@ Future<ScreenshotsPullResult> pullScreenshotUploads(
       final file = File(
         [local.path, ...entry.path.split('/')].join(Platform.pathSeparator),
       );
-      if (await _hasUpload(file, entry)) continue;
+      final known = await _hasUpload(file, entry);
+      if (known == true) continue;
       final uri = root.resolve(
         entry.path.split('/').map(Uri.encodeComponent).join('/'),
       );
@@ -147,6 +148,11 @@ Future<ScreenshotsPullResult> pullScreenshotUploads(
         await part.delete();
         throw HttpException('Download ${entry.path} was cut short');
       }
+      // Without a date only the bytes say whether it is another file.
+      if (known == null && await _sameBytes(file, part)) {
+        await part.delete();
+        continue;
+      }
       if (await file.exists()) await file.delete();
       await part.rename(file.path);
       if (entry.modified != null) {
@@ -164,14 +170,28 @@ Future<ScreenshotsPullResult> pullScreenshotUploads(
 }
 
 /// Whether [file] is the upload the server lists. Its date is the upload's,
-/// set after the download; some file systems keep it to two seconds.
-Future<bool> _hasUpload(File file, _Entry entry) async {
+/// set after the download; some file systems keep it to two seconds. Null when
+/// the server gives no date (Nextcloud always does): the size alone can't say.
+Future<bool?> _hasUpload(File file, _Entry entry) async {
   final stat = await file.stat();
   if (stat.type == FileSystemEntityType.notFound) return false;
   if (entry.size != null && stat.size != entry.size) return false;
   final modified = entry.modified;
-  return modified == null ||
-      stat.modified.difference(modified).abs() <= const Duration(seconds: 2);
+  if (modified == null) return null;
+  return stat.modified.difference(modified).abs() <= const Duration(seconds: 2);
+}
+
+Future<bool> _sameBytes(File a, File b) async =>
+    await a.length() == await b.length() &&
+    await sha256.bind(a.openRead()).first ==
+        await sha256.bind(b.openRead()).first;
+
+/// Whether [target] is the first part of [source]: a copy that was stopped.
+Future<bool> _cutShort(File target, File source) async {
+  final length = await target.length();
+  return length < await source.length() &&
+      await sha256.bind(target.openRead()).first ==
+          await sha256.bind(source.openRead(0, length)).first;
 }
 
 /// One PROPFIND entry, with its path relative to [rootPath] (folders keep a
@@ -386,9 +406,11 @@ Future<List<String>> sendOwnScreenshots({
       final target = File(
         [clientFolder.path, ...rel.split('/')].join(Platform.pathSeparator),
       );
-      if (await target.exists()) continue;
+      if (await target.exists() && !await _cutShort(target, file)) continue;
       await target.parent.create(recursive: true);
-      await file.copy(target.path);
+      // Whole or not at all; the Nextcloud client leaves a .part file alone.
+      final part = await file.copy('${target.path}.part');
+      await part.rename(target.path);
       sent.add(rel);
     }
     return sent;

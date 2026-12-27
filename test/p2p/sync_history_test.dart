@@ -1,11 +1,13 @@
 import 'dart:convert';
 import 'dart:io';
+import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:anthorum/nextcloud_sync.dart';
 import 'package:anthorum/p2p/sync_history.dart';
 import 'package:anthorum/p2p/vault_dav_server.dart';
 import 'package:anthorum/vault.dart';
+import 'package:anthorum_core/storage.dart';
 
 import '../support/temp_dir.dart';
 
@@ -18,6 +20,17 @@ SyncChange _change(String path, {int minute = 0}) => SyncChange(
   incoming: true,
   remote: 'node-a',
 );
+
+class _Unreadable extends LocalVaultStorage {
+  _Unreadable(super.root);
+
+  @override
+  Future<bool> exists(String path) async => true;
+
+  @override
+  Future<Uint8List> readBytes(String path) async =>
+      throw FileSystemException('Refused', path);
+}
 
 Future<Vault> _open(String name) async {
   final root = await Directory.systemTemp.createTemp('sync-history-$name-');
@@ -66,6 +79,16 @@ void main() {
       'notes/new.typ',
       'notes/old.typ',
     ]);
+  });
+
+  test('a file that cannot be read is an error, not an empty list', () async {
+    final root = await Directory.systemTemp.createTemp('sync-history-unread-');
+    addTearDown(() => deleteTempDir(root));
+    final storage = _Unreadable(root);
+    await expectLater(
+      readSyncHistory(storage),
+      throwsA(isA<FileSystemException>()),
+    );
   });
 
   test('trims to 5000 lines only above 6000', () async {

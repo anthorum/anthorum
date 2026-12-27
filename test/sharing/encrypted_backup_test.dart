@@ -1,4 +1,7 @@
+import 'dart:convert';
 import 'dart:io';
+import 'dart:math';
+import 'dart:typed_data';
 
 import 'package:anthorum/widgets/settings/folder_lock_page.dart';
 import 'package:anthorum_core/anthorum_core.dart';
@@ -75,6 +78,31 @@ void main() {
     expect(await restoreEncryptedBackup(out, restored, 'pw'), names.length);
     for (final name in names) {
       expect(File('$restored/$name').readAsStringSync(), '= $name\n');
+    }
+  });
+
+  test('the files of an old damaged backup come back', () async {
+    final files = {
+      'Vault/first.typ': 'first',
+      'Vault/${'ж' * 110}.typ': 'long in two bytes a letter',
+      'Vault/after.typ': 'after ' * 300,
+      'Vault/${'Папка с длинным именем/' * 5}page.typ': 'deep',
+      'Vault/${'a' * 120}.typ': 'long in one byte a letter',
+      'Vault/last.typ': 'last',
+    };
+    final tar = File('${temp.path}/backup.tar')
+      ..writeAsBytesSync(_oldTar(files));
+    final out = File('${temp.path}/backup.age');
+    await ageEncryptFile(tar, out, passphrase: 'pw');
+    final restored = '${temp.path}/Restored';
+    await expectLater(
+      restoreEncryptedBackup(out.path, restored, 'pw'),
+      throwsA(
+        isA<DamagedBackup>().having((e) => e.count, 'count', files.length),
+      ),
+    );
+    for (final MapEntry(key: name, value: text) in files.entries) {
+      expect(File('$restored/$name').readAsStringSync(), text, reason: name);
     }
   });
 
@@ -160,4 +188,41 @@ void main() {
     expect(find.textContaining('some files are missing'), findsOneWidget);
     expect(find.text('Use it'), findsNothing);
   });
+}
+
+/// A tar as Anthorum up to 0.50.1 wrote it: a long name goes before its file
+/// with a size in letters, so with other alphabets the rest is out of step.
+Uint8List _oldTar(Map<String, String> files) {
+  final out = BytesBuilder();
+  void entry(String name, List<int> content, int size) {
+    final header = Uint8List(512);
+    void put(int at, List<int> bytes, int width) =>
+        header.setRange(at, at + min(bytes.length, width), bytes);
+    String octal(int value, int width) =>
+        value.toRadixString(8).padLeft(width - 1, '0');
+    put(0, utf8.encode(name), 100);
+    for (final at in [100, 108, 116]) {
+      put(at, ascii.encode(octal(0, 8)), 8);
+    }
+    put(124, ascii.encode(octal(size, 12)), 12);
+    put(136, ascii.encode(octal(0, 12)), 12);
+    put(148, ascii.encode('        '), 8);
+    put(156, ascii.encode('0'), 1);
+    final sum = header.fold(0, (a, b) => a + b);
+    put(148, [...ascii.encode(sum.toRadixString(8).padLeft(6, '0')), 0, 32], 8);
+    out
+      ..add(header)
+      ..add(content)
+      ..add(Uint8List((512 - size % 512) % 512));
+  }
+
+  for (final MapEntry(key: name, value: text) in files.entries) {
+    if (name.length > 100) {
+      entry('././@LongLink', utf8.encode(name), name.length);
+    }
+    final content = utf8.encode(text);
+    entry(name, content, content.length);
+  }
+  out.add(Uint8List(1024));
+  return out.toBytes();
 }

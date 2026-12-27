@@ -582,6 +582,12 @@ class P2pService extends ChangeNotifier implements P2pVaultHost {
   }
 
   Future<PeerEntry> _addPeer(String id, String name, String secret) async {
+    // Paired again without being removed first: it can hold another vault now,
+    // and what the old one had in common would call its pages newer than ours.
+    await forgetSyncState(vault.storage, id);
+    await PartialFiles.removeAllOf(id);
+    _exchanged.remove(id);
+    _peerConflicts.remove(id);
     await _secure.write(key: _secretKey(id), value: secret);
     _secrets[id] = secret;
     final entry = PeerEntry(

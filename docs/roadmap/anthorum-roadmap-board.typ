@@ -447,7 +447,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   dependencies: ("g1",),
   assignees: (),
   tags: ("roadmap",),
-  properties: (exit: "Devices view of the 19 Dec concept in the app; jobs fall back from PC to Mac", open-items: "36"),
+  properties: (exit: "Devices view of the 19 Dec concept in the app; jobs fall back from PC to Mac", open-items: "39"),
 )
 
 #tylog.task(
@@ -1446,6 +1446,15 @@ This is the one list of planned work. Every planned task is on it, under its goa
   tags: ("g1",),
 )
 
+#tylog.task(
+  id: "NU.1",
+  text: "Deleting a vault asks for the word delete instead of the vault's full name: the word is shown as code or...",
+  status: "todo",
+  priority: "high",
+  dependencies: ("AUD.46",),
+  tags: ("g1",),
+)
+
 == G2 Plan in the app
 
 #tylog.task(
@@ -2234,26 +2243,6 @@ This is the one list of planned work. Every planned task is on it, under its goa
 )
 
 #tylog.task(
-  id: "ID.58",
-  text: "Mesh sync: phones exchange a shared vault with no router and no internet, over Bluetooth or Wi-Fi Direct,...",
-  status: "todo",
-  priority: "high",
-  scheduled: "2027-01-22",
-  tags: ("g5",),
-  properties: (column: "backlog"),
-)
-
-#tylog.task(
-  id: "LV.8",
-  text: "A group space's Shares offers \"Sync by itself\": a code that pairs that space only, whichever vault is open...",
-  status: "todo",
-  priority: "high",
-  scheduled: "2027-01-22",
-  tags: ("g5",),
-  properties: (column: "backlog"),
-)
-
-#tylog.task(
   id: "DD.14",
   text: "Two paired devices that both use Nextcloud can swap two texts of one note without end, when they always...",
   status: "todo",
@@ -2289,6 +2278,16 @@ This is the one list of planned work. Every planned task is on it, under its goa
   id: "LV.7",
   text: "Two devices paired on one group space share the space's private bookkeeping (_system/group/: who I am,...",
   status: "todo",
+  tags: ("g5",),
+  properties: (column: "backlog"),
+)
+
+#tylog.task(
+  id: "ID.58",
+  text: "Mesh sync: phones exchange a shared vault with no router and no internet, over Bluetooth or Wi-Fi Direct,...",
+  status: "todo",
+  priority: "high",
+  scheduled: "2027-01-22",
   tags: ("g5",),
   properties: (column: "backlog"),
 )
@@ -5481,5 +5480,15 @@ This is the one list of planned work. Every planned task is on it, under its goa
   text: "Links from the main vault to a moved project, and back, are cross-vault links (after SR.9)",
   status: "todo",
   tags: ("later",),
+  properties: (column: "backlog"),
+)
+
+#tylog.task(
+  id: "LV.8",
+  text: "A group space's Shares offers \"Sync by itself\": a code that pairs that space only, whichever vault is open...",
+  status: "todo",
+  priority: "high",
+  scheduled: "2027-01-22",
+  tags: ("g5",),
   properties: (column: "backlog"),
 )

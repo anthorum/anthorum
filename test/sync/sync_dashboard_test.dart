@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:anthorum/nextcloud_sync.dart';
+import 'package:anthorum_ui/ds/app_icons.dart';
 import 'package:anthorum_ui/ds/loading.dart';
 import 'package:anthorum/widgets/sync_dashboard.dart';
 
@@ -620,6 +621,54 @@ void main() {
       find.textContaining('Nothing is sent until you pick where it goes'),
       findsOneWidget,
     );
+  });
+
+  testWidgets('only a wait for the first answer means no server', (
+    tester,
+  ) async {
+    Future<void> pump({required bool waiting, bool syncing = true}) =>
+        tester.pumpWidget(
+          MaterialApp(
+            home: Scaffold(
+              appBar: AppBar(
+                actions: [
+                  SyncIconButton(
+                    syncing: syncing,
+                    waitingForServer: waiting,
+                    vaultOpen: true,
+                    storageHealthy: true,
+                    configured: true,
+                    desktopManaged: false,
+                    error: null,
+                    conflicts: 0,
+                    result: null,
+                    onPressed: () {},
+                  ),
+                ],
+              ),
+            ),
+          ),
+        );
+    final silent = find.byIcon(AppIcons.warning);
+    // A long upload, after the server has answered.
+    await pump(waiting: false);
+    await tester.pump(const Duration(minutes: 5));
+    expect(silent, findsNothing);
+
+    await pump(waiting: true);
+    await tester.pump(const Duration(seconds: 29));
+    expect(silent, findsNothing);
+    await tester.pump(const Duration(seconds: 1));
+    expect(silent, findsOneWidget);
+    // It answers after all, and the next wait counts from its own start.
+    await pump(waiting: false);
+    expect(silent, findsNothing);
+    await pump(waiting: true);
+    await tester.pump(const Duration(seconds: 29));
+    expect(silent, findsNothing);
+    await pump(waiting: true, syncing: false);
+    await tester.pump(const Duration(minutes: 1));
+    expect(silent, findsNothing);
   });
 
   group('sync status label on wide windows', () {

@@ -71,6 +71,24 @@ void main() {
     },
   );
 
+  test('a job set up by hand beside one of the app stays by hand', () async {
+    await agent.writeAsString(_byHand);
+    final schedule = File(
+      '${home.path}/Library/LaunchAgents/org.anthorum.screenshots.schedule.plist',
+    );
+    // The app's own second job, and the other way round.
+    final own = screenshotLaunchAgentPlist(
+      home: home.path,
+      vault: '/vault',
+      mode: 'schedule',
+    );
+    await schedule.writeAsString(own);
+    expect(await installedScreenshotMode(home: home.path), 'other');
+    await agent.writeAsString(own);
+    await schedule.writeAsString(_byHand);
+    expect(await installedScreenshotMode(home: home.path), 'other');
+  });
+
   test('an agent that does not name the vault is installed again', () async {
     final storage = LocalVaultStorage(Directory('${home.path}/vault'));
     await storage.createDirectory('_system/settings');

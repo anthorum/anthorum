@@ -253,7 +253,7 @@ class SyncFlow extends HomeFlow<SyncHost> {
         'app-local' => 'App storage',
         _ => entry.path,
       },
-      backupPath: await home.existingBackup(entry.backupPath),
+      backupPath: await _backupOf(entry),
       cloud: workspace.cloud,
       syncing: workspace.syncing,
       stage: workspace.syncStage == null
@@ -274,6 +274,23 @@ class SyncFlow extends HomeFlow<SyncHost> {
       cloudHint: hint,
       cloudVia: hint == null ? null : cloudHintVia(hint, entry.peers),
     );
+  }
+
+  ({String? location, DateTime at, String? path})? _backupCache;
+
+  /// Where the vault's backup is. The open Sync page asks twice a second, and
+  /// on Android the answer is a listing of the whole folder.
+  Future<String?> _backupOf(VaultEntry entry) async {
+    final cached = _backupCache;
+    final now = DateTime.now();
+    if (cached != null &&
+        cached.location == entry.backupPath &&
+        now.difference(cached.at) < const Duration(minutes: 1)) {
+      return cached.path;
+    }
+    final path = await home.existingBackup(entry.backupPath);
+    _backupCache = (location: entry.backupPath, at: now, path: path);
+    return path;
   }
 
   /// The vault's Nextcloud hint when this device has no server of its own.
@@ -383,6 +400,7 @@ class SyncFlow extends HomeFlow<SyncHost> {
           decision.resolution,
           mergedText: decision.text,
           shown: remoteBytes,
+          here: (bytes: localBytes),
         );
         // The card with the reason is at the top of the page, out of sight
         // from the row that was tapped.

@@ -175,6 +175,7 @@ extension _NoteRename on WorkspaceController {
         // program or a sync can write to it at any moment of the rename.
         String current;
         String updated = '';
+        final written = <String>{};
         String? marker;
         var changed = 0;
         var keptOutside = false;
@@ -199,7 +200,9 @@ extension _NoteRename on WorkspaceController {
               newPath,
               updated,
               over: newPath == path ? onDisk : null,
+              moves: newPath == path ? null : written,
             );
+            written.add(updated);
             if (!_owns(opened, generation)) return false;
             if (outside) {
               await createSyncConflict(
@@ -224,11 +227,20 @@ extension _NoteRename on WorkspaceController {
             break;
           } on _WrittenMeanwhile {
             if (++changed < 20) continue;
-            if (newPath != path) await _persistNote(opened, newPath, null);
+            if (newPath != path) {
+              await _persistNote(opened, newPath, null, moves: written);
+            }
             if (keptOutside) await endSyncConflict(opened, newPath);
             result = const RenameNoteResult.failure(
               RenameNoteFailure.writeFailed,
               'Rename could not finish: the page keeps changing. Try again.',
+            );
+            return false;
+          } on _NameTaken {
+            // Both pages stay: what is there now is not this rename's.
+            result = const RenameNoteResult.failure(
+              RenameNoteFailure.collision,
+              'A page with that title or file already exists.',
             );
             return false;
           }

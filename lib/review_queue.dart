@@ -121,13 +121,13 @@ Future<List<HealthFinding>> _loadHealthReport(VaultStorage storage) async {
   // A report that a sync has only half brought is no report yet: the one
   // before it counts.
   var issues = const <Object?>[];
-  for (final (i, path) in reports.reversed.indexed) {
+  for (final path in reports.reversed) {
     try {
       final report = jsonDecode(await storage.readText(path)) as Map;
       issues = report['issues'] as List;
       break;
     } catch (error, stack) {
-      if (i == reports.length - 1) rethrow; // No report can be read.
+      // With no report at all the rest of the list still shows.
       AppLog.instance?.record('read the health report', error, stack);
     }
   }

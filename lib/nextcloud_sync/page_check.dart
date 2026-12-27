@@ -98,14 +98,23 @@ Future<bool> _cliReadsPage(
       await write(picture.key, picture.value);
     }
     await write(path, utf8.encode(text));
-    final result = await Process.run('typst', [
+    final typst = await Process.start('typst', [
       'compile',
       '--root',
       root.path,
       '${root.path}/$path',
       '${root.path}/page-check.pdf',
     ]);
-    return result.exitCode == 0;
+    unawaited(typst.stdout.drain<void>());
+    unawaited(typst.stderr.drain<void>());
+    return await typst.exitCode.timeout(
+          const Duration(seconds: 30),
+          onTimeout: () {
+            typst.kill(ProcessSignal.sigkill);
+            throw TimeoutException('typst');
+          },
+        ) ==
+        0;
   } finally {
     await root.delete(recursive: true);
   }

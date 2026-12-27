@@ -115,15 +115,11 @@ Future<void> appendSyncHistory(Vault vault, List<SyncChange> changes) {
 }
 
 /// Newest first. Damaged lines are left out; a missing file is an empty list.
+/// A file that is there and can't be read throws: "no changes" would be wrong.
 Future<List<SyncChange>> readSyncHistory(VaultStorage storage) async {
-  final List<String> lines;
-  try {
-    final local = await deviceLocalStorage(storage);
-    if (!await local.exists(_historyPath)) return [];
-    lines = _lines(await local.readBytes(_historyPath));
-  } catch (_) {
-    return [];
-  }
+  final local = await deviceLocalStorage(storage);
+  if (!await local.exists(_historyPath)) return [];
+  final lines = _lines(await local.readBytes(_historyPath));
   final changes = <(int, SyncChange)>[];
   for (var i = 0; i < lines.length; i++) {
     try {

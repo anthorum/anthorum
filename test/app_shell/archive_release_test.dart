@@ -1,8 +1,11 @@
 import 'dart:io';
+import 'dart:typed_data';
 
 import 'package:archive/archive_io.dart';
+import 'package:crypto/crypto.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:anthorum/nextcloud_sync.dart';
+import 'package:anthorum/p2p/partial_files.dart';
 import '../support/temp_dir.dart';
 
 void main() {
@@ -39,4 +42,34 @@ void main() {
       expect(snapshot.read('b.txt'), bytes);
     },
   );
+
+  test('a big file of the archive is unpacked and hashed apart', () async {
+    final root = await Directory.systemTemp.createTemp('archive-big-');
+    addTearDown(() => deleteTempDir(root));
+    final big = Uint8List(PartialFiles.minBytes + 5)..fillRange(0, 5, 7);
+    final small = Uint8List.fromList([1, 2, 3]);
+    final zip = File('${root.path}/fixture.zip');
+    await zip.writeAsBytes(
+      ZipEncoder().encode(
+        Archive()
+          ..addFile(ArchiveFile('big.bin', big.length, big))
+          ..addFile(ArchiveFile('small.bin', small.length, small)),
+      ),
+    );
+    final input = InputFileStream(zip.path);
+    final snapshot = RemoteArchiveSnapshot(
+      source: zip,
+      input: input,
+      files: {
+        for (final file in ZipDecoder().decodeStream(input)) file.name: file,
+      },
+    );
+    addTearDown(snapshot.close);
+    for (final (name, bytes) in [('big.bin', big), ('small.bin', small)]) {
+      final (read, hash) = await snapshot.readHashed(name);
+      expect(read, orderedEquals(bytes));
+      expect(hash, '${sha256.convert(bytes)}');
+      expect(await sha256Of(bytes), hash);
+    }
+  });
 }

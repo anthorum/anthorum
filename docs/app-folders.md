@@ -149,8 +149,11 @@ Settings › Sync › Lock and backup (computers only,
    Restore encrypted backup unpacks it into a new `Anthorum restored` folder
    and can make it the Anthorum folder from the next start. It says so when
    the backup is damaged and files are missing (backups made up to 0.50.1
-   cut names over 100 bytes, about 45 Cyrillic letters). Vaults kept
-   outside the Anthorum folder are not in the backup.
+   cut names over 100 bytes, about 45 Cyrillic letters); the files after a
+   damaged part come back too. An open copy in the system's temporary folder
+   that a stopped backup, restore or sync left is removed at the next start of
+   the app (computers only). Vaults kept outside the Anthorum folder are not
+   in the backup.
 
 Code: `FolderLock`, `writeEncryptedBackup`, `restoreEncryptedBackup` in
 `packages/anthorum_core/lib/src/folder_lock.dart` (streamed through
