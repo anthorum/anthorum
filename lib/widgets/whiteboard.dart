@@ -15,6 +15,7 @@ import '../board_pdf.dart';
 import '../anthorum_assets.dart';
 import '../board_kinds.dart';
 import '../index_views.dart';
+import 'package:anthorum_ui/diagnostics/app_log.dart';
 import 'package:anthorum_ui/extension.dart';
 import '../write_turns.dart';
 import 'package:anthorum_ui/ds/constants.dart';
@@ -232,8 +233,14 @@ class _WhiteboardState extends State<Whiteboard>
   @override
   void keepPrefs(Map<String, String> prefs) => widget.onPrefs?.call(prefs);
 
+  /// The saved board, while another view of it is drawn: what a save writes.
+  Board? _saved;
+
   @override
   void show(Board Function() next) {
+    if (_asSaved) _saved = board;
+    // A change that still waits is of the board, not of the view that comes.
+    if (timer != null) save();
     setState(() {
       selection.clear();
       board = next();
@@ -364,7 +371,8 @@ class _WhiteboardState extends State<Whiteboard>
       board = next;
       return save();
     }
-    if (_asSaved) history.push(board, next);
+    if (_viewOnly()) return;
+    history.push(board, next);
     setState(() => board = next);
     scheduleSave();
   }
@@ -529,13 +537,7 @@ class _WhiteboardState extends State<Whiteboard>
       await writes;
       if (saveFailed) throw StateError('Whiteboard could not be saved');
     });
-    hashReady = () async {
-      savedHash = widget.initialHash;
-      if (savedHash == null &&
-          await widget.storage.exists(boardPath(board.id))) {
-        savedHash = await widget.storage.hash(boardPath(board.id));
-      }
-    }();
+    hashReady = _readHash();
     final v = readableViewport(
       boardViewFrom(widget.prefs[boardLookPref(board.id)]) ?? board.viewport,
     );
@@ -699,6 +701,13 @@ class _WhiteboardState extends State<Whiteboard>
     _viewTimer = Timer(const Duration(seconds: 2), _keepView);
   }
 
+  Future<void> _readHash() async {
+    savedHash = widget.initialHash;
+    if (savedHash == null && await widget.storage.exists(boardPath(board.id))) {
+      savedHash = await widget.storage.hash(boardPath(board.id));
+    }
+  }
+
   bool get fileExists => savedHash != null;
 
   Timer? _viewTimer;
@@ -725,10 +734,16 @@ class _WhiteboardState extends State<Whiteboard>
   void save() {
     timer?.cancel();
     timer = null;
-    final snapshot = board;
+    final snapshot = _asSaved ? board : _saved ?? board;
     final saveGeneration = generation;
     writes = writes
-        .then((_) => hashReady)
+        // A read that failed at the start is tried again.
+        .then(
+          (_) => hashReady.catchError((Object error, StackTrace stack) {
+            AppLog.instance?.record('read the whiteboard', error, stack);
+            return hashReady = _readHash();
+          }),
+        )
         // Removing the board, and a sync, wait for the save and it for them.
         .then(
           (_) => inWriteTurn(widget.storage, boardPath(snapshot.id), () async {
@@ -748,13 +763,13 @@ class _WhiteboardState extends State<Whiteboard>
               do {
                 timer?.cancel();
                 timer = null;
-                kept = board;
+                kept = _asSaved ? board : snapshot;
                 await writeBoard(
                   widget.storage,
                   Board.fromJson({...kept.toJson(), 'id': copyId}),
                 );
                 text = await widget.storage.readText(path);
-              } while (!_sameContent(kept, board));
+              } while (_asSaved && !_sameContent(kept, board));
               final synced = parseBoard(text);
               savedHash = sha256.convert(utf8.encode(text)).toString();
               generation++;
@@ -1004,7 +1019,6 @@ class _WhiteboardState extends State<Whiteboard>
     }
     change(next);
     showUndoSnack(context, ['Removed $what', ?stay].join(', '), () {
-      if (!mounted) return;
       final now = board;
       final cards = {for (final card in now.cards) card.id};
       final edges = {for (final edge in now.edges) edge.id};
@@ -1104,7 +1118,20 @@ class _WhiteboardState extends State<Whiteboard>
     return result;
   }
 
+  /// Another view of a family tree is drawn, not saved: what is changed on it
+  /// would be gone with the view. True (and says so) while one is open.
+  bool _viewOnly() {
+    if (_asSaved) return false;
+    showSnack(
+      context,
+      "This view can't be changed. Show the whole tree first.",
+    );
+    return true;
+  }
+
   Future<void> add(String type) async {
+    // Pictures it takes in no view, and says so itself.
+    if (type != 'Image from file' && _viewOnly()) return;
     final messenger = ScaffoldMessenger.of(context);
     try {
       final from = activeExtensions
@@ -1273,6 +1300,7 @@ class _WhiteboardState extends State<Whiteboard>
   }
 
   void addFrame() async {
+    if (_viewOnly()) return;
     final title = await prompt('Frame title');
     if (title == null || !mounted) return;
     final p = centre;
@@ -1524,6 +1552,7 @@ class _WhiteboardState extends State<Whiteboard>
   }
 
   void pinBoard(Board tree) {
+    if (_viewOnly()) return;
     final ids = <String, String>{};
     var next = board;
     final stamp = newId();
@@ -1572,7 +1601,7 @@ class _WhiteboardState extends State<Whiteboard>
       showSnack(context, 'All of it is here already.');
       return;
     }
-    if (_asSaved) history.push(board, next);
+    history.push(board, next);
     setState(() => board = next);
     save();
   }
@@ -1720,24 +1749,30 @@ class _WhiteboardState extends State<Whiteboard>
   Widget content(BoardCard card) {
     final ref = card.ref;
     if (card.type == 'asset' && ref != null) {
+      final crop = pictureCrop(card);
+      // The whole picture as large as it is shown, in its own shape.
+      final side = math.max(
+        1,
+        (math.max(
+                  (card.w - 20) / (crop?.width ?? 1),
+                  (card.h - 20) / (crop?.height ?? 1),
+                ) *
+                MediaQuery.devicePixelRatioOf(context))
+            .round(),
+      );
       return FutureBuilder<Uint8List?>(
         future: imageContent(ref),
         builder: (_, snapshot) => snapshot.hasData
             ? pictureLook(
                 card,
-                Image.memory(
-                  snapshot.data!,
+                Image(
+                  image: ResizeImage(
+                    MemoryImage(snapshot.data!),
+                    width: side,
+                    height: side,
+                    policy: ResizeImagePolicy.fit,
+                  ),
                   fit: BoxFit.cover,
-                  cacheWidth: math.max(
-                    1,
-                    ((card.w - 20) * MediaQuery.devicePixelRatioOf(context))
-                        .round(),
-                  ),
-                  cacheHeight: math.max(
-                    1,
-                    ((card.h - 20) * MediaQuery.devicePixelRatioOf(context))
-                        .round(),
-                  ),
                   errorBuilder: (_, _, _) => const Text('missing'),
                 ),
               )

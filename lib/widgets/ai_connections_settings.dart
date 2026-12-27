@@ -143,7 +143,7 @@ class _AiConnectionsSectionState extends State<AiConnectionsSection> {
           );
         }
       }
-      if (!mounted) return;
+      // The page may be left by now: the server is saved all the same.
       if (written &&
           connection != null &&
           !sameApiKey(next.id, connection.url, next.url)) {
@@ -151,10 +151,12 @@ class _AiConnectionsSectionState extends State<AiConnectionsSection> {
       }
     }
     if (latest != null && latestUrl == next.url) {
-      setState(() => _probes[next.id] = latest!);
+      _probes[next.id] = latest!;
+      if (mounted) setState(() {});
       widget.onModelsChanged?.call(next.id, latest!.models);
     } else if (connection != null && connection.url != next.url) {
-      setState(() => _probes.remove(next.id));
+      _probes.remove(next.id);
+      if (mounted) setState(() {});
       widget.onModelsChanged?.call(next.id, const []);
     }
     await _change(widget.settings.upsertConnection(next), forget: forget);

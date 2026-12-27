@@ -150,6 +150,11 @@ extension _WorkspaceVaultOpen on WorkspaceController {
       _forgetShown();
       vault = opened;
       entry = next;
+      // The page of the vault before is not one of this vault: what is typed
+      // on it now must not be saved here.
+      note = null;
+      source = '';
+      index = null;
       kindRegistry.value = const {};
       ontologyDomains.value = const [];
       await reloadKindRegistry();

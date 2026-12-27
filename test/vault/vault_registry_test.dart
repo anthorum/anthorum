@@ -1071,4 +1071,12 @@ void main() {
       expect(VaultRegistry(file, [], '').deviceId, isNot(generated.deviceId));
     },
   );
+
+  test('a list of vaults that is no text is quarantined too', () async {
+    final file = await registryIn('anthorum_bytes_');
+    await file.writeAsBytes([0x7b, 0xff, 0xfe, 0x00]);
+    final registry = await VaultRegistry.load();
+    expect(registry.loadWarning, contains('could not be read'));
+    expect(await file.readAsString(), contains(registry.activeId));
+  });
 }

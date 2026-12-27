@@ -57,7 +57,9 @@ class RecordPeekScope extends InheritedWidget {
   final VoidCallback? openPage;
 
   /// Record actions that take typing add a check here (true while it is not
-  /// saved) and remove it when they go: the peek then asks before it leaves.
+  /// saved) and remove it when they go: the peek then asks before it leaves,
+  /// and takes the check out when the person throws the text away. One still
+  /// here at the end was never asked about.
   final Set<bool Function()> unsaved;
 
   static Set<bool Function()>? unsavedOf(BuildContext context) =>
@@ -508,7 +510,13 @@ class _PeekState extends State<_Peek> implements OpenRecord {
 
   bool get _typed => _typing.any((typed) => typed());
 
-  Future<bool> _mayLeave() async => !_typed || await askDiscard(context);
+  Future<bool> _mayLeave() async {
+    if (!_typed) return true;
+    final leave = await askDiscard(context);
+    // Thrown away: what is still listed when it goes is kept.
+    if (leave) _typing.clear();
+    return leave;
+  }
 
   /// The phone may close the app while it is out of view: the sheet keeps a
   /// changed record then, not only when it closes. A new row waits: it is not
@@ -1064,7 +1072,11 @@ class _PeekState extends State<_Peek> implements OpenRecord {
         );
         return widget.recordActions == null
             ? sheet
-            : UnsavedGuard(unsaved: () => _typed, child: sheet);
+            : UnsavedGuard(
+                unsaved: () => _typed,
+                ask: (_) => _mayLeave(),
+                child: sheet,
+              );
       }
       final theme = Theme.of(context);
       return Container(

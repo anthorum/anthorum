@@ -398,9 +398,13 @@ class PageCheckScreen extends StatefulWidget {
     this.hint,
     this.hintAspect,
     this.autoSave,
+    this.onUnreadable,
   });
 
   final Uint8List photo;
+
+  /// The photo is no picture that can be read.
+  final VoidCallback? onUnreadable;
 
   /// Hands-free: save the found page after this long unless the screen is
   /// touched first. Null waits for Save.
@@ -524,7 +528,10 @@ class _PageCheckScreenState extends State<PageCheckScreen> {
     if (wait == null || !_found) return;
     _secondsLeft = wait.inSeconds;
     _countdown = Timer.periodic(const Duration(seconds: 1), (timer) {
-      if (!mounted) return timer.cancel();
+      // Left with Back, the page is still here until it has moved away.
+      if (!mounted || !(ModalRoute.of(context)?.isCurrent ?? true)) {
+        return timer.cancel();
+      }
       if (_secondsLeft <= 1) {
         timer.cancel();
         _save();
@@ -561,7 +568,9 @@ class _PageCheckScreenState extends State<PageCheckScreen> {
       });
       _startCountdown();
     } catch (error) {
-      if (mounted) setState(() => _error = error);
+      if (!mounted) return;
+      widget.onUnreadable?.call();
+      setState(() => _error = error);
     }
   }
 

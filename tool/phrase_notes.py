@@ -9,6 +9,7 @@ import re
 from datetime import date, timedelta, timezone
 from pathlib import Path
 
+import audio_v2
 import transcribe_files as files
 import transcribe_model as client
 import transcribe_translation as translation
@@ -108,11 +109,17 @@ def clean_line(raw):
 AUDIO = re.compile(r'#(?:tylog|anthorum)\.attachment\("/?assets/audio/[^"]*?([^"/]+)\.\w+", kind: "audio"\)')
 
 
+SAID = re.compile(r"^(\s*-\s+\d+:\d\d\s+)" + re.escape(audio_v2.DOUBTFUL_PREFIX))
+PAUSE = re.compile(r"^\s*-\s+\d+:\d\d\s+" + re.escape(audio_v2.GAP_TEXT) + r"\s*$")
+
+
 def transcript_rows(vault, recording):
     """The `== Transcript` rows of the audio note the worker wrote for a recording; [] until it exists."""
     note = Path(vault) / "notes" / f"Audio {recording}.typ"
     text = note.read_text(encoding="utf-8") if note.is_file() else ""
-    return [row for row in text.partition("\n== Transcript\n")[2].split("\n== ")[0].splitlines() if row.strip()]
+    rows = text.partition("\n== Transcript\n")[2].split("\n== ")[0].splitlines()
+    # A pause and the mark of a doubtful row are the transcript's own signs: nobody said them.
+    return [SAID.sub(r"\1", row) for row in rows if row.strip() and not PAUSE.match(row)]
 
 
 def tagged_blocks(text, vault=None):
@@ -186,8 +193,23 @@ def sweep(vault, now, state, force=False):
                     "audio": with_audio, "ask": ask, "status": "queued", "auto": True,
                     "requested_at": now.astimezone(timezone.utc).isoformat()})
                 created += 1
+            elif with_audio:
+                created += _add_audio(vault, path)
     state["last_phrases_date"] = today.isoformat()
     return created
+
+
+def _add_audio(vault, path):
+    """The tag got its "-audio" after the phrase note was made: its clip is queued. Returns 1 when it was."""
+    job = files._read_json(path)
+    if job.get("audio"):
+        return 0
+    job["audio"] = True
+    vault_files.write_json(path, job)
+    if job.get("phrase_note") and job.get("portuguese"):
+        note = vault_files.read_text(vault / job["phrase_note"]) or ""  # as it reads now
+        _queue_audio(vault, job, job["phrase_note"], _portuguese_of(note) or job["portuguese"])
+    return 1
 
 
 def phrase_settings(settings):

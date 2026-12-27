@@ -564,7 +564,10 @@ class KnowledgeFlow extends HomeFlow<KnowledgeHost> {
           foldPageName(name),
     };
     var created = 0;
+    final opened = vault;
     for (final entry in picked.entries) {
+      // Another vault was opened: these pages are not missing there.
+      if (!identical(vault, opened)) return null;
       if (taken.contains(foldPageName(entry.key))) continue;
       await workspace.createPage(entry.key, kind: entry.value, knownIds: ids);
       created++;

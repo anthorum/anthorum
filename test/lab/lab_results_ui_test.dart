@@ -4,6 +4,7 @@ import 'package:anthorum_openlabtwin/anthorum_openlabtwin.dart';
 import 'package:anthorum_ui/extension.dart';
 import 'package:anthorum_openlabtwin/src/lab_results.dart';
 import 'package:anthorum/widgets/task_chip_strip.dart';
+import 'package:anthorum/widgets/task_row.dart';
 import 'package:anthorum_core/anthorum_core.dart';
 
 void main() {
@@ -39,6 +40,28 @@ void main() {
     labResultsNotifier.value = const {};
     await tester.pump();
     expect(find.textContaining('OLT:'), findsNothing);
+  });
+
+  testWidgets('the answer opens the page of the loan, no date list', (
+    tester,
+  ) async {
+    labResultsNotifier.value = results;
+    String? opened;
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: TaskRow(
+            task: task,
+            onOpenPath: (path) => opened = path,
+            onSetField: (_, _, _) async => fail('not a field'),
+          ),
+        ),
+      ),
+    );
+    await tester.tap(find.text('OLT: refused'));
+    await tester.pumpAndSettle();
+    expect(opened, 'note.typ');
+    expect(find.text('None'), findsNothing);
   });
 
   testWidgets('no lab chip while OpenLabTwin is off', (tester) async {

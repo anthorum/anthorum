@@ -319,7 +319,7 @@ class SettingsFlow extends HomeFlow<SettingsHost> {
                               ? null
                               : (mode, task.time ?? '03:00');
                         },
-                  sendScreenshots: registry?.sendScreenshots,
+                  sendScreenshots: () => registry?.sendScreenshots,
                   onSendScreenshotsChanged:
                       registry == null || Platform.isAndroid || Platform.isIOS
                       ? null
@@ -471,7 +471,7 @@ class SettingsFlow extends HomeFlow<SettingsHost> {
                           unawaited(home.checkForUpdates(silent: false));
                         }
                       : null,
-                  autoUpdate: registry?.autoUpdate ?? true,
+                  autoUpdate: () => registry?.autoUpdate ?? true,
                   onAutoUpdateChanged: home.androidSelfUpdatable
                       ? (enabled) => unawaited(
                           registry?.setAutoUpdate(enabled) ?? Future.value(),

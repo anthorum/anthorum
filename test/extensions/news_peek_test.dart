@@ -9,6 +9,7 @@ import 'package:anthorum_ui/table/database_controller.dart';
 import 'package:anthorum_ui/table/record_peek.dart';
 
 import '../support/load_only_source.dart';
+import '../support/memory_vault.dart';
 import '../support/settle.dart';
 import '../support/temp_dir.dart';
 
@@ -153,6 +154,37 @@ void main() {
       expect(find.text('First'), findsOneWidget);
     });
   }
+
+  testWidgets('a correction whose screen goes away is there again', (
+    tester,
+  ) async {
+    final storage = MemoryVault();
+    await storage.writeText('r0.typ', '$_draftText\n');
+    Widget story() => MaterialApp(
+      home: Scaffold(
+        body: RecordPeekScope(
+          openPage: null,
+          unsaved: {},
+          child: NewsDeskActions(
+            storage: storage,
+            record: 'r0',
+            path: 'r0.typ',
+            kind: newsItemKind,
+            owner: 'example-news',
+            properties: const {'status': 'pending'},
+          ),
+        ),
+      ),
+    );
+    await tester.pumpWidget(story());
+    await tester.pumpAndSettle();
+    await _type(tester);
+    // Another place is opened: the panel goes without a question.
+    await tester.pumpWidget(const SizedBox());
+    await tester.pumpWidget(story());
+    await tester.pumpAndSettle();
+    expect(find.text(_typed), findsOneWidget);
+  });
 
   testWidgets('Discard leaves, and Previous asks too', (tester) async {
     await _open(tester);

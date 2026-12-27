@@ -114,6 +114,22 @@ void main() {
     expect(() => archive.createCollection('   '), throwsArgumentError);
   });
 
+  test('a collection that cannot be read costs the page nothing', () async {
+    final forms = await archive.createCollection('Request forms');
+    final scan = await archive.addScan(
+      forms,
+      original: original,
+      page: page,
+      source: 'a.jpg',
+    );
+    final note = scanNotePath(forms.id, scan.id);
+    final before = await storage.readText(note);
+    expect(before, contains('Request forms'));
+    await storage.writeText(scanCollectionRecordPath(forms.id), '{"id":');
+    await archive.save(scan);
+    expect(await storage.readText(note), before);
+  });
+
   test('add a scan writes images, record and note', () async {
     final c = await archive.createCollection('IADE loan forms');
     final scan = await archive.addScan(

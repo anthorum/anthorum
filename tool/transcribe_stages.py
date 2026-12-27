@@ -54,7 +54,7 @@ def transcribe_v2_job(vault, job, note, model, settings):
         job["mode"] = "song"
     with note.open(encoding="utf-8", newline="") as stream:
         note_text = stream.read()
-    if legacy and audio_v2.section_has_lines(note_text, "Transcript"):
+    if legacy and audio_v2.section_text(note_text, "Transcript"):
         audio_v2.backup_legacy_note(vault, job["audio"], note_text)  # before the first v2 write to the sidecar
     lang = job.get("lang") or None
     identifier = settings.get("tasks", {}).get("transcribe", {}).get("connection") or "studio"
@@ -94,7 +94,8 @@ def transcribe_v2_job(vault, job, note, model, settings):
         note_text = stream.read()
     previous = [] if legacy else state.get("lines", [])
     if legacy:
-        if audio_v2.section_has_lines(note_text, "Transcript") or _translation_headings(note_text):
+        # Any text in it, also words typed by hand without a time.
+        if audio_v2.section_text(note_text, "Transcript") or _translation_headings(note_text):
             audio_v2.backup_later_edits(vault, job["audio"], note_text)
         note_text = audio_v2.clear_section(note_text, "Transcript")
         # v1 translations describe the replaced transcript, so their sections go. Dropped, not emptied:

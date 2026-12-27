@@ -332,7 +332,10 @@ class _ScanReviewScreenState extends State<ScanReviewScreen> {
         scanPagePath(record.collection, record.id),
       );
     } catch (_) {}
-    final draft = await _keep.draft(record);
+    // A sent scan shows what was sent, not what was typed here before.
+    final draft = record.status == ScanStatus.sent
+        ? const <String, String>{}
+        : await _keep.draft(record);
     if (!mounted || record != this.record) return;
     // A reviewed scan shows its reviewed fields; otherwise the reader's.
     final reviewed =

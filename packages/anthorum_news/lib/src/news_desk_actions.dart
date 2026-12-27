@@ -107,9 +107,22 @@ class _NewsDeskActionsState extends State<NewsDeskActions> {
     _unsaved = RecordPeekScope.unsavedOf(context)?..add(_typed);
   }
 
+  /// Corrections whose screen went away without a question, by record: they
+  /// are there again when it is opened, until the app or the vault closes.
+  static final _leftIn =
+      Expando<Map<(String, String), ({String from, String text})>>();
+
+  Map<(String, String), ({String from, String text})> get _left =>
+      _leftIn[widget.storage] ??= {};
+
   @override
   void dispose() {
-    _unsaved?.remove(_typed);
+    if ((_unsaved?.remove(_typed) ?? false) && _typed()) {
+      _left[(widget.owner, widget.record)] = (
+        from: _editedFrom,
+        text: _editing!.text,
+      );
+    }
     _editing?.dispose();
     super.dispose();
   }
@@ -117,6 +130,10 @@ class _NewsDeskActionsState extends State<NewsDeskActions> {
   @override
   void initState() {
     super.initState();
+    if (_left.remove((widget.owner, widget.record)) case final left?) {
+      _editedFrom = left.from;
+      _editing = TextEditingController(text: left.text);
+    }
     unawaited(_load());
   }
 

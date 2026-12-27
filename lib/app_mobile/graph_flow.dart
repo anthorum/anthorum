@@ -621,7 +621,10 @@ class GraphFlow extends HomeFlow<GraphHost> {
                   Navigator.of(context).pop();
                   unawaited(openPath(path));
                 },
-                onOpenDay: (day) => unawaited(home.openDay(day)),
+                onOpenDay: (day) {
+                  Navigator.of(context).pop();
+                  unawaited(home.openDay(day));
+                },
                 onSetTaskStatus: home.setTaskStatus,
                 onSetTaskField: home.setTaskField,
                 onSetReadStatus: home.setReadStatus,
@@ -631,7 +634,10 @@ class GraphFlow extends HomeFlow<GraphHost> {
                   guarded(context, 'make the page', home.createEntity),
                 ),
                 onImportMarkdownArticles: home.importMarkdownArticles,
-                onReadPath: home.readPath,
+                onReadPath: (path) {
+                  Navigator.of(context).pop();
+                  return home.readPath(path);
+                },
                 onDeleteArticle: home.deleteArticle,
               );
               final adds = library.adds(tab);

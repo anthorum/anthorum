@@ -96,6 +96,28 @@ void main() {
     );
   });
 
+  test('two readers with an old token both get their answer', () async {
+    var refreshed = 0;
+    final client = _signedIn((_, uri, headers, _) async {
+      if (uri.path.endsWith('/token')) {
+        refreshed++;
+        await Future<void>.delayed(const Duration(milliseconds: 5));
+        return const OltResponse(
+          200,
+          '{"access_token":"new","refresh_token":"new-r","expires_in":3600}',
+        );
+      }
+      return headers['Authorization'] == 'Bearer new'
+          ? const OltResponse(200, '[]')
+          : const OltResponse(401, '{}');
+    });
+    await Future.wait([
+      client.get('places', 'select=*'),
+      client.get('loans', 'select=*'),
+    ]);
+    expect(refreshed, 1);
+  });
+
   test('signing out during a token refresh stays signed out', () async {
     final store = _Store()..value = _sessionJson;
     late final OltClient client;

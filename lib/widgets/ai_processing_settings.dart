@@ -133,7 +133,20 @@ class _AiProcessingSettingsState extends State<AiProcessingSettings> {
       _aiBusy = true;
     });
     try {
-      await widget.writeAi!(next);
+      // The run mode has a switch of its own beside this list: the file keeps
+      // the one it has, unless it was changed here.
+      AiServerTask changed(AiServerTask? was, AiServerTask task) =>
+          task.copyWith(
+            mode: was?.mode == task.mode ? null : task.mode,
+            time: was?.time == task.time ? null : task.time,
+          );
+      await widget.writeAi!(
+        next.copyWith(
+          articles: changed(previous?.articles, next.articles),
+          screenshots: changed(previous?.screenshots, next.screenshots),
+          enrich: changed(previous?.enrich, next.enrich),
+        ),
+      );
       return true;
     } catch (error, stack) {
       if (mounted) {

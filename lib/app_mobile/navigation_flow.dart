@@ -717,6 +717,8 @@ extension _NavigationFlow on _HomeScreenState {
       }
       _timestampCapturePath = path;
       _backViews.clear();
+      // The last letters of a long page first: they came before this line.
+      _flushTyping();
       _showEditor();
       richController.appendTimestamp(DateTime.now());
       _rebuild(() {

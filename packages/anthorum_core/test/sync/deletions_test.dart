@@ -237,6 +237,18 @@ void main() {
       },
     );
 
+    test('Still holds says no when the decision has other words now', () async {
+      await write('notes/mira-key.typ', page('mira-key', 'New words.\n'));
+      final item = (await waitingFacts(storage)).single;
+      final source = await storage.readText(fact.path);
+      await write(
+        fact.path,
+        source.replaceFirst('Key is outside', 'Key is inside'),
+      );
+      expect(await acceptWaitingFact(storage, item), false);
+      expect(await storage.readText(fact.path), contains('Key is inside'));
+    });
+
     test('a removed paragraph can only be dropped', () async {
       await write('notes/mira-key.typ', page('mira-key', 'Yes.\n'));
       final item = (await waitingFacts(storage)).single;

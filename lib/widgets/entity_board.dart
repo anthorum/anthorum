@@ -763,9 +763,9 @@ class _EntityBoardState extends State<EntityBoard> {
       'Removed field ${field.title}',
       // Back in its place, beside what was changed since.
       () => _saveFields(
-        (fields) =>
-            fields.any((f) => f.name == field.name) ? fields : [...fields]
-              ..insert(at.clamp(0, fields.length), field),
+        (fields) => fields.any((f) => f.name == field.name)
+            ? fields
+            : ([...fields]..insert(at.clamp(0, fields.length), field)),
       ),
     );
   }
@@ -820,7 +820,11 @@ class _EntityBoardState extends State<EntityBoard> {
     return showAppSheet<void>(
       context,
       isScrollControlled: true,
-      builder: buildForm,
+      // Its lower fields and Save stay above the keyboard.
+      builder: (sheet) => Padding(
+        padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(sheet).bottom),
+        child: buildForm(sheet),
+      ),
     );
   }
 

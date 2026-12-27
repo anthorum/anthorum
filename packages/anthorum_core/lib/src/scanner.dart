@@ -2435,31 +2435,68 @@ List<String> _firstArguments(List<TypstCall> calls, String name) => calls
     .whereType<String>()
     .toList();
 
+final _statement = RegExp(
+  r'#(?:let|set|show|import|include|if|for|while|return|context)\b',
+);
+final _callStart = RegExp(r'#?(?:[A-Za-z_][\w-]*)?(?:\.[A-Za-z_][\w-]*)*[({]');
+final _nextCall = RegExp(r'(?:\.[A-Za-z_][\w-]*)+\(');
+final _addressEnd = RegExp(r'[\s\[\]<>"]');
+
 List<String> _citations(String source) {
   final masked = StringBuffer();
-  var i = 0;
-  while (i < source.length) {
+  // What closes the parts that are open here: `)`, `}`, a line's end for a
+  // statement, `]` for text. A quote opens a string in code; in text it is a
+  // quote or an inch mark, and one alone must not hide what follows.
+  final open = <int>[];
+  bool inCode() => open.isNotEmpty && open.last != 93;
+  void call(RegExp start, int at) {
+    if (start.matchAsPrefix(source, at) case final match?) {
+      masked.write(match[0]);
+      open.add(match[0]!.endsWith('(') ? 41 : 125);
+    }
+  }
+
+  while (masked.length < source.length) {
+    var i = masked.length;
     if (source.startsWith('//', i)) {
-      final end = source.indexOf('\n', i);
+      // An address ends at a space, a comment at the end of the line.
+      final end = source.indexOf(
+        _isUrlSlash(source, i) ? _addressEnd : '\n',
+        i,
+      );
       masked.write(''.padRight((end < 0 ? source.length : end) - i));
-      i = end < 0 ? source.length : end;
     } else if (source.startsWith('/*', i)) {
-      final end = _skipBlockComment(source, i);
-      masked.write(''.padRight(end - i));
-      i = end;
-    } else if (source.codeUnitAt(i) == 34) {
-      final end = _skipString(source, i);
-      masked.write(''.padRight(end - i));
-      i = end;
+      masked.write(''.padRight(_skipBlockComment(source, i) - i));
+    } else if (inCode() && source.codeUnitAt(i) == 34) {
+      masked.write(''.padRight(_skipString(source, i) - i));
     } else if (source.codeUnitAt(i) == 96) {
-      final end = _skipRaw(source, i);
-      masked.write(''.padRight(end - i));
-      i = end;
+      masked.write(''.padRight(_skipRaw(source, i) - i));
     } else if (source.codeUnitAt(i) == 92 && i + 1 < source.length) {
       masked.write('  ');
-      i += 2;
     } else {
-      masked.writeCharCode(source.codeUnitAt(i++));
+      final char = source.codeUnitAt(i);
+      if (open.isNotEmpty && open.last == 10 && (char == 10 || char == 93)) {
+        open.removeLast();
+      }
+      if (char == 35 && !inCode()) {
+        if (_statement.matchAsPrefix(source, i) case final match?) {
+          open.add(10);
+          masked.write(match[0]);
+          continue;
+        }
+        call(_callStart, i);
+        if (masked.length > i) continue;
+      }
+      masked.writeCharCode(char);
+      if (char == 91) {
+        open.add(93);
+      } else if (inCode() && (char == 40 || char == 123)) {
+        open.add(char == 40 ? 41 : 125);
+      } else if (open.isNotEmpty && char == open.last) {
+        open.removeLast();
+        // `#a(..).b("..")`
+        if (!inCode()) call(_nextCall, ++i);
+      }
     }
   }
   final text = masked.toString();

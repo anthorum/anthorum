@@ -54,6 +54,43 @@ Finder orderButton(String task, String direction, String id) =>
     find.byKey(ValueKey('priority-$task-$direction-$id'));
 
 void main() {
+  testWidgets('a mode switched off elsewhere is not switched on again', (
+    tester,
+  ) async {
+    final written = <AiSettings>[];
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: SingleChildScrollView(
+            child: AiProcessingSettings(
+              section: AiSettingsSection.screenshots,
+              read: () async => const AudioPolicy(),
+              write: (_) async {},
+              processNow: () async {},
+              readAi: () async => const AiSettings(
+                connections: connections,
+                screenshots: AiServerTask(connection: 'studio', mode: 'watch'),
+              ),
+              writeAi: (next) async => written.add(next),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Studio').first);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('ChatGPT').last);
+    await tester.pumpAndSettle();
+    if (find.text('Allow').evaluate().isNotEmpty) {
+      await tester.tap(find.text('Allow'));
+      await tester.pumpAndSettle();
+    }
+    expect(written.last.screenshots.connection, 'chatgpt');
+    // Null: the file keeps the mode it has.
+    expect(written.last.screenshots.mode, isNull);
+  });
+
   testWidgets('shows the three task blocks and each ordered connection', (
     tester,
   ) async {

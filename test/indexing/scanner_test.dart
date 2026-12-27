@@ -401,7 +401,7 @@ Text "#tylog.tag(\"ignored\")"
   test('scanner derives native Typst citations outside comments and strings', () {
     final note = scanNote(
       'notes/A.typ',
-      '#show: tylog.note.with(id: "a", title: "A")\nText @real // @comment\n"@string" and @second-key.',
+      '#show: tylog.note.with(id: "a", title: "A")\nText @real // @comment\n#text("@string") and "@second-key".',
     );
     expect(note.citations, ['real', 'second-key']);
   });

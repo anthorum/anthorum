@@ -33,6 +33,34 @@ void main() {
     expect(changed, source);
   });
 
+  testWidgets('the cursor finds its line after Enter was typed', (
+    tester,
+  ) async {
+    final key = GlobalKey<VirtualPlainEditorState>();
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: SizedBox(
+            height: 400,
+            child: VirtualPlainEditor(
+              key: key,
+              source: 'one\ntwo\nthree',
+              onChanged: (_) {},
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.enterText(find.byType(TextField).first, 'one\nnew\nmore');
+    // In "more", then in "three", the last line.
+    for (final (at, field, offset) in [(9, 0, 9), (20, 2, 3)]) {
+      key.currentState!.goTo(at);
+      await tester.pumpAndSettle();
+      final box = tester.widgetList<TextField>(find.byType(TextField));
+      expect(box.elementAt(field).controller!.selection.baseOffset, offset);
+    }
+  });
+
   testWidgets('typing without a pause is handed over every 2 seconds', (
     tester,
   ) async {

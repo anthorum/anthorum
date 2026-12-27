@@ -143,15 +143,20 @@ String assignImportOutputPath(
 ) {
   var candidate = relPath;
   var suffix = 2;
-  while (used.contains(candidate) || exists(candidate)) {
+  // [used] and [exists] hold names as [importPathKey] gives them.
+  while (used.contains(importPathKey(candidate)) ||
+      exists(importPathKey(candidate))) {
     final stem = relPath.endsWith('.typ')
         ? relPath.substring(0, relPath.length - 4)
         : relPath;
     candidate = '$stem (${suffix++})${relPath.endsWith('.typ') ? '.typ' : ''}';
   }
-  used.add(candidate);
+  used.add(importPathKey(candidate));
   return candidate;
 }
+
+/// Two paths with the same key are one file on a Mac or on Windows.
+String importPathKey(String path) => path.toLowerCase();
 
 String importedNoteBody(String typst) {
   final heading = RegExp(r'(^|\n)= [^\r\n]*(?:\r?\n|$)').firstMatch(typst);
@@ -436,6 +441,7 @@ Future<VaultImportReport> importVault({
     (item) => item.state == 'written' || item.state == 'skipped',
   );
   final report = VaultImportReport();
+  final existingKeys = existingPaths.map(importPathKey).toSet();
   final used = <String>{};
   final wikilinks = <String>{};
   final resolvedLinks = <String>{};
@@ -513,14 +519,14 @@ Future<VaultImportReport> importVault({
           checkpointedPaths[entry.path] ??
           (isJournal &&
                   existingPaths.contains(result.relPath) &&
-                  !used.contains(result.relPath)
+                  !used.contains(importPathKey(result.relPath))
               ? result.relPath
               : assignImportOutputPath(
                   result.relPath,
                   used,
-                  existingPaths.contains,
+                  existingKeys.contains,
                 ));
-      used.add(path);
+      used.add(importPathKey(path));
       final current = isJournal && existingPaths.contains(path)
           ? await opened.storage.readText(path)
           : null;

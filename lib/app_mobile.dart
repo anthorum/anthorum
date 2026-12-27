@@ -631,12 +631,20 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     return true;
   }
 
+  /// What was typed in the source goes to the page's editor.
+  void _leaveSource() {
+    if (mode == 'source' || mode == 'split') {
+      richController.loadSource(sourceController.text);
+    }
+  }
+
   void _enterView(String next) {
     final destination = primaryDestination;
     final left = _leaveSearch();
     if (left && destination != kSearchPlace) primaryDestination = destination;
     if (mode == next && !left) return;
     if (!left) _rememberView();
+    if (next != 'source' && next != 'split') _leaveSource();
     setState(() => mode = next);
   }
 
@@ -650,9 +658,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     }
     ++_destinationGeneration;
     ++_openGeneration;
-    if (mode == 'source' || mode == 'split') {
-      richController.loadSource(sourceController.text);
-    }
+    _leaveSource();
     if (mode == 'database') _closeDatabase();
     final previous = _backViews.removeLast();
     if (previous.mode == 'today') {
@@ -1072,11 +1078,13 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
             throw StateError('No line was added to today');
           }
           if (!mounted || !identical(vault, targetVault)) continue;
+          // On the new line, which is not the last where the day has Reading.
+          final page = richController.text;
+          final caret = richController.selection.end;
+          final at = caret < 0 ? page.length : caret;
           richController.value = TextEditingValue(
-            text: '${richController.text}$text',
-            selection: TextSelection.collapsed(
-              offset: richController.text.length + text.length,
-            ),
+            text: page.replaceRange(at, at, text),
+            selection: TextSelection.collapsed(offset: at + text.length),
           );
         }
         _keptShare = null;
@@ -2625,7 +2633,6 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   }
 
   ({String kind, String? partOfId})? _databaseTarget;
-  ({String field, String id, String? title})? _databaseLinksTo;
   DatabaseController? _databaseController;
   DatabaseViewStore? _databaseViews;
 
@@ -2754,10 +2761,11 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
       controller.showLinksTo(linksTo.field, linksTo.id, title: linksTo.title);
     }
     _databaseTarget = (kind: kind, partOfId: partOfId);
-    _databaseLinksTo = linksTo;
     _databaseController = controller;
     _databaseViews = views;
     primaryDestination = 2;
+    // Over another table [_enterView] changes nothing, and draws nothing.
+    if (mode == 'database') setState(() {});
     _enterView('database');
   }
 
@@ -2769,9 +2777,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   }
 
   void _showEditor() {
-    if (mode == 'source' || mode == 'split') {
-      richController.loadSource(sourceController.text);
-    }
+    _leaveSource();
     while (_backViews.isNotEmpty &&
         _backViews.last.knowledge == null &&
         _backViews.last.board == null &&
@@ -2793,6 +2799,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     if (!mounted) return;
     ++_destinationGeneration;
     _backViews.clear();
+    _leaveSource();
     setState(() {
       primaryDestination = 0;
       mode = 'normal';
@@ -2825,6 +2832,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     ++_destinationGeneration;
     ++_openGeneration;
     _backViews.clear();
+    _leaveSource();
     setState(() {
       primaryDestination = kLibraryPlace;
       // Keep the last kind unless a shortcut requests another one.
@@ -3386,9 +3394,8 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
       'database' when _databaseController != null => SafeArea(
         bottom: false,
         child: DatabaseScreen(
-          key: ValueKey(
-            'links-to:${_databaseLinksTo?.field}:${_databaseLinksTo?.id}',
-          ),
+          // Another table is a screen of its own: it takes over no view.
+          key: ObjectKey(_databaseViews),
           leading: BackButton(onPressed: _back),
           controller: _databaseController!,
           title: pluralLabelForKind(_databaseTarget!.kind) == kUnnamedKind

@@ -71,9 +71,14 @@ class _PickerPopover extends StatelessWidget {
                 ? bounds.width - kPickerPopoverWidth
                 : anchor.left)
             .clamp(0.0, double.infinity);
-    final above =
-        anchor.bottom + kPickerPopoverMaxHeight > bounds.height &&
-        anchor.top >= kPickerPopoverMaxHeight;
+    // Below, or above where it fits there or has more room: in a low window
+    // it is lower too, or its last row could not be reached.
+    final below = bounds.height - anchor.bottom;
+    final above = below < kPickerPopoverMaxHeight && anchor.top > below;
+    final room = (above ? anchor.top : below).clamp(
+      0.0,
+      kPickerPopoverMaxHeight,
+    );
     return CallbackShortcuts(
       bindings: {
         const SingleActivator(LogicalKeyboardKey.escape): () =>
@@ -96,9 +101,7 @@ class _PickerPopover extends StatelessWidget {
             bottom: above ? bounds.height - anchor.top : null,
             width: kPickerPopoverWidth,
             child: ConstrainedBox(
-              constraints: const BoxConstraints(
-                maxHeight: kPickerPopoverMaxHeight,
-              ),
+              constraints: BoxConstraints(maxHeight: room),
               child: Material(
                 key: const ValueKey('note-picker-popover'),
                 color: Theme.of(context).colorScheme.surfaceContainerHigh,

@@ -179,11 +179,14 @@ class VirtualPlainEditorState extends State<VirtualPlainEditor>
   /// the next letters land where they are seen.
   @override
   void goTo(int caret) {
-    final before = _readSource().substring(0, caret);
-    final controller = _controllers['\n'.allMatches(before).length];
-    controller.selection = TextSelection.collapsed(
-      offset: caret - before.lastIndexOf('\n') - 1,
-    );
+    // Not by counting line ends: a field holds more than one after Enter.
+    var line = 0, offset = caret;
+    while (line < _controllers.length - 1 &&
+        offset > _controllers[line].text.length) {
+      offset -= _controllers[line++].text.length + 1;
+    }
+    final controller = _controllers[line];
+    controller.selection = TextSelection.collapsed(offset: offset);
     // At once where the line is there already: the keyboard then stays open.
     final focus = _focus[controller];
     if (focus?.context != null) focus!.requestFocus();

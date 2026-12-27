@@ -53,7 +53,7 @@ class SettingsSheet extends StatefulWidget {
     this.onSemanticSearch,
     this.onTypstHelp,
     this.onCheckForUpdates,
-    this.autoUpdate = true,
+    this.autoUpdate,
     this.onAutoUpdateChanged,
     this.audioPolicyRead,
     this.audioPolicyWrite,
@@ -105,7 +105,7 @@ class SettingsSheet extends StatefulWidget {
   final String? screenshotsFolder;
   final Future<void> Function(String)? onScreenshotsFolderChanged;
   final Future<(String, String)?> Function()? readScreenshotsWanted;
-  final bool? sendScreenshots;
+  final bool? Function()? sendScreenshots;
   final Future<void> Function(bool)? onSendScreenshotsChanged;
   final Future<void> Function()? onProcessScreenshots;
   final Future<String> Function()? readScreenshotsStatus;
@@ -167,7 +167,8 @@ class SettingsSheet extends StatefulWidget {
   final VoidCallback? onCheckForUpdates;
 
   /// Android: whether Anthorum checks for a new release about once a day.
-  final bool autoUpdate;
+  /// Asked each time a page opens: the answer changes while Settings is open.
+  final bool Function()? autoUpdate;
 
   /// Turns the daily check on or off; null hides the switch.
   final ValueChanged<bool>? onAutoUpdateChanged;

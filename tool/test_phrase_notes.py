@@ -62,6 +62,30 @@ def test_sweep_queues_one_job_per_block_once_a_day(tmp_path):
     assert note.read_text(encoding="utf-8") == DAILY
 
 
+def test_a_pause_and_a_doubt_mark_are_not_said(tmp_path):
+    (tmp_path / "notes").mkdir()
+    (tmp_path / "notes/Audio one.typ").write_text(
+        "= Audio\n\n== Transcript\n\n- 00:00 Bom dia [ola]\n- 00:04 [—]\n- 00:12 (?) Até já\n\n== Comments\n", encoding="utf-8")
+    assert phrase_notes.transcript_rows(tmp_path, "one") == ["- 00:00 Bom dia [ola]", "- 00:12 Até já"]
+
+
+def test_a_tag_that_gets_audio_later_gets_its_clip(tmp_path):
+    vault, note = make_vault(tmp_path)
+    note.write_text(DAILY.replace("pt-audio", "pt"), encoding="utf-8")
+    os.utime(note, (NOW.timestamp() - 3600,) * 2)
+    assert phrase_notes.sweep(vault, NOW, {}) == 1
+    path = next((vault / "_system/jobs/phrases").glob("*.json"))
+    job = json.loads(path.read_text(encoding="utf-8"))
+    assert job["audio"] is False
+    path.write_text(json.dumps({**job, "status": "done", "portuguese": ["Fui ao médico"],
+                                "phrase_note": "projects/my-portuguese/x.typ"}), encoding="utf-8")
+    note.write_text(DAILY, encoding="utf-8")
+    os.utime(note, (NOW.timestamp() - 3600,) * 2)
+    assert phrase_notes.sweep(vault, NOW, {}) == 1
+    assert jobs(vault, "phrase-audio")[0]["lines"] == ["Fui ao médico"]
+    assert phrase_notes.sweep(vault, NOW, {}) == 0
+
+
 def test_sweep_skips_a_note_still_being_typed(tmp_path):
     vault, _ = make_vault(tmp_path, age=60)
     assert phrase_notes.sweep(vault, NOW, {}) == 0

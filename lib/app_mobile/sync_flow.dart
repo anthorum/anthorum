@@ -92,6 +92,7 @@ class SyncFlow extends HomeFlow<SyncHost> {
       final opened = vault;
       final registry = vaultRegistry;
       if (opened == null || registry == null) return false;
+      final active = registry.activeId;
       try {
         final local = await inspectLocalSync(opened);
         cfg = saved = await withEarlierVault(saved);
@@ -104,8 +105,18 @@ class SyncFlow extends HomeFlow<SyncHost> {
           );
           continue;
         }
+        // Another vault may be open by now: this is not its server.
+        bool moved() {
+          if (identical(vault, opened) && registry.activeId == active) {
+            return false;
+          }
+          showSnack(context, 'Not connected: another vault was opened.');
+          return true;
+        }
+
+        if (moved()) return false;
         final mode = await _confirmInitialSync(local, remote);
-        if (mode == null || !context.mounted) return false;
+        if (mode == null || !context.mounted || moved()) return false;
         await registry.setCloud(registry.active, saved);
         if (!context.mounted) return false;
         // The first sync is long; ask for notifications so it shows.
