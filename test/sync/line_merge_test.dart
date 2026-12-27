@@ -156,6 +156,14 @@ void main() {
       );
     });
 
+    test('two devices that each remove another copy of a line are asked', () {
+      const b2 = '$head= Two\n= One\n= Three\n= Two\n';
+      const local = '$head= One\n= Three\n= Two\n';
+      const remote = '$head= Two\n= One\n= Three\n';
+      expect(merge(local, remote, base: b2), isNull);
+      expect(merge(remote, local, base: b2), isNull);
+    });
+
     test('what both sides have, or one side added, is in every merge', () {
       var merges = 0;
       for (var seed = 0; seed < 20000; seed++) {

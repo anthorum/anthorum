@@ -145,6 +145,13 @@ Uint8List? mergeAddedLines({
     }
   }
   if (!flush()) return null;
+  // The base had a line twice, and each side removed another one of the two:
+  // both still have the line, so its end is theirs to decide.
+  final there = merged.toSet();
+  final inRemote = b.toSet();
+  if (a.any((line) => !there.contains(line) && inRemote.contains(line))) {
+    return null;
+  }
   final text = merged.join(newline) + (trailing ? newline : '');
   return utf8.encode(text);
 }
