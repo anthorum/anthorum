@@ -18,6 +18,7 @@ import 'package:anthorum_ui/date_format.dart';
 import 'anthorum_assets.dart';
 import 'package:anthorum_ui/diagnostics/app_log.dart';
 import 'marking_storage.dart';
+import 'write_turns.dart';
 import 'package:anthorum_ui/vault_storage.dart' show deviceLocalStorage;
 
 export 'package:anthorum_core/daily_note.dart';
@@ -237,15 +238,17 @@ class Vault {
               NoteMetadataDraft(id: noteId, title: title.trim(), kind: kind),
             );
       await storage.createDirectory(path.substring(0, path.lastIndexOf('/')));
-      await storage.writeText(
-        path,
-        withAnthorumImport(
+      await createInTurn(storage, path, () async {
+        await storage.writeText(
           path,
-          metadata == null ? source : replaceNoteHeader(source, metadata),
-        ),
-      );
-      _staleNotes.add(path);
-      _notePendingWrite(path);
+          withAnthorumImport(
+            path,
+            metadata == null ? source : replaceNoteHeader(source, metadata),
+          ),
+        );
+        _staleNotes.add(path);
+        _notePendingWrite(path);
+      });
     }
     return path;
   }

@@ -210,27 +210,6 @@ int? _commentEnd(String source, int start) {
   return null;
 }
 
-/// The characters Typst takes into a bare address. A `#` that starts a call
-/// is a mark right after the address.
-final _urlPattern = RegExp(
-  r"https?://(?:[0-9A-Za-z!%&*+,\-./:;=?@_~'()]|#(?![A-Za-z][\w.-]*[\[(]))+",
-);
-
-/// Where the bare web address that starts at [i] ends, or null.
-int? _urlEnd(String source, int i) {
-  if (source.codeUnitAt(i) != 104) return null;
-  final match = _urlPattern.matchAsPrefix(source, i);
-  if (match == null) return null;
-  var open = 0;
-  for (var at = i; at < match.end; at++) {
-    final code = source.codeUnitAt(at);
-    if (code == 40) open++;
-    // The bracket around the address is not part of it.
-    if (code == 41 && --open < 0) return at;
-  }
-  return match.end;
-}
-
 final _wordCharacter = RegExp(
   r'(?![\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Hangul}])'
   r'[\p{Alphabetic}\p{N}]',
@@ -297,7 +276,7 @@ List<AnthorumInline>? _parseInline(
       continue;
     }
     // Nothing in a web address is markup.
-    if (_urlEnd(source, i) case final end?) {
+    if (urlEnd(source, i) case final end?) {
       plain.write(source.substring(i, end));
       i = end;
       continue;
@@ -680,7 +659,7 @@ String? _refNoteKind(String source, String? Function(String id)? resolveKind) {
 
 int _unescapedIndexOf(String source, String value, int start) {
   for (var i = start; i < source.length; i++) {
-    if (_urlEnd(source, i) case final end?) {
+    if (urlEnd(source, i) case final end?) {
       // `*https://example.org*`: the last mark is the end of the bold.
       i = end - 1;
       if (source[i] == value) return i;

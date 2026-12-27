@@ -1,5 +1,7 @@
 import json
 import os
+import time
+from pathlib import Path
 
 import pytest
 
@@ -243,6 +245,36 @@ def test_a_run_reads_the_daily_pages_for_markers_only_when_it_asks(tmp_path, mon
     for _ in range(3):
         enrich.run_once(vault, chat=chat, state_path=tmp_path / "s.json")
     assert reads == [1]
+
+
+def test_a_page_that_did_not_change_is_not_read_again(tmp_path, monkeypatch):
+    vault, _ = vault_with(tmp_path)
+    old = time.time() - 9999
+    pages = [vault / "notes/Audio 1.typ", vault / "notes/Audio plans.typ"]
+    for page, kind in zip(pages, ("audio", "note")):
+        page.parent.mkdir(exist_ok=True)
+        page.write_text(f'#show: tylog.note.with(id: "{kind}", kind: "{kind}")\n\nMet Bob\n')
+        os.utime(page, (old, old))
+    asked, reads, real = [], [], enrich.vault_files.read_text
+
+    def chat(messages):
+        asked.append(messages)
+        return '{"mentions": []}', "m", "c"
+
+    def run():
+        reads.clear()
+        enrich.run_once(vault, chat=chat, state_path=tmp_path / "s.json")
+        return [Path(path).name for path in reads if Path(path) in pages]
+
+    monkeypatch.setattr(enrich.vault_files, "read_text", lambda path: reads.append(path) or real(path))
+    run()
+    first = len(asked)
+    assert run() == []
+    assert len(asked) == first
+    pages[0].write_text(pages[0].read_text() + "Met Ann\n")
+    os.utime(pages[0], (old + 5, old + 5))
+    assert set(run()) == {"Audio 1.typ"}
+    assert len(asked) == first + 1
 
 
 def test_an_unreadable_page_does_not_stop_the_run(tmp_path):

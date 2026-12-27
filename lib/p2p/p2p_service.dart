@@ -13,13 +13,13 @@ import 'package:anthorum_ui/diagnostics/app_log.dart';
 import 'package:anthorum_ui/http_limits.dart';
 import '../live/live_link.dart';
 import '../nextcloud_sync.dart';
-import 'package:anthorum_ui/secure_storage.dart';
 import '../vault.dart';
 import 'package:anthorum_ui/vault_storage.dart';
 import 'live_share.dart';
 import 'p2p_node.dart';
 import 'pairing_code.dart';
 import 'partial_files.dart';
+import 'pair_secrets.dart';
 import 'peer_entry.dart';
 import 'serial_runner.dart';
 import 'sync_files.dart';
@@ -96,7 +96,7 @@ class P2pService extends ChangeNotifier implements P2pVaultHost {
   final Future<LivePackage?> Function(String shareId)? sharePackage;
 
   /// A paired device offered this one another vault (SO.2).
-  final void Function(String from, VaultOffer offer)? onOffer;
+  final FutureOr<void> Function(String from, VaultOffer offer)? onOffer;
 
   /// The first big file with a paired device is on its way, or the last one
   /// is no longer.
@@ -106,8 +106,6 @@ class P2pService extends ChangeNotifier implements P2pVaultHost {
   final void Function(String peerId, String name)? onUnpaired;
 
   List<PeerEntry> _recipients() => recipients?.call() ?? const [];
-
-  static const _secure = SafeSecureStorage();
 
   VaultDavServer? _server;
   String? _nodeId;
@@ -186,11 +184,11 @@ class P2pService extends ChangeNotifier implements P2pVaultHost {
     for (final peer in peers()) {
       _syncedBefore[peer.nodeId] ??= peer.lastSyncAt;
       _secrets[peer.nodeId] =
-          await _secure.read(key: _secretKey(peer.nodeId)) ?? '';
+          await PairSecrets.read(_secretKey(peer.nodeId)) ?? '';
     }
     for (final recipient in _recipients()) {
       _shareSecrets[recipient.nodeId] =
-          await _secure.read(key: _shareSecretKey(recipient.nodeId)) ?? '';
+          await PairSecrets.read(_shareSecretKey(recipient.nodeId)) ?? '';
     }
     final server = VaultDavServer(
       storage: vault.storage,
@@ -256,9 +254,9 @@ class P2pService extends ChangeNotifier implements P2pVaultHost {
         _peerConflicts[from] = count;
         notifyListeners();
       },
-      onOffer: (from, json) {
+      onOffer: (from, json) async {
         final offer = VaultOffer.fromJson(json);
-        if (offer != null) onOffer?.call(from, offer);
+        if (offer != null) await onOffer?.call(from, offer);
       },
       onUnpair: (from) {
         final peer = peers().where((p) => p.nodeId == from).firstOrNull;
@@ -440,7 +438,7 @@ class P2pService extends ChangeNotifier implements P2pVaultHost {
   ) async {
     final save = saveRecipients;
     if (save == null) return;
-    await _secure.write(key: _shareSecretKey(id), value: secret);
+    await PairSecrets.write(_shareSecretKey(id), secret);
     _shareSecrets[id] = secret;
     final existing = _recipients().where((r) => r.nodeId == id).firstOrNull;
     final entry = existing == null
@@ -484,7 +482,7 @@ class P2pService extends ChangeNotifier implements P2pVaultHost {
     }
     await save(kept);
     if (!kept.any((recipient) => recipient.nodeId == id)) {
-      await _secure.delete(key: _shareSecretKey(id));
+      await PairSecrets.delete(_shareSecretKey(id));
       _shareSecrets.remove(id);
     }
     if (running) node.refreshAllowed();
@@ -496,10 +494,7 @@ class P2pService extends ChangeNotifier implements P2pVaultHost {
   Future<PeerEntry> joinShare(String code) async {
     final node = PairingCode.parse(code).node;
     final peer = await native.p2pPair(node);
-    await _secure.write(
-      key: _shareSecretKey(peer.nodeId),
-      value: _secretFor(node),
-    );
+    await PairSecrets.write(_shareSecretKey(peer.nodeId), _secretFor(node));
     return PeerEntry(
       nodeId: peer.nodeId,
       name: peer.name,
@@ -514,7 +509,7 @@ class P2pService extends ChangeNotifier implements P2pVaultHost {
     if (id == null) {
       return const LiveShareFetch(LiveShareStatus.unavailable, error: p2pOff);
     }
-    final secret = await _secure.read(key: _shareSecretKey(source.nodeId));
+    final secret = await PairSecrets.read(_shareSecretKey(source.nodeId));
     if (secret == null || secret.isEmpty) {
       return const LiveShareFetch(
         LiveShareStatus.unavailable,
@@ -541,7 +536,7 @@ class P2pService extends ChangeNotifier implements P2pVaultHost {
   ) async {
     final id = _nodeId;
     if (id == null) return null;
-    final secret = await _secure.read(key: _shareSecretKey(source.nodeId));
+    final secret = await PairSecrets.read(_shareSecretKey(source.nodeId));
     if (secret == null || secret.isEmpty) return null;
     final port = await node.openPort(source.nodeId);
     return ('http://127.0.0.1:$port', id, secret);
@@ -588,7 +583,7 @@ class P2pService extends ChangeNotifier implements P2pVaultHost {
     await PartialFiles.removeAllOf(id);
     _exchanged.remove(id);
     _peerConflicts.remove(id);
-    await _secure.write(key: _secretKey(id), value: secret);
+    await PairSecrets.write(_secretKey(id), secret);
     _secrets[id] = secret;
     final entry = PeerEntry(
       nodeId: id,
@@ -610,7 +605,7 @@ class P2pService extends ChangeNotifier implements P2pVaultHost {
   Future<void> refreshPeers() async {
     for (final peer in peers()) {
       _secrets[peer.nodeId] =
-          await _secure.read(key: _secretKey(peer.nodeId)) ?? '';
+          await PairSecrets.read(_secretKey(peer.nodeId)) ?? '';
     }
     if (running) node.refreshAllowed();
     notifyListeners();
@@ -622,20 +617,20 @@ class P2pService extends ChangeNotifier implements P2pVaultHost {
     String vaultId,
     String peerId,
     String secret,
-  ) => _secure.write(key: 'p2p-dav-$vaultId-$peerId', value: secret);
+  ) => PairSecrets.write('p2p-dav-$vaultId-$peerId', secret);
 
   static Future<void> forgetSecret(String vaultId, String peerId) =>
-      _secure.delete(key: 'p2p-dav-$vaultId-$peerId');
+      PairSecrets.delete('p2p-dav-$vaultId-$peerId');
 
   /// Keeps an offer's secret until the offer is answered.
   static Future<void> holdOfferSecret(PendingVaultOffer offer, String secret) =>
-      _secure.write(key: offer.secretKey, value: secret);
+      PairSecrets.write(offer.secretKey, secret);
 
   static Future<String?> offerSecret(PendingVaultOffer offer) =>
-      _secure.read(key: offer.secretKey);
+      PairSecrets.read(offer.secretKey);
 
   static Future<void> forgetOfferSecret(PendingVaultOffer offer) =>
-      _secure.delete(key: offer.secretKey);
+      PairSecrets.delete(offer.secretKey);
 
   /// A fresh random pair secret.
   static String newSecret() {
@@ -725,7 +720,7 @@ class P2pService extends ChangeNotifier implements P2pVaultHost {
       for (final peer in peers())
         if (peer.nodeId != id) peer,
     ]);
-    await _secure.delete(key: _secretKey(id));
+    await PairSecrets.delete(_secretKey(id));
     _secrets.remove(id);
     _peerConflicts.remove(id);
     _exchanged.remove(id);

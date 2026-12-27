@@ -22,12 +22,15 @@ void main() {
       final decisions = BotVaultDecisions(root);
       await decisions.record(item, 'accepted');
       await decisions.record(item, 'accepted');
-      await decisions.record(item, 'dismissed');
+      // The bot follows the first answer, so another one is refused.
+      await expectLater(
+        decisions.record(item, 'dismissed'),
+        throwsA(isA<BotItemAnswered>()),
+      );
       final lines = await File(
         '${root.path}/outbox/decisions.jsonl',
       ).readAsLines();
-      expect(lines, hasLength(2));
-      final row = jsonDecode(lines.first) as Map<String, dynamic>;
+      final row = jsonDecode(lines.single) as Map<String, dynamic>;
       expect(row['schema'], 1);
       expect(row['item_id'], item);
       expect(row['action'], 'accepted');
@@ -35,6 +38,23 @@ void main() {
       expect(DateTime.parse(row['at'] as String).isUtc, isTrue);
     },
   );
+
+  test('an answer given elsewhere is known to every list', () async {
+    final read = <Set<String>?>[];
+    late final BotAnswers answers;
+    answers = BotAnswers(() => read.add(answers.of(root.path, 1)));
+    expect(answers.of(root.path, 1), isNull, reason: 'not read yet');
+    await pumpEventQueue(times: 200);
+    expect(read, [isEmpty]);
+    await BotVaultDecisions(root).record(item, 'accepted');
+    answers.of(root.path, 1);
+    await Future<void>.delayed(const Duration(milliseconds: 200));
+    expect(read.last, {item});
+    // After a restart.
+    final again = BotAnswers(() {})..of(root.path, 1);
+    await Future<void>.delayed(const Duration(milliseconds: 200));
+    expect(again.of(root.path, 1), {item});
+  });
 
   test('writes accepted and rejected contract-v1 events', () async {
     await File('${root.path}/items/item-456.typ').writeAsString('draft');

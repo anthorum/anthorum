@@ -6,6 +6,7 @@ import 'dart:async';
 import 'dart:convert';
 
 import 'package:anthorum_core/anthorum_core.dart';
+import 'package:anthorum_core/write_turns.dart';
 import 'package:crypto/crypto.dart';
 
 import 'package:anthorum_ui/diagnostics/app_log.dart';
@@ -169,8 +170,18 @@ Future<Board> createFamilyTreeBoard(
       'familyPlaces': _familyPlaces(drawn),
     },
   });
-  await writeBoard(storage, board);
-  return board;
+  final wrote = await inWriteTurn(storage, boardPath(id), () async {
+    // A sync can have brought this tree meanwhile, or a rearranged one.
+    final now = await _readTree(storage, id);
+    if (untouched == null
+        ? await storage.exists(boardPath(id))
+        : jsonEncode(now?.toJson()) != jsonEncode(untouched.toJson())) {
+      return false;
+    }
+    await writeBoard(storage, board);
+    return true;
+  });
+  return wrote ? board : createFamilyTreeBoard(storage, notes, person);
 }
 
 /// The tree More > Family tree opens, so it is two taps from anywhere

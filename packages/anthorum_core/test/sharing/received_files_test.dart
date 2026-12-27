@@ -248,6 +248,36 @@ void main() {
     expect({for (final m in next) m.id: m.resolved}, {'m1': true, 'm2': false});
   });
 
+  test(
+    'settled marks stay settled when their file gets another name',
+    () async {
+      final vault = LocalVaultStorage(await _dir('review-renamed-'));
+      final note = _note('a(1)', 'x');
+      final first = await installReview(
+        vault,
+        _review({'a-1': note}),
+        ownerId: 'owner1',
+      );
+      await vault.writeText(
+        first.written.single,
+        setAnnotationResolved(note, 'a-1', true),
+      );
+      // The reviewer's app writes the mark to the new name, the old file stays.
+      final next = await installReview(
+        vault,
+        _review({
+          'a-1': note,
+          'a-1-0123456789': note,
+        }, builtAt: '2026-12-17T00:00:00.000Z'),
+        ownerId: 'owner1',
+      );
+      for (final path in next.written) {
+        final mark = parseAnnotations(await vault.readText(path)).single;
+        expect(mark.resolved, isTrue, reason: path);
+      }
+    },
+  );
+
   test('files sent at the same moment stay under the limit', () async {
     final vault = LocalVaultStorage(await _dir('drops-'));
     var refused = 0;

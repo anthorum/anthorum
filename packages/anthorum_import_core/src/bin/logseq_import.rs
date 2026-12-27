@@ -117,9 +117,10 @@ fn run(mut arguments: Vec<OsString>, out: &mut dyn Write) -> Result<(), Box<dyn 
             report.skipped_empty += 1;
             continue;
         };
-        // Earlier versions wrote the day without its graph.
+        // Earlier versions wrote the day without its graph, and the graph's
+        // folder can have another name since.
         if is_journal
-            && already.contains(&import_key(&source_rel))
+            && has_day(&already, &import_key(&source_rel))
             && is_in(&target_root.join(&note.rel_path), note_body(&note.typst))
         {
             report.unchanged += 1;
@@ -236,19 +237,24 @@ fn temporary_file(target: &Path, bytes: &[u8]) -> io::Result<PathBuf> {
     Ok(path)
 }
 
-/// Whether the page at `path` holds at least half the lines of `body`: the
-/// rest may have been edited since the import.
+/// Whether the day at `source` was imported from any graph.
+fn has_day(already: &HashSet<String>, source: &str) -> bool {
+    already.iter().any(|key| {
+        key.strip_suffix(source)
+            .is_some_and(|graph| graph.is_empty() || graph.ends_with('/'))
+    })
+}
+
+/// Whether the page at `path` holds every line of `body`. When one is missing
+/// the day may be another graph's: a day twice is better than one left out.
 fn is_in(path: &Path, body: &str) -> bool {
     let Ok(page) = fs::read_to_string(path) else {
         return false;
     };
     let page: HashSet<_> = page.lines().map(str::trim).collect();
-    let lines: Vec<_> = body
-        .lines()
+    body.lines()
         .map(str::trim)
-        .filter(|line| !line.is_empty())
-        .collect();
-    lines.iter().filter(|line| page.contains(*line)).count() * 2 >= lines.len()
+        .all(|line| line.is_empty() || page.contains(line))
 }
 
 /// Writes a new file in one step and fails if `target` exists.
@@ -986,6 +992,16 @@ mod tests {
         let again = folder.read(DAY);
         assert_eq!(again.matches("first").count(), 1, "{again}");
         assert_eq!(again.matches("second").count(), 1, "{again}");
+
+        // The graph's folder has another name now.
+        fs::rename(folder.0.join("graph-a"), folder.0.join("old-a")).unwrap();
+        import("old-a", &mut out);
+        assert_eq!(folder.read(DAY), again);
+
+        // Half of the third graph's day is on the page already.
+        folder.write("graph-c/journals/2024_05_01.md", "- first\n- third");
+        import("graph-c", &mut out);
+        assert!(folder.read(DAY).contains("third"));
     }
 
     #[test]

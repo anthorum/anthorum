@@ -43,7 +43,7 @@ def key(url):
 def call(url, payload, timeout=900, secret=None):
     """One request to an OpenAI-compatible server; `secret` replaces the key this computer has for Studio."""
     data = json.dumps(payload).encode() if payload else None
-    secret = key(url) if secret is None else secret
+    secret = app_paths.key_to_send(url, key(url) if secret is None else secret)
     req = urllib.request.Request(url, data=data, headers={
         "Content-Type": "application/json", **({"Authorization": f"Bearer {secret}"} if secret else {})})
     with urllib.request.urlopen(req, timeout=timeout) as r:

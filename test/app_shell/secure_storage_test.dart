@@ -31,7 +31,8 @@ void main() {
       throwsA(isA<SecretNotKept>()),
     );
     await storage.delete(key: 'p2p-node-key');
-    expect(calls, ['read', 'write', 'delete']);
+    // The second read: whether another place kept it.
+    expect(calls, ['read', 'write', 'read', 'delete']);
   });
 
   test('a working keyring is passed through', () async {
@@ -119,6 +120,22 @@ void main() {
         throwsA(isA<SecretNotKept>()),
       );
       expect(await storage.read(key: 'nextcloud-password-v1'), isNull);
+    });
+
+    test('an older password that can not be removed is told', () async {
+      refuseKeychain([]);
+      const storage = SafeSecureStorage();
+      await storage.write(key: 'nextcloud-password-v1', value: 'old');
+      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+          .setMockMethodCallHandler(channel, (call) async => null);
+      // The keychain works again, the file with the older value is stuck: a
+      // folder stands where it should go.
+      File('${dir.path}/secrets.json').deleteSync();
+      Directory('${dir.path}/secrets.json/x').createSync(recursive: true);
+      await expectLater(
+        storage.write(key: 'nextcloud-password-v1', value: 'new'),
+        throwsA(isA<SecretNotKept>()),
+      );
     });
 
     test('a keychain that works again takes the entry over', () async {

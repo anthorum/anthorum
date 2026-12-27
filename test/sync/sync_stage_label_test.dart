@@ -55,4 +55,28 @@ void main() {
       ),
     );
   });
+
+  test('a file that changed or arrived damaged is not the server\'s fault', () {
+    expect(
+      friendlySyncError(
+        const HttpException('Local file changed before upload: notes/a.typ'),
+      ),
+      'A file changed while it was being sent. The next sync sends it.',
+    );
+    for (final said in [
+      'GET notes/a.typ checksum mismatch',
+      'PUT notes/a.typ checksum mismatch',
+      'GET notes/a.typ truncated body',
+      'GET archive truncated body',
+      'Archive notes/a.typ size mismatch',
+      'Chunked upload checksum mismatch',
+    ]) {
+      expect(
+        friendlySyncError(HttpException(said)),
+        'A file did not arrive whole and was not used. The next sync tries '
+        'again.',
+        reason: said,
+      );
+    }
+  });
 }

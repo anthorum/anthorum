@@ -27,6 +27,7 @@ import 'battery_mode.dart';
 import 'widgets/page_error.dart';
 import 'widgets/primary_nav.dart';
 import 'package:anthorum_ui/ds/page_header.dart';
+import 'package:anthorum_ui/ds/guarded.dart';
 import 'review_queue.dart';
 import 'group_spaces.dart';
 
@@ -98,6 +99,7 @@ import 'favorites.dart';
 import 'markdown_article_import.dart';
 import 'screenshots_host.dart';
 import 'widgets/screenshot_asks.dart';
+import 'bot_vault/decisions.dart' show BotAnswers;
 import 'incoming_day.dart';
 import 'widgets/screenshot_strip.dart';
 import 'mobile_share_intake.dart';
@@ -441,7 +443,9 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     return csvChipLabel(path.split('/').last, rows);
   }
 
-  final Set<String> _botDecidedItems = {};
+  late final _botAnswers = BotAnswers(() {
+    if (mounted) setState(() {});
+  });
   final sourceController = TextEditingController();
   final sourceEditorKey = GlobalKey<EditorState>();
   var _plainEditorKey = GlobalKey<VirtualPlainEditorState>();

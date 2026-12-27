@@ -1641,6 +1641,9 @@ def test_connection_key_precedence(tmp_path, monkeypatch, global_key, connection
     assert client.connection_credentials(connection) == (connection["url"], expected)
     assert client.connection_credentials({"id": "unknown", "url": "url"}) == (
         "url", global_key or None)
+    # Whatever the source, no key crosses the internet readable by everyone.
+    assert client.connection_credentials({"id": "my-server", "url": "http://ai.example.org/v1"}) == (
+        "http://ai.example.org/v1", None)
 
 
 @pytest.mark.parametrize("contents", [None, "broken JSON", "[]", "null",

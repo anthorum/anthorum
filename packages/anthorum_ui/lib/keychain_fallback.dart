@@ -166,12 +166,11 @@ abstract final class KeychainFallback {
     });
   }
 
-  static Future<void> forget(String key) async {
-    final file = _file;
-    if (file == null) return;
+  /// False when an older value is still in the file.
+  static Future<bool> forget(String key) async {
     // Cheap when the file never held it: no write.
-    if (await read(key) == null) return;
-    await put(key, null);
+    if (await read(key) == null) return true;
+    return put(key, null);
   }
 
   static Future<void> _write(File file, Map<String, String> values) =>

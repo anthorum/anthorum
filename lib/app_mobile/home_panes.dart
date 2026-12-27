@@ -92,7 +92,8 @@ extension _HomePanes on _HomeScreenState {
     onShelfPrefsChanged: _keepShelfPrefs,
     audioShelf: _audio.audioShelf,
     onCreateNote: (kind) => unawaited(_newPage(kind: kind)),
-    onCreateEntity: () => unawaited(_magic.createEntity()),
+    onCreateEntity: () =>
+        unawaited(guarded(context, 'make the page', _magic.createEntity)),
     onCreateDocument: workspace.shows(Surface.createDocument)
         ? () => unawaited(_documents.newDocument())
         : null,
@@ -1388,16 +1389,20 @@ extension _HomePanes on _HomeScreenState {
       external.addAll(githubConflictNotes(workspace.githubConflicts));
       external.addAll(_lives.taskIncoming(index?.tasks ?? const [], day));
     }
-    final botMountIds = workspace.mounts
-        .where((mount) => mount.source.extra['botVault'] == true)
-        .map((mount) => mount.id)
-        .toSet();
-    external.addAll(
-      botIncomingOnDay(
-        index,
-        botMountIds,
-      ).where((note) => !_botDecidedItems.contains(note.id)),
-    );
+    for (final mount in workspace.mounts) {
+      if (mount.source.extra['botVault'] != true) continue;
+      // Not asked before the answers given on the bot's page are known.
+      final answered = switch (mount.source.path) {
+        final root? => _botAnswers.of(root, workspace.indexRevision),
+        null => null,
+      };
+      if (answered == null) continue;
+      external.addAll(
+        botIncomingOnDay(index, {
+          mount.id,
+        }).where((note) => !answered.contains(botItemId(note))),
+      );
+    }
     incomingTotal =
         incomingOnDay(index, day).length +
         external.length +

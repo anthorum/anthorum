@@ -1535,6 +1535,21 @@ void main() {
       expect(await loadSyncConflicts(controller.vault!), hasLength(1));
     });
 
+    test('a save keeps the outside text also when the conflicts are read '
+        'meanwhile', () async {
+      controller.edit('Typed here');
+      expect(await controller.save(syncAfter: false), isTrue);
+      await storage.writeText(path, 'Outside');
+      controller.edit('Typed here, more');
+      storage.beforeWrite = (written) async {
+        if (written == path) await loadSyncConflicts(controller.vault!);
+      };
+      expect(await controller.save(syncAfter: false), isTrue);
+      expect(await storage.readText(path), contains('Typed here, more'));
+      final kept = (await loadSyncConflicts(controller.vault!)).single;
+      expect(await storage.readText(kept.remoteSnapshot!), 'Outside');
+    });
+
     test('the outside text is kept before the page replaces it', () async {
       await storage.writeText(path, 'Outside');
       controller.edit('Typed here');

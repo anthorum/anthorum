@@ -264,7 +264,7 @@ def connection_credentials(connection=None):
         key = os.environ.get(env_name)
         if not key:
             key = app_paths.server_key(files._read_json(KEYS_PATH), provider_id, base)
-    return base, key or provider.get("apiKey")
+    return base, app_paths.key_to_send(base or "", key or provider.get("apiKey"))
 
 
 def probe_connection(base, key):

@@ -16,6 +16,7 @@ import 'scanner.dart' show locateTypstCalls, taskField;
 import 'short_commands.dart' show parseShortCommands;
 import 'settings_file.dart';
 import 'storage.dart';
+import 'write_turns.dart';
 
 /// A data-only content pack (`*.anthorumpack`, a zip): `manifest.json`, notes
 /// under `notes/`, files under `assets/`, and optionally `ontology.json`, the
@@ -599,6 +600,37 @@ Future<Set<String>> _requiredBuiltins(
   }
 }
 
+/// [source] with the due dates of its open tasks [days] later.
+String _shiftDues(String source, int days) {
+  var next = source;
+  for (final call in locateTypstCalls(
+    source,
+    names: const {'tylog.task'},
+  ).reversed) {
+    final status = taskField(call.source, 'status');
+    if (status == 'done' || status == 'cancelled') continue;
+    final due = taskField(call.source, 'due');
+    if (due == null || !RegExp(r'^\d{4}-\d{2}-\d{2}$').hasMatch(due)) {
+      continue;
+    }
+    final date = DateTime.tryParse(due);
+    if (date == null || _iso(date) != due) continue;
+    final shifted = _iso(DateTime.utc(date.year, date.month, date.day + days));
+    // Probe candidates through the scanner to avoid strings/comments/nested fields.
+    for (final match in RegExp('"$due"').allMatches(call.source)) {
+      final probe = call.source.replaceRange(match.start, match.end, '"_due_"');
+      if (taskField(probe, 'due') != '_due_') continue;
+      next = next.replaceRange(
+        call.start + match.start,
+        call.start + match.end,
+        '"$shifted"',
+      );
+      break;
+    }
+  }
+  return next;
+}
+
 /// Shifts open-task due dates in owned notes, including user-edited notes.
 /// Only date literals change; an unedited note's new bytes become its recorded
 /// version, an edited note stays marked edited.
@@ -621,7 +653,11 @@ Future<ModuleInstallResult> rescheduleModule(
       for (final MapEntry(key: path, value: texts) in notes.entries)
         if (texts is Map) path as String: texts.cast<String, String>(),
   };
-  final plan = <String, ({String text, String after, bool pristine})>{};
+  final plan =
+      <
+        String,
+        ({String source, String text, int days, String after, bool pristine})
+      >{};
   // The notes are written in this order: one changed by hand after a stop
   // stands where the next one that is known stands.
   var later = oldStart;
@@ -641,43 +677,14 @@ Future<ModuleInstallResult> rescheduleModule(
       newStart.month,
       newStart.day,
     ).difference(DateTime.utc(from.year, from.month, from.day)).inDays;
-    var next = source;
-    for (final call in locateTypstCalls(
-      source,
-      names: const {'tylog.task'},
-    ).reversed) {
-      final status = taskField(call.source, 'status');
-      if (status == 'done' || status == 'cancelled') continue;
-      final due = taskField(call.source, 'due');
-      if (due == null || !RegExp(r'^\d{4}-\d{2}-\d{2}$').hasMatch(due)) {
-        continue;
-      }
-      final date = DateTime.tryParse(due);
-      if (date == null || _iso(date) != due) continue;
-      final shifted = _iso(
-        DateTime.utc(date.year, date.month, date.day + days),
-      );
-      // Probe candidates through the scanner to avoid strings/comments/nested fields.
-      for (final match in RegExp('"$due"').allMatches(call.source)) {
-        final probe = call.source.replaceRange(
-          match.start,
-          match.end,
-          '"_due_"',
-        );
-        if (taskField(probe, 'due') != '_due_') continue;
-        next = next.replaceRange(
-          call.start + match.start,
-          call.start + match.end,
-          '"$shifted"',
-        );
-        break;
-      }
-    }
+    final next = _shiftDues(source, days);
     final after = next == source
         ? before
         : sha256.convert(utf8.encode(next)).toString();
     plan[path] = (
+      source: source,
       text: next,
+      days: days,
       after: after,
       // A user-edited note stays "edited" in the record, so uninstall keeps it.
       pristine:
@@ -698,11 +705,25 @@ Future<ModuleInstallResult> rescheduleModule(
     record['moving'] = moving;
     await storage.writeText(recordPath, jsonEncode(record));
   }
+  final changed = <String>{};
   for (final path in written) {
-    await storage.writeText(path, plan[path]!.text);
+    final note = plan[path]!;
+    // The other notes took their time: a sync or an open page can have changed
+    // this one since it was read.
+    await inWriteTurn(storage, path, () async {
+      final now = await storage.exists(path)
+          ? await storage.readText(path)
+          : null;
+      if (now != note.source) changed.add(path);
+      if (now == null) return;
+      await storage.writeText(
+        path,
+        now == note.source ? note.text : _shiftDues(now, note.days),
+      );
+    });
   }
   for (final MapEntry(key: path, value: note) in plan.entries) {
-    if (note.pristine) owned[path] = note.after;
+    if (note.pristine && !changed.contains(path)) owned[path] = note.after;
   }
   record
     ..remove('moving')

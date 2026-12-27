@@ -27,8 +27,18 @@ their history is in the commit log and the GitHub release notes.
 
 ### Fixed
 
+- Undo of a repair changes a page only when it is sure of the place: never a part of a longer word or a line that only looks like the repaired one; and one of two repairs on a line can be undone alone whatever the other link points to.
+- A page can have a title of any length. Before, a title of more than about 125 Cyrillic letters (250 Latin ones) could not be used for a new page or a rename. The title stays whole in the page; only the file name is cut, and two long titles never share a file.
+- The first task or line of a day, and a new page, no longer replace a page that a sync brings at the same moment. A text that another program wrote, found while a sync runs, keeps its question.
+- Importing a Markdown article again: when the page changes while you decide, Anthorum shows it to you again and keeps the combined text you typed, instead of replacing it.
+- A new title that keeps the file name, or a save while a sync looks at the conflicts, no longer loses what another program wrote in that page. When a joined page could not be checked, the screen says so and you can try again.
+- AI servers and repairs, small faults: the Mac's workers never send a server key over the internet without https; changing a server's address no longer loses its key when the new one could not be saved, and saving an address that ended in a slash keeps it; of two repairs on one line each can be undone alone; an agent's change to the second of two equal lines is a suggestion of its own.
+- Adding a field to a kind of page is refused while a file of kinds can't be read, so it can't drop your own fields.
 - Sync, conflicts and backup, small faults: text you type or another program writes while you answer a conflict or rename a page is never replaced; a page with the new name that arrives during a rename stays; a joined text that could not be checked is not saved. A device paired again starts fresh. More files come back from a damaged backup made up to 0.50.1, with their full names. A screenshot copied only halfway is copied again.
 - Tables: text you are still typing is kept when the row disappears, the table changes outside Anthorum, or you leave the screen. "Keep editing" and "Keep both" keep every edit that waited, and a refused save asks again.
+- Tables: when another device changed the same cell while you typed in it, the table says so and shows both values before yours is saved. "Keep both" leaves the first table as the other device has it, also with a record open. Edits after a table could not be read again are saved, or refused with a message; before, they stayed on screen only.
+- Tables, saved views and whiteboards: a sync that brings the same file at the moment of a save waits for it, so neither replaces the other's changes. A table's settings file that is damaged or from a newer version stays as it is and the app says so; settings that came by sync are kept.
+- Tables in a page: taking only the formatting out of a cell (same words) is saved. Before, the window closed as saved and the formatting stayed.
 - Tables: a cell saved while a large CSV file loads stays on screen, and row counts of CSV files follow changes made outside Anthorum.
 - Boards, Timeline and Linked from: they show the new state after a scan. Before, a moved card could jump back to its old column.
 - Timeline: when some of the moved tasks could not be saved, a message says how many were moved, and Undo takes back those.
@@ -40,16 +50,29 @@ their history is in the commit log and the GitHub release notes.
 - Smaller faults: bold around code or math is repaired, a one-line code block no longer hides loans typed below it, a chapter with a quote in its name previews, arrow labels in diagrams keep `:::word`, a huge column span is refused, a kinds folder that can't be read no longer stops the index, and commands accept a vault path that ends with a slash.
 - Whiteboard: opening a linked page waits until the board is saved, and asks when it can't be. An open board, the small picture of a board in a note and Library > Boards follow a sync or a scan at once. A board opened from a table has your pens and keeps new ones, and the small picture names web links.
 - Converting a Mermaid diagram to a whiteboard no longer drops what you type meanwhile.
+- A web address with `_`, `~`, `@` or a second `//` stays a working link in the title, label or heading it stands in.
+- PDF reader: a comment that can not be saved stays open with what you typed and says so, also after you left the reader.
+- Renaming a whiteboard, moving a card or changing a view keeps what a sync brought to that whiteboard or board meanwhile.
+- A command from the "/" menu that fails says so.
+- A web address with an open bracket, or at the end of a bold table cell, no longer stops the page from showing. In transcripts, scans, highlights and books a web address is plain text.
 - A pasted list and link titles keep `~` and `//` as typed; before, `//` could hide the rest of the line.
 - PDF: "Actions" on "Passage saved" also works after you left the PDF.
 - Search by meaning: the text of the last page you delete goes too, PDF text is no longer prepared for nothing, and a broken download of its model goes on where it stopped.
 - Import from Logseq: a page that holds only values (an address, other names, tags) comes along, `std::vector` and `$((count))` in code stay as they are, a picture on a task line is copied and shown below the task, and a list inside a list keeps the number it starts with. In the terminal, a second graph adds its own days.
+- Import from Logseq: a picture or file with brackets in its name (`image_(1).png`) comes along whole. In the terminal, a second graph's day is added even when half of its lines are on the page already, and a graph whose folder has another name brings no day twice.
+- Reviews: a mark you settled stays settled when the reviewer's app gives its file another name.
+- Group spaces: "Take theirs" keeps your file in Older versions first, and changes that were cut short while they were opened no longer leave a second copy that nobody asks about.
+- Extensions: a new start date keeps what a sync wrote in a note at the same moment.
 - Books: a very long list, such as an index, goes over several pages.
 - Group spaces: two people who join at the same time are both in the member list, "Take theirs" on that list no longer removes you from it, and two names in Cyrillic are two members. Your search index no longer goes out with your changes, and a file saved while you make an invite no longer breaks it.
 - Extension packs: a reschedule that was stopped halfway no longer shifts notes twice, a damaged record no longer keeps the list from opening (install the pack again to repair it), and Uninstall always asks first.
 - Calendars: a repeating event from Google or Outlook whose week starts on Sunday shows on all its dates, not only on the first. One event with a broken rule no longer takes the whole calendar away.
 - Calendars: adding one after the other works while a server does not answer, and closing the app at once loses none. A changed event whose page could not be saved is marked at the next refresh.
+- Settings > General > Task reminders says "enabled" only where reminders work and Anthorum may show them.
+- Add GitHub repo keeps what you typed when the address is wrong or there is no network.
 - Passwords and keys: when this device can't keep one, the app says so instead of showing it as saved.
+- Devices: when this device can't keep the key of a connection, the connection works until the app closes and the app says so. A device that offers a vault hears when the offer could not be saved.
+- A review that could not be added can be tried again from the message, and joining live updates says why it failed.
 - A shared package that could not be opened can be tried again from the message.
 - The app log keeps only the site of a web address, never the rest of it.
 - OpenLabTwin: signing out during a refresh leaves no rows on the device.
@@ -319,6 +342,11 @@ their history is in the commit log and the GitHub release notes.
 - A recording's card reads the sound only when you play it. A card without a stored wave is drawn flat until then.
 - Recordings: Try again saves every recording that could not be saved, not only the last one, and a part in which no sound came in is named while you record.
 - Recordings: two recordings with the same file name get a page each, a page left without its recording or its text gets it, and a page of yours whose name differs only in capitals is left alone.
+- Incoming no longer asks for an item of a bot vault that you answered on the bot's page, also after a restart.
+- New person or place: Create waits for a name and a kind instead of closing without a page.
+- The graph says when your answer to a suggested link could not be saved.
+- Recordings: Try again saves an old recording quietly and offers to open it, and tapping a new sound file twice makes one page.
+- Suggestions: when a page was made from the graph and only your answer could not be noted, the app says that.
 - Text you type into a recording's page while the computer works out its language stays there.
 - Incoming: Undo of a removed event leaves a page that is there again alone, a line you skipped stays skipped after you edit the day, and the app says when a suggested page or a link in it could not be written.
 - Scanning: a form field called Notes keeps what you type, a collection can have a name in any alphabet, and a photo that could not be deleted goes with the next one.

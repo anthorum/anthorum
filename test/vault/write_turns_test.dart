@@ -43,6 +43,27 @@ void main() {
   });
   tearDown(() => deleteTempDir(root));
 
+  test('a board and a sync take turns on one file', () async {
+    // A board writes through the storage that tells sync, a sync beside it.
+    final vault = Vault(root);
+    final gate = Completer<void>();
+    final done = <String>[];
+    final board = inWriteTurn(vault.markedStorage, 'b.json', () async {
+      await gate.future;
+      done.add('board');
+    });
+    final sync = inWriteTurn(
+      vault.storage,
+      'b.json',
+      () async => done.add('sync'),
+    );
+    await pumpEventQueue();
+    expect(done, isEmpty);
+    gate.complete();
+    await Future.wait([board, sync]);
+    expect(done, ['board', 'sync']);
+  });
+
   test('turns on one file follow each other, also after a failure', () async {
     final storage = LocalVaultStorage(root);
     final done = <String>[];

@@ -243,7 +243,24 @@ void main() {
         remind: '2999-01-01T09:00:00Z',
       );
       await scheduler.reconcile(const [task]);
-      await scheduler.requestPermission();
+      expect(await scheduler.requestPermission(), isFalse);
     },
   );
+
+  test('reminders are only called enabled where they are', () async {
+    if (!TaskScheduler.canRemind) {
+      expect(
+        await TaskScheduler().enableReminders(const []),
+        contains('not on this device'),
+      );
+    }
+    expect(
+      TaskScheduler.remindersText(supported: true, allowed: false),
+      contains('may not show notifications'),
+    );
+    expect(
+      TaskScheduler.remindersText(supported: true, allowed: true),
+      'Task reminders enabled',
+    );
+  });
 }

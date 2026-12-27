@@ -272,11 +272,11 @@ String _runMarkup(List<AnthorumInline> run, {required bool last}) {
       i += _keptWriting(own, 0)!.$1.length;
       continue;
     }
-    if (_urlEnd(text, i) case var end?) {
+    if (urlEnd(text, i, closed: true) case var end?) {
       // An escape in it ends the address for Typst.
       final escape = written.indexWhere((own) => own != null, i);
       if (escape >= 0 && escape < end) end = escape;
-      if (_urlEnd(text.substring(i, end), 0) != null) {
+      if (urlEnd(text.substring(i, end), 0, closed: true) != null) {
         out.write(text.substring(i, end));
         i = end;
         continue;

@@ -27,6 +27,7 @@ import 'package:anthorum_ui/ds/kanban.dart';
 import 'package:anthorum_ui/ds/page_header.dart' show BarTitle;
 import 'package:anthorum_ui/ds/note_picker_sheet.dart';
 import 'package:anthorum_ui/table/board_filter.dart';
+import 'board_change.dart';
 import 'board_levels.dart';
 import 'board_table.dart';
 import 'package:anthorum_ui/table/add_field_dialog.dart';
@@ -333,13 +334,13 @@ class _EntityBoardState extends State<EntityBoard> {
       final key = ordered.removeAt(old);
       if (old < position) position--;
       ordered.insert(position.clamp(0, ordered.length), key);
-      final current = await readBoard(widget.vault.storage, id) ?? board;
-      final next = Board.fromJson({
-        ...current.toJson(),
-        'schema': 2,
-        'order': {...current.order, column: ordered},
-      });
-      await writeBoard(widget.vault.storage, next);
+      final next = await _change(
+        (current) => Board.fromJson({
+          ...current.toJson(),
+          'schema': 2,
+          'order': {...current.order, column: ordered},
+        }),
+      );
       widget.vault.restoreWriteMarkers(
         boardPath(id),
         stale: false,
@@ -438,17 +439,17 @@ class _EntityBoardState extends State<EntityBoard> {
     }
     try {
       if (loadFailed) throw StateError('Board file could not be read');
-      final current = await readBoard(widget.vault.storage, id) ?? board;
-      final json = current.toJson();
-      final next = Board.fromJson({
-        ...json,
-        'schema': 2,
-        'columns': {
-          ...(json['columns'] as Map<String, Object?>? ?? const {}),
-          'values': [...current.columns.values, newId],
-        },
+      final next = await _change((current) {
+        final json = current.toJson();
+        return Board.fromJson({
+          ...json,
+          'schema': 2,
+          'columns': {
+            ...(json['columns'] as Map<String, Object?>? ?? const {}),
+            'values': [...current.columns.values, newId],
+          },
+        });
       });
-      await writeBoard(widget.vault.storage, next);
       widget.vault.restoreWriteMarkers(
         boardPath(id),
         stale: false,
@@ -651,15 +652,23 @@ class _EntityBoardState extends State<EntityBoard> {
         (s) => setTaskProperty(s, task.id, key, value.isEmpty ? null : value),
       );
 
+  /// Writes what [change] makes of the board file, or of [board] without one.
+  Future<Board> _change(Board Function(Board current) change) async =>
+      (await changeBoard(
+        widget.vault.storage,
+        id,
+        (current) => change(current ?? board),
+      ))!;
+
   /// Writes the fields that [change] makes of the board file's own.
   Future<bool> _saveFields(
     List<TableColumn> Function(List<TableColumn> fields) change,
   ) async {
     try {
       if (loadFailed) throw StateError('Board file could not be read');
-      final current = await readBoard(widget.vault.storage, id) ?? board;
-      final next = boardWithFields(current, change(boardFields(current)));
-      await writeBoard(widget.vault.storage, next);
+      final next = await _change(
+        (current) => boardWithFields(current, change(boardFields(current))),
+      );
       widget.vault.restoreWriteMarkers(
         boardPath(id),
         stale: false,
@@ -838,12 +847,12 @@ class _EntityBoardState extends State<EntityBoard> {
     }
     try {
       if (loadFailed) throw StateError('Board file could not be read');
-      final current = await readBoard(widget.vault.storage, id) ?? board;
-      final next = Board.fromJson({
-        ...current.toJson(),
-        'github_repo': value.isEmpty ? null : value,
-      });
-      await writeBoard(widget.vault.storage, next);
+      final next = await _change(
+        (current) => Board.fromJson({
+          ...current.toJson(),
+          'github_repo': value.isEmpty ? null : value,
+        }),
+      );
       widget.vault.restoreWriteMarkers(
         boardPath(id),
         stale: false,
@@ -1018,7 +1027,6 @@ class _EntityBoardState extends State<EntityBoard> {
       attachmentBacklinksByPath: from.attachmentBacklinksByPath,
       problems: from.problems,
       tasks: tasks,
-      tasksByEntityPath: from.tasksByEntityPath,
       issues: from.issues,
       issueLines: from.issueLines,
     );

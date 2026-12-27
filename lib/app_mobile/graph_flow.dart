@@ -510,11 +510,15 @@ class GraphFlow extends HomeFlow<GraphHost> {
                   onAcceptSuggestion: (from, to) async {
                     if (home.pendingEnrichDecision(from, to)
                         case final decision?) {
-                      await home.enrichOnce(
-                        () => home.acceptEnrich(
-                          from,
-                          decision.mention,
-                          decision.target!,
+                      await guarded(
+                        context,
+                        'save your answer',
+                        () => home.enrichOnce(
+                          () => home.acceptEnrich(
+                            from,
+                            decision.mention,
+                            decision.target!,
+                          ),
                         ),
                       );
                     }
@@ -522,11 +526,15 @@ class GraphFlow extends HomeFlow<GraphHost> {
                   onRejectSuggestion: (from, to) async {
                     if (home.pendingEnrichDecision(from, to)
                         case final decision?) {
-                      await home.enrichOnce(
-                        () => home.rejectEnrich(
-                          from,
-                          decision.mention,
-                          decision.target!,
+                      await guarded(
+                        context,
+                        'save your answer',
+                        () => home.enrichOnce(
+                          () => home.rejectEnrich(
+                            from,
+                            decision.mention,
+                            decision.target!,
+                          ),
                         ),
                       );
                     }
@@ -615,7 +623,9 @@ class GraphFlow extends HomeFlow<GraphHost> {
                 onSetReadStatus: home.setReadStatus,
                 onSetRelevance: home.setRelevance,
                 onCreateNote: (kind) => unawaited(home.newPage(kind: kind)),
-                onCreateEntity: () => unawaited(home.createEntity()),
+                onCreateEntity: () => unawaited(
+                  guarded(context, 'make the page', home.createEntity),
+                ),
                 onImportMarkdownArticles: home.importMarkdownArticles,
                 onReadPath: home.readPath,
                 onDeleteArticle: home.deleteArticle,

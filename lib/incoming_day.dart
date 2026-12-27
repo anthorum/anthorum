@@ -68,6 +68,10 @@ List<NoteRef> incomingOnDay(VaultIndex? index, String day) {
   return notes;
 }
 
+/// The name the bot gave an item: its file's.
+String botItemId(NoteRef note) =>
+    note.path.split('/').last.replaceFirst(RegExp(r'\.typ$'), '');
+
 List<NoteRef> botIncomingOnDay(VaultIndex? index, Set<String> botMountIds) =>
     (index?.notesView ?? const <NoteRef>[])
         .where(

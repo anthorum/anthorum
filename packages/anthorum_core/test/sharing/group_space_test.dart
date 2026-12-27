@@ -175,6 +175,35 @@ void main() {
     expect((await readGroupSpace(teo))!.member('joao'), isNotNull);
   });
 
+  test('changes cut short at any write leave one copy, and it asks', () async {
+    final teo = await member();
+    await teo.writeText('notes/plan.typ', '= Plan\n\nTeo.\n');
+    final bundle = await buildGroupBundle(teo, memberId: 'teo', now: now);
+    for (var stop = 0; ; stop++) {
+      final ana = await member();
+      await ana.writeText('notes/plan.typ', '= Plan\n\nAna.\n');
+      final stopping = _StopsAt(dirs.last, stop);
+      try {
+        await applyGroupBundle(stopping, bundle.zip, now: now);
+        expect(stop, greaterThan(2));
+        break;
+      } on FileSystemException {
+        await applyGroupBundle(ana, bundle.zip, now: now);
+      }
+      final copies = await groupCopies(ana);
+      expect(copies.map((copy) => copy.of), [
+        'notes/plan.typ',
+      ], reason: '$stop');
+      expect(await ana.readText(copies.single.copy), contains('Teo.'));
+      final notes = await ana.list(path: 'notes', recursive: true);
+      expect(
+        notes.where((entry) => entry.path.contains('from ')),
+        hasLength(1),
+        reason: '$stop',
+      );
+    }
+  });
+
   test('a kept copy is settled either way', () async {
     final teo = await member(), ana = await member();
     await teo.writeText('notes/plan.typ', '= Plan\n\nTeo.\n');
@@ -219,4 +248,16 @@ void main() {
     // The question is answered, also for the next start of the app.
     expect(jsonDecode(await ana.readText(groupConflictsPath)), isEmpty);
   });
+}
+
+/// A disk that refuses everything after [left] writes.
+class _StopsAt extends LocalVaultStorage {
+  _StopsAt(super.root, this.left);
+  int left;
+
+  @override
+  Future<void> writeBytes(String path, List<int> bytes) {
+    if (left-- <= 0) throw FileSystemException('stopped', path);
+    return super.writeBytes(path, bytes);
+  }
 }

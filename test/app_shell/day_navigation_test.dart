@@ -1,10 +1,13 @@
 // ignore_for_file: depend_on_referenced_packages
 import 'dart:async';
+import 'dart:io';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter_local_notifications_platform_interface/flutter_local_notifications_platform_interface.dart';
 import 'package:anthorum/app_mobile.dart';
+import 'package:anthorum/bot_vault/decisions.dart';
 import 'package:anthorum/rich_editor.dart';
+import 'package:anthorum_core/anthorum_core.dart' show Mount;
 import 'package:anthorum_core/models.dart';
 import 'package:anthorum/widgets/idea_hub.dart';
 import 'package:anthorum/widgets/linked_references.dart';
@@ -14,6 +17,8 @@ import 'package:anthorum/widgets/journal_feed.dart';
 import 'package:anthorum/widgets/compact_date_title.dart';
 import '../support/main_places.dart';
 import '../support/notifications.dart';
+import '../support/settle.dart';
+import '../support/temp_dir.dart';
 import 'support/mobile_home.dart';
 
 void main() {
@@ -177,6 +182,51 @@ void main() {
       await tester.pumpWidget(const SizedBox());
     },
   );
+
+  testWidgets("an item answered on the bot's page is not asked in Incoming", (
+    tester,
+  ) async {
+    final bot = Directory.systemTemp.createTempSync('bot');
+    addTearDown(() => deleteTempDir(bot));
+    const items = ['item-1', 'item-2'];
+    File('${bot.path}/bot-vault.json').writeAsStringSync('{"schema":1}');
+    Directory('${bot.path}/items').createSync();
+    for (final item in items) {
+      File('${bot.path}/items/$item.typ').writeAsStringSync('draft');
+    }
+    await tester.runAsync(
+      () => BotVaultDecisions(bot).record(items.first, 'accepted'),
+    );
+    final home = await mountToday(tester, const Size(360, 800));
+    home.workspace.mounts = [
+      Mount.fromJson({
+        'id': 'bot',
+        'name': 'Bot',
+        'source': {'kind': 'folder', 'path': bot.path, 'botVault': true},
+        'push': false,
+      }),
+    ];
+    home.workspace.index = VaultIndex(
+      notesByPath: {
+        for (final item in items)
+          'ext/bot/items/$item.typ': NoteRef(
+            id: 'news-$item',
+            path: 'ext/bot/items/$item.typ',
+            title: item,
+            outgoingLinks: const [],
+          ),
+      },
+      backlinksByTarget: const {},
+    );
+    home.workspace.notifyListeners();
+    final incoming = find.byKey(const ValueKey('today-dock-incoming'));
+    await settleUntil(tester, () => incoming.evaluate().isNotEmpty);
+    expect(
+      find.descendant(of: incoming, matching: find.text('1')),
+      findsOneWidget,
+    );
+    await tester.pumpWidget(const SizedBox());
+  });
 
   testWidgets('daily without incoming or backlinks has no dock chips', (
     tester,

@@ -573,8 +573,30 @@ def run_once(vault, *, chat=None, now=None, state_path=None, limit=20, clock=tim
     notes = [note for note in sorted((vault / "daily").glob("*/*/*.typ"), reverse=True)
              if force or note.stem >= oldest]  # newest day first
     # Voice notes (transcripts) join the journal: speech is where mentions hide.
+    # Note -> its date and size, checksum, whether it is a recording: a page that stayed the same is not read.
+    before, seen = state.get("seen") or {}, {}
+
+    def look(note):
+        """The row of a note, or None when it can't be read."""
+        name = note.relative_to(vault).as_posix()
+        if name in seen:
+            return seen[name]
+        try:
+            stat = note.stat()
+        except OSError:
+            return None  # sync or the user removed it since the list was made
+        row = before.get(name)
+        if force or not row or row[:2] != [stat.st_mtime_ns, stat.st_size]:
+            text = vault_files.read_text(note)
+            if text is None:
+                return None
+            row = [stat.st_mtime_ns, stat.st_size, content_sha(text), 'kind: "audio"' in text[:800]]
+        if clock() - stat.st_mtime >= SETTLE_SECONDS:
+            seen[name] = row
+        return row
+
     notes += [path for path in sorted((vault / "notes").glob("Audio *.typ"))
-              if 'kind: "audio"' in (vault_files.read_text(path) or "")[:800] and path not in notes]
+              if (look(path) or [False])[-1] and path not in notes]
     # Screenshots (OCR text + description), newest first, after the journal.
     notes += sorted((vault / "screenshots").rglob("shot-*.typ"), reverse=True)
     if include_notes:
@@ -589,11 +611,11 @@ def run_once(vault, *, chat=None, now=None, state_path=None, limit=20, clock=tim
                 continue  # still being typed
         except OSError:
             continue  # sync or the user removed it since the list was made
-        text = vault_files.read_text(note)
-        if text is None:
-            continue
-        sha = content_sha(text)
         relative = note.relative_to(vault).as_posix()
+        row = look(note)
+        if row is None:
+            continue
+        sha = row[2]
         # A failure (server down, timeout) waits for the note to change or for
         # tomorrow: retrying every run would hammer a broken server.
         today = now.astimezone().date().isoformat()
@@ -605,6 +627,10 @@ def run_once(vault, *, chat=None, now=None, state_path=None, limit=20, clock=tim
         if (previous.get("content_sha") == sha and previous.get("prompt") == PROMPT_VERSION) \
                 or failures.get(relative) == [sha, today]:
             continue
+        text = vault_files.read_text(note)
+        if text is None:
+            continue
+        sha = content_sha(text)  # it can have changed since the look
         lines = body_lines(text)
         try:
             if lines:
@@ -643,6 +669,8 @@ def run_once(vault, *, chat=None, now=None, state_path=None, limit=20, clock=tim
         state["last_run_request"] = requested
     if task.get("mode") == "schedule" and done < limit:
         state["last_scheduled_date"] = now.astimezone().date().isoformat()
+    listed = {note.relative_to(vault).as_posix() for note in notes}  # a full run stops before the oldest
+    state["seen"] = {name: row for name, row in before.items() if name in listed} | seen
     vault_files.write_json(state_path, state)
     return done
 

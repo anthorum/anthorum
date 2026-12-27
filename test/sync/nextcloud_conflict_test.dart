@@ -458,6 +458,68 @@ void main() {
     expect(onServer(), contains('typed'));
   });
 
+  // The server still differs, or is back at a text that this device sent.
+  for (final settled in [false, true]) {
+    test("another program's text found while a sync runs keeps its question, "
+        '${settled ? 'server settled' : 'server differs'}', () async {
+      const path = 'notes/plan.typ';
+      final remote = <String, RemoteFile>{path: remoteText('first')};
+      late final Vault vault;
+      var armed = false;
+      final server = await webDavServer(
+        remote,
+        onBeforeGet: (get) async {
+          if (!armed || get != path) return;
+          armed = false;
+          await createSyncConflict(
+            vault,
+            path,
+            localBytes: utf8.encode('typed'),
+            remoteBytes: utf8.encode('from another program'),
+            local: true,
+          );
+        },
+      );
+      final dir = await Directory.systemTemp.createTemp('anthorum_found_');
+      vault = Vault(dir);
+      addTearDown(() async {
+        await server.close(force: true);
+        await dir.delete(recursive: true);
+      });
+      await vault.ensureCreated();
+      Future<void> sync() => NextcloudSync(nextcloudConfig(server)).sync(vault);
+      Future<String> asked() async => vault.storage.readText(
+        (await loadSyncConflicts(vault)).single.remoteSnapshot!,
+      );
+      await sync();
+      await vault.saveNote(path, 'second');
+      await sync();
+      final sent = utf8.decode(remote[path]!.bytes);
+      await vault.saveNote(path, 'typed');
+      remote[path] = remoteText('from the phone');
+      if (settled) {
+        await sync();
+        expect(await asked(), 'from the phone');
+        remote[path] = remoteText(sent);
+      }
+
+      armed = true;
+      await sync();
+      expect(armed, isFalse);
+      expect(await asked(), contains('from another program'));
+
+      // Once it is answered, the server's text has its turn.
+      await endSyncConflict(vault, path);
+      await sync();
+      if (settled) {
+        expect(await loadSyncConflicts(vault), isEmpty);
+        expect(utf8.decode(remote[path]!.bytes), contains('typed'));
+      } else {
+        expect(await asked(), 'from the phone');
+      }
+    });
+  }
+
   test('empty remote note is repaired from the local note', () async {
     final uploads = <Map<String, Object?>>[];
     final server = await fixedWebDavServer(uploads: uploads);

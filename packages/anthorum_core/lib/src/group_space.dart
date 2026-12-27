@@ -559,16 +559,28 @@ Future<GroupApplyResult> applyGroupBundle(
         // Deleted there, edited here: keep ours, it is the newer work.
         continue;
       }
-      final name = space.member(c.author)?.name ?? c.author;
-      final copy = await _freeCopyPath(storage, c.path, name);
-      await storage.writeBytes(copy, files['files/${c.path}']!);
+      // The copy is listed before it is written: one that nobody asks about
+      // would go to the whole group as a page of its own. Opening the file
+      // again after it was cut short finds the copy in the list.
+      var copy = [
+        for (final MapEntry(key: path, :value) in conflicts.entries)
+          if (value case {'change': final id} when id == c.id) path,
+      ].firstOrNull;
+      if (copy == null) {
+        final name = space.member(c.author)?.name ?? c.author;
+        copy = await _freeCopyPath(storage, c.path, name);
+        conflicts[copy] = {
+          'of': c.path,
+          'from': c.author,
+          'change': c.id,
+          'at': now.toUtc().toIso8601String(),
+        };
+        await _writeJson(storage, groupConflictsPath, conflicts);
+      }
+      if (!await storage.exists(copy)) {
+        await storage.writeBytes(copy, files['files/${c.path}']!);
+      }
       kept.add(copy);
-      conflicts[copy] = {
-        'of': c.path,
-        'from': c.author,
-        'change': c.id,
-        'at': now.toUtc().toIso8601String(),
-      };
       continue;
     }
     if (c.digest == null) {
@@ -579,7 +591,6 @@ Future<GroupApplyResult> applyGroupBundle(
   }
   await _writeJson(storage, groupStatePath, state);
   await _writeJson(storage, groupAppliedPath, applied.toList()..sort());
-  if (kept.isNotEmpty) await _writeJson(storage, groupConflictsPath, conflicts);
   return GroupApplyResult(applied: written, skipped: skipped, kept: kept);
 }
 

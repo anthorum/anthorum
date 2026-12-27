@@ -1,7 +1,10 @@
 import 'dart:convert';
 
+import 'package:anthorum_core/anthorum_core.dart'
+    show UnreadableSettings, readSettingsJson;
 import 'package:anthorum_core/storage.dart';
 import 'package:anthorum_core/table.dart';
+import 'package:anthorum_core/write_turns.dart';
 import 'package:flutter/foundation.dart';
 
 /// `utf8.decode` drops a leading BOM; keep it so the file round-trips.
@@ -46,6 +49,10 @@ class CsvTableSource implements TableSource {
   final String path;
 
   TableSettings _settings = const TableSettings();
+
+  /// The settings file as it was read or written last; empty when there was
+  /// none.
+  Map _settingsRead = const {};
   CsvDocument? _document;
   String? _loadedText;
   bool _readOnly = false;
@@ -78,16 +85,16 @@ class CsvTableSource implements TableSource {
     _loadedText = text;
     _document = document;
     _readOnly = notice != null || tableReadOnlyPath(path);
-    _settings = const TableSettings();
-    if (!_readOnly && await storage.exists(_sidecar)) {
+    var settings = const {};
+    if (!_readOnly) {
       try {
-        _settings = TableSettings.fromJson(
-          jsonDecode(await storage.readText(_sidecar)),
-        );
-      } on FormatException {
-        _settings = const TableSettings();
+        settings = await _readSettings();
+      } on UnreadableSettings {
+        // The table opens without them; [saveSettings] says so.
       }
     }
+    _settingsRead = settings;
+    _settings = TableSettings.fromJson(settings);
     final columns = text.length < _largeText
         ? _columnsOf((document, _settings))
         : await compute(_columnsOf, (document, _settings));
@@ -110,20 +117,22 @@ class CsvTableSource implements TableSource {
     final document = _document;
     final loadedText = _loadedText;
     if (document == null || loadedText == null) return SaveResult.failed;
-    String diskText;
-    try {
-      diskText = _decode(await storage.readBytes(path));
-    } on FormatException {
+    // A sync that brings the file waits, and sees what was written here.
+    final text = await inWriteTurn(storage, path, () async {
+      try {
+        if (_decode(await storage.readBytes(path)) != loadedText) return null;
+      } on FormatException {
+        return null;
+      }
+      final text = _textWith(document, changes);
+      _writes++;
+      await storage.writeText(path, text);
+      return text;
+    });
+    if (text == null) {
       _refused = document;
       return SaveResult.changedOnDisk;
     }
-    if (diskText != loadedText) {
-      _refused = document;
-      return SaveResult.changedOnDisk;
-    }
-    final text = _textWith(document, changes);
-    _writes++;
-    await storage.writeText(path, text);
     final written = await _parse(text);
     _writes++;
     _loadedText = text;
@@ -164,14 +173,55 @@ class CsvTableSource implements TableSource {
     final name = filename.endsWith('.csv')
         ? filename.substring(0, filename.length - 4)
         : filename;
+    final text = _textWith(document, changes);
     var candidate = '$directory$name (conflict).csv';
-    for (var n = 2; await storage.exists(candidate); n++) {
+    for (var n = 2; !await _writeNew(candidate, text); n++) {
       candidate = '$directory$name (conflict) $n.csv';
     }
-    final text = _textWith(document, changes);
-    await storage.writeText(candidate, text);
     return candidate;
   }
+
+  /// Writes [path]; false when there is such a file already.
+  Future<bool> _writeNew(String path, String text) =>
+      inWriteTurn(storage, path, () async {
+        if (await storage.exists(path)) return false;
+        await storage.writeText(path, text);
+        return true;
+      });
+
+  /// Empty when there is no settings file. Throws [UnreadableSettings] when it
+  /// is damaged or from a newer version.
+  Future<Map> _readSettings() async {
+    final json = await readSettingsJson(storage, _sidecar);
+    if (json == null) return const {};
+    final version = json is Map ? json['version'] : null;
+    if (json is Map && (version == 1 || version == 2)) return json;
+    throw UnreadableSettings(
+      storage,
+      _sidecar,
+      newer: version is int && version > 2,
+    );
+  }
+
+  /// [mine] with what [theirs] changed since [read]; where both changed the
+  /// same setting, mine stays.
+  static Map _joined(Map read, Map mine, Map theirs) {
+    final joined = {...theirs};
+    for (final key in {...read.keys, ...mine.keys}) {
+      if (_sameJson(mine[key], read[key])) continue;
+      if ((mine[key], theirs[key]) case (final Map my, final Map their)) {
+        final before = read[key];
+        joined[key] = _joined(before is Map ? before : const {}, my, their);
+      } else if (mine.containsKey(key)) {
+        joined[key] = mine[key];
+      } else {
+        joined.remove(key);
+      }
+    }
+    return joined;
+  }
+
+  static bool _sameJson(Object? a, Object? b) => jsonEncode(a) == jsonEncode(b);
 
   @override
   TableSettings get settings => _settings;
@@ -179,7 +229,29 @@ class CsvTableSource implements TableSource {
   @override
   Future<void> saveSettings(TableSettings settings) async {
     if (_readOnly || tableReadOnlyPath(path)) return;
+    final before = _settings;
+    var written = false;
+    // At once: the next change is made in these.
     _settings = settings;
-    await storage.writeText(_sidecar, jsonEncode(settings.toJson()));
+    try {
+      await inWriteTurn(storage, _sidecar, () async {
+        final theirs = await _readSettings();
+        var next = settings;
+        if (!_sameJson(theirs, _settingsRead)) {
+          final joined = _joined(_settingsRead, settings.toJson(), theirs);
+          next = TableSettings.fromJson({
+            ...joined,
+            'version': joined.containsKey('views') ? 2 : 1,
+          });
+        }
+        final json = next.toJson();
+        await storage.writeText(_sidecar, jsonEncode(json));
+        _settingsRead = jsonDecode(jsonEncode(json)) as Map;
+        if (identical(_settings, settings)) _settings = next;
+      });
+      written = true;
+    } finally {
+      if (!written && identical(_settings, settings)) _settings = before;
+    }
   }
 }

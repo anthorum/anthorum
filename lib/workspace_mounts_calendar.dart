@@ -454,7 +454,15 @@ extension _WorkspaceMountsCalendar on WorkspaceController {
                         replaceNoteProperty(source, 'source_status', status),
                   );
                   if (!_owns(opened, generation)) return;
-                  if (!marked) throw StateError('${before.path} was not saved');
+                  // Not saved, or saved and typed on since: the file knows.
+                  if (!marked) {
+                    final there = await opened.storage.readText(before.path);
+                    if (replaceNoteProperty(there, 'source_status', status) !=
+                        there) {
+                      throw StateError('${before.path} was not saved');
+                    }
+                    if (!_owns(opened, generation)) return;
+                  }
                 }
               }
             }

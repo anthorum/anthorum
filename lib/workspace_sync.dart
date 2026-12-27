@@ -564,16 +564,20 @@ extension _WorkspaceSync on WorkspaceController {
             diskSource != source &&
             !(openNote == _lastSavedPath && diskSource == _lastSavedSource) &&
             !_liveOwns(openNote, diskSource)) {
-          await createSyncConflict(
+          Future<void> keep() => createSyncConflict(
             opened,
             openNote,
             localBytes: utf8.encode(source),
             remoteBytes: diskSource == null ? null : utf8.encode(diskSource),
             local: diskSource != null,
           );
+          await keep();
           if (!_owns(opened, generation)) return false;
           final flushedSource = source;
           await _persistNote(opened, openNote, flushedSource);
+          if (diskSource != null) {
+            await _conflictsWith(opened, openNote, diskSource, keep);
+          }
           if (!_owns(opened, generation)) return false;
           _lastSavedSource = flushedSource;
           _lastSavedPath = openNote;

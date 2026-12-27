@@ -2,6 +2,7 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:anthorum/group_spaces.dart';
+import 'package:anthorum/sync_versions.dart';
 import 'package:anthorum/vault_registry.dart';
 import 'package:anthorum_core/anthorum_core.dart';
 
@@ -19,6 +20,23 @@ void main() {
     dirs.add(dir);
     return dir;
   }
+
+  test('"Take theirs" keeps the replaced file in Older versions', () async {
+    final storage = LocalVaultStorage(await temp('group-copy-'));
+    await storage.writeText('notes/plan.typ', 'mine');
+    await storage.writeText('notes/plan (Ana).typ', 'theirs');
+    await storage.writeText(
+      '_system/group/conflicts.json',
+      '{"notes/plan (Ana).typ": {"of": "notes/plan.typ", "from": "ana"}}',
+    );
+    final copy = (await groupCopies(storage)).single;
+    await settleGroupCopy(storage, copy, takeTheirs: true);
+    expect(await storage.readText('notes/plan.typ'), 'theirs');
+    expect(await groupCopies(storage), isEmpty);
+    final kept = (await listSyncVersions(storage)).single;
+    expect(kept.path, 'notes/plan.typ');
+    expect(await storage.readText(kept.copyPath), 'mine');
+  });
 
   test('start, invite, join, and changes come back', () async {
     final mySupport = await temp('group-me-');

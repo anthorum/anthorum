@@ -28,6 +28,7 @@ import 'package:anthorum_ui/ds/app_section.dart';
 import 'package:anthorum_ui/ds/app_tile.dart';
 import '../settings_sheet.dart' show kSettingsRoute;
 import 'package:anthorum_ui/date_format.dart' show shortStamp;
+import 'add_repo_dialog.dart';
 import 'bot_items_dialog.dart';
 import 'settings_page.dart';
 import 'github_sign_in.dart';
@@ -222,81 +223,21 @@ class _ExtensionsPageState extends State<ExtensionsPage> {
   });
 
   Future<void> _addGitHub() async {
-    final repo = TextEditingController();
-    final ref = TextEditingController();
-    final subdir = TextEditingController();
-    final route = DialogRoute<List<String>>(
-      context: context,
-      builder: (context) => AlertDialog(
-        scrollable: true,
-        title: const Text('Add GitHub repo'),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            TextField(
-              controller: repo,
-              decoration: const InputDecoration(
-                border: kFieldBorder,
-                labelText: 'GitHub address, for example name/project',
-              ),
-            ),
-            TextField(
-              controller: ref,
-              decoration: const InputDecoration(
-                border: kFieldBorder,
-                labelText: 'Ref (optional)',
-              ),
-            ),
-            TextField(
-              controller: subdir,
-              decoration: const InputDecoration(
-                border: kFieldBorder,
-                labelText: 'Subdirectory (optional)',
-              ),
-            ),
-          ],
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context),
-            child: const Text('Cancel'),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.pop(context, [
-              repo.text.trim(),
-              ref.text.trim(),
-              subdir.text.trim(),
-            ]),
-            child: const Text('Add'),
-          ),
-        ],
-      ),
+    final source = await askGitHubRepo(
+      context,
+      defaultBranch: (repo) async =>
+          (await widget.workspace!.githubClient()).defaultBranch(repo),
     );
-    final result = await Navigator.of(context).push(route);
-    // Dispose only after the exit transition: the fields are still painted.
-    unawaited(
-      route.completed.whenComplete(() {
-        repo.dispose();
-        ref.dispose();
-        subdir.dispose();
-      }),
-    );
-    if (result == null) return;
+    if (source == null) return;
     await _run(() async {
-      final name = result[0];
-      if (!RegExp(r'^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$').hasMatch(name)) {
-        throw const FormatException('Enter owner/repo');
-      }
-      final branch = await (await widget.workspace!.githubClient())
-          .defaultBranch(name);
       final mount = Mount(
-        id: mountIdFor(name, widget.workspace!.mounts),
-        name: name,
+        id: mountIdFor(source.repo, widget.workspace!.mounts),
+        name: source.repo,
         source: MountSource(
           kind: 'github',
-          repo: name,
-          ref: result[1].isEmpty ? branch : result[1],
-          subdir: result[2].isEmpty ? null : result[2],
+          repo: source.repo,
+          ref: source.ref,
+          subdir: source.subdir,
         ),
         push: false,
       );

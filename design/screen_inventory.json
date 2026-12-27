@@ -415,8 +415,8 @@
     },
     "unframed": {
       "_addColumn: Add column": "lib/widgets/entity_board.dart",
-      "_addGitHub: Add GitHub repo": "lib/widgets/settings/extensions_page.dart",
       "_addTask: New task in …": "lib/widgets/entity_board.dart",
+      "askGitHubRepo: Add GitHub repo": "lib/widgets/settings/add_repo_dialog.dart",
       "_askName": "packages/anthorum_ui/lib/table/column_menu.dart",
       "_askNewValue: New value": "packages/anthorum_ui/lib/ds/property_field.dart",
       "_askPageTitle: New page": "lib/app_mobile/navigation_flow.dart",
@@ -465,7 +465,7 @@
       "pickVault: Add or create vault": "lib/app_mobile/vault_lifecycle.dart",
       "_removeField: Remove field": "lib/widgets/entity_board.dart",
       "_rename: Rename …": "lib/widgets/boards_tab.dart",
-      "_resolveMarkdownDuplicate: Article changed: …": "lib/app_mobile/markdown_import_flow.dart",
+      "_resolveMarkdownDuplicate": "lib/app_mobile/markdown_import_flow.dart",
       "_review: Highlight needs review": "lib/pdf/pdf_reader_screen.dart",
       "_rowMenu: Link to …": "lib/widgets/enrich_review.dart",
       "runMagic: Highlight": "lib/app_mobile/magic_flow.dart",

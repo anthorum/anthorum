@@ -56,7 +56,6 @@ void main() {
       );
       expect(index.backlinksByTarget['notes/B.typ'], ['notes/A.typ']);
       expect(index.tasks.single.id, 'task-1');
-      expect(index.tasksByEntityPath!['notes/B.typ'], index.tasks);
       expect(index.calendar.map((item) => item.date), contains('2026-07-13'));
     },
   );

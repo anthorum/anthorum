@@ -1,5 +1,5 @@
 import 'dart:convert';
-import 'dart:math' show min;
+import 'dart:math' show max, min;
 
 import 'package:crypto/crypto.dart';
 
@@ -25,7 +25,8 @@ String? applyEdits(String current, HealRecord r) =>
 
 /// [applyEdits], and for each edit (by place) what [revertEdits] needs to find
 /// it again on a page that changed: the [healSha] of the whole lines it stands
-/// in now and where in them it starts. Kept as `evidence['lines']`.
+/// in now, where in them it starts, and [_lineWords] around it. Kept as
+/// `evidence['lines']`.
 ({String text, List<Object> lines})? applyEditsWithLines(
   String current,
   HealRecord r,
@@ -68,12 +69,12 @@ String? applyEdits(String current, HealRecord r) =>
   for (final (i, edit) in sorted.indexed) {
     final start = places[i] + delta;
     delta += edit.after.length - edit.before.length;
+    final end = start + edit.after.length;
     final line = _lineStart(current, start);
     lines.add([
-      healSha(
-        current.substring(line, _lineEnd(current, start + edit.after.length)),
-      ),
+      healSha(current.substring(line, _lineEnd(current, end))),
       start - line,
+      _lineWords(current, start, end),
     ]);
   }
   return (text: current, lines: lines);
@@ -87,8 +88,55 @@ int _lineEnd(String text, int at) {
   return end < 0 ? text.length : end;
 }
 
+/// A mark for all words of the line before [start] and after [end]; empty when
+/// there are none. A link counts as its label, so that another repair on the
+/// line, which gives a link a new target or makes it plain text, changes
+/// nothing here.
+String _lineWords(String text, int start, int end) {
+  final sides = [
+    for (final part in [
+      text.substring(_lineStart(text, start), start),
+      text.substring(end, _lineEnd(text, end)),
+    ])
+      _word
+          .allMatches(part.replaceAll(_linkTarget, ' '))
+          .map((m) => m[0]!)
+          .join(' '),
+  ];
+  return sides.every((side) => side.isEmpty) ? '' : healSha(sides.join('\n'));
+}
+
+final _word = RegExp(r'[\p{L}\p{M}\p{N}]+', unicode: true);
+final _wordEnd = RegExp(r'[\p{L}\p{M}\p{N}]$', unicode: true);
+
+/// `#name.call("target")` before its label, and `[[target|`.
+final _linkTarget = RegExp(
+  r'#[\w-]+(?:\.[\w-]+)*\((?:"(?:[^"\\\n]|\\.)*"|[^()"\n])*\)|\[\[[^\[\]|\n]*\|',
+);
+
+/// Whether [start] to [end] cuts no word in two: "Ann" is not in "Anna".
+bool _isWhole(String text, int start, int end) => [start, end].every(
+  (at) =>
+      !_wordEnd.hasMatch(text.substring(max(0, at - 2), at)) ||
+      _word.matchAsPrefix(text, at) == null,
+);
+
+/// Where [edit] stands in [current] when something else on its line changed:
+/// the one place with the same words ([words]) around it. Null when it can't
+/// be told for sure.
+int? _placeInChangedLine(String current, HealEdit edit, String words) {
+  if (words.isEmpty) return null;
+  final places = [
+    for (final m in edit.after.allMatches(current))
+      if (_isWhole(current, m.start, m.end) &&
+          _lineWords(current, m.start, m.end) == words)
+        m.start,
+  ];
+  return places.length == 1 ? places.single : null;
+}
+
 /// Where the texts of [sorted] stand in [current], found by the [lines] that
-/// were written down with them, or null when one of those lines changed.
+/// were written down with them, or null when they can't be told for sure.
 List<int>? _repairedPlaces(
   String current,
   List<HealEdit> sorted,
@@ -99,7 +147,7 @@ List<int>? _repairedPlaces(
   final places = <int>[];
   for (final (i, edit) in sorted.indexed) {
     if (edit.after.isEmpty) return null;
-    if (lines[i] case [final String sha, final int column]) {
+    if (lines[i] case [final String sha, final int column, ...final rest]) {
       final found = [
         for (final start in starts)
           if (current.startsWith(
@@ -118,17 +166,35 @@ List<int>? _repairedPlaces(
       // The same line twice: both must be repaired ones.
       final same = [
         for (final (j, other) in lines.indexed)
-          if (other case [final String s, final int c]
+          if (other case [final String s, final int c, ...]
               when s == sha &&
                   c == column &&
                   sorted[j].after == edit.after &&
                   sorted[j].before == edit.before)
             j,
       ];
-      if (found.length != same.length) return null;
-      places.add(found[same.indexOf(i)]);
+      if (found.length == same.length) {
+        places.add(found[same.indexOf(i)]);
+        continue;
+      }
+      final place = switch (rest) {
+        [final String words, ...] => _placeInChangedLine(current, edit, words),
+        _ => null,
+      };
+      if (place == null) return null;
+      places.add(place);
     } else {
       return null;
+    }
+  }
+  // One text can be a part of the other.
+  for (var i = 0; i < places.length; i++) {
+    for (var j = 0; j < places.length; j++) {
+      if (i != j &&
+          places[i] <= places[j] &&
+          places[j] < places[i] + sorted[i].after.length) {
+        return null;
+      }
     }
   }
   return places;
@@ -193,7 +259,10 @@ String? revertEdits(String current, HealRecord r) {
               multiLine: true,
             ).allMatches(current).toList()
           : edit.after.allMatches(current).toList();
-      if (places.length != 1) return null;
+      if (places.length != 1 ||
+          !_isWhole(current, places.single.start, places.single.end)) {
+        return null;
+      }
       current = current.replaceRange(
         places.single.start,
         places.single.end,
@@ -203,7 +272,9 @@ String? revertEdits(String current, HealRecord r) {
     return current;
   }
   if (first.after.isEmpty) return null;
-  return first.after.allMatches(current).length == edits.length
+  final places = first.after.allMatches(current);
+  return places.length == edits.length &&
+          places.every((m) => _isWhole(current, m.start, m.end))
       ? current.replaceAll(first.after, first.before)
       : null;
 }

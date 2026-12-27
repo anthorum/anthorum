@@ -85,6 +85,9 @@ class _SyncConflictDialogState extends State<SyncConflictDialog> {
   /// The text that turned out not to be a readable page.
   String? _refused;
 
+  /// The text that could not be checked. It can be tried again.
+  String? _unchecked;
+
   /// The side picked when the copies can't be shown line by line. Nothing is
   /// picked beforehand: a choice here can lose something.
   SyncConflictResolution? _picked;
@@ -119,12 +122,15 @@ class _SyncConflictDialogState extends State<SyncConflictDialog> {
           : widget.localText!;
       // Not checked is not safe.
       final reads = await _reads(text);
-      final fine =
-          reads == true || reads == false && await _reads(started) == false;
+      final before = reads == false ? await _reads(started) : null;
+      final fine = reads == true || before == false;
       if (!mounted) return;
       setState(() {
         _checking = false;
-        if (!fine) _refused = text;
+        _unchecked = reads == null || reads == false && before == null
+            ? text
+            : null;
+        if (!fine && _unchecked == null) _refused = text;
       });
       // Closed, or changed again, while it was checked.
       if (!fine ||
@@ -312,15 +318,21 @@ class _SyncConflictDialogState extends State<SyncConflictDialog> {
         ? "These two versions can't be joined safely. Nothing was changed. "
               'Keep one side, or edit the text yourself.'
         : null;
+    final notice =
+        problem ??
+        (merging && text == _unchecked
+            ? 'The page could not be checked, so nothing was saved. '
+                  'Try again, or keep one side.'
+            : null);
     return Column(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        if (problem != null)
+        if (notice != null)
           Padding(
             padding: const EdgeInsets.only(bottom: kSpace8),
             child: Text(
-              problem,
+              notice,
               style: TextStyle(color: Theme.of(context).colorScheme.error),
             ),
           ),

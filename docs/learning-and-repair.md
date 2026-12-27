@@ -47,7 +47,7 @@ A weak no forbids nothing. An ignored page only moves down the list; a link you 
 
 **What it checks.** Broken links in the whole vault, and formatting leftovers (such as Markdown headings or star bullets) on daily pages. Sure repairs are made; where Anthorum would have to guess, you get a card. A formatting problem whose card you rejected or put off stays in the list Vault health. In text from someone else every repair is a card.
 
-**Safety.** The repair is logged before the file changes; when it can't be logged, it is not made. A run that leaves more broken links than before is taken back. Each automatic repair can be undone under "Recently auto-fixed" in Incoming. When the page changed since, the undo looks for the repaired line itself; if that line changed too, it says so and changes nothing.
+**Safety.** The repair is logged before the file changes; when it can't be logged, it is not made. A run that leaves more broken links than before is taken back. Each automatic repair can be undone under "Recently auto-fixed" in Incoming. When the page changed since, the undo looks for the repaired line itself; if that line changed too, it still works as long as the words of that line are the same (another repair gave a link there a new target); otherwise it says so and changes nothing.
 
 **It learns to stop.** If you decline the same check three times in a row, that check is switched off until you turn it on again on the Repairs page.
 

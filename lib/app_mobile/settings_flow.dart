@@ -18,6 +18,7 @@ import '../audio/processing_policy.dart';
 import '../battery_mode.dart';
 import '../controlled_editor.dart';
 import '../desktop_updater.dart' as updater;
+import 'package:anthorum_ui/ds/guarded.dart';
 import 'package:anthorum_ui/ds/app_sheet.dart';
 import 'package:anthorum_ui/ds/constants.dart';
 import 'package:anthorum_ui/ds/snack.dart';
@@ -385,15 +386,14 @@ class SettingsFlow extends HomeFlow<SettingsHost> {
                     unawaited(home.showShares());
                   },
                   folderLock: AnthorumHome.active,
-                  onEnableReminders: () async {
-                    await home.taskScheduler.requestPermission();
-                    await home.taskScheduler.reconcile(
-                      index?.tasks ?? const [],
-                    );
-                    if (context.mounted) {
-                      showSnack(context, 'Task reminders enabled');
-                    }
-                  },
+                  onEnableReminders: () =>
+                      guarded(context, 'turn the task reminders on', () async {
+                        final said = await home.taskScheduler.enableReminders(
+                          index?.tasks ?? const [],
+                        );
+                        if (context.mounted) showSnack(context, said);
+                        return true;
+                      }),
                   onMigrateEntityTypes: () async {
                     _closeSettings(context);
                     await _migrateEntityTypes();

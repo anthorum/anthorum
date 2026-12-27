@@ -230,6 +230,7 @@ class MagicFlow extends HomeFlow<MagicHost> {
           if (!kindListenerAttached) {
             kindListenerAttached = true;
             kindField.addListener(() => setDialogState(() {}));
+            title.addListener(() => setDialogState(() {}));
           }
           final chosenKind = kindField.text.trim();
           final needsIcon =
@@ -318,7 +319,9 @@ class MagicFlow extends HomeFlow<MagicHost> {
                 child: const Text('Cancel'),
               ),
               FilledButton(
-                onPressed: () => Navigator.pop(context, true),
+                onPressed: title.text.trim().isEmpty || chosenKind.isEmpty
+                    ? null
+                    : () => Navigator.pop(context, true),
                 child: const Text('Create'),
               ),
             ],
@@ -403,6 +406,11 @@ class MagicFlow extends HomeFlow<MagicHost> {
       ),
     );
     if (!await workspace.mutateNote(file, (_) => updated)) {
+      failed(
+        'save the details of $name',
+        StateError('Nothing was written'),
+        StackTrace.current,
+      );
       return null;
     }
     unawaited(workspace.refreshIndex(always: true));

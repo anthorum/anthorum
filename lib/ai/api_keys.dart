@@ -14,6 +14,10 @@ const _storage = SafeSecureStorage();
 String _keyName(String id, String url) =>
     '$id ${url.trim().replaceFirst(RegExp(r'/+$'), '')}';
 
+/// Whether a key saved for the server [id] at [url] is the one at [other].
+bool sameApiKey(String id, String url, String other) =>
+    _keyName(id, url) == _keyName(id, other);
+
 /// A key belongs to a server at one address: another server that gets the same
 /// id, from a pack or another vault, never gets the key.
 String _entry(String id, String url) => 'ai-key:${_keyName(id, url)}';

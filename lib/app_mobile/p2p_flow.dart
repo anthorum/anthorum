@@ -7,6 +7,7 @@ import 'package:typst_flutter/typst_flutter.dart';
 import 'package:anthorum_ui/desktop.dart';
 import 'package:anthorum_ui/diagnostics/app_log.dart';
 import 'package:anthorum_ui/ds/snack.dart';
+import 'package:anthorum_ui/secure_storage.dart' show SecretNotKept;
 import '../live/live_session.dart';
 import '../live/live_setting.dart';
 import '../live/live_text.dart';
@@ -14,6 +15,7 @@ import '../nextcloud_sync.dart';
 import '../p2p/live_share.dart' show readLivePackage;
 import '../p2p/p2p_node.dart';
 import '../p2p/p2p_service.dart';
+import '../p2p/pair_secrets.dart';
 import '../p2p/peer_entry.dart';
 import '../p2p/serial_runner.dart';
 import '../p2p/sync_attention.dart';
@@ -75,7 +77,21 @@ abstract interface class P2pHost implements HomeHost {
 /// paired devices or the Devices page is pairing one: an idle iroh endpoint
 /// still costs network and battery.
 class P2pFlow extends HomeFlow<P2pHost> {
-  P2pFlow(super.home);
+  P2pFlow(super.home) {
+    PairSecrets.onFault = (doing, error) {
+      if (!context.mounted) return;
+      if (error is SecretNotKept) {
+        showSnack(
+          context,
+          'This device could not keep the key of a connection. It works until '
+          'Anthorum closes. Check that the disk is not full, then connect the '
+          'devices again.',
+        );
+      } else {
+        showError(ScaffoldMessenger.of(context), doing, error);
+      }
+    };
+  }
 
   P2pService? p2pService;
 
@@ -803,7 +819,7 @@ class P2pFlow extends HomeFlow<P2pHost> {
 
   /// A paired device offered this one a vault: keep it until the user
   /// answers in Settings > Devices.
-  void _receiveVaultOffer(String from, VaultOffer offer) {
+  Future<void> _receiveVaultOffer(String from, VaultOffer offer) async {
     final registry = vaultRegistry;
     if (registry == null) return;
     final known = [
@@ -818,17 +834,21 @@ class P2pFlow extends HomeFlow<P2pHost> {
       vaultName: offer.vaultName,
       offeredAt: DateTime.now().toUtc(),
     );
-    unawaited(() async {
-      await P2pService.holdOfferSecret(pending, offer.secret);
+    try {
       await registry.addVaultOffer(pending);
-      if (context.mounted) {
-        showSnack(
-          context,
-          '${pending.fromName} offers the vault ${pending.vaultName}. '
-          'Answer in Settings > Devices.',
-        );
-      }
-    }());
+      await P2pService.holdOfferSecret(pending, offer.secret);
+    } on Object catch (error, stack) {
+      PairSecrets.fault('keep the offer of ${pending.fromName}', error, stack);
+      // The other device hears that the offer did not arrive.
+      rethrow;
+    }
+    if (context.mounted) {
+      showSnack(
+        context,
+        '${pending.fromName} offers the vault ${pending.vaultName}. '
+        'Answer in Settings > Devices.',
+      );
+    }
   }
 
   /// Gives [vaultId] to [nodeIds] (a tag's devices, SO.2): a new pair secret

@@ -367,6 +367,11 @@ class SharesFlow extends HomeFlow<SharesHost> {
         return;
       } on PeerError {
         wrong = true;
+      } catch (error) {
+        if (context.mounted) {
+          showShareError(context, 'join the live updates', error);
+        }
+        return;
       }
     }
   }
@@ -569,7 +574,15 @@ class SharesFlow extends HomeFlow<SharesHost> {
         '${result.written.length} ${result.written.length == 1 ? 'page' : 'pages'}',
       );
     } catch (error) {
-      if (context.mounted) showShareError(context, 'add the review', error);
+      if (context.mounted) {
+        showShareError(
+          context,
+          'add the review',
+          error,
+          // The phone gives a shared file once.
+          retry: () => unawaited(_installReviewBytes(review)),
+        );
+      }
     }
   }
 

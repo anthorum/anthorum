@@ -111,11 +111,17 @@ extension _WorkspaceHeal on WorkspaceController {
       if (slash > 0) {
         await opened.storage.createDirectory(path.substring(0, slash));
       }
-      await opened.storage.writeText(path, transform(''));
-      return true;
+      if (await createInTurn(
+        opened.storage,
+        path,
+        () => opened.storage.writeText(path, transform('')),
+      )) {
+        return true;
+      }
     } catch (_) {
       return false;
     }
+    return mutateNote(path, transform);
   }
 
   Future<void> _appendHeal(Vault opened, List<HealRecord> rows) async {

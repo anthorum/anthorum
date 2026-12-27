@@ -1,11 +1,27 @@
+import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:anthorum_core/anthorum_core.dart' show UnreadableSettings;
 import 'package:anthorum_core/storage.dart';
 import 'package:anthorum_core/table.dart';
+import 'package:anthorum_core/write_turns.dart';
 import 'package:anthorum_ui/table/database_view_store.dart';
 import '../support/temp_dir.dart';
+
+/// Says when somebody has looked whether the file is there.
+class _Slow extends LocalVaultStorage {
+  _Slow(super.root);
+  Completer<void>? onExists;
+
+  @override
+  Future<bool> exists(String path) async {
+    final there = await super.exists(path);
+    onExists?.complete();
+    onExists = null;
+    return there;
+  }
+}
 
 void main() {
   Future<Directory> tempVault() async {
@@ -24,6 +40,24 @@ void main() {
       group: 'Status',
     ),
   ]);
+
+  test('a sync does not write between the look and the save', () async {
+    final storage = _Slow(await tempVault());
+    final path = DatabaseViewStore.pathFor('person');
+    final store = DatabaseViewStore(storage, 'person');
+    await store.load();
+    final looked = storage.onExists = Completer();
+    final saving = store.save(next);
+    await looked.future;
+    final synced = await inWriteTurn(storage, path, () async {
+      if (await storage.exists(path)) return false;
+      await storage.writeText(path, '{"schema":1,"views":[]}');
+      return true;
+    });
+    expect(await saving, ViewSaveResult.saved);
+    expect(synced, isFalse);
+    expect(await storage.readText(path), next.canonicalJson);
+  });
 
   test('missing file loads defaults without creating a file', () async {
     final dir = await tempVault();

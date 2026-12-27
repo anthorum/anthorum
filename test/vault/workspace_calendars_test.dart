@@ -12,6 +12,20 @@ import '../support/memory_vault.dart';
 import '../support/scan_inspector.dart';
 import 'support/workspace.dart';
 
+/// The person types once while a page is written.
+class _TypingVault extends MemoryVault {
+  void Function()? typing;
+
+  @override
+  Future<void> writeBytes(String path, List<int> bytes) async {
+    await super.writeBytes(path, bytes);
+    if (!path.endsWith('.typ')) return;
+    final type = typing;
+    typing = null;
+    type?.call();
+  }
+}
+
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   final defaultRetryDelays = NextcloudSync.connectionRetryDelays;
@@ -243,6 +257,48 @@ void main() {
       await controller.shutdown();
     },
   );
+
+  test('a mark that was saved counts, also when typing goes on', () async {
+    final storage = _TypingVault();
+    var place = 'Room 1';
+    final controller = WorkspaceController(
+      taskScheduler: TaskScheduler(),
+      inspector: ScanInspector(),
+      reconcileTasks: (_) async {},
+      fetchFeed: (_) async =>
+          'BEGIN:VCALENDAR\nBEGIN:VEVENT\nUID:e\nDTSTART:20261008T190000\n'
+          'SUMMARY:E\nLOCATION:$place\nEND:VEVENT\nEND:VCALENDAR',
+    );
+    addTearDown(controller.dispose);
+    await controller.openVault(
+      const VaultEntry(id: 'mark', name: 'Mark', path: '/mark'),
+      storage: storage,
+    );
+    await controller.configureCalendars({
+      'feeds': [
+        {
+          'id': 'one',
+          'kind': 'ics',
+          'name': 'One',
+          'url': 'https://example.org/one.ics',
+        },
+      ],
+    });
+    final path = controller.feedEvents.single.path;
+    await controller.materializeEvent(path);
+    controller.replaceNote(path, await storage.readText(path));
+    storage.typing = () => controller.edit('${controller.source}\nTyped');
+    place = 'Room 2';
+    await controller.refreshCalendarFeeds(force: true);
+    final cache = controller.calendarSettings['cache'] as Map;
+    expect((cache['one'] as Map)['error'], isNull);
+    expect(controller.source, contains('Typed'));
+    expect(
+      await storage.readText(path),
+      contains('"source_status": "changed"'),
+    );
+    await controller.shutdown();
+  });
 
   test('migrates legacy calendar keys without changing event ids', () async {
     final storage = MemoryVault();

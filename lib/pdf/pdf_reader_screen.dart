@@ -12,6 +12,7 @@ import 'annotation_migration.dart';
 import 'pdf_extraction.dart';
 import 'pdf_reader_store.dart';
 import 'pdf_text_view.dart';
+import 'package:anthorum_ui/diagnostics/app_log.dart';
 import 'package:anthorum_ui/ds/snack.dart';
 import 'package:anthorum_ui/ds/constants.dart';
 import 'package:anthorum_ui/ds/app_empty_state.dart';
@@ -490,62 +491,71 @@ class _PdfReaderScreenState extends State<PdfReaderScreen> {
     // The field keeps its own controller: one disposed here was still in use
     // while the dialog faded out.
     var text = passage.comment ?? '';
-    final comment = await showDialog<String?>(
-      context: navigator.context,
-      builder: (context) => AlertDialog(
-        title: const Text('Comment on passage'),
-        content: Semantics(
-          label: 'Comment',
-          child: TextFormField(
-            initialValue: text,
-            onChanged: (value) => text = value,
-            autofocus: true,
-            minLines: 1,
-            maxLines: 4,
-            decoration: const InputDecoration(
-              border: kFieldBorder,
-              helperText: 'Leave empty to remove the comment.',
+    if (!navigator.mounted) return;
+    final page = navigator.context;
+    // Until it is saved or cancelled, what was typed stays in the dialog.
+    for (var failed = false; ; failed = true) {
+      if (!page.mounted) return;
+      final comment = await showDialog<String?>(
+        context: page,
+        builder: (context) => AlertDialog(
+          title: const Text('Comment on passage'),
+          content: Semantics(
+            label: 'Comment',
+            child: TextFormField(
+              initialValue: text,
+              onChanged: (value) => text = value,
+              autofocus: true,
+              minLines: 1,
+              maxLines: 4,
+              decoration: InputDecoration(
+                border: kFieldBorder,
+                helperText: 'Leave empty to remove the comment.',
+                errorText: failed ? 'Could not save comment.' : null,
+              ),
             ),
           ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(context),
+              child: const Text('Cancel'),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.pop(context, text),
+              child: const Text('Save'),
+            ),
+          ],
         ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context),
-            child: const Text('Cancel'),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.pop(context, text),
-            child: const Text('Save'),
-          ),
-        ],
-      ),
-    );
-    if (comment == null) return;
-    final saved = await saveComment(
-      passage.id,
-      comment.isEmpty ? null : comment,
-    );
-    if (!mounted) return;
-    if (saved) {
-      setState(() {
-        _passages = [
-          for (final item in _passages)
-            if (item.id == passage.id)
-              Passage(
-                id: item.id,
-                page: item.page,
-                quote: item.quote,
-                prefix: item.prefix,
-                suffix: item.suffix,
-                comment: comment.isEmpty ? null : comment,
-              )
-            else
-              item,
-        ];
-      });
-      showSnack(context, 'Comment saved');
-    } else {
-      showSnack(context, 'Could not save comment.');
+      );
+      if (comment == null) return;
+      var saved = false;
+      try {
+        saved = await saveComment(passage.id, comment.isEmpty ? null : comment);
+      } catch (error, stack) {
+        unawaited(AppLog.instance?.record('save the comment', error, stack));
+      }
+      if (!saved) continue;
+      if (mounted) {
+        setState(() {
+          _passages = [
+            for (final item in _passages)
+              if (item.id == passage.id)
+                Passage(
+                  id: item.id,
+                  page: item.page,
+                  quote: item.quote,
+                  prefix: item.prefix,
+                  suffix: item.suffix,
+                  comment: comment.isEmpty ? null : comment,
+                )
+              else
+                item,
+          ];
+        });
+      }
+      // The reader may be left by now; the message shows on the page after it.
+      if (page.mounted) showSnack(page, 'Comment saved');
+      return;
     }
   }
 

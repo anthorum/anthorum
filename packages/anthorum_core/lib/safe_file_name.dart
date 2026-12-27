@@ -1,29 +1,47 @@
 /// Windows-safe file names for vault files.
 library;
 
+import 'dart:convert';
+
+import 'package:crypto/crypto.dart';
+
 final _forbidden = RegExp(r'[\x00-\x1f\x7f\\/:*?"<>|]');
 final _reserved = RegExp(
   r'^(con|prn|aux|nul|com[1-9]|lpt[1-9])$',
   caseSensitive: false,
 );
 
+/// A file name holds 255 bytes at most. This leaves room for what a writer
+/// adds: ` 2`, `.typ`, and the temporary name Android gives a half-written file.
+const _maxBytes = 200;
+
+final _endMarks = RegExp(r'[.\- ]+$');
+
 /// [title] as a file name (no extension) that every platform can store.
+///
+/// A longer one is cut and ends with a short hash of the whole name, so two
+/// long titles with the same start keep two files. Like short names, two that
+/// differ only in capitals are one file.
 String safeNoteFileName(String title) {
   final result = title
       .replaceAll(': ', ' - ')
       .replaceAll(_forbidden, '-')
-      .replaceAll(RegExp(r'[.\- ]+$'), '');
+      .replaceAll(_endMarks, '');
   if (result.isEmpty) return 'untitled';
-  return _reserved.hasMatch(result.split('.').first) ? '${result}_' : result;
+  final name = _reserved.hasMatch(result.split('.').first)
+      ? '${result}_'
+      : result;
+  if (utf8.encode(name).length <= _maxBytes) return name;
+  final hash = sha256.convert(utf8.encode(name.toLowerCase())).toString();
+  final start = _firstBytes(name, _maxBytes - 9).replaceAll(_endMarks, '');
+  return '$start ${hash.substring(0, 8)}';
 }
 
-/// The name (no extension) of a file that leaves the app, made from [name],
-/// usually a page title: safe as above and short enough for any file system
-/// (150 bytes). [fallback] is used when [name] has nothing to keep.
-String exportFileStem(String name, {String fallback = ''}) {
+/// The start of [text] that fits in [max] bytes, never half a letter.
+String _firstBytes(String text, int max) {
   var bytes = 0;
-  final short = String.fromCharCodes(
-    name.trim().runes.takeWhile((rune) {
+  return String.fromCharCodes(
+    text.runes.takeWhile((rune) {
       bytes += rune < 0x80
           ? 1
           : rune < 0x800
@@ -31,9 +49,16 @@ String exportFileStem(String name, {String fallback = ''}) {
           : rune < 0x10000
           ? 3
           : 4;
-      return bytes <= 150;
+      return bytes <= max;
     }),
   );
+}
+
+/// The name (no extension) of a file that leaves the app, made from [name],
+/// usually a page title: safe as above and short enough for any file system
+/// (150 bytes). [fallback] is used when [name] has nothing to keep.
+String exportFileStem(String name, {String fallback = ''}) {
+  final short = _firstBytes(name.trim(), 150);
   final safe = safeNoteFileName(short);
   // Only punctuation: every character became a dash or was trimmed away.
   final empty = safe.replaceAll(RegExp(r'[-. ]'), '').isEmpty;

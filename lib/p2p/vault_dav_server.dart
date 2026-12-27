@@ -142,7 +142,9 @@ class VaultDavServer {
 
   /// A paired device offers this one another vault (`POST /tylog-offer`, a
   /// JSON body with `vault` and `secret`): [from] is its node id.
-  final void Function(String from, Map<String, Object?> offer)? onOffer;
+  /// It throws when it could not keep the offer.
+  final FutureOr<void> Function(String from, Map<String, Object?> offer)?
+  onOffer;
 
   /// Path of [onOffer].
   static const offerPath = '/tylog-offer';
@@ -262,7 +264,7 @@ class VaultDavServer {
           response.statusCode = HttpStatus.badRequest;
           return;
         }
-        handler(_user(request) ?? '', offer.cast<String, Object?>());
+        await handler(_user(request) ?? '', offer.cast<String, Object?>());
         response.statusCode = HttpStatus.noContent;
         return;
       }

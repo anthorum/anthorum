@@ -474,6 +474,7 @@ class VaultRegistry {
         } else {
           if (cloud.password.isNotEmpty) {
             await cloud.saveSecret(vaultId: entry.id);
+            entry = entry.copyWith(cloud: cloud.withPassword(cloud.password));
             migrated = true;
           }
           entries.add(entry);
@@ -896,7 +897,7 @@ class VaultRegistry {
   Future<void> setCloud(VaultEntry entry, NextcloudConfig cloud) async {
     await cloud.saveSecret(vaultId: entry.id);
     final index = entries.indexWhere((item) => item.id == entry.id);
-    entries[index] = entry.copyWith(cloud: cloud);
+    entries[index] = entry.copyWith(cloud: cloud.withPassword(cloud.password));
     await save();
   }
 
@@ -913,13 +914,22 @@ class VaultRegistry {
   }
 
   /// Adds or replaces an offer (same device, same vault name).
-  Future<void> addVaultOffer(PendingVaultOffer offer) {
+  /// When it can't be saved it is not in the list either: the other device
+  /// hears that it was not taken.
+  Future<void> addVaultOffer(PendingVaultOffer offer) async {
+    final before = vaultOffers;
     vaultOffers = [
       for (final item in vaultOffers)
         if (item.id != offer.id) item,
       offer,
     ];
-    return save();
+    var saved = false;
+    try {
+      await save();
+      saved = true;
+    } finally {
+      if (!saved) vaultOffers = before;
+    }
   }
 
   Future<void> removeVaultOffer(String id) {

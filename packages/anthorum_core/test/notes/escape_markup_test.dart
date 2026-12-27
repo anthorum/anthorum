@@ -40,6 +40,18 @@ void main() {
     expect(escapeMarkup('a /* b'), r'a /\* b');
     const address = 'https://example.org/a//b and http://example.org';
     expect(escapeMarkup(address), address);
+    // A backslash in the address ended the link there.
+    for (final address in [
+      'https://example.org/my_file',
+      'https://example.org/@ada/~b#part',
+    ]) {
+      expect(escapeMarkup('see $address'), 'see $address');
+      expect(escapeMarkup(address, tilde: true), address);
+    }
+    expect(
+      escapeMarkup('(https://example.org/a_b)//c', tilde: true),
+      r'(https://example.org/a_b)\//c',
+    );
     expect(escapeProse('http://example.org'), r'http:\//example.org');
   });
 

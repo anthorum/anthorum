@@ -34,6 +34,9 @@ Future<AddFieldStatus> addOntologyField(
     }
     final document = Map<String, dynamic>.from(decoded);
     final loaded = await loadOntology(storage);
+    // The list of fields written below takes the place of the others': one
+    // that could not be read now would lose its fields for good.
+    if (loaded.problems.isNotEmpty) return AddFieldStatus.failed;
     final existing = loaded.ontology.slotFor(kind, key);
     final fieldExists = loaded.ontology.fieldsFor(kind).contains(key);
     if (label == key) label = null;

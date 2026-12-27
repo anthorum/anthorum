@@ -62,7 +62,8 @@ class _GitHub extends GitHubClient {
   }
 
   @override
-  Future<String> defaultBranch(String repo) async => 'main';
+  Future<String> defaultBranch(String repo) async =>
+      offline ? throw const SocketException('offline') : 'main';
   @override
   Future<String> commitSha(String repo, String ref) async => '123456789';
   @override
@@ -1248,6 +1249,7 @@ void main() {
   testWidgets('adds a GitHub repository to mounts settings', (tester) async {
     late Directory root;
     late WorkspaceController workspace;
+    final client = _GitHub();
     await tester.runAsync(() async {
       root = await Directory.systemTemp.createTemp('github-page');
       final vault = Directory('${root.path}/vault');
@@ -1255,7 +1257,7 @@ void main() {
         taskScheduler: TaskScheduler(),
         inspector: ScanInspector(),
         reconcileTasks: (_) async {},
-        githubClientFactory: (_) => _GitHub(),
+        githubClientFactory: (_) => client,
         mountCacheDirectory: Directory('${root.path}/cache'),
       );
       await workspace.openVault(
@@ -1280,8 +1282,21 @@ void main() {
     await tester.runAsync(() => tester.tap(find.text('Add GitHub repo')));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 300));
-    await tester.enterText(find.byType(TextField).at(0), 'owner/repo');
     await tester.enterText(find.byType(TextField).at(2), 'typst');
+    // Not an address, then no network: the dialog stays with what was typed.
+    await tester.enterText(find.byType(TextField).at(0), 'repo');
+    await tester.tap(find.text('Add'));
+    await tester.pump();
+    expect(find.textContaining('as owner/name'), findsOneWidget);
+    client.offline = true;
+    await tester.enterText(find.byType(TextField).at(0), 'owner/repo');
+    await tester.runAsync(() => tester.tap(find.text('Add')));
+    await settleUntil(
+      tester,
+      () => find.textContaining('Could not reach').evaluate().isNotEmpty,
+    );
+    expect(find.text('typst'), findsOneWidget);
+    client.offline = false;
     await tester.runAsync(() async {
       await tester.tap(find.text('Add'));
       final file = File('${root.path}/vault/_system/settings/mounts.json');

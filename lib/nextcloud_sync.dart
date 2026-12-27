@@ -64,6 +64,7 @@ class NextcloudConfig {
     this.remoteFolder = earlierRemoteFolder,
     this.kind = 'nextcloud',
     this.peerId,
+    this.inFile = false,
   });
 
   /// The folder a new setup offers.
@@ -77,6 +78,9 @@ class NextcloudConfig {
   final String username;
   final String password;
   final String remoteFolder;
+
+  /// The password came from the settings file and is in no keychain yet.
+  final bool inFile;
 
   /// `nextcloud`, `webdav`, or `peer`: a paired device's vault served as plain
   /// WebDAV through the local P2P tunnel (`serverUrl` is a loopback port that
@@ -161,12 +165,13 @@ class NextcloudConfig {
     peerId: peerId,
   );
 
-  // ponytail: password lives in the OS keystore only, never in vaults.json /
-  // nextcloud.json. `password` is intentionally absent from toJson.
+  /// The password lives in the keychain. Only one from an old file that no
+  /// keychain has taken yet stays in the file, its only place ([inFile]).
   Map<String, Object?> toJson() => {
     'serverUrl': serverUrl,
     'username': username,
     'remoteFolder': remoteFolder,
+    if (inFile && password.isNotEmpty) 'password': password,
     if (kind != 'nextcloud') 'kind': kind,
     if (peerId != null) 'peerId': peerId,
   };
@@ -176,6 +181,7 @@ class NextcloudConfig {
     username: json['username'] as String? ?? '',
     // Legacy inline password (pre-keystore files); migrated out on next load/save.
     password: json['password'] as String? ?? '',
+    inFile: json['password'] is String,
     remoteFolder: json['remoteFolder'] as String? ?? earlierRemoteFolder,
     kind: json['kind'] as String? ?? 'nextcloud',
     peerId: json['peerId'] as String?,
@@ -235,7 +241,10 @@ class NextcloudConfig {
   Future<void> save({String? vaultId}) async {
     await saveSecret(vaultId: vaultId);
     final file = await settingsFile(vaultId: vaultId);
-    await writeFileAtomic(file, utf8.encode(jsonEncode(toJson())));
+    await writeFileAtomic(
+      file,
+      utf8.encode(jsonEncode(withPassword(password).toJson())),
+    );
   }
 }
 

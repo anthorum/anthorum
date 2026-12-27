@@ -20,6 +20,10 @@ abstract interface class PageTableSource {
 abstract interface class OpenRecord {
   /// The row it holds; negative for a new one.
   int get openRow;
+
+  /// [edited] rows went into a copy of the table: what is typed here and in
+  /// the copy is not for this table any more.
+  void copied(Map<int, List<String>> edited);
 }
 
 /// What the rows and groups were worked out from; a view is never changed in
@@ -141,6 +145,9 @@ class DatabaseController extends ChangeNotifier {
       }
     } catch (error) {
       _loadError = error;
+      // Nobody asks about that refused save any more: later edits must not
+      // wait for an answer. Each is refused, and asked about, by itself.
+      _hasConflict = false;
     } finally {
       notifyListeners();
       _nextTurn();
@@ -278,6 +285,19 @@ class DatabaseController extends ChangeNotifier {
       if (changed && stored != old && stored != mine) theirs.add(i);
     }
     return (row: at, values: typed, theirs: theirs);
+  }
+
+  /// Names the typed cells that another writer changed too ([typedAfter]),
+  /// with what the table has now. Null when there are none.
+  String? theirsNotice(int? row, List<int> theirs) {
+    final data = _data;
+    if (data == null || row == null || theirs.isEmpty) return null;
+    return [
+      'Changed on the other device too:',
+      for (final i in theirs)
+        '${data.columns[i].label ?? data.columns[i].name} is '
+            '"${data.rows[row][i]}"',
+    ].join(' ');
   }
 
   DatabaseView get view => _view;
@@ -440,7 +460,12 @@ class DatabaseController extends ChangeNotifier {
 
   int get queryComputations => _queryComputations;
 
-  Future<SaveResult> commitRow(int row, List<String> values) async {
+  /// [sourceColumn] holds Typst source, see [TableChanges.sourceColumn].
+  Future<SaveResult> commitRow(
+    int row,
+    List<String> values, {
+    int? sourceColumn,
+  }) async {
     final data = _data;
     if (data == null ||
         row < 0 ||
@@ -451,13 +476,15 @@ class DatabaseController extends ChangeNotifier {
     // Columns or rows that move under the edit: it cannot wait for them.
     if (_reshaping) return SaveResult.failed;
     if (data.readOnly || data.isLocked(row)) return SaveResult.readOnly;
-    if (listEquals(values, data.rows[row])) return SaveResult.saved;
+    if (sourceColumn == null && listEquals(values, data.rows[row])) {
+      return SaveResult.saved;
+    }
     if (_busy ||
         _turns.isNotEmpty ||
         (_hasConflict && conflictScreen != null)) {
-      return _commitInTurn(data, row, values);
+      return _commitInTurn(data, row, values, sourceColumn);
     }
-    return _commit(data, row, values, List.of(data.rows[row]));
+    return _commit(data, row, values, List.of(data.rows[row]), sourceColumn);
   }
 
   /// An edit made while another write runs: shown at once, written after it.
@@ -467,6 +494,7 @@ class DatabaseController extends ChangeNotifier {
     TableData data,
     int row,
     List<String> values,
+    int? sourceColumn,
   ) async {
     final discards = _discards;
     final seen = data.rows[row];
@@ -505,15 +533,29 @@ class DatabaseController extends ChangeNotifier {
           _show(now, row, previous);
           return SaveResult.failed;
         }
-        return await _commit(now, row, typed, previous);
+        return await _commit(now, row, typed, previous, sourceColumn);
       }
       _show(data, row, seen);
       final after = typedAfter(before, row, values);
       final at = after.row;
-      if (at == null) return SaveResult.failed;
+      // Another writer changed the same cell: that is for the user to see.
+      if (at == null || after.theirs.isNotEmpty) return SaveResult.failed;
       if (now.readOnly || now.isLocked(at)) return SaveResult.readOnly;
-      if (listEquals(after.values, now.rows[at])) return SaveResult.saved;
-      return await _commit(now, at, after.values, List.of(now.rows[at]));
+      final column = sourceColumn == null
+          ? -1
+          : now.columns.indexWhere(
+              (c) => c.name == before.columns[sourceColumn].name,
+            );
+      if (column < 0 && listEquals(after.values, now.rows[at])) {
+        return SaveResult.saved;
+      }
+      return await _commit(
+        now,
+        at,
+        after.values,
+        List.of(now.rows[at]),
+        column < 0 ? null : column,
+      );
     } finally {
       _nextTurn();
     }
@@ -550,11 +592,16 @@ class DatabaseController extends ChangeNotifier {
     int row,
     List<String> values,
     List<String> previous,
+    int? sourceColumn,
   ) async {
     final savedValues = List<String>.of(values);
     // Shown at once: on a slow phone the note write takes over a second.
     _show(data, row, savedValues);
-    final result = await _save(TableChanges(edited: {row: savedValues}), () {
+    final changes = TableChanges(
+      edited: {row: savedValues},
+      sourceColumn: sourceColumn,
+    );
+    final result = await _save(changes, () {
       final edit = (row: row, previous: previous, values: savedValues);
       // Rows read again during the write can stand in another order.
       final now = _data;
@@ -822,6 +869,9 @@ class DatabaseController extends ChangeNotifier {
       if (path != null && identical(_pendingChanges, changes)) {
         waiting.forEach(_waiting.remove);
         _undoStack.clear();
+        for (final record in openRecords) {
+          record.copied(edited);
+        }
         clearConflict();
       }
       return path;

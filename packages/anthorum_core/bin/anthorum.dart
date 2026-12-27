@@ -1310,7 +1310,7 @@ Future<int> _migrateMentions(List<String> args) async {
   if (args.length != 1 || args.single.startsWith('--')) {
     throw _UsageException('migrate-mentions requires <vault> [--apply]');
   }
-  final root = Directory(args.single).absolute;
+  final root = withoutEndSlash(Directory(args.single).absolute);
   final storage = LocalVaultStorage(root);
   if ((await inspectVaultStorage(storage)).kind !=
       VaultStorageKind.validVault) {

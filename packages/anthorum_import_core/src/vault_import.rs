@@ -1366,6 +1366,22 @@ fn extract_tasks(markdown: &str, wikilinks: &mut Vec<Wikilink>) -> (String, Vec<
     (out.join("\n"), tasks, dropped_block_refs)
 }
 
+/// Where the link target at the start of `text` ends. A file name can hold a
+/// pair of brackets; without a pair the first closing one ends the target.
+fn closing_bracket(text: &str) -> Option<usize> {
+    let text = text.lines().next().unwrap_or_default();
+    let mut depth = 0;
+    for (at, character) in text.char_indices() {
+        match character {
+            '(' => depth += 1,
+            ')' if depth == 0 => return Some(at),
+            ')' => depth -= 1,
+            _ => {}
+        }
+    }
+    text.find(')')
+}
+
 /// Takes the pictures and files out of a task's text, which can hold none:
 /// their names stay in it, and they go below the task.
 fn take_task_files(text: &str) -> (String, Vec<String>) {
@@ -1378,12 +1394,17 @@ fn take_task_files(text: &str) -> (String, Vec<String>) {
         let angle = target.starts_with('<');
         let path = target.strip_prefix('<').unwrap_or(target);
         let start = text[cursor..middle].rfind('[').map(|at| cursor + at);
-        let end = target.find(if angle { ">)" } else { ")" });
+        let end = if angle {
+            target.find(">)")
+        } else {
+            closing_bracket(target)
+        };
         let (Some(start), Some(end), true) = (start, end, path.starts_with("../assets/")) else {
             out.push_str(&text[cursor..middle + 2]);
             cursor = middle + 2;
             continue;
         };
+        let destination = target[..end].trim_start_matches('<');
         let end = middle + 2 + end + if angle { 2 } else { 1 };
         let from = if text[cursor..start].ends_with('!') {
             start - 1
@@ -1392,10 +1413,13 @@ fn take_task_files(text: &str) -> (String, Vec<String>) {
         };
         out.push_str(&text[cursor..from]);
         let label = text[start + 1..middle].trim();
-        let name = path["../assets/".len()..]
-            .split(['>', ')', ' '])
-            .next()
-            .unwrap_or_default();
+        let name = &destination["../assets/".len()..];
+        // Without angle brackets a title can follow the path.
+        let name = if angle {
+            name
+        } else {
+            name.split(' ').next().unwrap_or_default()
+        };
         out.push_str(&if label.is_empty() {
             percent_decode(name)
         } else {
@@ -2018,16 +2042,16 @@ fn rewrite_asset_destinations(value: &str) -> (String, Vec<String>) {
             continue;
         }
         let name_start = start + PREFIX.len();
-        let name_end = value[name_start..]
-            .find(|character: char| {
-                if angle {
-                    character == '>'
-                } else {
-                    character == ')' || character.is_whitespace()
-                }
-            })
-            .map(|offset| name_start + offset)
-            .unwrap_or(value.len());
+        let rest = &value[name_start..];
+        let name_end = if angle {
+            rest.find('>')
+        } else {
+            [closing_bracket(rest), rest.find(char::is_whitespace)]
+                .into_iter()
+                .flatten()
+                .min()
+        };
+        let name_end = name_end.map_or(value.len(), |offset| name_start + offset);
         let name = &value[name_start..name_end];
         out.push_str(&value[cursor..start]);
         out.push_str("assets/logseq/");
@@ -3068,6 +3092,22 @@ mod tests {
             "#image(\"/assets/logseq/scan 1.png\")",
             "text: \"x.png\"",
             "child",
+        ] {
+            assert!(note.typst.contains(part), "{part}: {}", note.typst);
+        }
+
+        let note = convert_logseq_note(
+            "pages/T.md",
+            "- TODO ![](../assets/image_(1)_0.png) then ![b](../assets/b.png)\n",
+        )
+        .unwrap();
+        assert_eq!(
+            note.referenced_assets,
+            ["assets/image_(1)_0.png", "assets/b.png"]
+        );
+        for part in [
+            "text: \"image_(1)_0.png then b\"",
+            "#image(\"/assets/logseq/image_(1)_0.png\")",
         ] {
             assert!(note.typst.contains(part), "{part}: {}", note.typst);
         }
