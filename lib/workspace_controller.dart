@@ -1371,6 +1371,17 @@ class WorkspaceController extends ChangeNotifier {
     await _persistCreatedNote(opened, generation, path);
   }
 
+  /// [mutateNote] for something that is added once and holds [mark]. True also
+  /// when it stands in the open page and the save is still to come, which the
+  /// status line says: added again it would be there twice.
+  Future<bool> addToNote(
+    String path,
+    String mark,
+    String Function(String current) transform,
+  ) async =>
+      await mutateNote(path, transform) ||
+      note == path && source.contains(mark);
+
   /// Applies one metadata/body transform without racing the editor or another
   /// writer for the same path. Open notes use the latest buffer; closed notes
   /// read and rewrite disk in order.

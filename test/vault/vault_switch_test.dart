@@ -202,6 +202,35 @@ void main() {
     expect(kept.listSync(), isEmpty);
   });
 
+  test(
+    'what is added to the open page counts as added on a slow disk',
+    () async {
+      final first = await vault('one');
+      final storage = _SlowStorage(Directory(first.path))
+        ..look.complete()
+        ..read.complete();
+      await controller.openVault(first, storage: storage);
+      storage.full = true;
+      expect(
+        await controller.addToNote(
+          controller.note!,
+          't-1',
+          (source) => '$source\nt-1',
+        ),
+        isTrue,
+      );
+      expect(controller.status, startsWith('Save failed'));
+      expect(
+        await controller
+            .addToNote('notes/x.typ', 't-2', (source) => 't-2')
+            .then((added) => added, onError: (_) => false),
+        isFalse,
+      );
+      storage.full = false;
+      expect(await controller.save(syncAfter: false), isTrue);
+    },
+  );
+
   test('two texts kept of one page are both there in the end', () async {
     final kept = await Directory.systemTemp.createTemp('anthorum-kept-');
     addTearDown(() => deleteTempDir(kept));

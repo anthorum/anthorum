@@ -27,6 +27,7 @@ their history is in the commit log and the GitHub release notes.
 
 ### Fixed
 
+- A task added to the open page while the folder is slow says that it is added, so it is not added twice. A folder that does not answer within ten seconds is said on the status line; the text is kept and saved later.
 - Text that was kept when the app closed comes back before its page can be opened, so an old copy of the page no longer takes its place. Pages of a connected repository get their kept text back too.
 - A folder that does not answer no longer holds back the vault you open next. When neither the vault nor this device takes your text, for example on a full disk, the page stays open.
 - A view of a family tree that is not the whole tree takes no new cards or frames any more and says so: they were gone when you left the view. What you change on the tree just before you open such a view is saved.

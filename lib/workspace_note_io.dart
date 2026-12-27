@@ -379,7 +379,11 @@ extension _WorkspaceNoteIo on WorkspaceController {
     if (own != null) {
       _ownWrites.add(own);
       // A folder that hangs while the person types on: each is a whole page.
-      if (_ownWrites.length > 5) _ownWrites.removeAt(1);
+      final here = _ownWrites
+          .where((o) => identical(o.vault, opened) && o.path == path)
+          .toList();
+      // The first is under way.
+      if (here.length > 20) _ownWrites.remove(here[1]);
     }
     Future<void> write() => inWriteTurn(opened.storage, path, () async {
       if (over != null && await opened.readText(path) != over) {

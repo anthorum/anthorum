@@ -70,13 +70,7 @@ class LibraryAddFlow extends HomeFlow<LibraryAddHost> {
         return '$current$gap${taskSnippet(id: id, text: text)}\n';
       }
 
-      if (note == day) {
-        home.loadSource(apply(currentSource()));
-        // A slow folder gets it later: adding it again would make two.
-        if (!await save() && !workspace.saveUnanswered) {
-          throw StateError('today\'s page was not saved');
-        }
-      } else if (!await workspace.mutateNote(day, apply)) {
+      if (!await workspace.addToNote(day, id, apply)) {
         throw StateError('the vault changed');
       }
       unawaited(workspace.refreshIndex(updateStatus: false, always: true));
