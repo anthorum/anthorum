@@ -478,6 +478,7 @@ their history is in the commit log and the GitHub release notes.
 - A link typed without https:// opens, also from a whiteboard card and a table.
 - "Remove" beside the page this one is part of also removes it when the text says `part of::`.
 - A calendar from another app keeps its kind when you edit it. The legend of a small graph hides lines again, and Open in the graph of a new page closes the graph first.
+- Settings > AI: the form of a server fits a narrow phone.
 - Photos to digitise: one that can't be read does not stop the others.
 - A device that was never paired can be paired while the password store does not answer.
 - Windows: an Anthorum folder with letters of any alphabet in its path is found again.

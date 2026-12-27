@@ -427,6 +427,7 @@ class _ConnectionEditorState extends State<_ConnectionEditor> {
               ),
               DropdownButtonFormField<String>(
                 initialValue: _kind,
+                isExpanded: true,
                 decoration: const InputDecoration(labelText: 'Kind'),
                 items: [
                   for (final kind in _kinds.entries)
