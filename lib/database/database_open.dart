@@ -192,7 +192,7 @@ Future<void> _setAside(File file) async {
     copy = '$folder/$started';
   } else {
     copy = corruptCopyOf(file).path;
-    await mark.writeAsString(File(copy).uri.pathSegments.last, flush: true);
+    await writeFileAtomic(mark, utf8.encode(File(copy).uri.pathSegments.last));
   }
   // The side files go first: a new database must never meet an old journal.
   for (final suffix in const ['-wal', '-shm', '-journal', '']) {

@@ -140,15 +140,8 @@ extension _EditorPopup on _AnthorumRichEditorState {
     if (trigger == null) return;
     final caret = widget.controller.selection.baseOffset;
     final messenger = ScaffoldMessenger.of(context);
-    String? typed() {
-      final text = widget.controller.text;
-      return caret < trigger.start || caret > text.length
-          ? null
-          : text.substring(trigger.start, caret);
-    }
-
     final page = widget.notePath;
-    final chosenFor = typed();
+    final before = widget.controller.text;
     _cancelAutocomplete();
     try {
       if (!item.create) await widget.onSelectMention?.call(item);
@@ -157,8 +150,9 @@ extension _EditorPopup on _AnthorumRichEditorState {
       return;
     }
     if (!mounted) return;
-    // A sync or the person can have changed the text while the page was made.
-    if (page != widget.notePath || typed() != chosenFor) {
+    final now = widget.controller.text;
+    if (page != widget.notePath ||
+        !samePlace(before, now, trigger.start, caret)) {
       showSnack(context, 'The text changed. Choose ${item.title} again.');
       return;
     }
@@ -198,22 +192,7 @@ extension _EditorPopup on _AnthorumRichEditorState {
               ),
     };
     (widget.onApplyMagic ?? widget.controller.applyMagic)(request);
-    final value = widget.controller.value;
-    final at = value.selection.extentOffset;
-    if (value.selection.isCollapsed &&
-        at >= 0 &&
-        at <= value.text.length &&
-        (at == value.text.length ||
-            // A newline still needs the space: only a real space/tab already there.
-            (!' \t'.contains(value.text[at]) &&
-                !'.,;:!?)]'.contains(value.text[at])))) {
-      // User 2026-12-07: next # or @ needs a space after the chip.
-      widget.controller.value = value.copyWith(
-        text: value.text.replaceRange(at, at, ' '),
-        selection: TextSelection.collapsed(offset: at + 1),
-        composing: TextRange.empty,
-      );
-    }
+    widget.controller.value = spaceAfterChip(widget.controller.value);
     focusNode.requestFocus();
     if (creation != null) {
       unawaited(
