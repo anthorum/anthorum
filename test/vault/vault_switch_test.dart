@@ -1,10 +1,15 @@
+import 'dart:async';
 import 'dart:io';
+import 'dart:typed_data';
 
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:anthorum/database/anthorum_database.dart';
 import 'package:anthorum/task_scheduler.dart';
+import 'package:anthorum/unsaved_text.dart';
 import 'package:anthorum/vault_registry.dart';
+import 'package:anthorum/vault.dart';
+import 'package:anthorum_ui/vault_storage.dart';
 import 'package:anthorum/workspace_controller.dart';
 import 'package:anthorum_core/graph.dart';
 
@@ -87,6 +92,35 @@ void main() {
     expect(controller.status, isNot(contains('failed')));
   });
 
+  test('what is typed while another vault opens stays in its own', () async {
+    final kept = await Directory.systemTemp.createTemp('anthorum-kept-');
+    addTearDown(() => deleteTempDir(kept));
+    controller.unsavedStore = UnsavedTextStore(kept);
+    final first = await vault('one');
+    final second = await vault('two');
+    await opened(first);
+    final today = controller.note!;
+    final slow = _SlowStorage(Directory(second.path));
+    final switching = controller.openVault(second, storage: slow);
+    await until(() => slow.looking, 'look at the second vault');
+    controller.edit('${controller.source}\nTyped at the last moment');
+    slow.look.complete();
+    await until(() => slow.reading, 'read of the second vault');
+    // The old page is gone from the screen, and no page takes text yet.
+    expect(controller.note, isNull);
+    controller.edit('Too late');
+    expect(controller.dirty, isFalse);
+    slow.read.complete();
+    await switching;
+    expect(controller.note, today);
+    expect(controller.source, isNot(contains('Typed')));
+    expect(controller.source, isNot(contains('Too late')));
+    expect(
+      File('${first.path}/$today').readAsStringSync(),
+      contains('Typed at the last moment'),
+    );
+  });
+
   test('a second vault starts with nothing of the first', () async {
     controller.autoCluster = true;
     final first = await vault('one');
@@ -105,4 +139,32 @@ void main() {
     await until(snapshot(second).existsSync, 'clusters in the second vault');
     expect(controller.communities, isNot(same(old)));
   });
+}
+
+/// A folder that answers late: when it is looked at, and when it is read.
+class _SlowStorage extends LocalVaultStorage {
+  _SlowStorage(super.root);
+
+  final look = Completer<void>();
+  final read = Completer<void>();
+  bool looking = false;
+  bool reading = false;
+
+  @override
+  Future<Uint8List> readBytes(String path) async {
+    if (!looking) {
+      looking = true;
+      await look.future;
+    }
+    return super.readBytes(path);
+  }
+
+  @override
+  Future<String> readText(String path) async {
+    if (path == Vault.helperPath && look.isCompleted) {
+      reading = true;
+      await read.future;
+    }
+    return super.readText(path);
+  }
 }

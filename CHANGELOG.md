@@ -39,7 +39,9 @@ their history is in the commit log and the GitHub release notes.
 - "Update automatically" and "Send my screenshots" show their real position when their page is opened again. Reading screenshots that was switched off stays off when you choose another server.
 - The IADE calendar asks for a group, a programme or a degree: without any of them it added every class of the school. The answer of OpenLabTwin on a task opens the page of the loan.
 - The list of pages to link stays inside a low window, and a task's form on a phone stays above the keyboard.
-- Switching the vault while something still runs no longer puts text, new pages or a cloud connection into the other vault.
+- Switching the vault while something still runs no longer puts text, new pages or a cloud connection into the other vault. Words typed while the other vault opens are saved in the page they were typed on.
+- When a family tree changes on another device while you look at one of its views, the whole tree under it is the new one.
+- PDF page size and the screenshot folder show what you chose when their page is opened again, and a server is saved also when you leave its page while the key is being kept.
 - A photo that can't be read no longer stops the import of the photos after it. Android: a shared file that waits longer than a day is kept.
 - Words you wrote on a recording's page stay when the recording is put back into it, and words typed on a screenshot's page stay when the same picture is imported twice.
 - Undo of a version you brought back does nothing in another vault, and a book import never writes over a page that arrived meanwhile.

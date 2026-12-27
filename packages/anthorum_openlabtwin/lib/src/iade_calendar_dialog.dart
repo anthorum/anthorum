@@ -21,6 +21,10 @@ class _IadeCalendarDialogState extends State<IadeCalendarDialog> {
     super.dispose();
   }
 
+  void _said(String _) {
+    if (unsaid) setState(() => unsaid = false);
+  }
+
   @override
   Widget build(BuildContext context) => AlertDialog(
     title: const Text('IADE calendars'),
@@ -37,6 +41,7 @@ class _IadeCalendarDialogState extends State<IadeCalendarDialog> {
           if (classes) ...[
             TextField(
               controller: group,
+              onChanged: _said,
               decoration: InputDecoration(
                 border: kFieldBorder,
                 labelText: 'Group',
@@ -48,6 +53,7 @@ class _IadeCalendarDialogState extends State<IadeCalendarDialog> {
             ),
             TextField(
               controller: programme,
+              onChanged: _said,
               decoration: const InputDecoration(
                 border: kFieldBorder,
                 labelText: 'Programme (optional)',
@@ -55,6 +61,7 @@ class _IadeCalendarDialogState extends State<IadeCalendarDialog> {
             ),
             TextField(
               controller: degree,
+              onChanged: _said,
               decoration: const InputDecoration(
                 border: kFieldBorder,
                 labelText: 'Degree (optional)',

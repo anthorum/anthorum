@@ -203,7 +203,7 @@ Widget screenshotsPage(SettingsSheet settings) => SettingsPage(
       onConfigure: settings.onConfigureScreenshots!,
       onProcessNow: settings.onProcessScreenshots!,
       readStatus: settings.readScreenshotsStatus!,
-      folder: settings.screenshotsFolder,
+      folder: settings.screenshotsFolder?.call(),
       onFolderChanged: settings.onScreenshotsFolderChanged,
       readWanted: settings.readScreenshotsWanted,
       sendOwn: settings.sendScreenshots?.call(),

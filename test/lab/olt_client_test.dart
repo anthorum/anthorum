@@ -118,6 +118,24 @@ void main() {
     expect(refreshed, 1);
   });
 
+  test('two readers whose sign-in ended are both asked to sign in', () async {
+    final client = _signedIn((_, uri, headers, _) async {
+      if (uri.path.endsWith('/token')) return const OltResponse(400, '{}');
+      // The second answer comes when the first reader is done with it.
+      if (uri.path.endsWith('/loans')) {
+        await Future<void>.delayed(const Duration(milliseconds: 20));
+      }
+      return const OltResponse(401, '{}');
+    });
+    await Future.wait([
+      for (final table in ['places', 'loans'])
+        expectLater(
+          client.get(table, 'select=*'),
+          throwsA(isA<OltSignInNeeded>()),
+        ),
+    ]);
+  });
+
   test('signing out during a token refresh stays signed out', () async {
     final store = _Store()..value = _sessionJson;
     late final OltClient client;

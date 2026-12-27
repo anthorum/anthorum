@@ -155,7 +155,8 @@ class OltClient {
       // Another reader may have the new keys already.
       if (_session?.access == current.access) await refresh();
       current = await session;
-      response = await _get(current!, table, query);
+      if (current == null) throw OltSignInNeeded();
+      response = await _get(current, table, query);
     }
     return _decode(response);
   }

@@ -237,6 +237,9 @@ class _WhiteboardState extends State<Whiteboard>
   Board? _saved;
 
   @override
+  Board get savedBoard => _asSaved ? board : _saved ?? board;
+
+  @override
   void show(Board Function() next) {
     if (_asSaved) _saved = board;
     // A change that still waits is of the board, not of the view that comes.
@@ -734,7 +737,7 @@ class _WhiteboardState extends State<Whiteboard>
   void save() {
     timer?.cancel();
     timer = null;
-    final snapshot = _asSaved ? board : _saved ?? board;
+    final snapshot = savedBoard;
     final saveGeneration = generation;
     writes = writes
         // A read that failed at the start is tried again.
@@ -775,27 +778,15 @@ class _WhiteboardState extends State<Whiteboard>
               generation++;
               saveFailed = false;
               if (mounted) {
+                // A drawn view stays; the whole tree under it is the new one.
+                final shown = _asSaved;
                 setState(() {
-                  board = _drawn(synced);
+                  _saved = _drawn(synced);
+                  if (shown) board = _saved!;
                   selection.clear();
                   history.clear();
                 });
-                final v = readableViewport(synced.viewport);
-                transform.removeListener(viewportChanged);
-                transform.value = Matrix4.identity()
-                  ..translateByDouble(
-                    v.x.toDouble() - origin * v.zoom,
-                    v.y.toDouble() - origin * v.zoom,
-                    0,
-                    1,
-                  )
-                  ..scaleByDouble(
-                    v.zoom.toDouble(),
-                    v.zoom.toDouble(),
-                    v.zoom.toDouble(),
-                    1,
-                  );
-                transform.addListener(viewportChanged);
+                if (shown) _toView(synced.viewport);
                 showSnack(
                   context,
                   'Whiteboard changed on another device - your version saved as a copy',
@@ -822,6 +813,25 @@ class _WhiteboardState extends State<Whiteboard>
           }
           saveFailed = true;
         });
+  }
+
+  void _toView(BoardViewport viewport) {
+    final v = readableViewport(viewport);
+    transform.removeListener(viewportChanged);
+    transform.value = Matrix4.identity()
+      ..translateByDouble(
+        v.x.toDouble() - origin * v.zoom,
+        v.y.toDouble() - origin * v.zoom,
+        0,
+        1,
+      )
+      ..scaleByDouble(
+        v.zoom.toDouble(),
+        v.zoom.toDouble(),
+        v.zoom.toDouble(),
+        1,
+      );
+    transform.addListener(viewportChanged);
   }
 
   /// Whether only the view differs, or nothing.
@@ -973,7 +983,7 @@ class _WhiteboardState extends State<Whiteboard>
   /// Undo, which puts back what went and leaves later work alone.
   @override
   void delete() {
-    if (selection.isEmpty) return;
+    if (selection.isEmpty || _viewOnly()) return;
     // In a drag, what goes comes back where the drag found it.
     final before = _dragFrom ?? board;
     // A locked card or stroke stays, and stays selected.

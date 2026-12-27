@@ -113,16 +113,19 @@ SAID = re.compile(r"^(\s*-\s+\d+:\d\d\s+)" + re.escape(audio_v2.DOUBTFUL_PREFIX)
 PAUSE = re.compile(r"^\s*-\s+\d+:\d\d\s+" + re.escape(audio_v2.GAP_TEXT) + r"\s*$")
 
 
-def transcript_rows(vault, recording):
-    """The `== Transcript` rows of the audio note the worker wrote for a recording; [] until it exists."""
+def transcript_rows(vault, recording, marks=False):
+    """The `== Transcript` rows of the audio note the worker wrote for a recording; [] until it exists.
+    marks: with the pauses and doubt marks, as before 0.51."""
     note = Path(vault) / "notes" / f"Audio {recording}.typ"
     text = note.read_text(encoding="utf-8") if note.is_file() else ""
     rows = text.partition("\n== Transcript\n")[2].split("\n== ")[0].splitlines()
+    if marks:
+        return [row for row in rows if row.strip()]
     # A pause and the mark of a doubtful row are the transcript's own signs: nobody said them.
     return [SAID.sub(r"\1", row) for row in rows if row.strip() and not PAUSE.match(row)]
 
 
-def tagged_blocks(text, vault=None):
+def tagged_blocks(text, vault=None, marks=False):
     """[(lines, audio, ask)] for each #pt / #pt-audio / #pt-ask / #pt-ask-audio tag in a daily note.
     ask: the lines are a question about Portuguese, answered in a note of its own.
 
@@ -150,11 +153,29 @@ def tagged_blocks(text, vault=None):
             block = rows[first:index]
         spoken = [(row, AUDIO.search(row)) for row in block]
         block = [line for row, recording in spoken
-                 for line in (transcript_rows(vault, recording[1]) if recording and vault else [row])]
+                 for line in (transcript_rows(vault, recording[1], marks) if recording and vault else [row])]
         lines = [line for line in map(clean_line, block) if line]
         if lines and not any(recording and not transcript_rows(vault, recording[1]) for _, recording in spoken if vault):
             blocks.append((lines, tag.group(1).endswith("audio"), tag.group(1).startswith("pt-ask")))
     return blocks
+
+
+def _job_of(vault, day, lines, ask):
+    """(phrase, job file) of a tagged block."""
+    key = hashlib.sha1(("ask\n" * ask + "\n".join(lines)).encode("utf-8")).hexdigest()[:8]
+    return f"{day}-{'ask-' * ask}{key}", files._job_file(vault, "phrases", f"{day}\n{'ask-' * ask}{key}")
+
+
+def _jobs_with_marks(vault, day, text):
+    """{lines: job file} of blocks that got their job when pauses and doubt marks still counted as said:
+    they are not made a second time."""
+    made = {}
+    for lines, _, ask in tagged_blocks(text, vault, marks=True):
+        said = tuple(line.removeprefix(audio_v2.DOUBTFUL_PREFIX) for line in lines if line != audio_v2.GAP_TEXT)
+        path = _job_of(vault, day, lines, ask)[1]
+        if path.exists():
+            made[said, ask] = path
+    return made
 
 
 def sweep(vault, now, state, force=False):
@@ -183,10 +204,11 @@ def sweep(vault, now, state, force=False):
         note = vault / "daily" / day[:4] / day[5:7] / f"{day}.typ"
         if not note.is_file() or now.timestamp() - note.stat().st_mtime < QUIET_SECONDS:
             continue
-        for lines, with_audio, ask in tagged_blocks(vault_files.read_text(note) or "", vault):
-            key = hashlib.sha1(("ask\n" * ask + "\n".join(lines)).encode("utf-8")).hexdigest()[:8]
-            phrase = f"{day}-{'ask-' * ask}{key}"
-            path = files._job_file(vault, "phrases", f"{day}\n{'ask-' * ask}{key}")
+        text = vault_files.read_text(note) or ""
+        before = _jobs_with_marks(vault, day, text)
+        for lines, with_audio, ask in tagged_blocks(text, vault):
+            phrase, path = _job_of(vault, day, lines, ask)
+            path = before.get((tuple(lines), ask), path)
             if not path.exists():
                 vault_files.write_json(path, {
                     "note": note.relative_to(vault).as_posix(), "date": day, "phrase": phrase, "lines": lines,

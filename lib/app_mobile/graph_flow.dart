@@ -629,10 +629,16 @@ class GraphFlow extends HomeFlow<GraphHost> {
                 onSetTaskField: home.setTaskField,
                 onSetReadStatus: home.setReadStatus,
                 onSetRelevance: home.setRelevance,
-                onCreateNote: (kind) => unawaited(home.newPage(kind: kind)),
-                onCreateEntity: () => unawaited(
-                  guarded(context, 'make the page', home.createEntity),
-                ),
+                onCreateNote: (kind) {
+                  Navigator.of(context).pop();
+                  unawaited(home.newPage(kind: kind));
+                },
+                onCreateEntity: () {
+                  Navigator.of(context).pop();
+                  unawaited(
+                    guarded(this.context, 'make the page', home.createEntity),
+                  );
+                },
                 onImportMarkdownArticles: home.importMarkdownArticles,
                 onReadPath: (path) {
                   Navigator.of(context).pop();

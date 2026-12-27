@@ -73,7 +73,7 @@ class SettingsSheet extends StatefulWidget {
     this.onSendScreenshotsChanged,
     this.onProcessScreenshots,
     this.readScreenshotsStatus,
-    this.pdfPaper = 'a4',
+    this.pdfPaper,
     this.onPdfPaperChanged,
     this.batteryMode,
     this.onBatteryModeChanged,
@@ -102,14 +102,14 @@ class SettingsSheet extends StatefulWidget {
   final String screenshotsMode;
   final String screenshotsTime;
   final Future<void> Function(String, String)? onConfigureScreenshots;
-  final String? screenshotsFolder;
+  final String? Function()? screenshotsFolder;
   final Future<void> Function(String)? onScreenshotsFolderChanged;
   final Future<(String, String)?> Function()? readScreenshotsWanted;
   final bool? Function()? sendScreenshots;
   final Future<void> Function(bool)? onSendScreenshotsChanged;
   final Future<void> Function()? onProcessScreenshots;
   final Future<String> Function()? readScreenshotsStatus;
-  final String pdfPaper;
+  final String Function()? pdfPaper;
   final ValueChanged<String>? onPdfPaperChanged;
 
   /// Phones only (null elsewhere): Settings > General > Battery mode.
@@ -295,7 +295,7 @@ class _SettingsSheetState extends State<SettingsSheet> {
 
   String _subtitle(SettingsSearchEntry entry) => switch (entry.title) {
     'General' =>
-      '${_themeLabel(_themeOverride ?? widget.themeMode)} · ${_paperLabel(_paperOverride ?? widget.pdfPaper)}',
+      '${_themeLabel(_themeOverride ?? widget.themeMode)} · ${_paperLabel(_paperOverride ?? widget.pdfPaper?.call() ?? 'a4')}',
     'Calendars' => _calendarSummary,
     'AI' => 'Servers, audio, articles, screenshots',
     'Sync' => widget.syncStatusSubtitle,

@@ -128,10 +128,10 @@ class _AiProcessingSettingsState extends State<AiProcessingSettings> {
   /// False when it was not saved.
   Future<bool> _saveAi(AiSettings next) async {
     final previous = _ai;
-    setState(() {
-      _ai = next;
-      _aiBusy = true;
-    });
+    _ai = next;
+    _aiBusy = true;
+    // A server whose key was still being kept is saved after the page is left.
+    if (mounted) setState(() {});
     try {
       // The run mode has a switch of its own beside this list: the file keeps
       // the one it has, unless it was changed here.
@@ -417,9 +417,10 @@ class _AiProcessingSettingsState extends State<AiProcessingSettings> {
             settings: ai,
             workerView: _workerView,
             onChanged: _saveAi,
-            onModelsChanged: (id, models) => setState(
-              () => _discoveredModels[id] = models.map((m) => m.id).toList(),
-            ),
+            onModelsChanged: (id, models) {
+              _discoveredModels[id] = models.map((m) => m.id).toList();
+              if (mounted) setState(() {});
+            },
           ),
           if (ai.connections.isNotEmpty)
             AiPrioritySection(

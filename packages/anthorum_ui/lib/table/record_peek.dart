@@ -911,7 +911,14 @@ class _PeekState extends State<_Peek> implements OpenRecord {
     if (_busy) return;
     _busy = true;
     await _unfocus();
-    if (mounted && await _mayLeave() && await _commit() && mounted && !_stale) {
+    // Asked last: after "Discard" nothing may keep the record open.
+    if (mounted &&
+        await _commit() &&
+        mounted &&
+        !_stale &&
+        await _mayLeave() &&
+        mounted &&
+        !_stale) {
       _closingCommitted = true;
       widget.onClose(widget.controller.data!.rowPaths[_loadedRow]);
     } else {

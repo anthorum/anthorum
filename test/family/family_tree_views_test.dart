@@ -335,6 +335,40 @@ void main() {
     expect(saved.cards.first.x, tree.cards.first.x);
   });
 
+  testWidgets('a sync of the tree while a view is open is not undone', (
+    tester,
+  ) async {
+    await open(tester, Brightness.light);
+    await wholeTree(tester);
+    final state = tester.state(find.byType(Whiteboard)) as dynamic;
+    final file = File('${dir.path}/${boardPath('family-ann')}');
+    final other = parseBoard(file.readAsStringSync());
+    await tester.runAsync(
+      () => writeBoard(
+        LocalVaultStorage(dir),
+        Board.fromJson({...other.toJson(), 'title': 'From the computer'}),
+      ),
+    );
+    state.addCard('text', text: 'Mine');
+    await layout(tester, 'family-layout-right');
+    final view = shown(tester);
+    await settleUntil(
+      tester,
+      () => find
+          .textContaining('changed on another device')
+          .evaluate()
+          .isNotEmpty,
+    );
+    // The view stays on screen, and the tree under it is the other device's.
+    expect(shown(tester), same(view));
+    await layout(tester, 'family-layout-down');
+    expect(shown(tester).title, 'From the computer');
+    state.addCard('text', text: 'Later');
+    await settleUntil(tester, () => file.readAsStringSync().contains('Later'));
+    expect(file.readAsStringSync(), contains('From the computer'));
+    expect(file.readAsStringSync(), isNot(contains('Mine')));
+  });
+
   testWidgets('tree lines are read by people\'s names, never by helper ids', (
     tester,
   ) async {

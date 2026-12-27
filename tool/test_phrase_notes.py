@@ -69,6 +69,26 @@ def test_a_pause_and_a_doubt_mark_are_not_said(tmp_path):
     assert phrase_notes.transcript_rows(tmp_path, "one") == ["- 00:00 Bom dia [ola]", "- 00:12 Até já"]
 
 
+def test_a_block_done_before_the_marks_went_is_not_done_again(tmp_path):
+    vault, note = make_vault(tmp_path)
+    (vault / "notes").mkdir(exist_ok=True)
+    (vault / "notes/Audio one.typ").write_text(
+        "= Audio\n\n== Transcript\n\n- 00:00 Bom dia\n- 00:04 [—]\n- 00:12 (?) Até já\n", encoding="utf-8")
+    note.write_text('= Day\n\n#anthorum.attachment("/assets/audio/one.m4a", kind: "audio") #tylog.tag("pt")\n', encoding="utf-8")
+    os.utime(note, (NOW.timestamp() - 3600,) * 2)
+    day = note.stem
+    text = note.read_text(encoding="utf-8")
+    [(old, _, ask)] = phrase_notes.tagged_blocks(text, vault, marks=True)
+    assert old == ["Bom dia", "[—]", "(?) Até já"]
+    path = phrase_notes._job_of(vault, day, old, ask)[1]
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps({"status": "done", "lines": old}), encoding="utf-8")
+    assert phrase_notes.sweep(vault, NOW, {}) == 0
+    path.unlink()
+    assert phrase_notes.sweep(vault, NOW, {}) == 1
+    assert jobs(vault, "phrases")[0]["lines"] == ["Bom dia", "Até já"]
+
+
 def test_a_tag_that_gets_audio_later_gets_its_clip(tmp_path):
     vault, note = make_vault(tmp_path)
     note.write_text(DAILY.replace("pt-audio", "pt"), encoding="utf-8")

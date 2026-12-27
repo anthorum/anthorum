@@ -228,17 +228,19 @@ class SettingsFlow extends HomeFlow<SettingsHost> {
                   readAi: vault == null
                       ? null
                       : () => readAiSettings(vault!.storage),
-                  writeAi: vault == null
-                      ? null
-                      : (settings) async {
-                          await writeAiSettings(
-                            vault!.storage,
-                            settings,
-                            device: registry?.deviceId,
-                            deviceName: aiDeviceName(),
-                          );
-                          unawaited(home.syncNow(prompt: false));
-                        },
+                  writeAi: switch (vault) {
+                    null => null,
+                    // The vault the page was opened for, also when it is left.
+                    final opened => (settings) async {
+                      await writeAiSettings(
+                        opened.storage,
+                        settings,
+                        device: registry?.deviceId,
+                        deviceName: aiDeviceName(),
+                      );
+                      unawaited(home.syncNow(prompt: false));
+                    },
+                  },
                   readWorkers: vault == null
                       ? null
                       : () => readWorkers(vault!.storage),
@@ -327,9 +329,8 @@ class SettingsFlow extends HomeFlow<SettingsHost> {
                           on,
                           from: DateTime.now(),
                         ),
-                  screenshotsFolder: Platform.isMacOS
-                      ? registry?.screenshotsFolder
-                      : null,
+                  screenshotsFolder: () =>
+                      Platform.isMacOS ? registry?.screenshotsFolder : null,
                   onScreenshotsFolderChanged: !Platform.isMacOS || vault == null
                       ? null
                       : (folder) async {
@@ -356,7 +357,7 @@ class SettingsFlow extends HomeFlow<SettingsHost> {
                             unawaited(home.syncNow(prompt: false));
                           }
                         },
-                  pdfPaper: registry?.pdfPaper ?? 'a4',
+                  pdfPaper: () => registry?.pdfPaper ?? 'a4',
                   onPdfPaperChanged: (paper) {
                     unawaited(registry?.setPdfPaper(paper) ?? Future.value());
                   },

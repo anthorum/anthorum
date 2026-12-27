@@ -345,7 +345,15 @@ void main() {
       await tap(tester, find.text('Default (set on your computer)').last);
       expect(saved!.translate.connection, isNull);
       expect(saved!.translate.toJson(), {'quality': 'best'});
+      // A key can take a while to be kept: its server is saved also when the
+      // page is left by then.
+      final section = tester.widget<AiConnectionsSection>(
+        find.byType(AiConnectionsSection),
+      );
       await tester.pumpWidget(const SizedBox.shrink());
+      section.onModelsChanged!('new', const []);
+      expect(await section.onChanged(const AiSettings()), isTrue);
+      expect(saved!.connections, isEmpty);
     },
   );
 

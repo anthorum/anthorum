@@ -91,6 +91,9 @@ abstract interface class BoardHost {
   /// The board on screen.
   Board get board;
 
+  /// The board that is saved, also while a view of it is drawn.
+  Board get savedBoard;
+
   VaultStorage get storage;
 
   /// The pages, as they are now.
