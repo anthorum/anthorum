@@ -192,7 +192,7 @@ class _Anthorum extends NewcomerApp {
       case 'book':
         return says(bookBegins);
       case 'trip':
-        return says(ferryTime);
+        return tripSays.any(says);
       case 'share':
         return phone.handedOut.any((sent) => sent.$2 == 'Oskar') || _devices;
       case 'delete':

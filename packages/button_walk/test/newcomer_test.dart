@@ -28,7 +28,18 @@ void main() {
       'n': 3,
     });
     expect(parseMove('giveup no idea', 3), {'do': 'giveup', 'say': 'no idea'});
-    for (final wrong in ['tap 4', 'tap', 'type 1', 'scroll', 'open 1', '']) {
+    expect(parseMove('tap 2 | very', 3), {'do': 'tap', 'n': 2, 'felt': 'very'});
+    for (final wrong in [
+      'tap 4',
+      'tap 2 | odd',
+      'tap 2 very',
+      'type 1 bread clear',
+      'tap',
+      'type 1',
+      'scroll',
+      'open 1',
+      '',
+    ]) {
       expect(() => parseMove(wrong, 3), throwsFormatException, reason: wrong);
     }
   });
@@ -70,11 +81,16 @@ void main() {
 
   testWidgets('saying done does not finish a job', (tester) async {
     writeWhole(File('${box.path}/config.json'), {'newcomer': 'on', 'steps': 9});
-    writeWhole(moveFile(box, 1), {'do': 'done', 'say': 'surely'});
+    writeWhole(moveFile(box, 1), {
+      'do': 'done',
+      'say': 'surely',
+      'felt': 'very',
+    });
     final outcome = await newcomerIn(box, tester, _Lamp());
     expect(outcome, containsPair('finished', false));
     writeWhole(File('${box.path}/outcome.json'), outcome);
     expect(newcomerReport(box), contains('| on | no | done | 0 |'));
+    expect(newcomerReport(box), contains('| 1: The lamp is off / Switch |'));
   });
 
   test('the model gets its goal and the screen, and is asked again', () async {

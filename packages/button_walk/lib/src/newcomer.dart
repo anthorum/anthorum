@@ -52,7 +52,14 @@ const newcomerMoves = '''
   back                the phone's back button
   home                the phone's home screen
   done <answer>       you have what you wanted
-  giveup <why>        you stop trying''';
+  giveup <why>        you stop trying
+After every move write | and how this screen left you, before you moved:
+  clear, slightly (a bit confusing) or very (very confusing, a guess)''';
+
+/// People get stuck where a model only wonders: it finishes nearly everything,
+/// but it can say which screens confuse, and those are where people fail
+/// (Synthetic Cognitive Walkthrough, arXiv 2512.03568).
+const _feelings = ['clear', 'slightly', 'very'];
 
 /// What the player gets to read about a screen, beside its picture. It does
 /// not say what can be tapped: a person can't see that either.
@@ -73,7 +80,19 @@ String screenText(Map<String, Object?> step) {
 /// "tap 3" as the app's half reads it; throws [FormatException] with what is
 /// wrong. [things] is how many the screen has.
 Map<String, Object?> parseMove(String line, int things) {
+  final bar = line.lastIndexOf('|');
+  if (bar >= 0) {
+    final felt = line.substring(bar + 1).trim().toLowerCase();
+    if (!_feelings.contains(felt)) {
+      throw const FormatException('after | clear, slightly or very');
+    }
+    return {...parseMove(line.substring(0, bar), things), 'felt': felt};
+  }
   final words = line.trim().split(RegExp(r'\s+'));
+  // Without the bar the word would be typed into the app.
+  if (words.length > 1 && _feelings.contains(words.last.toLowerCase())) {
+    throw FormatException('put | before "${words.last}"');
+  }
   int thing(String? word) {
     final n = int.tryParse(word?.replaceAll(RegExp(r'[^\d]'), '') ?? '');
     if (n == null || n < 1 || n > things) {
@@ -202,23 +221,47 @@ String _said(Map<String, Object?> move, Map<String, Object?> screen) {
       '${move['text'] == null ? '' : ': ${move['text']}'}';
 }
 
-/// One line per run of [folder] (its outcome.json, at any depth) and per job.
+/// The screens of [run] that were very confusing, by their first words.
+List<String> _lostAt(Directory run) => [
+  for (var step = 1; stepFile(run, step).existsSync(); step++)
+    if (moveFile(run, step).existsSync())
+      if (jsonDecode(moveFile(run, step).readAsStringSync()) case {
+        'felt': 'very',
+      })
+        '$step: ${[for (final thing in (jsonDecode(stepFile(run, step).readAsStringSync()) as Map)['things'] as List)
+          if ((thing as Map)['words'] != '') thing['words']].take(3).join(' / ')}',
+];
+
+/// One line per run of [folder] (its outcome.json, at any depth).
 String newcomerReport(Directory folder) {
   final runs = [
     for (final file in folder.listSync(recursive: true).whereType<File>())
       if (file.path.endsWith('outcome.json'))
         (
           file.parent.path.substring(folder.path.length).replaceAll(r'\', '/'),
-          jsonDecode(file.readAsStringSync()) as Map<String, Object?>,
+          {
+            ...jsonDecode(file.readAsStringSync()) as Map<String, Object?>,
+            'lostAt': _lostAt(file.parent).join('; '),
+          },
         ),
   ]..sort((a, b) => a.$1.compareTo(b.$1));
   String cell(Object? text) =>
-      '$text'.replaceAll('|', '/').replaceAll('\n', ' ');
+      '${text ?? ''}'.replaceAll('|', '/').replaceAll('\n', ' ');
+  const columns = {
+    'end': 'Said',
+    'taps': 'Taps',
+    'turnedBack': 'Turned back',
+    'nothing': 'Nothing happened',
+    'seconds': 'Seconds',
+    'lostAt': 'Very confusing',
+    'lastScreen': 'Last screen',
+    'say': 'Why',
+  };
   return [
-    '| Run | Job | Finished | Said | Taps | Turned back | Nothing happened | Seconds | Last screen | Why |',
-    '|---|---|---|---|---|---|---|---|---|---|',
+    '| Run | Job | Finished | ${columns.values.join(' | ')} |',
+    '|${'---|' * (columns.length + 3)}',
     for (final (name, run) in runs)
-      '| ${[name, run['job'], run['finished'] == true ? 'yes' : 'no', run['end'], run['taps'], run['turnedBack'], run['nothing'], run['seconds'], run['lastScreen'], run['say']].map(cell).join(' | ')} |',
+      '| ${[name, run['job'], run['finished'] == true ? 'yes' : 'no', for (final key in columns.keys) run[key]].map(cell).join(' | ')} |',
     '',
   ].join('\n');
 }

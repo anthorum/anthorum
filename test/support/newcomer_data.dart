@@ -12,8 +12,17 @@ import 'package:archive/archive.dart';
 /// Long, as a person names it: deleting it asks for the whole of it on 0.50.1.
 const tripName = 'Bergen with Oskar, spring 2027';
 
-/// Only on the page of the trip's Tuesday.
-const ferryTime = '09:40';
+/// Words that are only on the trip's own pages.
+const tripSays = [
+  'Four days in Bergen',
+  'breakfast at eight',
+  'Wooden houses',
+  'every half hour',
+  'Open until three',
+  'Oskar pays',
+  'two chargers',
+  'a sandwich',
+];
 
 /// The first words of the e-book.
 const bookBegins = 'The cat had lived in the lighthouse';
@@ -34,7 +43,7 @@ Future<void> writeTrip(Directory folder, {required bool book}) async {
     'days': (
       'Days',
       'Monday: land at 14:10, bus to the hotel by the harbour.\n\n'
-          'Tuesday: breakfast at eight, the ferry leaves at $ferryTime from '
+          'Tuesday: breakfast at eight, the ferry leaves at 09:40 from '
           'pier 3.\n\n'
           'Wednesday: walk up the hill, soup in the old town.\n\n'
           'Thursday: fly home at 17:25.',
