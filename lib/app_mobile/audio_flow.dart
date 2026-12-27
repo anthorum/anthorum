@@ -439,10 +439,6 @@ class AudioFlow extends HomeFlow<AudioHost> {
           }
         }
       }
-      if (chipIsOther) {
-        await _renameChip(target(), chipPage, asset, place.asset, chip);
-        chipIsOther = false;
-      }
       final path = await writeAudioNote(
         workspace,
         target(),
@@ -454,6 +450,11 @@ class AudioFlow extends HomeFlow<AudioHost> {
         sourceApp: sourceApp,
       );
       spooled?.drop();
+      // After the sound is in the vault: this page may refuse the change.
+      if (chipIsOther) {
+        await _renameChip(target(), chipPage, asset, place.asset, chip);
+        chipIsOther = false;
+      }
       // Not awaited: a refresh can take minutes; the note has its own source.
       unawaited(workspace.refreshIndex(updateStatus: false, always: true));
       return path;

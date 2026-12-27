@@ -190,10 +190,10 @@ Future<Uint8List?> boardPngBytes(
 }
 
 /// Says how many cards an export shows without what they hold.
-void sayUnreadCards(ScaffoldMessengerState messenger, int cards) {
-  if (cards == 0 || !messenger.mounted) return;
+void sayUnreadCards(BuildContext context, int cards) {
+  if (cards == 0) return;
   showSnack(
-    messenger.context,
+    context,
     cards == 1
         ? 'One card on it shows only its name: its file could not be read.'
         : '$cards cards on it show only their names: the files could not be '
@@ -231,7 +231,7 @@ Future<void> exportBoardPicture(
       png,
       mimeType: 'image/png',
     );
-    sayUnreadCards(messenger, unread);
+    if (context.mounted) sayUnreadCards(context, unread);
   } catch (error, stack) {
     showError(messenger, 'export the whiteboard', error, stack: stack);
   }

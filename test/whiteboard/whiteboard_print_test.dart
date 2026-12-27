@@ -16,6 +16,7 @@ import 'package:anthorum_core/anthorum_core.dart';
 
 import '../design/support/frame_digest.dart';
 import '../design/support/screen_compare.dart';
+import '../support/memory_vault.dart';
 import '../support/temp_dir.dart';
 
 void main() {
@@ -43,6 +44,7 @@ void main() {
     Size size, {
     String layout = 'board-print-pages',
     Object? error,
+    Board? shown,
   }) async {
     tester.view.physicalSize = size;
     tester.view.devicePixelRatio = 1;
@@ -52,8 +54,8 @@ void main() {
     await tester.pumpWidget(
       MaterialApp(
         home: Whiteboard(
-          board: board,
-          storage: storage,
+          board: shown ?? board,
+          storage: shown == null ? storage : MemoryVault(),
           index: null,
           printFiles: () async => const {},
           printCompile:
@@ -89,6 +91,35 @@ void main() {
     expect(shared, isNotNull);
     expect(shared!.$1, 'Print me');
     expect(utf8.decode(shared.$2.sublist(0, 4)), '%PDF');
+  });
+
+  testWidgets('a picture that could not be read is told, and the PDF is made', (
+    tester,
+  ) async {
+    final shared = await printOn(
+      tester,
+      const Size(900, 700),
+      shown: const Board(
+        id: 'b',
+        title: 'Print me',
+        layout: 'free',
+        cards: [
+          BoardCard(
+            id: 'p',
+            type: 'asset',
+            ref: 'assets/boards/gone.png',
+            x: 0,
+            y: 0,
+            w: 100,
+            h: 100,
+          ),
+        ],
+      ),
+    );
+    await tester.pump();
+    expect(shared, isNotNull);
+    expect(find.textContaining('shows only its name'), findsOneWidget);
+    await tester.pumpAndSettle(const Duration(seconds: 5));
   });
 
   testWidgets('a failed print says so on the screen, in plain words', (
