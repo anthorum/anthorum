@@ -121,6 +121,29 @@ void main() {
     );
   });
 
+  test('what is typed while a vault fails to open is kept', () async {
+    final kept = await Directory.systemTemp.createTemp('anthorum-kept-');
+    addTearDown(() => deleteTempDir(kept));
+    controller.unsavedStore = UnsavedTextStore(kept);
+    final first = await vault('one');
+    final second = await vault('two');
+    await opened(first);
+    final today = controller.note!;
+    final slow = _SlowStorage(Directory(second.path));
+    final switching = controller.openVault(second, storage: slow);
+    await until(() => slow.looking, 'look at the second vault');
+    controller.edit('${controller.source}\nTyped before it failed');
+    slow
+      ..gone = true
+      ..look.complete();
+    await switching;
+    expect(controller.vault, isNull);
+    expect(
+      File('${first.path}/$today').readAsStringSync(),
+      contains('Typed before it failed'),
+    );
+  });
+
   test('a second vault starts with nothing of the first', () async {
     controller.autoCluster = true;
     final first = await vault('one');
@@ -150,12 +173,16 @@ class _SlowStorage extends LocalVaultStorage {
   bool looking = false;
   bool reading = false;
 
+  /// The folder went away.
+  bool gone = false;
+
   @override
   Future<Uint8List> readBytes(String path) async {
     if (!looking) {
       looking = true;
       await look.future;
     }
+    if (gone) throw FileSystemException('gone', path);
     return super.readBytes(path);
   }
 

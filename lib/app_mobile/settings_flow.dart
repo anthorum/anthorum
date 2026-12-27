@@ -225,9 +225,10 @@ class SettingsFlow extends HomeFlow<SettingsHost> {
                   vaultPath: vaultPath,
                   syncStatusSubtitle: syncStatusSubtitle,
                   vaultCount: registry?.entries.length ?? 0,
-                  readAi: vault == null
-                      ? null
-                      : () => readAiSettings(vault!.storage),
+                  readAi: switch (vault) {
+                    null => null,
+                    final opened => () => readAiSettings(opened.storage),
+                  },
                   writeAi: switch (vault) {
                     null => null,
                     // The vault the page was opened for, also when it is left.

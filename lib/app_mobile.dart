@@ -3368,7 +3368,9 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
           );
     final below = journal ? _journalBelow(v, _dailyDateOf(current)!) : null;
     final content = switch (mode) {
-      _ when v == null && _vaultOpening && documentModes.contains(mode) =>
+      _
+          when (v == null ? _vaultOpening : current == null) &&
+              documentModes.contains(mode) =>
         // No spinner: start-up is short, and an endless animation would never
         // let widget tests settle.
         const AppEmptyState(
