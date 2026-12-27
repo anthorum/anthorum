@@ -474,6 +474,38 @@ void main() {
     expect(onServer(), contains('typed'));
   });
 
+  test('closed before the page is written, the app keeps the typed text in '
+      'its question', () async {
+    const path = 'notes/plan.typ';
+    final dir = await Directory.systemTemp.createTemp('anthorum_half_save_');
+    addTearDown(() => deleteTempDir(dir));
+    final vault = Vault(dir);
+    await vault.ensureCreated();
+    await vault.storage.writeText(path, 'from another program');
+    Future<void> ask(String typed) => createSyncConflict(
+      vault,
+      path,
+      localBytes: utf8.encode(typed),
+      remoteBytes: utf8.encode('from another program'),
+      local: true,
+    );
+    await ask('typed');
+    // The next start is later than the minute a running save was given.
+    final record = (await loadSyncConflicts(vault)).single.recordPath;
+    final json = jsonDecode(await vault.storage.readText(record)) as Map;
+    json['createdAt'] = DateTime.now()
+        .subtract(const Duration(hours: 1))
+        .toUtc()
+        .toIso8601String();
+    await vault.storage.writeText(record, jsonEncode(json));
+    final kept = (await loadSyncConflicts(vault)).single;
+    expect(await vault.storage.readText(kept.localSnapshot!), 'typed');
+
+    // Two equal texts are no question.
+    await ask('from another program');
+    expect(await loadSyncConflicts(vault), isEmpty);
+  });
+
   test('closed while it removes a conflict, the app leaves no question '
       'without its texts', () async {
     const path = 'notes/plan.typ';

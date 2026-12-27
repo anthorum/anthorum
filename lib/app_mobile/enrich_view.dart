@@ -13,6 +13,14 @@ typedef EnrichView = ({
   String source,
 });
 
+/// Whether [view] has no suggestion of any kind.
+bool nothingFound(EnrichView view) =>
+    view.decisions.isEmpty &&
+    view.tags.isEmpty &&
+    view.markers.isEmpty &&
+    view.loans.isEmpty &&
+    view.articleTags.isEmpty;
+
 const EnrichView noEnrich = (
   decisions: [],
   tags: [],

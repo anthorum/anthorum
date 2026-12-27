@@ -1,13 +1,17 @@
 part of 'workspace_controller.dart';
 
+/// Why a check did not reach an answer.
+typedef FailedCheck = ({Object error, StackTrace stack});
+
 extension _WorkspaceMountsCalendar on WorkspaceController {
-  Future<void> _checkModuleUpdates({required bool automatic}) async {
+  Future<FailedCheck?> _checkModuleUpdates({required bool automatic}) async {
     final opened = vault;
-    if (opened == null) return;
+    if (opened == null) return null;
+    FailedCheck? failed;
     try {
       final modules = await listInstalledModules(opened.storage);
       for (final module in modules.where((m) => m.github != null)) {
-        if (vault != opened) return;
+        if (vault != opened) return null;
         final path = moduleRecordPath(module.id);
         final due = await changeModuleRecord(opened.storage, path, (record) {
           final last =
@@ -24,7 +28,7 @@ extension _WorkspaceMountsCalendar on WorkspaceController {
         if (!due) continue;
         try {
           final pack = await checkModuleUpdate(await githubClient(), module);
-          if (vault != opened) return;
+          if (vault != opened) return null;
           final same = await changeModuleRecord(opened.storage, path, (now) {
             if ((now['source'] as Map?)?['github'] != module.github ||
                 (now['version'] ?? '0') != module.version) {
@@ -40,14 +44,17 @@ extension _WorkspaceMountsCalendar on WorkspaceController {
           } else {
             moduleUpdates[module.id] = pack;
           }
-        } catch (_) {
-          // Offline or rate-limited checks are silent.
+        } catch (error, stack) {
+          // The next pack may answer; a check nobody asked for stays silent.
+          failed ??= (error: error, stack: stack);
         }
       }
       if (vault == opened) notifyListeners();
-    } catch (_) {
+    } catch (error, stack) {
       // A background check must never block opening a vault.
+      failed ??= (error: error, stack: stack);
     }
+    return failed;
   }
 
   Future<T> _withMountLock<T>(String id, Future<T> Function() action) async {

@@ -505,9 +505,14 @@ class _KnowledgeScreenState extends State<KnowledgeScreen> {
               onPressed: () => Navigator.pop(context),
               child: const Text('Cancel'),
             ),
-            FilledButton(
-              onPressed: () => Navigator.pop(context, controller.text),
-              child: const Text('Save'),
+            ListenableBuilder(
+              listenable: controller,
+              builder: (context, _) => FilledButton(
+                onPressed: controller.text.trim().isEmpty
+                    ? null
+                    : () => Navigator.pop(context, controller.text.trim()),
+                child: const Text('Save'),
+              ),
             ),
           ],
         );

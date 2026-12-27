@@ -32,10 +32,15 @@ class ViewStateFile {
 
   /// Writes one after the other, so an earlier state never lands last.
   Future<void> write(Object? json) {
-    if (_unread) return _writes;
     final bytes = utf8.encode(jsonEncode(json));
     return _writes = _writes.then((_) async {
       try {
+        if (_unread &&
+            await FileSystemEntity.type(file.path) !=
+                FileSystemEntityType.notFound) {
+          return;
+        }
+        _unread = false;
         await writeFileAtomic(file, bytes);
       } catch (error, stack) {
         await AppLog.instance?.record('keep how a page looks', error, stack);

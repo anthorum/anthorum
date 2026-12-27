@@ -255,10 +255,7 @@ class BookImportFlow extends HomeFlow<BookImportHost> {
         );
         if (free != path) moved[path] = free;
       }
-      String placed(String source) => moved.entries.fold(
-        source,
-        (text, entry) => text.replaceAll('/${entry.key}"', '/${entry.value}"'),
-      );
+      String placed(String source) => withMovedPaths(source, moved);
       final kept = original == null
           ? null
           : moved[original.path] ?? original.path;

@@ -236,6 +236,9 @@ class ReadingFlow extends HomeFlow<ReadingHost> {
         if (updated == source) return true; // already logged today
         home.loadSource(updated);
         home.queueAutosave();
+        // The scan forgets an added article once it is logged: only a line on
+        // the disk counts.
+        if (verb == 'Added') return await workspace.save();
       } else {
         // Transform the note's current text: a pre-read snapshot would drop
         // anything written to the day note in between.

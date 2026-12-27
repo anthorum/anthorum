@@ -177,16 +177,17 @@ class WorkspaceController extends ChangeNotifier {
   final bool onDevice;
 
   final Map<String, ModulePack> moduleUpdates = {};
-  Future<void>? _moduleCheck;
+  Future<FailedCheck?>? _moduleCheck;
 
   /// Asks GitHub for newer packs. An [automatic] check asks once in seven days
-  /// for each pack; the button always asks.
-  Future<void> checkModuleUpdates({bool automatic = false}) async {
+  /// for each pack; the button always asks. Returns what went wrong, if
+  /// anything did.
+  Future<FailedCheck?> checkModuleUpdates({bool automatic = false}) async {
     while (_moduleCheck != null) {
-      await _moduleCheck;
-      if (automatic) return;
+      final running = await _moduleCheck;
+      if (automatic) return running;
     }
-    await (_moduleCheck = _checkModuleUpdates(
+    return await (_moduleCheck = _checkModuleUpdates(
       automatic: automatic,
     ).whenComplete(() => _moduleCheck = null));
   }

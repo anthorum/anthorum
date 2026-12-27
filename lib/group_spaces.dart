@@ -7,7 +7,6 @@ import 'package:flutter/foundation.dart' show debugPrint;
 import 'package:anthorum_ui/error_text.dart';
 import 'sync_versions.dart' show keepSyncVersion;
 import 'vault_registry.dart';
-import 'write_turns.dart';
 import 'package:anthorum/stay_awake.dart';
 
 /// Group spaces among the registry's vaults, by vault id (GW.1b).
@@ -28,15 +27,12 @@ Future<void> settleGroupCopy(
   VaultStorage storage,
   GroupCopy copy, {
   required bool takeTheirs,
-}) => inWriteTurn(storage, copy.of, () async {
-  if (takeTheirs &&
-      copy.of != groupSpacePath &&
-      isSafeVaultPath(copy.of) &&
-      await storage.exists(copy.of)) {
-    await keepSyncVersion(storage, copy.of, await storage.readBytes(copy.of));
-  }
-  await resolveGroupCopy(storage, copy.copy, takeTheirs: takeTheirs);
-});
+}) => resolveGroupCopy(
+  storage,
+  copy.copy,
+  takeTheirs: takeTheirs,
+  replacing: (path, mine) => keepSyncVersion(storage, path, mine),
+);
 
 /// The Vaults sheet line under a group space's name.
 String groupSpaceSubtitle(GroupSpace space) => [

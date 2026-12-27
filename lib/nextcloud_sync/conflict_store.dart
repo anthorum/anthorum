@@ -248,13 +248,14 @@ Future<List<SyncConflict>> loadSyncConflicts(Vault vault) async {
       // it is never a candidate.
       if (json['remoteExists'] != false &&
           path != null &&
-          !(json['local'] == true && _justMade(json)) &&
           !isMachineRevisionPath(path) &&
           remoteSnapshot != null &&
           await vault.storage.exists(remoteSnapshot) &&
           await vault.storage.exists(path) &&
           sha256.convert(await vault.storage.readBytes(path)) ==
-              sha256.convert(await vault.storage.readBytes(remoteSnapshot))) {
+              sha256.convert(await vault.storage.readBytes(remoteSnapshot)) &&
+          !(json['local'] == true &&
+              await _holdsMore(vault, localSnapshot, remoteSnapshot))) {
         await _deleteRecord(vault, entry.path, json);
         continue;
       }
@@ -277,13 +278,15 @@ Future<List<SyncConflict>> loadSyncConflicts(Vault vault) async {
   return conflicts;
 }
 
-/// A record of a text from outside is made just before the page is written over
-/// that text, so for a moment the page still equals it.
-bool _justMade(Map<String, Object?> json) {
-  final at = DateTime.tryParse('${json['createdAt']}');
-  return at != null &&
-      DateTime.now().difference(at).abs() < const Duration(minutes: 1);
-}
+/// Whether [local] differs from [remote]. A record of a text from outside is
+/// made just before the page is written over that text. Closed in between, the
+/// app leaves a page that equals the outside text, and [local] is the only copy
+/// of what was typed.
+Future<bool> _holdsMore(Vault vault, String? local, String remote) async =>
+    local != null &&
+    await vault.storage.exists(local) &&
+    sha256.convert(await vault.storage.readBytes(local)) !=
+        sha256.convert(await vault.storage.readBytes(remote));
 
 /// Builds a [SyncConflict] from one record's JSON.
 ///

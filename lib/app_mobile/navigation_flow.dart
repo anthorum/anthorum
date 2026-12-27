@@ -402,7 +402,7 @@ extension _NavigationFlow on _HomeScreenState {
                   border: kFieldBorder,
                   labelText: 'Name',
                 ),
-                onChanged: (value) => name = value,
+                onChanged: (value) => setDialogState(() => name = value),
               ),
               DropdownButton<String>(
                 value: kind,
@@ -420,7 +420,9 @@ extension _NavigationFlow on _HomeScreenState {
               child: const Text('Cancel'),
             ),
             FilledButton(
-              onPressed: () => Navigator.pop(context, true),
+              onPressed: name.trim().isEmpty
+                  ? null
+                  : () => Navigator.pop(context, true),
               child: const Text('Create'),
             ),
           ],

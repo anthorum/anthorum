@@ -69,10 +69,17 @@ class DueOfferFlow extends HomeFlow<DueOfferHost> {
 
   Future<void> _makeDueTask(String path, String line, DueLine due) async {
     final allocate = home.richController.nextTaskId;
-    if (allocate == null || note != path) return;
+    if (allocate == null || note != path) {
+      showSnack(context, 'That page is no longer open. Nothing was made.');
+      return;
+    }
     try {
       final id = await allocate(due.text);
-      if (!context.mounted || note != path) return;
+      if (!context.mounted) return;
+      if (note != path) {
+        showSnack(context, 'That page is no longer open. Nothing was made.');
+        return;
+      }
       final source = home.richController.document.toSource();
       final updated = replaceLineWithTask(source, line, due, id);
       if (updated == null) {

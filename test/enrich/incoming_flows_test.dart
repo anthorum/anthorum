@@ -75,6 +75,27 @@ void main() {
     });
   });
 
+  test('a day with article tags alone is not empty', () {
+    expect(nothingFound(noEnrich), isTrue);
+    expect(
+      nothingFound((
+        decisions: const [],
+        tags: const [],
+        markers: const [],
+        loans: const [],
+        articleTags: [
+          EnrichArticleTag(
+            line: 1,
+            article: _note('articles/a.typ', 'A', 'article'),
+            tag: 'boards',
+          ),
+        ],
+        source: '',
+      )),
+      isFalse,
+    );
+  });
+
   testWidgets('a skipped line stays skipped while its line is there', (
     tester,
   ) async {

@@ -7,8 +7,17 @@ import 'package:anthorum_ui/widgets/size_tree_view.dart';
 import 'package:anthorum_core/anthorum_core.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:path_provider_platform_interface/path_provider_platform_interface.dart';
+import 'package:plugin_platform_interface/plugin_platform_interface.dart';
 
 import '../support/disk_report.dart';
+
+class _NoFolders extends Fake
+    with MockPlatformInterfaceMixin
+    implements PathProviderPlatform {
+  @override
+  Future<String?> getApplicationSupportPath() async => null;
+}
 
 Finder box(String path) => find.byKey(ValueKey('size-box-$path'));
 
@@ -149,6 +158,18 @@ void main() {
     await tester.pump();
     expect(find.text('Could not read this folder'), findsOneWidget);
     expect(find.text('Try again'), findsOneWidget);
+  });
+
+  testWidgets("says when the app's own folder cannot be found", (tester) async {
+    final paths = PathProviderPlatform.instance;
+    PathProviderPlatform.instance = _NoFolders();
+    addTearDown(() => PathProviderPlatform.instance = paths);
+    await pumpPage(tester);
+    await tester.tap(find.byKey(const Key('disk-space-folder')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text("The app's own files"));
+    await tester.pumpAndSettle();
+    expect(find.text('Could not read this folder'), findsOneWidget);
   });
 
   testWidgets('leaving stops the reading', (tester) async {

@@ -847,22 +847,25 @@ Future<List<GroupCopy>> groupCopies(VaultStorage storage) async {
 
 /// Settles a keep-both copy: [takeTheirs] writes its text over the file
 /// (an edit that travels with the next bundle), otherwise the copy goes.
+/// [replacing] gets the text of the file just before it is written over.
 Future<void> resolveGroupCopy(
   VaultStorage storage,
   String copy, {
   required bool takeTheirs,
+  Future<void> Function(String path, List<int> mine)? replacing,
 }) =>
     // Not beside a file being applied, which adds copies to the same list.
     inWriteTurn(
       storage,
       groupStatePath,
-      () => _resolveCopy(storage, copy, takeTheirs),
+      () => _resolveCopy(storage, copy, takeTheirs, replacing),
     );
 
 Future<void> _resolveCopy(
   VaultStorage storage,
   String copy,
   bool takeTheirs,
+  Future<void> Function(String path, List<int> mine)? replacing,
 ) async {
   final conflicts = await _readJson(storage, groupConflictsPath);
   final entry = conflicts[copy];
@@ -873,7 +876,12 @@ Future<void> _resolveCopy(
     await _mergeMembers(storage, await storage.readBytes(copy));
   } else if (takeTheirs && of is String && isSafeVaultPath(of)) {
     final theirs = await storage.readBytes(copy);
-    await inWriteTurn(storage, of, () => storage.writeBytes(of, theirs));
+    await inWriteTurn(storage, of, () async {
+      if (replacing != null && await storage.exists(of)) {
+        await replacing(of, await storage.readBytes(of));
+      }
+      await storage.writeBytes(of, theirs);
+    });
   }
   if (await storage.exists(copy)) await storage.delete(copy);
   conflicts.remove(copy);

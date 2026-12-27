@@ -25,6 +25,15 @@ Future<String> writeFreeAsset(
   }
 }
 
+/// [source] with every quoted path in [moved] under its new name, all in one
+/// pass: a new name can be another file's old one.
+String withMovedPaths(String source, Map<String, String> moved) => moved.isEmpty
+    ? source
+    : source.replaceAllMapped(
+        RegExp('/(${moved.keys.map(RegExp.escape).join('|')})"'),
+        (match) => '/${moved[match[1]]}"',
+      );
+
 /// [path] with [number] before its extension; the path itself for 1.
 String numberedPath(String path, int number) {
   if (number == 1) return path;

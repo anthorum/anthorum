@@ -399,6 +399,32 @@ void main() {
     expect(captures, 1);
   });
 
+  testWidgets('a search is saved under a name only', (tester) async {
+    final saved = <String>[];
+    await tester.pumpWidget(
+      MaterialApp(
+        home: KnowledgeScreen(
+          index: const VaultIndex(notesByPath: {}, backlinksByTarget: {}),
+          search: (_, _, _) async => const [],
+          problems: const [],
+          onOpenNote: (_) {},
+          onSaveSearch: (search) async => saved.add(search.name),
+        ),
+      ),
+    );
+    await tester.enterText(find.byType(TextField).first, 'plan');
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('search-save')));
+    await tester.pumpAndSettle();
+    final button = find.widgetWithText(FilledButton, 'Save');
+    expect(tester.widget<FilledButton>(button).onPressed, isNull);
+    await tester.enterText(find.byType(TextField).last, 'Plans');
+    await tester.pump();
+    await tester.tap(button);
+    await tester.pumpAndSettle();
+    expect(saved, ['Plans']);
+  });
+
   testWidgets('search results show human kind labels', (tester) async {
     await tester.pumpWidget(
       MaterialApp(

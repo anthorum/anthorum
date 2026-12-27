@@ -30,6 +30,27 @@ import '../widgets/audio_shelf.dart';
 import '../widgets/share_from_sheet.dart';
 import 'home_flow.dart';
 
+/// How many links to [asset] stand before the place where [before] became
+/// [after].
+int linksBeforeChange(String before, String after, String asset) {
+  var same = 0;
+  while (same < before.length &&
+      same < after.length &&
+      before.codeUnitAt(same) == after.codeUnitAt(same)) {
+    same++;
+  }
+  return '/$asset'.allMatches(before.substring(0, same)).length;
+}
+
+/// [source] with link [nth] (from 0) to [from] pointing at [to]; the last one
+/// when there are fewer.
+String withNthLink(String source, String from, String to, int nth) {
+  final links = '/$from'.allMatches(source).toList();
+  if (links.isEmpty) return source;
+  final link = links[nth < links.length ? nth : links.length - 1];
+  return source.replaceRange(link.start, link.end, '/$to');
+}
+
 /// What [AudioFlow] needs from the home screen besides [HomeHost].
 abstract interface class AudioHost implements HomeHost {
   void applyMagic(MagicRequest request);
@@ -238,20 +259,17 @@ class AudioFlow extends HomeFlow<AudioHost> {
   }
 
   /// The player just put on [page] shows [to]: the name [from] belongs to a
-  /// recording that came from another device. The last one on the page is ours.
+  /// recording that came from another device. [nth]: which one on the page is
+  /// ours, the last one when there are fewer by now.
   Future<void> _renameChip(
     Vault opened,
     String? page,
     String from,
     String to,
+    int nth,
   ) async {
     if (_pendingAudio[from] case final pending?) _pendingAudio[to] = pending;
-    String renamed(String source) {
-      final at = source.lastIndexOf('/$from');
-      return at < 0
-          ? source
-          : source.replaceRange(at, at + from.length + 1, '/$to');
-    }
+    String renamed(String source) => withNthLink(source, from, to, nth);
 
     if (page == null || !identical(vault, opened)) return;
     if (note == page) {
@@ -393,6 +411,7 @@ class AudioFlow extends HomeFlow<AudioHost> {
     final target = vaultOfTake(workspace, v);
     final vaultId = workspace.entry?.id;
     final chipPage = note;
+    var chip = 0;
     Future<String> persist() async {
       // [inline] did not look at the vault: another device can have started a
       // recording in the same second.
@@ -401,7 +420,7 @@ class AudioFlow extends HomeFlow<AudioHost> {
         if (await storage.exists(asset) &&
             !listEquals(await storage.readBytes(asset), bytes)) {
           place = audioNotePlace(now, extension, withMillis: true);
-          await _renameChip(v, chipPage, asset, place.asset);
+          await _renameChip(v, chipPage, asset, place.asset, chip);
           if (context.mounted) {
             showSnack(
               context,
@@ -431,6 +450,7 @@ class AudioFlow extends HomeFlow<AudioHost> {
       // Chip first: the user sees the take land at once, the slow writes
       // follow in the background.
       _pendingAudio[asset] = (bytes: bytes!, peaks: peaks);
+      final before = currentSource();
       home.applyMagic(
         MagicRequest(
           action: MagicAction.attachment,
@@ -438,6 +458,7 @@ class AudioFlow extends HomeFlow<AudioHost> {
           kind: 'audio',
         ),
       );
+      chip = linksBeforeChange(before, currentSource(), asset);
       void start() {
         final work = persist().then((_) {
           _pendingAudio.remove(asset);

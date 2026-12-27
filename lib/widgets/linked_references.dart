@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:typed_data';
+import 'package:anthorum_ui/diagnostics/app_log.dart';
 import 'package:anthorum_ui/ds/app_icons.dart';
 import 'screenshot_strip.dart';
 import 'package:flutter/foundation.dart'
@@ -137,12 +138,24 @@ class _LinkedReferencesState extends State<LinkedReferences> {
     () async => [for (final m in await _mentionsFor(path)) m.text],
   );
 
+  /// Null for a page that could not be read: its link is listed without text.
+  Future<T?> _orNone<T>(Future<T> read) async {
+    try {
+      return await read;
+    } catch (error, stack) {
+      unawaited(AppLog.instance?.record('linked references', error, stack));
+      return null;
+    }
+  }
+
   /// Whole page first, then the page's parts in order, then links to parts
   /// the page no longer has; empty groups are left out.
   Future<List<_PartGroup>> _groupByPart() async {
     final byKey = <String, List<(String, String)>>{};
     for (final path in widget.backlinks) {
-      for (final m in await _mentionsFor(path)) {
+      final mentions = await _orNone(_mentionsFor(path));
+      if (mentions == null) byKey.putIfAbsent('h:', () => []).add((path, ''));
+      for (final m in mentions ?? const <_Mention>[]) {
         final key = m.label != null ? 'l:${m.label}' : 'h:${m.heading ?? ''}';
         byKey.putIfAbsent(key, () => []).add((path, m.text));
       }
@@ -178,7 +191,9 @@ class _LinkedReferencesState extends State<LinkedReferences> {
           for (final path in widget.citedIn.toSet())
             (
               path,
-              mentionParts(await _source(path), {citeKey}).firstOrNull?.text ??
+              mentionParts(await _orNone(_source(path)) ?? '', {
+                    citeKey,
+                  }).firstOrNull?.text ??
                   '',
             ),
         ],

@@ -33,6 +33,10 @@ their history is in the commit log and the GitHub release notes.
 - Cut on a long page keeps the text when the clipboard did not take it.
 - A page that has the same words marked twice in a PDF keeps both marks. A line written twice on one device stays twice after a sync.
 - An imported book or article never takes the name of a picture you already have.
+- When another program and you change a page at the same moment and the app closes before it is saved, your text stays in the question about the two versions.
+- Importing the same vault again tries the notes that failed the last time.
+- Days that have only article tags to suggest show them in Incoming.
+- Buttons that did nothing now say why: "Make task" after you left the page, "Check for updates" without a connection, Undo of a repaired link, an empty name or password.
 - Android: a file shared to Anthorum waits safely while another one is copied, and one whose first copy was lost is read again.
 - Signing out of OpenLabTwin really forgets the sign-in, also when the device refuses to delete it.
 - Text you save while something else writes the same page stays: a group file being applied, a suggestion of an agent, a repair, a fetched result, an imported journal day, and a sync that closes with the page open.

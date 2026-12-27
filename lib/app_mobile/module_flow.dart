@@ -136,8 +136,19 @@ class ModuleFlow extends HomeFlow<ModuleHost> {
         return;
       }
       if (choice.action == 'check') {
-        await workspace.checkModuleUpdates();
-        if (context.mounted) await showModules();
+        final failed = await workspace.checkModuleUpdates();
+        if (!context.mounted) return;
+        if (failed != null) {
+          showError(
+            ScaffoldMessenger.of(context),
+            'check for updates',
+            failed.error,
+            stack: failed.stack,
+          );
+        } else if (workspace.moduleUpdates.isEmpty) {
+          showSnack(context, 'No updates found');
+        }
+        await showModules();
         return;
       }
       if (choice.action == 'github') {

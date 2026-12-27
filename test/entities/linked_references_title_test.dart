@@ -83,6 +83,36 @@ void main() {
     expect(find.text('z again'), findsOneWidget);
   });
 
+  testWidgets('a page that cannot be read hides no other reference', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(800, 3000);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: LinkedReferences(
+            initiallyExpanded: true,
+            backlinks: const ['daily/a.typ', 'daily/b.typ'],
+            citedIn: const ['daily/a.typ'],
+            citeKey: 'key',
+            index: const VaultIndex(notesByPath: {}, backlinksByTarget: {}),
+            targets: const {'ch2'},
+            parts: const [PagePart.heading('Memory models', 2)],
+            readSource: (path) async => path == 'daily/a.typ'
+                ? throw StateError('no')
+                : 'w #tylog.ref-note("ch2")[Ch 2]',
+            onOpenPath: (_) {},
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('w Ch 2'), findsOneWidget);
+    expect(find.text('daily/a.typ'), findsNWidgets(2));
+  });
+
   testWidgets('only whole-page links show no part headers', (tester) async {
     await tester.pumpWidget(
       MaterialApp(

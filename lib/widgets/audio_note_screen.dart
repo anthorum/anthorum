@@ -1072,7 +1072,9 @@ class _AudioNoteScreenState extends State<AudioNoteScreen> {
             : 'No transcript yet',
         hint: 'Your computer turns this recording into text.',
         primaryAction: OutlinedButton.icon(
-          onPressed: () => unawaited(_requestTranscript()),
+          onPressed: _audioPath == null || _requestingTranscript
+              ? null
+              : () => unawaited(_requestTranscript()),
           icon: const Icon(Icons.subtitles_outlined),
           label: Text(done ? 'Transcribe again' : 'Request transcription'),
         ),

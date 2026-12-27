@@ -338,12 +338,7 @@ class _IncomingSheet extends HomeFlow<IncomingSheetHost> {
       final view = pageViews[path] ?? noEnrich;
       if (!identical(vault, v)) return {};
       if (pageViews.containsKey(path)) home.pruneEnrichSkipped(v, path, view);
-      if (view.decisions.isEmpty &&
-          view.tags.isEmpty &&
-          view.markers.isEmpty &&
-          view.loans.isEmpty) {
-        continue;
-      }
+      if (nothingFound(view)) continue;
       views[path] = view;
     }
     final ordered = views.keys.toList()..sort((a, b) => b.compareTo(a));

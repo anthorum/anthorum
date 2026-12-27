@@ -163,7 +163,20 @@ class _DiskSpacePageState extends State<DiskSpacePage> {
   }
 
   Future<void> _appFiles() async {
-    final support = await getApplicationSupportDirectory();
+    final Directory support;
+    try {
+      support = await getApplicationSupportDirectory();
+    } catch (error) {
+      if (!mounted) return;
+      _stop?.complete();
+      _stop = null;
+      setState(() {
+        _report = null;
+        _error = error;
+      });
+      return;
+    }
+    if (!mounted) return;
     // On a phone the folder above holds everything the app keeps.
     await _scan(isDesktopPlatform ? support.path : support.parent.path);
   }
