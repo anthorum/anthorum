@@ -234,7 +234,8 @@ def test_the_package_runs_on_its_own_and_names_nobody(tmp_path):
         assert re.search(rb"(?<!\r)\n", (top / name).read_bytes()) is None
     for name in package.namelist():
         text = package.read(name).decode("utf-8")
-        assert not re.search(r"/Users/|C:\\Users|\b(?:192\.168|100\.\d+)\.\d+\.\d+|sk-[A-Za-z0-9]{8}", text), name
+        # A whole range (192.168.0.0/16) is nobody's address.
+        assert not re.search(r"/Users/|C:\\Users|\b(?:192\.168|100\.\d+)\.\d+\.\d+\b(?!/\d)|sk-[A-Za-z0-9]{8}", text), name
 
 
 def sent(vault, name, data=b"png"):
