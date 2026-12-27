@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:io' show FileSystemException;
 
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
@@ -23,15 +24,36 @@ class CalendarsPage extends StatefulWidget {
 }
 
 class _CalendarsPageState extends State<CalendarsPage> {
-  late final feeds = [
+  late var feeds = _read();
+
+  List<Map<String, dynamic>> _read() => [
     for (final feed
         in (widget.settings.calendarSettings()['feeds'] as List? ?? const []))
       if (feed is Map) Map<String, dynamic>.from(feed),
   ];
 
-  /// The list could not be read: nothing is saved over it.
-  late final bool _unread =
-      widget.settings.calendarSettings()['unread'] == true;
+  /// The list was not read yet: nothing is saved over it.
+  late bool _unread = widget.settings.calendarSettings()['unread'] == true;
+
+  @override
+  void initState() {
+    super.initState();
+    if (_unread) unawaited(_readAgain());
+  }
+
+  Future<void> _readAgain() async {
+    try {
+      await widget.settings.onConfigureCalendars?.call({'unread': true});
+    } on FileSystemException catch (_) {
+      // It says that nothing was saved; the list may be there now.
+    }
+    if (!mounted) return;
+    setState(() {
+      feeds = _read();
+      _unread = widget.settings.calendarSettings()['unread'] == true;
+    });
+  }
+
   bool _linkBusy = false;
 
   /// Changes the list and saves it at once: leaving with Back loses nothing.
@@ -74,7 +96,7 @@ class _CalendarsPageState extends State<CalendarsPage> {
       ),
       if (_unread)
         const ListTile(
-          title: Text('The calendars could not be read'),
+          title: Text('The calendars are not read yet'),
           subtitle: Text('Close this page and open it again in a moment.'),
         )
       else if (feeds.isEmpty)

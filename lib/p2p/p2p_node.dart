@@ -337,6 +337,7 @@ class P2pNode {
     );
     // Not kept: this run works; after a restart the others don't know this one.
     await _limited(PairSecrets.write(_nodeKeyName, base64Encode(key)));
+    if (PairSecrets.kept(_nodeKeyName)) await _noteKeyMade(made);
     return key;
   }
 

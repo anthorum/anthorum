@@ -50,6 +50,9 @@ abstract final class PairSecrets {
     }
   }
 
+  /// Whether the last [write] of [key] outlives the app.
+  static bool kept(String key) => !_thisRun.containsKey(key);
+
   static Future<void> delete(String key) async {
     _thisRun.remove(key);
     await _secure.delete(key: key);

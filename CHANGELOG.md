@@ -27,6 +27,7 @@ their history is in the commit log and the GitHub release notes.
 
 ### Fixed
 
+- A whiteboard with a picture that can't be read is printed and exported again. Settings > Calendars reads the list again when it was not read yet, and an import from Logseq keeps a day of another graph that only differs in its picture.
 - A record edited in a table is saved also when the table is left at that moment, and Retry works after that.
 - Fields typed in a scan stay when its kept draft could not be read once. Calendars, the look of a page and recent senders also survive a file that can't be read for a moment.
 - Devices keep their identity when the password store is locked, also when only paused or closed vaults have paired devices. A key that was locked at the start is read again when it is needed.

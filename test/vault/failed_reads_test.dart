@@ -159,10 +159,13 @@ void main() {
     final again = ScanKeep(later);
     await again.draft(scan);
     expect(await again.keepDraft(scan, {'number': '2'}), isFalse);
+    // It can be read now: both are there, and typing is kept again.
+    final readable = ScanKeep(UnreadStorage(root));
+    final both = {'name': 'Example', 'number': '2'};
+    expect(await readable.draft(scan), both);
+    expect(await readable.keepDraft(scan, both), isTrue);
     ScanKeep.newRun();
-    expect(await ScanKeep(UnreadStorage(root)).draft(scan), {
-      'name': 'Example',
-    });
+    expect(await ScanKeep(UnreadStorage(root)).draft(scan), both);
 
     // Marked reviewed: the old words must not come back over it.
     ScanKeep.newRun();

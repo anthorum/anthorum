@@ -118,7 +118,7 @@ fn run(mut arguments: Vec<OsString>, out: &mut dyn Write) -> Result<(), Box<dyn 
         // folder can have another name since.
         if is_journal
             && has_day(&already, &import_key(&source_rel))
-            && is_in(&target_root.join(&note.rel_path), note_body(&note.typst))
+            && is_in(&source_root, &target_root, &note)
         {
             report.unchanged += 1;
             continue;
@@ -256,22 +256,39 @@ fn has_day(already: &HashSet<String>, source: &str) -> bool {
     })
 }
 
-/// Whether the page at `path` holds every line of `body`. When one is missing
-/// the day may be another graph's: a day twice is better than one left out.
-fn is_in(path: &Path, body: &str) -> bool {
-    let Ok(page) = fs::read_to_string(path) else {
+/// Whether the vault's page of `note` holds every line of it, and its pictures.
+/// When one is missing the day may be another graph's: a day twice is better
+/// than one left out.
+fn is_in(source_root: &Path, target_root: &Path, note: &ConvertedNote) -> bool {
+    let Ok(page) = fs::read_to_string(target_root.join(&note.rel_path)) else {
         return false;
     };
-    let page: HashSet<_> = page.lines().map(without_graph_folder).collect();
-    body.lines()
+    let lines: HashSet<_> = page.lines().map(without_graph_folder).collect();
+    note_body(&note.typst)
+        .lines()
         .map(without_graph_folder)
-        .all(|line| line.is_empty() || page.contains(&line))
+        .all(|line| line.is_empty() || lines.contains(&line))
+        && note.referenced_assets.iter().all(|asset| {
+            let Ok(bytes) = fs::read(source_root.join(asset)) else {
+                return true;
+            };
+            let name = Path::new(asset).file_name();
+            let there: Vec<_> = page
+                .split(FOLDER)
+                .skip(1)
+                .filter_map(|rest| rest.split('"').next())
+                .filter(|path| Path::new(path).file_name() == name)
+                .filter_map(|path| fs::read(target_root.join(FOLDER).join(path)).ok())
+                .collect();
+            there.is_empty() || there.contains(&bytes)
+        })
 }
+
+const FOLDER: &str = "assets/logseq/";
 
 /// `line` with each asset of the import directly in `assets/logseq/`: the
 /// folder in between is the graph's name, which can change between imports.
 fn without_graph_folder(line: &str) -> String {
-    const FOLDER: &str = "assets/logseq/";
     let mut parts = line.trim().split(FOLDER);
     let mut out = parts.next().unwrap_or_default().to_owned();
     for part in parts {
@@ -1041,7 +1058,8 @@ mod tests {
             &mut out,
         )
         .unwrap();
-        assert_eq!(folder.read(DAY).matches("pic.png").count(), 1);
+        // The day's picture is another one now, so the day is not the same.
+        assert_eq!(folder.read(DAY).matches("pic.png").count(), 2);
     }
 
     #[test]
