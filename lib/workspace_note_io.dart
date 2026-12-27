@@ -342,10 +342,9 @@ extension _WorkspaceNoteIo on WorkspaceController {
         }
       }
       final mount = _pushMountFor(path);
-      final foreign =
-          keepForeign &&
-          mount == null &&
-          await _keepForeignText(opened, path, value!);
+      final foreign = keepForeign && mount == null
+          ? await _keepForeignText(opened, path, value!)
+          : null;
       await (mount == null
           ? _writeNote(opened, path, value)
           : _withMountLock(mount.id, () => _writeNote(opened, path, value)));
@@ -356,9 +355,14 @@ extension _WorkspaceNoteIo on WorkspaceController {
         _knownOnDisk[path] = {value, healed, withAnthorumImport(path, healed)};
       }
       recentWrites.add(path, value);
-      if (foreign) {
+      if (foreign != null) {
         // Read after the write: two equal texts are no conflict.
-        final conflicts = await loadSyncConflicts(opened);
+        final conflicts = await _conflictsWith(
+          opened,
+          path,
+          foreign,
+          () => _createForeign(opened, path, value!, foreign),
+        );
         if (!identical(vault, opened)) return;
         syncConflicts = conflicts;
         notifyListeners();
@@ -482,19 +486,50 @@ extension _WorkspaceNoteIo on WorkspaceController {
   }
 
   /// Another program changed the page while it was being typed in: both texts
-  /// go to the conflict screen before [value] takes the file.
-  Future<bool> _keepForeignText(Vault opened, String path, String value) async {
+  /// go to the conflict screen before [value] takes the file. The other text,
+  /// or null when there is none.
+  Future<String?> _keepForeignText(
+    Vault opened,
+    String path,
+    String value,
+  ) async {
     final disk = await _foreignText(opened, path, value);
-    if (disk == null) return false;
+    if (disk == null) return null;
     if (!identical(vault, opened)) throw StateError('Vault changed');
-    await createSyncConflict(
-      opened,
-      path,
-      localBytes: utf8.encode(value),
-      remoteBytes: utf8.encode(disk),
-      local: true,
-    );
-    return true;
+    await _createForeign(opened, path, value, disk);
+    return disk;
+  }
+
+  Future<void> _createForeign(
+    Vault opened,
+    String path,
+    String value,
+    String disk,
+  ) => createSyncConflict(
+    opened,
+    path,
+    localBytes: utf8.encode(value),
+    remoteBytes: utf8.encode(disk),
+    local: true,
+  );
+
+  /// The conflicts, once [path] was written over the text [outside] that
+  /// [keep] had copied. Whoever read them before the write found the copy equal
+  /// to the page and removed it as settled: then it is made again.
+  Future<List<SyncConflict>> _conflictsWith(
+    Vault opened,
+    String path,
+    String outside,
+    Future<void> Function() keep,
+  ) async {
+    final conflicts = await loadSyncConflicts(opened);
+    if (conflicts.any((conflict) => conflict.path == path) ||
+        await opened.storage.exists(path) &&
+            await opened.readText(path) == outside) {
+      return conflicts;
+    }
+    await keep();
+    return loadSyncConflicts(opened);
   }
 
   Future<void> _writeNote(Vault opened, String path, String? value) async {

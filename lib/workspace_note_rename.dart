@@ -193,7 +193,17 @@ extension _NoteRename on WorkspaceController {
               !(_knownOnDisk[path]?.contains(onDisk) ?? false) &&
               !_liveOwns(path, onDisk);
           updated = _withTitle(path, current, title);
+          Future<void> keepOutside() => createSyncConflict(
+            opened,
+            newPath,
+            localBytes: utf8.encode(updated),
+            remoteBytes: utf8.encode(onDisk),
+            local: true,
+          );
           try {
+            // In the same file the write replaces that text: the copy goes
+            // first. In a new one the old file still has it.
+            if (outside && newPath == path) await keepOutside();
             // Preserve edits typed while the durable write was in flight.
             await _persistNote(
               opened,
@@ -205,15 +215,14 @@ extension _NoteRename on WorkspaceController {
             written.add(updated);
             if (!_owns(opened, generation)) return false;
             if (outside) {
-              await createSyncConflict(
+              if (newPath != path) await keepOutside();
+              keptOutside = newPath != path;
+              syncConflicts = await _conflictsWith(
                 opened,
                 newPath,
-                localBytes: utf8.encode(updated),
-                remoteBytes: utf8.encode(onDisk),
-                local: true,
+                onDisk,
+                keepOutside,
               );
-              keptOutside = true;
-              syncConflicts = await loadSyncConflicts(opened);
               if (!_owns(opened, generation)) return false;
             }
             if (note == path) flushEditor?.call();

@@ -1476,11 +1476,16 @@ class WorkspaceController extends ChangeNotifier {
           if (!_owns(opened, generation)) throw StateError('Vault changed');
           final current = await opened.readText(path);
           if (!hasNoteHeader(current)) {
-            await _persistNote(
-              opened,
-              path,
-              '${emptyDailyTemplate(path)}$current',
-            );
+            try {
+              await _persistNote(
+                opened,
+                path,
+                '${emptyDailyTemplate(path)}$current',
+                over: current,
+              );
+            } on _WrittenMeanwhile {
+              // Read again below.
+            }
           }
           return true;
         });
@@ -1912,12 +1917,7 @@ class WorkspaceController extends ChangeNotifier {
     if (await opened.storage.readText(path) == outside) {
       throw FileSystemException('The page could not be saved', path);
     }
-    var conflicts = await loadSyncConflicts(opened);
-    if (!conflicts.any((conflict) => conflict.path == path)) {
-      // Read before the save, a copy equal to the page counted as settled.
-      await keep();
-      conflicts = await loadSyncConflicts(opened);
-    }
+    final conflicts = await _conflictsWith(opened, path, outside, keep);
     if (!identical(vault, opened)) return;
     syncConflicts = conflicts;
     notifyListeners();
@@ -2372,6 +2372,14 @@ String friendlySyncError(
   if (text.contains('PROPFIND invalid file metadata')) {
     return '$other returned invalid file '
         'metadata.';
+  }
+  if (text.startsWith('Local file changed before upload')) {
+    return 'A file changed while it was being sent. The next sync sends it.';
+  }
+  if (error is HttpException &&
+      RegExp(r'(checksum|size) mismatch|truncated body').hasMatch(text)) {
+    return 'A file did not arrive whole and was not used. '
+        'The next sync tries again.';
   }
   if (code == 507) {
     return '$other is out of storage space.';
