@@ -418,7 +418,13 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   late final _update = UpdateFlow(_host);
   late final _repoMap = repoMapParts.firstOrNull?.start(_host);
   late final _markdownImport = MarkdownImportFlow(_host);
-  late final _audio = AudioFlow(_host);
+  late final _audio = AudioFlow(_host)
+    ..onSaved = (asset) {
+      final path = _shareCopies.remove(asset);
+      if (path == null) return;
+      // The phone need not keep the shared file any longer.
+      unawaited(_shareChannel.invokeMethod<void>('shareSaved', path));
+    };
   late final Future<AnthorumDatabase?> database;
   final Map<String, Future<AnthorumDatabase?>> _vaultDatabases = {};
   List<String> _favoriteIds = const [];
@@ -953,23 +959,15 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   Map<String, String>? _keptShare;
   Vault? _sharesTakenFor;
 
-  /// The shared file whose copy failed: the phone keeps it until it is there.
-  String? _shareCopy;
+  /// Shared files whose copy failed, by the name they get in the vault: the
+  /// phone keeps each until it is there.
+  final _shareCopies = <String, String>{};
 
   Future<void> _handlePendingShares() async {
     if (_handlingShare || vault == null || !mounted) return;
     _handlingShare = true;
     try {
       while (mounted && vault != null) {
-        if (_shareCopy case final asset?) {
-          if (_pendingAttach.containsKey(asset)) {
-            _audio.saveUnsaved();
-            await _attachTasks[asset];
-          }
-          // Still not there: the message with Try again says so.
-          if (_pendingAttach.containsKey(asset)) break;
-          _shareCopy = _keptShare = null;
-        }
         final data =
             _keptShare ??
             await _shareChannel.invokeMapMethod<String, String>(
@@ -1089,9 +1087,9 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
           }
           // The phone gives the file again only while this one is unanswered.
           await _attachTasks[asset];
-          if (_pendingAttach.containsKey(asset)) {
-            _shareCopy = asset;
-            break;
+          if (asset != null && _pendingAttach.containsKey(asset)) {
+            _shareCopies[asset] = path;
+            await _shareChannel.invokeMethod<void>('keepShare');
           }
         } else if (choice == 'today') {
           if (!await _captureTimestamp()) {
@@ -1760,7 +1758,9 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     try {
       final clean = path.replaceFirst(RegExp(r'^/+'), '');
       final pending = _pendingAttach[clean];
-      if (pending != null) return await pending.readAsBytes();
+      if (pending != null && !_audio.waitsElsewhere(clean)) {
+        return await pending.readAsBytes();
+      }
       return await v.storage.readBytesNow(clean);
     } catch (_) {
       return null;

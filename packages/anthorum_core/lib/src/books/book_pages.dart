@@ -327,10 +327,13 @@ class _Writer {
     }
   }
 
+  static bool _isHeading(BookNode node) =>
+      RegExp(r'^h[1-6]$').hasMatch(node.tag);
+
   static bool _startsWithHeading(BookNode node) {
-    if (RegExp(r'^h[1-6]$').hasMatch(node.tag)) return true;
+    if (_isHeading(node)) return true;
     final first = node.children
-        .where((child) => !child.isText || child.text.trim().isNotEmpty)
+        .where((c) => c.plain.isNotEmpty || c.all.any(_isHeading))
         .firstOrNull;
     return first != null && !first.isText && _startsWithHeading(first);
   }

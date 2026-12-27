@@ -104,7 +104,7 @@ class _AiProcessingSettingsState extends State<AiProcessingSettings> {
       final settings = await widget.readAi!();
       if (mounted) {
         setState(() {
-          _ai = settings;
+          _ai = _aiInFile = settings;
           _aiError = null;
         });
       }
@@ -124,6 +124,9 @@ class _AiProcessingSettingsState extends State<AiProcessingSettings> {
       // Keep the last heartbeat if storage is temporarily unavailable.
     }
   }
+
+  /// What the file holds, as far as this page knows.
+  AiSettings? _aiInFile;
 
   /// One save after another: each reads what the one before it wrote.
   Future<bool> _aiSaves = Future.value(true);
@@ -158,12 +161,13 @@ class _AiProcessingSettingsState extends State<AiProcessingSettings> {
           enrich: changed(previous?.enrich, whole.enrich),
         ),
       );
+      _aiInFile = whole;
       // Unless something was changed again meanwhile.
       if (identical(_ai, next)) _ai = whole;
       return true;
     } catch (error, stack) {
       if (mounted) {
-        if (identical(_ai, next)) setState(() => _ai = previous);
+        if (identical(_ai, next)) setState(() => _ai = _aiInFile);
         _failed('save the AI settings', error, stack);
       }
       return false;

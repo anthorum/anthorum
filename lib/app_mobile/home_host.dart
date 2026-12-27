@@ -560,7 +560,8 @@ class _HomeHost
     String path,
     Future<void> work, {
     void Function()? retry,
-  }) => _s._audio.trackSave(label, path, work, retry: retry);
+    String? vaultId,
+  }) => _s._audio.trackSave(label, path, work, retry: retry, vaultId: vaultId);
 
   @override
   Map<String, Uint8List> typstFiles() => _s._typstFiles();
