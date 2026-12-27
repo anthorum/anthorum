@@ -33,6 +33,9 @@ void main() {
       expect(applyEdits('gone', r), isNull);
       expect(applyEdits(result, r), isNull);
     });
+    test('two edits that differ are not placed by a guess', () {
+      expect(applyEdits('>>> X b X', record([edit(0, 'X', 'A'), edit(4, 'X', 'B')])), isNull);
+    });
     test('deletes text', () {
       expect(applyEdits('x[A]y', record([edit(1, '[A]', '')])), 'xy');
     });
@@ -66,6 +69,10 @@ void main() {
     test('without matching sha, replaces each unique after occurrence', () {
       final r = record([edit(0, 'old', 'new')], shaAfter: {'notes/a.typ': 'wrong'});
       expect(revertEdits('new with other changes', r), 'old with other changes');
+    });
+    test('without matching sha, two edits that differ are each undone', () {
+      final r = record([edit(0, 'x', 'one'), edit(2, 'x', 'two')], shaAfter: {'notes/a.typ': 'wrong'});
+      expect(revertEdits('more one two', r), 'more x x');
     });
     test('without matching sha, rejects mismatched occurrence counts', () {
       final r = record([edit(0, 'x', 'new'), edit(1, 'y', 'new')], shaAfter: {'notes/a.typ': 'wrong'});
