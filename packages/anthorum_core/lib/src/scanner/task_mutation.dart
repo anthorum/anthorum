@@ -205,6 +205,7 @@ String completeTaskOccurrence(String source, String id, String timestamp) {
   final value = field == null
       ? ''
       : call.source.substring(field.valueStart, field.valueEnd).trim();
+  _requireLiteralList(value);
   if (!value.startsWith('(') || !value.endsWith(')')) {
     return setTaskCompleted(source, id, [
       ...taskCompleted(call.source),
@@ -226,6 +227,17 @@ String completeTaskOccurrence(String source, String id, String timestamp) {
   );
 }
 
+/// A value that is worked out by code must not be replaced by its strings.
+void _requireLiteralList(String value) {
+  if (value.isEmpty || value == 'none' || value == 'auto') return;
+  final rest = value
+      .replaceAll(RegExp(r'"(?:\\.|[^"\\])*"', dotAll: true), '')
+      .replaceAll(RegExp(r'/\*.*?\*/|//[^\n]*', dotAll: true), '');
+  if (!RegExp(r'^\(?[\s,]*\)?$').hasMatch(rest)) {
+    throw StateError('Task list must be a literal string array');
+  }
+}
+
 /// The `completed` entries of a task call, as written.
 List<String> taskCompleted(String callSource) {
   final field = _locateTopLevelField(callSource, 'completed');
@@ -243,6 +255,11 @@ String setTaskCompleted(String source, String id, List<String> entries) {
   final call = _locateTaskCall(source, id);
   final field = _locateTopLevelField(call.source, 'completed');
   if (field == null && entries.isEmpty) return source;
+  if (field != null) {
+    _requireLiteralList(
+      call.source.substring(field.valueStart, field.valueEnd).trim(),
+    );
+  }
   final value = entries.isEmpty
       ? '()'
       : '(${entries.map((e) => '${typstString(e)},').join(' ')})';

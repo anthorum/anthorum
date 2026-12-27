@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:typed_data';
 
 import 'package:anthorum/screenshot_import.dart';
@@ -10,11 +11,16 @@ import '../support/journal_vault.dart';
 
 class _Storage extends MemoryVaultStorage {
   var pageWrites = 0;
+  String? other, page;
 
   @override
   Future<void> writeBytes(String path, List<int> bytes) async {
     // The page is made, then its text fails to arrive.
     if (path.startsWith('screenshots/') && ++pageWrites == 2) {
+      page = path;
+      if (other case final text?) {
+        await super.writeBytes(path, utf8.encode(text));
+      }
       throw StateError('refused');
     }
     await super.writeBytes(path, bytes);
@@ -75,4 +81,28 @@ void main() {
     expect(await save(), isFalse);
     expect(await storage.readText(page), contains('My words'));
   });
+
+  test(
+    'a failed import leaves what another device wrote on the page',
+    () async {
+      final storage = _Storage()..other = 'Written on the phone\n';
+      final workspace = WorkspaceController(
+        taskScheduler: TaskScheduler(),
+        reconcileTasks: (_) async {},
+      )..vault = Vault.withStorage(storage);
+      addTearDown(workspace.dispose);
+      await expectLater(
+        saveScreenshot(
+          workspace,
+          storage,
+          bytes: Uint8List.fromList([1, 2, 3]),
+          extension: 'png',
+          title: 'Map',
+          day: '2026-12-24',
+        ),
+        throwsStateError,
+      );
+      expect(await storage.readText(storage.page!), storage.other);
+    },
+  );
 }

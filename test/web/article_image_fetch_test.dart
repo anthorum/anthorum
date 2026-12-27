@@ -44,4 +44,31 @@ void main() {
       isTrue,
     );
   });
+
+  test('the pictures of an earlier import stay', () async {
+    final server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
+    const picture = '<svg xmlns="http://www.w3.org/2000/svg"/>';
+    server.listen((request) async {
+      request.response.write(picture);
+      await request.response.close();
+    });
+    addTearDown(() => server.close(force: true));
+    final root = await Directory.systemTemp.createTemp('tylog-md-fetch-');
+    addTearDown(() => deleteTempDir(root));
+    final storage = LocalVaultStorage(root);
+    await storage.writeBytes(
+      'assets/articles/md-x/1.svg',
+      Uint8List.fromList([9]),
+    );
+    Future<String> import() async => (await downloadArticleImages(
+      typst:
+          '#link("http://${server.address.host}:${server.port}/a")[Image: a]',
+      articleId: 'md-x',
+      storage: storage,
+    )).typst;
+    expect(await import(), contains('md-x/2.svg'));
+    expect(await storage.readBytes('assets/articles/md-x/1.svg'), [9]);
+    // The same picture again needs no third file.
+    expect(await import(), contains('md-x/2.svg'));
+  });
 }

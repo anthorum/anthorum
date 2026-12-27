@@ -9,32 +9,32 @@ extension _WorkspaceMountsCalendar on WorkspaceController {
       for (final module in modules.where((m) => m.github != null)) {
         if (vault != opened) return;
         final path = moduleRecordPath(module.id);
-        final record = Map<String, dynamic>.from(
-          jsonDecode(await opened.storage.readText(path)) as Map,
-        );
-        final last =
-            DateTime.tryParse(record['updateAttemptedAt'] as String? ?? '') ??
-            module.updateCheckedAt;
-        if (automatic &&
-            last != null &&
-            _now().difference(last) < const Duration(days: 7)) {
-          continue;
-        }
-        record['updateAttemptedAt'] = _now().toIso8601String();
-        await opened.storage.writeText(path, jsonEncode(record));
+        final due = await changeModuleRecord(opened.storage, path, (record) {
+          final last =
+              DateTime.tryParse(record['updateAttemptedAt'] as String? ?? '') ??
+              module.updateCheckedAt;
+          if (automatic &&
+              last != null &&
+              _now().difference(last) < const Duration(days: 7)) {
+            return false;
+          }
+          record['updateAttemptedAt'] = _now().toIso8601String();
+          return true;
+        });
+        if (!due) continue;
         try {
           final pack = await checkModuleUpdate(await githubClient(), module);
           if (vault != opened) return;
-          final current = Map<String, dynamic>.from(
-            jsonDecode(await opened.storage.readText(path)) as Map,
-          );
-          if ((current['source'] as Map?)?['github'] != module.github ||
-              (current['version'] ?? '0') != module.version) {
-            continue;
-          }
-          current['updateAvailableVersion'] = pack?.version;
-          current['updateCheckedAt'] = _now().toIso8601String();
-          await opened.storage.writeText(path, jsonEncode(current));
+          final same = await changeModuleRecord(opened.storage, path, (now) {
+            if ((now['source'] as Map?)?['github'] != module.github ||
+                (now['version'] ?? '0') != module.version) {
+              return false;
+            }
+            now['updateAvailableVersion'] = pack?.version;
+            now['updateCheckedAt'] = _now().toIso8601String();
+            return true;
+          });
+          if (!same) continue;
           if (pack == null) {
             moduleUpdates.remove(module.id);
           } else {

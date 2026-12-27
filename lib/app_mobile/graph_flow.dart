@@ -14,6 +14,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:share_plus/share_plus.dart';
 
 import 'package:anthorum_ui/atlas.dart';
+import '../write_turns.dart';
 import '../atlas_views.dart';
 import 'package:anthorum_ui/date_format.dart';
 import 'package:anthorum_ui/desktop.dart';
@@ -324,8 +325,11 @@ class GraphFlow extends HomeFlow<GraphHost> {
     final v = vault;
     if (v == null) return false;
     try {
-      final next = change(await readAtlasViews(v.storage));
-      await writeAtlasViews(v.storage, next);
+      final next = await inWriteTurn(v.storage, atlasViewsPath, () async {
+        final next = change(await readAtlasViews(v.storage));
+        await writeAtlasViews(v.storage, next);
+        return next;
+      });
       if (context.mounted && identical(vault, v)) {
         rebuild(() => _atlasViews = next);
       }

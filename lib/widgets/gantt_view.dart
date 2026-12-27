@@ -451,21 +451,28 @@ class _GanttViewState extends State<GanttView> {
             const Divider(height: 1),
             Expanded(
               child: rows.isEmpty
-                  ? AppEmptyState(
-                      icon: Icons.view_timeline_outlined,
-                      title: _lateOnly
-                          ? 'No late tasks'
-                          : widget.chips.isNotEmpty
-                          ? 'No matching tasks with dates'
-                          : 'No dates yet',
-                      hint: _lateOnly
-                          ? 'Every task with a due date is on time.'
-                          : widget.chips.isNotEmpty
-                          ? 'Remove a filter to see more tasks.'
-                          : undated.isEmpty
-                          ? 'Give a task a start or due date to see it here.'
-                          : 'Give a task a start or due date, or drag one '
-                                'from the tray below onto a day.',
+                  ? _overDays(
+                      // A task of the tray can be dropped on these days too.
+                      days: _lateOnly || undated.isEmpty || widget.readOnly
+                          ? null
+                          : timeline,
+                      left: wide ? 240 : 0,
+                      child: AppEmptyState(
+                        icon: Icons.view_timeline_outlined,
+                        title: _lateOnly
+                            ? 'No late tasks'
+                            : widget.chips.isNotEmpty
+                            ? 'No matching tasks with dates'
+                            : 'No dates yet',
+                        hint: _lateOnly
+                            ? 'Every task with a due date is on time.'
+                            : widget.chips.isNotEmpty
+                            ? 'Remove a filter to see more tasks.'
+                            : undated.isEmpty
+                            ? 'Give a task a start or due date to see it here.'
+                            : 'Give a task a start or due date, or drag one '
+                                  'from the tray below onto a day.',
+                      ),
                     )
                   : SingleChildScrollView(
                       controller: _down,
@@ -490,6 +497,28 @@ class _GanttViewState extends State<GanttView> {
       },
     );
   }
+
+  /// [child], and behind it the empty [days].
+  Widget _overDays({
+    required Widget? days,
+    required double left,
+    required Widget child,
+  }) => days == null
+      ? child
+      : Stack(
+          fit: StackFit.expand,
+          children: [
+            Padding(
+              padding: EdgeInsets.only(left: left),
+              child: SingleChildScrollView(
+                controller: _body,
+                scrollDirection: Axis.horizontal,
+                child: days,
+              ),
+            ),
+            IgnorePointer(child: child),
+          ],
+        );
 
   bool get _filtered =>
       _lateOnly ||

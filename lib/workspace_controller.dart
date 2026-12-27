@@ -89,6 +89,7 @@ import 'package:anthorum_core/anthorum_core.dart'
 import 'package:anthorum_core/anthorum_core.dart'
     show
         ModulePack,
+        changeModuleRecord,
         listInstalledModules,
         moduleRecordPath,
         partOfTargets,
@@ -1328,7 +1329,9 @@ class WorkspaceController extends ChangeNotifier {
   Future<void> mergeDuplicate(DuplicateMergePreview preview) =>
       _mergeDuplicate(preview);
 
-  Future<bool> deleteNote(String path) {
+  /// False when nothing was deleted; with [over] also when the page has other
+  /// text by now.
+  Future<bool> deleteNote(String path, {String? over}) {
     final opened = vault;
     final generation = _vaultGeneration;
     if (opened == null) return Future<bool>.value(false);
@@ -1345,7 +1348,11 @@ class WorkspaceController extends ChangeNotifier {
         source = await opened.readText(path);
         id ??= scanNote(path, source).id;
       } catch (_) {}
-      await _persistNote(opened, path, null);
+      try {
+        await _persistNote(opened, path, null, over: over);
+      } on _WrittenMeanwhile {
+        return false;
+      }
       if (!_owns(opened, generation)) return false;
       opened.markLocallyWritten(path);
       // Out of the lists now: the scan that finds it gone takes over half a
@@ -2226,25 +2233,28 @@ class WorkspaceController extends ChangeNotifier {
     if (opened == null) return;
     final trimmed = name.trim();
     const path = '_system/clusters/names.json';
-    // From the file: a sync may have brought names since. A damaged one throws.
-    final all = await readSettingsMap(opened.storage, path, schema: 1);
-    final saved = all?['names'];
-    final next = <String, String>{
-      if (saved is Map)
-        for (final e in saved.entries)
-          if (e.key is String && e.value is String)
-            e.key as String: e.value as String,
-    };
-    if (trimmed.isEmpty) {
-      next.remove(label);
-    } else {
-      next[label] = trimmed;
-    }
-    await opened.storage.createDirectory('_system/clusters');
-    await opened.storage.writeText(
-      path,
-      '${JsonEncoder.withIndent('  ').convert({...?all, 'schema': 1, 'names': next})}\n',
-    );
+    final next = await inWriteTurn(opened.storage, path, () async {
+      // From the file: a sync may have brought names since. A damaged one throws.
+      final all = await readSettingsMap(opened.storage, path, schema: 1);
+      final saved = all?['names'];
+      final next = <String, String>{
+        if (saved is Map)
+          for (final e in saved.entries)
+            if (e.key is String && e.value is String)
+              e.key as String: e.value as String,
+      };
+      if (trimmed.isEmpty) {
+        next.remove(label);
+      } else {
+        next[label] = trimmed;
+      }
+      await opened.storage.createDirectory('_system/clusters');
+      await opened.storage.writeText(
+        path,
+        '${JsonEncoder.withIndent('  ').convert({...?all, 'schema': 1, 'names': next})}\n',
+      );
+      return next;
+    });
     _clusterNames = next;
     notifyListeners();
   }

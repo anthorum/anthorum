@@ -144,7 +144,12 @@ class _BoardsTabState extends State<BoardsTab> {
       });
     } catch (error, stack) {
       unawaited(AppLog.instance?.record('load the boards', error, stack));
-      if (mounted && read == _reads) setState(() => _error = error);
+      if (!mounted || read != _reads) return;
+      // Once: every change of the vault reads the boards again.
+      if (_error == null && _saved != null) {
+        showSnack(context, 'The boards could not be read again');
+      }
+      setState(() => _error = error);
     }
   }
 

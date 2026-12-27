@@ -4,6 +4,7 @@ import 'dart:io';
 
 import 'package:crypto/crypto.dart' show sha256;
 
+import 'package:anthorum_ui/diagnostics/app_log.dart';
 import 'package:anthorum_ui/http_limits.dart';
 import 'nextcloud_sync.dart' show NextcloudConfig;
 import 'nextcloud_sync/dav_xml.dart';
@@ -554,7 +555,7 @@ Future<ScreenshotsPullResult?> pullAndProcessScreenshots({
   );
   // runAnyway: the first pass of a session also catches uploads mirrored
   // earlier but never processed (backfill skips what it already did).
-  if (!result.changed && !runAnyway) return result;
+  if (!result.changed && !runAnyway && !_backfillRetry) return result;
   final scripts = await screenshotScriptsHash(folder);
   if (scripts == null || !await allowed(scripts)) return null;
   final uvPath = await (uv ?? findUv)();
@@ -568,6 +569,12 @@ Future<ScreenshotsPullResult?> pullAndProcessScreenshots({
 
 bool _backfillRunning = false;
 bool _backfillAgain = false;
+
+/// Runs that ended with an error since the last good one. The next passes try
+/// again a few times; after that a new picture or a new start does.
+int _backfillFailures = 0;
+bool get _backfillRetry =>
+    !_backfillRunning && _backfillFailures > 0 && _backfillFailures <= 3;
 
 /// Starts `backfill.py` without waiting for it, so a slow model run never
 /// blocks the app. One run at a time: images that arrive during a run get a
@@ -588,14 +595,29 @@ Future<void> startScreenshotsBackfill(
     do {
       _backfillAgain = false;
       if (await screenshotScriptsHash(folder) != scripts) return;
-      await _runBackfill(uv, folder, vault);
+      int? exit;
+      try {
+        exit = await _runBackfill(uv, folder, vault);
+      } catch (error, stack) {
+        AppLog.instance?.record('read the screenshots', error, stack);
+      }
+      if (exit == 0) {
+        _backfillFailures = 0;
+      } else {
+        _backfillFailures++;
+        AppLog.instance?.record(
+          'read the screenshots',
+          StateError('The reader ended with ${exit ?? 'an error'}'),
+          StackTrace.current,
+        );
+      }
     } while (_backfillAgain);
   } finally {
     _backfillRunning = false;
   }
 }
 
-Future<void> _runBackfill(String uv, String folder, String vault) async {
+Future<int> _runBackfill(String uv, String folder, String vault) async {
   final log = File(
     '$folder${Platform.pathSeparator}org.anthorum.screenshots.pc.log',
   );
@@ -614,7 +636,9 @@ Future<void> _runBackfill(String uv, String folder, String vault) async {
       process.stdout.forEach(sink.add),
       process.stderr.forEach(sink.add),
     ]);
-    sink.writeln('--- exit ${await process.exitCode}');
+    final code = await process.exitCode;
+    sink.writeln('--- exit $code');
+    return code;
   } finally {
     await sink.close();
   }

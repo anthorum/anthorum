@@ -1,3 +1,4 @@
+import 'package:anthorum_ui/ds/guarded.dart';
 import 'dart:async';
 import 'dart:io';
 
@@ -188,11 +189,18 @@ class AttachmentFlow extends HomeFlow<AttachmentHost> {
           final ref =
               '#$helperName.ref-note(${typstString(selectedPaper.id)})[${escapeMarkup(selectedPaper.title)}, p. ${passage.page}]';
           final body = '$ref\n\n#quote[${escapeMarkup(passage.quote)}]';
-          await workspace.mutateNote(
-            notePath,
-            (source) => '${source.trimRight()}\n\n$body\n',
-          );
-          if (!context.mounted) return;
+          if (!context.mounted ||
+              !await guarded(
+                context,
+                'add the passage to $title',
+                () => workspace.mutateNote(
+                  notePath,
+                  (source) => '${source.trimRight()}\n\n$body\n',
+                ),
+              ) ||
+              !context.mounted) {
+            return;
+          }
           // Close the reader so the new note is what the reader sees next.
           if (readerRoute.isActive) {
             Navigator.of(context).removeRoute(readerRoute);

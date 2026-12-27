@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
@@ -56,6 +57,23 @@ void main() {
     await expectLater(client.refresh(), throwsA(isA<OltSignInNeeded>()));
     expect(store.value, isNull);
     expect(await client.session, isNull);
+  });
+
+  test('a slow save of a new token does not outlive the sign-out', () async {
+    final store = _SlowStore()..value = _sessionJson;
+    final client = OltClient(
+      store: store,
+      request: (_, _, _, _) async => const OltResponse(
+        200,
+        '{"access_token":"new","refresh_token":"new-r","expires_in":3600}',
+      ),
+    );
+    final refreshed = client.refresh();
+    await store.writing.future;
+    final out = client.signOut();
+    store.go.complete();
+    await Future.wait([refreshed, out]);
+    expect(store.value, isNull);
   });
 
   test('signing out ends the session on the server too', () async {
@@ -165,6 +183,17 @@ const _sessionJson =
 
 OltClient _signedIn(OltRequest request) =>
     OltClient(store: _Store()..value = _sessionJson, request: request);
+
+class _SlowStore extends _Store {
+  final writing = Completer<void>(), go = Completer<void>();
+
+  @override
+  Future<void> write(String value) async {
+    writing.complete();
+    await go.future;
+    await super.write(value);
+  }
+}
 
 class _Store implements OltSessionStore {
   String? value;

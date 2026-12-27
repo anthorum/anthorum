@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:typed_data';
 import 'package:anthorum_ui/ds/app_icons.dart';
 import 'screenshot_strip.dart';
@@ -108,7 +109,22 @@ class _LinkedReferencesState extends State<LinkedReferences> {
 
   Future<String> _source(String path) => _sources.putIfAbsent(path, () {
     _readAt[path] = _stampOf(path);
-    return widget.readSource(path);
+    final read = widget.readSource(path);
+    // A page that could not be read is tried again, not kept as empty.
+    unawaited(
+      read.then<void>(
+        (_) {},
+        onError: (Object _) {
+          if (!identical(_sources[path], read)) return;
+          _sources.remove(path);
+          bool of(String key, Object _) => key.split('\u0000').first == path;
+          _excerpts.removeWhere(of);
+          _mentions.removeWhere(of);
+          _groups = null;
+        },
+      ),
+    );
+    return read;
   });
 
   Future<List<_Mention>> _mentionsFor(String path) => _mentions.putIfAbsent(

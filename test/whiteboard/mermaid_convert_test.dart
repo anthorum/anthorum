@@ -7,6 +7,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:anthorum/rich_editor.dart';
 import 'package:anthorum_core/anthorum_core.dart';
+import 'package:anthorum/rich_editor/mermaid_link.dart';
 
 import '../support/temp_dir.dart';
 
@@ -180,6 +181,16 @@ void main() {
     expect(e.saved.single, contains('Next words.'));
     expect(e.saved.single, contains('$fence#link("board:mermaid-1")'));
     expect('#link('.allMatches(e.saved.single), hasLength(1));
+  });
+
+  test('two diagrams converted at once are two boards', () async {
+    Board make(String id) =>
+        mermaidTextBoard('graph TD\nA-->B', id: id, title: id);
+    final ids = await Future.wait([
+      writeMermaidBoard(storage, make),
+      writeMermaidBoard(storage, make),
+    ]);
+    expect(ids.toSet(), {'mermaid-1', 'mermaid-2'});
   });
 }
 

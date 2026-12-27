@@ -195,6 +195,7 @@ class _ScanReviewScreenState extends State<ScanReviewScreen> {
   Timer? _draftTimer;
   Map<String, String>? _lastDraftTexts;
   Future<void> _draftWrite = Future.value();
+  bool _draftTold = false;
 
   void _draftChanged(String _) {
     _draftTimer?.cancel();
@@ -230,7 +231,17 @@ class _ScanReviewScreenState extends State<ScanReviewScreen> {
     if (typed.isNotEmpty || _fromDraft) {
       _fromDraft = typed.isNotEmpty;
       final scan = record;
-      _draftWrite = _draftWrite.then((_) => _keep.keepDraft(scan, typed));
+      _draftWrite = _draftWrite.then((_) async {
+        if (await _keep.keepDraft(scan, typed) || _draftTold || !mounted) {
+          return;
+        }
+        _draftTold = true;
+        showSnack(
+          context,
+          'What you typed could not be saved yet. Keep the app open and tap '
+          'Mark reviewed.',
+        );
+      });
       await _draftWrite;
     }
   }

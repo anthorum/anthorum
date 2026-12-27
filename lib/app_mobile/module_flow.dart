@@ -1,10 +1,11 @@
 import 'dart:async';
-import 'dart:convert';
 import 'dart:io';
 
 import 'package:anthorum_core/anthorum_core.dart'
     show
         appSatisfies,
+        changeModuleRecord,
+        moduleRecordPath,
         InstalledModule,
         listInstalledModules,
         moduleProgress,
@@ -161,25 +162,25 @@ class ModuleFlow extends HomeFlow<ModuleHost> {
           throw const FormatException('Enter owner/repo');
         }
         final path = moduleRecordPath(module.id);
-        final record =
-            jsonDecode(await v.storage.readText(path)) as Map<String, dynamic>;
-        final source = Map<String, dynamic>.from(
-          record['source'] is Map ? record['source'] as Map : {},
-        );
-        if (repo.isEmpty) {
-          source.remove('github');
-        } else {
-          source['github'] = repo;
-        }
-        if (source.isEmpty) {
-          record.remove('source');
-        } else {
-          record['source'] = source;
-        }
-        record.remove('updateAttemptedAt');
-        record.remove('updateCheckedAt');
-        record.remove('updateAvailableVersion');
-        await v.storage.writeText(path, jsonEncode(record));
+        await changeModuleRecord(v.storage, path, (record) {
+          final source = Map<String, dynamic>.from(
+            record['source'] is Map ? record['source'] as Map : {},
+          );
+          if (repo.isEmpty) {
+            source.remove('github');
+          } else {
+            source['github'] = repo;
+          }
+          if (source.isEmpty) {
+            record.remove('source');
+          } else {
+            record['source'] = source;
+          }
+          record.remove('updateAttemptedAt');
+          record.remove('updateCheckedAt');
+          record.remove('updateAvailableVersion');
+          return true;
+        });
         workspace.moduleUpdates.remove(module.id);
         if (context.mounted) await showModules();
         return;

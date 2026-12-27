@@ -59,6 +59,7 @@ Future<void> pumpSection(
   WidgetTester tester, {
   AiSettings initial = const AiSettings(),
   required ValueChanged<AiSettings> onChanged,
+  bool saves = true,
   ServerProbe probe = fakeProbe,
   ModelTest testModel = fakeTest,
 }) async {
@@ -77,6 +78,7 @@ Future<void> pumpSection(
               onChanged: (next) {
                 setState(() => settings = next);
                 onChanged(next);
+                return saves;
               },
             ),
           ),
@@ -383,6 +385,22 @@ void main() {
     expect((await readApiKey('studio', '${studio.url}/')).key, 'sk-1');
   });
 
+  testWidgets('the old key stays when the new address was not saved', (
+    tester,
+  ) async {
+    await writeApiKey('studio', studio.url, 'sk-1');
+    await pumpSection(
+      tester,
+      initial: const AiSettings(connections: [studio]),
+      onChanged: (_) {},
+      saves: false,
+    );
+    await tap(tester, find.text('Studio'));
+    await tester.enterText(field('Server URL'), 'http://new:1/v1');
+    await tap(tester, find.text('Save'));
+    expect((await readApiKey('studio', studio.url)).key, 'sk-1');
+  });
+
   testWidgets('a key moves with the address the person changes', (
     tester,
   ) async {
@@ -526,5 +544,49 @@ void main() {
     const later = 'https://other.example.org/v1';
     await claimOldApiKeys([(id: 'elsewhere', url: later)]);
     expect((await readApiKey('elsewhere', later)).key, isNull);
+  });
+
+  test('old keys are given out once the keychain answers', () async {
+    final home = await Directory.systemTemp.createTemp('claim-');
+    addTearDown(() => home.delete(recursive: true));
+    final file = File('${home.path}/keys.json');
+    const channel = MethodChannel(
+      'plugins.it_nomads.com/flutter_secure_storage',
+    );
+    final kept = {
+      'ai-key:studio': 'sk-old',
+      'ai-key:studio http://studio/v1': 'sk-new',
+    };
+    var locked = true;
+    FlutterSecureStoragePlatform.instance = MethodChannelFlutterSecureStorage();
+    final messenger =
+        TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+    messenger.setMockMethodCallHandler(channel, (call) async {
+      if (locked) throw PlatformException(code: 'locked');
+      final {'key': key as String} = call.arguments as Map;
+      return switch (call.method) {
+        'read' => kept[key],
+        'write' => () {
+          kept[key] = (call.arguments as Map)['value'] as String;
+        }(),
+        'delete' => () {
+          kept.remove(key);
+        }(),
+        _ => null,
+      };
+    });
+    addTearDown(() => messenger.setMockMethodCallHandler(channel, null));
+    resetClaimedApiKeys();
+    addTearDown(resetClaimedApiKeys);
+    final servers = [(id: 'studio', url: studio.url)];
+    await claimOldApiKeys(servers, supportDir: home.path);
+    expect(await file.exists(), isFalse);
+    locked = false;
+    // No restart in between; the key entered since is the one that counts.
+    await claimOldApiKeys(servers, supportDir: home.path);
+    expect(jsonDecode(await file.readAsString()), {
+      'studio http://studio/v1': 'sk-new',
+    });
+    expect(kept, isNot(contains('ai-key:studio')));
   });
 }

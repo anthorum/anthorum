@@ -89,40 +89,43 @@ void main() {
       await db.close();
     });
 
-    test('a version 1 database migrates to the current one, preserving rows', () async {
-      final file = File('${tempDir.path}/v1_migration.db');
+    test(
+      'a version 1 database migrates to the current one, preserving rows',
+      () async {
+        final file = File('${tempDir.path}/v1_migration.db');
 
-      // Create a v1 database file using sqlite3
-      final sqlite = sqlite3.open(file.path);
-      sqlite.execute('''
+        // Create a v1 database file using sqlite3
+        final sqlite = sqlite3.open(file.path);
+        sqlite.execute('''
         PRAGMA user_version = 1;
       ''');
-      sqlite.execute('''
+        sqlite.execute('''
         CREATE TABLE database_metadata (
           key TEXT NOT NULL PRIMARY KEY,
           value TEXT NOT NULL
         )
       ''');
-      sqlite.execute('''
+        sqlite.execute('''
         INSERT INTO database_metadata (key, value)
         VALUES ('existing_key', 'existing_value')
       ''');
-      sqlite.close();
+        sqlite.close();
 
-      // Now open with Drift, which should migrate to v5
-      final db = await openDatabaseWithFile(file);
-      expect(db.schemaVersion, equals(9));
+        // Now open with Drift, which should migrate to v5
+        final db = await openDatabaseWithFile(file);
+        expect(db.schemaVersion, equals(9));
 
-      // Verify the row was preserved
-      final rows = await db.select(db.databaseMetadata).get();
-      expect(rows.length, equals(1));
-      expect(rows[0].key, equals('existing_key'));
-      expect(rows[0].value, equals('existing_value'));
-      // The migrated row should have the default updatedAtMs value of 0
-      expect(rows[0].updatedAtMs, equals(0));
+        // Verify the row was preserved
+        final rows = await db.select(db.databaseMetadata).get();
+        expect(rows.length, equals(1));
+        expect(rows[0].key, equals('existing_key'));
+        expect(rows[0].value, equals('existing_value'));
+        // The migrated row should have the default updatedAtMs value of 0
+        expect(rows[0].updatedAtMs, equals(0));
 
-      await db.close();
-    });
+        await db.close();
+      },
+    );
 
     test('reopen is idempotent', () async {
       final file = File('${tempDir.path}/reopen.db');
@@ -268,6 +271,18 @@ void main() {
               !f.path.endsWith('-shm'),
         );
         expect(await copy.readAsBytes(), bytes);
+      });
+
+      test('a stop between two files keeps the pair together', () async {
+        final file = File('${tempDir.path}/pair.db')
+          ..writeAsStringSync('not a database ' * 500);
+        // The journal was moved, then the app stopped.
+        const name = 'pair.db.corrupt-1700000000000000';
+        File('${file.path}-damaged').writeAsStringSync(name);
+        File('${tempDir.path}/$name-wal').writeAsStringSync('side');
+        await opensEmpty(file);
+        expect(copies().single.path, endsWith(name));
+        expect(File('${file.path}-damaged').existsSync(), isFalse);
       });
 
       test('a second damaged file leaves the first copy', () async {

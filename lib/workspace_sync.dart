@@ -574,7 +574,7 @@ extension _WorkspaceSync on WorkspaceController {
           await keep();
           if (!_owns(opened, generation)) return false;
           final flushedSource = source;
-          await _persistNote(opened, openNote, flushedSource);
+          await _flushOver(opened, openNote, flushedSource, diskSource);
           if (diskSource != null) {
             await _conflictsWith(opened, openNote, diskSource, keep);
           }
@@ -590,7 +590,7 @@ extension _WorkspaceSync on WorkspaceController {
           // the buffer if it has moved past the autosave on disk.
           if (diskSource != source) {
             final flushedSource = source;
-            await _persistNote(opened, openNote, flushedSource);
+            await _flushOver(opened, openNote, flushedSource, diskSource);
             if (!_owns(opened, generation)) return false;
             _lastSavedSource = flushedSource;
             _lastSavedPath = openNote;
@@ -870,8 +870,17 @@ extension _WorkspaceSync on WorkspaceController {
       if (!_owns(opened, generation)) return false;
       if (text != null) {
         try {
-          await _persistNote(opened, path, text, over: conflictText(onDisk));
+          await _persistNote(
+            opened,
+            path,
+            text,
+            over: conflictText(onDisk),
+            // Nothing there: a page that came since is not replaced either.
+            moves: onDisk == null ? const {} : null,
+          );
         } on _WrittenMeanwhile {
+          throw StateError(NextcloudSync.localMovedDuringResolve);
+        } on _NameTaken {
           throw StateError(NextcloudSync.localMovedDuringResolve);
         }
         if (!_owns(opened, generation)) return false;

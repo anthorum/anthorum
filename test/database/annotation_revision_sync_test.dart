@@ -80,4 +80,45 @@ void main() {
     );
     expect(await receiver.select(receiver.revisions).get(), hasLength(1));
   });
+
+  test('each step of a mark leaves with its own words', () async {
+    final db = AnthorumDatabase(NativeDatabase.memory());
+    addTearDown(db.close);
+    final pdf = await persistPdfReaderExtraction(
+      database: db,
+      path: 'papers/example.pdf',
+      bytes: const [37, 80, 68, 70, 45, 49],
+      pageTexts: const ['Alpha beta'],
+    );
+    Future<void> mark() => savePdfReaderSelection(
+      database: db,
+      extraction: pdf,
+      page: 0,
+      localStart: 0,
+      localEnd: 5,
+    );
+    await mark();
+    final id = (await db.annotationsFor(pdf.sourceVersionId)).single.id;
+    await reassignPdfReaderSelection(
+      database: db,
+      annotationId: id,
+      extraction: pdf,
+      page: 0,
+      localStart: 6,
+      localEnd: 10,
+    );
+    final uploads = await db.pendingRevisionUploads();
+    expect([
+      for (final upload in uploads) upload.annotation?.quote,
+    ], unorderedEquals(['Alpha', 'beta']));
+
+    // Removed and made again at once, five times: the last state counts.
+    for (var i = 0; i < 5; i++) {
+      await db.deleteAnnotation(id);
+      await mark();
+    }
+    await db.deleteAnnotation(id);
+    final all = await db.select(db.revisions).get();
+    expect(all.map((r) => r.parentRevisionId).toSet(), hasLength(all.length));
+  });
 }

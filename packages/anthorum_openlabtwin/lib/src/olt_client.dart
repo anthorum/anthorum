@@ -218,14 +218,26 @@ class OltClient {
     }
   }
 
-  Future<void> _saveSession(OltSession value) async {
-    _session = value;
-    await _store.write(jsonEncode(value.toJson()));
+  Future<void> _storeTurn = Future.value();
+
+  /// One at a time: a slow write must not end after the sign-out's delete.
+  Future<void> _inStore(Future<void> Function() change) {
+    final done = _storeTurn.then((_) => change());
+    _storeTurn = done.onError((_, _) {});
+    return done;
   }
 
-  Future<void> _forget() async {
+  Future<void> _saveSession(OltSession value) {
+    _session = value;
+    return _inStore(() async {
+      if (!identical(_session, value)) return;
+      await _store.write(jsonEncode(value.toJson()));
+    });
+  }
+
+  Future<void> _forget() {
     _session = null;
-    await _store.delete();
+    return _inStore(_store.delete);
   }
 
   /// Counts the sign-outs the person asked for, for whoever holds rows in

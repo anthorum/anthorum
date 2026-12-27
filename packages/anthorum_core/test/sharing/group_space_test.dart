@@ -4,6 +4,7 @@ import 'dart:io';
 import 'package:archive/archive.dart';
 import 'package:test/test.dart';
 import 'package:anthorum_core/anthorum_core.dart';
+import '../support/busy_storage.dart';
 
 void main() {
   final now = DateTime.utc(2026, 12, 15, 18);
@@ -247,6 +248,47 @@ void main() {
     expect(list.members.map((m) => m.id), ['teo', 'ana', 'rui']);
     // The question is answered, also for the next start of the app.
     expect(jsonDecode(await ana.readText(groupConflictsPath)), isEmpty);
+  });
+
+  test('an edit saved while a file of the group is applied stays', () async {
+    final teo = await member();
+    final dir = await Directory.systemTemp.createTemp('group-');
+    dirs.add(dir);
+    final ana = BusyStorage(dir, 'notes/plan.typ', (now) => '${now}Mine.\n')
+      ..saved = Future.value();
+    await ana.writeText('notes/plan.typ', '= Plan\n');
+    await createGroupSpace(ana, space);
+    await teo.writeText('notes/plan.typ', '= Plan\n\nInterviews first.\n');
+    final bundle = await buildGroupBundle(teo, memberId: 'teo', now: now);
+    ana.saved = null;
+    await applyGroupBundle(ana, bundle.zip, now: now);
+    await ana.saved;
+    expect(
+      await ana.readText('notes/plan.typ'),
+      '= Plan\n\nInterviews first.\nMine.\n',
+    );
+  });
+
+  test('an own edit that the group did not agree on keeps its base', () async {
+    for (final theirs in ['= Plan\n\nInterviews first.\n', null]) {
+      final teo = await member(), ana = await member();
+      if (theirs == null) {
+        await teo.delete('notes/plan.typ');
+      } else {
+        await teo.writeText('notes/plan.typ', theirs);
+      }
+      await ana.writeText('notes/plan.typ', '= Plan\n\nSurvey first.\n');
+      Future<GroupChange> mine() async => (await pendingGroupChanges(
+        ana,
+        memberId: 'ana',
+        now: now,
+      )).singleWhere((c) => c.path == 'notes/plan.typ');
+      final base = (await mine()).base;
+      final bundle = await buildGroupBundle(teo, memberId: 'teo', now: now);
+      await applyGroupBundle(ana, bundle.zip, now: now);
+      expect((await mine()).base, base, reason: '$theirs');
+      expect(await ana.readText('notes/plan.typ'), contains('Survey first.'));
+    }
   });
 }
 

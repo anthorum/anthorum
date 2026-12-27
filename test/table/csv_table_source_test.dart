@@ -14,6 +14,25 @@ class _Slow extends LocalVaultStorage {
   _Slow(super.root);
   Completer<void>? onRead;
 
+  /// Reads of the settings file wait for this one.
+  Completer<void>? settings;
+
+  @override
+  Future<bool> existsNow(String path) async {
+    if (path.startsWith('assets/') && path.endsWith('.json')) {
+      await settings?.future;
+    }
+    return super.existsNow(path);
+  }
+
+  @override
+  Future<bool> exists(String path) async {
+    if (path.startsWith('assets/') && path.endsWith('.json')) {
+      await settings?.future;
+    }
+    return super.exists(path);
+  }
+
   @override
   Future<Uint8List> readBytes(String path) async {
     final bytes = await super.readBytes(path);
@@ -303,6 +322,21 @@ void main() {
         await File('${root.path}/$copy').readAsString(),
         startsWith('Name,Note\nAnna,x\nSomeone'),
       );
+    });
+
+    test('a cell saved near the end of the load is in it too', () async {
+      final settings = slow.settings = Completer();
+      final loading = source.load();
+      // The table is read; only its settings are not.
+      await Future<void>.delayed(const Duration(seconds: 1));
+      const changes = TableChanges(
+        edited: {
+          0: ['Anna', 'x'],
+        },
+      );
+      expect(await source.save(changes), SaveResult.saved);
+      settings.complete();
+      expect((await loading).rows.first, ['Anna', 'x']);
     });
 
     test('the saved cell is in what the load gives back', () async {

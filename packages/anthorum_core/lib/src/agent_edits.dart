@@ -13,6 +13,7 @@ import 'attention.dart';
 import 'enrich.dart' show appendAboveAutoBlock, autoEntitiesMarker;
 import 'settings_file.dart';
 import 'storage.dart';
+import 'write_turns.dart';
 
 Future<void> _noteReplacements = Future.value();
 
@@ -506,12 +507,23 @@ Future<bool> acceptAgentProposal(
   Future<bool> save(
     String path,
     String text,
-    String? Function(String current) edit,
-  ) async {
+    String? Function(String current) edit, {
+    bool isNew = false,
+  }) async {
     if (write != null) return write(path, text, edit);
     await storage.createDirectory(path.substring(0, path.lastIndexOf('/')));
-    await storage.writeText(path, text);
-    return true;
+    return inWriteTurn(storage, path, () async {
+      final now = await storage.exists(path)
+          ? await storage.readText(path)
+          : null;
+      // The note as it is by now, not as it was when the plan was made.
+      final next = now == null
+          ? (isNew ? text : null)
+          : (isNew ? null : edit(now));
+      if (next == null) return false;
+      if (next != now) await storage.writeText(path, next);
+      return true;
+    });
   }
 
   // The notes written so far, with their text before: null for a new note.
@@ -545,7 +557,7 @@ Future<bool> acceptAgentProposal(
           next = edit.applyTo(next);
         }
         return next;
-      });
+      }, isNew: old == null);
     } on Object {
       await takeBack();
       rethrow;

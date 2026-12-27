@@ -271,18 +271,43 @@ class _IcsEvent {
       final moved =
           day > 0 &&
               rule.frequency == Frequency.weekly &&
-              rule.actualInterval > 1 &&
-              rule.byMonths.isEmpty
+              rule.actualInterval > 1
           ? Duration(days: 7 - day)
           : Duration.zero;
+      // A moved day can be in another month: these are taken out below.
+      final months = moved > Duration.zero ? rule.byMonths : const <int>[];
       if (moved > Duration.zero) {
         rule = rule.copyWith(
+          byMonths: const [],
           until: rule.until?.add(moved),
           byWeekDays: [
             for (final entry in rule.byWeekDays)
               ByWeekDayEntry((entry.day - 1 + moved.inDays) % 7 + 1),
           ],
         );
+      }
+      if (months.isNotEmpty) {
+        // The count is of the dates in these months.
+        final count = rule.count;
+        final dates =
+            RecurrenceRule(
+                  frequency: rule.frequency,
+                  interval: rule.interval,
+                  until: rule.until,
+                  byWeekDays: rule.byWeekDays,
+                )
+                .getInstances(
+                  start: first.wall.add(moved),
+                  before: until.add(moved),
+                )
+                .map((wall) => wall.subtract(moved))
+                .where((wall) => months.contains(wall.month));
+        walls.addAll(
+          (count == null ? dates : dates.take(count)).where(
+            (wall) => !wall.isBefore(from),
+          ),
+        );
+        return walls.map(first.at);
       }
       walls.addAll(
         rule

@@ -258,6 +258,21 @@ void main() {
         ),
         ['2026-11-03', '2026-11-15', '2026-11-17'],
       );
+      // In some months only: the count is of the dates in them.
+      expect(
+        dates(
+          'RRULE:FREQ=WEEKLY;INTERVAL=2;COUNT=6;BYMONTH=11,1;BYDAY=TU,SU;'
+          'WKST=SU',
+        ),
+        [
+          '2026-11-03',
+          '2026-11-15',
+          '2026-11-17',
+          '2026-11-29',
+          '2027-01-10',
+          '2027-01-12',
+        ],
+      );
     });
 
     test('a rule that cannot be read leaves the other events', () {

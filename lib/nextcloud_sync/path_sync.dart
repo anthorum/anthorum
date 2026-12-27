@@ -1521,11 +1521,12 @@ extension _PathSync on NextcloudSync {
             bytes,
             replaces: null,
           );
-          if (await vault.storage.hash(replacement) != group.key) {
+          await inWriteTurn(vault.storage, replacement, () async {
+            if (await vault.storage.hash(replacement) == group.key) return;
             await _snapshotBeforeReplacement(vault.storage, replacement);
             await vault.storage.delete(replacement);
             throw StateError('Local rename verification failed: $replacement');
-          }
+          });
         }
         if (oldStat != null) {
           await _replaceLocal(

@@ -27,6 +27,19 @@ their history is in the commit log and the GitHub release notes.
 
 ### Fixed
 
+- Text you save while something else writes the same page stays: a group file being applied, a suggestion of an agent, a repair, a fetched result, an imported journal day, and a sync that closes with the page open.
+- Recordings: a shared recording that could not be saved stays with the phone and can be shared again; one unreadable unfinished recording no longer holds back the others, and it says so.
+- Deleting: a page or a found event that changed since you saw it is not deleted, and merging two pages stops when the kept one changed before the other was removed. A picture put on a page while unused pictures are cleaned up stays.
+- Imports: pictures of an article imported again no longer replace those of the page that is there; book chapters and vault pages get another name when a sync brought a page with theirs; a failed screenshot import leaves what another device wrote.
+- Tags with a bracket or a backslash stay when tags of the page are changed, a Markdown table pasted with longer rows keeps every cell, and a list of done days that code works out is no longer replaced.
+- Scans: a list opened earlier puts no older text back, scans that can't be read are counted, and it says when typed corrections could not be kept.
+- Calendars: an event every second week in some months only, with weeks that start on Sunday, is on its right dates.
+- AI servers: keys from before are found again when the keychain was locked at the start, and the old key goes only once the new address is saved.
+- PDF marks: each change of a mark reaches the other devices with its own text, and a mark removed and made again at once stays.
+- A damaged index is set aside together with its journal, also when the app stops in between.
+- Undo of a removed field on a board keeps what was changed since; an undated task can be dropped on an empty timeline; two diagrams turned into whiteboards at once are two whiteboards.
+- Several failures that were silent now say so: boards that could not be read again, a passage not added to its page, the choice to send new screenshots, an answer given after its sheet was closed.
+- CSV tables: a cell saved while the file is being read again no longer shows its old text, which the next edit of that row would have written back.
 - Sync: when two devices added the same line at different places of a page, joining the copies no longer drops the line between them. An app that is closed while it removes an answered conflict no longer leaves a question without its second text.
 - A setting, saved search, mark on a document or kind that you change at the moment a sync brings the same file no longer replaces what the sync brought.
 - A record typed in a table that can't be read any more, when you left the screen before it was saved: your text is on the clipboard.

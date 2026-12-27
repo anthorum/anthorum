@@ -761,7 +761,12 @@ String? markdownTableSource(String text) {
       !rows[1].every(_tableRule.hasMatch)) {
     return null;
   }
-  return _rowsSource([rows.first, ...rows.skip(2)], columns);
+  final kept = [rows.first, ...rows.skip(2)];
+  // A longer row keeps its text: the table gets a column more.
+  return _rowsSource(
+    kept,
+    kept.fold(columns, (most, row) => row.length > most ? row.length : most),
+  );
 }
 
 String _citationKey(String value) {

@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:anthorum_core/anthorum_core.dart'
@@ -60,6 +61,9 @@ class CsvTableSource implements TableSource {
   /// Grows with each file written, see [load].
   int _writes = 0;
 
+  /// The save that runs now, see [load].
+  Future<void>? _saving;
+
   /// The table that the last refused changes were made in: a copy is made of
   /// that one, also when the file has been read again since.
   CsvDocument? _refused;
@@ -98,6 +102,10 @@ class CsvTableSource implements TableSource {
     final columns = text.length < _largeText
         ? _columnsOf((document, _settings))
         : await compute(_columnsOf, (document, _settings));
+    // The same for a cell saved since: the next edit writes the whole row, and
+    // the old text would come back with it.
+    await _saving;
+    if (writes != _writes) return load();
     final filename = path.split('/').last;
     return TableData(
       title: filename.endsWith('.csv')
@@ -113,6 +121,17 @@ class CsvTableSource implements TableSource {
 
   @override
   Future<SaveResult> save(TableChanges changes) async {
+    final done = Completer<void>();
+    final mine = _saving = done.future;
+    try {
+      return await _save(changes);
+    } finally {
+      if (identical(_saving, mine)) _saving = null;
+      done.complete();
+    }
+  }
+
+  Future<SaveResult> _save(TableChanges changes) async {
     if (_readOnly) return SaveResult.readOnly;
     final document = _document;
     final loadedText = _loadedText;

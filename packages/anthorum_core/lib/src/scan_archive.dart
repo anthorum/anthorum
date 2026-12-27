@@ -6,6 +6,7 @@ import 'helper_name.dart';
 import 'scanner.dart' show withAnthorumImport;
 import 'storage.dart';
 import 'values.dart' show escapeMarkup, slugify, typstLineString;
+import 'write_turns.dart';
 
 /// Digitisation extension (DS.1): paper scans and their collections in an
 /// Archive vault. Plan: docs/plans/2026-12-14-digitisation-extension-plan.md.
@@ -503,6 +504,9 @@ class ScanArchive {
   /// keep both the size and the time, so a summary is not trusted for them.
   final _rewritten = <String>{};
 
+  /// Scans whose record could not be read, as [scans] last saw them.
+  final damaged = <String>{};
+
   /// Summaries whose write has not ended yet, used in place of the file.
   final _unsaved = <String, Map<String, _Summarised>>{};
 
@@ -721,7 +725,11 @@ class ScanArchive {
         _rewritten.remove(file.path);
         final json = await (now ? _readJsonNow : _readJson)(file.path);
         final record = _record(json, collection, id);
-        if (record == null) continue;
+        if (record == null) {
+          damaged.add(id);
+          continue;
+        }
+        damaged.remove(id);
         // Without a time a later change could not be told: read it again.
         if (file.modified case final modified?) {
           next[id] = (
@@ -821,48 +829,74 @@ class ScanArchive {
     Map<String, Object?>? read,
     List<String>? checked,
   }) async {
-    if (record.status == ScanStatus.sent) {
-      throw StateError('a sent scan is changed in openlabtwin, not here');
-    }
-    if (read != null) {
-      record.extra['corrections'] = scanCorrections(
-        read,
-        fields,
-        keys: checked,
-      ).toJson();
-    }
-    record
-      ..fields = Map.of(fields)
-      ..text = text ?? record.text
-      ..skip = null
-      ..status = ScanStatus.reviewed
-      ..reviewedAt = _clock();
-    await save(record);
-    return record;
+    return _change(record, (record) {
+      if (record.status == ScanStatus.sent) {
+        throw StateError('a sent scan is changed in openlabtwin, not here');
+      }
+      if (read != null) {
+        record.extra['corrections'] = scanCorrections(
+          read,
+          fields,
+          keys: checked,
+        ).toJson();
+      }
+      record
+        ..fields = Map.of(fields)
+        ..text = text ?? record.text
+        ..skip = null
+        ..status = ScanStatus.reviewed
+        ..reviewedAt = _clock();
+    });
   }
+
+  /// Makes [change] on the record as it is stored by now, so that a list or a
+  /// sheet opened earlier puts nothing old back, and brings [record] up to it.
+  Future<ScanRecord> _change(
+    ScanRecord record,
+    void Function(ScanRecord stored) change,
+  ) => inWriteTurn(
+    storage,
+    scanRecordPath(record.collection, record.id),
+    () async {
+      final stored = await scan(record.collection, record.id) ?? record;
+      change(stored);
+      await _save(stored);
+      if (!identical(stored, record)) {
+        record
+          ..status = stored.status
+          ..skip = stored.skip
+          ..fields = stored.fields
+          ..text = stored.text
+          ..reviewedAt = stored.reviewedAt
+          ..sentAt = stored.sentAt
+          ..source = stored.source;
+        record.extra
+          ..clear()
+          ..addAll(stored.extra);
+      }
+      return record;
+    },
+  );
 
   /// Marks a scan as never sent, with a reason; null clears it.
-  Future<ScanRecord> setSkip(ScanRecord record, String? reason) async {
-    if (record.status == ScanStatus.sent) {
-      throw StateError('a sent scan cannot be skipped');
-    }
-    final trimmed = reason?.trim();
-    record.skip = trimmed == null || trimmed.isEmpty ? null : trimmed;
-    await save(record);
-    return record;
-  }
+  Future<ScanRecord> setSkip(ScanRecord record, String? reason) =>
+      _change(record, (record) {
+        if (record.status == ScanStatus.sent) {
+          throw StateError('a sent scan cannot be skipped');
+        }
+        final trimmed = reason?.trim();
+        record.skip = trimmed == null || trimmed.isEmpty ? null : trimmed;
+      });
 
   /// The reviewed rows reached openlabtwin.
-  Future<ScanRecord> markSent(ScanRecord record) async {
+  Future<ScanRecord> markSent(ScanRecord record) => _change(record, (record) {
     if (record.status != ScanStatus.reviewed || record.skip != null) {
       throw StateError('only a reviewed, not skipped scan can be sent');
     }
     record
       ..status = ScanStatus.sent
       ..sentAt = _clock();
-    await save(record);
-    return record;
-  }
+  });
 
   /// Deletes every file of [record] (photo, page, record, reading, note) and
   /// returns them by path, so Undo can put them back with [restoreScan].
@@ -922,7 +956,13 @@ class ScanArchive {
     }
   }
 
-  Future<void> save(ScanRecord record) async {
+  Future<void> save(ScanRecord record) => inWriteTurn(
+    storage,
+    scanRecordPath(record.collection, record.id),
+    () => _save(record),
+  );
+
+  Future<void> _save(ScanRecord record) async {
     final path = scanRecordPath(record.collection, record.id);
     _rewritten.add(path);
     await _writeJson(path, record.toJson());

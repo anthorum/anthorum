@@ -641,12 +641,27 @@ Future<ModuleInstallResult> rescheduleModule(
   String id,
   DateTime newStart,
   DateTime oldStart,
+) => inWriteTurn(
+  storage,
+  moduleRecordPath(id),
+  () => _reschedule(storage, id, newStart, oldStart),
+);
+
+Future<ModuleInstallResult> _reschedule(
+  VaultStorage storage,
+  String id,
+  DateTime newStart,
+  DateTime oldStart,
 ) async {
   final recordPath = moduleRecordPath(id);
   if (!await storage.exists(recordPath)) {
     return const ModuleInstallResult(written: [], skipped: []);
   }
   final record = jsonDecode(await storage.readText(recordPath)) as Map;
+  // Moved on another screen or device since the caller looked.
+  if (DateTime.tryParse('${record['start']}') case final start?) {
+    oldStart = start;
+  }
   final owned = (record['files'] as Map).cast<String, String>();
   // A run that was stopped halfway left which start each text belongs to, so
   // that no note is shifted twice.
@@ -780,3 +795,18 @@ Future<ModuleProgress> moduleProgress(VaultStorage storage, String id) async {
   }
   return ModuleProgress(total: total, done: done, scores: scores);
 }
+
+/// Changes the record at [path] in one turn. Nothing is written when [change]
+/// says false; the answer is what it said.
+Future<bool> changeModuleRecord(
+  VaultStorage storage,
+  String path,
+  bool Function(Map<String, dynamic> record) change,
+) => inWriteTurn(storage, path, () async {
+  final record = Map<String, dynamic>.from(
+    jsonDecode(await storage.readText(path)) as Map,
+  );
+  if (!change(record)) return false;
+  await storage.writeText(path, jsonEncode(record));
+  return true;
+});

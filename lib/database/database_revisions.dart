@@ -40,18 +40,17 @@ mixin _Revisions on _$AnthorumDatabase {
       AnnotationData? annotation;
       if (revision.entityKind == 'annotation' &&
           !AnthorumDatabase.isAnnotationRemoval(revision)) {
-        annotation =
-            await (select(annotations)
-                  ..where((table) => table.id.equals(revision.entityId)))
-                .getSingleOrNull();
-        // Removed before this revision left the device: a receiver needs it
-        // as the parent of the removal.
-        if (annotation == null) {
-          final payload = jsonDecode(revision.payloadJson);
-          if (payload is Map<String, dynamic> &&
-              payload['id'] == revision.entityId) {
-            annotation = AnnotationData.fromJson(payload);
-          }
+        // The mark as it was at this revision, not as it is by now: it may
+        // have been moved or removed since.
+        final payload = jsonDecode(revision.payloadJson);
+        if (payload is Map<String, dynamic> &&
+            payload['id'] == revision.entityId) {
+          annotation = AnnotationData.fromJson(payload);
+        } else {
+          annotation =
+              await (select(annotations)
+                    ..where((table) => table.id.equals(revision.entityId)))
+                  .getSingleOrNull();
         }
       }
       uploads.add((revision: revision, node: node, annotation: annotation));

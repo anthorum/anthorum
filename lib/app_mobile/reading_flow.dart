@@ -400,14 +400,12 @@ class ReadingFlow extends HomeFlow<ReadingHost> {
         final storage = _picturesVault!.storage;
         final batch = {..._picturesToDrop};
         _picturesToDrop.clear();
-        // Text typed but not saved yet can show the picture too.
-        batch.removeWhere(
-          (path) =>
-              currentSource().contains(path.split('/').last.split('.').first),
-        );
         await deleteUnusedPictures(
           storage,
           batch,
+          // Text typed but not saved yet can show the picture too.
+          shown: (path) =>
+              currentSource().contains(path.split('/').last.split('.').first),
           stillWanted: () => mounted && identical(vault?.storage, storage),
         );
       }

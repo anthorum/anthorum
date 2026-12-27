@@ -14,6 +14,8 @@ import 'package:anthorum_core/anthorum_core.dart'
         withDecisionOrigin;
 import 'package:material_ui/material_ui.dart';
 
+import 'package:anthorum_ui/ds/guarded.dart';
+import '../enrich_support.dart';
 import '../bot_vault/decisions.dart';
 import '../calendar_feeds.dart';
 import 'package:anthorum_ui/extension.dart';
@@ -275,7 +277,7 @@ class IncomingFlow extends HomeFlow<IncomingHost> {
         target: note.path,
       ),
     );
-    if (!await workspace.deleteNote(note.path)) {
+    if (!await workspace.deleteNote(note.path, over: source)) {
       if (context.mounted) showSnack(context, 'Could not remove ${note.title}');
       return;
     }
@@ -328,6 +330,18 @@ class IncomingFlow extends HomeFlow<IncomingHost> {
     }
     return true;
   }
+
+  /// [decideIncoming] for a place that shows no result of its own: a failure is
+  /// said.
+  Future<void> answerIncoming(NoteRef note, String action) =>
+      guarded(context, 'save your answer', () async {
+        try {
+          await decideIncoming(note, action);
+        } on DecisionNotRecorded {
+          if (context.mounted) showSnack(context, pageChangedText);
+        }
+        return true;
+      });
 
   /// False when nothing was decided or a page did not take it.
   Future<bool> decideIncoming(NoteRef note, String action) async {

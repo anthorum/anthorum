@@ -368,9 +368,12 @@ abstract class VaultStorage {
     final copy =
         '$prefix.${to.substring(prefix.length)}.tylog-${tempFileStamp()}.tmp';
     await writeBytes(copy, bytes);
+    // A scan running beside this takes the copy for one that is not needed,
+    // because [to] is there under its old spelling.
+    if (!await exists(copy)) await writeBytes(copy, bytes);
     await delete(from);
     await writeBytes(to, bytes);
-    await delete(copy);
+    if (await exists(copy)) await delete(copy);
   }
 
   /// Renames a file in place; false when this storage or the disk can't.

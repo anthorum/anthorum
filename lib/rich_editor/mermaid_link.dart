@@ -2,6 +2,7 @@
 library;
 
 import 'package:anthorum_core/anthorum_core.dart';
+import '../write_turns.dart';
 
 /// The title of the whiteboard made of diagram [number] of the page at
 /// [notePath].
@@ -25,6 +26,25 @@ Future<String> freeMermaidId(VaultStorage storage) async {
     id = 'mermaid-$n';
   }
   return id;
+}
+
+/// Writes the board [make] gives for a free id, and returns that id. Two
+/// diagrams converted at once each get their own.
+Future<String> writeMermaidBoard(
+  VaultStorage storage,
+  Board Function(String id) make,
+) async {
+  while (true) {
+    final id = await freeMermaidId(storage);
+    final board = make(id);
+    if (await createInTurn(
+      storage,
+      boardPath(id),
+      () => writeBoard(storage, board),
+    )) {
+      return id;
+    }
+  }
 }
 
 /// [now] with [link] under the diagram [body], or null when that is gone.

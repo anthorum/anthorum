@@ -23,6 +23,7 @@ import 'package:crypto/crypto.dart';
 
 import 'storage.dart';
 import 'values.dart' show foldAccents, slugify;
+import 'write_turns.dart';
 
 /// Bundles made before 0.49.1 say `tylogsync`.
 const _groupBundleKinds = {'anthorumsync', 'tylogsync'};
@@ -416,30 +417,28 @@ Future<GroupBundle> buildGroupBundle(
 /// Takes the changes of [bundle] as agreed, once the file is out of the app's
 /// hands (saved, or handed to another app), and keeps it at
 /// [groupLastSentPath] to send again.
-Future<void> markGroupBundleSent(
-  VaultStorage storage,
-  GroupBundle bundle,
-) async {
-  // First, so that a failure here leaves the changes pending.
-  await storage.writeBytes(groupLastSentPath, bundle.zip);
-  final state = (await _readJson(
-    storage,
-    groupStatePath,
-  )).cast<String, Object?>();
-  final applied = await _appliedIds(storage);
-  for (final c in bundle.changes) {
-    applied.add(c.id);
-    // A member's file opened meanwhile moved this one on.
-    if (state[c.path] != c.base) continue;
-    if (c.digest == null) {
-      state.remove(c.path);
-    } else {
-      state[c.path] = c.digest;
-    }
-  }
-  await _writeJson(storage, groupStatePath, state);
-  await _writeJson(storage, groupAppliedPath, applied.toList()..sort());
-}
+Future<void> markGroupBundleSent(VaultStorage storage, GroupBundle bundle) =>
+    inWriteTurn(storage, groupStatePath, () async {
+      // First, so that a failure here leaves the changes pending.
+      await storage.writeBytes(groupLastSentPath, bundle.zip);
+      final state = (await _readJson(
+        storage,
+        groupStatePath,
+      )).cast<String, Object?>();
+      final applied = await _appliedIds(storage);
+      for (final c in bundle.changes) {
+        applied.add(c.id);
+        // A member's file opened meanwhile moved this one on.
+        if (state[c.path] != c.base) continue;
+        if (c.digest == null) {
+          state.remove(c.path);
+        } else {
+          state[c.path] = c.digest;
+        }
+      }
+      await _writeJson(storage, groupStatePath, state);
+      await _writeJson(storage, groupAppliedPath, applied.toList()..sort());
+    });
 
 /// The last changes this member sent, or null when none were sent yet.
 Future<Uint8List?> lastSentGroupBundle(VaultStorage storage) async =>
@@ -482,7 +481,17 @@ Future<GroupApplyResult> applyGroupBundle(
   VaultStorage storage,
   List<int> bundle, {
   required DateTime now,
-}) async {
+}) => inWriteTurn(
+  storage,
+  groupStatePath,
+  () => _applyBundle(storage, bundle, now),
+);
+
+Future<GroupApplyResult> _applyBundle(
+  VaultStorage storage,
+  List<int> bundle,
+  DateTime now,
+) async {
   final space = await readGroupSpace(storage);
   if (space == null) throw StateError('Not a group space');
   final Archive archive;
@@ -539,50 +548,54 @@ Future<GroupApplyResult> applyGroupBundle(
       skipped.add(c.id);
       continue;
     }
-    final exists = await storage.exists(c.path);
-    final current = exists ? _digest(await storage.readBytes(c.path)) : null;
-    if (current == c.digest) {
-      // Already the same text here (both made the same edit).
-    } else if (current == c.base) {
-      if (c.digest == null) {
-        await storage.delete(c.path);
+    final agreed = await inWriteTurn(storage, c.path, () async {
+      final exists = await storage.exists(c.path);
+      final current = exists ? _digest(await storage.readBytes(c.path)) : null;
+      if (current == c.digest) {
+        // Already the same text here (both made the same edit).
+      } else if (current == c.base) {
+        if (c.digest == null) {
+          await storage.delete(c.path);
+        } else {
+          await storage.writeBytes(c.path, files['files/${c.path}']!);
+        }
+        written.add(c.path);
+      } else if (c.path == groupSpacePath &&
+          c.digest != null &&
+          await _mergeMembers(storage, files['files/${c.path}']!)) {
+        written.add(c.path);
       } else {
-        await storage.writeBytes(c.path, files['files/${c.path}']!);
+        if (c.digest == null) {
+          // Deleted there, edited here: keep ours, it is the newer work.
+          return false;
+        }
+        // The copy is listed before it is written: one that nobody asks about
+        // would go to the whole group as a page of its own. Opening the file
+        // again after it was cut short finds the copy in the list.
+        var copy = [
+          for (final MapEntry(key: path, :value) in conflicts.entries)
+            if (value case {'change': final id} when id == c.id) path,
+        ].firstOrNull;
+        if (copy == null) {
+          final name = space.member(c.author)?.name ?? c.author;
+          copy = await _freeCopyPath(storage, c.path, name);
+          conflicts[copy] = {
+            'of': c.path,
+            'from': c.author,
+            'change': c.id,
+            'at': now.toUtc().toIso8601String(),
+          };
+          await _writeJson(storage, groupConflictsPath, conflicts);
+        }
+        if (!await storage.exists(copy)) {
+          await storage.writeBytes(copy, files['files/${c.path}']!);
+        }
+        kept.add(copy);
+        return false;
       }
-      written.add(c.path);
-    } else if (c.path == groupSpacePath &&
-        c.digest != null &&
-        await _mergeMembers(storage, files['files/${c.path}']!)) {
-      written.add(c.path);
-    } else {
-      if (c.digest == null) {
-        // Deleted there, edited here: keep ours, it is the newer work.
-        continue;
-      }
-      // The copy is listed before it is written: one that nobody asks about
-      // would go to the whole group as a page of its own. Opening the file
-      // again after it was cut short finds the copy in the list.
-      var copy = [
-        for (final MapEntry(key: path, :value) in conflicts.entries)
-          if (value case {'change': final id} when id == c.id) path,
-      ].firstOrNull;
-      if (copy == null) {
-        final name = space.member(c.author)?.name ?? c.author;
-        copy = await _freeCopyPath(storage, c.path, name);
-        conflicts[copy] = {
-          'of': c.path,
-          'from': c.author,
-          'change': c.id,
-          'at': now.toUtc().toIso8601String(),
-        };
-        await _writeJson(storage, groupConflictsPath, conflicts);
-      }
-      if (!await storage.exists(copy)) {
-        await storage.writeBytes(copy, files['files/${c.path}']!);
-      }
-      kept.add(copy);
-      continue;
-    }
+      return true;
+    });
+    if (!agreed) continue;
     if (c.digest == null) {
       state.remove(c.path);
     } else {

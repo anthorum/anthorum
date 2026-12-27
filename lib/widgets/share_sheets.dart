@@ -744,7 +744,13 @@ class _SendNewSwitchState extends State<_SendNewSwitch> {
     value: _on,
     onChanged: (value) async {
       setState(() => _on = value);
-      final kept = await widget.onChanged(value);
+      final messenger = ScaffoldMessenger.of(context);
+      var kept = !value;
+      try {
+        kept = await widget.onChanged(value);
+      } catch (error, stack) {
+        showError(messenger, 'save this choice', error, stack: stack);
+      }
       if (mounted && kept != value) setState(() => _on = kept);
     },
   );

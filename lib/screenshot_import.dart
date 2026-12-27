@@ -10,6 +10,7 @@ import 'package:anthorum_core/anthorum_core.dart'
 import 'package:crypto/crypto.dart';
 
 import 'controlled_editor.dart' show imageAttachmentSource;
+import 'write_turns.dart';
 import 'workspace_controller.dart';
 
 /// Stores one picture as a screenshot: the file under `assets/screenshots/`
@@ -51,7 +52,15 @@ Future<bool> saveScreenshot(
           '\n${imageAttachmentSource('/$asset', width: 100)}\n',
     );
   } finally {
-    if (!written) await storage.delete(path);
+    // Only what this try made: another program may have written on the page.
+    if (!written) {
+      await inWriteTurn(storage, path, () async {
+        if (await storage.exists(path) &&
+            _onlyHeader(path, id, await storage.readText(path))) {
+          await storage.delete(path);
+        }
+      });
+    }
   }
   if (!written) throw StateError('The page was not written');
   return true;

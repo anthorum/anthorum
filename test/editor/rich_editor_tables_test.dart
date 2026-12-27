@@ -99,6 +99,10 @@ void main() {
       markdownTableSource('a | b\n:--- | ---:\n1\n'),
       '#table(\n  columns: 2,\n  [*a*], [*b*],\n  [1], [],\n)',
     );
+    expect(
+      markdownTableSource('a | b\n--- | ---\nx | y | keep me'),
+      '#table(\n  columns: 3,\n  [*a*], [*b*], [],\n  [x], [y], [keep me],\n)',
+    );
     expect(markdownTableSource('| a | b |\n| x | y |'), isNull); // no rule
     expect(markdownTableSource('- one\n- two'), isNull);
     expect(markdownTableSource('| only |\n| --- |'), isNull); // one column

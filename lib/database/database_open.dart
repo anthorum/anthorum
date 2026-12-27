@@ -182,12 +182,22 @@ Future<bool> _isFromNewerVersion(File file) async {
 }
 
 Future<void> _setAside(File file) async {
-  final copy = corruptCopyOf(file).path;
+  // The mark holds the copy's name, so that a stop between two files does not
+  // part a database from its journal.
+  final mark = File('${file.path}$_damagedMark');
+  final folder = file.parent.path;
+  final started = await mark.exists() ? await mark.readAsString() : '';
+  final String copy;
+  if (started.startsWith('${file.uri.pathSegments.last}.corrupt-')) {
+    copy = '$folder/$started';
+  } else {
+    copy = corruptCopyOf(file).path;
+    await writeFileAtomic(mark, utf8.encode(File(copy).uri.pathSegments.last));
+  }
   // The side files go first: a new database must never meet an old journal.
   for (final suffix in const ['-wal', '-shm', '-journal', '']) {
     final part = File('${file.path}$suffix');
     if (await part.exists()) await part.rename('$copy$suffix');
   }
-  final mark = File('${file.path}$_damagedMark');
   if (await mark.exists()) await mark.delete();
 }

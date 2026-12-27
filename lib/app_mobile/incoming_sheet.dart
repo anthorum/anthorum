@@ -440,7 +440,14 @@ class _IncomingSheet extends HomeFlow<IncomingSheetHost> {
           offset: audioOffset,
           summary: home.actionableSidecars,
         ),
-        loadHealthFindings(v.storage).then(
+        loadHealthFindings(
+          v.storage,
+          onUnreadable: () {
+            if (context.mounted) {
+              showSnack(context, 'The last check of the pages can’t be read');
+            }
+          },
+        ).then(
           (all) =>
               withoutRepairCards(all, healCards.cards.map((c) => c.record)),
         ),

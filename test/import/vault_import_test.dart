@@ -10,6 +10,20 @@ import 'package:anthorum_core/storage.dart';
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+/// The day is written on right after it was first read.
+class _BusyDay extends LocalVaultStorage {
+  _BusyDay(super.root, this.day, this.later);
+  final String day, later;
+  var reads = 0;
+
+  @override
+  Future<String> readText(String path) async {
+    final text = await super.readText(path);
+    if (path == day && ++reads == 1) await writeText(path, '$text$later');
+    return text;
+  }
+}
+
 void main() {
   late Directory root;
   late VaultStorage source, target;
@@ -109,6 +123,38 @@ void main() {
       expect(await target.readText(day), contains('Sun in the harbour.'));
     },
   );
+
+  test('words written on the day during the import stay', () async {
+    target = _BusyDay(Directory('${root.path}/new'), day, 'Later.\n');
+    await target.writeText(day, mine);
+    await source.writeText('journals/2025_01_02.md', 'Fog in the harbour.\n');
+    await run('logseq');
+    final text = await target.readText(day);
+    expect(text, startsWith('${mine}Later.\n'));
+    expect(text, contains('Fog in the harbour.'));
+  });
+
+  test('a page that came by sync keeps its name', () async {
+    await source.writeText('pages/Boats.md', 'Two.\n');
+    const other = 'Boats of the phone\n';
+    final first = await run(
+      'logseq',
+      converter: (dialect, path, markdown) async {
+        await target.writeText('notes/Boats.typ', other);
+        return convert(dialect, path, markdown);
+      },
+    );
+    expect(first.complete, isFalse);
+    expect(await target.readText('notes/Boats.typ'), other);
+
+    final second = await run('logseq');
+    expect((second.pages, second.complete), (1, true));
+    expect(await target.readText('notes/Boats.typ'), other);
+    expect(
+      (await target.list(path: 'notes')).where((e) => e.path.contains('Boats')),
+      hasLength(2),
+    );
+  });
 
   test('a journal an older version added is known by its words', () async {
     const old = '$mine\n== From Logseq\n\nFog in the harbour.\n';

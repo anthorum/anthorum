@@ -169,8 +169,9 @@ class ScanKeep {
     }
   }
 
-  /// Keeps [fields]; an empty map forgets the draft.
-  Future<void> keepDraft(ScanRecord scan, Map<String, String> fields) async {
+  /// Keeps [fields]; an empty map forgets the draft. False when they are only
+  /// in memory, while the app runs.
+  Future<bool> keepDraft(ScanRecord scan, Map<String, String> fields) async {
     final path = _draftPath(scan);
     _drafts[path] = fields;
     try {
@@ -181,8 +182,9 @@ class ScanKeep {
         await storage.createDirectory('$_dir/${scan.collection}');
         await storage.writeText(path, jsonEncode(fields));
       }
+      return true;
     } catch (_) {
-      // Still in memory while the app runs.
+      return false;
     }
   }
 }

@@ -42,7 +42,9 @@ class AiConnectionsSection extends StatefulWidget {
     this.onModelsChanged,
   });
   final AiSettings settings;
-  final ValueChanged<AiSettings> onChanged;
+
+  /// Answers false when the servers could not be saved.
+  final FutureOr<dynamic> Function(AiSettings) onChanged;
   final Map<String, ({bool reachable, List<String> loaded})> workerView;
   final ServerProbe probe;
   final ModelTest testModel;
@@ -105,10 +107,12 @@ class _AiConnectionsSectionState extends State<AiConnectionsSection> {
             ? null
             : () {
                 _probes.remove(connection.id);
-                unawaited(_forgetKey(connection));
                 widget.onModelsChanged?.call(connection.id, const []);
-                widget.onChanged(
-                  widget.settings.removeConnection(connection.id),
+                unawaited(
+                  _change(
+                    widget.settings.removeConnection(connection.id),
+                    forget: connection,
+                  ),
                 );
               },
       ),
@@ -117,6 +121,7 @@ class _AiConnectionsSectionState extends State<AiConnectionsSection> {
     final next = saved.connection.id.isEmpty
         ? saved.connection.copyWith(id: _newId(saved.connection.label))
         : saved.connection;
+    AiConnection? forget;
     if (saved.apiKey case final key?) {
       var written = false;
       try {
@@ -136,8 +141,7 @@ class _AiConnectionsSectionState extends State<AiConnectionsSection> {
       if (written &&
           connection != null &&
           !sameApiKey(next.id, connection.url, next.url)) {
-        await _forgetKey(connection);
-        if (!mounted) return;
+        forget = connection;
       }
     }
     if (latest != null && latestUrl == next.url) {
@@ -147,7 +151,14 @@ class _AiConnectionsSectionState extends State<AiConnectionsSection> {
       setState(() => _probes.remove(next.id));
       widget.onModelsChanged?.call(next.id, const []);
     }
-    widget.onChanged(widget.settings.upsertConnection(next));
+    await _change(widget.settings.upsertConnection(next), forget: forget);
+  }
+
+  /// The key of [forget] goes once the servers are saved without it: after a
+  /// failed save the old address is still the one in use.
+  Future<void> _change(AiSettings next, {AiConnection? forget}) async {
+    final kept = await widget.onChanged(next);
+    if (kept != false && forget != null) await _forgetKey(forget);
   }
 
   @override

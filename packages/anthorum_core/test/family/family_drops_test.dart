@@ -3,6 +3,7 @@ import 'dart:typed_data';
 
 import 'package:anthorum_core/anthorum_core.dart';
 import 'package:test/test.dart';
+import '../support/busy_storage.dart';
 
 void main() {
   Future<LocalVaultStorage> madeUpSpace() async {
@@ -84,5 +85,26 @@ void main() {
     });
     final index = await scanVaultStorage(space);
     expect(index.notes.map((n) => n.path), ['$dropResultsDir/Voice-1.typ']);
+  });
+
+  test('words written while a result is fetched stay', () async {
+    final folder = await Directory.systemTemp.createTemp('drops');
+    addTearDown(() => folder.delete(recursive: true));
+    const failed =
+        '#show: tylog.note.with(\n  title: "Not read: a",\n)\n\n'
+        'This file could not be read: no\n';
+    final space = BusyStorage(
+      folder,
+      '$dropResultsDir/a.typ',
+      (now) => '$now\nMy own words',
+    )..saved = Future.value();
+    await importDropResults(space, {'a.typ': failed});
+    space.saved = null;
+    await importDropResults(space, {'a.typ': 'read'});
+    await space.saved;
+    expect(
+      await space.readText('$dropResultsDir/a.typ'),
+      contains('My own words'),
+    );
   });
 }

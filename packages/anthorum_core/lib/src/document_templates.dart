@@ -130,15 +130,54 @@ Future<TypstProject> createDocumentFromTemplate(
   final listed = await readSettingsJson(storage, kTypstProjectsPath);
   if (listed is! List?) throw UnreadableSettings(storage, kTypstProjectsPath);
   final files = await _filesUnder(storage, template.folder);
-  for (final rel in files) {
-    if (rel == 'template.json') continue;
-    final target = '$root/$rel';
-    await storage.createDirectory(target.substring(0, target.lastIndexOf('/')));
-    await storage.writeBytes(
-      target,
-      await storage.readBytes('${template.folder}/$rel'),
-    );
+  final made = <String>[];
+  try {
+    for (final rel in files) {
+      if (rel == 'template.json') continue;
+      final target = '$root/$rel';
+      await storage.createDirectory(
+        target.substring(0, target.lastIndexOf('/')),
+      );
+      made.add(target);
+      await storage.writeBytes(
+        target,
+        await storage.readBytes('${template.folder}/$rel'),
+      );
+    }
+    return await _listDocument(storage, template, root, name, deadline, listed);
+  } catch (_) {
+    // Half a document would refuse the next try with this name.
+    try {
+      for (final path in made) {
+        if (await storage.exists(path)) await storage.delete(path);
+      }
+      final folders = {
+        for (final path in [...made, '$root/'])
+          for (
+            var at = path.lastIndexOf('/');
+            at >= root.length;
+            at = path.lastIndexOf('/', at - 1)
+          )
+            path.substring(0, at),
+      }.toList()..sort((a, b) => b.length.compareTo(a.length));
+      for (final folder in folders) {
+        await storage.deleteEmptyDirectory(folder);
+      }
+    } on Object {
+      // What stays is a copy of the template; the first failure is told.
+    }
+    rethrow;
   }
+}
+
+Future<TypstProject> _listDocument(
+  VaultStorage storage,
+  DocumentTemplate template,
+  String root,
+  String name,
+  String? deadline,
+  List? listed,
+) async {
   final project = TypstProject(
     root: root,
     main: template.main,

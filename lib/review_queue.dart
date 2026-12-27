@@ -93,8 +93,12 @@ List<(String, List<HealthFinding>)> healthByPage(List<HealthFinding> health) {
 
 const _articlesOffMarker = '_system/enrich/articles-off.json';
 
-Future<List<HealthFinding>> loadHealthFindings(VaultStorage storage) async {
-  final findings = await _loadHealthReport(storage);
+/// [onUnreadable] runs when there are reports and none can be read.
+Future<List<HealthFinding>> loadHealthFindings(
+  VaultStorage storage, {
+  void Function()? onUnreadable,
+}) async {
+  final findings = await _loadHealthReport(storage, onUnreadable);
   try {
     if (await storage.exists(_articlesOffMarker)) {
       findings.add(const HealthFinding(_articlesOffMarker, 'articles-off'));
@@ -103,7 +107,10 @@ Future<List<HealthFinding>> loadHealthFindings(VaultStorage storage) async {
   return findings;
 }
 
-Future<List<HealthFinding>> _loadHealthReport(VaultStorage storage) async {
+Future<List<HealthFinding>> _loadHealthReport(
+  VaultStorage storage,
+  void Function()? onUnreadable,
+) async {
   const root = '_system/health';
   if (!await storage.exists(root)) return [];
   final reports =
@@ -121,16 +128,19 @@ Future<List<HealthFinding>> _loadHealthReport(VaultStorage storage) async {
   // A report that a sync has only half brought is no report yet: the one
   // before it counts.
   var issues = const <Object?>[];
+  var read = reports.isEmpty;
   for (final path in reports.reversed) {
     try {
       final report = jsonDecode(await storage.readText(path)) as Map;
       issues = report['issues'] as List;
+      read = true;
       break;
     } catch (error, stack) {
       // With no report at all the rest of the list still shows.
       AppLog.instance?.record('read the health report', error, stack);
     }
   }
+  if (!read) onUnreadable?.call();
   final findings = <HealthFinding>[];
   final sources = <String, String?>{};
   for (final issue in issues) {
@@ -298,15 +308,22 @@ class ActionableSidecarSummary {
       try {
         for (final file in await storage.list(path: folder)) {
           if (file.isDirectory || !file.path.endsWith('.json')) continue;
-          final cached = await _read(
-            storage,
-            file,
-            parse: (text) =>
-                _parseAudio(text, source: source, notePrefix: prefix),
-          );
-          rows.addAll(cached.audio);
+          try {
+            final cached = await _read(
+              storage,
+              file,
+              parse: (text) =>
+                  _parseAudio(text, source: source, notePrefix: prefix),
+            );
+            rows.addAll(cached.audio);
+          } catch (error, stack) {
+            // The other recordings still show.
+            AppLog.instance?.record('read ${file.path}', error, stack);
+          }
         }
-      } catch (_) {}
+      } catch (error, stack) {
+        AppLog.instance?.record('list $folder', error, stack);
+      }
     }
     final decided = {
       for (final (_, source, _) in _actionSources)
@@ -349,7 +366,9 @@ class ActionableSidecarSummary {
           parse: (text) => _parseOcr(text, mount, template, created),
         );
         rows.addAll(cached.ocr);
-      } catch (_) {}
+      } catch (error, stack) {
+        AppLog.instance?.record('read the scans of $mount', error, stack);
+      }
     }
     final decided = _decided(decisions, 'ocr');
     return _page(

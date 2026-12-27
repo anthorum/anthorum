@@ -19,6 +19,13 @@ typedef LegacyImportMaterializer =
       String targetPath,
     );
 
+/// Another page took the name that an imported one was to get.
+class ImportTargetTaken implements Exception {
+  const ImportTargetTaken();
+  @override
+  String toString() => 'A page with this name just came by sync.';
+}
+
 class LegacyImportRunner {
   LegacyImportRunner({
     required this.database,
@@ -128,7 +135,15 @@ class LegacyImportRunner {
         );
         await database.checkpointImportItem(item: checkpoint);
         if (materializer != null) {
-          await materializer!(checkpoint, result.node, targetPath);
+          try {
+            await materializer!(checkpoint, result.node, targetPath);
+          } on ImportTargetTaken {
+            // The next run gives it another name.
+            await database.checkpointImportItem(
+              item: checkpoint.copyWith(targetPath: const Value(null)),
+            );
+            rethrow;
+          }
         }
         await database.commitImportedNode(
           node: result.node,

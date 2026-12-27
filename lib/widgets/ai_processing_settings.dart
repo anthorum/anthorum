@@ -125,7 +125,8 @@ class _AiProcessingSettingsState extends State<AiProcessingSettings> {
     }
   }
 
-  Future<void> _saveAi(AiSettings next) async {
+  /// False when it was not saved.
+  Future<bool> _saveAi(AiSettings next) async {
     final previous = _ai;
     setState(() {
       _ai = next;
@@ -133,11 +134,13 @@ class _AiProcessingSettingsState extends State<AiProcessingSettings> {
     });
     try {
       await widget.writeAi!(next);
+      return true;
     } catch (error, stack) {
       if (mounted) {
         setState(() => _ai = previous);
         _failed('save the AI settings', error, stack);
       }
+      return false;
     } finally {
       if (mounted) setState(() => _aiBusy = false);
     }

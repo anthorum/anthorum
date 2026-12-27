@@ -2384,14 +2384,13 @@ Set<String> legacyTagValues(String line) => _legacyTags(line);
 }
 
 List<String> _parseList(String source, String field) {
-  final match = RegExp(
-    '$field\\s*:\\s*\\(([^)]*)\\)',
-    dotAll: true,
-  ).firstMatch(source);
-  if (match == null) return const [];
+  final at = _locateTopLevelField(source, field);
+  if (at == null) return const [];
+  final value = source.substring(at.valueStart, at.valueEnd);
+  if (!value.trimLeft().startsWith('(')) return const [];
   return _quoted
-      .allMatches(match.group(1)!)
-      .map((match) => match.group(1)!.replaceAll(r'\"', '"'))
+      .allMatches(value)
+      .map((match) => unescapeTypstString(match.group(1)!))
       .toSet()
       .toList();
 }
