@@ -457,8 +457,9 @@ Future<List<AiPieceChange>> installAiSettingsPiece(
   Map<String, Object?> piece, {
   List<AiPieceChange> earlier = const [],
 }) async {
-  final path = await _settingsFile(storage);
-  return inWriteTurn(storage, path, () async {
+  return inWriteTurn(storage, aiSettingsFile, () async {
+    // Chosen in the turn: the switch to "This device only" takes the same one.
+    final path = await _settingsFile(storage);
     final settings = await _readSettings(storage, path);
     final before = settings['connections'];
     revertAiSettingsPiece(settings, earlier);
@@ -487,8 +488,8 @@ Future<List<List<String>>> uninstallAiSettingsPiece(
   List<AiPieceChange> changes,
 ) async {
   if (changes.isEmpty) return const [];
-  final path = await _settingsFile(storage);
-  return inWriteTurn(storage, path, () async {
+  return inWriteTurn(storage, aiSettingsFile, () async {
+    final path = await _settingsFile(storage);
     final settings = await _readSettings(storage, path);
     final before = settings['connections'];
     final kept = revertAiSettingsPiece(settings, changes);

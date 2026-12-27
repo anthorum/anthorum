@@ -28,6 +28,10 @@ class _CalendarsPageState extends State<CalendarsPage> {
         in (widget.settings.calendarSettings()['feeds'] as List? ?? const []))
       if (feed is Map) Map<String, dynamic>.from(feed),
   ];
+
+  /// The list could not be read: nothing is saved over it.
+  late final bool _unread =
+      widget.settings.calendarSettings()['unread'] == true;
   bool _linkBusy = false;
 
   /// Changes the list and saves it at once: leaving with Back loses nothing.
@@ -40,7 +44,7 @@ class _CalendarsPageState extends State<CalendarsPage> {
     // Not queued here: the workspace must know the list at once, also when
     // this page is left and opened again while a save is running.
     unawaited(
-      save({'feeds': list}).onError<Object>(
+      save({'feeds': list, if (_unread) 'unread': true}).onError<Object>(
         (error, stack) =>
             showError(messenger, 'save the calendars', error, stack: stack),
       ),
@@ -68,7 +72,13 @@ class _CalendarsPageState extends State<CalendarsPage> {
           child: const Text('Done'),
         ),
       ),
-      if (feeds.isEmpty) const ListTile(title: Text('No calendars configured')),
+      if (_unread)
+        const ListTile(
+          title: Text('The calendars could not be read'),
+          subtitle: Text('Close this page and open it again in a moment.'),
+        )
+      else if (feeds.isEmpty)
+        const ListTile(title: Text('No calendars configured')),
       for (final (index, feed) in feeds.indexed)
         ListTile(
           leading: const Icon(AppIcons.calendars),

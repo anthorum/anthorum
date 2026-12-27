@@ -36,7 +36,8 @@ class KeptPage {
 class ScanKeep {
   ScanKeep(VaultStorage vault)
     : _storage = deviceLocalStorage(vault),
-      _drafts = _draftsOf(vault);
+      _drafts = _allDrafts[vault.syncIdentity] ??= {},
+      _unread = _allUnread[vault.syncIdentity] ??= {};
 
   final Future<VaultStorage> _storage;
 
@@ -50,6 +51,7 @@ class ScanKeep {
   static void newRun() {
     _held.clear();
     _allDrafts.clear();
+    _allUnread.clear();
   }
 
   /// Read before the files, which a quick return can be ahead of.
@@ -58,9 +60,7 @@ class ScanKeep {
   /// Per vault: two can have a scan with the same collection and id.
   /// By its folder: each opening of a vault makes a new storage.
   static final _allDrafts = <Object, Map<String, Map<String, String>>>{};
-
-  static Map<String, Map<String, String>> _draftsOf(VaultStorage vault) =>
-      _allDrafts[vault.syncIdentity] ??= {};
+  static final _allUnread = <Object, Set<String>>{};
 
   static int _count = 0;
 
@@ -185,7 +185,8 @@ class ScanKeep {
   }
 
   /// Drafts that are there and could not be read: nothing is written over them.
-  final _unread = <String>{};
+  /// For every screen of the run, like [_drafts], which hides the file.
+  final Set<String> _unread;
 
   /// Keeps [fields]; an empty map forgets the draft. False when they are only
   /// in memory, while the app runs. [reviewed]: the scan holds the last word, so

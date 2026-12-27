@@ -186,6 +186,14 @@ void main() {
       blocked.deleteSync(recursive: true);
       await kept.write([2]);
       expect(await kept.read(), [2]);
+      // One read failed; later changes are kept all the same.
+      final moved = File(blocked.path).renameSync('${folder.path}/away');
+      blocked.createSync();
+      expect(await kept.read(), isNull);
+      blocked.deleteSync();
+      moved.renameSync(blocked.path);
+      await kept.write([4]);
+      expect(await kept.read(), [4]);
       // A half-written file is damaged, not one that may not be read.
       File(blocked.path).writeAsBytesSync([0x22, 0xff, 0xfe]);
       expect(await kept.read(), isNull);

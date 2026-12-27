@@ -3,6 +3,9 @@ import 'dart:convert';
 import 'dart:io';
 import 'dart:math';
 
+import 'package:anthorum_core/anthorum_core.dart' show AppPaths;
+import 'package:anthorum_ui/secure_storage.dart' show keychainKey;
+import 'package:path_provider/path_provider.dart';
 import 'package:flutter/foundation.dart' show visibleForTesting;
 import 'package:flutter/services.dart';
 import 'package:typst_flutter/typst_flutter.dart' as native;
@@ -315,12 +318,18 @@ class P2pNode {
     final (value: stored, :failed) = await PairSecrets.readOrSay(_nodeKeyName);
     // A new key here would replace the one that all paired devices know.
     // Where no device was ever paired, nobody knows one.
-    if (failed && _hosts.values.any((host) => host.allowedPeers.isNotEmpty)) {
+    final made = await _keyMade();
+    if (failed &&
+        (await made?.exists() == true ||
+            _hosts.values.any((host) => host.allowedPeers.isNotEmpty))) {
       throw const _KeyUnreadable();
     }
     if (stored != null) {
       final bytes = base64Decode(stored);
-      if (bytes.length == 32) return bytes;
+      if (bytes.length == 32) {
+        await _noteKeyMade(made);
+        return bytes;
+      }
     }
     final random = Random.secure();
     final key = Uint8List.fromList(
@@ -329,6 +338,38 @@ class P2pNode {
     // Not kept: this run works; after a restart the others don't know this one.
     await _limited(PairSecrets.write(_nodeKeyName, base64Encode(key)));
     return key;
+  }
+
+  /// Says that this device has a key, without the key: devices of paused or
+  /// closed vaults know it too, and only the open vaults can be asked. Null
+  /// where the app has no folder of its own.
+  static Future<File?> _keyMade() async {
+    try {
+      final tested = Platform.environment.containsKey('FLUTTER_TEST');
+      if (keyMadeFolder == null && tested) return null;
+      final folder =
+          keyMadeFolder ??
+          AppPaths.resolve()?.machine ??
+          (await getApplicationSupportDirectory()).path;
+      return File(
+        '$folder/${keychainKey('p2p-node-key-made').replaceAll('/', '-')}',
+      );
+    } catch (_) {
+      return null;
+    }
+  }
+
+  /// Tests never touch the real folder.
+  @visibleForTesting
+  static String? keyMadeFolder;
+
+  static Future<void> _noteKeyMade(File? made) async {
+    try {
+      if (made == null || await made.exists()) return;
+      await made.create(recursive: true);
+    } catch (error, stack) {
+      unawaited(AppLog.instance?.record('p2p-key-made', error, stack));
+    }
   }
 }
 

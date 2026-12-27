@@ -5,6 +5,7 @@ import 'dart:io';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:anthorum_openlabtwin/src/olt_client.dart';
+import 'package:anthorum_ui/secure_storage.dart';
 
 void main() {
   test(
@@ -22,6 +23,22 @@ void main() {
       );
       addTearDown(() => messenger.setMockMethodCallHandler(channel, null));
       await expectLater(SecureOltSessionStore().delete(), throwsStateError);
+
+      // A computer without a password store keeps it in a file: it goes there.
+      final folder = Directory.systemTemp.createTempSync('olt');
+      KeychainFallback.directory = folder.path;
+      KeychainFallback.reset();
+      addTearDown(() {
+        KeychainFallback.directory = null;
+        KeychainFallback.reset();
+        folder.deleteSync(recursive: true);
+      });
+      final store = SecureOltSessionStore();
+      await store.write('signed in');
+      expect(await store.read(), 'signed in');
+      await store.delete();
+      expect(await store.read(), isNull);
+
       messenger.setMockMethodCallHandler(channel, (_) async => null);
       await SecureOltSessionStore().delete();
     },

@@ -297,8 +297,16 @@ class SecureOltSessionStore implements OltSessionStore {
   final FlutterSecureStorage _storage;
   static const _key = 'olt-session';
 
+  /// Kept where a sign-in may still be: it signs nobody in. Not empty, as an
+  /// empty value is not kept beside the password store.
+  static const _signedOut = '{}';
+
   @override
-  Future<String?> read() => _storage.read(key: _key);
+  Future<String?> read() async {
+    final value = await _storage.read(key: _key);
+    return value == _signedOut ? null : value;
+  }
+
   @override
   Future<void> write(String value) => _storage.write(key: _key, value: value);
   @override
@@ -308,10 +316,10 @@ class SecureOltSessionStore implements OltSessionStore {
     if (storage is! SafeSecureStorage) return;
     Future<bool> silent() async => (await storage.readOrSay(key: _key)).failed;
     if (!await silent()) return;
-    // The password store does not answer and may still hold it: an empty one
-    // kept beside it signs nobody in.
-    await write('');
-    if (await silent()) {
+    // The password store does not answer and may still hold it.
+    try {
+      await write(_signedOut);
+    } on SecretNotKept {
       throw StateError('The saved sign-in could not be removed');
     }
   }

@@ -360,7 +360,9 @@ extension _WorkspaceMountsCalendar on WorkspaceController {
         opened.storage,
         WorkspaceController.calendarsSyncPath,
       );
-      final json = await readSettingsMap(opened.storage, path, now: true);
+      final json = await _WorkspaceVaultOpen._again(
+        () => readSettingsMap(opened.storage, path, now: true),
+      );
       if (json == null || json['feeds'] is! List) return null;
       return _calendarFeeds({'feeds': json['feeds']});
     } on UnreadableSettings {
@@ -384,10 +386,16 @@ extension _WorkspaceMountsCalendar on WorkspaceController {
       // old two-feed settings) and publishes only when the user saves: an
       // automatic publish could race the first sync and overwrite another
       // device's list.
-      final feeds =
-          await _readSharedCalendars(opened) ?? _calendarFeeds(config);
+      final List<Map<String, dynamic>> feeds;
+      try {
+        feeds = await _readSharedCalendars(opened) ?? _calendarFeeds(config);
+      } catch (_) {
+        if (_owns(opened, generation)) _calendarsUnread = _calendars.isEmpty;
+        rethrow;
+      }
       config = {...config, 'feeds': feeds};
       if (!_owns(opened, generation)) return;
+      _calendarsUnread = false;
       _calendars = config;
       final previous = <String, dynamic>{
         for (final feed in feeds)

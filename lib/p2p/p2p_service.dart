@@ -179,17 +179,37 @@ class P2pService extends ChangeNotifier implements P2pVaultHost {
 
   Future<void> start() => _lifecycle.run(_start);
 
+  /// Reads the keys of the connections; [missing]: only those not known yet.
+  Future<void> _readSecrets({bool missing = false}) async {
+    Future<void> read(Map<String, String> into, String id, String key) async {
+      if (missing && (into[id] ?? '').isNotEmpty) return;
+      final value = await PairSecrets.read(key) ?? '';
+      if (!missing || (into[id] ?? '').isEmpty) into[id] = value;
+    }
+
+    for (final peer in peers()) {
+      await read(_secrets, peer.nodeId, _secretKey(peer.nodeId));
+    }
+    for (final recipient in _recipients()) {
+      final id = recipient.nodeId;
+      await read(_shareSecrets, id, _shareSecretKey(id));
+    }
+  }
+
+  Future<void>? _readingSecrets;
+
+  /// The password store can be opened after the start: a key that it did not
+  /// give then is asked for again when it is needed.
+  Future<void> _missingSecrets() => _readingSecrets ??= _readSecrets(
+    missing: true,
+  ).whenComplete(() => _readingSecrets = null);
+
   Future<void> _start() async {
     if (running) return;
     for (final peer in peers()) {
       _syncedBefore[peer.nodeId] ??= peer.lastSyncAt;
-      _secrets[peer.nodeId] =
-          await PairSecrets.read(_secretKey(peer.nodeId)) ?? '';
     }
-    for (final recipient in _recipients()) {
-      _shareSecrets[recipient.nodeId] =
-          await PairSecrets.read(_shareSecretKey(recipient.nodeId)) ?? '';
-    }
+    await _readSecrets();
     final server = VaultDavServer(
       storage: vault.storage,
       generation: vault.writeGeneration,
@@ -239,6 +259,9 @@ class P2pService extends ChangeNotifier implements P2pVaultHost {
         // The serving side has no sync of its own to finish: a peer's
         // requests are its sign of life, recorded once they settle.
         if (ok) _servedSoon(user);
+        if (!ok && (expected == '' || shareExpected == '')) {
+          unawaited(_missingSecrets());
+        }
         return ok;
       },
       onWritten: (path) {
@@ -954,6 +977,7 @@ class P2pService extends ChangeNotifier implements P2pVaultHost {
 
   Future<NextcloudConfig> peerConfig(String peerId) async {
     final port = await node.openPort(peerId);
+    if (_secrets[peerId] == '') await _missingSecrets();
     return NextcloudConfig(
       serverUrl: 'http://127.0.0.1:$port${VaultDavServer.rootPath}',
       username: _nodeId!,

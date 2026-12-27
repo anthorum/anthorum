@@ -48,7 +48,7 @@ import 'home_flow.dart';
 
 /// What [IncomingSheetFlow] needs from the home screen besides [HomeHost].
 abstract interface class IncomingSheetHost implements HomeHost {
-  Future<void> acceptEnrich(
+  Future<bool> acceptEnrich(
     String path,
     EnrichMention mention,
     NoteRef target, {

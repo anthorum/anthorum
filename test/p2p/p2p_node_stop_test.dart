@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:io';
 
 import 'package:anthorum/p2p/p2p_node.dart';
 import 'package:anthorum/p2p/vault_dav_server.dart';
@@ -157,6 +158,18 @@ void main() {
     expect(native.starts, 0);
     expect(written, isEmpty);
     await node.detach(host);
+
+    // Only a paused or closed vault has devices: they know this one too.
+    final folder = Directory.systemTemp.createTempSync('p2p');
+    addTearDown(() => folder.deleteSync(recursive: true));
+    P2pNode.keyMadeFolder = folder.path;
+    addTearDown(() => P2pNode.keyMadeFolder = null);
+    File('${folder.path}/p2p-node-key-made').createSync();
+    final closed = _Host();
+    expect(await node.attach(closed), isNull);
+    expect(node.unavailable, P2pNode.noKey);
+    await node.detach(closed);
+    P2pNode.keyMadeFolder = null;
 
     // Never paired: nobody knows this device, so pairing can start.
     final first = _Host();

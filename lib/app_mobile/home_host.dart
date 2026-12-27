@@ -640,7 +640,7 @@ class _HomeHost
       _s._enrichLedger.enrichLedgerWrite = value;
 
   @override
-  Future<void> acceptEnrich(
+  Future<bool> acceptEnrich(
     String path,
     EnrichMention mention,
     NoteRef target, {

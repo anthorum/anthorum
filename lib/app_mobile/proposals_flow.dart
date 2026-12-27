@@ -17,7 +17,7 @@ import 'home_flow.dart';
 
 /// What [ProposalsFlow] needs from the home screen besides [HomeHost].
 abstract interface class ProposalsHost implements HomeHost {
-  Future<void> acceptEnrich(
+  Future<bool> acceptEnrich(
     String path,
     EnrichMention mention,
     NoteRef target, {
@@ -183,11 +183,19 @@ class ProposalsFlow extends HomeFlow<ProposalsHost> {
           final path = paths[i];
           linking.value = i + 1;
           try {
+            var all = true;
             for (final mention in proposalData.mentions[path]!.mentions) {
-              if (variants.contains(enrichKey(mention.surface))) {
-                await home.acceptEnrich(path, mention, created, refresh: false);
+              if (variants.contains(enrichKey(mention.surface)) &&
+                  !await home.acceptEnrich(
+                    path,
+                    mention,
+                    created,
+                    refresh: false,
+                  )) {
+                all = false;
               }
             }
+            if (!all) notLinked++;
           } catch (error, stack) {
             // The page is made: link the rest. A note deleted since the
             // proposal was built is no fault.

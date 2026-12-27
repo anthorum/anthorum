@@ -31,7 +31,9 @@ Future<File> _recentFile() async => File(
 /// before 0.36.0; that list is read as the any-app entry.
 Future<Map<String, List<String>>> _readRecentMap() async {
   try {
-    final data = jsonDecode(await (await _recentFile()).readAsString());
+    // Not as text: a damaged one would look like a file that can't be read.
+    final bytes = await (await _recentFile()).readAsBytes();
+    final data = jsonDecode(utf8.decode(bytes));
     if (data is List) return {'': data.whereType<String>().toList()};
     return {
       for (final e in (data as Map).entries)
