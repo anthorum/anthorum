@@ -300,6 +300,9 @@ About 120.
     );
     expect(edit.applyTo(note), note.replaceFirst('open', 'done'));
     expect(edit.applyTo(note.replaceFirst('open', 'waiting')), isNull);
+    // Made on another device already.
+    final made = note.replaceFirst('open', 'done');
+    expect(edit.applyTo(made), made);
   });
 
   test('a line is not found inside a longer one', () {

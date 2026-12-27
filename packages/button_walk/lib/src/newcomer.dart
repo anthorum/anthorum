@@ -88,20 +88,34 @@ const _feelings = ['clear', 'slightly', 'very'];
 
 /// What the player gets to read about a screen, beside its picture. It does
 /// not say what can be tapped: a person can't see that either. [sees] takes
-/// away what this kind of person does not take in: {"words": 2} leaves the
-/// first two words of each thing, {"long": 8} blanks longer words, {"pale":
-/// false} the grey things. The numbers stay, and so does the picture: a limit
-/// here is a strong hint to the player, not a wall.
+/// away what this kind of person does not take in:
+///   {"words": 2}    the first two words of each thing
+///   {"long": 8}     no word of more than eight letters
+///   {"pale": false} nothing grey
+///   {"reach": 30}   nothing in the top 30 % of the screen (one thumb)
+///   {"finger": 44}  nothing to press that is smaller than 44 points
+///   {"hears": true} no picture: each thing by the name a screen reader says
+/// The numbers stay, and but for "hears" so does the picture: a limit here is
+/// a strong hint to the player, not a wall.
 String screenText(
   Map<String, Object?> step, {
   Map<String, Object?> sees = const {},
 }) {
   final things = (step['things'] as List).cast<Map<String, Object?>>();
+  final hears = sees['hears'] == true;
   String words(Map<String, Object?> thing) {
-    var words = '${thing['words']}'.split(' ');
+    if (hears) {
+      final name = '${thing['name'] ?? thing['words']}'.trim();
+      return name.isEmpty ? '"button" (it has no name)' : '"$name"';
+    }
+    if (sees['reach'] case final int top when (thing['y']! as int) < top) {
+      return '[too high for your thumb]';
+    }
+    if (thing['words'] == '') return '[a small picture, no words]';
     if (sees['pale'] == false && thing['grey'] == true) {
       return '[too pale for you to read]';
     }
+    var words = '${thing['words']}'.split(' ');
     if (sees['long'] case final int most) {
       words = [
         for (final word in words)
@@ -116,15 +130,25 @@ String screenText(
     return '"${words.join(' ')}"';
   }
 
+  String size(Map<String, Object?> thing) =>
+      switch ((sees['finger'], thing['size'])) {
+        (final int least, final int size) when size < least =>
+          ', too small for your finger: you hit it one time in two',
+        _ => '',
+      };
+
   return [
     if (step['note'] case final String note) '($note)',
-    'On the screen now (number, words, where from the left and the top in %):',
+    hears
+        ? 'Your phone reads the screen to you, in this order (number, what it says):'
+        : 'On the screen now (number, words, where from the left and the top in %):',
     for (final (i, thing) in things.indexed)
-      '${i + 1}. ${thing['words'] == '' ? '[a small picture, no words]' : words(thing)}'
-          ' at ${thing['x']},${thing['y']}'
+      '${i + 1}. ${words(thing)}'
+          '${hears ? '' : ' at ${thing['x']},${thing['y']}'}'
           '${thing['field'] == true ? ', a place to type' : ''}'
           '${thing['on'] == true ? ', marked' : ''}'
-          '${thing['grey'] == true ? ', grey' : ''}',
+          '${thing['grey'] == true && !hears ? ', grey' : ''}'
+          '${size(thing)}',
   ].join('\n');
 }
 

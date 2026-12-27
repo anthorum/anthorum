@@ -28,6 +28,10 @@ their history is in the commit log and the GitHub release notes.
 ### Fixed
 
 - PDF as text: the page number and Save highlight stay on the screen of a phone with large text.
+- A file whose copy into the vault failed keeps its name until the copy is there: another file of the same name can't take it. A file shared from another app is asked for again until it is in the vault.
+- Moving a card inside Todo keeps the column it has on another page's board.
+- Two changes of the AI servers made one right after the other both stay.
+- Undo in a message still works, or says why not, after its page was closed: on a whiteboard, in Calendars, in Older versions and for an extension.
 - A very old page with a generated Mentions block keeps the blank lines between the paragraphs below it when it is healed.
 - A vault that is deleted or disconnected while another one is open is not filled again by a paired device, and the open vault goes on syncing.
 - Closing the question "Choose template" makes no page. Back returns to the place a table was opened from, and to the table before it.

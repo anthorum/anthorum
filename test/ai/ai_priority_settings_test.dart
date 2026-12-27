@@ -333,6 +333,48 @@ void main() {
     },
   );
 
+  testWidgets('two changes made before the first is written both stay', (
+    tester,
+  ) async {
+    var file = const AiSettings(
+      connections: connections,
+      priority: {
+        'translate': ['studio', 'chatgpt'],
+        'enrich': ['studio', 'chatgpt'],
+      },
+    );
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: SingleChildScrollView(
+            child: AiProcessingSettings(
+              section: AiSettingsSection.servers,
+              read: () async => const AudioPolicy(),
+              write: (_) async {},
+              processNow: () async {},
+              readAi: () async => file,
+              writeAi: (next) async {
+                await Future<void>.delayed(const Duration(milliseconds: 100));
+                file = next;
+              },
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    for (final task in ['translate', 'enrich']) {
+      final button = orderButton(task, 'down', 'studio');
+      await tester.ensureVisible(button);
+      await tester.tap(button);
+      await tester.pump(const Duration(milliseconds: 10));
+    }
+    await tester.pump(const Duration(seconds: 1));
+    await tester.pumpAndSettle();
+    expect(file.priorityFor('translate'), ['chatgpt', 'studio']);
+    expect(file.priorityFor('enrich'), ['chatgpt', 'studio']);
+  });
+
   testWidgets('fits a narrow screen without overflow', (tester) async {
     await tester.binding.setSurfaceSize(const Size(360, 800));
     addTearDown(() => tester.binding.setSurfaceSize(null));

@@ -19,6 +19,8 @@ import 'package:anthorum/widgets/work_surface.dart';
 import 'package:typst_flutter/typst_flutter.dart';
 import '../support/memory_vault.dart';
 import '../support/notifications.dart';
+import '../support/settle.dart';
+import '../support/temp_dir.dart';
 import 'support/home.dart';
 
 void main() {
@@ -419,4 +421,82 @@ void main() {
       await tester.pumpWidget(const SizedBox());
     });
   }
+
+  testWidgets('a shared file is answered once its copy is there', (
+    tester,
+  ) async {
+    const channel = MethodChannel('org.anthorum.app/share');
+    final messenger = tester.binding.defaultBinaryMessenger;
+    final file = await tester.runAsync(() async {
+      final dir = await Directory.systemTemp.createTemp('shared-');
+      addTearDown(() => deleteTempDir(dir));
+      return File('${dir.path}/list.pdf')..writeAsStringSync('a list');
+    });
+    final waiting = [
+      {'path': file!.path, 'name': 'list.pdf', 'mime': 'application/pdf'},
+      {'text': 'the next one'},
+    ];
+    final calls = <String>[];
+    messenger.setMockMethodCallHandler(channel, (call) async {
+      calls.add([call.method, ?call.arguments].join(' '));
+      if (call.method != 'getPendingShare') return null;
+      return waiting.isEmpty ? null : waiting.removeAt(0);
+    });
+    addTearDown(() => messenger.setMockMethodCallHandler(channel, null));
+    final storage = _NoAssets();
+    final vault = Vault.withStorage(storage);
+    await tester.runAsync(() => vault.ensureCreated());
+    await tester.pumpWidget(
+      const MaterialApp(home: HomeScreen(startup: emptyStartup)),
+    );
+    await tester.pumpAndSettle();
+    final dynamic home = tester.state(find.byType(HomeScreen));
+    home.workspace.vault = vault;
+    home.workspace.index = VaultIndex(notesByPath: {}, backlinksByTarget: {});
+    home.workspace.notifyListeners();
+    await tester.pump();
+    unawaited(
+      messenger.handlePlatformMessage(
+        channel.name,
+        const StandardMethodCodec().encodeMethodCall(
+          const MethodCall('shareAvailable'),
+        ),
+        (_) {},
+      ),
+    );
+    final attach = find.text('Attach to today');
+    await settleUntil(tester, () => attach.evaluate().isNotEmpty);
+    await tester.pumpAndSettle();
+    await tester.tap(attach);
+    final again = find.text('Try again');
+    const frame = Duration(milliseconds: 50);
+    await settleUntil(tester, () => again.evaluate().isNotEmpty, pump: frame);
+    // The next one is offered, and the phone keeps the file.
+    final next = find.text('the next one');
+    await settleUntil(tester, () => next.evaluate().isNotEmpty, pump: frame);
+    expect(next, findsOneWidget);
+    expect(calls, ['getPendingShare', 'keepShare', 'getPendingShare']);
+    Navigator.of(tester.element(next)).pop();
+    await tester.pump(const Duration(seconds: 1));
+
+    storage.broken = false;
+    await tester.pump(const Duration(seconds: 1));
+    await tester.tap(again);
+    final saved = 'shareSaved ${file.path}';
+    await settleUntil(tester, () => calls.contains(saved), pump: frame);
+    expect(calls.where((call) => call == saved), hasLength(1));
+    expect(storage.files.keys, contains('assets/list.pdf'));
+    await tester.pumpWidget(const SizedBox());
+    await tester.pump(const Duration(seconds: 10));
+  });
+}
+
+class _NoAssets extends MemoryVault {
+  bool broken = true;
+
+  @override
+  Future<void> writeBytes(String path, List<int> bytes) =>
+      broken && path.startsWith('assets/')
+      ? Future.error(const FileSystemException('no access'))
+      : super.writeBytes(path, bytes);
 }

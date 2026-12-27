@@ -235,6 +235,14 @@ class MainActivity : FlutterActivity() {
         shareChannel = MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "org.anthorum.app/share")
         shareChannel.setMethodCallHandler { call, result ->
             if (call.method == "getPendingShare") result.success(shares.next())
+            else if (call.method == "keepShare") {
+                shares.keep()
+                result.success(null)
+            }
+            else if (call.method == "shareSaved") {
+                shares.saved(call.arguments as String)
+                result.success(null)
+            }
             else if (call.method == "initP2p") {
                 if (p2pReady) holdMulticast()
                 result.success(p2pReady)

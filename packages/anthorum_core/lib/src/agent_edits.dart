@@ -270,7 +270,8 @@ class AgentEdit {
         after,
       );
     }
-    return found.isEmpty && made() ? current : null;
+    // One of several alike was changed already.
+    return found.length < among && made() ? current : null;
   }
 
   Map<String, Object> toJson() => {

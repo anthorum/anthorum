@@ -19,6 +19,7 @@ class _Host extends FlowHost implements AddToNoteHost {
     String path,
     Future<void> work, {
     void Function()? retry,
+    String? vaultId,
   }) {}
 }
 

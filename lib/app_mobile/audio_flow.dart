@@ -311,7 +311,16 @@ class AudioFlow extends HomeFlow<AudioHost> {
   /// The next save that works starts only those of the [openVault].
   final _unsaved = <String, (String? vaultId, VoidCallback save)>{};
 
-  void _saveUnsaved({bool openVault = false}) {
+  /// Told each file that is in its vault now.
+  void Function(String path)? onSaved;
+
+  /// Whether [path] waits for another try in a vault that is not open.
+  bool waitsElsewhere(String path) {
+    final waiting = _unsaved[path];
+    return waiting != null && waiting.$1 != workspace.entry?.id;
+  }
+
+  void saveUnsaved({bool openVault = false}) {
     final open = workspace.entry?.id;
     for (final asset in [..._unsaved.keys]) {
       final (vaultId, save) = _unsaved[asset]!;
@@ -337,7 +346,7 @@ class AudioFlow extends HomeFlow<AudioHost> {
         .then<void>(
           (_) {
             if (context.mounted) showSnack(context, 'Saved $label');
-            _saveUnsaved(openVault: true);
+            saveUnsaved(openVault: true);
           },
           onError: (Object error, StackTrace stack) {
             if (retry != null) _unsaved[path] = (owner, retry);
@@ -346,7 +355,11 @@ class AudioFlow extends HomeFlow<AudioHost> {
         )
         .whenComplete(() {
           home.attachTasks.remove(path);
-          home.pendingAttach.remove(path);
+          // Its name stays taken while the copy waits for another try.
+          if (!_unsaved.containsKey(path)) {
+            home.pendingAttach.remove(path);
+            onSaved?.call(path);
+          }
           if (context.mounted) home.refreshNoteAssets(currentSource());
         });
   }
@@ -364,7 +377,7 @@ class AudioFlow extends HomeFlow<AudioHost> {
       context,
       errorText(error, doing: doing),
       action: again
-          ? SnackBarAction(label: 'Try again', onPressed: _saveUnsaved)
+          ? SnackBarAction(label: 'Try again', onPressed: saveUnsaved)
           : null,
       persist: again,
     );
@@ -530,7 +543,7 @@ class AudioFlow extends HomeFlow<AudioHost> {
         _saveFailed('save the recording', error, stack, again: true);
         return false;
       }
-      _saveUnsaved(openVault: true);
+      saveUnsaved(openVault: true);
       if (!open || !context.mounted) return true;
       try {
         if (!again) {

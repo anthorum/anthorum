@@ -314,7 +314,7 @@ class _Writer {
         final marker = _marker(link.plain);
         final declared = _declared(link) || _declared(note);
         // A contents list links to a chapter called "I" in the same way.
-        if (!declared && RegExp(r'^h[1-6]$').hasMatch(note.tag)) continue;
+        if (!declared && _startsWithHeading(note)) continue;
         final back = note.all.any(
           (node) => node.tag == 'a' && node.attrs['href'] == '$name#$own',
         );
@@ -325,6 +325,17 @@ class _Writer {
         _noteNodes.add(note);
       }
     }
+  }
+
+  static bool _isHeading(BookNode node) =>
+      RegExp(r'^h[1-6]$').hasMatch(node.tag);
+
+  static bool _startsWithHeading(BookNode node) {
+    if (_isHeading(node)) return true;
+    final first = node.children
+        .where((c) => c.plain.isNotEmpty || c.all.any(_isHeading))
+        .firstOrNull;
+    return first != null && !first.isText && _startsWithHeading(first);
   }
 
   static bool _declared(BookNode node) {

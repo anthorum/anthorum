@@ -1524,13 +1524,13 @@ class AnthorumDocument {
     _uniqueIds();
   }
 
-  /// A paste over a task leaves the task, and what is after it, alone.
-  bool _coversTask(TextRange selection) => _ranges.any(
-    (r) =>
-        r.start < selection.end &&
-        r.end > selection.start &&
-        blocks[r.index].style == AnthorumBlockStyle.taskLine,
-  );
+  /// A paste over a task leaves the task alone, but starts in no protected one.
+  bool _coversTask(TextRange at) {
+    bool isTask(_BlockRange r) => blocks[r.index].style == .taskLine;
+    final covered = _ranges.where((r) => r.start < at.end && r.end > at.start);
+    final first = _blockAt(at.start, preferPrevious: true);
+    return covered.any(isTask) && !blocks[first!.index].isProtected;
+  }
 
   List<AnthorumInline>? _inlineFragment(TextRange selection) {
     if (!selection.isValid) return null;
