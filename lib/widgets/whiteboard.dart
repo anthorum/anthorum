@@ -1552,7 +1552,7 @@ class _WhiteboardState extends State<Whiteboard>
       );
     }
     if (serial == 0) {
-      showSnack(context, 'All of it is on the board already.');
+      showSnack(context, 'All of it is here already.');
       return;
     }
     if (_asSaved) history.push(board, next);
