@@ -1455,6 +1455,13 @@ This is the one list of planned work. Every planned task is on it, under its goa
   tags: ("g1",),
 )
 
+#tylog.task(
+  id: "NU.3",
+  text: "A tap on a PDF or an e-book in a file manager, mail or messenger offers Anthorum and opens it for reading...",
+  status: "todo",
+  tags: ("g1",),
+)
+
 == G2 Plan in the app
 
 #tylog.task(
