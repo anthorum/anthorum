@@ -5,6 +5,7 @@ import 'package:anthorum_core/anthorum_core.dart'
 import 'package:anthorum_core/storage.dart';
 
 import 'package:anthorum_ui/settings_path.dart';
+import '../write_turns.dart';
 
 /// Languages offered for translation (ISO code -> native name).
 const kLanguageNames = {
@@ -113,11 +114,13 @@ Future<AudioPolicy> readAudioPolicy(VaultStorage storage) async {
 /// [UnreadableSettings] and writes nothing when the file is damaged.
 Future<void> writeAudioPolicy(VaultStorage storage, AudioPolicy policy) async {
   final path = await settingsPathFor(storage, processingSettingsPath);
-  final all = await readSettingsMap(storage, path) ?? {};
-  all['schema'] = 1;
-  all['audio'] = policy.toJson();
-  await storage.createDirectory('_system/settings');
-  await storage.writeText(path, jsonEncode(all));
+  return inWriteTurn(storage, path, () async {
+    final all = await readSettingsMap(storage, path) ?? {};
+    all['schema'] = 1;
+    all['audio'] = policy.toJson();
+    await storage.createDirectory('_system/settings');
+    await storage.writeText(path, jsonEncode(all));
+  });
 }
 
 /// "Process now": the worker sweeps once with the schedule gate forced open.

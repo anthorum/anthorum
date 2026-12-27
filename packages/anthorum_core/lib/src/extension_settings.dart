@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'settings_file.dart';
 import 'storage.dart';
+import 'write_turns.dart';
 
 /// First-party extensions a vault switches on or off (EXT.3, CX.2; decision
 /// 0057 and docs/plans/2026-12-15-core-extensions-plan.md). Their code ships
@@ -84,17 +85,19 @@ Future<void> writeExtensionChoice(
   if (!optionalBuiltInExtensions.containsKey(id)) {
     throw ArgumentError.value(id, 'id', 'not an optional built-in extension');
   }
-  final Map<String, dynamic> json =
-      await readSettingsMap(storage, extensionSettingsPath) ?? {};
-  final choices = json['enabled'] is Map
-      ? Map<String, dynamic>.from(json['enabled'] as Map)
-      : <String, dynamic>{};
-  choices[id] = enabled;
-  json['enabled'] = choices;
-  await storage.writeText(
-    extensionSettingsPath,
-    '${const JsonEncoder.withIndent('  ').convert(json)}\n',
-  );
+  return inWriteTurn(storage, extensionSettingsPath, () async {
+    final Map<String, dynamic> json =
+        await readSettingsMap(storage, extensionSettingsPath) ?? {};
+    final choices = json['enabled'] is Map
+        ? Map<String, dynamic>.from(json['enabled'] as Map)
+        : <String, dynamic>{};
+    choices[id] = enabled;
+    json['enabled'] = choices;
+    await storage.writeText(
+      extensionSettingsPath,
+      '${const JsonEncoder.withIndent('  ').convert(json)}\n',
+    );
+  });
 }
 
 /// Whether [id] is on in this vault for an already-read [choices] map.
@@ -165,22 +168,24 @@ Future<void> applyInferredExtensions(
   VaultStorage storage,
   Set<String> found,
 ) async {
-  final Map<String, dynamic> json =
-      await readSettingsMap(storage, extensionSettingsPath) ?? {};
-  final choices = json['enabled'] is Map
-      ? Map<String, dynamic>.from(json['enabled'] as Map)
-      : <String, dynamic>{};
-  for (final id in found) {
-    if (optionalBuiltInExtensions.containsKey(id)) {
-      choices.putIfAbsent(id, () => true);
+  return inWriteTurn(storage, extensionSettingsPath, () async {
+    final Map<String, dynamic> json =
+        await readSettingsMap(storage, extensionSettingsPath) ?? {};
+    final choices = json['enabled'] is Map
+        ? Map<String, dynamic>.from(json['enabled'] as Map)
+        : <String, dynamic>{};
+    for (final id in found) {
+      if (optionalBuiltInExtensions.containsKey(id)) {
+        choices.putIfAbsent(id, () => true);
+      }
     }
-  }
-  json['enabled'] = choices;
-  json[_inferredKey] = 1;
-  await storage.writeText(
-    extensionSettingsPath,
-    '${const JsonEncoder.withIndent('  ').convert(json)}\n',
-  );
+    json['enabled'] = choices;
+    json[_inferredKey] = 1;
+    await storage.writeText(
+      extensionSettingsPath,
+      '${const JsonEncoder.withIndent('  ').convert(json)}\n',
+    );
+  });
 }
 
 /// True for a vault that has never been used: no extension choices saved

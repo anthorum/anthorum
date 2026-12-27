@@ -27,6 +27,7 @@ their history is in the commit log and the GitHub release notes.
 
 ### Fixed
 
+- A setting, saved search, mark on a document or kind that you change at the moment a sync brings the same file no longer replaces what the sync brought.
 - A record typed in a table that can't be read any more, when you left the screen before it was saved: your text is on the clipboard.
 - Logseq import: two graphs in folders of the same name both add their days.
 - Lab: signing out during a refresh leaves no rows on the device, and answers given one right after the other all stay.
