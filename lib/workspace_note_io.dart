@@ -455,6 +455,10 @@ extension _WorkspaceNoteIo on WorkspaceController {
     } catch (_) {
       return;
     }
+    if (!mounted) {
+      _unsaved!.startAnew();
+      _unsavedRevision = null;
+    }
     final waiting = <String>{};
     final left = await _unsaved!.left(
       vaultId,

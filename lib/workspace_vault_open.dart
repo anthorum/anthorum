@@ -194,6 +194,11 @@ extension _WorkspaceVaultOpen on WorkspaceController {
       indexedRevision = editRevision;
       recentWrites.clear();
       _knownOnDisk.clear();
+      // A write that hangs in the folder before holds back no page of this one.
+      _workerShutdowns.addAll([
+        for (final write in _noteWrites.values) write.catchError((_) {}),
+      ]);
+      _noteWrites.clear();
       lastEditAt = null;
       _setDirty(false);
       // A file that does not come back stays for the next start.

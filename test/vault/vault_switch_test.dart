@@ -193,6 +193,10 @@ void main() {
       kept.listSync().whereType<File>().single.readAsStringSync(),
       contains('The last words'),
     );
+    // Nor a page of the same name in it.
+    controller.edit('${controller.source}\nIn the second');
+    expect(await controller.save(syncAfter: false), isTrue);
+    expect(kept.listSync(), hasLength(1));
     slow.write.complete();
   });
 

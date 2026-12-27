@@ -1535,11 +1535,11 @@ class WorkspaceController extends ChangeNotifier {
     final opened = vault;
     final generation = _vaultGeneration;
     if (opened == null) throw StateError('No vault is open');
+    final requestedRevision = editRevision;
     // Text kept from a closed app comes back first: a page opened before it
     // would write its older text over it.
     await (path.startsWith('ext/') ? _mountedTextBack : _textBack);
     if (!_owns(opened, generation)) throw StateError('Vault changed');
-    final requestedRevision = editRevision;
     while (true) {
       final version = _noteMutationVersions[path] ?? 0;
       final pending = _noteMutations[path];
