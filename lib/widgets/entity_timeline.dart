@@ -69,7 +69,6 @@ class _EntityTimelineState extends State<EntityTimeline> {
         ));
       }
     }
-    // Not [VaultIndex.tasksByEntityPath]: it stays as the first scan made it.
     for (final task in index.tasks) {
       final linked =
           task.assignees.any(

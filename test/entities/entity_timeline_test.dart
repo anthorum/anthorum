@@ -121,10 +121,6 @@ void main() {
       notesByPath: {'p.typ': entity},
       backlinksByTarget: {},
       tasks: [task('First')],
-      // Of the first scan: the workspace does not renew this one.
-      tasksByEntityPath: {
-        'p.typ': [task('First')],
-      },
     );
     Widget build() => MaterialApp(
       home: Scaffold(
@@ -199,30 +195,6 @@ void main() {
     await tester.tap(find.text('Show more'));
     await tester.pump();
     expect(find.text('Show more'), findsNothing);
-  });
-
-  test('timeline reads task references from the entity index', () {
-    const entity = NoteRef(
-      id: 'person',
-      path: 'people/p.typ',
-      title: 'Person',
-      outgoingLinks: [],
-    );
-    final task = const TaskRef(
-      id: 't',
-      notePath: 'daily.typ',
-      text: 'Call',
-      assignees: ['person'],
-    );
-    final index = VaultIndex(
-      notesByPath: const {'people/p.typ': entity},
-      backlinksByTarget: const {},
-      tasks: [task],
-      tasksByEntityPath: {
-        'people/p.typ': [task],
-      },
-    );
-    expect(index.tasksByEntityPath!['people/p.typ'], [task]);
   });
 }
 

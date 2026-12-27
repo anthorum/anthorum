@@ -1018,7 +1018,6 @@ class _EntityBoardState extends State<EntityBoard> {
       attachmentBacklinksByPath: from.attachmentBacklinksByPath,
       problems: from.problems,
       tasks: tasks,
-      tasksByEntityPath: from.tasksByEntityPath,
       issues: from.issues,
       issueLines: from.issueLines,
     );

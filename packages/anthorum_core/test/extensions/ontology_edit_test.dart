@@ -19,6 +19,22 @@ void main() {
   Future<Map<String, dynamic>> readUser() async =>
       jsonDecode(await storage.readText(userPath)) as Map<String, dynamic>;
 
+  test('writes nothing while a file of kinds can not be read', () async {
+    await addOntologyField(storage, kind: 'person', key: 'phone');
+    final before = await storage.readText(userPath);
+    expect(
+      await addOntologyField(_NoListing(root), kind: 'person', key: 'fax'),
+      AddFieldStatus.failed,
+    );
+    expect(await storage.readText(userPath), before);
+    await storage.writeText('$ontologyDir/broken.json', '{');
+    expect(
+      await addOntologyField(storage, kind: 'person', key: 'fax'),
+      AddFieldStatus.failed,
+    );
+    expect(await storage.readText(userPath), before);
+  });
+
   test('adds a default string field to the user ontology', () async {
     expect(
       await addOntologyField(storage, kind: 'person', key: 'phone'),
@@ -88,35 +104,42 @@ void main() {
     );
 
     final slots = (await readUser())['slots'] as Map<String, dynamic>;
-    expect(slots['phone'], {'domain': ['person']});
-    expect(slots['organization'], {'domain': ['person']});
+    expect(slots['phone'], {
+      'domain': ['person'],
+    });
+    expect(slots['organization'], {
+      'domain': ['person'],
+    });
     expect(slots['org_unit'], {
       'label': 'Org unit',
       'domain': ['person'],
     });
   });
 
-  test('a real label is written; an existing slot gains no key-equal label', () async {
-    await addOntologyField(
-      storage,
-      kind: 'person',
-      key: 'organization',
-      label: 'Organization',
-    );
-    await addOntologyField(
-      storage,
-      kind: 'company',
-      key: 'organization',
-      label: 'organization',
-    );
+  test(
+    'a real label is written; an existing slot gains no key-equal label',
+    () async {
+      await addOntologyField(
+        storage,
+        kind: 'person',
+        key: 'organization',
+        label: 'Organization',
+      );
+      await addOntologyField(
+        storage,
+        kind: 'company',
+        key: 'organization',
+        label: 'organization',
+      );
 
-    final slots = (await readUser())['slots'] as Map<String, dynamic>;
-    expect(slots['organization'], {
-      'label': 'Organization',
-      'domain': ['person'],
-    });
-    expect((slots['company.organization'] as Map?)?['label'], isNull);
-  });
+      final slots = (await readUser())['slots'] as Map<String, dynamic>;
+      expect(slots['organization'], {
+        'label': 'Organization',
+        'domain': ['person'],
+      });
+      expect((slots['company.organization'] as Map?)?['label'], isNull);
+    },
+  );
 
   test('writes select and entity facets with cardinality', () async {
     await addOntologyField(
@@ -294,52 +317,55 @@ void main() {
     },
   );
 
-  test('T69 adding a field again keeps the entries of its kind override', () async {
-    await storage.writeText(
-      '$ontologyDir/pack.json',
-      jsonEncode({
-        'schema': 1,
-        'id': 'pack',
-        'slots': {
-          'status': {
-            'options': ['a', 'b'],
-            'max': 1,
+  test(
+    'T69 adding a field again keeps the entries of its kind override',
+    () async {
+      await storage.writeText(
+        '$ontologyDir/pack.json',
+        jsonEncode({
+          'schema': 1,
+          'id': 'pack',
+          'slots': {
+            'status': {
+              'options': ['a', 'b'],
+              'max': 1,
+            },
           },
-        },
-      }),
-    );
-    await storage.writeText(
-      userPath,
-      jsonEncode({
-        'schema': 1,
-        'id': 'user',
-        'slots': {
-          'person.status': {
-            'label': 'Mood',
-            'options': ['x', 'y', 'z'],
-            'max': 2,
-            'hint': 'kept',
+        }),
+      );
+      await storage.writeText(
+        userPath,
+        jsonEncode({
+          'schema': 1,
+          'id': 'user',
+          'slots': {
+            'person.status': {
+              'label': 'Mood',
+              'options': ['x', 'y', 'z'],
+              'max': 2,
+              'hint': 'kept',
+            },
           },
-        },
-      }),
-    );
-    expect(
-      await addOntologyField(
-        storage,
-        kind: 'person',
-        key: 'status',
-        label: 'Feeling',
-      ),
-      AddFieldStatus.added,
-    );
-    final user = await readUser();
-    expect(user['slots']['person.status'], {
-      'label': 'Feeling',
-      'options': ['x', 'y', 'z'],
-      'max': 2,
-      'hint': 'kept',
-    });
-  });
+        }),
+      );
+      expect(
+        await addOntologyField(
+          storage,
+          kind: 'person',
+          key: 'status',
+          label: 'Feeling',
+        ),
+        AddFieldStatus.added,
+      );
+      final user = await readUser();
+      expect(user['slots']['person.status'], {
+        'label': 'Feeling',
+        'options': ['x', 'y', 'z'],
+        'max': 2,
+        'hint': 'kept',
+      });
+    },
+  );
 
   test(
     'leaves unscoped pack slots global unless adding a kind label override',
@@ -464,7 +490,10 @@ void main() {
         'schema': 1,
         'id': 'pack',
         'classes': {
-          'article': {'is_a': 'thing', 'fields': ['url']},
+          'article': {
+            'is_a': 'thing',
+            'fields': ['url'],
+          },
         },
         'slots': {
           'url': {
@@ -511,4 +540,14 @@ void main() {
     final ontology = (await loadOntology(storage)).ontology;
     expect(ontology.slotFor('person', 'phone')?['label'], 'Personal phone');
   });
+}
+
+class _NoListing extends LocalVaultStorage {
+  _NoListing(super.root);
+
+  @override
+  Future<List<VaultStorageEntry>> list({
+    String path = '',
+    bool recursive = false,
+  }) => throw const FileSystemException('Permission denied');
 }
