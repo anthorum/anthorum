@@ -19,8 +19,8 @@ class WaitingShares(private val file: () -> File) {
     /** The one the Dart side has; it asks for the next once this is answered. */
     private var inHand: Map<String, String>? = null
 
-    /** Answered, but their files are not in the vault yet: asked again after a restart. */
-    private val unsaved = mutableListOf<Map<String, String>>()
+    /** Answered but not saved yet, by the Dart side's id: they come back after a restart. */
+    private val unsaved = linkedMapOf<String, Map<String, String>>()
 
     /** The newest share, which Android gives again, while its files are copied. */
     private var copying: Any? = null
@@ -46,7 +46,7 @@ class WaitingShares(private val file: () -> File) {
         private set
 
     /** The files that wait: they stay, however old. */
-    val files get() = (unsaved + listOfNotNull(inHand) + queue).mapNotNull { it["path"] }.map(::File)
+    val files get() = (unsaved.values + listOfNotNull(inHand) + queue).mapNotNull { it["path"] }.map(::File)
 
     val size get() = unsaved.size + queue.size + if (inHand == null) 0 else 1
 
@@ -63,15 +63,15 @@ class WaitingShares(private val file: () -> File) {
         return inHand
     }
 
-    /** The file of the share in hand could not be saved yet. */
-    fun keep() {
-        inHand?.let { unsaved.add(it) }
+    /** The share in hand could not be saved yet. */
+    fun keep(id: String) {
+        inHand?.let { unsaved[id] = it }
         inHand = null
     }
 
-    /** The kept share with the file [path] is in the vault now. */
-    fun saved(path: String) {
-        unsaved.removeAll { it["path"] == path }
+    /** The share kept as [id] is in the vault now. */
+    fun saved(id: String) {
+        unsaved.remove(id)
     }
 
     /** A new share came. Null without [files]: its text is here already. */
@@ -99,7 +99,7 @@ class WaitingShares(private val file: () -> File) {
         // Half copied: its files are asked for again.
         var again = copying != null
         var gone = older.isNotEmpty()
-        val open = unsaved + listOfNotNull(inHand) + queue
+        val open = unsaved.values + listOfNotNull(inHand) + queue
         // A recording never starts by itself later.
         val waiting = open.filter { share ->
             share["action"] == null && copied.values.none { it === share }

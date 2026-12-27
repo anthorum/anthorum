@@ -59,18 +59,18 @@ class WaitingSharesTest {
     }
 
     @Test
-    fun aShareWhoseFileWasNotSavedComesBack() {
+    fun aShareThatWasNotSavedComesBack() {
         val before = shares()
         before.add(two)
         before.add(one)
         assertEquals(two, before.next())
-        before.keep()
+        before.keep("a")
         // The next one is answered as usual.
         assertEquals(one, before.next())
         assertNull(before.next())
         assertEquals(listOf(File("/tmp/two.png")), before.files)
         assertEquals(two, restarted(before).next())
-        before.saved("/tmp/two.png")
+        before.saved("a")
         assertEquals(0, restarted(before).size)
     }
 

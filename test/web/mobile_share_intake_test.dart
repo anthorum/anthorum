@@ -136,10 +136,12 @@ void main() {
     addTearDown(() => root.deleteSync(recursive: true));
     const channel = MethodChannel('org.anthorum.app/share');
     final messenger = tester.binding.defaultBinaryMessenger;
-    var asked = 0;
+    final asked = <String>[];
     messenger.setMockMethodCallHandler(channel, (call) async {
-      // The phone takes the next question as the answer to the share before.
-      return asked++ == 0
+      // The phone takes the next question as the answer to the share before,
+      // unless it was told to keep that one.
+      asked.add(call.method);
+      return asked.length == 1
           ? {
               'path': '${root.path}/gone.m4a',
               'name': 'a.m4a',
@@ -174,7 +176,7 @@ void main() {
       await tester.pump(const Duration(milliseconds: 50));
     }
     expect(find.text('Try again'), findsOneWidget);
-    expect(asked, 1);
+    expect(asked, ['getPendingShare', 'keepShare', 'getPendingShare']);
     await tester.pumpWidget(const SizedBox());
   });
 }
