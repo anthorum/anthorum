@@ -46,7 +46,10 @@ their history is in the commit log and the GitHub release notes.
 - Whiteboard: opening a linked page waits until the board is saved, and asks when it can't be. An open board, the small picture of a board in a note and Library > Boards follow a sync or a scan at once. A board opened from a table has your pens and keeps new ones, and the small picture names web links.
 - Converting a Mermaid diagram to a whiteboard no longer drops what you type meanwhile.
 - A web address with `_`, `~`, `@` or a second `//` stays a working link in the title, label or heading it stands in.
-- PDF reader: a comment that can not be saved says so, also after you left the reader, and "Try again" opens it with what you typed.
+- PDF reader: a comment that can not be saved stays open with what you typed and says so, also after you left the reader.
+- Renaming a whiteboard, moving a card or changing a view keeps what a sync brought to that whiteboard or board meanwhile.
+- A command from the "/" menu that fails says so.
+- A web address with an open bracket, or at the end of a bold table cell, no longer stops the page from showing. In transcripts, scans, highlights and books a web address is plain text.
 - A pasted list and link titles keep `~` and `//` as typed; before, `//` could hide the rest of the line.
 - PDF: "Actions" on "Passage saved" also works after you left the PDF.
 - Search by meaning: the text of the last page you delete goes too, PDF text is no longer prepared for nothing, and a broken download of its model goes on where it stopped.

@@ -731,7 +731,8 @@ String _rowsSource(List<List<String>> rows, int columns, {bool header = true}) {
     for (var i = 0; i < columns; i++)
       switch (i < values.length ? values[i] : '') {
         '' => '[]',
-        final value when bold => '[*${_shown(value)}*]',
+        final value when bold =>
+          '[*${escapeMarkup(value, tilde: true, marked: true)}*]',
         final value => '[${_shown(value)}]',
       },
   ].join(', ');

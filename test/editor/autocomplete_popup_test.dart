@@ -49,6 +49,45 @@ void main() {
     await tester.pumpWidget(const SizedBox.shrink());
   });
 
+  testWidgets('a command from the / menu that fails says so', (tester) async {
+    final controller = AnthorumEditingController(
+      source: '',
+      onSourceChanged: (_) {},
+      onError: (e) => fail('$e'),
+      onProtectedTap: (_) {},
+      nextTaskId: (_) async => throw const FileSystemException('no room'),
+    );
+    addTearDown(controller.dispose);
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: AnthorumRichEditor(
+            controller: controller,
+            onInsert: () async {},
+            onCommandSelected: (_) async =>
+                throw const FileSystemException('no room'),
+          ),
+        ),
+      ),
+    );
+    final field = find.byKey(const Key('rich-journal-editor'));
+    await tester.tap(field);
+    for (final (typed, row, said) in [
+      ('/table', 'autocomplete-command-table', 'Could not do that'),
+      ('/task', 'autocomplete-task-task', 'Could not make the task'),
+    ]) {
+      await tester.enterText(field, typed);
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(Key(row)));
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 1));
+      expect(find.textContaining(said), findsOneWidget);
+      await tester.pump(const Duration(seconds: 12));
+      await tester.pumpAndSettle();
+    }
+    await tester.pumpWidget(const SizedBox.shrink());
+  });
+
   testWidgets('Add to page stays first and visible when the dock scrolls', (
     tester,
   ) async {

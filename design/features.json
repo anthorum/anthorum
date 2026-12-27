@@ -394,6 +394,7 @@
         "packages/anthorum_ui/lib/table/database_board.dart",
         "packages/anthorum_ui/lib/table/board_filter.dart",
         "lib/widgets/board_levels.dart",
+        "lib/widgets/board_change.dart",
         "lib/widgets/board_removal.dart",
         "lib/widgets/boards_tab.dart",
         "lib/widgets/board_table.dart",

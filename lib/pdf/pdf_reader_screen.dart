@@ -484,91 +484,79 @@ class _PdfReaderScreenState extends State<PdfReaderScreen> {
   Future<void> _editPassageComment(
     Passage passage,
     NavigatorState navigator,
-    PdfReaderScreen reader, {
-    String? typed,
-  }) async {
+    PdfReaderScreen reader,
+  ) async {
     final saveComment = reader.onCommentPassage;
     if (saveComment == null) return;
     // The field keeps its own controller: one disposed here was still in use
     // while the dialog faded out.
-    var text = typed ?? passage.comment ?? '';
-    final comment = await showDialog<String?>(
-      context: navigator.context,
-      builder: (context) => AlertDialog(
-        title: const Text('Comment on passage'),
-        content: Semantics(
-          label: 'Comment',
-          child: TextFormField(
-            initialValue: text,
-            onChanged: (value) => text = value,
-            autofocus: true,
-            minLines: 1,
-            maxLines: 4,
-            decoration: const InputDecoration(
-              border: kFieldBorder,
-              helperText: 'Leave empty to remove the comment.',
-            ),
-          ),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context),
-            child: const Text('Cancel'),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.pop(context, text),
-            child: const Text('Save'),
-          ),
-        ],
-      ),
-    );
-    if (comment == null) return;
-    var saved = false;
-    try {
-      saved = await saveComment(passage.id, comment.isEmpty ? null : comment);
-    } catch (error, stack) {
-      unawaited(AppLog.instance?.record('save the comment', error, stack));
-    }
-    if (saved && mounted) {
-      setState(() {
-        _passages = [
-          for (final item in _passages)
-            if (item.id == passage.id)
-              Passage(
-                id: item.id,
-                page: item.page,
-                quote: item.quote,
-                prefix: item.prefix,
-                suffix: item.suffix,
-                comment: comment.isEmpty ? null : comment,
-              )
-            else
-              item,
-        ];
-      });
-    }
-    // The reader may be left by now; the message shows on the page after it.
+    var text = passage.comment ?? '';
     if (!navigator.mounted) return;
-    showSnack(
-      navigator.context,
-      saved ? 'Comment saved' : 'Could not save comment.',
-      action: saved
-          ? null
-          : SnackBarAction(
-              label: 'Try again',
-              onPressed: () {
-                if (!navigator.mounted) return;
-                unawaited(
-                  _editPassageComment(
-                    passage,
-                    navigator,
-                    reader,
-                    typed: comment,
-                  ),
-                );
-              },
+    final page = navigator.context;
+    // Until it is saved or cancelled, what was typed stays in the dialog.
+    for (var failed = false; ; failed = true) {
+      if (!page.mounted) return;
+      final comment = await showDialog<String?>(
+        context: page,
+        builder: (context) => AlertDialog(
+          title: const Text('Comment on passage'),
+          content: Semantics(
+            label: 'Comment',
+            child: TextFormField(
+              initialValue: text,
+              onChanged: (value) => text = value,
+              autofocus: true,
+              minLines: 1,
+              maxLines: 4,
+              decoration: InputDecoration(
+                border: kFieldBorder,
+                helperText: 'Leave empty to remove the comment.',
+                errorText: failed ? 'Could not save comment.' : null,
+              ),
             ),
-    );
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(context),
+              child: const Text('Cancel'),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.pop(context, text),
+              child: const Text('Save'),
+            ),
+          ],
+        ),
+      );
+      if (comment == null) return;
+      var saved = false;
+      try {
+        saved = await saveComment(passage.id, comment.isEmpty ? null : comment);
+      } catch (error, stack) {
+        unawaited(AppLog.instance?.record('save the comment', error, stack));
+      }
+      if (!saved) continue;
+      if (mounted) {
+        setState(() {
+          _passages = [
+            for (final item in _passages)
+              if (item.id == passage.id)
+                Passage(
+                  id: item.id,
+                  page: item.page,
+                  quote: item.quote,
+                  prefix: item.prefix,
+                  suffix: item.suffix,
+                  comment: comment.isEmpty ? null : comment,
+                )
+              else
+                item,
+          ];
+        });
+      }
+      // The reader may be left by now; the message shows on the page after it.
+      if (page.mounted) showSnack(page, 'Comment saved');
+      return;
+    }
   }
 
   ReattachedAnnotation _target(AnnotationData annotation) {

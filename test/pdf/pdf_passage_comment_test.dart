@@ -158,9 +158,8 @@ void main() {
       await tester.tap(find.text('Save'));
       await settle();
       expect(find.text('Could not save comment.'), findsOneWidget);
-      // Again with the words that were typed.
-      await tester.tap(find.text('Try again'));
-      await settle();
+      // It stays open with the words that were typed.
+      await tester.pump(const Duration(seconds: 10));
       expect(find.text('Which harbour?'), findsOneWidget);
     }
     await tester.tap(find.text('Save'));

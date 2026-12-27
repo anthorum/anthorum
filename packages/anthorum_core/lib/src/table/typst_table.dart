@@ -716,7 +716,9 @@ TypstPatch patchTypstCellText(
         ? null
         : typstCellWrapper(source.substring(body.start, body.end));
     if (old.plain) {
-      if (old.bold && text.isNotEmpty) content = '*$content*';
+      if (old.bold && text.isNotEmpty) {
+        content = '*${escapeMarkup(text, marked: true)}*';
+      }
     } else if (wrapper != null) {
       // Keep the link or emphasis; only its text is edited.
       if (text.isNotEmpty) content = '${wrapper.open}$content]';

@@ -118,10 +118,23 @@ final _stringEscape = RegExp(r'\\(?:u\{([0-9a-fA-F]{1,6})\}|(.))');
 /// Two slashes would start a comment. A web address stays as it is: a
 /// backslash in it would end the link. [tilde] also escapes `~`, a space that
 /// does not break.
-String escapeMarkup(String value, {bool tilde = false}) {
+///
+/// With [links] false an address becomes plain text: for a caller that escapes
+/// more signs in the result, which would open the address again. [marked] when
+/// the text stands between two marks such as `*`: Typst takes the last one into
+/// an address before it, so that one becomes plain text, and with a slash the
+/// marks would make a comment.
+String escapeMarkup(
+  String value, {
+  bool tilde = false,
+  bool links = true,
+  bool marked = false,
+}) {
   final out = StringBuffer();
   for (var i = 0; i < value.length;) {
-    if (urlEnd(value, i) case final end?) {
+    // Typst refuses an address with an open bracket.
+    if (links ? urlEnd(value, i, closed: true) : null case final end?
+        when !marked || end < value.length) {
       out.write(value.substring(i, end));
       i = end;
       continue;
@@ -129,7 +142,8 @@ String escapeMarkup(String value, {bool tilde = false}) {
     final character = value[i];
     if (_markupSpecial.contains(character) ||
         (tilde && character == '~') ||
-        value.startsWith('//', i)) {
+        value.startsWith('//', i) ||
+        (marked && character == '/' && (i == 0 || i == value.length - 1))) {
       out.write(r'\');
     }
     out.write(character);
@@ -146,8 +160,9 @@ final _urlPattern = RegExp(
   r"https?://(?:[0-9A-Za-z!%&*+,\-./:;=?@_~'()]|#(?![A-Za-z][\w.-]*[\[(]))+",
 );
 
-/// Where the bare web address that starts at [i] ends, or null.
-int? urlEnd(String source, int i) {
+/// Where the bare web address that starts at [i] ends, or null; with [closed]
+/// also null when a `(` in it stays open.
+int? urlEnd(String source, int i, {bool closed = false}) {
   if (source.codeUnitAt(i) != 104) return null;
   final match = _urlPattern.matchAsPrefix(source, i);
   if (match == null) return null;
@@ -158,6 +173,7 @@ int? urlEnd(String source, int i) {
     // The bracket around the address is not part of it.
     if (code == 41 && --open < 0) return at;
   }
+  if (closed && open > 0) return null;
   return match.end;
 }
 
@@ -174,13 +190,8 @@ String unescapeMarkup(String value) => value.replaceAllMapped(
 /// [value] as Typst text that a line may start with: nothing in it turns into
 /// markup, also not a comment, a list or a heading. For text from outside.
 String escapeProse(String value, {bool lineStarts = true}) {
-  final text = escapeMarkup(value)
-      .replaceAll('~', r'\~')
-      .replaceAllMapped(
-        // Also in a web address: no link out of text from outside.
-        RegExp(r'(?<!\\)/(?=/)'),
-        (_) => r'\/',
-      );
+  // No link out of text from outside.
+  final text = escapeMarkup(value, tilde: true, links: false);
   return lineStarts ? escapeProseLines(text) : text;
 }
 

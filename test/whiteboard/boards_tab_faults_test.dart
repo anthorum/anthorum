@@ -1,7 +1,10 @@
+import 'dart:async';
 import 'dart:io';
 
 import 'package:anthorum/index_views.dart';
+import 'package:anthorum/widgets/board_change.dart';
 import 'package:anthorum/widgets/boards_tab.dart';
+import 'package:anthorum/write_turns.dart';
 import 'package:anthorum_core/anthorum_core.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -138,6 +141,54 @@ void main() {
     );
     live.viewsChanged();
     await shown('Synced drawing');
+  });
+
+  testWidgets('a rename keeps the cards a sync brought meanwhile', (
+    tester,
+  ) async {
+    final storage = MemoryVault();
+    const old = Board(id: 'w', title: 'Drawing', layout: 'free');
+    await writeBoard(storage, old);
+    await show(tester, storage);
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('board-menu-w')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Rename'));
+    await tester.pumpAndSettle();
+    await writeBoard(
+      storage,
+      const Board(
+        id: 'w',
+        title: 'Drawing',
+        layout: 'free',
+        cards: [BoardCard(id: 'c', type: 'text', text: 'From the phone')],
+      ),
+    );
+    await tester.enterText(find.byType(TextField).last, 'Harbour');
+    await tester.tap(find.widgetWithText(FilledButton, 'Rename'));
+    await tester.pumpAndSettle();
+    final now = (await readBoard(storage, 'w'))!;
+    expect(now.title, 'Harbour');
+    expect(now.cards.single.text, 'From the phone');
+  });
+
+  test('a change to a board waits for a write that runs', () async {
+    final storage = MemoryVault();
+    await writeBoard(storage, const Board(id: 'w', title: 'Old'));
+    final synced = Completer<void>();
+    final sync = inWriteTurn(storage, boardPath('w'), () async {
+      await synced.future;
+      await writeBoard(storage, const Board(id: 'w', title: 'From the phone'));
+    });
+    final change = changeBoard(
+      storage,
+      'w',
+      (now) => Board.fromJson({...now!.toJson(), 'layout': 'free'}),
+    );
+    synced.complete();
+    await sync;
+    expect((await change)!.title, 'From the phone');
+    expect((await readBoard(storage, 'w'))!.layout, 'free');
   });
 }
 
