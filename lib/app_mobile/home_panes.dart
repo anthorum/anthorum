@@ -140,11 +140,69 @@ extension _HomePanes on _HomeScreenState {
   }
 
   Future<void> _sharePlace() async {
-    final entry = vaultRegistry?.active;
-    if (entry == null) return;
-    final group = (await groupSpaces([entry]))[entry.id];
-    if (!mounted) return;
-    await (group == null ? _p2p.showDevices() : _group.showGroup(group));
+    final registry = vaultRegistry;
+    if (registry == null) return;
+    await openShareWithSomeone(
+      context,
+      registry: registry,
+      showSharePage: _p2p.showDevices,
+      switchVault: _vaults.switchVault,
+      newSharedVault: _group.newGroupSpace,
+    );
+  }
+
+  /// More: Graph and Your year join once they have something to show (NU.10).
+  List<MoreRow?> _moreRows() {
+    MoreRow row(
+      IconData icon,
+      String title,
+      VoidCallback open, {
+      String? subtitle,
+    }) => (icon: icon, title: title, subtitle: subtitle, open: open);
+    void run(_ShellAction action) => unawaited(_runShellAction(action));
+    final extensions = [
+      if (vault != null)
+        for (final entry in _extensions.expand((e) => e.more)) entry,
+    ]..sort((a, b) => a.surface.index.compareTo(b.surface.index));
+    final shown = [
+      if (showsGraph(index))
+        row(AppIcons.graph, 'Graph', () => run(_ShellAction.graph)),
+      if (vault != null && workspace.shows(Surface.moreReview))
+        row(
+          Icons.rate_review_outlined,
+          'Review',
+          () => run(_ShellAction.review),
+        ),
+      if (vault != null && workspace.shows(Surface.moreProcessing))
+        row(
+          Icons.hourglass_top,
+          'Processing',
+          () => run(_ShellAction.processing),
+        ),
+      for (final entry in extensions)
+        row(
+          entry.icon,
+          entry.surface.label,
+          () => vault == null ? null : unawaited(entry.open(_host)),
+        ),
+      if (vault != null && showsYearRecap(DateTime.now()))
+        row(
+          Icons.auto_awesome_outlined,
+          'Your year',
+          () => run(_ShellAction.yearRecap),
+        ),
+    ];
+    return [
+      row(
+        Icons.person_add_alt,
+        'Share with someone',
+        () => unawaited(guarded(context, 'share', _sharePlace)),
+      ),
+      if (shown.isNotEmpty) ...[null, ...shown],
+      null,
+      row(AppIcons.folder, 'Vaults', () => run(_ShellAction.vaults)),
+      row(AppIcons.settings, 'Settings', () => run(_ShellAction.settings)),
+    ];
   }
 
   Future<void> _newInLibrary({NoteRef? within}) => newThingPage(

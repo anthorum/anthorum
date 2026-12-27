@@ -1,0 +1,98 @@
+// "Open with" and Share of a book or PDF lead to the reader, with the
+// extension off and nothing written (NU.3).
+import 'dart:async';
+import 'dart:io';
+
+import 'package:flutter/services.dart';
+// ignore: depend_on_referenced_packages
+import 'package:flutter_local_notifications_platform_interface/flutter_local_notifications_platform_interface.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:anthorum/open_requests.dart';
+import 'package:anthorum/vault_registry.dart';
+import 'package:anthorum/widgets/outside_reader.dart';
+
+import '../support/notifications.dart';
+import 'support/mobile_home.dart';
+
+void main() {
+  FlutterLocalNotificationsPlatform.instance = NoNotifications();
+
+  for (final way in ['Open with', 'Share']) {
+    for (final name in ['manual.pdf', 'made-up.azw3']) {
+      testWidgets('$way: $name opens for reading', (tester) async {
+        final check = outsidePdfCheck;
+        outsidePdfCheck = (_) async => true;
+        final view = outsidePdfView;
+        outsidePdfView = (_, name, bar) =>
+            Scaffold(body: Text(name), bottomNavigationBar: bar);
+        addTearDown(() {
+          outsidePdfCheck = check;
+          outsidePdfView = view;
+        });
+        late Directory folder;
+        late String path;
+        await tester.runAsync(() async {
+          folder = await Directory.systemTemp.createTemp('outside');
+          path = '${folder.path}/$name';
+          await File(path).writeAsBytes(
+            name.endsWith('.pdf')
+                ? '%PDF-1.4'.codeUnits
+                : await File(
+                    'packages/anthorum_core/test/fixtures/books/made-up.azw3',
+                  ).readAsBytes(),
+          );
+        });
+        addTearDown(() => folder.deleteSync(recursive: true));
+
+        var share = way == 'Share' ? {'path': path, 'name': name} : null;
+        const channel = MethodChannel('org.anthorum.app/share');
+        final messenger = tester.binding.defaultBinaryMessenger;
+        messenger.setMockMethodCallHandler(channel, (call) async {
+          if (call.method != 'getPendingShare') return null;
+          final given = share;
+          share = null;
+          return given;
+        });
+        addTearDown(() => messenger.setMockMethodCallHandler(channel, null));
+
+        final home = await mountToday(tester, const Size(400, 900));
+        final storage = home.workspace.vault.storage as GatedStorage;
+        home.workspace.enabledExtensions.value = <String>{};
+        home.vaultRegistry = VaultRegistry(File('${folder.path}/vaults.json'), [
+          const VaultEntry(id: 'mine', name: 'My notes', path: '/nowhere'),
+        ], 'mine');
+        final before = storage.files.keys.toSet();
+        if (way == 'Share') {
+          // Not awaited: it ends once the file is read, which needs the pumps
+          // below.
+          unawaited(
+            messenger.handlePlatformMessage(
+              channel.name,
+              channel.codec.encodeMethodCall(
+                const MethodCall('shareAvailable'),
+              ),
+              (_) {},
+            ),
+          );
+        } else {
+          OpenRequests.instance.add([path]);
+        }
+        for (
+          var i = 0;
+          i < 300 && find.text('Keep in My notes').evaluate().isEmpty;
+          i++
+        ) {
+          await tester.runAsync(
+            () => Future<void>.delayed(const Duration(milliseconds: 20)),
+          );
+          await tester.pump(const Duration(milliseconds: 50));
+        }
+        expect(find.text('Not saved yet'), findsOneWidget);
+        expect(find.text('Keep in My notes'), findsOneWidget);
+        expect(storage.files.keys.toSet(), before);
+        await tester.pumpWidget(const SizedBox());
+      });
+    }
+  }
+}

@@ -17,7 +17,6 @@ import '../battery_mode.dart';
 import 'package:anthorum_ui/diagnostics/app_log.dart';
 import 'package:anthorum_ui/ds/constants.dart';
 import 'package:anthorum_ui/ds/dialogs.dart';
-import 'package:anthorum_ui/ds/remove_asks.dart';
 import 'package:anthorum_ui/ds/snack.dart';
 import 'package:anthorum_ui/error_text.dart';
 import 'package:anthorum_ui/folder_secrets.dart';
@@ -28,9 +27,11 @@ import '../sample_vault.dart';
 import '../scanner.dart';
 import '../task_scheduler.dart';
 import '../vault.dart';
+import '../vault_bin.dart';
 import '../vault_registry.dart';
 import 'package:anthorum_ui/vault_storage.dart';
 import '../widgets/anthorum_password_dialog.dart';
+import '../widgets/delete_vault_dialog.dart';
 import '../widgets/start_page.dart';
 import '../widgets/vaults_sheet.dart';
 import 'back_view.dart';
@@ -71,6 +72,8 @@ abstract interface class VaultLifecycleHost implements HomeHost {
   Future<void> saveLeftTakes();
 
   Future<void> showDevices();
+
+  Future<void> openInvitation();
 
   Future<bool> showSyncSettings();
 
@@ -246,7 +249,8 @@ class VaultLifecycleFlow extends HomeFlow<VaultLifecycleHost> {
         await Vault.withStorage(active.storage).ensureCreated();
       }
       await openVault(active, trigger: 'startup');
-      if (start?.way case StartWay.fresh || StartWay.sample) {
+      if (start?.way
+          case StartWay.fresh || StartWay.sample || StartWay.invitation) {
         await _settleNewVault();
       }
       if (start?.way
@@ -257,6 +261,8 @@ class VaultLifecycleFlow extends HomeFlow<VaultLifecycleHost> {
       }
       // Their own empty vault is ready behind it, for when they are done.
       if (start?.way == StartWay.sample) await openSampleVault();
+      if (start?.way == StartWay.invitation) unawaited(home.openInvitation());
+      unawaited(VaultBin.of(registry).purge(registry));
     } catch (e) {
       _closeVault(
         failedLine(kOpenFailed, e),
@@ -293,6 +299,11 @@ class VaultLifecycleFlow extends HomeFlow<VaultLifecycleHost> {
         if (way == StartWay.sample) {
           await _settleNewVault();
           await openSampleVault();
+          break;
+        }
+        if (way == StartWay.invitation) {
+          await _settleNewVault();
+          unawaited(home.openInvitation());
           break;
         }
         if (next.existing case final existing?) {
@@ -351,6 +362,7 @@ class VaultLifecycleFlow extends HomeFlow<VaultLifecycleHost> {
             ? _pickAnthorumHome
             : null,
         canOpenFolder: !Platform.isIOS,
+        canOpenInvitation: true,
       );
       if (choice == null) return null;
       if (choice.way != StartWay.folder) {
@@ -912,30 +924,7 @@ class VaultLifecycleFlow extends HomeFlow<VaultLifecycleHost> {
   }
 
   Future<void> deleteVault(VaultEntry entry) async {
-    final warned = await confirmDeleteVault(context, entry.name);
-    if (!warned || !context.mounted) return;
-    final typed = TextEditingController();
-    final confirmed = await showConfirmDialog(
-      context,
-      title: 'Confirm permanent deletion',
-      contentBuilder: (context) => Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text('Type ${entry.name} to delete this vault and every file in it.'),
-          TextField(
-            controller: typed,
-            autofocus: true,
-            decoration: const InputDecoration(labelText: 'Vault name'),
-          ),
-        ],
-      ),
-      confirmChanges: typed,
-      canConfirm: () => typed.text == entry.name,
-      confirmLabel: 'Delete permanently',
-      destructive: true,
-    );
-    if (confirmed != true) return;
+    if (!await askDeleteVault(context, entry) || !context.mounted) return;
 
     final registry = vaultRegistry!;
     if (entry.id == registry.activeId &&
@@ -950,11 +939,12 @@ class VaultLifecycleFlow extends HomeFlow<VaultLifecycleHost> {
       } else {
         await home.leaveClosedVault(entry.id);
       }
-      await registry.delete(entry);
+      final bin = VaultBin.of(registry);
+      final gone = await bin.remove(registry, entry);
       if (shouldCreateDefaultReplacementVault(
         entriesEmpty: registry.entries.isEmpty,
       )) {
-        final path = await firstVaultPath();
+        final path = await bin.freePath(await firstVaultPath());
         await Vault(Directory(path)).ensureCreated();
         await registry.select(await registry.add(path));
       }
@@ -967,7 +957,8 @@ class VaultLifecycleFlow extends HomeFlow<VaultLifecycleHost> {
       if (wasActive && registry.entries.isNotEmpty) await _openActive();
       await home.dropVaultDatabase(entry);
       if (context.mounted) {
-        rebuild(() => workspace.status = 'Deleted ${entry.name} and its files');
+        rebuild(() => workspace.status = 'Deleted ${entry.name}');
+        if (gone != null) offerUndoDelete(context, registry, gone);
       }
     } catch (e) {
       if (context.mounted) {

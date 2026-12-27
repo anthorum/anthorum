@@ -88,8 +88,8 @@ flows:
   - id: VAULT-REMOVE-ASK
     verb: undo
     why: "removing deletes or hides the folder; it asks first or offers Undo"
-    expect: "Delete vault and files?"
-    on: [vault_delete_dialog]
+    expect: "Recently deleted"
+    on: [delete_vault_dialog]
   - id: VAULT-EMPTY
     verb: empty
     why: "a fresh install has no vaults and must say so instead of showing a blank list"

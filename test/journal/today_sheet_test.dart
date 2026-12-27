@@ -121,7 +121,7 @@ void main() {
       find.descendant(of: segments, matching: find.text('Refs')),
       findsOneWidget,
     );
-    expect(find.text('Agenda'), findsNothing);
+    expect(find.text('Schedule'), findsNothing);
     expect(find.text('incoming body'), findsOneWidget);
   });
 

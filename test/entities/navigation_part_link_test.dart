@@ -252,11 +252,11 @@ void main() {
     );
     await settleUntil(
       tester,
-      () => find.text('No paper page for hitch2005').evaluate().isNotEmpty,
+      () => find.text('No page for hitch2005').evaluate().isNotEmpty,
       pump: const Duration(milliseconds: 50),
     );
     await tester.pumpAndSettle();
-    expect(find.text('No paper page for hitch2005'), findsOneWidget);
+    expect(find.text('No page for hitch2005'), findsOneWidget);
     await tester.tap(find.text('Create'));
     await settleUntil(
       tester,

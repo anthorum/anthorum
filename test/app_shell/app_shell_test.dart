@@ -481,7 +481,7 @@ void main() {
     expect(find.byTooltip('Read or edit'), findsNothing);
     expect(find.byType(BackButton), findsOneWidget);
     expect(find.byTooltip('Reading settings'), findsOneWidget);
-    expect(find.text('Agenda'), findsNothing);
+    expect(find.text('Schedule'), findsNothing);
     expect(
       tester.getSize(find.byKey(const Key('reading-document'))).width,
       lessThanOrEqualTo(324),

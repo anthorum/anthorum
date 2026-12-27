@@ -172,6 +172,10 @@ import 'package:anthorum_ui/ds/dialogs.dart';
 import 'widgets/editor_panel.dart';
 import 'widgets/journal_feed.dart';
 import 'widgets/links_panel.dart';
+import 'widgets/more_sheet.dart';
+import 'widgets/share_intake_sheet.dart';
+import 'widgets/share_with_sheet.dart';
+import 'entry_visibility.dart';
 import 'package:anthorum_ui/ds/loading.dart';
 import 'widgets/reading_mode.dart';
 import 'widgets/screenshot_view.dart';
@@ -181,7 +185,6 @@ import 'module_pack_io.dart';
 import 'usage_counter.dart';
 import 'package:anthorum_ui/ds/app_empty_state.dart';
 import 'package:anthorum_ui/ds/app_sheet.dart';
-import 'package:anthorum_ui/ds/app_tile.dart';
 import 'package:anthorum_ui/ds/progress_dialog.dart';
 import 'package:anthorum_ui/ds/snack.dart';
 import 'package:anthorum_ui/error_text.dart' show kOpenFailed, kSaveFailed;
@@ -932,12 +935,13 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     if (vaultRegistry == null || vault == null || !mounted) return;
     for (final path in OpenRequests.instance.take()) {
       try {
+        if (await _bookImport.takeFile(path)) continue;
         final bytes = await File(path).readAsBytes();
         if (!mounted) return;
         if (looksLikeShareFile(path, bytes)) {
           await _shares.openSharedBytes(bytes);
         } else {
-          showSnack(context, 'Anthorum opens .anthorumshare files only');
+          await _bookImport.openOutsideFile(path);
         }
       } catch (error, stack) {
         if (!mounted) return;
@@ -1023,6 +1027,11 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
           _shareDone();
           continue;
         }
+        if (await _bookImport.takeShared(data)) {
+          _shareDone();
+          continue;
+        }
+        if (!mounted || vault == null) break;
         final path = data['path'];
         if (path != null &&
             mightBeShareFile(data['name'] ?? path, data['mime'])) {
@@ -1046,72 +1055,28 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
         final article = SharedArticle.parse(text, title: data['title']);
         final targetVault = vault!;
         final audioNote = path != null && isSharedAudio(path, mime);
-        final choice = await showAppSheet<String>(
+        final choice = await askShareIntake(
           context,
-          builder: (context) => AppSheet(
-            title: 'Share',
-            children: [
-              ListTile(
-                title: Text(
-                  path != null
-                      ? data['name'] ?? path.split('/').last
-                      : article?.title ?? article?.url ?? text,
-                  maxLines: 3,
-                  overflow: TextOverflow.ellipsis,
-                ),
-              ),
-              if (audioNote)
-                ListTile(
-                  leading: const Icon(Icons.audiotrack),
-                  title: const Text('Save as recording'),
-                  subtitle: const Text('Default'),
-                  onTap: () => Navigator.pop(context, 'audio'),
-                ),
-              if (path != null)
-                ListTile(
-                  leading: Icon(
-                    mime.startsWith('image/')
-                        ? Icons.image_outlined
-                        : mime.startsWith('audio/') && !audioNote
-                        ? Icons.audiotrack
-                        : Icons.attach_file,
-                  ),
-                  title: const Text('Attach to today'),
-                  subtitle: audioNote ? null : const Text('Default'),
-                  onTap: () => Navigator.pop(context, 'attach'),
-                ),
-              if (path == null && article != null)
-                ListTile(
-                  leading: const Icon(Icons.article_outlined),
-                  title: const Text('Save as article'),
-                  subtitle: const Text('Fetch and convert the page to text'),
-                  trailing: const Text('Default'),
-                  onTap: () => Navigator.pop(context, 'article'),
-                ),
-              if (path == null)
-                ListTile(
-                  leading: const Icon(AppIcons.today),
-                  title: Text(
-                    article == null ? 'Add to today' : 'Add link to today',
-                  ),
-                  subtitle: article == null ? const Text('Default') : null,
-                  onTap: () => Navigator.pop(context, 'today'),
-                ),
-            ],
-          ),
+          title: path != null
+              ? data['name'] ?? path.split('/').last
+              : article?.title ?? article?.url ?? text,
+          mime: mime,
+          isFile: path != null,
+          isRecording: audioNote,
+          isArticle: article != null,
         );
         // Another vault opened meanwhile: ask again, for that one.
         if (!mounted || !identical(vault, targetVault)) continue;
-        if (choice == 'article' && article != null) {
+        if (choice == ShareIntake.article && article != null) {
           await article.enqueue(targetVault.storage, device: _webSave.webSaver);
           _processingJobWritten(targetVault, article.path);
           if (mounted) _webSave.showPageQueued();
-        } else if (choice == 'audio' && path != null) {
+        } else if (choice == ShareIntake.audio && path != null) {
           await _audio.saveSharedAudio(
             File(path),
             sourceApp: shareSourceApp(data['referrer']),
           );
-        } else if (choice == 'attach' && path != null) {
+        } else if (choice == ShareIntake.attach && path != null) {
           if (!await _captureTimestamp()) {
             throw StateError('No line was added to today');
           }
@@ -1130,7 +1095,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
           if (asset != null && _pendingAttach.containsKey(asset)) {
             _shareCopies[asset] = _putShareAside();
           }
-        } else if (choice == 'today') {
+        } else if (choice == ShareIntake.today) {
           if (!await _captureTimestamp()) {
             throw StateError('No line was added to today');
           }
@@ -2944,82 +2909,16 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   /// extensions, then the vault itself. A page's own actions are in its app
   /// bar ([_pageActions]), making something new is in the Library
   /// ([LibraryView.adds]).
-  Future<void> _showMoreMenu() async {
-    final action = await showAppSheet<Object>(
-      context,
-      isScrollControlled: true,
-      // A few short rows: not the whole width of a computer's window.
-      constraints: BoxConstraints(
-        maxWidth: 640,
-        maxHeight:
-            MediaQuery.sizeOf(context).height -
-            MediaQuery.viewPaddingOf(context).top,
-      ),
-      builder: (context) {
-        Widget tile(_ShellAction action, IconData icon, String title) =>
-            AppTile(
-              icon: icon,
-              title: title,
-              onTap: () => Navigator.pop(context, action),
-            );
-        // It can be opened before the vault's extensions are read,
-        return ListenableBuilder(
-          // or before the vault itself is open.
-          listenable: Listenable.merge([
-            workspace,
-            workspace.enabledExtensions,
-          ]),
-          builder: (context, _) => AppSheet(
-            title: 'More',
-            children: [
-              tile(_ShellAction.graph, AppIcons.graph, 'Graph'),
-              // Repairs and Small models live in this sheet; Today only links
-              // it on days with incoming items (FR device pass).
-              if (vault != null && workspace.shows(Surface.moreReview))
-                tile(_ShellAction.review, Icons.rate_review_outlined, 'Review'),
-              if (vault != null && workspace.shows(Surface.moreProcessing))
-                tile(
-                  _ShellAction.processing,
-                  Icons.hourglass_top,
-                  'Processing',
-                ),
-              if (vault != null)
-                for (final (_, row) in [
-                  for (final entry in _extensions.expand((e) => e.more))
-                    (
-                      entry.surface,
-                      AppTile(
-                        icon: entry.icon,
-                        title: entry.surface.label,
-                        onTap: () => Navigator.pop(context, entry),
-                      ),
-                    ),
-                ]..sort((a, b) => a.$1.index.compareTo(b.$1.index)))
-                  row,
-              if (vault != null)
-                tile(
-                  _ShellAction.yearRecap,
-                  Icons.auto_awesome_outlined,
-                  'Your year',
-                ),
-              // Problems live in Settings > Maintenance (persona audit F-020:
-              // one place, fewer More entries).
-              const Divider(height: kSpace16),
-              tile(_ShellAction.vaults, AppIcons.folder, 'Vaults'),
-              tile(_ShellAction.settings, AppIcons.settings, 'Settings'),
-            ],
-          ),
-        );
-      },
-    );
-    if (action is ExtensionEntry && vault != null) await action.open(_host);
-    if (action is _ShellAction) await _runShellAction(action);
-  }
+  Future<void> _showMoreMenu() => showMoreSheet(
+    context,
+    changes: Listenable.merge([workspace, workspace.enabledExtensions]),
+    rows: _moreRows,
+  );
 
   /// The ⋮ of the open page. [favorite] and [capture] hold the two actions
   /// that have a button of their own where the app bar has room for it.
   List<ListAction> _pageActions(
-    Widget linksPanel, {
+    LinksPanel linksPanel, {
     required bool favorite,
     required bool capture,
     required bool narrow,
@@ -3046,11 +2945,12 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
           Icons.hourglass_top,
           () => unawaited(_showProcessing()),
         ),
-      ListAction(
-        'Linked pages',
-        AppIcons.link,
-        () => unawaited(_showLinkedPages(linksPanel)),
-      ),
+      if (showsLinkedPages(index, note, dayItems: linksPanel.dayItems.length))
+        ListAction(
+          'Linked pages',
+          AppIcons.link,
+          () => unawaited(_showLinkedPages(linksPanel)),
+        ),
       item(_ShellAction.sharePdf, Icons.ios_share, 'Share as PDF'),
       if (favorite && current != null)
         item(

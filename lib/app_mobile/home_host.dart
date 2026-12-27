@@ -863,6 +863,9 @@ class _HomeHost
   Future<void> showDevices() => _s._p2p.showDevices();
 
   @override
+  Future<void> openInvitation() => _s._shares.openSharedFile();
+
+  @override
   Future<bool> showSyncSettings() => _s._sync.showSyncSettings();
 
   @override

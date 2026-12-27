@@ -128,18 +128,6 @@ Future<bool> confirmDiscardRowEdits(
   destructive: true,
 );
 
-/// The first of two asks before a vault and its files are deleted for good.
-Future<bool> confirmDeleteVault(BuildContext context, String name) =>
-    showConfirmDialog(
-      context,
-      title: 'Delete vault and files?',
-      message:
-          'This permanently deletes all pages, assets, metadata, and '
-          'sync state in $name. There is no recovery.',
-      confirmLabel: 'Delete permanently',
-      destructive: true,
-    );
-
 /// A share: live devices stop getting it; files already sent can't be called
 /// back, so the ask says so.
 Future<bool> confirmRemoveShare(
