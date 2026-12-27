@@ -13,6 +13,7 @@ import '../board_kinds.dart';
 import '../github/github_projects.dart';
 import '../index_views.dart';
 import 'package:anthorum_ui/ds/app_icons.dart';
+import 'board_change.dart';
 import 'board_removal.dart';
 import 'package:anthorum_ui/ds/constants.dart';
 import 'package:anthorum_ui/ds/dialogs.dart';
@@ -266,9 +267,11 @@ class _BoardsTabState extends State<BoardsTab> {
     await guarded(
       context,
       'rename the ${_word(board)}',
-      () => writeBoard(
+      () => changeBoard(
         widget.storage,
-        Board.fromJson({...board.toJson(), 'title': name}),
+        board.id,
+        // The list may be older than the file.
+        (now) => Board.fromJson({...(now ?? board).toJson(), 'title': name}),
       ),
     );
     if (mounted) unawaited(_load());

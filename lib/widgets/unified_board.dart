@@ -10,6 +10,7 @@ import 'package:anthorum_ui/table/database_controller.dart';
 import 'package:anthorum_ui/table/display_sheet.dart';
 import '../vault.dart';
 import 'package:anthorum_ui/table/board_filter.dart';
+import 'board_change.dart';
 import 'board_levels.dart';
 import 'entity_board.dart';
 import 'whiteboard.dart';
@@ -137,20 +138,22 @@ class _UnifiedBoardState extends State<UnifiedBoard> {
   ) async {
     final messenger = ScaffoldMessenger.of(context);
     try {
-      final storage = widget.vault.storage;
-      final current =
-          await readBoard(storage, widget.entity.id) ??
-          Board(
-            id: widget.entity.id,
-            title: widget.entity.title,
-            scopeEntity: widget.entity.id,
-            layout: layout,
-            schema: 2,
-          );
-      final views = change(boardViews(current));
-      await writeBoard(storage, boardWithViews(current, views));
+      late List<DatabaseView> views;
+      await changeBoard(widget.vault.storage, widget.entity.id, (now) {
+        final current =
+            now ??
+            Board(
+              id: widget.entity.id,
+              title: widget.entity.title,
+              scopeEntity: widget.entity.id,
+              layout: layout,
+              schema: 2,
+            );
+        views = change(boardViews(current));
+        return boardWithViews(current, views);
+      });
       widget.vault.restoreWriteMarkers(
-        boardPath(current.id),
+        boardPath(widget.entity.id),
         stale: false,
         pendingSync: true,
       );
@@ -227,10 +230,15 @@ class _UnifiedBoardState extends State<UnifiedBoard> {
           widget.sourceBoardId != '${widget.entity.id}-wb') {
         final old = await readBoard(storage, widget.sourceBoardId!);
         if (old != null) {
-          saved = Board.fromJson({...old.toJson(), 'id': widget.entity.id});
-          await writeBoard(storage, saved);
+          saved = await changeBoard(
+            storage,
+            widget.entity.id,
+            (now) =>
+                now ??
+                Board.fromJson({...old.toJson(), 'id': widget.entity.id}),
+          );
           widget.vault.restoreWriteMarkers(
-            boardPath(saved.id),
+            boardPath(widget.entity.id),
             stale: false,
             pendingSync: true,
           );
@@ -254,7 +262,14 @@ class _UnifiedBoardState extends State<UnifiedBoard> {
           : 'columns';
       var shown = await canvasBoard(saved);
       if (!identical(shown, saved)) {
-        await writeBoard(storage, shown);
+        // What a sync wrote since the read goes first.
+        final read = encodeBoard(saved);
+        final drawn = shown;
+        shown = (await changeBoard(
+          storage,
+          saved.id,
+          (now) => now == null || encodeBoard(now) == read ? drawn : now,
+        ))!;
         widget.vault.restoreWriteMarkers(
           boardPath(saved.id),
           stale: false,
@@ -314,15 +329,17 @@ class _UnifiedBoardState extends State<UnifiedBoard> {
             title: widget.entity.title,
             scopeEntity: widget.entity.id,
           );
-      final next = Board.fromJson({
-        ...current.toJson(),
-        'schema': 2,
-        'layout': value,
-      });
+      Board shownAs(Board board) =>
+          Board.fromJson({...board.toJson(), 'schema': 2, 'layout': value});
+      var next = shownAs(current);
       // W66.C3b: switching the view of a board with no file is not an edit;
       // the first real change writes the file with this layout.
       if (saved != null) {
-        await writeBoard(storage, next);
+        next = (await changeBoard(
+          storage,
+          next.id,
+          (now) => shownAs(now ?? current),
+        ))!;
         widget.vault.restoreWriteMarkers(
           boardPath(next.id),
           stale: false,

@@ -225,7 +225,9 @@ extension _EditorPopup on _AnthorumRichEditorState {
       composing: TextRange.empty,
     );
     final handler = widget.onCommandSelected;
-    if (handler != null) await handler(action);
+    if (handler != null) {
+      await guarded(context, 'do that', () => handler(action));
+    }
     if (mounted) focusNode.requestFocus();
   }
 
@@ -305,7 +307,10 @@ extension _EditorPopup on _AnthorumRichEditorState {
       return;
     }
     if (blockId == null) {
-      await c.createTaskLine();
+      await guarded(context, 'make the task', () async {
+        await c.createTaskLine();
+        return null;
+      });
     } else if (const ['todo', 'doing', 'done', 'cancel'].contains(command)) {
       await c.setTaskStatus(
         blockId,
