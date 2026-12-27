@@ -16,6 +16,7 @@ import 'scanner.dart' show locateTypstCalls, taskField;
 import 'short_commands.dart' show parseShortCommands;
 import 'settings_file.dart';
 import 'storage.dart';
+import 'write_turns.dart';
 
 /// A data-only content pack (`*.anthorumpack`, a zip): `manifest.json`, notes
 /// under `notes/`, files under `assets/`, and optionally `ontology.json`, the
@@ -707,18 +708,19 @@ Future<ModuleInstallResult> rescheduleModule(
   final changed = <String>{};
   for (final path in written) {
     final note = plan[path]!;
-    // Another note took its time: a sync or an open page can have changed this
-    // one since it was read.
-    if (!await storage.exists(path)) {
-      changed.add(path);
-      continue;
-    }
-    final now = await storage.readText(path);
-    if (now != note.source) changed.add(path);
-    await storage.writeText(
-      path,
-      now == note.source ? note.text : _shiftDues(now, note.days),
-    );
+    // The other notes took their time: a sync or an open page can have changed
+    // this one since it was read.
+    await inWriteTurn(storage, path, () async {
+      final now = await storage.exists(path)
+          ? await storage.readText(path)
+          : null;
+      if (now != note.source) changed.add(path);
+      if (now == null) return;
+      await storage.writeText(
+        path,
+        now == note.source ? note.text : _shiftDues(now, note.days),
+      );
+    });
   }
   for (final MapEntry(key: path, value: note) in plan.entries) {
     if (note.pristine && !changed.contains(path)) owned[path] = note.after;
