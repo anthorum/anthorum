@@ -594,6 +594,7 @@ const helpers = <String, String>{
   'command_docs.dart': 'the help text and the pages made from it',
   'file_types.dart': 'names of the own file types, new and old',
   'helper_name.dart': 'the helper name in notes, new and old',
+  'nfc.dart': 'one spelling for accents in file names',
   'note_files.dart': 'reads the notes of a vault on disk and backs pages up',
   'typst_run.dart': 'runs typst and stops it when a page never ends',
   'record_write.dart': 'writes of the agent tools and their log',
@@ -605,6 +606,7 @@ const helpers = <String, String>{
   'typst_engine.dart': 'Typst compiler interface',
   'values.dart': 'shared value parsing',
   'vault.dart': 'vault paths and setup',
+  'write_turns.dart': 'one writer at a time for each file',
 };
 
 // This table grows with every core graph function (docs/graph-format.md section 7).
