@@ -103,6 +103,15 @@ class WaitingSharesTest {
     }
 
     @Test
+    fun aTextIsNotAskedForAgain() {
+        val before = shares()
+        // Files of an older share are still copied: Android gives the text again.
+        before.copyStarted()
+        before.add(one, before.copyStarted(files = false))
+        assertEquals(one, restarted(before).next())
+    }
+
+    @Test
     fun aShareWhoseFileIsGoneIsReadAgain() {
         val before = shares()
         before.add(one)

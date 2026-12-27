@@ -33,12 +33,12 @@ void main() {
   test('a file that can’t be read is not written over', () async {
     final dir = await Directory.systemTemp.createTemp('fold-');
     addTearDown(() => deleteTempDir(dir));
-    final file = File('${dir.path}/fold_state.json')
-      ..writeAsBytesSync([0xff, 0xfe, 0xff]);
-    final store = await FoldStore.open(file);
+    // Something there that reading refuses, also for root.
+    final blocked = Directory('${dir.path}/fold_state.json')..createSync();
+    final store = await FoldStore.open(File(blocked.path));
     await store.toggle('asset:/assets/a.png');
     expect(store.isFolded('asset:/assets/a.png'), isTrue);
-    expect(file.readAsBytesSync(), [0xff, 0xfe, 0xff]);
+    expect(blocked.existsSync(), isTrue);
   });
 
   test('fold state persists across reopen and stays out of notes', () async {

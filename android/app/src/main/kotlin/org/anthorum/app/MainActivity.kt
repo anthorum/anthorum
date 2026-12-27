@@ -109,7 +109,7 @@ class MainActivity : FlutterActivity() {
         val intentMime = intent.type
         val referrerPackage = referrer?.takeIf { it.scheme == "android-app" }?.host
         intent.action = null
-        val copy = shares.copyStarted()
+        val copy = shares.copyStarted(files = streams.isNotEmpty())
         shareWorker.execute {
             val root = File(cacheDir, "shared")
             val cutoff = System.currentTimeMillis() - 24 * 60 * 60 * 1000L
@@ -174,7 +174,7 @@ class MainActivity : FlutterActivity() {
         }
     }
 
-    private fun enqueueText(text: String, title: String?, from: String?, copy: Any) {
+    private fun enqueueText(text: String, title: String?, from: String?, copy: Any?) {
         val payload = mutableMapOf("text" to text)
         title?.let { payload["title"] = it }
         from?.let { payload["referrer"] = it }

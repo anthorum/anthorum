@@ -38,13 +38,15 @@ class WaitingShares(private val file: () -> File) {
         return inHand
     }
 
-    fun copyStarted(): Any {
+    /** A new share came. Null without [files]: its text is here already. */
+    fun copyStarted(files: Boolean = true): Any? {
         copied.clear()
-        return Any().also { copying = it }
+        copying = if (files) Any() else null
+        return copying
     }
 
-    fun copyEnded(copy: Any) {
-        if (copy !== copying) return
+    fun copyEnded(copy: Any?) {
+        if (copy == null || copy !== copying) return
         copying = null
         copied.clear()
     }
