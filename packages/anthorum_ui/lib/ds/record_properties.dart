@@ -10,6 +10,7 @@ class RecordProperties extends StatelessWidget {
     required this.columns,
     required this.values,
     required this.onChanged,
+    this.onTyping,
     this.lockedReason,
     this.readOnly = false,
     this.onOpenUrl,
@@ -26,6 +27,9 @@ class RecordProperties extends StatelessWidget {
   final List<TableColumn> columns;
   final List<String> values;
   final void Function(int column, String text) onChanged;
+
+  /// The text so far of a field that is still open, null once it is left.
+  final void Function(int column, String? text)? onTyping;
   final String? lockedReason;
   final bool readOnly;
   final void Function(String url)? onOpenUrl;
@@ -75,6 +79,9 @@ class RecordProperties extends StatelessWidget {
             onCopy: _rich(index) == null ? onCopy : (_) => _rich(index)!(),
             value: index < values.length ? values[index] : '',
             onChanged: (text) => onChanged(index, text),
+            onTyping: onTyping == null
+                ? null
+                : (text) => onTyping!(index, text),
             readOnly:
                 readOnly ||
                 columns[index].readOnly ||

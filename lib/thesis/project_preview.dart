@@ -3,11 +3,13 @@ import 'dart:typed_data';
 
 import 'package:anthorum_core/anthorum_core.dart'
     show TypstProject, VaultStorage, withMermaidDrawings;
+import 'package:anthorum_core/values.dart'
+    show typstString, unescapeTypstString;
 
 import 'project_build.dart';
 
 final _include = RegExp(
-  r'^[ \t]*#include\s+"([^"]+)"[ \t]*\r?\n?',
+  r'^[ \t]*#include\s+"((?:\\.|[^"\\])+)"[ \t]*\r?\n?',
   multiLine: true,
 );
 
@@ -20,17 +22,18 @@ final _include = RegExp(
 String projectPreviewSource(String mainSource, String rel) {
   final included = _include
       .allMatches(mainSource)
-      .any((match) => match.group(1) == rel);
+      .any((match) => unescapeTypstString(match.group(1)!) == rel);
   if (!included && !rel.split('/').contains('chapters')) return mainSource;
   var source = mainSource.replaceAllMapped(
     _include,
-    (match) => match.group(1) == rel ? match.group(0)! : '',
+    (match) =>
+        unescapeTypstString(match.group(1)!) == rel ? match.group(0)! : '',
   );
   if (!included) {
     final at = source.indexOf(
       RegExp(r'^[ \t]*#bibliography\(', multiLine: true),
     );
-    final line = '#include "$rel"\n\n';
+    final line = '#include ${typstString(rel)}\n\n';
     source = at < 0 ? '$source\n$line' : source.replaceRange(at, at, line);
   }
   return source;

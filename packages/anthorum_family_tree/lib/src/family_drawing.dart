@@ -170,7 +170,6 @@ class FamilyDrawing extends BoardDrawing {
     );
     if (!context.mounted) return;
     if (opened case final path?) {
-      Navigator.of(context).pop();
       openPath!(path);
       return;
     }

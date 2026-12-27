@@ -500,7 +500,13 @@ String _tableFix(List<String> raw, List<String> masked, int start, int end) {
       'markdown-inline',
     );
   }
-  for (final match in _markdownBold.allMatches(masked)) {
+  // Hidden code, math, escapes and calls are text here, only not stars: bold
+  // may start or end with them.
+  final solid = [
+    for (var k = 0; k < masked.length; k++)
+      masked[k] == ' ' && raw[k].trim().isNotEmpty ? '\u0001' : masked[k],
+  ].join();
+  for (final match in _markdownBold.allMatches(solid)) {
     // A star that Typst reads as part of an address, or that would end the
     // bold text around it, is not Markdown to repair.
     if (inUrl(match.start) ||

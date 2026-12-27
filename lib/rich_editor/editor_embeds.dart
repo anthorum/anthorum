@@ -469,6 +469,13 @@ class _TypstTableView extends StatelessWidget {
     final scheme = theme.colorScheme;
     final style = theme.textTheme.bodyMedium;
     final border = BorderSide(color: scheme.outlineVariant);
+    // The buttons stand over the last header cell, which leaves them room.
+    final under = locked == null
+        ? 0.0
+        : theme.materialTapTargetSize == MaterialTapTargetSize.padded
+        ? 40.0
+        : 32.0;
+    final buttons = under * (locked == false && onTap != null ? 2 : 1);
     return Semantics(
       button: onTap != null,
       label: 'Table, ${rows.length} rows',
@@ -480,65 +487,83 @@ class _TypstTableView extends StatelessWidget {
               onTap: locked == false ? null : onTap,
               borderRadius: BorderRadius.circular(kRadiusSmall),
               child: LayoutBuilder(
-                builder: (context, constraints) => Table(
-                  columnWidths: _columnWidths(
+                builder: (context, constraints) {
+                  final (widths, beside) = inlineTableWidths(
                     context,
+                    [
+                      for (final row in rows)
+                        [for (final c in row) (text: c.text, bold: c.bold)],
+                    ],
                     constraints.maxWidth,
                     border,
-                  ),
-                  border: TableBorder(
-                    top: border,
-                    bottom: border,
-                    left: border,
-                    right: border,
-                  ),
-                  children: [
-                    for (final (r, row) in rows.indexed)
-                      TableRow(
-                        children: [
-                          for (final (c, cell) in row.indexed)
-                            TableCell(
-                              // Cells draw the inside edges, so every edge of a
-                              // row spans the row's full height.
-                              verticalAlignment:
-                                  TableCellVerticalAlignment.intrinsicHeight,
-                              child: DecoratedBox(
-                                decoration: BoxDecoration(
-                                  border: Border(
-                                    right: cell.right && c < row.length - 1
-                                        ? border
-                                        : BorderSide.none,
-                                    bottom: cell.bottom && r < rows.length - 1
-                                        ? border
-                                        : BorderSide.none,
-                                  ),
-                                ),
-                                child: InkWell(
-                                  key: Key('table-cell-$r-$c'),
-                                  onTap: locked == false && onCellTap != null
-                                      ? () => onCellTap!(r, c)
-                                      : null,
-                                  child: Padding(
-                                    padding: const EdgeInsets.symmetric(
-                                      horizontal: kSpace8,
-                                      vertical: kSpace4,
+                    buttons,
+                  );
+                  return Table(
+                    columnWidths: widths,
+                    border: TableBorder(
+                      top: border,
+                      bottom: border,
+                      left: border,
+                      right: border,
+                    ),
+                    children: [
+                      for (final (r, row) in rows.indexed)
+                        TableRow(
+                          children: [
+                            for (final (c, cell) in row.indexed)
+                              TableCell(
+                                // Cells draw the inside edges, so every edge of a
+                                // row spans the row's full height.
+                                verticalAlignment:
+                                    TableCellVerticalAlignment.intrinsicHeight,
+                                child: DecoratedBox(
+                                  decoration: BoxDecoration(
+                                    border: Border(
+                                      right: cell.right && c < row.length - 1
+                                          ? border
+                                          : BorderSide.none,
+                                      bottom: cell.bottom && r < rows.length - 1
+                                          ? border
+                                          : BorderSide.none,
                                     ),
-                                    child: Text(
-                                      cell.text,
-                                      style: cell.bold
-                                          ? style?.copyWith(
-                                              fontWeight: FontWeight.w600,
-                                            )
-                                          : style,
+                                  ),
+                                  child: InkWell(
+                                    key: Key('table-cell-$r-$c'),
+                                    onTap: locked == false && onCellTap != null
+                                        ? () => onCellTap!(r, c)
+                                        : null,
+                                    child: Padding(
+                                      // Beside the buttons, or under them when
+                                      // the columns are too narrow for that.
+                                      padding: EdgeInsets.fromLTRB(
+                                        kSpace8,
+                                        kSpace4 +
+                                            (r == 0 && !beside ? under : 0),
+                                        kSpace8 +
+                                            (r == 0 &&
+                                                    c == row.length - 1 &&
+                                                    beside
+                                                ? buttons
+                                                : 0),
+                                        kSpace4,
+                                      ),
+                                      child: Text(
+                                        cell.text,
+                                        style: cell.bold
+                                            ? style?.copyWith(
+                                                fontWeight: FontWeight.w600,
+                                              )
+                                            : style,
+                                      ),
                                     ),
                                   ),
                                 ),
                               ),
-                            ),
-                        ],
-                      ),
-                  ],
-                ),
+                          ],
+                        ),
+                    ],
+                  );
+                },
               ),
             ),
             if (locked != null)
@@ -574,81 +599,6 @@ class _TypstTableView extends StatelessWidget {
         ),
       ),
     );
-  }
-
-  /// Weighted by the longest cell, but a column is never narrower than its
-  /// longest word, so a short word is not broken mid-word. When the longest
-  /// words of all columns cannot fit [available], the plain weights stay.
-  /// shortcut: the longest word is picked by character count and measured
-  /// once per column; a narrower glyph run that is longer in characters can win.
-  Map<int, TableColumnWidth> _columnWidths(
-    BuildContext context,
-    double available,
-    BorderSide border,
-  ) {
-    final style = Theme.of(context).textTheme.bodyMedium;
-    final scaler = MediaQuery.textScalerOf(context);
-    final direction = Directionality.of(context);
-    final weights = <double>[];
-    final minimums = <double>[];
-    for (final column in rows.first.asMap().keys) {
-      var longest = 4;
-      var word = '';
-      var wordBold = false;
-      for (final row in rows) {
-        final _InlineCell(:text, :bold) = row[column];
-        longest = math.max(longest, text.length);
-        for (final part in text.split(RegExp(r'\s+'))) {
-          if (part.length > word.length) {
-            word = part;
-            wordBold = bold;
-          }
-        }
-      }
-      weights.add(longest.clamp(4, 30).toDouble());
-      final painter = TextPainter(
-        text: TextSpan(
-          text: word,
-          style: wordBold
-              ? style?.copyWith(fontWeight: FontWeight.w600)
-              : style,
-        ),
-        textDirection: direction,
-        textScaler: scaler,
-      )..layout();
-      minimums.add(painter.width.ceilToDouble() + 2 * kSpace8 + border.width);
-      painter.dispose();
-    }
-    final flex = {
-      for (final (i, weight) in weights.indexed) i: FlexColumnWidth(weight),
-    };
-    if (!available.isFinite ||
-        minimums.fold(0.0, (a, b) => a + b) > available) {
-      return flex;
-    }
-    // Give a column its minimum when its weighted share is smaller, then share
-    // what is left among the others by weight; repeat until stable.
-    final pinned = <int>{};
-    var changed = true;
-    while (changed) {
-      changed = false;
-      final left = available - pinned.fold(0.0, (sum, i) => sum + minimums[i]);
-      final total = [
-        for (final (i, w) in weights.indexed)
-          if (!pinned.contains(i)) w,
-      ].fold(0.0, (a, b) => a + b);
-      for (final (i, w) in weights.indexed) {
-        if (!pinned.contains(i) && left * w / total < minimums[i]) {
-          pinned.add(i);
-          changed = true;
-        }
-      }
-    }
-    if (pinned.isEmpty) return flex;
-    return {
-      for (final i in flex.keys)
-        i: pinned.contains(i) ? FixedColumnWidth(minimums[i]) : flex[i]!,
-    };
   }
 }
 

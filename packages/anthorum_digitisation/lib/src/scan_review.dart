@@ -210,8 +210,8 @@ class _ScanReviewScreenState extends State<ScanReviewScreen> {
 
   Map<String, String> get _texts => {
     for (final MapEntry(:key, :value) in _controllers.entries) key: value.text,
-    'lines': _lines.text,
-    'notes': _notes.text,
+    if (!_controllers.containsKey('lines')) 'lines': _lines.text,
+    if (!_ownNotes) 'notes': _notes.text,
   };
 
   /// Keeps what was typed and is not marked reviewed: it is back when this
@@ -241,6 +241,10 @@ class _ScanReviewScreenState extends State<ScanReviewScreen> {
   /// each, a list field one item per line.
   List<ScanFormField> get _own =>
       widget.collection.readsOwnForm ? widget.collection.fields : const [];
+
+  /// The form has a field called `notes`: it takes the place of the Notes box,
+  /// which is kept under the same name.
+  bool get _ownNotes => _own.any((field) => field.key == 'notes');
   bool get _locked => record.status == ScanStatus.sent;
 
   @override
@@ -328,11 +332,12 @@ class _ScanReviewScreenState extends State<ScanReviewScreen> {
     _notes.text = notes is String ? notes : '';
     final stored = _texts;
     for (final MapEntry(:key, :value) in draft.entries) {
-      (key == 'lines'
-                  ? _lines
-                  : key == 'notes'
-                  ? _notes
-                  : _controllers[key])
+      (_controllers[key] ??
+                  switch (key) {
+                    'lines' => _lines,
+                    'notes' => _notes,
+                    _ => null,
+                  })
               ?.text =
           value;
     }
@@ -412,7 +417,8 @@ class _ScanReviewScreenState extends State<ScanReviewScreen> {
           field.key: field.isList
               ? formItemsFromText(_controllers[field.key]!.text)
               : text(field.key),
-        'notes': _notes.text.trim().isEmpty ? null : _notes.text.trim(),
+        if (!_ownNotes)
+          'notes': _notes.text.trim().isEmpty ? null : _notes.text.trim(),
       };
     }
     return {
@@ -639,16 +645,17 @@ class _ScanReviewScreenState extends State<ScanReviewScreen> {
         'lines',
         lines: true,
       ),
-    TextField(
-      controller: _notes,
-      onChanged: _draftChanged,
-      readOnly: _locked,
-      minLines: _form || _own.isNotEmpty ? 1 : 6,
-      maxLines: null,
-      decoration: InputDecoration(
-        labelText: _form || _own.isNotEmpty ? 'Notes' : 'Text of the page',
+    if (!_ownNotes)
+      TextField(
+        controller: _notes,
+        onChanged: _draftChanged,
+        readOnly: _locked,
+        minLines: _form || _own.isNotEmpty ? 1 : 6,
+        maxLines: null,
+        decoration: InputDecoration(
+          labelText: _form || _own.isNotEmpty ? 'Notes' : 'Text of the page',
+        ),
       ),
-    ),
   ];
 
   @override

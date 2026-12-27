@@ -3,6 +3,7 @@ import 'dart:collection';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:anthorum_core/anthorum_core.dart';
+import 'package:anthorum/index_views.dart';
 import 'package:anthorum/widgets/entity_timeline.dart';
 
 void main() {
@@ -100,6 +101,41 @@ void main() {
     expect(changed.reads, 0);
     await tester.tap(find.text('Timeline'));
     await tester.pump();
+    expect(find.text('Second'), findsOneWidget);
+    expect(find.text('First'), findsNothing);
+  });
+
+  testWidgets('follows an index that the workspace changed in place', (
+    tester,
+  ) async {
+    const entity = NoteRef(
+      id: 'p',
+      path: 'p.typ',
+      title: 'Person',
+      kind: 'person',
+      outgoingLinks: [],
+    );
+    TaskRef task(String text) =>
+        TaskRef(id: 't', notePath: 'p.typ', text: text, assignees: const ['p']);
+    final index = VaultIndex(
+      notesByPath: {'p.typ': entity},
+      backlinksByTarget: {},
+      tasks: [task('First')],
+      // Of the first scan: the workspace does not renew this one.
+      tasksByEntityPath: {
+        'p.typ': [task('First')],
+      },
+    );
+    Widget build() => MaterialApp(
+      home: Scaffold(
+        body: EntityTimeline(entity: entity, index: index, onOpenPath: (_) {}),
+      ),
+    );
+    await tester.pumpWidget(build());
+    expect(find.text('First'), findsOneWidget);
+    index.tasks[0] = task('Second');
+    index.viewsChanged();
+    await tester.pumpWidget(build());
     expect(find.text('Second'), findsOneWidget);
     expect(find.text('First'), findsNothing);
   });

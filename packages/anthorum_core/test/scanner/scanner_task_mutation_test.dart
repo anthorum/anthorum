@@ -759,6 +759,20 @@ After.
       );
     }
   });
+
+  test('a property beside one with a name in another alphabet', () {
+    const source = '#tylog.task(id: "t", text: "x", properties: (статус: "x"))';
+    final out = setTaskColumn(source, 't', 'doing');
+    expect(out, contains('статус: "x", "column": "doing"'));
+  });
+
+  test('a sum of properties is refused, not cut', () {
+    const source =
+        '#tylog.task(id: "t", text: "x", '
+        'properties: ("column": "todo") + shared())';
+    expect(() => setTaskColumn(source, 't', 'doing'), throwsStateError);
+    expect(() => setTaskColumn(source, 't', null), throwsStateError);
+  });
 }
 
 List<TaskRef> _fallbackTasksFor(String source) {

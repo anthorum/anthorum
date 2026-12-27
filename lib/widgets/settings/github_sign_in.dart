@@ -7,10 +7,12 @@ import 'package:url_launcher/url_launcher.dart';
 
 import '../../github/github_auth.dart';
 import 'package:anthorum_ui/github_client.dart';
+import 'package:anthorum_ui/secure_storage.dart' show SecretNotKept;
 import 'package:anthorum_ui/ds/constants.dart';
 
 String _reason(Object error) => switch (error) {
   GitHubAuthError() => 'GitHub no longer accepts this sign-in. Sign in again.',
+  SecretNotKept() => '$error',
   IOException() || TimeoutException() =>
     'Could not reach GitHub. Check your internet connection.',
   _ => 'GitHub did not answer as expected. Try again later.',

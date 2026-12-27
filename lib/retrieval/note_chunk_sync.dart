@@ -79,6 +79,24 @@ Future<NoteChunkSyncResult> syncDocChunks(
   keep: docs.keys.toSet(),
 );
 
+/// The pages that have passages to search.
+Future<List<String>> searchedPages(AnthorumDatabase db) async => [
+  for (final source in await (db.select(
+    db.sources,
+  )..where((row) => row.kind.equals('note'))).get())
+    ?source.locator,
+];
+
+/// Drops the passages of PDFs, which search does not show. Older versions made
+/// them for each PDF that was opened.
+Future<int> removePdfChunks(AnthorumDatabase db) => db.customUpdate(
+  'DELETE FROM chunks WHERE source_version_id IN '
+  '(SELECT v.id FROM source_versions v JOIN sources s ON s.id = v.source_id '
+  "WHERE s.kind = 'pdf')",
+  updates: {db.chunks},
+  updateKind: UpdateKind.delete,
+);
+
 Future<Map<String, PageText>> Function(List<String>) _inMemory(
   Map<String, ({String title, String text})> pages,
 ) =>

@@ -177,12 +177,7 @@ class _GraphViewState extends State<GraphView>
   /// stay on screen ([_stale]) instead of a spinner.
   void _ensureLayout(NoteGraph graph, Size viewport) {
     if ((_positions != null && !_stale) || _laying) return;
-    final canvas = graphCanvasSize(
-      graph,
-      widget.currentPath,
-      viewport,
-      layout: _layout,
-    );
+    final canvas = graphCanvasSize(graph, viewport, layout: _layout);
     final instant = instantPositions(_layout, graph, canvas);
     if (instant != null) {
       _stale = false;

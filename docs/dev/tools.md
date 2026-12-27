@@ -28,7 +28,7 @@ The app does the repairs by itself (Settings > Maintenance > Repairs, and `antho
 | What | Start | Notes |
 |---|---|---|
 | Lab catalogue and loans (`lab_sync.sh`) | `tool/lab_sync.sh`, then `tool/lab_sync.sh --apply --staff-id <n>` | The first form only prints. Needs the OpenLabTwin repository (`OLT_REPO`) with its `.env`, and the installed `anthorum` command. `ANTHORUM_VAULT` names the vault |
-| Jobs that macOS starts | `tool/launchd/install.sh [cluster enrich indexer lab roadmap-sync]`, then the `launchctl bootstrap` line it names | Writes the job files, does not start them. The transcription job has no template: see the audio guide |
+| Jobs that macOS starts | `tool/launchd/install.sh [cluster enrich indexer lab roadmap-sync transcribe]`, then the `launchctl bootstrap` line it names | Writes the job files, does not start them. `tool/install_worker.sh` starts enrich and transcribe |
 | Mac copy of the workers | `tool/install_worker.sh` | Run it again after every change to a worker: the jobs run the installed copy |
 
 ## Before a push

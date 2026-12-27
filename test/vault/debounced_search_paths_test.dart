@@ -28,14 +28,21 @@ void main() {
     expect(search.paths, {'notes/new.typ'});
     expect(changes, 1);
 
-    // A failed search keeps what is there; an empty field clears it.
+    // The hits of another query are wrong for this one.
     search.update('broken');
     await tester.pump(const Duration(milliseconds: 250));
     answers['broken']!.completeError(StateError('stopped'));
     await tester.pump();
-    expect(search.paths, {'notes/new.typ'});
-    search.update('');
     expect(search.paths, isEmpty);
     expect(changes, 2);
+
+    // An empty field clears them too.
+    search.update('note');
+    await tester.pump(const Duration(milliseconds: 250));
+    answers['note']!.complete({'notes/old.typ'});
+    await tester.pump();
+    search.update('');
+    expect(search.paths, isEmpty);
+    expect(changes, 4);
   });
 }

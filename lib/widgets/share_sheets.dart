@@ -23,10 +23,14 @@ import 'package:anthorum_ui/ds/snack.dart';
 
 /// Says why [doing] failed. A [StateError] of the sharing code carries a
 /// reason written for the reader ("A newer version is already installed").
-void showShareError(BuildContext context, String doing, Object error) =>
-    error is StateError
+void showShareError(
+  BuildContext context,
+  String doing,
+  Object error, {
+  VoidCallback? retry,
+}) => error is StateError
     ? showSnack(context, error.message)
-    : showError(ScaffoldMessenger.of(context), doing, error);
+    : showError(ScaffoldMessenger.of(context), doing, error, retry: retry);
 
 /// What came of sending [total] files to [name]'s device.
 String screenshotsSentText(int sent, int total, String name) => sent == 0

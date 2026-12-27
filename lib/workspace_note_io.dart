@@ -94,7 +94,7 @@ extension _WorkspaceNoteIo on WorkspaceController {
       // discarded — no status, no notify, autosave timer already cancelled, so
       // the edit was gone with the UI still claiming a save was pending.
       status = failedLine(
-        path == note ? 'Save failed' : 'Save failed for ${pageStem(path)}',
+        path == note ? kSaveFailed : '$kSaveFailed for ${pageStem(path)}',
         error,
       );
       _setDirty(true);
@@ -208,7 +208,7 @@ extension _WorkspaceNoteIo on WorkspaceController {
       }
     } catch (error) {
       if (_owns(opened, generation)) {
-        status = failedLine('Save failed for ${pageStem(path)}', error);
+        status = failedLine('$kSaveFailed for ${pageStem(path)}', error);
         notifyListeners();
       }
       rethrow;

@@ -1,12 +1,13 @@
 import 'dart:async';
-import 'dart:io';
 
 import 'package:anthorum_core/enrich.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'package:anthorum_ui/diagnostics/app_log.dart';
 import 'package:anthorum_ui/ds/app_sheet.dart';
 import 'package:anthorum_ui/ds/snack.dart';
 import '../enrich_support.dart';
+import '../incoming_writes.dart' show afterPageWrite;
 import 'package:anthorum_core/models.dart';
 import '../vault.dart';
 import '../widgets/enrich_review.dart';
@@ -163,6 +164,7 @@ class ProposalsFlow extends HomeFlow<ProposalsHost> {
         .toList();
     // One snack for the whole run; closing and reopening per note trips
     // the Scaffold's snack bar queue assertion.
+    var notLinked = 0;
     final linking = ValueNotifier<int>(0);
     final progress = paths.isEmpty || !context.mounted
         ? null
@@ -186,8 +188,11 @@ class ProposalsFlow extends HomeFlow<ProposalsHost> {
                 await home.acceptEnrich(path, mention, created, refresh: false);
               }
             }
-          } on FileSystemException {
-            // A note deleted since the proposal was built: skip it, link the rest.
+          } catch (error, stack) {
+            // The page is made: link the rest. A note deleted since the
+            // proposal was built is no fault.
+            if (await v.storage.exists(path)) notLinked++;
+            unawaited(AppLog.instance?.record('link $path', error, stack));
           }
         }
       });
@@ -199,8 +204,17 @@ class ProposalsFlow extends HomeFlow<ProposalsHost> {
       progress?.close();
       linking.dispose();
     }
-    await _recordProposal(v, entity, accepted: true, type: type);
+    if (notLinked > 0 && context.mounted) {
+      showSnack(
+        context,
+        'Could not link ${entity.name} in $notLinked '
+        '${notLinked == 1 ? 'page' : 'pages'}',
+      );
+    }
     _proposalCache = null;
+    await afterPageWrite(
+      _recordProposal(v, entity, accepted: true, type: type),
+    );
     return true;
   }
 
@@ -209,29 +223,52 @@ class ProposalsFlow extends HomeFlow<ProposalsHost> {
     _proposalCache = null;
   }
 
+  /// What an answer threw comes once the sheet is closed: to the caller that
+  /// brings [createProposal], else on the screen.
   Future<void> showProposalSheet(
     Vault v,
     ProposalData proposalData,
     ProposedEntity entity,
     BuildContext context, [
     Future<bool> Function(ProposedEntity, String)? createProposal,
-  ]) => showAppSheet<void>(
-    context,
-    isScrollControlled: true,
-    builder: (sheetContext) => ProposedEntitySheet(
-      entity: entity,
-      mentions: proposalData.lines[entity.key] ?? const [],
-      onCreate: (type) async {
-        if (await (createProposal?.call(entity, type) ??
-                createProposedPage(v, proposalData, entity, type)) &&
-            sheetContext.mounted) {
-          Navigator.pop(sheetContext);
+  ]) async {
+    (Object, StackTrace)? fault;
+    await showAppSheet<void>(
+      context,
+      isScrollControlled: true,
+      builder: (sheetContext) {
+        Future<void> answer(Future<bool> Function() action) async {
+          var close = true;
+          try {
+            close = await action();
+          } catch (error, stack) {
+            fault = (error, stack);
+          }
+          if (close && sheetContext.mounted) Navigator.pop(sheetContext);
         }
+
+        return ProposedEntitySheet(
+          entity: entity,
+          mentions: proposalData.lines[entity.key] ?? const [],
+          onCreate: (type) => unawaited(
+            answer(
+              () =>
+                  createProposal?.call(entity, type) ??
+                  createProposedPage(v, proposalData, entity, type),
+            ),
+          ),
+          onReject: () => unawaited(
+            answer(() async {
+              await rejectProposedPage(v, entity);
+              return true;
+            }),
+          ),
+        );
       },
-      onReject: () async {
-        await rejectProposedPage(v, entity);
-        if (sheetContext.mounted) Navigator.pop(sheetContext);
-      },
-    ),
-  );
+    );
+    if (fault case (final error, final stack)?) {
+      if (createProposal != null) Error.throwWithStackTrace(error, stack);
+      failed('add ${entity.name}', error, stack);
+    }
+  }
 }

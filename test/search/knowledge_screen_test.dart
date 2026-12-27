@@ -732,7 +732,7 @@ void main() {
             citedSearch: (_) async => const [citation],
             problems: const [],
             onOpenNote: (_) {},
-            onOpenCitation: (value) async => opened = value,
+            onOpenSearchCitation: (value, _) async => opened = value,
           ),
         ),
       ),
@@ -857,7 +857,7 @@ void main() {
               citedSearch: (_) async => const [citation],
               problems: const [],
               onOpenNote: (path) => openedPath = path,
-              onOpenCitation: (value) async {
+              onOpenSearchCitation: (value, _) async {
                 openedPath = resolveCitationPath(
                   sourceId: value.sourceId,
                   sourceLocator: value.sourceLocator,

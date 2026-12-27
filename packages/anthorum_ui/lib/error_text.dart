@@ -5,6 +5,7 @@ import 'package:anthorum_core/anthorum_core.dart'
     show DamagedBackup, NewerVaultFormat, UnreadableSettings;
 
 import 'diagnostics/app_log.dart';
+import 'keychain_fallback.dart' show SecretNotKept;
 
 /// The vault the recording was made in is not the one that is open.
 class OtherVaultOpen implements Exception {
@@ -21,6 +22,12 @@ String errorText(Object error, {required String doing}) {
   final cause = errorCause(error);
   return cause == null ? 'Could not $doing.' : 'Could not $doing. $cause';
 }
+
+/// How the status line starts when a vault did not open or a page was not
+/// saved. The home screen shows its banner by these words: write and look for
+/// them with these only.
+const kOpenFailed = 'Open failed';
+const kSaveFailed = 'Save failed';
 
 /// A status line that says what stopped and why: "Save failed: The disk is
 /// full. Free some space, then try again." The raw error goes to the app log.
@@ -51,7 +58,10 @@ String? errorCause(Object error) {
       'The recording is kept and belongs to the other vault. '
           'Open that vault, then try again.',
     // Their texts are written for the person.
-    UnreadableSettings() || NewerVaultFormat() || DamagedBackup() => '$error',
+    UnreadableSettings() ||
+    NewerVaultFormat() ||
+    DamagedBackup() ||
+    SecretNotKept() => '$error',
     PathNotFoundException() => 'The file or folder is no longer there.',
     FileSystemException() when _notAllowed(error) =>
       'Anthorum is not allowed to use that file or folder.',

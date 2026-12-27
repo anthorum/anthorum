@@ -114,4 +114,37 @@ void main() {
       }, reason: source);
     }
   });
+
+  test('links inside code blocks and after calls stay as they are', () {
+    const source =
+        '#{\n  let a = 1 // https://a.example\n  [see]\n  fetch("https://b.example")\n}\n'
+        '#("https://c.example", 1)\n'
+        '#if x { "https://d.example" }\n'
+        '#x.at("a").replace("https://e.example", "")\n'
+        '#for i in (1, 2) {\n  https://f.example\n}\n';
+    expect(bareLinks(source), isEmpty);
+    expect(
+      bareLinks('$source\nand https://g.example here').single.url,
+      'https://g.example',
+    );
+    expect(
+      bareLinks('#{ 1 } https://h.example').single.url,
+      'https://h.example',
+    );
+  });
+
+  test('brackets belong to an address in pairs', () {
+    for (final (text, url) in [
+      ('https://a.example/x_(band)', 'https://a.example/x_(band)'),
+      ('https://a.example/x_(band).', 'https://a.example/x_(band)'),
+      (r'https://a.example/x\_(band)', 'https://a.example/x_(band)'),
+      ('(see https://a.example/x)', 'https://a.example/x'),
+      ('(see https://a.example/x_(band))', 'https://a.example/x_(band)'),
+      ('#text[https://a.example/x]', null),
+      ('[https://a.example/x]', 'https://a.example/x'),
+      ('https://a.example/x_(b_(c)_d)/e', 'https://a.example/x_(b_(c)_d)/e'),
+    ]) {
+      expect(bareLinks(text).map((l) => l.url), [?url], reason: text);
+    }
+  });
 }

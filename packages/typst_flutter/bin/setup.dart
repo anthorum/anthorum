@@ -14,6 +14,9 @@ import 'package:path/path.dart' as p;
 /// How long the server may stay silent before the setup gives up.
 const _silence = Duration(seconds: 60);
 
+/// How long one file may take in all, on a line that never falls silent.
+const _whole = Duration(minutes: 20);
+
 /// Minimal GET over `dart:io`. ponytail: a setup script does not need a
 /// package for two requests; HttpClient already follows redirects.
 class _Response {
@@ -23,7 +26,7 @@ class _Response {
   String get body => utf8.decode(bodyBytes);
 }
 
-Future<_Response> _httpGet(String url) async {
+Future<_Response> _httpGet(String url, Duration whole) async {
   final client = HttpClient()..connectionTimeout = const Duration(seconds: 30);
   try {
     final request = await client.getUrl(Uri.parse(url)).timeout(_silence);
@@ -31,7 +34,13 @@ Future<_Response> _httpGet(String url) async {
     // A timeout between two chunks, not for the whole file: a slow line may
     // take minutes for a library.
     final bytes = BytesBuilder(copy: false);
-    await response.timeout(_silence).forEach(bytes.add);
+    await response
+        .timeout(_silence)
+        .forEach(bytes.add)
+        .timeout(
+          whole,
+          onTimeout: () => throw TimeoutException('$url is too slow', whole),
+        );
     return _Response(response.statusCode, bytes.takeBytes());
   } finally {
     client.close(force: true);
@@ -186,13 +195,16 @@ class TypstSetup {
         'https://github.com/$_repoOwner/$_repoName/releases/download',
     String? packageRoot,
     String? platform,
+    Duration whole = _whole,
   }) : _baseUrl = baseUrl,
+       _limit = whole,
        _givenRoot = packageRoot,
        _platform = platform ?? Platform.operatingSystem;
   final SetupOptions _opts;
   final String _baseUrl;
   final String? _givenRoot;
   final String _platform;
+  final Duration _limit;
 
   late final String _packageRoot;
   late final String _version;
@@ -294,7 +306,7 @@ class TypstSetup {
     if (!destDir.existsSync()) destDir.createSync(recursive: true);
 
     // Download to memory
-    final response = await _httpGet(url);
+    final response = await _httpGet(url, _limit);
 
     if (response.statusCode == 404) {
       throw Exception(
@@ -324,20 +336,42 @@ class TypstSetup {
       }
     }
 
-    // Write/extract file
-    if (artifact.filename.endsWith('.zip')) {
-      final archive = ZipDecoder().decodeBytes(bytes);
-      await extractArchiveToDisk(archive, destPath);
-    } else {
-      File(destPath).writeAsBytesSync(bytes);
+    // Beside its place first, then renamed: a write that fails (a full disk)
+    // leaves no half library for a build to pick up.
+    final part = p.join(destDir.path, '.${artifact.filename}.part');
+    _remove(part);
+    try {
+      if (artifact.filename.endsWith('.zip')) {
+        await extractArchiveToDisk(ZipDecoder().decodeBytes(bytes), part);
+        Directory(destPath).createSync(recursive: true);
+        for (final entry in Directory(part).listSync()) {
+          final place = p.join(destPath, p.basename(entry.path));
+          _remove(place);
+          entry.renameSync(place);
+        }
+      } else {
+        File(part)
+          ..writeAsBytesSync(bytes, flush: true)
+          ..renameSync(destPath);
+      }
+    } finally {
+      _remove(part);
     }
 
     final kb = (bytes.length / 1024).toStringAsFixed(1);
     print('  ✓ ${artifact.destination} ($kb KB)');
   }
 
+  static void _remove(String path) {
+    if (FileSystemEntity.typeSync(path, followLinks: false) !=
+        FileSystemEntityType.notFound) {
+      // Also a file, with [recursive].
+      Directory(path).deleteSync(recursive: true);
+    }
+  }
+
   Future<Map<String, String>> _fetchChecksums() async {
-    final response = await _httpGet('$_baseUrl/v$_version/SHA256SUMS');
+    final response = await _httpGet('$_baseUrl/v$_version/SHA256SUMS', _limit);
 
     if (response.statusCode != 200) {
       throw Exception('SHA256SUMS: HTTP ${response.statusCode}');

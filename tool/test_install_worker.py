@@ -1,4 +1,5 @@
 import ast
+import plistlib
 import re
 from pathlib import Path
 
@@ -15,3 +16,10 @@ def test_every_local_import_is_installed():
                 top = name.split(".")[0]
                 if (TOOL / f"{top}.py").exists():
                     assert top in modules, f"{module} imports {top}, which install_worker.sh does not install"
+
+
+def test_every_job_has_a_template_that_can_be_read():
+    for job in re.search(r"^for job in ([^;]+);", (TOOL / "install_worker.sh").read_text(), re.M).group(1).split():
+        plist = plistlib.loads((TOOL / f"launchd/org.anthorum.{job}.plist.template").read_bytes())
+        assert plist["Label"] == f"org.anthorum.{job}"
+        assert f"@REPO@/tool/{job}_worker.py" in plist["ProgramArguments"]

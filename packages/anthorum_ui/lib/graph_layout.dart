@@ -81,8 +81,6 @@ Color colorForSlot(int slot, int total, ColorScheme scheme) {
   ).toColor();
 }
 
-/// Positions for a graph via a force-directed layout, keyed by node path.
-/// `focalPath` is accepted for API stability but the layout self-centres.
 /// True when the graph is a Timeline projection (contains day nodes), which
 /// uses a chronological layout instead of the force-directed one.
 bool isTimelineGraph(NoteGraph graph) =>
@@ -449,15 +447,6 @@ GraphLayoutPlan planGraphLayout(
   );
 }
 
-Map<String, Offset> forceLayoutPositions(
-  NoteGraph graph,
-  Size canvas, {
-  CommunityMap? communities,
-}) {
-  final plan = planGraphLayout(graph, canvas, communities: communities);
-  return plan.positions(runForceLayout(plan.request));
-}
-
 /// Shifts positions so the top-left of the layout sits at a fixed pad — keeps
 /// everything positive and lets [boundsCanvas] size the canvas to the content.
 Map<String, Offset> normalizePositions(Map<String, Offset> pos) {
@@ -487,12 +476,7 @@ Size boundsCanvas(Map<String, Offset> pos) {
 
 /// A square canvas that grows with node count so a force layout has room to
 /// spread (no ring radii any more).
-Size graphCanvasSize(
-  NoteGraph graph,
-  String? focalPath,
-  Size viewport, {
-  GraphLayout? layout,
-}) {
+Size graphCanvasSize(NoteGraph graph, Size viewport, {GraphLayout? layout}) {
   final n = graph.nodes.length;
   if (n == 0) return viewport;
   if (layout == GraphLayout.tree) {

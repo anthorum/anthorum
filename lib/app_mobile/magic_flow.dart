@@ -1,5 +1,4 @@
 import 'dart:async';
-import 'dart:io';
 
 import 'package:anthorum_core/anthorum_core.dart'
     show partOfTargets, partOfValue, partOfWritesLinks;
@@ -11,6 +10,7 @@ import 'package:material_ui/material_ui.dart';
 import '../controlled_editor.dart';
 import '../database/anthorum_database.dart';
 import 'package:anthorum_ui/date_format.dart';
+import 'package:anthorum_ui/diagnostics/app_log.dart';
 import 'package:anthorum_ui/ds/app_sheet.dart';
 import 'package:anthorum_ui/ds/constants.dart';
 import 'package:anthorum_ui/ds/note_picker_sheet.dart';
@@ -31,10 +31,8 @@ import '../table/to_table_sheet.dart';
 import '../table/typed_property.dart';
 import '../thesis/draft_notes.dart';
 import '../vault_registry.dart';
-import 'package:anthorum_ui/vault_storage.dart';
 import '../widgets/kind_icon_picker.dart';
 import '../widgets/link_part_sheet.dart';
-import '../widgets/vaults_sheet.dart';
 import 'home_flow.dart';
 import 'note_text.dart';
 
@@ -212,23 +210,6 @@ class MagicFlow extends HomeFlow<MagicHost> {
     return chosen == NotePickerSheet.createSentinel
         ? createEntity(initialName: initialName)
         : null;
-  }
-
-  /// The move-to-app-storage backup, or null once the user deleted it (the
-  /// sync screen kept showing a folder that no longer existed).
-  Future<String?> existingBackup(String? location) async {
-    if (location == null) return null;
-    try {
-      final exists = location.startsWith('content://')
-          ? (await AndroidTreeVaultStorage(
-              uri: location,
-              name: '',
-            ).list()).isNotEmpty
-          : await Directory(location).exists();
-      return exists ? friendlyVaultPath(location) : null;
-    } catch (_) {
-      return null;
-    }
   }
 
   Future<NoteRef?> createEntity({
@@ -684,10 +665,19 @@ class MagicFlow extends HomeFlow<MagicHost> {
       case MagicAction.noteLink:
         final target = await chooseNote(create: true);
         if (target == null) return;
-        final parts = pageParts(
-          await vault?.storage.readText(target.path).catchError((_) => '') ??
-              '',
-        );
+        var text = '';
+        try {
+          text = await vault?.storage.readText(target.path) ?? '';
+        } catch (error, stack) {
+          unawaited(AppLog.instance?.record('read page parts', error, stack));
+          if (!context.mounted) return;
+          showSnack(
+            context,
+            'The headings of ${target.title} could not be read. '
+            'The link goes to the whole page.',
+          );
+        }
+        final parts = pageParts(text);
         final choice = parts.isEmpty || !context.mounted
             ? (null,)
             : await showAppSheet<(PagePart?,)>(

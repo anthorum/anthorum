@@ -8,6 +8,9 @@ class FakePages {
   final read = <String>[];
   bool open = true;
 
+  /// Whether the folder can be read when no page is in it.
+  bool reachable = false;
+
   VaultPages? call() => !open
       ? null
       : (
@@ -23,6 +26,7 @@ class FakePages {
                 ),
             };
           },
+          gone: (paths) async => reachable && !paths.any(sources.containsKey),
         );
 }
 
