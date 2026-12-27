@@ -192,6 +192,7 @@
       "files": [
         "lib/rich_editor/plain_page.dart",
         "lib/widgets/plain_page_selection.dart",
+        "lib/widgets/show_page_text.dart",
         "lib/widgets/virtual_plain_editor.dart"
       ]
     },
