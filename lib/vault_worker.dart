@@ -381,11 +381,14 @@ class _VaultWorker {
       return _lastLeftovers;
     }
     try {
+      var unread = false;
       _lastLeftovers = await leftoverProblems(
         _vault.storage,
         scanned: _currentIndex,
+        onUnread: (_) => unread = true,
       );
-      _leftoversAge = Stopwatch()..start();
+      // A file that could not be read is looked at again after the next scan.
+      _leftoversAge = unread ? null : (Stopwatch()..start());
     } on Exception {
       // Asked again after the next scan.
     }

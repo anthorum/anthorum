@@ -12,6 +12,7 @@ import 'package:anthorum_ui/error_text.dart';
 import 'package:anthorum_ui/ds/app_sheet.dart';
 import 'package:anthorum_ui/ds/constants.dart';
 import 'package:anthorum_ui/ds/remove_asks.dart';
+import 'package:anthorum_ui/ds/snack.dart';
 
 export '../audio_path.dart';
 
@@ -229,7 +230,16 @@ class _RecorderSheetState extends State<_RecorderSheet> {
     );
     // Back may have put its question on top at this very moment.
     Navigator.popUntil(context, (route) => route == ModalRoute.of(context));
+    // The message outlives this sheet.
+    final page = Navigator.of(context).context;
     Navigator.pop(context, take);
+    if (_recorder.cutShort && page.mounted) {
+      showSnack(
+        page,
+        'The microphone did not answer. The end of the recording may be '
+        'missing.',
+      );
+    }
   }
 
   /// Back during a recording asks first; the recording goes on meanwhile.

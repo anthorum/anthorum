@@ -178,7 +178,10 @@ class _DevicesPageState extends State<DevicesPage> {
 
   Future<void> _pair() async {
     final code = PairingCode.parse(_code.text);
-    if (code.node.isEmpty) return;
+    if (code.node.isEmpty) {
+      showSnack(context, 'This is not a pairing code');
+      return;
+    }
     final theirs = code.vaultName;
     if (theirs != null) {
       final ok = await showAppSheet<bool>(

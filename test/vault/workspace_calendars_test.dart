@@ -29,6 +29,13 @@ class _TypingVault extends MemoryVault {
 
 class _LockedCalendars extends MemoryVault {
   var locked = false;
+  var lockAfterWrite = false;
+
+  @override
+  Future<void> writeBytes(String path, List<int> bytes) async {
+    await super.writeBytes(path, bytes);
+    if (lockAfterWrite && path.endsWith('calendars.json')) locked = true;
+  }
 
   @override
   Future<Uint8List> readBytes(String path) async {
@@ -616,6 +623,17 @@ void main() {
     expect(await storage.readText(path), kept);
     expect(controller.calendarSettings['unread'], isNull);
     expect(controller.calendarSettings['feeds'], hasLength(1));
+
+    // Saved, and the list can't be read right after: the new one is known.
+    storage.lockAfterWrite = true;
+    await controller.configureCalendars({
+      'feeds': [
+        for (final id in ['a', 'b']) {'id': id, 'kind': 'ics'},
+      ],
+    });
+    expect(storage.locked, isTrue);
+    expect(controller.calendarSettings['feeds'], hasLength(2));
+    storage.locked = false;
     await controller.shutdown();
   });
 

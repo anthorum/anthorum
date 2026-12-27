@@ -402,7 +402,7 @@ extension _DuplicateMerge on WorkspaceController {
         throw StateError('The page changed; preview the merge again.');
       }
       // Its text must still be on the kept page.
-      final kept = preview.after[preview.survivor];
+      final kept = survivorSource;
       if (kept != null &&
           (preview.survivor == note
                   ? source

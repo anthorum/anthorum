@@ -384,28 +384,30 @@ class MagicFlow extends HomeFlow<MagicHost> {
     List<String> partOf = const [],
   }) async {
     final file = await workspace.createPage(name, exclusive: true);
-    final source = await workspace.readNote(file);
-    final created = scanNote(file, source);
-    final updated = replaceNoteHeader(
-      source,
-      NoteMetadataDraft(
-        id: created.id,
-        title: created.title,
-        kind: kind,
-        tags: created.tags,
-        aliases: aliases,
-        properties: {
-          ...created.properties,
-          ...fields,
-          if (partOf.isNotEmpty)
-            'part_of': partOfValue(
-              partOf,
-              partOfResolver(index?.notes ?? const []),
-            ),
-        },
-      ),
-    );
-    if (!await workspace.mutateNote(file, (_) => updated)) {
+    late String updated;
+    // Over the page as it is then: a sync may have written it since.
+    if (!await workspace.mutateNote(file, (source) {
+      final created = scanNote(file, source);
+      return updated = replaceNoteHeader(
+        source,
+        NoteMetadataDraft(
+          id: created.id,
+          title: created.title,
+          kind: kind,
+          tags: created.tags,
+          aliases: aliases,
+          properties: {
+            ...created.properties,
+            ...fields,
+            if (partOf.isNotEmpty)
+              'part_of': partOfValue(
+                partOf,
+                partOfResolver(index?.notes ?? const []),
+              ),
+          },
+        ),
+      );
+    })) {
       failed(
         'save the details of $name',
         StateError('Nothing was written'),
@@ -750,12 +752,24 @@ class MagicFlow extends HomeFlow<MagicHost> {
           if (lines.length >= 2) {
             final reserved = <String>{};
             final tasks = <({String id, String text})>[];
+            final normal = home.mode == 'normal';
+            final field = normal ? home.richController : home.sourceController;
+            final before = field.value;
             for (final line in lines) {
               final id = await vault!.nextTaskId(line, reserved: reserved);
               reserved.add(id);
               tasks.add((id: id, text: line));
             }
-            if (home.mode == 'normal') {
+            // The ids can wait for the index: what is selected now may be other
+            // text, which the tasks would replace.
+            final now = field.value;
+            if ((home.mode == 'normal') != normal ||
+                now.text != before.text ||
+                now.selection != before.selection) {
+              magicFeedback('The selection has changed. Try again.');
+              return;
+            }
+            if (normal) {
               home.richController.insertTasks(tasks);
             } else {
               final snippets = tasks

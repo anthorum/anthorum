@@ -162,6 +162,18 @@ void main() {
     }
   });
 
+  test('only what is added gets the new place of a file', () {
+    final pages = bookPages(readBook(_epub(), 'tides.epub'));
+    const mine = '= Tides\n\n#image("/assets/mine.png")\n';
+    final book = pages.bookSource(
+      mine,
+      original: 'assets/mine.png.epub',
+      place: (added) => added.replaceAll('assets/mine', 'assets/other'),
+    );
+    expect(book, startsWith(mine.trim()));
+    expect(book, contains('assets/other.png.epub'));
+  });
+
   test('a locked book, a broken one and another file say why', () {
     Matcher problem(String part) => throwsA(
       isA<BookProblem>().having((it) => it.message, 'message', contains(part)),

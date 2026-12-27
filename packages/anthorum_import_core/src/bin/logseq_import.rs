@@ -273,14 +273,12 @@ fn is_in(source_root: &Path, target_root: &Path, note: &ConvertedNote) -> bool {
                 return true;
             };
             let name = Path::new(asset).file_name();
-            let there: Vec<_> = page
-                .split(FOLDER)
+            page.split(FOLDER)
                 .skip(1)
                 .filter_map(|rest| rest.split('"').next())
                 .filter(|path| Path::new(path).file_name() == name)
                 .filter_map(|path| fs::read(target_root.join(FOLDER).join(path)).ok())
-                .collect();
-            there.is_empty() || there.contains(&bytes)
+                .any(|there| there == bytes)
         })
 }
 
@@ -1060,6 +1058,25 @@ mod tests {
         .unwrap();
         // The day's picture is another one now, so the day is not the same.
         assert_eq!(folder.read(DAY).matches("pic.png").count(), 2);
+    }
+
+    #[test]
+    fn a_day_whose_picture_is_gone_from_the_vault_is_imported_again() {
+        let folder = Folder::new();
+        folder.write("source/journals/2024_05_01.md", "- ![](../assets/pic.png)");
+        folder.write("source/assets/pic.png", "one");
+        folder.import(&[]).unwrap();
+        fs::rename(folder.0.join("source"), folder.0.join("old")).unwrap();
+        fs::remove_dir_all(folder.0.join("vault/assets/logseq")).unwrap();
+        run(
+            vec![
+                folder.0.join("old").into_os_string(),
+                folder.0.join("vault").into_os_string(),
+            ],
+            &mut Vec::new(),
+        )
+        .unwrap();
+        assert_eq!(folder.read("vault/assets/logseq/pic.png"), "one");
     }
 
     #[test]

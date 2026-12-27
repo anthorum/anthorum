@@ -440,10 +440,15 @@ extension _WorkspaceIndex on WorkspaceController {
     // not anthorum_core) into the same Problems report the UI already shows.
     report.problems.addAll(validateTaskRecurrences(built.tasks));
     report.problems.addAll(
-      await leftoverProblems(opened.storage, scanned: built).catchError((
-        Object error,
-        StackTrace stack,
-      ) {
+      await leftoverProblems(
+        opened.storage,
+        scanned: built,
+        onUnread: (path) => AppLog.instance?.record(
+          'look for leftovers',
+          FileSystemException('Not read', path),
+          StackTrace.current,
+        ),
+      ).catchError((Object error, StackTrace stack) {
         AppLog.instance?.record('look for leftovers', error, stack);
         return <PkmsProblem>[];
       }),

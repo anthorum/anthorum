@@ -13,6 +13,7 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'package:anthorum_ui/ds/guarded.dart';
 import 'package:anthorum_ui/ds/app_icons.dart';
 import 'package:anthorum_ui/ds/constants.dart';
 import 'package:anthorum_ui/ds/app_sheet.dart';
@@ -233,11 +234,16 @@ class BoardPaletteBar extends StatelessWidget {
   final BoardSelectionHost host;
   final VoidCallback onChanged;
 
-  void _run(BuildContext context, String action, String hex) {
+  Future<void> _run(BuildContext context, String action, String hex) async {
     final board = host.board;
     switch (action) {
       case 'copy':
-        unawaited(Clipboard.setData(ClipboardData(text: hex)));
+        final copied = await guarded(
+          context,
+          'copy the colour',
+          () => Clipboard.setData(ClipboardData(text: hex)),
+        );
+        if (!copied || !context.mounted) return;
         // Above the palette bar, which stays in use.
         showSnack(context, 'Copied $hex', bottomInset: kSnackAboveFab);
       case 'selection':

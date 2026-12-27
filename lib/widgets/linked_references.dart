@@ -154,7 +154,7 @@ class _LinkedReferencesState extends State<LinkedReferences> {
     final byKey = <String, List<(String, String)>>{};
     for (final path in widget.backlinks) {
       final mentions = await _orNone(_mentionsFor(path));
-      if (mentions == null) byKey.putIfAbsent('h:', () => []).add((path, ''));
+      if (mentions == null) byKey.putIfAbsent('u:', () => []).add((path, ''));
       for (final m in mentions ?? const <_Mention>[]) {
         final key = m.label != null ? 'l:${m.label}' : 'h:${m.heading ?? ''}';
         byKey.putIfAbsent(key, () => []).add((path, m.text));
@@ -167,6 +167,7 @@ class _LinkedReferencesState extends State<LinkedReferences> {
     }
 
     take('h:', 'Whole page', Icons.description_outlined);
+    take('u:', 'Could not be read', AppIcons.warning);
     for (final part in widget.parts) {
       final passage = part.passage;
       if (passage == null) {

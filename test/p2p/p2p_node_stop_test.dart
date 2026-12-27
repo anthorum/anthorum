@@ -175,6 +175,8 @@ void main() {
     final first = _Host();
     expect(await node.attach(first), isNotNull);
     expect(native.starts, 1);
+    // A key that is there and could not be read is not written over.
+    expect(written, isEmpty);
     await node.detach(first);
   });
 }

@@ -38,9 +38,11 @@ class TaskEditSheet extends StatefulWidget {
   final TaskRef task;
   final List<String> columns;
   final bool dialog;
-  final Future<void> Function(TaskRef task, String text) onSetText;
+
+  /// These answer false when nothing was written: the form then stays open.
+  final Future<Object?> Function(TaskRef task, String text) onSetText;
   final Future<void> Function(TaskRef task, String status) onSetStatus;
-  final Future<void> Function(TaskRef task, String field, String value)
+  final Future<Object?> Function(TaskRef task, String field, String value)
   onSetField;
   final VoidCallback? onOpenNote;
 
@@ -50,11 +52,11 @@ class TaskEditSheet extends StatefulWidget {
   /// Asks for another parent; null when nothing was chosen. Without it the
   /// sheet has no Parent field.
   final Future<TaskRef?> Function()? onPickParent;
-  final Future<void> Function(TaskRef task, TaskRef? parent)? onSetParent;
+  final Future<Object?> Function(TaskRef task, TaskRef? parent)? onSetParent;
 
   /// The board's own fields, saved with the rest of the form.
   final List<TableColumn> fields;
-  final Future<void> Function(TaskRef task, String key, String value)?
+  final Future<Object?> Function(TaskRef task, String key, String value)?
   onSetOwnField;
 
   /// Opens a file of the task's `files`; without it they are only listed.
@@ -137,20 +139,24 @@ class _TaskEditSheetState extends State<TaskEditSheet> {
         if (_draft[field.name] case final value?)
           if (value != taskFieldValue(task, field)) field.name: value,
     };
-    if (priority != task.priority) {
-      await form.onSetField(task, 'priority', priority);
-    }
-    if (text.isNotEmpty && text != task.text.trim()) {
-      await form.onSetText(task, text);
-    }
-    if (due != (task.due ?? '')) {
-      await form.onSetField(task, 'due', due.isEmpty ? 'none' : due);
-    }
-    if (parent != form.parent) {
-      await form.onSetParent?.call(task, parent);
-    }
-    for (final entry in changes.entries) {
-      await form.onSetOwnField?.call(task, entry.key, entry.value);
+    // One after the other: all of them write the same page.
+    final writes = <Future<Object?>? Function()>[
+      if (priority != task.priority)
+        () => form.onSetField(task, 'priority', priority),
+      if (text.isNotEmpty && text != task.text.trim())
+        () => form.onSetText(task, text),
+      if (due != (task.due ?? ''))
+        () => form.onSetField(task, 'due', due.isEmpty ? 'none' : due),
+      if (parent != form.parent) () => form.onSetParent?.call(task, parent),
+      for (final MapEntry(:key, :value) in changes.entries)
+        () => form.onSetOwnField?.call(task, key, value),
+    ];
+    for (final write in writes) {
+      if (await write() == false) {
+        // The board said so; what was typed is still here for another try.
+        _saving = false;
+        return;
+      }
     }
     // Last and without waiting: the board shows the move at once and tells
     // when it fails, but its write ends only with the next scan.

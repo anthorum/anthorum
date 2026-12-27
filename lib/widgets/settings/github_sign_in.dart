@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../github/github_auth.dart';
+import 'package:anthorum_ui/ds/guarded.dart';
 import 'package:anthorum_ui/github_client.dart';
 import 'package:anthorum_ui/secure_storage.dart' show SecretNotKept;
 import 'package:anthorum_ui/ds/constants.dart';
@@ -142,11 +143,12 @@ class _GitHubSignInState extends State<GitHubSignIn> {
         ? TextButton(
             onPressed: busy
                 ? null
-                : () async {
+                : () => guarded(context, 'sign out of GitHub', () async {
                     await auth.clear();
                     await _load();
                     widget.onChanged?.call();
-                  },
+                    return true;
+                  }),
             child: const Text('Sign out'),
           )
         : null,

@@ -1084,6 +1084,13 @@ class WorkspaceController extends ChangeNotifier {
           if (previous?['cache'] != null) 'cache': previous!['cache'],
         };
       });
+      if (!_owns(opened, generation)) return;
+      // Known without the refresh below, which may fail.
+      _calendars = {
+        ..._calendars,
+        'feeds': _calendarFeeds({'feeds': feeds}),
+      };
+      _calendarsUnread = false;
     });
     _calendarSaves = save.then((_) {}, onError: (_, _) {});
     return save

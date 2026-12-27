@@ -36,13 +36,14 @@ class _LateEdit extends LocalVaultStorage {
   _LateEdit(super.root);
 
   bool late = false;
+  String trigger = 'notes/keep.typ';
 
   @override
   Future<void> writeText(String path, String value) async {
     await super.writeText(path, value);
-    if (late && path == 'notes/keep.typ') {
+    if (late && path == trigger) {
       late = false;
-      await super.writeText(path, 'Text of another device\n');
+      await super.writeText('notes/keep.typ', 'Text of another device\n');
     }
   }
 }
@@ -102,6 +103,51 @@ void main() {
         );
       },
     );
+
+    test('a merge done again looks at the kept page once more', () async {
+      final root = await Directory.systemTemp.createTemp('merge-late-');
+      final storage = _LateEdit(root);
+      final vault = Vault.withStorage(storage);
+      await vault.ensureCreated();
+      final workspace = WorkspaceController(
+        taskScheduler: TaskScheduler(),
+        reconcileTasks: (_) async {},
+      )..vault = vault;
+      addTearDown(() async {
+        workspace.dispose();
+        await deleteTempDir(root);
+      });
+      String page(String id, String title, String body) =>
+          replaceNoteHeader(body, NoteMetadataDraft(id: id, title: title));
+      final gone = page('gone-1', 'Gone', 'Gone body.\n');
+      const link = '#tylog.ref-note("gone-1")[Gone]';
+      await storage.writeText('notes/keep.typ', page('keep-1', 'Keep', 'K.\n'));
+      await storage.writeText('notes/gone.typ', gone);
+      workspace.index = await scanVaultStorage(storage);
+      await workspace.mergeDuplicate(
+        await workspace.previewDuplicateMerge(
+          'notes/keep.typ',
+          'notes/gone.typ',
+        ),
+      );
+      await storage.writeText('notes/gone.typ', gone);
+      await storage.writeText(
+        'notes/links.typ',
+        page('links-1', 'Links', '$link\n'),
+      );
+      workspace.index = await scanVaultStorage(storage);
+      final again = await workspace.previewDuplicateMerge(
+        'notes/keep.typ',
+        'notes/gone.typ',
+      );
+      expect(again.after.keys, isNot(contains('notes/keep.typ')));
+      expect(again.after.keys, contains('notes/links.typ'));
+      storage
+        ..trigger = 'notes/links.typ'
+        ..late = true;
+      await expectLater(workspace.mergeDuplicate(again), throwsStateError);
+      expect(await storage.readText('notes/gone.typ'), gone);
+    });
 
     test('repoints links and parents without creating a self-parent', () async {
       final root = await Directory.systemTemp.createTemp('merge-links-');

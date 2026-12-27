@@ -207,6 +207,9 @@ List<BoardSelectionAction> boardShapeActions(BoardSelectionHost host) {
   if (!host.board.cards.any((c) => ids.contains(c.id) && isBoardShape(c))) {
     return const [];
   }
+  final free = host.board.cards.any(
+    (c) => ids.contains(c.id) && isBoardShape(c) && !c.locked,
+  );
   BoardSelectionAction entry(
     String id,
     String label,
@@ -217,7 +220,9 @@ List<BoardSelectionAction> boardShapeActions(BoardSelectionHost host) {
     id: 'outline-$id',
     tooltip: label,
     colour: colour,
-    onPressed: () => host.change(outlineShapes(host.board, ids, key, value)),
+    onPressed: !free
+        ? null
+        : () => host.change(outlineShapes(host.board, ids, key, value)),
   );
   return [
     BoardSelectionAction(

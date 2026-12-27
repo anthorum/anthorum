@@ -3,7 +3,6 @@ import 'dart:async';
 
 import 'package:file_picker/file_picker.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:url_launcher/url_launcher.dart';
 import 'package:anthorum_core/anthorum_core.dart'
     show
         ShortCommand,
@@ -18,6 +17,7 @@ import 'package:anthorum_core/anthorum_core.dart'
         setNewsPublishMode;
 import 'package:anthorum_core/values.dart' show slugify;
 
+import '../../platform_file_actions.dart' show openExternalUrl;
 import '../../bot_vault/decisions.dart';
 import 'package:anthorum_ui/diagnostics/app_log.dart';
 import '../../play_build.dart';
@@ -511,7 +511,7 @@ class _ExtensionsPageState extends State<ExtensionsPage> {
           title: 'Browser button',
           subtitle: 'How to add it to Chrome, Edge, Brave or Firefox',
           trailing: const Icon(Icons.open_in_new, size: kIcon),
-          onTap: () => unawaited(launchUrl(Uri.parse(kBrowserButtonGuide))),
+          onTap: () => openExternalUrl(context, kBrowserButtonGuide),
         ),
       if (id == 'books')
         AppTile(

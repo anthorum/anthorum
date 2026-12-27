@@ -30,6 +30,14 @@ class FoldStore extends ChangeNotifier {
   Future<void> toggle(String key) {
     if (!_keys.remove(key)) _keys.add(key);
     notifyListeners();
-    return _file.write(_keys.toList());
+    return _file.write(
+      _keys.toList(),
+      merge: (kept) {
+        // Folded before: this run did not know them.
+        if (kept is List) _keys.addAll(kept.whereType<String>());
+        notifyListeners();
+        return _keys.toList();
+      },
+    );
   }
 }

@@ -32,13 +32,18 @@ class ViewStateFile {
     }
   }
 
-  /// Writes one after the other, so an earlier state never lands last.
-  Future<void> write(Object? json) {
-    final bytes = utf8.encode(jsonEncode(json));
+  /// Writes one after the other, so an earlier state never lands last. [merge]
+  /// makes the state to write from one that could not be read before.
+  Future<void> write(Object? json, {Object? Function(Object? kept)? merge}) {
+    var bytes = utf8.encode(jsonEncode(json));
     return _writes = _writes.then((_) async {
       try {
-        // Readable again: what is shown now is newer than what it holds.
-        if (_unread) await read();
+        if (_unread) {
+          final kept = await read();
+          if (!_unread && kept != null && merge != null) {
+            bytes = utf8.encode(jsonEncode(merge(kept)));
+          }
+        }
         if (_unread &&
             await FileSystemEntity.type(file.path) !=
                 FileSystemEntityType.notFound) {

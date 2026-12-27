@@ -28,6 +28,15 @@ def test_the_audio_says_what_the_note_says(tmp_path):
     target.write_text("two, by hand", encoding="utf-8")
     assert phrase_notes._write_note(target, job, "three", ["Três"]) == ["Dois"]
     assert target.read_text(encoding="utf-8") == "two, by hand"
+    # The person's own correction is what the audio says.
+    phrase = {"phrase": "p", "date": "2026-11-24", "lines": ["a"]}
+    text = phrase_notes.render(phrase, "pt", ["Bom *dia*.", "Até já."], [], {"en": ["x"]}, {})
+    target.write_text(text.replace("já", "logo"), encoding="utf-8")
+    assert phrase_notes._write_note(target, job, "three", ["Três"]) == ["Bom *dia*.", "Até logo."]
+    reply = {"title": "t", "answer": ["a"], "pick": "", "why": "",
+             "replies": [{"pt": p, "say": "s [x]", "meaning": "m"} for p in ("Um", "Dois")]}
+    target.write_text(phrase_notes.render_answer(phrase, "en", reply, {}).replace("Dois", "Três"), encoding="utf-8")
+    assert phrase_notes._write_note(target, job, "three", ["x"]) == ["Um", "Três"]
 
 
 def make_vault(tmp_path, age=3600):

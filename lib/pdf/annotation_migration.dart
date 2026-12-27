@@ -8,23 +8,26 @@ Passage passageFromAnnotation(
   String idStem,
   math.Random random,
 ) {
-  final match = annotation.context.indexOf(annotation.quote);
+  // The same words can stand twice in the context. It has 40 characters on
+  // each side of the marked ones, fewer where the page begins or ends.
+  final AnnotationData(:context, :quote) = annotation;
+  final match = [40, context.length - quote.length - 40].firstWhere(
+    (at) => at >= 0 && at <= context.length && context.startsWith(quote, at),
+    orElse: () => context.indexOf(quote),
+  );
   final prefix = match < 0
       ? ''
-      : annotation.context.substring(math.max(0, match - 32), match);
+      : context.substring(math.max(0, match - 32), match);
   final suffix = match < 0
       ? ''
-      : annotation.context.substring(
-          match + annotation.quote.length,
-          math.min(
-            annotation.context.length,
-            match + annotation.quote.length + 32,
-          ),
+      : context.substring(
+          match + quote.length,
+          math.min(context.length, match + quote.length + 32),
         );
   return Passage(
     id: newPassageId(idStem, annotation.page + 1, random),
     page: annotation.page + 1,
-    quote: annotation.quote,
+    quote: quote,
     prefix: prefix,
     suffix: suffix,
   );

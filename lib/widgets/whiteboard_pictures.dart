@@ -609,6 +609,7 @@ Widget pictureLook(BoardCard card, Widget image) {
 /// "Tidy by name" and "Tidy by order added", for the menu that arranges.
 List<BoardSelectionAction> boardArrangeByActions(BoardSelectionHost host) {
   final cards = {...host.selection.cards};
+  final free = host.board.cards.where((c) => cards.contains(c.id) && !c.locked);
   return [
     for (final (id, label, byName) in const [
       ('by-name', 'Tidy by name', true),
@@ -617,8 +618,11 @@ List<BoardSelectionAction> boardArrangeByActions(BoardSelectionHost host) {
       BoardSelectionAction(
         id: id,
         tooltip: label,
-        onPressed: () =>
-            host.change(arrangeCardsBy(host.board, cards, byName: byName)),
+        onPressed: free.length < 2
+            ? null
+            : () => host.change(
+                arrangeCardsBy(host.board, cards, byName: byName),
+              ),
       ),
   ];
 }

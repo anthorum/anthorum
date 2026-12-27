@@ -9,6 +9,7 @@ import 'package:record/record.dart';
 class _Mic extends RecordPlatform {
   final sound = StreamController<Uint8List>();
   bool closes = true;
+  bool fails = false;
 
   @override
   Future<void> create(String recorderId) async {}
@@ -23,6 +24,7 @@ class _Mic extends RecordPlatform {
   @override
   Future<String?> stop(String recorderId) async {
     sound.add(Uint8List.fromList([4, 5]));
+    if (fails) throw StateError('The microphone is gone');
     if (closes) unawaited(sound.close());
     return null;
   }
@@ -53,6 +55,18 @@ void main() {
       expect(await recorder.stop(), [1, 2, 3, 4, 5]);
       expect(kept, [1, 2, 3, 4, 5], reason: 'the copy on disk has it too');
       expect(recorder.isRecording, isFalse);
+      expect(recorder.cutShort, isFalse);
     });
   }
+
+  test('a microphone that does not stop is told', () async {
+    final mic = _Mic()..fails = true;
+    RecordPlatform.instance = mic;
+    final recorder = AudioNoteRecorder(AudioRecorder());
+    await recorder.start();
+    mic.sound.add(Uint8List.fromList([1, 2, 3]));
+    await pumpEventQueue();
+    expect((await recorder.stop()).take(3), [1, 2, 3]);
+    expect(recorder.cutShort, isTrue);
+  });
 }

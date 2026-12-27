@@ -243,12 +243,19 @@ Future<ReviewInstallResult> installReview(
       !DateTime.parse(contents.builtAt).isAfter(installedAt)) {
     throw StateError('A newer or equal review is already installed');
   }
+  // Each note is read once: what was settled in it since is found by the
+  // comparison before the write.
+  final before = <String, List<int>?>{};
+  Future<List<int>?> bytesOf(String path) async => before.containsKey(path)
+      ? before[path]
+      : before[path] = await vault.exists(path)
+            ? await vault.readBytes(path)
+            : null;
   Future<Map<String, Annotation>> marksOf(String path) async => {
-    if (await vault.exists(path))
-      for (final mark in parseAnnotations(
-        utf8.decode(await vault.readBytes(path), allowMalformed: true),
-      ))
-        mark.id: mark,
+    for (final mark in parseAnnotations(
+      utf8.decode(await bytesOf(path) ?? const [], allowMalformed: true),
+    ))
+      mark.id: mark,
   };
   final old = previous?['files'];
   final oldPaths = [
@@ -291,12 +298,8 @@ Future<ReviewInstallResult> installReview(
   final written = notes.keys.toList()..sort();
   final removed = <String>[
     for (final path in oldPaths)
-      if (!notes.containsKey(path) && await vault.exists(path)) path,
+      if (!notes.containsKey(path) && await bytesOf(path) != null) path,
   ];
-  final before = <String, List<int>?>{
-    for (final path in [...written, ...removed])
-      path: await vault.exists(path) ? await vault.readBytes(path) : null,
-  };
   final touched = <String>[];
   try {
     for (final MapEntry(key: path, value: bytes) in notes.entries) {

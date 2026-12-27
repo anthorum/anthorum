@@ -186,12 +186,17 @@ class ScanKeep {
       return known ?? const {};
     }
     _unread.remove(path);
-    // Typed while the file could not be read: over what it holds.
-    if (known == null) return kept;
-    final both = {...kept, ...known};
+    // Typed while the file could not be read, or while it was read just now:
+    // over what it holds.
+    final typed = _drafts[path];
+    if (typed == null) return kept;
+    final both = {...kept, ...typed};
     if (both.isEmpty || !await keepDraft(scan, both)) _drafts[path] = both;
     return both;
   }
+
+  /// Whether [scan] has a draft that could not be read.
+  bool unread(ScanRecord scan) => _unread.contains(_draftPath(scan));
 
   /// Drafts that are there and could not be read: nothing is written over them.
   /// For every screen of the run, like [_drafts], which hides the file.

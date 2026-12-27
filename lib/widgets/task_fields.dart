@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 import 'package:material_ui/material_ui.dart';
 import 'package:anthorum_core/scanner.dart';
+import 'package:anthorum_ui/ds/snack.dart';
 import 'package:anthorum_ui/ds/app_icons.dart';
 import 'package:anthorum_core/anthorum_core.dart'
     show boardColumnLabel, parseDateWords;
@@ -198,7 +199,8 @@ class _TaskFieldPopupState extends State<TaskFieldPopup> {
       highlighted: 0,
       onChanged: (_) => setState(() {}),
       onSubmitted: (_) {
-        if (dates.isNotEmpty) _pick(dates.first);
+        if (dates.isNotEmpty) return _pick(dates.first);
+        showSnack(context, 'Type a date like today, tomorrow or +3d');
       },
       onPriority: _complete,
       onRepeat: (repeat) => _complete(taskRepeatRule(repeat)),

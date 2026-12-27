@@ -1207,7 +1207,7 @@ class _WhiteboardState extends State<Whiteboard>
         by.dx.abs() < 4 && by.dy.abs() < 4 ? const Offset(24, 24) : by,
       );
     } else if (none) {
-      return;
+      showSnack(context, 'Nothing to paste');
     } else if (validUrl(value.trim())) {
       addCard('url', ref: value.trim());
     } else {

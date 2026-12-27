@@ -308,6 +308,7 @@ class _IncomingSheet extends HomeFlow<IncomingSheetHost> {
             .toList()
           ..sort((a, b) => b.compareTo(a));
     final page = <String>[];
+    final from = cursor;
     if (next) {
       final end = (cursor + 7).clamp(0, paths!.length);
       page.addAll(paths!.sublist(cursor, end));
@@ -324,15 +325,22 @@ class _IncomingSheet extends HomeFlow<IncomingSheetHost> {
           path: views[path]!,
       };
     }
+    // The days were not looked at: the next load takes them.
+    Map<String, EnrichView> again() {
+      cursor = from;
+      more = cursor < paths!.length;
+      return {};
+    }
+
     final memory = await home.enrichMemory(v, currentIndex);
-    if (workspace.indexRevision != indexRevision) return {};
+    if (workspace.indexRevision != indexRevision) return again();
     final pageViews = await home.applyEnrichmentPage(
       eligiblePage,
       memory,
       currentIndex,
       indexRevision,
     );
-    if (workspace.indexRevision != indexRevision) return {};
+    if (workspace.indexRevision != indexRevision) return again();
     for (final path in eligiblePage) {
       views.remove(path);
       final view = pageViews[path] ?? noEnrich;

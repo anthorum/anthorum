@@ -105,7 +105,7 @@ class _NameDialogState extends State<_NameDialog> {
 
   void _done() {
     final name = _text.text.trim();
-    Navigator.pop(context, name.isEmpty ? null : name);
+    if (name.isNotEmpty) Navigator.pop(context, name);
   }
 
   @override
@@ -125,7 +125,13 @@ class _NameDialogState extends State<_NameDialog> {
         onPressed: () => Navigator.pop(context),
         child: const Text('Cancel'),
       ),
-      FilledButton(onPressed: _done, child: const Text('Save')),
+      ValueListenableBuilder(
+        valueListenable: _text,
+        builder: (_, value, _) => FilledButton(
+          onPressed: value.text.trim().isEmpty ? null : _done,
+          child: const Text('Save'),
+        ),
+      ),
     ],
   );
 }

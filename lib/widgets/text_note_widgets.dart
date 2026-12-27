@@ -174,7 +174,7 @@ class AudioTranscriptRow extends StatelessWidget {
   final String? translation;
   final bool active;
   final bool showTimestamp;
-  final VoidCallback onTap;
+  final VoidCallback? onTap;
 
   Widget _text(BuildContext context, String source, {bool muted = false}) {
     final parsed = parseTranscriptText(source);

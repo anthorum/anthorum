@@ -43,12 +43,13 @@ int linksBeforeChange(String before, String after, String asset) {
   return '/$asset'.allMatches(before.substring(0, same)).length;
 }
 
-/// [source] with link [nth] (from 0) to [from] pointing at [to]; the last one
-/// when there are fewer.
-String withNthLink(String source, String from, String to, int nth) {
+/// [source] with link [nth] (from 0) of [of] to [from] pointing at [to]. With
+/// fewer links by now nobody knows which one went: none is changed, because the
+/// others show recordings of their own.
+String withNthLink(String source, String from, String to, int nth, int of) {
   final links = '/$from'.allMatches(source).toList();
-  if (links.isEmpty) return source;
-  final link = links[nth < links.length ? nth : links.length - 1];
+  if (links.length < of || nth >= links.length) return source;
+  final link = links[nth];
   return source.replaceRange(link.start, link.end, '/$to');
 }
 
@@ -261,17 +262,17 @@ class AudioFlow extends HomeFlow<AudioHost> {
 
   /// The player just put on [page] shows [to]: the name [from] belongs to a
   /// recording that came from another device. [nth]: which one on the page is
-  /// ours, the last one when there are fewer by now. Throws when the page still
-  /// shows the other recording.
+  /// ours, [of] how many. Throws when the page was not written.
   Future<void> _renameChip(
     Vault opened,
     String? page,
     String from,
     String to,
     int nth,
+    int of,
   ) async {
     if (_pendingAudio[from] case final pending?) _pendingAudio[to] = pending;
-    String renamed(String source) => withNthLink(source, from, to, nth);
+    String renamed(String source) => withNthLink(source, from, to, nth, of);
 
     if (page == null) return;
     if (!identical(vault, opened)) throw const OtherVaultOpen();
@@ -420,6 +421,7 @@ class AudioFlow extends HomeFlow<AudioHost> {
     final vaultId = workspace.entry?.id;
     final chipPage = note;
     var chip = 0;
+    var chips = 0;
     var chipIsOther = false;
     Future<String> persist() async {
       // [inline] did not look at the vault: another device can have started a
@@ -452,7 +454,7 @@ class AudioFlow extends HomeFlow<AudioHost> {
       spooled?.drop();
       // After the sound is in the vault: this page may refuse the change.
       if (chipIsOther) {
-        await _renameChip(target(), chipPage, asset, place.asset, chip);
+        await _renameChip(target(), chipPage, asset, place.asset, chip, chips);
         chipIsOther = false;
       }
       // Not awaited: a refresh can take minutes; the note has its own source.
@@ -473,6 +475,7 @@ class AudioFlow extends HomeFlow<AudioHost> {
         ),
       );
       chip = linksBeforeChange(before, currentSource(), asset);
+      chips = '/$asset'.allMatches(currentSource()).length;
       void start() {
         final work = persist().then((_) {
           _pendingAudio.remove(asset);

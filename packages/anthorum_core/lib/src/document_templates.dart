@@ -82,7 +82,11 @@ Future<List<DocumentTemplate>> listDocumentTemplates(
         entry.path,
         jsonDecode(await storage.readText(path)),
       );
-      if (template != null) result.add(template);
+      if (template == null) {
+        onUnread?.call();
+      } else {
+        result.add(template);
+      }
     } catch (_) {
       onUnread?.call();
       // A broken template is left out; the others still show.

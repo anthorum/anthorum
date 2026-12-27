@@ -22,15 +22,26 @@ class WaitingShares(private val file: () -> File) {
     /** The newest share, which Android gives again, while its files are copied. */
     private var copying: Any? = null
 
-    /** What is copied of it already: it comes again with the rest. */
-    private val copied = mutableListOf<Map<String, String>>()
+    /** What is copied of it already, by its place: it comes again with the rest. */
+    private val copied = mutableMapOf<Int, Map<String, String>>()
+
+    /** Older shares whose files are still copied: Android gives only the newest again. */
+    private val older = mutableSetOf<Any>()
+
+    /** The files of the share that is read again which the person answered before. */
+    var answered: Set<Int> = emptySet()
+        private set
+
+    /** Whether the files of an older share did not arrive before the app was closed. */
+    var lost = false
+        private set
 
     val size get() = queue.size + if (inHand == null) 0 else 1
 
-    /** [copy]: what [copyStarted] gave for the share that this is a part of. */
-    fun add(share: Map<String, String>, copy: Any? = null) {
+    /** [copy]: what [copyStarted] gave for the share of which this is file [part]. */
+    fun add(share: Map<String, String>, copy: Any? = null, part: Int = 0) {
         queue.add(share)
-        if (copy != null && copy === copying) copied.add(share)
+        if (copy != null && copy === copying) copied[part] = share
     }
 
     fun next(): Map<String, String>? {
@@ -40,13 +51,17 @@ class WaitingShares(private val file: () -> File) {
 
     /** A new share came. Null without [files]: its text is here already. */
     fun copyStarted(files: Boolean = true): Any? {
+        copying?.let { older.add(it) }
         copied.clear()
+        answered = emptySet()
         copying = if (files) Any() else null
         return copying
     }
 
     fun copyEnded(copy: Any?) {
-        if (copy == null || copy !== copying) return
+        if (copy == null) return
+        older.remove(copy)
+        if (copy !== copying) return
         copying = null
         copied.clear()
     }
@@ -54,29 +69,42 @@ class WaitingShares(private val file: () -> File) {
     fun save(state: Bundle) {
         // Half copied: its files are asked for again.
         var again = copying != null
+        var gone = older.isNotEmpty()
+        val open = listOfNotNull(inHand) + queue
         // A recording never starts by itself later.
-        val waiting = (listOfNotNull(inHand) + queue).filter { share ->
-            share["action"] == null && copied.none { it === share }
+        val waiting = open.filter { share ->
+            share["action"] == null && copied.values.none { it === share }
         }
+        val done = answered + copied.filterValues { share -> open.none { it === share } }.keys
+        val text = JSONArray(waiting.map { JSONObject(it) }).toString()
         try {
             // Not in the state itself: a long text is too much for it.
             val target = file()
             target.parentFile?.mkdirs()
-            target.writeText(JSONArray(waiting.map { JSONObject(it) }).toString())
+            target.writeText(text)
         } catch (error: Exception) {
             Log.w("Anthorum", "Could not keep a share", error)
             // What an earlier time left would come back instead.
             try { file().delete() } catch (_: Exception) {}
-            again = again || waiting.isNotEmpty()
+            if (text.length < SMALL) {
+                state.putString(KEPT, text)
+            } else {
+                again = true
+                gone = true
+            }
         }
         state.putBoolean(AGAIN, again)
+        state.putBoolean(LOST, gone)
+        state.putIntegerArrayList(DONE, ArrayList(done))
     }
 
     /** Takes back what [save] kept. True when the intent has to be read again. */
     fun restore(state: Bundle): Boolean {
         val again = state.getBoolean(AGAIN)
+        lost = state.getBoolean(LOST)
+        answered = state.getIntegerArrayList(DONE)?.toSet() ?: emptySet()
         try {
-            val waiting = JSONArray(file().readText())
+            val waiting = JSONArray(state.getString(KEPT) ?: file().readText())
             for (i in 0 until waiting.length()) {
                 val share = waiting.getJSONObject(i)
                 add(share.keys().asSequence().associateWith { share.getString(it) })
@@ -91,5 +119,11 @@ class WaitingShares(private val file: () -> File) {
 
     private companion object {
         const val AGAIN = "readShareAgain"
+        const val LOST = "shareLost"
+        const val DONE = "shareFilesAnswered"
+        const val KEPT = "sharesKept"
+
+        /** What a state can hold: Android refuses one of about a megabyte. */
+        const val SMALL = 100_000
     }
 }

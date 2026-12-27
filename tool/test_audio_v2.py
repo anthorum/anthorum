@@ -399,6 +399,14 @@ def test_section_text_reads_only_the_named_section():
     assert v2.section_text(CONTEXT_NOTE, "Summary") == ""
 
 
+def test_own_words_in_a_summary_section_stay_when_it_is_first_written():
+    note = CONTEXT_NOTE.replace("== Transcript", "== Summary pt\n\nThe play I saw with Ana.\n- 00:00 Old line.\n\n== Transcript")
+    text, _ = v2.render_context(note, {}, {"pt": CONTEXT}, SPEECH)
+    section = v2.section_text(text, "Summary pt")
+    assert "The play I saw with Ana." in section and "- 00:00 Resumo." in section
+    assert "Old line." not in section
+
+
 def test_context_sections_written_above_transcript_and_context_untouched():
     note, sections = v2.render_context(CONTEXT_NOTE, {}, {"pt": CONTEXT}, SPEECH)
     assert note == (

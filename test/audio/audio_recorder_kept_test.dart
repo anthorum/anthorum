@@ -78,15 +78,19 @@ void main() {
     final out = <AudioTake?>[];
     await tester.pumpWidget(
       MaterialApp(
-        home: Builder(
-          builder: (context) => TextButton(
-            onPressed: () async => out.add(
-              await showAudioRecorder(
-                context,
-                beginPart: spool == null ? null : (at) => spool.begin('v', at),
+        home: Scaffold(
+          body: Builder(
+            builder: (context) => TextButton(
+              onPressed: () async => out.add(
+                await showAudioRecorder(
+                  context,
+                  beginPart: spool == null
+                      ? null
+                      : (at) => spool.begin('v', at),
+                ),
               ),
+              child: const Text('open'),
             ),
-            child: const Text('open'),
           ),
         ),
       ),
@@ -144,6 +148,11 @@ void main() {
     await tester.tap(find.text('Save'));
     await settleUntil(tester, () => out.isNotEmpty);
     expect(out.single!.durationMs, 64);
+    await tester.pump();
+    expect(
+      find.textContaining('The microphone did not answer'),
+      findsOneWidget,
+    );
   });
 
   testWidgets('a part without sound is named while the recording goes on', (

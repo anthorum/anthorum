@@ -902,7 +902,10 @@ class VaultRegistry {
   }
 
   /// Replaces one device's tags; an empty list removes its entry.
-  Future<void> setDeviceTags(String nodeId, List<String> tags) {
+  /// When they can't be saved they are not in memory either: the next save
+  /// would bring back what the person was told had failed.
+  Future<void> setDeviceTags(String nodeId, List<String> tags) async {
+    final before = deviceTags;
     final next = {...deviceTags};
     if (tags.isEmpty) {
       next.remove(nodeId);
@@ -910,7 +913,13 @@ class VaultRegistry {
       next[nodeId] = tags;
     }
     deviceTags = next;
-    return save();
+    var saved = false;
+    try {
+      await save();
+      saved = true;
+    } finally {
+      if (!saved && identical(deviceTags, next)) deviceTags = before;
+    }
   }
 
   /// Adds or replaces an offer (same device, same vault name).
