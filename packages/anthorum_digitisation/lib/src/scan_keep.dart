@@ -170,18 +170,27 @@ class ScanKeep {
   /// The fields typed in [scan] and not saved, by name; empty when none.
   Future<Map<String, String>> draft(ScanRecord scan) async {
     final path = _draftPath(scan);
-    if (_drafts[path] case final known?) return known;
+    final known = _drafts[path];
+    if (known != null && !_unread.contains(path)) return known;
+    var kept = const <String, String>{};
     try {
       final storage = await _storage;
-      if (!await storage.existsNow(path)) return const {};
-      final json = jsonDecode(utf8.decode(await storage.readBytesNow(path)));
-      return (json as Map).cast<String, String>();
+      if (await storage.existsNow(path)) {
+        final json = jsonDecode(utf8.decode(await storage.readBytesNow(path)));
+        kept = (json as Map).cast<String, String>();
+      }
     } on FormatException {
-      return const {};
+      // Damaged: started again.
     } catch (_) {
       _unread.add(path);
-      return const {};
+      return known ?? const {};
     }
+    _unread.remove(path);
+    // Typed while the file could not be read: over what it holds.
+    if (known == null) return kept;
+    final both = {...kept, ...known};
+    if (both.isEmpty || !await keepDraft(scan, both)) _drafts[path] = both;
+    return both;
   }
 
   /// Drafts that are there and could not be read: nothing is written over them.

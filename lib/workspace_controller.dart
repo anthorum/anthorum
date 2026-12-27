@@ -427,9 +427,9 @@ class WorkspaceController extends ChangeNotifier {
   List<Object?>? _changedCalendars;
   Future<void> _calendarSaves = Future.value();
 
-  /// The synced list is there and could not be read since the vault opened:
-  /// a list saved now would take the place of every calendar in it.
-  bool _calendarsUnread = false;
+  /// The list was not read since the vault opened: one saved now would take the
+  /// place of every calendar in it.
+  bool _calendarsUnread = true;
   Map<String, dynamic> get calendarSettings => {
     ..._calendars,
     if (_calendarsUnread) 'unread': true,
@@ -1068,8 +1068,7 @@ class WorkspaceController extends ChangeNotifier {
     if (opened == null) return Future.value();
     final generation = _vaultGeneration;
     if (config['unread'] == true) {
-      // Read again, for the next time the page opens.
-      return refreshCalendarFeeds().then(
+      return _readCalendars().then(
         (_) => throw const FileSystemException('The calendars were not read'),
       );
     }
@@ -1097,6 +1096,21 @@ class WorkspaceController extends ChangeNotifier {
         .whenComplete(() {
           if (identical(_changedCalendars, feeds)) _changedCalendars = null;
         });
+  }
+
+  /// Ends when the list is read; the calendars themselves come later.
+  Future<void> _readCalendars() async {
+    final read = Completer<void>();
+    void heard() {
+      if (!_calendarsUnread && !read.isCompleted) read.complete();
+    }
+
+    addListener(heard);
+    try {
+      await Future.any([refreshCalendarFeeds(), read.future]);
+    } finally {
+      if (!_disposed) removeListener(heard);
+    }
   }
 
   Future<void> reloadKindRegistry() async {

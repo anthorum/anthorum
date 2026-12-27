@@ -930,7 +930,7 @@ class _WhiteboardState extends State<Whiteboard>
         onUnread: (cards) => unread = cards,
       );
       if (!mounted) return;
-      sayUnreadCards(messenger, unread);
+      sayUnreadCards(context, unread);
       if (widget.onSharePdf case final share?) {
         return await share(board.title, pdf);
       }

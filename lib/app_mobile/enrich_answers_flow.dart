@@ -93,21 +93,27 @@ class EnrichAnswersFlow extends HomeFlow<EnrichAnswersHost> {
           if (mention.type.toLowerCase() == 'person' &&
               target.kind == 'person') {
             linked = addTaskAssignee(source, id, target.id);
+            changed = linked == source; // On the task already.
           } else if (mention.type.toLowerCase() == 'equipment' &&
               target.kind == 'equipment') {
             linked = addTaskEquipment(source, id, target.id);
+            // A loan stays as it was lent, with or without this one.
+            changed = switch (taskProperties(call.source)['equipment']) {
+              final List<Object?> there => there.contains(target.id),
+              _ => false,
+            };
           }
         }
       } else {
         linked = linkMentionInline(source, mention, target);
       }
-      changed = linked != source;
       // Only over the text we linked: anything typed since wins.
-      if (changed &&
-          await workspace.mutateNote(
-            path,
-            (current) => current == source ? linked : current,
-          ) &&
+      if (linked != source &&
+          await workspace.mutateNote(path, (current) {
+            changed = current == source;
+            return changed ? linked : current;
+          }) &&
+          changed &&
           (path != note || workspace.source == linked)) {
         // Same lines, new text: move the mentions file along so the worker
         // does not pay a model call to rediscover what the user just did.

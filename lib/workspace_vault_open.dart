@@ -13,7 +13,7 @@ extension _WorkspaceVaultOpen on WorkspaceController {
     _forgetShown();
     feedEvents = [];
     _calendars = {};
-    _calendarsUnread = false;
+    _calendarsUnread = true;
     _changedCalendars = null;
     kindRegistry.value = const {};
     ontologyDomains.value = const [];
@@ -142,7 +142,7 @@ extension _WorkspaceVaultOpen on WorkspaceController {
       // search-index rebuild (thousands of sequential reads on SAF vaults).
       feedEvents = [];
       _calendars = {};
-      _calendarsUnread = false;
+      _calendarsUnread = true;
       _changedCalendars = null;
       _forgetShown();
       vault = opened;
