@@ -223,6 +223,10 @@ The one Kanban of the app: columns side by side, each with its cards. A
 (it can be dragged when it has data), a `KanbanPlace` (the gap a card can drop
 into) or a `KanbanLine` (a group's heading). Never build columns by hand.
 
+### `ZoomMenu`
+The zoom of a chart in time (Gantt, life lines): a text button with the current
+step opens a menu with all steps. `rulerFollows` keeps the ruler over the chart.
+
 ### `LibraryToolbar` and `LibraryFilterChip`
 `AppSearchField`, optional trailing sort and group buttons, and one scrolling
 chip row, for a page that is not a list of content. A list uses `ContentList`.

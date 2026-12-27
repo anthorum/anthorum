@@ -11,6 +11,7 @@ import 'package:anthorum_ui/error_text.dart';
 import 'package:anthorum_ui/github_client.dart';
 import '../board_kinds.dart';
 import '../github/github_projects.dart';
+import '../index_views.dart';
 import 'package:anthorum_ui/ds/app_icons.dart';
 import 'board_removal.dart';
 import 'package:anthorum_ui/ds/constants.dart';
@@ -98,14 +99,20 @@ class _BoardsTabState extends State<BoardsTab> {
   // Row id -> board files behind that row (empty for an entity-only row).
   final files = <String, List<Board>>{};
 
+  /// The state of the index that [_rows] show; it is changed in place.
+  int? _revision;
+
   @override
   void didUpdateWidget(BoardsTab old) {
     super.didUpdateWidget(old);
     if (!identical(old.storage, widget.storage)) {
       _saved = null;
       unawaited(_load());
-    } else if (!identical(old.index, widget.index)) {
+    } else if (!identical(old.index, widget.index) ||
+        _revision != widget.index?.viewsRevision) {
       _group();
+      // What changed the index, a sync for example, may have brought boards.
+      unawaited(_load());
     }
   }
 
@@ -143,6 +150,7 @@ class _BoardsTabState extends State<BoardsTab> {
   /// Makes the rows of [_saved]: a page's boards become the one row of that
   /// page.
   void _group() {
+    _revision = widget.index?.viewsRevision;
     final saved = _saved;
     if (saved == null) return;
     files.clear();

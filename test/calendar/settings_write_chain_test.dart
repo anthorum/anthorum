@@ -38,7 +38,7 @@ void main() {
       final controller = WorkspaceController(
         taskScheduler: TaskScheduler(),
         fetchFeed: (_) async {
-          fetched.complete();
+          if (!fetched.isCompleted) fetched.complete();
           return 'BEGIN:VCALENDAR\nEND:VCALENDAR';
         },
       );
@@ -60,7 +60,16 @@ void main() {
         }),
       );
 
-      final configure = controller.configureCalendars({'feeds': const []});
+      final configure = controller.configureCalendars({
+        'feeds': [
+          {
+            'id': 'one',
+            'kind': 'ics',
+            'name': 'New name',
+            'url': 'https://example.org/one.ics',
+          },
+        ],
+      });
       await storage.configuring.future;
       final refresh = controller.refreshCalendarFeeds(force: true);
       await fetched.future;
@@ -82,7 +91,7 @@ void main() {
                 await storage.readText(WorkspaceController.calendarsSyncPath),
               )
               as Map;
-      expect(shared['feeds'], isEmpty);
+      expect((shared['feeds'] as List).single['name'], 'New name');
     },
   );
 }

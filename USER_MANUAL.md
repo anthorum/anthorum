@@ -271,7 +271,7 @@ A screenshot page opens picture-first. On a wide window the picture fills the le
 
 ## Windows
 
-Download `Anthorum-windows.exe` from the latest release and run it from anywhere; nothing is installed. The first start of each version unpacks the app once into `%LOCALAPPDATA%\Anthorum\app`; later starts are instant. Windows SmartScreen asks once because the file is not code-signed: choose "More info", then "Run anyway". The app checks for updates at start and in Settings > About; an update replaces the file and restarts it. Connect sync in Settings > Sync > This vault (Nextcloud or any WebDAV server). If it does not start, the reason is in `%LOCALAPPDATA%\launcher.log`.
+Download `Anthorum-windows.exe` from the latest release and run it from anywhere; nothing is installed. The first start of each version unpacks the app once into `%LOCALAPPDATA%\Anthorum\app`; later starts are instant. Windows SmartScreen asks once because the file is not code-signed: choose "More info", then "Run anyway". The app checks for updates at start and in Settings > About; an update replaces the file and restarts it. Connect sync in Settings > Sync > This vault (Nextcloud or any WebDAV server). If it does not start, the reason is in `%LOCALAPPDATA%\Anthorum\launcher.log`.
 
 ## Updates on a computer
 
@@ -477,7 +477,7 @@ Desktop-managed Nextcloud folders continue to work. Embedded sync is configured 
 
 On Android a new vault is made in app storage. A vault can also live in a folder you pick (Vaults > Add or create vault > External folder, slower); Anthorum keeps access to it through Android's Storage Access Framework, and that folder is then the vault itself. Nextcloud setup also asks for the remote folder (`Anthorum` unless you change it; a vault already in `TyLogVault` is found and stays there), and nested paths such as `Research/Anthorum` are created one segment at a time. Server, login, password, and folder drafts are saved in Anthorum's private app storage as they are entered, so switching to a password manager does not clear the form.
 
-Anthorum syncs durable v5 roots: `daily`, `notes`, `projects`, `articles`, `screenshots`, `events`, `assets`, `outputs`, `scans` and `collections` (Digitisation), and `_system` (which includes saved searches in `_system/saved-searches.json`). It excludes `_index`, `.anthorum` operational state, temporary files, and conflict snapshots. Autosave completes before sync. Since 0.12.1, typing during an upload does not create a conflict against this device's own earlier revision. Checksums, conditional uploads/deletions, atomic transfers, polling, and repair are retained.
+Anthorum syncs durable v5 roots: `daily`, `notes`, `projects`, `articles`, `boards`, `screenshots`, `events`, `assets`, `outputs`, `scans` and `collections` (Digitisation), and `_system` (which includes saved searches in `_system/saved-searches.json`). It excludes `_index`, `.anthorum` operational state, temporary files, and conflict snapshots. Autosave completes before sync. Since 0.12.1, typing during an upload does not create a conflict against this device's own earlier revision. Checksums, conditional uploads/deletions, atomic transfers, polling, and repair are retained.
 
 Uploads count as confirmed only after the server lists the file again. A missing unconfirmed upload is retried, and incomplete folder listings are rejected. Before sync replaces or deletes unconfirmed local content, it keeps a local copy under `.anthorum/undo/sync-…`, except system files and revision records. Sync copies are kept for 30 days and are not synced. A file over 10 MB that a paired device deletes gets no copy.
 
@@ -500,6 +500,7 @@ daily/YYYY/MM/YYYY-MM-DD.typ
 pages/
 projects/
 articles/
+boards/
 assets/
 outputs/
 screenshots/

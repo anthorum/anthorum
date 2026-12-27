@@ -10,6 +10,7 @@ import 'board_levels.dart';
 import 'package:anthorum_ui/ds/constants.dart';
 import 'package:anthorum_ui/ds/app_empty_state.dart';
 import 'package:anthorum_ui/ds/library_toolbar.dart';
+import 'package:anthorum_ui/ds/zoom_menu.dart';
 import 'package:anthorum_ui/desktop.dart';
 import 'package:anthorum_ui/date_format.dart';
 
@@ -130,11 +131,7 @@ class _GanttViewState extends State<GanttView> {
   void initState() {
     super.initState();
     _readTasks();
-    _body.addListener(() {
-      if (_head.hasClients && _head.offset != _body.offset) {
-        _head.jumpTo(_body.offset);
-      }
-    });
+    rulerFollows(_head, _body);
     _down.addListener(_showNearby);
   }
 
@@ -408,24 +405,15 @@ class _GanttViewState extends State<GanttView> {
                   Expanded(
                     child: BoardChipRow(chips: widget.chips, lead: true),
                   ),
-                  MenuAnchor(
-                    builder: (context, menu, _) => TextButton.icon(
-                      key: const ValueKey('gantt-zoom'),
-                      onPressed: () => menu.isOpen ? menu.close() : menu.open(),
-                      iconAlignment: IconAlignment.end,
-                      icon: const Icon(Icons.arrow_drop_down),
-                      label: Text(zoom.label),
-                    ),
-                    menuChildren: [
-                      for (final z in GanttZoom.values)
-                        MenuItemButton(
-                          onPressed: () => setState(() {
-                            _zoom = z;
-                            _scrolledToToday = false;
-                          }),
-                          child: Text(z.label),
-                        ),
-                    ],
+                  ZoomMenu(
+                    key: const ValueKey('gantt-zoom'),
+                    values: GanttZoom.values,
+                    value: zoom,
+                    labelOf: (z) => z.label,
+                    onChanged: (z) => setState(() {
+                      _zoom = z;
+                      _scrolledToToday = false;
+                    }),
                   ),
                 ],
               ),

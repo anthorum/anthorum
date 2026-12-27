@@ -3,6 +3,8 @@ import 'dart:io';
 import 'package:test/test.dart';
 import 'package:anthorum_core/page_format.dart';
 
+import '../support/expect_typst.dart';
+
 const _header = '''#import "/_system/tylog.typ" as tylog
 
 #show: tylog.note.with(
@@ -446,5 +448,20 @@ see [docs](https://example.org/a) and **this**<br>next
     expect(pageFormatFindings(fixed, stem: 'day'), isEmpty);
     final result = await _compile(fixed);
     expect(result.exitCode, 0, reason: '${result.stderr}\n$fixed');
+  });
+
+  test('bold around code, math, an escape or a call is repaired', () async {
+    const source =
+        '**`git`** and **\$x\$** and **the `git` way** and **\\#1**\n'
+        '\n**#emph[a]**\n';
+    final fixed = applyPageFixes(source, pageFormatFindings(source)).$1;
+    expect(
+      fixed,
+      '*`git`* and *\$x\$* and *the `git` way* and *\\#1*\n\n*#emph[a]*\n',
+    );
+    await expectTypst(fixed);
+    for (final kept in ['`**a**`', r'$a**b**c$', '// **`a`**', r'\**`a`*\*']) {
+      expect(pageFormatFindings(kept), isEmpty, reason: kept);
+    }
   });
 }

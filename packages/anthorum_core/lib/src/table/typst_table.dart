@@ -438,7 +438,9 @@ class TypstTableModel {
         ensureRow(row, group);
       }
     }
-    if (column + width > table.columns) {
+    // Not a sum: a huge number would go round to a negative one.
+    if (height > maxTypstTableSlots) throw _tooLarge;
+    if (width > table.columns - column) {
       throw "cell's colspan would cause it to exceed the available column(s)";
     }
     for (var r = row; r < row + height; r++) {

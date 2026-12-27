@@ -13,7 +13,9 @@ String updateNoteTags(
     final value = call.source
         .substring(field.valueStart, field.valueEnd)
         .trim();
-    if (!RegExp(r'^\(\s*(?:"(?:\\.|[^"\\])*"\s*,\s*)*\)$').hasMatch(value)) {
+    if (!RegExp(
+      r'^\(\s*(?:"(?:\\.|[^"\\])*"\s*(?:,\s*"(?:\\.|[^"\\])*"\s*)*,?\s*)?\)$',
+    ).hasMatch(value)) {
       return source;
     }
   }
@@ -358,7 +360,11 @@ String migrateEntityTypeToKind(String source) {
 /// whitespace/newline so callers can replace it without disturbing
 /// formatting around it.
 class _DictEntry {
-  const _DictEntry(this.start, this.end, this.valueStart);
+  const _DictEntry(this.before, this.start, this.end, this.valueStart);
+
+  /// The comma before the entry, or the `(` when it is the first one. Between
+  /// it and [start] are only spaces and comments.
+  final int before;
 
   /// Bounds of the whole `"key": value` entry.
   final int start;
@@ -375,12 +381,16 @@ class _DictEntry {
 /// would append a duplicate key. Reuses [_splitTopLevel], the same
 /// nesting-aware comma splitter [_parseProperties] already relies on to read
 /// this shape, so strings/comments/nested `(...)`/`[...]` can't be mistaken
-/// for a top-level boundary. Returns null if [key] isn't present.
+/// for a top-level boundary. Returns null if [key] isn't present, or if
+/// [dictSource] is code that makes a dictionary (`("a": 1) + shared()`).
 _DictEntry? _locateDictEntry(String dictSource, String key) {
-  if (!dictSource.startsWith('(') || !dictSource.endsWith(')')) return null;
+  if (!_isDictLiteral(dictSource)) return null;
   final inner = dictSource.substring(1, dictSource.length - 1);
   final quotedPattern = RegExp(r'^(\s*)"((?:\\.|[^"\\])*)"\s*:', dotAll: true);
-  final barePattern = RegExp(r'^(\s*)([A-Za-z_][A-Za-z0-9_-]*)\s*:');
+  final barePattern = RegExp(
+    r'^(\s*)([\p{L}_][\p{L}\p{M}\p{N}_-]*)\s*:',
+    unicode: true,
+  );
   var offset = 1;
   for (final part in _splitTopLevel(inner)) {
     // A comment under the entry before is at the start of this part.
@@ -398,6 +408,7 @@ _DictEntry? _locateDictEntry(String dictSource, String key) {
           valueStart++;
         }
         return _DictEntry(
+          offset - 1,
           offset + skipped,
           offset + part.length,
           offset + valueStart,
@@ -439,6 +450,9 @@ String replaceNoteProperty(String source, String key, Object? value) {
     propsField.valueStart,
     propsField.valueEnd,
   );
+  if (!_isDictLiteral(dictSource)) {
+    throw StateError('Page properties must be a literal dictionary');
+  }
   final entry = _locateDictEntry(dictSource, key);
   final String newDict;
   if (entry != null) {
@@ -464,7 +478,8 @@ List<String> notePropertyKeys(String source) {
   return call == null ? const [] : [..._parseProperties(call.source).keys];
 }
 
-/// Removes a property entry without reserializing unrelated header values.
+/// Removes a property entry without reserializing unrelated header values. A
+/// property that code makes (`(a: 1) + shared()`) can not be taken out.
 String removeNoteProperty(String source, String key) {
   final call = _noteHeader(source);
   if (call == null) throw StateError('No tylog.note header found');
@@ -473,7 +488,12 @@ String removeNoteProperty(String source, String key) {
   if (props == null) return source;
   final dict = header.substring(props.valueStart, props.valueEnd);
   final entry = _locateDictEntry(dict, key);
-  if (entry == null) return source;
+  if (entry == null) {
+    if (_isDictLiteral(dict) || !_parseProperties(header).containsKey(key)) {
+      return source;
+    }
+    throw StateError('Page properties must be a literal dictionary');
+  }
   // The entry's range ends at the next top-level comma, or at the `)`.
   var start = entry.start;
   var end = entry.end;
@@ -502,18 +522,30 @@ String removeNoteProperty(String source, String key) {
       valueEnd--;
     }
     end = valueEnd;
-    final comma = dict.substring(0, start).lastIndexOf(',');
-    start = comma >= 0 ? comma : lead;
+    start = entry.before > 0 ? entry.before : lead;
   }
-  var removed = dict.replaceRange(start, end, '');
-  // Nothing left: `()` is an empty array in Typst, an empty dictionary is `(:)`.
-  if (removed.substring(1, removed.length - 1).trim().isEmpty) removed = '(:)';
+  if (dict.substring(entry.before + 1, entry.start).trim().isNotEmpty) {
+    // A comment stands before the entry. It stays, and so does its line break,
+    // or it would take in what follows; the comma before it does no harm.
+    start = RegExp(r'[ \t]*\r?\n').matchAsPrefix(dict, end) != null
+        ? lead
+        : entry.start;
+  }
+  final removed = _dictWithEntries(dict.replaceRange(start, end, ''));
   final updated = header.replaceRange(
     props.valueStart,
     props.valueEnd,
     removed,
   );
   return source.replaceRange(call.start, call.end, updated);
+}
+
+/// [dict], or an empty dictionary when nothing but comments is left in it:
+/// `()` is an empty array in Typst.
+String _dictWithEntries(String dict) {
+  final inner = dict.substring(1, dict.length - 1);
+  if (_withoutComments(inner).trim().isNotEmpty) return dict;
+  return inner.trim().isEmpty ? '(:)' : '(:$inner)';
 }
 
 /// Parses the `properties: (...)` dictionary out of a `tylog.note.with(...)`
@@ -535,8 +567,9 @@ Map<String, Object?> _parseProperties(String callSource) {
   // `replaceNoteHeader` drop the key on the next write. `_locateDictEntry`
   // already accepts both forms; this is the reader catching up.
   final entryKeyValue = RegExp(
-    r'^\s*(?:"((?:\\.|[^"\\])*)"|([A-Za-z_][A-Za-z0-9_\-]*))\s*:\s*(.*)$',
+    r'^\s*(?:"((?:\\.|[^"\\])*)"|([\p{L}_][\p{L}\p{M}\p{N}_-]*))\s*:\s*(.*)$',
     dotAll: true,
+    unicode: true,
   );
   final result = <String, Object?>{};
   for (final entry in _splitTopLevel(_withoutComments(inner))) {

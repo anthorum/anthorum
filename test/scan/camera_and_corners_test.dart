@@ -14,6 +14,23 @@ import 'package:anthorum_scan/anthorum_scan.dart' show RgbaImage, encodeJpeg;
 import '../support/settle.dart';
 import '../support/temp_dir.dart';
 
+/// A photo the phone does not give out yet.
+class _StuckPhoto extends Fake implements File {
+  _StuckPhoto(this.path);
+  @override
+  final String path;
+  bool stuck = true;
+
+  @override
+  Future<Uint8List> readAsBytes() async =>
+      throw FileSystemException('busy', path);
+  @override
+  Future<bool> exists() => File(path).exists();
+  @override
+  Future<FileSystemEntity> delete({bool recursive = false}) =>
+      stuck ? throw FileSystemException('busy', path) : File(path).delete();
+}
+
 void main() {
   test(
     'a screen closed while the phone looks for cameras opens none',
@@ -42,6 +59,20 @@ void main() {
     await file.writeAsBytes([1, 2, 3]);
     expect(await takeFile(file), [1, 2, 3]);
     expect(await file.exists(), isFalse);
+  });
+
+  test('a photo that can not be read or deleted goes with the next', () async {
+    final folder = await Directory.systemTemp.createTemp('scan-photo');
+    addTearDown(() => deleteTempDir(folder));
+    final stuck = _StuckPhoto('${folder.path}/stuck.jpg');
+    await File(stuck.path).writeAsBytes([1]);
+    await expectLater(takeFile(stuck), throwsA(isA<FileSystemException>()));
+    expect(await stuck.exists(), isTrue);
+    stuck.stuck = false;
+    final next = File('${folder.path}/next.jpg');
+    await next.writeAsBytes([2]);
+    expect(await takeFile(next), [2]);
+    expect(folder.listSync(), isEmpty);
   });
 
   testWidgets('a page corner moves with the keys and with a screen reader', (

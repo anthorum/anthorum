@@ -136,9 +136,10 @@ Map<int, TextRange> subtreeRanges(List<OutlineLine> lines) {
 
 List<TextRange> hiddenRanges(
   AnthorumDocument document,
-  Set<int> foldedParentLineStarts,
-) {
-  final subtrees = subtreeRanges(outlineOf(document));
+  Set<int> foldedParentLineStarts, {
+  List<OutlineLine>? lines,
+}) {
+  final subtrees = subtreeRanges(lines ?? outlineOf(document));
   final ranges = [for (final start in foldedParentLineStarts) ?subtrees[start]];
   ranges.sort((a, b) => a.start.compareTo(b.start));
   final merged = <TextRange>[];

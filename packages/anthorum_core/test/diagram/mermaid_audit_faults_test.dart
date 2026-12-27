@@ -116,4 +116,19 @@ void main() {
     final pie = withMermaidDrawings('```mermaid\npie\n  "$label" : 1\n```');
     expect(pie, contains('b \\"c\\" ♥ \''));
   });
+
+  test(':::word inside the label of an arrow is kept', () {
+    final flow = parseFlowchart(
+      'flowchart TD\n  A:::hot -- say :::loud --> B:::hot\n'
+      '  B -. a:::b .-> C\n  C == d :::e ==> A\n  A --- D:::x --> B',
+    );
+    expect(flow.edges.map((e) => e.label), [
+      'say :::loud',
+      'a:::b',
+      'd :::e',
+      '',
+      '',
+    ]);
+    expect(flow.nodes.map((n) => n.id), ['A', 'B', 'C', 'D']);
+  });
 }

@@ -1,5 +1,6 @@
 """What the persona audit's scripts may touch, and what they count. Everything here is made up."""
 import json
+import socket
 import subprocess
 import sys
 from pathlib import Path
@@ -50,8 +51,20 @@ def test_the_testers_know_every_extension_of_the_app():
 @pytest.mark.parametrize("address, inside", [
     ("http://localhost:8888/v1", True), ("http://127.0.0.1:1/v1", True), ("http://192.168.1.4/v1", True),
     ("http://ai-computer:8888/v1", True), ("http://100.100.1.2/v1", True), ("claude", False),
-    ("https://api.example.org/v1", False), ("http://8.8.8.8/v1", False)])
-def test_real_notes_go_only_to_a_reviewer_at_home(address, inside):
+    ("https://api.example.org/v1", False), ("http://8.8.8.8/v1", False),
+    ("http://134744072/v1", False), ("http://outside:8888/v1", False), ("http://both/v1", False),
+    ("http://unknown/v1", False), ("http://unknown.local/v1", False)])
+def test_real_notes_go_only_to_a_reviewer_at_home(address, inside, monkeypatch):
+    known = {"localhost": ["127.0.0.1", "::1"], "ai-computer": ["192.168.1.7", "fe80::1%en0"], "both": ["192.168.1.7", "8.8.8.8"],
+             "api.example.org": ["93.184.216.34"], "outside": ["93.184.216.34"], "134744072": ["8.8.8.8"]}
+
+    def look_up(host, _):
+        if host.replace(".", "").isdigit() and "." in host:
+            return [(0, 0, 0, "", (host, 0))]
+        if host not in known:
+            raise socket.gaierror(host)
+        return [(0, 0, 0, "", (address, 0)) for address in known[host]]
+    monkeypatch.setattr(local_review.socket, "getaddrinfo", look_up)
     assert local_review.local(address) is inside
 
 

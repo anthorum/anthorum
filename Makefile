@@ -104,8 +104,8 @@ verify: test
 	@flutter build macos --release
 	@if [ "$$(uname -s)" = Linux ]; then flutter build linux; else echo "Skipping Linux build on $$(uname -s); covered by CI."; fi
 
-# Checks that need real hardware, so they cannot live in CI (which has no
-# device). ANDROID_DEVICE defaults to the only attached device.
+# Checks that need real hardware; CI runs only the Kotlin tests, on an emulator
+# (android-test.yml). ANDROID_DEVICE defaults to the only attached device.
 ANDROID_DEVICE ?= $(shell adb devices | awk 'NR>1 && $$2=="device" {print $$1; exit}')
 # Gradle needs a JDK, and `flutter build` uses Android Studio's bundled one
 # rather than whatever is on PATH. Deliberately NOT defaulting to $JAVA_HOME:

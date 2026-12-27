@@ -23,7 +23,7 @@ const kSegmentSeconds = 20 * 60;
 const kMaxRecordingSeconds = 4 * 60 * 60;
 
 /// A finished take: an `.m4a` when the ADTS stream could be muxed, else the
-/// raw `.aac`/`.wav` the recorder produced.
+/// raw `.aac` the recorder produced.
 class AudioTake {
   const AudioTake(
     this.bytes,
@@ -57,11 +57,9 @@ AudioTake finishTake(
   SpooledTake? spooled,
 ]) {
   final ms = audioDurationMs(raw);
-  if (AudioNoteRecorder.extension == 'aac') {
-    final m4a = m4aFromAdts(raw);
-    if (m4a != null) {
-      return AudioTake(m4a, 'm4a', peaks, ms, startedAt, spooled);
-    }
+  final m4a = m4aFromAdts(raw);
+  if (m4a != null) {
+    return AudioTake(m4a, 'm4a', peaks, ms, startedAt, spooled);
   }
   return AudioTake(
     raw,
@@ -93,7 +91,7 @@ String formatClock(Duration d) {
 }
 
 /// Records until Stop; null when cancelled or the mic is denied. Every
-/// [kSegmentSeconds] a finished part goes to [onPart] (native only); the
+/// [kSegmentSeconds] a finished part goes to [onPart]; the
 /// result is the last part. [beginPart] gives the file that keeps a part from
 /// its first second on.
 Future<AudioTake?> showAudioRecorder(
@@ -128,6 +126,9 @@ class _RecorderSheetState extends State<_RecorderSheet> {
   SpooledTake? _spooled;
   final List<double> _recent = []; // 0..1, newest last
   String? _error;
+
+  /// A part that is lost although the recording goes on.
+  String? _partProblem;
   bool _stopping = false;
   bool _asking = false;
 
@@ -180,7 +181,24 @@ class _RecorderSheetState extends State<_RecorderSheet> {
     final started = _partStart;
     final spooled = _spooled?..close();
     _beginPart();
-    if (audioDurationMs(part.bytes) == null) return;
+    if (audioDurationMs(part.bytes) == null) {
+      unawaited(
+        AppLog.instance?.record(
+          'read a part of the recording',
+          StateError('${part.bytes.length} bytes without sound'),
+          StackTrace.current,
+        ),
+      );
+      spooled?.drop();
+      if (mounted) {
+        setState(
+          () => _partProblem =
+              'No sound came in from ${formatClock(Duration(seconds: _seconds - kSegmentSeconds))} '
+              'to ${formatClock(Duration(seconds: _seconds))}. That part is not saved.',
+        );
+      }
+      return;
+    }
     try {
       await widget.onPart!(
         finishTake(part.bytes, peaksFromLevels(part.levels), started, spooled),
@@ -271,6 +289,7 @@ class _RecorderSheetState extends State<_RecorderSheet> {
               '${formatClock(const Duration(seconds: kMaxRecordingSeconds))}',
               style: Theme.of(context).textTheme.displaySmall,
             ),
+            if (_partProblem case final problem?) Text(problem),
             const SizedBox(height: kSpace12),
             SizedBox(
               height: 56,

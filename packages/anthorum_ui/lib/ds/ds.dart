@@ -64,6 +64,7 @@ export 'loading.dart';
 export 'progress_dialog.dart';
 export 'snack.dart';
 export 'unsaved_guard.dart';
+export 'zoom_menu.dart';
 export 'app_empty_state.dart';
 export 'app_popover.dart';
 export 'app_search_field.dart';

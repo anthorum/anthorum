@@ -108,6 +108,7 @@ class _ExtensionsPageState extends State<ExtensionsPage> {
 
   @override
   void dispose() {
+    _permissionRetry?.cancel();
     widget.workspace?.removeListener(_summaries.clear);
     super.dispose();
   }
@@ -153,31 +154,33 @@ class _ExtensionsPageState extends State<ExtensionsPage> {
   DateTime? _lastRefresh;
   bool _busy = false;
   final Map<String, Future<bool>> _permissions = {};
-  final Map<String, DateTime> _permissionFailed = {};
+  final Set<String> _permissionFailed = {};
+  Timer? _permissionRetry;
 
   /// The lines of [_githubSummary], read once until the workspace changes.
   final Map<String, Future<String>> _summaries = {};
 
-  /// A failed answer counts for ten seconds: long enough not to ask at every
-  /// frame, short enough that one offline moment does not stay.
-  Future<bool> _canPush(String repo) {
-    final failed = _permissionFailed[repo];
-    if (failed != null &&
-        DateTime.now().difference(failed) > const Duration(seconds: 10)) {
-      _permissionFailed.remove(repo);
-      _permissions.remove(repo);
-    }
-    return _permissions.putIfAbsent(repo, () async {
-      try {
-        final client = await widget.workspace!.githubClient();
-        return (await client.repoPermissions(repo))['push'] == true;
-      } catch (error) {
-        debugPrint('Permission of a repository not read: $error');
-        _permissionFailed[repo] = DateTime.now();
-        return false;
-      }
-    });
-  }
+  /// A failed answer counts until the next try, half a minute later: nothing
+  /// else draws the page again when the network is back.
+  Future<bool> _canPush(String repo) =>
+      _permissions.putIfAbsent(repo, () async {
+        try {
+          final client = await widget.workspace!.githubClient();
+          return (await client.repoPermissions(repo))['push'] == true;
+        } catch (error) {
+          debugPrint('Permission of a repository not read: $error');
+          _permissionFailed.add(repo);
+          if (mounted) {
+            _permissionRetry ??= Timer(const Duration(seconds: 30), () {
+              _permissionRetry = null;
+              _permissionFailed.forEach(_permissions.remove);
+              _permissionFailed.clear();
+              if (mounted) setState(() {});
+            });
+          }
+          return false;
+        }
+      });
 
   Future<void> _run(Future<void> Function() action) async {
     if (_busy) return;

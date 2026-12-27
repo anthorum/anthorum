@@ -15,6 +15,7 @@ import 'package:material_ui/material_ui.dart';
 
 import 'package:anthorum_ui/anthorum_home.dart';
 import '../battery_mode.dart';
+import 'package:anthorum_ui/diagnostics/app_log.dart';
 import 'package:anthorum_ui/ds/constants.dart';
 import 'package:anthorum_ui/ds/dialogs.dart';
 import 'package:anthorum_ui/ds/remove_asks.dart';
@@ -104,6 +105,25 @@ class VaultLifecycleFlow extends HomeFlow<VaultLifecycleHost> {
   void _statusFailed(String what, Object error) {
     final line = failedLine(what, error);
     if (mounted) rebuild(() => workspace.status = line);
+  }
+
+  /// The move-to-app-storage backup, or null once the user deleted it (the
+  /// sync screen kept showing a folder that no longer existed).
+  Future<String?> existingBackup(String? location) async {
+    if (location == null) return null;
+    try {
+      final exists = location.startsWith('content://')
+          ? (await AndroidTreeVaultStorage(
+              uri: location,
+              name: '',
+            ).list()).isNotEmpty
+          : await Directory(location).exists();
+      return exists ? friendlyVaultPath(location) : null;
+    } catch (error, stack) {
+      // Android answers with an error for a folder that is gone.
+      unawaited(AppLog.instance?.record('look for the backup', error, stack));
+      return null;
+    }
   }
 
   void _closeVault(String message, {NextcloudConfig? nextCloud}) {
@@ -250,7 +270,7 @@ class VaultLifecycleFlow extends HomeFlow<VaultLifecycleHost> {
       if (start?.way == StartWay.sample) await openSampleVault();
     } catch (e) {
       _closeVault(
-        failedLine('Open failed', e),
+        failedLine(kOpenFailed, e),
         nextCloud: home.activeRegistryEntry?.cloud,
       );
     }

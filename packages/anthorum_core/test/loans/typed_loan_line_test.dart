@@ -150,4 +150,15 @@ void main() {
       dir.deleteSync(recursive: true);
     }
   });
+
+  test('a raw block on one line does not hide what follows', () {
+    String day(String raw) => '= 2026-12-01\n\n$raw\n$line\n';
+    expect(typedLoanOffers(day('```x```'), 'day', index), hasLength(1));
+    expect(typedLoanOffers(day('```\n$line\n```'), 'day', index), hasLength(1));
+    expect(
+      typedLoanOffers(day('````\n```\n$line\n````'), 'day', index),
+      hasLength(1),
+    );
+    expect(typedLoanOffers(day('```\n$line'), 'day', index), isEmpty);
+  });
 }

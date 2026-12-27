@@ -167,6 +167,8 @@ jobs:
       # picker, share, notifications all missing). Force CocoaPods until the
       # project is migrated to SPM deliberately.
       - run: flutter config --no-enable-swift-package-manager
+      # A Mac build holds both processors.
+      - run: ./tool/prefetch_pdfium.sh mac arm64 && ./tool/prefetch_pdfium.sh mac x64
       # Dart symbols and the app's dSYMs go into a separate asset so a Mac
       # crash report (App.framework frames are raw offsets) can be read with
       # `atos` / `flutter symbolize` (docs/crash-symbols.md). The shipped app

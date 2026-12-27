@@ -7,6 +7,7 @@ import 'package:anthorum/vault.dart';
 import 'package:anthorum/workspace_controller.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import '../support/memory_vault.dart';
 import '../support/temp_dir.dart';
 
 class _Workspace extends WorkspaceController {
@@ -52,4 +53,51 @@ void main() {
       expect(await createAudioTextPage(reopened, audio, 'en', ['x']), path);
     },
   );
+
+  const audio = NoteRef(
+    id: 'recording',
+    title: 'Rehearsal',
+    path: 'notes/recording.typ',
+    kind: 'audio',
+    outgoingLinks: [],
+  );
+
+  test('a page whose name differs only in capitals is left alone', () async {
+    final storage = MemoryVault();
+    final workspace = _Workspace()..vault = Vault.withStorage(storage);
+    addTearDown(workspace.dispose);
+    const mine = 'notes/rehearsal (en).typ', own = 'My own thoughts\n';
+    await storage.writeText(mine, own);
+    workspace.index = VaultIndex(
+      notesByPath: {
+        mine: const NoteRef(
+          id: 'mine',
+          title: 'rehearsal (en)',
+          path: mine,
+          kind: 'note',
+          outgoingLinks: [],
+        ),
+      },
+      backlinksByTarget: const {},
+    );
+    final path = await createAudioTextPage(workspace, audio, 'en', ['Hello']);
+    expect(path, isNot(mine));
+    expect(await storage.readText(mine), own);
+    expect(await storage.readText(path), contains('- Hello'));
+  });
+
+  test('a text page that was left empty gets its text, once', () async {
+    final storage = MemoryVault();
+    final workspace = _Workspace()..vault = Vault.withStorage(storage);
+    addTearDown(workspace.dispose);
+    final path = await workspace.createPage(
+      'Rehearsal (EN)',
+      kind: 'text',
+      id: 'recording-text-en',
+    );
+    for (var i = 0; i < 2; i++) {
+      expect(await createAudioTextPage(workspace, audio, 'en', ['Hi']), path);
+    }
+    expect('- Hi'.allMatches(await storage.readText(path)), hasLength(1));
+  });
 }

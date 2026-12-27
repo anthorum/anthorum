@@ -213,6 +213,9 @@ class DatabaseController extends ChangeNotifier {
   /// row through a reload by itself.
   final openRecords = <OpenRecord>{};
 
+  /// The screen that asks about a refused save; null when none is there to.
+  Object? conflictScreen;
+
   /// The place of [row] of [before] in the table as it is now; null when it is
   /// gone. A file has no paths: there the row that reads the same counts, then
   /// one at the same place with the same first cell.
@@ -449,7 +452,11 @@ class DatabaseController extends ChangeNotifier {
     if (_reshaping) return SaveResult.failed;
     if (data.readOnly || data.isLocked(row)) return SaveResult.readOnly;
     if (listEquals(values, data.rows[row])) return SaveResult.saved;
-    if (_busy || _turns.isNotEmpty) return _commitInTurn(data, row, values);
+    if (_busy ||
+        _turns.isNotEmpty ||
+        (_hasConflict && conflictScreen != null)) {
+      return _commitInTurn(data, row, values);
+    }
     return _commit(data, row, values, List.of(data.rows[row]));
   }
 
@@ -463,6 +470,7 @@ class DatabaseController extends ChangeNotifier {
   ) async {
     final discards = _discards;
     final seen = data.rows[row];
+    final edit = (row: row, previous: seen, values: List.of(values));
     final before = TableData(
       title: data.title,
       columns: List.of(data.columns),
@@ -470,12 +478,15 @@ class DatabaseController extends ChangeNotifier {
       rowPaths: List.of(data.rowPaths),
     );
     _show(data, row, values);
+    _waiting.add(edit);
     while (_busy || (_hasConflict && !_disposed)) {
       final turn = Completer<void>();
       _turns.add(turn);
       await turn.future;
     }
     try {
+      // It went into the copy.
+      if (!_waiting.remove(edit)) return SaveResult.saved;
       if (_discards != discards) return SaveResult.changedOnDisk;
       final now = _data!;
       if (identical(now, data)) {
@@ -510,6 +521,9 @@ class DatabaseController extends ChangeNotifier {
 
   /// Edits that wait for the write before them, the oldest first.
   final _turns = <Completer<void>>[];
+
+  /// What those edits changed, in the same order.
+  final _waiting = <_Edit>[];
 
   void _nextTurn() {
     if (_turns.isEmpty || _busy || (_hasConflict && !_disposed)) return;
@@ -775,12 +789,41 @@ class DatabaseController extends ChangeNotifier {
     }
   }
 
+  /// Saves the table with the refused changes, and the edits that wait behind
+  /// them, as a new one. This table's own Undo ends there.
   Future<String?> saveCopy() async {
     final changes = _pendingChanges;
     if (changes == null) return null;
+    final waiting = List.of(_waiting);
+    final edited = {
+      for (final entry in changes.edited.entries)
+        entry.key: List.of(entry.value),
+    };
+    for (final edit in waiting) {
+      final row = edited[edit.row] ??= List.of(edit.previous);
+      for (var i = 0; i < row.length; i++) {
+        if (edit.values[i] != edit.previous[i]) row[i] = edit.values[i];
+      }
+    }
     try {
-      final path = await source.saveCopy(changes);
-      if (path != null && identical(_pendingChanges, changes)) clearConflict();
+      final path = await source.saveCopy(
+        waiting.isEmpty
+            ? changes
+            : TableChanges(
+                edited: edited,
+                added: changes.added,
+                deleted: changes.deleted,
+                header: changes.header,
+                allRows: changes.allRows,
+                addedColumn: changes.addedColumn,
+                deletedColumn: changes.deletedColumn,
+              ),
+      );
+      if (path != null && identical(_pendingChanges, changes)) {
+        waiting.forEach(_waiting.remove);
+        _undoStack.clear();
+        clearConflict();
+      }
       return path;
     } catch (error, stack) {
       _log('save a copy of the table', error, stack);

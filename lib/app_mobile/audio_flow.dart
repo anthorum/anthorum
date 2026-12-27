@@ -96,7 +96,8 @@ class AudioFlow extends HomeFlow<AudioHost> {
   );
 
   Future<void> recordAudioNote({bool inline = false}) async {
-    final spool = readyTakeSpool;
+    final spool = readyTakeSpool ?? await appTakeSpool();
+    if (!context.mounted) return;
     final id = workspace.entry?.id;
     final take = await showAudioRecorder(
       context,
@@ -129,11 +130,19 @@ class AudioFlow extends HomeFlow<AudioHost> {
   Future<void> saveLeftTakes() async {
     final id = workspace.entry?.id;
     if (id == null) return;
-    var saved = 0;
+    var saved = 0, unreadable = 0;
     for (final left in await (await appTakeSpool())?.left(id) ?? const []) {
       if (!context.mounted || workspace.entry?.id != id) return;
-      final raw = await left.file.readAsBytes();
+      final Uint8List raw;
+      try {
+        raw = await left.file.readAsBytes();
+      } on FileSystemException catch (error, stack) {
+        // Tried again at the next start; the others go on.
+        unawaited(AppLog.instance?.record('read a recording', error, stack));
+        continue;
+      }
       if (audioDurationMs(raw) == null) {
+        if (raw.isNotEmpty) unreadable++;
         left.drop();
         continue;
       }
@@ -144,6 +153,14 @@ class AudioFlow extends HomeFlow<AudioHost> {
       showSnack(
         context,
         'Saved $saved unfinished recording${saved == 1 ? '' : 's'}',
+      );
+    }
+    if (context.mounted && unreadable > 0) {
+      showSnack(
+        context,
+        unreadable == 1
+            ? 'An unfinished recording had no sound and was not saved'
+            : '$unreadable unfinished recordings had no sound and were not saved',
       );
     }
   }
@@ -211,22 +228,44 @@ class AudioFlow extends HomeFlow<AudioHost> {
     );
   }
 
+  /// Saves that failed, by recording. Each holds its sound in memory, which may
+  /// be the only copy, so one message taking the place of another loses none:
+  /// Try again starts them all, and one of another vault says where it belongs.
+  /// The next save that works starts only those of the [openVault].
+  final _unsaved = <String, (String? vaultId, VoidCallback save)>{};
+
+  void _saveUnsaved({bool openVault = false}) {
+    final open = workspace.entry?.id;
+    for (final asset in [..._unsaved.keys]) {
+      final (vaultId, save) = _unsaved[asset]!;
+      if (openVault && vaultId != open) continue;
+      _unsaved.remove(asset);
+      save();
+    }
+  }
+
   /// Tells the user a background save started and how it ended, and keeps
-  /// the pending bytes servable until the copy lands.
+  /// the pending bytes servable until the copy lands. [vaultId] is the vault it
+  /// belongs to, the open one when not given.
   void trackSave(
     String label,
     String path,
     Future<void> work, {
     VoidCallback? retry,
+    String? vaultId,
   }) {
     if (context.mounted) showSnack(context, 'Saving $label…');
+    final owner = vaultId ?? workspace.entry?.id;
     home.attachTasks[path] = work
         .then<void>(
           (_) {
             if (context.mounted) showSnack(context, 'Saved $label');
+            _saveUnsaved(openVault: true);
           },
-          onError: (Object error, StackTrace stack) =>
-              _saveFailed('save $label', error, stack, retry),
+          onError: (Object error, StackTrace stack) {
+            if (retry != null) _unsaved[path] = (owner, retry);
+            _saveFailed('save $label', error, stack, again: retry != null);
+          },
         )
         .whenComplete(() {
           home.attachTasks.remove(path);
@@ -235,22 +274,22 @@ class AudioFlow extends HomeFlow<AudioHost> {
         });
   }
 
-  /// With [retry] the message stays until it is answered.
+  /// With [again] the message stays until it is answered.
   void _saveFailed(
     String doing,
     Object error,
-    StackTrace stack,
-    VoidCallback? retry,
-  ) {
+    StackTrace stack, {
+    bool again = false,
+  }) {
     unawaited(AppLog.instance?.record(doing, error, stack));
     if (!mounted) return;
     showSnack(
       context,
       errorText(error, doing: doing),
-      action: retry == null
-          ? null
-          : SnackBarAction(label: 'Try again', onPressed: retry),
-      persist: retry != null,
+      action: again
+          ? SnackBarAction(label: 'Try again', onPressed: _saveUnsaved)
+          : null,
+      persist: again,
     );
   }
 
@@ -317,6 +356,7 @@ class AudioFlow extends HomeFlow<AudioHost> {
     }
     final asset = place.asset;
     final target = vaultOfTake(workspace, v);
+    final vaultId = workspace.entry?.id;
     Future<String> persist() async {
       final path = await writeAudioNote(
         workspace,
@@ -347,7 +387,7 @@ class AudioFlow extends HomeFlow<AudioHost> {
       );
       void start() {
         final work = persist().then((_) => _pendingAudio.remove(asset));
-        trackSave('recording', asset, work, retry: start);
+        trackSave('recording', asset, work, retry: start, vaultId: vaultId);
         _audioNoteTasks[asset] = home.attachTasks[asset]!.whenComplete(
           () => _audioNoteTasks.remove(asset),
         );
@@ -359,6 +399,7 @@ class AudioFlow extends HomeFlow<AudioHost> {
     Future<bool> run() async {
       try {
         final path = await persist();
+        _saveUnsaved(openVault: true);
         if (!open || !mounted) return true;
         final note =
             index?.notesByPath[path] ??
@@ -369,7 +410,8 @@ class AudioFlow extends HomeFlow<AudioHost> {
         }
         return true;
       } catch (error, stack) {
-        _saveFailed('save the recording', error, stack, () => unawaited(run()));
+        _unsaved[asset] = (vaultId, () => unawaited(run()));
+        _saveFailed('save the recording', error, stack, again: true);
         return false;
       }
     }
@@ -506,10 +548,22 @@ class AudioFlow extends HomeFlow<AudioHost> {
         .last
         .replaceFirst(RegExp(r'\.[^.]+$'), '');
     try {
-      final existed = await v.storage.exists('notes/$title.typ');
-      final path = await workspace.createPage(title, kind: 'audio', id: id);
-      if (!existed) {
+      var path = await workspace.createPage(title, kind: 'audio', id: id);
+      var before = await workspace.readNote(path);
+      if (audioPathOf(before) != assetPath && scanNote(path, before).id != id) {
+        // A page of the person's own, or of a recording with the same name.
+        path = await workspace.createPage(
+          title,
+          kind: 'audio',
+          id: id,
+          exclusive: true,
+        );
+        before = await workspace.readNote(path);
+      }
+      // A page of this id without its recording is what a stopped try left.
+      if (audioPathOf(before) != assetPath) {
         final written = await workspace.mutateNote(path, (current) {
+          if (audioPathOf(current) == assetPath) return current;
           final header = replaceNoteHeader(
             current,
             NoteMetadataDraft(
@@ -549,7 +603,7 @@ class AudioFlow extends HomeFlow<AudioHost> {
         unawaited(_askShareSender(path, v, app: sourceApp));
       }
     } catch (error, stack) {
-      _saveFailed('open the recording', error, stack, null);
+      _saveFailed('open the recording', error, stack);
     }
   }
 
@@ -593,7 +647,7 @@ class AudioFlow extends HomeFlow<AudioHost> {
       } catch (_) {}
       unawaited(workspace.refreshIndex(updateStatus: false, always: true));
     } catch (error, stack) {
-      _saveFailed('save the sender', error, stack, null);
+      _saveFailed('save the sender', error, stack);
     }
   }
 }

@@ -412,6 +412,7 @@ Future<(Uint32List, TransferableTypedData)> _readTogether(List<String> files) =>
 /// of the whole vault (see [ChunkedList]).
 String _encodeListing(String dir, String root) {
   final out = StringBuffer();
+  final separator = Platform.pathSeparator;
   final folders = [Directory(dir)];
   while (folders.isNotEmpty) {
     for (final entity in folders.removeLast().listSync(followLinks: false)) {
@@ -421,8 +422,10 @@ String _encodeListing(String dir, String root) {
       out
         ..write(
           entity.absolute.path
-              .substring(root.length + 1)
-              .replaceAll(Platform.pathSeparator, '/'),
+              .substring(
+                root.endsWith(separator) ? root.length : root.length + 1,
+              )
+              .replaceAll(separator, '/'),
         )
         ..write(_sep)
         ..write(entity is Directory ? '1' : '0')
@@ -462,8 +465,17 @@ List<VaultStorageEntry> _decodeListing(String encoded) {
   return entries;
 }
 
+/// `/vault/` is the folder `/vault`. A disk itself (`/`, `C:\`) keeps its slash.
+Directory withoutEndSlash(Directory folder) {
+  final path = folder.path.replaceFirst(
+    RegExp(Platform.isWindows ? r'(?<![:\\/])[\\/]+$' : r'(?<!^)/+$'),
+    '',
+  );
+  return path == folder.path ? folder : Directory(path);
+}
+
 class LocalVaultStorage extends VaultStorage {
-  LocalVaultStorage(Directory root) : _root = root.absolute;
+  LocalVaultStorage(Directory root) : _root = withoutEndSlash(root.absolute);
 
   final Directory _root;
   static final _appends = <String, Future<void>>{};
@@ -508,12 +520,15 @@ class LocalVaultStorage extends VaultStorage {
       return _decodeListing(await Isolate.run(() => _encodeListing(dir, root)));
     }
     final out = <VaultStorageEntry>[];
+    final base = _root.path.endsWith(Platform.pathSeparator)
+        ? _root.path.length
+        : _root.path.length + 1;
     await for (final entity in directory.list(
       recursive: recursive,
       followLinks: false,
     )) {
       final relative = entity.absolute.path
-          .substring(_root.path.length + 1)
+          .substring(base)
           .replaceAll(Platform.pathSeparator, '/');
       final info = await entity.stat();
       out.add(

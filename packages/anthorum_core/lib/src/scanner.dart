@@ -565,6 +565,32 @@ Future<VaultIndex> scanVaultStorage(
   final synonymsMs = stageTimer.elapsedMilliseconds;
   stageMillis?['tag-synonyms'] = synonymsMs;
 
+  // A page can take a header value from a Typst file it imports. When such a
+  // file changed, the page is read again although it did not change itself.
+  // Without an inspector it can not be, so the older stamps stay for the next
+  // scan that has one.
+  final support = activeInspector == null
+      ? previous?.supportStamps
+      : _supportStamps(listing);
+  final outdated = activeInspector == null || previous?.supportStamps == null
+      ? const <String>{}
+      : await _pagesUsing(
+          storage,
+          {
+            for (final path in {
+              ...support!.keys,
+              ...previous!.supportStamps!.keys,
+            })
+              if (stale.contains(path) ||
+                  support[path] != previous.supportStamps![path])
+                path,
+          },
+          support: support.keys.toList(),
+          previous: previous,
+          files: files,
+        );
+  final unread = {...stale, ...outdated};
+
   // Grouped once. Filtering `previous.tasks` per note made the cached path
   // quadratic — a full pass over every task in the vault, 1700 times.
   final cachedTasks = <String, List<TaskRef>>{};
@@ -625,13 +651,15 @@ Future<VaultIndex> scanVaultStorage(
     // A donor must not replace a current local derivation on every scan.
     final localCurrent =
         !force &&
-        !stale.contains(relative) &&
+        !unread.contains(relative) &&
         previous?.version == kVaultIndexVersion &&
         local?.metadataSource == 'typst-query' &&
         local?.fingerprint == fingerprint &&
         (knownHashes[relative] == null ||
             knownHashes[relative] == local?.contentHash);
-    final donatedNote = localCurrent ? null : donor?.notesByPath[relative];
+    final donatedNote = localCurrent || outdated.contains(relative)
+        ? null
+        : donor?.notesByPath[relative];
     final donorHash = donatedNote?.contentHash == null
         ? null
         : knownHashes[relative] ?? await timedHash(relative);
@@ -656,7 +684,7 @@ Future<VaultIndex> scanVaultStorage(
         (!force || donated) &&
         cachedIndex?.version == kVaultIndexVersion &&
         cached != null &&
-        (donated || !stale.contains(relative)) &&
+        (donated || !unread.contains(relative)) &&
         !await _projectChanged(storage, cached, projects);
     // Tags folded with other synonyms: derived again, not compiled again.
     // A donor with other synonyms was left out where the donors are read.
@@ -673,7 +701,7 @@ Future<VaultIndex> scanVaultStorage(
         cached?.metadataSource != 'project-file' &&
         cached?.queryFacts != null &&
         cachedIndex?.queryVersion == kVaultQueryVersion &&
-        (donated || !stale.contains(relative));
+        (donated || !unread.contains(relative));
 
     // Does the cached entry still describe the bytes on disk? mtime+size is
     // the cheap answer, but it is device-local — SAF and APFS stamp the same
@@ -1076,6 +1104,7 @@ Future<VaultIndex> scanVaultStorage(
   final loaded = await loadOntology(storage);
   final index = _buildVaultIndex(
     synonymsStamp: synonymsStamp,
+    supportStamps: support,
     notes,
     problems: [...problems, ...loaded.problems],
     ontology: loaded.ontology,
@@ -1199,6 +1228,74 @@ bool _isCompileInput(String path) {
         imagePlaceholder(path) != null;
   }
   return true;
+}
+
+/// The app's own Typst files. Their changes come with an app version, which
+/// says itself when the pages must be read again.
+final _appTypst = RegExp(
+  r'^_system/(?:(?:tylog|anthorum|theme|export)\.typ$|packages/)',
+);
+
+/// The Typst files in [listing] that are no pages, with their stamps.
+Map<String, String> _supportStamps(List<VaultStorageEntry> listing) => {
+  for (final entry in listing)
+    if (!entry.isDirectory &&
+        entry.path.endsWith('.typ') &&
+        !entry.path.startsWith('.') &&
+        !entry.path.startsWith('_index/') &&
+        !_noteRoots.any(entry.path.startsWith) &&
+        !_appTypst.hasMatch(entry.path) &&
+        !_strandedWrite.hasMatch(entry.path.split('/').last))
+      entry.path: noteFingerprint(entry),
+};
+
+final _typstUse = RegExp(r'\b(?:import|include)\s*"((?:\\.|[^"\\])+)"');
+
+/// The pages in [files] that import one of the [changed] support files, by
+/// themselves or through another one of [support].
+Future<Set<String>> _pagesUsing(
+  VaultStorage storage,
+  Set<String> changed, {
+  required List<String> support,
+  required VaultIndex previous,
+  required List<VaultStorageEntry> files,
+}) async {
+  if (changed.isEmpty) return const {};
+  Set<String> uses(String path, List<int> bytes) => {
+    for (final match in _typstUse.allMatches(_noteText(bytes)))
+      ?_resolveVfsKey(unescapeTypstString(match[1]!), path),
+  };
+  final reached = {...changed};
+  final read = await storage.readMany(support);
+  final used = {
+    for (final (i, path) in support.indexed) path: uses(path, read[i]),
+  };
+  for (var before = 0; before != reached.length;) {
+    before = reached.length;
+    for (final MapEntry(key: path, value: its) in used.entries) {
+      if (its.any(reached.contains)) reached.add(path);
+    }
+  }
+  // The rest is read again anyway, or has no value from another file.
+  final pages = [
+    for (final file in files)
+      if (const {
+        'typst-query',
+        'no-metadata',
+        'fallback-inspected',
+      }.contains(previous.notesByPath[file.path]?.metadataSource))
+        file.path,
+  ];
+  final result = <String>{};
+  const chunk = 256;
+  for (var start = 0; start < pages.length; start += chunk) {
+    final some = pages.skip(start).take(chunk).toList();
+    final sources = await storage.readMany(some);
+    for (final (i, path) in some.indexed) {
+      if (uses(path, sources[i]).any(reached.contains)) result.add(path);
+    }
+  }
+  return result;
 }
 
 /// Returns the map [cache] already holds when nothing in it changed.
@@ -1443,6 +1540,7 @@ VaultIndex _buildVaultIndex(
   List<IssueRef> issues = const [],
   Map<String, List<String>> issueLines = const {},
   String synonymsStamp = '',
+  Map<String, String>? supportStamps,
   Ontology? ontology,
   NoteClaimsCache? claimsCache,
 }) {
@@ -1557,6 +1655,7 @@ VaultIndex _buildVaultIndex(
   }
   return VaultIndex(
     synonymsStamp: synonymsStamp,
+    supportStamps: supportStamps,
     notesByPath: notes,
     backlinksByTarget: _setsToSortedLists(backlinks),
     attachmentBacklinksByPath: _setsToSortedLists(attachmentBacklinks),

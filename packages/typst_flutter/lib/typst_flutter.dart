@@ -9,6 +9,8 @@
 /// final compiler = await TypstCompiler.create();
 /// final doc = await compiler.compile(source: r'= Hello, Typst!');
 /// final pdf = await doc.exportPdf(); // the raw PDF bytes
+/// doc.dispose(); // both hold memory outside Dart
+/// compiler.dispose(); // or keep it for the next text
 ///
 /// // 2. Render a page as a Flutter widget (live reload)
 /// TypstDocumentViewer(source: myMarkupString)

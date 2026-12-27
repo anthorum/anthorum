@@ -169,9 +169,10 @@ class FakeApp:
     """A small app behind crawl.py's functions, with its own clock. Search is the trap of 2026-12-21:
     its List and Tree buttons leave when the page scrolls, so it then looks like another screen."""
     PKG, W, H = PKG, 1080, 2340
-    uses_folder = True
+    uses_folder, unplugged = True, False
 
     def __init__(self):
+        self.settings = {"window_animation_scale": "0.5", "accelerometer_rotation": "1"}
         self.now, self.at, self.scrolled, self.presses, self.written = 1000.0, "today", False, [], False
 
     def page(self):
@@ -220,6 +221,12 @@ class FakeApp:
             self.written = False
         elif "/_system 2>" in args[-1]:
             return "settings tylog.typ" if self.uses_folder else "settings"
+        elif args[:2] == ("shell", "settings"):
+            if self.unplugged:
+                return ""
+            if args[2] == "get":
+                return self.settings.get(args[4], "null") + "\n"
+            self.settings[args[4]] = args[5]
         return ""
 
 
@@ -256,6 +263,32 @@ def test_a_run_on_a_fake_app_ends_and_presses_everything(tmp_path, monkeypatch, 
     kinds = [json.loads(line)["how"] for line in (tmp_path / "steps.jsonl").read_text().splitlines() if '"press"' in line]
     assert {"tap", "long"} <= set(kinds)
     assert {"Search", "Journal", "Pick a date", "Read or edit", "List", "Tree", "Clear the search"} <= set(app.presses)
+
+
+def test_the_phones_own_settings_come_back(tmp_path, monkeypatch, capsys):
+    import atexit
+    app, ends = FakeApp(), []
+    app.settings["user_rotation"] = "0"
+    before = dict(app.settings)
+    monkeypatch.setattr(atexit, "register", lambda run, *args: ends.append(lambda: run(*args)))
+    app.uses_folder = False  # it stops halfway
+    with pytest.raises(SystemExit):
+        run_on(app, tmp_path, monkeypatch, "--minutes", "full")
+    assert app.settings["window_animation_scale"] == "0"
+    app.unplugged = True
+    ends[0]()
+    assert "settings put global window_animation_scale 0.5" in capsys.readouterr().err
+    app.unplugged = False
+    ends[0]()
+    assert {k: app.settings[k] for k in before} == before and capsys.readouterr().err == ""
+
+
+def test_a_phone_that_does_not_answer_is_left_as_it_is(tmp_path, monkeypatch):
+    app = FakeApp()
+    app.unplugged, before = True, dict(app.settings)
+    with pytest.raises(SystemExit, match="nothing was changed"):
+        run_on(app, tmp_path, monkeypatch, "--minutes", "full")
+    assert app.settings == before
 
 
 def test_a_run_does_not_start_when_the_app_uses_another_vault(tmp_path, monkeypatch):

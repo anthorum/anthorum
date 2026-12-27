@@ -661,6 +661,7 @@ class VaultIndex {
     this.issues = const [],
     this.issueLines = const {},
     this.synonymsStamp = '',
+    this.supportStamps,
   });
 
   final int version;
@@ -683,6 +684,10 @@ class VaultIndex {
   /// Which tag synonyms the notes' tags were folded with, '' for none. Notes
   /// from an index with another stamp are derived again.
   final String synonymsStamp;
+
+  /// The Typst files pages can take a value from, each with the stamp it had
+  /// at the scan. Null in an index that did not note them.
+  final Map<String, String>? supportStamps;
 
   List<NoteRef> get notes =>
       notesByPath.values.toList()..sort((a, b) => a.path.compareTo(b.path));
@@ -754,6 +759,7 @@ class VaultIndex {
     'issues': List.of(issues).map((issue) => issue.toJson()),
     'issueLines': Map.of(issueLines),
     if (synonymsStamp.isNotEmpty) 'synonymsStamp': synonymsStamp,
+    'supportStamps': ?supportStamps,
   };
 
   factory VaultIndex.fromJson(Map<String, Object?> json) {
@@ -777,6 +783,7 @@ class VaultIndex {
           .toList(),
       issueLines: _stringLists(json['issueLines']),
       synonymsStamp: json['synonymsStamp'] as String? ?? '',
+      supportStamps: (json['supportStamps'] as Map?)?.cast<String, String>(),
       issues: (json['issues'] as List? ?? const [])
           .cast<Map>()
           .map((item) => IssueRef.fromJson(item.cast<String, Object?>()))

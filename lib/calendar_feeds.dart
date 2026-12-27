@@ -175,6 +175,8 @@ class _IcsTime {
   String get day => wall.toIso8601String().substring(0, 10).replaceAll('-', '');
 }
 
+const _weekDays = ['MO', 'TU', 'WE', 'TH', 'FR', 'SA', 'SU'];
+
 /// One VEVENT: its own lines, without those of the alarms inside it.
 class _IcsEvent {
   final fields = <String, String>{};
@@ -247,7 +249,14 @@ class _IcsEvent {
     if (text == null) return [first];
     final walls = {first.wall};
     try {
-      var rule = RecurrenceRule.fromString('RRULE:$text');
+      // The library reads rules whose week starts on Monday only.
+      final weekStart = RegExp(
+        r'(?:^|;)WKST=(\w\w)',
+        caseSensitive: false,
+      ).firstMatch(text)?[1]?.toUpperCase();
+      var rule = RecurrenceRule.fromString(
+        'RRULE:${text.replaceAll(RegExp(r';?WKST=\w*', caseSensitive: false), '')}',
+      );
       // Every 0 days would never end.
       if (rule.frequency > Frequency.daily || rule.interval == 0) {
         return [first];
@@ -255,15 +264,39 @@ class _IcsEvent {
       if (RegExp('UNTIL=([^;]+)').firstMatch(text)?[1] case final raw?) {
         rule = rule.copyWith(until: _last(_IcsTime.parse(raw, null), first));
       }
+      // Where the week starts decides only which weeks "every second week"
+      // takes. The rule is counted on days moved so that this day is a Monday,
+      // and its dates are moved back.
+      final day = _weekDays.indexOf(weekStart ?? 'MO');
+      final moved =
+          day > 0 &&
+              rule.frequency == Frequency.weekly &&
+              rule.actualInterval > 1 &&
+              rule.byMonths.isEmpty
+          ? Duration(days: 7 - day)
+          : Duration.zero;
+      if (moved > Duration.zero) {
+        rule = rule.copyWith(
+          until: rule.until?.add(moved),
+          byWeekDays: [
+            for (final entry in rule.byWeekDays)
+              ByWeekDayEntry((entry.day - 1 + moved.inDays) % 7 + 1),
+          ],
+        );
+      }
       walls.addAll(
-        rule.getInstances(
-          start: first.wall,
-          after: from.isAfter(first.wall) ? from : first.wall,
-          includeAfter: true,
-          before: until,
-        ),
+        rule
+            .getInstances(
+              start: first.wall.add(moved),
+              after: (from.isAfter(first.wall) ? from : first.wall).add(moved),
+              includeAfter: true,
+              before: until.add(moved),
+            )
+            .map((wall) => wall.subtract(moved)),
       );
-    } on FormatException {
+    } catch (_) {
+      // The library throws more than FormatException at a broken rule, and one
+      // broken event must not take the whole calendar away.
       return [first];
     }
     return walls.map(first.at);

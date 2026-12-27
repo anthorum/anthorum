@@ -8,13 +8,13 @@ import 'keychain_fallback.dart';
 
 export 'keychain_fallback.dart';
 
-/// [FlutterSecureStorage] that never throws.
+/// [FlutterSecureStorage] that does not throw the plugin's errors.
 ///
 /// On Linux the keyring can be locked, missing (no default keyring, as on a
 /// fresh MX Linux / Xfce session) or hold a stale entry; the plugin then
-/// fails every call. A failed read returns null and a failed write or delete
-/// is logged, so the app runs without saved logins instead of aborting at
-/// start-up.
+/// fails every call. A failed read returns null and a failed delete is logged,
+/// so the app runs without saved logins instead of aborting at start-up. A
+/// write throws [SecretNotKept] only when nothing here kept the value.
 ///
 /// With the Anthorum password on ([FolderSecrets]), every write and delete
 /// also reaches the folder's locked copy, and a read the keychain cannot
@@ -91,6 +91,7 @@ class SafeSecureStorage extends FlutterSecureStorage {
     AppleOptions? mOptions,
     WindowsOptions? wOptions,
   }) async {
+    var kept = true;
     try {
       await super.write(
         key: keychainKey(key),
@@ -106,9 +107,10 @@ class SafeSecureStorage extends FlutterSecureStorage {
       await KeychainFallback.forget(key);
     } catch (error) {
       _log('write', key, error);
-      await KeychainFallback.put(key, value);
+      kept = await KeychainFallback.put(key, value);
     }
-    await FolderSecrets.put(key, value);
+    if (await FolderSecrets.put(key, value)) kept = true;
+    if (!kept) throw const SecretNotKept();
   }
 
   @override

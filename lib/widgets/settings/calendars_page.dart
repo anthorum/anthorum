@@ -320,7 +320,7 @@ class _CalendarEditorState extends State<_CalendarEditor> {
                   ? 'Google Calendar > Settings > your calendar > Integrate calendar > Secret address in iCal format. $_linkNote'
                   : widget.preset == 'outlook'
                   ? 'Outlook on the web > Settings > Calendar > Shared calendars > Publish a calendar > ICS link. $_linkNote'
-                  : null,
+                  : _linkNote,
             ),
           ),
           const SizedBox(height: kSpace8),

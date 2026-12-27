@@ -14,20 +14,25 @@ import re
 from collections import Counter
 from pathlib import Path
 
-# The first pattern that fits a call names it. Order matters: `explore.sh --recall` is not the map.
+# The first pattern that fits a command names it. Order matters: `explore.sh --recall` is not the map.
+# Every pattern starts where the command starts: a text that only names a tool is no use of it.
+RUN = r"^\s*(?:\w+=\S*\s+)*(?:time\s+)?(?:(?:python3?|bash|sh)\s+)?['\"]?(?:\S*/)?"
+VAULT = r"^mcp__\w*(anthorum|tylog)\w*__"
 TOOLS = [
-    ("tests for a change", r"explore\.sh['\"]? --tests"),
-    ("decisions: recall", r"explore\.sh['\"]? --recall|anthorum recall|mcp__\w*(anthorum|tylog)\w*__recall"),
-    ("decisions: remember", r"explore\.sh['\"]? --remember|facts \S+ propose|mcp__\w*(anthorum|tylog)\w*__remember"),
-    ("repo map", r"tool/explore\.sh|anthorum explore|mcp__\w*(anthorum|tylog)\w*__explore"),
-    ("brief", r"tool/brief\.py"),
-    ("roadmap next/show", r"roadmap\.py (next|show)"),
-    ("quiet run", r"tool/quiet\.sh"),
-    ("worker", r"tool/worker\.py"),
-    ("vault by MCP or CLI", r"mcp__\w*(anthorum|tylog)\w*__|\banthorum (call|read|search|list)"),
-    ("grep and find", r"(^|[\s;&|(])(rg|grep|find|git grep)\s|^(Grep|Glob) "),
-    ("read a file", r"^Read |(^|[\s;&|(])(cat|sed -n|head|tail)\s"),
+    ("tests for a change", RUN + r"explore\.sh['\"]? --tests"),
+    ("decisions: recall", RUN + rf"(explore\.sh['\"]? --recall|anthorum recall)|{VAULT}recall"),
+    ("decisions: remember", RUN + rf"(explore\.sh['\"]? --remember|anthorum facts \S+ propose)|{VAULT}remember"),
+    ("repo map", RUN + rf"(explore\.sh|anthorum explore)|{VAULT}explore"),
+    ("brief", RUN + r"brief\.py"),
+    ("roadmap next/show", RUN + r"roadmap\.py['\"]? (next|show)"),
+    ("quiet run", RUN + r"quiet\.sh"),
+    ("worker", RUN + r"worker\.py"),
+    ("vault by MCP or CLI", RUN + rf"anthorum (call|read|search|list)|{VAULT}"),
+    # Behind a pipe they only shorten another command's output.
+    ("grep and find", RUN + r"(rg|grep|find|git grep)\s|^(Grep|Glob) "),
+    ("read a file", r"^Read |" + RUN + r"(cat|sed -n|head|tail)\s"),
 ]
+HERE = re.compile(r"<<-?\s*(['\"]?)(\w+)\1.*?^\s*\2\s*$", re.S | re.M)
 
 
 def messages(lines):
@@ -55,7 +60,7 @@ def tools(message):
         if isinstance(part, dict) and part.get("type") == "tool_use":
             given = part.get("input") or {}
             pieces = [f"{part['name']} {json.dumps(given)}"] if part["name"] != "Bash" else \
-                re.split(r"&&|\|\||;|\n", str(given.get("command")))
+                re.split(r"&&|\|\||;|\n|[$<>]?\(", HERE.sub("", str(given.get("command"))))
             yield {next((n for n, pattern in TOOLS if re.search(pattern, piece)), "other") for piece in pieces}
 
 
@@ -93,7 +98,8 @@ def table(sessions):
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--since", default=None, help="first day, YYYY-MM-DD (by the log's last change); default: the last 7 days")
-    ap.add_argument("--project", default="anthorum", help="part of the project folder's name, upper or lower case (the old checkout: TypstSeq)")
+    ap.add_argument("--project", nargs="*", default=["anthorum", "typstseq"],
+                    help="parts of the project folder's name, upper or lower case")
     ap.add_argument("--config", nargs="*", default=["~/.claude", "~/.claude-personal"])
     ap.add_argument("--files", nargs="*", help="these logs instead, each one session")
     args = ap.parse_args()
@@ -105,7 +111,7 @@ def main():
             datetime.datetime.now() - datetime.timedelta(days=7)
         first = day.timestamp()
         logs = [f for c in args.config for f in Path(c).expanduser().glob("projects/*/*.jsonl")
-                if args.project.lower() in f.parent.name.lower() and f.stat().st_mtime >= first]
+                if any(p.lower() in f.parent.name.lower() for p in args.project) and f.stat().st_mtime >= first]
     sessions = [measure(f.read_text(encoding="utf-8", errors="replace").splitlines()) for f in logs]
     print(table([s for s in sessions if s["steps"]]))
 

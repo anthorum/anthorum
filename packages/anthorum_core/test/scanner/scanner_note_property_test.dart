@@ -1,6 +1,8 @@
 import 'package:test/test.dart';
 import 'package:anthorum_core/anthorum_core.dart';
 
+import '../support/expect_typst.dart';
+
 String _headerWith(String properties) =>
     '#show: tylog.note.with(\n'
     '  id: "a",\n'
@@ -261,5 +263,67 @@ Body text here.
       expect(migrated, contains('"role": "friend"'));
       expect(migrated, isNot(contains('"type"')));
     });
+  });
+
+  test('a tag is added to a list without a last comma', () {
+    String page(String tags) =>
+        '#show: tylog.note.with(\n  id: "a",\n  tags: $tags,\n)\n';
+    for (final tags in ['("a", "b")', '("a", "b",)', '( "a","b" )']) {
+      expect(
+        updateNoteTags(page(tags), add: ['c']),
+        page('("a", "b", "c",)'),
+        reason: tags,
+      );
+    }
+    expect(updateNoteTags(page('("a")'), add: ['c']), page('("a", "c",)'));
+    expect(updateNoteTags(page('()'), add: ['c']), page('("c",)'));
+    for (final code in ['mine', '("a", b)', '("a", "b") + more']) {
+      expect(updateNoteTags(page(code), add: ['c']), page(code));
+    }
+  });
+
+  group('a property beside a comment is removed', () {
+    for (final (dict, left) in [
+      ('(\n    "a": 1, // one, two\n    "b": 2\n  )', {'a': 1}),
+      ('(\n    "a": 1, // one, two\n    "b": 2,\n  )', {'a': 1}),
+      ('(\n    "a": 1, // one, two\n    "b": 2,)', {'a': 1}),
+      ('("a": 1, /* x, y */ "b": 2)', {'a': 1}),
+      ('(\n    // only, one\n    "b": 2)', <String, Object?>{}),
+      ('(\n    // first\n    "b": 2, "a": 1)', {'a': 1}),
+      ('(\n    // first\n    "b": 2, // of b\n    "a": 1)', {'a': 1}),
+    ]) {
+      test(dict.replaceAll('\n', ' '), () async {
+        final source =
+            '#show: tylog.note.with(\n  id: "a",\n  title: "A",\n'
+            '  properties: $dict,\n)\nText\n';
+        final out = removeNoteProperty(source, 'b');
+        expect(scanNote('notes/a.typ', out).properties, left);
+        final value = RegExp(
+          r'properties: (.*),\n\)\nText',
+          dotAll: true,
+        ).firstMatch(out)![1]!;
+        await expectTypst('#let p = $value\n#assert.eq(type(p), dictionary)');
+      });
+    }
+  });
+
+  test('properties made by code are refused, not cut', () {
+    String page(String value) =>
+        '#show: tylog.note.with(\n  id: "a",\n  properties: $value,\n)\n';
+    final sum = page('("a": 1) + shared()');
+    expect(() => replaceNoteProperty(sum, 'a', 2), throwsStateError);
+    expect(() => replaceNoteProperty(sum, 'b', 2), throwsStateError);
+    expect(() => removeNoteProperty(sum, 'a'), throwsStateError);
+    expect(removeNoteProperty(sum, 'zzz'), sum);
+  });
+
+  test('a property name in another alphabet is found, not written twice', () {
+    const source =
+        '#show: tylog.note.with(\n  id: "a",\n  properties: (статус: "x"),\n)\n';
+    expect(scanNote('notes/a.typ', source).properties, {'статус': 'x'});
+    expect(
+      replaceNoteProperty(source, 'статус', 'y'),
+      source.replaceFirst('статус: "x"', '"статус": "y"'),
+    );
   });
 }

@@ -100,8 +100,9 @@ class LinksPanel extends StatelessWidget {
               };
               final subtitle = switch (resolved.status) {
                 LinkResolutionStatus.resolved => resolved.path!,
-                LinkResolutionStatus.ambiguous => 'Ambiguous target',
-                LinkResolutionStatus.unresolved => 'Unresolved',
+                LinkResolutionStatus.ambiguous =>
+                  'Several pages have this name',
+                LinkResolutionStatus.unresolved => 'No page yet',
               };
               return ListTile(
                 dense: true,

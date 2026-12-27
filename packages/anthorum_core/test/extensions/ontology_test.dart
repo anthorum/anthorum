@@ -387,6 +387,12 @@ void main() {
       ),
     );
   });
+
+  test('a folder that can not be listed is a problem, not a crash', () async {
+    final loaded = await loadOntology(_NoListing(Directory.systemTemp));
+    expect(loaded.problems.single.code, 'ontology-file');
+    expect(loaded.domains, isEmpty);
+  });
 }
 
 class _Unreadable extends LocalVaultStorage {
@@ -397,4 +403,17 @@ class _Unreadable extends LocalVaultStorage {
   Future<Uint8List> readBytes(String path) => path == this.path
       ? throw const FileSystemException('Permission denied')
       : super.readBytes(path);
+}
+
+class _NoListing extends LocalVaultStorage {
+  _NoListing(super.root);
+
+  @override
+  Future<bool> exists(String path) async => true;
+
+  @override
+  Future<List<VaultStorageEntry>> list({
+    String path = '',
+    bool recursive = false,
+  }) => throw const FileSystemException('Permission denied');
 }

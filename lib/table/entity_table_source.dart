@@ -331,14 +331,15 @@ typedef _Links = ({
 });
 
 /// What the last load worked out from all notes. A table is read again after
-/// every edit and scan, mostly with the same notes.
+/// every edit and scan, mostly with the same names and parents: another value
+/// in a cell changes neither.
 _Links? _lastLinks;
 
 _Links _linksOf(List<NoteRef> notes) {
   final last = _lastLinks;
   if (last != null && last.notes.length == notes.length) {
     var i = 0;
-    while (i < notes.length && identical(notes[i], last.notes[i])) {
+    while (i < notes.length && _sameLinks(notes[i], last.notes[i])) {
       i++;
     }
     if (i == notes.length) return last;
@@ -351,6 +352,15 @@ _Links _linksOf(List<NoteRef> notes) {
     children: () => children,
   );
 }
+
+/// Whether links to and from [a] go where those of [b] go.
+bool _sameLinks(NoteRef a, NoteRef b) =>
+    identical(a, b) ||
+    a.path == b.path &&
+        a.id == b.id &&
+        a.title == b.title &&
+        _sameStored(a.aliases, b.aliases) &&
+        _sameStored(a.partOf, b.partOf);
 
 bool _sameStored(Object? a, Object? b) {
   if (a is List && b is List) {

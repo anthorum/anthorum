@@ -15,6 +15,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:anthorum_ui/diagnostics/app_log.dart';
 import 'package:anthorum_ui/ds/app_sheet.dart';
 import 'package:anthorum_ui/ds/snack.dart';
+import 'package:anthorum_ui/error_text.dart' show errorCause;
 import 'package:anthorum_core/models.dart';
 import '../scanner.dart';
 import '../thesis/project_bibliography.dart';
@@ -199,8 +200,17 @@ class DocumentFlow extends HomeFlow<DocumentHost> {
         );
         if (warning != null && context.mounted) showSnack(context, warning);
       }
-    } catch (error) {
-      if (context.mounted) {
+    } catch (error, stack) {
+      if (!context.mounted) return;
+      // Typst's own words are for the page's text; a full disk is not one.
+      if (errorCause(error) != null) {
+        showError(
+          ScaffoldMessenger.of(context),
+          'build the PDF',
+          error,
+          stack: stack,
+        );
+      } else {
         unawaited(home.showTypstHelp(error: error.toString()));
       }
     }
@@ -212,7 +222,21 @@ class DocumentFlow extends HomeFlow<DocumentHost> {
     final v = vault;
     if (v == null) return;
     if (dirty && !await save(syncAfter: false)) return;
-    final templates = await listDocumentTemplates(v.storage);
+    if (!context.mounted) return;
+    final List<DocumentTemplate> templates;
+    try {
+      templates = await listDocumentTemplates(v.storage);
+    } catch (error, stack) {
+      if (context.mounted) {
+        showError(
+          ScaffoldMessenger.of(context),
+          'read the templates',
+          error,
+          stack: stack,
+        );
+      }
+      return;
+    }
     if (!context.mounted) return;
     final template = await showAppSheet<DocumentTemplate>(
       context,
@@ -235,6 +259,11 @@ class DocumentFlow extends HomeFlow<DocumentHost> {
       await home.openNote('${project.root}/${project.main}');
     } on StateError catch (error) {
       if (context.mounted) showSnack(context, error.message);
+    } catch (error, stack) {
+      unawaited(AppLog.instance?.record('make a document', error, stack));
+      if (context.mounted) {
+        showSettingsError(context, 'Could not make the document', error);
+      }
     }
   }
 }

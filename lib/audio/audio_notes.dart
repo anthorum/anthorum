@@ -5,14 +5,14 @@ import 'package:anthorum_audio/anthorum_audio.dart' show peaksFromWav;
 
 import 'package:anthorum_core/models.dart';
 
-final _byAsset = Expando<Map<String, NoteRef>>();
+import '../index_views.dart';
 
 /// The `kind: audio` page of the recording [asset] (a vault path), or null.
 /// Every card of a page asks on every build, so the pages of an [index] are
 /// gone through once.
 NoteRef? audioNoteOf(VaultIndex? index, String asset) {
   if (index == null) return null;
-  final notes = _byAsset[index] ??= () {
+  final notes = index.view('audio pages', () {
     final out = <String, NoteRef>{};
     for (final note in index.notes) {
       if (note.kind != 'audio') continue;
@@ -21,7 +21,7 @@ NoteRef? audioNoteOf(VaultIndex? index, String asset) {
       }
     }
     return out;
-  }();
+  });
   return notes[_plain(asset)];
 }
 

@@ -1858,6 +1858,7 @@
         "tool/build_macos_arm64.sh",
         "tool/bump_version.py",
         "tool/changelog_section.sh",
+        "tool/android_emulator_test.sh",
         "tool/ci_scope.py",
         "tool/ci_shard.py",
         "tool/cloud_setup.sh",
@@ -1932,8 +1933,7 @@
         "tool/ontology_hermit_check.py",
         "tool/p05_ort_bench/",
         "tool/p05_ort_spike/",
-        "tool/repo_map_parity/",
-        "tool/requirements-p05.txt"
+        "tool/repo_map_parity/"
       ]
     },
     "website": {

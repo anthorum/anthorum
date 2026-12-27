@@ -256,12 +256,27 @@ class _IncomingSheet extends HomeFlow<IncomingSheetHost> {
     try {
       created = await home.createProposedPage(v, proposalData, entity, type);
       return created;
+    } on DecisionNotRecorded {
+      created = true; // the page is made: its card stays away
+      rethrow;
     } finally {
       if (!created) {
         removedProposals.remove(entity.key);
         _update();
       }
     }
+  }
+
+  /// Runs an answer to a new-page card and says at the top when it failed.
+  Future<void> answerProposal(Future<void> Function() action) async {
+    problem = null;
+    try {
+      await action();
+    } catch (error, stack) {
+      AppLog.instance?.record('incoming', error, stack);
+      problem = error is DecisionNotRecorded ? pageChangedText : enrichNotSaved;
+    }
+    _update();
   }
 
   Future<void> rejectProposal(ProposedEntity entity) async {
@@ -898,24 +913,14 @@ class _IncomingSheet extends HomeFlow<IncomingSheetHost> {
                 entity: entity,
                 exampleLine:
                     proposalData.lines[entity.key]?.firstOrNull?.line ?? '',
-                onCreate: () async {
-                  await createProposal(entity, entity.type);
-                  if (context.mounted) {
-                    _setSheet(() {});
-                  }
-                },
-                onReject: () async {
-                  await rejectProposal(entity);
-                  if (context.mounted) {
-                    _setSheet(() {});
-                  }
-                },
-                onChangeType: () async {
-                  await showProposal(entity, context);
-                  if (context.mounted) {
-                    _setSheet(() {});
-                  }
-                },
+                onCreate: () => unawaited(
+                  answerProposal(() => createProposal(entity, entity.type)),
+                ),
+                onReject: () =>
+                    unawaited(answerProposal(() => rejectProposal(entity))),
+                onChangeType: () => unawaited(
+                  answerProposal(() => showProposal(entity, context)),
+                ),
                 onOpenInGraph: () async {
                   const atlas = AtlasState(map: 'allFiles', allProposals: true);
                   final graph = buildAtlasMap(
@@ -942,7 +947,11 @@ class _IncomingSheet extends HomeFlow<IncomingSheetHost> {
                                 )
                                 .firstOrNull;
                             if (selected != null) {
-                              unawaited(showProposal(selected, graphContext));
+                              unawaited(
+                                answerProposal(
+                                  () => showProposal(selected, graphContext),
+                                ),
+                              );
                             }
                           },
                         ),

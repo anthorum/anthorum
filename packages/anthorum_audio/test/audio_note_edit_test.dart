@@ -1,7 +1,6 @@
 import 'dart:typed_data';
 
 import 'package:anthorum_audio/src/audio_note_edit.dart';
-import 'package:anthorum_audio/src/audio_note_recorder.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 const _rate = 8000; // small enough to keep fixtures readable
@@ -23,9 +22,9 @@ Uint8List _wavWithListChunk(int ms) {
     ..add(plain.sublist(0, info.offset - 8)) // through the fmt chunk
     ..add('LIST'.codeUnits)
     ..add(
-      (ByteData(4)..setUint32(0, listBody.length, Endian.little))
-          .buffer
-          .asUint8List(),
+      (ByteData(
+        4,
+      )..setUint32(0, listBody.length, Endian.little)).buffer.asUint8List(),
     )
     ..add(listBody.codeUnits)
     ..add(plain.sublist(info.offset - 8)); // data header + samples
@@ -89,7 +88,15 @@ void main() {
 
     test('returns null for non-RIFF bytes (m4a guard)', () {
       final m4a = Uint8List.fromList([
-        0, 0, 0, 32, ...'ftypM4A '.codeUnits, 0, 0, 0, 0,
+        0,
+        0,
+        0,
+        32,
+        ...'ftypM4A '.codeUnits,
+        0,
+        0,
+        0,
+        0,
       ]);
       expect(parseWav(m4a), isNull);
     });
@@ -112,7 +119,9 @@ void main() {
     test('clamps a data size that overruns the buffer', () {
       final wav = _wav(50);
       // Claim twice as many sample bytes as are actually present.
-      ByteData.sublistView(wav).setUint32(40, 50 * _bytesPerMs * 2, Endian.little);
+      ByteData.sublistView(
+        wav,
+      ).setUint32(40, 50 * _bytesPerMs * 2, Endian.little);
       expect(parseWav(wav)!.length, 50 * _bytesPerMs);
     });
   });
@@ -194,7 +203,15 @@ void main() {
       expect(audioDurationMs(_wav(2500)), 2500);
       expect(audioDurationMs(_adts(43)), (43 * _frameMs).floor());
       final m4a = Uint8List.fromList([
-        0, 0, 0, 32, ...'ftypM4A '.codeUnits, 0, 0, 0, 0,
+        0,
+        0,
+        0,
+        32,
+        ...'ftypM4A '.codeUnits,
+        0,
+        0,
+        0,
+        0,
       ]);
       expect(audioDurationMs(m4a), isNull);
     });
@@ -202,18 +219,22 @@ void main() {
 
   group('peaksFromLevels', () {
     test('reduces to the bucket count and takes the loudest per bucket', () {
-      final levels = [
-        for (var i = 0; i < 1000; i++) i.isEven ? -60.0 : -30.0,
-      ];
+      final levels = [for (var i = 0; i < 1000; i++) i.isEven ? -60.0 : -30.0];
       final peaks = peaksFromLevels(levels, buckets: 10);
       expect(peaks.length, 10);
-      expect(peaks.every((p) => p == 128), isTrue, reason: '-30dB -> mid scale');
+      expect(
+        peaks.every((p) => p == 128),
+        isTrue,
+        reason: '-30dB -> mid scale',
+      );
     });
 
     test('maps the floor to 0 and 0dBFS to 255', () {
       expect(peaksFromLevels([-60], buckets: 1), [0]);
       expect(peaksFromLevels([0], buckets: 1), [255]);
-      expect(peaksFromLevels([-90], buckets: 1), [0], reason: 'below the floor');
+      expect(peaksFromLevels([-90], buckets: 1), [
+        0,
+      ], reason: 'below the floor');
     });
 
     test('never pads past the sample count', () {
@@ -246,13 +267,22 @@ void main() {
     });
 
     test('maps silence to zero', () {
-      final silent = wavFromPcm16(Uint8List(1000 * _bytesPerMs), sampleRate: _rate);
+      final silent = wavFromPcm16(
+        Uint8List(1000 * _bytesPerMs),
+        sampleRate: _rate,
+      );
       expect(peaksFromWav(silent, buckets: 8), everyElement(0));
     });
 
     test('is null for non-WAV and for an empty data chunk', () {
-      expect(peaksFromWav(Uint8List.fromList('not audio!!!'.codeUnits)), isNull);
-      expect(peaksFromWav(wavFromPcm16(Uint8List(0), sampleRate: _rate)), isNull);
+      expect(
+        peaksFromWav(Uint8List.fromList('not audio!!!'.codeUnits)),
+        isNull,
+      );
+      expect(
+        peaksFromWav(wavFromPcm16(Uint8List(0), sampleRate: _rate)),
+        isNull,
+      );
     });
 
     test('never returns more bars than there are frames', () {
@@ -285,9 +315,46 @@ void main() {
     });
   });
 
-    test('formatTimestamp pads minutes for lines, not for readouts', () {
-      expect(formatTimestamp(42000), '00:42');
-      expect(formatTimestamp(42000, padMinutes: false), '0:42');
-      expect(formatTimestamp(605000), '10:05');
-    });
+  test('formatTimestamp pads minutes for lines, not for readouts', () {
+    expect(formatTimestamp(42000), '00:42');
+    expect(formatTimestamp(42000, padMinutes: false), '0:42');
+    expect(formatTimestamp(605000), '10:05');
+  });
+}
+
+/// Wraps raw little-endian PCM16 in a standard 44-byte RIFF/WAVE header.
+Uint8List wavFromPcm16(
+  Uint8List pcm, {
+  required int sampleRate,
+  int channels = 1,
+}) {
+  const bitsPerSample = 16;
+  final byteRate = sampleRate * channels * bitsPerSample ~/ 8;
+  final blockAlign = channels * bitsPerSample ~/ 8;
+  final header = ByteData(44);
+
+  void writeAscii(int offset, String s) {
+    for (var i = 0; i < s.length; i++) {
+      header.setUint8(offset + i, s.codeUnitAt(i));
+    }
+  }
+
+  writeAscii(0, 'RIFF');
+  header.setUint32(4, 36 + pcm.length, Endian.little);
+  writeAscii(8, 'WAVE');
+  writeAscii(12, 'fmt ');
+  header.setUint32(16, 16, Endian.little); // PCM fmt chunk size
+  header.setUint16(20, 1, Endian.little); // PCM format
+  header.setUint16(22, channels, Endian.little);
+  header.setUint32(24, sampleRate, Endian.little);
+  header.setUint32(28, byteRate, Endian.little);
+  header.setUint16(32, blockAlign, Endian.little);
+  header.setUint16(34, bitsPerSample, Endian.little);
+  writeAscii(36, 'data');
+  header.setUint32(40, pcm.length, Endian.little);
+
+  final out = Uint8List(44 + pcm.length)
+    ..setRange(0, 44, header.buffer.asUint8List())
+    ..setRange(44, 44 + pcm.length, pcm);
+  return out;
 }

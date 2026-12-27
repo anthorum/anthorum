@@ -335,7 +335,7 @@ class _PdfReaderScreenState extends State<PdfReaderScreen> {
       final stored = await _savePassage(passage);
       if (!mounted) return;
       if (stored != null) {
-        _showPassageSaved(stored);
+        showPassageSaved(stored);
       } else {
         showSnack(context, 'Could not save highlight. Please try again.');
       }
@@ -394,7 +394,7 @@ class _PdfReaderScreenState extends State<PdfReaderScreen> {
             );
             final stored = await _savePassage(passage);
             if (stored == null) throw StateError('Could not save passage');
-            _showPassageSaved(stored);
+            showPassageSaved(stored);
           }
         } else {
           await widget.database!.transaction(() async {
@@ -421,22 +421,32 @@ class _PdfReaderScreenState extends State<PdfReaderScreen> {
     }
   }
 
-  void _showPassageSaved(Passage passage) {
+  @visibleForTesting
+  void showPassageSaved(Passage passage) {
     if (!mounted) return;
+    // The message stays a while after the reader is left, so its button must
+    // not need the reader.
+    final navigator = Navigator.of(context);
+    final reader = widget;
     showSnack(
       context,
       'Passage saved',
       persist: false,
       action: SnackBarAction(
         label: 'Actions',
-        onPressed: () => _passageActions(passage),
+        onPressed: () => _passageActions(passage, navigator, reader),
       ),
     );
   }
 
-  Future<void> _passageActions(Passage passage) async {
+  Future<void> _passageActions(
+    Passage passage,
+    NavigatorState navigator,
+    PdfReaderScreen reader,
+  ) async {
+    if (!navigator.mounted) return;
     final action = await showDialog<String>(
-      context: context,
+      context: navigator.context,
       builder: (context) => AlertDialog(
         title: const Text('Passage saved'),
         content: Column(
@@ -462,22 +472,26 @@ class _PdfReaderScreenState extends State<PdfReaderScreen> {
         ],
       ),
     );
-    if (!mounted || action == null) return;
+    if (!navigator.mounted || action == null) return;
     if (action == 'note') {
-      widget.onNewNoteFromPassage?.call(passage);
+      reader.onNewNoteFromPassage?.call(passage);
     } else if (action == 'comment') {
-      await _editPassageComment(passage);
+      await _editPassageComment(passage, navigator, reader);
     }
   }
 
-  Future<void> _editPassageComment(Passage passage) async {
-    final saveComment = widget.onCommentPassage;
+  Future<void> _editPassageComment(
+    Passage passage,
+    NavigatorState navigator,
+    PdfReaderScreen reader,
+  ) async {
+    final saveComment = reader.onCommentPassage;
     if (saveComment == null) return;
     // The field keeps its own controller: one disposed here was still in use
     // while the dialog faded out.
     var text = passage.comment ?? '';
     final comment = await showDialog<String?>(
-      context: context,
+      context: navigator.context,
       builder: (context) => AlertDialog(
         title: const Text('Comment on passage'),
         content: Semantics(
@@ -506,7 +520,7 @@ class _PdfReaderScreenState extends State<PdfReaderScreen> {
         ],
       ),
     );
-    if (!mounted || comment == null) return;
+    if (comment == null) return;
     final saved = await saveComment(
       passage.id,
       comment.isEmpty ? null : comment,
@@ -697,7 +711,11 @@ class _PdfReaderScreenState extends State<PdfReaderScreen> {
                             tooltip: 'Passage actions',
                             onSelected: (value) {
                               if (value == 'comment') {
-                                _editPassageComment(passage);
+                                _editPassageComment(
+                                  passage,
+                                  Navigator.of(context),
+                                  widget,
+                                );
                               }
                               if (value == 'note') {
                                 widget.onNewNoteFromPassage?.call(passage);

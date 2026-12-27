@@ -4,6 +4,8 @@ anthorum_password_remove_dark.json	stale
 anthorum_password_remove_light.json	stale
 anthorum_password_unlock_dark.json	stale
 anthorum_password_unlock_light.json	stale
+calendar_editor_dark.json	stale
+calendar_editor_light.json	stale
 note_page_menu_dark.json	stale
 note_page_menu_light.json	stale
 page_version_dark.json	missing

@@ -252,7 +252,12 @@ class P2pNode {
     final key = Uint8List.fromList(
       List.generate(32, (_) => random.nextInt(256)),
     );
-    await _secure.write(key: _nodeKeyName, value: base64Encode(key));
+    try {
+      await _secure.write(key: _nodeKeyName, value: base64Encode(key));
+    } on SecretNotKept catch (error, stack) {
+      // This run works; after a restart the other devices don't know this one.
+      unawaited(AppLog.instance?.record('keep the device key', error, stack));
+    }
     return key;
   }
 }

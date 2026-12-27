@@ -35,6 +35,14 @@ class _Source extends LoadOnlySource {
     return _answers.last.future;
   }
 
+  final copies = <TableChanges>[];
+
+  @override
+  Future<String?> saveCopy(TableChanges changes) async {
+    copies.add(changes);
+    return 'copy.csv';
+  }
+
   Future<void> answer(SaveResult result) async {
     if (result == SaveResult.saved) {
       saves.last.edited.forEach((row, values) => rows[row] = List.of(values));
@@ -116,6 +124,22 @@ void main() {
     expect(await second, isNot(SaveResult.saved));
     expect(source.saves, hasLength(1));
     expect(controller.data!.rows[1], ['Bo', '2']);
+  });
+
+  test('Keep both puts the waiting edits in the copy too', () async {
+    unawaited(controller.commitRow(0, ['Ana', '10']));
+    final second = controller.commitRow(1, ['Bo', '20']);
+    final third = controller.commitRow(0, ['Anna', '10']);
+    await source.answer(SaveResult.changedOnDisk);
+    expect(await controller.saveCopy(), 'copy.csv');
+    expect(source.copies.single.edited, {
+      0: ['Anna', '10'],
+      1: ['Bo', '20'],
+    });
+    expect(await second, SaveResult.saved);
+    expect(await third, SaveResult.saved);
+    expect(source.saves, hasLength(1));
+    expect(controller.canUndo, isFalse);
   });
 
   test('a waiting edit is written after the table is closed', () async {

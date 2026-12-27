@@ -28,10 +28,33 @@ their history is in the commit log and the GitHub release notes.
 ### Fixed
 
 - Sync, conflicts and backup, small faults: text you type or another program writes while you answer a conflict or rename a page is never replaced; a page with the new name that arrives during a rename stays; a joined text that could not be checked is not saved. A device paired again starts fresh. More files come back from a damaged backup made up to 0.50.1, with their full names. A screenshot copied only halfway is copied again.
+- Tables: text you are still typing is kept when the row disappears, the table changes outside Anthorum, or you leave the screen. "Keep editing" and "Keep both" keep every edit that waited, and a refused save asks again.
+- Tables: a cell saved while a large CSV file loads stays on screen, and row counts of CSV files follow changes made outside Anthorum.
+- Boards, Timeline and Linked from: they show the new state after a scan. Before, a moved card could jump back to its old column.
+- Timeline: when some of the moved tasks could not be saved, a message says how many were moved, and Undo takes back those.
+- Tables in a page: the buttons no longer cover the header of a narrow column.
+- Pages and headers: adding a tag works when the list has no last comma, and removing a property next to a comment no longer breaks the page. Property names in other alphabets work. A header or task whose properties are made by code is refused instead of cut.
+- A page that takes a header value from another Typst file shows the new value after that file changed.
+- Save links as articles leaves code blocks alone and keeps addresses with brackets whole.
+- The calendar link keeps repeating tasks such as "last weekday of the month", and is ready sooner.
+- Smaller faults: bold around code or math is repaired, a one-line code block no longer hides loans typed below it, a chapter with a quote in its name previews, arrow labels in diagrams keep `:::word`, a huge column span is refused, a kinds folder that can't be read no longer stops the index, and commands accept a vault path that ends with a slash.
+- Whiteboard: opening a linked page waits until the board is saved, and asks when it can't be. An open board, the small picture of a board in a note and Library > Boards follow a sync or a scan at once. A board opened from a table has your pens and keeps new ones, and the small picture names web links.
+- Converting a Mermaid diagram to a whiteboard no longer drops what you type meanwhile.
+- A pasted list and link titles keep `~` and `//` as typed; before, `//` could hide the rest of the line.
+- PDF: "Actions" on "Passage saved" also works after you left the PDF.
+- Search by meaning: the text of the last page you delete goes too, PDF text is no longer prepared for nothing, and a broken download of its model goes on where it stopped.
 - Import from Logseq: a page that holds only values (an address, other names, tags) comes along, `std::vector` and `$((count))` in code stay as they are, a picture on a task line is copied and shown below the task, and a list inside a list keeps the number it starts with. In the terminal, a second graph adds its own days.
 - Books: a very long list, such as an index, goes over several pages.
 - Group spaces: two people who join at the same time are both in the member list, "Take theirs" on that list no longer removes you from it, and two names in Cyrillic are two members. Your search index no longer goes out with your changes, and a file saved while you make an invite no longer breaks it.
 - Extension packs: a reschedule that was stopped halfway no longer shifts notes twice, a damaged record no longer keeps the list from opening (install the pack again to repair it), and Uninstall always asks first.
+- Calendars: a repeating event from Google or Outlook whose week starts on Sunday shows on all its dates, not only on the first. One event with a broken rule no longer takes the whole calendar away.
+- Calendars: adding one after the other works while a server does not answer, and closing the app at once loses none. A changed event whose page could not be saved is marked at the next refresh.
+- Passwords and keys: when this device can't keep one, the app says so instead of showing it as saved.
+- A shared package that could not be opened can be tried again from the message.
+- The app log keeps only the site of a web address, never the rest of it.
+- OpenLabTwin: signing out during a refresh leaves no rows on the device.
+- New document, the graph and highlights say what is wrong when a file is damaged; the lists say when the text of the pages could not be searched.
+- Adding any calendar tells where its link is kept.
 - Reviews: a mark you resolved stays resolved when the reviewer sends a newer review, unless they changed it. Marks on `C++` and `C#` go into two notes.
 - Sync: "Keep both" on a conflict of a long page (over about 2,000 lines) no longer writes nearly the whole page twice, and the screen shows the changed lines instead of two big blocks.
 - Linux: when a PDF or another file can't be saved because the desktop has no file window, a message says so and what to install. Before, nothing happened.
@@ -294,6 +317,11 @@ their history is in the commit log and the GitHub release notes.
 - A photo taken to scan a page is no longer left behind in the cache of the app, and a scan screen closed at once leaves the camera off.
 - The corners of a scanned page can be moved with the arrow keys and with a screen reader.
 - A recording's card reads the sound only when you play it. A card without a stored wave is drawn flat until then.
+- Recordings: Try again saves every recording that could not be saved, not only the last one, and a part in which no sound came in is named while you record.
+- Recordings: two recordings with the same file name get a page each, a page left without its recording or its text gets it, and a page of yours whose name differs only in capitals is left alone.
+- Text you type into a recording's page while the computer works out its language stays there.
+- Incoming: Undo of a removed event leaves a page that is there again alone, a line you skipped stays skipped after you edit the day, and the app says when a suggested page or a link in it could not be written.
+- Scanning: a form field called Notes keeps what you type, a collection can have a name in any alphabet, and a photo that could not be deleted goes with the next one.
 - An open recording or screenshot reads its page again only while your computer works on it, which saves battery.
 - The waveform tells a screen reader where it stands and can be moved in steps; the text and translation signs on a card are easier to hit.
 - A comment you wrote into a recording's page by hand can be deleted on its screen.
