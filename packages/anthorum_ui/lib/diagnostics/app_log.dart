@@ -5,10 +5,6 @@ import 'dart:io';
 import 'package:anthorum_core/storage.dart' show writeFileAtomic;
 import 'package:flutter/foundation.dart';
 
-/// Uncaught errors from anywhere in the app, as JSON lines in the app support
-/// folder (#45). Same bounds as `.anthorum/sync_trace.jsonl`: past [maxBytes]
-/// it keeps the newest half. Diagnostics must never break the app, so every
-/// failure here is swallowed.
 /// [text] with every web address cut down to its site. The rest can hold a
 /// secret: a private calendar, a sign-in, a shared page.
 String withoutAddresses(String text) => text.replaceAllMapped(
@@ -25,6 +21,10 @@ String withoutAddresses(String text) => text.replaceAllMapped(
   },
 );
 
+/// Uncaught errors from anywhere in the app, as JSON lines in the app support
+/// folder (#45). Same bounds as `.anthorum/sync_trace.jsonl`: past [maxBytes]
+/// it keeps the newest half. Diagnostics must never break the app, so every
+/// failure here is swallowed.
 class AppLog {
   AppLog(this.file);
 

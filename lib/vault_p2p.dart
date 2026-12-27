@@ -1,3 +1,4 @@
+import 'dart:async' show FutureOr;
 import 'dart:io';
 
 import 'nextcloud_sync.dart' show NextcloudConfig;
@@ -16,7 +17,7 @@ P2pService vaultP2pService(
   Vault vault, {
   required Future<bool> Function(NextcloudConfig config) syncPeer,
   required void Function(String peerId) onPeerAsked,
-  required void Function(String from, VaultOffer offer) onOffer,
+  required FutureOr<void> Function(String from, VaultOffer offer) onOffer,
   required void Function(String peerId, String name) onUnpaired,
   void Function(String path)? onPeerWrote,
   Future<LivePackage?> Function(String shareId)? sharePackage,

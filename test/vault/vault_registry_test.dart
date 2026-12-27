@@ -457,6 +457,63 @@ void main() {
     expect(registry.entries.map((entry) => entry.id).toSet(), hasLength(2));
   });
 
+  test('an inline sync password stays until the keychain took it', () async {
+    const channel = MethodChannel(
+      'plugins.it_nomads.com/flutter_secure_storage',
+    );
+    final messenger =
+        TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+    final base = await Directory.systemTemp.createTemp('anthorum_inline_');
+    addTearDown(() => deleteTempDir(base));
+    final root = await Directory('${base.path}/v').create();
+    final file = File('${base.path}/vaults.json');
+    await file.writeAsString(
+      jsonEncode({
+        'active': 'v',
+        'deviceId': 'd',
+        'vaults': [
+          {
+            'id': 'v',
+            'name': 'V',
+            'path': root.path,
+            'nextcloud': {
+              'serverUrl': 'https://cloud.example.org',
+              'username': 'ana',
+              'password': 'app-pass',
+            },
+          },
+        ],
+      }),
+    );
+    messenger.setMockMethodCallHandler(
+      channel,
+      (_) async => throw PlatformException(code: 'locked'),
+    );
+    const pathProvider = MethodChannel('plugins.flutter.io/path_provider');
+    messenger.setMockMethodCallHandler(
+      pathProvider,
+      (call) async =>
+          call.method == 'getApplicationDocumentsDirectory' ? base.path : null,
+    );
+    addTearDown(() => messenger.setMockMethodCallHandler(pathProvider, null));
+    var registry = await VaultRegistry.load();
+    await registry.save();
+    expect(await file.readAsString(), contains('app-pass'));
+
+    messenger.setMockMethodCallHandler(channel, (call) async {
+      final args = (call.arguments as Map).cast<String, Object?>();
+      final key = args['key'] as String;
+      if (call.method == 'read') return secureStore[key];
+      if (call.method == 'write') secureStore[key] = args['value'] as String;
+      return null;
+    });
+    registry = await VaultRegistry.load();
+    await registry.save();
+    expect(secureStore.values, contains('app-pass'));
+    expect(registry.entries.single.cloud!.password, 'app-pass');
+    expect(await file.readAsString(), isNot(contains('app-pass')));
+  });
+
   test('forget still removes the vault when the keystore fails', () async {
     // macOS keychain access can throw (entitlement/signature mismatch);
     // forgetting must not depend on the secret being deletable.

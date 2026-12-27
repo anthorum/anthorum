@@ -8,7 +8,7 @@ import 'package:typst_flutter/typst_flutter.dart' as native;
 
 import 'package:anthorum_ui/diagnostics/app_log.dart';
 import 'package:anthorum_ui/error_text.dart';
-import 'package:anthorum_ui/secure_storage.dart';
+import 'pair_secrets.dart';
 import 'vault_dav_server.dart';
 import 'package:anthorum/stay_awake.dart';
 
@@ -37,7 +37,6 @@ class P2pNode {
 
   static final instance = P2pNode._();
 
-  static const _secure = SafeSecureStorage();
   static const _nodeKeyName = 'p2p-node-key';
 
   final _hosts = <String, P2pVaultHost>{};
@@ -156,7 +155,18 @@ class P2pNode {
       );
       _pairedEvents = native.p2pPairedEvents().listen((peer) {
         final owner = _codeOwners.remove(peer.code);
-        if (owner != null) unawaited(owner.paired(peer));
+        if (owner == null) return;
+        unawaited(
+          owner
+              .paired(peer)
+              .catchError(
+                (Object error, StackTrace stack) => PairSecrets.fault(
+                  'connect with ${peer.name}',
+                  error,
+                  stack,
+                ),
+              ),
+        );
       });
       unavailable = null;
     } on Object catch (error, stack) {
@@ -243,7 +253,7 @@ class P2pNode {
   }
 
   static Future<Uint8List> _nodeKey() async {
-    final stored = await _secure.read(key: _nodeKeyName);
+    final stored = await PairSecrets.read(_nodeKeyName);
     if (stored != null) {
       final bytes = base64Decode(stored);
       if (bytes.length == 32) return bytes;
@@ -252,12 +262,8 @@ class P2pNode {
     final key = Uint8List.fromList(
       List.generate(32, (_) => random.nextInt(256)),
     );
-    try {
-      await _secure.write(key: _nodeKeyName, value: base64Encode(key));
-    } on SecretNotKept catch (error, stack) {
-      // This run works; after a restart the other devices don't know this one.
-      unawaited(AppLog.instance?.record('keep the device key', error, stack));
-    }
+    // Not kept: this run works; after a restart the others don't know this one.
+    await PairSecrets.write(_nodeKeyName, base64Encode(key));
     return key;
   }
 }
