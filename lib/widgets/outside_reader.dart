@@ -18,6 +18,20 @@ import '../pdf/pdf_convert.dart' show isReadablePdf;
 import '../pdf/pdf_reader_screen.dart';
 import 'book_view.dart';
 
+/// Whether a PDF opens at all. A widget test has no PDF engine to ask.
+@visibleForTesting
+Future<bool> Function(Uint8List bytes) outsidePdfCheck = isReadablePdf;
+
+/// The pages of a PDF with [bar] below them.
+@visibleForTesting
+Widget Function(Uint8List bytes, String name, Widget? bar) outsidePdfView =
+    (bytes, name, bar) => PdfReaderScreen(
+      bytes: bytes,
+      path: name,
+      database: null,
+      bottomBar: bar,
+    );
+
 /// A vault the file can be kept in.
 typedef KeepPlace = ({String id, String name});
 
@@ -29,7 +43,6 @@ class OutsideReaderScreen extends StatefulWidget {
     this.place,
     this.onKeep,
     this.onTurnIntoPages,
-    this.checkPdf = isReadablePdf,
   });
 
   final OutsideFile file;
@@ -45,8 +58,6 @@ class OutsideReaderScreen extends StatefulWidget {
   /// Keeps and converts it; true when the file is in that vault now.
   final Future<bool> Function(String id, VoidCallback closeReader)?
   onTurnIntoPages;
-
-  final Future<bool> Function(Uint8List bytes) checkPdf;
 
   @override
   State<OutsideReaderScreen> createState() => _OutsideReaderScreenState();
@@ -67,7 +78,7 @@ class _OutsideReaderScreenState extends State<OutsideReaderScreen> {
         'The file may be damaged or not complete. Get it again '
         'where it came from.';
     if (file.isPdf) {
-      final ok = await widget.checkPdf(file.bytes);
+      final ok = await outsidePdfCheck(file.bytes);
       return (book: null, problem: ok ? null : damaged);
     }
     try {
@@ -187,12 +198,7 @@ class _OutsideReaderScreenState extends State<OutsideReaderScreen> {
       final name = widget.file.name;
       final data = read.data;
       if (data != null && data.problem == null && widget.file.isPdf) {
-        return PdfReaderScreen(
-          bytes: widget.file.bytes,
-          path: name,
-          database: null,
-          bottomBar: _bar(),
-        );
+        return outsidePdfView(widget.file.bytes, name, _bar());
       }
       final book = data?.book;
       return Scaffold(
