@@ -142,14 +142,20 @@ class VaultBin {
     await _write((seenAt: seenAt, items: [...read.items, item]));
     try {
       await folder.rename(item.to);
-    } catch (_) {
+    } catch (error, stack) {
+      unawaited(
+        AppLog.instance?.record('rename a deleted vault aside', error, stack),
+      );
       await _write((seenAt: seenAt, items: read.items));
       await _dropIfEmpty(holder);
       rethrow;
     }
     try {
       await registry.forget(entry, keepSecret: true);
-    } catch (_) {
+    } catch (error, stack) {
+      unawaited(
+        AppLog.instance?.record('forget a deleted vault', error, stack),
+      );
       await Directory(item.to).rename(folder.path);
       rethrow;
     }
@@ -176,7 +182,10 @@ class VaultBin {
         final VaultEntry back;
         try {
           back = await registry.takeBack(item.entry.copyWith(path: item.from));
-        } catch (_) {
+        } catch (error, stack) {
+          unawaited(
+            AppLog.instance?.record('take a deleted vault back', error, stack),
+          );
           await Directory(item.from).rename(item.to);
           rethrow;
         }

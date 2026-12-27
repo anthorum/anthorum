@@ -7,6 +7,7 @@ import 'dart:io';
 
 import 'package:material_ui/material_ui.dart';
 import 'package:anthorum_ui/desktop.dart';
+import 'package:anthorum_ui/diagnostics/app_log.dart';
 import 'package:anthorum_ui/ds/constants.dart';
 import 'package:anthorum_ui/ds/dialogs.dart';
 import 'package:anthorum_ui/ds/guarded.dart';
@@ -126,8 +127,9 @@ Future<int?> _countPages(VaultEntry entry) async {
               !file.path.startsWith('.'),
         )
         .length;
-  } catch (_) {
+  } catch (error, stack) {
     // The question is asked without a number.
+    unawaited(AppLog.instance?.record('count pages', error, stack));
     return null;
   }
 }
