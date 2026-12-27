@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 import '../diagnostics/app_log.dart';
 import '../error_text.dart';
 import 'constants.dart';
+import 'sheet_messages.dart';
 
 /// Shows a simple text [SnackBar] via the nearest [ScaffoldMessenger].
 ///
@@ -73,9 +74,11 @@ void showError(
   unawaited(AppLog.instance?.record(doing, error, stack));
   if (!messenger.mounted) return;
   final message = errorText(error, doing: doing);
-  // The snack lies inside a page, so its own context finds the navigator.
+  // The snack lies inside a page, so its own context finds the navigator, or
+  // above an open sheet, which knows it.
   late BuildContext inside;
-  BuildContext page() => Navigator.of(inside).context;
+  BuildContext page() =>
+      (SheetMessages.navigatorOf(inside) ?? Navigator.of(inside)).context;
   final (label, onPressed) = switch (error) {
     UnreadableSettings(newer: false) => (
       'Start again',

@@ -21,6 +21,7 @@ import 'package:anthorum_core/anthorum_core.dart'
         RegistryEntry,
         runningWorkTask,
         withMermaidDrawings;
+import 'package:anthorum_ui/ds/sheet_messages.dart';
 import 'widgets/edit_details_dialog.dart';
 import 'widgets/github_project_board.dart';
 import 'battery_mode.dart';
@@ -290,6 +291,7 @@ class _AnthorumAppState extends State<AnthorumApp> {
   // persisted value in [VaultRegistry.themeMode] flows up from HomeScreen once
   // the registry has loaded, via [_setThemeMode].
   ThemeMode _themeMode = ThemeMode.system;
+  final _sheetMessages = SheetMessages();
 
   @override
   void initState() {
@@ -312,8 +314,9 @@ class _AnthorumAppState extends State<AnthorumApp> {
       builder: (context, child) =>
           NotificationListener<ScrollUpdateNotification>(
             onNotification: UsageCounter.instance.scrolled,
-            child: child!,
+            child: _sheetMessages.wrap(child!),
           ),
+      navigatorObservers: [_sheetMessages],
       home: HomeScreen(
         onDevice: widget.onDevice,
         themeMode: _themeMode,

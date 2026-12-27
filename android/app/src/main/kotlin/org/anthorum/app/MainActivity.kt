@@ -181,7 +181,7 @@ class MainActivity : FlutterActivity() {
         enqueueShare(payload, copy)
     }
 
-    private fun enqueueShare(payload: Map<String, String>, copy: Any) {
+    private fun enqueueShare(payload: Map<String, String>, copy: Any? = null) {
         shares.add(payload, copy)
         shareAvailable()
     }

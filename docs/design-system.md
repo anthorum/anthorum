@@ -240,7 +240,7 @@ colour ("Recent").
 
 ### `showSnack`
 `showSnack(context, message, action:, duration:, bottomInset:)` is the only way to show a
-snackbar. `bottomInset` floats it clear of a button at the bottom edge (`kSnackAboveFab`). Pass `duration` only when the user must act elsewhere before it goes.
+snackbar. While a sheet is open the app shows it above the sheet (`SheetMessages`, `packages/anthorum_ui/lib/ds/sheet_messages.dart`). `bottomInset` floats it clear of a button at the bottom edge (`kSnackAboveFab`). Pass `duration` only when the user must act elsewhere before it goes.
 
 ### Removing
 Every removal follows one rule, so a person never loses something by one tap:
@@ -253,8 +253,8 @@ Every removal follows one rule, so a person never loses something by one tap:
 The row and the Undo do not wait for the files: change the list first, put it back if the work fails.
 Pass `duration` where the loss is large (a scanned page: 10 s).
 
-Inside a bottom sheet a snackbar would sit under the sheet: there the Undo is a `TextButton` with the
-undo icon in the sheet itself (News desk peek). Records another program owns (news stories, channels)
+Inside a bottom sheet the Undo is a `TextButton` with the undo icon in the sheet itself (News desk
+peek): a snackbar would cover the lowest row. Records another program owns (news stories, channels)
 are never deleted: Skip this story and Remove channel set a status the owner skips, and Undo sets it back.
 
 New asks go in `remove_asks.dart` with a frame in `test/design/remove_asks_frames_test.dart`; an Undo
