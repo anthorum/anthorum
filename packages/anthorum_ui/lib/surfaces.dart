@@ -32,7 +32,7 @@ const coreBudget = {
   SurfacePlace.libraryTab: 6,
   SurfacePlace.more: 4,
   SurfacePlace.page: 8, // Older versions: text is lost on every page (RC.33)
-  SurfacePlace.create: 2,
+  SurfacePlace.create: 3, // Book or PDF: an ability shows when needed (NU.10)
   SurfacePlace.settingsGroup: 6,
   SurfacePlace.settingsRow: 3,
   SurfacePlace.maintenance: 6,
@@ -89,7 +89,7 @@ enum Surface {
   createPage(SurfacePlace.create, 'New page'),
   createEntity(SurfacePlace.create, 'New person or place'),
   createDocument(SurfacePlace.create, 'New document', 'research'),
-  createBook(SurfacePlace.create, 'Import book or PDF', 'books'),
+  createBook(SurfacePlace.create, 'Book or PDF'),
 
   // Settings groups.
   settingsGeneral(SurfacePlace.settingsGroup, 'General'),

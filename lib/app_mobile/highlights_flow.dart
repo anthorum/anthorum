@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:convert';
+import 'dart:typed_data';
 
 import 'package:anthorum_core/anthorum_core.dart'
     show
@@ -43,7 +44,10 @@ abstract interface class HighlightsHost implements HomeHost {
 class HighlightsFlow extends HomeFlow<HighlightsHost> {
   HighlightsFlow(super.home);
 
-  Future<void> importHighlights() async {
+  /// [picked] is a file chosen already, from "Book or PDF" of the Library.
+  Future<void> importHighlights({
+    ({String name, Uint8List bytes})? picked,
+  }) async {
     final opened = vault;
     if (opened == null) return;
     // Without the list of notes every book would get a second page.
@@ -54,13 +58,21 @@ class HighlightsFlow extends HomeFlow<HighlightsHost> {
       );
       return;
     }
-    final picked = await FilePicker.pickFiles(
-      type: FileType.custom,
-      allowedExtensions: const ['txt', 'json', 'csv'],
-    );
-    if (picked.isEmpty || !context.mounted || vault != opened) return;
     try {
-      await _importHighlightsFrom(opened, picked.first);
+      var file = picked;
+      if (file == null) {
+        final chosen = await FilePicker.pickFiles(
+          type: FileType.custom,
+          allowedExtensions: const ['txt', 'json', 'csv'],
+        );
+        if (chosen.isEmpty) return;
+        file = (
+          name: chosen.first.name,
+          bytes: await chosen.first.readAsBytes(),
+        );
+      }
+      if (!context.mounted || vault != opened) return;
+      await _importHighlightsFrom(opened, file);
     } catch (error, stack) {
       unawaited(AppLog.instance?.record('highlights-import', error, stack));
       if (context.mounted) {
@@ -72,12 +84,13 @@ class HighlightsFlow extends HomeFlow<HighlightsHost> {
     }
   }
 
-  Future<void> _importHighlightsFrom(Vault opened, PlatformFile picked) async {
+  Future<void> _importHighlightsFrom(
+    Vault opened,
+    ({String name, Uint8List bytes}) picked,
+  ) async {
     final HighlightsFile file;
     try {
-      file = parseHighlights(
-        utf8.decode(await picked.readAsBytes(), allowMalformed: true),
-      );
+      file = parseHighlights(utf8.decode(picked.bytes, allowMalformed: true));
     } on FormatException {
       if (context.mounted) {
         showSnack(

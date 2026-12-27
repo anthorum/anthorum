@@ -323,9 +323,6 @@ class _HomeHost
   BatteryMode? get batteryMode => _s._batteryMode;
 
   @override
-  bool get bookImportOn => _s._bookImport.bookImportOn;
-
-  @override
   Future<void> checkForUpdates({required bool silent}) =>
       _s._update.checkForUpdates(silent: silent);
 
@@ -353,7 +350,11 @@ class _HomeHost
   Future<void> importBookFile() => _s._bookImport.importBookFile();
 
   @override
-  Future<void> importHighlights() => _s._highlights.importHighlights();
+  Future<void> importHighlights({({String name, Uint8List bytes})? picked}) =>
+      _s._highlights.importHighlights(picked: picked);
+
+  @override
+  Future<void> switchVault(VaultEntry entry) => _s._vaults.switchVault(entry);
 
   @override
   Future<void> importVaultFolder() => _s._vaultImport.importVaultFolder();

@@ -36,6 +36,7 @@ import '../../extensions.dart';
 import 'commands_page.dart';
 import 'extensions_browse_page.dart';
 import 'package:anthorum_ui/ds/app_icons.dart';
+import 'package:anthorum_ui/ds/app_sheet.dart';
 import 'package:anthorum_ui/ds/constants.dart';
 import 'package:anthorum_ui/widgets/extension_error.dart';
 import 'package:anthorum_ui/ds/dialogs.dart';
@@ -57,6 +58,11 @@ String mountIdFor(String name, Iterable<Mount> taken) {
   }
   return id;
 }
+
+/// The order of Settings > Extensions. Book highlights has no row of its own:
+/// its import is part of Books and PDFs.
+const _everyday = ['books', 'web', 'family', 'flashcards', 'research', 'ai'];
+const _forSpecialists = ['olt', 'news', 'scan', 'dev'];
 
 class ExtensionsPage extends StatefulWidget {
   const ExtensionsPage({
@@ -387,57 +393,14 @@ class _ExtensionsPageState extends State<ExtensionsPage> {
         return SettingsPage(
           title: 'Extensions',
           children: [
-            // One Installed list (CX.5): first-party extensions, then every
-            // pack. A row opens the extension's own page with its settings;
-            // the switch turns it on or off.
+            // One Installed list (CX.5): first-party extensions, everyday
+            // ones first, then every pack. A row opens the extension's own
+            // page with its settings; the switch turns it on or off.
             AppSection(
               title: 'Installed',
               divider: false,
               children: [
-                AppTile(
-                  key: const ValueKey('extensions-browse'),
-                  icon: Icons.storefront_outlined,
-                  title: 'Browse extensions',
-                  subtitle: 'Find more and see what each one adds',
-                  chevron: true,
-                  onTap: () => _open(
-                    ExtensionsBrowsePage(
-                      workspace: workspace,
-                      onInstallPack: widget.onInstallPack,
-                    ),
-                  ),
-                ),
-                if (widget.onManagePacks case final manage?)
-                  AppTile(
-                    key: const ValueKey('extensions-packs'),
-                    icon: Icons.extension_outlined,
-                    title: Surface.extensionPacks.label,
-                    subtitle: 'Manage courses or install a .anthorumpack',
-                    chevron: true,
-                    onTap: () => unawaited(manage()),
-                  ),
-                // Every first-party extension, off in a new vault (CX.2).
-                for (final MapEntry(key: id, value: name)
-                    in optionalBuiltInExtensions.entries)
-                  if (extensionOffered(id))
-                    AppTile(
-                      key: ValueKey('extensions-$id'),
-                      icon: extensionIcons[id] ?? Icons.extension_outlined,
-                      title: name,
-                      subtitle: builtInExtensionSummaries[id] ?? '',
-                      trailing: _extensionSwitch(id, enabled),
-                      onTap: () => _open(
-                        ExtensionsPage(
-                          workspace: workspace,
-                          pickDirectory: widget.pickDirectory,
-                          onInstallPack: widget.onInstallPack,
-                          onImportHighlights: widget.onImportHighlights,
-                          onImportBook: widget.onImportBook,
-                          githubSignIn: widget.githubSignIn,
-                          only: id,
-                        ),
-                      ),
-                    ),
+                for (final id in _everyday) ?_extensionRow(id, enabled),
                 if (_failed case final failed?)
                   AppTile(
                     key: const ValueKey('extensions-packs-failed'),
@@ -479,9 +442,84 @@ class _ExtensionsPageState extends State<ExtensionsPage> {
                   ),
               ],
             ),
+            AppSection(
+              title: 'For a lab or a newsroom',
+              children: [
+                for (final id in _forSpecialists) ?_extensionRow(id, enabled),
+              ],
+            ),
+            const Divider(),
+            AppTile(
+              key: const ValueKey('extensions-get-more'),
+              icon: Icons.storefront_outlined,
+              title: 'Get more',
+              subtitle: 'Browse extensions and add packs',
+              chevron: true,
+              onTap: () => unawaited(_getMore()),
+            ),
           ],
         );
       },
+    );
+  }
+
+  Widget? _extensionRow(String id, Set<String> enabled) {
+    final name = optionalBuiltInExtensions[id];
+    if (name == null || !extensionOffered(id)) return null;
+    return AppTile(
+      key: ValueKey('extensions-$id'),
+      icon: extensionIcons[id] ?? Icons.extension_outlined,
+      title: name,
+      subtitle: builtInExtensionSummaries[id] ?? '',
+      trailing: _extensionSwitch(id, enabled),
+      onTap: () => _open(
+        ExtensionsPage(
+          workspace: widget.workspace,
+          pickDirectory: widget.pickDirectory,
+          onInstallPack: widget.onInstallPack,
+          onImportHighlights: widget.onImportHighlights,
+          onImportBook: widget.onImportBook,
+          githubSignIn: widget.githubSignIn,
+          only: id,
+        ),
+      ),
+    );
+  }
+
+  /// Browse extensions and Extension packs behind one row.
+  Future<void> _getMore() async {
+    final manage = widget.onManagePacks;
+    final chosen = await showAppSheet<String>(
+      context,
+      builder: (context) => AppSheet(
+        title: 'Get more',
+        children: [
+          ListTile(
+            key: const ValueKey('extensions-browse'),
+            leading: const Icon(Icons.storefront_outlined),
+            title: const Text('Browse extensions'),
+            subtitle: const Text('Find more and see what each one adds'),
+            onTap: () => Navigator.pop(context, 'browse'),
+          ),
+          if (manage != null)
+            ListTile(
+              key: const ValueKey('extensions-packs'),
+              leading: const Icon(Icons.extension_outlined),
+              title: Text(Surface.extensionPacks.label),
+              subtitle: const Text('Manage courses or install a .anthorumpack'),
+              onTap: () => Navigator.pop(context, 'packs'),
+            ),
+        ],
+      ),
+    );
+    if (!mounted) return;
+    if (chosen == 'packs') await manage!();
+    if (chosen != 'browse') return;
+    _open(
+      ExtensionsBrowsePage(
+        workspace: widget.workspace,
+        onInstallPack: widget.onInstallPack,
+      ),
     );
   }
 
@@ -523,7 +561,8 @@ class _ExtensionsPageState extends State<ExtensionsPage> {
               ? null
               : () => unawaited(widget.onImportBook?.call()),
         ),
-      if (id == 'highlights')
+      if (id == 'highlights' ||
+          (id == 'books' && extensionOffered('highlights')))
         AppTile(
           key: const ValueKey('extensions-highlights-import'),
           icon: Icons.file_upload_outlined,
