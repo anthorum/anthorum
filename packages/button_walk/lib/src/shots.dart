@@ -297,18 +297,55 @@ class Shots {
     return view.physicalSize / view.devicePixelRatio;
   }
 
-  /// The elements and faults of what is on screen, and its picture at two
-  /// pixels per logical one.
-  Future<_Seen> _look() async {
+  /// Only the picture of what is on screen, as [name] in the folder.
+  Future<void> picture(String name) async {
+    folder.createSync(recursive: true);
+    await _write(_image(), name);
+  }
+
+  /// The written words that a person sees, and where: what lies behind a sheet,
+  /// is scrolled away or is only a picture is left out.
+  List<(String, Rect)> words() {
+    final root = tester.binding.rootElement;
+    if (root == null) return const [];
+    final covered = _covers();
+    final found = <(String, Rect)>[];
+    _onstage(root, (element) {
+      if (element is! RenderObjectElement) return;
+      final box = element.renderObject;
+      final text = switch (box) {
+        RenderParagraph() => box.text.toPlainText(),
+        RenderEditable(:final text?) => text.toPlainText(),
+        _ => '',
+      };
+      final said = text
+          .replaceAll(_icons, ' ')
+          .replaceAll(RegExp(r'\s+'), ' ')
+          .trim();
+      if (said.isEmpty) return;
+      final rect = _seenRect(box)?.intersect(Offset.zero & _window);
+      if (rect == null || rect.width < 3 || rect.height < 3) return;
+      if (!covered(box, rect)) found.add((said, rect));
+    });
+    return found;
+  }
+
+  ui.Image _image() {
     final view = tester.binding.renderViews.first;
     final ratio = view.flutterView.devicePixelRatio;
     // Not `debugLayer`: a phone's test app is not a debug build.
     // ignore: invalid_use_of_protected_member
     final layer = view.layer! as OffsetLayer;
-    final image = layer.toImageSync(
+    return layer.toImageSync(
       Offset.zero & view.flutterView.physicalSize,
       pixelRatio: 2 / ratio,
     );
+  }
+
+  /// The elements and faults of what is on screen, and its picture at two
+  /// pixels per logical one.
+  Future<_Seen> _look() async {
+    final image = _image();
     final data = await tester.runAsync(image.toByteData);
     final elements = _elements();
     return (

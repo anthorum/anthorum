@@ -3,6 +3,7 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:button_walk/src/newcomer.dart';
 import 'package:button_walk/src/phone.dart';
 import 'package:button_walk/src/results.dart';
 import 'package:button_walk/src/review.dart';
@@ -19,6 +20,8 @@ Presses every button of the app in this folder (settings: button_walk.json).
   dart run button_walk roles <out-dir>            the roles review the pictures
   dart run button_walk trial <out-dir>            the reviewer against planted faults
   dart run button_walk daily <folder>             walk, review, one report for the day
+  dart run button_walk newcomer <job> <out-dir>   a model tries one job, seeing only the screen
+  dart run button_walk newcomer report <folder>   a table of all runs in it
 
   --minutes 10            stop after that time (then the run is not full)
   --shots                 a picture and measurements of every new page
@@ -33,7 +36,9 @@ Presses every button of the app in this folder (settings: button_walk.json).
                          agents:sonnet; a list with commas, cheapest first
   --again                daily: go on with the review of the last day, no walk
   --all                  trial: ask every model every question
-  --questions 12          most questions in one request''';
+  --questions 12          most questions in one request
+  --by-hand              newcomer: wait for moves from outside,
+                         dart run button_walk move <out-dir> [tap 3]''';
 
 const _maxStarts = 20;
 const _compiling = Duration(minutes: 10);
@@ -50,6 +55,7 @@ Future<void> main(List<String> arguments) async {
       '--shots',
       '--all',
       '--again',
+      '--by-hand',
     }.contains(word)) {
       options[word] = [];
     } else if (word.startsWith('--')) {
@@ -62,7 +68,7 @@ Future<void> main(List<String> arguments) async {
   const known = {
     '--minutes', '--repeats', '--against', '--pages', '--from', '--give', //
     '--apk', '--put-back', '--rest', '--shots', '--model', '--questions', //
-    '--all', '--again',
+    '--all', '--again', '--by-hand',
   };
   final strange = options.keys.where((name) => !known.contains(name));
   if (strange.isNotEmpty) _stop('unknown option ${strange.first}\n\n$_usage');
@@ -108,9 +114,110 @@ Future<void> main(List<String> arguments) async {
       await _trial(Directory(out), options, settings);
     case ['daily', final folder]:
       await _daily(Directory(folder), options, settings);
+    case ['newcomer', 'report', final folder]:
+      stdout.write(newcomerReport(Directory(folder)));
+    case ['newcomer', final job, final out]:
+      await _newcomer(job, Directory(out), options, settings);
+    case ['move', final out, ...final move]:
+      await _move(Directory(out), move.join(' '));
     default:
       _stop(_usage);
   }
+}
+
+/// One run of the newcomer role ("newcomer" in the settings: test and role).
+Future<void> _newcomer(
+  String job,
+  Directory out,
+  Map<String, List<String>> options,
+  Map<String, Object?> settings,
+) async {
+  if (settings['newcomer'] case {
+    'test': final String test,
+    'role': final String file,
+  }) {
+    final role = readNewcomer(File(file));
+    final wanted = role.jobs.where((j) => j.id == job).firstOrNull;
+    if (wanted == null) {
+      _stop('jobs: ${role.jobs.map((j) => j.id).join(', ')}');
+    }
+    final byHand = options.containsKey('--by-hand');
+    final player = byHand
+        ? null
+        : Reviewer.of(options['--model']?.last ?? 'claude:sonnet');
+    if (out.existsSync() && out.listSync().isNotEmpty) {
+      _stop('${out.path} is not empty: one folder per run');
+    }
+    out.createSync(recursive: true);
+    writeWhole(File('${out.path}/config.json'), {
+      'newcomer': job,
+      'steps': role.steps,
+    });
+    final log = File('${out.path}/flutter.log').openWrite();
+    final process = await Process.start(
+      'flutter',
+      ['test', '--no-pub', test],
+      environment: {'BUTTON_WALK': out.absolute.path},
+      runInShell: Platform.isWindows,
+    );
+    final written = [
+      for (final output in [process.stdout, process.stderr])
+        output.listen(log.add).asFuture<void>(),
+    ];
+    if (player != null) {
+      try {
+        await playNewcomer(
+          out,
+          player,
+          who: role.who,
+          goal: wanted.goal,
+          ended: process.exitCode,
+        );
+      } catch (_) {
+        process.kill();
+        rethrow;
+      }
+    }
+    await process.exitCode;
+    endedFile(out).writeAsStringSync('');
+    await Future.wait(written);
+    await log.close();
+    if (!File('${out.path}/outcome.json').existsSync()) {
+      stderr.writeln('The run did not end: see ${out.path}/flutter.log');
+      exitCode = 1;
+      return;
+    }
+    stdout.write(newcomerReport(out));
+  } else {
+    _stop('button_walk.json has no "newcomer"');
+  }
+}
+
+/// A move from outside in a run started with --by-hand, and the next screen.
+Future<void> _move(Directory run, String move) async {
+  var step = currentStep(run);
+  if (move.isNotEmpty) {
+    if (step == 0 || moveFile(run, step).existsSync()) {
+      _stop('the phone is busy or the run has ended');
+    }
+    final screen = jsonDecode(stepFile(run, step).readAsStringSync()) as Map;
+    try {
+      writeWhole(
+        moveFile(run, step),
+        parseMove(move, (screen['things'] as List).length),
+      );
+    } on FormatException catch (error) {
+      _stop('${error.message}\n\n$newcomerMoves');
+    }
+    step++;
+  }
+  final next = await waitForStep(run, step == 0 ? 1 : step);
+  stdout.writeln(
+    next == null
+        ? 'The end. Put the phone away.'
+        : 'Picture: ${run.absolute.path}/${stepPicture(step == 0 ? 1 : step)}\n'
+              '${screenText(next)}',
+  );
 }
 
 Never _stop(String why) {
