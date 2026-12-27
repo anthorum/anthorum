@@ -412,8 +412,9 @@ def test_the_persons_own_unsuffixed_section_stays():
     assert not v2.loses_lines(own, {}, ["pt"])
     assert "== Summary\n\nMy own words." in v2.render_context(own, {}, {"pt": CONTEXT}, SPEECH)[0]
     mixed = own.replace("My own words.\n", "My own words.\n- 00:00 Old line.\n")
-    assert v2.loses_lines(mixed, {}, ["pt"])
-    text = v2.render_context(mixed, {}, {"pt": CONTEXT}, SPEECH)[0]
+    assert "Old line." in v2.render_context(mixed, {}, {"pt": CONTEXT}, SPEECH)[0]
+    assert v2.loses_lines(mixed, {}, ["pt"], legacy=True)
+    text = v2.render_context(mixed, {}, {"pt": CONTEXT}, SPEECH, legacy=True)[0]
     assert "My own words." in text and "Old line." not in text
 
 

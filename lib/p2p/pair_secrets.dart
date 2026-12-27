@@ -4,6 +4,14 @@ import 'package:anthorum_ui/diagnostics/app_log.dart';
 import 'package:anthorum_ui/secure_storage.dart';
 import 'package:flutter/foundation.dart' show visibleForTesting;
 
+/// The device's password store gave no answer, so nobody knows what it holds.
+class PasswordStoreSilent implements Exception {
+  const PasswordStoreSilent();
+
+  @override
+  String toString() => 'The password store of this device did not answer.';
+}
+
 /// The keys of the connections with other devices.
 ///
 /// Both devices make the key at the same moment, so one that can't keep it
@@ -55,7 +63,7 @@ abstract final class PairSecrets {
     _thisRun[key] = value;
     fault(
       'keep the key of a connection',
-      const SecretNotKept(),
+      const PasswordStoreSilent(),
       StackTrace.current,
     );
   }

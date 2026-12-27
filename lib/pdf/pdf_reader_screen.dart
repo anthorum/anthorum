@@ -216,7 +216,18 @@ class _PdfReaderScreenState extends State<PdfReaderScreen> {
     final known = [...widget.passages];
     var moved = 0;
     for (final annotation in annotations) {
-      final passage = passageFromAnnotation(annotation, stem, Random());
+      final now = _extraction;
+      final passage = passageFromAnnotation(
+        annotation,
+        stem,
+        Random(),
+        pageStart:
+            now != null &&
+                now.sourceVersionId == annotation.sourceVersionId &&
+                annotation.page < now.pages.length
+            ? now.pages[annotation.page].start
+            : 0,
+      );
       try {
         // Once the passage is on the page, the page owns it: drop the device
         // copy so a passage the user deletes later does not come back.
