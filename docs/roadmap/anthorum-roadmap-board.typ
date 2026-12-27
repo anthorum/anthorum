@@ -1462,6 +1462,13 @@ This is the one list of planned work. Every planned task is on it, under its goa
   tags: ("g1",),
 )
 
+#tylog.task(
+  id: "NU.4",
+  text: "A scan that says \"Paired\" means that both devices know each other (owner 2026-12-27: the second phone was...",
+  status: "todo",
+  tags: ("g1",),
+)
+
 == G2 Plan in the app
 
 #tylog.task(
