@@ -386,7 +386,7 @@ class VaultRegistry {
         file,
         documents,
         'The list of vaults could not be read. No vault was changed. Add your '
-        'other vaults again under Vaults, with Add or create vault. The old '
+        'other vaults again under Vaults, with New vault. The old '
         'list is kept as ${kept.uri.pathSegments.last}.',
       );
     }

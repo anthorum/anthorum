@@ -127,7 +127,7 @@ enum Surface {
 
   // More > Vaults.
   vaultsTutorial(SurfacePlace.vaults, 'Open the tutorial'),
-  vaultsGroupSpace(SurfacePlace.vaults, 'New group space'),
+  vaultsGroupSpace(SurfacePlace.vaults, 'New shared vault'),
 
   // Entity page header actions.
   entityTimeline(SurfacePlace.entityAction, 'Timeline'),

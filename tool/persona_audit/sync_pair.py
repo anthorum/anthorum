@@ -133,15 +133,15 @@ try:
     b.type_text(code)
     shot(b, "02b_code_typed")
     t0 = time.time()
-    press(b, r"^pair$")
-    paired = until(lambda: any(re.search(r"paired with|not synced yet|synced ", l, re.I)
+    press(b, r"^connect$")
+    paired = until(lambda: any(re.search(r"connected: |not synced yet|synced ", l, re.I)
                                for l, *_ in b.labels()), 60)
     shot(b, "03_paired")
-    note("B pairs with A", paired is not None, "" if paired else "no 'Paired with' or device row in 60 s",
+    note("B pairs with A", paired is not None, "" if paired else "no 'Connected:' or device row in 60 s",
          seconds=paired, check="SY-PAIR")
     if paired is None:
         raise SystemExit("not paired")
-    note("pairing time", True, f"{time.time() - t0:.0f} s from Pair to a device row")
+    note("pairing time", True, f"{time.time() - t0:.0f} s from Connect to a device row")
 
     stamp = time.strftime("%H%M%S")
     name = f"notes/sync-check-{stamp}.typ"

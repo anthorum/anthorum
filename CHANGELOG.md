@@ -566,6 +566,9 @@ their history is in the commit log and the GitHub release notes.
 - A new Nextcloud connection offers the folder "Anthorum". Connections you have keep their folder.
 - Dates are in English like the rest of the app, also on a phone in another language.
 - The repo map finds more unused code: scripts that nothing runs, or only a test runs. It follows calls in Python and Rust, so a name that is also used elsewhere no longer hides an unused function. Data tables and test fixtures no longer count as unused code. Update a map to see this.
+- Sharing: the page is now called Share. It shows the code, names the other device once it is connected, and says when the two were last up to date. A code stops working when its page closes, and the other phone says so.
+- A shared vault's Share page sends the invitation and says in plain words that it was sent, or where it was saved, and what the other person does next. The files are called Invitation and Changes.
+- The Vaults list says New vault, New shared vault and Open an invitation or a file someone sent.
 
 ## 0.50.1+237
 

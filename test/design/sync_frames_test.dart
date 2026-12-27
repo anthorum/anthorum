@@ -7,6 +7,12 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:anthorum/nextcloud_sync.dart';
 import 'package:anthorum/p2p/p2p_service.dart';
+import 'package:anthorum/p2p/pairing_code.dart';
+import 'package:anthorum/widgets/send_group_file.dart';
+import 'package:anthorum_core/anthorum_core.dart'
+    show GroupMember, GroupSpace, createGroupSpace, writeGroupMe;
+
+import '../support/memory_vault.dart';
 import 'package:anthorum/p2p/peer_entry.dart';
 import 'package:anthorum_ui/table/conflict_dialog.dart';
 import 'package:anthorum/vault.dart';
@@ -29,17 +35,31 @@ const _remote =
 /// A running P2P service with two paired devices; this device leads the
 /// Pixel and follows the MacBook, so only the MacBook names where conflicts are.
 class _FakeP2p extends P2pService {
-  _FakeP2p(List<PeerEntry> peers)
+  _FakeP2p(this.list, [Vault? vault])
     : super(
         vaultId: 'v',
-        vault: Vault(Directory.systemTemp),
-        peers: () => peers,
+        vault: vault ?? Vault(Directory.systemTemp),
+        peers: () => list,
         savePeers: (_) async {},
         syncPeer: (_) async => true,
       );
 
+  final List<PeerEntry> list;
+
   @override
   bool get running => true;
+
+  /// Codes of closed pages.
+  final retired = <String>[];
+
+  @override
+  void retireCode(String code) => retired.add(code);
+
+  /// A device used the shown code.
+  void join(PeerEntry peer) {
+    list.add(peer);
+    notifyListeners();
+  }
 
   /// Codes handed out and codes used to pair.
   int codes = 0;
@@ -51,7 +71,13 @@ class _FakeP2p extends P2pService {
   @override
   Future<PeerEntry> pair(String code) async {
     pairedWith.add(code);
-    return PeerEntry(nodeId: 'new', name: 'Tablet', pairedAt: DateTime.now());
+    final peer = PeerEntry(
+      nodeId: 'new',
+      name: 'Tablet',
+      pairedAt: DateTime.now(),
+    );
+    join(peer);
+    return peer;
   }
 
   @override
@@ -83,7 +109,7 @@ Future<_FakeP2p> _addDevice(
 final _qr = find.byKey(const ValueKey('pairing-qr'));
 
 FilledButton _pairButton(WidgetTester tester) =>
-    tester.widget(find.widgetWithText(FilledButton, 'Pair'));
+    tester.widget(find.widgetWithText(FilledButton, 'Connect'));
 
 void main() {
   testWidgets('the code is there at once and an expired one offers a new one', (
@@ -92,7 +118,10 @@ void main() {
     final service = await _addDevice(tester);
     expect(_qr, findsOneWidget);
     expect(tester.getSize(_qr).width, greaterThanOrEqualTo(172));
-    expect(find.text('Works once, for 10 minutes'), findsOneWidget);
+    expect(
+      find.text('Works once, for 10 minutes, while this page is open'),
+      findsOneWidget,
+    );
     await tester.pump(const Duration(minutes: 9));
     expect(_qr, findsOneWidget);
     await tester.pump(const Duration(minutes: 1));
@@ -115,10 +144,121 @@ void main() {
     expect(_pairButton(tester).onPressed, isNull);
     await tester.enterText(find.byType(TextField), ' TYLOGother ');
     await tester.pump();
-    await tester.tap(find.text('Pair'));
+    await tester.tap(find.text('Connect'));
     await tester.pumpAndSettle();
     expect(service.pairedWith, ['TYLOGother']);
-    expect(find.text('Paired with Tablet'), findsOneWidget);
+    expect(find.text('Connected: Tablet'), findsOneWidget);
+    // It was their code that was used, so this page's own stays.
+    expect(_qr, findsOneWidget);
+  });
+
+  testWidgets('the page names the device that used its code and stays', (
+    tester,
+  ) async {
+    final service = await _addDevice(tester);
+    expect(find.textContaining('Connected:'), findsNothing);
+    service.join(
+      PeerEntry(
+        nodeId: 'a24',
+        name: 'Galaxy A24',
+        pairedAt: DateTime.now(),
+        lastSyncAt: DateTime.now(),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Share Journal'), findsOneWidget);
+    expect(find.text('Connected: Galaxy A24'), findsOneWidget);
+    expect(
+      find.text('Shares only "Journal" · up to date just now'),
+      findsOneWidget,
+    );
+    expect(_qr, findsNothing);
+    expect(find.text('New code for another device'), findsOneWidget);
+    expect(find.text('Done'), findsOneWidget);
+  });
+
+  testWidgets('the scanning device says the same line', (tester) async {
+    await _addDevice(tester);
+    await tester.tap(find.text('Type or paste a code'));
+    await tester.pumpAndSettle();
+    await tester.enterText(
+      find.byType(TextField),
+      const PairingCode('TYLOGother', vaultName: 'Journal').encode(),
+    );
+    await tester.pump();
+    await tester.tap(find.text('Connect'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Join Journal'));
+    await tester.pumpAndSettle();
+    expect(find.text('Connected: Tablet'), findsOneWidget);
+    expect(
+      find.text('Shares only "Journal" · not up to date yet'),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets('closing the page ends its code', (tester) async {
+    final service = await _addDevice(tester);
+    await tester.pumpWidget(const SizedBox.shrink());
+    expect(service.retired, ['TYLOGcode1']);
+  });
+
+  testWidgets('a shared vault offers its invitation and says where it went', (
+    tester,
+  ) async {
+    await _phone(tester);
+    final storage = MemoryVault();
+    await tester.runAsync(() async {
+      await createGroupSpace(
+        storage,
+        const GroupSpace(
+          id: 'trip',
+          name: 'Trip together',
+          members: [GroupMember(id: 'ines', name: 'Ines')],
+        ),
+      );
+      await writeGroupMe(storage, 'ines');
+    });
+    final names = <String>[];
+    String? where = '';
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: anthorumTheme(Brightness.light),
+        home: DevicesPage(
+          service: _FakeP2p([], Vault.withStorage(storage)),
+          vaultName: 'Trip together',
+          handOut: (name, bytes) async {
+            names.add(name);
+            return where;
+          },
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    Future<void> send() async {
+      await tester.ensureVisible(find.text('Send invitation'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Send invitation'));
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 200)),
+      );
+      await tester.pumpAndSettle();
+    }
+
+    await send();
+    expect(names, ['Trip together Invitation.anthorumsync']);
+    expect(find.text('Invitation sent. $openOnTheOtherSide'), findsOneWidget);
+    where = 'Downloads, as Trip together Invitation.anthorumsync';
+    await tester.pump(const Duration(seconds: 11));
+    await tester.pumpAndSettle();
+    await send();
+    expect(
+      find.text(
+        'Invitation saved in $where. Send it to them. '
+        '$openOnTheOtherSide',
+      ),
+      findsOneWidget,
+    );
   });
 
   testWidgets('Copy my code copies the shown code', (tester) async {

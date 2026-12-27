@@ -60,7 +60,7 @@ class PairConfirmSheet extends StatelessWidget {
           const SizedBox(height: kSpace12),
           Text(
             '$myVault already has pages and another name. To keep them apart, '
-            'cancel, make a new empty vault here and pair from it.',
+            'cancel, make a new empty vault here and scan again from it.',
             key: const ValueKey('pair-mix-warning'),
             style: theme.textTheme.bodyMedium?.copyWith(
               color: theme.colorScheme.error,
@@ -79,7 +79,7 @@ class PairConfirmSheet extends StatelessWidget {
             Flexible(
               child: FilledButton(
                 onPressed: () => Navigator.pop(context, true),
-                child: Text('Pair $myVault', overflow: TextOverflow.ellipsis),
+                child: Text('Join $myVault', overflow: TextOverflow.ellipsis),
               ),
             ),
           ],

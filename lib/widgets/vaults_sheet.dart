@@ -59,9 +59,7 @@ class VaultsSheet extends StatelessWidget {
           title: entry.name,
           subtitle:
               sharedSubtitles[entry.id] ??
-              (entry.storageKind == 'app-local'
-                  ? 'App storage'
-                  : friendlyVaultPath(entry.treeUri ?? entry.path)),
+              _where(context, entry, open: entry.id == activeVaultId),
           singleLineSubtitle: true,
           onTap: entry.id == activeVaultId
               ? null
@@ -104,10 +102,8 @@ class VaultsSheet extends StatelessWidget {
         ),
       AppTile(
         icon: AppIcons.folderAdd,
-        title: 'Add or create vault',
-        subtitle: Theme.of(context).platform == TargetPlatform.android
-            ? 'App storage or external folder'
-            : 'Choose an existing or empty folder',
+        title: 'New vault',
+        subtitle: 'Kept on this ${_device(context)}',
         onTap: () {
           Navigator.pop(context);
           onAddVault();
@@ -116,8 +112,8 @@ class VaultsSheet extends StatelessWidget {
       if (onNewGroupSpace != null)
         AppTile(
           icon: Icons.group_outlined,
-          title: 'New group space',
-          subtitle: 'A vault you edit together with classmates',
+          title: 'New shared vault',
+          subtitle: 'Pages you edit together with other people',
           onTap: () {
             Navigator.pop(context);
             onNewGroupSpace!();
@@ -126,8 +122,7 @@ class VaultsSheet extends StatelessWidget {
       if (onOpenSharedFile != null)
         AppTile(
           icon: Icons.file_open_outlined,
-          title: 'Open shared file',
-          subtitle: 'A share, review or group changes someone sent you',
+          title: 'Open an invitation or a file someone sent',
           onTap: () {
             Navigator.pop(context);
             onOpenSharedFile!();
@@ -145,6 +140,23 @@ class VaultsSheet extends StatelessWidget {
         ),
     ],
   );
+}
+
+String _device(BuildContext context) => switch (Theme.of(context).platform) {
+  TargetPlatform.android || TargetPlatform.iOS => 'phone',
+  _ => 'computer',
+};
+
+/// The line under a vault's name: where it is, and whether it is the open one.
+String _where(BuildContext context, VaultEntry entry, {required bool open}) {
+  final where = entry.storageKind == 'app-local'
+      ? 'kept on this ${_device(context)}'
+      : friendlyVaultPath(entry.treeUri ?? entry.path);
+  return open
+      ? 'Open now · $where'
+      : entry.storageKind == 'app-local'
+      ? 'Kept on this ${_device(context)}'
+      : where;
 }
 
 /// `content://…/tree/primary%3ADownload%2FTyLog` → `Internal storage/Download/TyLog`.

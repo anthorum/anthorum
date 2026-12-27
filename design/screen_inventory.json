@@ -179,6 +179,9 @@
     "SharePassphraseDialog": [
       "share_passphrase"
     ],
+    "ShareWithSheet": [
+      "share_with_sheet"
+    ],
     "SharesSheet": [
       "shares_sheet",
       "shares_sheet_space"

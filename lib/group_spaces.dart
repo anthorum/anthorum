@@ -36,8 +36,8 @@ Future<void> settleGroupCopy(
 
 /// The Vaults sheet line under a group space's name.
 String groupSpaceSubtitle(GroupSpace space) => [
-  'Group space',
-  space.members.length == 1 ? '1 member' : '${space.members.length} members',
+  'Shared vault',
+  space.members.length == 1 ? '1 person' : '${space.members.length} people',
 ].join(' · ');
 
 /// Starts a group space in a new app-storage vault with [you] as its first
@@ -118,7 +118,9 @@ Future<void> sendGroupFile(
 /// reader is passed on; anything else goes to the log.
 String groupProblem(String what, Object error) {
   if (error is StateError) return error.message;
-  if (error is FormatException) return 'Not a group file: ${error.message}';
+  if (error is FormatException) {
+    return 'Not an Invitation or Changes file: ${error.message}';
+  }
   debugPrint('Group space, $what: $error');
   return errorText(error, doing: what);
 }
@@ -167,7 +169,7 @@ Future<OpenedGroupBundle> openGroupBundle(
   }
   if (!peek.invite) {
     throw StateError(
-      'These are changes for ${peek.name}; ask for an invite first',
+      'These are changes for ${peek.name}; ask for an Invitation first',
     );
   }
   final you = (await askName())?.trim();

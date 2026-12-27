@@ -221,6 +221,7 @@
     },
     "lib/widgets/share_from_sheet.dart": "shareSheet",
     "lib/widgets/share_sheets.dart": "shares",
+    "lib/widgets/share_with_sheet.dart": "shares",
     "lib/widgets/start_page.dart": {
       "In Nextcloud": "firstStart",
       "In a folder on this device": "firstStart",
@@ -247,12 +248,12 @@
       "Whiteboard": "whiteboard"
     },
     "lib/widgets/vaults_sheet.dart": {
-      "Add or create vault": "moreVaults",
+      "New vault": "moreVaults",
       "Delete permanently…": "moreVaults",
       "Disconnect (keep files)": "moreVaults",
       "Move to app storage": "moreVaults",
-      "New group space": "vaultsGroupSpace",
-      "Open shared file": "shares",
+      "New shared vault": "vaultsGroupSpace",
+      "Open an invitation or a file someone sent": "shares",
       "Open the tutorial": "vaultsTutorial"
     },
     "lib/widgets/boards_tab.dart": "libraryBoards",
