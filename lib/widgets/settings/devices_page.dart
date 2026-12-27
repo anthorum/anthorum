@@ -207,7 +207,8 @@ class _DevicesPageState extends State<DevicesPage> {
       ).encode();
       _codeExpiry?.cancel();
       _codeExpiry = Timer(codeLifetime, () {
-        if (!mounted) return;
+        // A code that was used does not expire: its device stays listed.
+        if (!mounted || _codeUsed) return;
         _retire();
         setState(() {
           _shownCode = null;

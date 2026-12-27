@@ -197,6 +197,18 @@ void main() {
     );
   });
 
+  testWidgets('a used code never says that it expired', (tester) async {
+    final service = await _addDevice(tester);
+    service.join(
+      PeerEntry(nodeId: 'a24', name: 'A24', pairedAt: DateTime.now()),
+    );
+    await tester.pumpAndSettle();
+    await tester.pump(const Duration(minutes: 11));
+    await tester.pumpAndSettle();
+    expect(find.text('This code expired'), findsNothing);
+    expect(find.text('New code for another device'), findsOneWidget);
+  });
+
   testWidgets('closing the page ends its code', (tester) async {
     final service = await _addDevice(tester);
     await tester.pumpWidget(const SizedBox.shrink());
