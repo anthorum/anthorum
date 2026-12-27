@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:convert';
 import 'dart:io';
 import 'package:test/test.dart';
 import 'package:anthorum_core/anthorum_core.dart';
@@ -498,6 +499,15 @@ void main() {
         scanVaultStorage(storage, inspector: inspector, pageReads: pageReads),
       );
       await reading(inspector);
+      // The note is written beside the read: on a busy machine that takes
+      // longer than any fixed wait.
+      bool noted(String text) =>
+          ((jsonDecode(text) as Map)['reading'] as Map).containsKey(heavy);
+      while (!await storage.exists(PageReads.path) ||
+          !noted(await storage.readText(PageReads.path))) {
+        await Future<void>.delayed(const Duration(milliseconds: 5));
+      }
+      await pageReads.written;
       return pageReads;
     }
 
