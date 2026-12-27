@@ -1114,6 +1114,14 @@
       "status": "covered",
       "test": "test/design/reading_review_frames_test.dart"
     },
+    "extensions_get_more": {
+      "status": "covered",
+      "test": "test/design/extensions_frames_test.dart"
+    },
+    "outside_reader": {
+      "status": "covered",
+      "test": "test/design/outside_reader_frames_test.dart"
+    },
     "extensions_browse": {
       "status": "covered",
       "test": "test/design/extensions_frames_test.dart"
@@ -1604,7 +1612,7 @@
     }
   },
   "baseline": {
-    "covered": 225,
+    "covered": 227,
     "manual": 12,
     "drift": 259,
     "hashes": {
@@ -1686,7 +1694,7 @@
       "view_name_dialog": "b08fe073b79c28b57f671c2638efa158b0f766e0ccf0f52ffbf540a46b0bb3ca",
       "nextcloud_connect": "69034616d951e8b06439268018e5045333730574d730107348c5479ba2ab536b",
       "github_sign_in_code": "75c21df19a9e19ea151057bd66a618c25c08c10786ffd7423c4634a3a13fc059",
-      "settings_extensions": "87f4244fd785430f4cdc245e338032139cf982c1fde0127352ad6a9f73a540a9",
+      "settings_extensions": "cfc91ef75c123c770323d9a7ee007125e430ea992925e12d9d5bee1c1b024775",
       "extension_settings": "d8f9c87ea25a968f0f2265e38352451ea7e78441b1217ca8da4de03596722d55",
       "scan_collections": "0bbb10f63f29cd834f979de526322a0616427da55adf6421a164c6a609a32363",
       "scan_collection": "af375ecdf1fcc279d6c1b1374b3cf8b3ddb37ad9737bfe1055f5c9952ec0471a",
@@ -1717,6 +1725,8 @@
       "reading_review": "70a28ff2abc1781e06630adc06e632556cb2873e6abfaa3759f9128832ed91ba",
       "board_print_sheet": "62bbea6b09d7f4c3b1a2024d691dd172bd82d9d542d2553180a02b6efeef90df",
       "review_sheet": "08803127af32c088b423a483fa9bfcfc080e230abc7499ec1e1e3919ae8186f7",
+      "extensions_get_more": "94adb9c1db20abf3f11edee46f90914c2a46b643333375683de3bf6bd306d498",
+      "outside_reader": "3cd2dea133999608f98768ead8c46018229ea645d94255728a7b9a358bd6341d",
       "extensions_browse": "a34e764ba10d5249190240a8ed2f96a43644eafb16ac26482443aaf04afd2469",
       "extension_detail": "b5d216e2079b98c001ac923aaea0f62851d1ff19eda02527207c1e0a33db8347",
       "new_document_sheet": "e5518ca27087cd68c78c538e6d017de2b256153a585184d240e993fc20a80366",

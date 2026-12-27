@@ -15,9 +15,13 @@ class ListAction {
     this.onSelected, {
     this.selected = false,
     this.destructive = false,
+    this.subtitle,
   });
 
   final String label;
+
+  /// One line on what it does, under the name in a menu.
+  final String? subtitle;
   final IconData icon;
   final VoidCallback onSelected;
 
@@ -119,9 +123,22 @@ List<PopupMenuEntry<ListAction>> listActionItems(
             ),
             const SizedBox(width: kSpace12),
             Flexible(
-              child: Text(
-                action.label,
-                style: action.destructive ? TextStyle(color: error) : null,
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    action.label,
+                    style: action.destructive ? TextStyle(color: error) : null,
+                  ),
+                  if (action.subtitle case final subtitle?)
+                    Text(
+                      subtitle,
+                      style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                        color: Theme.of(context).colorScheme.onSurfaceVariant,
+                      ),
+                    ),
+                ],
               ),
             ),
           ],

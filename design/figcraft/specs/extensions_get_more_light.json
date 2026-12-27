@@ -1,0 +1,59 @@
+{
+ "name": "Extensions get more · Light",
+ "page": "Sheets & Dialogs",
+ "mode": "light",
+ "source": "lib/widgets/settings/extensions_page.dart",
+ "slot": 958,
+ "top": [],
+ "body": [],
+ "overlay": [
+  {
+   "x": 0,
+   "y": 0,
+   "node": {
+    "t": "box",
+    "bg": "scrim",
+    "w": 360,
+    "h": 800,
+    "opacity": 0.32,
+    "name": "Scrim"
+   }
+  },
+  {
+   "x": 0,
+   "y": 0,
+   "node": {
+    "t": "col",
+    "name": "Modal layer",
+    "w": 360,
+    "h": 800,
+    "bg": "none",
+    "main": "max",
+    "pad": 0,
+    "c": [
+     {
+      "t": "sheet",
+      "title": "Get more",
+      "gap": 0,
+      "c": [
+       {
+        "t": "tile",
+        "name": "Browse",
+        "lead": "storefront_outlined",
+        "title": "Browse extensions",
+        "sub": "Find more and see what each one adds"
+       },
+       {
+        "t": "tile",
+        "name": "Packs",
+        "lead": "extension_outlined",
+        "title": "Extension packs",
+        "sub": "Manage courses or install a .anthorumpack"
+       }
+      ]
+     }
+    ]
+   }
+  }
+ ]
+}

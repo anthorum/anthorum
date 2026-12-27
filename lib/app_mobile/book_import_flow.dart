@@ -4,28 +4,35 @@ import 'dart:isolate';
 import 'package:anthorum_core/anthorum_core.dart'
     show bookPage, HighlightedBook;
 import 'package:anthorum_core/book_import.dart'
-    show BookPages, BookProblem, bookFileExtensions, bookPages, readBook;
+    show BookPages, BookProblem, bookPages, readBook;
 import 'package:anthorum_core/helper_name.dart';
-import 'package:anthorum_core/safe_file_name.dart' show exportFileStem;
 import 'package:anthorum_core/values.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:pdfrx/pdfrx.dart' show PdfDocument;
+import 'package:pdfrx/pdfrx.dart'
+    show PdfDocument, PdfException, pdfrxFlutterInitialize;
 
 import 'package:anthorum_ui/diagnostics/app_log.dart';
 import 'package:anthorum_ui/ds/constants.dart';
 import 'package:anthorum_ui/ds/dialogs.dart';
 import 'package:anthorum_ui/ds/snack.dart';
 import '../free_asset.dart';
+import '../import/kept_book.dart';
+import '../import/outside_file.dart';
+import '../import/readable_files.dart';
 import '../import_error.dart';
 import 'package:anthorum_core/models.dart';
+import '../pdf/paper_link.dart';
 import '../pdf/pdf_convert.dart';
+import '../play_build.dart';
 import '../scanner.dart';
-import 'package:anthorum_ui/surfaces.dart';
 import '../vault.dart';
+import '../vault_registry.dart';
+import '../widgets/outside_reader.dart';
 import 'highlights_flow.dart';
 import 'home_flow.dart';
+import 'paper_page.dart';
 import '../write_turns.dart';
 
 /// What [BookImportFlow] needs from the home screen besides [HomeHost].
@@ -39,99 +46,262 @@ abstract interface class BookImportHost implements HomeHost {
 
   Future<String> newBookPage(Vault opened, HighlightedBook book, String source);
 
-  Future<void> openAttachment(
-    String path, {
-    Passage? initialPassage,
-    bool asPaper,
-    bool createPaper,
-  });
+  /// The import of a highlights file picked under "Book or PDF".
+  Future<void> importHighlights({({String name, Uint8List bytes})? picked});
+
+  Future<void> switchVault(VaultEntry entry);
 }
+
+const _highlightEndings = ['txt', 'json', 'csv'];
 
 /// Books and PDFs as pages (ID.48). The formats are read in
 /// `anthorum_core/book_import.dart`, a PDF in `pdf/pdf_convert.dart`.
 class BookImportFlow extends HomeFlow<BookImportHost> {
   BookImportFlow(super.home);
 
-  bool get bookImportOn => workspace.shows(Surface.createBook);
-
+  /// "Book or PDF" of the Library's New, in every vault: the file opens for
+  /// reading, and a file of highlights becomes pages.
   Future<void> importBookFile() async {
     final opened = vault;
     if (opened == null) return;
+    final highlights = extensionOffered('highlights');
     final picked = await FilePicker.pickFiles(
       type: FileType.custom,
-      allowedExtensions: const [...bookFileExtensions, 'zip', 'pdf'],
+      allowedExtensions: [
+        ...readableExtensions,
+        'zip',
+        if (highlights) ..._highlightEndings,
+      ],
     );
     if (picked.isEmpty || !mounted || vault != opened) return;
     final file = picked.first;
-    if (dirty && !await save(syncAfter: false)) return;
-    if (!mounted || vault != opened) return;
-    if (file.name.toLowerCase().endsWith('.pdf')) {
-      await _importPdf(opened, file);
-      return;
-    }
-    await _addBook(opened, file.name, (progress) async {
-      final bytes = await file.readAsBytes();
-      final pages = await _readBook(bytes, file.name);
-      final extension = file.name.toLowerCase().endsWith('.fb2.zip')
-          ? 'fb2.zip'
-          : file.name.split('.').last.toLowerCase();
-      return (
-        pages: pages,
-        page: bookPage(
-          index?.notes ?? const [],
-          HighlightedBook(pages.source.title, pages.source.author),
-        ),
-        original: (path: pages.originalPath(extension), bytes: bytes),
-      );
-    });
-  }
-
-  /// Keeps [file] in the vault on a paper page of its own and opens it there;
-  /// the reader then offers to convert it.
-  Future<void> _importPdf(Vault opened, PlatformFile file) async {
+    final ending = file.name.split('.').last.toLowerCase();
     try {
+      if (await file.length() > maxOutsideBytes) {
+        throw BookProblem('${file.name} is too large to open.');
+      }
       final bytes = await file.readAsBytes();
-      if (!await isReadablePdf(bytes)) {
-        if (context.mounted) {
-          showSnack(
-            context,
-            '${file.name} can\'t be opened as a PDF. The file may be damaged.',
-          );
-        }
+      if (!context.mounted || vault != opened) return;
+      if (highlights && _highlightEndings.contains(ending)) {
+        await _switchOn('highlights');
+        await home.importHighlights(picked: (name: file.name, bytes: bytes));
         return;
       }
-      if (!context.mounted || vault != opened) return;
-      final stem = exportFileStem(
-        file.name.replaceFirst(RegExp(r'\.pdf$', caseSensitive: false), ''),
-        fallback: 'document',
-      );
-      // The same file again opens the one that is there.
-      final path = await writeFreeAsset(
-        opened.storage,
-        (number) => 'assets/books/$stem${number == 1 ? '' : ' ($number)'}.pdf',
-        bytes,
-      );
-      queueCloudSync();
-      if (!context.mounted || vault != opened) return;
-      await home.openAttachment(path, createPaper: true);
+      _read(OutsideFile(file.name, bytes));
+    } on BookProblem catch (problem) {
+      if (context.mounted) showSnack(context, problem.message);
     } catch (error, stack) {
-      unawaited(AppLog.instance?.record('book-import', error, stack));
-      if (context.mounted) {
-        showSnack(
-          context,
-          'Could not import ${file.name}. ${importErrorText(error)}',
-        );
-      }
+      failed('open the file', error, stack);
     }
   }
+
+  /// A file the system asked Anthorum to open, when it is a book or a PDF by
+  /// its name. False leaves it to the caller.
+  Future<bool> takeFile(String path) async {
+    if (readableExtension(path) == null) return false;
+    await openOutsideFile(path);
+    return true;
+  }
+
+  /// The same for a share from another app.
+  Future<bool> takeShared(Map<String, String> data) async {
+    final path = data['path'];
+    final name = data['name'] ?? path?.split('/').last;
+    if (path == null || readableExtension(name!, data['mime']) == null) {
+      return false;
+    }
+    await openOutsideFile(path, name: name, mime: data['mime']);
+    return true;
+  }
+
+  /// Opens a file from outside for reading; nothing is written.
+  Future<void> openOutsideFile(
+    String path, {
+    String? name,
+    String? mime,
+  }) async {
+    try {
+      final file = await readOutsideFile(path, name: name, mime: mime);
+      if (context.mounted) _read(file);
+    } on BookProblem catch (problem) {
+      if (context.mounted) showSnack(context, problem.message);
+    }
+  }
+
+  void _read(OutsideFile file) => unawaited(
+    Navigator.of(context).push<void>(
+      MaterialPageRoute(
+        builder: (_) => OutsideReaderScreen(
+          file: file,
+          places: [
+            for (final entry in vaultRegistry?.entries ?? const <VaultEntry>[])
+              (id: entry.id, name: entry.name),
+          ],
+          place: vaultRegistry?.activeId,
+          onKeep: (id) => _keep(file, id),
+          onTurnIntoPages: (id, close) => _turnIntoPages(file, id, close),
+        ),
+      ),
+    ),
+  );
+
+  Future<void> _switchOn(String id) async {
+    if (!workspace.enabledExtensions.value.contains(id)) {
+      await workspace.setExtensionEnabled(id, true);
+    }
+  }
+
+  /// The vault [id], opened if another one is; null when it did not open.
+  Future<Vault?> _useVault(String id) async {
+    final entry = vaultRegistry?.entries.where((e) => e.id == id).firstOrNull;
+    if (entry == null) return null;
+    if (vaultRegistry!.activeId != id) await home.switchVault(entry);
+    if (!mounted || vaultRegistry?.activeId != id) return null;
+    if (dirty && !await save(syncAfter: false)) return null;
+    return vault;
+  }
+
+  Future<bool> _keep(OutsideFile file, String id) async {
+    try {
+      final opened = await _useVault(id);
+      if (opened == null) return false;
+      await _switchOn('books');
+      if (file.isPdf) {
+        await _keepPdf(opened, file);
+      } else {
+        await _keepBook(opened, file);
+      }
+      queueCloudSync();
+      return true;
+    } on BookProblem catch (problem) {
+      if (context.mounted) showSnack(context, problem.message);
+    } catch (error, stack) {
+      failed('keep ${file.name}', error, stack);
+    }
+    return false;
+  }
+
+  /// The PDF and its paper page, whose path this gives. The same file again
+  /// finds both.
+  Future<String> _keepPdf(Vault opened, OutsideFile file) async {
+    final path = await writeFreeAsset(
+      opened.storage,
+      (number) =>
+          'assets/books/${file.stem}${number == 1 ? '' : ' ($number)'}.pdf',
+      file.bytes,
+    );
+    await workspace.refreshIndex(updateStatus: false, always: true);
+    final existing = paperPagesForPdf(index!, path);
+    if (existing.isNotEmpty) return existing.first.path;
+    final page = await createPaperPage(workspace, opened, path);
+    await workspace.refreshIndex(updateStatus: false, always: true);
+    return page;
+  }
+
+  /// The e-book's file on a page of its own, not turned into pages.
+  Future<void> _keepBook(Vault opened, OutsideFile file) async {
+    final pages = await _readBook(file.bytes, file.name);
+    final original = await writeFreeAsset(
+      opened.storage,
+      (number) => numberedPath(pages.originalPath(file.extension), number),
+      file.bytes,
+    );
+    await workspace.refreshIndex(updateStatus: false, always: true);
+    final book = HighlightedBook(pages.source.title, pages.source.author);
+    var page = bookPage(index!.notes, book)?.path;
+    if (page == null) {
+      page = await home.newBookPage(
+        opened,
+        book,
+        keptBookSource(pages, null, original),
+      );
+      await workspace.persistCreatedNote(page);
+      workspace.recentNotePaths[pages.id] = page;
+    } else if (!await workspace.mutateNote(
+      page,
+      (current) => keptBookSource(pages, current, original),
+    )) {
+      throw StateError('${book.title} could not be saved');
+    }
+    await workspace.refreshIndex(updateStatus: false, always: true);
+  }
+
+  Future<bool> _turnIntoPages(
+    OutsideFile file,
+    String id,
+    VoidCallback closeReader,
+  ) async {
+    PdfDocument? document;
+    try {
+      final opened = await _useVault(id);
+      if (opened == null) return false;
+      await _switchOn('books');
+      // A vault just opened may still be listing its pages: without them a
+      // book would get a second page.
+      await workspace.refreshIndex(updateStatus: false, always: true);
+      if (!file.isPdf) {
+        return await _importBook(opened, file, beforeOpen: closeReader);
+      }
+      final path = await _keepPdf(opened, file);
+      queueCloudSync();
+      final source = await opened.readText(path);
+      final paper = scanNote(path, source);
+      if (source.contains(typstString('${paper.id}-001'))) {
+        closeReader();
+        await openPath(path);
+        return true;
+      }
+      try {
+        await pdfrxFlutterInitialize();
+        document = await PdfDocument.openData(file.bytes);
+      } on PdfException {
+        // A password, mostly: the reader asks for it, this does not.
+      }
+      if (!context.mounted || vault != opened) return true;
+      if (document == null || !(document.permissions?.allowsCopying ?? true)) {
+        showSnack(
+          context,
+          'This PDF is protected, so it can\'t be turned into pages. It is '
+          'kept as it is.',
+        );
+        return true;
+      }
+      await convertPdfFile(paper, document, closeReader: closeReader);
+      return true;
+    } on BookProblem catch (problem) {
+      if (context.mounted) showSnack(context, problem.message);
+    } catch (error, stack) {
+      failed('turn ${file.name} into pages', error, stack);
+    } finally {
+      unawaited(document?.dispose());
+    }
+    return false;
+  }
+
+  Future<bool> _importBook(
+    Vault opened,
+    OutsideFile file, {
+    VoidCallback? beforeOpen,
+  }) => _addBook(opened, file.name, (progress) async {
+    final pages = await _readBook(file.bytes, file.name);
+    return (
+      pages: pages,
+      page: bookPage(
+        index?.notes ?? const [],
+        HighlightedBook(pages.source.title, pages.source.author),
+      ),
+      original: (path: pages.originalPath(file.extension), bytes: file.bytes),
+    );
+  }, beforeOpen: beforeOpen);
 
   /// Turns the PDF of [paper] into pages below it. The PDF stays as it is.
   Future<bool> convertPdfFile(
     NoteRef paper,
     PdfDocument document, {
     required VoidCallback closeReader,
-  }) {
+  }) async {
     final opened = vault!;
+    await _switchOn('books');
     return _addBook(
       opened,
       paper.title,

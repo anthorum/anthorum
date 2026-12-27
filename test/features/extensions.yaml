@@ -9,7 +9,7 @@ flows:
     verb: view
     why: "a person wants to see what exists before installing anything"
     expect: "Browse extensions"
-    on: [settings_extensions, extensions_browse]
+    on: [extensions_get_more, extensions_browse]
   - id: EXT-SEARCH
     verb: view
     why: "the marketplace grows; a person looks for one by name or category"

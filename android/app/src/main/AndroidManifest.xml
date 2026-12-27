@@ -66,6 +66,22 @@
                 <data android:scheme="content"/>
                 <data android:mimeType="application/octet-stream"/>
             </intent-filter>
+            <!-- A tap on a PDF or an e-book offers Anthorum, which opens it for
+                 reading (lib/import/readable_files.dart lists the types). -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW"/>
+                <category android:name="android.intent.category.DEFAULT"/>
+                <data android:scheme="content"/>
+                <data android:mimeType="application/pdf"/>
+                <data android:mimeType="application/epub+zip"/>
+                <data android:mimeType="application/x-fictionbook+xml"/>
+                <data android:mimeType="application/x-fictionbook"/>
+                <data android:mimeType="application/x-zip-compressed-fb2"/>
+                <data android:mimeType="application/x-mobipocket-ebook"/>
+                <data android:mimeType="application/vnd.amazon.ebook"/>
+                <data android:mimeType="application/vnd.amazon.mobi8-ebook"/>
+                <data android:mimeType="application/x-mobi8-ebook"/>
+            </intent-filter>
             <intent-filter>
                 <action android:name="android.intent.action.ASSIST"/>
                 <action android:name="org.anthorum.app.RECORD"/>

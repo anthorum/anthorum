@@ -575,6 +575,9 @@ their history is in the commit log and the GitHub release notes.
 - A new Nextcloud connection offers the folder "Anthorum". Connections you have keep their folder.
 - Dates are in English like the rest of the app, also on a phone in another language.
 - The repo map finds more unused code: scripts that nothing runs, or only a test runs. It follows calls in Python and Rust, so a name that is also used elsewhere no longer hides an unused function. Data tables and test fixtures no longer count as unused code. Update a map to see this.
+- A PDF or e-book from your files, mail or a messenger can be opened with Anthorum and read at once. Keep it (in the vault you choose) or turn it into pages only if you want to.
+- Library > New has Book or PDF in every vault; it switches Books and PDFs on by itself. A highlights file from Kindle, KOReader or Readwise goes through it too.
+- Settings > Extensions lists the everyday ones first, those for a lab or a newsroom under their own heading, and Browse and Extension packs under Get more.
 
 ## 0.50.1+237
 

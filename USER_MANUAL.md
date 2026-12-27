@@ -14,11 +14,11 @@ To see everything with example pages first, open the [tutorial](#tutorial). The 
 
 ## Core and extensions
 
-A new vault shows the core: Journal, Library (Pages, Screenshots, Tasks, Calendar, Audio, Boards), Search and More. Everything else is an extension you switch on in Settings > Extensions: OpenLabTwin (lab loans, `/loan`), Digitisation, News desk, Family tree, Research (papers, citations, Articles in Library, the Document page and Build PDF, Continue reading, the idea strip), Flashcards, Save from the web (see below), Books and PDFs (see below), Book highlights (marked passages from a Kindle, KOReader or Readwise), AI helpers (the AI settings, Fill info, suggestions, transcription, OCR, all by the AI you connect) and Developer (GitHub sources, `/bug` and `/featurerequest`, repo maps, agent memory, and more tools in Settings > Maintenance). The choice is saved in the vault, so every device of the vault agrees. Search always covers every page: an extension that is off only hides its menus, tabs and commands. A vault you used before this change turns on, once, the extensions its pages already use (papers turn on Research, equipment OpenLabTwin, family fields Family tree, and so on), so nothing disappears. Pages with flashcards turn on Flashcards. Save from the web, Books and PDFs and Book highlights are not switched on this way: turn them on in Settings if their entry is missing. The Google Play version has no OpenLabTwin and no Book highlights yet.
+A new vault shows the core: Journal, Library (Pages, Screenshots, Tasks, Calendar, Audio, Boards), Search and More. Everything else is an extension you switch on in Settings > Extensions: OpenLabTwin (lab loans, `/loan`), Digitisation, News desk, Family tree, Research (papers, citations, Articles in Library, the Document page and Build PDF, Continue reading, the idea strip), Flashcards, Save from the web (see below), Books and PDFs (see below, with the highlights from a Kindle, KOReader or Readwise), AI helpers (the AI settings, Fill info, suggestions, transcription, OCR, all by the AI you connect) and Developer (GitHub sources, `/bug` and `/featurerequest`, repo maps, agent memory, and more tools in Settings > Maintenance). The choice is saved in the vault, so every device of the vault agrees. Search always covers every page: an extension that is off only hides its menus, tabs and commands. A vault you used before this change turns on, once, the extensions its pages already use (papers turn on Research, equipment OpenLabTwin, family fields Family tree, and so on), so nothing disappears. Pages with flashcards turn on Flashcards. Save from the web is not switched on this way: turn it on in Settings if its entry is missing. Books and PDFs switches itself on when you use **Book or PDF**. The Google Play version has no OpenLabTwin and no highlights import yet.
 
 The first start is one page. **Start writing** makes a vault on this device and opens today's page; on a computer the line below shows where it is saved, with **Change**. **Start with the tutorial** does the same and then opens the tutorial. **I already use Anthorum** brings your pages: **On my other device** (connect the two with a code), **In Nextcloud** (sign in and download them) or **In a folder on this device**. Extensions wait in Settings. A shared family tree switches on Family tree in its own space when you open it.
 
-Settings > Extensions lists everything installed in one place: the extensions as switches, then your packs (lessons, shared trees, class materials). Browse extensions, at the top of that list, shows what else you can install, by category, with search; tap one to see what it adds and what it may touch, then Install. A pack that needs an extension switches it on when you install it and off again when you remove it, unless you had switched it on yourself.
+Settings > Extensions lists everything installed in one place: the everyday extensions as switches, then your packs (lessons, shared trees, class materials), then those for a lab or a newsroom. **Get more**, at the end of that list, has Browse extensions and Extension packs. Browse extensions shows what else you can install, by category, with search; tap one to see what it adds and what it may touch, then Install. A pack that needs an extension switches it on when you install it and off again when you remove it, unless you had switched it on yourself.
 
 ## Where everything is
 
@@ -30,7 +30,7 @@ Each feature has one name, the same in the app and in this handbook. An extensio
 | Library | Pages, Screenshots, Tasks, Calendar, Audio, Boards | Research: Articles |
 | More | Graph, Your year, Vaults, Settings | AI helpers: Review, Processing; Digitisation: Digitisation; News desk: News desk, Channels; Family tree: Family tree; Flashcards: Flashcards |
 | The top of an open page and its ⋮ menu | Add to favorites, Linked pages, Share as PDF, Add a line with the time, Read or edit, Convert namespace, Older versions, Delete page… | Research: Document |
-| New in Library | New page, New person or place | Research: New document; Books and PDFs: Import book or PDF |
+| New in Library | New page, New person or place, Book or PDF | Research: New document |
 | Settings | General, Calendars, Sync, Extensions, Maintenance, About | AI helpers: AI |
 | Inside the groups of Settings | Shares, Typing together, Extension packs | AI helpers: Semantic search; Book highlights: Import highlights |
 | Settings > Maintenance | Problems, Repairs, What Anthorum learned, Duplicates, Import vault, Clean up imported pages | Developer: Latest health report, Disk space, Rebuild index, Relink vault, Update old kinds, Turn titles like A/B into parts of a page |
@@ -76,7 +76,9 @@ Symbols: square = man, circle = woman, diamond = not given, `*` born, `†` died
 
 ## Books and PDFs
 
-Switch on the extension Books and PDFs in Settings > Extensions. Then choose **Import book or PDF** in Library > New, or on the extension's page.
+**Open a file someone sent.** Tap a PDF or an e-book (EPUB, FB2, MOBI, AZW3) in your files, mail or messenger and choose Anthorum, or share it to Anthorum. It opens for reading and nothing is saved. **Keep in** puts it into the vault named on the button (the arrow beside it picks another one), and the same file kept twice stays one file. **Turn into pages** keeps it and makes pages of its text.
+
+In the app, choose **Book or PDF** in Library > New: it opens the same way. Using it switches the extension Books and PDFs on by itself. On a computer, Anthorum is offered under Open with.
 
 - **EPUB, FB2 (also zipped), MOBI and AZW3:** Anthorum says how many pages and pictures the book has. Choose **Import**: the book gets a page in Pages with its chapters, and each chapter is a page of its own in `notes/books/`. The file you chose is kept in `assets/books/`.
 - **PDF:** it is kept as it is and opens in the reader. The reader offers to read it as pages that fit your screen. Choose **Convert** for that; the pages are listed on the PDF's own page. After **Not now** the offer stays in the **Text** view only. The offer also comes for PDFs you already have.
@@ -89,7 +91,7 @@ What can go wrong: copy-protected books cannot be read, and a scanned PDF has no
 
 ## Book highlights
 
-Switch on the extension Book highlights, open it in Settings > Extensions and tap **Import highlights**. Choose one of:
+Choose the file in Library > New > **Book or PDF**, or open Books and PDFs in Settings > Extensions and tap **Import highlights**. Choose one of:
 
 - **Kindle:** connect it to a computer with its cable and take `My Clippings.txt` from its `documents` folder.
 - **KOReader:** export the highlights as JSON.

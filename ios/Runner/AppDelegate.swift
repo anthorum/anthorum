@@ -34,6 +34,7 @@ import UIKit
     GeneratedPluginRegistrant.register(with: engineBridge.pluginRegistry)
     registerPowerChannel(engineBridge.applicationRegistrar.messenger())
     registerDeviceChannel(engineBridge.applicationRegistrar.messenger())
+    OpenedFiles.shared.register(engineBridge.applicationRegistrar.messenger())
   }
 
   // The name paired devices show for this one: the name the owner gave it
@@ -132,5 +133,54 @@ import UIKit
       }
     }
     task.expirationHandler = { finish(false) }
+  }
+}
+
+/// Files other apps open with Anthorum, kept until Dart drains them over
+/// `org.anthorum.app/open` (lib/open_requests.dart).
+final class OpenedFiles {
+  static let shared = OpenedFiles()
+  private var pending: [String] = []
+  private var channel: FlutterMethodChannel?
+
+  func register(_ messenger: FlutterBinaryMessenger) {
+    let channel = FlutterMethodChannel(name: "org.anthorum.app/open", binaryMessenger: messenger)
+    channel.setMethodCallHandler { [weak self] call, result in
+      guard call.method == "pendingFiles", let self = self else {
+        result(FlutterMethodNotImplemented)
+        return
+      }
+      result(self.pending)
+      self.pending.removeAll()
+    }
+    self.channel = channel
+  }
+
+  /// iOS puts a copy in Documents/Inbox; it moves to a temporary folder, so
+  /// that nothing of it stays with the app's own files.
+  func take(_ contexts: Set<UIOpenURLContext>) {
+    for context in contexts where context.url.isFileURL {
+      let url = context.url
+      let scoped = url.startAccessingSecurityScopedResource()
+      defer { if scoped { url.stopAccessingSecurityScopedResource() } }
+      let folder = FileManager.default.temporaryDirectory
+        .appendingPathComponent("open", isDirectory: true)
+        .appendingPathComponent(UUID().uuidString, isDirectory: true)
+      let copy = folder.appendingPathComponent(url.lastPathComponent)
+      do {
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        if url.path.contains("/Documents/Inbox/") {
+          try FileManager.default.moveItem(at: url, to: copy)
+        } else {
+          try FileManager.default.copyItem(at: url, to: copy)
+        }
+        pending.append(copy.path)
+      } catch {
+        NSLog("Anthorum: could not take the opened file: \(error)")
+      }
+    }
+    if !pending.isEmpty {
+      channel?.invokeMethod("filesAvailable", arguments: nil)
+    }
   }
 }

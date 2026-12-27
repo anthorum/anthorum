@@ -34,6 +34,7 @@ class PdfReaderScreen extends StatefulWidget {
     this.onConvert,
     this.onDeclineConvert,
     this.convertDeclined = false,
+    this.bottomBar,
   });
   final Uint8List bytes;
   final String path;
@@ -51,6 +52,9 @@ class PdfReaderScreen extends StatefulWidget {
 
   /// The offer was turned down: it stays in the text view only.
   final bool convertDeclined;
+
+  /// Under the pages: what can be done with a file that is in no vault yet.
+  final Widget? bottomBar;
 
   @override
   State<PdfReaderScreen> createState() => _PdfReaderScreenState();
@@ -95,7 +99,9 @@ class _PdfReaderScreenState extends State<PdfReaderScreen> {
   void initState() {
     super.initState();
     _passages = List.of(widget.passages);
-    if (widget.database == null && widget.onSavePassage == null) {
+    if (widget.database == null &&
+        widget.onSavePassage == null &&
+        widget.bottomBar == null) {
       _status = 'Read only: highlights save on a paper page.';
     }
   }
@@ -644,152 +650,164 @@ class _PdfReaderScreenState extends State<PdfReaderScreen> {
             onPressed: _toggleTextView,
             child: Text(_showTextView ? 'PDF' : 'Text'),
           ),
-        IconButton(
-          tooltip: 'Save highlight',
-          icon: const Icon(Icons.bookmark_add_outlined),
-          onPressed:
-              _hasSelection &&
-                  _extraction?.status == PdfExtractionStatus.extracted &&
-                  !_saving
-              ? _saveSelection
-              : null,
-        ),
-        Builder(
-          builder: (context) => IconButton(
-            tooltip: 'Highlights',
-            icon: const Icon(Icons.bookmarks_outlined),
-            onPressed: () => Scaffold.of(context).openEndDrawer(),
+        // Highlights save on a page, which an outside file has not.
+        if (widget.bottomBar == null) ...[
+          IconButton(
+            tooltip: 'Save highlight',
+            icon: const Icon(Icons.bookmark_add_outlined),
+            onPressed:
+                _hasSelection &&
+                    _extraction?.status == PdfExtractionStatus.extracted &&
+                    !_saving
+                ? _saveSelection
+                : null,
           ),
-        ),
+          Builder(
+            builder: (context) => IconButton(
+              tooltip: 'Highlights',
+              icon: const Icon(Icons.bookmarks_outlined),
+              onPressed: () => Scaffold.of(context).openEndDrawer(),
+            ),
+          ),
+        ],
       ],
     ),
-    endDrawer: Drawer(
-      child: SafeArea(
-        child: Column(
-          children: [
-            const ListTile(title: Text('Highlights')),
-            if (_annotations.isEmpty && _passages.isEmpty)
-              Padding(
-                padding: const EdgeInsets.all(kSpace16),
-                child: Text(
-                  widget.database == null && widget.onSavePassage == null
-                      ? 'No highlights'
-                      : 'Select text, then choose Save highlight.',
-                ),
-              ),
-            Expanded(
-              child: ListView(
+    endDrawer: widget.bottomBar != null
+        ? null
+        : Drawer(
+            child: SafeArea(
+              child: Column(
                 children: [
-                  if (_passages.isNotEmpty)
-                    const ListTile(title: Text('Paper passages')),
-                  for (final passage in _passages)
-                    Builder(
-                      builder: (context) {
-                        // Until the text is read, the page it was marked on.
-                        final target = switch (_extraction?.pages) {
-                          final pages? => anchorPassage(
-                            passage: passage,
-                            pages: pages,
-                          ),
-                          null => ReattachedAnnotation(
-                            status: ReattachmentStatus.exact,
-                            page: passage.page - 1,
-                          ),
-                        };
-                        return ListTile(
-                          title: Text(
-                            passage.quote,
-                            maxLines: 3,
-                            overflow: TextOverflow.ellipsis,
-                          ),
-                          subtitle: Text(
-                            target.status == ReattachmentStatus.exact
-                                ? 'Page ${target.page! + 1}${passage.comment == null ? '' : ' · ${passage.comment}'}'
-                                : target.status == ReattachmentStatus.ambiguous
-                                ? 'Needs review: quote appears more than once'
-                                : 'Needs review: quote not found',
-                          ),
-                          onTap: () {
-                            Navigator.pop(context);
-                            if (target.status == ReattachmentStatus.exact) {
-                              _navigate(target);
-                            } else {
-                              showSnack(
-                                context,
-                                target.status == ReattachmentStatus.ambiguous
-                                    ? 'This passage appears more than once in the PDF.'
-                                    : 'This passage is not present in the PDF.',
+                  const ListTile(title: Text('Highlights')),
+                  if (_annotations.isEmpty && _passages.isEmpty)
+                    Padding(
+                      padding: const EdgeInsets.all(kSpace16),
+                      child: Text(
+                        widget.database == null && widget.onSavePassage == null
+                            ? 'No highlights'
+                            : 'Select text, then choose Save highlight.',
+                      ),
+                    ),
+                  Expanded(
+                    child: ListView(
+                      children: [
+                        if (_passages.isNotEmpty)
+                          const ListTile(title: Text('Paper passages')),
+                        for (final passage in _passages)
+                          Builder(
+                            builder: (context) {
+                              // Until the text is read, the page it was marked on.
+                              final target = switch (_extraction?.pages) {
+                                final pages? => anchorPassage(
+                                  passage: passage,
+                                  pages: pages,
+                                ),
+                                null => ReattachedAnnotation(
+                                  status: ReattachmentStatus.exact,
+                                  page: passage.page - 1,
+                                ),
+                              };
+                              return ListTile(
+                                title: Text(
+                                  passage.quote,
+                                  maxLines: 3,
+                                  overflow: TextOverflow.ellipsis,
+                                ),
+                                subtitle: Text(
+                                  target.status == ReattachmentStatus.exact
+                                      ? 'Page ${target.page! + 1}${passage.comment == null ? '' : ' · ${passage.comment}'}'
+                                      : target.status ==
+                                            ReattachmentStatus.ambiguous
+                                      ? 'Needs review: quote appears more than once'
+                                      : 'Needs review: quote not found',
+                                ),
+                                onTap: () {
+                                  Navigator.pop(context);
+                                  if (target.status ==
+                                      ReattachmentStatus.exact) {
+                                    _navigate(target);
+                                  } else {
+                                    showSnack(
+                                      context,
+                                      target.status ==
+                                              ReattachmentStatus.ambiguous
+                                          ? 'This passage appears more than once in the PDF.'
+                                          : 'This passage is not present in the PDF.',
+                                    );
+                                  }
+                                },
+                                trailing: PopupMenuButton<String>(
+                                  tooltip: 'Passage actions',
+                                  onSelected: (value) {
+                                    if (value == 'comment') {
+                                      _editPassageComment(
+                                        passage,
+                                        Navigator.of(context),
+                                        widget,
+                                      );
+                                    }
+                                    if (value == 'note') {
+                                      widget.onNewNoteFromPassage?.call(
+                                        passage,
+                                      );
+                                    }
+                                  },
+                                  itemBuilder: (context) => [
+                                    if (widget.onCommentPassage != null)
+                                      const PopupMenuItem(
+                                        value: 'comment',
+                                        child: Text('Comment'),
+                                      ),
+                                    if (widget.onNewNoteFromPassage != null)
+                                      const PopupMenuItem(
+                                        value: 'note',
+                                        child: Text('New page from passage'),
+                                      ),
+                                  ],
+                                ),
                               );
-                            }
-                          },
-                          trailing: PopupMenuButton<String>(
-                            tooltip: 'Passage actions',
-                            onSelected: (value) {
-                              if (value == 'comment') {
-                                _editPassageComment(
-                                  passage,
-                                  Navigator.of(context),
-                                  widget,
-                                );
-                              }
-                              if (value == 'note') {
-                                widget.onNewNoteFromPassage?.call(passage);
-                              }
                             },
-                            itemBuilder: (context) => [
-                              if (widget.onCommentPassage != null)
-                                const PopupMenuItem(
-                                  value: 'comment',
-                                  child: Text('Comment'),
+                          ),
+                        if (_annotations.isNotEmpty)
+                          const ListTile(title: Text('Device highlights')),
+                        for (final annotation in _annotations)
+                          Builder(
+                            builder: (context) {
+                              final target = _target(annotation);
+                              final exact =
+                                  target.status == ReattachmentStatus.exact;
+                              return ListTile(
+                                title: Text(
+                                  annotation.quote,
+                                  maxLines: 3,
+                                  overflow: TextOverflow.ellipsis,
                                 ),
-                              if (widget.onNewNoteFromPassage != null)
-                                const PopupMenuItem(
-                                  value: 'note',
-                                  child: Text('New page from passage'),
+                                subtitle: Text(
+                                  exact
+                                      ? 'Page ${target.page! + 1}'
+                                      : target.status ==
+                                            ReattachmentStatus.ambiguous
+                                      ? 'Needs review: quote appears more than once'
+                                      : 'Needs review: quote not found',
                                 ),
-                            ],
+                                onTap: () {
+                                  Navigator.pop(context);
+                                  if (exact) {
+                                    _navigate(target);
+                                  } else {
+                                    _review(annotation, target);
+                                  }
+                                },
+                              );
+                            },
                           ),
-                        );
-                      },
+                      ],
                     ),
-                  if (_annotations.isNotEmpty)
-                    const ListTile(title: Text('Device highlights')),
-                  for (final annotation in _annotations)
-                    Builder(
-                      builder: (context) {
-                        final target = _target(annotation);
-                        final exact = target.status == ReattachmentStatus.exact;
-                        return ListTile(
-                          title: Text(
-                            annotation.quote,
-                            maxLines: 3,
-                            overflow: TextOverflow.ellipsis,
-                          ),
-                          subtitle: Text(
-                            exact
-                                ? 'Page ${target.page! + 1}'
-                                : target.status == ReattachmentStatus.ambiguous
-                                ? 'Needs review: quote appears more than once'
-                                : 'Needs review: quote not found',
-                          ),
-                          onTap: () {
-                            Navigator.pop(context);
-                            if (exact) {
-                              _navigate(target);
-                            } else {
-                              _review(annotation, target);
-                            }
-                          },
-                        );
-                      },
-                    ),
+                  ),
                 ],
               ),
             ),
-          ],
-        ),
-      ),
-    ),
+          ),
     body: Column(
       children: [
         if (_status != null)
@@ -914,6 +932,7 @@ class _PdfReaderScreenState extends State<PdfReaderScreen> {
         ),
       ],
     ),
+    bottomNavigationBar: widget.bottomBar,
   );
 }
 

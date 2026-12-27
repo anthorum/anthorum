@@ -931,6 +931,12 @@
       ],
       "files": [
         "lib/app_mobile/book_import_flow.dart",
+        "lib/app_mobile/paper_page.dart",
+        "lib/import/kept_book.dart",
+        "lib/import/outside_file.dart",
+        "lib/import/readable_files.dart",
+        "lib/widgets/book_view.dart",
+        "lib/widgets/outside_reader.dart",
         "lib/pdf/pdf_convert.dart",
         "packages/anthorum_core/lib/book_import.dart",
         "packages/anthorum_core/lib/src/books/"

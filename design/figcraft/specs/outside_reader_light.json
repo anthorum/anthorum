@@ -1,0 +1,85 @@
+{
+ "name": "Book or PDF not saved yet · Light",
+ "page": "Main pages",
+ "mode": "light",
+ "source": "lib/widgets/outside_reader.dart",
+ "slot": 959,
+ "top": [
+  {
+   "t": "appbar",
+   "v": "The Harbour",
+   "leading": "arrow_back"
+  }
+ ],
+ "body": [
+  {
+   "t": "col",
+   "name": "Text",
+   "pad": [
+    "s16",
+    "s16"
+   ],
+   "gap": "s12",
+   "c": [
+    {
+     "t": "text",
+     "v": "The stairs",
+     "style": "headlineSmall",
+     "color": "onSurface",
+     "w": "fill"
+    },
+    {
+     "t": "text",
+     "v": "Forty steps lead to the town.",
+     "style": "bodyLarge",
+     "color": "onSurface",
+     "w": "fill"
+    }
+   ]
+  }
+ ],
+ "bottom": [
+  {
+   "t": "col",
+   "name": "Keep bar",
+   "bg": "surfaceContainer",
+   "w": "fill",
+   "pad": [
+    "s8",
+    "s8"
+   ],
+   "gap": "s8",
+   "c": [
+    {
+     "t": "text",
+     "v": "Not saved yet",
+     "style": "bodySmall",
+     "color": "onSurfaceVariant",
+     "w": "fill"
+    },
+    {
+     "t": "row",
+     "name": "Actions",
+     "cross": "center",
+     "gap": "s8",
+     "c": [
+      {
+       "t": "button",
+       "v": "Keep in My notes",
+       "kind": "filled"
+      },
+      {
+       "t": "iconbtn",
+       "v": "arrow_drop_down"
+      },
+      {
+       "t": "button",
+       "v": "Turn into pages",
+       "kind": "text"
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}

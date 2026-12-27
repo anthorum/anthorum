@@ -15,6 +15,7 @@ import 'package:file_picker/file_picker.dart';
 import 'package:cross_file/cross_file.dart';
 import 'package:anthorum/widgets/audio_sheets.dart';
 import 'package:anthorum/widgets/audio_note_screen.dart';
+import 'package:anthorum/widgets/outside_reader.dart';
 import '../support/main_places.dart';
 import '../support/notifications.dart';
 import 'support/mobile_home.dart';
@@ -248,7 +249,7 @@ void main() {
     Future<void> import() async {
       await tester.tap(mainPlace('More'));
       await tester.pumpAndSettle();
-      for (final row in ['Settings', 'Extensions', 'Book highlights']) {
+      for (final row in ['Settings', 'Extensions', 'Books and PDFs']) {
         await tester.ensureVisible(find.text(row).last);
         await tester.tap(find.text(row).last);
         await tester.pumpAndSettle();
@@ -395,38 +396,55 @@ void main() {
       await tester.pumpAndSettle();
     }
 
+    // In a new vault, with every extension off and Settings not opened.
     home.workspace.enabledExtensions.value = <String>{};
     // One that can take in the new pages.
     home.workspace.index = VaultIndex(notesByPath: {}, backlinksByTarget: {});
-    await tester.pumpAndSettle();
-    await openNew();
-    expect(find.text('Import book or PDF'), findsNothing);
-    await tester.tapAt(const Offset(1, 1));
-    await tester.pumpAndSettle();
-    await home.workspace.setExtensionEnabled('books', true);
+    home.vaultRegistry = VaultRegistry(
+      File('${Directory.systemTemp.path}/no-such-vaults.json'),
+      [const VaultEntry(id: 'mine', name: 'My notes', path: '/nowhere')],
+      'mine',
+    );
+    home.workspace.notifyListeners();
     await tester.pumpAndSettle();
 
-    await openNew();
-    await tester.tap(find.text('Import book or PDF'));
+    Future<void> read() async {
+      await openNew();
+      await tester.tap(find.text('Book or PDF'));
+      await until(() => shows(find.textContaining('Not saved yet')));
+    }
+
+    Future<void> back() async {
+      Navigator.of(tester.element(find.byType(OutsideReaderScreen))).pop();
+      await tester.pump(const Duration(seconds: 1));
+    }
+
+    bool ofBook(String path) => path.contains('Made-up Book');
+    final before = storage.files.keys.toSet();
+    await read();
+    expect(find.text('Keep in My notes'), findsOneWidget);
+    // Reading writes nothing.
+    expect(storage.files.keys.toSet(), before);
+
+    await tester.tap(find.byKey(const ValueKey('outside-turn')));
     await until(() => shows(find.byKey(const ValueKey('book-import-confirm'))));
     expect(find.text('Import “The Made-up Book: a test”?'), findsOneWidget);
     expect(find.text('2 pages in Pages with 1 picture.'), findsOneWidget);
     // Nothing is written before the answer.
-    bool ofBook(String path) => path.contains('Made-up Book');
     expect(storage.files.keys.where(ofBook), isEmpty);
+    expect(home.workspace.enabledExtensions.value, contains('books'));
 
-    // A failed write is said in plain words, and importing again goes on.
+    // A failed write is said in plain words, and turning again goes on.
     storage.failWrites = true;
     await tester.tap(find.byKey(const ValueKey('book-import-confirm')));
     await until(() => shows(find.textContaining('Import it again to go on')));
     expect(find.textContaining('FileSystemException'), findsNothing);
     storage.failWrites = false;
     await until(() => !shows(find.byType(SnackBar)));
-    await openNew();
-    await tester.tap(find.text('Import book or PDF'));
+    await tester.tap(find.byKey(const ValueKey('outside-turn')));
     await until(() => shows(find.byKey(const ValueKey('book-import-confirm'))));
     await tester.tap(find.byKey(const ValueKey('book-import-confirm')));
-    // It opens the book's page.
+    // It leaves the reader for the book's page.
     await until(() => home.sourceController.text.contains('== Chapters'));
     await tester.pumpAndSettle();
     final paths = storage.files.keys.where(ofBook).toList()..sort();
@@ -446,24 +464,26 @@ void main() {
       contains(matches(RegExp(r'^assets/books/book-\w+/picture-1\.png$'))),
     );
 
-    // The same book again opens its page.
+    // The same book again, turned into pages again, opens its page.
     await until(
       () => home.workspace.index?.notes.any((it) => it.kind == 'book') ?? false,
     );
     await tester.pumpAndSettle(const Duration(seconds: 5));
-    await openNew();
-    await tester.tap(find.text('Import book or PDF'));
+    await read();
+    await tester.tap(find.byKey(const ValueKey('outside-turn')));
     await until(() => shows(find.textContaining('is in your pages already')));
     expect(storage.files.keys.where(ofBook), hasLength(4));
 
-    // Copy protection and other files say so instead.
+    // A damaged file says so, and offers nothing.
     file.bytes = Uint8List.fromList(utf8.encode('Not a book'));
     // The page may still load a picture, so nothing settles here.
     await until(() => !shows(find.byType(SnackBar)));
     await openNew();
-    await tester.tap(find.text('Import book or PDF'));
-    await until(() => shows(find.byType(SnackBar)));
+    await tester.tap(find.text('Book or PDF'));
+    await until(() => shows(find.textContaining('can\'t be opened')));
+    expect(find.byKey(const ValueKey('outside-bar')), findsNothing);
     expect(storage.files.keys.where(ofBook), hasLength(4));
+    await back();
     await tester.pumpAndSettle(const Duration(seconds: 5));
     await tester.pumpWidget(const SizedBox());
   });

@@ -372,7 +372,11 @@ Future<void> _showAddMenu(BuildContext button, List<ListAction> adds) async {
       Navigator.of(button).overlay!.context.findRenderObject()! as RenderBox;
   final box = button.findRenderObject()! as RenderBox;
   final at = box.localToGlobal(Offset.zero, ancestor: overlay) & box.size;
-  final height = adds.length * kMinTapTarget + kSpace24;
+  // A row with a line under its name is taller.
+  final height =
+      adds.length * kMinTapTarget +
+      adds.where((add) => add.subtitle != null).length * kSpace24 +
+      kSpace24;
   final chosen = await showMenu<ListAction>(
     context: button,
     position: RelativeRect.fromRect(
@@ -530,7 +534,7 @@ class LibraryView extends StatelessWidget {
   /// Null hides New document (it comes with the Research extension).
   final VoidCallback? onCreateDocument;
 
-  /// Null hides Import book or PDF (it comes with its extension).
+  /// "Book or PDF", in every vault: using it switches its extension on.
   final VoidCallback? onImportBook;
   final Future<void> Function() onImportMarkdownArticles;
   final ValueChanged<String> onReadPath;
@@ -583,7 +587,12 @@ class LibraryView extends StatelessWidget {
       if (onCreateDocument case final create?)
         ListAction('New document', Icons.description_outlined, create),
       if (onImportBook case final import?)
-        ListAction(Surface.createBook.label, AppIcons.books, import),
+        ListAction(
+          Surface.createBook.label,
+          AppIcons.books,
+          import,
+          subtitle: 'Read it, keep it, or turn it into pages',
+        ),
     ],
     Surface.libraryArticles => [
       if (onSaveLink case final save?)
