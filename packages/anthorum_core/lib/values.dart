@@ -19,5 +19,6 @@ export 'src/values.dart'
         slugify,
         typstString,
         unescapeMarkup,
+        urlEnd,
         unescapeTypstString,
         weekdayNames;

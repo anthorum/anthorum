@@ -45,6 +45,8 @@ their history is in the commit log and the GitHub release notes.
 - Smaller faults: bold around code or math is repaired, a one-line code block no longer hides loans typed below it, a chapter with a quote in its name previews, arrow labels in diagrams keep `:::word`, a huge column span is refused, a kinds folder that can't be read no longer stops the index, and commands accept a vault path that ends with a slash.
 - Whiteboard: opening a linked page waits until the board is saved, and asks when it can't be. An open board, the small picture of a board in a note and Library > Boards follow a sync or a scan at once. A board opened from a table has your pens and keeps new ones, and the small picture names web links.
 - Converting a Mermaid diagram to a whiteboard no longer drops what you type meanwhile.
+- A web address with `_`, `~`, `@` or a second `//` stays a working link in the title, label or heading it stands in.
+- PDF reader: a comment that can not be saved says so, also after you left the reader, and "Try again" opens it with what you typed.
 - A pasted list and link titles keep `~` and `//` as typed; before, `//` could hide the rest of the line.
 - PDF: "Actions" on "Passage saved" also works after you left the PDF.
 - Search by meaning: the text of the last page you delete goes too, PDF text is no longer prepared for nothing, and a broken download of its model goes on where it stopped.

@@ -519,13 +519,8 @@ String imageAttachmentSource(
 }) =>
     '#$helperName.attachment(${typstString(path)}, kind: "image")[#align($align, image(${typstString(path)}, width: $width%))]';
 
-/// [text] as markup that shows the same characters. A web address stays a link;
-/// other double slashes would hide the rest of the line, with the `]` in it.
-String _shown(String text) => escapeMarkup(
-  text,
-).replaceAll('~', r'\~').replaceAllMapped(_commentSlash, (_) => r'\/');
-
-final _commentSlash = RegExp(r'(?<!https?:|\\)/(?=[/*])');
+/// [text] as markup that shows the same characters.
+String _shown(String text) => escapeMarkup(text, tilde: true);
 
 SourceEdit applyMagicEdit(
   String source,
