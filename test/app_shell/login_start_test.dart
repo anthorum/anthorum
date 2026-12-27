@@ -30,6 +30,42 @@ void main() {
     );
   });
 
+  test('turning it off on Windows fails aloud when the value stays', () async {
+    var there = true, allowed = false;
+    Future<ProcessResult> reg(String program, List<String> arguments) async {
+      if (arguments.first == 'delete' && allowed) there = false;
+      final ok = arguments.first == 'query' ? there : allowed && there;
+      return ProcessResult(1, ok || allowed ? 0 : 1, '', 'Access is denied.');
+    }
+
+    await expectLater(
+      setWindowsLoginStart(false, 'a.exe', run: reg),
+      throwsA(isA<ProcessException>()),
+    );
+    // Nothing to remove: Windows fails too, and that is fine.
+    there = false;
+    await setWindowsLoginStart(false, 'a.exe', run: reg);
+    there = allowed = true;
+    await setWindowsLoginStart(false, 'a.exe', run: reg);
+    expect(there, isFalse);
+  });
+
+  test('Windows keeps and removes the value', () async {
+    // A name of its own: the entry of a real app stays as it is.
+    Future<ProcessResult> reg(String program, List<String> arguments) =>
+        Process.run(program, [
+          for (final argument in arguments)
+            argument == windowsRunValueName ? 'Anthorum-test' : argument,
+        ]);
+    addTearDown(() => setWindowsLoginStart(false, 'a.exe', run: reg));
+    expect(await windowsLoginStartOn(run: reg), isFalse);
+    await setWindowsLoginStart(false, r'C:\a b\a.exe', run: reg);
+    await setWindowsLoginStart(true, r'C:\a b\a.exe', run: reg);
+    expect(await windowsLoginStartOn(run: reg), isTrue);
+    await setWindowsLoginStart(false, r'C:\a b\a.exe', run: reg);
+    expect(await windowsLoginStartOn(run: reg), isFalse);
+  }, skip: Platform.isWindows ? null : 'needs the registry of Windows');
+
   test(
     'Linux login start writes and removes the XDG autostart entry',
     () async {

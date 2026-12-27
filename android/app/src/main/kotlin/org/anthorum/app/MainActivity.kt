@@ -2,6 +2,7 @@ package org.anthorum.app
 
 import android.content.Intent
 import android.net.Uri
+import android.os.Bundle
 import android.provider.OpenableColumns
 import android.util.Log
 import android.webkit.MimeTypeMap
@@ -63,7 +64,13 @@ class MainActivity : FlutterActivity() {
     private lateinit var screenshotsBridge: ScreenshotsBridge
     private lateinit var powerBridge: PowerBridge
     private lateinit var appUpdater: AppUpdater
-    private val pendingShares = java.util.ArrayDeque<Map<String, String>>()
+    private val shares = WaitingShares { File(cacheDir, "waiting_shares.json") }
+
+    /// False when the intent that started the app was dealt with before.
+    private var newIntent = true
+
+    /// Android closed the app in the background and starts it again.
+    private var comesBack = false
     private val shareWorker = Executors.newSingleThreadExecutor()
 
     /// Power-button assistant (ASSIST) or `am start -a org.anthorum.app.RECORD`:
@@ -101,6 +108,7 @@ class MainActivity : FlutterActivity() {
         val intentMime = intent.type
         val referrerPackage = referrer?.takeIf { it.scheme == "android-app" }?.host
         intent.action = null
+        shares.copyStarted()
         shareWorker.execute {
             val root = File(cacheDir, "shared")
             val cutoff = System.currentTimeMillis() - 24 * 60 * 60 * 1000L
@@ -154,6 +162,11 @@ class MainActivity : FlutterActivity() {
             if (streams.isNotEmpty() && copied == 0 && text != null) {
                 runOnUiThread { enqueueText(text, title, referrerPackage) }
             }
+            runOnUiThread {
+                shares.copyEnded()
+                // The Dart side asks once more, also when nothing arrived.
+                shareAvailable()
+            }
         }
         if (streams.isEmpty() && intentMime == "text/plain" && text != null) {
             enqueueText(text, title, referrerPackage)
@@ -168,8 +181,31 @@ class MainActivity : FlutterActivity() {
     }
 
     private fun enqueueShare(payload: Map<String, String>) {
-        pendingShares.add(payload)
+        shares.add(payload)
+        shareAvailable()
+    }
+
+    private fun shareAvailable() {
         if (::shareChannel.isInitialized) shareChannel.invokeMethod("shareAvailable", null)
+    }
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        // Before super: it sets up the engine, which reads the intent. Android
+        // gives an old intent again when the app comes back from the recent
+        // apps or after it was closed in the background.
+        if (savedInstanceState != null) {
+            comesBack = true
+            newIntent = shares.restore(savedInstanceState)
+            Log.i("Anthorum", "Shares still waiting: ${shares.size}")
+        } else if (((intent?.flags ?: 0) and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY) != 0) {
+            newIntent = false
+        }
+        super.onCreate(savedInstanceState)
+    }
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        shares.save(outState)
     }
 
     override fun onNewIntent(intent: Intent) {
@@ -189,7 +225,7 @@ class MainActivity : FlutterActivity() {
         powerBridge = PowerBridge(this, flutterEngine.dartExecutor.binaryMessenger)
         shareChannel = MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "org.anthorum.app/share")
         shareChannel.setMethodCallHandler { call, result ->
-            if (call.method == "getPendingShare") result.success(pendingShares.poll())
+            if (call.method == "getPendingShare") result.success(shares.next())
             else if (call.method == "initP2p") {
                 if (p2pReady) holdMulticast()
                 result.success(p2pReady)
@@ -212,8 +248,9 @@ class MainActivity : FlutterActivity() {
             }
             else result.notImplemented()
         }
-        receiveShare(intent)
-        receiveRecord(intent)
+        if (newIntent) receiveShare(intent)
+        // A recording never starts by itself when the app comes back.
+        if (newIntent && !comesBack) receiveRecord(intent)
         BackgroundSync.schedulePeriodic(this)
     }
 

@@ -59,7 +59,8 @@ jobs:
   android:
     uses: ./.github/workflows/android-test.yml
 
-  # The script that swaps the app during an update runs only on Windows.
+  # The script that swaps the app during an update and the start at login
+  # run only on Windows.
   windows:
     timeout-minutes: 30
     runs-on: windows-latest
@@ -72,7 +73,7 @@ jobs:
         with:
           typst: "false"
           native: "false"
-      - run: flutter test test/updates/desktop_updater_test.dart
+      - run: flutter test test/updates/desktop_updater_test.dart test/app_shell/login_start_test.dart
 
   report:
     needs: [integration, without-extensions, timing, random-sync, android, windows]
@@ -89,5 +90,5 @@ jobs:
           TITLE: Nightly integration run did not pass
           STATE: ${{ needs.integration.result == 'success' && needs.without-extensions.result == 'success' && needs.timing.result == 'success' && needs.random-sync.result == 'success' && needs.android.result == 'success' && needs.windows.result == 'success' && 'good' || 'bad' }}
           TEXT: |
-            The nightly integration tests ended as "${{ needs.integration.result }}", the tests of the app without its extensions as "${{ needs.without-extensions.result }}", the time limits as "${{ needs.timing.result }}", the random sync as "${{ needs.random-sync.result }}", Android's file tests as "${{ needs.android.result }}", the update on Windows as "${{ needs.windows.result }}", at ${{ github.sha }}. "cancelled" with no steps means that GitHub had no free Mac, so nothing was tested.
+            The nightly integration tests ended as "${{ needs.integration.result }}", the tests of the app without its extensions as "${{ needs.without-extensions.result }}", the time limits as "${{ needs.timing.result }}", the random sync as "${{ needs.random-sync.result }}", Android's file tests as "${{ needs.android.result }}", the parts for Windows as "${{ needs.windows.result }}", at ${{ github.sha }}. "cancelled" with no steps means that GitHub had no free Mac, so nothing was tested.
         run: ./tool/ci_issue.sh "$STATE" "$TITLE" "$TEXT"
