@@ -149,6 +149,30 @@ void main() {
     expect((renamed.title, renamed.id), ('Idea', 'idea-id'));
   });
 
+  test('titles longer than a file name make, rename and tell apart', () async {
+    await seed();
+    final start = 'Очень длинное название ' * 12;
+    final first = await workspace.createPage('$startодин');
+    final second = await workspace.createPage('$startдва');
+    expect(first, isNot(second));
+    workspace.index = await scanVaultStorage(storage);
+    workspace.linkResolver = LinkResolver(workspace.index!.notes);
+    final result = await workspace.renameNote(
+      'notes/old-stem.typ',
+      '$startтри',
+    );
+    expect(result.succeeded, isTrue, reason: result.message);
+    for (final (path, end) in [
+      (first, 'один'),
+      (second, 'два'),
+      (result.path!, 'три'),
+    ]) {
+      final note = scanNote(path, await storage.readText(path));
+      expect(note.title, '$start$end');
+    }
+    expect(await storage.exists('notes/old-stem.typ'), isFalse);
+  });
+
   test('an extension page is neither renamed nor deleted', () async {
     const path = 'ext/pack/page.typ';
     await seed();

@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:test/test.dart';
 import 'package:anthorum_core/safe_file_name.dart';
 
@@ -28,6 +30,32 @@ void main() {
         expect(safeNoteFileName(title), expected);
       });
     }
+
+    test('a name that fits stays whole', () {
+      for (final title in ['a' * 200, 'я' * 100]) {
+        expect(safeNoteFileName(title), title);
+      }
+    });
+
+    test('a longer one is cut at a letter and keeps two titles apart', () {
+      for (final letter in ['a', 'я', '語', '😀']) {
+        final long = letter * 300;
+        final one = safeNoteFileName('$long one');
+        final two = safeNoteFileName('$long two');
+        expect(utf8.encode(one).length, inInclusiveRange(190, 200));
+        expect(
+          one,
+          matches(RegExp('^($letter)+ [0-9a-f]{8}\$', unicode: true)),
+        );
+        expect(one, isNot(two));
+        expect(safeNoteFileName(one), one);
+      }
+      // As with short names, capitals alone make no second file.
+      expect(
+        safeNoteFileName('Идея ${'я' * 200}').toLowerCase(),
+        safeNoteFileName('идея ${'я' * 200}').toLowerCase(),
+      );
+    });
   });
 
   test('windowsNameProblem says what to change in the name', () {
