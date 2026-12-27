@@ -411,14 +411,30 @@ class AnthorumEditingController extends TextEditingController {
     notifyListeners();
   }
 
+  /// Shows [next] as our own change, not one that was typed.
+  void _put(TextEditingValue next) {
+    _updating = true;
+    value = next;
+    _updating = false;
+  }
+
+  /// [_put] for the text of the document, with the caret at [caret].
+  void _show(int caret) => _put(
+    TextEditingValue(
+      text: document.visibleText,
+      selection: TextSelection.collapsed(offset: caret),
+    ),
+  );
+
   void _handleValue() {
     if (_updating) return;
     _unfoldSelection();
-    final rebased = _rebaseTaskIme?.call(value);
+    // Not for the text put here ourselves: only a keyboard sends an old one.
+    final rebased = value.text == _lastValue.text
+        ? null
+        : _rebaseTaskIme?.call(value);
     if (rebased != null && rebased != value) {
-      _updating = true;
-      value = rebased;
-      _updating = false;
+      _put(rebased);
     }
     final next = value;
     if (next.text == _lastValue.text) {
@@ -432,9 +448,7 @@ class AnthorumEditingController extends TextEditingController {
       return;
     }
     if (_syntaxErrorLine case final int line) {
-      _updating = true;
-      value = _lastValue;
-      _updating = false;
+      _put(_lastValue);
       onError(RichEditorSyntaxError(line));
       return;
     }
@@ -453,9 +467,7 @@ class AnthorumEditingController extends TextEditingController {
       if (!composing && _compositionStart == null && pastedList != null) {
         // The value has already changed, so restore the old controller value
         // before _format snapshots it for undo.
-        _updating = true;
-        value = _lastValue;
-        _updating = false;
+        _put(_lastValue);
         final selection = TextSelection(
           baseOffset: change.start,
           extentOffset: change.oldEnd,
@@ -558,13 +570,13 @@ class AnthorumEditingController extends TextEditingController {
             // to the "crossed a protected node" guard, which would revert with
             // an error. The separator char isn't real content, so the model is
             // already correct; just discard the keystroke and keep the caret.
-            _updating = true;
-            value = TextEditingValue(
-              text: _lastValue.text,
-              selection: TextSelection.collapsed(offset: gapEnd),
+            _put(
+              TextEditingValue(
+                text: _lastValue.text,
+                selection: TextSelection.collapsed(offset: gapEnd),
+              ),
             );
             _lastValue = value;
-            _updating = false;
             return;
           }
           snapshotBefore();
@@ -646,9 +658,7 @@ class AnthorumEditingController extends TextEditingController {
       );
       if (indentEdit != null && !composing) {
         if (indentEdit.replacement.isEmpty) {
-          _updating = true;
-          value = _lastValue;
-          _updating = false;
+          _put(_lastValue);
           return;
         }
         // Indentation typed after a list glyph: insert it before the glyph
@@ -685,13 +695,8 @@ class AnthorumEditingController extends TextEditingController {
           next.selection.baseOffset,
           document.visibleText.length,
         );
-        _updating = true;
-        value = TextEditingValue(
-          text: document.visibleText,
-          selection: TextSelection.collapsed(offset: math.max(0, offset)),
-        );
+        _show(math.max(0, offset));
         accepted = value;
-        _updating = false;
       }
       // Typing a break char right after an address turns it into a link chip.
       if (!composing &&
@@ -702,18 +707,13 @@ class AnthorumEditingController extends TextEditingController {
         final breakOffset = change.start + change.replacement.length - 1;
         final delinked = _autolinkEmailAt(breakOffset);
         if (delinked > 0) {
-          _updating = true;
-          value = TextEditingValue(
-            text: document.visibleText,
-            selection: TextSelection.collapsed(
-              offset: (accepted.selection.baseOffset - delinked).clamp(
-                0,
-                document.visibleText.length,
-              ),
+          _show(
+            (accepted.selection.baseOffset - delinked).clamp(
+              0,
+              document.visibleText.length,
             ),
           );
           accepted = value;
-          _updating = false;
         }
       }
       _lastValue = accepted;
@@ -777,13 +777,8 @@ class AnthorumEditingController extends TextEditingController {
   /// Shows the document after an edit with the caret at [caret], as one step
   /// of Undo, and hands its source over.
   void _commitEdit(_Snapshot before, {required int caret, String? source}) {
-    _updating = true;
-    value = TextEditingValue(
-      text: document.visibleText,
-      selection: TextSelection.collapsed(offset: caret),
-    );
+    _show(caret);
     _lastValue = value;
-    _updating = false;
     final written = source ?? document.toSource();
     _addUndo(_compositionStart ?? before);
     _compositionStart = null;
@@ -1107,7 +1102,7 @@ class AnthorumEditingController extends TextEditingController {
     bool quiet = false,
   }) {
     _clearComposition();
-    final before = _snapshot();
+    final before = _snapshot(), ime = _rebaseTaskIme;
     try {
       change();
       final source = document.toSource();
@@ -1118,12 +1113,9 @@ class AnthorumEditingController extends TextEditingController {
           selectionOffset?.call() ?? selection.baseOffset,
           document.visibleText.length,
         );
-        _updating = true;
-        value = TextEditingValue(
-          text: document.visibleText,
-          selection: TextSelection.collapsed(offset: offset),
-        );
-        _updating = false;
+        _show(offset);
+        // Made for the text before this change.
+        if (identical(ime, _rebaseTaskIme)) _rebaseTaskIme = null;
       }
       _lastValue = value;
       notifyListeners();
@@ -1283,13 +1275,13 @@ class AnthorumEditingController extends TextEditingController {
               ? document.insertBlock(selection, edit.text)
               : document.insertSource(selection, edit.text, label: label);
           final nextText = document.visibleText;
-          _updating = true;
-          value = TextEditingValue(
-            text: nextText,
-            selection: TextSelection.collapsed(offset: offset),
+          _put(
+            TextEditingValue(
+              text: nextText,
+              selection: TextSelection.collapsed(offset: offset),
+            ),
           );
           _lastValue = value;
-          _updating = false;
           final source = document.toSource();
           _addUndo(before);
           _redo.clear();
@@ -1839,13 +1831,8 @@ class AnthorumEditingController extends TextEditingController {
           0,
           (length, part) => length + part.text.length,
         );
-        _updating = true;
-        value = TextEditingValue(
-          text: document.visibleText,
-          selection: TextSelection.collapsed(offset: start + inserted),
-        );
+        _show(start + inserted);
         _lastValue = value;
-        _updating = false;
         final source = document.toSource();
         _addUndo(before);
         _redo.clear();

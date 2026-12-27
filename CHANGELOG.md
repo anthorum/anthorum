@@ -27,6 +27,7 @@ their history is in the commit log and the GitHub release notes.
 
 ### Fixed
 
+- Ticking a task just made from marked words no longer freezes the app.
 - A file that is there but can't be read for a moment no longer counts as empty: suggestions, a scan's draft, transcription jobs, skipped lines, recent senders and your extension choices are not written over, and lists say when something is missing.
 - "Add device" says that it is starting, and tells you after 20 seconds when it could not. When the password store doesn't open, this device keeps its identity, so paired devices still know it.
 - Nothing you save is lost in the moment of a delete: a page deleted while newer text arrives, Undo of a restored version, a review, a module or a group file taken away, a GitHub push, and settings switched to shared.
