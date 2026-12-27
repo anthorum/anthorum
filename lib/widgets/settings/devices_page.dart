@@ -420,6 +420,14 @@ class _DevicesPageState extends State<DevicesPage> {
                     const SizedBox(height: kSpace16),
                     Center(child: _codeArea(theme)),
                     const SizedBox(height: kSpace16),
+                    if (_busy)
+                      Semantics(
+                        liveRegion: true,
+                        child: const Text(
+                          'Connecting…',
+                          textAlign: TextAlign.center,
+                        ),
+                      ),
                     for (final peer in peers) _device(theme, peer),
                     const SizedBox(height: kSpace8),
                     if (group != null) ...[

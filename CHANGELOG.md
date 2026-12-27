@@ -588,6 +588,7 @@ their history is in the commit log and the GitHub release notes.
 - The top bar shows a sync mark only when something is shared or synced or has a problem.
 - Plainer words: Schedule (was Agenda), Nearby (was Neighbourhood), and no more "paper page" questions.
 - Share: a code that was used no longer says it expired.
+- Share: when the other device does not answer, you hear it in 10 seconds with what to do, and a code that failed no longer stays in the field.
 
 ## 0.50.1+237
 
