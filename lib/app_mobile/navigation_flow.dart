@@ -535,6 +535,7 @@ extension _NavigationFlow on _HomeScreenState {
     String? searchQuery,
     int? searchOffset,
   }) async {
+    final atStart = generation != null && !rememberView;
     final request = generation ??= ++_openGeneration;
     final v = vault;
     if (v == null) return false;
@@ -546,7 +547,16 @@ extension _NavigationFlow on _HomeScreenState {
       snapshot = await workspace.readNoteSnapshot(path);
     } on StateError {
       return false;
-    } on FileSystemException {
+    } on FileSystemException catch (error, stack) {
+      // At the start the app opens another page by itself.
+      if (!atStart && mounted && request == _openGeneration) {
+        showError(
+          ScaffoldMessenger.of(context),
+          'open the page',
+          error,
+          stack: stack,
+        );
+      }
       return false;
     }
     if (!mounted || request != _openGeneration || vault != v) return false;

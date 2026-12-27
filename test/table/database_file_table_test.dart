@@ -453,6 +453,7 @@ void main() {
     await tester.tap(find.text('Add column'));
     await tester.pumpAndSettle();
     await tester.enterText(_dialogField(), 'Tag');
+    await tester.pump(); // Save is grey until there is a name.
     await tester.tap(find.text('Save'));
     await tester.pumpAndSettle();
     expect(state.source.saves.single.header, ['Name', 'Qty', 'Tag']);

@@ -14,6 +14,7 @@ extension _WorkspaceVaultOpen on WorkspaceController {
     feedEvents = [];
     _calendars = {};
     _calendarsUnread = true;
+    _calendarsDamaged = false;
     _changedCalendars = null;
     kindRegistry.value = const {};
     ontologyDomains.value = const [];
@@ -143,6 +144,7 @@ extension _WorkspaceVaultOpen on WorkspaceController {
       feedEvents = [];
       _calendars = {};
       _calendarsUnread = true;
+      _calendarsDamaged = false;
       _changedCalendars = null;
       _forgetShown();
       vault = opened;

@@ -178,7 +178,9 @@ class AddToNoteFlow extends HomeFlow<AddToNoteHost> {
     var target = 'assets/$base';
     var suffix = 2;
     while (home.pendingAttach.containsKey(target) ||
-        await v.storage.existsNow(target)) {
+        await v.storage.existsNow(target) ||
+        // Taken by another file while this one looked.
+        home.pendingAttach.containsKey(target)) {
       final dot = base.lastIndexOf('.');
       final stem = dot < 0 ? base : base.substring(0, dot);
       final extension = dot < 0 ? '' : base.substring(dot);

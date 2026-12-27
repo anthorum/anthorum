@@ -430,6 +430,10 @@ class WorkspaceController extends ChangeNotifier {
   /// The list was not read since the vault opened: one saved now would take the
   /// place of every calendar in it.
   bool _calendarsUnread = true;
+
+  /// The synced list was damaged when it was read, perhaps half written: this
+  /// device shows its own then, which must not replace the synced one.
+  bool _calendarsDamaged = false;
   Map<String, dynamic> get calendarSettings => {
     ..._calendars,
     if (_calendarsUnread) 'unread': true,
@@ -1067,7 +1071,7 @@ class WorkspaceController extends ChangeNotifier {
     final opened = vault;
     if (opened == null) return Future.value();
     final generation = _vaultGeneration;
-    if (config['unread'] == true) {
+    if (config['unread'] == true || _calendarsDamaged) {
       return _readCalendars().then(
         (_) => throw const FileSystemException('The calendars were not read'),
       );

@@ -945,7 +945,8 @@ class _AnthorumRichEditorState extends State<AnthorumRichEditor>
                           close!();
                         },
                       ),
-                    if (widget.controller.selectedPlainLines case final lines?)
+                    if (widget.controller.selectedPlainLines case final lines?
+                        when !widget.readOnly)
                       ContextMenuButtonItem(
                         label: 'Make table',
                         onPressed: () async {
@@ -958,28 +959,14 @@ class _AnthorumRichEditorState extends State<AnthorumRichEditor>
                           }
                         },
                       ),
-                    if (!widget.controller.selection.isCollapsed)
-                      ContextMenuButtonItem(
-                        type: ContextMenuButtonType.copy,
-                        onPressed: () {
-                          state.hideToolbar();
-                          widget.controller.copySelection();
-                        },
-                      ),
-                    if (!widget.controller.selection.isCollapsed)
-                      ContextMenuButtonItem(
-                        type: ContextMenuButtonType.cut,
-                        onPressed: () {
-                          state.hideToolbar();
-                          widget.controller.cutSelection();
-                        },
-                      ),
-                    ContextMenuButtonItem(
-                      type: ContextMenuButtonType.paste,
-                      onPressed: () {
-                        state.hideToolbar();
-                        widget.controller.paste();
-                      },
+                    ...clipboardItems(
+                      context,
+                      selected: !widget.controller.selection.isCollapsed,
+                      readOnly: widget.readOnly,
+                      hideMenu: state.hideToolbar,
+                      copy: widget.controller.copySelection,
+                      cut: widget.controller.cutSelection,
+                      paste: widget.controller.paste,
                     ),
                     ContextMenuButtonItem(
                       type: ContextMenuButtonType.selectAll,

@@ -66,10 +66,14 @@ class _CalendarsPageState extends State<CalendarsPage> {
     // Not queued here: the workspace must know the list at once, also when
     // this page is left and opened again while a save is running.
     unawaited(
-      save({'feeds': list, if (_unread) 'unread': true}).onError<Object>(
-        (error, stack) =>
-            showError(messenger, 'save the calendars', error, stack: stack),
-      ),
+      save({'feeds': list, if (_unread) 'unread': true}).onError<Object>((
+        error,
+        stack,
+      ) {
+        showError(messenger, 'save the calendars', error, stack: stack);
+        // The list as it is, without the change that was not saved.
+        if (mounted) setState(() => feeds = _read());
+      }),
     );
   }
 

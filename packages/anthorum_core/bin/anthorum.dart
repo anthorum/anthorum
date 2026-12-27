@@ -3625,7 +3625,10 @@ Future<int> _corrections(List<String> args) async {
   }
   if (action == 'clean') {
     final removed = await cleanLeftovers(storage);
-    stdout.writeln('$removed suggestions of deleted notes removed');
+    // Beside the JSON, not in it.
+    (json ? stderr : stdout).writeln(
+      '$removed suggestions of deleted notes removed',
+    );
   }
   final unread = <String>[];
   final left = await correctionLeftovers(storage, onUnread: unread.add);

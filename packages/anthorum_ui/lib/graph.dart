@@ -246,6 +246,14 @@ class _GraphViewState extends State<GraphView>
     if (oldWidget.initialSelectedPath != widget.initialSelectedPath &&
         widget.initialSelectedPath != null) {
       _selectedPath = widget.initialSelectedPath;
+      // Opening a folder of the size graph selects it and shows what is in it.
+      if (!_sameNodes(oldWidget.graph.nodes, widget.graph.nodes) ||
+          oldWidget.atlas.map != widget.atlas.map) {
+        _invalidateLayout(
+          keepOld:
+              oldWidget.atlas.map == widget.atlas.map && _positions != null,
+        );
+      }
     } else if (oldWidget.currentPath != widget.currentPath &&
         widget.initialSelectedPath == null) {
       _selectedPath = widget.currentPath;

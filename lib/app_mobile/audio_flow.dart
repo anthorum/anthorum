@@ -451,12 +451,12 @@ class AudioFlow extends HomeFlow<AudioHost> {
         durationMs: durationMs,
         sourceApp: sourceApp,
       );
-      spooled?.drop();
       // After the sound is in the vault: this page may refuse the change.
       if (chipIsOther) {
         await _renameChip(target(), chipPage, asset, place.asset, chip, chips);
         chipIsOther = false;
       }
+      spooled?.drop();
       // Not awaited: a refresh can take minutes; the note has its own source.
       unawaited(workspace.refreshIndex(updateStatus: false, always: true));
       return path;

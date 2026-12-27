@@ -97,6 +97,38 @@ void main() {
     expect(identical(painter().positions, before), isTrue);
   });
 
+  testWidgets('what a newly selected folder holds is drawn', (tester) async {
+    Future<void> show(List<String> nodes, String selected) => tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: GraphView(
+            graph: NoteGraph(
+              nodes: [for (final n in nodes) GraphNode(path: n, title: n)],
+              edges: [
+                for (final n in nodes.skip(1))
+                  GraphEdge(from: nodes.first, to: n),
+              ],
+            ),
+            currentPath: null,
+            initialSelectedPath: selected,
+            onOpenPath: (_) {},
+            atlas: const AtlasState(),
+          ),
+        ),
+      ),
+    );
+    await show(['a', 'b'], 'a');
+    await tester.pumpAndSettle();
+    await show(['a', 'b', 'c'], 'b');
+    await tester.pumpAndSettle();
+    final painter = tester
+        .widgetList<CustomPaint>(find.byType(CustomPaint))
+        .map((paint) => paint.painter)
+        .whereType<GraphPainter>()
+        .first;
+    expect(painter.positions.keys, contains('c'));
+  });
+
   testWidgets('banner tells the real count when the cap cut the graph', (
     tester,
   ) async {

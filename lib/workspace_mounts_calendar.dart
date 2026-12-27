@@ -363,9 +363,11 @@ extension _WorkspaceMountsCalendar on WorkspaceController {
       final json = await _WorkspaceVaultOpen._again(
         () => readSettingsMap(opened.storage, path, now: true),
       );
+      _calendarsDamaged = false;
       if (json == null || json['feeds'] is! List) return null;
       return _calendarFeeds({'feeds': json['feeds']});
     } on UnreadableSettings {
+      _calendarsDamaged = true;
       return null;
     } // A read that fails stops the refresh: the cached events stay.
   }
@@ -445,8 +447,9 @@ extension _WorkspaceMountsCalendar on WorkspaceController {
             final next = parse(feed, body);
             if (!_owns(opened, generation)) return;
             final byId = {for (final e in next) e.id: e};
-            if (old != null && old['url'] == url) {
-              for (final before in parse(feed, old['body'] as String)) {
+            // Without a body the last fetch failed: there is nothing to compare.
+            if (old?['body'] case final String body when old!['url'] == url) {
+              for (final before in parse(feed, body)) {
                 final after = byId[before.id];
                 final status = after == null
                     ? 'cancelled'
@@ -488,7 +491,10 @@ extension _WorkspaceMountsCalendar on WorkspaceController {
               AppLog.instance?.record('refresh a calendar', error, stack),
             );
             previous[key] = {
-              ...?previous[key] as Map?,
+              // Kept only for the same address: the events of another one are not
+              // cancelled because this one does not have them.
+              if ((previous[key] as Map?)?['url'] == url)
+                ...previous[key] as Map,
               'url': url,
               'error': error is FormatException
                   ? 'The link gives no calendar.'

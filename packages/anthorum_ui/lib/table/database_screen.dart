@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter/semantics.dart' show CustomSemanticsAction;
 import 'package:material_ui/material_ui.dart';
 import 'package:anthorum_core/table.dart';
+import 'package:anthorum_core/write_turns.dart' show createInTurn;
 import 'package:anthorum_core/anthorum_core.dart'
     show
         AddFieldStatus,
@@ -543,18 +544,28 @@ class _DatabaseScreenState extends State<DatabaseScreen> {
                 if (data != null && i < data.rowPaths.length)
                   ?notes[data.rowPaths[i]],
             ], d.ontology);
-      var id = 'diagram-${widget.kind.isEmpty ? 'rows' : widget.kind}-$choice';
-      for (var n = 2; await d.storage.exists(boardPath(id)); n++) {
-        id = 'diagram-${widget.kind.isEmpty ? 'rows' : widget.kind}-$choice-$n';
-      }
-      final board = Board.fromJson({
+      final first =
+          'diagram-${widget.kind.isEmpty ? 'rows' : widget.kind}-$choice';
+      Board named(String id) => Board.fromJson({
         ...drawn.toJson(),
         'id': id,
         'title': '${widget.title} ${choice == 'schema' ? 'schema' : 'diagram'}',
         if (d.entityId != null)
           'scope': {...drawn.scopeExtra, 'entity': d.entityId},
       });
-      await writeBoard(d.storage, board);
+      var board = named(first);
+      // Two made at once each get a file of their own.
+      for (
+        var n = 2;
+        !await createInTurn(
+          d.storage,
+          boardPath(board.id),
+          () => writeBoard(d.storage, board),
+        );
+        n++
+      ) {
+        board = named('$first-$n');
+      }
       if (!mounted) return;
       if (choice != 'schema' && _c.rows.length > kDiagramMaxRows) {
         showSnack(
@@ -639,7 +650,7 @@ class _DatabaseScreenState extends State<DatabaseScreen> {
             multiple: multiple,
             range: range,
           );
-          if (status == AddFieldStatus.added) _c.reload();
+          if (status == AddFieldStatus.added) unawaited(_refresh());
           return status;
         },
   );

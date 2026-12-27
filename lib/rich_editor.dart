@@ -46,6 +46,7 @@ import 'widgets/whiteboard_export.dart' show BoardPreview, linkedBoardId;
 import 'editor_autocomplete.dart';
 import 'rich_editor/divider_painter.dart';
 import 'rich_editor/divider_spec.dart';
+import 'rich_editor/clipboard_items.dart';
 import 'rich_editor/drag_scroll.dart';
 import 'rich_editor/editor_choices.dart';
 import 'rich_editor/list_lines.dart';
