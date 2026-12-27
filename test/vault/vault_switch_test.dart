@@ -144,6 +144,58 @@ void main() {
     );
   });
 
+  test('a page opened while its kept text comes back has that text', () async {
+    final kept = await Directory.systemTemp.createTemp('anthorum-kept-');
+    addTearDown(() => deleteTempDir(kept));
+    final store = UnsavedTextStore(kept);
+    controller.unsavedStore = store;
+    final entry = await vault('one');
+    await opened(entry);
+    final page = File('${entry.path}/notes/a.typ');
+    await page.create(recursive: true);
+    await page.writeAsString('= A\n\nOld\n');
+    store.keep('one', (
+      path: 'notes/a.typ',
+      text: '= A\n\nOld and the last words\n',
+      known: ['= A\n\nOld\n'],
+    ));
+    final slow = _SlowStorage(Directory(entry.path))
+      ..look.complete()
+      ..read.complete();
+    final opening = controller.openVault(entry, storage: slow);
+    await until(() => slow.writing, 'write of the kept text');
+    final read = controller.readNoteSnapshot('notes/a.typ');
+    await Future<void>.delayed(const Duration(milliseconds: 50));
+    slow.write.complete();
+    expect((await read).source, contains('the last words'));
+    await opening;
+    expect(page.readAsStringSync(), contains('the last words'));
+  });
+
+  test('a folder that does not answer does not hold back the next', () async {
+    final kept = await Directory.systemTemp.createTemp('anthorum-kept-');
+    addTearDown(() => deleteTempDir(kept));
+    controller
+      ..unsavedStore = UnsavedTextStore(kept)
+      ..leavingSaveLimit = const Duration(milliseconds: 100);
+    final first = await vault('one');
+    final second = await vault('two');
+    final slow = _SlowStorage(Directory(first.path))
+      ..look.complete()
+      ..read.complete();
+    await controller.openVault(first, storage: slow);
+    slow.holdDays = true;
+    controller.edit('${controller.source}\nThe last words');
+    await controller.openVault(second);
+    expect(controller.entry!.id, 'two');
+    expect(controller.source, isNot(contains('The last words')));
+    expect(
+      kept.listSync().whereType<File>().single.readAsStringSync(),
+      contains('The last words'),
+    );
+    slow.write.complete();
+  });
+
   test('a second vault starts with nothing of the first', () async {
     controller.autoCluster = true;
     final first = await vault('one');
@@ -172,6 +224,19 @@ class _SlowStorage extends LocalVaultStorage {
   final read = Completer<void>();
   bool looking = false;
   bool reading = false;
+
+  final write = Completer<void>();
+  bool writing = false;
+  bool holdDays = false;
+
+  @override
+  Future<void> writeText(String path, String text) async {
+    if (path == 'notes/a.typ' || holdDays && path.startsWith('daily/')) {
+      writing = true;
+      await write.future;
+    }
+    return super.writeText(path, text);
+  }
 
   /// The folder went away.
   bool gone = false;

@@ -106,6 +106,7 @@ import 'database/anthorum_database.dart';
 import 'diagnostics/startup_trace.dart';
 import 'index_views.dart';
 import 'package:anthorum_core/models.dart';
+import 'nextcloud_sync/conflict_merge.dart';
 import 'nextcloud_sync.dart';
 import 'sync_notices.dart';
 import 'sync_versions.dart';
@@ -1001,10 +1002,18 @@ class WorkspaceController extends ChangeNotifier {
   @visibleForTesting
   Duration saveRetry = const Duration(seconds: 20);
 
+  /// How long the save of a page may hold back the vault that opens next.
+  @visibleForTesting
+  Duration leavingSaveLimit = const Duration(seconds: 10);
+
   UnsavedTextStore? _unsaved;
   @visibleForTesting
   set unsavedStore(UnsavedTextStore value) => _unsaved = value;
   int? _unsavedRevision;
+
+  /// Kept texts on their way back, and those of mounted repositories.
+  Future<void>? _textBack;
+  Future<void>? _mountedTextBack;
 
   /// Call this when the app goes out of view, before the save: it may be
   /// closed before the vault takes the text. The next start brings it back.
@@ -1526,6 +1535,10 @@ class WorkspaceController extends ChangeNotifier {
     final opened = vault;
     final generation = _vaultGeneration;
     if (opened == null) throw StateError('No vault is open');
+    // Text kept from a closed app comes back first: a page opened before it
+    // would write its older text over it.
+    await (path.startsWith('ext/') ? _mountedTextBack : _textBack);
+    if (!_owns(opened, generation)) throw StateError('Vault changed');
     final requestedRevision = editRevision;
     while (true) {
       final version = _noteMutationVersions[path] ?? 0;

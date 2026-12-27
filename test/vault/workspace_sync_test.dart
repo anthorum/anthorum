@@ -11,6 +11,7 @@ import 'package:anthorum/database/revision_publisher.dart';
 import 'package:anthorum/pdf/pdf_reader_store.dart';
 import 'package:anthorum/nextcloud_sync.dart';
 import 'package:anthorum/task_scheduler.dart';
+import 'package:anthorum/unsaved_text.dart';
 import 'package:anthorum/vault_lock.dart';
 import 'package:anthorum/vault_registry.dart';
 import 'package:anthorum_ui/vault_storage.dart';
@@ -131,6 +132,66 @@ void main() {
     expect(entries.single.path, 'note.typ');
     expect(entries.single.baseSha, 'cached-sha');
   });
+
+  for (final changed in [false, true]) {
+    test('kept text of a repository page comes back with it'
+        '${changed ? ', also beside newer text' : ''}', () async {
+      final root = await Directory.systemTemp.createTemp('mount-kept');
+      addTearDown(() => deleteTempDir(root));
+      final cache = Directory('${root.path}/mounts');
+      final mountDir = Directory('${cache.path}/939bb46a04c3/repo-17a31e6abc');
+      await mountDir.create(recursive: true);
+      final page = File('${mountDir.path}/note.typ');
+      await page.writeAsString(changed ? 'theirs' : 'original');
+      await File('${mountDir.path}/.tylog-mount.json').writeAsString(
+        jsonEncode({
+          'blobs': {'note.typ': 'cached-sha'},
+        }),
+      );
+      final vaultDir = Directory('${root.path}/vault');
+      final storage = LocalVaultStorage(vaultDir);
+      final kept = Directory('${root.path}/kept');
+      final controller = WorkspaceController(
+        taskScheduler: TaskScheduler(),
+        inspector: ScanInspector(),
+        reconcileTasks: (_) async {},
+        mountCacheDirectory: cache,
+        unsavedFolder: kept,
+      );
+      addTearDown(controller.dispose);
+      await controller.openVault(
+        VaultEntry(id: 'local', name: 'Local', path: vaultDir.path),
+        storage: storage,
+      );
+      await storage.writeText(
+        '_system/settings/mounts.json',
+        jsonEncode([
+          {
+            'id': 'repo',
+            'name': 'Repo',
+            'source': {'kind': 'github', 'repo': 'a/b'},
+            'push': true,
+          },
+        ]),
+      );
+      controller.close('Closed');
+      UnsavedTextStore(kept).keep('local', (
+        path: 'ext/repo/note.typ',
+        text: 'the last words',
+        known: ['original'],
+      ));
+      await controller.openVault(
+        VaultEntry(id: 'local', name: 'Local', path: vaultDir.path),
+        storage: storage,
+      );
+      final read = await controller.readNoteSnapshot('ext/repo/note.typ');
+      expect(read.source, contains('the last words'));
+      expect(read.source, changed ? contains('theirs') : 'the last words');
+      expect(kept.listSync(), isEmpty);
+      final entries = await (await controller.githubOutbox).entriesFor('repo');
+      expect(entries, hasLength(1));
+    });
+  }
 
   test('autosave sync keeps the engine running offscreen', () async {
     final storage = MemoryVault();

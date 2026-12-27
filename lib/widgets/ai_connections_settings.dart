@@ -164,7 +164,16 @@ class _AiConnectionsSectionState extends State<AiConnectionsSection> {
       if (mounted) setState(() {});
       widget.onModelsChanged?.call(next.id, const []);
     }
-    final now = mounted ? null : await widget.read?.call();
+    AiSettings? now;
+    if (!mounted && widget.read != null) {
+      try {
+        now = await widget.read!();
+      } catch (error, stack) {
+        // Not over what is there: the list on this page may be old.
+        AppLog.instance?.record('save the server', error, stack);
+        return;
+      }
+    }
     await _change(
       (now ?? widget.settings).upsertConnection(next),
       forget: forget,

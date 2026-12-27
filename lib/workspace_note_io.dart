@@ -439,7 +439,12 @@ extension _WorkspaceNoteIo on WorkspaceController {
   /// Writes what [WorkspaceController.keepUnsaved] left when the app was closed
   /// before its save. A page changed meanwhile stays, and the kept text goes to
   /// the conflict screen ([_newerPageStays]).
-  Future<void> _bringBackUnsaved(Vault opened, String vaultId) async {
+  /// [mounted]: the pages of repositories, once those are there.
+  Future<void> _bringBackUnsaved(
+    Vault opened,
+    String vaultId, {
+    bool mounted = false,
+  }) async {
     try {
       _unsaved ??= UnsavedTextStore(
         unsavedFolder ??
@@ -458,6 +463,7 @@ extension _WorkspaceNoteIo on WorkspaceController {
     for (final (file, page) in left) {
       if (!identical(vault, opened)) return;
       final (:path, :text, :known) = page;
+      if (path.startsWith('ext/') != mounted) continue;
       try {
         final healed = selfHealAutoEntities(text);
         final disk = await opened.storage.exists(path)
@@ -466,11 +472,24 @@ extension _WorkspaceNoteIo on WorkspaceController {
         if (disk == null ||
             !{text, healed, withAnthorumImport(path, healed)}.contains(disk)) {
           _knownOnDisk[path] = {...known};
-          if (await _newerPageStays(opened, path, text)) {
+          if (!mounted && await _newerPageStays(opened, path, text)) {
             await file.delete();
             continue;
           }
-          await _persistNote(opened, path, text, keepForeign: true);
+          // A repository has no conflicts here: its page keeps both texts.
+          final newer = mounted ? await _foreignText(opened, path, text) : null;
+          await _persistNote(
+            opened,
+            path,
+            newer == null
+                ? text
+                : mergeConflictBlocks(
+                    conflictBlocks(newer, text),
+                    remoteName: 'this device, kept when the app closed',
+                  ),
+            keepForeign: true,
+            over: newer,
+          );
         }
         await file.delete();
       } on Object catch (error) {

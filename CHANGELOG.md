@@ -27,6 +27,8 @@ their history is in the commit log and the GitHub release notes.
 
 ### Fixed
 
+- Text that was kept when the app closed comes back before its page can be opened, so an old copy of the page no longer takes its place. Pages of a connected repository get their kept text back too.
+- A folder that does not answer no longer holds back the vault you open next.
 - A view of a family tree that is not the whole tree takes no new cards or frames any more and says so: they were gone when you left the view. What you change on the tree just before you open such a view is saved.
 - A correction of a news story typed beside the table is there again when you open the story, also when you went to another place without saving it.
 - Words typed under Transcript without a time are kept in a copy before a new transcript takes their place. Pauses and doubt marks of a recording no longer end up in a phrase note, and a phrase tag that gets "-audio" later gets its clip.

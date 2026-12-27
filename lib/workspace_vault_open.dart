@@ -90,6 +90,7 @@ extension _WorkspaceVaultOpen on WorkspaceController {
   /// What was derived from the vault that was open: the next one must not
   /// show it, nor count its own as done.
   void _forgetShown() {
+    projectBibsUnread = false;
     // Not earlier: a page of one is still saved through it.
     mounts = const [];
     _mountPaths = const {};
@@ -109,9 +110,13 @@ extension _WorkspaceVaultOpen on WorkspaceController {
   Future<bool> _saveLeaving(int generation) async {
     flushEditor?.call();
     for (var tries = 0; dirty && note != null && tries < 3; tries++) {
-      await save(syncAfter: false);
+      // A folder that does not answer must not hold back the next vault.
+      final answered = await save(
+        syncAfter: false,
+      ).then((_) => true).timeout(leavingSaveLimit, onTimeout: () => false);
       if (_disposed || generation != _vaultGeneration) return false;
       flushEditor?.call();
+      if (!answered) break;
     }
     keepUnsaved();
     _cancelTimers();
@@ -191,7 +196,15 @@ extension _WorkspaceVaultOpen on WorkspaceController {
       _knownOnDisk.clear();
       lastEditAt = null;
       _setDirty(false);
+      // A file that does not come back stays for the next start.
+      final textBack = _textBack = _bringBackUnsaved(
+        opened,
+        next.id,
+      ).catchError((Object _) {});
+      _mountedTextBack = null;
       notifyListeners();
+      await textBack;
+      if (_disposed || generation != _vaultGeneration) return;
       kindRegistry.value = const {};
       ontologyDomains.value = const [];
       await reloadKindRegistry();
@@ -244,11 +257,6 @@ extension _WorkspaceVaultOpen on WorkspaceController {
       if (_disposed || generation != _vaultGeneration) return;
       syncConflicts = await loadSyncConflicts(opened);
       if (_disposed || generation != _vaultGeneration) return;
-      try {
-        await _bringBackUnsaved(opened, next.id);
-      } catch (_) {
-        // Its file stays for the next start.
-      }
       await _finishRenamedFiles(opened, generation);
       if (_disposed || generation != _vaultGeneration) return;
       final initialRead = await readNoteSnapshot(today);
@@ -321,8 +329,18 @@ extension _WorkspaceVaultOpen on WorkspaceController {
       // One startup scan, after the mounts load so it covers them: started
       // beside reloadMounts, the mount rescan queued a second full pass on
       // every launch (A24, 2026-11-29: 4.8 s + 6.4 s).
+      final mountsLoaded = reloadMounts(rescan: false);
+      _mountedTextBack = () async {
+        try {
+          await mountsLoaded;
+          if (!_owns(opened, generation)) return;
+          await _bringBackUnsaved(opened, next.id, mounted: true);
+        } on Object catch (error, stack) {
+          AppLog.instance?.record('read the repositories', error, stack);
+        }
+      }();
       unawaited(() async {
-        await reloadMounts(rescan: false);
+        await mountsLoaded;
         if (!_owns(opened, generation)) return;
         // The mounts this open found; one added while the scan runs refreshes
         // through its own add path.
