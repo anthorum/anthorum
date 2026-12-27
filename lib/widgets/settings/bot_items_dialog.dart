@@ -6,12 +6,10 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../bot_vault/decisions.dart';
 import 'package:anthorum_ui/diagnostics/app_log.dart';
+import '../../incoming_day.dart';
 import '../../workspace_controller.dart';
 import 'package:anthorum_ui/ds/constants.dart';
 import 'package:anthorum_ui/widgets/extension_error.dart';
-
-String _itemId(NoteRef note) =>
-    note.path.split('/').last.replaceFirst(RegExp(r'\.typ$'), '');
 
 /// Only a page the bot offers takes an answer.
 final _offered = RegExp(r'^ext/[^/]+/items/item-[a-zA-Z0-9_-]+\.typ$');
@@ -31,7 +29,7 @@ Future<void> showBotItems(
     for (final note in workspace.index?.notes ?? const <NoteRef>[])
       if (note.path.startsWith('ext/${mount.id}/') &&
           !(note.path.startsWith('ext/${mount.id}/items/') &&
-              decided.contains(_itemId(note))))
+              decided.contains(botItemId(note))))
         note,
   ];
   await showDialog<void>(
@@ -142,7 +140,14 @@ Future<bool> _readBotItem(
                         try {
                           await BotVaultDecisions(
                             Directory(mount.source.path!),
-                          ).record(_itemId(note), action);
+                          ).record(botItemId(note), action);
+                          // Incoming stops asking for it too.
+                          unawaited(
+                            workspace.refreshIndex(
+                              updateStatus: false,
+                              always: true,
+                            ),
+                          );
                           if (context.mounted) Navigator.pop(context, true);
                         } catch (error, stack) {
                           if (!context.mounted) return;

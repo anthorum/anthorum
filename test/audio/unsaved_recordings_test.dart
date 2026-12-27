@@ -92,5 +92,12 @@ void main() {
     expect({
       for (final path in pages()) audioPathOf(await workspace.readNote(path)),
     }, assets.toSet());
+    // The index has seen neither page yet.
+    await Future.wait([
+      for (var i = 0; i < 2; i++)
+        audio.openAudioAsset(assets.last, open: false),
+    ]);
+    await audio.openAudioAsset(assets.last, open: false);
+    expect(pages(), hasLength(2));
   });
 }

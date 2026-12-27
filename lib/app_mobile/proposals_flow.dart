@@ -7,7 +7,7 @@ import 'package:anthorum_ui/diagnostics/app_log.dart';
 import 'package:anthorum_ui/ds/app_sheet.dart';
 import 'package:anthorum_ui/ds/snack.dart';
 import '../enrich_support.dart';
-import '../incoming_writes.dart' show afterPageWrite;
+import '../incoming_writes.dart' show DecisionNotRecorded, afterPageWrite;
 import 'package:anthorum_core/models.dart';
 import '../vault.dart';
 import '../widgets/enrich_review.dart';
@@ -268,7 +268,12 @@ class ProposalsFlow extends HomeFlow<ProposalsHost> {
     );
     if (fault case (final error, final stack)?) {
       if (createProposal != null) Error.throwWithStackTrace(error, stack);
-      failed('add ${entity.name}', error, stack);
+      if (error is DecisionNotRecorded && home.context.mounted) {
+        unawaited(AppLog.instance?.record('note the answer', error, stack));
+        showSnack(home.context, pageChangedText);
+      } else {
+        failed('answer ${entity.name}', error, stack);
+      }
     }
   }
 }

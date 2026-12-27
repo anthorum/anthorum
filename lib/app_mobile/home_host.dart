@@ -633,9 +633,6 @@ class _HomeHost
   void setEditorMode(String next) => _s._setEditorMode(next);
 
   @override
-  Set<String> get botDecidedItems => _s._botDecidedItems;
-
-  @override
   Future<void> get enrichLedgerWrite => _s._enrichLedger.enrichLedgerWrite;
 
   @override

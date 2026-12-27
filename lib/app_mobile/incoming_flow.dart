@@ -32,8 +32,6 @@ import 'home_flow.dart';
 abstract interface class IncomingHost implements HomeHost {
   ActionableSidecarSummary get actionableSidecars;
 
-  Set<String> get botDecidedItems;
-
   bool get enrichAutoWrite;
 
   Future<void> get enrichLedgerWrite;
@@ -352,10 +350,13 @@ class IncomingFlow extends HomeFlow<IncomingHost> {
           mount?.source.path == null) {
         return false;
       }
-      await BotVaultDecisions(
-        Directory(mount!.source.path!),
-      ).record(botMatch[2]!, action);
-      rebuild(() => home.botDecidedItems.add(note.id));
+      try {
+        await BotVaultDecisions(
+          Directory(mount!.source.path!),
+        ).record(botMatch[2]!, action);
+      } on BotItemAnswered catch (answered) {
+        if (context.mounted) showSnack(context, answered.message);
+      }
       unawaited(workspace.refreshIndex(updateStatus: false, always: true));
       return true;
     }

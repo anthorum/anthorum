@@ -677,6 +677,10 @@ void main() {
       await storage.readText(note),
       contains('assets/audio/2026/10/20261016-120000.aac'),
     );
+    // Its page does not come over what the person does by now.
+    expect(find.byType(AudioNoteScreen), findsNothing);
+    await tester.tap(find.text('Open'));
+    await tester.pumpAndSettle();
     expect(find.byType(AudioNoteScreen), findsOneWidget);
     await tester.pumpWidget(const SizedBox());
   });
