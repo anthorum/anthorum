@@ -6,6 +6,9 @@ import 'package:archive/archive.dart';
 import 'package:crypto/crypto.dart';
 import 'package:test/test.dart';
 import 'package:anthorum_core/anthorum_core.dart';
+import 'package:anthorum_core/write_turns.dart';
+
+import '../support/unread_storage.dart';
 
 Map<String, Uint8List> archive(
   Map<String, String> files, {
@@ -618,6 +621,15 @@ score:: 32/40
       },
     );
 
+    test('stays on when it is not known who else needs it', () async {
+      final unread = UnreadStorage(dir);
+      await installModule(unread, needing('a', ['family']), DateTime(2026));
+      await installModule(unread, needing('b', ['family']), DateTime(2026));
+      unread.unread = (path) => path == moduleRecordPath('b');
+      await uninstallModule(unread, 'a');
+      expect(await extensionEnabled(storage, 'family'), isTrue);
+    });
+
     test('an update that needs nothing more drops the old needs', () async {
       await installModule(storage, needing('a', ['family']), DateTime(2026));
       await installModule(storage, needing('a', const []), DateTime(2026));
@@ -649,6 +661,27 @@ score:: 32/40
     final modules = await listInstalledModules(storage);
     expect(modules.map((m) => m.id), ['a-cut', 'b-list', 'c-types', 'p1']);
     expect(modules.first.name, 'a-cut');
+  });
+
+  test('an update waits for a save of a file it takes away', () async {
+    await installModule(
+      storage,
+      ModulePack.parse(archive(files)),
+      DateTime(2026, 1, 1),
+    );
+    const path = 'projects/p1/1.typ';
+    final saving = inWriteTurn(storage, path, () async {
+      await Future<void>.delayed(const Duration(milliseconds: 50));
+      await storage.writeText(path, 'typed');
+    });
+    final result = await installModule(
+      storage,
+      ModulePack.parse(archive({'assets/a.mp3': 'AUDIO'})),
+      DateTime(2026, 1, 1),
+    );
+    await saving;
+    expect(await storage.readText(path), 'typed');
+    expect(result.skipped, [path]);
   });
 
   test('two reschedules at once shift the notes once each', () async {

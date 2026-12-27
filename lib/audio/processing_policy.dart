@@ -5,7 +5,6 @@ import 'package:anthorum_core/anthorum_core.dart'
 import 'package:anthorum_core/storage.dart';
 
 import 'package:anthorum_ui/settings_path.dart';
-import '../write_turns.dart';
 
 /// Languages offered for translation (ISO code -> native name).
 const kLanguageNames = {
@@ -113,8 +112,7 @@ Future<AudioPolicy> readAudioPolicy(VaultStorage storage) async {
 /// Replaces only the `audio` key so other pipelines' settings survive. Throws
 /// [UnreadableSettings] and writes nothing when the file is damaged.
 Future<void> writeAudioPolicy(VaultStorage storage, AudioPolicy policy) async {
-  final path = await settingsPathFor(storage, processingSettingsPath);
-  return inWriteTurn(storage, path, () async {
+  return inSettingsTurn(storage, processingSettingsPath, (path) async {
     final all = await readSettingsMap(storage, path) ?? {};
     all['schema'] = 1;
     all['audio'] = policy.toJson();

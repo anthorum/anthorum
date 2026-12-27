@@ -1054,13 +1054,7 @@ extension _HomePanes on _HomeScreenState {
               currentNote.title,
               ...currentNote.aliases,
             }.map((t) => t.toLowerCase()).toSet(),
-            readSource: (path) async {
-              try {
-                return await v.storage.readText(path);
-              } catch (_) {
-                return '';
-              }
-            },
+            readSource: v.storage.readText,
             onOpenPath: onOpenPath,
             parts: _pagePartsOf(sourceController.text),
             citedIn: citedIn,

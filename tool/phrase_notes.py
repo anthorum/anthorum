@@ -322,12 +322,14 @@ def record_file(vault, relative):
     vault_files.write_json(path, record, indent=1)
 
 
-def _write_note(target, job, text):
-    """Writes a job's note. A job that failed later runs again: a note edited since stays as it is."""
+def _write_note(target, job, text, portuguese):
+    """Writes a job's note. A job that failed later runs again: a note edited since stays as it is.
+    Returns the Portuguese of the note that is there now, which the audio has to say."""
     if target.exists() and hashlib.sha256(target.read_bytes()).hexdigest() != job.get("note_sha256"):
-        return
+        return job.get("portuguese", portuguese)
     vault_files.write_text(target, text)
-    job["note_sha256"] = hashlib.sha256(target.read_bytes()).hexdigest()
+    job.update(note_sha256=hashlib.sha256(target.read_bytes()).hexdigest(), portuguese=portuguese)
+    return portuguese
 
 
 def run_job(vault, job, settings):
@@ -357,7 +359,7 @@ def run_job(vault, job, settings):
                              zip(translated[target][:len(bodies)], split)] for target in translated}
     relative = f"projects/{MODULE}/{job['phrase']}.typ"
     target = vault / relative
-    _write_note(target, job, render(job, lang, portuguese, changes, translations, left))
+    portuguese = _write_note(target, job, render(job, lang, portuguese, changes, translations, left), portuguese)
     record_file(vault, relative)
     job.update(lang=lang, llm=model, phrase_note=relative, portuguese=portuguese)
     if left:
@@ -385,9 +387,9 @@ def _run_ask(vault, job, lang, chat, model):
             reply, left = again, again_left
     relative = f"projects/{MODULE}/{job['phrase']}.typ"
     target = vault / relative
-    _write_note(target, job, render_answer(job, lang, reply, left))
+    portuguese = _write_note(target, job, render_answer(job, lang, reply, left),
+                             [item["pt"] for item in reply["replies"]])
     record_file(vault, relative)
-    portuguese = [item["pt"] for item in reply["replies"]]
     job.update(lang=lang, llm=model, phrase_note=relative, portuguese=portuguese)
     if left:
         job["brazilian"] = sorted({form for forms in left.values() for form in forms})

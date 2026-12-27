@@ -154,6 +154,8 @@ After.
         ('(\n  "2026-12-23"\n)', '(\n  "2026-12-23", "now",)'),
         ('"2026-12-23"', '("2026-12-23", "now",)'),
         ('()', '("now",)'),
+        // Behind a comment it would be part of the comment.
+        ('("2026-12-23" // late\n)', '("now", "2026-12-23" // late\n)'),
       ]) {
         expect(
           completeTaskOccurrence(

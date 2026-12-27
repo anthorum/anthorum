@@ -444,7 +444,7 @@ void main() {
       await workspace.checkModuleUpdates(automatic: true);
       expect(client.releaseChecks, 1);
       // The button asks however short ago the last check was.
-      await workspace.checkModuleUpdates();
+      expect(await workspace.checkModuleUpdates(), isNotNull);
       expect(client.releaseChecks, 2);
       expect(
         (jsonDecode(await storage.readText('_system/modules/course.json'))
@@ -453,7 +453,7 @@ void main() {
       );
       now = now.add(const Duration(days: 7));
       client.offline = false;
-      await workspace.checkModuleUpdates(automatic: true);
+      expect(await workspace.checkModuleUpdates(automatic: true), isNull);
       expect(client.releaseChecks, 3);
       expect(
         (jsonDecode(await storage.readText('_system/modules/course.json'))

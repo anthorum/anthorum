@@ -402,7 +402,7 @@ extension _NavigationFlow on _HomeScreenState {
                   border: kFieldBorder,
                   labelText: 'Name',
                 ),
-                onChanged: (value) => name = value,
+                onChanged: (value) => setDialogState(() => name = value),
               ),
               DropdownButton<String>(
                 value: kind,
@@ -420,7 +420,9 @@ extension _NavigationFlow on _HomeScreenState {
               child: const Text('Cancel'),
             ),
             FilledButton(
-              onPressed: () => Navigator.pop(context, true),
+              onPressed: name.trim().isEmpty
+                  ? null
+                  : () => Navigator.pop(context, true),
               child: const Text('Create'),
             ),
           ],
@@ -991,7 +993,13 @@ extension _NavigationFlow on _HomeScreenState {
     if (v == null || ix == null || n == null) return;
     final path = n;
     final current = ix.notesByPath[path];
-    if (current == null) return;
+    if (current == null) {
+      showSnack(
+        context,
+        'This page has nothing saved yet. Write something first.',
+      );
+      return;
+    }
     if (!hasNoteHeader(_currentSource())) {
       final convert = await showConfirmDialog(
         context,

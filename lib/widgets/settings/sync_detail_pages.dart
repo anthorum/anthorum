@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:anthorum_core/anthorum_core.dart' show sizeInWords;
+import 'package:anthorum_ui/ds/guarded.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:intl/intl.dart';
@@ -96,8 +97,13 @@ class _SyncDevicePageState extends State<SyncDevicePage> {
   }
 
   Future<void> _saveTags(List<String> tags) async {
+    final before = _tags;
     setState(() => _tags = tags);
-    await actions.setTags(device.nodeId, tags);
+    final saved = await guarded(context, 'save the tags', () async {
+      await actions.setTags(device.nodeId, tags);
+      return true;
+    });
+    if (!saved && mounted) setState(() => _tags = before);
   }
 
   Future<void> _toggle(String tag, bool on) => _saveTags([
@@ -121,10 +127,14 @@ class _SyncDevicePageState extends State<SyncDevicePage> {
 
   Future<void> _syncNow() async {
     setState(() => _busy = true);
-    final ok = await actions.syncNow!(device.nodeId);
-    if (!mounted) return;
-    setState(() => _busy = false);
-    showSnack(context, ok ? 'Synced with $_name' : 'Sync failed');
+    await guarded(context, 'sync with $_name', () async {
+      final ok = await actions.syncNow!(device.nodeId);
+      if (mounted) {
+        showSnack(context, ok ? 'Synced with $_name' : 'Sync failed');
+      }
+      return true;
+    });
+    if (mounted) setState(() => _busy = false);
   }
 
   Future<void> _copyId() async {
@@ -138,14 +148,20 @@ class _SyncDevicePageState extends State<SyncDevicePage> {
       builder: (_) => RenameDeviceDialog(name: _name),
     );
     if (name == null || name == _name || !mounted) return;
-    await actions.rename!(device.nodeId, name);
-    if (mounted) setState(() => _name = name);
+    final kept = await guarded(context, 'rename $_name', () async {
+      await actions.rename!(device.nodeId, name);
+      return true;
+    });
+    if (kept && mounted) setState(() => _name = name);
   }
 
   Future<void> _pause() async {
     final paused = !_paused;
-    await actions.pauseDevice!(device.nodeId, paused);
-    if (!mounted) return;
+    final done = await guarded(context, 'pause or resume $_name', () async {
+      await actions.pauseDevice!(device.nodeId, paused);
+      return true;
+    });
+    if (!done || !mounted) return;
     setState(() => _paused = paused);
     showSnack(context, paused ? 'Paused $_name' : 'Resumed $_name');
   }
@@ -157,8 +173,12 @@ class _SyncDevicePageState extends State<SyncDevicePage> {
     ]);
     if (!sure || !mounted) return;
     setState(() => _busy = true);
-    await actions.remove!(device.nodeId);
+    final done = await guarded(context, 'remove $_name', () async {
+      await actions.remove!(device.nodeId);
+      return true;
+    });
     if (!mounted) return;
+    if (!done) return setState(() => _busy = false);
     showSnack(context, 'Removed $_name');
     Navigator.of(context).pop();
   }
@@ -506,17 +526,29 @@ class _SyncVaultPageState extends State<SyncVaultPage> {
 
   Future<void> _syncNow() async {
     setState(() => _busy = true);
-    final ok = await widget.actions.syncVault!(vault.id);
+    await guarded(context, 'sync ${vault.name}', () async {
+      final ok = await widget.actions.syncVault!(vault.id);
+      if (mounted) {
+        showSnack(context, ok ? 'Synced ${vault.name}' : 'Sync failed');
+      }
+      return true;
+    });
     if (!mounted) return;
     setState(() => _busy = false);
     unawaited(_loadSize());
-    showSnack(context, ok ? 'Synced ${vault.name}' : 'Sync failed');
   }
 
   Future<void> _pause() async {
     final paused = !_paused;
-    await widget.actions.pauseVault!(vault.id, paused);
-    if (!mounted) return;
+    final done = await guarded(
+      context,
+      'pause or resume ${vault.name}',
+      () async {
+        await widget.actions.pauseVault!(vault.id, paused);
+        return true;
+      },
+    );
+    if (!done || !mounted) return;
     setState(() => _paused = paused);
     showSnack(
       context,

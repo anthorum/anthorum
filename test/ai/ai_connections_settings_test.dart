@@ -91,6 +91,14 @@ Future<void> pumpSection(
 void main() {
   setUp(() => FlutterSecureStorage.setMockInitialValues({}));
 
+  testWidgets('the form of a server fits a narrow phone', (tester) async {
+    await pumpSection(tester, onChanged: (_) {});
+    await tester.binding.setSurfaceSize(const Size(320, 700));
+    await tap(tester, find.text('Add server'));
+    await tap(tester, find.text('Ollama'));
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets(
     'add validates URL, normalizes, makes unique ids and omits keys',
     (tester) async {

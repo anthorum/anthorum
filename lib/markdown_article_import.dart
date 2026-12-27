@@ -2,7 +2,6 @@ import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
 
-import 'package:flutter/foundation.dart' show listEquals;
 import 'package:crypto/crypto.dart';
 import 'package:anthorum_core/book_import.dart' show pictureType;
 import 'package:anthorum_core/helper_name.dart';
@@ -14,6 +13,7 @@ import 'package:typst_flutter/typst_flutter.dart';
 import 'package:yaml/yaml.dart';
 import 'package:anthorum_core/values.dart' show unescapeTypstString;
 
+import 'free_asset.dart';
 import 'article_status.dart';
 import 'package:anthorum_ui/http_limits.dart';
 
@@ -219,13 +219,11 @@ downloadArticleImages({
         }
         // A picture of an earlier import belongs to the page that is there,
         // which may be kept.
-        String relative;
-        do {
-          index++;
-          relative = 'assets/articles/$articleId/$index.$type';
-        } while (await storage.exists(relative) &&
-            !listEquals(await storage.readBytes(relative), bytes));
-        await storage.writeBytes(relative, bytes);
+        final relative = await writeFreeAsset(
+          storage,
+          (_) => 'assets/articles/$articleId/${++index}.$type',
+          bytes,
+        );
         out.write('#image("/$relative")');
       } catch (error) {
         out.write(match.group(0));

@@ -336,7 +336,9 @@ class IncomingFlow extends HomeFlow<IncomingHost> {
   Future<void> answerIncoming(NoteRef note, String action) =>
       guarded(context, 'save your answer', () async {
         try {
-          await decideIncoming(note, action);
+          final done = await decideIncoming(note, action);
+          // The others say themselves why nothing was decided.
+          if (note.kind == 'github-conflict') return done;
         } on DecisionNotRecorded {
           if (context.mounted) showSnack(context, pageChangedText);
         }

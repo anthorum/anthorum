@@ -1,5 +1,6 @@
 import 'dart:typed_data';
 
+import 'package:anthorum_ui/error_text.dart' show OtherVaultOpen;
 import 'package:anthorum_core/anthorum_core.dart'
     show
         NoteMetadataDraft,
@@ -41,6 +42,10 @@ Future<bool> saveScreenshot(
   final asset = '$folder/$id.$extension';
   await storage.createDirectory(folder);
   await storage.writeBytes(asset, bytes);
+  // Another vault was opened meanwhile: its page would show no picture.
+  if (!identical(workspace.vault?.storage, storage)) {
+    throw const OtherVaultOpen();
+  }
   final path = await workspace.createPage(id, kind: 'screenshot', id: id);
   // A page without its picture would make the next try find it "there already".
   var written = false;

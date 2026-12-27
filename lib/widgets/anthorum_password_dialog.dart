@@ -39,7 +39,7 @@ class _AnthorumPasswordDialogState extends State<AnthorumPasswordDialog> {
   final _current = TextEditingController();
   final _password = TextEditingController();
   final _again = TextEditingController();
-  String? _mismatch;
+  String? _mismatch, _noPassword, _noCurrent;
 
   @override
   void dispose() {
@@ -51,12 +51,15 @@ class _AnthorumPasswordDialogState extends State<AnthorumPasswordDialog> {
 
   void _done() {
     final password = _password.text;
-    if (password.isEmpty) return;
-    if (widget.current && _current.text.isEmpty) return;
-    if (widget.repeat && password != _again.text) {
-      setState(() => _mismatch = 'The two passwords differ');
-      return;
-    }
+    const empty = 'Enter a password';
+    setState(() {
+      _noCurrent = widget.current && _current.text.isEmpty ? empty : null;
+      _noPassword = password.isEmpty ? empty : null;
+      _mismatch = widget.repeat && password != _again.text
+          ? 'The two passwords differ'
+          : null;
+    });
+    if ((_noCurrent ?? _noPassword ?? _mismatch) != null) return;
     Navigator.pop(
       context,
       widget.current ? '${_current.text}\u0000$password' : password,
@@ -94,13 +97,18 @@ class _AnthorumPasswordDialogState extends State<AnthorumPasswordDialog> {
           Text(widget.message),
           const SizedBox(height: kSpace16),
           if (widget.current) ...[
-            _field(_current, 'Current password', error: wrong, focus: true),
+            _field(
+              _current,
+              'Current password',
+              error: _noCurrent ?? wrong,
+              focus: true,
+            ),
             const SizedBox(height: kSpace12),
           ],
           _field(
             _password,
             widget.current || widget.repeat ? 'New password' : 'Password',
-            error: widget.current ? null : wrong,
+            error: _noPassword ?? (widget.current ? null : wrong),
             focus: !widget.current,
           ),
           if (widget.repeat) ...[

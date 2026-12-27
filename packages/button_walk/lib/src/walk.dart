@@ -356,6 +356,10 @@ class ButtonWalk {
   final _queue = Queue<WalkPage>();
   final _results = <(String, Press), List<String>>{};
 
+  /// Buttons that were pressed a second time, and those that then did nothing.
+  final _twice = <String>{};
+  final _dead = <String>[];
+
   /// What the things in content lists did, by page class and shape.
   final _content = <String, List<String>>{};
   final _clock = Stopwatch();
@@ -497,11 +501,11 @@ class ButtonWalk {
 
   /// What a press opens only after some work of the app: one more look, at
   /// most [_patience] long, for a button that did nothing at first.
-  Future<_Screen> _late(_Screen before) async {
+  Future<_Screen> _late(_Screen before, [Duration patience = _patience]) async {
     var now = before;
     for (
       var waited = Duration.zero;
-      waited < _patience && now.content == before.content;
+      waited < patience && now.content == before.content;
       waited += const Duration(milliseconds: 250)
     ) {
       await tester.pump(const Duration(milliseconds: 250));
@@ -927,8 +931,10 @@ class ButtonWalk {
         final way = _fromTab(whole);
         if (to != null) {
           _way(to, way);
+          await _pressAgain(page, target, how);
         } else {
           final fresh = await _pageOf(after, way);
+          await _pressAgain(page, target, how);
           // For a page that did depend on what came before the tab.
           if (way.length < whole.length) fresh.others.add(whole);
           if (way.length <= _depth) {
@@ -947,6 +953,42 @@ class ButtonWalk {
       }
       screen = _look();
     }
+  }
+
+  /// A button that opened something is left with Back and pressed once more:
+  /// what the first visit leaves behind can keep it from ever opening again.
+  /// Afterwards the page it opens is on screen again, as after the first press.
+  Future<void> _pressAgain(WalkPage page, WalkTarget target, Press how) async {
+    if (how != Press.tap ||
+        _tabs.hasMatch(target.label) ||
+        _closes.hasMatch(target.label) ||
+        _ends.hasMatch(target.label) ||
+        app.isContent(target.label)) {
+      return;
+    }
+    final content = target.row && !isOwn(target.label, app.words);
+    if (!_twice.add(
+      content ? '${page.base}|${target.shape}' : '${page.base}|${target.name}',
+    )) {
+      return;
+    }
+    await _back();
+    final before = _look();
+    // Back can ask something, or close more than was opened.
+    if (!app.healthy || !identical(_known(before, page), page)) return;
+    final same = before.targets.where((t) => t.key == target.key).firstOrNull;
+    if (same == null || !same.can.contains(how)) return;
+    await _press(null, same, how);
+    var after = _look();
+    if (after.content == before.content) {
+      after = await _late(after, const Duration(seconds: 5));
+    }
+    if (after.content != before.content || app.takeOutside().isNotEmpty) return;
+    final text =
+        '${page.kind}: ${target.label}: opened something the first time; after '
+        'Back a second press did nothing';
+    _dead.add(text);
+    log(jsonEncode({'event': 'dead', 'text': text}));
   }
 
   /// Notes for the buttons that are new on this page which presses brought them
@@ -1354,6 +1396,7 @@ class ButtonWalk {
         for (final MapEntry(key: what, value: wrong) in checks.entries)
           if (wrong != null) 'CHECK $what: $wrong',
         ...problems,
+        ..._dead,
       ],
       'errors': errors,
     };

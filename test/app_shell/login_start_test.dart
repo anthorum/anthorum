@@ -31,10 +31,12 @@ void main() {
   });
 
   test('turning it off on Windows fails aloud when the value stays', () async {
-    var there = true, allowed = false;
+    var there = true, allowed = false, readable = true;
     Future<ProcessResult> reg(String program, List<String> arguments) async {
       if (arguments.first == 'delete' && allowed) there = false;
-      final ok = arguments.first == 'query' ? there : allowed && there;
+      final ok = arguments.first == 'query'
+          ? readable && (there || !arguments.contains('/v'))
+          : allowed && there;
       return ProcessResult(1, ok || allowed ? 0 : 1, '', 'Access is denied.');
     }
 
@@ -42,6 +44,13 @@ void main() {
       setWindowsLoginStart(false, 'a.exe', run: reg),
       throwsA(isA<ProcessException>()),
     );
+    // Neither the value nor the list can be read: nobody knows.
+    readable = false;
+    await expectLater(
+      setWindowsLoginStart(false, 'a.exe', run: reg),
+      throwsA(isA<ProcessException>()),
+    );
+    readable = true;
     // Nothing to remove: Windows fails too, and that is fine.
     there = false;
     await setWindowsLoginStart(false, 'a.exe', run: reg);

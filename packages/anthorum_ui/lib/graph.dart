@@ -8,6 +8,7 @@ import 'package:anthorum_core/graph.dart';
 import 'package:anthorum_core/anthorum_core.dart' show KnowledgeStatus;
 
 import 'atlas.dart';
+import 'ds/snack.dart';
 import 'graph_layout.dart';
 import 'widgets/graph_label.dart';
 import 'ds/app_icons.dart';
@@ -121,8 +122,14 @@ class _GraphViewState extends State<GraphView>
   Animation<Matrix4>? _zoomAnim;
   bool _bannerDismissed = false;
 
+  /// What the legend hides where nobody keeps [GraphView.atlas].
+  late Set<GraphEdgeKind> _hiddenHere = widget.atlas.hiddenEdges;
+
+  Set<GraphEdgeKind> get _hidden =>
+      widget.onAtlasChanged == null ? _hiddenHere : widget.atlas.hiddenEdges;
+
   Set<GraphEdgeKind> get _visibleKinds =>
-      GraphEdgeKind.values.toSet().difference(widget.atlas.hiddenEdges);
+      GraphEdgeKind.values.toSet().difference(_hidden);
 
   /// Zones and clustered layout belong to Network only: elsewhere the
   /// nodes-to-zones flip on pinch read as "strange zooming".
@@ -307,11 +314,14 @@ class _GraphViewState extends State<GraphView>
               GraphLegend(
                 visibleKinds: _visibleKinds,
                 presentKinds: {for (final e in displayGraph.edges) e.kind},
-                onToggle: (kind) => widget.onAtlasChanged?.call(
-                  widget.atlas.copyWith(
-                    hiddenEdges: toggled(widget.atlas.hiddenEdges, kind),
-                  ),
-                ),
+                onToggle: (kind) {
+                  final hidden = toggled(_hidden, kind);
+                  if (widget.onAtlasChanged case final change?) {
+                    change(widget.atlas.copyWith(hiddenEdges: hidden));
+                  } else {
+                    setState(() => _hiddenHere = hidden);
+                  }
+                },
               ),
               if (widget.onExportSvg != null)
                 IconButton(
@@ -321,7 +331,10 @@ class _GraphViewState extends State<GraphView>
                   // read them on tap.
                   onPressed: () {
                     final positions = _positions;
-                    if (positions == null) return;
+                    if (positions == null) {
+                      showSnack(context, 'The graph is still being drawn.');
+                      return;
+                    }
                     widget.onExportSvg!(
                       NoteGraph(
                         nodes: displayGraph.nodes,

@@ -206,19 +206,53 @@ void main() {
   });
 
   test('a kept copy is settled either way', () async {
-    final teo = await member(), ana = await member();
+    final teo = await member(), ana = await member(), rui = await member();
     await teo.writeText('notes/plan.typ', '= Plan\n\nTeo.\n');
     await ana.writeText('notes/plan.typ', '= Plan\n\nAna.\n');
+    await rui.writeText('notes/plan.typ', '= Plan\n\nRui.\n');
     final bundle = await buildGroupBundle(teo, memberId: 'teo', now: now);
     await applyGroupBundle(ana, bundle.zip, now: now);
+    await applyGroupBundle(rui, bundle.zip, now: now);
+    await resolveGroupCopy(
+      rui,
+      (await groupCopies(rui)).single.copy,
+      takeTheirs: false,
+    );
+    expect(await rui.readText('notes/plan.typ'), contains('Rui.'));
+    expect(await groupCopies(rui), isEmpty);
+
     final copies = await groupCopies(ana);
     expect(copies.single.of, 'notes/plan.typ');
     expect(copies.single.from, 'teo');
-    await resolveGroupCopy(ana, copies.single.copy, takeTheirs: true);
+    final replaced = <String, String>{};
+    await resolveGroupCopy(
+      ana,
+      copies.single.copy,
+      takeTheirs: true,
+      replacing: (path, mine) async => replaced[path] = utf8.decode(mine),
+    );
+    expect(replaced, {'notes/plan.typ': '= Plan\n\nAna.\n'});
     expect(await ana.readText('notes/plan.typ'), contains('Teo.'));
     expect(await ana.exists(copies.single.copy), isFalse);
     expect(await groupCopies(ana), isEmpty);
     expect(groupMemberId('João Silva'), 'joao-silva');
+  });
+
+  test('two kept copies settled at once are both settled', () async {
+    final teo = await member(), ana = await member();
+    for (final name in ['plan', 'list']) {
+      await teo.writeText('notes/$name.typ', '= Page\n\nTeo.\n');
+      await ana.writeText('notes/$name.typ', '= Page\n\nAna.\n');
+    }
+    final bundle = await buildGroupBundle(teo, memberId: 'teo', now: now);
+    await applyGroupBundle(ana, bundle.zip, now: now);
+    final copies = await groupCopies(ana);
+    expect(copies, hasLength(2));
+    await Future.wait([
+      for (final copy in copies)
+        resolveGroupCopy(ana, copy.copy, takeTheirs: true),
+    ]);
+    expect(await groupCopies(ana), isEmpty);
   });
 
   test('a kept list of members of another space changes nothing', () async {

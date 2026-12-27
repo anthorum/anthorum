@@ -149,7 +149,12 @@ Future<void> setWindowsLoginStart(
   ]);
   if (result.exitCode == 0) return;
   // Deleting a value that is not there fails too, and is fine.
-  if (!on && !await windowsLoginStartOn(run: run)) return;
+  // But a question that fails too says that only when the list can be read.
+  if (!on &&
+      !await windowsLoginStartOn(run: run) &&
+      (await run('reg', ['query', windowsRunKey])).exitCode == 0) {
+    return;
+  }
   throw ProcessException('reg', const [], '${result.stderr}');
 }
 

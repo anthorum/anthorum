@@ -71,7 +71,7 @@ abstract interface class SharesHost implements HomeHost {
 
   Future<void> showGroup(GroupSpace space);
 
-  Future<void> startP2p({bool force});
+  Future<void> startP2p({bool force, bool shown});
 
   Future<void> stopP2p();
 }
@@ -313,7 +313,7 @@ class SharesFlow extends HomeFlow<SharesHost> {
     if (v == null || idx == null) return;
     home.magicFeedback('Preparing ${record.name}…');
     await currentLivePackage(v.storage, idx, record.id);
-    await home.startP2p(force: true);
+    await home.startP2p(force: true, shown: true);
     final service = home.p2pService;
     if (!context.mounted || service == null) return;
     if (!service.running) {
@@ -353,7 +353,7 @@ class SharesFlow extends HomeFlow<SharesHost> {
         ),
       );
       if (code == null || !context.mounted) return;
-      await home.startP2p(force: true);
+      await home.startP2p(force: true, shown: true);
       final service = home.p2pService;
       if (!context.mounted || service == null) return;
       if (!service.running) {
@@ -420,7 +420,7 @@ class SharesFlow extends HomeFlow<SharesHost> {
     final name = ownerName(workspace.shareSpace, source);
     await _shareTurns.run(
       () async {
-        await home.startP2p(force: true);
+        await home.startP2p(force: true, shown: !quiet);
         final service = home.p2pService;
         if (service != null && service.running) {
           await use(service, source, entry.storage, name);

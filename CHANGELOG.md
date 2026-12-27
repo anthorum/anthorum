@@ -27,6 +27,18 @@ their history is in the commit log and the GitHub release notes.
 
 ### Fixed
 
+- A file that is there but can't be read for a moment no longer counts as empty: suggestions, a scan's draft, transcription jobs, skipped lines, recent senders and your extension choices are not written over, and lists say when something is missing.
+- "Add device" says that it is starting, and tells you after 20 seconds when it could not. When the password store doesn't open, this device keeps its identity, so paired devices still know it.
+- Nothing you save is lost in the moment of a delete: a page deleted while newer text arrives, Undo of a restored version, a review, a module or a group file taken away, a GitHub push, and settings switched to shared.
+- Cut on a long page keeps the text when the clipboard did not take it.
+- A page that has the same words marked twice in a PDF keeps both marks. A line written twice on one device stays twice after a sync.
+- An imported book or article never takes the name of a picture you already have.
+- When another program and you change a page at the same moment and the app closes before it is saved, your text stays in the question about the two versions.
+- Importing the same vault again tries the notes that failed the last time.
+- Days that have only article tags to suggest show them in Incoming.
+- Buttons that did nothing now say why: "Make task" after you left the page, "Check for updates" without a connection, Undo of a repaired link, an empty name or password.
+- Android: a file shared to Anthorum waits safely while another one is copied, and one whose first copy was lost is read again.
+- Signing out of OpenLabTwin really forgets the sign-in, also when the device refuses to delete it.
 - Text you save while something else writes the same page stays: a group file being applied, a suggestion of an agent, a repair, a fetched result, an imported journal day, and a sync that closes with the page open.
 - Recordings: a shared recording that could not be saved stays with the phone and can be shared again; one unreadable unfinished recording no longer holds back the others, and it says so.
 - Deleting: a page or a found event that changed since you saw it is not deleted, and merging two pages stops when the kept one changed before the other was removed. A picture put on a page while unused pictures are cleaned up stays.
@@ -460,6 +472,16 @@ their history is in the commit log and the GitHub release notes.
 - Agents' changes: accepting a change twice adds its text once, a line is never changed inside a longer one you wrote, and the same change asked for again waits once.
 - Undoing a repair on a page that changed since finds the repaired line, never the same words elsewhere.
 - A vault that can't be moved to another disk stays whole where it is, and opens there.
+- Reading a PDF: the same words marked at two places of a page are two marks.
+- Sharing diagnostics and exporting the graph work on Linux: a window asks where to save the file. Diagnostics can be shared before a vault is open.
+- A message about a button in a sheet shows above the sheet, not hidden behind it: suggestions asked for, topics regrouped, and everything that could not be done.
+- Buttons that did nothing now act or say why: devices, sync, extensions, calendars, a column name that is taken, a card whose page is gone, a folder or link that can't be opened, a table that can't be read again, Undo on a record.
+- A link typed without https:// opens, also from a whiteboard card and a table.
+- "Remove" beside the page this one is part of also removes it when the text says `part of::`.
+- A calendar from another app keeps its kind when you edit it. The legend of a small graph hides lines again, and Open in the graph of a new page closes the graph first.
+- Settings > AI: the form of a server fits a narrow phone.
+- Photos to digitise: one that can't be read does not stop the others.
+- A device that was never paired can be paired while the password store does not answer.
 - Windows: an Anthorum folder with letters of any alphabet in its path is found again.
 - Command line: `--csv /dev/stdout >> file` adds to the file, repairs stop while the app runs on Linux and Windows too, two computers never share a name, and a page that couldn't be written leaves no empty one. Searching decisions reads only pages that changed.
 

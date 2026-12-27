@@ -169,8 +169,11 @@ class _SyncOverviewPageState extends State<SyncOverviewPage> {
       {...suggestedDeviceTags, ...?_data?.tags}.toList()..sort();
 
   Future<void> _add() async {
-    await _actions.addDevice!();
-    await _reload(probe: true);
+    await guarded(context, 'add a device', () async {
+      await _actions.addDevice!();
+      return true;
+    });
+    if (mounted) await _reload(probe: true);
   }
 
   Future<void> _give(SyncOverview data, String tag) async {

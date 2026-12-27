@@ -51,8 +51,12 @@ const builtInExtensionPacks = {'pt': 'my-portuguese'};
 const extensionSettingsPath = '_system/settings/extensions.json';
 
 /// The vault's choice for each optional built-in extension. An extension the
-/// file does not name has no choice yet (absent from the map).
-Future<Map<String, bool>> readExtensionChoices(VaultStorage storage) async {
+/// file does not name has no choice yet (absent from the map). A file that
+/// can't be read now counts as no choice too, or throws with [orThrow].
+Future<Map<String, bool>> readExtensionChoices(
+  VaultStorage storage, {
+  bool orThrow = false,
+}) async {
   try {
     final json = await readSettingsMap(storage, extensionSettingsPath);
     final enabled = json?['enabled'];
@@ -64,8 +68,11 @@ Future<Map<String, bool>> readExtensionChoices(VaultStorage storage) async {
             entry.value is bool)
           entry.key as String: entry.value as bool,
     };
+  } on UnreadableSettings {
+    // A damaged file counts as no choice: the extensions stay off.
+    return {};
   } catch (_) {
-    // An unreadable file counts as no choice: the extensions stay off.
+    if (orThrow) rethrow;
     return {};
   }
 }

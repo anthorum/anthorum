@@ -12,6 +12,7 @@ import 'package:anthorum_core/anthorum_core.dart'
         Mount,
         encodeMounts,
         readMounts,
+        UnreadableSettings,
         readSettingsMap,
         mountsSettingsPath,
         CompositeVaultStorage,
@@ -176,16 +177,17 @@ class WorkspaceController extends ChangeNotifier {
   final bool onDevice;
 
   final Map<String, ModulePack> moduleUpdates = {};
-  Future<void>? _moduleCheck;
+  Future<FailedCheck?>? _moduleCheck;
 
   /// Asks GitHub for newer packs. An [automatic] check asks once in seven days
-  /// for each pack; the button always asks.
-  Future<void> checkModuleUpdates({bool automatic = false}) async {
+  /// for each pack; the button always asks. Returns what went wrong, if
+  /// anything did.
+  Future<FailedCheck?> checkModuleUpdates({bool automatic = false}) async {
     while (_moduleCheck != null) {
-      await _moduleCheck;
-      if (automatic) return;
+      final running = await _moduleCheck;
+      if (automatic) return running;
     }
-    await (_moduleCheck = _checkModuleUpdates(
+    return await (_moduleCheck = _checkModuleUpdates(
       automatic: automatic,
     ).whenComplete(() => _moduleCheck = null));
   }
@@ -390,6 +392,7 @@ class WorkspaceController extends ChangeNotifier {
     );
   }
 
+  /// Fetches [mount] again. One that a person asked for throws when it fails.
   Future<void> refreshMount(Mount mount, {bool automatic = false}) async {
     final opened = vault;
     final generation = _vaultGeneration;
@@ -403,6 +406,7 @@ class WorkspaceController extends ChangeNotifier {
         status = failedLine('Could not refresh ${mount.name}', error);
         notifyListeners();
       }
+      if (!automatic) rethrow;
     }
   }
 
@@ -1093,9 +1097,10 @@ class WorkspaceController extends ChangeNotifier {
     try {
       // First: menus show an extension's entries by it, and the kinds of a
       // big vault take seconds to read.
-      final choices = await readExtensionChoices(opened.storage);
+      final choices = await readExtensionChoices(opened.storage, orThrow: true);
       if (!_owns(opened, generation)) return;
       enabledExtensions.value = extensionsOn(choices);
+      _extensionsOf = opened;
       final domains = (await loadOntology(opened.storage)).domains;
       final registry = await readKindsWithOntology(
         opened.storage,
@@ -1116,10 +1121,17 @@ class WorkspaceController extends ChangeNotifier {
       }
     } catch (error) {
       if (!_owns(opened, generation)) return;
+      // Those of the vault before are not this one's.
+      if (!identical(_extensionsOf, opened)) {
+        enabledExtensions.value = extensionsOn(const {});
+      }
       status = failedLine('Could not read the kinds of pages', error);
       notifyListeners();
     }
   }
+
+  /// The vault whose choices [enabledExtensions] holds.
+  Vault? _extensionsOf;
 
   String? _mountWarning;
 
@@ -1173,13 +1185,13 @@ class WorkspaceController extends ChangeNotifier {
     final opened = vault;
     final generation = _vaultGeneration;
     if (opened == null) return;
-    final path = await settingsPathFor(opened.storage, kindsSyncPath);
     await writeKindRegistryEntry(
       opened.storage,
       kind,
       icon: icon,
       label: label,
     );
+    final path = await settingsPathFor(opened.storage, kindsSyncPath);
     if (path == kindsSyncPath) {
       opened.restoreWriteMarkers(path, stale: false, pendingSync: true);
       if (_owns(opened, generation)) queueCloudSync();
@@ -1954,9 +1966,11 @@ class WorkspaceController extends ChangeNotifier {
     final byPath = <String, RecentNote>{};
     List<VaultStorageEntry> files;
     try {
-      files = await opened.storage.list(path: '_system/reading');
+      files = await opened.storage.exists('_system/reading')
+          ? await opened.storage.list(path: '_system/reading')
+          : const [];
     } catch (_) {
-      files = const [];
+      return; // What was read before stays.
     }
     for (final file in files) {
       if (file.isDirectory || !file.path.endsWith('.json')) continue;

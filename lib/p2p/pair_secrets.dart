@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:anthorum_ui/diagnostics/app_log.dart';
 import 'package:anthorum_ui/secure_storage.dart';
+import 'package:flutter/foundation.dart' show visibleForTesting;
 
 /// The keys of the connections with other devices.
 ///
@@ -23,8 +24,21 @@ abstract final class PairSecrets {
     onFault?.call(doing, error);
   }
 
-  static Future<String?> read(String key) async =>
-      _thisRun[key] ?? await _secure.read(key: key);
+  /// How long the device's password store gets: it may be asking the person to
+  /// unlock it.
+  @visibleForTesting
+  static Duration patience = const Duration(minutes: 1);
+
+  static Future<String?> read(String key) async => (await readOrSay(key)).value;
+
+  /// [read], and whether the password store failed or never answered: no value
+  /// then doesn't mean that none is saved.
+  static Future<({String? value, bool failed})> readOrSay(String key) async {
+    if (_thisRun[key] case final value?) return (value: value, failed: false);
+    return _secure
+        .readOrSay(key: key)
+        .timeout(patience, onTimeout: () => (value: null, failed: true));
+  }
 
   static Future<void> write(String key, String value) async {
     try {

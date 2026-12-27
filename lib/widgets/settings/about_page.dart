@@ -54,7 +54,7 @@ class _AboutPageState extends State<AboutPage> {
       AppTile(
         icon: Icons.privacy_tip_outlined,
         title: 'Privacy policy',
-        onTap: () => openExternalUrl('https://anthorum.org/privacy/'),
+        onTap: () => openExternalUrl(context, 'https://anthorum.org/privacy/'),
       ),
       AppTile(
         icon: Icons.description_outlined,

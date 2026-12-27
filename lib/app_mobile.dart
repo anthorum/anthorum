@@ -21,6 +21,7 @@ import 'package:anthorum_core/anthorum_core.dart'
         RegistryEntry,
         runningWorkTask,
         withMermaidDrawings;
+import 'package:anthorum_ui/ds/sheet_messages.dart';
 import 'widgets/edit_details_dialog.dart';
 import 'widgets/github_project_board.dart';
 import 'battery_mode.dart';
@@ -290,6 +291,7 @@ class _AnthorumAppState extends State<AnthorumApp> {
   // persisted value in [VaultRegistry.themeMode] flows up from HomeScreen once
   // the registry has loaded, via [_setThemeMode].
   ThemeMode _themeMode = ThemeMode.system;
+  final _sheetMessages = SheetMessages();
 
   @override
   void initState() {
@@ -312,8 +314,9 @@ class _AnthorumAppState extends State<AnthorumApp> {
       builder: (context, child) =>
           NotificationListener<ScrollUpdateNotification>(
             onNotification: UsageCounter.instance.scrolled,
-            child: child!,
+            child: _sheetMessages.wrap(child!),
           ),
+      navigatorObservers: [_sheetMessages],
       home: HomeScreen(
         onDevice: widget.onDevice,
         themeMode: _themeMode,
@@ -1719,7 +1722,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   }
 
   /// Opens a `mailto:`/`http(s)` URL (e.g. an entity's email) in the OS handler.
-  void _openUrl(String url) => openExternalUrl(url);
+  void _openUrl(String url) => unawaited(openExternalUrl(context, url));
 
   /// Reads a vault asset (e.g. an article image) for inline rendering; null on
   /// any failure so the editor falls back to the path chip.
@@ -2610,6 +2613,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
           },
           // Unreadable pack records: the path and source rules still apply.
           onError: (Object _) {
+            _packPathsFor = null; // Read again with the next build.
             if (mounted && _packPaths == null) {
               setState(() => _packPaths = const {});
             }

@@ -87,7 +87,7 @@ abstract interface class VaultLifecycleHost implements HomeHost {
 
   Future<bool> showSyncSettings();
 
-  Future<void> startP2p({bool force});
+  Future<void> startP2p({bool force, bool shown});
 
   Future<void> syncClosedP2p();
 
@@ -549,7 +549,9 @@ class VaultLifecycleFlow extends HomeFlow<VaultLifecycleHost> {
     try {
       final found = LocalVaultStorage(Directory(path));
       isNew = (await inspectVaultStorage(found)).kind == VaultStorageKind.empty;
-      final probe = File('$path/.tylog-access-test.tmp');
+      final probe = File(
+        '$path/.anthorum-access-${DateTime.now().microsecondsSinceEpoch}.tmp',
+      );
       await writeFileAtomic(probe, utf8.encode('ok'));
       await probe.delete();
     } catch (e) {

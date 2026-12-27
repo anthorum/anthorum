@@ -13,6 +13,7 @@ class _Page {
   final scroll = ScrollController();
   String text = _source;
   String? clipboard;
+  bool clipboardFails = false;
 
   VirtualPlainEditorState get state => key.currentState!;
   String get selected =>
@@ -26,6 +27,7 @@ Future<_Page> _pump(WidgetTester tester, {bool readOnly = false}) async {
     SystemChannels.platform,
     (call) async {
       if (call.method == 'Clipboard.setData') {
+        if (page.clipboardFails) throw PlatformException(code: 'too-large');
         page.clipboard = (call.arguments as Map)['text'] as String;
       }
       if (call.method == 'Clipboard.getData') return {'text': page.clipboard};
@@ -108,6 +110,19 @@ void main() {
     expect(page.state.selectsPage, isFalse);
     await _dragMouse(tester, _at(tester, l6), _at(tester, l2));
     expect(page.selected, all);
+  });
+
+  testWidgets('text the clipboard did not take is not cut', variant: mac, (
+    tester,
+  ) async {
+    final page = await _pump(tester);
+    page.clipboardFails = true;
+    await _dragMouse(tester, _at(tester, l2), _at(tester, l6));
+    await _keys(tester, LogicalKeyboardKey.keyX, hold: _cmd);
+    await tester.pump(const Duration(milliseconds: 320));
+    expect(page.text, _source);
+    expect(find.textContaining('copy the text'), findsOneWidget);
+    await tester.pumpAndSettle(const Duration(seconds: 10));
   });
 
   testWidgets('cut, undo, redo, paste', variant: mac, (tester) async {

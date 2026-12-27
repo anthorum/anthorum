@@ -28,13 +28,11 @@ Future<RepoMap?> readSavedRepoMap(
   }
 }
 
+/// Throws when the map is there and can't be read: a new one would replace it
+/// without knowing what changed since.
 Future<String?> _savedText(VaultStorage storage, GitHubRepoRef repo) async {
   final path = repoMapPath(repo);
-  try {
-    return await storage.exists(path) ? await storage.readText(path) : null;
-  } catch (_) {
-    return null;
-  }
+  return await storage.exists(path) ? await storage.readText(path) : null;
 }
 
 /// Big maps (a few megabytes) decode off the UI isolate.

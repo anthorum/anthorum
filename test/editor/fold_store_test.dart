@@ -30,6 +30,17 @@ Future<Uint8List> _tallPng() async {
 void main() {
   tearDown(() => FoldStore.instance = null);
 
+  test('a file that can’t be read is not written over', () async {
+    final dir = await Directory.systemTemp.createTemp('fold-');
+    addTearDown(() => deleteTempDir(dir));
+    // Something there that reading refuses, also for root.
+    final blocked = Directory('${dir.path}/fold_state.json')..createSync();
+    final store = await FoldStore.open(File(blocked.path));
+    await store.toggle('asset:/assets/a.png');
+    expect(store.isFolded('asset:/assets/a.png'), isTrue);
+    expect(blocked.existsSync(), isTrue);
+  });
+
   test('fold state persists across reopen and stays out of notes', () async {
     final dir = await Directory.systemTemp.createTemp('fold-');
     addTearDown(() => deleteTempDir(dir));

@@ -249,8 +249,24 @@ class AndroidTreeVaultStorage extends VaultStorage {
     _appends[key] = done.future;
     final result = Completer<void>();
     Future<void> run() async {
+      if (previous != null) {
+        try {
+          await previous.timeout(safCallTimeout);
+        } on TimeoutException {
+          // Not written, and said so. The next one still waits for the first.
+          result.completeError(
+            PlatformException(
+              code: 'saf_timeout',
+              message: 'An earlier write to this file has not ended',
+            ),
+          );
+          await previous;
+          done.complete();
+          if (identical(_appends[key], done.future)) _appends.remove(key);
+          return;
+        }
+      }
       try {
-        if (previous != null) await previous;
         await checkVaultFormat();
         await _appendBytes(path, bytes, (error, stack) {
           result.completeError(error, stack);

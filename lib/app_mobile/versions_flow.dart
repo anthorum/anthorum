@@ -48,14 +48,19 @@ class VersionsFlow extends HomeFlow<HomeHost> {
           now: pageBody(source),
           load: () async {
             final db = await database;
-            return db == null
-                ? const []
-                : listPageVersions(
-                    database: db,
-                    storage: v.storage,
-                    path: path,
-                    now: source,
-                  );
+            if (db == null) return const [];
+            var unread = false;
+            final versions = await listPageVersions(
+              database: db,
+              storage: v.storage,
+              path: path,
+              now: source,
+              onUnread: () => unread = true,
+            );
+            if (unread && context.mounted) {
+              showSnack(context, 'Some versions could not be read');
+            }
+            return versions;
           },
           reader: (body) => AnthorumReadView(
             source: body,

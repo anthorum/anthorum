@@ -401,12 +401,14 @@ String _localDay(String utc) {
 
 class _Store implements OltSessionStore {
   @override
-  Future<String?> read() async =>
+  Future<String?> read() async => _value;
+  @override
+  Future<void> write(String value) async => _value = value;
+  @override
+  Future<void> delete() async => _value = null;
+
+  String? _value =
       '{"email":"a@example.com","access":"a","refresh":"r","expiresAt":"2030-01-01T00:00:00.000"}';
-  @override
-  Future<void> write(String value) async {}
-  @override
-  Future<void> delete() async {}
 }
 
 class _EmptyStore implements OltSessionStore {

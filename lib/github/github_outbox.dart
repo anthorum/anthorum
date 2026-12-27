@@ -170,10 +170,11 @@ class GitHubOutbox {
     final local = _localFile(cacheMeta, entry.path);
     final remotePath = _remotePath(mount, entry.path);
     try {
+      final sent = await local.readAsBytes();
       final newSha = await client.putContent(
         mount.source.repo!,
         remotePath,
-        await local.readAsBytes(),
+        sent,
         entry.message,
         sha: sha,
         branch: mount.source.ref!,
@@ -184,9 +185,18 @@ class GitHubOutbox {
       blobs[entry.path] = newSha;
       meta['blobs'] = blobs;
       await _writeJson(cacheMeta, meta);
-      await _entryFile(entry).delete();
       final remote = _remoteFile(local);
       if (await remote.exists()) await remote.delete();
+      // Text saved while the push was under way found this entry waiting and
+      // made none of its own: the entry stays for it, on top of what was sent.
+      if (sha1.convert(await local.readAsBytes()) != sha1.convert(sent)) {
+        final json = entry.toJson()
+          ..['state'] = 'pending'
+          ..['baseSha'] = newSha;
+        await _save(GitHubOutboxEntry.fromJson(json));
+        return true;
+      }
+      await _entryFile(entry).delete();
       return true;
     } on GitHubConflict {
       final remote = await client.getContent(

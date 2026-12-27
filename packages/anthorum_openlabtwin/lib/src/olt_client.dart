@@ -209,7 +209,7 @@ class OltClient {
 
   Future<OltSession?> _readSession() async {
     final value = await _store.read();
-    if (value == null) return null;
+    if (value == null || value.isEmpty) return null;
     try {
       return OltSession.fromJson(jsonDecode(value) as Map<String, dynamic>);
     } catch (_) {
@@ -237,7 +237,15 @@ class OltClient {
 
   Future<void> _forget() {
     _session = null;
-    return _inStore(_store.delete);
+    return _inStore(() async {
+      await _store.delete();
+      if ((await _store.read() ?? '').isEmpty) return;
+      // The device did not let it go; an empty one signs nobody in.
+      await _store.write('');
+      if ((await _store.read() ?? '').isNotEmpty) {
+        throw StateError('The saved sign-in could not be removed');
+      }
+    });
   }
 
   /// Counts the sign-outs the person asked for, for whoever holds rows in
@@ -294,7 +302,19 @@ class SecureOltSessionStore implements OltSessionStore {
   @override
   Future<void> write(String value) => _storage.write(key: _key, value: value);
   @override
-  Future<void> delete() => _storage.delete(key: _key);
+  Future<void> delete() async {
+    await _storage.delete(key: _key);
+    final storage = _storage;
+    if (storage is! SafeSecureStorage) return;
+    Future<bool> silent() async => (await storage.readOrSay(key: _key)).failed;
+    if (!await silent()) return;
+    // The password store does not answer and may still hold it: an empty one
+    // kept beside it signs nobody in.
+    await write('');
+    if (await silent()) {
+      throw StateError('The saved sign-in could not be removed');
+    }
+  }
 }
 
 Future<OltResponse> _httpRequest(

@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:math';
 
+import 'package:anthorum_ui/ds/guarded.dart';
 import 'package:anthorum_ui/ds/constants.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/rendering.dart'
@@ -251,10 +252,20 @@ mixin PlainPageSelection<T extends StatefulWidget> on State<T> {
     final selection = pageSelection.value;
     if (selection == null) return;
     _hideMenu();
-    unawaited(
-      Clipboard.setData(ClipboardData(text: selection.textInside(_text))),
+    final text = _text;
+    // A cut waits: without a copy in the clipboard the text would be gone.
+    final kept = await guarded(
+      context,
+      'copy the text',
+      () => Clipboard.setData(ClipboardData(text: selection.textInside(text))),
     );
-    if (cut) _replace('');
+    if (kept &&
+        cut &&
+        mounted &&
+        _text == text &&
+        pageSelection.value == selection) {
+      _replace('');
+    }
   }
 
   Future<void> _paste() async {

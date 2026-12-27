@@ -209,13 +209,17 @@ def merge_section(note_text, heading, lines):
     chunks = note_text.splitlines(keepends=True)
     found = _section_range(chunks, heading)
     entries = []
+    loose = {}  # what the user wrote between the lines, by the entry above it (-1: none)
     if found:
         for chunk in chunks[found[0] + 1:found[1]]:
             raw = chunk.rstrip("\r\n")
             if NOTE_LINE.match(raw):
                 entries.append(raw)
+            else:
+                loose.setdefault(len(entries) - 1, []).append(raw)
 
     taken, matched = set(), set()
+    entry_of = {}
     for i, line in enumerate(lines):
         want = line["rendered"].get(heading)
         if line.get("status") == "deleted" or want is None:
@@ -224,6 +228,7 @@ def merge_section(note_text, heading, lines):
         if j is not None:
             taken.add(j)
             matched.add(i)
+            entry_of[i] = j
     for i, line in enumerate(lines):
         if i in matched or line.get("status") == "deleted" or heading not in line["rendered"]:
             continue
@@ -232,6 +237,7 @@ def merge_section(note_text, heading, lines):
         if j is not None:
             taken.add(j)
             matched.add(i)
+            entry_of[i] = j
             line.update(status="user", text=_unescape(NOTE_LINE.match(entries[j])[3]))
             line["rendered"][heading] = entries[j]
     # A note line the user owns (edited, or typed by them) pins [its start, next note line's start).
@@ -254,6 +260,7 @@ def merge_section(note_text, heading, lines):
         line["rendered"][heading] = _render(line)
     for j, raw in enumerate(entries):
         if j not in taken:
+            entry_of[len(lines)] = j
             lines.append({"start": float(_seconds(raw)), "kind": "speech",
                           "text": _unescape(NOTE_LINE.match(raw)[3]), "status": "user",
                           "rendered": {heading: raw}})
@@ -261,8 +268,23 @@ def merge_section(note_text, heading, lines):
     order = sorted((i for i, line in enumerate(lines)
                     if line.get("status") != "deleted" and heading in line["rendered"]),
                    key=lambda i: (lines[i]["start"], i))
-    body = [lines[i]["rendered"][heading] for i in order]
+    body = _own_text(loose, -1)
+    placed = {-1}
+    for i in order:
+        body.append(lines[i]["rendered"][heading])
+        if i in entry_of:
+            placed.add(entry_of[i])
+            body += _own_text(loose, entry_of[i])
+    for j in loose:
+        if j not in placed:
+            body += _own_text(loose, j)
     return _write_section(note_text, heading, body), lines
+
+
+def _own_text(loose, entry):
+    """The user's own lines below `entry`, with an empty line on both sides; empty lines alone are none."""
+    text = "\n".join(loose.get(entry, [])).strip("\n")
+    return ["", *text.split("\n"), ""] if text.strip() else []
 
 
 def _render(line):

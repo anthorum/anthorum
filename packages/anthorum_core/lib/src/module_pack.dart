@@ -407,15 +407,8 @@ Future<ModuleInstallResult> installModule(
   final packFiles = pack.files.keys.where((p) => p != aiSettingsPiecePath);
   final targets = packFiles.map(pack.targetOf).toSet();
   for (final entry in owned.entries) {
-    if (targets.contains(entry.key) || !await storage.exists(entry.key)) {
-      continue;
-    }
-    if (await storage.hash(entry.key) == entry.value) {
-      await storage.delete(entry.key);
-      written.add(entry.key);
-    } else {
-      skipped.add(entry.key);
-    }
+    if (targets.contains(entry.key)) continue;
+    await _deleteOwn(storage, entry, written, skipped);
   }
   for (final packPath in packFiles) {
     final target = pack.targetOf(packPath);
@@ -487,6 +480,23 @@ Future<ModuleInstallResult> installModule(
   return ModuleInstallResult(written: written, skipped: skipped);
 }
 
+/// Deletes the file of [entry] when it still has the hash it was installed
+/// with, and says so in [written]; one that was changed goes to [skipped].
+Future<void> _deleteOwn(
+  VaultStorage storage,
+  MapEntry<String, String> entry,
+  List<String> written,
+  List<String> skipped,
+) => inWriteTurn(storage, entry.key, () async {
+  if (!await storage.exists(entry.key)) return;
+  if (await storage.hash(entry.key) == entry.value) {
+    await storage.delete(entry.key);
+    written.add(entry.key);
+  } else {
+    skipped.add(entry.key);
+  }
+});
+
 /// Deletes only files still identical to what was installed.
 Future<ModuleInstallResult> uninstallModule(
   VaultStorage storage,
@@ -508,13 +518,7 @@ Future<ModuleInstallResult> uninstallModule(
     }
   }
   for (final entry in owned.entries) {
-    if (!await storage.exists(entry.key)) continue;
-    if (await storage.hash(entry.key) == entry.value) {
-      await storage.delete(entry.key);
-      written.add(entry.key);
-    } else {
-      skipped.add(entry.key);
-    }
+    await _deleteOwn(storage, entry, written, skipped);
   }
   final directories = <String>{};
   for (final path in owned.keys) {
@@ -540,23 +544,23 @@ Future<ModuleInstallResult> uninstallModule(
   // A built-in this pack switched on goes off with it, unless another
   // installed pack needs it: that pack then owns switching it off.
   if (released.isNotEmpty) {
-    var others = <String>[];
+    final required = <String, Set<String>>{};
     try {
-      others = [
-        for (final entry in await storage.list(path: '_system/modules'))
-          if (!entry.isDirectory && entry.path.endsWith('.json'))
-            entry.path.split('/').last.replaceFirst('.json', ''),
-      ];
-    } catch (_) {
-      // No modules folder: nothing else needs them.
+      for (final entry in await storage.list(path: '_system/modules')) {
+        if (entry.isDirectory || !entry.path.endsWith('.json')) continue;
+        final other = entry.path.split('/').last.replaceFirst('.json', '');
+        required[other] = _builtinsIn(
+          jsonDecode(await storage.readText(entry.path)),
+          'requires',
+        );
+      }
+    } on Object {
+      // What the other packs need is not known: the built-ins stay on.
+      return ModuleInstallResult(written: written, skipped: skipped);
     }
     final handedOver = <String>{};
-    for (final other in others) {
-      final needs = (await _requiredBuiltins(
-        storage,
-        other,
-        'requires',
-      )).intersection(released).difference(handedOver);
+    for (final MapEntry(key: other, value: wants) in required.entries) {
+      final needs = wants.intersection(released).difference(handedOver);
       if (needs.isEmpty) continue;
       final path = moduleRecordPath(other);
       final record = Map<String, dynamic>.from(
@@ -589,17 +593,23 @@ Future<Set<String>> _requiredBuiltins(
   String field,
 ) async {
   try {
-    final record = jsonDecode(await storage.readText(moduleRecordPath(id)));
-    var ids = record is Map ? record[field] : null;
-    if (ids is Map) ids = ids['builtin'];
-    return {
-      if (ids is List)
-        for (final id in ids)
-          if (id is String && optionalBuiltInExtensions.containsKey(id)) id,
-    };
+    return _builtinsIn(
+      jsonDecode(await storage.readText(moduleRecordPath(id))),
+      field,
+    );
   } catch (_) {
     return const {};
   }
+}
+
+Set<String> _builtinsIn(Object? record, String field) {
+  var ids = record is Map ? record[field] : null;
+  if (ids is Map) ids = ids['builtin'];
+  return {
+    if (ids is List)
+      for (final id in ids)
+        if (id is String && optionalBuiltInExtensions.containsKey(id)) id,
+  };
 }
 
 /// [source] with the due dates of its open tasks [days] later.

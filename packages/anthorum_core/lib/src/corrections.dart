@@ -3,6 +3,7 @@
 // never holds the deleted words, only their fingerprints.
 
 import 'dart:convert';
+import 'dart:io';
 
 import 'package:crypto/crypto.dart';
 
@@ -215,13 +216,15 @@ bool _isHistory(String path) =>
 ///
 /// [inUse] looks only at what can still be built on and leaves out notes,
 /// logs and earlier versions, for a check that runs often; [since] skips
-/// older deletions (`YYYY-MM-DD`); [scanned] as in [readNotesById].
+/// older deletions (`YYYY-MM-DD`); [scanned] as in [readNotesById]. [onUnread]
+/// is told of a file that could not be read, so was not looked at.
 Future<List<Leftover>> correctionLeftovers(
   VaultStorage storage, {
   bool inUse = false,
   String since = '',
   List<VaultStorageEntry>? entries,
   VaultIndex? scanned,
+  void Function(String path)? onUnread,
 }) async {
   final receipts = await readDeletionReceipts(storage);
   receipts.removeWhere((_, receipt) => receipt.at.compareTo(since) < 0);
@@ -261,8 +264,13 @@ Future<List<Leftover>> correctionLeftovers(
     final String text;
     try {
       text = await storage.readText(path);
+    } on PathNotFoundException {
+      continue; // Gone since the listing.
+    } on FileSystemException {
+      onUnread?.call(path);
+      continue;
     } catch (_) {
-      continue; // Not text, or gone since the listing.
+      continue; // Not text.
     }
     final found = <(String, String)>{};
     if (path.endsWith('.typ')) {

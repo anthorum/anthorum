@@ -80,7 +80,11 @@ class ReviewFlow extends HomeFlow<ReviewHost> {
           _readAnnotations = review.all;
         });
       } catch (error, stack) {
-        // An unreadable review note only costs the highlights.
+        // An unreadable review note only costs the highlights, until the next
+        // build reads it again.
+        if (_isReading(opened, path) && _readAnnotationsRevision == revision) {
+          _readAnnotationsRevision = -1;
+        }
         unawaited(AppLog.instance?.record('review-notes', error, stack));
       }
     }());

@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io' show Platform;
 import 'dart:typed_data';
 
@@ -5,6 +6,7 @@ import 'package:file_picker/file_picker.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:share_plus/share_plus.dart';
 
+import 'package:anthorum_ui/ds/guarded.dart';
 import 'package:anthorum_ui/ds/snack.dart';
 import 'package:anthorum_ui/desktop.dart';
 
@@ -18,10 +20,10 @@ Future<void> saveOrShareFile(
   required String mimeType,
   String? subject,
 }) async {
-  Future<void> share() =>
-      shareFile(context, filename, bytes, mimeType: mimeType, subject: subject);
+  Future<void> share(BuildContext from) =>
+      shareFile(from, filename, bytes, mimeType: mimeType, subject: subject);
   if (!isDesktopPlatform) {
-    return share();
+    return share(context);
   }
   final saved = await FilePicker.saveFile(
     fileName: filename,
@@ -31,6 +33,8 @@ Future<void> saveOrShareFile(
     type: FileType.custom,
   );
   if (!context.mounted) return;
+  // The message can outlive the screen that made the file.
+  final app = Navigator.of(context, rootNavigator: true).context;
   showSnack(
     context,
     saved == null ? 'Not saved' : 'Saved $filename',
@@ -39,14 +43,21 @@ Future<void> saveOrShareFile(
         : SnackBarAction(
             label: 'Share',
             onPressed: () {
-              if (context.mounted) share();
+              final from = context.mounted ? context : app;
+              unawaited(
+                guarded(from, 'share $filename', () async {
+                  await share(from);
+                  return true;
+                }),
+              );
             },
           ),
     persist: false,
   );
 }
 
-/// Opens the share sheet for a file that is only in memory.
+/// Opens the share sheet for a file that is only in memory; a save dialog on
+/// Linux, which shares no files.
 Future<void> shareFile(
   BuildContext context,
   String filename,
@@ -54,6 +65,15 @@ Future<void> shareFile(
   required String mimeType,
   String? subject,
 }) async {
+  if (Platform.isLinux) {
+    return saveOrShareFile(
+      context,
+      filename,
+      bytes,
+      mimeType: mimeType,
+      subject: subject,
+    );
+  }
   final box = context.findRenderObject() as RenderBox?;
   await SharePlus.instance.share(
     ShareParams(

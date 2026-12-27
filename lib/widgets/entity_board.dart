@@ -430,11 +430,11 @@ class _EntityBoardState extends State<EntityBoard> {
       ),
     );
     final newId = name?.trim().toLowerCase().replaceAll(RegExp(r'\s+'), '-');
-    if (newId == null ||
-        newId.isEmpty ||
-        newId == 'cancelled' ||
-        board.columns.values.contains(newId) ||
-        !mounted) {
+    if (newId == null || newId.isEmpty || !mounted) {
+      return;
+    }
+    if (newId == 'cancelled' || board.columns.values.contains(newId)) {
+      showSnack(context, 'There is already a column with this name.');
       return;
     }
     try {
@@ -957,14 +957,17 @@ class _EntityBoardState extends State<EntityBoard> {
     );
   }
 
-  Future<void> _sync() async {
+  Future<void> _sync({bool asked = false}) async {
     if (busy || widget.githubClient == null) return;
     final linked = [
       for (final issue in issuesForEntity(widget.entity.id, index))
         if (issue.githubNumber != null)
           if (_repo(issue) case final repo?) (issue, repo),
     ];
-    if (linked.isEmpty && repo == null) return;
+    if (linked.isEmpty && repo == null) {
+      if (asked) showSnack(context, 'Choose a GitHub repository first.');
+      return;
+    }
     setState(() => busy = true);
     try {
       final unread = await _github.sync(
@@ -1303,7 +1306,7 @@ class _EntityBoardState extends State<EntityBoard> {
         ),
         IconButton(
           tooltip: 'Sync with GitHub',
-          onPressed: busy || loading ? null : _sync,
+          onPressed: busy || loading ? null : () => _sync(asked: true),
           icon: const Icon(AppIcons.sync),
         ),
       ],

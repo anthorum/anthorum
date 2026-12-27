@@ -15,6 +15,30 @@ void main() {
   });
   tearDown(() => dir.delete(recursive: true));
 
+  test('a setting saved while the file moves goes with it', () async {
+    const path = '_system/settings/calendars.json';
+    await storage.writeText(path, '{"shared":true}');
+    await setSettingsDeviceOnly(storage, path, true);
+    final local = localSettingsPath(path);
+    final saving = inSettingsTurn(storage, path, (now) async {
+      await Future<void>.delayed(const Duration(milliseconds: 50));
+      await storage.writeText(now, '{"newer":true}');
+    });
+    await setSettingsDeviceOnly(storage, path, false);
+    await saving;
+    expect(await storage.readText(path), '{"newer":true}');
+
+    // Asked for just after the switch: it goes where the settings are then.
+    final moving = setSettingsDeviceOnly(storage, path, true);
+    await inSettingsTurn(
+      storage,
+      path,
+      (now) => storage.writeText(now, '{"newest":true}'),
+    );
+    await moving;
+    expect(await storage.readText(local), '{"newest":true}');
+  });
+
   for (final path in [
     aiSettingsPath,
     processingSettingsPath,

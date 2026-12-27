@@ -285,6 +285,7 @@ void main() {
             : null,
         materializer: (_, node, path) async {
           await storage.writeText(path, node.content);
+          return node.content;
         },
       );
 
@@ -503,6 +504,7 @@ void main() {
         expect(node.content, 'converted:source');
         materialized[targetPath] = node.content;
         if (materializations++ == 0) throw StateError('interrupted');
+        return node.content;
       },
     );
 
@@ -522,6 +524,41 @@ void main() {
     final completed = await db.select(db.importItems).getSingle();
     expect(completed.state, 'written');
     expect(completed.targetPath, 'pages/a.typ');
+  });
+
+  test('importing the same files again tries what failed', () async {
+    final storage = S({
+      'pages/a.md': [65],
+      'pages/b.md': [66],
+    });
+    storage.failures.add('pages/b.md');
+    final db = await _database(storage, addTearDown);
+    final manifest = await buildLegacyImportManifest(
+      storage,
+      LegacyImportDialect.logseq,
+    );
+    await _initialize(db, manifest);
+    final read = <String>[];
+    Future<void> run() => LegacyImportRunner(
+      database: db,
+      storage: storage,
+      manifest: manifest,
+      converter: (e, s, h) async {
+        read.add(e.path);
+        return null;
+      },
+    ).runBatch('job');
+    Future<Map<String, String>> states() async => {
+      for (final item in await db.select(db.importItems).get())
+        item.sourcePath: item.state,
+    };
+    await run();
+    expect(await states(), {'pages/a.md': 'skipped', 'pages/b.md': 'failed'});
+    storage.failures.clear();
+    await _initialize(db, manifest);
+    await run();
+    expect(await states(), {'pages/a.md': 'skipped', 'pages/b.md': 'skipped'});
+    expect(read, ['pages/a.md', 'pages/b.md']);
   });
 
   test('terminal rows are unchanged on rerun', () async {
@@ -596,6 +633,7 @@ void main() {
           cancelled = true;
           cancelAfterFirst = false;
         }
+        return '';
       },
     );
 

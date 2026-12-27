@@ -207,10 +207,13 @@ class _SyncDashboardScreenState extends State<SyncDashboardScreen> {
   /// happens until I force-quit the app."
   Future<void> _resolve(SyncConflict conflict) async {
     if (_resolving.contains(conflict.id)) return;
+    final messenger = ScaffoldMessenger.of(context);
     setState(() => _resolving.add(conflict.id));
     try {
       await widget.onResolve(conflict);
       await _reloadNow();
+    } catch (error, stack) {
+      showError(messenger, 'open the two versions', error, stack: stack);
     } finally {
       if (mounted) {
         setState(() => _resolving.remove(conflict.id));

@@ -1,4 +1,5 @@
 // The walker on small apps.
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter/services.dart';
@@ -6,6 +7,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'package:button_walk/button_walk.dart';
+import 'package:button_walk/src/results.dart' show didNothing, problems;
 
 class _Small extends WalkApp {
   _Small(this.pressed);
@@ -772,6 +774,45 @@ class _First extends StatelessWidget {
   );
 }
 
+/// "Add" opens its page once: what leaving it started never ends, and the next
+/// press waits for that. "Fine" opens each time; "Silent" does nothing.
+class _OnlyOnce extends _Small {
+  _OnlyOnce(super.pressed);
+
+  Future<void> _before = Future.value();
+
+  @override
+  Future<void> start(WidgetController tester) =>
+      (tester as WidgetTester).pumpWidget(
+        MaterialApp(
+          key: UniqueKey(),
+          home: Material(
+            child: Builder(
+              builder: (context) {
+                Future<void> open() => Navigator.of(context).push(
+                  MaterialPageRoute<void>(builder: (_) => _Second(pressed)),
+                );
+                return Column(
+                  children: [
+                    TextButton(
+                      onPressed: () async {
+                        await _before;
+                        await open();
+                        _before = Completer<void>().future;
+                      },
+                      child: const Text('Add'),
+                    ),
+                    TextButton(onPressed: open, child: const Text('Fine')),
+                    TextButton(onPressed: () {}, child: const Text('Silent')),
+                  ],
+                );
+              },
+            ),
+          ),
+        ),
+      );
+}
+
 class _Second extends StatelessWidget {
   const _Second(this.pressed);
 
@@ -837,6 +878,17 @@ void main() {
     expect(error['error'], contains('broken button'));
     expect(error['after'], contains('Far down'));
     expect(lines.last['event'], 'report');
+  });
+
+  testWidgets('reports a button that works only once', (tester) async {
+    final (report, _, lines) = await walk(tester, app: _OnlyOnce.new);
+    expect(report['problems'], [
+      allOf(contains('Add'), contains('second press did nothing')),
+    ]);
+    final events = lines.cast<Map<String, Object?>>();
+    expect(problems(events), report['problems']);
+    expect(didNothing(events).values, contains(contains('Silent')));
+    expect(didNothing(events).values, isNot(contains(contains('Fine'))));
   });
 
   testWidgets('goes on after an earlier run', (tester) async {

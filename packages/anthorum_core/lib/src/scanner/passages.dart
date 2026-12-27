@@ -17,6 +17,18 @@ class Passage {
   final String prefix;
   final String suffix;
   final String? comment;
+
+  /// Whether [other] marks the same place: the same words with the same text
+  /// around them. A mark without that text stands for any place of its page.
+  bool marksSame(Passage other) {
+    bool bare(Passage p) => p.prefix.trim().isEmpty && p.suffix.trim().isEmpty;
+    return page == other.page &&
+        quote == other.quote &&
+        (bare(this) ||
+            bare(other) ||
+            prefix.trim() == other.prefix.trim() &&
+                suffix.trim() == other.suffix.trim());
+  }
 }
 
 /// Serializes a passage as one physical line of Typst source.
@@ -98,11 +110,7 @@ List<PagePart> pageParts(String source) {
 
 /// Adds a passage at the end of the marked passages section.
 String appendPassage(String source, Passage p) {
-  if (parsePassages(
-    source,
-  ).any((item) => item.page == p.page && item.quote == p.quote)) {
-    return source;
-  }
+  if (parsePassages(source).any(p.marksSame)) return source;
 
   final lines = source.split('\n');
   var heading = -1;

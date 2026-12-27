@@ -253,7 +253,9 @@ Future<List<SyncConflict>> loadSyncConflicts(Vault vault) async {
           await vault.storage.exists(remoteSnapshot) &&
           await vault.storage.exists(path) &&
           sha256.convert(await vault.storage.readBytes(path)) ==
-              sha256.convert(await vault.storage.readBytes(remoteSnapshot))) {
+              sha256.convert(await vault.storage.readBytes(remoteSnapshot)) &&
+          !(json['local'] == true &&
+              await _holdsMore(vault, localSnapshot, remoteSnapshot))) {
         await _deleteRecord(vault, entry.path, json);
         continue;
       }
@@ -275,6 +277,16 @@ Future<List<SyncConflict>> loadSyncConflicts(Vault vault) async {
   conflicts.sort((a, b) => b.createdAt.compareTo(a.createdAt));
   return conflicts;
 }
+
+/// Whether [local] differs from [remote]. A record of a text from outside is
+/// made just before the page is written over that text. Closed in between, the
+/// app leaves a page that equals the outside text, and [local] is the only copy
+/// of what was typed.
+Future<bool> _holdsMore(Vault vault, String? local, String remote) async =>
+    local != null &&
+    await vault.storage.exists(local) &&
+    sha256.convert(await vault.storage.readBytes(local)) !=
+        sha256.convert(await vault.storage.readBytes(remote));
 
 /// Builds a [SyncConflict] from one record's JSON.
 ///

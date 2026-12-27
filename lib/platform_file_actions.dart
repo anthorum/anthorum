@@ -1,8 +1,10 @@
 import 'dart:async';
 import 'dart:io';
 
+import 'package:material_ui/material_ui.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import 'package:anthorum_ui/ds/snack.dart';
 import 'package:anthorum_ui/vault_storage.dart';
 
 Future<void> importPlatformFile(
@@ -26,11 +28,29 @@ Future<void> importPlatformFile(
   await storage.writeBytes(path, await source.readAsBytes());
 }
 
-/// Opens a `mailto:`/`http(s)` URL in the OS handler; ignores one that cannot.
-void openExternalUrl(String url) {
-  final uri = Uri.tryParse(url);
-  if (uri == null) return;
-  unawaited(launchExternalUri(uri));
+/// Opens a `mailto:`/`http(s)` URL in the OS handler, also one typed without
+/// its scheme, and says when nothing opened.
+Future<void> openExternalUrl(BuildContext context, String url) async {
+  final uri = externalUri(url);
+  if ((uri == null || !await launchExternalUri(uri)) && context.mounted) {
+    showSnack(context, 'Could not open $url');
+  }
+}
+
+/// [url] as something the OS can open: `example.org` is a web page and
+/// `ana@example.org` a mail address.
+@visibleForTesting
+Uri? externalUri(String url) {
+  final typed = url.trim();
+  if (typed.isEmpty) return null;
+  if (RegExp(r'^[A-Za-z][A-Za-z0-9+.-]*:(?!\d)').hasMatch(typed)) {
+    return Uri.tryParse(typed);
+  }
+  return Uri.tryParse(
+    typed.contains('@') && !typed.contains('/')
+        ? 'mailto:$typed'
+        : 'https://$typed',
+  );
 }
 
 /// Hands [uri] to the OS (browser, mail app) and reports whether it opened.

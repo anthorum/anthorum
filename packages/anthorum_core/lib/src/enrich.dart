@@ -21,6 +21,7 @@ import 'ontology.dart';
 import 'scanner.dart';
 import 'storage.dart';
 import 'values.dart';
+import 'write_turns.dart';
 
 export 'enrich_feedback.dart';
 export 'enrich_mentions.dart';
@@ -111,15 +112,24 @@ String enrichBundlePath(String notePath) {
 String _bundleKey(String notePath) =>
     notePath.substring(notePath.lastIndexOf('/') + 1);
 
+/// Empty for a file that is not there or is damaged, and for one that can't be
+/// read now. With [toWrite] that throws: what is written next would replace
+/// the records in it.
 Future<Map<String, Object?>> _readJsonObject(
   VaultStorage storage,
-  String path,
-) async {
+  String path, {
+  bool toWrite = false,
+  void Function()? onUnread,
+}) async {
   try {
     if (!await storage.exists(path)) return {};
     final json = jsonDecode(await storage.readText(path));
     return json is Map ? json.cast<String, Object?>() : {};
-  } catch (_) {
+  } on FormatException {
+    return {};
+  } on Object {
+    onUnread?.call();
+    if (toWrite) rethrow;
     return {};
   }
 }
@@ -149,10 +159,12 @@ Future<void> writeEnrichRecord(
   Map<String, Object?> record,
 ) async {
   final path = enrichBundlePath(notePath);
-  final bundle = await _readJsonObject(storage, path);
-  bundle[_bundleKey(notePath)] = record;
-  await storage.createDirectory(path.substring(0, path.lastIndexOf('/')));
-  await storage.writeText(path, _encodeBundle(bundle));
+  await inWriteTurn(storage, path, () async {
+    final bundle = await _readJsonObject(storage, path, toWrite: true);
+    bundle[_bundleKey(notePath)] = record;
+    await storage.createDirectory(path.substring(0, path.lastIndexOf('/')));
+    await storage.writeText(path, _encodeBundle(bundle));
+  });
   final legacy = enrichMentionsPath(notePath);
   if (await storage.exists(legacy)) await storage.delete(legacy);
 }
@@ -160,10 +172,12 @@ Future<void> writeEnrichRecord(
 /// Drops [notePath]'s record from its bundle and its old per-note file.
 Future<void> removeEnrichRecord(VaultStorage storage, String notePath) async {
   final path = enrichBundlePath(notePath);
-  final bundle = await _readJsonObject(storage, path);
-  if (bundle.remove(_bundleKey(notePath)) != null) {
-    await storage.writeText(path, _encodeBundle(bundle));
-  }
+  await inWriteTurn(storage, path, () async {
+    final bundle = await _readJsonObject(storage, path, toWrite: true);
+    if (bundle.remove(_bundleKey(notePath)) != null) {
+      await storage.writeText(path, _encodeBundle(bundle));
+    }
+  });
   final legacy = enrichMentionsPath(notePath);
   if (await storage.exists(legacy)) await storage.delete(legacy);
 }
@@ -174,9 +188,11 @@ String _encodeBundle(Map<String, Object?> bundle) =>
 
 /// Every note's record, note path -> raw JSON: bundles first, then old
 /// per-note files a bundle doesn't already hold.
+/// [onUnread] is told of a file that can't be read now, whose records miss.
 Future<Map<String, Map<String, Object?>>> loadAllEnrichRecords(
-  VaultStorage storage,
-) async {
+  VaultStorage storage, {
+  void Function()? onUnread,
+}) async {
   final records = <String, Map<String, Object?>>{};
   Future<List<String>> files(String dir) async {
     try {
@@ -185,6 +201,7 @@ Future<Map<String, Map<String, Object?>>> loadAllEnrichRecords(
           if (!file.isDirectory && file.path.endsWith('.json')) file.path,
       ]..sort();
     } catch (_) {
+      if (await storage.exists(dir)) onUnread?.call();
       return const [];
     }
   }
@@ -201,6 +218,7 @@ Future<Map<String, Map<String, Object?>>> loadAllEnrichRecords(
     for (final MapEntry(:key, :value) in (await _readJsonObject(
       storage,
       path,
+      onUnread: onUnread,
     )).entries) {
       if (value is! Map) continue;
       records['$folder/$key'] = value.cast<String, Object?>();
@@ -210,6 +228,7 @@ Future<Map<String, Map<String, Object?>>> loadAllEnrichRecords(
     for (final MapEntry(:key, :value) in (await _readJsonObject(
       storage,
       '$enrichBundlesDir/mentions.json',
+      onUnread: onUnread,
     )).entries) {
       if (value is Map) records[key] = value.cast<String, Object?>();
     }
@@ -218,7 +237,7 @@ Future<Map<String, Map<String, Object?>>> loadAllEnrichRecords(
     final relative = path.substring(enrichMentionsDir.length + 1);
     final note = '${relative.substring(0, relative.length - 5)}.typ';
     if (records.containsKey(note)) continue;
-    final record = await _readJsonObject(storage, path);
+    final record = await _readJsonObject(storage, path, onUnread: onUnread);
     if (record.isNotEmpty) records[note] = record;
   }
   return records;
@@ -239,19 +258,27 @@ Future<int> bundleEnrichRecords(VaultStorage storage) async {
     if (file.isDirectory || !file.path.endsWith('.json')) continue;
     final relative = file.path.substring(enrichMentionsDir.length + 1);
     final note = '${relative.substring(0, relative.length - 5)}.typ';
-    final record = await _readJsonObject(storage, file.path);
+    var unread = false;
+    final record = await _readJsonObject(
+      storage,
+      file.path,
+      onUnread: () => unread = true,
+    );
+    if (unread) continue; // Moved the next time.
     if (record.isNotEmpty) {
       (byBundle[enrichBundlePath(note)] ??= {})[_bundleKey(note)] = record;
     }
     moved.add(file.path);
   }
   for (final MapEntry(key: path, value: records) in byBundle.entries) {
-    final bundle = await _readJsonObject(storage, path);
-    for (final MapEntry(:key, :value) in records.entries) {
-      bundle.putIfAbsent(key, () => value);
-    }
-    await storage.createDirectory(path.substring(0, path.lastIndexOf('/')));
-    await storage.writeText(path, _encodeBundle(bundle));
+    await inWriteTurn(storage, path, () async {
+      final bundle = await _readJsonObject(storage, path, toWrite: true);
+      for (final MapEntry(:key, :value) in records.entries) {
+        bundle.putIfAbsent(key, () => value);
+      }
+      await storage.createDirectory(path.substring(0, path.lastIndexOf('/')));
+      await storage.writeText(path, _encodeBundle(bundle));
+    });
   }
   for (final path in moved) {
     await storage.delete(path);

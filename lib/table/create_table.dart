@@ -17,7 +17,9 @@ Future<String> createDataTable(
       '${List.generate(columns, (i) => 'Column ${i + 1}').join(',')}\n';
   var path = 'assets/$stem.csv';
   for (var n = 2; ; n++) {
+    // Settings without their table wait for it: they are not this one's.
     if (!await storage.existsNow(path) &&
+        !await storage.existsNow(TableSettings.sidecarPath(path)) &&
         await createInTurn(
           storage,
           path,
@@ -27,9 +29,12 @@ Future<String> createDataTable(
     }
     path = 'assets/$stem $n.csv';
   }
-  await storage.writeText(
-    TableSettings.sidecarPath(path),
-    jsonEncode(const TableSettings().toJson()),
+  final settings = TableSettings.sidecarPath(path);
+  await createInTurn(
+    storage,
+    settings,
+    () =>
+        storage.writeText(settings, jsonEncode(const TableSettings().toJson())),
   );
   return path;
 }

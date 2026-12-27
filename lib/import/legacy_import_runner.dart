@@ -12,8 +12,10 @@ import 'package:anthorum_core/storage.dart';
 typedef LegacyNodeConverter =
     Future<({NodeData node, RevisionData revision, String targetPath})?>
     Function(LegacyImportEntry entry, String source, String sha256);
+
+/// Writes the page and returns the text it has now.
 typedef LegacyImportMaterializer =
-    Future<void> Function(
+    Future<String> Function(
       ImportItemData item,
       NodeData node,
       String targetPath,
@@ -134,9 +136,12 @@ class LegacyImportRunner {
           targetPath: Value(targetPath),
         );
         await database.checkpointImportItem(item: checkpoint);
+        var node = result.node;
         if (materializer != null) {
           try {
-            await materializer!(checkpoint, result.node, targetPath);
+            node = node.copyWith(
+              content: await materializer!(checkpoint, node, targetPath),
+            );
           } on ImportTargetTaken {
             // The next run gives it another name.
             await database.checkpointImportItem(
@@ -146,7 +151,7 @@ class LegacyImportRunner {
           }
         }
         await database.commitImportedNode(
-          node: result.node,
+          node: node,
           revision: result.revision,
           item: item.copyWith(
             sourceSha256: Value(hash),

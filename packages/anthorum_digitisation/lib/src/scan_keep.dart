@@ -34,7 +34,9 @@ class KeptPage {
 /// this device: pages until they are stored, and corrections of a scan until
 /// it is marked reviewed. Never synced.
 class ScanKeep {
-  ScanKeep(VaultStorage vault) : _storage = deviceLocalStorage(vault);
+  ScanKeep(VaultStorage vault)
+    : _storage = deviceLocalStorage(vault),
+      _drafts = _draftsOf(vault);
 
   final Future<VaultStorage> _storage;
 
@@ -45,10 +47,20 @@ class ScanKeep {
 
   /// As after a new start of the app: no screen holds a page.
   @visibleForTesting
-  static void newRun() => _held.clear();
+  static void newRun() {
+    _held.clear();
+    _allDrafts.clear();
+  }
 
   /// Read before the files, which a quick return can be ahead of.
-  static final _drafts = <String, Map<String, String>>{};
+  final Map<String, Map<String, String>> _drafts;
+
+  /// Per vault: two can have a scan with the same collection and id.
+  /// By its folder: each opening of a vault makes a new storage.
+  static final _allDrafts = <Object, Map<String, Map<String, String>>>{};
+
+  static Map<String, Map<String, String>> _draftsOf(VaultStorage vault) =>
+      _allDrafts[vault.syncIdentity] ??= {};
 
   static int _count = 0;
 
@@ -164,20 +176,40 @@ class ScanKeep {
       if (!await storage.existsNow(path)) return const {};
       final json = jsonDecode(utf8.decode(await storage.readBytesNow(path)));
       return (json as Map).cast<String, String>();
+    } on FormatException {
+      return const {};
     } catch (_) {
+      _unread.add(path);
       return const {};
     }
   }
 
+  /// Drafts that are there and could not be read: nothing is written over them.
+  final _unread = <String>{};
+
   /// Keeps [fields]; an empty map forgets the draft. False when they are only
-  /// in memory, while the app runs.
-  Future<bool> keepDraft(ScanRecord scan, Map<String, String> fields) async {
+  /// in memory, while the app runs. [reviewed]: the scan holds the last word, so
+  /// a draft that could not be read goes too.
+  Future<bool> keepDraft(
+    ScanRecord scan,
+    Map<String, String> fields, {
+    bool reviewed = false,
+  }) async {
     final path = _draftPath(scan);
     _drafts[path] = fields;
+    if (_unread.contains(path) && !reviewed) return false;
     try {
       final storage = await _storage;
       if (fields.isEmpty) {
-        if (await storage.exists(path)) await storage.delete(path);
+        if (await storage.exists(path)) {
+          try {
+            await storage.delete(path);
+          } catch (_) {
+            // Left there it would come back over the reviewed text.
+            await storage.writeText(path, '{}');
+          }
+        }
+        _unread.remove(path);
       } else {
         await storage.createDirectory('$_dir/${scan.collection}');
         await storage.writeText(path, jsonEncode(fields));

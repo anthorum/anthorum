@@ -129,4 +129,25 @@ source:: [[habr.com]]
     ));
     expect(parsePropertyLine('#tylog.ref-note("x")[Card]'), isNull);
   });
+
+  test('a parent is removed from the part of:: lines at the top only', () {
+    String without(String source, String gone) =>
+        removeBodyPartOf(source, (name) => name == gone);
+    const page = '''$_header
+= Fabricio Mardel
+
+Alias:: FM
+Part of:: [[UNIDCOM]], Lab
+email:: a@example.org
+
+Text with part of:: UNIDCOM, Lab stays.
+''';
+    final one = without(page, 'UNIDCOM');
+    expect(scanNote('n.typ', one).partOf, ['Lab']);
+    expect(one, page.replaceFirst('[[UNIDCOM]], Lab', 'Lab'));
+    final none = without(one, 'Lab');
+    expect(scanNote('n.typ', none).partOf, isEmpty);
+    expect(none, page.replaceFirst('Part of:: [[UNIDCOM]], Lab\n', ''));
+    expect(without(page, 'Somebody'), page);
+  });
 }

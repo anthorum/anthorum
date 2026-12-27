@@ -390,6 +390,7 @@ void main() {
                 controller: controller,
                 row: 0,
                 pickRelation: picker(),
+                onOpenPath: (_) {},
               ),
             );
           } else if (desktop) {

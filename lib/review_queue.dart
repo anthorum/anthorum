@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:io';
 
 import 'package:anthorum_core/anthorum_core.dart';
 import 'package:anthorum_core/values.dart';
@@ -644,8 +645,9 @@ class FillDraft {
 
 Future<List<FillDraft>> loadFillDrafts(
   VaultStorage storage,
-  Iterable<Decision> decisions,
-) async {
+  Iterable<Decision> decisions, {
+  void Function()? onUnreadable,
+}) async {
   final decided = decisions
       .where((d) => d.source == 'fill')
       .map((d) => d.item)
@@ -684,9 +686,17 @@ Future<List<FillDraft>> loadFillDrafts(
             ],
           ),
         );
-      } catch (_) {}
+      } on FileSystemException {
+        onUnreadable?.call();
+      } catch (_) {
+        // A damaged draft: the others still show.
+      }
     }
-  } catch (_) {}
+  } on PathNotFoundException {
+    // No drafts yet.
+  } catch (_) {
+    onUnreadable?.call();
+  }
   return drafts;
 }
 

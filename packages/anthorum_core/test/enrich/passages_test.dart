@@ -197,4 +197,23 @@ $passage
     expect(passage.quote, 'QUOTE');
     expect(passage.page, 3);
   });
+
+  test(
+    'the same words at another place of the page are a mark of their own',
+    () {
+      Passage mark(String id, String before, String after) => Passage(
+        id: id,
+        page: 1,
+        quote: 'again',
+        prefix: before,
+        suffix: after,
+      );
+      var source = appendPassage(base, mark('a', 'first ', ' here'));
+      source = appendPassage(source, mark('b', 'second', 'there'));
+      expect(parsePassages(source).map((p) => p.id), ['a', 'b']);
+      // Marked again, and an old mark that does not say where it was.
+      expect(appendPassage(source, mark('c', 'first', 'here')), source);
+      expect(appendPassage(source, mark('d', '', '')), source);
+    },
+  );
 }

@@ -185,7 +185,15 @@ class AttachmentFlow extends HomeFlow<AttachmentHost> {
                 selectedPaper.title,
             passage,
           );
-          final notePath = await workspace.createPage(title);
+          late final String notePath;
+          if (!await guarded(
+                context,
+                'create the page $title',
+                () async => notePath = await workspace.createPage(title),
+              ) ||
+              !context.mounted) {
+            return;
+          }
           final ref =
               '#$helperName.ref-note(${typstString(selectedPaper.id)})[${escapeMarkup(selectedPaper.title)}, p. ${passage.page}]';
           final body = '$ref\n\n#quote[${escapeMarkup(passage.quote)}]';

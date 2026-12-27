@@ -63,6 +63,26 @@ void main() {
     await tester.pumpAndSettle(const Duration(seconds: 5));
   });
 
+  test('a renamed recording changes its own link only', () {
+    const asset = 'assets/audio/a.wav';
+    String chip(String name) => '#attachment("/$name", "x")';
+    final before = 'One ${chip(asset)}\nTwo ${chip(asset)}\n';
+    for (final at in [0, before.indexOf('Two'), before.length]) {
+      final after = before.replaceRange(at, at, 'New ${chip(asset)}\n');
+      expect(
+        withNthLink(
+          after,
+          asset,
+          'b.wav',
+          linksBeforeChange(before, after, asset),
+        ),
+        before.replaceRange(at, at, 'New ${chip('b.wav')}\n'),
+      );
+    }
+    expect(withNthLink(chip(asset), asset, 'b.wav', 2), chip('b.wav'));
+    expect(withNthLink('none', asset, 'b.wav', 0), 'none');
+  });
+
   testWidgets('a page left without its recording gets it', (tester) async {
     final audio = AudioFlow(await flowHost(tester, workspace));
     const asset = 'assets/audio/lesson.mp3';

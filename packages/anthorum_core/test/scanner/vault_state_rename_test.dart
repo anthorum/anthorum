@@ -36,6 +36,13 @@ void main() {
     File('${root.path}/.tylog/sync_state.json').writeAsStringSync('{}');
     final storage = LocalVaultStorage(root);
     expect(await adoptLegacyVaultState(storage), isTrue);
+    // The other one is kept beside it.
+    expect(
+      File(
+        '${root.path}/.anthorum/undo/before-rename/settings.json',
+      ).readAsStringSync(),
+      'old',
+    );
     expect(
       File('${root.path}/.anthorum/settings.json').readAsStringSync(),
       'new',

@@ -1,13 +1,17 @@
 part of 'workspace_controller.dart';
 
+/// Why a check did not reach an answer.
+typedef FailedCheck = ({Object error, StackTrace stack});
+
 extension _WorkspaceMountsCalendar on WorkspaceController {
-  Future<void> _checkModuleUpdates({required bool automatic}) async {
+  Future<FailedCheck?> _checkModuleUpdates({required bool automatic}) async {
     final opened = vault;
-    if (opened == null) return;
+    if (opened == null) return null;
+    FailedCheck? failed;
     try {
       final modules = await listInstalledModules(opened.storage);
       for (final module in modules.where((m) => m.github != null)) {
-        if (vault != opened) return;
+        if (vault != opened) return null;
         final path = moduleRecordPath(module.id);
         final due = await changeModuleRecord(opened.storage, path, (record) {
           final last =
@@ -24,7 +28,7 @@ extension _WorkspaceMountsCalendar on WorkspaceController {
         if (!due) continue;
         try {
           final pack = await checkModuleUpdate(await githubClient(), module);
-          if (vault != opened) return;
+          if (vault != opened) return null;
           final same = await changeModuleRecord(opened.storage, path, (now) {
             if ((now['source'] as Map?)?['github'] != module.github ||
                 (now['version'] ?? '0') != module.version) {
@@ -40,14 +44,17 @@ extension _WorkspaceMountsCalendar on WorkspaceController {
           } else {
             moduleUpdates[module.id] = pack;
           }
-        } catch (_) {
-          // Offline or rate-limited checks are silent.
+        } catch (error, stack) {
+          // The next pack may answer; a check nobody asked for stays silent.
+          failed ??= (error: error, stack: stack);
         }
       }
       if (vault == opened) notifyListeners();
-    } catch (_) {
+    } catch (error, stack) {
       // A background check must never block opening a vault.
+      failed ??= (error: error, stack: stack);
     }
+    return failed;
   }
 
   Future<T> _withMountLock<T>(String id, Future<T> Function() action) async {
@@ -123,8 +130,7 @@ extension _WorkspaceMountsCalendar on WorkspaceController {
   Future<void> _writeMounts(List<Mount> Function(List<Mount>) change) async {
     final opened = vault;
     if (opened == null) throw StateError('No vault is open');
-    final path = await settingsPathFor(opened.storage, mountsSettingsPath);
-    await inWriteTurn(opened.storage, path, () async {
+    await inSettingsTurn(opened.storage, mountsSettingsPath, (path) async {
       final updated = change(await readMounts(opened.storage, path));
       await opened.storage.createDirectory('_system/settings');
       await opened.storage.writeText(path, encodeMounts(updated));
@@ -211,19 +217,18 @@ extension _WorkspaceMountsCalendar on WorkspaceController {
     if (_owns(opened, generation)) notifyListeners();
   }
 
-  Future<void> _writeSharedCalendars(Vault opened, List<Object?> feeds) async {
-    final path = await settingsPathFor(
-      opened.storage,
-      WorkspaceController.calendarsSyncPath,
-    );
-    // A damaged file throws: this device shows its own list then, and saving
-    // that would replace the calendars of every device.
-    final all = await readSettingsMap(opened.storage, path) ?? {};
-    await opened.storage.writeText(
-      path,
-      const JsonEncoder.withIndent('  ').convert({...all, 'feeds': feeds}),
-    );
-  }
+  Future<void> _writeSharedCalendars(Vault opened, List<Object?> feeds) =>
+      inSettingsTurn(opened.storage, WorkspaceController.calendarsSyncPath, (
+        path,
+      ) async {
+        // A damaged file throws: this device shows its own list then, and
+        // saving that would replace the calendars of every device.
+        final all = await readSettingsMap(opened.storage, path) ?? {};
+        await opened.storage.writeText(
+          path,
+          const JsonEncoder.withIndent('  ').convert({...all, 'feeds': feeds}),
+        );
+      });
 
   /// Own events and dated tasks, without what became private since the scan.
   Future<String> _ownCalendar(Vault opened, VaultIndex current) async {
@@ -358,9 +363,9 @@ extension _WorkspaceMountsCalendar on WorkspaceController {
       final json = await readSettingsMap(opened.storage, path, now: true);
       if (json == null || json['feeds'] is! List) return null;
       return _calendarFeeds({'feeds': json['feeds']});
-    } catch (_) {
+    } on UnreadableSettings {
       return null;
-    }
+    } // A read that fails stops the refresh: the cached events stay.
   }
 
   Future<void> _refreshCalendarFeeds(bool force) async {

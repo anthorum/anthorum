@@ -112,7 +112,6 @@ class ReadingFlow extends HomeFlow<ReadingHost> {
             home.activeRegistryEntry?.id != entry.id) {
           return;
         }
-        await vaultRegistry!.recordSeenArticles(entry, result.seen);
         // Only desktops write "Added". A new article reaches every device, and
         // two devices writing the same daily between syncs make a conflict that
         // suspends auto-sync. Phones just remember what they have seen.
@@ -123,9 +122,11 @@ class ReadingFlow extends HomeFlow<ReadingHost> {
         // are only remembered.
         if (!(Platform.isAndroid || Platform.isIOS)) {
           for (final title in result.titles) {
-            await logReading(title, verb: 'Added');
+            // Tried again at the next scan; a title is logged once a day.
+            if (!await logReading(title, verb: 'Added')) return;
           }
         }
+        await vaultRegistry!.recordSeenArticles(entry, result.seen);
       }
       _articlesLoggedAt = stamp;
     } finally {
@@ -205,14 +206,15 @@ class ReadingFlow extends HomeFlow<ReadingHost> {
   /// Appends a reading-log line to today's daily note so "what I read"
   /// survives even after the article file itself is deleted. Plain text on
   /// purpose — a link would dangle once the article is gone.
-  Future<void> logReading(
+  /// False when the line could not be written.
+  Future<bool> logReading(
     String title, {
     String? rating,
     String? url,
     String verb = 'Read',
   }) async {
     final v = vault;
-    if (v == null || title.trim().isEmpty) return;
+    if (v == null || title.trim().isEmpty) return true;
     try {
       final dayPath = await workspace.ensureTodayNote();
       final safeTitle = escapeMarkup(title.trim());
@@ -231,17 +233,22 @@ class ReadingFlow extends HomeFlow<ReadingHost> {
       if (isOpen) {
         final source = currentSource();
         final updated = apply(source);
-        if (updated == source) return; // already logged today
+        if (updated == source) return true; // already logged today
         home.loadSource(updated);
         home.queueAutosave();
+        // The scan forgets an added article once it is logged: only a line on
+        // the disk counts.
+        if (verb == 'Added') return await workspace.save();
       } else {
         // Transform the note's current text: a pre-read snapshot would drop
         // anything written to the day note in between.
-        await workspace.mutateNote(dayPath, apply);
+        return await workspace.mutateNote(dayPath, apply);
       }
+      return true;
     } catch (error, stack) {
       // Logging must never break the reading/rating flow.
       unawaited(AppLog.instance?.record('reading-log', error, stack));
+      return false;
     }
   }
 
@@ -318,18 +325,22 @@ class ReadingFlow extends HomeFlow<ReadingHost> {
     final linking = {
       ...?index?.backlinksByTarget[ref.path],
     }.where((path) => path != ref.path).length;
+    var seen = await _textOf(ref.path);
+    if (!context.mounted) return;
     final confirmed = await confirmDeletePage(
       context,
       ref.title,
       linking: linking,
     );
     if (!confirmed || !context.mounted) return;
-    if (note == ref.path && !await home.openToday()) {
+    final wasOpen = note == ref.path;
+    if (wasOpen && !await home.openToday()) {
       if (context.mounted) showSnack(context, 'Could not save the open page.');
       return;
     }
+    if (wasOpen) seen = await _textOf(ref.path);
     try {
-      if (!await workspace.deleteNote(ref.path)) {
+      if (!await workspace.deleteNote(ref.path, over: seen)) {
         throw StateError('The page changed while it was being deleted');
       }
     } catch (error, stack) {
@@ -339,10 +350,22 @@ class ReadingFlow extends HomeFlow<ReadingHost> {
     if (context.mounted) showSnack(context, 'Deleted ${ref.title}');
   }
 
+  /// The page as it is before the question: other text by the time it is
+  /// answered stays. Null for a page that can't be read, which may still go.
+  Future<String?> _textOf(String path) async {
+    try {
+      return await vault?.readText(path);
+    } on Object {
+      return null;
+    }
+  }
+
   Future<void> deleteArticle(NoteRef ref, {bool logDeleted = true}) async {
     final v = vault;
     if (v == null) return;
     final messenger = ScaffoldMessenger.of(context);
+    var seen = await _textOf(ref.path);
+    if (!context.mounted) return;
     final confirmed = await confirmDeleteLibraryItem(
       context,
       ref.title,
@@ -358,6 +381,7 @@ class ReadingFlow extends HomeFlow<ReadingHost> {
         }
         return;
       }
+      seen = await _textOf(ref.path);
       if (context.mounted) {
         home.backViews.clear();
         rebuild(() {
@@ -367,7 +391,7 @@ class ReadingFlow extends HomeFlow<ReadingHost> {
       }
     }
     try {
-      if (!await workspace.deleteNote(ref.path)) {
+      if (!await workspace.deleteNote(ref.path, over: seen)) {
         throw StateError('The article changed while it was being deleted');
       }
     } catch (error, stack) {

@@ -65,6 +65,7 @@ _open(
               controller: controller,
               row: row,
               onOpenUrl: onOpenUrl,
+              onOpenPath: (_) {},
             ),
             child: const Text('Peek'),
           ),

@@ -15,6 +15,7 @@ import 'package:material_ui/material_ui.dart';
 
 import 'package:anthorum_ui/ds/app_sheet.dart';
 import 'package:anthorum_ui/ds/dialogs.dart';
+import 'package:anthorum_ui/ds/guarded.dart';
 import 'package:anthorum_ui/ds/loading.dart';
 import 'package:anthorum_ui/ds/snack.dart';
 import '../knowledge_screen.dart';
@@ -495,9 +496,18 @@ class KnowledgeFlow extends HomeFlow<KnowledgeHost> {
           : SnackBarAction(
               label: 'Undo',
               onPressed: () => unawaited(
-                workspace.undoHealFix(
-                  record.copyWith(shaAfter: {problem.subject: healSha(now)}),
-                ),
+                guarded(context, 'undo the link', () async {
+                  final undone = await workspace.undoHealFix(
+                    record.copyWith(shaAfter: {problem.subject: healSha(now)}),
+                  );
+                  if (undone != HealOutcome.done && context.mounted) {
+                    showSnack(
+                      context,
+                      'The page has changed since. The link stays.',
+                    );
+                  }
+                  return null;
+                }),
               ),
             ),
     );

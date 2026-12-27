@@ -1,6 +1,7 @@
 import 'package:crypto/crypto.dart';
 
 import 'vault.dart';
+import 'write_turns.dart';
 import 'package:anthorum_ui/vault_storage.dart';
 
 /// The copies sync keeps before it replaces a file:
@@ -108,14 +109,16 @@ Future<SyncRestore> restoreSyncVersion(Vault vault, SyncVersion version) async {
   final path = version.path;
   final bytes = await storage.readBytes(version.copyPath);
   String? previousCopy;
-  if (await storage.exists(path)) {
-    previousCopy = await keepSyncVersion(
-      storage,
-      path,
-      await storage.readBytes(path),
-    );
-  }
-  await vault.writeRestored(path, bytes);
+  await inWriteTurn(storage, path, () async {
+    if (await storage.exists(path)) {
+      previousCopy = await keepSyncVersion(
+        storage,
+        path,
+        await storage.readBytes(path),
+      );
+    }
+    await vault.writeRestored(path, bytes);
+  });
   return SyncRestore(
     path: path,
     restoredSha256: sha256.convert(bytes).toString(),
@@ -125,7 +128,13 @@ Future<SyncRestore> restoreSyncVersion(Vault vault, SyncVersion version) async {
 
 /// Takes [restore] back. False, and nothing changes, when the file is no
 /// longer what the restore wrote.
-Future<bool> undoSyncRestore(Vault vault, SyncRestore restore) async {
+Future<bool> undoSyncRestore(Vault vault, SyncRestore restore) => inWriteTurn(
+  vault.storage,
+  restore.path,
+  () => _undoSyncRestore(vault, restore),
+);
+
+Future<bool> _undoSyncRestore(Vault vault, SyncRestore restore) async {
   final storage = vault.storage;
   final path = restore.path;
   if (!await storage.exists(path) ||

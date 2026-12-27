@@ -123,12 +123,13 @@ class _BoardsTabState extends State<BoardsTab> {
     try {
       final saved = <Board>[];
       final broken = <String>[];
+      final found = <String, String>{};
       for (final entry in await storage.list(path: 'boards')) {
         if (entry.isDirectory || !entry.path.endsWith('.board.json')) continue;
         try {
           final text = await storage.readText(entry.path);
           final board = parseBoard(text);
-          hashes[board.id] = sha256.convert(utf8.encode(text)).toString();
+          found[board.id] = sha256.convert(utf8.encode(text)).toString();
           saved.add(board);
         } catch (error, stack) {
           unawaited(AppLog.instance?.record('open a board', error, stack));
@@ -138,6 +139,9 @@ class _BoardsTabState extends State<BoardsTab> {
       if (!mounted || read != _reads) return;
       setState(() {
         _saved = saved;
+        // With the rows: a new hash beside an old row would let an edit of the
+        // old board go over the new one.
+        hashes.addAll(found);
         _broken = broken..sort();
         _error = null;
         _group();

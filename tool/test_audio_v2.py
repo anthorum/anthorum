@@ -100,6 +100,17 @@ def test_edited_line_is_kept_and_marked_user():
     assert "- 00:05 old text, fixed by me" in again and "asr says" not in again
 
 
+def test_text_written_between_the_lines_stays_in_its_place():
+    note, lines = v2.merge_section("= Note\n", "Transcript", [_seg(5.0, "one"), _seg(10.0, "two")])
+    note = note.replace("- 00:05 one\n", "My remark on top.\n- 00:05 one\n\nThis was about the garden.\n\n")
+    lines[1]["text"] = "two, read again"
+    for _ in range(2):  # the second run changes nothing more
+        note, lines = v2.merge_section(note, "Transcript", lines)
+        body = [line for line in note.split("## Transcript")[-1].splitlines() if line and not line.startswith("=")]
+        assert body[-4:] == ["My remark on top.", "- 00:05 one", "This was about the garden.",
+                             "- 00:10 two, read again"]
+
+
 def test_deleted_line_stays_deleted():
     note, lines = v2.merge_section("= Note\n", "Transcript", [_seg(5.0, "gone soon"), _seg(10.0, "stays")])
     note = note.replace("- 00:05 gone soon\n", "")

@@ -89,6 +89,13 @@ void main() {
     expect(await result, 'one');
   });
 
+  testWidgets('a missing password is named', (tester) async {
+    await _dialog(tester, Brightness.light, setAnthorumPasswordDialog());
+    await tester.tap(find.text('Set'));
+    await tester.pumpAndSettle();
+    expect(find.text('Enter a password'), findsOneWidget);
+  });
+
   testWidgets('large text and an open keyboard leave every field reachable', (
     tester,
   ) async {

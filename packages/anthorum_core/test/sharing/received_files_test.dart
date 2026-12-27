@@ -19,6 +19,20 @@ class _FailsOn extends LocalVaultStorage {
   }
 }
 
+/// Calls [after] when a file was read.
+class _ChangesOn extends LocalVaultStorage {
+  _ChangesOn(super.root, this.after);
+
+  final Future<void> Function(String path) after;
+
+  @override
+  Future<Uint8List> readBytes(String path) async {
+    final bytes = await super.readBytes(path);
+    await after(path);
+    return bytes;
+  }
+}
+
 Future<Directory> _dir(String name) async {
   final dir = await Directory.systemTemp.createTemp(name);
   addTearDown(() => dir.delete(recursive: true));
@@ -108,6 +122,49 @@ void main() {
         expect(await vault.exists('$folder/dropped.typ'), isFalse);
       });
     }
+  });
+
+  group('a review note changed while the next one is installed', () {
+    test('stays when the next one leaves the note out', () async {
+      final dir = await _dir('review-owner-');
+      const dropped = '$folder/dropped.typ';
+      final vault = LocalVaultStorage(dir);
+      await installReview(
+        vault,
+        _review({'a': _note('a', 'old'), 'dropped': _note('d', 'old')}),
+        ownerId: 'owner1',
+      );
+      // Read for its marks first, then for what to put back.
+      var reads = 0;
+      final busy = _ChangesOn(dir, (path) async {
+        if (path == dropped && ++reads == 2) {
+          await vault.writeText(dropped, _note('d', 'an answer'));
+        }
+      });
+      await expectLater(
+        installReview(
+          busy,
+          _review({
+            'a': _note('a', 'new'),
+          }, builtAt: '2026-12-17T00:00:00.000Z'),
+          ownerId: 'owner1',
+        ),
+        throwsStateError,
+      );
+      expect(await vault.readText(dropped), contains('an answer'));
+      expect(await vault.readText('$folder/a.typ'), contains('old'));
+    });
+
+    test('a damaged record is not taken for a first review', () async {
+      final vault = LocalVaultStorage(await _dir('review-owner-'));
+      final review = _review({'a': _note('a', 'new')});
+      await installReview(vault, review, ownerId: 'owner1');
+      await vault.writeText('_system/reviews/from-p-thesis.json', '{"built');
+      await expectLater(
+        installReview(vault, review, ownerId: 'owner1'),
+        throwsStateError,
+      );
+    });
   });
 
   group('review times', () {

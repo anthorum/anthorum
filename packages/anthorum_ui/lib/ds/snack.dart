@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 import '../diagnostics/app_log.dart';
 import '../error_text.dart';
 import 'constants.dart';
+import 'sheet_messages.dart';
 
 /// Shows a simple text [SnackBar] via the nearest [ScaffoldMessenger].
 ///
@@ -73,9 +74,11 @@ void showError(
   unawaited(AppLog.instance?.record(doing, error, stack));
   if (!messenger.mounted) return;
   final message = errorText(error, doing: doing);
-  // The snack lies inside a page, so its own context finds the navigator.
+  // The snack lies inside a page, so its own context finds the navigator, or
+  // above an open sheet, which knows it.
   late BuildContext inside;
-  BuildContext page() => Navigator.of(inside).context;
+  BuildContext page() =>
+      (SheetMessages.navigatorOf(inside) ?? Navigator.of(inside)).context;
   final (label, onPressed) = switch (error) {
     UnreadableSettings(newer: false) => (
       'Start again',
@@ -144,6 +147,8 @@ ScaffoldFeatureController<SnackBar, SnackBarClosedReason> showUndoSnack(
 /// settings file it offers the way out, [startSettingsAgain].
 void showSettingsError(BuildContext context, String what, Object error) {
   final damaged = error is UnreadableSettings && !error.newer ? error : null;
+  // The message can outlive the screen it was shown on.
+  final app = Navigator.of(context, rootNavigator: true).context;
   showSnack(
     context,
     damaged == null ? '$what. ${errorCause(error) ?? 'Try again.'}' : '$error',
@@ -152,7 +157,7 @@ void showSettingsError(BuildContext context, String what, Object error) {
         ? null
         : SnackBarAction(
             label: 'Start again',
-            onPressed: () => unawaited(startSettingsAgain(context, damaged)),
+            onPressed: () => unawaited(startSettingsAgain(app, damaged)),
           ),
   );
 }

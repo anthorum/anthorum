@@ -7,7 +7,6 @@ import 'package:anthorum_core/anthorum_core.dart'
     show loadOntology, readSettingsMap;
 
 import 'settings_path.dart';
-import 'package:anthorum_core/write_turns.dart';
 
 const kindsSyncPath = '_system/settings/kinds.json';
 typedef KindRegistry = Map<String, dynamic>;
@@ -45,8 +44,7 @@ Future<KindRegistry> writeKindRegistryEntry(
   required String icon,
   required String label,
 }) async {
-  final path = await settingsPathFor(storage, kindsSyncPath);
-  return inWriteTurn(storage, path, () async {
+  return inSettingsTurn(storage, kindsSyncPath, (path) async {
     // Read before editing so other kinds and unknown properties survive.
     final registry = await readKindRegistry(storage);
     registry[kind] = {

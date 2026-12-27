@@ -428,6 +428,8 @@ class MagicFlow extends HomeFlow<MagicHost> {
       return resolve(target)?.id ?? target;
     }
 
+    final parent = idOf(parentId);
+
     // Existing entries keep their spelling in default mode; link mode
     // rewrites the whole list through partOfValue.
     final value = fresh.properties['part_of'];
@@ -436,11 +438,12 @@ class MagicFlow extends HomeFlow<MagicHost> {
       if (value is List) ...value.whereType<String>(),
     ];
     var updated = source;
-    if (remove && fresh.project == parentId) {
+    if (remove && fresh.project != null && idOf(fresh.project!) == parent) {
       updated = replaceNoteFields(updated, const {'project': 'none'});
     }
     if (remove) {
-      parents.removeWhere((item) => idOf(item) == parentId);
+      parents.removeWhere((item) => idOf(item) == parent);
+      updated = removeBodyPartOf(updated, (item) => idOf(item) == parent);
     } else if (!parents.any((item) => idOf(item) == parentId)) {
       parents.add(parentId);
     }
@@ -454,6 +457,10 @@ class MagicFlow extends HomeFlow<MagicHost> {
             ? partOfValue(parents.expand(partOfTargets), resolve)
             : parents,
       );
+    }
+    if (remove && updated == source) {
+      showSnack(context, 'The page does not name it, so nothing was removed.');
+      return;
     }
     home.loadSource(updated);
     home.queueAutosave();

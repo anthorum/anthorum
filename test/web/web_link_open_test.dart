@@ -7,6 +7,7 @@ import 'dart:io';
 
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:anthorum/platform_file_actions.dart';
 
 void main() {
@@ -45,5 +46,37 @@ void main() {
     expect(queries, contains('android:scheme="https"'));
     expect(queries, contains('android:scheme="http"'));
     expect(queries, contains('android:scheme="mailto"'));
+  });
+
+  test('an address typed without its scheme opens', () {
+    expect('${externalUri(' example.org/a ')}', 'https://example.org/a');
+    expect('${externalUri('ana@example.org')}', 'mailto:ana@example.org');
+    expect('${externalUri('https://a.example')}', 'https://a.example');
+    expect('${externalUri('tel:+351000')}', 'tel:+351000');
+    expect('${externalUri('localhost:8080')}', 'https://localhost:8080');
+    expect(externalUri(' '), isNull);
+  });
+
+  testWidgets('a link that opens nothing says so', (tester) async {
+    late BuildContext context;
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: Builder(
+            builder: (inner) {
+              context = inner;
+              return const SizedBox();
+            },
+          ),
+        ),
+      ),
+    );
+    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+      const MethodChannel('plugins.flutter.io/url_launcher'),
+      (_) async => false,
+    );
+    await openExternalUrl(context, 'example.org');
+    await tester.pump();
+    expect(find.text('Could not open example.org'), findsOneWidget);
   });
 }

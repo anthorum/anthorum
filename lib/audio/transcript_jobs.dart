@@ -10,15 +10,21 @@ import 'package:anthorum_core/storage.dart';
 String transcriptJobPath(String audioPath) =>
     '_system/jobs/transcripts/${sha1.convert(utf8.encode(audioPath))}.json';
 
+/// Null for a job that is not there or is damaged, and for one that can't be
+/// read now; with [toWrite] that throws, as a new job would take its place.
 Future<Map<String, Object?>?> _readJob(
   VaultStorage storage,
-  String path,
-) async {
-  if (!await storage.exists(path)) return null;
+  String path, {
+  bool toWrite = false,
+}) async {
   try {
+    if (!await storage.exists(path)) return null;
     final data = jsonDecode(await storage.readText(path));
     return data is Map ? data.cast<String, Object?>() : null;
-  } catch (_) {
+  } on FormatException {
+    return null;
+  } on Object {
+    if (toWrite) rethrow;
     return null;
   }
 }
@@ -68,7 +74,11 @@ Future<void> enqueueScreenshotTranslation(
   required String sourceLang,
   DateTime? now,
 }) async {
-  final previous = await readTranslationJob(storage, notePath, target);
+  final previous = await _readJob(
+    storage,
+    translationJobPath(notePath, target),
+    toWrite: true,
+  );
   final status = previous?['status'];
   if (status != null && status != 'failed') return;
   final job = {
@@ -115,7 +125,12 @@ Future<void> enqueueTranslation(
   List<String> sourceLangs = const [],
   DateTime? now,
 }) async {
-  final status = await translationJobStatus(storage, audioPath, target);
+  final job = await _readJob(
+    storage,
+    translationJobPath(audioPath, target),
+    toWrite: true,
+  );
+  final status = job?['status'];
   if (status != null && status != 'failed') return;
   await storage.createDirectory('_system/jobs/translations');
   await storage.writeText(
@@ -143,7 +158,12 @@ Future<void> enqueueTranscript(
   DateTime? now,
   bool retryDone = false,
 }) async {
-  final status = await transcriptJobStatus(storage, audioPath);
+  final job = await _readJob(
+    storage,
+    transcriptJobPath(audioPath),
+    toWrite: true,
+  );
+  final status = job?['status'];
   if (status != null &&
       status != 'failed' &&
       !(retryDone && status == 'done')) {

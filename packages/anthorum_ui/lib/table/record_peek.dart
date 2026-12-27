@@ -175,7 +175,16 @@ Future<void> keepLeftRow(
   final controller = DatabaseController(left.source);
   try {
     await controller.load();
-    if (controller.data == null) return await _copyLeft(navigator, values);
+    if (controller.data == null) {
+      // Only what was typed: the rest of the record is still in its table.
+      final old = row >= 0 && row < before.rows.length
+          ? before.rows[row]
+          : const <String>[];
+      return await _copyLeft(navigator, [
+        for (final (i, value) in values.indexed)
+          if (i >= old.length || old[i] != value) value,
+      ]);
+    }
     final typed = controller.typedAfter(before, row, values);
     if (typed.row case final at?) {
       final now = controller.data!.rows[at];
@@ -209,11 +218,14 @@ Future<void> keepLeftRow(
 /// The table can't be read, so no record can open with [values].
 Future<void> _copyLeft(NavigatorState navigator, List<String> values) async {
   final text = values.where((value) => value.isNotEmpty).join('\n');
-  await Clipboard.setData(ClipboardData(text: text));
+  // A cleared field leaves nothing to copy.
+  if (text.isNotEmpty) await Clipboard.setData(ClipboardData(text: text));
   if (!navigator.mounted) return;
   showSnack(
     navigator.context,
-    'Could not save. Your text is on the clipboard.',
+    text.isEmpty
+        ? 'Could not save.'
+        : 'Could not save. Your text is on the clipboard.',
   );
 }
 
@@ -282,6 +294,7 @@ Future<void> showRecordPeek(
             draft: draft,
             notice: notice,
             snackContext: context,
+            canOpenPage: onOpenPath != null,
             onOpenUrl: onOpenUrl,
             pickRelation: pickRelation,
             recordActions: recordActions,
@@ -332,6 +345,7 @@ Future<SaveResult> commitRowWithSnack(
   List<String> values, {
   required int count,
 }) async {
+  final messenger = ScaffoldMessenger.of(snackContext);
   final result = await controller.commitRow(row, values);
   if (!snackContext.mounted) return result;
   // A new message replaces the old one instead of queueing behind it.
@@ -344,7 +358,10 @@ Future<SaveResult> commitRowWithSnack(
         () => showSnack(
           snackContext,
           'Saved $count ${count == 1 ? 'change' : 'changes'}',
-          action: SnackBarAction(label: 'Undo', onPressed: controller.undo),
+          action: SnackBarAction(
+            label: 'Undo',
+            onPressed: () => unawaited(_undo(messenger, controller)),
+          ),
           persist: false,
           duration: const Duration(seconds: 6),
           bottomInset: kSnackAboveFab,
@@ -359,14 +376,32 @@ Future<SaveResult> commitRowWithSnack(
   return result;
 }
 
+Future<void> _undo(
+  ScaffoldMessengerState messenger,
+  DatabaseController controller,
+) async {
+  final result = await controller.undo();
+  if (result == SaveResult.failed || result == SaveResult.readOnly) {
+    showError(messenger, 'undo the change', StateError('Undo: ${result.name}'));
+  }
+}
+
 /// Runs [tell] once the change is in its file, else says that it is not.
 Future<void> _tellWritten(
   BuildContext snackContext,
   DatabaseController controller,
-  VoidCallback tell,
-) async {
+  VoidCallback tell, {
+  bool again = false,
+}) async {
+  final messenger = ScaffoldMessenger.of(snackContext);
   final written = await controller.written();
-  if (!snackContext.mounted) return;
+  if (!snackContext.mounted) {
+    // The table was left: a try that somebody asked for still answers.
+    if (again && !written) {
+      showError(messenger, 'save your page', StateError('Not written'));
+    }
+    return;
+  }
   ScaffoldMessenger.of(snackContext).clearSnackBars();
   if (written) return tell();
   showSnack(
@@ -374,7 +409,8 @@ Future<void> _tellWritten(
     'Could not save your page. Your edits are still here.',
     action: SnackBarAction(
       label: 'Retry',
-      onPressed: () => unawaited(_tellWritten(snackContext, controller, tell)),
+      onPressed: () =>
+          unawaited(_tellWritten(snackContext, controller, tell, again: true)),
     ),
     persist: true,
     bottomInset: kSnackAboveFab,
@@ -391,6 +427,7 @@ String lockReasonText(String code) => switch (code) {
 
 class _Peek extends StatefulWidget {
   const _Peek({
+    this.canOpenPage = true,
     required this.controller,
     required this.row,
     required this.snackContext,
@@ -419,6 +456,9 @@ class _Peek extends StatefulWidget {
   /// The side-panel form: saves each change at once, no sheet frame.
   final bool panel;
   final void Function(String url)? onOpenUrl;
+
+  /// Whether whoever shows the record can open its page.
+  final bool canOpenPage;
 
   @override
   State<_Peek> createState() => _PeekState();
@@ -937,7 +977,9 @@ class _PeekState extends State<_Peek> implements OpenRecord {
           ),
         if (actions != null)
           RecordPeekScope(
-            openPage: data.rowPaths.isEmpty ? null : _openPage,
+            openPage: data.rowPaths.isEmpty || !widget.canOpenPage
+                ? null
+                : _openPage,
             unsaved: _typing,
             child: actions,
           ),
@@ -1000,6 +1042,7 @@ class _PeekState extends State<_Peek> implements OpenRecord {
             label: const Text('Delete row'),
           ),
         if (!isNew &&
+            widget.canOpenPage &&
             data.rowPaths.isNotEmpty &&
             !(takeover?.offersOpenPage ?? false))
           OutlinedButton.icon(

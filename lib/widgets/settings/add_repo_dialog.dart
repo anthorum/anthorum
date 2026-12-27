@@ -56,6 +56,7 @@ Future<RepoSource?> askGitHubRepo(
             mainAxisSize: MainAxisSize.min,
             children: [
               TextField(
+                enabled: !busy,
                 onChanged: (text) => repo = text,
                 decoration: InputDecoration(
                   border: kFieldBorder,
@@ -65,6 +66,7 @@ Future<RepoSource?> askGitHubRepo(
                 ),
               ),
               TextField(
+                enabled: !busy,
                 onChanged: (text) => ref = text,
                 decoration: const InputDecoration(
                   border: kFieldBorder,
@@ -72,6 +74,7 @@ Future<RepoSource?> askGitHubRepo(
                 ),
               ),
               TextField(
+                enabled: !busy,
                 onChanged: (text) => subdir = text,
                 decoration: const InputDecoration(
                   border: kFieldBorder,

@@ -14,11 +14,17 @@ class ViewStateFile {
   final File file;
   Future<void> _writes = Future.value();
 
+  /// There and not readable: what it holds is not replaced.
+  bool _unread = false;
+
   Future<Object?> read() async {
     try {
-      return jsonDecode(await file.readAsString());
-    } on FileSystemException catch (_) {
+      return jsonDecode(utf8.decode(await file.readAsBytes()));
+    } on PathNotFoundException catch (_) {
       return null; // Not made yet.
+    } on FileSystemException catch (_) {
+      _unread = true;
+      return null;
     } on FormatException catch (_) {
       return null;
     }
@@ -29,6 +35,12 @@ class ViewStateFile {
     final bytes = utf8.encode(jsonEncode(json));
     return _writes = _writes.then((_) async {
       try {
+        if (_unread &&
+            await FileSystemEntity.type(file.path) !=
+                FileSystemEntityType.notFound) {
+          return;
+        }
+        _unread = false;
         await writeFileAtomic(file, bytes);
       } catch (error, stack) {
         await AppLog.instance?.record('keep how a page looks', error, stack);

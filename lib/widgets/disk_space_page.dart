@@ -16,6 +16,7 @@ import 'package:anthorum_core/anthorum_core.dart'
         listerOf,
         scanDiskSpace,
         sizeInWords;
+import 'package:anthorum_ui/ds/snack.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:path_provider/path_provider.dart';
@@ -163,7 +164,20 @@ class _DiskSpacePageState extends State<DiskSpacePage> {
   }
 
   Future<void> _appFiles() async {
-    final support = await getApplicationSupportDirectory();
+    final Directory support;
+    try {
+      support = await getApplicationSupportDirectory();
+    } catch (error) {
+      if (!mounted) return;
+      _stop?.complete();
+      _stop = null;
+      setState(() {
+        _report = null;
+        _error = error;
+      });
+      return;
+    }
+    if (!mounted) return;
     // On a phone the folder above holds everything the app keeps.
     await _scan(isDesktopPlatform ? support.path : support.parent.path);
   }
@@ -175,7 +189,7 @@ class _DiskSpacePageState extends State<DiskSpacePage> {
     if (path != null && mounted) await _scan(path);
   }
 
-  void _open(String below, SizeNode node) {
+  Future<void> _open(String below, SizeNode node) async {
     final storage = _storage;
     final root =
         _path ?? (storage is LocalVaultStorage ? storage.syncIdentity : null);
@@ -183,7 +197,9 @@ class _DiskSpacePageState extends State<DiskSpacePage> {
     final path = below.isEmpty ? root : '$root/$below';
     // A folder opens; a file is shown by opening the folder it is in.
     final folder = node.kind == 'folder' ? path : File(path).parent.path;
-    unawaited(launchExternalUri(Uri.directory(folder)));
+    if (!await launchExternalUri(Uri.directory(folder)) && mounted) {
+      showSnack(context, 'Could not open $folder');
+    }
   }
 
   @override

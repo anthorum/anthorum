@@ -205,6 +205,14 @@ class _DatabaseScreenState extends State<DatabaseScreen> {
     });
   }
 
+  Future<void> _refresh() async {
+    await _c.reload();
+    final error = _c.loadError;
+    // The rows of before stay on screen.
+    if (error == null || _c.data == null || !mounted) return;
+    showError(ScaffoldMessenger.of(context), 'read the table', error);
+  }
+
   @override
   void didUpdateWidget(DatabaseScreen old) {
     super.didUpdateWidget(old);
@@ -893,7 +901,7 @@ class _DatabaseScreenState extends State<DatabaseScreen> {
             'diagram' => _diagram(),
             'add-field' => _addField(),
             'columns' => showColumnList(context, _c),
-            'refresh' => _c.reload(),
+            'refresh' => _refresh(),
             _ => null,
           },
           itemBuilder: (_) => [

@@ -339,21 +339,21 @@ List<String>? _interleave(List<String> local, List<String> remote) {
   final left = _entries(local);
   final right = _entries(remote);
   if (left == null || right == null) return null;
+  // An entry that both sides have is one entry; one that a side wrote twice
+  // stays twice.
+  final here = [for (final entry in left) entry.lines.join('\n')];
   final all =
       [
         for (final (index, entry) in left.indexed) (entry, 0, index),
-        for (final (index, entry) in right.indexed) (entry, 1, index),
+        for (final (index, entry) in right.indexed)
+          if (!here.remove(entry.lines.join('\n'))) (entry, 1, index),
       ]..sort((x, y) {
         final byTime = x.$1.minutes.compareTo(y.$1.minutes);
         if (byTime != 0) return byTime;
         final bySide = x.$2.compareTo(y.$2);
         return bySide != 0 ? bySide : x.$3.compareTo(y.$3);
       });
-  final seen = <String>{};
-  return [
-    for (final (entry, _, _) in all)
-      if (seen.add(entry.lines.join('\n'))) ...entry.lines,
-  ];
+  return [for (final (entry, _, _) in all) ...entry.lines];
 }
 
 typedef _Entry = ({int minutes, List<String> lines});

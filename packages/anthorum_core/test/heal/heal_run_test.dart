@@ -137,6 +137,23 @@ void main() {
     expect(reindexes, 2);
   });
 
+  test('a repair that could not be taken back counts as applied', () async {
+    await storage.writeText('notes/a.typ', 'before X');
+    final result = await runHealApply(
+      storage: storage, records: [record('notes/a.typ', 'before X', 'BROKEN')],
+      device: 'devA', backupDir: backups,
+      compiles: (path) async {
+        if (!(await storage.readText(path)).contains('BROKEN')) return true;
+        await storage.writeText(path, 'typed since');
+        return false;
+      },
+      reindex: () async => 0, brokenBefore: 0, now: now,
+    );
+    expect(await storage.readText('notes/a.typ'), 'typed since');
+    expect(result.undone, 0);
+    expect(result.applied, {'empty-target': 1});
+  });
+
   for (final brokenAfter in [0, -1]) {
     test('keeps changes when reindex count rises by $brokenAfter or less', () async {
       await storage.writeText('notes/a.typ', 'before X');

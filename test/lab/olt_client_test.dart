@@ -2,10 +2,31 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:anthorum_openlabtwin/src/olt_client.dart';
 
 void main() {
+  test(
+    'a sign-out that the password store does not take is an error',
+    () async {
+      TestWidgetsFlutterBinding.ensureInitialized();
+      const channel = MethodChannel(
+        'plugins.it_nomads.com/flutter_secure_storage',
+      );
+      final messenger =
+          TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+      messenger.setMockMethodCallHandler(
+        channel,
+        (_) async => throw PlatformException(code: 'locked'),
+      );
+      addTearDown(() => messenger.setMockMethodCallHandler(channel, null));
+      await expectLater(SecureOltSessionStore().delete(), throwsStateError);
+      messenger.setMockMethodCallHandler(channel, (_) async => null);
+      await SecureOltSessionStore().delete();
+    },
+  );
+
   test('OTP request disables account creation', () async {
     late String body;
     final client = OltClient(
@@ -39,6 +60,23 @@ void main() {
       return const OltResponse(200, '[]');
     });
     expect(await client.get('places', 'select=*'), isEmpty);
+  });
+
+  test('a sign-in the device does not delete signs nobody in', () async {
+    final store = _StuckStore()..value = _sessionJson;
+    final client = OltClient(
+      store: store,
+      request: (_, _, _, _) async => const OltResponse(200, '[]'),
+    );
+    await client.signOut();
+    expect(store.value, isEmpty);
+    expect(
+      await OltClient(
+        store: store,
+        request: (_, _, _, _) async => const OltResponse(200, '[]'),
+      ).get('places', 'select=*').then((_) => 'signed in', onError: (_) => ''),
+      isEmpty,
+    );
   });
 
   test('signing out during a token refresh stays signed out', () async {
@@ -183,6 +221,11 @@ const _sessionJson =
 
 OltClient _signedIn(OltRequest request) =>
     OltClient(store: _Store()..value = _sessionJson, request: request);
+
+class _StuckStore extends _Store {
+  @override
+  Future<void> delete() async {}
+}
 
 class _SlowStore extends _Store {
   final writing = Completer<void>(), go = Completer<void>();

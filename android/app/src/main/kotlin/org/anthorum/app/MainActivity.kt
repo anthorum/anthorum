@@ -64,7 +64,8 @@ class MainActivity : FlutterActivity() {
     private lateinit var screenshotsBridge: ScreenshotsBridge
     private lateinit var powerBridge: PowerBridge
     private lateinit var appUpdater: AppUpdater
-    private val shares = WaitingShares { File(cacheDir, "waiting_shares.json") }
+    // Not in the cache, which Android may empty.
+    private val shares = WaitingShares { File(noBackupFilesDir, "waiting_shares.json") }
 
     /// False when the intent that started the app was dealt with before.
     private var newIntent = true
@@ -108,7 +109,7 @@ class MainActivity : FlutterActivity() {
         val intentMime = intent.type
         val referrerPackage = referrer?.takeIf { it.scheme == "android-app" }?.host
         intent.action = null
-        shares.copyStarted()
+        val copy = shares.copyStarted(files = streams.isNotEmpty())
         shareWorker.execute {
             val root = File(cacheDir, "shared")
             val cutoff = System.currentTimeMillis() - 24 * 60 * 60 * 1000L
@@ -149,7 +150,7 @@ class MainActivity : FlutterActivity() {
                     } ?: uri.authority
                     from?.let { payload["referrer"] = it }
                     copied++
-                    runOnUiThread { enqueueShare(payload) }
+                    runOnUiThread { enqueueShare(payload, copy) }
                 } catch (error: Exception) {
                     directory.deleteRecursively()
                     Log.w("Anthorum", "Could not copy shared file", error)
@@ -160,28 +161,28 @@ class MainActivity : FlutterActivity() {
             }
             // The text came with the files: it stays when none could be read.
             if (streams.isNotEmpty() && copied == 0 && text != null) {
-                runOnUiThread { enqueueText(text, title, referrerPackage) }
+                runOnUiThread { enqueueText(text, title, referrerPackage, copy) }
             }
             runOnUiThread {
-                shares.copyEnded()
+                shares.copyEnded(copy)
                 // The Dart side asks once more, also when nothing arrived.
                 shareAvailable()
             }
         }
         if (streams.isEmpty() && intentMime == "text/plain" && text != null) {
-            enqueueText(text, title, referrerPackage)
+            enqueueText(text, title, referrerPackage, copy)
         }
     }
 
-    private fun enqueueText(text: String, title: String?, from: String?) {
+    private fun enqueueText(text: String, title: String?, from: String?, copy: Any?) {
         val payload = mutableMapOf("text" to text)
         title?.let { payload["title"] = it }
         from?.let { payload["referrer"] = it }
-        enqueueShare(payload)
+        enqueueShare(payload, copy)
     }
 
-    private fun enqueueShare(payload: Map<String, String>) {
-        shares.add(payload)
+    private fun enqueueShare(payload: Map<String, String>, copy: Any? = null) {
+        shares.add(payload, copy)
         shareAvailable()
     }
 

@@ -85,6 +85,16 @@ mixin _Imports on _$AnthorumDatabase, _Revisions {
         await batch((batch) {
           batch.insertAll(importItems, items, mode: InsertMode.insertOrIgnore);
         });
+        // What failed the last time is tried again.
+        await (update(importItems)
+              ..where((t) => t.jobId.equals(job.id) & t.state.equals('failed')))
+            .write(
+              ImportItemsCompanion(
+                state: const Value('pending'),
+                errorJson: const Value('{}'),
+                updatedAtMs: Value(job.updatedAtMs),
+              ),
+            );
         return;
       }
       await into(importJobs).insert(job);

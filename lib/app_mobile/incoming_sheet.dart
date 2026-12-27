@@ -338,12 +338,7 @@ class _IncomingSheet extends HomeFlow<IncomingSheetHost> {
       final view = pageViews[path] ?? noEnrich;
       if (!identical(vault, v)) return {};
       if (pageViews.containsKey(path)) home.pruneEnrichSkipped(v, path, view);
-      if (view.decisions.isEmpty &&
-          view.tags.isEmpty &&
-          view.markers.isEmpty &&
-          view.loans.isEmpty) {
-        continue;
-      }
+      if (nothingFound(view)) continue;
       views[path] = view;
     }
     final ordered = views.keys.toList()..sort((a, b) => b.compareTo(a));
@@ -402,6 +397,7 @@ class _IncomingSheet extends HomeFlow<IncomingSheetHost> {
         healCards = await workspace.loadHealCards();
       } catch (error, stack) {
         AppLog.instance?.record('load repair cards', error, stack);
+        problem ??= suggestionsNotAllRead;
         healCards = (
           cards: <HealCard>[],
           recent: <HealRecord>[],
@@ -412,6 +408,7 @@ class _IncomingSheet extends HomeFlow<IncomingSheetHost> {
         slmCards = await loadSlmCards(v.storage, currentIndex);
       } catch (error, stack) {
         AppLog.instance?.record('load model cards', error, stack);
+        problem ??= suggestionsNotAllRead;
         slmCards = <ClassReadiness>[];
       }
       try {
@@ -420,10 +417,12 @@ class _IncomingSheet extends HomeFlow<IncomingSheetHost> {
             : await waitingFacts(v.storage);
       } catch (error, stack) {
         AppLog.instance?.record('load decisions', error, stack);
+        problem ??= suggestionsNotAllRead;
         factCards = [];
       }
       agentEdits = await waitingAgentEdits(v.storage).onError((error, stack) {
         AppLog.instance?.record('load agent suggestions', error!, stack);
+        problem ??= suggestionsNotAllRead;
         return <AgentEditRow>[];
       });
       final queue = await Future.wait<Object>([
@@ -451,7 +450,11 @@ class _IncomingSheet extends HomeFlow<IncomingSheetHost> {
           (all) =>
               withoutRepairCards(all, healCards.cards.map((c) => c.record)),
         ),
-        loadFillDrafts(v.storage, decisions),
+        loadFillDrafts(
+          v.storage,
+          decisions,
+          onUnreadable: () => problem ??= suggestionsNotAllRead,
+        ),
       ]);
       return (
         mentions: mentions,
@@ -944,7 +947,12 @@ class _IncomingSheet extends HomeFlow<IncomingSheetHost> {
                           atlas: atlas,
                           currentPath: null,
                           initialSelectedPath: 'proposed:${entity.key}',
-                          onOpenPath: (path) => unawaited(openPath(path)),
+                          onOpenPath: (path) {
+                            // The page opens under the graph and this sheet.
+                            Navigator.of(graphContext).pop();
+                            if (context.mounted) Navigator.of(context).pop();
+                            unawaited(openPath(path));
+                          },
                           onProposedTap: (path) {
                             final selected = proposalData.proposals
                                 .where(
