@@ -94,21 +94,28 @@ class _PdfTextViewState extends State<PdfTextView> {
                 icon: const Icon(Icons.chevron_left),
                 onPressed: widget.onPrevious,
               ),
-              if (widget.pageLabel case final label?) Text(label),
-              const Spacer(),
-              OutlinedButton(
-                onPressed: hasSelection && widget.onSaveSelection != null
-                    ? () {
-                        final selected = _selection!;
-                        widget.onSaveSelection!((
-                          start: selected.start,
-                          end: selected.end,
-                        ));
-                      }
-                    : null,
-                child: const Text('Save highlight'),
+              // One under the other where large text leaves no room.
+              Expanded(
+                child: Wrap(
+                  alignment: WrapAlignment.spaceBetween,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  children: [
+                    if (widget.pageLabel case final label?) Text(label),
+                    OutlinedButton(
+                      onPressed: hasSelection && widget.onSaveSelection != null
+                          ? () {
+                              final selected = _selection!;
+                              widget.onSaveSelection!((
+                                start: selected.start,
+                                end: selected.end,
+                              ));
+                            }
+                          : null,
+                      child: const Text('Save highlight'),
+                    ),
+                  ],
+                ),
               ),
-              const Spacer(),
               IconButton(
                 tooltip: 'Next page',
                 icon: const Icon(Icons.chevron_right),

@@ -15,6 +15,15 @@ Directory? walkFolder() {
   return path == null ? null : Directory(path);
 }
 
+/// True when the walk is to use the window of a computer (`--desktop`). For the
+/// connector, which sets the size and the platform.
+bool walkOnDesktop() {
+  final file = File('${walkFolder()?.path}/config.json');
+  if (walkFolder() == null || !file.existsSync()) return false;
+  final config = jsonDecode(file.readAsStringSync()) as Map<String, Object?>;
+  return config['desktop'] == true;
+}
+
 /// Walks as config.json in [box] says and writes results.jsonl beside it. A
 /// run that is started again goes on after the press that ended the last one.
 Future<Map<String, Object?>> walkIn(

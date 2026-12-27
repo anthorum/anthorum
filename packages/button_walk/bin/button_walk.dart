@@ -25,6 +25,7 @@ Presses every button of the app in this folder (settings: button_walk.json).
 
   --minutes 10            stop after that time (then the run is not full)
   --shots                 a picture and measurements of every new page
+  --desktop               test: the window and the ways of a computer
   --repeats               press known buttons (a tab) on every page again
   --against <out-dir>     say what is new since that run
   --pages A,B --from <out-dir>   only these page classes of an earlier run
@@ -53,6 +54,7 @@ Future<void> main(List<String> arguments) async {
     if (const {
       '--repeats',
       '--rest',
+      '--desktop',
       '--shots',
       '--all',
       '--again',
@@ -69,7 +71,7 @@ Future<void> main(List<String> arguments) async {
   const known = {
     '--minutes', '--repeats', '--against', '--pages', '--from', '--give', //
     '--apk', '--put-back', '--rest', '--shots', '--model', '--questions', //
-    '--all', '--again', '--by-hand', '--as',
+    '--all', '--again', '--by-hand', '--desktop', '--as',
   };
   final strange = options.keys.where((name) => !known.contains(name));
   if (strange.isNotEmpty) _stop('unknown option ${strange.first}\n\n$_usage');
@@ -287,6 +289,7 @@ Map<String, Object?> _config(
       'minutes': num.tryParse(value) ?? _stop('--minutes $value'),
     'repeats': options.containsKey('--repeats'),
     'shots': options.containsKey('--shots'),
+    'desktop': options.containsKey('--desktop'),
     'starts': ?starts,
     'finished': ?finished,
     'pageClasses': _pageClasses(settings).toList(),
@@ -396,6 +399,7 @@ void _report(
     allPages: _pageClasses(settings),
   );
   File('$out/report.md').writeAsStringSync(text);
+  File('$out/buttons.tsv').writeAsStringSync(result.buttonList());
   File('$out/numbers.json').writeAsStringSync(
     '${const JsonEncoder.withIndent('  ').convert(result.numbers)}\n',
   );

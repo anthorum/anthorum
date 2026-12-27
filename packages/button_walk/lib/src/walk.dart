@@ -387,8 +387,12 @@ class ButtonWalk {
   Future<Map<String, Object?>> run() async {
     final end = Completer<Map<String, Object?>>();
     final before = FlutterError.onError;
-    FlutterError.onError = (details) =>
-        _error(details.exception, details.stack, details.context?.toString());
+    FlutterError.onError = (details) => _error(
+      details.exception,
+      details.stack,
+      details.context?.toString(),
+      widget: widgetNamed('$details'),
+    );
     runZonedGuarded(() async {
       Object? failure;
       try {
@@ -408,9 +412,20 @@ class ButtonWalk {
     }
   }
 
-  void _error(Object error, StackTrace? stack, String? context) {
+  /// The widget that Flutter names in the text of an error, with its file and
+  /// line: an overflow has no frames of the app.
+  static String? widgetNamed(String details) =>
+      RegExp(r'\S+:file://\S+\.dart:\d+').firstMatch(details)?[0];
+
+  void _error(
+    Object error,
+    StackTrace? stack,
+    String? context, {
+    String? widget,
+  }) {
     final text = '$error'.split('\n').take(3).join(' ');
     final frames = '$stack'.split('\n').where(_ours).take(4).toList();
+    if (frames.isEmpty && widget != null) frames.add(widget);
     final known = errors.any(
       (e) => e['error'] == text && '${e['frames']}' == '$frames',
     );

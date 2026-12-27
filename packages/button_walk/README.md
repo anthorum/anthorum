@@ -64,7 +64,7 @@ The rest of `WalkApp` is optional: `doors` (places that no button leads to, and 
 | `dart run button_walk phone <serial> <out-dir>` | the walk on a phone, installed over the test app |
 | `dart run button_walk report <out-dir>` | writes the report again |
 
-`--shots` (on `test` and `phone`) also photographs every new page and measures it, in light, dark and large text. `dart run button_walk` lists the options. `--against <out-dir>` names the errors, problems and buttons that are new since an earlier run.
+`--shots` (on `test` and `phone`) also photographs every new page and measures it, in light, dark and large text. `dart run button_walk` lists the options. `--against <out-dir>` names the errors, problems and buttons that are new since an earlier run, and the buttons that are on another page now or gone.
 
 ## The review by roles
 
@@ -109,6 +109,7 @@ The role file may list `types`, kinds of people: `id`, `how` (added to `player`)
 ## What a run leaves
 
 - `report.md`: read this one. It also names buttons that worked only once (pressed again after Back) and those after which nothing changed on the screen.
+- `buttons.tsv`: every button and field with its page and what a press did, or why it was not pressed.
 - `numbers.json`: buttons, pressed, pages, errors, seconds, for comparing days.
 - `shots/`, with `--shots`: `shots.jsonl`, one line per page with its elements and measured faults, and the pictures.
 - `results.jsonl`: one line per event. A press that ends the app is the last line; the run then starts again and goes on after it.

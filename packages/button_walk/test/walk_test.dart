@@ -1096,4 +1096,25 @@ void main() {
     expect(pressed, {'tap', 'long', 'typed', 'far down'});
     expect(report['problems'], [contains('broken check')]);
   });
+
+  testWidgets('an overflow names the row that is too narrow', (tester) async {
+    final keep = FlutterError.onError;
+    String? named;
+    FlutterError.onError = (details) =>
+        named = ButtonWalk.widgetNamed('$details');
+    await tester.pumpWidget(
+      const Center(
+        child: SizedBox(
+          width: 10,
+          child: Row(
+            textDirection: TextDirection.ltr,
+            children: [SizedBox(width: 20, height: 5)],
+          ),
+        ),
+      ),
+    );
+    FlutterError.onError = keep;
+    expect(named, contains('Row:file://'));
+    expect(named, contains('walk_test.dart:'));
+  });
 }

@@ -123,6 +123,18 @@ void main() {
     }
   }
 
+  test('a vault that is closed ends its connections to the end', () async {
+    await service.start();
+    final faults = <Object>[];
+    await runZonedGuarded(() async {
+      service.dispose();
+      await service.stop();
+      await pumpEventQueue();
+    }, (error, _) => faults.add(error));
+    expect(faults, isEmpty);
+    expect(service.running, isFalse);
+  });
+
   test('one device\'s fault does not keep the next from its sync', () async {
     peers = [peer('b'), peer('c')];
     final reachable = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
