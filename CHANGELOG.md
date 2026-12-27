@@ -474,6 +474,7 @@ their history is in the commit log and the GitHub release notes.
 - A vault that can't be moved to another disk stays whole where it is, and opens there.
 - Reading a PDF: the same words marked at two places of a page are two marks.
 - Sharing diagnostics and exporting the graph work on Linux: a window asks where to save the file. Diagnostics can be shared before a vault is open.
+- Closing a page while its / menu is open makes no error.
 - A message about a button in a sheet shows above the sheet, not hidden behind it: suggestions asked for, topics regrouped, and everything that could not be done.
 - Buttons that did nothing now act or say why: devices, sync, extensions, calendars, a column name that is taken, a card whose page is gone, a folder or link that can't be opened, a table that can't be read again, Undo on a record.
 - A link typed without https:// opens, also from a whiteboard card and a table.

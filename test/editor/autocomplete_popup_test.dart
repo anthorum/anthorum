@@ -12,6 +12,31 @@ import 'package:anthorum/editor_autocomplete.dart';
 import '../support/temp_dir.dart';
 
 void main() {
+  testWidgets('a page that closes under its open menu makes no error', (
+    tester,
+  ) async {
+    final controller = AnthorumEditingController(
+      source: '',
+      onSourceChanged: (_) {},
+      onError: (e) => fail('$e'),
+      onProtectedTap: (_) {},
+    );
+    addTearDown(controller.dispose);
+    Widget app(Widget body) => MaterialApp(home: Scaffold(body: body));
+    await tester.pumpWidget(
+      app(AnthorumRichEditor(controller: controller, onInsert: () async {})),
+    );
+    final field = find.byKey(const Key('rich-journal-editor'));
+    await tester.tap(field);
+    await tester.enterText(field, '/task');
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('autocomplete-task-task')), findsOneWidget);
+    await tester.pumpWidget(app(const Text('Next')));
+    expect(tester.takeException(), isNull);
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('autocomplete-task-task')), findsNothing);
+  });
+
   testWidgets('/task palette entry keeps /todo as an alias', (tester) async {
     final controller = AnthorumEditingController(
       source: '',
