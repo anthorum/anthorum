@@ -406,6 +406,7 @@ void main() {
       await tester.tap(find.text('New'));
       await tester.pumpAndSettle();
       await tester.enterText(find.widgetWithText(TextField, 'Name'), 'New person');
+      await tester.pump();
       await tester.tap(find.text('Create'));
       await tester.pumpAndSettle();
       Future<List<VaultStorageEntry>> added() async => (await s.list(path: 'notes')).where((entry) => !['a.typ','b.typ','lab.typ','uni.typ'].contains(entry.path.split('/').last)).toList();

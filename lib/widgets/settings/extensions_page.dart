@@ -223,12 +223,10 @@ class _ExtensionsPageState extends State<ExtensionsPage> {
   });
 
   Future<void> _addGitHub() async {
-    final source = await showDialog<RepoSource>(
-      context: context,
-      builder: (context) => AddRepoDialog(
-        defaultBranch: (repo) async =>
-            (await widget.workspace!.githubClient()).defaultBranch(repo),
-      ),
+    final source = await askGitHubRepo(
+      context,
+      defaultBranch: (repo) async =>
+          (await widget.workspace!.githubClient()).defaultBranch(repo),
     );
     if (source == null) return;
     await _run(() async {

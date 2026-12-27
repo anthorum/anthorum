@@ -291,7 +291,7 @@ class MarkdownImportFlow extends HomeFlow<MarkdownImportHost> {
     void Function() checkVault,
   ) async {
     var draft = incoming;
-    var heading = 'Article changed: $title';
+    var again = false;
     while (true) {
       final before = note == path
           ? currentSource()
@@ -300,7 +300,8 @@ class MarkdownImportFlow extends HomeFlow<MarkdownImportHost> {
         existing: before,
         incoming: incoming,
         draft: draft,
-        heading: heading,
+        title: title,
+        again: again,
       );
       if (decision.choice == _MarkdownDuplicateChoice.keepExisting) {
         return decision;
@@ -324,7 +325,7 @@ class MarkdownImportFlow extends HomeFlow<MarkdownImportHost> {
         return decision;
       } on _ChangedMeanwhile {
         draft = decision.source ?? draft;
-        heading = 'Your page changed again: $title';
+        again = true;
       }
     }
   }
@@ -485,7 +486,8 @@ class MarkdownImportFlow extends HomeFlow<MarkdownImportHost> {
     required String existing,
     required String incoming,
     required String draft,
-    required String heading,
+    required String title,
+    required bool again,
   }) async {
     final merged = TextEditingController(text: draft);
     final result = await showDialog<_MarkdownDuplicateDecision>(
@@ -493,7 +495,9 @@ class MarkdownImportFlow extends HomeFlow<MarkdownImportHost> {
       barrierDismissible: false,
       builder: (context) => AlertDialog(
         insetPadding: const EdgeInsets.all(kSpace16),
-        title: Text(heading),
+        title: again
+            ? Text('Your page changed again: $title')
+            : Text('Article changed: $title'),
         content: ConstrainedBox(
           // A fixed width, as far as the screen has it: the panes below can't
           // tell a dialog how wide they want to be.
