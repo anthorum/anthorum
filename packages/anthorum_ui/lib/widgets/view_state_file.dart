@@ -14,11 +14,17 @@ class ViewStateFile {
   final File file;
   Future<void> _writes = Future.value();
 
+  /// There and not readable: what it holds is not replaced.
+  bool _unread = false;
+
   Future<Object?> read() async {
     try {
       return jsonDecode(await file.readAsString());
-    } on FileSystemException catch (_) {
+    } on PathNotFoundException catch (_) {
       return null; // Not made yet.
+    } on FileSystemException catch (_) {
+      _unread = true;
+      return null;
     } on FormatException catch (_) {
       return null;
     }
@@ -26,6 +32,7 @@ class ViewStateFile {
 
   /// Writes one after the other, so an earlier state never lands last.
   Future<void> write(Object? json) {
+    if (_unread) return _writes;
     final bytes = utf8.encode(jsonEncode(json));
     return _writes = _writes.then((_) async {
       try {

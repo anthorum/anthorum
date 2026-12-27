@@ -2610,6 +2610,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
           },
           // Unreadable pack records: the path and source rules still apply.
           onError: (Object _) {
+            _packPathsFor = null; // Read again with the next build.
             if (mounted && _packPaths == null) {
               setState(() => _packPaths = const {});
             }

@@ -1143,7 +1143,12 @@ class _KnowledgeScreenState extends State<KnowledgeScreen> {
         return null;
       }
     });
-    return source == null ? null : matchingLine(source, query);
+    if (source == null) {
+      // Not kept: the next search reads the page again.
+      _sources.remove(path);
+      return null;
+    }
+    return matchingLine(source, query);
   });
 
   /// A daily page's title is its ISO date; show it the way Journal does.

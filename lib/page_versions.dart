@@ -79,12 +79,13 @@ String withPageBody(String source, String body) {
 ///
 /// Every save is a revision in [database]. The other side of a split is not:
 /// receiving it only records that there was one, so those are read from the
-/// revision files of the vault.
+/// revision files of the vault. [onUnread] is told of one that can't be read.
 Future<List<PageVersion>> listPageVersions({
   required AnthorumDatabase database,
   required VaultStorage storage,
   required String path,
   required String now,
+  void Function()? onUnread,
 }) async {
   final nodeId = await _nodeId(database, path, now);
   if (nodeId == null) return const [];
@@ -109,7 +110,7 @@ Future<List<PageVersion>> listPageVersions({
   };
   final other = await _splitRevisions(database, storage, nodeId, {
     for (final row in rows) row.id,
-  });
+  }, onUnread: onUnread);
   final byId = {for (final row in rows.followedBy(other)) row.id: row};
   final versions = [
     ..._joined(rows, bodyOf, kept, (first) => null, split: false),
@@ -243,8 +244,9 @@ Future<List<RevisionData>> _splitRevisions(
   AnthorumDatabase database,
   VaultStorage storage,
   String nodeId,
-  Set<String> known,
-) async {
+  Set<String> known, {
+  void Function()? onUnread,
+}) async {
   final ids = database.revisions.id;
   final all = {
     for (final row in await (database.selectOnly(
@@ -275,6 +277,7 @@ Future<List<RevisionData>> _splitRevisions(
     } catch (error, stack) {
       unawaited(AppLog.instance?.record('read a revision', error, stack));
       // Half written by a sync: the other versions are still shown.
+      if (error is! FormatException) onUnread?.call();
     }
   }
 

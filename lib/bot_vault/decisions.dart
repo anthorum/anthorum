@@ -121,6 +121,9 @@ class BotAnswers {
     } catch (error, stack) {
       unawaited(AppLog.instance?.record('read bot answers', error, stack));
       items = _items[root] ?? const {};
+      // Not read: asked again with the next build.
+      if (_readAt[root] == stamp) _readAt[root] = (-1, -1);
+      stamp = (-1, -1);
     }
     if (_readAt[root] != stamp) return;
     final before = _items[root];

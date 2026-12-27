@@ -533,7 +533,11 @@ Future<bool> acceptAgentProposal(
       final text = plan[path]!;
       try {
         if (old == null) {
-          if (await storage.readText(path) == text) await storage.delete(path);
+          await inWriteTurn(storage, path, () async {
+            if (await storage.readText(path) == text) {
+              await storage.delete(path);
+            }
+          });
         } else {
           await save(path, old, (current) => current == text ? old : null);
         }

@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:typed_data';
 
 import 'package:anthorum_core/anthorum_core.dart' show storeAsset;
@@ -160,6 +161,13 @@ class _TaskPicturesPageState extends State<TaskPicturesPage> {
   late final _pages = PageController(initialPage: widget.start);
   final _bytes = <String, Future<Uint8List?>>{};
 
+  /// A picture that could not be read is read again the next time it shows.
+  Future<Uint8List?> _read(String path) =>
+      _bytes[path] ??= widget.read(path).then((bytes) {
+        if (bytes == null) unawaited(_bytes.remove(path));
+        return bytes;
+      });
+
   /// The zoom of the picture on screen. Zoomed in, a drag moves the picture
   /// instead of turning the page.
   late final TransformationController _zoom = TransformationController()
@@ -248,7 +256,7 @@ class _TaskPicturesPageState extends State<TaskPicturesPage> {
               transformationController: i == _at ? _zoom : null,
               maxScale: 5,
               child: FutureBuilder<Uint8List?>(
-                future: _bytes[_pictures[i]] ??= widget.read(_pictures[i]),
+                future: _read(_pictures[i]),
                 builder: (context, snapshot) {
                   final bytes = snapshot.data;
                   if (bytes != null) {

@@ -46,7 +46,11 @@ class UnsavedTextStore {
   }
 
   /// What was left for this vault, the oldest first.
-  Future<List<(File, UnsavedText)>> left(String vaultId) async {
+  /// [onUnread] is told of a file that can't be read now; it stays.
+  Future<List<(File, UnsavedText)>> left(
+    String vaultId, {
+    void Function()? onUnread,
+  }) async {
     if (!await folder.exists()) return const [];
     final files = [
       await for (final item in folder.list())
@@ -67,8 +71,10 @@ class UnsavedTextStore {
             known: (json['known'] as List).cast<String>(),
           ),
         ));
+      } on FileSystemException {
+        onUnread?.call();
       } catch (_) {
-        // Not readable: nothing to bring back.
+        // Damaged: nothing to bring back.
       }
     }
     return out;

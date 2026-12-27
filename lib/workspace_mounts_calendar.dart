@@ -358,9 +358,9 @@ extension _WorkspaceMountsCalendar on WorkspaceController {
       final json = await readSettingsMap(opened.storage, path, now: true);
       if (json == null || json['feeds'] is! List) return null;
       return _calendarFeeds({'feeds': json['feeds']});
-    } catch (_) {
+    } on UnreadableSettings {
       return null;
-    }
+    } // A read that fails stops the refresh: the cached events stay.
   }
 
   Future<void> _refreshCalendarFeeds(bool force) async {

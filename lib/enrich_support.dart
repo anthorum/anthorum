@@ -156,15 +156,19 @@ Future<ProposalInputs> readProposalInputs(VaultStorage storage) async {
   ) when known && old == state) {
     return inputs;
   }
+  var unread = false;
   final inputs = (
-    mentions: await loadAllEnrichMentions(storage),
+    mentions: await loadAllEnrichMentions(
+      storage,
+      onUnread: () => unread = true,
+    ),
     ledger: [
       for (final row in await loadEnrichLessons(storage))
         if (row.signal == null) row,
       ...await loadEnrichShown(storage),
     ],
   );
-  _proposalInputs[storage] = (state, inputs);
+  _proposalInputs[storage] = unread ? null : (state, inputs);
   return inputs;
 }
 

@@ -129,24 +129,37 @@ class VaultLock {
     VaultStorage storage,
   ) async {
     try {
-      // Priority reads: on a SAF vault the normal queue sits behind the
-      // startup scan, and the first lock check took 8.3 s on an A24.
-      if (!await storage.existsNow(path)) return null;
-      final json =
-          jsonDecode(utf8.decode(await storage.readBytesNow(path)))
-              as Map<String, Object?>;
-      final millis = json['millis'] as int;
-      // A lock written before deadlines existed still expires, on the old
-      // rule. Absent means "written by an older build", not "never expires".
-      final expiresAt =
-          json['expiresAt'] as int? ?? millis + staleAfter.inMilliseconds;
-      return (
-        owner: json['owner'] as String,
-        expiresAt: DateTime.fromMillisecondsSinceEpoch(expiresAt),
-      );
-    } catch (_) {
-      // Unreadable lock = no lock; the next acquire overwrites it.
-      return null;
+      return await _readNow(storage);
+    } on FormatException {
+      return null; // No lock; the next acquire overwrites it.
+    } on Object {
+      // Perhaps held: looked at once more before it counts as free.
+      await Future<void>.delayed(const Duration(milliseconds: 200));
     }
+    try {
+      return await _readNow(storage);
+    } catch (_) {
+      return null; // For good unreadable: it must not stop every sync.
+    }
+  }
+
+  static Future<({String owner, DateTime expiresAt})?> _readNow(
+    VaultStorage storage,
+  ) async {
+    // Priority reads: on a SAF vault the normal queue sits behind the
+    // startup scan, and the first lock check took 8.3 s on an A24.
+    if (!await storage.existsNow(path)) return null;
+    final json =
+        jsonDecode(utf8.decode(await storage.readBytesNow(path)))
+            as Map<String, Object?>;
+    final millis = json['millis'] as int;
+    // A lock written before deadlines existed still expires, on the old
+    // rule. Absent means "written by an older build", not "never expires".
+    final expiresAt =
+        json['expiresAt'] as int? ?? millis + staleAfter.inMilliseconds;
+    return (
+      owner: json['owner'] as String,
+      expiresAt: DateTime.fromMillisecondsSinceEpoch(expiresAt),
+    );
   }
 }

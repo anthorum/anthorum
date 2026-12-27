@@ -23,6 +23,7 @@ import '../thesis/project_build.dart';
 import 'package:anthorum_ui/vault_storage.dart';
 import '../widgets/document_sheet.dart';
 import '../widgets/new_document_sheet.dart';
+import 'highlights_flow.dart' show counted;
 import 'home_flow.dart';
 
 final _toldDamagedDocuments = Expando<bool>();
@@ -69,6 +70,7 @@ class DocumentFlow extends HomeFlow<DocumentHost> {
     final project = typstProjectFor(path, await typstProjects(v.storage));
     if (project == null || !context.mounted || vault != v) return;
     final files = <String, String>{};
+    var unread = 0;
     for (final entry in await v.storage.list(
       path: project.root,
       recursive: true,
@@ -80,6 +82,7 @@ class DocumentFlow extends HomeFlow<DocumentHost> {
       try {
         files[entry.path] = await v.storage.readText(entry.path);
       } catch (error, stack) {
+        unread++;
         unawaited(AppLog.instance?.record('count ${entry.path}', error, stack));
       }
     }
@@ -106,10 +109,18 @@ class DocumentFlow extends HomeFlow<DocumentHost> {
           ),
         );
       } catch (error, stack) {
+        unread++;
         unawaited(AppLog.instance?.record('collect ${day.path}', error, stack));
       }
     }
     if (!context.mounted || vault != v) return;
+    if (unread > 0) {
+      showSnack(
+        context,
+        '${counted(unread, 'page')} could not be read and '
+        '${unread == 1 ? 'is' : 'are'} missing here',
+      );
+    }
     final choice = await showAppSheet<DocumentChoice>(
       context,
       builder: (_) => DocumentSheet(
@@ -225,7 +236,10 @@ class DocumentFlow extends HomeFlow<DocumentHost> {
     if (!context.mounted) return;
     final List<DocumentTemplate> templates;
     try {
-      templates = await listDocumentTemplates(v.storage);
+      templates = await listDocumentTemplates(
+        v.storage,
+        onUnread: () => home.magicFeedback('A template could not be read'),
+      );
     } catch (error, stack) {
       if (context.mounted) {
         showError(

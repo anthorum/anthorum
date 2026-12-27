@@ -351,15 +351,13 @@ extension _SyncConflicts on NextcloudSync {
     Vault vault,
     SyncConflict conflict,
   ) async {
-    try {
-      if (!await vault.storage.exists(conflict.recordPath)) return null;
-      final json =
-          (jsonDecode(await vault.storage.readText(conflict.recordPath)) as Map)
-              .cast<String, Object?>();
-      return conflictFromRecordJson(json, conflict.recordPath);
-    } catch (_) {
-      return null;
-    }
+    // Only a record that is gone answers null: one that can't be read would
+    // count as settled, while the choice was never carried out.
+    if (!await vault.storage.exists(conflict.recordPath)) return null;
+    final json =
+        (jsonDecode(await vault.storage.readText(conflict.recordPath)) as Map)
+            .cast<String, Object?>();
+    return conflictFromRecordJson(json, conflict.recordPath);
   }
 
   /// The remote's copy that [conflict] holds, when [remoteFile] is still that
@@ -506,17 +504,21 @@ extension _SyncConflicts on NextcloudSync {
         0,
         relative.indexOf('.remote-conflict-'),
       );
-      if (!await vault.storage.exists(original)) continue;
-      final duplicate =
-          (entity.size ?? 0) == 0 &&
-              _protectFromEmpty(original) &&
-              ((await vault.storage.stat(original))?.size ?? 0) > 0 ||
-          await vault.storage.hash(relative) ==
-              await vault.storage.hash(original);
-      if (duplicate) {
-        await vault.storage.delete(relative);
-        cleaned++;
-      }
+      await inWriteTurn(vault.storage, relative, () async {
+        // As the copy is now: it can be written since the listing.
+        final copy = await vault.storage.stat(relative);
+        if (copy == null || !await vault.storage.exists(original)) return;
+        final duplicate =
+            copy.size == 0 &&
+                _protectFromEmpty(original) &&
+                ((await vault.storage.stat(original))?.size ?? 0) > 0 ||
+            await vault.storage.hash(relative) ==
+                await vault.storage.hash(original);
+        if (duplicate) {
+          await vault.storage.delete(relative);
+          cleaned++;
+        }
+      });
     }
     return cleaned;
   }

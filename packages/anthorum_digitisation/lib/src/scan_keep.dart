@@ -177,16 +177,23 @@ class ScanKeep {
       if (!await storage.existsNow(path)) return const {};
       final json = jsonDecode(utf8.decode(await storage.readBytesNow(path)));
       return (json as Map).cast<String, String>();
+    } on FormatException {
+      return const {};
     } catch (_) {
+      _unread.add(path);
       return const {};
     }
   }
+
+  /// Drafts that are there and could not be read: nothing is written over them.
+  final _unread = <String>{};
 
   /// Keeps [fields]; an empty map forgets the draft. False when they are only
   /// in memory, while the app runs.
   Future<bool> keepDraft(ScanRecord scan, Map<String, String> fields) async {
     final path = _draftPath(scan);
     _drafts[path] = fields;
+    if (_unread.contains(path)) return false;
     try {
       final storage = await _storage;
       if (fields.isEmpty) {

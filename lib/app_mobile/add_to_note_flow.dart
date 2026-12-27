@@ -74,7 +74,11 @@ class AddToNoteFlow extends HomeFlow<AddToNoteHost> {
       workspace.zoteroBibSource = bib;
       entries.addAll(parseBibtexBibliography(bib));
     }
-    final projects = await loadProjectBibliographies(v.storage);
+    final projects = await loadProjectBibliographies(
+      v.storage,
+      onUnread: () =>
+          home.magicFeedback('The references of a project can’t be read'),
+    );
     workspace.projectBibSources = projects;
     for (final bib in projects.values) {
       entries.addAll(parseBibtexBibliography(bib, origin: 'project'));

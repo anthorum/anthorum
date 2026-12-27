@@ -213,14 +213,18 @@ class _PdfReaderScreenState extends State<PdfReaderScreen> {
     final stem =
         widget.passageIdStem ??
         widget.path.split('/').last.replaceFirst(RegExp(r'\.[^.]*$'), '');
-    final known = <String>{
-      for (final passage in widget.passages)
-        '${passage.page}\u0000${passage.quote}',
-    };
+    // With the text around it: the same words can be marked twice on a page.
+    String keyOf(Passage passage) => [
+      passage.page,
+      passage.quote,
+      passage.prefix.trim(),
+      passage.suffix.trim(),
+    ].join('\u0000');
+    final known = {for (final passage in widget.passages) keyOf(passage)};
     var moved = 0;
     for (final annotation in annotations) {
       final passage = passageFromAnnotation(annotation, stem, Random());
-      final key = '${passage.page}\u0000${passage.quote}';
+      final key = keyOf(passage);
       try {
         // Once the passage is on the page, the page owns it: drop the device
         // copy so a passage the user deletes later does not come back.

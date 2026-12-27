@@ -237,6 +237,8 @@ Future<void> addDecidedOltId(Directory dir, String id) {
 
 Future<void> _addDecided(Directory dir, String id) async {
   final file = File('${dir.path}/decided.json');
+  // Can't be read now: thrown, or the new file would hold this decision only.
+  if (await file.exists()) await file.readAsBytes();
   final decided = await readDecidedOltIds(dir);
   // Nothing readable in a file that is there: keep it beside the new one.
   if (decided.isEmpty && await file.exists()) {

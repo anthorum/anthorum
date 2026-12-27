@@ -65,10 +65,12 @@ bool _safeRelative(String path) {
       segments.every((s) => s.isNotEmpty && s != '.' && s != '..');
 }
 
-/// Every readable template under [templatesDir], by name.
+/// Every readable template under [templatesDir], by name. [onUnread] is told of
+/// the others.
 Future<List<DocumentTemplate>> listDocumentTemplates(
-  VaultStorage storage,
-) async {
+  VaultStorage storage, {
+  void Function()? onUnread,
+}) async {
   if (!await storage.exists(templatesDir)) return const [];
   final result = <DocumentTemplate>[];
   for (final entry in await storage.list(path: templatesDir)) {
@@ -82,6 +84,7 @@ Future<List<DocumentTemplate>> listDocumentTemplates(
       );
       if (template != null) result.add(template);
     } catch (_) {
+      onUnread?.call();
       // A broken template is left out; the others still show.
     }
   }

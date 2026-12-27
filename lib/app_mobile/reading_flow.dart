@@ -322,18 +322,22 @@ class ReadingFlow extends HomeFlow<ReadingHost> {
     final linking = {
       ...?index?.backlinksByTarget[ref.path],
     }.where((path) => path != ref.path).length;
+    var seen = await _textOf(ref.path);
+    if (!context.mounted) return;
     final confirmed = await confirmDeletePage(
       context,
       ref.title,
       linking: linking,
     );
     if (!confirmed || !context.mounted) return;
-    if (note == ref.path && !await home.openToday()) {
+    final wasOpen = note == ref.path;
+    if (wasOpen && !await home.openToday()) {
       if (context.mounted) showSnack(context, 'Could not save the open page.');
       return;
     }
+    if (wasOpen) seen = await _textOf(ref.path);
     try {
-      if (!await workspace.deleteNote(ref.path)) {
+      if (!await workspace.deleteNote(ref.path, over: seen)) {
         throw StateError('The page changed while it was being deleted');
       }
     } catch (error, stack) {
@@ -343,10 +347,22 @@ class ReadingFlow extends HomeFlow<ReadingHost> {
     if (context.mounted) showSnack(context, 'Deleted ${ref.title}');
   }
 
+  /// The page as it is before the question: other text by the time it is
+  /// answered stays. Null for a page that can't be read, which may still go.
+  Future<String?> _textOf(String path) async {
+    try {
+      return await vault?.readText(path);
+    } on Object {
+      return null;
+    }
+  }
+
   Future<void> deleteArticle(NoteRef ref, {bool logDeleted = true}) async {
     final v = vault;
     if (v == null) return;
     final messenger = ScaffoldMessenger.of(context);
+    var seen = await _textOf(ref.path);
+    if (!context.mounted) return;
     final confirmed = await confirmDeleteLibraryItem(
       context,
       ref.title,
@@ -362,6 +378,7 @@ class ReadingFlow extends HomeFlow<ReadingHost> {
         }
         return;
       }
+      seen = await _textOf(ref.path);
       if (context.mounted) {
         home.backViews.clear();
         rebuild(() {
@@ -371,7 +388,7 @@ class ReadingFlow extends HomeFlow<ReadingHost> {
       }
     }
     try {
-      if (!await workspace.deleteNote(ref.path)) {
+      if (!await workspace.deleteNote(ref.path, over: seen)) {
         throw StateError('The article changed while it was being deleted');
       }
     } catch (error, stack) {

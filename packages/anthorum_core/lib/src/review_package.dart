@@ -228,7 +228,10 @@ Future<ReviewInstallResult> installReview(
       final json = jsonDecode(utf8.decode(await vault.readBytes(recordPath)));
       if (json is Map<String, Object?>) previous = json;
     } on FormatException {
-      previous = null;
+      throw StateError(
+        'The record of the installed review is damaged: $recordPath. '
+        'Delete it to install this review over the one that is there.',
+      );
     }
   }
   final previousBuilt = previous?['builtAt'];

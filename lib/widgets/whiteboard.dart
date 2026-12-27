@@ -312,17 +312,21 @@ class _WhiteboardState extends State<Whiteboard>
   @override
   Future<Uint8List?> imageContent(String ref) =>
       imageFutures.putIfAbsent(ref, () async {
+        String? version;
         try {
           final hash = await widget.storage
               .hash(ref)
               .catchError((_) => 'resolver');
+          version = '$ref:$hash';
           return await imageVersions.putIfAbsent(
-            '$ref:$hash',
+            version,
             () async =>
                 await (widget.imageResolver?.call(ref) ??
                     widget.storage.readBytes(ref)),
           );
         } catch (_) {
+          // Not kept: the next look reads the picture again.
+          unawaited(imageVersions.remove(version)?.catchError((_) => null));
           return null;
         }
       });

@@ -30,17 +30,19 @@ class ProposedEntity {
 }
 
 Future<Map<String, EnrichMentions>> loadAllEnrichMentions(
-  VaultStorage storage,
-) async {
+  VaultStorage storage, {
+  void Function()? onUnread,
+}) async {
   final mentionsByNote = <String, EnrichMentions>{};
   try {
     for (final MapEntry(key: notePath, value: record)
-        in (await loadAllEnrichRecords(storage)).entries) {
+        in (await loadAllEnrichRecords(storage, onUnread: onUnread)).entries) {
       final mentions = EnrichMentions.tryParse(record);
       if (mentions != null) mentionsByNote[notePath] = mentions;
     }
   } catch (_) {
     // Missing or unavailable records mean there are no mentions.
+    onUnread?.call();
   }
   return mentionsByNote;
 }

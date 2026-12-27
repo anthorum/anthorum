@@ -159,7 +159,9 @@ Future<String> correctionsReport(
   VaultStorage storage, {
   List<Leftover>? leftovers,
 }) async {
-  final left = leftovers ?? await correctionLeftovers(storage);
+  final unread = <String>[];
+  final left =
+      leftovers ?? await correctionLeftovers(storage, onUnread: unread.add);
   final held = [
     for (final item in await waitingFacts(storage))
       if (item.now.isNotEmpty) item,
@@ -178,6 +180,8 @@ Future<String> correctionsReport(
     else
       'Still in use after a deletion: ${use.length}',
     for (final item in use) '- ${item.path} (${item.what} of ${item.note})',
+    if (unread.isNotEmpty)
+      'Could not be read, so not checked: ${unread.join(', ')}',
     if (history > 0)
       'Kept as history, which no agent tool reads: $history '
           '(earlier versions and logs)',

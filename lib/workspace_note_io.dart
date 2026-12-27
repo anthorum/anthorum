@@ -451,7 +451,11 @@ extension _WorkspaceNoteIo on WorkspaceController {
       return;
     }
     final waiting = <String>{};
-    for (final (file, page) in await _unsaved!.left(vaultId)) {
+    final left = await _unsaved!.left(
+      vaultId,
+      onUnread: () => waiting.add('a page whose kept text can’t be read'),
+    );
+    for (final (file, page) in left) {
       if (!identical(vault, opened)) return;
       final (:path, :text, :known) = page;
       try {

@@ -144,8 +144,10 @@ Future<bool> writeNextcloudHint(
         return false;
       }
     }
-  } catch (_) {
-    // An unreadable hint is replaced.
+  } on FormatException {
+    // A damaged hint is replaced.
+  } on Object {
+    return false; // Perhaps another device's: the next sync looks again.
   }
   await storage.createDirectory('_system/settings');
   await storage.writeText(nextcloudHintPath, text);

@@ -39,16 +39,21 @@ class SyncFileLists {
         now.difference(last.at) < _keep) {
       return;
     }
-    final files = listSyncFiles(
-      service.vault.storage,
-    ).catchError((Object _) => null);
-    final known = service.knownFiles().catchError(
-      (Object _) => <String, Set<String>>{},
-    );
+    var failed = false;
+    final files = listSyncFiles(service.vault.storage).catchError((Object _) {
+      failed = true;
+      return null;
+    });
+    final known = service.knownFiles().catchError((Object _) {
+      failed = true;
+      return <String, Set<String>>{};
+    });
+    final list = (vault: service.vault, files: await files, known: await known);
     _lists[service.vaultId] = (
-      list: (vault: service.vault, files: await files, known: await known),
+      list: list,
       syncs: syncs,
-      at: now,
+      // A list that failed is not kept: the next look makes it again.
+      at: failed ? now.subtract(_keep) : now,
     );
   }
 }

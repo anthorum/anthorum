@@ -12,6 +12,7 @@ import 'package:anthorum_core/anthorum_core.dart'
         Mount,
         encodeMounts,
         readMounts,
+        UnreadableSettings,
         readSettingsMap,
         mountsSettingsPath,
         CompositeVaultStorage,
@@ -1093,7 +1094,7 @@ class WorkspaceController extends ChangeNotifier {
     try {
       // First: menus show an extension's entries by it, and the kinds of a
       // big vault take seconds to read.
-      final choices = await readExtensionChoices(opened.storage);
+      final choices = await readExtensionChoices(opened.storage, orThrow: true);
       if (!_owns(opened, generation)) return;
       enabledExtensions.value = extensionsOn(choices);
       final domains = (await loadOntology(opened.storage)).domains;
@@ -1954,9 +1955,11 @@ class WorkspaceController extends ChangeNotifier {
     final byPath = <String, RecentNote>{};
     List<VaultStorageEntry> files;
     try {
-      files = await opened.storage.list(path: '_system/reading');
+      files = await opened.storage.exists('_system/reading')
+          ? await opened.storage.list(path: '_system/reading')
+          : const [];
     } catch (_) {
-      files = const [];
+      return; // What was read before stays.
     }
     for (final file in files) {
       if (file.isDirectory || !file.path.endsWith('.json')) continue;

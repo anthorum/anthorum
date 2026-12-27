@@ -37,20 +37,34 @@ Future<Map<String, List<String>>> _readRecentMap() async {
       for (final e in (data as Map).entries)
         '${e.key}': (e.value as List).whereType<String>().toList(),
     };
-  } catch (_) {
+  } on PathNotFoundException {
     return {};
+  } on FileSystemException {
+    rethrow;
+  } catch (_) {
+    return {}; // Damaged: started again.
   }
 }
 
 /// Up to 5 recent senders, newest first: those picked for [app] first, then
 /// the any-app list.
 Future<List<String>> readShareRecents({String? app}) async {
-  final map = await _readRecentMap();
+  final Map<String, List<String>> map;
+  try {
+    map = await _readRecentMap();
+  } on FileSystemException {
+    return const [];
+  }
   return {...?map[app ?? ''], ...?map['']}.take(5).toList();
 }
 
 Future<void> rememberSharePerson(String id, {String? app}) async {
-  final map = await _readRecentMap();
+  final Map<String, List<String>> map;
+  try {
+    map = await _readRecentMap();
+  } on FileSystemException {
+    return; // The names from before are still in it.
+  }
   List<String> bump(List<String>? list) =>
       [id, ...?list?.where((e) => e != id)].take(5).toList();
   map[''] = bump(map['']);

@@ -209,6 +209,12 @@ abstract final class FolderSecrets {
     try {
       return await _keychain.read(key: keychainKey(name));
     } catch (_) {
+      // Once more: null lets an older value take the place of this one.
+      await Future<void>.delayed(const Duration(milliseconds: 100));
+    }
+    try {
+      return await _keychain.read(key: keychainKey(name));
+    } catch (_) {
       return null;
     }
   }

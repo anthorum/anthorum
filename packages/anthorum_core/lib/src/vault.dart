@@ -157,6 +157,13 @@ Future<bool> adoptLegacyVaultState(VaultStorage storage) async {
       if (!await storage.exists(target)) {
         await storage.writeBytes(target, await storage.readBytes(entry.path));
         moved = true;
+      } else if (await storage.hash(target) != await storage.hash(entry.path)) {
+        // The newer folder's file stays the one in use; this one is kept.
+        await storage.writeBytes(
+          '$vaultStateDir/undo/before-rename/'
+          '${entry.path.substring(legacyVaultStateDir.length + 1)}',
+          await storage.readBytes(entry.path),
+        );
       }
       await storage.delete(entry.path);
     }

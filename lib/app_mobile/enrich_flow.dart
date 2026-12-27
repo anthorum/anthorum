@@ -77,6 +77,8 @@ class EnrichFlow extends HomeFlow<EnrichHost> {
 
   Future<void> _enrichSkippedWrite = Future.value();
 
+  bool _enrichSkippedUnread = false;
+
   Future<void> loadEnrichSkipped(Vault v) {
     if (identical(_enrichSkippedVault, v)) return _enrichSkippedLoad!;
     _enrichSkippedVault = v;
@@ -86,7 +88,15 @@ class EnrichFlow extends HomeFlow<EnrichHost> {
     return _enrichSkippedLoad = () async {
       if (device == null) return;
       await _enrichSkippedWrite;
-      final loaded = await EnrichSkipped.load(v.storage, device);
+      final EnrichSkipped loaded;
+      try {
+        loaded = await EnrichSkipped.load(v.storage, device);
+        _enrichSkippedUnread = false;
+      } on Object catch (error, stack) {
+        _enrichSkippedUnread = true;
+        AppLog.instance?.record('read skipped lines', error, stack);
+        return;
+      }
       if (_enrichSkippedGeneration == generation) {
         enrichSkipped = loaded;
       } else if (identical(_enrichSkippedVault, v)) {
@@ -109,9 +119,15 @@ class EnrichFlow extends HomeFlow<EnrichHost> {
   void _saveEnrichSkipped(Vault v) {
     final device = vaultRegistry?.deviceId;
     if (device == null) return;
-    final contents = enrichSkipped.serialize();
+    final skipped = enrichSkipped;
     _enrichSkippedWrite = _enrichSkippedWrite.then((_) async {
       try {
+        if (_enrichSkippedUnread) {
+          // What was skipped before is still in the file.
+          skipped.addBefore(await EnrichSkipped.load(v.storage, device));
+          _enrichSkippedUnread = false;
+        }
+        final contents = skipped.serialize();
         await v.storage.createDirectory(enrichSkippedDir);
         await v.storage.writeText('$enrichSkippedDir/$device.json', contents);
       } catch (error, stack) {

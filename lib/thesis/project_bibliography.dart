@@ -34,20 +34,24 @@ Future<List<TypstProject>> loadTypstProjects(
 
 /// Each Typst project's `references.bib` beside its main file, by vault path.
 Future<Map<String, String>> loadProjectBibliographies(
-  VaultStorage storage,
-) async {
+  VaultStorage storage, {
+  void Function()? onUnread,
+}) async {
+  final result = <String, String>{};
   try {
-    final result = <String, String>{};
     for (final project in await loadTypstProjects(storage)) {
       final main = '${project.root}/${project.main}';
       final path = '${main.substring(0, main.lastIndexOf('/'))}/references.bib';
-      if (await storage.exists(path)) {
-        result[path] = await storage.readText(path);
+      try {
+        if (await storage.exists(path)) {
+          result[path] = await storage.readText(path);
+        }
+      } on Object {
+        onUnread?.call(); // The other projects' entries are still offered.
       }
     }
-    return result;
-  } catch (_) {
-    // A malformed manifest or unreadable bib only costs the extra entries.
-    return const {};
+  } on Object {
+    onUnread?.call();
   }
+  return result;
 }

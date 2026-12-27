@@ -1,6 +1,7 @@
 import 'dart:typed_data';
 
 import 'package:anthorum_core/storage.dart';
+import 'package:anthorum_core/write_turns.dart';
 
 String localSettingsPath(String sharedPath) =>
     sharedPath.replaceFirst(RegExp(r'\.json$'), '.local.json');
@@ -15,9 +16,27 @@ Future<void> setSettingsDeviceOnly(
   VaultStorage storage,
   String sharedPath,
   bool enabled,
+) {
+  final localPath = localSettingsPath(sharedPath);
+  // A setting saved in between would go with the file it was written to.
+  return inWriteTurn(
+    storage,
+    localPath,
+    () => inWriteTurn(
+      storage,
+      sharedPath,
+      () => _setDeviceOnly(storage, sharedPath, localPath, enabled),
+    ),
+  );
+}
+
+Future<void> _setDeviceOnly(
+  VaultStorage storage,
+  String sharedPath,
+  String localPath,
+  bool enabled,
 ) async {
   final activePath = await settingsPathFor(storage, sharedPath);
-  final localPath = localSettingsPath(sharedPath);
   if ((activePath == localPath) == enabled) return;
   final bytes = await storage.existsNow(activePath)
       ? await storage.readBytesNow(activePath)

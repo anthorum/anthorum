@@ -251,10 +251,12 @@ mixin PlainPageSelection<T extends StatefulWidget> on State<T> {
     final selection = pageSelection.value;
     if (selection == null) return;
     _hideMenu();
-    unawaited(
-      Clipboard.setData(ClipboardData(text: selection.textInside(_text))),
-    );
-    if (cut) _replace('');
+    final text = _text;
+    // A cut waits: without a copy in the clipboard the text would be gone.
+    await Clipboard.setData(ClipboardData(text: selection.textInside(text)));
+    if (cut && mounted && _text == text && pageSelection.value == selection) {
+      _replace('');
+    }
   }
 
   Future<void> _paste() async {

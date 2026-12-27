@@ -30,5 +30,6 @@ typedef ProposalData = ({
   Map<String, List<ProposedMention>> lines,
 });
 
+const suggestionsNotAllRead = 'Some suggestions could not be read. Try again.';
 const enrichNotSaved = 'Nothing was saved. It is still here.';
 const enrichStillSaving = 'Your last answer was still being saved. Tap again.';

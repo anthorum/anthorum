@@ -322,6 +322,17 @@ extension _WorkspaceVaultOpen on WorkspaceController {
     }
   }
 
+  /// A second try, a moment later: what is missing here is missing until the
+  /// vault is opened again.
+  static Future<T> _again<T>(Future<T> Function() read) async {
+    try {
+      return await read();
+    } on Object {
+      await Future<void>.delayed(const Duration(milliseconds: 200));
+      return read();
+    }
+  }
+
   Future<void> _loadVendoredPackages(
     Vault opened,
     int generation,
@@ -345,7 +356,7 @@ extension _WorkspaceVaultOpen on WorkspaceController {
         final dir = directories.removeLast();
         List<VaultStorageEntry> entries;
         try {
-          entries = await opened.storage.list(path: dir);
+          entries = await _again(() => opened.storage.list(path: dir));
           if (_disposed || generation != _vaultGeneration) return;
         } catch (_) {
           continue;
@@ -356,7 +367,9 @@ extension _WorkspaceVaultOpen on WorkspaceController {
             continue;
           }
           try {
-            final bytes = await opened.storage.readBytes(entry.path);
+            final bytes = await _again(
+              () => opened.storage.readBytes(entry.path),
+            );
             if (_disposed || generation != _vaultGeneration) return;
             loadedFiles[entry.path] = bytes;
             loadedFiles['/${entry.path}'] = bytes;
