@@ -104,7 +104,7 @@ void main() {
       sourceApp: 'Telegram',
     );
     final made = pages().singleWhere((page) => page != path);
-    expect(await workspace.readNote(made), contains('source_app: "Telegram"'));
+    expect(await workspace.readNote(made), contains('"source_app": "Telegram"'));
     expect(
       'attachment('.allMatches(await workspace.readNote(path)),
       hasLength(1),
