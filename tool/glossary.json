@@ -72,7 +72,8 @@
     "ignore": [
       "* :: ref-note|\\bCREATE |\\bSELECT |database_metadata|note-envelope|\\$notes|^notes/",
       "lib/vault_worker.dart :: ^Native Typst did not start",
-      "lib/app_mobile/vault_lifecycle.dart :: ^My notes$"
+      "lib/app_mobile/vault_lifecycle.dart :: ^My notes$",
+      "lib/app_mobile/home_panes.dart :: ^My notes$"
     ],
     "meanings": {
       "Draft note: a remark in a chapter that the PDF leaves out": ["* :: ^Draft notes?\\b"],

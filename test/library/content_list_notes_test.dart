@@ -99,11 +99,15 @@ void main() {
   testWidgets('kind and shelf chips narrow the list', (tester) async {
     await tester.pumpWidget(list());
     await tester.pumpAndSettle();
+    await tester.ensureVisible(find.widgetWithText(ChoiceChip, 'People · 1'));
+    await tester.pump();
     await tester.tap(find.widgetWithText(ChoiceChip, 'People · 1'));
     await tester.pumpAndSettle();
     expect(find.text('Ana'), findsOneWidget);
     expect(find.text('Memo'), findsNothing);
 
+    await tester.ensureVisible(find.widgetWithText(ChoiceChip, 'Favorites · 1'));
+    await tester.pump();
     await tester.tap(find.widgetWithText(ChoiceChip, 'Favorites · 1'));
     await tester.pumpAndSettle();
     expect(find.text('Memo'), findsOneWidget);

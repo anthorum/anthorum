@@ -331,14 +331,16 @@ void main() {
       await tester.tap(find.text('Library'));
       await tester.pumpAndSettle();
       expect(find.byTooltip('Page actions'), findsNothing);
-      await tester.tap(find.byKey(const Key('kind-menu')));
+      if (find.byKey(const Key('kind-menu')).evaluate().isNotEmpty) {
+        await tester.tap(find.byKey(const Key('kind-menu')));
+      }
       await tester.pumpAndSettle();
       await tester.tap(find.byKey(const ValueKey('library-kind-Pages')));
       await tester.pumpAndSettle();
       await tester.tap(find.byKey(const ValueKey('library-new')));
       await tester.pumpAndSettle();
 
-      expect(menu(), ['New page', 'New person or place', 'New document']);
+      expect(menu(), ['New page', 'New person or place', 'Trip or project', 'New document']);
       await tester.tap(find.text('New person or place'));
       await tester.pumpAndSettle();
       expect(

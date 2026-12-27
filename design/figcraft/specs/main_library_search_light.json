@@ -1,5 +1,5 @@
 {
- "name": "Library search \u00b7 Light",
+ "name": "Library search · Light",
  "page": "Main pages",
  "mode": "light",
  "source": "lib/knowledge_screen.dart (Search inside Library, 2026-12-15)",
@@ -24,13 +24,42 @@
     0,
     "s16"
    ],
-   "gap": "s4",
+   "gap": "s12",
    "c": [
     {
      "t": "text",
+     "v": "Pages",
+     "style": "labelLarge",
+     "w": "hug",
+     "color": "onSurfaceVariant"
+    },
+    {
+     "t": "text",
+     "v": "Tasks",
+     "style": "labelLarge",
+     "w": "hug",
+     "color": "onSurfaceVariant"
+    },
+    {
+     "t": "text",
+     "v": "Calendar",
+     "style": "labelLarge",
+     "w": "hug",
+     "color": "onSurfaceVariant"
+    },
+    {
+     "t": "text",
      "v": "All",
-     "style": "titleMedium",
-     "w": "hug"
+     "style": "labelLarge",
+     "w": "hug",
+     "color": "onSecondaryContainer"
+    },
+    {
+     "t": "text",
+     "v": "More",
+     "style": "labelLarge",
+     "w": "hug",
+     "color": "onSurfaceVariant"
     },
     {
      "t": "icon",
@@ -148,7 +177,7 @@
         },
         {
          "t": "text",
-         "v": "\u2026a plain inverted index is enough for indexing a vault of this size\u2026",
+         "v": "…a plain inverted index is enough for indexing a vault of this size…",
          "style": "bodyMedium",
          "color": "onSurfaceVariant",
          "maxLines": 2

@@ -8,13 +8,17 @@ import 'package:flutter/foundation.dart' show listEquals;
 import 'package:material_ui/material_ui.dart';
 
 import '../index_views.dart';
+import '../thing_delete.dart' show canDeleteThing;
+import '../things.dart';
 import 'package:anthorum_core/models.dart';
 import 'package:anthorum_ui/table/content_list.dart';
 import 'package:anthorum_ui/table/content_picture.dart';
 import 'package:anthorum_ui/table/display_sheet.dart' show viewWith;
+import 'package:anthorum_ui/ds/app_icons.dart';
 import 'package:anthorum_ui/ds/constants.dart';
 import 'package:anthorum_ui/date_format.dart';
 import 'entity_tree.dart';
+import 'library_things.dart';
 
 /// Library's Notes: pages, projects, people and every other kind in one list.
 class NoteList extends StatefulWidget {
@@ -37,7 +41,24 @@ class NoteList extends StatefulWidget {
     this.searchRevision = 0,
     this.listArticles = false,
     this.listAudio = false,
+    this.thing,
+    this.onThingChip,
+    this.onDeleteThing,
+    this.emptyActions = const [],
   });
+
+  /// The id of the trip or project chosen when the list opens.
+  final String? thing;
+
+  /// Told the chosen trip or project while the list builds (null for none).
+  /// It must not rebuild anything.
+  final ValueChanged<NoteRef?>? onThingChip;
+
+  /// "Delete trip" on the row of a thing; null hides it.
+  final ValueChanged<NoteRef>? onDeleteThing;
+
+  /// The next steps of an empty vault.
+  final List<ListAction> emptyActions;
 
   final VaultIndex? index;
   final List<String> favoriteIds;
@@ -73,23 +94,39 @@ String _kindLabel(String kind) {
 
 /// What the list shows of all notes, without the search and the filters.
 class _Shelf {
-  _Shelf(List<NoteRef> source, {required bool articles, required bool audio})
-    : all = [
-        for (final note in source)
-          if (note.kind != 'daily') note,
-      ],
-      byId = {for (final note in source) note.id: note} {
-    notes = [
-      for (final note in all)
-        if (note.kind != 'screenshot' &&
-            (articles || note.kind != 'article') &&
-            (audio || note.kind != 'audio'))
-          note,
-    ]..sort((a, b) => a.title.compareTo(b.title));
+  _Shelf(
+    List<NoteRef> source, {
+    required bool articles,
+    required bool audio,
+    required bool chapters,
+  }) : things = Things(source),
+       all = [
+         for (final note in source)
+           if (note.kind != 'daily') note,
+       ],
+       byId = {for (final note in source) note.id: note} {
+    // Things that hold pages on top, then the pages; a book keeps its
+    // chapters inside it until a search looks for them.
+    notes =
+        [
+          for (final note in all)
+            if (note.kind != 'screenshot' &&
+                (articles || note.kind != 'article') &&
+                (audio || note.kind != 'audio') &&
+                (chapters || !things.inside(note)))
+              note,
+        ]..sort(
+          (a, b) => things.isThing(a) == things.isThing(b)
+              ? a.title.compareTo(b.title)
+              : things.isThing(a)
+              ? -1
+              : 1,
+        );
     kinds = {for (final note in notes) note.kind}.toList()..sort();
     tags = {for (final note in notes) ...note.tags}.toList()..sort();
   }
 
+  final Things things;
   final List<NoteRef> all;
   final Map<String, NoteRef> byId;
   late final List<NoteRef> notes;
@@ -98,7 +135,10 @@ class _Shelf {
 
 class _NoteListState extends State<NoteList> {
   static const _name = 'notes';
-  static const _home = DatabaseView(id: 'all', name: 'All');
+  static const _home = DatabaseView(id: 'all', name: 'Everything');
+
+  /// The id of the trip or project whose pages are shown.
+  late String? _thing = widget.thing;
 
   /// The tree chosen before this list kept its own view.
   Map<String, String> get _prefs {
@@ -113,11 +153,27 @@ class _NoteListState extends State<NoteList> {
   List<EntityTreeNode> _treeNodes = const [];
 
   /// The tree of [all], made again only when a page or the filter changed.
-  List<EntityTreeNode> _tree(List<NoteRef> all, List<NoteRef> shown) {
+  List<EntityTreeNode> _tree(_Shelf shelf, List<NoteRef> shown) {
+    final all = shelf.all;
     if (!listEquals(all, _treeAll) || !listEquals(shown, _treeShown)) {
       _treeAll = all;
       _treeShown = shown;
-      _treeNodes = buildEntityTree(all, {for (final note in shown) note.path});
+      final things = shelf.things;
+      // A book's chapters are inside it here too.
+      final nodes = buildEntityTree(all, {
+        for (final note in shown) ...[
+          note.path,
+          if (things.isBook(note))
+            for (final child in things.children[note.id] ?? const <NoteRef>[])
+              child.path,
+        ],
+      });
+      _treeNodes = [
+        for (final node in nodes)
+          if (things.isThing(node.note)) node,
+        for (final node in nodes)
+          if (!things.isThing(node.note)) node,
+      ];
     }
     return _treeNodes;
   }
@@ -128,11 +184,12 @@ class _NoteListState extends State<NoteList> {
       widget.index?.notesView ?? const [],
       articles: widget.listArticles,
       audio: widget.listAudio,
+      chapters: widget.searchOpen,
     );
     return widget.index?.view(
           'pages shelf',
           make,
-          on: (widget.listArticles, widget.listAudio),
+          on: (widget.listArticles, widget.listAudio, widget.searchOpen),
         ) ??
         make();
   }
@@ -147,7 +204,18 @@ class _NoteListState extends State<NoteList> {
 
   @override
   Widget build(BuildContext context) {
-    final _Shelf(:all, :notes, :byId, :kinds, :tags) = _shelf();
+    final shelf = _shelf();
+    final _Shelf(:notes, :byId, :kinds, :tags, :things) = shelf;
+    final groups = things.groups;
+    final chosen = groups.where((note) => note.id == _thing).firstOrNull;
+    widget.onThingChip?.call(chosen);
+    final members = chosen == null ? null : things.members(chosen);
+    final items = members == null
+        ? notes
+        : [
+            for (final note in notes)
+              if (members.contains(note.id)) note,
+          ];
     // The names of kinds can change without the index.
     final labels = {for (final kind in kinds) kind: _kindLabel(kind)};
     final kindOptions = {...labels.values}.toList();
@@ -177,7 +245,18 @@ class _NoteListState extends State<NoteList> {
       name: _name,
       title: 'Pages',
       icon: Icons.description_outlined,
-      items: notes,
+      items: items,
+      narrowed: chosen != null,
+      onAll: () => setState(() => _thing = null),
+      chips: [
+        if (groups.isNotEmpty)
+          ThingChip(
+            things: groups,
+            chosen: chosen,
+            onChosen: (thing) => setState(() => _thing = thing?.id),
+          ),
+      ],
+      emptyActions: chosen == null ? widget.emptyActions : const [],
       revision: [
         ...widget.favoriteIds,
         '',
@@ -206,6 +285,7 @@ class _NoteListState extends State<NoteList> {
           options: const ['Favorites', 'Recent'],
           ordered: true,
         ),
+        field('holds', 'Holds', ColumnType.text, (note) => things.holds(note)),
         field(
           'aliases',
           'Also known as',
@@ -245,17 +325,12 @@ class _NoteListState extends State<NoteList> {
       cardOf: (context, note) => ContentCard(
         leading: _picture(note, kSpace24 + kSpace16),
         title: note.title,
-        subtitle: structuralNoteKinds.contains(note.kind)
-            ? ''
-            : [
-                note.kind,
-                if (note.aliases.isNotEmpty) note.aliases.join(', '),
-              ].join(' · '),
-        actions: () => _actions(note),
+        subtitle: _subtitle(things, note),
+        actions: () => _actions(things, note),
         onOpen: () => widget.onOpenPath(note.path),
       ),
       pictureOf: (note) => _picture(note, kSpace24),
-      actionsOf: _actions,
+      actionsOf: (note) => _actions(things, note),
       tree: (context, shown) => LayoutBuilder(
         builder: (context, box) => ListView(
           padding: EdgeInsets.only(
@@ -264,9 +339,10 @@ class _NoteListState extends State<NoteList> {
           ),
           children: [
             EntityTree(
-              nodes: _tree(all, shown),
-              expand: shown.length < notes.length,
+              nodes: _tree(shelf, shown),
+              expand: shown.length < items.length,
               onOpen: widget.onOpenPath,
+              subtitleFor: (note) => things.holds(note),
             ),
           ],
         ),
@@ -287,8 +363,12 @@ class _NoteListState extends State<NoteList> {
             ),
         ];
       },
-      emptyTitle: 'No pages yet',
-      emptyHint: 'Pages, projects and people you add show here.',
+      emptyTitle: chosen == null
+          ? 'Nothing here yet'
+          : 'Nothing in ${chosen.title} yet',
+      emptyHint: chosen == null
+          ? 'Pages, people, trips and books you add show here.'
+          : 'New page adds one here.',
       loading: widget.indexing,
       storage: widget.storage,
       prefs: _prefs,
@@ -300,7 +380,27 @@ class _NoteListState extends State<NoteList> {
     );
   }
 
-  List<ListAction> _actions(NoteRef note) => [
+  String _subtitle(Things things, NoteRef note) {
+    if (things.isThing(note)) return things.holds(note);
+    final belongs = things.belongs(note);
+    if (belongs.isNotEmpty) return belongs;
+    return structuralNoteKinds.contains(note.kind)
+        ? ''
+        : [
+            note.kind,
+            if (note.aliases.isNotEmpty) note.aliases.join(', '),
+          ].join(' · ');
+  }
+
+  List<ListAction> _actions(Things things, NoteRef note) => [
     ListAction('Open', Icons.open_in_new, () => widget.onOpenPath(note.path)),
+    if (widget.onDeleteThing case final delete?
+        when things.isThing(note) && canDeleteThing(note))
+      ListAction(
+        'Delete ${things.word(note).toLowerCase()}',
+        AppIcons.delete,
+        () => delete(note),
+        destructive: true,
+      ),
   ];
 }

@@ -57,7 +57,9 @@ void main() {
         _surface(notes, paths, ready: false, revision: 0),
       );
       await tester.pumpAndSettle();
-      await tester.tap(find.byKey(const Key('kind-menu')));
+      if (find.byKey(const Key('kind-menu')).evaluate().isNotEmpty) {
+        await tester.tap(find.byKey(const Key('kind-menu')));
+      }
       await tester.pumpAndSettle();
       await tester.tap(find.byKey(const ValueKey('library-kind-Screenshots')));
       await tester.pumpAndSettle();

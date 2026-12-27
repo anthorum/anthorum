@@ -95,11 +95,20 @@ void main() {
     await go(0);
     await go(2);
     expect(find.widgetWithText(TextButton, 'Audio'), findsOneWidget);
+    // Pages, Tasks and Calendar are on the screen; what the vault has none of
+    // waits under More, and the chosen kind stays in the row.
     for (final research in [true, false]) {
       if (!research) {
         home.workspace.enabledExtensions.value = <String>{};
         home.workspace.notifyListeners();
         await tester.pumpAndSettle();
+      }
+      for (final label in ['Pages', 'Tasks', 'Calendar', 'Audio']) {
+        expect(
+          find.byKey(ValueKey('library-kind-$label')),
+          findsOneWidget,
+          reason: label,
+        );
       }
       await tester.tap(find.byKey(const Key('kind-menu')));
       await tester.pumpAndSettle();
@@ -107,23 +116,14 @@ void main() {
           .widgetList<MenuItemButton>(find.byType(MenuItemButton))
           .toList();
       expect(items.map((item) => (item.child as Text).data), [
-        'Pages',
         if (research) 'Articles',
         'Screenshots',
-        'Tasks',
-        'Calendar',
-        'Audio',
         'Boards',
       ]);
       for (final item in items) {
         expect(item.leadingIcon, isA<Icon>());
-        if (item.key == const ValueKey('library-kind-Audio')) {
-          expect((item.trailingIcon as Icon).icon, Icons.check);
-        } else {
-          expect(item.trailingIcon, isNull);
-        }
       }
-      await tester.tap(find.byKey(const ValueKey('library-kind-Audio')));
+      await tester.tapAt(const Offset(1, 500));
       await tester.pumpAndSettle();
     }
     await tester.pumpWidget(const SizedBox());
@@ -513,8 +513,13 @@ void main() {
     expect(find.byKey(const ValueKey('library-more')), findsNothing);
     await tester.tap(find.widgetWithText(FloatingActionButton, 'New'));
     await tester.pumpAndSettle();
-    expect(find.text('New page'), findsOneWidget);
-    expect(find.text('New person or place'), findsOneWidget);
+    final entries = find.byWidgetPredicate((w) => w is PopupMenuItem);
+    for (final label in ['New page', 'New person or place']) {
+      expect(
+        find.descendant(of: entries, matching: find.text(label)),
+        findsOneWidget,
+      );
+    }
     await tester.tapAt(const Offset(1, 1));
     await tester.pumpAndSettle();
     await selectLibraryTab(tester, 'Boards');

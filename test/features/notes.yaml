@@ -128,7 +128,7 @@ flows:
   - id: NOTES-EMPTY
     verb: empty
     why: "a vault with no notes must say so instead of showing a blank page"
-    expect: "No pages yet"
+    expect: "Nothing here yet"
     on: [main_note_page]
   - id: NOTES-ERROR
     verb: error

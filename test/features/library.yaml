@@ -168,7 +168,7 @@ flows:
   - id: LIB-EMPTY-LIBRARY
     verb: empty
     why: "a brand new vault is not an error; the screen must say what to do instead"
-    expect: "No pages yet"
+    expect: "Nothing here yet"
     on: [main_library_sections]
   - id: LIB-ERROR-INDEX
     verb: error
