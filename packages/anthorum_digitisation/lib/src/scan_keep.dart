@@ -187,7 +187,10 @@ class ScanKeep {
     }
     _unread.remove(path);
     // Typed while the file could not be read: over what it holds.
-    return known == null ? kept : _drafts[path] = {...kept, ...known};
+    if (known == null) return kept;
+    final both = {...kept, ...known};
+    if (both.isEmpty || !await keepDraft(scan, both)) _drafts[path] = both;
+    return both;
   }
 
   /// Drafts that are there and could not be read: nothing is written over them.

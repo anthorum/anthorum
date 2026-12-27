@@ -327,7 +327,7 @@ class P2pNode {
     if (stored != null) {
       final bytes = base64Decode(stored);
       if (bytes.length == 32) {
-        await _noteKeyMade(made);
+        if (PairSecrets.kept(_nodeKeyName)) await _noteKeyMade(made);
         return bytes;
       }
     }

@@ -97,7 +97,11 @@ class EnrichAnswersFlow extends HomeFlow<EnrichAnswersHost> {
           } else if (mention.type.toLowerCase() == 'equipment' &&
               target.kind == 'equipment') {
             linked = addTaskEquipment(source, id, target.id);
-            changed = linked == source;
+            // A loan stays as it was lent, with or without this one.
+            changed = switch (taskProperties(call.source)['equipment']) {
+              final List<Object?> there => there.contains(target.id),
+              _ => false,
+            };
           }
         }
       } else {

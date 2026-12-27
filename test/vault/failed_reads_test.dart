@@ -163,7 +163,8 @@ void main() {
     final readable = ScanKeep(UnreadStorage(root));
     final both = {'name': 'Example', 'number': '2'};
     expect(await readable.draft(scan), both);
-    expect(await readable.keepDraft(scan, both), isTrue);
+    ScanKeep.newRun(); // Closed without another word.
+    expect(await ScanKeep(UnreadStorage(root)).draft(scan), both);
     ScanKeep.newRun();
     expect(await ScanKeep(UnreadStorage(root)).draft(scan), both);
 
