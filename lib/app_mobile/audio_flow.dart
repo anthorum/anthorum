@@ -396,21 +396,47 @@ class AudioFlow extends HomeFlow<AudioHost> {
       start();
       return true;
     }
-    Future<bool> run() async {
+    Future<void> show(String path) async {
+      final note =
+          index?.notesByPath[path] ??
+          scanNote(path, await workspace.readNote(path));
+      if (mounted) await openAudioNote(note);
+      if (shared && mounted) {
+        unawaited(_askShareSender(path, target(), app: sourceApp));
+      }
+    }
+
+    // A later try offers its page: the person does something else by then.
+    Future<bool> run({bool again = false}) async {
       try {
         final path = await persist();
         _saveUnsaved(openVault: true);
-        if (!open || !mounted) return true;
-        final note =
-            index?.notesByPath[path] ??
-            scanNote(path, await workspace.readNote(path));
-        if (mounted) await openAudioNote(note);
-        if (shared && mounted) {
-          unawaited(_askShareSender(path, target(), app: sourceApp));
+        if (!open || !context.mounted) return true;
+        if (!again) {
+          await show(path);
+          return true;
         }
+        final saved = vault;
+        showSnack(
+          context,
+          'Saved ${place.title}',
+          action: SnackBarAction(
+            label: 'Open',
+            onPressed: () {
+              if (mounted && identical(vault, saved)) {
+                unawaited(
+                  show(path).onError(
+                    (Object error, stack) =>
+                        _saveFailed('open the recording', error, stack),
+                  ),
+                );
+              }
+            },
+          ),
+        );
         return true;
       } catch (error, stack) {
-        _unsaved[asset] = (vaultId, () => unawaited(run()));
+        _unsaved[asset] = (vaultId, () => unawaited(run(again: true)));
         _saveFailed('save the recording', error, stack, again: true);
         return false;
       }
@@ -543,49 +569,15 @@ class AudioFlow extends HomeFlow<AudioHost> {
       return;
     }
     final (:id, :title) = audioAssetNote(assetPath);
-    final base = assetPath
-        .split('/')
-        .last
-        .replaceFirst(RegExp(r'\.[^.]+$'), '');
     try {
-      var path = await workspace.createPage(title, kind: 'audio', id: id);
-      var before = await workspace.readNote(path);
-      if (audioPathOf(before) != assetPath && scanNote(path, before).id != id) {
-        // A page of the person's own, or of a recording with the same name.
-        path = await workspace.createPage(
-          title,
-          kind: 'audio',
-          id: id,
-          exclusive: true,
-        );
-        before = await workspace.readNote(path);
-      }
-      // A page of this id without its recording is what a stopped try left.
-      if (audioPathOf(before) != assetPath) {
-        final written = await workspace.mutateNote(path, (current) {
-          if (audioPathOf(current) == assetPath) return current;
-          final header = replaceNoteHeader(
-            current,
-            NoteMetadataDraft(
-              id: id,
-              title: title,
-              kind: 'audio',
-              properties: {'source_app': ?sourceApp},
-            ),
-          );
-          return header +
-              audioNoteBody(
-                assetPath,
-                base,
-                fromId: origin != null && origin.kind != 'audio'
-                    ? origin.id
-                    : null,
-                fromTitle: origin?.title,
-              );
-        });
-        if (!written) throw StateError('Its note was not written');
-        unawaited(workspace.refreshIndex(updateStatus: false, always: true));
-      }
+      final path = await (_assetPages[assetPath] ??=
+          _assetPage(
+            assetPath,
+            origin: origin,
+            sourceApp: sourceApp,
+          ).whenComplete(() {
+            _assetPages.remove(assetPath);
+          }));
       if (!mounted) return;
       if (open) {
         await openAudioNote(
@@ -605,6 +597,68 @@ class AudioFlow extends HomeFlow<AudioHost> {
     } catch (error, stack) {
       _saveFailed('open the recording', error, stack);
     }
+  }
+
+  /// The page being made for a recording, so a second tap waits for it.
+  final _assetPages = <String, Future<String>>{};
+
+  /// The page of the recording [assetPath] that the index has not seen yet:
+  /// the one made a moment ago, else a new one.
+  Future<String> _assetPage(
+    String assetPath, {
+    NoteRef? origin,
+    String? sourceApp,
+  }) async {
+    final (:id, :title) = audioAssetNote(assetPath);
+    final base = assetPath
+        .split('/')
+        .last
+        .replaceFirst(RegExp(r'\.[^.]+$'), '');
+    final made = workspace.recentNotePaths[id];
+    if (made != null &&
+        await workspace.vault!.storage.exists(made) &&
+        audioPathOf(await workspace.readNote(made)) == assetPath) {
+      return made;
+    }
+    var path = await workspace.createPage(title, kind: 'audio', id: id);
+    var before = await workspace.readNote(path);
+    if (audioPathOf(before) != assetPath && scanNote(path, before).id != id) {
+      // A page of the person's own, or of a recording with the same name.
+      path = await workspace.createPage(
+        title,
+        kind: 'audio',
+        id: id,
+        exclusive: true,
+      );
+      before = await workspace.readNote(path);
+    }
+    // A page of this id without its recording is what a stopped try left.
+    if (audioPathOf(before) != assetPath) {
+      final written = await workspace.mutateNote(path, (current) {
+        if (audioPathOf(current) == assetPath) return current;
+        final header = replaceNoteHeader(
+          current,
+          NoteMetadataDraft(
+            id: id,
+            title: title,
+            kind: 'audio',
+            properties: {'source_app': ?sourceApp},
+          ),
+        );
+        return header +
+            audioNoteBody(
+              assetPath,
+              base,
+              fromId: origin != null && origin.kind != 'audio'
+                  ? origin.id
+                  : null,
+              fromTitle: origin?.title,
+            );
+      });
+      if (!written) throw StateError('Its note was not written');
+      unawaited(workspace.refreshIndex(updateStatus: false, always: true));
+    }
+    return path;
   }
 
   Future<void> _askShareSender(String path, Vault target, {String? app}) async {

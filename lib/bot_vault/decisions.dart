@@ -1,7 +1,10 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:ffi';
 import 'dart:io';
 import 'dart:math';
+
+import 'package:anthorum_ui/diagnostics/app_log.dart';
 
 Future<void> checkBotManifest(String path) async {
   final file = File('$path/bot-vault.json');
@@ -83,7 +86,57 @@ Future<T> _withIsolateLock<T>(String path, Future<T> Function() action) async {
   }
 }
 
+/// The person answered this item before, on another page or device. The bot
+/// follows the first answer, so a second one would only look accepted.
+class BotItemAnswered extends StateError {
+  BotItemAnswered(String action)
+    : super('You already answered this item: $action.');
+}
+
+/// Which items of the bot vaults have an answer, from their outboxes: the one
+/// source for every list that asks. Read again when the vault's files changed
+/// or an answer was given in this app.
+class BotAnswers {
+  BotAnswers(this._onChanged);
+
+  /// Answers were read.
+  final void Function() _onChanged;
+  final _items = <String, Set<String>>{};
+  final _readAt = <String, (int, int)>{};
+
+  /// The answered items of the bot vault in [root], null until they are read.
+  Set<String>? of(String root, int revision) {
+    final stamp = (revision, BotVaultDecisions._given);
+    if (_readAt[root] != stamp) {
+      _readAt[root] = stamp;
+      unawaited(_read(root, stamp));
+    }
+    return _items[root];
+  }
+
+  Future<void> _read(String root, (int, int) stamp) async {
+    Set<String> items;
+    try {
+      items = await BotVaultDecisions(Directory(root)).decidedItems();
+    } catch (error, stack) {
+      unawaited(AppLog.instance?.record('read bot answers', error, stack));
+      items = _items[root] ?? const {};
+    }
+    if (_readAt[root] != stamp) return;
+    final before = _items[root];
+    _items[root] = items;
+    if (before == null ||
+        before.length != items.length ||
+        !before.containsAll(items)) {
+      _onChanged();
+    }
+  }
+}
+
 class BotVaultDecisions {
+  /// Answers written by this app since it started.
+  static int _given = 0;
+
   BotVaultDecisions(this.root);
   final Directory root;
 
@@ -160,10 +213,10 @@ class BotVaultDecisions {
           content += '\n';
         }
         final rows = await _validRows(content);
-        if (rows.any(
-          (row) => row['item_id'] == itemId && row['action'] == action,
-        )) {
-          return;
+        for (final row in rows) {
+          if (row['item_id'] != itemId) continue;
+          if (row['action'] == action) return;
+          throw BotItemAnswered(row['action'] as String);
         }
         final random = Random.secure();
         final id = List.generate(
@@ -176,6 +229,7 @@ class BotVaultDecisions {
         );
         await file.flush();
       } finally {
+        _given++;
         await file.close();
       }
     });

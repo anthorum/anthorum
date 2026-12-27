@@ -14,4 +14,4 @@ A bot vault is a private directory of the bot's own that Anthorum mounts read-on
 | `at` | UTC time, ISO 8601 |
 | `action` | `accepted`, `rejected` or `dismissed` |
 
-The writer keeps earlier rows and ends each with a newline. The bot reads the whole file again each time, skips rows that are broken, incomplete or name an unknown item, and keeps the first valid event of each id in its own state. It never deletes or rewrites the outbox. Decisions are advice: the bot decides what they change.
+The writer keeps earlier rows and ends each with a newline. It writes one answer for an item and refuses a second, different one; an answered item is no longer asked, neither on the bot's page nor in Incoming. The bot reads the whole file again each time, skips rows that are broken, incomplete or name an unknown item, and keeps the first valid event of each id in its own state. It never deletes or rewrites the outbox. Decisions are advice: the bot decides what they change.
