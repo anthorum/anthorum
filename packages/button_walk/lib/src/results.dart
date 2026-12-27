@@ -152,6 +152,8 @@ List<String> problems(List<Event> events) {
         checking = false;
       case 'done' when (event['result'] as String).startsWith('PROBLEM'):
         out.add('${_at(event)}: ${event['result']}');
+      case 'dead':
+        out.add('${event['text']}');
     }
   }
   if (checking) out.add('CHECK: the checks before the walk did not end');
@@ -160,6 +162,23 @@ List<String> problems(List<Event> events) {
 
 String _at(Event event) =>
     '${(event['id'] as String).split('\t').first}: ${event['label']}';
+
+/// Buttons that changed nothing on screen wherever they were tapped. Most are
+/// right (the tab that is open already), so they are listed and no problem.
+Map<String, String> didNothing(List<Event> events) {
+  final nothing = <String, String>{};
+  final works = <String>{};
+  for (final event in events) {
+    if (event['event'] != 'done' || event['how'] != 'tap') continue;
+    final name = RunResult._name(event['id'] as String);
+    if (event['result'] == 'no change') {
+      nothing.putIfAbsent(name, () => _at(event));
+    } else {
+      works.add(name);
+    }
+  }
+  return nothing..removeWhere((name, _) => works.contains(name));
+}
 
 /// Pages that could not be opened again and were not finished later, with the
 /// reason.
@@ -357,12 +376,18 @@ class RunResult {
         for (final MapEntry(:key, :value) in errors.entries)
           if (!before.errors.containsKey(key)) error(value),
       ]);
+      final silent = didNothing(before.events);
+      list('Did nothing, and did something or was not there before', [
+        for (final MapEntry(:key, :value) in didNothing(events).entries)
+          if (!silent.containsKey(key)) value,
+      ]);
       list('Pages seen before, not now', before.classes.difference(classes));
       list('Pressed before, not now', before.pressed.difference(pressed));
     }
     list('The app died after', deaths(events).map(_at));
     list('Errors', errors.values.map(error));
     list('Problems', problems(events));
+    list('Changed nothing on screen', didNothing(events).values);
     list('Pages never seen', unseen.toList()..sort());
     list('Not pressed', missing);
     list('Not pressed here, but on another page', elsewhere);
