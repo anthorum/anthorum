@@ -116,21 +116,66 @@ void main() {
     expect(revertEdits('${done.text}also [new]\n', r), '${page}also [new]\n');
   });
 
+  HealRecord made(String text, HealRecord r) =>
+      r.copyWith(evidence: {'lines': applyEditsWithLines(text, r)!.lines});
+
+  String link(String id, String label) => '#anthorum.ref-note("$id")[$label]';
+
   test('each of two repairs on one line can be undone alone', () {
-    const page = 'Met [Ana] in Porto and [Rui] at noon\nother\n';
-    HealRecord made(String text, HealRecord r) =>
-        r.copyWith(evidence: {'lines': applyEditsWithLines(text, r)!.lines});
-    final second = made(page, record([edit(23, '[Rui]', '[Rui Sousa]')]));
-    final between = applyEdits(page, second)!;
-    final first = made(between, record([edit(4, '[Ana]', '[Ana Luz]')]));
-    final both = applyEdits(between, first)!;
-    expect(
-      revertEdits(both, second),
-      'Met [Ana Luz] in Porto and [Rui] at noon\nother\n',
+    // The target of the other link has more words than the line itself.
+    final ana = link('ana', 'Ana'), anaNew = link('2026-ana', 'Ana');
+    final rui = link('all my notes on people from lab 7', 'Rui');
+    final ruiNew = link('2026-rui', 'Rui');
+    final page = 'Met $ana and $rui at noon\nother\n';
+    final first = made(page, record([edit(4, ana, anaNew)]));
+    final between = applyEdits(page, first)!;
+    final second = made(
+      between,
+      record([edit(between.indexOf(rui), rui, ruiNew)]),
     );
-    expect(revertEdits(both, first), between);
-    // The line is gone; its words stand alone in another one.
-    expect(revertEdits('Call [Rui Sousa] tomorrow\n', second), isNull);
+    final both = applyEdits(between, second)!;
+    expect(revertEdits(both, first), 'Met $ana and $ruiNew at noon\nother\n');
+    expect(revertEdits(both, second), between);
+    // The other repair can make its link plain text or a wiki link.
+    for (final other in ['Rui', '[[2026-rui|Rui]]']) {
+      expect(
+        revertEdits('Met $anaNew and $other at noon\n', first),
+        'Met $ana and $other at noon\n',
+      );
+    }
+  });
+
+  test('undo refuses when the repaired line can not be told for sure', () {
+    // A dead link became its label: a word that can stand anywhere.
+    final dead = link('', 'Ann');
+    final r = made(
+      'Call $dead about the rent\n',
+      record([edit(5, dead, 'Ann')]),
+    );
+    expect(
+      revertEdits('x\nCall Ann about the rent\n', r),
+      'x\nCall $dead about the rent\n',
+    );
+    for (final page in [
+      'Call Anna about the rent\n',
+      'Call Joann about the rent\n',
+      'Call Ann about the budget\n',
+      'Please call Ann about the rent\n',
+      'Ann\n',
+      // Twice, and neither line is as it was.
+      '- Call Ann about the rent\n* Call Ann about the rent\n',
+    ]) {
+      expect(revertEdits(page, r), isNull, reason: page);
+    }
+    // Nothing else on the line to know it by.
+    final alone = made('- $dead\n', record([edit(2, dead, 'Ann')]));
+    expect(revertEdits('* Ann\n', alone), isNull);
+    // From before the lines were written down.
+    final old = record([edit(5, dead, 'Ann')]);
+    expect(revertEdits('Call Anna\n', old), isNull);
+    expect(revertEdits('Call Ann now\n', old), 'Call $dead now\n');
+    final two = record([edit(5, dead, 'Ann'), edit(50, '[x]', 'Rui')]);
+    expect(revertEdits('Call Anna and Rui\n', two), isNull);
   });
 
   test('undo with several edits, on one line and on equal lines', () {

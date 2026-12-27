@@ -25,7 +25,7 @@ String? applyEdits(String current, HealRecord r) =>
 
 /// [applyEdits], and for each edit (by place) what [revertEdits] needs to find
 /// it again on a page that changed: the [healSha] of the whole lines it stands
-/// in now, where in them it starts, and the words around it. Kept as
+/// in now, where in them it starts, and [_lineWords] around it. Kept as
 /// `evidence['lines']`.
 ({String text, List<Object> lines})? applyEditsWithLines(
   String current,
@@ -74,7 +74,7 @@ String? applyEdits(String current, HealRecord r) =>
     lines.add([
       healSha(current.substring(line, _lineEnd(current, end))),
       start - line,
-      _wordsAround(current, start, end).join(' '),
+      _lineWords(current, start, end),
     ]);
   }
   return (text: current, lines: lines);
@@ -88,29 +88,51 @@ int _lineEnd(String text, int at) {
   return end < 0 ? text.length : end;
 }
 
-/// The words of the line around [start] to [end], up to 60 characters away. The
-/// helper's own words stand in every link and tell nothing.
-Set<String> _wordsAround(String text, int start, int end) {
-  final from = max(_lineStart(text, start), start - 60);
-  final to = min(_lineEnd(text, end), end + 60);
-  return {
-    for (final part in [text.substring(from, start), text.substring(end, to)])
-      for (final word in _word.allMatches(part)) word[0]!.toLowerCase(),
-  }.difference(const {'tylog', 'anthorum', 'ref', 'note'});
+/// A mark for all words of the line before [start] and after [end]; empty when
+/// there are none. A link counts as its label, so that another repair on the
+/// line, which gives a link a new target or makes it plain text, changes
+/// nothing here.
+String _lineWords(String text, int start, int end) {
+  final sides = [
+    for (final part in [
+      text.substring(_lineStart(text, start), start),
+      text.substring(end, _lineEnd(text, end)),
+    ])
+      _word
+          .allMatches(part.replaceAll(_linkTarget, ' '))
+          .map((m) => m[0]!)
+          .join(' '),
+  ];
+  return sides.every((side) => side.isEmpty) ? '' : healSha(sides.join('\n'));
 }
 
-final _word = RegExp(r'[\p{L}\p{N}]+', unicode: true);
+final _word = RegExp(r'[\p{L}\p{M}\p{N}]+', unicode: true);
+final _wordEnd = RegExp(r'[\p{L}\p{M}\p{N}]$', unicode: true);
 
-/// Where the one text of [edit] stands in [current], when at least half of the
-/// words that stood around it ([around]) still do: another repair, or the
-/// person, changed its line. Null when it can't be told.
-int? _placeInChangedLine(String current, HealEdit edit, String around) {
-  final at = current.indexOf(edit.after);
-  if (at < 0 || current.indexOf(edit.after, at + 1) >= 0) return null;
-  final words = around.split(' ').where((w) => w.isNotEmpty).toSet();
+/// `#name.call("target")` before its label, and `[[target|`.
+final _linkTarget = RegExp(
+  r'#[\w-]+(?:\.[\w-]+)*\((?:"(?:[^"\\\n]|\\.)*"|[^()"\n])*\)|\[\[[^\[\]|\n]*\|',
+);
+
+/// Whether [start] to [end] cuts no word in two: "Ann" is not in "Anna".
+bool _isWhole(String text, int start, int end) => [start, end].every(
+  (at) =>
+      !_wordEnd.hasMatch(text.substring(max(0, at - 2), at)) ||
+      _word.matchAsPrefix(text, at) == null,
+);
+
+/// Where [edit] stands in [current] when something else on its line changed:
+/// the one place with the same words ([words]) around it. Null when it can't
+/// be told for sure.
+int? _placeInChangedLine(String current, HealEdit edit, String words) {
   if (words.isEmpty) return null;
-  final now = _wordsAround(current, at, at + edit.after.length);
-  return now.intersection(words).length * 2 >= words.length ? at : null;
+  final places = [
+    for (final m in edit.after.allMatches(current))
+      if (_isWhole(current, m.start, m.end) &&
+          _lineWords(current, m.start, m.end) == words)
+        m.start,
+  ];
+  return places.length == 1 ? places.single : null;
 }
 
 /// Where the texts of [sorted] stand in [current], found by the [lines] that
@@ -156,11 +178,7 @@ List<int>? _repairedPlaces(
         continue;
       }
       final place = switch (rest) {
-        [final String around, ...] => _placeInChangedLine(
-          current,
-          edit,
-          around,
-        ),
+        [final String words, ...] => _placeInChangedLine(current, edit, words),
         _ => null,
       };
       if (place == null) return null;
@@ -241,7 +259,10 @@ String? revertEdits(String current, HealRecord r) {
               multiLine: true,
             ).allMatches(current).toList()
           : edit.after.allMatches(current).toList();
-      if (places.length != 1) return null;
+      if (places.length != 1 ||
+          !_isWhole(current, places.single.start, places.single.end)) {
+        return null;
+      }
       current = current.replaceRange(
         places.single.start,
         places.single.end,
@@ -251,7 +272,9 @@ String? revertEdits(String current, HealRecord r) {
     return current;
   }
   if (first.after.isEmpty) return null;
-  return first.after.allMatches(current).length == edits.length
+  final places = first.after.allMatches(current);
+  return places.length == edits.length &&
+          places.every((m) => _isWhole(current, m.start, m.end))
       ? current.replaceAll(first.after, first.before)
       : null;
 }

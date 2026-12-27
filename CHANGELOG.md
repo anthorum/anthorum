@@ -27,6 +27,7 @@ their history is in the commit log and the GitHub release notes.
 
 ### Fixed
 
+- Undo of a repair changes a page only when it is sure of the place: never a part of a longer word or a line that only looks like the repaired one; and one of two repairs on a line can be undone alone whatever the other link points to.
 - A new title that keeps the file name, or a save while a sync looks at the conflicts, no longer loses what another program wrote in that page. When a joined page could not be checked, the screen says so and you can try again.
 - AI servers and repairs, small faults: the Mac's workers never send a server key over the internet without https; changing a server's address no longer loses its key when the new one could not be saved, and saving an address that ended in a slash keeps it; of two repairs on one line each can be undone alone; an agent's change to the second of two equal lines is a suggestion of its own.
 - Adding a field to a kind of page is refused while a file of kinds can't be read, so it can't drop your own fields.
