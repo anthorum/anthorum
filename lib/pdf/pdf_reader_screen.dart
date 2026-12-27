@@ -12,6 +12,7 @@ import 'annotation_migration.dart';
 import 'pdf_extraction.dart';
 import 'pdf_reader_store.dart';
 import 'pdf_text_view.dart';
+import 'package:anthorum_ui/diagnostics/app_log.dart';
 import 'package:anthorum_ui/ds/snack.dart';
 import 'package:anthorum_ui/ds/constants.dart';
 import 'package:anthorum_ui/ds/app_empty_state.dart';
@@ -483,13 +484,14 @@ class _PdfReaderScreenState extends State<PdfReaderScreen> {
   Future<void> _editPassageComment(
     Passage passage,
     NavigatorState navigator,
-    PdfReaderScreen reader,
-  ) async {
+    PdfReaderScreen reader, {
+    String? typed,
+  }) async {
     final saveComment = reader.onCommentPassage;
     if (saveComment == null) return;
     // The field keeps its own controller: one disposed here was still in use
     // while the dialog faded out.
-    var text = passage.comment ?? '';
+    var text = typed ?? passage.comment ?? '';
     final comment = await showDialog<String?>(
       context: navigator.context,
       builder: (context) => AlertDialog(
@@ -521,12 +523,13 @@ class _PdfReaderScreenState extends State<PdfReaderScreen> {
       ),
     );
     if (comment == null) return;
-    final saved = await saveComment(
-      passage.id,
-      comment.isEmpty ? null : comment,
-    );
-    if (!mounted) return;
-    if (saved) {
+    var saved = false;
+    try {
+      saved = await saveComment(passage.id, comment.isEmpty ? null : comment);
+    } catch (error, stack) {
+      unawaited(AppLog.instance?.record('save the comment', error, stack));
+    }
+    if (saved && mounted) {
       setState(() {
         _passages = [
           for (final item in _passages)
@@ -543,10 +546,29 @@ class _PdfReaderScreenState extends State<PdfReaderScreen> {
               item,
         ];
       });
-      showSnack(context, 'Comment saved');
-    } else {
-      showSnack(context, 'Could not save comment.');
     }
+    // The reader may be left by now; the message shows on the page after it.
+    if (!navigator.mounted) return;
+    showSnack(
+      navigator.context,
+      saved ? 'Comment saved' : 'Could not save comment.',
+      action: saved
+          ? null
+          : SnackBarAction(
+              label: 'Try again',
+              onPressed: () {
+                if (!navigator.mounted) return;
+                unawaited(
+                  _editPassageComment(
+                    passage,
+                    navigator,
+                    reader,
+                    typed: comment,
+                  ),
+                );
+              },
+            ),
+    );
   }
 
   ReattachedAnnotation _target(AnnotationData annotation) {

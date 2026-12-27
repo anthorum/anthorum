@@ -100,9 +100,72 @@ void main() {
         await tester.enterText(find.byType(TextField).last, 'Which?');
         await tester.tap(find.text('Save'));
         await settle();
+        expect(find.text('Comment saved'), findsOneWidget);
+        // The next message waits until this one is gone.
+        await tester.pump(const Duration(seconds: 4));
+        await settle();
       }
     }
     expect(comments, ['Which?']);
     expect(made, ['p1']);
+  });
+
+  testWidgets('a comment that can not be saved says so and is kept, also after '
+      'the reader is left', (tester) async {
+    final asked = <String?>[];
+    final navigator = GlobalKey<NavigatorState>();
+    Future<void> settle() async {
+      for (var i = 0; i < 20; i++) {
+        await tester.pump(const Duration(milliseconds: 50));
+      }
+    }
+
+    await tester.pumpWidget(
+      MaterialApp(
+        navigatorKey: navigator,
+        home: const Scaffold(body: Text('The page')),
+      ),
+    );
+    navigator.currentState!.push(
+      MaterialPageRoute<void>(
+        builder: (_) => PdfReaderScreen(
+          bytes: Uint8List(0),
+          path: 'research/stairs.pdf',
+          database: null,
+          onSavePassage: (_) async => true,
+          onCommentPassage: (_, comment) async {
+            asked.add(comment);
+            if (asked.length == 1) return false;
+            if (asked.length == 2) throw StateError('full disk');
+            return true;
+          },
+        ),
+      ),
+    );
+    await settle();
+    (tester.state(find.byType(PdfReaderScreen)) as dynamic).showPassageSaved(
+      const Passage(id: 'p1', page: 1, quote: 'Stairs'),
+    );
+    await settle();
+    navigator.currentState!.pop();
+    await settle();
+    await tester.tap(find.text('Actions'));
+    await settle();
+    await tester.tap(find.text('Comment'));
+    await settle();
+    await tester.enterText(find.byType(TextField).last, 'Which harbour?');
+    for (var failed = 0; failed < 2; failed++) {
+      await tester.tap(find.text('Save'));
+      await settle();
+      expect(find.text('Could not save comment.'), findsOneWidget);
+      // Again with the words that were typed.
+      await tester.tap(find.text('Try again'));
+      await settle();
+      expect(find.text('Which harbour?'), findsOneWidget);
+    }
+    await tester.tap(find.text('Save'));
+    await settle();
+    expect(find.text('Comment saved'), findsOneWidget);
+    expect(asked, List.filled(3, 'Which harbour?'));
   });
 }

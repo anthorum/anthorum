@@ -60,6 +60,17 @@ void main() {
       MagicRequest(action: MagicAction.mention, id: 'a', value: title),
     ).text;
     expect(linked('this // that ~ 5'), contains(r'[this \// that \~ 5]'));
-    expect(linked('https://example.org'), contains('[https://example.org]'));
+    for (final address in [
+      'https://example.org',
+      'https://example.org/~ada/my_file',
+      'https://example.org/a//b?to=https://example.org/c',
+    ]) {
+      expect(linked('see $address'), contains('[see $address]'));
+    }
+    // The address ends before the bracket that would end the link.
+    expect(
+      linked('https://example.org/a] // b'),
+      contains(r'[https://example.org/a\] \// b]'),
+    );
   });
 }

@@ -115,16 +115,51 @@ final _stringEscape = RegExp(r'\\(?:u\{([0-9a-fA-F]{1,6})\}|(.))');
 /// The inverse of [unescapeMarkup]. Anything interpolating user text into
 /// markup — a heading, a chip label, a list item — has to go through this, or a
 /// title containing `#` or `[` silently produces a note that will not compile.
-/// Two slashes would start a comment; a web address keeps its own.
-String escapeMarkup(String value) => value.replaceAllMapped(
-  _markupSpecial,
-  (match) => match[1] ?? '\\${match[0]}',
+/// Two slashes would start a comment. A web address stays as it is: a
+/// backslash in it would end the link. [tilde] also escapes `~`, a space that
+/// does not break.
+String escapeMarkup(String value, {bool tilde = false}) {
+  final out = StringBuffer();
+  for (var i = 0; i < value.length;) {
+    if (urlEnd(value, i) case final end?) {
+      out.write(value.substring(i, end));
+      i = end;
+      continue;
+    }
+    final character = value[i];
+    if (_markupSpecial.contains(character) ||
+        (tilde && character == '~') ||
+        value.startsWith('//', i)) {
+      out.write(r'\');
+    }
+    out.write(character);
+    i++;
+  }
+  return out.toString();
+}
+
+const _markupSpecial = r'\#[]$*_@`<';
+
+/// The characters Typst takes into a bare address. A `#` that starts a call
+/// is a mark right after the address.
+final _urlPattern = RegExp(
+  r"https?://(?:[0-9A-Za-z!%&*+,\-./:;=?@_~'()]|#(?![A-Za-z][\w.-]*[\[(]))+",
 );
 
-final _markupSpecial = RegExp(
-  // What Typst reads as one link, then what needs a backslash.
-  r"(https?://[0-9A-Za-z!%&+,\-./:;=?~'()]*)|[\\#\[\]\$*_@`<]|/(?=/)",
-);
+/// Where the bare web address that starts at [i] ends, or null.
+int? urlEnd(String source, int i) {
+  if (source.codeUnitAt(i) != 104) return null;
+  final match = _urlPattern.matchAsPrefix(source, i);
+  if (match == null) return null;
+  var open = 0;
+  for (var at = i; at < match.end; at++) {
+    final code = source.codeUnitAt(at);
+    if (code == 40) open++;
+    // The bracket around the address is not part of it.
+    if (code == 41 && --open < 0) return at;
+  }
+  return match.end;
+}
 
 /// Undoes `anthorum_import_core`'s markup escaping.
 ///
