@@ -7,6 +7,7 @@
 import 'dart:convert';
 
 import 'package:anthorum_core/models.dart';
+import 'package:anthorum_ui/diagnostics/app_log.dart';
 
 import 'removed_by_hand.dart';
 import 'things.dart';
@@ -70,7 +71,8 @@ Future<ThingPlan> planThingDelete(
   final all = doomed.length;
   // A page that also belongs to something that stays, stays with all of it.
   final parents = <String, Set<String>>{};
-  for (final MapEntry(key: parent, value: children) in things.children.entries) {
+  for (final MapEntry(key: parent, value: children)
+      in things.children.entries) {
     for (final child in children) {
       (parents[child.id] ??= {}).add(parent);
     }
@@ -148,14 +150,16 @@ class RemovedThing {
           await vault.writeRestored(path, bytes);
         });
         back[path] = bytes;
-      } catch (_) {
+      } catch (error, stack) {
+        AppLog.instance?.record('put a deleted file back', error, stack);
         failed.add(path);
       }
     }
     try {
       await forgetRemoved(vault.storage, device, back);
-    } catch (_) {
+    } catch (error, stack) {
       // A file that is here again is not deleted by any list.
+      AppLog.instance?.record('forget a removed file', error, stack);
     }
     return failed;
   }
@@ -195,7 +199,9 @@ Future<RemovedThing> deleteThingFiles(
     var there = true;
     try {
       there = await vault.storage.exists(at);
-    } catch (_) {}
+    } catch (error, stack) {
+      AppLog.instance?.record('look for a file not deleted', error, stack);
+    }
     throw ThingNotDeleted(
       error,
       removed,

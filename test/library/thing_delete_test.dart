@@ -11,13 +11,17 @@ import 'package:anthorum/removed_by_hand.dart';
 import 'package:anthorum/thing_delete.dart';
 import 'package:anthorum/things.dart';
 import 'package:anthorum/vault.dart';
-import 'package:anthorum_ui/vault_storage.dart';
 import 'package:anthorum_core/anthorum_core.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../support/temp_dir.dart';
 
-String _page(String id, {String kind = 'note', String? partOf, String body = ''}) =>
+String _page(
+  String id, {
+  String kind = 'note',
+  String? partOf,
+  String body = '',
+}) =>
     '#import "/_system/anthorum.typ" as anthorum\n'
     '#show: anthorum.note.with(id: "$id", title: "$id", kind: "$kind"'
     '${partOf == null ? '' : ', properties: ("part_of": ($partOf,))'})\n\n'
@@ -41,10 +45,7 @@ Future<void> _fill(Vault vault, {int chapters = 3}) async {
       body: '#image("/assets/map.png") #image("/assets/shared.png")',
     ),
   );
-  await put(
-    'both',
-    _page('both', partOf: '${_in('trip')}, ${_in('other')}'),
-  );
+  await put('both', _page('both', partOf: '${_in('trip')}, ${_in('other')}'));
   await put('below', _page('below', partOf: _in('both')));
   await put(
     'linker',
@@ -125,43 +126,45 @@ void main() {
     expect(things.belongs(manual), 'in trip');
   });
 
-  test('the whole thing goes, and Undo brings every file back exactly', () async {
-    final (vault, notes, trip) = await _open(root);
-    final before = await _snapshot(vault);
-    final plan = await planThingDelete(vault, notes, trip);
-    expect(plan.pages.toSet(), {
-      for (final id in ['trip', 'days', 'manual', 'c0', 'c1', 'c2'])
-        'notes/$id.typ',
-    });
-    expect(plan.pages.last, 'notes/trip.typ');
-    // The picture another page shows stays.
-    expect(plan.files.toSet(), {
-      'assets/map.png',
-      for (var i = 0; i < 3; i++) 'assets/books/manual/$i.png',
-    });
-    expect(plan.pictures, 4);
-    // The page of a second project, and what is below it.
-    expect(plan.stay, 2);
+  test(
+    'the whole thing goes, and Undo brings every file back exactly',
+    () async {
+      final (vault, notes, trip) = await _open(root);
+      final before = await _snapshot(vault);
+      final plan = await planThingDelete(vault, notes, trip);
+      expect(plan.pages.toSet(), {
+        for (final id in ['trip', 'days', 'manual', 'c0', 'c1', 'c2'])
+          'notes/$id.typ',
+      });
+      expect(plan.pages.last, 'notes/trip.typ');
+      // The picture another page shows stays.
+      expect(plan.files.toSet(), {
+        'assets/map.png',
+        for (var i = 0; i < 3; i++) 'assets/books/manual/$i.png',
+      });
+      expect(plan.pictures, 4);
+      // The page of a second project, and what is below it.
+      expect(plan.stay, 2);
 
-    final removed = await deleteThingFiles(
-      vault,
-      plan,
-      device: 'phone',
-      deletePage: (path, seen) => _delete(vault, path, seen),
-    );
-    final after = await _snapshot(vault);
-    expect(after.keys.toSet(), {
-      for (final id in ['other', 'both', 'below', 'linker'])
-        'notes/$id.typ',
-      'assets/shared.png',
-    });
-    expect(after['notes/linker.typ'], before['notes/linker.typ']);
-    expect(after['notes/both.typ'], before['notes/both.typ']);
+      final removed = await deleteThingFiles(
+        vault,
+        plan,
+        device: 'phone',
+        deletePage: (path, seen) => _delete(vault, path, seen),
+      );
+      final after = await _snapshot(vault);
+      expect(after.keys.toSet(), {
+        for (final id in ['other', 'both', 'below', 'linker']) 'notes/$id.typ',
+        'assets/shared.png',
+      });
+      expect(after['notes/linker.typ'], before['notes/linker.typ']);
+      expect(after['notes/both.typ'], before['notes/both.typ']);
 
-    expect(await removed.restore(), isEmpty);
-    expect(await _snapshot(vault), before);
-    expect(await readRemoved(vault.storage), isEmpty);
-  });
+      expect(await removed.restore(), isEmpty);
+      expect(await _snapshot(vault), before);
+      expect(await readRemoved(vault.storage), isEmpty);
+    },
+  );
 
   test('a page refused halfway leaves everything as it was', () async {
     final (vault, notes, trip) = await _open(root);
@@ -199,57 +202,60 @@ void main() {
     expect(await _snapshot(made), before);
   });
 
-  test('a book that is mostly the vault ends the same on a paired device', () async {
-    for (final deleter in ['a', 'b']) {
-      final dir = await Directory('${root.path}/$deleter').create();
-      final a = Vault(await Directory('${dir.path}/a').create());
-      await _fill(a, chapters: 40);
-      final server = VaultDavServer(
-        storage: a.storage,
-        password: 'secret',
-        generation: a.writeGeneration,
-        onWritten: (_) {},
-        onNotify: () {},
-      );
-      final config = NextcloudConfig(
-        serverUrl:
-            'http://127.0.0.1:${await server.start()}${VaultDavServer.rootPath}',
-        username: 'peer',
-        password: 'secret',
-        kind: 'peer',
-        peerId: 'a1b2c3d4e5f6a7b8c9d0e1f2a3b4c5d6',
-      );
-      addTearDown(server.close);
-      final b = Vault(await Directory('${dir.path}/b').create());
-      await b.ensureCreated();
-      await NextcloudSync(config).sync(b);
-      await NextcloudSync(config).sync(b);
+  test(
+    'a book that is mostly the vault ends the same on a paired device',
+    () async {
+      for (final deleter in ['a', 'b']) {
+        final dir = await Directory('${root.path}/$deleter').create();
+        final a = Vault(await Directory('${dir.path}/a').create());
+        await _fill(a, chapters: 40);
+        final server = VaultDavServer(
+          storage: a.storage,
+          password: 'secret',
+          generation: a.writeGeneration,
+          onWritten: (_) {},
+          onNotify: () {},
+        );
+        final config = NextcloudConfig(
+          serverUrl:
+              'http://127.0.0.1:${await server.start()}${VaultDavServer.rootPath}',
+          username: 'peer',
+          password: 'secret',
+          kind: 'peer',
+          peerId: 'a1b2c3d4e5f6a7b8c9d0e1f2a3b4c5d6',
+        );
+        addTearDown(server.close);
+        final b = Vault(await Directory('${dir.path}/b').create());
+        await b.ensureCreated();
+        await NextcloudSync(config).sync(b);
+        await NextcloudSync(config).sync(b);
 
-      final here = deleter == 'a' ? a : b;
-      final index = await scanVaultStorage(here.storage);
-      final plan = await planThingDelete(
-        here,
-        index.notes,
-        index.notesByPath['notes/trip.typ']!,
-      );
-      expect(plan.pages.length + plan.files.length, greaterThan(80));
-      final removed = await deleteThingFiles(
-        here,
-        plan,
-        device: deleter,
-        deletePage: (path, seen) => _delete(here, path, seen),
-      );
-      await NextcloudSync(config).sync(Vault(Directory('${dir.path}/b')));
-      expect(await _snapshot(a), await _snapshot(b), reason: 'from $deleter');
-      expect(await a.storage.exists('notes/trip.typ'), isFalse);
-      expect(await a.storage.exists('notes/c39.typ'), isFalse);
+        final here = deleter == 'a' ? a : b;
+        final index = await scanVaultStorage(here.storage);
+        final plan = await planThingDelete(
+          here,
+          index.notes,
+          index.notesByPath['notes/trip.typ']!,
+        );
+        expect(plan.pages.length + plan.files.length, greaterThan(80));
+        final removed = await deleteThingFiles(
+          here,
+          plan,
+          device: deleter,
+          deletePage: (path, seen) => _delete(here, path, seen),
+        );
+        await NextcloudSync(config).sync(Vault(Directory('${dir.path}/b')));
+        expect(await _snapshot(a), await _snapshot(b), reason: 'from $deleter');
+        expect(await a.storage.exists('notes/trip.typ'), isFalse);
+        expect(await a.storage.exists('notes/c39.typ'), isFalse);
 
-      // And Undo comes through too.
-      expect(await removed.restore(), isEmpty);
-      await NextcloudSync(config).sync(Vault(Directory('${dir.path}/b')));
-      expect(await a.storage.exists('notes/c39.typ'), isTrue);
-      expect(await _snapshot(a), await _snapshot(b));
-      await server.close();
-    }
-  });
+        // And Undo comes through too.
+        expect(await removed.restore(), isEmpty);
+        await NextcloudSync(config).sync(Vault(Directory('${dir.path}/b')));
+        expect(await a.storage.exists('notes/c39.typ'), isTrue);
+        expect(await _snapshot(a), await _snapshot(b));
+        await server.close();
+      }
+    },
+  );
 }

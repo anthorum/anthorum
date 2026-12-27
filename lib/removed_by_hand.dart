@@ -15,7 +15,8 @@ String _file(String device) =>
     '$removedByHandDir/${device.replaceAll(RegExp(r'[^A-Za-z0-9_-]'), '-')}'
     '.jsonl';
 
-String _fingerprint(String path) => sha256.convert(utf8.encode(path)).toString();
+String _fingerprint(String path) =>
+    sha256.convert(utf8.encode(path)).toString();
 
 /// What stands in the list for [path] with the content [hash].
 String removedKey(String path, String hash) => '${_fingerprint(path)}:$hash';

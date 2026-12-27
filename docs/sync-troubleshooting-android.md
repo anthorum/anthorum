@@ -43,6 +43,10 @@ Safety rules that look like "nothing happens" but are on purpose:
 - **Mass-wipe guard.** If the server folder no longer looks like an Anthorum vault, or lost
   more than half of the files, Anthorum refuses to mirror the deletions locally and
   restores instead. This is for server incidents such as a wiped folder or a wrong mount.
+- **Deleting a trip, project or book is not a mass wipe.** The device writes the files it
+  deletes on purpose to `_system/removed/<device>.jsonl` (name and content as hashes). The
+  guard does not count exactly those files. A file with other content than the deleted one
+  is still protected.
 
 ## Symptoms
 

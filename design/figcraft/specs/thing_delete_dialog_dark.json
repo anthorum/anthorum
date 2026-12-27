@@ -1,0 +1,56 @@
+{
+ "name": "Delete a trip · Dark",
+ "page": "Sheets & Dialogs",
+ "mode": "dark",
+ "source": "lib/ds/remove_asks.dart",
+ "slot": 955,
+ "top": [],
+ "body": [],
+ "overlay": [
+  {
+   "x": 0,
+   "y": 0,
+   "node": {
+    "t": "box",
+    "bg": "scrim",
+    "w": 360,
+    "h": 800,
+    "opacity": 0.32,
+    "name": "Scrim"
+   }
+  },
+  {
+   "x": 0,
+   "y": 0,
+   "node": {
+    "t": "col",
+    "name": "Modal layer",
+    "w": 360,
+    "h": 800,
+    "bg": "none",
+    "main": "center",
+    "cross": "center",
+    "pad": [
+     0,
+     "s24"
+    ],
+    "c": [
+     {
+      "t": "dialog",
+      "title": "Delete \"Trip to the coast\"?",
+      "action": "Delete",
+      "destructive": true,
+      "c": [
+       {
+        "t": "text",
+        "v": "8 pages, 3 pictures will be deleted from \"My notes\" and from devices that share it. Pages that only link to it stay as they are.",
+        "style": "bodyMedium",
+        "w": "fill"
+       }
+      ]
+     }
+    ]
+   }
+  }
+ ]
+}

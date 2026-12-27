@@ -394,7 +394,9 @@ void main() {
         home.mode = 'library';
         home.workspace.notifyListeners();
         await tester.pumpAndSettle();
-        await tester.tap(find.byKey(const Key('kind-menu')));
+        if (find.byKey(const Key('kind-menu')).evaluate().isNotEmpty) {
+          await tester.tap(find.byKey(const Key('kind-menu')));
+        }
         await tester.pumpAndSettle();
         await tester.tap(find.byKey(const ValueKey('library-kind-Articles')));
         await tester.pumpAndSettle();

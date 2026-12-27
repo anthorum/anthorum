@@ -40,8 +40,19 @@ class ListShell {
     this.search,
     this.tree,
     this.controlsOf,
+    this.chips = const [],
+    this.narrowed = false,
+    this.onAll,
     required this.empty,
   });
+
+  /// The list's own chips, after the one of [home].
+  final List<Widget> chips;
+
+  /// One of [chips] narrows the list: the chip of [home] is not the chosen one
+  /// and a tap on it calls [onAll].
+  final bool narrowed;
+  final VoidCallback? onAll;
 
   /// Draws the shown rows as a tree: a fourth layout of the list. The view
   /// keeps the choice in its extra field [treeKey].

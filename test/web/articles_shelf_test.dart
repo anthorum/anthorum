@@ -121,8 +121,14 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const Key('kind-menu')));
+    if (find.byKey(const Key('kind-menu')).evaluate().isNotEmpty) {
+      await tester.tap(find.byKey(const Key('kind-menu')));
+    }
     await tester.pumpAndSettle();
+    await tester.ensureVisible(
+      find.byKey(const ValueKey('library-kind-Articles')),
+    );
+    await tester.pump();
     await tester.tap(find.byKey(const ValueKey('library-kind-Articles')));
     await tester.pumpAndSettle();
     expect(find.text('Shared article'), findsOneWidget);
@@ -142,8 +148,14 @@ void main() {
   ) async {
     await tester.pumpWidget(shelf());
     await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const Key('kind-menu')));
+    if (find.byKey(const Key('kind-menu')).evaluate().isNotEmpty) {
+      await tester.tap(find.byKey(const Key('kind-menu')));
+    }
     await tester.pumpAndSettle();
+    await tester.ensureVisible(
+      find.byKey(const ValueKey('library-kind-Articles')),
+    );
+    await tester.pump();
     await tester.tap(find.byKey(const ValueKey('library-kind-Articles')));
     await tester.pumpAndSettle();
 
@@ -195,8 +207,14 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const Key('kind-menu')));
+    if (find.byKey(const Key('kind-menu')).evaluate().isNotEmpty) {
+      await tester.tap(find.byKey(const Key('kind-menu')));
+    }
     await tester.pumpAndSettle();
+    await tester.ensureVisible(
+      find.byKey(const ValueKey('library-kind-Articles')),
+    );
+    await tester.pump();
     await tester.tap(find.byKey(const ValueKey('library-kind-Articles')));
     await tester.pumpAndSettle();
 
@@ -213,8 +231,14 @@ void main() {
     addTearDown(() => tester.binding.setSurfaceSize(null));
     await tester.pumpWidget(shelf());
     await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const Key('kind-menu')));
+    if (find.byKey(const Key('kind-menu')).evaluate().isNotEmpty) {
+      await tester.tap(find.byKey(const Key('kind-menu')));
+    }
     await tester.pumpAndSettle();
+    await tester.ensureVisible(
+      find.byKey(const ValueKey('library-kind-Articles')),
+    );
+    await tester.pump();
     await tester.tap(find.byKey(const ValueKey('library-kind-Articles')));
     await tester.pumpAndSettle();
 
@@ -239,8 +263,14 @@ void main() {
   ) async {
     await tester.pumpWidget(shelf());
     await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const Key('kind-menu')));
+    if (find.byKey(const Key('kind-menu')).evaluate().isNotEmpty) {
+      await tester.tap(find.byKey(const Key('kind-menu')));
+    }
     await tester.pumpAndSettle();
+    await tester.ensureVisible(
+      find.byKey(const ValueKey('library-kind-Articles')),
+    );
+    await tester.pump();
     await tester.tap(find.byKey(const ValueKey('library-kind-Articles')));
     await tester.pumpAndSettle();
 
@@ -301,8 +331,14 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
-      await tester.tap(find.byKey(const Key('kind-menu')));
+      if (find.byKey(const Key('kind-menu')).evaluate().isNotEmpty) {
+        await tester.tap(find.byKey(const Key('kind-menu')));
+      }
       await tester.pumpAndSettle();
+      await tester.ensureVisible(
+        find.byKey(const ValueKey('library-kind-Tasks')),
+      );
+      await tester.pump();
       await tester.tap(find.byKey(const ValueKey('library-kind-Tasks')));
       await tester.pumpAndSettle();
 
@@ -326,8 +362,14 @@ void main() {
         shelf(onDeleteArticle: (note) async => deleted.add(note.path)),
       );
       await tester.pumpAndSettle();
-      await tester.tap(find.byKey(const Key('kind-menu')));
+      if (find.byKey(const Key('kind-menu')).evaluate().isNotEmpty) {
+        await tester.tap(find.byKey(const Key('kind-menu')));
+      }
       await tester.pumpAndSettle();
+      await tester.ensureVisible(
+        find.byKey(const ValueKey('library-kind-Articles')),
+      );
+      await tester.pump();
       await tester.tap(find.byKey(const ValueKey('library-kind-Articles')));
       await tester.pumpAndSettle();
 

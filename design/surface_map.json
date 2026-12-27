@@ -34,7 +34,10 @@
       "Source": "pageViews",
       "Split": "pageViews",
       "… formatting …": "lineHints",
-      "… … to review": "moreReview"
+      "… … to review": "moreReview",
+      "Share": "moreVaults",
+      "Delete \"…\"…": "moreVaults",
+      "New or open another": "moreVaults"
     },
     "lib/app_mobile/module_flow.dart": "extensionPacks",
     "lib/knowledge_screen.dart": "barSearch",
@@ -277,7 +280,10 @@
       "New task": "libraryTasks",
       "Nothing today · Next: … ……": "todayAgenda",
       "Record": "libraryAudio",
-      "Save link": "libraryArticles"
+      "Save link": "libraryArticles",
+      "Trip or project": "createPage",
+      "Add a file or PDF": "createBook",
+      "Add a person": "createEntity"
     },
     "lib/widgets/page_versions_page.dart": {
       "… the same": "pageVersions"

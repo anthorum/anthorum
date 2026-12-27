@@ -103,11 +103,15 @@ Import the same file again whenever you like: only new highlights are added. A p
 
 Anthorum opens on the Journal: today's page is at the top, ready to write, and the older days follow below it, newest first. Tap a day's arrow to read it there, or its title to open its page. Under today's page a row of buttons opens what there is for the day: Agenda, Reading, Incoming and the pages that link to it.
 
-The four main places are Journal, Library, Search and More: a bar at the bottom on a phone, a rail at the side in a wide window. ⌘K (Ctrl+K on Windows and Linux) opens Search. In Library, tap the name below the heading (for example **Pages ▾**) to switch lists. A check marks the current list. Library remembers it when you leave and return.
+The four main places are Journal, Library, Search and More: a bar at the bottom on a phone, a rail at the side in a wide window. ⌘K (Ctrl+K on Windows and Linux) opens Search. The title of Library is the name of your vault or shared space, with the people it is shared with under it. Tap it to switch, to share, or to delete the vault. The row under it switches lists: **Pages**, **Tasks**, **Calendar** and **More**. Screenshots, Audio, Articles and Boards join More, or the row, once the vault has one. Library remembers the list when you leave and return.
+
+A trip, a project and a book are one row at the top of Pages, with the number of pages or chapters in it. Chapters are inside their book, and search still finds them. The **Trip**, **Project** or **Book** chip shows only what belongs to the one you choose, and a new page made then belongs to it. **Everything** shows all again.
+
+To remove all of one, hold its row (or use its menu button) and choose **Delete trip**, **Delete project** or **Delete book**. One question says how many pages and pictures go. **Undo** puts every file back. Pages that only link to it stay as they were, and so do pages that also belong to another project and pictures another page uses. Devices that share the vault delete the same files at their next sync.
 
 | List | Floating button | In the ⋮ menu |
 | --- | --- | --- |
-| Pages | **New** opens a menu: New page (uses the selected kind chip), New person or place, New document (Research enabled) | |
+| Pages | **New** opens a menu: New page (uses the selected kind chip), Trip or project, Add a file or PDF, New person or place, New document (Research enabled) | |
 | Articles (Research enabled) | **Save link** queues a web article; with Save from the web on, the app saves its text at once | Import Markdown articles |
 | Screenshots | **Import** picks pictures | |
 | Tasks | **New task** adds a task to today’s page | |

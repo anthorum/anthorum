@@ -209,11 +209,13 @@ card. The view is kept per device under `list.<name>.view`; saved views sync in
 `audio_shelf.dart`, `task_list.dart`. A list on a page of its own puts Search in
 the app bar (`scan/scan_screens.dart`).
 
-### `KindMenu` and `KindRow`
-Library and Search put the selected kind in `titleMedium` with a down arrow
-under the app bar. `KindMenu` opens a content-width `MenuAnchor` with an icon
-for each kind and a check on the current one. `KindRow` keeps the list controls
-at the end of that row within `kListMaxWidth`. Filter chips follow below.
+### `KindBar`, `KindMenu` and `KindRow`
+Library shows its lists as one `KindBar` under the app bar: Pages, Tasks,
+Calendar and the other kinds that have content, the rest under More. Search puts
+the selected kind in `titleMedium` with a down arrow: `KindMenu` opens a
+content-width `MenuAnchor` with an icon for each kind and a check on the current
+one. `KindRow` holds that row within `kListMaxWidth`. Filter chips follow below;
+on a phone the list controls stand at the end of the chip row.
 The floating button runs the first action for the kind. Other creation actions
 live in the app bar’s ⋮ menu. Empty lists show an icon, a title and one sentence.
 

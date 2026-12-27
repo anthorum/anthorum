@@ -66,9 +66,12 @@ void dirty(dynamic home) {
 }
 
 Future<void> selectLibraryTab(WidgetTester tester, String label) async {
-  await tester.tap(find.byKey(const Key('kind-menu')));
-  await tester.pumpAndSettle();
   final item = find.byKey(ValueKey('library-kind-$label'));
+  // In the row, or else under More.
+  if (item.evaluate().isEmpty) {
+    await tester.tap(find.byKey(const Key('kind-menu')));
+    await tester.pumpAndSettle();
+  }
   await tester.ensureVisible(item);
   await tester.tap(item);
   await tester.pumpAndSettle();

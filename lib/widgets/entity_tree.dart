@@ -82,6 +82,7 @@ class EntityTree extends StatelessWidget {
     required this.onOpen,
     this.expand = false,
     this.reasonFor,
+    this.subtitleFor,
   });
   final List<EntityTreeNode> nodes;
   final ValueChanged<String> onOpen;
@@ -89,6 +90,9 @@ class EntityTree extends StatelessWidget {
 
   /// Subtitle for a matched row (kind and why it matched), as in the list.
   final String? Function(String path)? reasonFor;
+
+  /// Says more about a matched row, such as how many pages it holds.
+  final String Function(NoteRef note)? subtitleFor;
 
   Widget _row(BuildContext context, EntityTreeNode node) {
     final note = node.note;
@@ -98,7 +102,10 @@ class EntityTree extends StatelessWidget {
           ? null
           : TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant),
     );
-    final reason = node.matched ? reasonFor?.call(note.path) : null;
+    final own = subtitleFor?.call(note) ?? '';
+    final reason = node.matched
+        ? reasonFor?.call(note.path) ?? (own.isEmpty ? null : own)
+        : null;
     final subtitle = node.matched
         ? (reason == null ? null : Text(reason))
         : Text(

@@ -65,7 +65,7 @@ void main() {
         .map((chip) => (chip.label as Text).data)
         .toList();
     expect(chips, [
-      'All · 6',
+      'Everything · 6',
       'gadget · 1',
       'Ideas · 1',
       'Pages · 1',

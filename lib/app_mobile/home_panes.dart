@@ -101,10 +101,79 @@ extension _HomePanes on _HomeScreenState {
         ? () => unawaited(_bookImport.importBookFile())
         : null,
     onOpenKindTable: (kind) => unawaited(_openEntityKindTable(kind)),
+    onNewThing: () => unawaited(_newInLibrary()),
+    onNewPageIn: (thing) => unawaited(_newInLibrary(within: thing)),
+    onDeleteThing: (thing) => unawaited(_deleteThing(thing)),
+    onAddFile: () =>
+        unawaited(guarded(context, 'add the file', _bookImport.importBookFile)),
     onImportMarkdownArticles: _markdownImport.importMarkdownArticles,
     onReadPath: _reading.readPath,
     onDeleteArticle: _reading.deleteArticle,
   );
+
+  /// The open vault's or space's name, as every question of the Library says it.
+  String get _placeName => vaultRegistry?.active.name ?? 'My notes';
+
+  /// The other places, Share and Delete, under the Library's title.
+  List<ListAction> _placeActions() {
+    final registry = vaultRegistry;
+    if (registry == null) return const [];
+    final active = registry.active;
+    return [
+      for (final entry in registry.entries)
+        ListAction(entry.name, AppIcons.folder, () {
+          if (entry.id != registry.activeId) {
+            unawaited(_vaults.switchVault(entry));
+          }
+        }, selected: entry.id == registry.activeId),
+      ListAction(
+        'Share',
+        Icons.person_add_alt,
+        () => unawaited(guarded(context, 'share', _sharePlace)),
+      ),
+      ListAction(
+        'Delete "${active.name}"…',
+        AppIcons.delete,
+        () => unawaited(_vaults.deleteVault(active)),
+        destructive: true,
+      ),
+      ListAction('New or open another', Icons.add, _showVaults),
+    ];
+  }
+
+  Future<void> _sharePlace() async {
+    final entry = vaultRegistry?.active;
+    if (entry == null) return;
+    final group = (await groupSpaces([entry]))[entry.id];
+    if (!mounted) return;
+    await (group == null ? _p2p.showDevices() : _group.showGroup(group));
+  }
+
+  Future<void> _newInLibrary({NoteRef? within}) => newThingPage(
+    context,
+    workspace,
+    within: within,
+    open: (path) {
+      primaryDestination = 2;
+      unawaited(_openPath(path));
+    },
+  );
+
+  Future<void> _deleteThing(NoteRef thing) async {
+    if (dirty && !await _save()) return;
+    if (!mounted) return;
+    await deleteThing(
+      context,
+      workspace,
+      thing,
+      place: _placeName,
+      device: vaultRegistry?.deviceId ?? 'unknown',
+      leave: (doomed) async {
+        _backViews.removeWhere((view) => doomed.contains(view.note));
+        return !doomed.contains(note) || await _openToday();
+      },
+    );
+  }
 
   /// Opens a page out of [board]. Back shows the board again, over the place
   /// it was opened from.
@@ -804,8 +873,10 @@ extension _HomePanes on _HomeScreenState {
                 // (W66.N17 for More).
                 // The slot is always there, so the title never jumps when the
                 // back button appears (e.g. stepping from today to another day).
+                // The Library itself has no arrow: it is a place of the bar.
                 leading:
                     canGoBack &&
+                        !(mode == 'library' && _backViews.isEmpty) &&
                         (!desktop ||
                             _backViews.isNotEmpty ||
                             mode == 'graph' ||
@@ -822,7 +893,10 @@ extension _HomePanes on _HomeScreenState {
                         ),
                       )
                     : mode == 'library' || mode == 'database'
-                    ? const Text('Library')
+                    ? LibraryTitle(
+                        entry: vaultRegistry?.active,
+                        actions: _placeActions,
+                      )
                     : mode == 'graph'
                     ? const Text('Graph')
                     : documentModes.contains(mode) && currentDaily != null

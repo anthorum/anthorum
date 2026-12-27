@@ -118,3 +118,98 @@ class KindRow extends StatelessWidget {
     ),
   );
 }
+
+/// The kinds of a page side by side, with the rest under "More": one row, so
+/// that what a person looks for is on the screen. The chosen kind is always in
+/// the row.
+class KindBar<T> extends StatelessWidget {
+  const KindBar({
+    super.key,
+    required this.kinds,
+    required this.more,
+    required this.selected,
+    required this.onSelected,
+  });
+
+  /// In the row.
+  final List<KindChoice<T>> kinds;
+
+  /// In the menu of "More"; none hides it.
+  final List<KindChoice<T>> more;
+  final T selected;
+  final ValueChanged<T> onSelected;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    ButtonStyle style(bool chosen) => TextButton.styleFrom(
+      foregroundColor: chosen
+          ? theme.colorScheme.onSecondaryContainer
+          : theme.colorScheme.onSurfaceVariant,
+      backgroundColor: chosen ? theme.colorScheme.secondaryContainer : null,
+      minimumSize: const Size(0, kMinTapTarget),
+      visualDensity: VisualDensity.standard,
+      // Five kinds fit a 360 dp phone.
+      padding: const EdgeInsets.symmetric(horizontal: kSpace8),
+      textStyle: theme.textTheme.labelLarge,
+    );
+    return Row(
+      children: [
+        Flexible(
+          child: SingleChildScrollView(
+            scrollDirection: Axis.horizontal,
+            child: Row(
+              children: [
+                for (final kind in kinds)
+                  Semantics(
+                    identifier: 'kind-option-${kind.label}',
+                    selected: kind.value == selected,
+                    child: TextButton(
+                      key: kind.key,
+                      style: style(kind.value == selected),
+                      onPressed: () => onSelected(kind.value),
+                      child: Text(kind.label),
+                    ),
+                  ),
+              ],
+            ),
+          ),
+        ),
+        if (more.isNotEmpty)
+          MenuAnchor(
+            menuChildren: [
+              for (final kind in more)
+                Semantics(
+                  identifier: 'kind-option-${kind.label}',
+                  child: MenuItemButton(
+                    key: kind.key,
+                    leadingIcon: Icon(kind.icon, size: kIcon),
+                    style: MenuItemButton.styleFrom(
+                      minimumSize: const Size(0, kMinTapTarget),
+                      visualDensity: VisualDensity.standard,
+                    ),
+                    onPressed: () => onSelected(kind.value),
+                    child: Text(kind.label),
+                  ),
+                ),
+            ],
+            builder: (context, menu, _) => Semantics(
+              identifier: 'kind-menu',
+              child: TextButton(
+                key: const Key('kind-menu'),
+                style: style(false),
+                onPressed: () => menu.isOpen ? menu.close() : menu.open(),
+                child: const Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text('More'),
+                    Icon(Icons.arrow_drop_down, size: kIcon),
+                  ],
+                ),
+              ),
+            ),
+          ),
+      ],
+    );
+  }
+}

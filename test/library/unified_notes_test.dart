@@ -86,7 +86,9 @@ void main() {
     expect(find.text('an-article'), findsNothing);
     expect(find.text('a-screenshot'), findsNothing);
     expect(find.widgetWithText(ChoiceChip, 'screenshot'), findsNothing);
-    await tester.tap(find.byKey(const Key('kind-menu')));
+    if (find.byKey(const Key('kind-menu')).evaluate().isNotEmpty) {
+      await tester.tap(find.byKey(const Key('kind-menu')));
+    }
     await tester.pumpAndSettle();
     expect(find.text('Screenshots'), findsOneWidget);
   });
@@ -107,23 +109,23 @@ void main() {
   testWidgets('empty Notes keeps note and entity creation', (tester) async {
     await tester.pumpWidget(surface(empty: true));
     await tester.pumpAndSettle();
-    expect(find.text('No pages yet'), findsOneWidget);
+    expect(find.text('Nothing here yet'), findsOneWidget);
     await tester.tap(find.text('New'));
     await tester.pumpAndSettle();
-    expect(find.text('New page'), findsOneWidget);
+    // Each in the empty page and again in the menu of New.
+    expect(find.text('New page'), findsNWidgets(2));
     expect(find.text('New person or place'), findsOneWidget);
+    expect(find.text('Add a person'), findsOneWidget);
   });
 
-  testWidgets('the kinds menu stays open when the list arrives', (
+  testWidgets('the kinds row is there before the list arrives', (
     tester,
   ) async {
     await tester.pumpWidget(surface());
     expect(find.byType(LoadingIndicator), findsOneWidget);
-    // Opened in the same frame, before the records are read.
-    tester.widget<TextButton>(find.byKey(const Key('kind-menu'))).onPressed!();
+    expect(find.byKey(const ValueKey('library-kind-Tasks')), findsOneWidget);
     await tester.pumpAndSettle();
     expect(find.text('plain-note'), findsOneWidget);
-    expect(find.text('Screenshots'), findsOneWidget);
   });
 
   testWidgets('Notes search filters titles without case and clears', (
@@ -153,7 +155,9 @@ void main() {
     expect(find.text('Stravinsky Petrouchka'), findsOneWidget);
     expect(find.text('plain-note'), findsNothing);
 
-    await tester.tap(find.byKey(const Key('kind-menu')));
+    if (find.byKey(const Key('kind-menu')).evaluate().isNotEmpty) {
+      await tester.tap(find.byKey(const Key('kind-menu')));
+    }
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('library-kind-Screenshots')));
     await tester.pumpAndSettle();
@@ -173,12 +177,16 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('notes-search')), findsNothing);
     expect(find.byKey(const Key('tasks-search')), findsNothing);
-    await tester.tap(find.byKey(const Key('kind-menu')));
+    if (find.byKey(const Key('kind-menu')).evaluate().isNotEmpty) {
+      await tester.tap(find.byKey(const Key('kind-menu')));
+    }
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('library-kind-Articles')));
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('articles-search')), findsNothing);
-    await tester.tap(find.byKey(const Key('kind-menu')));
+    if (find.byKey(const Key('kind-menu')).evaluate().isNotEmpty) {
+      await tester.tap(find.byKey(const Key('kind-menu')));
+    }
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('library-kind-Screenshots')));
     await tester.pumpAndSettle();
@@ -187,22 +195,30 @@ void main() {
     await tester.pumpWidget(surface(searchOpen: true));
     await tester.pumpAndSettle();
     expect(find.widgetWithText(TextButton, 'Screenshots'), findsOneWidget);
-    await tester.tap(find.byKey(const Key('kind-menu')));
+    if (find.byKey(const Key('kind-menu')).evaluate().isNotEmpty) {
+      await tester.tap(find.byKey(const Key('kind-menu')));
+    }
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('library-kind-Pages')));
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('notes-search')), findsOneWidget);
-    await tester.tap(find.byKey(const Key('kind-menu')));
+    if (find.byKey(const Key('kind-menu')).evaluate().isNotEmpty) {
+      await tester.tap(find.byKey(const Key('kind-menu')));
+    }
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('library-kind-Articles')));
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('articles-search')), findsOneWidget);
-    await tester.tap(find.byKey(const Key('kind-menu')));
+    if (find.byKey(const Key('kind-menu')).evaluate().isNotEmpty) {
+      await tester.tap(find.byKey(const Key('kind-menu')));
+    }
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('library-kind-Screenshots')));
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('screenshots-search')), findsOneWidget);
-    await tester.tap(find.byKey(const Key('kind-menu')));
+    if (find.byKey(const Key('kind-menu')).evaluate().isNotEmpty) {
+      await tester.tap(find.byKey(const Key('kind-menu')));
+    }
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('library-kind-Tasks')));
     await tester.pumpAndSettle();
@@ -224,20 +240,28 @@ void main() {
     await tester.pumpWidget(surface());
     await tester.pumpAndSettle();
 
+    await tester.ensureVisible(find.widgetWithText(ChoiceChip, 'People · 1'));
+    await tester.pump();
     await tester.tap(find.widgetWithText(ChoiceChip, 'People · 1'));
     await tester.pumpAndSettle();
     expect(find.text('ilya'), findsOneWidget);
     expect(find.text('plain-note'), findsNothing);
     expect(find.text('the-project'), findsNothing);
 
+    await tester.ensureVisible(find.widgetWithText(ChoiceChip, 'Ideas · 1'));
+    await tester.pump();
     await tester.tap(find.widgetWithText(ChoiceChip, 'Ideas · 1'));
     await tester.pumpAndSettle();
     expect(find.text('an-idea'), findsOneWidget);
     expect(find.text('ilya'), findsNothing);
+    await tester.ensureVisible(find.widgetWithText(ChoiceChip, 'People · 1'));
+    await tester.pump();
     await tester.tap(find.widgetWithText(ChoiceChip, 'People · 1'));
     await tester.pumpAndSettle();
 
     // Tapping again clears the filter.
+    await tester.ensureVisible(find.widgetWithText(ChoiceChip, 'People · 1'));
+    await tester.pump();
     await tester.tap(find.widgetWithText(ChoiceChip, 'People · 1'));
     await tester.pumpAndSettle();
     expect(find.text('plain-note'), findsOneWidget);
@@ -258,7 +282,9 @@ void main() {
   ) async {
     await tester.pumpWidget(surface(showArticles: false));
     await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const Key('kind-menu')));
+    if (find.byKey(const Key('kind-menu')).evaluate().isNotEmpty) {
+      await tester.tap(find.byKey(const Key('kind-menu')));
+    }
     await tester.pumpAndSettle();
     expect(find.text('Articles'), findsNothing);
     expect(find.text('an-article'), findsOneWidget);

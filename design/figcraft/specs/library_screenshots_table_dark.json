@@ -23,32 +23,42 @@
     0,
     "s16"
    ],
-   "gap": "s4",
+   "gap": "s12",
    "c": [
     {
      "t": "text",
+     "v": "Pages",
+     "style": "labelLarge",
+     "w": "hug",
+     "color": "onSurfaceVariant"
+    },
+    {
+     "t": "text",
+     "v": "Tasks",
+     "style": "labelLarge",
+     "w": "hug",
+     "color": "onSurfaceVariant"
+    },
+    {
+     "t": "text",
+     "v": "Calendar",
+     "style": "labelLarge",
+     "w": "hug",
+     "color": "onSurfaceVariant"
+    },
+    {
+     "t": "text",
      "v": "Screenshots",
-     "style": "titleMedium",
-     "w": "hug"
+     "style": "labelLarge",
+     "w": "hug",
+     "color": "onSecondaryContainer"
     },
     {
-     "t": "icon",
-     "v": "arrow_drop_down"
-    },
-    {
-     "t": "box",
-     "bg": "none",
-     "w": "fill",
-     "h": 1
-    },
-    {
-     "t": "iconbtn",
-     "v": "table_chart"
-    },
-    {
-     "t": "iconbtn",
-     "v": "tune",
-     "color": "primary"
+     "t": "text",
+     "v": "Audio",
+     "style": "labelLarge",
+     "w": "hug",
+     "color": "onSurfaceVariant"
     }
    ]
   },
@@ -88,6 +98,15 @@
        "count": 3
       }
      ]
+    },
+    {
+     "t": "iconbtn",
+     "v": "table_chart"
+    },
+    {
+     "t": "iconbtn",
+     "v": "tune",
+     "color": "primary"
     }
    ]
   }

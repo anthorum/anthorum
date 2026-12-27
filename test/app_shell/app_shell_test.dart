@@ -72,7 +72,7 @@ void main() {
       // Library before the vault is found: loading, not an empty vault.
       await tester.tap(find.text('Library').last);
       await tester.pump(const Duration(milliseconds: 500));
-      expect(find.text('No pages yet'), findsNothing);
+      expect(find.text('Nothing here yet'), findsNothing);
       await tester.tap(find.text('Journal').last);
       await tester.pump(const Duration(milliseconds: 500));
       opening.complete();
@@ -626,7 +626,9 @@ void main() {
 
     await tester.tap(find.text('Library').last);
     await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const Key('kind-menu')));
+    if (find.byKey(const Key('kind-menu')).evaluate().isNotEmpty) {
+      await tester.tap(find.byKey(const Key('kind-menu')));
+    }
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('library-kind-Articles')));
     await tester.pumpAndSettle();

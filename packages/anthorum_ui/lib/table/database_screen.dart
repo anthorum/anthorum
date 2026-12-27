@@ -995,16 +995,29 @@ class _DatabaseScreenState extends State<DatabaseScreen> {
         jsonEncode([for (final s in _c.view.sort) s.toJson()]) !=
             jsonEncode([for (final s in list.home.sort) s.toJson()]) ||
         _c.view.group != list.home.group;
-    final allOn = !narrowed && _c.quickFilter == null && _c.view.id == 'all';
+    final allOn =
+        !narrowed &&
+        !list.narrowed &&
+        _c.quickFilter == null &&
+        _c.view.id == 'all';
     final chips = [
       LibraryFilterChip(
         key: const Key('database-chip-all'),
         showCheck: false,
-        label: 'All',
-        count: _recordCount,
+        label: list.home.name,
+        // While a chip of the list narrows it, the number is that chip's.
+        count: list.narrowed ? null : _recordCount,
         selected: allOn,
-        onSelected: (_) => _select(list.home),
+        onSelected: (_) {
+          // Back from the list's own chip: the view stays as it was.
+          if (list.narrowed) {
+            list.onAll?.call();
+          } else {
+            _select(list.home);
+          }
+        },
       ),
+      ...list.chips,
       if (narrowed && data != null)
         ...activeFilterChips(_c, data, words: false),
       for (final v in views)
@@ -1077,10 +1090,17 @@ class _DatabaseScreenState extends State<DatabaseScreen> {
         constraints: const BoxConstraints(maxWidth: kListMaxWidth),
         child: Column(
           children: [
-            KindRow(menu: menu, actions: controls),
+            // A wide window has room for the controls beside the kinds; on a
+            // phone they end the chip row, so that every kind shows.
+            KindRow(menu: menu, actions: _wide ? controls : const []),
             ?search,
             // "All · 0" over an empty list says nothing.
-            if (_recordCount > 0) chipRow(),
+            if (_recordCount > 0 || list.narrowed)
+              chipRow(
+                _wide
+                    ? null
+                    : Row(mainAxisSize: MainAxisSize.min, children: controls),
+              ),
           ],
         ),
       ),

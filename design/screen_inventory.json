@@ -341,6 +341,9 @@
       "page_version_lines",
       "page_version_whole",
       "page_version_restored"
+    ],
+    "NewThingDialog": [
+      "library_new_thing_dialog"
     ]
   },
   "parts": {

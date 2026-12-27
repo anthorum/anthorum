@@ -303,6 +303,9 @@
         "lib/app_mobile/home_panes.dart",
         "lib/app_mobile/library_add_flow.dart",
         "lib/widgets/library_add_dialogs.dart",
+        "lib/widgets/library_things.dart",
+        "lib/things.dart",
+        "lib/thing_delete.dart",
         "lib/widgets/note_list.dart",
         "lib/widgets/primary_nav.dart",
         "lib/widgets/work_surface.dart"
@@ -605,6 +608,7 @@
         "docs/sync-troubleshooting-android.md"
       ],
       "files": [
+        "lib/removed_by_hand.dart",
         "lib/nextcloud_sync.dart",
         "lib/nextcloud_sync/",
         "lib/nfc.dart",
