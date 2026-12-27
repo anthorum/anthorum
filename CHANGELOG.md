@@ -27,6 +27,7 @@ their history is in the commit log and the GitHub release notes.
 
 ### Fixed
 
+- PDF as text: the page number and Save highlight stay on the screen of a phone with large text.
 - A very old page with a generated Mentions block keeps the blank lines between the paragraphs below it when it is healed.
 - A vault that is deleted or disconnected while another one is open is not filled again by a paired device, and the open vault goes on syncing.
 - Closing the question "Choose template" makes no page. Back returns to the place a table was opened from, and to the table before it.

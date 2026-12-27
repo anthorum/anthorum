@@ -293,4 +293,54 @@ void main() {
     expect(now, contains('- button|Pair|tap'));
     expect(now, isNot(contains('New errors')));
   });
+
+  group('after a page was built anew', () {
+    Event press(String page, String button, {String result = 'typed'}) => {
+      'event': 'done',
+      'page': 'p1',
+      'id': '$page\tbutton|$button|0\ttap',
+      'label': button,
+      'result': result,
+    };
+    final before = RunResult([
+      press('Shelf|', 'Add'),
+      press('Shelf|', 'Sort'),
+      press('Shelf|', 'Old'),
+      _report(
+        seen: ['button|Add|tap', 'button|Sort|tap', 'button|Old|tap'],
+        pressed: ['button|Add|tap', 'button|Sort|tap', 'button|Old|tap'],
+      ),
+    ]);
+    final after = RunResult([
+      press('Menu||over:Dialog', 'Add', result: '-> Form|'),
+      press('Shelf|', 'New'),
+      _report(
+        seen: ['button|Add|tap', 'button|Sort|tap', 'button|New|tap'],
+        pressed: ['button|Add|tap', 'button|New|tap'],
+        missing: {
+          'Shelf|\tbutton|Sort|0\ttap':
+              'Shelf|: Sort (tap): was gone from the page when it was its turn',
+        },
+      ),
+    ]);
+
+    test('each button of before is found again by its words', () {
+      final change = after.changedSince(before);
+      expect(change.moved, ['button|Add|tap: Shelf -> Menu (Dialog)']);
+      expect(change.gone, ['button|Old|tap: Shelf']);
+      expect(change.unpressed, ['button|Sort|tap']);
+      expect(change.added, ['button|New|tap: Shelf']);
+      expect(after.report(before: before), contains('No longer there (1)'));
+    });
+
+    test('the list has every button with its result', () {
+      expect(after.buttonList().trim().split('\n'), [
+        'page\tkind\thow\tbutton\tresult',
+        'Menu (Dialog)\tbutton\ttap\tAdd\t-> Form|',
+        'Shelf\tbutton\ttap\tNew\ttyped',
+        'Shelf\tbutton\ttap\tSort\t'
+            'NOT PRESSED: was gone from the page when it was its turn',
+      ]);
+    });
+  });
 }

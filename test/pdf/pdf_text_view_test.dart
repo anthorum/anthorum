@@ -91,5 +91,28 @@ void main() {
     expect(flowed, contains('Short title\n\n1. First'));
     expect(flowed, contains('wrap onto the next line'));
   });
-}
 
+  testWidgets('the bar under the text fits a phone with large text', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(360, 780);
+    tester.view.devicePixelRatio = 1;
+    tester.platformDispatcher.textScaleFactorTestValue = 1.5;
+    addTearDown(tester.view.reset);
+    addTearDown(tester.platformDispatcher.clearAllTestValues);
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: PdfTextView(
+            page: page,
+            pageLabel: 'p. 12 of 148',
+            onSaveSelection: (_) {},
+          ),
+        ),
+      ),
+    );
+    expect(tester.takeException(), isNull);
+    expect(find.text('p. 12 of 148').hitTestable(), findsOneWidget);
+    expect(find.text('Save highlight').hitTestable(), findsOneWidget);
+  });
+}
