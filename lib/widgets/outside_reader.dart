@@ -8,6 +8,7 @@ import 'dart:isolate';
 import 'dart:typed_data';
 
 import 'package:anthorum_core/book_import.dart';
+import 'package:anthorum_ui/diagnostics/app_log.dart';
 import 'package:anthorum_ui/ds/app_empty_state.dart';
 import 'package:anthorum_ui/ds/constants.dart';
 import 'package:anthorum_ui/ds/page_header.dart' show BarTitle;
@@ -85,7 +86,8 @@ class _OutsideReaderScreenState extends State<OutsideReaderScreen> {
       return (book: await _readBook(file.bytes, file.name), problem: null);
     } on BookProblem catch (problem) {
       return (book: null, problem: problem.message);
-    } catch (_) {
+    } catch (error, stack) {
+      unawaited(AppLog.instance?.record('read-book', error, stack));
       return (book: null, problem: damaged);
     }
   }
