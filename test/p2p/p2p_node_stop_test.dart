@@ -11,12 +11,14 @@ import 'package:typst_flutter/src/rust/frb_generated.dart';
 import 'package:typst_flutter/typst_flutter.dart' show PairedPeer;
 
 class _Host implements P2pVaultHost {
+  _Host([this.allowedPeers = const []]);
+
   @override
   String get vaultId => 'journal';
   @override
   VaultDavServer? get davServer => null;
   @override
-  Iterable<String> get allowedPeers => const [];
+  final Iterable<String> allowedPeers;
   @override
   Future<void> paired(PairedPeer peer) async {}
 }
@@ -149,11 +151,17 @@ void main() {
     FlutterSecureStoragePlatform.instance = MethodChannelFlutterSecureStorage();
     addTearDown(() => FlutterSecureStoragePlatform.instance = before);
     final node = P2pNode.instance;
-    final host = _Host();
+    final host = _Host(['peer']);
     expect(await node.attach(host), isNull);
     expect(node.unavailable, P2pNode.noKey);
     expect(native.starts, 0);
     expect(written, isEmpty);
     await node.detach(host);
+
+    // Never paired: nobody knows this device, so pairing can start.
+    final first = _Host();
+    expect(await node.attach(first), isNotNull);
+    expect(native.starts, 1);
+    await node.detach(first);
   });
 }

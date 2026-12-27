@@ -360,7 +360,7 @@ class _CalendarEditorState extends State<_CalendarEditor> {
             'id':
                 widget.feed?['id'] ??
                 'calendar-${DateTime.now().microsecondsSinceEpoch}',
-            'kind': 'ics',
+            'kind': widget.feed?['kind'] ?? 'ics',
             'name': name.text.trim(),
             'url': link,
             'hours': refreshHours,

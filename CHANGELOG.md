@@ -472,6 +472,14 @@ their history is in the commit log and the GitHub release notes.
 - Agents' changes: accepting a change twice adds its text once, a line is never changed inside a longer one you wrote, and the same change asked for again waits once.
 - Undoing a repair on a page that changed since finds the repaired line, never the same words elsewhere.
 - A vault that can't be moved to another disk stays whole where it is, and opens there.
+- Reading a PDF: the same words marked at two places of a page are two marks.
+- Sharing diagnostics and exporting the graph work on Linux: a window asks where to save the file. Diagnostics can be shared before a vault is open.
+- Buttons that did nothing now act or say why: devices, sync, extensions, calendars, a column name that is taken, a card whose page is gone, a folder or link that can't be opened, a table that can't be read again, Undo on a record.
+- A link typed without https:// opens, also from a whiteboard card and a table.
+- "Remove" beside the page this one is part of also removes it when the text says `part of::`.
+- A calendar from another app keeps its kind when you edit it. The legend of a small graph hides lines again, and Open in the graph of a new page closes the graph first.
+- Photos to digitise: one that can't be read does not stop the others.
+- A device that was never paired can be paired while the password store does not answer.
 - Windows: an Anthorum folder with letters of any alphabet in its path is found again.
 - Command line: `--csv /dev/stdout >> file` adds to the file, repairs stop while the app runs on Linux and Windows too, two computers never share a name, and a page that couldn't be written leaves no empty one. Searching decisions reads only pages that changed.
 

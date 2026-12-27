@@ -148,16 +148,25 @@ void main() {
     await archive.summariesSaved;
     await ScanKeep(storage).keepDraft(scan, {'name': 'Example'});
 
-    // The next start of the app.
+    ScanKeep.newRun(); // The next start of the app.
     final later = UnreadStorage(root)
       ..unread = (path) => path.endsWith('.draft.json');
     final keep = ScanKeep(later);
     expect(await keep.draft(scan), isEmpty);
     expect(await keep.keepDraft(scan, {'number': '1'}), isFalse);
     expect(await keep.keepDraft(scan, const {}), isFalse);
+    ScanKeep.newRun();
     expect(await ScanKeep(UnreadStorage(root)).draft(scan), {
       'name': 'Example',
     });
+
+    // Marked reviewed: the old words must not come back over it.
+    ScanKeep.newRun();
+    final last = ScanKeep(later);
+    expect(await last.draft(scan), isEmpty);
+    expect(await last.keepDraft(scan, const {}, reviewed: true), isTrue);
+    ScanKeep.newRun();
+    expect(await ScanKeep(UnreadStorage(root)).draft(scan), isEmpty);
   });
 
   test('a question just made is not taken for a settled one', () async {

@@ -144,6 +144,8 @@ ScaffoldFeatureController<SnackBar, SnackBarClosedReason> showUndoSnack(
 /// settings file it offers the way out, [startSettingsAgain].
 void showSettingsError(BuildContext context, String what, Object error) {
   final damaged = error is UnreadableSettings && !error.newer ? error : null;
+  // The message can outlive the screen it was shown on.
+  final app = Navigator.of(context, rootNavigator: true).context;
   showSnack(
     context,
     damaged == null ? '$what. ${errorCause(error) ?? 'Try again.'}' : '$error',
@@ -152,7 +154,7 @@ void showSettingsError(BuildContext context, String what, Object error) {
         ? null
         : SnackBarAction(
             label: 'Start again',
-            onPressed: () => unawaited(startSettingsAgain(context, damaged)),
+            onPressed: () => unawaited(startSettingsAgain(app, damaged)),
           ),
   );
 }

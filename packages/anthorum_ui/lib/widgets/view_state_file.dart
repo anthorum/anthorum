@@ -19,7 +19,7 @@ class ViewStateFile {
 
   Future<Object?> read() async {
     try {
-      return jsonDecode(await file.readAsString());
+      return jsonDecode(utf8.decode(await file.readAsBytes()));
     } on PathNotFoundException catch (_) {
       return null; // Not made yet.
     } on FileSystemException catch (_) {

@@ -497,7 +497,8 @@ class _CollectionScreenState extends State<CollectionScreen> {
     _tellSaved(saved);
   }
 
-  void _tellSaved(int saved) {
+  /// [left]: photos not looked at, as the person went back.
+  void _tellSaved(int saved, {int left = 0}) {
     if (!mounted) return;
     String pages(int n) => '$n ${n == 1 ? 'page' : 'pages'}';
     if (_unsaved.isNotEmpty) {
@@ -515,8 +516,11 @@ class _CollectionScreenState extends State<CollectionScreen> {
         ),
         persist: true,
       );
-    } else if (saved > 0) {
-      showSnack(context, '${pages(saved)} saved');
+    } else if (saved > 0 || left > 1) {
+      showSnack(
+        context,
+        '${pages(saved)} saved${left == 0 ? '' : ', $left not imported'}',
+      );
     }
   }
 
@@ -541,13 +545,17 @@ class _CollectionScreenState extends State<CollectionScreen> {
   Future<void> _import() async {
     final photos = await widget.pickPhotos?.call() ?? const [];
     var saved = 0;
-    for (final photo in photos) {
+    var left = 0;
+    for (final (i, photo) in photos.indexed) {
       if (!mounted) return;
       final pending = await Navigator.push<PendingScan>(
         context,
         MaterialPageRoute(builder: (_) => PageCheckScreen(photo: photo)),
       );
-      if (pending == null) break;
+      if (pending == null) {
+        left = photos.length - i;
+        break;
+      }
       try {
         await _save(pending);
         saved++;
@@ -556,7 +564,7 @@ class _CollectionScreenState extends State<CollectionScreen> {
       }
     }
     await _load();
-    _tellSaved(saved);
+    _tellSaved(saved, left: left);
   }
 
   /// Deletes the scan at once and offers Undo, which writes its files back

@@ -879,7 +879,12 @@ Body
     await tester.tap(find.text('Save'));
     await tester.pump(const Duration(milliseconds: 400));
     await menu('Link');
-    await tester.enterText(find.byType(TextField).last, 'https://example.com');
+    await tester.enterText(find.byType(TextField).last, 'not a link');
+    await tester.tap(find.text('Save'));
+    await tester.pump(const Duration(milliseconds: 600));
+    expect(find.textContaining('not a web address'), findsOneWidget);
+    await menu('Link');
+    await tester.enterText(find.byType(TextField).last, 'example.com');
     await tester.tap(find.text('Save'));
     await tester.pump(const Duration(milliseconds: 600));
     Board? saved;

@@ -302,7 +302,19 @@ class SecureOltSessionStore implements OltSessionStore {
   @override
   Future<void> write(String value) => _storage.write(key: _key, value: value);
   @override
-  Future<void> delete() => _storage.delete(key: _key);
+  Future<void> delete() async {
+    await _storage.delete(key: _key);
+    final storage = _storage;
+    if (storage is! SafeSecureStorage) return;
+    Future<bool> silent() async => (await storage.readOrSay(key: _key)).failed;
+    if (!await silent()) return;
+    // The password store does not answer and may still hold it: an empty one
+    // kept beside it signs nobody in.
+    await write('');
+    if (await silent()) {
+      throw StateError('The saved sign-in could not be removed');
+    }
+  }
 }
 
 Future<OltResponse> _httpRequest(

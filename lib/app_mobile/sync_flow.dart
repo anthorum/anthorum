@@ -2,9 +2,9 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:anthorum_ui/ds/guarded.dart';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:share_plus/share_plus.dart';
 
 import '../app_version.dart';
 import 'package:anthorum_ui/diagnostics/app_log.dart';
@@ -21,6 +21,7 @@ import '../vault.dart';
 import '../vault_registry.dart';
 import 'package:anthorum_ui/vault_storage.dart';
 import '../widgets/nextcloud_connect_dialog.dart';
+import '../widgets/save_or_share.dart';
 import '../widgets/sync_conflict_dialog.dart';
 import '../widgets/sync_dashboard.dart';
 import '../workspace_controller.dart';
@@ -420,12 +421,16 @@ class SyncFlow extends HomeFlow<SyncHost> {
     }
   }
 
-  Future<void> _copySyncDiagnostics() async {
+  Future<void> _copySyncDiagnostics() =>
+      guarded(context, 'share the diagnostics', _shareDiagnostics);
+
+  Future<Object?> _shareDiagnostics() async {
     final v = vault;
-    if (v == null) return;
     const path = '.anthorum/sync_trace.jsonl';
-    final local = await deviceLocalStorage(v.storage);
-    final trace = await local.exists(path)
+    final local = v == null ? null : await deviceLocalStorage(v.storage);
+    final trace = local == null
+        ? 'No vault is open.\n'
+        : await local.exists(path)
         ? await local.readText(path)
         : 'No sync trace is available.\n';
     // A hung run never finishes, so the trace file is never written for it;
@@ -443,24 +448,15 @@ class SyncFlow extends HomeFlow<SyncHost> {
       '$state== sync_trace.jsonl\n$trace\n== app_log.jsonl\n$appLog',
       Platform.environment['HOME'] ?? Platform.environment['USERPROFILE'],
     );
-    if (!context.mounted) return;
+    if (!context.mounted) return null;
     // A phone clipboard cannot carry half a megabyte usefully (#45).
-    final box = context.findRenderObject() as RenderBox?;
-    await SharePlus.instance.share(
-      ShareParams(
-        files: [
-          XFile.fromData(
-            Uint8List.fromList(utf8.encode(text)),
-            mimeType: 'text/plain',
-            name: 'anthorum-diagnostics.txt',
-          ),
-        ],
-        fileNameOverrides: const ['anthorum-diagnostics.txt'],
-        subject: 'Anthorum diagnostics',
-        sharePositionOrigin: box == null
-            ? null
-            : box.localToGlobal(Offset.zero) & box.size,
-      ),
+    await shareFile(
+      context,
+      'anthorum-diagnostics.txt',
+      Uint8List.fromList(utf8.encode(text)),
+      mimeType: 'text/plain',
+      subject: 'Anthorum diagnostics',
     );
+    return null;
   }
 }

@@ -3608,7 +3608,8 @@ Future<int> _proposals(List<String> args) async {
 }
 
 /// `anthorum corrections check|clean <vault>`: what still rests on text the
-/// person corrected or deleted (SL.9). Exit code 1 when something is left.
+/// person corrected or deleted (SL.9). Exit code 1 when something is left or
+/// could not be read.
 Future<int> _corrections(List<String> args) async {
   final json = args.contains('--json');
   final (action, vault) = switch (args.where((a) => a != '--json').toList()) {
@@ -3626,13 +3627,17 @@ Future<int> _corrections(List<String> args) async {
     final removed = await cleanLeftovers(storage);
     stdout.writeln('$removed suggestions of deleted notes removed');
   }
-  final left = await correctionLeftovers(storage);
+  final unread = <String>[];
+  final left = await correctionLeftovers(storage, onUnread: unread.add);
   if (json) {
+    if (unread.isNotEmpty) stderr.writeln('Not read: ${unread.join(', ')}');
     stdout.writeln(jsonEncode([for (final item in left) item.toJson()]));
   } else {
-    stdout.writeln(await correctionsReport(storage, leftovers: left));
+    stdout.writeln(
+      await correctionsReport(storage, leftovers: left, notRead: unread),
+    );
   }
-  return left.any((item) => item.kind == 'use') ? 1 : 0;
+  return unread.isNotEmpty || left.any((item) => item.kind == 'use') ? 1 : 0;
 }
 
 /// `anthorum facts`: list agent memory decisions, add one (the user's own,

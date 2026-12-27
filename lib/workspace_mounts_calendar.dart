@@ -130,8 +130,7 @@ extension _WorkspaceMountsCalendar on WorkspaceController {
   Future<void> _writeMounts(List<Mount> Function(List<Mount>) change) async {
     final opened = vault;
     if (opened == null) throw StateError('No vault is open');
-    final path = await settingsPathFor(opened.storage, mountsSettingsPath);
-    await inWriteTurn(opened.storage, path, () async {
+    await inSettingsTurn(opened.storage, mountsSettingsPath, (path) async {
       final updated = change(await readMounts(opened.storage, path));
       await opened.storage.createDirectory('_system/settings');
       await opened.storage.writeText(path, encodeMounts(updated));
@@ -218,19 +217,18 @@ extension _WorkspaceMountsCalendar on WorkspaceController {
     if (_owns(opened, generation)) notifyListeners();
   }
 
-  Future<void> _writeSharedCalendars(Vault opened, List<Object?> feeds) async {
-    final path = await settingsPathFor(
-      opened.storage,
-      WorkspaceController.calendarsSyncPath,
-    );
-    // A damaged file throws: this device shows its own list then, and saving
-    // that would replace the calendars of every device.
-    final all = await readSettingsMap(opened.storage, path) ?? {};
-    await opened.storage.writeText(
-      path,
-      const JsonEncoder.withIndent('  ').convert({...all, 'feeds': feeds}),
-    );
-  }
+  Future<void> _writeSharedCalendars(Vault opened, List<Object?> feeds) =>
+      inSettingsTurn(opened.storage, WorkspaceController.calendarsSyncPath, (
+        path,
+      ) async {
+        // A damaged file throws: this device shows its own list then, and
+        // saving that would replace the calendars of every device.
+        final all = await readSettingsMap(opened.storage, path) ?? {};
+        await opened.storage.writeText(
+          path,
+          const JsonEncoder.withIndent('  ').convert({...all, 'feeds': feeds}),
+        );
+      });
 
   /// Own events and dated tasks, without what became private since the scan.
   Future<String> _ownCalendar(Vault opened, VaultIndex current) async {

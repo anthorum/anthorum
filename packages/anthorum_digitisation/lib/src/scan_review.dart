@@ -508,7 +508,7 @@ class _ScanReviewScreenState extends State<ScanReviewScreen> {
       _stored = null;
       _draftTimer?.cancel();
       await _draftWrite;
-      await _keep.keepDraft(record, const {});
+      await _keep.keepDraft(record, const {}, reviewed: true);
       if (mounted) _next();
     } catch (error, stack) {
       if (mounted) {

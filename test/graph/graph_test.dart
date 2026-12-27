@@ -9,6 +9,44 @@ import '../support/settle.dart';
 import '../support/unnamed.dart';
 
 void main() {
+  testWidgets('the legend works where nobody keeps the choice', (tester) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: GraphView(
+            graph: const NoteGraph(
+              nodes: [
+                GraphNode(path: 'a', title: 'A'),
+                GraphNode(
+                  path: 'concept:x',
+                  title: 'x',
+                  kind: GraphNodeKind.concept,
+                ),
+              ],
+              edges: [
+                GraphEdge(from: 'a', to: 'concept:x', kind: GraphEdgeKind.tag),
+              ],
+            ),
+            currentPath: 'a',
+            onOpenPath: (_) {},
+            atlas: const AtlasState(),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    Set<GraphEdgeKind> shown() => tester
+        .widgetList<CustomPaint>(find.byType(CustomPaint))
+        .map((paint) => paint.painter)
+        .whereType<GraphPainter>()
+        .first
+        .visibleEdgeKinds;
+    expect(shown(), contains(GraphEdgeKind.tag));
+    await tester.tap(find.text('Same tag'));
+    await tester.pumpAndSettle();
+    expect(shown(), isNot(contains(GraphEdgeKind.tag)));
+  });
+
   testWidgets('legend hides an edge kind through the atlas, nodes stay', (
     tester,
   ) async {

@@ -19,13 +19,18 @@ class WaitingShares(private val file: () -> File) {
     /** The one the Dart side has; it asks for the next once this is answered. */
     private var inHand: Map<String, String>? = null
 
-    /** Shares whose files are being copied. */
-    private var copying = 0
+    /** The newest share, which Android gives again, while its files are copied. */
+    private var copying: Any? = null
+
+    /** What is copied of it already: it comes again with the rest. */
+    private val copied = mutableListOf<Map<String, String>>()
 
     val size get() = queue.size + if (inHand == null) 0 else 1
 
-    fun add(share: Map<String, String>) {
+    /** [copy]: what [copyStarted] gave for the share that this is a part of. */
+    fun add(share: Map<String, String>, copy: Any? = null) {
         queue.add(share)
+        if (copy != null && copy === copying) copied.add(share)
     }
 
     fun next(): Map<String, String>? {
@@ -33,19 +38,24 @@ class WaitingShares(private val file: () -> File) {
         return inHand
     }
 
-    fun copyStarted() {
-        copying++
+    fun copyStarted(): Any {
+        copied.clear()
+        return Any().also { copying = it }
     }
 
-    fun copyEnded() {
-        copying--
+    fun copyEnded(copy: Any) {
+        if (copy !== copying) return
+        copying = null
+        copied.clear()
     }
 
     fun save(state: Bundle) {
         // Half copied: its files are asked for again.
-        var again = copying > 0
+        var again = copying != null
         // A recording never starts by itself later.
-        val waiting = (listOfNotNull(inHand) + queue).filter { it["action"] == null }
+        val waiting = (listOfNotNull(inHand) + queue).filter { share ->
+            share["action"] == null && copied.none { it === share }
+        }
         try {
             // Not in the state itself: a long text is too much for it.
             val target = file()

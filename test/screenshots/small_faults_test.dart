@@ -186,6 +186,11 @@ void main() {
       blocked.deleteSync(recursive: true);
       await kept.write([2]);
       expect(await kept.read(), [2]);
+      // A half-written file is damaged, not one that may not be read.
+      File(blocked.path).writeAsBytesSync([0x22, 0xff, 0xfe]);
+      expect(await kept.read(), isNull);
+      await kept.write([3]);
+      expect(await kept.read(), [3]);
 
       final split = File('${folder.path}/split.json')
         ..writeAsStringSync('{bro');

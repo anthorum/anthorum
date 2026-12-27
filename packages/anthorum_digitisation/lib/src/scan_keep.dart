@@ -2,7 +2,6 @@ import 'dart:convert';
 import 'dart:typed_data';
 
 import 'package:anthorum_core/anthorum_core.dart';
-import 'package:anthorum_core/write_turns.dart' show SameVaultStorage;
 import 'package:anthorum_scan/anthorum_scan.dart' show Pt, Quad;
 import 'package:flutter/foundation.dart' show visibleForTesting;
 
@@ -48,20 +47,20 @@ class ScanKeep {
 
   /// As after a new start of the app: no screen holds a page.
   @visibleForTesting
-  static void newRun() => _held.clear();
+  static void newRun() {
+    _held.clear();
+    _allDrafts.clear();
+  }
 
   /// Read before the files, which a quick return can be ahead of.
   final Map<String, Map<String, String>> _drafts;
 
   /// Per vault: two can have a scan with the same collection and id.
-  static final _allDrafts = Expando<Map<String, Map<String, String>>>();
+  /// By its folder: each opening of a vault makes a new storage.
+  static final _allDrafts = <Object, Map<String, Map<String, String>>>{};
 
-  static Map<String, Map<String, String>> _draftsOf(VaultStorage vault) {
-    while (vault is SameVaultStorage) {
-      vault = (vault as SameVaultStorage).inner;
-    }
-    return _allDrafts[vault] ??= {};
-  }
+  static Map<String, Map<String, String>> _draftsOf(VaultStorage vault) =>
+      _allDrafts[vault.syncIdentity] ??= {};
 
   static int _count = 0;
 
@@ -189,11 +188,16 @@ class ScanKeep {
   final _unread = <String>{};
 
   /// Keeps [fields]; an empty map forgets the draft. False when they are only
-  /// in memory, while the app runs.
-  Future<bool> keepDraft(ScanRecord scan, Map<String, String> fields) async {
+  /// in memory, while the app runs. [reviewed]: the scan holds the last word, so
+  /// a draft that could not be read goes too.
+  Future<bool> keepDraft(
+    ScanRecord scan,
+    Map<String, String> fields, {
+    bool reviewed = false,
+  }) async {
     final path = _draftPath(scan);
     _drafts[path] = fields;
-    if (_unread.contains(path)) return false;
+    if (_unread.contains(path) && !reviewed) return false;
     try {
       final storage = await _storage;
       if (fields.isEmpty) {
@@ -205,6 +209,7 @@ class ScanKeep {
             await storage.writeText(path, '{}');
           }
         }
+        _unread.remove(path);
       } else {
         await storage.createDirectory('$_dir/${scan.collection}');
         await storage.writeText(path, jsonEncode(fields));

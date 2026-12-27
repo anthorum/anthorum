@@ -808,6 +808,7 @@ void main() {
       await tester.tap(find.byTooltip('Save search'));
       await tester.pumpAndSettle();
       await tester.enterText(find.byType(TextField).last, name);
+      await tester.pump(); // Save waits for a name.
       await tester.tap(find.widgetWithText(FilledButton, 'Save'));
       await tester.pumpAndSettle();
     }
@@ -857,6 +858,7 @@ void main() {
     await tester.tap(find.byTooltip('Save search'));
     await tester.pumpAndSettle();
     await tester.enterText(find.byType(TextField).last, 'Second');
+    await tester.pump(); // Save waits for a name.
     await tester.tap(find.widgetWithText(FilledButton, 'Save'));
     await tester.pump();
     expect(find.byTooltip('Save search'), findsNothing);

@@ -947,7 +947,12 @@ class _IncomingSheet extends HomeFlow<IncomingSheetHost> {
                           atlas: atlas,
                           currentPath: null,
                           initialSelectedPath: 'proposed:${entity.key}',
-                          onOpenPath: (path) => unawaited(openPath(path)),
+                          onOpenPath: (path) {
+                            // The page opens under the graph and this sheet.
+                            Navigator.of(graphContext).pop();
+                            if (context.mounted) Navigator.of(context).pop();
+                            unawaited(openPath(path));
+                          },
                           onProposedTap: (path) {
                             final selected = proposalData.proposals
                                 .where(

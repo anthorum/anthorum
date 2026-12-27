@@ -327,6 +327,7 @@ class _WhiteboardState extends State<Whiteboard>
         } catch (_) {
           // Not kept: the next look reads the picture again.
           unawaited(imageVersions.remove(version)?.catchError((_) => null));
+          unawaited(imageFutures.remove(ref));
           return null;
         }
       });
@@ -1134,8 +1135,13 @@ class _WhiteboardState extends State<Whiteboard>
         if (value != null && mounted) addCard('text', text: value);
       } else if (type == 'Link') {
         final value = await prompt('Link');
-        if (value != null && mounted && validUrl(value.trim())) {
-          addCard('url', ref: value.trim());
+        if (value == null || value.trim().isEmpty || !mounted) return;
+        final typed = value.trim();
+        final link = typed.contains('://') ? typed : 'https://$typed';
+        if (validUrl(link) && !typed.contains(RegExp(r'\s'))) {
+          addCard('url', ref: link);
+        } else {
+          showSnack(context, 'That is not a web address. Nothing was added.');
         }
       } else if (type == 'Image from file') {
         if (_takesNone()) return;
@@ -1236,7 +1242,16 @@ class _WhiteboardState extends State<Whiteboard>
           ? names?.task(card.ref)?.notePath
           : names?.note(card.ref)?.path;
       final open = widget.onOpenPath;
-      if (path != null && open != null) await _openPath(path, open);
+      if (path != null && open != null) {
+        await _openPath(path, open);
+      } else {
+        showSnack(
+          context,
+          card.type == 'asset'
+              ? 'A picture has no page to open.'
+              : 'The page of this card is not in this vault.',
+        );
+      }
     }
   }
 
@@ -1535,6 +1550,10 @@ class _WhiteboardState extends State<Whiteboard>
           to: ids[edge.to]!,
         ),
       );
+    }
+    if (serial == 0) {
+      showSnack(context, 'All of it is on the board already.');
+      return;
     }
     if (_asSaved) history.push(board, next);
     setState(() => board = next);

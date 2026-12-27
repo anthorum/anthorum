@@ -392,6 +392,7 @@ class WorkspaceController extends ChangeNotifier {
     );
   }
 
+  /// Fetches [mount] again. One that a person asked for throws when it fails.
   Future<void> refreshMount(Mount mount, {bool automatic = false}) async {
     final opened = vault;
     final generation = _vaultGeneration;
@@ -405,6 +406,7 @@ class WorkspaceController extends ChangeNotifier {
         status = failedLine('Could not refresh ${mount.name}', error);
         notifyListeners();
       }
+      if (!automatic) rethrow;
     }
   }
 
@@ -1098,6 +1100,7 @@ class WorkspaceController extends ChangeNotifier {
       final choices = await readExtensionChoices(opened.storage, orThrow: true);
       if (!_owns(opened, generation)) return;
       enabledExtensions.value = extensionsOn(choices);
+      _extensionsOf = opened;
       final domains = (await loadOntology(opened.storage)).domains;
       final registry = await readKindsWithOntology(
         opened.storage,
@@ -1118,10 +1121,17 @@ class WorkspaceController extends ChangeNotifier {
       }
     } catch (error) {
       if (!_owns(opened, generation)) return;
+      // Those of the vault before are not this one's.
+      if (!identical(_extensionsOf, opened)) {
+        enabledExtensions.value = extensionsOn(const {});
+      }
       status = failedLine('Could not read the kinds of pages', error);
       notifyListeners();
     }
   }
+
+  /// The vault whose choices [enabledExtensions] holds.
+  Vault? _extensionsOf;
 
   String? _mountWarning;
 
@@ -1175,13 +1185,13 @@ class WorkspaceController extends ChangeNotifier {
     final opened = vault;
     final generation = _vaultGeneration;
     if (opened == null) return;
-    final path = await settingsPathFor(opened.storage, kindsSyncPath);
     await writeKindRegistryEntry(
       opened.storage,
       kind,
       icon: icon,
       label: label,
     );
+    final path = await settingsPathFor(opened.storage, kindsSyncPath);
     if (path == kindsSyncPath) {
       opened.restoreWriteMarkers(path, stale: false, pendingSync: true);
       if (_owns(opened, generation)) queueCloudSync();

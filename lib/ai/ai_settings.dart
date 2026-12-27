@@ -7,7 +7,6 @@ import 'package:anthorum_core/storage.dart';
 
 import 'package:anthorum_ui/settings_path.dart';
 import 'server_reach.dart';
-import '../write_turns.dart';
 
 class AiConnection {
   const AiConnection({
@@ -526,8 +525,7 @@ Future<void> writeAiSettings(
   String? device,
   String? deviceName,
 }) async {
-  final path = await settingsPathFor(storage, aiSettingsPath);
-  return inWriteTurn(storage, path, () async {
+  return inSettingsTurn(storage, aiSettingsPath, (path) async {
     final all = await readSettingsMap(storage, path) ?? {};
     final tasks = all['tasks'];
     // What this version does not know, or does not mention, stays in the file.

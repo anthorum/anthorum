@@ -223,7 +223,7 @@ class _TableHostState extends State<TableHost> {
           icon: AppIcons.table,
           initialLayout: ViewLayout.table,
           onViewChanged: _viewChanged,
-          onOpenUrl: openExternalUrl,
+          onOpenUrl: (url) => openExternalUrl(context, url),
           onCopySaved: widget.storage == null ? null : _copySaved,
           leading: const BackButton(),
         ),

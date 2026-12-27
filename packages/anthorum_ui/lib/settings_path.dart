@@ -11,6 +11,19 @@ Future<String> settingsPathFor(VaultStorage storage, String sharedPath) async {
   return await storage.existsNow(localPath) ? localPath : sharedPath;
 }
 
+/// Runs [change] with the file that holds the settings now, in one turn with
+/// the switch to "This device only": a saver that chose its file before
+/// waiting could write the one that is no longer used.
+Future<T> inSettingsTurn<T>(
+  VaultStorage storage,
+  String sharedPath,
+  Future<T> Function(String path) change,
+) => inWriteTurn(
+  storage,
+  sharedPath,
+  () async => change(await settingsPathFor(storage, sharedPath)),
+);
+
 /// Copy whole files, preserving unknown keys and the shared copy when enabled.
 Future<void> setSettingsDeviceOnly(
   VaultStorage storage,
@@ -21,12 +34,8 @@ Future<void> setSettingsDeviceOnly(
   // A setting saved in between would go with the file it was written to.
   return inWriteTurn(
     storage,
-    localPath,
-    () => inWriteTurn(
-      storage,
-      sharedPath,
-      () => _setDeviceOnly(storage, sharedPath, localPath, enabled),
-    ),
+    sharedPath,
+    () => _setDeviceOnly(storage, sharedPath, localPath, enabled),
   );
 }
 

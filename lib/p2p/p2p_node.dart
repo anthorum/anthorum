@@ -311,10 +311,13 @@ class P2pNode {
     return Platform.operatingSystem;
   }
 
-  static Future<Uint8List> _nodeKey() async {
+  Future<Uint8List> _nodeKey() async {
     final (value: stored, :failed) = await PairSecrets.readOrSay(_nodeKeyName);
     // A new key here would replace the one that all paired devices know.
-    if (failed) throw const _KeyUnreadable();
+    // Where no device was ever paired, nobody knows one.
+    if (failed && _hosts.values.any((host) => host.allowedPeers.isNotEmpty)) {
+      throw const _KeyUnreadable();
+    }
     if (stored != null) {
       final bytes = base64Decode(stored);
       if (bytes.length == 32) return bytes;
@@ -324,7 +327,7 @@ class P2pNode {
       List.generate(32, (_) => random.nextInt(256)),
     );
     // Not kept: this run works; after a restart the others don't know this one.
-    await PairSecrets.write(_nodeKeyName, base64Encode(key));
+    await _limited(PairSecrets.write(_nodeKeyName, base64Encode(key)));
     return key;
   }
 }

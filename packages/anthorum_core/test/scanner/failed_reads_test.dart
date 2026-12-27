@@ -105,6 +105,10 @@ void main() {
       await correctionsReport(storage),
       contains('not checked: notes/b.typ'),
     );
+    expect(
+      await correctionsReport(storage, leftovers: const [], notRead: unread),
+      contains('not checked: notes/b.typ'),
+    );
   });
 
   test('a record of a scan that was not read is not replaced', () async {

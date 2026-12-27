@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:anthorum_core/anthorum_core.dart'
     show SizeNode, SizeTree, layoutTreeIds, sizeInWords;
 
+import '../ds/snack.dart';
 import '../graph.dart';
 import '../ds/app_icons.dart';
 import '../ds/constants.dart';
@@ -384,8 +385,10 @@ class _SizeTreeViewState extends State<SizeTreeView> {
           if (row == null) return;
           if (row.node.kind == 'rest' || _state.opens(row.node)) {
             _tap(row, scale);
+          } else if (widget.onOpen case final open?) {
+            open(row.path, row.node);
           } else {
-            widget.onOpen?.call(row.path, row.node);
+            showSnack(context, '${row.path}: ${_amount(row.node.size)}');
           }
         },
       );

@@ -86,6 +86,23 @@ class WaitingSharesTest {
     }
 
     @Test
+    fun aFileOfAHalfCopiedShareComesOnce() {
+        val before = shares()
+        before.add(one)
+        val copy = before.copyStarted()
+        before.add(two, copy)
+        val state = Bundle()
+        before.save(state)
+        val after = shares()
+        // Read again, with the files that were copied before.
+        assertTrue(after.restore(state))
+        assertEquals(one, after.next())
+        assertNull(after.next())
+        before.copyEnded(copy)
+        assertEquals(2, restarted(before).size)
+    }
+
+    @Test
     fun aShareWhoseFileIsGoneIsReadAgain() {
         val before = shares()
         before.add(one)

@@ -213,25 +213,17 @@ class _PdfReaderScreenState extends State<PdfReaderScreen> {
     final stem =
         widget.passageIdStem ??
         widget.path.split('/').last.replaceFirst(RegExp(r'\.[^.]*$'), '');
-    // With the text around it: the same words can be marked twice on a page.
-    String keyOf(Passage passage) => [
-      passage.page,
-      passage.quote,
-      passage.prefix.trim(),
-      passage.suffix.trim(),
-    ].join('\u0000');
-    final known = {for (final passage in widget.passages) keyOf(passage)};
+    final known = [...widget.passages];
     var moved = 0;
     for (final annotation in annotations) {
       final passage = passageFromAnnotation(annotation, stem, Random());
-      final key = keyOf(passage);
       try {
         // Once the passage is on the page, the page owns it: drop the device
         // copy so a passage the user deletes later does not come back.
-        final onPage = known.contains(key);
+        final onPage = known.any(passage.marksSame);
         if (onPage || await _savePassage(passage) != null) {
           if (!onPage) {
-            known.add(key);
+            known.add(passage);
             moved++;
           }
           await widget.database!.deleteAnnotation(annotation.id);
@@ -248,15 +240,13 @@ class _PdfReaderScreenState extends State<PdfReaderScreen> {
   }
 
   /// The passage the page holds after saving: the existing one when these
-  /// words on this page are already marked (the page dedupes by page+quote),
+  /// words are already marked at this place ([Passage.marksSame]),
   /// otherwise [passage]; null when the save failed.
   Future<Passage?> _savePassage(Passage passage) async {
     final savePassage = widget.onSavePassage;
     if (savePassage == null) return null;
     for (final existing in _passages) {
-      if (existing.page == passage.page && existing.quote == passage.quote) {
-        return existing;
-      }
+      if (existing.marksSame(passage)) return existing;
     }
     if (!await savePassage(passage)) return null;
     if (mounted) setState(() => _passages = [..._passages, passage]);

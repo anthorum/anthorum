@@ -3,9 +3,12 @@
 /// finding the page in a photo is in anthorum_scan.
 library;
 
+import 'dart:async';
 import 'dart:typed_data';
 
+import 'package:anthorum_ui/diagnostics/app_log.dart';
 import 'package:anthorum_ui/ds/app_icons.dart';
+import 'package:anthorum_ui/ds/snack.dart';
 import 'package:anthorum_ui/extension.dart';
 import 'package:anthorum_ui/surfaces.dart';
 import 'package:file_picker/file_picker.dart';
@@ -31,7 +34,7 @@ Future<void> _open(ExtensionHost host) => Navigator.push<void>(
   MaterialPageRoute(
     builder: (_) => DigitisationScreen(
       storage: host.storage,
-      pickPhotos: _pickPhotos,
+      pickPhotos: () => _pickPhotos(host.context),
       cameraFactory: scanCameraAvailable ? PluginScanCamera.new : null,
       host: ScanListHost(
         prefs: () => host.listPrefs,
@@ -42,7 +45,20 @@ Future<void> _open(ExtensionHost host) => Navigator.push<void>(
   ),
 );
 
-Future<List<Uint8List>> _pickPhotos() async {
+Future<List<Uint8List>> _pickPhotos(BuildContext context) async {
   final picked = await FilePicker.pickFiles(type: FileType.image);
-  return [for (final file in picked) await file.readAsBytes()];
+  final photos = <Uint8List>[];
+  final unread = <String>[];
+  for (final file in picked) {
+    try {
+      photos.add(await file.readAsBytes());
+    } catch (error, stack) {
+      unawaited(AppLog.instance?.record('read a photo', error, stack));
+      unread.add(file.name);
+    }
+  }
+  if (unread.isNotEmpty && context.mounted) {
+    showSnack(context, 'Could not read ${unread.join(', ')}.');
+  }
+  return photos;
 }

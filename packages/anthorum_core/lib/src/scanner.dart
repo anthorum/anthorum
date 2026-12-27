@@ -2268,6 +2268,53 @@ final _linksOnlyLine = RegExp(
   );
 }
 
+String _wikiTitle(String value) =>
+    _wikiLinkValue.firstMatch(value)?.group(1)?.trim() ?? value;
+
+List<String> _commaNames(String value) => [
+  for (final part in value.split(','))
+    if (part.trim().isNotEmpty) _wikiTitle(part.trim()),
+];
+
+/// [source] without the parents that [gone] names in its `part of::` lines, the
+/// ones [_bodyProperties] reads; a line left without a parent goes.
+String removeBodyPartOf(String source, bool Function(String parent) gone) {
+  final start = _noteHeader(source)?.end ?? 0;
+  final lines = source.substring(start).split('\n');
+  var started = false;
+  for (var i = 0; i < lines.length; i++) {
+    final line = lines[i], trimmed = line.trim();
+    if (!started && _beforeProperties(line, trimmed)) continue;
+    final parsed = parsePropertyLine(line);
+    if (parsed == null) break;
+    started = true;
+    if (parsed.key != 'part_of') continue;
+    final names = _commaNames(_wikiTitle(unescapeMarkup(parsed.value).trim()));
+    if (!names.any(gone)) continue;
+    if (names.every(gone)) {
+      lines.removeAt(i--);
+      continue;
+    }
+    final at = line.indexOf('::') + 2;
+    final parts = [
+      for (final part in line.substring(at).split(','))
+        if (part.trim().isNotEmpty) part.trim(),
+    ];
+    if (parts.length != names.length) continue;
+    lines[i] =
+        '${line.substring(0, at)} ${[for (final (n, part) in parts.indexed)
+          if (!gone(names[n])) part].join(', ')}';
+  }
+  return source.substring(0, start) + lines.join('\n');
+}
+
+bool _beforeProperties(String line, String trimmed) =>
+    trimmed.isEmpty ||
+    trimmed == ')' ||
+    trimmed.startsWith('= ') ||
+    // Logseq tag lines above the properties: `- [[Card]]`.
+    (_linksOnlyLine.hasMatch(line) && !trimmed.contains('::'));
+
 /// Logseq-style `key:: value` lines at the top of a page (after the header,
 /// blank lines, a `= Title` heading and lines of links only; a leading `- `
 /// is allowed). The run
@@ -2287,20 +2334,12 @@ _bodyProperties(String source) {
   var started = false;
   for (final line in body.split('\n')) {
     final trimmed = line.trim();
-    if (!started &&
-        (trimmed.isEmpty ||
-            trimmed == ')' ||
-            trimmed.startsWith('= ') ||
-            // Logseq tag lines above the properties: `- [[Card]]`.
-            (_linksOnlyLine.hasMatch(line) && !trimmed.contains('::')))) {
-      continue;
-    }
+    if (!started && _beforeProperties(line, trimmed)) continue;
     final parsed = parsePropertyLine(line);
     if (parsed == null) break;
     started = true;
     final key = parsed.key;
-    var value = unescapeMarkup(parsed.value).trim();
-    value = _wikiLinkValue.firstMatch(value)?.group(1)?.trim() ?? value;
+    final value = _wikiTitle(unescapeMarkup(parsed.value).trim());
     if (value.isEmpty ||
         const {
           'tags',
@@ -2313,16 +2352,10 @@ _bodyProperties(String source) {
         }.contains(key)) {
       continue;
     }
-    List<String> csv() => [
-      for (final part in value.split(','))
-        if (part.trim().isNotEmpty)
-          _wikiLinkValue.firstMatch(part.trim())?.group(1)?.trim() ??
-              part.trim(),
-    ];
     if (key == 'alias' || key == 'aliases') {
-      aliases.addAll(csv());
+      aliases.addAll(_commaNames(value));
     } else if (key == 'part_of') {
-      partOf.addAll(csv());
+      partOf.addAll(_commaNames(value));
     } else {
       properties.putIfAbsent(key, () => value);
     }

@@ -68,6 +68,7 @@ class EnrichAnswersFlow extends HomeFlow<EnrichAnswersHost> {
           enrichContentSha(source) == mentions.contentSha &&
           linkMentionInline(source, mention, target) != source,
     );
+    var changed = false;
     if (mentions != null && enrichContentSha(source) == mentions.contentSha) {
       final lines = source.split('\n');
       final offset = mention.line < 1 || mention.line > lines.length
@@ -98,8 +99,9 @@ class EnrichAnswersFlow extends HomeFlow<EnrichAnswersHost> {
       } else {
         linked = linkMentionInline(source, mention, target);
       }
+      changed = linked != source;
       // Only over the text we linked: anything typed since wins.
-      if (linked != source &&
+      if (changed &&
           await workspace.mutateNote(
             path,
             (current) => current == source ? linked : current,
@@ -109,6 +111,13 @@ class EnrichAnswersFlow extends HomeFlow<EnrichAnswersHost> {
         // does not pay a model call to rediscover what the user just did.
         await retargetMentions(v.storage, path, linked);
       }
+    }
+    if (!changed && context.mounted) {
+      showSnack(
+        context,
+        'Remembered. No link was made: the page changed, or a link would '
+        'break this line.',
+      );
     }
     // Learn the name itself: "Катя" becomes an alias of her page.
     final names = {

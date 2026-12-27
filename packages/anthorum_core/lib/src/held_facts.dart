@@ -158,8 +158,9 @@ Future<void> recordArrived(
 Future<String> correctionsReport(
   VaultStorage storage, {
   List<Leftover>? leftovers,
+  Iterable<String> notRead = const [],
 }) async {
-  final unread = <String>[];
+  final unread = <String>[...notRead];
   final left =
       leftovers ?? await correctionLeftovers(storage, onUnread: unread.add);
   final held = [

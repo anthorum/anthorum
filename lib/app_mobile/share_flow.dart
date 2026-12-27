@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 
 import 'package:anthorum_core/safe_file_name.dart' show exportFileStem;
+import 'package:anthorum_ui/ds/guarded.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
@@ -12,6 +13,7 @@ import 'package:anthorum_ui/desktop.dart';
 import 'package:anthorum_ui/ds/snack.dart';
 import 'package:anthorum_ui/graph.dart';
 import '../graph_export.dart';
+import '../widgets/save_or_share.dart';
 import '../widgets/share_sheets.dart';
 import 'home_flow.dart';
 
@@ -211,22 +213,15 @@ class ShareFlow extends HomeFlow<ShareHost> {
       lens: home.atlas.lens,
       communities: workspace.communities,
     );
-    final box = context.findRenderObject() as RenderBox?;
-    await SharePlus.instance.share(
-      ShareParams(
-        files: [
-          XFile.fromData(
-            Uint8List.fromList(utf8.encode(svg)),
-            mimeType: 'image/svg+xml',
-            name: 'anthorum-graph.svg',
-          ),
-        ],
-        fileNameOverrides: const ['anthorum-graph.svg'],
+    await guarded(context, 'export the graph', () async {
+      await shareFile(
+        context,
+        'anthorum-graph.svg',
+        Uint8List.fromList(utf8.encode(svg)),
+        mimeType: 'image/svg+xml',
         subject: 'Anthorum graph',
-        sharePositionOrigin: box == null
-            ? null
-            : box.localToGlobal(Offset.zero) & box.size,
-      ),
-    );
+      );
+      return true;
+    });
   }
 }

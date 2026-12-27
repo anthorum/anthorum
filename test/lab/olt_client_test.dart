@@ -2,10 +2,31 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:anthorum_openlabtwin/src/olt_client.dart';
 
 void main() {
+  test(
+    'a sign-out that the password store does not take is an error',
+    () async {
+      TestWidgetsFlutterBinding.ensureInitialized();
+      const channel = MethodChannel(
+        'plugins.it_nomads.com/flutter_secure_storage',
+      );
+      final messenger =
+          TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+      messenger.setMockMethodCallHandler(
+        channel,
+        (_) async => throw PlatformException(code: 'locked'),
+      );
+      addTearDown(() => messenger.setMockMethodCallHandler(channel, null));
+      await expectLater(SecureOltSessionStore().delete(), throwsStateError);
+      messenger.setMockMethodCallHandler(channel, (_) async => null);
+      await SecureOltSessionStore().delete();
+    },
+  );
+
   test('OTP request disables account creation', () async {
     late String body;
     final client = OltClient(
