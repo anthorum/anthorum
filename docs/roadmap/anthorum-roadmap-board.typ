@@ -382,7 +382,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   dependencies: (),
   assignees: (),
   tags: ("roadmap",),
-  properties: (exit: "Phone, Mac and Linux sync one vault for 3 days with no \"no server\", crash or freeze; release", open-items: "19"),
+  properties: (exit: "Phone, Mac and Linux sync one vault for 3 days with no \"no server\", crash or freeze; release", open-items: "21"),
 )
 
 #tylog.task(
@@ -1452,6 +1452,27 @@ This is the one list of planned work. Every planned task is on it, under its goa
   status: "todo",
   priority: "high",
   dependencies: ("AUD.46",),
+  tags: ("g1",),
+)
+
+#tylog.task(
+  id: "NU.3",
+  text: "A tap on a PDF or an e-book in a file manager, mail or messenger offers Anthorum and opens it for reading...",
+  status: "todo",
+  tags: ("g1",),
+)
+
+#tylog.task(
+  id: "NU.4",
+  text: "A scan that says \"Paired\" means that both devices know each other (owner 2026-12-27: the second phone was...",
+  status: "todo",
+  tags: ("g1",),
+)
+
+#tylog.task(
+  id: "NU.5",
+  text: "A converted book or PDF shows as one item in the Library, with its chapters inside it, and a trip or...",
+  status: "todo",
   tags: ("g1",),
 )
 
