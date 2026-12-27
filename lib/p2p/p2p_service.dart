@@ -1018,7 +1018,9 @@ class P2pService extends ChangeNotifier implements P2pVaultHost {
     try {
       final conflicts = await loadSyncConflicts(vault);
       final count = conflicts.where((c) => c.peerId == peerId).length;
-      if (count == 0 && (_toldConflicts[peerId] ?? 0) == 0) return;
+      // None is said once too: this app may have restarted since it told of
+      // one, and that screen would ask for ever.
+      if (count == 0 && _toldConflicts[peerId] == 0) return;
       final told = await _post(
         config,
         VaultDavServer.conflictsPath,

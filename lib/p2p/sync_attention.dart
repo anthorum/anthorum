@@ -88,7 +88,7 @@ List<SyncAttention> syncAttention(
           title:
               '${count == 1 ? '1 conflict' : '$count conflicts'} '
               'in ${vault.name}',
-          detail: 'Choose what to keep on ${device.name}.',
+          detail: 'Open Anthorum on ${device.name} to choose what to keep.',
           vaultId: vault.id,
           nodeId: device.nodeId,
         ),

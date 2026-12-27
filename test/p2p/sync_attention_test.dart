@@ -87,7 +87,7 @@ void main() {
     ).single;
     expect(item.kind, SyncAttentionKind.conflicts);
     expect(item.title, '1 conflict in Journal');
-    expect(item.detail, 'Choose what to keep on Tablet.');
+    expect(item.detail, 'Open Anthorum on Tablet to choose what to keep.');
     expect(item.nodeId, 'a');
   });
 
