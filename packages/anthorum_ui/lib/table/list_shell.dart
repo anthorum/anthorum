@@ -123,7 +123,9 @@ List<PopupMenuEntry<ListAction>> listActionItems(
                   if (action.subtitle case final subtitle?)
                     Text(
                       subtitle,
-                      style: Theme.of(context).textTheme.bodySmall,
+                      style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                        color: Theme.of(context).colorScheme.onSurfaceVariant,
+                      ),
                     ),
                 ],
               ),

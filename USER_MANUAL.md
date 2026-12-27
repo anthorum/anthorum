@@ -32,7 +32,7 @@ Each feature has one name, the same in the app and in this handbook. An extensio
 | The top of an open page and its ⋮ menu | Add to favorites, Linked pages, Share as PDF, Add a line with the time, Read or edit, Convert namespace, Older versions, Delete page… | Research: Document |
 | New in Library | New page, New person or place, Book or PDF | Research: New document |
 | Settings | General, Calendars, Sync, Extensions, Maintenance, About | AI helpers: AI |
-| Inside the groups of Settings | Shares, Typing together, Extension packs | AI helpers: Semantic search; Books and PDFs: Import highlights |
+| Inside the groups of Settings | Shares, Typing together, Extension packs | AI helpers: Semantic search; Book highlights: Import highlights |
 | Settings > Maintenance | Problems, Repairs, What Anthorum learned, Duplicates, Import vault, Clean up imported pages | Developer: Latest health report, Disk space, Rebuild index, Relink vault, Update old kinds, Turn titles like A/B into parts of a page |
 | More > Vaults | Open the tutorial, New group space |  |
 | The page of a person, place or thing | Timeline, Board, Edit details, Add to Google Calendar, Change kind icon | OpenLabTwin: Loans; AI helpers: Fill info; Family tree: Family tree |

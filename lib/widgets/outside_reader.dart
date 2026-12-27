@@ -11,6 +11,7 @@ import 'package:anthorum_core/book_import.dart';
 import 'package:anthorum_ui/diagnostics/app_log.dart';
 import 'package:anthorum_ui/ds/app_empty_state.dart';
 import 'package:anthorum_ui/ds/constants.dart';
+import 'package:anthorum_ui/ds/loading.dart';
 import 'package:anthorum_ui/ds/page_header.dart' show BarTitle;
 import 'package:material_ui/material_ui.dart';
 
@@ -135,54 +136,58 @@ class _OutsideReaderScreenState extends State<OutsideReaderScreen> {
                 padding: const EdgeInsets.symmetric(horizontal: kSpace8),
                 child: Text(
                   _keptIn == null ? 'Not saved yet' : 'Kept in $_keptIn',
-                  style: Theme.of(context).textTheme.bodySmall,
+                  style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                    color: Theme.of(context).colorScheme.onSurfaceVariant,
+                  ),
                 ),
               ),
               const SizedBox(height: kSpace8),
-              Row(
+              Wrap(
+                spacing: kSpace8,
+                crossAxisAlignment: WrapCrossAlignment.center,
                 children: [
-                  if (_keptIn == null) ...[
-                    Flexible(
-                      child: FilledButton(
-                        key: const ValueKey('outside-keep'),
-                        onPressed: _busy ? null : () => unawaited(_run(keep)),
-                        child: Text(
-                          'Keep in ${place.name}',
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                      ),
-                    ),
-                    if (widget.places.length > 1)
-                      PopupMenuButton<String>(
-                        key: const ValueKey('outside-place'),
-                        tooltip: 'Keep it somewhere else',
-                        enabled: !_busy,
-                        icon: const Icon(Icons.arrow_drop_down),
-                        onSelected: (id) => setState(() => _place = id),
-                        itemBuilder: (context) => [
-                          for (final p in widget.places)
-                            CheckedPopupMenuItem(
-                              value: p.id,
-                              checked: p.id == place.id,
-                              child: Text(p.name),
+                  if (_keptIn == null)
+                    Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Flexible(
+                          child: FilledButton(
+                            key: const ValueKey('outside-keep'),
+                            onPressed: _busy
+                                ? null
+                                : () => unawaited(_run(keep)),
+                            child: Text(
+                              'Keep in ${place.name}',
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
                             ),
-                        ],
-                      ),
-                    const SizedBox(width: kSpace8),
-                  ],
-                  if (turn != null)
-                    Flexible(
-                      child: TextButton(
-                        key: const ValueKey('outside-turn'),
-                        onPressed: _busy
-                            ? null
-                            : () => unawaited(_run((id) => turn(id, _close))),
-                        child: const Text(
-                          'Turn into pages',
-                          textAlign: TextAlign.center,
+                          ),
                         ),
-                      ),
+                        if (widget.places.length > 1)
+                          PopupMenuButton<String>(
+                            key: const ValueKey('outside-place'),
+                            tooltip: 'Keep it somewhere else',
+                            enabled: !_busy,
+                            icon: const Icon(Icons.arrow_drop_down),
+                            onSelected: (id) => setState(() => _place = id),
+                            itemBuilder: (context) => [
+                              for (final p in widget.places)
+                                CheckedPopupMenuItem(
+                                  value: p.id,
+                                  checked: p.id == place.id,
+                                  child: Text(p.name),
+                                ),
+                            ],
+                          ),
+                      ],
+                    ),
+                  if (turn != null)
+                    TextButton(
+                      key: const ValueKey('outside-turn'),
+                      onPressed: _busy
+                          ? null
+                          : () => unawaited(_run((id) => turn(id, _close))),
+                      child: const Text('Turn into pages'),
                     ),
                 ],
               ),
@@ -206,7 +211,7 @@ class _OutsideReaderScreenState extends State<OutsideReaderScreen> {
       return Scaffold(
         appBar: AppBar(title: BarTitle(book?.title ?? name)),
         body: data == null
-            ? const Center(child: CircularProgressIndicator())
+            ? const Center(child: LoadingIndicator())
             : book != null
             ? BookView(book: book)
             : AppEmptyState.error(

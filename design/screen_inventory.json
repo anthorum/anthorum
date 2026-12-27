@@ -2,6 +2,9 @@
   "schema": 1,
   "about": "Every screen, sheet and dialog class in lib/ (found by test/design/screen_inventory_test.dart) is listed here once: framed (its FigCraft frames), parts (not a screen of its own) or unframed (shipped before this check, no frame yet). unframed may only shrink: a new screen needs a frame in design/figcraft/specs and a screen test before it lands. \"dialogs\" lists, under the same three names, the dialogs and sheets that a function builds without a class of their own, as \"function: title\" or the class that is shown; its unframed list may only shrink too.",
   "framed": {
+    "OutsideReaderScreen": [
+      "outside_reader"
+    ],
     "AboutPage": [
       "settings_about"
     ],
@@ -373,6 +376,9 @@
   },
   "dialogs": {
     "framed": {
+      "_getMore: Get more": [
+        "extensions_get_more"
+      ],
       "_showMoreMenu: More": [
         "main_more_sheet"
       ],

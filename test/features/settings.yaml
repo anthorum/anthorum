@@ -77,7 +77,7 @@ flows:
     verb: add
     why: "a course or a .anthorumpack is something I install, not something I configure"
     expect: "Extension packs"
-    on: [settings_extensions]
+    on: [extensions_get_more]
   - id: SET-CLEANUP
     verb: act
     expect: "Clean up imported pages"

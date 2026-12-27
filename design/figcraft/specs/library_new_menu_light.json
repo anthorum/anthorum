@@ -145,12 +145,12 @@
    }
   },
   {
-   "x": 120,
-   "y": 480,
+   "x": 72,
+   "y": 408,
    "node": {
     "t": "col",
     "name": "New menu",
-    "w": 224,
+    "w": 272,
     "bg": "surfaceContainer",
     "radius": "extraSmall",
     "pad": [
@@ -236,6 +236,48 @@
         "style": "labelLarge",
         "color": "onSurface",
         "w": "fill"
+       }
+      ]
+     },
+     {
+      "t": "row",
+      "name": "Menu item",
+      "h": 72,
+      "w": "fill",
+      "cross": "center",
+      "gap": "s12",
+      "pad": [
+       0,
+       "s12"
+      ],
+      "c": [
+       {
+        "t": "icon",
+        "v": "menu_book_outlined",
+        "size": "base",
+        "color": "onSurfaceVariant"
+       },
+       {
+        "t": "col",
+        "name": "Text",
+        "w": "fill",
+        "gap": 0,
+        "c": [
+         {
+          "t": "text",
+          "v": "Book or PDF",
+          "style": "labelLarge",
+          "color": "onSurface",
+          "w": "fill"
+         },
+         {
+          "t": "text",
+          "v": "Read it, keep it, or turn it into pages",
+          "style": "bodySmall",
+          "color": "onSurfaceVariant",
+          "w": "fill"
+         }
+        ]
        }
       ]
      }

@@ -72,7 +72,7 @@ void main() {
       'Import vault',
       'Clean up imported pages',
     ]);
-    await openGroup('Extensions', ['Extension packs']);
+    await openGroup('Extensions', ['Get more']);
     await openGroup('AI', ['Semantic search']);
     await openGroup('About', [
       'App version',
