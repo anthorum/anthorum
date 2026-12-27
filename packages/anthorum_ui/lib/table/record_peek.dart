@@ -175,7 +175,16 @@ Future<void> keepLeftRow(
   final controller = DatabaseController(left.source);
   try {
     await controller.load();
-    if (controller.data == null) return await _copyLeft(navigator, values);
+    if (controller.data == null) {
+      // Only what was typed: the rest of the record is still in its table.
+      final old = row >= 0 && row < before.rows.length
+          ? before.rows[row]
+          : const <String>[];
+      return await _copyLeft(navigator, [
+        for (final (i, value) in values.indexed)
+          if (i >= old.length || old[i] != value) value,
+      ]);
+    }
     final typed = controller.typedAfter(before, row, values);
     if (typed.row case final at?) {
       final now = controller.data!.rows[at];

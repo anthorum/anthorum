@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'dart:io';
 import 'dart:math';
 
+import 'package:flutter/foundation.dart' show visibleForTesting;
 import 'package:flutter/services.dart';
 import 'package:typst_flutter/typst_flutter.dart' as native;
 
@@ -50,6 +51,21 @@ class P2pNode {
   final _codeOwners = <String, P2pVaultHost>{};
 
   static const notInBuild = 'This version cannot connect devices directly.';
+
+  static const noAnswer =
+      'Connecting devices did not start in time. Try again. If it stays like '
+      'this, close Anthorum completely and open it.';
+
+  static const noKey =
+      "This device's password store did not open, so devices cannot connect. "
+      'Unlock it, then try again.';
+
+  /// How long one step of the native node gets.
+  @visibleForTesting
+  static Duration patience = const Duration(seconds: 20);
+
+  /// A step that was given up and still runs: nothing else starts beside it.
+  Future<void>? _unfinished;
 
   /// Why P2P is off on this device, or null while it runs.
   String? unavailable;
@@ -121,37 +137,63 @@ class P2pNode {
     }
   }
 
+  /// [work], but not for ever: every later start and stop waits for this one,
+  /// so a step that never comes back would leave P2P dead without a word.
+  /// [undo] takes back what comes after the limit all the same.
+  Future<T> _limited<T>(Future<T> work, {Future<void> Function()? undo}) =>
+      work.timeout(
+        patience,
+        onTimeout: () {
+          late final Future<void> rest;
+          Future<void> finish() async {
+            try {
+              await work;
+              await undo?.call();
+            } on Object catch (error, stack) {
+              unawaited(AppLog.instance?.record('p2p-late', error, stack));
+            }
+            if (identical(_unfinished, rest)) _unfinished = null;
+          }
+
+          _unfinished = rest = finish();
+          throw TimeoutException('The device connection gave no answer');
+        },
+      );
+
   Future<void> _start() async {
     if (running) return;
     try {
+      if (_unfinished case final before?) await before.timeout(patience);
       if (Platform.isAndroid) {
-        final ready = await const MethodChannel(
-          'org.anthorum.app/share',
-        ).invokeMethod<bool>('initP2p');
+        final ready = await _limited(
+          const MethodChannel(
+            'org.anthorum.app/share',
+          ).invokeMethod<bool>('initP2p'),
+        );
         if (ready != true) {
           unavailable = notInBuild;
           return;
         }
         try {
-          _phoneName = await const MethodChannel(
-            'org.anthorum.app/share',
-          ).invokeMethod<String>('deviceName');
+          _phoneName = await const MethodChannel('org.anthorum.app/share')
+              .invokeMethod<String>('deviceName')
+              .timeout(const Duration(seconds: 2));
         } catch (_) {}
       }
       if (Platform.isIOS) {
         try {
-          _phoneName = await const MethodChannel(
-            'org.anthorum.app/device',
-          ).invokeMethod<String>('deviceName');
+          _phoneName = await const MethodChannel('org.anthorum.app/device')
+              .invokeMethod<String>('deviceName')
+              .timeout(const Duration(seconds: 2));
         } catch (_) {}
       }
       final front = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
       _front = front;
       front.listen((request) => unawaited(_route(request)));
-      _nodeId = await native.p2pStart(
-        await _nodeKey(),
-        front.port,
-        _deviceName(),
+      final key = await _nodeKey();
+      _nodeId = await _limited(
+        native.p2pStart(key, front.port, _deviceName()),
+        undo: native.p2pStop,
       );
       _pairedEvents = native.p2pPairedEvents().listen((peer) {
         final owner = _codeOwners.remove(peer.code);
@@ -181,7 +223,11 @@ class P2pNode {
             : error.message;
       } else {
         unawaited(AppLog.instance?.record('p2p-start', error, stack));
-        unavailable = errorText(error, doing: 'start direct device sync');
+        unavailable = switch (error) {
+          TimeoutException() => noAnswer,
+          _KeyUnreadable() => noKey,
+          _ => errorText(error, doing: 'start direct device sync'),
+        };
       }
     }
   }
@@ -191,12 +237,25 @@ class P2pNode {
     // waiting for it here never came back and P2P stayed stuck.
     unawaited(_pairedEvents?.cancel());
     _pairedEvents = null;
-    for (final peer in _openPorts.keys.toList()) {
-      await native.p2pClosePeerPort(peer);
-    }
+    final wasRunning = running;
+    final ports = _openPorts.keys.toList();
     _openPorts.clear();
-    if (running) await native.p2pStop();
     _nodeId = null;
+    try {
+      for (final peer in ports) {
+        await _limited(native.p2pClosePeerPort(peer));
+      }
+    } on Object catch (error, stack) {
+      // Stopping the node closes them too.
+      unawaited(AppLog.instance?.record('p2p-stop', error, stack));
+    }
+    if (wasRunning) {
+      try {
+        await _limited(native.p2pStop());
+      } on Object catch (error, stack) {
+        unawaited(AppLog.instance?.record('p2p-stop', error, stack));
+      }
+    }
     await _front?.close(force: true);
     _front = null;
   }
@@ -253,7 +312,9 @@ class P2pNode {
   }
 
   static Future<Uint8List> _nodeKey() async {
-    final stored = await PairSecrets.read(_nodeKeyName);
+    final (value: stored, :failed) = await PairSecrets.readOrSay(_nodeKeyName);
+    // A new key here would replace the one that all paired devices know.
+    if (failed) throw const _KeyUnreadable();
     if (stored != null) {
       final bytes = base64Decode(stored);
       if (bytes.length == 32) return bytes;
@@ -266,4 +327,9 @@ class P2pNode {
     await PairSecrets.write(_nodeKeyName, base64Encode(key));
     return key;
   }
+}
+
+/// The device's password store did not say which key the node has.
+class _KeyUnreadable implements Exception {
+  const _KeyUnreadable();
 }

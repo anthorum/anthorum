@@ -149,7 +149,7 @@ fn run(mut arguments: Vec<OsString>, out: &mut dyn Write) -> Result<(), Box<dyn 
             &mut report,
             out,
         )?,
-        None => plan_assets(&source_root, &target_root, &notes, &mut report),
+        None => plan_assets(&source_root, &target_root, &graph, &mut notes, &mut report),
     };
     report.assets_copied = assets.len();
     report.appended = notes.iter().filter(|work| work.append).count();
@@ -382,7 +382,8 @@ fn note_body(typst: &str) -> &str {
 fn plan_assets(
     source_root: &Path,
     target_root: &Path,
-    notes: &[WorkNote],
+    graph: &str,
+    notes: &mut [WorkNote],
     report: &mut Report,
 ) -> Vec<(PathBuf, String)> {
     let assets: BTreeSet<_> = notes
@@ -396,11 +397,27 @@ fn plan_assets(
             continue;
         };
         let source = source_root.join("assets").join(&name);
-        let target = Path::new("assets/logseq").join(&name);
+        let slashed = |path: PathBuf| path.to_string_lossy().replace('\\', "/");
         if !source.is_file() {
             report.assets_missing += 1;
-        } else if !target_root.join(&target).exists() {
-            plan.push((source, target.to_string_lossy().replace('\\', "/")));
+            continue;
+        }
+        let mut target = slashed(Path::new("assets/logseq").join(&name));
+        let taken = target_root.join(&target);
+        if taken.exists() && fs::read(&taken).ok() != fs::read(&source).ok() {
+            // Another graph has a file of this name: this one gets a folder of
+            // its own, and the notes show that.
+            let own = slashed(Path::new("assets/logseq").join(graph).join(&name));
+            for work in notes.iter_mut() {
+                work.note.typst = work
+                    .note
+                    .typst
+                    .replace(&format!("{target}\""), &format!("{own}\""));
+            }
+            target = own;
+        }
+        if !target_root.join(&target).exists() {
+            plan.push((source, target));
         }
     }
     plan

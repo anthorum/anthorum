@@ -74,6 +74,28 @@ class WaitingSharesTest {
     }
 
     @Test
+    fun aWaitingShareStaysWhileAnotherIsCopied() {
+        val before = shares()
+        before.add(one)
+        before.copyStarted()
+        val state = Bundle()
+        before.save(state)
+        val after = shares()
+        assertTrue(after.restore(state))
+        assertEquals(one, after.next())
+    }
+
+    @Test
+    fun aShareWhoseFileIsGoneIsReadAgain() {
+        val before = shares()
+        before.add(one)
+        val state = Bundle()
+        before.save(state)
+        file.delete()
+        assertTrue(shares().restore(state))
+    }
+
+    @Test
     fun aHalfCopiedOrUnkeptShareIsReadAgain() {
         val copying = shares()
         copying.copyStarted()

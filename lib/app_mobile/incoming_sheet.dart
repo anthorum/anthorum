@@ -402,6 +402,7 @@ class _IncomingSheet extends HomeFlow<IncomingSheetHost> {
         healCards = await workspace.loadHealCards();
       } catch (error, stack) {
         AppLog.instance?.record('load repair cards', error, stack);
+        problem ??= 'The suggested repairs could not be read. Try again later.';
         healCards = (
           cards: <HealCard>[],
           recent: <HealRecord>[],

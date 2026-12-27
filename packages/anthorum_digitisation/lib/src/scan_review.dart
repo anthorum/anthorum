@@ -564,7 +564,7 @@ class _ScanReviewScreenState extends State<ScanReviewScreen> {
       builder: (_, value, _) => TextField(
         controller: controller,
         onChanged: _draftChanged,
-        readOnly: _locked,
+        readOnly: _locked || _saving,
         minLines: lines ? 2 : 1,
         maxLines: lines ? null : 1,
         decoration: InputDecoration(
@@ -660,7 +660,7 @@ class _ScanReviewScreenState extends State<ScanReviewScreen> {
       TextField(
         controller: _notes,
         onChanged: _draftChanged,
-        readOnly: _locked,
+        readOnly: _locked || _saving,
         minLines: _form || _own.isNotEmpty ? 1 : 6,
         maxLines: null,
         decoration: InputDecoration(

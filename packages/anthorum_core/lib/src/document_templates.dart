@@ -4,6 +4,7 @@ import 'typst_projects.dart';
 import 'settings_file.dart';
 import 'storage.dart';
 import 'values.dart' show slugify;
+import 'write_turns.dart';
 
 /// Folder of document templates in a vault (DV.2): `templates/<name>/`, one
 /// folder per institution or kind (IADE dissertation in `templates/iade/`).
@@ -119,7 +120,21 @@ Future<TypstProject> createDocumentFromTemplate(
   DocumentTemplate template, {
   required String name,
   String? deadline,
-}) async {
+}) =>
+    // One at a time: the list of documents gets each of them, and a failed one
+    // takes only its own files away again.
+    inWriteTurn(
+      storage,
+      kTypstProjectsPath,
+      () => _createDocument(storage, template, name, deadline),
+    );
+
+Future<TypstProject> _createDocument(
+  VaultStorage storage,
+  DocumentTemplate template,
+  String name,
+  String? deadline,
+) async {
   final root = 'projects/${documentSlug(name)}';
   if (!isSafeVaultPath(root)) throw StateError('Not a usable name: $name');
   if (await storage.exists(root)) {

@@ -285,6 +285,7 @@ void main() {
             : null,
         materializer: (_, node, path) async {
           await storage.writeText(path, node.content);
+          return node.content;
         },
       );
 
@@ -503,6 +504,7 @@ void main() {
         expect(node.content, 'converted:source');
         materialized[targetPath] = node.content;
         if (materializations++ == 0) throw StateError('interrupted');
+        return node.content;
       },
     );
 
@@ -596,6 +598,7 @@ void main() {
           cancelled = true;
           cancelAfterFirst = false;
         }
+        return '';
       },
     );
 

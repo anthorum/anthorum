@@ -6,6 +6,7 @@ import 'package:typst_flutter/typst_flutter.dart';
 
 import 'package:anthorum_ui/desktop.dart';
 import 'package:anthorum_ui/diagnostics/app_log.dart';
+import 'package:anthorum_ui/ds/progress_dialog.dart';
 import 'package:anthorum_ui/ds/snack.dart';
 import 'package:anthorum_ui/secure_storage.dart' show SecretNotKept;
 import '../live/live_session.dart';
@@ -121,8 +122,27 @@ class P2pFlow extends HomeFlow<P2pHost> {
 
   /// One start or stop at a time: two overlapping starts would each make a
   /// service, and a stop finishing late would switch off the new node.
-  Future<void> startP2p({bool force = false}) =>
-      _p2pSteps.run(() => _startP2pNow(force: force));
+  /// [shown]: a person waits for it, and sees that when it takes a while.
+  Future<void> startP2p({bool force = false, bool shown = false}) async {
+    var done = false;
+    final starting = _p2pSteps
+        .run(() => _startP2pNow(force: force))
+        .whenComplete(() => done = true);
+    if (shown) {
+      await Future.any([
+        starting,
+        Future<void>.delayed(const Duration(milliseconds: 400)),
+      ]);
+      if (context.mounted && !done) {
+        return withProgress(
+          context,
+          'Starting direct device sync',
+          (_) => starting,
+        );
+      }
+    }
+    return starting;
+  }
 
   Future<void> stopP2p() => _p2pSteps.run(_stopP2pNow);
 
@@ -264,7 +284,7 @@ class P2pFlow extends HomeFlow<P2pHost> {
   }
 
   Future<void> showDevices() async {
-    await startP2p(force: true);
+    await startP2p(force: true, shown: true);
     final service = p2pService;
     if (!context.mounted || service == null) return;
     await Navigator.of(context).push(

@@ -314,8 +314,8 @@ extension _WorkspaceNoteIo on WorkspaceController {
     return true;
   }
 
-  /// Writes [text] over [known], what the caller saw on disk. Text that came
-  /// there since is kept as a conflict.
+  /// Writes [text] over [known], what the caller saw on disk, null for no file.
+  /// Text that came there since is kept as a conflict.
   Future<void> _flushOver(
     Vault opened,
     String path,
@@ -323,8 +323,16 @@ extension _WorkspaceNoteIo on WorkspaceController {
     String? known,
   ) async {
     try {
-      await _persistNote(opened, path, text, over: known);
+      await _persistNote(
+        opened,
+        path,
+        text,
+        over: known,
+        moves: known == null ? const {} : null,
+      );
     } on _WrittenMeanwhile {
+      await _persistNote(opened, path, text, keepForeign: true);
+    } on _NameTaken {
       await _persistNote(opened, path, text, keepForeign: true);
     }
   }

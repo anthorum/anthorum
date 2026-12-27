@@ -87,7 +87,7 @@ abstract interface class VaultLifecycleHost implements HomeHost {
 
   Future<bool> showSyncSettings();
 
-  Future<void> startP2p({bool force});
+  Future<void> startP2p({bool force, bool shown});
 
   Future<void> syncClosedP2p();
 

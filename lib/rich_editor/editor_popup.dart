@@ -301,7 +301,10 @@ extension _EditorPopup on _AnthorumRichEditorState {
     }
     if (blockId == null) {
       await guarded(context, 'make the task', () async {
-        await c.createTaskLine();
+        final made = await c.createTaskLine();
+        if (!made && mounted) {
+          showSnack(context, 'A task needs a line of its own text.');
+        }
         return null;
       });
     } else if (const ['todo', 'doing', 'done', 'cancel'].contains(command)) {

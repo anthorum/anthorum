@@ -84,17 +84,20 @@ class AudioNoteRecorder {
     return (bytes: _buffer.takeBytes(), levels: levels);
   }
 
+  /// A microphone that does not stop must not keep the take, or the sheet.
+  static const _patience = Duration(seconds: 5);
+
   /// Stops capture and returns the take, raw ADTS.
   Future<Uint8List> stop() async {
     final sub = _sub;
     _sub = null;
     try {
-      await _ampSub?.cancel();
+      unawaited(_ampSub?.cancel());
       _ampSub = null;
       try {
         // Listen until the recorder has closed its stream: the encoder hands
         // over its last frames while it stops.
-        await _recorder.stop();
+        await _recorder.stop().timeout(_patience);
         if (sub != null) {
           await _ended.future.timeout(
             const Duration(milliseconds: 500),
@@ -102,7 +105,7 @@ class AudioNoteRecorder {
           );
         }
       } finally {
-        await sub?.cancel();
+        await sub?.cancel().timeout(_patience);
       }
     } catch (_) {
       // The microphone did not stop cleanly: what it gave is still the take.
@@ -111,11 +114,11 @@ class AudioNoteRecorder {
   }
 
   Future<void> cancel() async {
-    await _sub?.cancel();
+    unawaited(_sub?.cancel());
     _sub = null;
-    await _ampSub?.cancel();
+    unawaited(_ampSub?.cancel());
     _ampSub = null;
-    await _recorder.stop();
+    await _recorder.stop().timeout(_patience);
     _buffer.clear();
     _levels.clear();
   }

@@ -692,16 +692,18 @@ Future<GroupBundle> buildGroupInvite(
   }
   // The new member has these ids seen. A file deleted later and made again with
   // the same text must not come under one of them.
-  final state = await _readJson(storage, groupStatePath);
-  final applied = await _appliedIds(storage);
-  final seen = applied.length;
-  applied.addAll([
-    for (final c in changes)
-      if (state[c.path] == c.digest) c.id,
-  ]);
-  if (applied.length > seen) {
-    await _writeJson(storage, groupAppliedPath, applied.toList()..sort());
-  }
+  await inWriteTurn(storage, groupStatePath, () async {
+    final state = await _readJson(storage, groupStatePath);
+    final applied = await _appliedIds(storage);
+    final seen = applied.length;
+    applied.addAll([
+      for (final c in changes)
+        if (state[c.path] == c.digest) c.id,
+    ]);
+    if (applied.length > seen) {
+      await _writeJson(storage, groupAppliedPath, applied.toList()..sort());
+    }
+  });
   final manifest = {
     'schema': 1,
     'kind': 'anthorumsync',
@@ -849,7 +851,19 @@ Future<void> resolveGroupCopy(
   VaultStorage storage,
   String copy, {
   required bool takeTheirs,
-}) async {
+}) =>
+    // Not beside a file being applied, which adds copies to the same list.
+    inWriteTurn(
+      storage,
+      groupStatePath,
+      () => _resolveCopy(storage, copy, takeTheirs),
+    );
+
+Future<void> _resolveCopy(
+  VaultStorage storage,
+  String copy,
+  bool takeTheirs,
+) async {
   final conflicts = await _readJson(storage, groupConflictsPath);
   final entry = conflicts[copy];
   if (entry is! Map) throw StateError('Not a kept copy: $copy');
@@ -858,7 +872,8 @@ Future<void> resolveGroupCopy(
     // The list of members is joined: theirs alone would drop you from it.
     await _mergeMembers(storage, await storage.readBytes(copy));
   } else if (takeTheirs && of is String && isSafeVaultPath(of)) {
-    await storage.writeBytes(of, await storage.readBytes(copy));
+    final theirs = await storage.readBytes(copy);
+    await inWriteTurn(storage, of, () => storage.writeBytes(of, theirs));
   }
   if (await storage.exists(copy)) await storage.delete(copy);
   conflicts.remove(copy);

@@ -209,7 +209,7 @@ class OltClient {
 
   Future<OltSession?> _readSession() async {
     final value = await _store.read();
-    if (value == null) return null;
+    if (value == null || value.isEmpty) return null;
     try {
       return OltSession.fromJson(jsonDecode(value) as Map<String, dynamic>);
     } catch (_) {
@@ -237,7 +237,15 @@ class OltClient {
 
   Future<void> _forget() {
     _session = null;
-    return _inStore(_store.delete);
+    return _inStore(() async {
+      await _store.delete();
+      if ((await _store.read() ?? '').isEmpty) return;
+      // The device did not let it go; an empty one signs nobody in.
+      await _store.write('');
+      if ((await _store.read() ?? '').isNotEmpty) {
+        throw StateError('The saved sign-in could not be removed');
+      }
+    });
   }
 
   /// Counts the sign-outs the person asked for, for whoever holds rows in

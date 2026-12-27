@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 
+import 'package:anthorum_ui/ds/guarded.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:anthorum_core/anthorum_core.dart'
     show
@@ -450,8 +451,16 @@ class _ShareEditorSheetState extends State<ShareEditorSheet> {
                 if (!await confirmRemoveShareDevice(context, device.name)) {
                   return;
                 }
-                await remove(device.id);
-                if (mounted) setState(() => _devices.remove(device));
+                if (!context.mounted) return;
+                final gone = await guarded(
+                  context,
+                  'remove the device',
+                  () async {
+                    await remove(device.id);
+                    return true;
+                  },
+                );
+                if (gone && mounted) setState(() => _devices.remove(device));
               },
             ),
         // Family AI (decision 0059): what live recipients send is read
@@ -736,22 +745,36 @@ class _SendNewSwitch extends StatefulWidget {
 class _SendNewSwitchState extends State<_SendNewSwitch> {
   late bool _on = widget.value;
 
+  /// One choice at a time: Off, saved while On still waits for the photo
+  /// permission, would be followed by that On.
+  var _saving = false;
+
   @override
   Widget build(BuildContext context) => SwitchListTile(
     contentPadding: EdgeInsets.zero,
     title: const Text('Send new screenshots'),
     subtitle: const Text('By themselves, on Wi-Fi, when this space opens'),
     value: _on,
-    onChanged: (value) async {
-      setState(() => _on = value);
-      final messenger = ScaffoldMessenger.of(context);
-      var kept = !value;
-      try {
-        kept = await widget.onChanged(value);
-      } catch (error, stack) {
-        showError(messenger, 'save this choice', error, stack: stack);
-      }
-      if (mounted && kept != value) setState(() => _on = kept);
-    },
+    onChanged: _saving ? null : _choose,
   );
+
+  Future<void> _choose(bool value) async {
+    setState(() {
+      _on = value;
+      _saving = true;
+    });
+    final messenger = ScaffoldMessenger.of(context);
+    var kept = !value;
+    try {
+      kept = await widget.onChanged(value);
+    } catch (error, stack) {
+      showError(messenger, 'save this choice', error, stack: stack);
+    }
+    if (mounted) {
+      setState(() {
+        _on = kept;
+        _saving = false;
+      });
+    }
+  }
 }

@@ -109,6 +109,7 @@ Future<Uint8List?> boardPngBytes(
   String? Function(BoardCard person)? portraitOf,
   VaultIndex? index,
   Future<String> Function(NoteRef note)? previewOf,
+  void Function(int cards)? onUnread,
 }) async {
   final content = boardBounds(board);
   if (content == null) return null;
@@ -117,6 +118,7 @@ Future<Uint8List?> boardPngBytes(
   // One after another, each no bigger than it is drawn: the pictures kept
   // until the board is drawn together take about the memory of the result.
   final pictures = <String, ui.Image>{};
+  var unread = 0;
   for (final card in board.cards) {
     final path = isPicture(card)
         ? card.ref
@@ -126,11 +128,13 @@ Future<Uint8List?> boardPngBytes(
     if (path == null || readPicture == null) continue;
     try {
       final bytes = await readPicture(path);
-      if (bytes == null) continue;
-      final image = await decodeBoardPicture(bytes, card, scale);
-      if (image != null) pictures[card.id] = image;
+      final image = bytes == null
+          ? null
+          : await decodeBoardPicture(bytes, card, scale);
+      image == null ? unread++ : pictures[card.id] = image;
     } catch (_) {
       // A missing or unreadable picture shows its name.
+      unread++;
     }
   }
   final names = BoardNames.of(index);
@@ -144,11 +148,13 @@ Future<Uint8List?> boardPngBytes(
           preview = await previewOf?.call(note);
         } catch (_) {
           // A page that cannot be read shows its title.
+          unread++;
         }
       }
       lines[card.id] = boardCardLines(card, index, preview: preview);
     }
   }
+  if (unread > 0) onUnread?.call(unread);
   final recorder = ui.PictureRecorder();
   final canvas = Canvas(recorder)
     ..drawColor(look.colors.surface, BlendMode.src)
@@ -194,6 +200,7 @@ Future<void> exportBoardPicture(
   Future<String> Function(NoteRef note)? previewOf,
 }) async {
   final messenger = ScaffoldMessenger.of(context);
+  var unread = 0;
   try {
     final png = await boardPngBytes(
       board,
@@ -203,6 +210,7 @@ Future<void> exportBoardPicture(
       portraitOf: portraitOf,
       index: index,
       previewOf: previewOf,
+      onUnread: (cards) => unread = cards,
     );
     if (png == null || !context.mounted) return;
     await saveOrShareFile(
@@ -211,6 +219,16 @@ Future<void> exportBoardPicture(
       png,
       mimeType: 'image/png',
     );
+    if (unread > 0 && context.mounted) {
+      showSnack(
+        context,
+        unread == 1
+            ? 'One card on the picture shows only its name: its file could '
+                  'not be read.'
+            : '$unread cards on the picture show only their names: the files '
+                  'could not be read.',
+      );
+    }
   } catch (error, stack) {
     showError(messenger, 'export the whiteboard', error, stack: stack);
   }

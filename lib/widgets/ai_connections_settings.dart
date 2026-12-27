@@ -125,7 +125,13 @@ class _AiConnectionsSectionState extends State<AiConnectionsSection> {
     if (saved.apiKey case final key?) {
       var written = false;
       try {
-        await writeApiKey(next.id, next.url, key);
+        // The editor is closed: a key store that never answers must not hold
+        // back the server too.
+        await writeApiKey(
+          next.id,
+          next.url,
+          key,
+        ).timeout(const Duration(minutes: 1));
         written = true;
       } catch (error, stack) {
         AppLog.instance?.record('save the API key', error, stack);

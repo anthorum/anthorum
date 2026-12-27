@@ -44,25 +44,25 @@ class WaitingShares(private val file: () -> File) {
     fun save(state: Bundle) {
         // Half copied: its files are asked for again.
         var again = copying > 0
-        if (!again) {
-            // A recording never starts by itself later.
-            val waiting = (listOfNotNull(inHand) + queue).filter { it["action"] == null }
-            try {
-                // Not in the state itself: a long text is too much for it.
-                val target = file()
-                target.parentFile?.mkdirs()
-                target.writeText(JSONArray(waiting.map { JSONObject(it) }).toString())
-            } catch (error: Exception) {
-                Log.w("Anthorum", "Could not keep a share", error)
-                again = waiting.isNotEmpty()
-            }
+        // A recording never starts by itself later.
+        val waiting = (listOfNotNull(inHand) + queue).filter { it["action"] == null }
+        try {
+            // Not in the state itself: a long text is too much for it.
+            val target = file()
+            target.parentFile?.mkdirs()
+            target.writeText(JSONArray(waiting.map { JSONObject(it) }).toString())
+        } catch (error: Exception) {
+            Log.w("Anthorum", "Could not keep a share", error)
+            // What an earlier time left would come back instead.
+            try { file().delete() } catch (_: Exception) {}
+            again = again || waiting.isNotEmpty()
         }
         state.putBoolean(AGAIN, again)
     }
 
     /** Takes back what [save] kept. True when the intent has to be read again. */
     fun restore(state: Bundle): Boolean {
-        if (state.getBoolean(AGAIN)) return true
+        val again = state.getBoolean(AGAIN)
         try {
             val waiting = JSONArray(file().readText())
             for (i in 0 until waiting.length()) {
@@ -71,8 +71,10 @@ class WaitingShares(private val file: () -> File) {
             }
         } catch (error: Exception) {
             Log.w("Anthorum", "Could not read a kept share", error)
+            // Asked once more rather than lost.
+            return true
         }
-        return false
+        return again
     }
 
     private companion object {

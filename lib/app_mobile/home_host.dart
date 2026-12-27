@@ -872,7 +872,8 @@ class _HomeHost
   Future<bool> showSyncSettings() => _s._sync.showSyncSettings();
 
   @override
-  Future<void> startP2p({bool force = false}) => _s._p2p.startP2p(force: force);
+  Future<void> startP2p({bool force = false, bool shown = false}) =>
+      _s._p2p.startP2p(force: force, shown: shown);
 
   @override
   Future<void> syncClosedP2p() => _s._p2p.syncClosedP2p();

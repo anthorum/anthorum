@@ -36,6 +36,10 @@ abstract interface class AudioHost implements HomeHost {
 
   Map<String, Future<void>> get attachTasks;
 
+  void loadSource(String source);
+
+  void queueAutosave();
+
   Future<Uint8List> compilePdf({
     required String source,
     required Map<String, Uint8List> files,
@@ -233,6 +237,31 @@ class AudioFlow extends HomeFlow<AudioHost> {
     );
   }
 
+  /// The player just put on [page] shows [to]: the name [from] belongs to a
+  /// recording that came from another device. The last one on the page is ours.
+  Future<void> _renameChip(
+    Vault opened,
+    String? page,
+    String from,
+    String to,
+  ) async {
+    if (_pendingAudio[from] case final pending?) _pendingAudio[to] = pending;
+    String renamed(String source) {
+      final at = source.lastIndexOf('/$from');
+      return at < 0
+          ? source
+          : source.replaceRange(at, at + from.length + 1, '/$to');
+    }
+
+    if (page == null || !identical(vault, opened)) return;
+    if (note == page) {
+      home.loadSource(renamed(currentSource()));
+      home.queueAutosave();
+    } else {
+      await workspace.mutateNote(page, renamed);
+    }
+  }
+
   /// Saves that failed, by recording. Each holds its sound in memory, which may
   /// be the only copy, so one message taking the place of another loses none:
   /// Try again starts them all, and one of another vault says where it belongs.
@@ -363,6 +392,7 @@ class AudioFlow extends HomeFlow<AudioHost> {
     final asset = place.asset;
     final target = vaultOfTake(workspace, v);
     final vaultId = workspace.entry?.id;
+    final chipPage = note;
     Future<String> persist() async {
       // [inline] did not look at the vault: another device can have started a
       // recording in the same second.
@@ -371,6 +401,7 @@ class AudioFlow extends HomeFlow<AudioHost> {
         if (await storage.exists(asset) &&
             !listEquals(await storage.readBytes(asset), bytes)) {
           place = audioNotePlace(now, extension, withMillis: true);
+          await _renameChip(v, chipPage, asset, place.asset);
           if (context.mounted) {
             showSnack(
               context,
@@ -408,7 +439,10 @@ class AudioFlow extends HomeFlow<AudioHost> {
         ),
       );
       void start() {
-        final work = persist().then((_) => _pendingAudio.remove(asset));
+        final work = persist().then((_) {
+          _pendingAudio.remove(asset);
+          _pendingAudio.remove(place.asset);
+        });
         trackSave('recording', asset, work, retry: start, vaultId: vaultId);
         _audioNoteTasks[asset] = home.attachTasks[asset]!.whenComplete(
           () => _audioNoteTasks.remove(asset),

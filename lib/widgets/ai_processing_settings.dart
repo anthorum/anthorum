@@ -403,7 +403,7 @@ class _AiProcessingSettingsState extends State<AiProcessingSettings> {
           AiConnectionsSection(
             settings: ai,
             workerView: _workerView,
-            onChanged: (next) => unawaited(_saveAi(next)),
+            onChanged: _saveAi,
             onModelsChanged: (id, models) => setState(
               () => _discoveredModels[id] = models.map((m) => m.id).toList(),
             ),
@@ -565,6 +565,7 @@ class _AiProcessingSettingsState extends State<AiProcessingSettings> {
         if (show(AiSettingsSection.enrich)) {
           void save(AiServerTask task) =>
               unawaited(_saveAi(ai.copyWith(enrich: task)));
+          final primary = ai.enrich.connection ?? ai.defaultConnection?.id;
           aiWidgets.add(
             _serverTaskBlock(
               title: 'Links',
@@ -593,7 +594,8 @@ class _AiProcessingSettingsState extends State<AiProcessingSettings> {
                   'enrich:fallback:${ai.enrichFallback}:${ai.connections.map((c) => c.id).join('|')}',
                 ),
                 initialValue:
-                    ai.connections.any((c) => c.id == ai.enrichFallback)
+                    ai.enrichFallback != primary &&
+                        ai.connections.any((c) => c.id == ai.enrichFallback)
                     ? ai.enrichFallback
                     : null,
                 decoration: const InputDecoration(
@@ -603,8 +605,7 @@ class _AiProcessingSettingsState extends State<AiProcessingSettings> {
                 items: [
                   const DropdownMenuItem(value: null, child: Text('Wait')),
                   for (final connection in ai.connections)
-                    if (connection.id !=
-                        (ai.enrich.connection ?? ai.defaultConnection?.id))
+                    if (connection.id != primary)
                       DropdownMenuItem(
                         value: connection.id,
                         child: Text('Use ${aiServerName(connection)}'),

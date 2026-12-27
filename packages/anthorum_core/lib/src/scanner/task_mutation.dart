@@ -213,6 +213,18 @@ String completeTaskOccurrence(String source, String id, String timestamp) {
     ]);
   }
   final entries = value.substring(1, value.length - 1);
+  if (entries.replaceAll(_quoted, '').contains('//')) {
+    // What is put behind a comment would be part of it.
+    return source.replaceRange(
+      call.start,
+      call.end,
+      call.source.replaceRange(
+        field!.start,
+        field.end,
+        'completed: ("$timestamp", $entries)',
+      ),
+    );
+  }
   final last = entries.trimRight();
   // A list written by hand may end without a comma.
   final comma = last.isEmpty || last.endsWith(',') ? '' : ', ';

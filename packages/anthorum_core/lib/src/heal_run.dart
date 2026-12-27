@@ -388,8 +388,9 @@ Future<HealRunResult> runHealApply({
 
   Future<void> append(List<HealRecord> rows) =>
       appendHealRecords(storage, device, rows);
-  Future<void> undo(HealRecord record) async {
-    await undoHealRecord(
+  // What could not be taken back is still in the file: it counts as applied.
+  Future<bool> undo(HealRecord record) async {
+    final outcome = await undoHealRecord(
       record,
       read: read,
       write: write,
@@ -397,6 +398,8 @@ Future<HealRunResult> runHealApply({
       device: device,
       now: time,
     );
+    if (outcome == HealOutcome.done) undone++;
+    return outcome == HealOutcome.done;
   }
 
   for (final entry in files.entries) {
@@ -429,9 +432,8 @@ Future<HealRunResult> runHealApply({
     }
     if (before && !await compiles(path)) {
       for (final record in applied.reversed) {
-        await undo(record);
+        if (!await undo(record)) kept.add(record);
       }
-      undone += applied.length;
       revertedFiles++;
     } else {
       kept.addAll(applied);
@@ -440,11 +442,9 @@ Future<HealRunResult> runHealApply({
   var brokenAfter = await reindex();
   final revertedRun = brokenAfter > brokenBefore;
   if (revertedRun) {
-    for (final record in kept.reversed) {
-      await undo(record);
+    for (final record in kept.reversed.toList()) {
+      if (await undo(record)) kept.remove(record);
     }
-    undone += kept.length;
-    kept.clear();
     brokenAfter = await reindex();
   }
   final counts = <String, int>{};

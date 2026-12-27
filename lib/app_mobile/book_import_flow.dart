@@ -9,7 +9,6 @@ import 'package:anthorum_core/helper_name.dart';
 import 'package:anthorum_core/safe_file_name.dart' show exportFileStem;
 import 'package:anthorum_core/values.dart';
 import 'package:file_picker/file_picker.dart';
-import 'package:flutter/foundation.dart' show listEquals;
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:pdfrx/pdfrx.dart' show PdfDocument;
@@ -18,6 +17,7 @@ import 'package:anthorum_ui/diagnostics/app_log.dart';
 import 'package:anthorum_ui/ds/constants.dart';
 import 'package:anthorum_ui/ds/dialogs.dart';
 import 'package:anthorum_ui/ds/snack.dart';
+import '../free_asset.dart';
 import '../import_error.dart';
 import 'package:anthorum_core/models.dart';
 import '../pdf/pdf_convert.dart';
@@ -105,16 +105,13 @@ class BookImportFlow extends HomeFlow<BookImportHost> {
         file.name.replaceFirst(RegExp(r'\.pdf$', caseSensitive: false), ''),
         fallback: 'document',
       );
-      var path = 'assets/books/$stem.pdf';
-      for (var number = 2; await opened.exists(path); number++) {
-        // The same file again opens the one that is there.
-        if (listEquals(await opened.storage.readBytes(path), bytes)) break;
-        path = 'assets/books/$stem ($number).pdf';
-      }
-      if (!await opened.exists(path)) {
-        await opened.storage.writeBytes(path, bytes);
-        queueCloudSync();
-      }
+      // The same file again opens the one that is there.
+      final path = await writeFreeAsset(
+        opened.storage,
+        (number) => 'assets/books/$stem${number == 1 ? '' : ' ($number)'}.pdf',
+        bytes,
+      );
+      queueCloudSync();
       if (!context.mounted || vault != opened) return;
       await home.openAttachment(path, createPaper: true);
     } catch (error, stack) {
@@ -244,12 +241,27 @@ class BookImportFlow extends HomeFlow<BookImportHost> {
 
       progress.value = 'Writing pages';
       wait();
-      for (final MapEntry(key: path, value: bytes) in pages.pictures.entries) {
-        await opened.storage.writeBytes(path, bytes);
+      // An import of another edition that was cut off left its own files, and
+      // pages that show them.
+      final moved = <String, String>{};
+      for (final MapEntry(key: path, value: bytes) in [
+        ...pages.pictures.entries,
+        if (original != null) MapEntry(original.path, original.bytes),
+      ]) {
+        final free = await writeFreeAsset(
+          opened.storage,
+          (number) => numberedPath(path, number),
+          bytes,
+        );
+        if (free != path) moved[path] = free;
       }
-      if (original != null) {
-        await opened.storage.writeBytes(original.path, original.bytes);
-      }
+      String placed(String source) => moved.entries.fold(
+        source,
+        (text, entry) => text.replaceAll('/${entry.key}"', '/${entry.value}"'),
+      );
+      final kept = original == null
+          ? null
+          : moved[original.path] ?? original.path;
       final folder = await _bookFolder(opened, pages);
       final parentId = page?.id ?? pages.id;
       final parentTitle = page?.title ?? title;
@@ -258,7 +270,7 @@ class BookImportFlow extends HomeFlow<BookImportHost> {
         final path = await _saveChapter(
           opened,
           '$folder/${pages.chapterFile(i)}',
-          pages.chapterSource(i, parentId, parentTitle),
+          placed(pages.chapterSource(i, parentId, parentTitle)),
           (source) => pages.isChapter(source, i),
         );
         await workspace.persistCreatedNote(path);
@@ -274,7 +286,7 @@ class BookImportFlow extends HomeFlow<BookImportHost> {
         );
         await opened.saveNote(
           bookPath,
-          pages.bookSource(null, original: original?.path),
+          placed(pages.bookSource(null, original: kept)),
         );
         await workspace.persistCreatedNote(bookPath);
         workspace.recentNotePaths[pages.id] = bookPath;
@@ -282,7 +294,7 @@ class BookImportFlow extends HomeFlow<BookImportHost> {
         bookPath = pagePath;
         final saved = await workspace.mutateNote(
           bookPath,
-          (current) => pages.bookSource(current, original: original?.path),
+          (current) => placed(pages.bookSource(current, original: kept)),
         );
         if (!saved) throw StateError('${page!.title} could not be saved');
       }

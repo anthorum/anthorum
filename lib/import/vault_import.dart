@@ -596,13 +596,16 @@ Future<VaultImportReport> importVault({
       // The runner commits the imported node and revision after this
       // callback. Materialize bytes only here so appending to an existing
       // journal does not create a second normal edit revision first.
-      await inWriteTurn(opened.storage, targetPath, () async {
+      final written = await inWriteTurn(opened.storage, targetPath, () async {
         final now = await opened.storage.exists(targetPath)
             ? await opened.storage.readText(targetPath)
             : null;
-        if (now == null) return opened.saveNote(targetPath, node.content);
+        if (now == null) {
+          await opened.saveNote(targetPath, node.content);
+          return node.content;
+        }
         // Written before the import stopped; it may have been edited since.
-        if (info != null && now.contains(info.sourceHash)) return;
+        if (info != null && now.contains(info.sourceHash)) return now;
         if (info == null || !info.journal) {
           throw const ImportTargetTaken();
         }
@@ -615,12 +618,14 @@ Future<VaultImportReport> importVault({
           dialect: dialect,
         );
         await opened.saveNote(targetPath, added.content);
+        return added.content;
       });
       if (info != null && _dayFile.hasMatch(info.sourceName)) {
         (imported[info.sourceName] ??= {}).add(info.sourceHash);
         (unclaimed[info.sourceName] ??= []).add(info.sourceHash);
       }
       writtenPaths.add(targetPath);
+      return written;
     },
   );
   var interrupted = false;

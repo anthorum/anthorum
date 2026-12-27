@@ -112,7 +112,6 @@ class ReadingFlow extends HomeFlow<ReadingHost> {
             home.activeRegistryEntry?.id != entry.id) {
           return;
         }
-        await vaultRegistry!.recordSeenArticles(entry, result.seen);
         // Only desktops write "Added". A new article reaches every device, and
         // two devices writing the same daily between syncs make a conflict that
         // suspends auto-sync. Phones just remember what they have seen.
@@ -123,9 +122,11 @@ class ReadingFlow extends HomeFlow<ReadingHost> {
         // are only remembered.
         if (!(Platform.isAndroid || Platform.isIOS)) {
           for (final title in result.titles) {
-            await logReading(title, verb: 'Added');
+            // Tried again at the next scan; a title is logged once a day.
+            if (!await logReading(title, verb: 'Added')) return;
           }
         }
+        await vaultRegistry!.recordSeenArticles(entry, result.seen);
       }
       _articlesLoggedAt = stamp;
     } finally {
@@ -205,14 +206,15 @@ class ReadingFlow extends HomeFlow<ReadingHost> {
   /// Appends a reading-log line to today's daily note so "what I read"
   /// survives even after the article file itself is deleted. Plain text on
   /// purpose — a link would dangle once the article is gone.
-  Future<void> logReading(
+  /// False when the line could not be written.
+  Future<bool> logReading(
     String title, {
     String? rating,
     String? url,
     String verb = 'Read',
   }) async {
     final v = vault;
-    if (v == null || title.trim().isEmpty) return;
+    if (v == null || title.trim().isEmpty) return true;
     try {
       final dayPath = await workspace.ensureTodayNote();
       final safeTitle = escapeMarkup(title.trim());
@@ -231,17 +233,19 @@ class ReadingFlow extends HomeFlow<ReadingHost> {
       if (isOpen) {
         final source = currentSource();
         final updated = apply(source);
-        if (updated == source) return; // already logged today
+        if (updated == source) return true; // already logged today
         home.loadSource(updated);
         home.queueAutosave();
       } else {
         // Transform the note's current text: a pre-read snapshot would drop
         // anything written to the day note in between.
-        await workspace.mutateNote(dayPath, apply);
+        return await workspace.mutateNote(dayPath, apply);
       }
+      return true;
     } catch (error, stack) {
       // Logging must never break the reading/rating flow.
       unawaited(AppLog.instance?.record('reading-log', error, stack));
+      return false;
     }
   }
 

@@ -1872,7 +1872,8 @@ NoteRef _fallbackNote(
   if (header == null) {
     for (final call in locateTypstCalls(source, names: {'metadata'})) {
       if (RegExp(r'^\s*<tylog-note>').hasMatch(source.substring(call.end))) {
-        header = call.source;
+        // `metadata((id: …))`: the fields of the dictionary.
+        header = call.source.replaceFirst(RegExp(r'\(\s*\('), '(');
         break;
       }
     }

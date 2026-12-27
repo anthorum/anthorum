@@ -64,7 +64,8 @@ class MainActivity : FlutterActivity() {
     private lateinit var screenshotsBridge: ScreenshotsBridge
     private lateinit var powerBridge: PowerBridge
     private lateinit var appUpdater: AppUpdater
-    private val shares = WaitingShares { File(cacheDir, "waiting_shares.json") }
+    // Not in the cache, which Android may empty.
+    private val shares = WaitingShares { File(noBackupFilesDir, "waiting_shares.json") }
 
     /// False when the intent that started the app was dealt with before.
     private var newIntent = true

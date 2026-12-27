@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:io' show FileSystemException;
 import 'dart:math';
 import 'dart:typed_data';
 
@@ -859,6 +860,14 @@ class ScanArchive {
     scanRecordPath(record.collection, record.id),
     () async {
       final stored = await scan(record.collection, record.id) ?? record;
+      if (identical(stored, record) &&
+          await storage.exists(scanRecordPath(record.collection, record.id))) {
+        // What is there may be newer than [record].
+        throw FileSystemException(
+          'The record of this scan could not be read',
+          scanRecordPath(record.collection, record.id),
+        );
+      }
       change(stored);
       await _save(stored);
       if (!identical(stored, record)) {

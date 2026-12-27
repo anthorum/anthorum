@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:typed_data';
 
 import 'package:anthorum_core/anthorum_core.dart';
+import 'package:anthorum_core/write_turns.dart' show SameVaultStorage;
 import 'package:anthorum_scan/anthorum_scan.dart' show Pt, Quad;
 import 'package:flutter/foundation.dart' show visibleForTesting;
 
@@ -34,7 +35,9 @@ class KeptPage {
 /// this device: pages until they are stored, and corrections of a scan until
 /// it is marked reviewed. Never synced.
 class ScanKeep {
-  ScanKeep(VaultStorage vault) : _storage = deviceLocalStorage(vault);
+  ScanKeep(VaultStorage vault)
+    : _storage = deviceLocalStorage(vault),
+      _drafts = _draftsOf(vault);
 
   final Future<VaultStorage> _storage;
 
@@ -48,7 +51,17 @@ class ScanKeep {
   static void newRun() => _held.clear();
 
   /// Read before the files, which a quick return can be ahead of.
-  static final _drafts = <String, Map<String, String>>{};
+  final Map<String, Map<String, String>> _drafts;
+
+  /// Per vault: two can have a scan with the same collection and id.
+  static final _allDrafts = Expando<Map<String, Map<String, String>>>();
+
+  static Map<String, Map<String, String>> _draftsOf(VaultStorage vault) {
+    while (vault is SameVaultStorage) {
+      vault = (vault as SameVaultStorage).inner;
+    }
+    return _allDrafts[vault] ??= {};
+  }
 
   static int _count = 0;
 
@@ -177,7 +190,14 @@ class ScanKeep {
     try {
       final storage = await _storage;
       if (fields.isEmpty) {
-        if (await storage.exists(path)) await storage.delete(path);
+        if (await storage.exists(path)) {
+          try {
+            await storage.delete(path);
+          } catch (_) {
+            // Left there it would come back over the reviewed text.
+            await storage.writeText(path, '{}');
+          }
+        }
       } else {
         await storage.createDirectory('$_dir/${scan.collection}');
         await storage.writeText(path, jsonEncode(fields));

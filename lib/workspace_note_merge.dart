@@ -404,8 +404,10 @@ extension _DuplicateMerge on WorkspaceController {
       // Its text must still be on the kept page.
       final kept = preview.after[preview.survivor];
       if (kept != null &&
-          preview.survivor != note &&
-          await opened.readText(preview.survivor) != kept) {
+          (preview.survivor == note
+                  ? source
+                  : await opened.readText(preview.survivor)) !=
+              kept) {
         throw StateError('The kept page changed; preview the merge again.');
       }
       try {

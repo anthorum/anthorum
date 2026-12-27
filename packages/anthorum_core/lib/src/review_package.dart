@@ -312,8 +312,17 @@ Future<ReviewInstallResult> installReview(
       });
     }
     for (final path in removed) {
-      touched.add(path);
-      await vault.delete(path);
+      await inWriteTurn(vault, path, () async {
+        if (!await vault.exists(path) ||
+            base64.encode(await vault.readBytes(path)) !=
+                base64.encode(before[path]!)) {
+          throw StateError(
+            'A note of this review changed meanwhile. Open the review again.',
+          );
+        }
+        touched.add(path);
+        await vault.delete(path);
+      });
     }
     // Last: a stop before this leaves a package that can be opened again.
     await vault.writeBytes(
@@ -332,12 +341,24 @@ Future<ReviewInstallResult> installReview(
   } catch (error) {
     for (final path in touched) {
       try {
-        final bytes = before[path];
-        if (bytes != null) {
-          await vault.writeBytes(path, bytes);
-        } else if (await vault.exists(path)) {
-          await vault.delete(path);
-        }
+        await inWriteTurn(vault, path, () async {
+          final there = await vault.exists(path);
+          // An answer given since then stays.
+          final ours = notes[path];
+          if (ours == null
+              ? there
+              : !there ||
+                    base64.encode(await vault.readBytes(path)) !=
+                        base64.encode(ours)) {
+            return;
+          }
+          final bytes = before[path];
+          if (bytes != null) {
+            await vault.writeBytes(path, bytes);
+          } else {
+            await vault.delete(path);
+          }
+        });
       } on Exception catch (_) {
         // The others can still go back; the first error is the one to tell.
       }

@@ -151,6 +151,7 @@ void main() {
               interruptions++;
               throw StateError('synthetic interruption');
             }
+            return '';
           },
         );
         try {

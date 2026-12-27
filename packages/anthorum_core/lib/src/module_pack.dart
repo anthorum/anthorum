@@ -508,13 +508,15 @@ Future<ModuleInstallResult> uninstallModule(
     }
   }
   for (final entry in owned.entries) {
-    if (!await storage.exists(entry.key)) continue;
-    if (await storage.hash(entry.key) == entry.value) {
-      await storage.delete(entry.key);
-      written.add(entry.key);
-    } else {
-      skipped.add(entry.key);
-    }
+    await inWriteTurn(storage, entry.key, () async {
+      if (!await storage.exists(entry.key)) return;
+      if (await storage.hash(entry.key) == entry.value) {
+        await storage.delete(entry.key);
+        written.add(entry.key);
+      } else {
+        skipped.add(entry.key);
+      }
+    });
   }
   final directories = <String>{};
   for (final path in owned.keys) {

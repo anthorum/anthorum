@@ -248,6 +248,7 @@ Future<List<SyncConflict>> loadSyncConflicts(Vault vault) async {
       // it is never a candidate.
       if (json['remoteExists'] != false &&
           path != null &&
+          !(json['local'] == true && _justMade(json)) &&
           !isMachineRevisionPath(path) &&
           remoteSnapshot != null &&
           await vault.storage.exists(remoteSnapshot) &&
@@ -274,6 +275,14 @@ Future<List<SyncConflict>> loadSyncConflicts(Vault vault) async {
   }
   conflicts.sort((a, b) => b.createdAt.compareTo(a.createdAt));
   return conflicts;
+}
+
+/// A record of a text from outside is made just before the page is written over
+/// that text, so for a moment the page still equals it.
+bool _justMade(Map<String, Object?> json) {
+  final at = DateTime.tryParse('${json['createdAt']}');
+  return at != null &&
+      DateTime.now().difference(at).abs() < const Duration(minutes: 1);
 }
 
 /// Builds a [SyncConflict] from one record's JSON.
