@@ -27,6 +27,7 @@ their history is in the commit log and the GitHub release notes.
 
 ### Fixed
 
+- PDF as text: the page number and Save highlight stay on the screen of a phone with large text.
 - A file whose copy into the vault failed keeps its name until the copy is there: another file of the same name can't take it. A file shared from another app is asked for again until it is in the vault.
 - Moving a card inside Todo keeps the column it has on another page's board.
 - Two changes of the AI servers made one right after the other both stay.

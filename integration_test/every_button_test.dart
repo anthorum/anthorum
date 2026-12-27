@@ -31,7 +31,12 @@ void main() {
   final binding = IntegrationTestWidgetsFlutterBinding.ensureInitialized();
   binding.framePolicy = LiveTestWidgetsFlutterBindingFramePolicy.fullyLive;
 
-  testWidgets('every button', (tester) async {
+  // The rail and the tools that only a computer shows.
+  final desktop = walkOnDesktop();
+  final TestVariant<Object?> platforms = desktop
+      ? TargetPlatformVariant.only(TargetPlatform.macOS)
+      : const DefaultTestVariant();
+  testWidgets('every button', variant: platforms, (tester) async {
     // On a phone: handed over with adb, seed/ and config.json. Without one:
     // test/app_shell/every_button_test.dart.
     final folder = walkFolder();
@@ -39,8 +44,10 @@ void main() {
         folder ??
         Directory('${(await getExternalStorageDirectory())!.path}/button_walk');
     if (folder != null) {
-      tester.view.physicalSize = const Size(1080, 2340);
-      tester.view.devicePixelRatio = 3;
+      tester.view.physicalSize = desktop
+          ? const Size(2560, 1600)
+          : const Size(1080, 2340);
+      tester.view.devicePixelRatio = desktop ? 2 : 3;
       addTearDown(tester.view.reset);
     }
     final given = Directory('${box.path}/seed');

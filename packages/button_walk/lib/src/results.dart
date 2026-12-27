@@ -266,6 +266,10 @@ class RunResult {
       for (final MapEntry(:key, :value) in missing.entries)
         if (!done.contains(key)) key: value,
     };
+    _left = left;
+    for (final id in done.followedBy(left.keys)) {
+      (places[_name(id)] ??= {}).add(_place(id));
+    }
     this.missing = [
       for (final MapEntry(:key, :value) in left.entries)
         if (!pressed.contains(_name(key))) value,
@@ -287,6 +291,78 @@ class RunResult {
   static const _notAgain = '; the next start did not come to it';
 
   /// The same button on any page: the id without the page and the column.
+  /// Each button and field with the pages it was found on (their classes), as
+  /// far as it was pressed or is named as left.
+  final places = <String, Set<String>>{};
+
+  /// What became of the buttons of [before], after a page was built anew. The
+  /// words on a button are what says that it is the same one.
+  ({
+    List<String> moved,
+    List<String> gone,
+    List<String> unpressed,
+    List<String> added,
+  })
+  changedSince(RunResult before) {
+    String on(Set<String> pages) => (pages.toList()..sort()).join(', ');
+    return (
+      moved: [
+        for (final MapEntry(key: name, value: old) in before.places.entries)
+          if (places[name] case final now? when now.intersection(old).isEmpty)
+            '$name: ${on(old)} -> ${on(now)}',
+      ],
+      gone: [
+        for (final MapEntry(key: name, value: old) in before.places.entries)
+          if (!places.containsKey(name) && !seen.contains(name))
+            '$name: ${on(old)}',
+      ],
+      unpressed: [
+        for (final name in before.pressed.difference(pressed))
+          if (seen.contains(name)) name,
+      ],
+      added: [
+        for (final MapEntry(key: name, value: now) in places.entries)
+          if (!before.places.containsKey(name) && !before.seen.contains(name))
+            '$name: ${on(now)}',
+      ],
+    );
+  }
+
+  /// The list to keep: one line per button and page, tab separated, with what
+  /// a press did or why there was none.
+  String buttonList() {
+    final lines = <String, String>{};
+    void add(String id, String result) {
+      final [_, key, how] = id.split('\t');
+      final [kind, ...name] = key.split('|')..removeLast();
+      lines[id] = [
+        for (final cell in [_place(id), kind, how, name.join('|'), result])
+          cell.replaceAll(RegExp(r'\s+'), ' ').trim(),
+      ].join('\t');
+    }
+
+    for (final MapEntry(key: id, value: why) in _left.entries) {
+      add(id, 'NOT PRESSED: ${why.split('): ').last}');
+    }
+    for (final event in events) {
+      if (event case {'event': 'done', 'id': final String id}) {
+        add(id, '${event['result']}');
+      }
+    }
+    return [
+      'page\tkind\thow\tbutton\tresult',
+      ...lines.values.toSet().toList()..sort(),
+      '',
+    ].join('\n');
+  }
+
+  /// The page class of a press, with the dialog or menu over it.
+  static String _place(String id) {
+    final parts = id.split('\t').first.split('|');
+    final over = parts.last.startsWith('over:') ? parts.last.substring(5) : '';
+    return over.isEmpty ? parts.first : '${parts.first} ($over)';
+  }
+
   static String _name(String id) {
     final [_, key, how] = id.split('\t');
     return '${key.substring(0, key.lastIndexOf('|'))}|$how';
@@ -310,6 +386,8 @@ class RunResult {
   final errors = <String, Event>{};
   final classes = <String>{};
   final unreadable = <String>{};
+
+  late final Map<String, String> _left;
 
   /// Never pressed, and not pressed on this page but on another.
   late final List<String> missing;
@@ -382,7 +460,15 @@ class RunResult {
           if (!silent.containsKey(key)) value,
       ]);
       list('Pages seen before, not now', before.classes.difference(classes));
-      list('Pressed before, not now', before.pressed.difference(pressed));
+      if (before.places.isNotEmpty) {
+        final change = changedSince(before);
+        list('Same button, on another page now', change.moved);
+        list('No longer there', change.gone);
+        list('Still there, pressed before, not now', change.unpressed);
+        list('New since then', change.added);
+      } else {
+        list('Pressed before, not now', before.pressed.difference(pressed));
+      }
     }
     list('The app died after', deaths(events).map(_at));
     list('Errors', errors.values.map(error));

@@ -1057,8 +1057,17 @@ class P2pService extends ChangeNotifier implements P2pVaultHost {
   static String _secretFor(String code) =>
       sha256.convert(utf8.encode('tylog-dav:$code')).toString();
 
+  bool _disposed = false;
+
+  /// Stopping goes on after [dispose]; by then nobody listens any more.
+  @override
+  void notifyListeners() {
+    if (!_disposed) super.notifyListeners();
+  }
+
   @override
   void dispose() {
+    _disposed = true;
     unawaited(stop().then((_) => live.close()));
     super.dispose();
   }
