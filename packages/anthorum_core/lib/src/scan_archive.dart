@@ -981,8 +981,16 @@ class ScanArchive {
     _rewritten.add(path);
     await _writeJson(path, record.toJson());
     final collection = await this.collection(record.collection);
+    final note = scanNotePath(record.collection, record.id);
+    // A collection that can't be read now has a name and own fields still: a
+    // page without them must not take the place of the one that has them.
+    if (collection == null &&
+        await storage.exists(scanCollectionRecordPath(record.collection)) &&
+        await storage.exists(note)) {
+      return;
+    }
     await _writeNote(
-      scanNotePath(record.collection, record.id),
+      note,
       renderScanNote(
         record,
         collectionName: collection?.name,

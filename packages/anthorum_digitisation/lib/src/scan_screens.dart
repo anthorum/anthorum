@@ -549,12 +549,23 @@ class _CollectionScreenState extends State<CollectionScreen> {
     var left = 0;
     for (final (i, photo) in photos.indexed) {
       if (!mounted) return;
+      var unreadable = false;
       final pending = await Navigator.push<PendingScan>(
         context,
-        MaterialPageRoute(builder: (_) => PageCheckScreen(photo: photo)),
+        MaterialPageRoute(
+          builder: (_) => PageCheckScreen(
+            photo: photo,
+            onUnreadable: () => unreadable = true,
+          ),
+        ),
       );
       if (pending == null) {
-        left = photos.length - i;
+        if (unreadable) {
+          // Only Back is there for such a file: the others go on.
+          left++;
+          continue;
+        }
+        left += photos.length - i;
         break;
       }
       try {

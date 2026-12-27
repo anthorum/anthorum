@@ -189,6 +189,11 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('Save'));
     await tester.pumpAndSettle();
+    // Without a group it would be every class of the school.
+    expect(find.text('Type a group, a programme or a degree'), findsOneWidget);
+    await tester.enterText(find.widgetWithText(TextField, 'Group'), 'A1');
+    await tester.tap(find.text('Save'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Done'));
     await tester.pumpAndSettle();
     expect(saved?['feeds'], hasLength(2));

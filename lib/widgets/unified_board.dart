@@ -134,21 +134,16 @@ class _UnifiedBoardState extends State<UnifiedBoard> {
 
   /// Writes the views that [change] makes of the board file's own.
   Future<bool> _writeViews(
-    List<DatabaseView> Function(List<DatabaseView> views) change,
-  ) async {
-    final messenger = ScaffoldMessenger.of(context);
+    List<DatabaseView> Function(List<DatabaseView> views) change, {
+    ScaffoldMessengerState? told,
+  }) async {
+    final messenger = told ?? ScaffoldMessenger.of(context);
     try {
       late List<DatabaseView> views;
       await changeBoard(widget.vault.storage, widget.entity.id, (now) {
+        // A board without a file yet: with the cards it shows.
         final current =
-            now ??
-            Board(
-              id: widget.entity.id,
-              title: widget.entity.title,
-              scopeEntity: widget.entity.id,
-              layout: layout,
-              schema: 2,
-            );
+            now ?? Board.fromJson({...board!.toJson(), 'layout': layout});
         views = change(boardViews(current));
         return boardWithViews(current, views);
       });
@@ -204,11 +199,14 @@ class _UnifiedBoardState extends State<UnifiedBoard> {
       ];
     });
     if (!removed || !mounted) return;
+    // The snack stays when the page is left.
+    final messenger = ScaffoldMessenger.of(context);
     showUndoSnack(
       context,
       'Removed view ${view.name}',
       () => _writeViews(
         (views) => [...views]..insert(at.clamp(0, views.length), view),
+        told: messenger,
       ),
     );
   }

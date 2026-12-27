@@ -154,6 +154,17 @@ class _TaskRowState extends State<TaskRow> {
       onCommand: (field) async {
         final box = context.findRenderObject()! as RenderBox;
         final anchor = box.localToGlobal(Offset.zero) & box.size;
+        // What an extension's chip says is not a field: its task has the rest.
+        if (!const {
+          'fields',
+          'status',
+          'priority',
+          'due',
+          'scheduled',
+          'repeat',
+        }.contains(field)) {
+          return widget.onOpenPath(task.notePath);
+        }
         if (field != 'fields') return _field(context, field, anchor);
         final overlay =
             Overlay.of(context).context.findRenderObject()! as RenderBox;

@@ -33,7 +33,7 @@ class _AboutPageState extends State<AboutPage> {
           contentPadding: const EdgeInsets.symmetric(horizontal: kSpace8),
           title: const Text('Update automatically'),
           subtitle: const Text('Look for a new version once a day'),
-          value: autoUpdate ?? widget.settings.autoUpdate,
+          value: autoUpdate ?? widget.settings.autoUpdate?.call() ?? true,
           onChanged: (value) {
             setState(() => autoUpdate = value);
             onChanged(value);

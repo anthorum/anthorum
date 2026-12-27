@@ -175,6 +175,26 @@ void main() {
     expect(entity.surfaces, containsAll(['Stravinsky', 'Стравинский']));
   });
 
+  test('a dismissed page stays away when another spelling comes first', () {
+    final all = proposedEntities(
+      {
+        'articles/tour.typ': mentions('a', [mention('Стравинский')]),
+        'daily/2026/12/2026-12-01.typ': mentions('b', [mention('Stravinsky')]),
+      },
+      indexOf(),
+      const [],
+    );
+    expect(all.single.keys, hasLength(2));
+    for (final key in all.single.keys) {
+      expect(
+        weeklyProposals(all, [
+          proposalFeedback(key, accepted: false, at: '2026-12-01T10:00:00Z'),
+        ], DateTime.utc(2026, 12, 7)),
+        isEmpty,
+      );
+    }
+  });
+
   test('does not propose an existing page alias', () {
     const note = NoteRef(
       id: 'composer',

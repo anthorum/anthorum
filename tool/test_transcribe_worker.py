@@ -2457,6 +2457,17 @@ def test_legacy_note_backed_up_then_replaced(tmp_path, monkeypatch):
         "= Note\n\n== Transcript\n\n- 00:00 Olá tudo bem.\n- 00:04 [—]\n\n== Comments\nKeep me\n")
 
 
+def test_words_typed_without_a_time_are_backed_up(tmp_path, monkeypatch):
+    v2_media(tmp_path, monkeypatch, [(0, 4)], seconds=10)
+    scripted_mac(monkeypatch, {0.0: "Olá tudo bem."})
+    typed = "= Note\n\n== Transcript\n\nWhat I remember of it.\n"
+    (tmp_path / "note.typ").write_text(typed)
+    v2_job(tmp_path, lang="pt")
+    worker.run_once(tmp_path, state_path=tmp_path / "state.json", probe=quiet_probe)
+    sidecar = audio_v2.sidecar_path(tmp_path, "audio.wav")
+    assert sidecar.with_name(sidecar.stem + ".v1.typ").read_text() == typed
+
+
 def test_legacy_edit_during_the_passes_is_backed_up(tmp_path, monkeypatch):
     v2_media(tmp_path, monkeypatch, [(0, 4)], seconds=10)
     scripted_mac(monkeypatch, {0.0: "Olá tudo bem."})

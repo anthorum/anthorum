@@ -122,7 +122,7 @@ class _GeneralPageState extends State<GeneralPage> {
           children: [Text('PDF page size'), ScopeNote('This device')],
         ),
         trailing: DropdownButton<String>(
-          value: selectedPaper ?? widget.settings.pdfPaper,
+          value: selectedPaper ?? widget.settings.pdfPaper?.call() ?? 'a4',
           items: const [
             DropdownMenuItem(value: 'a4', child: Text('A4')),
             DropdownMenuItem(value: 'us-letter', child: Text('Letter')),

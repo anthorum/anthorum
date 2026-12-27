@@ -195,7 +195,15 @@ Board outlineShapes(Board board, Set<String> ids, String key, Object? value) =>
       cards: [
         for (final c in board.cards)
           if (ids.contains(c.id) && !c.locked && isBoardShape(c))
-            BoardCard.fromJson({...c.toJson()..remove(key), key: ?value})
+            BoardCard.fromJson({
+              ...c.toJson()..removeWhere(
+                (k, v) =>
+                    k == key ||
+                    // A colour is for a line that is seen.
+                    key == 'stroke' && k == 'strokeWidth' && v == 0,
+              ),
+              key: ?value,
+            })
           else
             c,
       ],

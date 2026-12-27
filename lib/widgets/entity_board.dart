@@ -763,9 +763,9 @@ class _EntityBoardState extends State<EntityBoard> {
       'Removed field ${field.title}',
       // Back in its place, beside what was changed since.
       () => _saveFields(
-        (fields) =>
-            fields.any((f) => f.name == field.name) ? fields : [...fields]
-              ..insert(at.clamp(0, fields.length), field),
+        (fields) => fields.any((f) => f.name == field.name)
+            ? fields
+            : ([...fields]..insert(at.clamp(0, fields.length), field)),
       ),
     );
   }
@@ -787,33 +787,39 @@ class _EntityBoardState extends State<EntityBoard> {
 
   Future<void> _editTask(TaskRef task, TaskTree tree) {
     final wide = MediaQuery.sizeOf(context).width >= 840;
-    Widget buildForm(BuildContext sheet) => ValueListenableBuilder(
-      valueListenable: _newPictures,
-      builder: (_, _, _) => TaskEditSheet(
-        task: task,
-        columns: board.columns.values,
-        dialog: wide,
-        pictures: _picturesOf(_current(task)),
-        readPicture: _readPicture,
-        onAddPictures: () => _addPictures(task),
-        onOpenPicture: (i) => _openPictures(task, i),
-        onOpenFile: _taskFileOpener(task),
-        parent: tree.parentOf(task),
-        onPickParent: () => _pickParent(task, tree),
-        onSetParent: _setParent,
-        fields: boardFields(board),
-        onSetOwnField: _setOwnField,
-        onSetText: (t, text) =>
-            _writeTask(t, (s) => replaceTaskText(s, t.id, text)),
-        onSetField: (t, f, v) =>
-            _writeTask(t, (s) => setOneTaskField(s, t.id, f, v)),
-        onSetStatus: (t, s) => _moveTask(_current(t), s),
-        onOpenNote: widget.onOpenPath == null
-            ? null
-            : () {
-                Navigator.of(sheet).pop();
-                widget.onOpenPath!(task.notePath);
-              },
+    Widget buildForm(BuildContext sheet) => Padding(
+      // The lower fields and Save of the sheet stay above the keyboard.
+      padding: EdgeInsets.only(
+        bottom: wide ? 0 : MediaQuery.viewInsetsOf(sheet).bottom,
+      ),
+      child: ValueListenableBuilder(
+        valueListenable: _newPictures,
+        builder: (_, _, _) => TaskEditSheet(
+          task: task,
+          columns: board.columns.values,
+          dialog: wide,
+          pictures: _picturesOf(_current(task)),
+          readPicture: _readPicture,
+          onAddPictures: () => _addPictures(task),
+          onOpenPicture: (i) => _openPictures(task, i),
+          onOpenFile: _taskFileOpener(task),
+          parent: tree.parentOf(task),
+          onPickParent: () => _pickParent(task, tree),
+          onSetParent: _setParent,
+          fields: boardFields(board),
+          onSetOwnField: _setOwnField,
+          onSetText: (t, text) =>
+              _writeTask(t, (s) => replaceTaskText(s, t.id, text)),
+          onSetField: (t, f, v) =>
+              _writeTask(t, (s) => setOneTaskField(s, t.id, f, v)),
+          onSetStatus: (t, s) => _moveTask(_current(t), s),
+          onOpenNote: widget.onOpenPath == null
+              ? null
+              : () {
+                  Navigator.of(sheet).pop();
+                  widget.onOpenPath!(task.notePath);
+                },
+        ),
       ),
     );
     if (wide) return showDialog<void>(context: context, builder: buildForm);

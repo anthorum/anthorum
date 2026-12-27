@@ -298,6 +298,7 @@ class _IncomingSheet extends HomeFlow<IncomingSheetHost> {
   Future<Map<String, EnrichView>> load({
     bool next = false,
     String? refreshPath,
+    int tries = 0,
   }) async {
     final indexRevision = workspace.indexRevision;
     paths ??=
@@ -326,11 +327,19 @@ class _IncomingSheet extends HomeFlow<IncomingSheetHost> {
           path: views[path]!,
       };
     }
-    // The days were not looked at: the next load takes them.
-    Map<String, EnrichView> again() {
+    // The days were not looked at: the next load takes them. The one just
+    // answered is looked at again now, or its answered row would stay.
+    Future<Map<String, EnrichView>> again() async {
+      if (refreshPath != null && !next && tries < 5) {
+        return load(refreshPath: refreshPath, tries: tries + 1);
+      }
       cursor = from;
       more = cursor < paths!.length;
-      return {};
+      // What is on the sheet stays.
+      return {
+        for (final path in views.keys.toList()..sort((a, b) => b.compareTo(a)))
+          if (path != refreshPath) path: views[path]!,
+      };
     }
 
     final memory = await home.enrichMemory(v, currentIndex);
@@ -381,6 +390,12 @@ class _IncomingSheet extends HomeFlow<IncomingSheetHost> {
       final decisions = await decisionsFuture;
       decisionSnapshot ??= decisions;
       final proposalRows = <Map<String, dynamic>>[];
+      // The file keeps answered ones until the topics are made again.
+      final answered = {
+        ...decidedClusters,
+        for (final decision in decisions)
+          if (decision.source == 'clusters') ?decision.target,
+      };
       try {
         final proposalJson =
             jsonDecode(
@@ -391,7 +406,7 @@ class _IncomingSheet extends HomeFlow<IncomingSheetHost> {
           if (row is Map &&
               const {'rename', 'merge', 'split'}.contains(row['kind']) &&
               row['id'] is String &&
-              !decidedClusters.contains(row['id'])) {
+              !answered.contains(row['id'])) {
             proposalRows.add(Map<String, dynamic>.from(row));
           }
         }

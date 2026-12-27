@@ -46,6 +46,10 @@ void main() {
       expect(slugify('Андрей', fallback: 'member'), 'member');
       expect(slugify('Андрей', anyScript: true, fallback: 'x'), 'андрей');
       expect(groupMemberId('!!!'), 'member');
+      // With its code no longer than an id may be.
+      final long = groupMemberId('The Łódź reading circle of the old town');
+      expect(long.length, lessThanOrEqualTo(41));
+      expect(long, matches(RegExp(r'^the-.*[a-z0-9]-[0-9a-f]{6}$')));
       expect(reviewerIdFromName('!!!'), 'reviewer');
     });
   });

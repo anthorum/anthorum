@@ -112,12 +112,13 @@ class MainActivity : FlutterActivity() {
         val copy = shares.copyStarted(files = streams.isNotEmpty())
         // Of a share that is read again after the app was closed.
         val answered = shares.answered
+        val waiting = shares.files
         shareWorker.execute {
             val root = File(cacheDir, "shared")
             val cutoff = System.currentTimeMillis() - 24 * 60 * 60 * 1000L
-            root.listFiles()?.filter { it.lastModified() < cutoff }?.forEach {
-                it.deleteRecursively()
-            }
+            root.listFiles()?.filter { old ->
+                old.lastModified() < cutoff && waiting.none { it.startsWith(old) }
+            }?.forEach { it.deleteRecursively() }
             var copied = 0
             for ((part, uri) in streams.withIndex()) {
                 if (part in answered) {

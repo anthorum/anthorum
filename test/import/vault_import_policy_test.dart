@@ -30,6 +30,19 @@ void main() {
     );
   });
 
+  test('a name that differs only in capitals is taken', () {
+    final used = <String>{};
+    bool exists(String key) => key == importPathKey('notes/Ideas.typ');
+    expect(
+      assignImportOutputPath('notes/ideas.typ', used, exists),
+      'notes/ideas (2).typ',
+    );
+    expect(
+      assignImportOutputPath('notes/IDEAS.typ', used, exists),
+      'notes/IDEAS (3).typ',
+    );
+  });
+
   test('assignImportOutputPath suffixes existing and batch collisions', () {
     final used = <String>{};
     bool exists(String path) => path == 'notes/example.typ';

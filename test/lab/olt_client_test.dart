@@ -96,6 +96,46 @@ void main() {
     );
   });
 
+  test('two readers with an old token both get their answer', () async {
+    var refreshed = 0;
+    final client = _signedIn((_, uri, headers, _) async {
+      if (uri.path.endsWith('/token')) {
+        refreshed++;
+        await Future<void>.delayed(const Duration(milliseconds: 5));
+        return const OltResponse(
+          200,
+          '{"access_token":"new","refresh_token":"new-r","expires_in":3600}',
+        );
+      }
+      return headers['Authorization'] == 'Bearer new'
+          ? const OltResponse(200, '[]')
+          : const OltResponse(401, '{}');
+    });
+    await Future.wait([
+      client.get('places', 'select=*'),
+      client.get('loans', 'select=*'),
+    ]);
+    expect(refreshed, 1);
+  });
+
+  test('two readers whose sign-in ended are both asked to sign in', () async {
+    final client = _signedIn((_, uri, headers, _) async {
+      if (uri.path.endsWith('/token')) return const OltResponse(400, '{}');
+      // The second answer comes when the first reader is done with it.
+      if (uri.path.endsWith('/loans')) {
+        await Future<void>.delayed(const Duration(milliseconds: 20));
+      }
+      return const OltResponse(401, '{}');
+    });
+    await Future.wait([
+      for (final table in ['places', 'loans'])
+        expectLater(
+          client.get(table, 'select=*'),
+          throwsA(isA<OltSignInNeeded>()),
+        ),
+    ]);
+  });
+
   test('signing out during a token refresh stays signed out', () async {
     final store = _Store()..value = _sessionJson;
     late final OltClient client;

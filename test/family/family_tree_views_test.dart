@@ -299,6 +299,76 @@ void main() {
     expect(find.byKey(const ValueKey('edge-bar')), findsOneWidget);
   });
 
+  testWidgets('a drawn view takes nothing that would be gone with it', (
+    tester,
+  ) async {
+    await open(tester, Brightness.light);
+    await wholeTree(tester);
+    final state = tester.state(find.byType(Whiteboard)) as dynamic;
+    await layout(tester, 'family-layout-right');
+    final drawn = shown(tester);
+    await state.add('Text');
+    await settle(tester);
+    expect(find.byType(TextFormField), findsNothing);
+    expect(find.textContaining("can't be changed"), findsOneWidget);
+    state.addFrame();
+    state.addCard('text', text: 'Lost?');
+    await settle(tester);
+    expect(shown(tester), same(drawn));
+
+    // What was changed on the tree just before another view is saved, and is
+    // the tree, not that view.
+    await layout(tester, 'family-layout-down');
+    state.addCard('text', text: 'Kept');
+    final tree = shown(tester);
+    state.show(() => drawn);
+    await settleUntil(
+      tester,
+      () => File(
+        '${dir.path}/${boardPath('family-ann')}',
+      ).readAsStringSync().contains('Kept'),
+    );
+    final saved = parseBoard(
+      File('${dir.path}/${boardPath('family-ann')}').readAsStringSync(),
+    );
+    expect(saved.cards, hasLength(tree.cards.length));
+    expect(saved.cards.first.x, tree.cards.first.x);
+  });
+
+  testWidgets('a sync of the tree while a view is open is not undone', (
+    tester,
+  ) async {
+    await open(tester, Brightness.light);
+    await wholeTree(tester);
+    final state = tester.state(find.byType(Whiteboard)) as dynamic;
+    final file = File('${dir.path}/${boardPath('family-ann')}');
+    final other = parseBoard(file.readAsStringSync());
+    await tester.runAsync(
+      () => writeBoard(
+        LocalVaultStorage(dir),
+        Board.fromJson({...other.toJson(), 'title': 'From the computer'}),
+      ),
+    );
+    state.addCard('text', text: 'Mine');
+    await layout(tester, 'family-layout-right');
+    final view = shown(tester);
+    await settleUntil(
+      tester,
+      () => find
+          .textContaining('changed on another device')
+          .evaluate()
+          .isNotEmpty,
+    );
+    // The view stays on screen, and the tree under it is the other device's.
+    expect(shown(tester), same(view));
+    await layout(tester, 'family-layout-down');
+    expect(shown(tester).title, 'From the computer');
+    state.addCard('text', text: 'Later');
+    await settleUntil(tester, () => file.readAsStringSync().contains('Later'));
+    expect(file.readAsStringSync(), contains('From the computer'));
+    expect(file.readAsStringSync(), isNot(contains('Mine')));
+  });
+
   testWidgets('tree lines are read by people\'s names, never by helper ids', (
     tester,
   ) async {

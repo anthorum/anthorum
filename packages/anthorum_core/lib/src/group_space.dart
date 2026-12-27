@@ -815,10 +815,11 @@ Future<void> writeGroupMe(VaultStorage storage, String id) =>
 /// name in another alphabet ends in a short code made from it: without one
 /// every such name was `member`, and two people shared one place in the list.
 String groupMemberId(String name) {
-  final id = slugify(name, max: 40, fold: true, fallback: 'member');
+  String id(int max) => slugify(name, max: max, fold: true, fallback: 'member');
   final folded = _sameName(name);
-  if (!folded.codeUnits.any((code) => code > 127)) return id;
-  return '$id-${_digest(utf8.encode(folded)).substring(0, 6)}';
+  if (!folded.codeUnits.any((code) => code > 127)) return id(40);
+  // With the code no longer than an id may be ([_id]).
+  return '${id(34)}-${_digest(utf8.encode(folded)).substring(0, 6)}';
 }
 
 /// [name] as it is compared: without capitals, accents and outer spaces.

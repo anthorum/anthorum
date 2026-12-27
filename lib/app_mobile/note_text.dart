@@ -117,6 +117,8 @@ bool canDeletePage(String path) =>
     path.endsWith('.typ') &&
     !path.startsWith('daily/') &&
     !path.startsWith('_system/') &&
+    // Kept in its own place, not in the vault.
+    !path.startsWith('ext/') &&
     !path.startsWith('projects/thesis/') &&
     !path.startsWith('articles/') &&
     !path.startsWith('screenshots/');

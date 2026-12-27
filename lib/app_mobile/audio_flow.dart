@@ -498,9 +498,10 @@ class AudioFlow extends HomeFlow<AudioHost> {
           _pendingAudio.remove(place.asset);
         });
         trackSave('recording', asset, work, retry: start, vaultId: vaultId);
-        _audioNoteTasks[asset] = home.attachTasks[asset]!.whenComplete(
-          () => _audioNoteTasks.remove(asset),
-        );
+        // A block: with `=>` it would give back this future and wait for itself.
+        _audioNoteTasks[asset] = home.attachTasks[asset]!.whenComplete(() {
+          _audioNoteTasks.remove(asset);
+        });
       }
 
       start();

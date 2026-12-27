@@ -89,6 +89,12 @@ Future<Set<String>> heldFactIds(
   };
 }
 
+/// The record of [fact] as its file is now.
+Future<AgentFact?> _recordOf(VaultStorage storage, AgentFact fact) async =>
+    (await readFactRecords(
+      storage,
+    )).where((f) => f.path == fact.path).firstOrNull;
+
 /// The person says that a decision holds. One held back is tied to what its
 /// note says now ("Still holds"); false when nothing stands there any more.
 Future<bool> acceptWaitingFact(VaultStorage storage, WaitingFact item) async {
@@ -108,7 +114,11 @@ Future<bool> acceptWaitingFact(VaultStorage storage, WaitingFact item) async {
       places[cite] = place;
     }
     final written = await inWriteTurn(storage, item.fact.path, () async {
-      if (!await storage.exists(item.fact.path)) return false;
+      // The decision was written again since the person looked.
+      if ((await _recordOf(storage, item.fact))?.contentHash !=
+          item.fact.contentHash) {
+        return false;
+      }
       var text = await storage.readText(item.fact.path);
       for (final (key, values) in [
         ('cite_shas', shas),
@@ -122,9 +132,7 @@ Future<bool> acceptWaitingFact(VaultStorage storage, WaitingFact item) async {
       return true;
     });
     if (!written) return false;
-    final saved = (await readFactRecords(
-      storage,
-    )).where((f) => f.path == item.fact.path).firstOrNull;
+    final saved = await _recordOf(storage, item.fact);
     if (saved == null) return false;
     fact = saved;
   }

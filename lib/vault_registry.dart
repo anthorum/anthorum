@@ -400,7 +400,10 @@ class VaultRegistry {
     // One odd value costs that value: a setting falls back to its default, a
     // vault that can't be read is left out and the file is kept as a copy.
     final json = await file.exists()
-        ? jsonDecode(await file.readAsString()) as Map<String, Object?>
+        // As bytes: a text that is not UTF-8 is a damaged list then, where
+        // [File.readAsString] says that the disk failed.
+        ? jsonDecode(utf8.decode(await file.readAsBytes()))
+              as Map<String, Object?>
         : const <String, Object?>{'vaults': <Object?>[]};
     final parsed = <VaultEntry>[];
     var unreadable = 0;

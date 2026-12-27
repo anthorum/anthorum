@@ -80,8 +80,6 @@ class FamilyDrawing extends BoardDrawing {
   final FamilyTreeData family;
   FamilyView view = const FamilyView();
 
-  /// The saved board, while another view is on screen.
-  late Board _saved = _host.board;
   final _back = <String?>[];
 
   String get _home => _host.openedBoard.scopeEntity!;
@@ -116,11 +114,12 @@ class FamilyDrawing extends BoardDrawing {
 
   void _setView(FamilyView next, {bool remember = true}) {
     if (remember && next.focus != view.focus) _back.add(view.focus);
+    // Asked before the view changes: then the board on screen counts as saved.
+    final saved = _host.savedBoard;
     _host.show(() {
-      if (view.isDefault) _saved = _host.board;
       view = next;
       return next.isDefault
-          ? _saved
+          ? saved
           : familyViewBoard(_host.openedBoard, family, next, home: _home);
     });
   }

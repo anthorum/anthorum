@@ -409,9 +409,11 @@ void main() {
           home.richController.text,
           contains('https://example.org/shared'),
         );
+        final page = home.richController;
+        expect(page.selection.isCollapsed, isTrue);
         expect(
-          home.richController.selection.baseOffset,
-          home.richController.text.length,
+          page.text.substring(0, page.selection.end),
+          matches(RegExp(r'\d\d:\d\d (.*\n)?https://example\.org/shared$')),
         );
       }
       await tester.pumpWidget(const SizedBox());

@@ -107,7 +107,14 @@ class OltClient {
     await _saveSession(_sessionFrom(result, user['email'] as String));
   }
 
-  Future<void> refresh() async {
+  Future<void>? _refreshing;
+
+  /// Two readers who find the keys too old ask for new ones once.
+  Future<void> refresh() => _refreshing ??= _refresh().whenComplete(() {
+    _refreshing = null;
+  });
+
+  Future<void> _refresh() async {
     final current = await session;
     if (current == null) throw StateError('Not signed in');
     final before = signOuts.value;
@@ -145,9 +152,11 @@ class OltClient {
     if (current == null) throw StateError('Not signed in');
     var response = await _get(current, table, query);
     if (response.statusCode == 401) {
-      await refresh();
+      // Another reader may have the new keys already.
+      if (_session?.access == current.access) await refresh();
       current = await session;
-      response = await _get(current!, table, query);
+      if (current == null) throw OltSignInNeeded();
+      response = await _get(current, table, query);
     }
     return _decode(response);
   }

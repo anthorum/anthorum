@@ -93,6 +93,13 @@ void main() {
         BoardCard(id: 'b', type: 'text'),
       ],
     );
+    // A colour brings back an outline that was taken away.
+    final bare = outlineShapes(board, {'a', 'b'}, 'strokeWidth', 0);
+    expect(bare.cards.first.extra['strokeWidth'], 0);
+    final red = outlineShapes(bare, {'a', 'b'}, 'stroke', '#cc0000');
+    expect(red.cards.first.extra['stroke'], '#cc0000');
+    expect(red.cards.first.extra.containsKey('strokeWidth'), isFalse);
+
     final next = outlineShapes(board, {'a', 'b'}, 'strokeWidth', 4);
     expect(next.cards.first.extra['strokeWidth'], 4);
     expect(next.cards.last.extra, isEmpty);

@@ -27,6 +27,10 @@ class ProposedEntity {
   final Set<String> days;
   final List<String> surfaces;
   final double score;
+
+  /// The keys an answer may be kept under: [key] is that of the spelling that
+  /// came first, which can be another one next time.
+  Set<String> get keys => {key, ...surfaces.map(enrichKey)};
 }
 
 Future<Map<String, EnrichMentions>> loadAllEnrichMentions(
@@ -207,7 +211,7 @@ List<ProposedEntity> weeklyProposals(
   };
   final ranked = <(ProposedEntity, double)>[];
   for (final entity in all) {
-    final rows = byKey[entity.key] ?? const <EnrichFeedback>[];
+    final rows = [for (final key in entity.keys) ...?byKey[key]];
     if (rows.any((row) => !row.shown && !row.accepted)) continue;
 
     final decisions = rows.where((row) => !row.shown).toList();

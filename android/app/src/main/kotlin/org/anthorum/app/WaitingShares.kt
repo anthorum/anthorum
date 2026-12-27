@@ -42,6 +42,9 @@ class WaitingShares(private val file: () -> File) {
     var lost = false
         private set
 
+    /** The files that wait: they stay, however old. */
+    val files get() = (listOfNotNull(inHand) + queue).mapNotNull { it["path"] }.map(::File)
+
     val size get() = queue.size + if (inHand == null) 0 else 1
 
     /** [copy]: what [copyStarted] gave for the share of which this is file [part]. */

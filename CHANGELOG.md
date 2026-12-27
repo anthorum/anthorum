@@ -27,6 +27,22 @@ their history is in the commit log and the GitHub release notes.
 
 ### Fixed
 
+- A view of a family tree that is not the whole tree takes no new cards or frames any more and says so: they were gone when you left the view. What you change on the tree just before you open such a view is saved.
+- A correction of a news story typed beside the table is there again when you open the story, also when you went to another place without saving it.
+- Words typed under Transcript without a time are kept in a copy before a new transcript takes their place. Pauses and doubt marks of a recording no longer end up in a phrase note, and a phrase tag that gets "-audio" later gets its clip.
+- Text shared to today goes on the new line, also when the day has a Reading section. "Add a line with the time" right after typing on a long day keeps its line, and moving out of a selection after Enter puts the cursor in the right line.
+- Citations after an inch mark or a web address are found again.
+- Opening another table from More works while a table is open. The pages list of the Territory map opens articles and days.
+- A cropped or resized picture on a whiteboard is no longer stretched, a colour brings back an outline that was taken away, and Undo of a removed card or view works after you left the board.
+- An import no longer stops at a page whose name differs only in capitals from one you have.
+- Suggestions you answered stay answered: a topic change, and a proposed page that is also written in the other alphabet.
+- "Update automatically" and "Send my screenshots" show their real position when their page is opened again. Reading screenshots that was switched off stays off when you choose another server.
+- The IADE calendar asks for a group, a programme or a degree: without any of them it added every class of the school. The answer of OpenLabTwin on a task opens the page of the loan.
+- The list of pages to link stays inside a low window, and a task's form on a phone stays above the keyboard.
+- Switching the vault while something still runs no longer puts text, new pages or a cloud connection into the other vault. Words typed while the other vault opens are saved in the page they were typed on.
+- When a family tree changes on another device while you look at one of its views, the whole tree under it is the new one.
+- PDF page size and the screenshot folder show what you chose when their page is opened again, and a server is saved also when you leave its page while the key is being kept.
+- A photo that can't be read no longer stops the import of the photos after it. Android: a shared file that waits longer than a day is kept.
 - Words you wrote on a recording's page stay when the recording is put back into it, and words typed on a screenshot's page stay when the same picture is imported twice.
 - Undo of a version you brought back does nothing in another vault, and a book import never writes over a page that arrived meanwhile.
 - A box for a name or a task keeps its button grey until there is a word in it; Indent and Outdent are grey on a heading; a PDF you can only read no longer offers Save highlight in its text.

@@ -9,7 +9,7 @@ class IadeCalendarDialog extends StatefulWidget {
 }
 
 class _IadeCalendarDialogState extends State<IadeCalendarDialog> {
-  bool classes = true, lab = true;
+  bool classes = true, lab = true, unsaid = false;
   final group = TextEditingController(),
       programme = TextEditingController(),
       degree = TextEditingController();
@@ -19,6 +19,10 @@ class _IadeCalendarDialogState extends State<IadeCalendarDialog> {
     programme.dispose();
     degree.dispose();
     super.dispose();
+  }
+
+  void _said(String _) {
+    if (unsaid) setState(() => unsaid = false);
   }
 
   @override
@@ -37,13 +41,19 @@ class _IadeCalendarDialogState extends State<IadeCalendarDialog> {
           if (classes) ...[
             TextField(
               controller: group,
-              decoration: const InputDecoration(
+              onChanged: _said,
+              decoration: InputDecoration(
                 border: kFieldBorder,
                 labelText: 'Group',
+                errorText: unsaid
+                    ? 'Type a group, a programme or a degree'
+                    : null,
+                errorMaxLines: 3,
               ),
             ),
             TextField(
               controller: programme,
+              onChanged: _said,
               decoration: const InputDecoration(
                 border: kFieldBorder,
                 labelText: 'Programme (optional)',
@@ -51,6 +61,7 @@ class _IadeCalendarDialogState extends State<IadeCalendarDialog> {
             ),
             TextField(
               controller: degree,
+              onChanged: _said,
               decoration: const InputDecoration(
                 border: kFieldBorder,
                 labelText: 'Degree (optional)',
@@ -72,28 +83,36 @@ class _IadeCalendarDialogState extends State<IadeCalendarDialog> {
         child: const Text('Cancel'),
       ),
       FilledButton(
-        onPressed: () => Navigator.pop(context, [
-          if (classes)
-            {
-              'id': 'classes-${DateTime.now().microsecondsSinceEpoch}',
-              'kind': 'iade-timetable',
-              'name': 'IADE classes',
-              'url': 'https://berlogabob.github.io/iade-lab-schedule/all.json',
-              'hours': 6,
-              'group': group.text.trim(),
-              'programme': programme.text.trim(),
-              'degree': degree.text.trim(),
-            },
-          if (lab)
-            {
-              'id': 'lab-${DateTime.now().microsecondsSinceEpoch}',
-              'kind': 'ics',
-              'name': 'IADE lab schedule',
-              'url':
-                  'https://berlogabob.github.io/openlabtwin/calendar/lab.ics',
-              'hours': 6,
-            },
-        ]),
+        onPressed: () {
+          // Without any of them it would be every class of the school.
+          if (classes &&
+              [group, programme, degree].every((c) => c.text.trim().isEmpty)) {
+            return setState(() => unsaid = true);
+          }
+          Navigator.pop(context, [
+            if (classes)
+              {
+                'id': 'classes-${DateTime.now().microsecondsSinceEpoch}',
+                'kind': 'iade-timetable',
+                'name': 'IADE classes',
+                'url':
+                    'https://berlogabob.github.io/iade-lab-schedule/all.json',
+                'hours': 6,
+                'group': group.text.trim(),
+                'programme': programme.text.trim(),
+                'degree': degree.text.trim(),
+              },
+            if (lab)
+              {
+                'id': 'lab-${DateTime.now().microsecondsSinceEpoch}',
+                'kind': 'ics',
+                'name': 'IADE lab schedule',
+                'url':
+                    'https://berlogabob.github.io/openlabtwin/calendar/lab.ics',
+                'hours': 6,
+              },
+          ]);
+        },
         child: const Text('Save'),
       ),
     ],

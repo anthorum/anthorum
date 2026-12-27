@@ -139,6 +139,16 @@ extension _WorkspaceVaultOpen on WorkspaceController {
         loadedFiles['/${asset.key}'] = bytes;
       }
       if (_disposed || generation != _vaultGeneration) return;
+      // Typed while the new folder was looked at: it belongs to the page that is
+      // left. What the vault does not take waits in the app's own folder.
+      flushEditor?.call();
+      for (var tries = 0; dirty && note != null && tries < 3; tries++) {
+        await save(syncAfter: false);
+        if (_disposed || generation != _vaultGeneration) return;
+        flushEditor?.call();
+      }
+      keepUnsaved();
+      _cancelTimers();
       // Fast path: assign what a handful of reads can give us right away so
       // the UI is usable immediately, instead of waiting on a full index +
       // search-index rebuild (thousands of sequential reads on SAF vaults).
@@ -150,12 +160,18 @@ extension _WorkspaceVaultOpen on WorkspaceController {
       _forgetShown();
       vault = opened;
       entry = next;
+      // The page of the vault before is not one of this vault: it leaves the
+      // screen, and no page takes text until today's is read.
+      note = null;
+      source = '';
+      _setDirty(false);
+      index = null;
+      notifyListeners();
       kindRegistry.value = const {};
       ontologyDomains.value = const [];
       await reloadKindRegistry();
       await reloadClusterSnapshot();
       if (!_owns(opened, generation)) return;
-      note = today;
       // The worker owns the production index cache. Decoding the complete
       // compressed index here duplicates its work and can stall the root
       // isolate before the editor is usable; in-process callers still retain
@@ -227,8 +243,12 @@ extension _WorkspaceVaultOpen on WorkspaceController {
       if (_disposed || generation != _vaultGeneration) return;
       final initialRead = await readNoteSnapshot(today);
       startupMark('today-readable');
-      if (initialRead.editRevision == editRevision) source = initialRead.source;
       if (_disposed || generation != _vaultGeneration) return;
+      // Not when another page was opened meanwhile.
+      if (note == null) {
+        note = today;
+        source = initialRead.source;
+      }
       status = _mountWarning ?? 'Vault opened — indexing…';
       notifyListeners();
       startupMark('fast-path-done');

@@ -68,7 +68,8 @@ class ProposalsFlow extends HomeFlow<ProposalsHost> {
       };
       final candidates = [
         for (final entity in all)
-          if (!rejected.contains('proposed:${entity.key}')) entity,
+          if (!entity.keys.any((key) => rejected.contains('proposed:$key')))
+            entity,
       ];
       final lines = <String, List<ProposedMention>>{};
       for (final entity in candidates) {
