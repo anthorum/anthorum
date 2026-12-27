@@ -268,6 +268,28 @@ void main() {
       '= Plan\n\nInterviews first.\nMine.\n',
     );
   });
+
+  test('an own edit that the group did not agree on keeps its base', () async {
+    for (final theirs in ['= Plan\n\nInterviews first.\n', null]) {
+      final teo = await member(), ana = await member();
+      if (theirs == null) {
+        await teo.delete('notes/plan.typ');
+      } else {
+        await teo.writeText('notes/plan.typ', theirs);
+      }
+      await ana.writeText('notes/plan.typ', '= Plan\n\nSurvey first.\n');
+      Future<GroupChange> mine() async => (await pendingGroupChanges(
+        ana,
+        memberId: 'ana',
+        now: now,
+      )).singleWhere((c) => c.path == 'notes/plan.typ');
+      final base = (await mine()).base;
+      final bundle = await buildGroupBundle(teo, memberId: 'teo', now: now);
+      await applyGroupBundle(ana, bundle.zip, now: now);
+      expect((await mine()).base, base, reason: '$theirs');
+      expect(await ana.readText('notes/plan.typ'), contains('Survey first.'));
+    }
+  });
 }
 
 /// A disk that refuses everything after [left] writes.
