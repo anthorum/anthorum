@@ -1497,6 +1497,20 @@ This is the one list of planned work. Every planned task is on it, under its goa
   tags: ("g1",),
 )
 
+#tylog.task(
+  id: "NU.13",
+  text: "Search also finds what the app can do: actions and settings beside pages, also those that are hidden until...",
+  status: "todo",
+  tags: ("g1",),
+)
+
+#tylog.task(
+  id: "NU.14",
+  text: "Plain words and order in the menus a newcomer meets, texts and order only (owner's card 2026-12-27",
+  status: "todo",
+  tags: ("g1",),
+)
+
 == G2 Plan in the app
 
 #tylog.task(
