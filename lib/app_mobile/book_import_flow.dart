@@ -37,7 +37,7 @@ abstract interface class BookImportHost implements HomeHost {
     String verb,
   });
 
-  Future<String> newBookPath(Vault opened, HighlightedBook book);
+  Future<String> newBookPage(Vault opened, HighlightedBook book, String source);
 
   Future<void> openAttachment(
     String path, {
@@ -277,12 +277,9 @@ class BookImportFlow extends HomeFlow<BookImportHost> {
       // Last, so that an import that was cut off can be done again.
       final String bookPath;
       if (pagePath == null) {
-        bookPath = await home.newBookPath(
+        bookPath = await home.newBookPage(
           opened,
           HighlightedBook(title, pages.source.author),
-        );
-        await opened.saveNote(
-          bookPath,
           pages.bookSource(null, original: kept, place: placed),
         );
         await workspace.persistCreatedNote(bookPath);

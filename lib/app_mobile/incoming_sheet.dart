@@ -309,6 +309,7 @@ class _IncomingSheet extends HomeFlow<IncomingSheetHost> {
           ..sort((a, b) => b.compareTo(a));
     final page = <String>[];
     final from = cursor;
+    if (next) _taken = from;
     if (next) {
       final end = (cursor + 7).clamp(0, paths!.length);
       page.addAll(paths!.sublist(cursor, end));
@@ -353,6 +354,9 @@ class _IncomingSheet extends HomeFlow<IncomingSheetHost> {
     return {for (final path in ordered) path: views[path]!};
   }
 
+  /// Where the last page of days began, until it is loaded.
+  int? _taken;
+
   Future<_Queue> loadQueue({bool next = false, String? refreshPath}) async {
     try {
       final device = vaultRegistry?.deviceId;
@@ -373,6 +377,7 @@ class _IncomingSheet extends HomeFlow<IncomingSheetHost> {
         }
       }
       final mentions = await mentionsFuture;
+      _taken = null;
       final decisions = await decisionsFuture;
       decisionSnapshot ??= decisions;
       final proposalRows = <Map<String, dynamic>>[];
@@ -475,6 +480,8 @@ class _IncomingSheet extends HomeFlow<IncomingSheetHost> {
     } catch (error, stack) {
       AppLog.instance?.record('load Incoming', error, stack);
       loadError = error;
+      // Try again takes these days once more.
+      if (_taken case final from?) cursor = from;
       return (
         mentions: <String, EnrichView>{},
         ocr: <OcrReviewRow>[],
@@ -731,7 +738,7 @@ class _IncomingSheet extends HomeFlow<IncomingSheetHost> {
                       onPressed: () => _setSheet(() {
                         decisionSnapshot = null;
                         loadError = null;
-                        future = loadQueue();
+                        future = loadQueue(next: _taken != null);
                       }),
                       child: const Text('Try again'),
                     ),

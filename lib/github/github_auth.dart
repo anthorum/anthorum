@@ -57,7 +57,9 @@ class GitHubAuth {
     String path,
     Map<String, String> fields,
   ) async {
-    final request = await _client.postUrl(_baseUri.resolve(path));
+    final request = await _client
+        .postUrl(_baseUri.resolve(path))
+        .timeout(const Duration(seconds: 30));
     request.headers.set(HttpHeaders.acceptHeader, 'application/json');
     request.headers.contentType = ContentType(
       'application',

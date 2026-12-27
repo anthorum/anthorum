@@ -61,8 +61,7 @@ Future<bool> decideAgentEdit(
     await decideAgentProposal(storage, proposal, 'rejected', device: device);
     return true;
   }
-  var written = 0;
-  var refused = false;
+  var written = false;
   Future<bool> write(
     String path,
     String text,
@@ -89,20 +88,12 @@ Future<bool> decideAgentEdit(
       storage,
       proposal,
       device: device,
-      write: (path, text, edit) async {
-        try {
-          final saved = await write(path, text, edit);
-          saved ? written++ : refused = true;
-          return saved;
-        } catch (_) {
-          refused = true;
-          rethrow;
-        }
-      },
+      write: write,
+      onWritten: () => written = true,
     );
   } catch (error, stack) {
     // Every page took its text: only the yes is missing.
-    if (refused || written == 0) rethrow;
+    if (!written) rethrow;
     Error.throwWithStackTrace(DecisionNotRecorded(error), stack);
   }
   if (done) {

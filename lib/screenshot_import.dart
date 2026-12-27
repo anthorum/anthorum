@@ -49,13 +49,15 @@ Future<bool> saveScreenshot(
   final path = await workspace.createPage(id, kind: 'screenshot', id: id);
   // A page without its picture would make the next try find it "there already".
   var written = false;
+  var there = false;
   try {
-    written = await workspace.mutateNote(
-      path,
-      (current) =>
-          '${replaceNoteHeader(current, NoteMetadataDraft(id: id, title: title, kind: 'screenshot', date: day, properties: const {'status': 'inbox'}))}'
-          '\n${imageAttachmentSource('/$asset', width: 100)}\n',
-    );
+    written = await workspace.mutateNote(path, (current) {
+      // Another import of the same picture made the page meanwhile.
+      there = !_onlyHeader(path, id, current);
+      if (there) return current;
+      return '${replaceNoteHeader(current, NoteMetadataDraft(id: id, title: title, kind: 'screenshot', date: day, properties: const {'status': 'inbox'}))}'
+          '\n${imageAttachmentSource('/$asset', width: 100)}\n';
+    });
   } finally {
     // Only what this try made: another program may have written on the page.
     if (!written) {
@@ -68,7 +70,7 @@ Future<bool> saveScreenshot(
     }
   }
   if (!written) throw StateError('The page was not written');
-  return true;
+  return !there;
 }
 
 /// Whether [source] is the page as `createPage` leaves it.

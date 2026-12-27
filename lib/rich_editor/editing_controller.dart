@@ -920,21 +920,25 @@ class AnthorumEditingController extends TextEditingController {
   void setNumberedList() => _setListStyle(AnthorumBlockStyle.numberedList);
 
   void indentLine() => _changeLineIndent(outdent: false);
-
   void outdentLine() => _changeLineIndent(outdent: true);
+
+  /// Whether the line at the caret can move in or out: a heading can't.
+  bool get canIndent {
+    final at = selection.isValid ? selection.start : text.length;
+    final hit = document._blockAt(at, preferPrevious: true);
+    return switch (hit == null ? null : document.blocks[hit.index].style) {
+      null || .paragraph || .bulletList || .numberedList => true,
+      _ => false,
+    };
+  }
 
   void _changeLineIndent({required bool outdent}) {
     _clearComposition();
     _unfoldSelection();
+    if (!canIndent) return;
     final offset = selection.isValid ? selection.start : text.length;
     final hit = document._blockAt(offset, preferPrevious: true);
     final block = hit == null ? null : document.blocks[hit.index];
-    if (block != null &&
-        block.style != AnthorumBlockStyle.paragraph &&
-        block.style != AnthorumBlockStyle.bulletList &&
-        block.style != AnthorumBlockStyle.numberedList) {
-      return;
-    }
     final visible = block?.visibleText ?? '';
     final local = (offset - (hit?.start ?? 0)).clamp(0, visible.length);
     final lineStart = local == 0 ? 0 : visible.lastIndexOf('\n', local - 1) + 1;

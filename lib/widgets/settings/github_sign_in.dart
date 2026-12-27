@@ -137,6 +137,8 @@ class _GitHubSignInState extends State<GitHubSignIn> {
         ? Text(error!)
         : cli
         ? const Text('Using GitHub CLI login')
+        : busy
+        ? const Text('Connecting…')
         : null,
     onTap: login == null && !busy ? _signIn : null,
     trailing: login != null && !cli

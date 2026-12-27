@@ -905,7 +905,9 @@ class _PdfReaderScreenState extends State<PdfReaderScreen> {
                   onNext: _textPage < extraction.pages.length - 1
                       ? () => _turnTextPage(1)
                       : null,
-                  onSaveSelection: _saveTextSelection,
+                  onSaveSelection: widget.onSavePassage == null
+                      ? null
+                      : _saveTextSelection,
                 ),
             ],
           ),

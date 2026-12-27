@@ -18,6 +18,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:anthorum_ui/diagnostics/app_log.dart';
 import 'package:anthorum_ui/ds/dialogs.dart';
 import 'package:anthorum_ui/ds/snack.dart';
+import '../write_turns.dart' show createInTurn;
 import '../import_error.dart';
 import 'package:anthorum_core/models.dart';
 import '../reading_log.dart';
@@ -143,8 +144,7 @@ class HighlightsFlow extends HomeFlow<HighlightsHost> {
       if (path == null) {
         final page = addHighlights(null, book, seen);
         after = page.seen;
-        final created = await newBookPath(opened, book);
-        await opened.saveNote(created, page.source);
+        final created = await newBookPage(opened, book, page.source);
         await workspace.persistCreatedNote(created);
         workspace.recentNotePaths[book.id] = created;
       } else {
@@ -178,8 +178,13 @@ class HighlightsFlow extends HomeFlow<HighlightsHost> {
     );
   }
 
-  /// A free file name for [book], also when only its case differs.
-  Future<String> newBookPath(Vault opened, HighlightedBook book) async {
+  /// Makes the page of [book] with [source] under a free file name, also when
+  /// only its case differs, and gives its path.
+  Future<String> newBookPage(
+    Vault opened,
+    HighlightedBook book,
+    String source,
+  ) async {
     final stem = 'notes/${exportFileStem(book.title, fallback: book.id)}';
     final taken = {
       for (final note in index?.notes ?? const <NoteRef>[])
@@ -187,7 +192,12 @@ class HighlightsFlow extends HomeFlow<HighlightsHost> {
     };
     for (var number = 1; ; number++) {
       final path = number == 1 ? '$stem.typ' : '$stem ($number).typ';
-      if (!taken.contains(path.toLowerCase()) && !await opened.exists(path)) {
+      if (!taken.contains(path.toLowerCase()) &&
+          await createInTurn(
+            opened.storage,
+            path,
+            () => opened.saveNote(path, source),
+          )) {
         return path;
       }
     }

@@ -520,8 +520,15 @@ void main() {
     await tap(tester, find.text('Studio'));
     expect(find.textContaining('could not be read'), findsOneWidget);
     calls.clear();
+    // With another address the key would stay behind.
+    final address = find.byType(TextFormField).at(1);
+    await tester.enterText(address, 'http://192.168.1.9:1234');
+    await tap(tester, find.text('Save'));
+    expect(find.textContaining('Enter the key again'), findsOneWidget);
+    await tester.enterText(address, studio.url);
     await tap(tester, find.text('Save'));
     expect(calls, isEmpty);
+    expect(find.text('Save'), findsNothing);
   });
 
   test('old keys go to the servers of the first vault, once', () async {

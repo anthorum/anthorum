@@ -100,6 +100,7 @@ class WaitingShares(private val file: () -> File) {
             }
         }
         state.putBoolean(AGAIN, again)
+        state.putInt(COUNT, waiting.size)
         state.putBoolean(LOST, gone)
         state.putIntegerArrayList(DONE, ArrayList(done))
     }
@@ -117,7 +118,8 @@ class WaitingShares(private val file: () -> File) {
             }
         } catch (error: Exception) {
             Log.w("Anthorum", "Could not read a kept share", error)
-            // Asked once more rather than lost.
+            // Asked once more rather than lost; Android gives only the newest.
+            if (state.getInt(COUNT) > 1) lost = true
             return true
         }
         return again
@@ -125,6 +127,7 @@ class WaitingShares(private val file: () -> File) {
 
     private companion object {
         const val AGAIN = "readShareAgain"
+        const val COUNT = "sharesWaiting"
         const val LOST = "shareLost"
         const val DONE = "shareFilesAnswered"
         const val KEPT = "sharesKept"

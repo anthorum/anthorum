@@ -1162,28 +1162,26 @@ extension _HomePanes on _HomeScreenState {
                       ? () => _addPersonPicture(currentNote)
                       : null,
                   onSetPictures: headerLock == null
-                      ? (pictures) => unawaited(
-                          _mutateNoteHeader(currentNote, (source) {
-                            final shown = picturePaths(
-                              currentNote.properties[picturesField],
-                            );
-                            final held = picturePaths(
-                              scanNote(
-                                currentNote.path,
-                                source,
-                              ).properties[picturesField],
-                            );
-                            return replaceNoteProperty(
+                      ? (pictures) => _mutateNoteHeader(currentNote, (source) {
+                          final shown = picturePaths(
+                            currentNote.properties[picturesField],
+                          );
+                          final held = picturePaths(
+                            scanNote(
+                              currentNote.path,
                               source,
-                              picturesField,
-                              {
-                                ...pictures,
-                                // Added since the page was read.
-                                ...held.where((path) => !shown.contains(path)),
-                              }.join(', '),
-                            );
-                          }),
-                        )
+                            ).properties[picturesField],
+                          );
+                          return replaceNoteProperty(
+                            source,
+                            picturesField,
+                            {
+                              ...pictures,
+                              // Added since the page was read.
+                              ...held.where((path) => !shown.contains(path)),
+                            }.join(', '),
+                          );
+                        })
                       : null,
                   resolveLink: resolveLink,
                   pickRelation: headerPicker,

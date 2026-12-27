@@ -405,13 +405,13 @@ class _EntityBoardState extends State<EntityBoard> {
   /// A custom column lives only in the board file; tasks dropped there stay
   /// todo and get the `column` property (W67.A2-34).
   Future<void> _addColumn() async {
-    var input = '';
+    final input = TextEditingController();
     final name = await showDialog<String>(
       context: context,
       builder: (context) => AlertDialog(
         title: const Text('Add column'),
-        content: TextFormField(
-          onChanged: (value) => input = value,
+        content: TextField(
+          controller: input,
           decoration: const InputDecoration(
             border: kFieldBorder,
             labelText: 'Name',
@@ -422,9 +422,14 @@ class _EntityBoardState extends State<EntityBoard> {
             onPressed: () => Navigator.pop(context),
             child: const Text('Cancel'),
           ),
-          FilledButton(
-            onPressed: () => Navigator.pop(context, input),
-            child: const Text('Add'),
+          ValueListenableBuilder(
+            valueListenable: input,
+            builder: (context, value, _) => FilledButton(
+              onPressed: value.text.trim().isEmpty
+                  ? null
+                  : () => Navigator.pop(context, value.text),
+              child: const Text('Add'),
+            ),
           ),
         ],
       ),
@@ -523,7 +528,7 @@ class _EntityBoardState extends State<EntityBoard> {
     }
   }
 
-  Future<void> _setPictures(TaskRef task, List<String> pictures) async {
+  Future<bool> _setPictures(TaskRef task, List<String> pictures) async {
     final key = _taskKey(task);
     void show(List<String>? shown) {
       if (!mounted) return;
@@ -548,6 +553,7 @@ class _EntityBoardState extends State<EntityBoard> {
       ),
     );
     if (!saved && identical(_newPictures.value[key], pictures)) show(before);
+    return saved;
   }
 
   /// Copies pictures from the gallery or the file dialog into the vault and
@@ -1009,16 +1015,25 @@ class _EntityBoardState extends State<EntityBoard> {
             border: kFieldBorder,
             labelText: 'Task',
           ),
-          onSubmitted: (value) => Navigator.pop(context, value),
+          // Without a word the box stays open.
+          onEditingComplete: () {},
+          onSubmitted: (value) {
+            if (value.trim().isNotEmpty) Navigator.pop(context, value);
+          },
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context),
             child: const Text('Cancel'),
           ),
-          FilledButton(
-            onPressed: () => Navigator.pop(context, field.text),
-            child: const Text('Add'),
+          ValueListenableBuilder(
+            valueListenable: field,
+            builder: (context, value, _) => FilledButton(
+              onPressed: value.text.trim().isEmpty
+                  ? null
+                  : () => Navigator.pop(context, value.text),
+              child: const Text('Add'),
+            ),
           ),
         ],
       ),

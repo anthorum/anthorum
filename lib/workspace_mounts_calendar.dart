@@ -499,6 +499,8 @@ extension _WorkspaceMountsCalendar on WorkspaceController {
               if ((previous[key] as Map?)?['url'] == url)
                 ...previous[key] as Map,
               'url': url,
+              // The page is tried again with the next refresh, not hours later.
+              if (error is StateError) 'fetched': null,
               'error': error is FormatException
                   ? 'The link gives no calendar.'
                   : error is StateError

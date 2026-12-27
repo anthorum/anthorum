@@ -119,6 +119,11 @@ class WaitingSharesTest {
         before.save(state)
         file.delete()
         assertTrue(shares().restore(state))
+        before.add(two)
+        before.save(state)
+        file.delete()
+        // Only the newest comes again.
+        assertTrue(shares().also { it.restore(state) }.lost)
     }
 
     @Test

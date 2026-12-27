@@ -264,9 +264,14 @@ class _BoardsTabState extends State<BoardsTab> {
             onPressed: () => Navigator.pop(context),
             child: const Text('Cancel'),
           ),
-          FilledButton(
-            onPressed: () => Navigator.pop(context, controller.text.trim()),
-            child: const Text('Rename'),
+          ValueListenableBuilder(
+            valueListenable: controller,
+            builder: (context, value, _) => FilledButton(
+              onPressed: value.text.trim().isEmpty
+                  ? null
+                  : () => Navigator.pop(context, value.text.trim()),
+              child: const Text('Rename'),
+            ),
           ),
         ],
       ),

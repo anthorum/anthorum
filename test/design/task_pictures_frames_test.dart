@@ -30,7 +30,7 @@ void main() {
             title: 'Wire the hub',
             pictures: const ['assets/a.jpg', 'assets/b.jpg'],
             read: (_) async => null,
-            onChanged: (_) {},
+            onChanged: (_) async => true,
           ),
         ),
       );

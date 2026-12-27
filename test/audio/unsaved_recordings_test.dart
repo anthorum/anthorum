@@ -102,6 +102,19 @@ void main() {
     );
   });
 
+  testWidgets('words on a page without its player stay', (tester) async {
+    final audio = AudioFlow(await flowHost(tester, workspace));
+    const asset = 'assets/audio/lesson.mp3';
+    storage.failNotes = false;
+    final (:id, :title) = audioAssetNote(asset);
+    final path = await workspace.createPage(title, kind: 'audio', id: id);
+    await workspace.mutateNote(path, (source) => '$source\nMy own words.\n');
+    await audio.openAudioAsset(asset, open: false);
+    final source = await workspace.readNote(path);
+    expect(audioPathOf(source), asset);
+    expect(source, contains('My own words.'));
+  });
+
   testWidgets('two recordings with one file name get a page each', (
     tester,
   ) async {

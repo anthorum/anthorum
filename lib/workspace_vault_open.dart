@@ -195,7 +195,11 @@ extension _WorkspaceVaultOpen on WorkspaceController {
           ? await opened.storage.readText(Vault.zoteroBibPath)
           : '';
       if (_disposed || generation != _vaultGeneration) return;
-      projectBibSources = await loadProjectBibliographies(opened.storage);
+      projectBibsUnread = false;
+      projectBibSources = await loadProjectBibliographies(
+        opened.storage,
+        onUnread: () => projectBibsUnread = true,
+      );
       if (_disposed || generation != _vaultGeneration) return;
       lastSync = null;
       syncConflicts = await loadSyncConflicts(opened);

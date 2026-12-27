@@ -282,8 +282,11 @@ class _HomeHost
   }) => _s._reading.logReading(title, rating: rating, url: url, verb: verb);
 
   @override
-  Future<String> newBookPath(Vault opened, HighlightedBook book) =>
-      _s._highlights.newBookPath(opened, book);
+  Future<String> newBookPage(
+    Vault opened,
+    HighlightedBook book,
+    String source,
+  ) => _s._highlights.newBookPage(opened, book, source);
 
   @override
   Future<void> openAttachment(

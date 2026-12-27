@@ -142,6 +142,23 @@ void main() {
     await close(tester);
   });
 
+  testWidgets('Undo in another vault changes nothing there', (tester) async {
+    await open(tester);
+    await tester.tap(find.text('Bring back this version'));
+    await tester.pump();
+    await until(tester, 'Brought back');
+    final other = MemoryVaultStorage();
+    final there = (await tester.runAsync(() => storage.readText(_path)))!;
+    await tester.runAsync(() => other.writeText(_path, there));
+    home.workspace.vault = Vault.withStorage(other);
+    await tester.tap(find.text('Undo'));
+    await tester.runAsync(() => Future<void>.delayed(Duration.zero));
+    await tester.pump(const Duration(seconds: 1));
+    expect(await tester.runAsync(() => other.readText(_path)), there);
+    home.workspace.vault = Vault.withStorage(storage);
+    await close(tester);
+  });
+
   testWidgets('ticked lines come back into the page as it is', (tester) async {
     await open(tester);
     await tester.tap(find.byType(Checkbox).first);

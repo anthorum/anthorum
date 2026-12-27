@@ -534,6 +534,7 @@ extension _NavigationFlow on _HomeScreenState {
     bool rememberView = true,
     String? searchQuery,
     int? searchOffset,
+    int tries = 3,
   }) async {
     final request = generation ??= ++_openGeneration;
     final v = vault;
@@ -574,7 +575,23 @@ extension _NavigationFlow on _HomeScreenState {
     // days is no such link: Back leaves the Journal's day at once.
     final stepsDays = _dailyDateOf(note) != null && openedNote.kind == 'daily';
     final fromPage = noteChanged && !stepsDays ? note : null;
-    if (!workspace.adoptNoteRead(path, snapshot)) return false;
+    if (!workspace.adoptNoteRead(path, snapshot)) {
+      // Typed in the page before while this one was read: that is saved first.
+      if (tries > 1) {
+        return _openNote(
+          path,
+          heading: heading,
+          passage: passage,
+          generation: request,
+          rememberView: rememberView,
+          searchQuery: searchQuery,
+          searchOffset: searchOffset,
+          tries: tries - 1,
+        );
+      }
+      showSnack(context, 'The page did not open. Try again in a moment.');
+      return false;
+    }
     if (rememberView && _leaveSearch()) {
       // Back goes to Search, which is kept already.
     } else if (rememberView &&

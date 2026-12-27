@@ -189,6 +189,31 @@ void main() {
     expect(find.text('1 of 2'), findsOneWidget);
   });
 
+  testWidgets('a removal that was not saved shows the picture again', (
+    tester,
+  ) async {
+    final sent = <List<String>>[];
+    await tester.pumpWidget(
+      MaterialApp(
+        home: TaskPicturesPage(
+          title: 'Hub',
+          pictures: const ['a.png', 'b.png', 'c.png'],
+          read: (_) async => null,
+          onChanged: (pictures) async {
+            sent.add(pictures);
+            return sent.length > 1;
+          },
+        ),
+      ),
+    );
+    for (var i = 0; i < 2; i++) {
+      await tester.tap(find.byTooltip('Remove picture'));
+      await tester.pumpAndSettle();
+    }
+    expect(sent.last, ['b.png', 'c.png']);
+    expect(sent.first, sent.last);
+  });
+
   testWidgets('a removed picture comes back with Undo', (tester) async {
     final note = await open(tester, 'columns');
     await tester.tap(find.text('Ana'));

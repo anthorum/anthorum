@@ -18,7 +18,6 @@ import 'package:anthorum_ui/ds/property_pill.dart';
 import 'package:anthorum_ui/ds/record_properties.dart';
 import 'task_pictures.dart';
 
-
 /// A Logseq-style info card for an entity note (person/place/org…): avatar,
 /// title + kind, aliases, and its `properties` (email tappable), shown above the
 /// note body. Collapsed by default (title, kind, relationships and a Details
@@ -65,7 +64,7 @@ class EntityHeader extends StatefulWidget {
   final VoidCallback? onAddPicture;
 
   /// Writes the page's `pictures`; null when the page is locked.
-  final ValueChanged<List<String>>? onSetPictures;
+  final Future<bool> Function(List<String> pictures)? onSetPictures;
 
   /// Requests a draft of this page from public sources (Incoming > Fill info).
   final VoidCallback? onFillInfo;
