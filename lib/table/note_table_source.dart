@@ -183,7 +183,9 @@ class NoteTableSource
       final values = changes.edited[row]!;
       for (var c = 0; c < values.length && c < data.columns.length; c++) {
         final value = values[c];
-        if (value == data.rows[row][c] || value == data.richSources[row]?[c]) {
+        final rich = data.richSources[row]?[c];
+        final typed = rich != null && c == changes.sourceColumn;
+        if (value == rich || (value == data.rows[row][c] && !typed)) {
           continue;
         }
         final gridRow = data.gridRow(row);
@@ -196,9 +198,8 @@ class NoteTableSource
         );
         if (!patched.add((cell.row, cell.column))) continue;
         // A cell with markup is edited as its Typst source (rich-cell editor).
-        final asSource = data.richSources[row]?[c] != null;
         if (!apply(
-          patchTypstCellText(model!, gridRow, c, value, asSource: asSource),
+          patchTypstCellText(model!, gridRow, c, value, asSource: rich != null),
         )) {
           return refuse(reason!);
         }

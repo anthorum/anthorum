@@ -252,39 +252,29 @@ class _DatabaseScreenState extends State<DatabaseScreen> {
     final open =
         _editingRich || _c.openRecords.any((r) => r.openRow == refusedRow);
     await _c.reload();
-    final data = _c.data;
-    if (open || !mounted || data == null) return;
-    int row = -1;
-    List<String>? draft;
-    String? notice;
+    if (open || !mounted || _c.data == null) return;
     if (refused.edited.entries.firstOrNull case final edit?) {
-      final typed = _c.typedAfter(before, edit.key, edit.value);
-      row = typed.row ?? -1;
-      draft = typed.values;
-      if (typed.theirs.isNotEmpty) {
-        notice = [
-          'Changed on the other device too:',
-          for (final i in typed.theirs)
-            '${data.columns[i].label ?? data.columns[i].name} is '
-                '"${data.rows[row][i]}"',
-        ].join(' ');
-      }
+      await _openTyped(_c.typedAfter(before, edit.key, edit.value));
     } else if (refused.added.firstOrNull case final added?) {
-      draft = _c.typedAfter(before, -1, added).values;
+      await _openTyped(_c.typedAfter(before, -1, added));
     }
-    if (draft == null) return;
-    await showRecordPeek(
-      context,
-      controller: _c,
-      row: row,
-      draft: draft,
-      notice: notice,
-      onOpenPath: widget.onOpenPath,
-      onOpenUrl: widget.onOpenUrl,
-      pickRelation: widget.pickRelation,
-      recordActions: widget.recordActions,
-    );
   }
+
+  /// Opens the record with typed values that are not in the table, and says
+  /// what another writer changed there.
+  Future<void> _openTyped(
+    ({int? row, List<String> values, List<int> theirs}) typed,
+  ) => showRecordPeek(
+    context,
+    controller: _c,
+    row: typed.row ?? -1,
+    draft: typed.values,
+    notice: _c.theirsNotice(typed.row, typed.theirs),
+    onOpenPath: widget.onOpenPath,
+    onOpenUrl: widget.onOpenUrl,
+    pickRelation: widget.pickRelation,
+    recordActions: widget.recordActions,
+  );
 
   Future<void> _keepUnsaved(UnsavedRow unsaved) => keepUnsavedRow(
     context,
@@ -420,8 +410,9 @@ class _DatabaseScreenState extends State<DatabaseScreen> {
     if (!identical(_c.data, data)) {
       final typed = _c.typedAfter(data, row, values);
       if (typed.row == null) {
-        return _keepUnsaved((row: null, values: typed.values));
+        return _keepUnsaved((row: null, values: typed.values, notice: null));
       }
+      if (typed.theirs.isNotEmpty) return _openTyped(typed);
       row = typed.row!;
       values = typed.values;
     }
@@ -451,9 +442,14 @@ class _DatabaseScreenState extends State<DatabaseScreen> {
     if (result == SaveResult.failed && mounted) {
       if (!identical(_c.data, asked)) {
         final typed = _c.typedAfter(asked, row, values);
-        return _keepUnsaved((row: typed.row, values: typed.values));
+        if (typed.theirs.isNotEmpty) return _openTyped(typed);
+        return _keepUnsaved((
+          row: typed.row,
+          values: typed.values,
+          notice: null,
+        ));
       }
-      await _keepUnsaved((row: row, values: values));
+      await _keepUnsaved((row: row, values: values, notice: null));
     }
   }
 

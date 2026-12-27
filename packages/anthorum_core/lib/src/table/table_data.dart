@@ -108,6 +108,7 @@ class TableData {
 class TableChanges {
   const TableChanges({
     this.edited = const {},
+    this.sourceColumn,
     this.added = const [],
     this.deleted = const {},
     this.header,
@@ -117,6 +118,11 @@ class TableChanges {
   });
 
   final Map<int, List<String>> edited;
+
+  /// The column whose edited value is Typst source, typed over
+  /// [TableData.richSources]: written also when it equals the shown text,
+  /// because then only the formatting went.
+  final int? sourceColumn;
   final List<List<String>> added;
   final Set<int> deleted;
   final List<String>? header;

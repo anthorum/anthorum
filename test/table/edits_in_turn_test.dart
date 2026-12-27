@@ -16,17 +16,20 @@ class _Source extends LoadOnlySource {
     ['Bo', '2'],
   ];
   final saves = <TableChanges>[];
+  bool unreadable = false;
   final _answers = <Completer<SaveResult>>[];
 
   @override
-  Future<TableData> load() async => TableData(
-    title: 'People',
-    columns: const [
-      TableColumn('Name', ColumnType.text),
-      TableColumn('Qty', ColumnType.text),
-    ],
-    rows: [for (final row in rows) List.of(row)],
-  );
+  Future<TableData> load() async => unreadable
+      ? throw StateError('unreadable')
+      : TableData(
+          title: 'People',
+          columns: const [
+            TableColumn('Name', ColumnType.text),
+            TableColumn('Qty', ColumnType.text),
+          ],
+          rows: [for (final row in rows) List.of(row)],
+        );
 
   @override
   Future<SaveResult> save(TableChanges changes) {
@@ -114,6 +117,31 @@ void main() {
     });
     await source.answer(SaveResult.saved);
     expect(await second, SaveResult.saved);
+  });
+
+  test('edits after a failed reload are written, not kept waiting', () async {
+    controller.conflictScreen = source;
+    final refused = controller.commitRow(0, ['Ana', '10']);
+    await source.answer(SaveResult.changedOnDisk);
+    expect(await refused, SaveResult.changedOnDisk);
+    source.unreadable = true;
+    await controller.discardEdits();
+    final next = controller.commitRow(1, ['Bo', '20']);
+    expect(source.saves, hasLength(2));
+    await source.answer(SaveResult.saved);
+    expect(await next, SaveResult.saved);
+  });
+
+  test('a waiting edit does not replace a change of the same cell', () async {
+    controller.conflictScreen = source;
+    unawaited(controller.commitRow(0, ['Ana', '10']));
+    final second = controller.commitRow(1, ['Bo', '20']);
+    await source.answer(SaveResult.changedOnDisk);
+    source.rows[1][1] = '7';
+    await controller.reload();
+    expect(await second, SaveResult.failed);
+    expect(source.saves, hasLength(1));
+    expect(controller.data!.rows[1], ['Bo', '7']);
   });
 
   test('Discard my edits drops the waiting edit too', () async {
@@ -219,4 +247,7 @@ class _Open implements OpenRecord {
   _Open(this.openRow);
   @override
   final int openRow;
+
+  @override
+  void copied(Map<int, List<String>> edited) {}
 }
