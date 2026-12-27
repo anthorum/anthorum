@@ -92,7 +92,8 @@ extension _HomePanes on _HomeScreenState {
     onShelfPrefsChanged: _keepShelfPrefs,
     audioShelf: _audio.audioShelf,
     onCreateNote: (kind) => unawaited(_newPage(kind: kind)),
-    onCreateEntity: () => unawaited(_magic.createEntity()),
+    onCreateEntity: () =>
+        unawaited(guarded(context, 'make the page', _magic.createEntity)),
     onCreateDocument: workspace.shows(Surface.createDocument)
         ? () => unawaited(_documents.newDocument())
         : null,

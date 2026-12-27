@@ -27,6 +27,7 @@ import 'battery_mode.dart';
 import 'widgets/page_error.dart';
 import 'widgets/primary_nav.dart';
 import 'package:anthorum_ui/ds/page_header.dart';
+import 'package:anthorum_ui/ds/guarded.dart';
 import 'review_queue.dart';
 import 'group_spaces.dart';
 

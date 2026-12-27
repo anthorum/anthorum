@@ -341,6 +341,8 @@ their history is in the commit log and the GitHub release notes.
 - Recordings: Try again saves every recording that could not be saved, not only the last one, and a part in which no sound came in is named while you record.
 - Recordings: two recordings with the same file name get a page each, a page left without its recording or its text gets it, and a page of yours whose name differs only in capitals is left alone.
 - Incoming no longer asks for an item of a bot vault that you answered on the bot's page, also after a restart.
+- New person or place: Create waits for a name and a kind instead of closing without a page.
+- The graph says when your answer to a suggested link could not be saved.
 - Recordings: Try again saves an old recording quietly and offers to open it, and tapping a new sound file twice makes one page.
 - Suggestions: when a page was made from the graph and only your answer could not be noted, the app says that.
 - Text you type into a recording's page while the computer works out its language stays there.

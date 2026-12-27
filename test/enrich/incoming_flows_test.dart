@@ -3,13 +3,16 @@ import 'dart:convert';
 
 import 'package:anthorum/app_mobile/enrich_flow.dart';
 import 'package:anthorum/app_mobile/enrich_view.dart';
+import 'package:anthorum/app_mobile/graph_flow.dart';
 import 'package:anthorum/app_mobile/incoming_flow.dart';
 import 'package:anthorum/app_mobile/proposals_flow.dart';
 import 'package:anthorum/enrich_support.dart';
 import 'package:anthorum/incoming_writes.dart';
 import 'package:anthorum/vault.dart';
 import 'package:anthorum_core/anthorum_core.dart';
+import 'package:anthorum_ui/graph.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../support/flow_host.dart';
 import '../support/memory_vault.dart';
@@ -192,6 +195,48 @@ void main() {
       );
       await tester.pumpAndSettle();
     });
+  });
+
+  testWidgets('the graph says when an answer to a link was not saved', (
+    tester,
+  ) async {
+    final host = await flowHost(tester, workspace);
+    host
+      ..suggested = EnrichDecision(
+        const EnrichMention(surface: 'Ana', type: 'person', line: 1),
+        EnrichStatus.review,
+        [
+          EnrichCandidate(
+            _note('entities/ana.typ', 'Ana', 'person'),
+            1,
+            strong: true,
+          ),
+        ],
+      )
+      ..linkFaults['daily/a.typ'] = StateError('disk');
+    final graph = GraphFlow(host);
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: Builder(
+            builder: (context) {
+              host.context = context;
+              return graph.graphPane(null, null);
+            },
+          ),
+        ),
+      ),
+    );
+    await tester.pump();
+    final view = tester.widget<GraphView>(find.byType(GraphView));
+    for (final answer in [view.onAcceptSuggestion!, view.onRejectSuggestion!]) {
+      await answer('daily/a.typ', 'entities/ana.typ');
+      await tester.pump();
+      expect(find.textContaining('Could not save your answer'), findsOneWidget);
+      ScaffoldMessenger.of(host.context).clearSnackBars();
+      await tester.pumpAndSettle();
+    }
+    await tester.pumpWidget(const SizedBox());
   });
 
   test('a suggestion of an agent is written once accepted', () async {

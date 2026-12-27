@@ -468,6 +468,40 @@ void main() {
     await tester.pumpWidget(const SizedBox());
   });
 
+  testWidgets('a person or place needs a name and a kind', (tester) async {
+    await mountToday(tester, const Size(400, 800));
+    tester
+        .widget<NavigationBar>(find.byType(NavigationBar))
+        .onDestinationSelected!(1);
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('library-new')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('New person or place'));
+    await tester.pumpAndSettle();
+    bool ready() =>
+        tester
+            .widget<FilledButton>(find.widgetWithText(FilledButton, 'Create'))
+            .onPressed !=
+        null;
+    expect(ready(), isFalse);
+    await tester.enterText(_entityField('Name'), 'Ana');
+    await tester.pump();
+    expect(ready(), isFalse);
+    await tester.enterText(
+      find.descendant(
+        of: find.byKey(const ValueKey('entity-kind')),
+        matching: find.byType(EditableText),
+      ),
+      'person',
+    );
+    await tester.pump();
+    expect(ready(), isTrue);
+    await tester.enterText(_entityField('Name'), ' ');
+    await tester.pump();
+    expect(ready(), isFalse);
+    await tester.pumpWidget(const SizedBox());
+  });
+
   testWidgets('Boards creates a whiteboard and keeps GitHub and Notes', (
     tester,
   ) async {
@@ -886,6 +920,7 @@ void main() {
     expect(find.byKey(const ValueKey('entity-field-link')), findsOneWidget);
     await tester.enterText(_entityField('Name'), 'The Club');
     await tester.enterText(_entityKeyedField('entity-kind'), 'club');
+    await tester.pump();
     await tester.tap(find.widgetWithText(FilledButton, 'Create'));
     await tester.pumpAndSettle();
     expect((await creation)?.kind, 'club');

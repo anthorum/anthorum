@@ -2,6 +2,7 @@ import 'dart:io';
 
 import 'package:anthorum/app_mobile/audio_flow.dart';
 import 'package:anthorum/app_mobile/enrich_flow.dart';
+import 'package:anthorum/app_mobile/graph_flow.dart';
 import 'package:anthorum/app_mobile/incoming_flow.dart';
 import 'package:anthorum/app_mobile/proposals_flow.dart';
 import 'package:anthorum/task_scheduler.dart';
@@ -30,11 +31,12 @@ class StillWorkspace extends WorkspaceController {
 }
 
 /// The home screen as one flow sees it, without the app around it.
-class FlowHost implements AudioHost, EnrichHost, IncomingHost, ProposalsHost {
+class FlowHost
+    implements AudioHost, EnrichHost, GraphHost, IncomingHost, ProposalsHost {
   FlowHost(this.context, this.workspace);
 
   @override
-  final BuildContext context;
+  BuildContext context;
   @override
   final WorkspaceController workspace;
   @override
@@ -101,6 +103,25 @@ class FlowHost implements AudioHost, EnrichHost, IncomingHost, ProposalsHost {
     if (ledgerFault case final fault?) throw fault;
   }
 
+  /// The suggested link that the graph shows.
+  EnrichDecision? suggested;
+
+  @override
+  EnrichDecision? pendingEnrichDecision(String from, String to) => suggested;
+  @override
+  Future<void> enrichOnce(
+    Future<void> Function() action, {
+    bool wait = false,
+    void Function()? onBusy,
+  }) => action();
+  @override
+  Future<void> rejectEnrich(
+    String path,
+    EnrichMention mention,
+    NoteRef target,
+  ) => acceptEnrich(path, mention, target);
+  @override
+  bool get awaitingNotes => false;
   @override
   void forgetEnrichMemory({bool pages = false}) {}
   @override
