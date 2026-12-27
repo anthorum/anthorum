@@ -134,7 +134,7 @@ Future<bool> writeNextcloudHint(
   final text = '${const JsonEncoder.withIndent('  ').convert(hint.toJson())}\n';
   try {
     if (await storage.exists(nextcloudHintPath)) {
-      final there = await storage.readText(nextcloudHintPath);
+      final there = utf8.decode(await storage.readBytes(nextcloudHintPath));
       if (there == text) return false;
       final json = jsonDecode(there);
       final stored = NextcloudHint.fromJson(

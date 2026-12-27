@@ -147,7 +147,18 @@ class WaitingSharesTest {
         before.save(state)
         val after = shares()
         assertTrue(after.restore(state))
+        val again = after.copyStarted()
         assertEquals(setOf(0), after.answered)
+        // Closed a second time while the rest is copied.
+        after.save(state)
+        val third = shares()
+        assertTrue(third.restore(state))
+        third.copyStarted()
+        assertEquals(setOf(0), third.answered)
+        // A new share has its own files.
+        after.copyEnded(again)
+        after.copyStarted()
+        assertEquals(emptySet<Int>(), after.answered)
     }
 
     @Test

@@ -137,7 +137,10 @@ def context_stage(vault, job, note, sidecar, lines, settings, translate):
     shown.update({target: translated.get(target, result) for target in targets})
     # Read again after the model ran: a user edit made meanwhile is part of the note now.
     previous = audio_v2.load_sidecar(sidecar).get("context_lines", {})
-    note_text, context_lines = audio_v2.render_context(files.read_note(note), previous, shown, speech)
+    note_text = files.read_note(note)
+    if audio_v2.loses_lines(note_text, previous, shown):
+        audio_v2.backup_later_edits(vault, job["audio"], note_text)
+    note_text, context_lines = audio_v2.render_context(note_text, previous, shown, speech)
     vault_files.write_text(note, note_text)
     data = audio_v2.load_sidecar(sidecar)
     data.update(context=result, context_lines=context_lines, context_translated=translated)

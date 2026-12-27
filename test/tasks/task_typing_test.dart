@@ -463,6 +463,18 @@ void main() {
     );
     expect(taskField(call, 'due'), isoDay(friday));
     expect(c.text, endsWith('☐ zzprobe'));
+
+    // Words that are no date take the date there not away.
+    type(c, '${c.text} /due');
+    await tester.pump();
+    type(c, '${c.text}\n');
+    await tester.pump();
+    await tester.enterText(find.byKey(const Key('task-date-input')), '31/12x');
+    await tester.pump();
+    await tester.testTextInput.receiveAction(TextInputAction.done);
+    await tester.pump();
+    expect(find.textContaining('Type a date like'), findsOneWidget);
+    expect(c.document.toSource(), contains(isoDay(friday)));
     await tester.pumpWidget(const SizedBox.shrink());
   });
 

@@ -377,6 +377,7 @@ extension _WorkspaceMountsCalendar on WorkspaceController {
     final generation = _vaultGeneration;
     if (opened == null) return;
     try {
+      final savesBefore = _calendarSavesDone;
       final settings =
           await readSettingsMap(opened.storage, Vault.settingsPath) ?? {};
       if (!_owns(opened, generation)) return;
@@ -392,6 +393,8 @@ extension _WorkspaceMountsCalendar on WorkspaceController {
           await _readSharedCalendars(opened) ?? _calendarFeeds(config);
       config = {...config, 'feeds': feeds};
       if (!_owns(opened, generation)) return;
+      // Saved while this read it: that list is newer. Its own refresh follows.
+      if (savesBefore != _calendarSavesDone) return;
       _calendarsUnread = false;
       _calendars = config;
       final previous = <String, dynamic>{
@@ -521,7 +524,9 @@ extension _WorkspaceMountsCalendar on WorkspaceController {
       });
       if (!_owns(opened, generation)) return;
       feedEvents = events;
-      _calendars = config;
+      _calendars = savesBefore == _calendarSavesDone
+          ? config
+          : {...config, 'feeds': _calendars['feeds']};
       _publishCalendar(index);
       notifyListeners();
     } catch (error, stack) {

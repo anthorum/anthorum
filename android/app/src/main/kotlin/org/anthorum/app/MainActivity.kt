@@ -109,9 +109,9 @@ class MainActivity : FlutterActivity() {
         val intentMime = intent.type
         val referrerPackage = referrer?.takeIf { it.scheme == "android-app" }?.host
         intent.action = null
+        val copy = shares.copyStarted(files = streams.isNotEmpty())
         // Of a share that is read again after the app was closed.
         val answered = shares.answered
-        val copy = shares.copyStarted(files = streams.isNotEmpty())
         shareWorker.execute {
             val root = File(cacheDir, "shared")
             val cutoff = System.currentTimeMillis() - 24 * 60 * 60 * 1000L

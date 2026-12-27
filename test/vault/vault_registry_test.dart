@@ -837,6 +837,19 @@ void main() {
       throwsA(isA<FileSystemException>()),
     );
     expect(registry.deviceTags['node'], ['family']);
+    for (final change in [
+      () => registry.setDevicePaused('node', false),
+      () => registry.setVaultPaused('vault', true),
+      () => registry.renameDevice('node', 'New'),
+    ]) {
+      await expectLater(change(), throwsA(isA<FileSystemException>()));
+    }
+    expect(registry.pausedDevices, ['node']);
+    expect(registry.pausedVaults, isEmpty);
+    expect([
+      for (final entry in registry.entries)
+        for (final peer in entry.peers) peer.name,
+    ], isNot(contains('New')));
   });
 
   test('reading preferences use legacy defaults and survive reload', () async {

@@ -6,7 +6,7 @@ import 'dart:io';
 import 'dart:math';
 
 import 'package:crypto/crypto.dart';
-import 'package:flutter/foundation.dart' show visibleForTesting;
+import 'package:flutter/foundation.dart' show VoidCallback, visibleForTesting;
 import 'package:anthorum_core/anthorum_core.dart' show AppPaths, corruptCopyOf;
 import 'package:path_provider/path_provider.dart';
 
@@ -913,12 +913,19 @@ class VaultRegistry {
       next[nodeId] = tags;
     }
     deviceTags = next;
+    await _saveOr(() {
+      if (identical(deviceTags, next)) deviceTags = before;
+    });
+  }
+
+  /// [save]; when it fails, [takeBack] and the failure.
+  Future<void> _saveOr(VoidCallback takeBack) async {
     var saved = false;
     try {
       await save();
       saved = true;
     } finally {
-      if (!saved && identical(deviceTags, next)) deviceTags = before;
+      if (!saved) takeBack();
     }
   }
 
@@ -932,13 +939,7 @@ class VaultRegistry {
         if (item.id != offer.id) item,
       offer,
     ];
-    var saved = false;
-    try {
-      await save();
-      saved = true;
-    } finally {
-      if (!saved) vaultOffers = before;
-    }
+    await _saveOr(() => vaultOffers = before);
   }
 
   Future<void> removeVaultOffer(String id) {
@@ -951,28 +952,35 @@ class VaultRegistry {
 
   /// Pauses or resumes one device's P2P sync in every vault.
   Future<void> setDevicePaused(String nodeId, bool paused) {
-    pausedDevices = [
+    final before = pausedDevices;
+    final next = pausedDevices = [
       for (final id in pausedDevices)
         if (id != nodeId) id,
       if (paused) nodeId,
     ];
-    return save();
+    return _saveOr(() {
+      if (identical(pausedDevices, next)) pausedDevices = before;
+    });
   }
 
   /// Pauses or resumes one vault's P2P sync with all its devices.
   Future<void> setVaultPaused(String vaultId, bool paused) {
-    pausedVaults = [
+    final before = pausedVaults;
+    final next = pausedVaults = [
       for (final id in pausedVaults)
         if (id != vaultId) id,
       if (paused) vaultId,
     ];
-    return save();
+    return _saveOr(() {
+      if (identical(pausedVaults, next)) pausedVaults = before;
+    });
   }
 
   /// Renames a paired device on this one, in every vault it is linked to.
   Future<void> renameDevice(String nodeId, String name) {
     PeerEntry renamed(PeerEntry peer) =>
         peer.nodeId == nodeId ? peer.copyWith(name: name) : peer;
+    final before = Map<VaultEntry, VaultEntry>.identity();
     for (var i = 0; i < entries.length; i++) {
       final entry = entries[i];
       final source = entry.shareSource;
@@ -981,8 +989,13 @@ class VaultRegistry {
         shareRecipients: entry.shareRecipients.map(renamed).toList(),
         shareSource: source == null ? null : renamed(source),
       );
+      before[entries[i]] = entry;
     }
-    return save();
+    return _saveOr(() {
+      for (var i = 0; i < entries.length; i++) {
+        entries[i] = before[entries[i]] ?? entries[i];
+      }
+    });
   }
 
   static List<String> _strings(Object? json) =>

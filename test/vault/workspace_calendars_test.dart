@@ -187,6 +187,49 @@ void main() {
     await controller.shutdown();
   });
 
+  test('a refresh from before a save keeps the saved list', () async {
+    final storage = _LockedCalendars();
+    final answer = Completer<String>();
+    Map<String, dynamic> feed(String id) => {
+      'id': id,
+      'kind': 'ics',
+      'name': id,
+      'url': 'https://example.org/$id.ics',
+    };
+    final controller = WorkspaceController(
+      taskScheduler: TaskScheduler(),
+      inspector: ScanInspector(),
+      reconcileTasks: (_) async {},
+      fetchFeed: (_) => answer.future,
+    );
+    addTearDown(controller.dispose);
+    await controller.openVault(
+      const VaultEntry(id: 'late', name: 'Late', path: '/late'),
+      storage: storage,
+    );
+    await storage.writeText(
+      WorkspaceController.calendarsSyncPath,
+      jsonEncode({
+        'feeds': [feed('one')],
+      }),
+    );
+    final before = controller.refreshCalendarFeeds(force: true);
+    await pumpEventQueue();
+    expect(controller.calendarSettings['feeds'], hasLength(1));
+    // The refresh after the save can't read the list.
+    storage.lockAfterWrite = true;
+    final saved = controller.configureCalendars({
+      'feeds': [feed('one'), feed('two')],
+    });
+    await pumpEventQueue();
+    answer.complete('BEGIN:VCALENDAR\nEND:VCALENDAR');
+    await Future.wait([before, saved]);
+    expect(storage.locked, isTrue);
+    expect(controller.calendarSettings['feeds'], hasLength(2));
+    storage.locked = false;
+    await controller.shutdown();
+  });
+
   test('calendars are saved while a server does not answer', () async {
     final storage = MemoryVault();
     final answer = Completer<String>();

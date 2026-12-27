@@ -110,6 +110,8 @@ extension _EditorPopup on _AnthorumRichEditorState {
         _pickRepeat(taskRepeats[state.highlighted]);
       } else if (state.highlighted < _dateCandidates.length) {
         _pickDate(_dateCandidates[state.highlighted]);
+      } else if (_dateInput.text.trim().isNotEmpty && _dateCandidates.isEmpty) {
+        showSnack(context, kTypeADate);
       } else {
         _clearTaskDate();
       }
@@ -371,11 +373,14 @@ extension _EditorPopup on _AnthorumRichEditorState {
     focusNode.requestFocus();
   }
 
-  void _pickDate(DateTime date) {
-    if (!_restoreTaskFieldCaret()) return;
-    final value = date.hour == 0 && date.minute == 0
+  void _pickDate(DateTime date) => _setTaskDate(
+    date.hour == 0 && date.minute == 0
         ? isoDay(date)
-        : '${isoDay(date)}T${localTime(date)}';
+        : '${isoDay(date)}T${localTime(date)}',
+  );
+
+  void _setTaskDate(String value) {
+    if (!_restoreTaskFieldCaret()) return;
     widget.controller.setCurrentTaskFields(
       due: _taskField == 'due' ? value : null,
       scheduled: _taskField == 'scheduled' ? value : null,
@@ -384,15 +389,7 @@ extension _EditorPopup on _AnthorumRichEditorState {
     focusNode.requestFocus();
   }
 
-  void _clearTaskDate() {
-    if (!_restoreTaskFieldCaret()) return;
-    widget.controller.setCurrentTaskFields(
-      due: _taskField == 'due' ? 'none' : null,
-      scheduled: _taskField == 'scheduled' ? 'none' : null,
-    );
-    _cancelAutocomplete();
-    focusNode.requestFocus();
-  }
+  void _clearTaskDate() => _setTaskDate('none');
 
   Future<void> _calendarTaskDate() async {
     _pickingDate = true;

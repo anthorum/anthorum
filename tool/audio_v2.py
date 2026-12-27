@@ -187,7 +187,7 @@ def backup_legacy_note(vault, audio, note_text):
 
 
 def backup_later_edits(vault, audio, note_text):
-    """Keeps a legacy note that was edited after its backup, in a file of its own."""
+    """Keeps the note as it is in a file of its own beside the sidecar, once: a step drops lines of it."""
     sidecar = sidecar_path(vault, audio)
     if any(vault_files.read_text(path) == note_text for path in sidecar.parent.glob(sidecar.stem + ".v1*.typ")):
         return
@@ -930,7 +930,8 @@ def merge_generated(note_text, heading, items, previous, later):
             built.append({"start": float(start), "kind": "speech", "text": text, "status": "ok",
                           "rendered": dict(old.get("rendered", {})) if old else {}})
     if found is not None and previous is None:
-        # Lines of an earlier run whose record is gone; what the person wrote there stays.
+        # Lines of an earlier run whose record is gone; what the person wrote there stays. The caller
+        # keeps a copy of the note first (loses_lines): a line may be edited.
         chunks = note_text.splitlines(keepends=True)[found[0] + 1:found[1]]
         note_text = remove_section_lines(
             note_text, heading, {raw for raw in (chunk.rstrip("\r\n") for chunk in chunks) if NOTE_LINE.match(raw)})
@@ -941,12 +942,31 @@ def merge_generated(note_text, heading, items, previous, later):
     return merge_section(note_text, heading, built)
 
 
+def remove_generated(note_text, heading):
+    """Drops the lines the first version wrote in `== heading`; the heading goes too when nothing else is there."""
+    chunks = note_text.splitlines(keepends=True)
+    found = _section_range(chunks, heading)
+    if found is None or not section_has_lines(note_text, heading):
+        return note_text  # the person's own section
+    kept = [chunk for chunk in chunks[found[0] + 1:found[1]] if not NOTE_LINE.match(chunk.rstrip("\r\n"))]
+    if not "".join(kept).strip():
+        return remove_section(note_text, heading)
+    return "".join(chunks[:found[0] + 1] + kept + chunks[found[1]:])
+
+
+def loses_lines(note_text, previous, langs):
+    """Whether render_context drops lines of the note that no record says a run wrote."""
+    return any(section_has_lines(note_text, name) for name in GENERATED) or any(
+        previous.get(f"{name} {lang}") is None and section_has_lines(note_text, f"{name} {lang}")
+        for name in GENERATED for lang in langs)
+
+
 def render_context(note_text, previous, results, speech):
     """Writes Summary, Scenes and References for each language. Returns (note_text, {heading: lines}).
 
     `results` maps a language to its context result, the transcript's language first; the headings are
-    `Summary <lang>`, `Scenes <lang>` and `References <lang>`. The unsuffixed sections of the first version
-    are removed. `speech` are the speech lines the result's line numbers count; `previous` maps each heading
+    `Summary <lang>`, `Scenes <lang>` and `References <lang>`. The lines of the first version, in sections
+    without a language, are removed. `speech` are the speech lines the result's line numbers count; `previous` maps each heading
     to the lines the last run stored. The Context section is never touched.
     """
     def at(number):
@@ -960,7 +980,7 @@ def render_context(note_text, previous, results, speech):
         items[f"References {lang}"] = [(at(ref["line"]), f"{ref['term']} -- {ref['explanation']} (AI)")
                                        for ref in result["references"]]
     for name in GENERATED:
-        note_text = remove_section(note_text, name)
+        note_text = remove_generated(note_text, name)
     order = list(items)
     sections = {}
     for index, heading in enumerate(order):

@@ -515,8 +515,14 @@ class _ConnectionEditorState extends State<_ConnectionEditor> {
                         : () async {
                             if (!_form.currentState!.validate()) return;
                             // A changed address takes the saved key along.
+                            setState(() => _busy = true);
                             await _keyShown;
                             if (!context.mounted) return;
+                            setState(() => _busy = false);
+                            // Left while the password store was asking.
+                            if (ModalRoute.of(context)?.isCurrent == false) {
+                              return;
+                            }
                             Navigator.pop(
                               context,
                               _ConnectionEdit(

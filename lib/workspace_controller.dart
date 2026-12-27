@@ -427,6 +427,9 @@ class WorkspaceController extends ChangeNotifier {
   List<Object?>? _changedCalendars;
   Future<void> _calendarSaves = Future.value();
 
+  /// How often the list was saved: a refresh from before keeps the new one.
+  int _calendarSavesDone = 0;
+
   /// The list was not read since the vault opened: one saved now would take the
   /// place of every calendar in it.
   bool _calendarsUnread = true;
@@ -1089,6 +1092,7 @@ class WorkspaceController extends ChangeNotifier {
         };
       });
       if (!_owns(opened, generation)) return;
+      _calendarSavesDone++;
       // Known without the refresh below, which may fail.
       _calendars = {
         ..._calendars,

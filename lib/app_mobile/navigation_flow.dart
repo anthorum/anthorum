@@ -535,7 +535,6 @@ extension _NavigationFlow on _HomeScreenState {
     String? searchQuery,
     int? searchOffset,
   }) async {
-    final atStart = generation != null && !rememberView;
     final request = generation ??= ++_openGeneration;
     final v = vault;
     if (v == null) return false;
@@ -549,7 +548,7 @@ extension _NavigationFlow on _HomeScreenState {
       return false;
     } on FileSystemException catch (error, stack) {
       // At the start the app opens another page by itself.
-      if (!atStart && mounted && request == _openGeneration) {
+      if (!_vaultOpening && mounted && request == _openGeneration) {
         showError(
           ScaffoldMessenger.of(context),
           'open the page',

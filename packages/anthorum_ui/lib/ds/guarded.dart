@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/services.dart' show Clipboard, ClipboardData;
 import 'package:material_ui/material_ui.dart';
 
 import 'snack.dart';
@@ -31,4 +32,18 @@ Future<bool> guarded(
     showError(messenger, doing, error, stack: stack, retry: retry);
   }
   return false;
+}
+
+/// Puts [text] on the clipboard and says so with [said], or that it failed.
+Future<void> copyText(
+  BuildContext context,
+  String text, {
+  String said = 'Copied',
+}) async {
+  final copied = await guarded(
+    context,
+    'copy',
+    () => Clipboard.setData(ClipboardData(text: text)),
+  );
+  if (copied && context.mounted) showSnack(context, said);
 }
