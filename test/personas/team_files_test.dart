@@ -3,18 +3,19 @@
 // loadable and complete.
 import 'dart:io';
 
+import 'package:button_walk/button_walk.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:yaml/yaml.dart';
 
+import '../support/newcomer_phone.dart';
 import 'persona.dart';
 
 void main() {
   final files = [
     for (final folder in ['packages/button_walk/roles', 'test/personas/team'])
-      ...Directory(folder)
-          .listSync()
-          .whereType<File>()
-          .where((f) => f.path.endsWith('.yaml')),
+      ...Directory(
+        folder,
+      ).listSync().whereType<File>().where((f) => f.path.endsWith('.yaml')),
   ]..sort((a, b) => a.path.compareTo(b.path));
   final roles = [
     for (final f in files) (f.path, loadYaml(f.readAsStringSync()) as YamlMap),
@@ -22,7 +23,7 @@ void main() {
   final personaIds = Persona.loadAll().map((p) => p.id).toSet();
 
   test(
-    'the roles the owner chose are there (13 + explorer + sync tester + supervisor + feature tester + picky designer)',
+    'the roles the owner chose are there (13 + explorer + sync tester + supervisor + feature tester + picky designer + newcomer)',
     () {
       expect(roles.map((r) => r.$2['id']).toSet(), {
         'beta_first_day', 'beta_month', 'beta_power', //
@@ -36,6 +37,8 @@ void main() {
         'feature_tester',
         // owner 2026-12-22: asks why a design is like this at all
         'design_picky',
+        // owner 2026-12-27: one goal, only the screen
+        'newcomer',
       });
     },
   );
@@ -55,6 +58,7 @@ void main() {
         'explore',
         'sync',
         'features',
+        'newcomer',
       ], contains(r['run']));
       final runsOn = (r['runs_on'] as YamlList).cast<String>();
       expect(runsOn, isNotEmpty, reason: file);
@@ -109,4 +113,29 @@ void main() {
       }
     },
   );
+
+  test('the newcomer gets no word of the app as a hint', () {
+    final role = readNewcomer(File('test/personas/team/newcomer.yaml'));
+    final hints = RegExp(
+      r'\b(vault|library|journal|extension|sync|pair|import|attach|note|page|'
+      r'space|search tab|more tab|settings? (page|menu)|share)s?\b',
+      caseSensitive: false,
+    );
+    expect(role.jobs.map((j) => j.id).toSet(), hasLength(role.jobs.length));
+    for (final text in [role.who, for (final job in role.jobs) job.goal]) {
+      expect(hints.stringMatch(text), isNull, reason: text);
+    }
+  });
+
+  test('the made-up phone offers an app as its manifest says', () {
+    const manifest = '''
+      <intent-filter><action android:name="android.intent.action.SEND"/>
+        <data android:mimeType="application/*"/></intent-filter>
+      <intent-filter><action android:name="android.intent.action.VIEW"/>
+        <data android:mimeType="application/octet-stream"/></intent-filter>''';
+    expect(manifestTakes(manifest, 'SEND', 'application/pdf'), isTrue);
+    expect(manifestTakes(manifest, 'VIEW', 'application/pdf'), isFalse);
+    expect(manifestTakes(manifest, 'SEND', 'image/png'), isFalse);
+    expect(manifestTakes(manifest, 'VIEW', 'application/octet-stream'), isTrue);
+  });
 }

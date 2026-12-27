@@ -94,6 +94,16 @@ A check with `measured: M-CUT` is answered by code and not asked. `M-WORD` finds
 
 The trial's pages are built in `trial/pages.dart`, two pairs for each question that is asked. After a change, photograph them again: `TRIAL_OUT=trial flutter test test/trial_pages_test.dart` (or `--dart-define=TRIAL_OUT=trial`).
 
+## The newcomer
+
+`newcomer <job> <out-dir>` lets a model try one job on the running app, seeing only the picture and the visible words of the screen. An app adds a `NewcomerApp` (start, the phone's back and home, and `reached`, which reads from the app's data whether the goal is reached), a test that calls `newcomerIn`, a YAML file with `player`, `steps` and `jobs`, and in `button_walk.json`:
+
+```json
+"newcomer": {"test": "test/app_shell/newcomer_test.dart", "role": "test/personas/team/newcomer.yaml"}
+```
+
+`--by-hand` waits for `move <out-dir> tap 3` instead of asking a model, for an agent whose helpers play. `newcomer report <folder>` writes one table of all runs. Looked at for the method: AppAgent (MIT) and Mobile-Agent (MIT) number the things on a screen for a model and act on them, but aim to finish the task with learned notes about the app; here the point is where a person without notes stops, so only visible words are given and nothing is kept between runs.
+
 ## What a run leaves
 
 - `report.md`: read this one. It also names buttons that worked only once (pressed again after Back) and those after which nothing changed on the screen.

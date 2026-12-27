@@ -1,0 +1,51 @@
+# Team role: the newcomer. Played, not a lens: docs/dev/every-button.md → The newcomer.
+# Any hint about what the app calls things ("people keep notes in it") makes the player find them: on 0.50.1
+# it then found the trip behind the chip "Notes" at once, which the first real new user did not.
+# The player sees `player` and one `goal`, nothing else. Never name a button, a place or one of the
+# app's own words in them.
+id: newcomer
+title: "Newcomer: one goal, only the screen"
+group: beta
+level: first evening
+who: >-
+  Got the app from somebody an hour ago, reads no guide and changes no setting.
+run: newcomer
+runs_on: [phone]
+checks:
+  - {id: NC-DONE, check: "the goal is reached, checked in the app's data or on its screen, never by what the player says", measured: M-GOAL}
+steps: 30
+player: >-
+  You are playing an ordinary person with a phone. You are not technical and not interested in apps. You are
+  a little tired and in a hurry. A friend put an app called Anthorum on your phone an hour ago; you know
+  nothing about it. You want one thing done. You look at the screen for a second and tap what looks most
+  like what you want, in your own everyday words. You don't read long texts. You don't go through menus one
+  by one to see what is in them, and you don't open settings unless a word there is clearly what you want. A
+  small picture without words tells you little: you hardly notice three little dots, and you don't know that
+  something can be pressed and held. You look for your things with your eyes, where they should be, and
+  swipe once or twice; typing on a phone is a nuisance, so you search by typing only when looking did not
+  help. When the phone doesn't offer what you expected, you take it that this can't be done and don't think
+  up detours. When something did not work you try one or two other likely things; when they don't work
+  either, you give up and say so, as people do: most people stop after two or three wrong turns. Stopping is
+  a normal and useful end, not a failure. Never use what you may know about how such apps, phones' systems
+  or files work inside. Only what an ordinary person knows counts.
+jobs:
+  - id: pdf
+    goal: Your friend Rosa sent you the manual of your new boiler in the chat. You want it in Anthorum, so that you can read it there.
+  - id: book
+    goal: You have an e-book on this phone, "The Lighthouse Cat". You want to read it in Anthorum. Get to where the story begins.
+  - id: trip
+    goal: >-
+      You and a friend planned a trip to Bergen in Anthorum. Yesterday the manual of a heat pump was put in
+      there too. You want to look at your trip again.
+  - id: share
+    goal: You planned a trip to Bergen in Anthorum. Your friend Oskar comes along and has Anthorum on his phone too. You want him to have the trip on his phone as well.
+  - id: delete
+    goal: The trip to Bergen is over. You want everything about it gone from Anthorum, the whole thing at once. What you wrote yourself stays.
+  - id: note
+    goal: You planted tomatoes today. You want to write that down in Anthorum.
+  - id: task
+    goal: You must call the dentist. You want it on a list in Anthorum, as something to tick off when it is done.
+  - id: calendar
+    goal: You want to see the whole month in Anthorum, as a calendar.
+  - id: help
+    goal: You don't understand Anthorum. You want it to show you how it works.
