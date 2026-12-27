@@ -835,8 +835,9 @@ class P2pFlow extends HomeFlow<P2pHost> {
       offeredAt: DateTime.now().toUtc(),
     );
     try {
-      await registry.addVaultOffer(pending);
+      // The secret first: an offer on the screen without it can't be accepted.
       await P2pService.holdOfferSecret(pending, offer.secret);
+      await registry.addVaultOffer(pending);
     } on Object catch (error, stack) {
       PairSecrets.fault('keep the offer of ${pending.fromName}', error, stack);
       // The other device hears that the offer did not arrive.

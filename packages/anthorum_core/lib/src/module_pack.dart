@@ -780,3 +780,18 @@ Future<ModuleProgress> moduleProgress(VaultStorage storage, String id) async {
   }
   return ModuleProgress(total: total, done: done, scores: scores);
 }
+
+/// Changes the record at [path] in one turn. Nothing is written when [change]
+/// says false; the answer is what it said.
+Future<bool> changeModuleRecord(
+  VaultStorage storage,
+  String path,
+  bool Function(Map<String, dynamic> record) change,
+) => inWriteTurn(storage, path, () async {
+  final record = Map<String, dynamic>.from(
+    jsonDecode(await storage.readText(path)) as Map,
+  );
+  if (!change(record)) return false;
+  await storage.writeText(path, jsonEncode(record));
+  return true;
+});

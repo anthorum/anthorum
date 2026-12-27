@@ -31,6 +31,22 @@ class _DelayedStorage extends LocalVaultStorage {
   }
 }
 
+/// Another device writes the kept page right after the merge did.
+class _LateEdit extends LocalVaultStorage {
+  _LateEdit(super.root);
+
+  bool late = false;
+
+  @override
+  Future<void> writeText(String path, String value) async {
+    await super.writeText(path, value);
+    if (late && path == 'notes/keep.typ') {
+      late = false;
+      await super.writeText(path, 'Text of another device\n');
+    }
+  }
+}
+
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   group('links to the removed page', () {
@@ -2103,4 +2119,41 @@ void main() {
     ]);
     expect(compile.exitCode, 0, reason: '${compile.stderr}');
   });
+
+  test(
+    'a page stays when the kept one changed before it was removed',
+    () async {
+      final root = await Directory.systemTemp.createTemp('merge-late-');
+      final storage = _LateEdit(root);
+      final vault = Vault.withStorage(storage);
+      await vault.ensureCreated();
+      final workspace = WorkspaceController(
+        taskScheduler: TaskScheduler(),
+        reconcileTasks: (_) async {},
+      )..vault = vault;
+      addTearDown(() async {
+        workspace.dispose();
+        await deleteTempDir(root);
+      });
+      String page(String id, String title, String body) =>
+          replaceNoteHeader(body, NoteMetadataDraft(id: id, title: title));
+      await storage.writeText('notes/keep.typ', page('keep-1', 'Keep', 'K.\n'));
+      await storage.writeText('notes/gone.typ', page('gone-1', 'Gone', 'G.\n'));
+      workspace.index = await scanVaultStorage(storage);
+      final preview = await workspace.previewDuplicateMerge(
+        'notes/keep.typ',
+        'notes/gone.typ',
+      );
+      storage.late = true;
+      await expectLater(workspace.mergeDuplicate(preview), throwsStateError);
+      expect(await storage.readText('notes/gone.typ'), contains('G.'));
+
+      // A page is deleted only with the text the person saw.
+      expect(
+        await workspace.deleteNote('notes/gone.typ', over: 'old'),
+        isFalse,
+      );
+      expect(await storage.exists('notes/gone.typ'), isTrue);
+    },
+  );
 }

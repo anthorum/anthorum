@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
@@ -364,5 +365,42 @@ void main() {
     expect(find.byKey(const ValueKey('board-preview-many')), findsOneWidget);
     expect(read.where((p) => p.endsWith('.png')), hasLength(kPreviewPictures));
     expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('a slow read of the board does not replace a newer one', (
+    tester,
+  ) async {
+    Uint8List board(String text) => Uint8List.fromList(
+      utf8.encode(
+        jsonEncode(
+          Board(
+            id: 'b',
+            title: 'B',
+            cards: [
+              BoardCard(type: 'text', id: 'c', x: 0, y: 0, w: 200, h: 120, text: text),
+            ],
+          ).toJson(),
+        ),
+      ),
+    );
+    final reads = <Completer<Uint8List?>>[];
+    Widget page(String id) => MaterialApp(
+      home: Scaffold(
+        body: BoardPreview(
+          id: id,
+          title: 'B',
+          fallback: const Text('link'),
+          load: (_) => (reads..add(Completer())).last.future,
+        ),
+      ),
+    );
+    await tester.pumpWidget(page('a'));
+    await tester.pumpWidget(page('b'));
+    reads.last.complete(board('new'));
+    await tester.pump();
+    expect(find.text('link'), findsNothing);
+    reads.first.complete(null);
+    await tester.pump();
+    expect(find.text('link'), findsNothing);
   });
 }

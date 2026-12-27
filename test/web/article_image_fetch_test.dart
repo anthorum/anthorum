@@ -44,4 +44,33 @@ void main() {
       isTrue,
     );
   });
+
+  test('the pictures of an earlier import stay', () async {
+    final server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
+    final png = Uint8List.fromList([
+      0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A, 1, 2, 3, 4, //
+    ]);
+    server.listen((request) async {
+      request.response.add(png);
+      await request.response.close();
+    });
+    addTearDown(() => server.close(force: true));
+    final root = await Directory.systemTemp.createTemp('tylog-md-fetch-');
+    addTearDown(() => deleteTempDir(root));
+    final storage = LocalVaultStorage(root);
+    await storage.writeBytes(
+      'assets/articles/md-x/1.png',
+      Uint8List.fromList([9]),
+    );
+    Future<String> import() async => (await downloadArticleImages(
+      typst:
+          '#link("http://${server.address.host}:${server.port}/a")[Image: a]',
+      articleId: 'md-x',
+      storage: storage,
+    )).typst;
+    expect(await import(), contains('md-x/2.png'));
+    expect(await storage.readBytes('assets/articles/md-x/1.png'), [9]);
+    // The same picture again needs no third file.
+    expect(await import(), contains('md-x/2.png'));
+  });
 }

@@ -12,6 +12,7 @@ import 'package:drift/drift.dart';
 import 'package:typst_flutter/typst_flutter.dart' show convertVaultNote;
 
 import '../database/anthorum_database.dart';
+import '../write_turns.dart';
 import 'package:anthorum_ui/diagnostics/app_log.dart';
 import 'package:anthorum_ui/error_text.dart';
 import '../vault.dart';
@@ -454,7 +455,16 @@ Future<VaultImportReport> importVault({
     files: manifest.entries.map((entry) => entry.path),
   );
   final metadata =
-      <String, ({bool appendExisting, String sourceName, String sourceHash})>{};
+      <
+        String,
+        ({
+          bool appendExisting,
+          String sourceName,
+          String sourceHash,
+          bool journal,
+          String typst,
+        })
+      >{};
   final runner = LegacyImportRunner(
     database: database,
     storage: source,
@@ -541,6 +551,8 @@ Future<VaultImportReport> importVault({
         appendExisting: appendExisting,
         sourceName: name,
         sourceHash: sourceHash,
+        journal: isJournal,
+        typst: typst,
       );
       final revisionId = legacyImportRevisionId(jobId, entry.path, sourceHash);
       return (
@@ -584,7 +596,26 @@ Future<VaultImportReport> importVault({
       // The runner commits the imported node and revision after this
       // callback. Materialize bytes only here so appending to an existing
       // journal does not create a second normal edit revision first.
-      await opened.saveNote(targetPath, node.content);
+      await inWriteTurn(opened.storage, targetPath, () async {
+        final now = await opened.storage.exists(targetPath)
+            ? await opened.storage.readText(targetPath)
+            : null;
+        if (now == null) return opened.saveNote(targetPath, node.content);
+        // Written before the import stopped; it may have been edited since.
+        if (info != null && now.contains(info.sourceHash)) return;
+        if (info == null || !info.journal) {
+          throw const ImportTargetTaken();
+        }
+        // The day may have been written on since it was read.
+        final added = materializeLegacyImportNote(
+          typst: info.typst,
+          current: now,
+          sourceName: info.sourceName,
+          sourceHash: info.sourceHash,
+          dialect: dialect,
+        );
+        await opened.saveNote(targetPath, added.content);
+      });
       if (info != null && _dayFile.hasMatch(info.sourceName)) {
         (imported[info.sourceName] ??= {}).add(info.sourceHash);
         (unclaimed[info.sourceName] ??= []).add(info.sourceHash);

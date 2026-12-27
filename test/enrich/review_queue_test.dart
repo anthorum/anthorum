@@ -571,4 +571,22 @@ void main() {
     // No card: not loaded, rejected, or put off with Later.
     expect(withoutRepairCards(all, const []), all);
   });
+
+  test('one damaged file hides neither the others nor itself', () async {
+    final dir = await Directory.systemTemp.createTemp('review-damaged');
+    addTearDown(() => deleteTempDir(dir));
+    final storage = LocalVaultStorage(dir);
+    const folder = '_system/enrich/audio';
+    await storage.writeBytes('$folder/a.json', [0x7B, 0xFF, 0xFE]);
+    await storage.writeText(
+      '$folder/b.json',
+      '{"note":"notes/audio.typ","items":[{"id":"audio:abc","text":"Send notes","date":"2026-11-06","kind":"task"}]}',
+    );
+    expect(await loadAudioProposals(storage, const []), hasLength(1));
+
+    await storage.writeText('_system/health/2026-11-29.json', '{"iss');
+    var told = 0;
+    await loadHealthFindings(storage, onUnreadable: () => told++);
+    expect(told, 1);
+  });
 }

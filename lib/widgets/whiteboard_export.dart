@@ -361,8 +361,11 @@ class _BoardPreviewState extends State<BoardPreview> {
     if (oldWidget.id != widget.id) _read();
   }
 
+  int _loads = 0;
+
   /// With [changedOnly] an unchanged board keeps its pictures.
   Future<void> _read({bool changedOnly = false}) async {
+    final load = ++_loads;
     Board? next;
     String? text;
     try {
@@ -371,7 +374,8 @@ class _BoardPreviewState extends State<BoardPreview> {
     } catch (_) {
       // An unreadable board leaves the plain link.
     }
-    if (!mounted) return;
+    // A later read has the newer board.
+    if (!mounted || load != _loads) return;
     if (changedOnly && text == _text) return setState(() {});
     _text = text;
     final reading = ++_reading;

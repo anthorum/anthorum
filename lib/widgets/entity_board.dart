@@ -744,7 +744,7 @@ class _EntityBoardState extends State<EntityBoard> {
       ),
     );
     if (remove != true || !mounted) return;
-    final before = boardFields(board);
+    final at = boardFields(board).indexWhere((f) => f.name == field.name);
     final saved = await _saveFields(
       (fields) => [
         for (final f in fields)
@@ -755,7 +755,12 @@ class _EntityBoardState extends State<EntityBoard> {
     showUndoSnack(
       context,
       'Removed field ${field.title}',
-      () => _saveFields((_) => before),
+      // Back in its place, beside what was changed since.
+      () => _saveFields(
+        (fields) =>
+            fields.any((f) => f.name == field.name) ? fields : [...fields]
+              ..insert(at.clamp(0, fields.length), field),
+      ),
     );
   }
 

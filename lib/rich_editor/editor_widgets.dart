@@ -635,15 +635,15 @@ class _AnthorumRichEditorState extends State<AnthorumRichEditor>
     if (number >= fences.length) return;
     final title = mermaidBoardTitle(page, number);
     try {
-      final id = await freeMermaidId(storage);
       final body = fences[number].body;
       if (isMermaidChart(mermaidHeader(body).kind)) {
-        if (!mounted) return;
         showSnack(context, 'A chart is drawn in Preview, not on a whiteboard');
         return;
       }
-      final board = mermaidTextBoard(body, id: id, title: title);
-      await writeBoard(storage, board);
+      final id = await writeMermaidBoard(
+        storage,
+        (id) => mermaidTextBoard(body, id: id, title: title),
+      );
       if (!mounted) return;
       final link = boardLinkLine(id, title);
       final now = c.document.toSource();

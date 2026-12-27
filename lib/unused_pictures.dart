@@ -6,14 +6,16 @@ import 'package:anthorum_ui/vault_storage.dart';
 /// Deletes those of [pictures] (vault paths) that no page and no board names
 /// any more, and returns them.
 ///
-/// Reads the text of every page: the index knows `tylog.attachment` calls and
+/// Reads the text of every page; [shown] says what unsaved text names: the index knows `tylog.attachment` calls and
 /// `pictures` fields, not a plain `#image("…")`. A name counts wherever it
 /// stands, also in a comment, and a page that can't be read keeps them all.
 Future<List<String>> deleteUnusedPictures(
   VaultStorage storage,
   Set<String> pictures, {
   bool Function() stillWanted = _always,
+  bool Function(String path) shown = _never,
 }) async {
+  final began = DateTime.now();
   // A vault folder of this device is read on another isolate: every page of a
   // big vault is too much for the one that draws.
   final (main, mounts) = switch (storage) {
@@ -27,10 +29,18 @@ Future<List<String>> deleteUnusedPictures(
         ? await _searchApart(part.syncIdentity as String, left)
         : await _unnamed(part, left, stillWanted);
   }
+  // Again the pages written while the others were read. File times can be
+  // whole seconds.
+  final since = began.subtract(const Duration(seconds: 2));
+  for (final part in [main, ...mounts]) {
+    if (left == null || left.isEmpty) return const [];
+    left = await _unnamed(part, left, stillWanted, since: since);
+  }
   if (left == null) return const [];
   final deleted = <String>[];
   for (final path in left) {
     if (!stillWanted()) break;
+    if (shown(path)) continue;
     if (!await storage.exists(path)) continue;
     await storage.delete(path);
     deleted.add(path);
@@ -49,14 +59,16 @@ Future<Set<String>?> _searchApart(String root, Set<String> pictures) =>
 Future<Set<String>?> _unnamed(
   VaultStorage storage,
   Set<String> pictures,
-  bool Function() stillWanted,
-) async {
+  bool Function() stillWanted, {
+  DateTime? since,
+}) async {
   String name(String path) =>
       path.split('/').last.replaceFirst(RegExp(r'\.[^.]*$'), '');
   final left = {...pictures};
   for (final entry in await storage.list(recursive: true)) {
     if (left.isEmpty || !stillWanted()) return null;
     if (entry.isDirectory || !_canName(entry.path)) continue;
+    if (since != null && (entry.modified?.isBefore(since) ?? false)) continue;
     final String text;
     try {
       text = await storage.readText(entry.path);
@@ -70,6 +82,8 @@ Future<Set<String>?> _unnamed(
 }
 
 bool _always() => true;
+
+bool _never(String path) => false;
 
 bool _canName(String path) =>
     !path.startsWith('.') &&

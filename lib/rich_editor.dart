@@ -28,8 +28,7 @@ import 'package:anthorum_core/anthorum_core.dart'
         mermaidProblem,
         mermaidTextBoard,
         parseDateWords,
-        parseAsciiTree,
-        writeBoard;
+        parseAsciiTree;
 import 'package:anthorum_core/values.dart';
 
 import 'controlled_editor.dart';

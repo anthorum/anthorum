@@ -233,6 +233,16 @@ class ProposalsFlow extends HomeFlow<ProposalsHost> {
     Future<bool> Function(ProposedEntity, String)? createProposal,
   ]) async {
     (Object, StackTrace)? fault;
+    var closed = false;
+    void tell(Object error, StackTrace stack) {
+      if (error is DecisionNotRecorded && home.context.mounted) {
+        unawaited(AppLog.instance?.record('note the answer', error, stack));
+        showSnack(home.context, pageChangedText);
+      } else {
+        failed('answer ${entity.name}', error, stack);
+      }
+    }
+
     await showAppSheet<void>(
       context,
       isScrollControlled: true,
@@ -242,6 +252,8 @@ class ProposalsFlow extends HomeFlow<ProposalsHost> {
           try {
             close = await action();
           } catch (error, stack) {
+            // The person closed the sheet while it was written.
+            if (closed) return tell(error, stack);
             fault = (error, stack);
           }
           if (close && sheetContext.mounted) Navigator.pop(sheetContext);
@@ -266,14 +278,10 @@ class ProposalsFlow extends HomeFlow<ProposalsHost> {
         );
       },
     );
+    closed = true;
     if (fault case (final error, final stack)?) {
       if (createProposal != null) Error.throwWithStackTrace(error, stack);
-      if (error is DecisionNotRecorded && home.context.mounted) {
-        unawaited(AppLog.instance?.record('note the answer', error, stack));
-        showSnack(home.context, pageChangedText);
-      } else {
-        failed('answer ${entity.name}', error, stack);
-      }
+      tell(error, stack);
     }
   }
 }

@@ -237,4 +237,33 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('w Ch 2'), findsOneWidget);
   });
+
+  testWidgets('a page that could not be read is read again', (tester) async {
+    var broken = true;
+    Future<void> pump() async {
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: LinkedReferences(
+              initiallyExpanded: true,
+              backlinks: const ['notes/thought.typ'],
+              index: const VaultIndex(notesByPath: {}, backlinksByTarget: {}),
+              targets: const {'paper'},
+              readSource: (_) async => broken
+                  ? throw StateError('busy')
+                  : 'It rests on #tylog.ref-note("paper")[Paper].',
+              onOpenPath: (_) {},
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+    }
+
+    await pump();
+    expect(find.textContaining('It rests on'), findsNothing);
+    broken = false;
+    await pump();
+    expect(find.textContaining('It rests on'), findsOneWidget);
+  });
 }

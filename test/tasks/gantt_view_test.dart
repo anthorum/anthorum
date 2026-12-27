@@ -51,6 +51,33 @@ void main() {
     }
   });
 
+  testWidgets('a task without dates can be dropped on an empty timeline', (
+    tester,
+  ) async {
+    debugDefaultTargetPlatformOverride = TargetPlatform.linux;
+    final written = <GanttChange>[];
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: GanttView(
+            tasks: [task('u')],
+            columns: const ['todo'],
+            onOpen: (_) {},
+            onSetDates: (dates) async => written.addAll(dates),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    final chip = tester.getCenter(find.text('Task u'));
+    final to = tester.getCenter(find.text('No dates yet'));
+    await tester.dragFrom(chip, to - chip);
+    await tester.pumpAndSettle();
+    expect(written.single.task.id, 'u');
+    expect(written.single.due, isNotNull);
+    debugDefaultTargetPlatformOverride = null;
+  });
+
   group('ganttSpan', () {
     test('start to due, due only is a milestone, no dates is null', () {
       final bar = ganttSpan(

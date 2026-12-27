@@ -138,7 +138,7 @@ class AudioFlow extends HomeFlow<AudioHost> {
         raw = await left.file.readAsBytes();
       } on FileSystemException catch (error, stack) {
         // Tried again at the next start; the others go on.
-        unawaited(AppLog.instance?.record('read a recording', error, stack));
+        _saveFailed('read a recording', error, stack);
         continue;
       }
       if (audioDurationMs(raw) == null) {
@@ -364,6 +364,22 @@ class AudioFlow extends HomeFlow<AudioHost> {
     final target = vaultOfTake(workspace, v);
     final vaultId = workspace.entry?.id;
     Future<String> persist() async {
+      // [inline] did not look at the vault: another device can have started a
+      // recording in the same second.
+      if (inline && place.asset == asset) {
+        final storage = target().storage;
+        if (await storage.exists(asset) &&
+            !listEquals(await storage.readBytes(asset), bytes)) {
+          place = audioNotePlace(now, extension, withMillis: true);
+          if (context.mounted) {
+            showSnack(
+              context,
+              'Another recording has this name. Yours is on the page '
+              '${place.title}.',
+            );
+          }
+        }
+      }
       final path = await writeAudioNote(
         workspace,
         target(),

@@ -277,7 +277,7 @@ class IncomingFlow extends HomeFlow<IncomingHost> {
         target: note.path,
       ),
     );
-    if (!await workspace.deleteNote(note.path)) {
+    if (!await workspace.deleteNote(note.path, over: source)) {
       if (context.mounted) showSnack(context, 'Could not remove ${note.title}');
       return;
     }

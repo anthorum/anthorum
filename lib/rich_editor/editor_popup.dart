@@ -140,6 +140,15 @@ extension _EditorPopup on _AnthorumRichEditorState {
     if (trigger == null) return;
     final caret = widget.controller.selection.baseOffset;
     final messenger = ScaffoldMessenger.of(context);
+    String? typed() {
+      final text = widget.controller.text;
+      return caret < trigger.start || caret > text.length
+          ? null
+          : text.substring(trigger.start, caret);
+    }
+
+    final page = widget.notePath;
+    final chosenFor = typed();
     _cancelAutocomplete();
     try {
       if (!item.create) await widget.onSelectMention?.call(item);
@@ -148,6 +157,11 @@ extension _EditorPopup on _AnthorumRichEditorState {
       return;
     }
     if (!mounted) return;
+    // A sync or the person can have changed the text while the page was made.
+    if (page != widget.notePath || typed() != chosenFor) {
+      showSnack(context, 'The text changed. Choose ${item.title} again.');
+      return;
+    }
     final creation = item.create && item.kind == MentionKind.note
         ? widget.onCreateNote?.call(item.title, item.noteKind ?? 'note')
         : null;

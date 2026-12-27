@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
 
+import 'package:flutter/foundation.dart' show listEquals;
 import 'package:crypto/crypto.dart';
 import 'package:anthorum_core/book_import.dart' show pictureType;
 import 'package:anthorum_core/helper_name.dart';
@@ -216,8 +217,14 @@ downloadArticleImages({
         if (type == null) {
           throw const FormatException('not a picture that can be shown');
         }
-        index++;
-        final relative = 'assets/articles/$articleId/$index.$type';
+        // A picture of an earlier import belongs to the page that is there,
+        // which may be kept.
+        String relative;
+        do {
+          index++;
+          relative = 'assets/articles/$articleId/$index.$type';
+        } while (await storage.exists(relative) &&
+            !listEquals(await storage.readBytes(relative), bytes));
         await storage.writeBytes(relative, bytes);
         out.write('#image("/$relative")');
       } catch (error) {

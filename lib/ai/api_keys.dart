@@ -64,7 +64,7 @@ Future<void> writeApiKey(String id, String url, String? key) async {
 bool get _mirrors =>
     Platform.isMacOS && !Platform.environment.containsKey('FLUTTER_TEST');
 
-Future<void>? _claiming;
+Future<bool>? _claiming;
 
 /// Gives the keys saved before they were kept with their address to
 /// [servers], the servers of the vault that is open, so that the background
@@ -77,32 +77,34 @@ Future<void> claimOldApiKeys(
   if (servers.isEmpty) return;
   var done = false;
   try {
-    await (_claiming ??= _claimOldApiKeys(servers.toList(), supportDir));
-    done = true;
+    done = await (_claiming ??= _claimOldApiKeys(servers.toList(), supportDir));
   } finally {
     if (!done) _claiming = null; // Tried again at the next call.
   }
 }
 
-Future<void> _claimOldApiKeys(
+/// False when the keychain did not answer.
+Future<bool> _claimOldApiKeys(
   List<({String id, String url})> servers,
   String? supportDir,
 ) async {
   final (:value, :failed) = await _storage.readOrSay(key: _claimed);
-  // A keychain that does not answer now may at the next start.
-  if (value != null || failed) return;
+  if (value != null || failed) return !failed;
   final mirrors = _mirrors || supportDir != null;
   for (final (:id, :url) in servers) {
     final old = await _storage.readOrSay(key: _oldEntry(id));
-    if (old.failed) return;
+    if (old.failed) return false;
     final key = old.value;
-    if (key != null && await _storage.read(key: _entry(id, url)) == null) {
+    // A key entered since with the address is the newer one.
+    final known = await _storage.readOrSay(key: _entry(id, url));
+    if (known.failed) return false;
+    if (key != null && known.value == null) {
       await _storage.write(key: _entry(id, url), value: key);
     }
     if (mirrors) {
       await mirrorWorkerKey(
         _keyName(id, url),
-        key,
+        known.value ?? key,
         old: id,
         keepOld: true,
         supportDir: supportDir,
@@ -111,6 +113,7 @@ Future<void> _claimOldApiKeys(
     if (key != null) await _storage.delete(key: _oldEntry(id));
   }
   await _storage.write(key: _claimed, value: '1');
+  return true;
 }
 
 /// Forgets that the old keys were claimed, as after a restart (tests).
