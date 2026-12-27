@@ -28,6 +28,7 @@ their history is in the commit log and the GitHub release notes.
 ### Fixed
 
 - CSV tables: a cell saved while the file is being read again no longer shows its old text, which the next edit of that row would have written back.
+- Sync: when two devices added the same line at different places of a page, joining the copies no longer drops the line between them. An app that is closed while it removes an answered conflict no longer leaves a question without its second text.
 - A setting, saved search, mark on a document or kind that you change at the moment a sync brings the same file no longer replaces what the sync brought.
 - A record typed in a table that can't be read any more, when you left the screen before it was saved: your text is on the clipboard.
 - Logseq import: two graphs in folders of the same name both add their days.
