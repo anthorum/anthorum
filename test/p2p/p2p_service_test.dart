@@ -14,7 +14,7 @@ import 'package:anthorum/vault_registry.dart';
 import 'package:crypto/crypto.dart' show sha256;
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:typst_flutter/typst_flutter.dart' show PairedPeer;
+import 'package:typst_flutter/typst_flutter.dart' show PairedPeer, PeerError;
 
 import '../support/temp_dir.dart';
 
@@ -122,6 +122,98 @@ void main() {
       await front.close(force: true);
     }
   }
+
+  /// The other device, answering on a port: it lets this one in once
+  /// [letsIn] says so.
+  Future<List<String>> other(bool Function(int asked) letsIn) async {
+    final asked = <String>[];
+    final server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
+    addTearDown(() => server.close(force: true));
+    server.listen((request) async {
+      await request.drain<void>();
+      asked.add(request.uri.path);
+      request.response.statusCode =
+          request.method == 'POST' && !letsIn(asked.length)
+          ? HttpStatus.unauthorized
+          : HttpStatus.noContent;
+      await request.response.close();
+    });
+    node.ports['b'] = server.port;
+    return asked;
+  }
+
+  Future<P2pService> scanning() async {
+    final wait = P2pService.helloWait;
+    P2pService.helloWait = Duration.zero;
+    addTearDown(() => P2pService.helloWait = wait);
+    final folder = PartialFiles.folder;
+    PartialFiles.folder = () async => Directory('${root.path}/partial');
+    addTearDown(() => PartialFiles.folder = folder);
+    final scanner = P2pService(
+      vaultId: 'v1',
+      vault: vault,
+      peers: () => peers,
+      savePeers: (next) async => peers = next,
+      syncPeer: (config) async {
+        synced.add(config.peerId!);
+        return true;
+      },
+      node: node,
+      pairNative: (code) async =>
+          const PairedPeer(nodeId: 'b', name: 'Phone', code: 'code'),
+    );
+    addTearDown(scanner.stop);
+    await scanner.start();
+    return scanner;
+  }
+
+  test('a first refusal after pairing is asked again', () async {
+    final asked = await other((count) => count > 2);
+    final scanner = await scanning();
+    expect((await scanner.pair('code')).name, 'Phone');
+    expect(asked, List.filled(3, VaultDavServer.helloPath));
+    expect(peers.map((p) => p.nodeId), ['b']);
+  });
+
+  test('a code that no longer works says so and pairs nothing', () async {
+    final asked = await other((_) => false);
+    final scanner = await scanning();
+    await expectLater(
+      scanner.pair('code'),
+      throwsA(
+        isA<PeerError>().having((e) => e.message, 'said', P2pService.staleCode),
+      ),
+    );
+    expect(asked, hasLength(P2pService.helloTries));
+    expect(peers, isEmpty);
+  });
+
+  test('a stale code leaves an older pairing as it was', () async {
+    peers = [peer('b')];
+    await P2pService.saveSecret('v1', 'b', 'secret-b');
+    await other((_) => false);
+    final scanner = await scanning();
+    await expectLater(scanner.pair('code'), throwsA(isA<PeerError>()));
+    expect(peers.single.pairedAt, DateTime.utc(2026));
+    expect(
+      await const FlutterSecureStorage().read(key: 'p2p-dav-v1-b'),
+      'secret-b',
+    );
+  });
+
+  test('the question after pairing needs the pair\'s secret', () async {
+    peers = [peer('b')];
+    await P2pService.saveSecret('v1', 'b', 'secret-b');
+    await service.start();
+    Future<int> hello(String password) => status(
+      VaultDavServer.helloPath,
+      user: 'b',
+      password: password,
+      method: 'POST',
+    );
+    expect(await hello('secret-b'), 204);
+    expect(await hello('wrong'), 401);
+  });
 
   test('one device\'s fault does not keep the next from its sync', () async {
     peers = [peer('b'), peer('c')];

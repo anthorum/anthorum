@@ -112,6 +112,14 @@ class P2pNode {
     return code;
   }
 
+  /// The page that showed [code] closed: whoever uses it now is not let in.
+  /// The device finds that out from the refusal; the tunnel closes to it a
+  /// little later.
+  void retireCode(String code) {
+    if (_codeOwners.remove(code) == null) return;
+    Timer(const Duration(minutes: 1), refreshAllowed);
+  }
+
   /// This device's name, as other devices see it after pairing.
   String get deviceName => _deviceName();
 

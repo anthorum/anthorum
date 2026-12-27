@@ -47,6 +47,7 @@ class VaultDavServer {
     this.onNotify,
     this.onOffer,
     this.onUnpair,
+    this.onHello,
     this.shareAccess,
     this.sharePackage,
     this.onDrop,
@@ -148,6 +149,10 @@ class VaultDavServer {
 
   /// Path of [onOffer].
   static const offerPath = '/tylog-offer';
+
+  /// A device that just paired asks whether it is let in. It is not a sync.
+  final void Function(String from)? onHello;
+  static const helloPath = '/tylog-hello';
 
   /// A paired device removed this one (`POST /tylog-unpair`): [from] is its
   /// node id, the user its credentials proved. It can only unpair itself.
@@ -255,6 +260,12 @@ class VaultDavServer {
           _user(request) ?? '',
           await WebSocketTransformer.upgrade(request),
         );
+        return;
+      }
+      if (request.method == 'POST' && request.uri.path == helloPath) {
+        await request.drain<void>();
+        onHello?.call(_user(request) ?? '');
+        response.statusCode = HttpStatus.noContent;
         return;
       }
       if (request.method == 'POST' && request.uri.path == offerPath) {

@@ -2519,7 +2519,8 @@ String friendlySyncError(
       : int.tryParse(RegExp(r'(?:^|\s)(\d{3})$').firstMatch(text)?[1] ?? '');
   if (code == 401 || code == 403) {
     return peer
-        ? 'The other device does not share this vault yet. Accept it there.'
+        ? 'The other device no longer lets this one in. Remove each device on '
+              'the other one, then share again.'
         : webDav
         ? 'The server rejected the login. Check the user name and password.'
         : 'Nextcloud rejected the login. Re-enter the app password.';

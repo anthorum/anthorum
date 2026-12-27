@@ -885,7 +885,8 @@ void main() {
     }
     expect(
       friendlySyncError(const HttpException('PROPFIND 401'), peer: true),
-      'The other device does not share this vault yet. Accept it there.',
+      'The other device no longer lets this one in. Remove each device on '
+      'the other one, then share again.',
     );
     // The digits of a status code in a path or an id are no status code.
     for (final digits in ['401', '404', '507']) {
