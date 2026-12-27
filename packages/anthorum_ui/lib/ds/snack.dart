@@ -76,9 +76,13 @@ void showError(
   final message = errorText(error, doing: doing);
   // The snack lies inside a page, so its own context finds the navigator, or
   // above an open sheet, which knows it.
-  late BuildContext inside;
-  BuildContext page() =>
-      (SheetMessages.navigatorOf(inside) ?? Navigator.of(inside)).context;
+  // One message can be drawn twice, and the sheet's copy goes with the sheet.
+  final drawn = <BuildContext>[];
+  BuildContext page() {
+    final inside = drawn.lastWhere((context) => context.mounted);
+    return (SheetMessages.navigatorOf(inside) ?? Navigator.of(inside)).context;
+  }
+
   final (label, onPressed) = switch (error) {
     UnreadableSettings(newer: false) => (
       'Start again',
@@ -92,7 +96,7 @@ void showError(
       message,
       content: Builder(
         builder: (context) {
-          inside = context;
+          if (!drawn.contains(context)) drawn.add(context);
           return Text(message, maxLines: 10, overflow: TextOverflow.ellipsis);
         },
       ),

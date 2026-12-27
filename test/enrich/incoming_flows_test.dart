@@ -170,6 +170,19 @@ void main() {
       expect(find.text('Could not link Ana in 1 page'), findsOneWidget);
     });
 
+    testWidgets('says once how many pages got no link', (tester) async {
+      final host = await flowHost(tester, workspace);
+      await storage.writeText('daily/a.typ', 'Ana');
+      host
+        ..made = _note('entities/ana.typ', 'Ana', 'person')
+        ..unlinked.add('daily/a.typ');
+      await ProposalsFlow(
+        host,
+      ).createProposedPage(workspace.vault!, data, entity, 'person');
+      await tester.pumpAndSettle();
+      expect(find.text('Could not link Ana in 1 page'), findsOneWidget);
+    });
+
     for (final (fault, text) in [
       (true, 'The page was changed'),
       (false, 'Could not link'),

@@ -13,6 +13,7 @@ extension _WorkspaceVaultOpen on WorkspaceController {
     _forgetShown();
     feedEvents = [];
     _calendars = {};
+    _calendarsUnread = false;
     _changedCalendars = null;
     kindRegistry.value = const {};
     ontologyDomains.value = const [];
@@ -141,6 +142,7 @@ extension _WorkspaceVaultOpen on WorkspaceController {
       // search-index rebuild (thousands of sequential reads on SAF vaults).
       feedEvents = [];
       _calendars = {};
+      _calendarsUnread = false;
       _changedCalendars = null;
       _forgetShown();
       vault = opened;
@@ -345,7 +347,9 @@ extension _WorkspaceVaultOpen on WorkspaceController {
     // key collision. Walk one directory level at a time for SAF vaults.
     var hasPackages = false;
     try {
-      hasPackages = await opened.storage.exists('_system/packages');
+      hasPackages = await _again(
+        () => opened.storage.exists('_system/packages'),
+      );
     } catch (_) {
       // Treat an unreadable package directory like unreadable package files.
     }

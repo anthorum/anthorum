@@ -426,8 +426,13 @@ class WorkspaceController extends ChangeNotifier {
   /// its next save would write that one.
   List<Object?>? _changedCalendars;
   Future<void> _calendarSaves = Future.value();
+
+  /// The synced list is there and could not be read since the vault opened:
+  /// a list saved now would take the place of every calendar in it.
+  bool _calendarsUnread = false;
   Map<String, dynamic> get calendarSettings => {
     ..._calendars,
+    if (_calendarsUnread) 'unread': true,
     'feeds': ?_changedCalendars,
   };
   Timer? _feedTimer;
@@ -1062,6 +1067,12 @@ class WorkspaceController extends ChangeNotifier {
     final opened = vault;
     if (opened == null) return Future.value();
     final generation = _vaultGeneration;
+    if (config['unread'] == true) {
+      // Read again, for the next time the page opens.
+      return refreshCalendarFeeds().then(
+        (_) => throw const FileSystemException('The calendars were not read'),
+      );
+    }
     final feeds = config['feeds'] as List? ?? const [];
     _changedCalendars = feeds;
     final save = _calendarSaves.then((_) async {
@@ -1097,17 +1108,26 @@ class WorkspaceController extends ChangeNotifier {
     try {
       // First: menus show an extension's entries by it, and the kinds of a
       // big vault take seconds to read.
-      final choices = await readExtensionChoices(opened.storage, orThrow: true);
+      Map<String, bool>? choices;
+      Object? unread;
+      try {
+        choices = await readExtensionChoices(opened.storage, orThrow: true);
+      } catch (error) {
+        unread = error; // The kinds of pages don't wait for it.
+      }
       if (!_owns(opened, generation)) return;
-      enabledExtensions.value = extensionsOn(choices);
-      _extensionsOf = opened;
+      if (choices != null) {
+        enabledExtensions.value = extensionsOn(choices);
+        _extensionsOf = opened;
+      }
       final domains = (await loadOntology(opened.storage)).domains;
       final registry = await readKindsWithOntology(
         opened.storage,
         domains: domains,
       );
       for (final extension in appExtensions) {
-        if (extensionOffered(extension.id) &&
+        if (choices != null &&
+            extensionOffered(extension.id) &&
             !choices.containsKey(extension.id)) {
           // In the background: a keychain read must not hold up the registry.
           unawaited(_adoptExtension(extension, opened, generation));
@@ -1119,6 +1139,7 @@ class WorkspaceController extends ChangeNotifier {
         kindRegistry.value = registry;
         shortCommandRegistry.value = commands;
       }
+      if (unread != null) throw unread;
     } catch (error) {
       if (!_owns(opened, generation)) return;
       // Those of the vault before are not this one's.

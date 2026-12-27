@@ -345,11 +345,11 @@ Future<SaveResult> commitRowWithSnack(
   List<String> values, {
   required int count,
 }) async {
-  final messenger = ScaffoldMessenger.of(snackContext);
   final result = await controller.commitRow(row, values);
   if (!snackContext.mounted) return result;
-  // A new message replaces the old one instead of queueing behind it.
-  ScaffoldMessenger.of(snackContext).clearSnackBars();
+  final messenger = ScaffoldMessenger.of(snackContext)
+    // A new message replaces the old one instead of queueing behind it.
+    ..clearSnackBars();
   switch (result) {
     case SaveResult.saved:
       await _tellWritten(
@@ -387,30 +387,31 @@ Future<void> _undo(
 }
 
 /// Runs [tell] once the change is in its file, else says that it is not.
+/// [shownBy]: where the Retry stood that asked for this try.
 Future<void> _tellWritten(
   BuildContext snackContext,
   DatabaseController controller,
   VoidCallback tell, {
-  bool again = false,
+  ScaffoldMessengerState? shownBy,
 }) async {
-  final messenger = ScaffoldMessenger.of(snackContext);
   final written = await controller.written();
   if (!snackContext.mounted) {
     // The table was left: a try that somebody asked for still answers.
-    if (again && !written) {
-      showError(messenger, 'save your page', StateError('Not written'));
+    if (shownBy != null && !written) {
+      showError(shownBy, 'save your page', StateError('Not written'));
     }
     return;
   }
-  ScaffoldMessenger.of(snackContext).clearSnackBars();
+  final messenger = ScaffoldMessenger.of(snackContext)..clearSnackBars();
   if (written) return tell();
   showSnack(
     snackContext,
     'Could not save your page. Your edits are still here.',
     action: SnackBarAction(
       label: 'Retry',
-      onPressed: () =>
-          unawaited(_tellWritten(snackContext, controller, tell, again: true)),
+      onPressed: () => unawaited(
+        _tellWritten(snackContext, controller, tell, shownBy: messenger),
+      ),
     ),
     persist: true,
     bottomInset: kSnackAboveFab,

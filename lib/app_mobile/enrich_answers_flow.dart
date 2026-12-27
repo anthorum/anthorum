@@ -43,14 +43,16 @@ class EnrichAnswersFlow extends HomeFlow<EnrichAnswersHost> {
 
   final _enrichAnswers = OneAnswerAtATime();
 
-  Future<void> acceptEnrich(
+  /// False when no link was made; in a batch (without [refresh]) the caller
+  /// says so.
+  Future<bool> acceptEnrich(
     String path,
     EnrichMention mention,
     NoteRef target, {
     bool refresh = true,
   }) async {
     final v = vault;
-    if (v == null) return;
+    if (v == null) return false;
     // The new or renamed page must be in the memory for the next pass. A batch
     // clears it once at the end: rebuilding it per mention cost ~1 s each.
     if (refresh) home.forgetEnrichMemory();
@@ -112,7 +114,7 @@ class EnrichAnswersFlow extends HomeFlow<EnrichAnswersHost> {
         await retargetMentions(v.storage, path, linked);
       }
     }
-    if (!changed && context.mounted) {
+    if (!changed && refresh && context.mounted) {
       showSnack(
         context,
         'Remembered. No link was made: the page changed, or a link would '
@@ -148,6 +150,7 @@ class EnrichAnswersFlow extends HomeFlow<EnrichAnswersHost> {
       await home.refreshEnrichDay(path);
       unawaited(workspace.refreshIndex(always: true));
     }
+    return changed;
   }
 
   Future<void> rejectEnrich(

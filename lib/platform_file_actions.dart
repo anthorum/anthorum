@@ -37,13 +37,20 @@ Future<void> openExternalUrl(BuildContext context, String url) async {
   }
 }
 
+/// Whether [url] starts with a scheme: `mailto:…` and `tel:112` do,
+/// `localhost:8080` starts with a computer and its port.
+bool hasScheme(String url) => RegExp(
+  r'^(?:(?:tel|sms|fax|geo):|[a-z][a-z0-9+.-]*:(?!\d{1,5}(?:[/?#]|$)))',
+  caseSensitive: false,
+).hasMatch(url);
+
 /// [url] as something the OS can open: `example.org` is a web page and
 /// `ana@example.org` a mail address.
 @visibleForTesting
 Uri? externalUri(String url) {
   final typed = url.trim();
   if (typed.isEmpty) return null;
-  if (RegExp(r'^[A-Za-z][A-Za-z0-9+.-]*:(?!\d)').hasMatch(typed)) {
+  if (hasScheme(typed)) {
     return Uri.tryParse(typed);
   }
   return Uri.tryParse(

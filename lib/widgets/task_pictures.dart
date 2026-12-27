@@ -52,13 +52,25 @@ class TaskPictureThumb extends StatefulWidget {
 }
 
 class _TaskPictureThumbState extends State<TaskPictureThumb> {
-  // Read once per picture: a board rebuilds on every index update.
-  late Future<Uint8List?> _bytes = widget.read(widget.path);
+  // Read once per picture: a board rebuilds on every index update. One that
+  // could not be read is read again with the next of them.
+  late Future<Uint8List?> _bytes = _read();
+  bool _missing = false;
+
+  Future<Uint8List?> _read() async {
+    final path = widget.path;
+    final bytes = await widget.read(path);
+    if (path == widget.path) _missing = bytes == null;
+    return bytes;
+  }
 
   @override
   void didUpdateWidget(TaskPictureThumb old) {
     super.didUpdateWidget(old);
-    if (old.path != widget.path) _bytes = widget.read(widget.path);
+    if (old.path != widget.path || _missing) {
+      _missing = false;
+      _bytes = _read();
+    }
   }
 
   @override

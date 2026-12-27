@@ -28,6 +28,7 @@ import '../widgets/audio_note_screen.dart';
 import '../widgets/audio_sheets.dart';
 import '../widgets/audio_shelf.dart';
 import '../widgets/share_from_sheet.dart';
+import '../workspace_controller.dart' show NoteDeletedException;
 import 'home_flow.dart';
 
 /// How many links to [asset] stand before the place where [before] became
@@ -260,7 +261,8 @@ class AudioFlow extends HomeFlow<AudioHost> {
 
   /// The player just put on [page] shows [to]: the name [from] belongs to a
   /// recording that came from another device. [nth]: which one on the page is
-  /// ours, the last one when there are fewer by now.
+  /// ours, the last one when there are fewer by now. Throws when the page still
+  /// shows the other recording.
   Future<void> _renameChip(
     Vault opened,
     String? page,
@@ -271,13 +273,19 @@ class AudioFlow extends HomeFlow<AudioHost> {
     if (_pendingAudio[from] case final pending?) _pendingAudio[to] = pending;
     String renamed(String source) => withNthLink(source, from, to, nth);
 
-    if (page == null || !identical(vault, opened)) return;
+    if (page == null) return;
+    if (!identical(vault, opened)) throw const OtherVaultOpen();
     if (note == page) {
       home.loadSource(renamed(currentSource()));
       home.queueAutosave();
-    } else {
-      await workspace.mutateNote(page, renamed);
+      return;
     }
+    try {
+      if (await workspace.mutateNote(page, renamed)) return;
+    } on NoteDeletedException {
+      return; // The player went with its page.
+    }
+    throw StateError('The page with the player was not written');
   }
 
   /// Saves that failed, by recording. Each holds its sound in memory, which may
@@ -412,6 +420,7 @@ class AudioFlow extends HomeFlow<AudioHost> {
     final vaultId = workspace.entry?.id;
     final chipPage = note;
     var chip = 0;
+    var chipIsOther = false;
     Future<String> persist() async {
       // [inline] did not look at the vault: another device can have started a
       // recording in the same second.
@@ -420,7 +429,7 @@ class AudioFlow extends HomeFlow<AudioHost> {
         if (await storage.exists(asset) &&
             !listEquals(await storage.readBytes(asset), bytes)) {
           place = audioNotePlace(now, extension, withMillis: true);
-          await _renameChip(v, chipPage, asset, place.asset, chip);
+          chipIsOther = true;
           if (context.mounted) {
             showSnack(
               context,
@@ -429,6 +438,10 @@ class AudioFlow extends HomeFlow<AudioHost> {
             );
           }
         }
+      }
+      if (chipIsOther) {
+        await _renameChip(target(), chipPage, asset, place.asset, chip);
+        chipIsOther = false;
       }
       final path = await writeAudioNote(
         workspace,

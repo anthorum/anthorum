@@ -21,23 +21,29 @@ Future<Uint8List> boardPdfBytes(
   })?
   compile,
   String? fit,
+  void Function(int cards)? onUnread,
 }) async {
   final drawn = <String, Uint8List>{};
   final pictures = <String, String>{};
+  var unread = 0;
   for (final card in board.cards) {
     if (readPicture == null || !isPicture(card)) continue;
     try {
       final bytes = await readPicture(card.ref!);
-      if (bytes == null) continue;
-      final png = await boardPrintPicture(card, bytes);
-      if (png == null) continue;
+      final png = bytes == null ? null : await boardPrintPicture(card, bytes);
+      if (png == null) {
+        unread++;
+        continue;
+      }
       final path = 'print/picture-${drawn.length}.png';
       drawn[path] = png;
       pictures[card.id] = path;
     } catch (_) {
       // A missing or unreadable picture prints its name.
+      unread++;
     }
   }
+  if (unread > 0) onUnread?.call(unread);
   return (compile ?? compileSourcePdf)(
     source: boardTypstSource(
       boardDiagramData(board, titleOf: titleOf, bodyOf: bodyOf),

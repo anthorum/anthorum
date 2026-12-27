@@ -54,6 +54,10 @@ void main() {
     expect('${externalUri('https://a.example')}', 'https://a.example');
     expect('${externalUri('tel:+351000')}', 'tel:+351000');
     expect('${externalUri('localhost:8080')}', 'https://localhost:8080');
+    expect('${externalUri('tel:912000000')}', 'tel:912000000');
+    expect('${externalUri('tel:112')}', 'tel:112');
+    expect('${externalUri('geo:38.7,-9.1')}', 'geo:38.7,-9.1');
+    expect('${externalUri('nas:80/a')}', 'https://nas:80/a');
     expect(externalUri(' '), isNull);
   });
 

@@ -27,6 +27,11 @@ their history is in the commit log and the GitHub release notes.
 
 ### Fixed
 
+- A record edited in a table is saved also when the table is left at that moment, and Retry works after that.
+- Fields typed in a scan stay when its kept draft could not be read once. Calendars, the look of a page and recent senders also survive a file that can't be read for a moment.
+- Devices keep their identity when the password store is locked, also when only paused or closed vaults have paired devices. A key that was locked at the start is read again when it is needed.
+- Signing out of OpenLabTwin works on a computer without a password store.
+- Details of a message works after its sheet closed. A whiteboard's PDF says which pictures are missing. Phone numbers in a link property open the phone.
 - Ticking a task just made from marked words no longer freezes the app.
 - A file that is there but can't be read for a moment no longer counts as empty: suggestions, a scan's draft, transcription jobs, skipped lines, recent senders and your extension choices are not written over, and lists say when something is missing.
 - "Add device" says that it is starting, and tells you after 20 seconds when it could not. When the password store doesn't open, this device keeps its identity, so paired devices still know it.

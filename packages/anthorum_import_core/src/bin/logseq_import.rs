@@ -262,10 +262,25 @@ fn is_in(path: &Path, body: &str) -> bool {
     let Ok(page) = fs::read_to_string(path) else {
         return false;
     };
-    let page: HashSet<_> = page.lines().map(str::trim).collect();
+    let page: HashSet<_> = page.lines().map(without_graph_folder).collect();
     body.lines()
-        .map(str::trim)
-        .all(|line| line.is_empty() || page.contains(line))
+        .map(without_graph_folder)
+        .all(|line| line.is_empty() || page.contains(&line))
+}
+
+/// `line` with each asset of the import directly in `assets/logseq/`: the
+/// folder in between is the graph's name, which can change between imports.
+fn without_graph_folder(line: &str) -> String {
+    const FOLDER: &str = "assets/logseq/";
+    let mut parts = line.trim().split(FOLDER);
+    let mut out = parts.next().unwrap_or_default().to_owned();
+    for part in parts {
+        let end = part.find('"').unwrap_or(part.len());
+        let name = part[..end].rfind('/').map_or(0, |slash| slash + 1);
+        out.push_str(FOLDER);
+        out.push_str(&part[name..]);
+    }
+    out
 }
 
 /// Writes a new file in one step and fails if `target` exists.
@@ -403,11 +418,23 @@ fn plan_assets(
             continue;
         }
         let mut target = slashed(Path::new("assets/logseq").join(&name));
-        let taken = target_root.join(&target);
-        if taken.exists() && fs::read(&taken).ok() != fs::read(&source).ok() {
-            // Another graph has a file of this name: this one gets a folder of
-            // its own, and the notes show that.
-            let own = slashed(Path::new("assets/logseq").join(graph).join(&name));
+        let bytes = fs::read(&source).ok();
+        let taken = |target: &str| {
+            let file = target_root.join(target);
+            file.exists() && fs::read(file).ok() != bytes
+        };
+        if taken(&target) {
+            // Another graph has a file of this name, or this picture changed
+            // since an earlier import: it gets a folder of its own, and the
+            // notes show that.
+            let folder = |n: usize| match n {
+                1 => graph.to_owned(),
+                n => format!("{graph}-{n}"),
+            };
+            let own = (1..)
+                .map(|n| slashed(Path::new("assets/logseq").join(folder(n)).join(&name)))
+                .find(|own| !taken(own))
+                .expect("some folder is free");
             for work in notes.iter_mut() {
                 work.note.typst = work
                     .note
@@ -983,6 +1010,38 @@ mod tests {
 
         assert!(folder.import(&["--obsidian", "t"]).is_err());
         assert_eq!(fs::read_dir(outside).unwrap().count(), 0);
+    }
+
+    #[test]
+    fn a_changed_picture_and_a_renamed_graph() {
+        let folder = Folder::new();
+        folder.write("vault/assets/logseq/pic.png", "another graph");
+        folder.write("source/journals/2024_05_01.md", "- ![](../assets/pic.png)");
+        folder.write("source/assets/pic.png", "one");
+        folder.import(&[]).unwrap();
+        let graph = graph_name(&fs::canonicalize(folder.0.join("source")).unwrap());
+        let own = format!("vault/assets/logseq/{graph}/pic.png");
+        assert_eq!(folder.read(&own), "one");
+        folder.write("source/assets/pic.png", "two");
+        folder.write("source/journals/2024_05_02.md", "- ![](../assets/pic.png)");
+        folder.import(&[]).unwrap();
+        assert_eq!(folder.read(&own), "one");
+        assert_eq!(
+            folder.read(&format!("vault/assets/logseq/{graph}-2/pic.png")),
+            "two"
+        );
+
+        fs::rename(folder.0.join("source"), folder.0.join("old")).unwrap();
+        let mut out = Vec::new();
+        run(
+            vec![
+                folder.0.join("old").into_os_string(),
+                folder.0.join("vault").into_os_string(),
+            ],
+            &mut out,
+        )
+        .unwrap();
+        assert_eq!(folder.read(DAY).matches("pic.png").count(), 1);
     }
 
     #[test]

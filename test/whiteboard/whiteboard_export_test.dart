@@ -269,15 +269,20 @@ void main() {
   ) async {
     late String shown;
     late Map<String, Uint8List> sent;
+    var unread = 0;
     await tester.runAsync(
       () => boardPdfBytes(
         Board(
           id: 'mood',
           title: 'Mood board',
           layout: 'free',
-          cards: [picture('plain', 'red.png', 0)],
+          cards: [
+            picture('plain', 'red.png', 0),
+            picture('gone', 'gone.png', 300),
+          ],
         ),
         files: const {},
+        onUnread: (cards) => unread = cards,
         titleOf: (ref) => ref,
         readPicture: (path) async => files[path],
         compile: ({required source, required files, paper = 'a4'}) async {
@@ -287,6 +292,7 @@ void main() {
         },
       ),
     );
+    expect(unread, 1);
     expect(shown, isNot(contains('assets/boards')));
     expect(shown, contains('pictures: ("plain": read('));
     expect(sent.values.single.sublist(1, 4), ascii.encode('PNG'));

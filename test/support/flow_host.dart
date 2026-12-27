@@ -60,6 +60,7 @@ class FlowHost
   /// The page [createEntity] makes, and what [acceptEnrich] throws per page.
   NoteRef? made;
   final linkFaults = <String, Object>{};
+  final unlinked = <String>{};
   Object? ledgerFault;
 
   @override
@@ -84,13 +85,14 @@ class FlowHost
     List<String> partOf = const [],
   }) async => made;
   @override
-  Future<void> acceptEnrich(
+  Future<bool> acceptEnrich(
     String path,
     EnrichMention mention,
     NoteRef target, {
     bool refresh = true,
   }) async {
     if (linkFaults[path] case final fault?) throw fault;
+    return !unlinked.contains(path);
   }
 
   @override

@@ -19,7 +19,9 @@ class ViewStateFile {
 
   Future<Object?> read() async {
     try {
-      return jsonDecode(utf8.decode(await file.readAsBytes()));
+      final bytes = await file.readAsBytes();
+      _unread = false;
+      return jsonDecode(utf8.decode(bytes));
     } on PathNotFoundException catch (_) {
       return null; // Not made yet.
     } on FileSystemException catch (_) {
@@ -35,6 +37,8 @@ class ViewStateFile {
     final bytes = utf8.encode(jsonEncode(json));
     return _writes = _writes.then((_) async {
       try {
+        // Readable again: what is shown now is newer than what it holds.
+        if (_unread) await read();
         if (_unread &&
             await FileSystemEntity.type(file.path) !=
                 FileSystemEntityType.notFound) {

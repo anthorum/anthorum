@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
+import 'dart:typed_data';
 import 'package:crypto/crypto.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:anthorum/nextcloud_sync.dart';
@@ -24,6 +25,22 @@ class _TypingVault extends MemoryVault {
     typing = null;
     type?.call();
   }
+}
+
+class _LockedCalendars extends MemoryVault {
+  var locked = false;
+
+  @override
+  Future<Uint8List> readBytes(String path) async {
+    if (locked && path.endsWith('calendars.json')) {
+      throw FileSystemException('In use', path);
+    }
+    return super.readBytes(path);
+  }
+
+  @override
+  Future<String> readText(String path) async =>
+      utf8.decode(await readBytes(path));
 }
 
 void main() {
@@ -565,6 +582,40 @@ void main() {
     await controller.refreshCalendarFeeds(force: true);
     expect(urls, isEmpty);
     expect(controller.feedEvents, isEmpty);
+    await controller.shutdown();
+  });
+
+  test('calendars that were not read are not saved over', () async {
+    final storage = _LockedCalendars();
+    const path = '_system/settings/calendars.json';
+    WorkspaceController made() => WorkspaceController(
+      taskScheduler: TaskScheduler(),
+      inspector: ScanInspector(),
+      reconcileTasks: (_) async {},
+      fetchFeed: (_) async => throw const SocketException('offline'),
+    );
+    const entry = VaultEntry(id: 'v', name: 'V', path: '/v');
+    final first = made();
+    addTearDown(first.dispose);
+    await first.openVault(entry, storage: storage);
+    await first.shutdown();
+    await storage.writeText(path, '{"feeds":[{"id":"a","kind":"ics"}]}');
+    final kept = await storage.readText(path);
+
+    storage.locked = true;
+    final controller = made();
+    addTearDown(controller.dispose);
+    await controller.openVault(entry, storage: storage);
+    await controller.refreshCalendarFeeds();
+    expect(controller.calendarSettings['unread'], isTrue);
+    storage.locked = false;
+    await expectLater(
+      controller.configureCalendars({'feeds': const [], 'unread': true}),
+      throwsA(isA<FileSystemException>()),
+    );
+    expect(await storage.readText(path), kept);
+    expect(controller.calendarSettings['unread'], isNull);
+    expect(controller.calendarSettings['feeds'], hasLength(1));
     await controller.shutdown();
   });
 

@@ -110,7 +110,11 @@ class _DiskSpacePageState extends State<DiskSpacePage> {
     super.dispose();
   }
 
+  /// What Try again does: the look that failed.
+  late Future<void> Function() _retry;
+
   Future<void> _scan(String? path) async {
+    _retry = () => _scan(path);
     _stop?.complete();
     final stop = _stop = Completer<void>();
     setState(() {
@@ -174,6 +178,7 @@ class _DiskSpacePageState extends State<DiskSpacePage> {
       setState(() {
         _report = null;
         _error = error;
+        _retry = _appFiles;
       });
       return;
     }
@@ -240,7 +245,7 @@ class _DiskSpacePageState extends State<DiskSpacePage> {
         hint: 'Check that it still exists and that the app may read it.',
         details: '$_error',
         primaryAction: FilledButton(
-          onPressed: () => unawaited(_scan(_path)),
+          onPressed: () => unawaited(_retry()),
           child: const Text('Try again'),
         ),
       );

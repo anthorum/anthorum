@@ -64,4 +64,16 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.textContaining('odd'), findsOneWidget);
   });
+
+  testWidgets('Details works after the sheet closed', (tester) async {
+    final sheet = await open(tester, () {});
+    showError(ScaffoldMessenger.of(sheet), 'do it', StateError('odd'));
+    await tester.pumpAndSettle();
+    Navigator.pop(sheet);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Details').hitTestable());
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+    expect(find.textContaining('odd'), findsOneWidget);
+  });
 }

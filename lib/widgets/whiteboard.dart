@@ -31,6 +31,7 @@ import 'package:anthorum_ui/ds/app_sheet.dart';
 import 'package:anthorum_ui/ds/loading.dart';
 import 'whiteboard_card_look.dart';
 import 'whiteboard_card_text.dart';
+import '../platform_file_actions.dart' show hasScheme;
 import 'whiteboard_export.dart';
 import 'whiteboard_find.dart';
 import 'whiteboard_frames.dart';
@@ -318,12 +319,14 @@ class _WhiteboardState extends State<Whiteboard>
               .hash(ref)
               .catchError((_) => 'resolver');
           version = '$ref:$hash';
-          return await imageVersions.putIfAbsent(
+          final bytes = await imageVersions.putIfAbsent(
             version,
             () async =>
                 await (widget.imageResolver?.call(ref) ??
                     widget.storage.readBytes(ref)),
           );
+          if (bytes != null) return bytes;
+          throw StateError('The picture could not be read');
         } catch (_) {
           // Not kept: the next look reads the picture again.
           unawaited(imageVersions.remove(version)?.catchError((_) => null));
@@ -913,6 +916,7 @@ class _WhiteboardState extends State<Whiteboard>
     );
     if (picked == null || !mounted) return;
     final messenger = ScaffoldMessenger.of(context);
+    var unread = 0;
     try {
       final pdf = await boardPdfBytes(
         shownBoard,
@@ -923,8 +927,10 @@ class _WhiteboardState extends State<Whiteboard>
         readPicture: imageContent,
         compile: widget.printCompile,
         fit: picked.$1,
+        onUnread: (cards) => unread = cards,
       );
       if (!mounted) return;
+      sayUnreadCards(messenger, unread);
       if (widget.onSharePdf case final share?) {
         return await share(board.title, pdf);
       }
@@ -1137,8 +1143,11 @@ class _WhiteboardState extends State<Whiteboard>
         final value = await prompt('Link');
         if (value == null || value.trim().isEmpty || !mounted) return;
         final typed = value.trim();
-        final link = typed.contains('://') ? typed : 'https://$typed';
-        if (validUrl(link) && !typed.contains(RegExp(r'\s'))) {
+        final whole = typed.contains('://');
+        final link = whole ? typed : 'https://$typed';
+        if ((whole || !hasScheme(typed)) &&
+            validUrl(link) &&
+            !typed.contains(RegExp(r'\s'))) {
           addCard('url', ref: link);
         } else {
           showSnack(context, 'That is not a web address. Nothing was added.');

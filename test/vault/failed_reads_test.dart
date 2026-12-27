@@ -155,6 +155,10 @@ void main() {
     expect(await keep.draft(scan), isEmpty);
     expect(await keep.keepDraft(scan, {'number': '1'}), isFalse);
     expect(await keep.keepDraft(scan, const {}), isFalse);
+    // The scan opened again in the same run.
+    final again = ScanKeep(later);
+    await again.draft(scan);
+    expect(await again.keepDraft(scan, {'number': '2'}), isFalse);
     ScanKeep.newRun();
     expect(await ScanKeep(UnreadStorage(root)).draft(scan), {
       'name': 'Example',

@@ -405,6 +405,35 @@ void main() {
     expect(state.controller.data!.rows[0][1], 'typed@x.org');
   });
 
+  testWidgets('a table that is gone still saves its record', (tester) async {
+    final source = _Source(lockedRows: const {});
+    final controller = DatabaseController(source);
+    await controller.load();
+    late BuildContext table;
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Builder(
+          builder: (context) {
+            table = context;
+            return const SizedBox();
+          },
+        ),
+      ),
+    );
+    await tester.pumpWidget(const SizedBox());
+    expect(table.mounted, isFalse);
+    expect(
+      await commitRowWithSnack(table, controller, 0, [
+        'Mara',
+        'typed@x.org',
+        'Engineer',
+        'Team A',
+      ], count: 1),
+      SaveResult.saved,
+    );
+    expect(source.saves, hasLength(1));
+  });
+
   testWidgets('Discard after a failed save ends it', (tester) async {
     final state = await _open(tester);
     state.source.result = SaveResult.failed;
