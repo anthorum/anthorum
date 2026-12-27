@@ -37,6 +37,16 @@ void main() {
     },
   );
 
+  test('settings that wait for their table are not written over', () async {
+    const waiting = 'assets/Students.csv.table.json';
+    await storage.writeText(waiting, '{"mine":1}');
+    expect(
+      await createDataTable(storage, 'Students', 3),
+      'assets/Students 2.csv',
+    );
+    expect(await storage.readText(waiting), '{"mine":1}');
+  });
+
   test('makes an unsafe name safe', () async {
     final path = await createDataTable(storage, 'a:b/c', 1);
     expect(path, isNot(contains(':')));

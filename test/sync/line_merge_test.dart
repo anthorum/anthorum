@@ -22,6 +22,20 @@ String? merge(
 void main() {
   const head = '#show: tylog.note.with(id: "2026-12-11", kind: "daily")\n\n';
 
+  test('a line one device wrote twice stays twice', () {
+    expect(
+      merge('$head- 09:00 water\n- 09:00 water\n', '$head- 10:00 bread\n'),
+      '$head- 09:00 water\n- 09:00 water\n- 10:00 bread\n',
+    );
+    expect(
+      merge(
+        '$head- 09:00 water\n- 09:00 water\n',
+        '$head- 09:00 water\n- 10:00 bread\n',
+      ),
+      '$head- 09:00 water\n- 09:00 water\n- 10:00 bread\n',
+    );
+  });
+
   test('two devices adding entries to one daily keep both, in time order', () {
     // 2026-12-11: the PC added 17:38, the A24 17:45 to a fresh daily.
     expect(

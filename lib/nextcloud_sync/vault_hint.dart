@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:anthorum_core/anthorum_core.dart'
     show VaultStorage, readSettingsMap;
 
+import 'package:anthorum_ui/diagnostics/app_log.dart';
 import '../nextcloud_sync.dart';
 import '../p2p/peer_entry.dart';
 
@@ -146,8 +147,10 @@ Future<bool> writeNextcloudHint(
     }
   } on FormatException {
     // A damaged hint is replaced.
-  } on Object {
-    return false; // Perhaps another device's: the next sync looks again.
+  } on Object catch (error, stack) {
+    // Perhaps another device's: the next sync looks again.
+    AppLog.instance?.record('read the Nextcloud hint', error, stack);
+    return false;
   }
   await storage.createDirectory('_system/settings');
   await storage.writeText(nextcloudHintPath, text);

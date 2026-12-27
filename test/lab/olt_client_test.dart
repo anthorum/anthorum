@@ -41,6 +41,23 @@ void main() {
     expect(await client.get('places', 'select=*'), isEmpty);
   });
 
+  test('a sign-in the device does not delete signs nobody in', () async {
+    final store = _StuckStore()..value = _sessionJson;
+    final client = OltClient(
+      store: store,
+      request: (_, _, _, _) async => const OltResponse(200, '[]'),
+    );
+    await client.signOut();
+    expect(store.value, isEmpty);
+    expect(
+      await OltClient(
+        store: store,
+        request: (_, _, _, _) async => const OltResponse(200, '[]'),
+      ).get('places', 'select=*').then((_) => 'signed in', onError: (_) => ''),
+      isEmpty,
+    );
+  });
+
   test('signing out during a token refresh stays signed out', () async {
     final store = _Store()..value = _sessionJson;
     late final OltClient client;
@@ -183,6 +200,11 @@ const _sessionJson =
 
 OltClient _signedIn(OltRequest request) =>
     OltClient(store: _Store()..value = _sessionJson, request: request);
+
+class _StuckStore extends _Store {
+  @override
+  Future<void> delete() async {}
+}
 
 class _SlowStore extends _Store {
   final writing = Completer<void>(), go = Completer<void>();

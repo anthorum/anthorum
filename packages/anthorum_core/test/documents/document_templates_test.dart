@@ -126,6 +126,17 @@ void main() {
           name: 'Next',
         );
         expect(next.root, 'projects/next');
+        // Two at once are both in the list.
+        await Future.wait([
+          for (final name in ['One', 'Two'])
+            createDocumentFromTemplate(storage, template, name: name),
+        ]);
+        expect(
+          parseTypstProjects(
+            await storage.readText(kTypstProjectsPath),
+          ).map((p) => p.root),
+          containsAll(['projects/one', 'projects/two']),
+        );
       },
     );
   });

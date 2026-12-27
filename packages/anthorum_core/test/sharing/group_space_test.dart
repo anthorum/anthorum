@@ -221,6 +221,23 @@ void main() {
     expect(groupMemberId('João Silva'), 'joao-silva');
   });
 
+  test('two kept copies settled at once are both settled', () async {
+    final teo = await member(), ana = await member();
+    for (final name in ['plan', 'list']) {
+      await teo.writeText('notes/$name.typ', '= Page\n\nTeo.\n');
+      await ana.writeText('notes/$name.typ', '= Page\n\nAna.\n');
+    }
+    final bundle = await buildGroupBundle(teo, memberId: 'teo', now: now);
+    await applyGroupBundle(ana, bundle.zip, now: now);
+    final copies = await groupCopies(ana);
+    expect(copies, hasLength(2));
+    await Future.wait([
+      for (final copy in copies)
+        resolveGroupCopy(ana, copy.copy, takeTheirs: true),
+    ]);
+    expect(await groupCopies(ana), isEmpty);
+  });
+
   test('a kept list of members of another space changes nothing', () async {
     final ana = await member();
     const copy = '.anthorum/list (from Teo).json';

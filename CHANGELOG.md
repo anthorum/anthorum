@@ -27,6 +27,14 @@ their history is in the commit log and the GitHub release notes.
 
 ### Fixed
 
+- A file that is there but can't be read for a moment no longer counts as empty: suggestions, a scan's draft, transcription jobs, skipped lines, recent senders and your extension choices are not written over, and lists say when something is missing.
+- "Add device" says that it is starting, and tells you after 20 seconds when it could not. When the password store doesn't open, this device keeps its identity, so paired devices still know it.
+- Nothing you save is lost in the moment of a delete: a page deleted while newer text arrives, Undo of a restored version, a review, a module or a group file taken away, a GitHub push, and settings switched to shared.
+- Cut on a long page keeps the text when the clipboard did not take it.
+- A page that has the same words marked twice in a PDF keeps both marks. A line written twice on one device stays twice after a sync.
+- An imported book or article never takes the name of a picture you already have.
+- Android: a file shared to Anthorum waits safely while another one is copied, and one whose first copy was lost is read again.
+- Signing out of OpenLabTwin really forgets the sign-in, also when the device refuses to delete it.
 - Text you save while something else writes the same page stays: a group file being applied, a suggestion of an agent, a repair, a fetched result, an imported journal day, and a sync that closes with the page open.
 - Recordings: a shared recording that could not be saved stays with the phone and can be shared again; one unreadable unfinished recording no longer holds back the others, and it says so.
 - Deleting: a page or a found event that changed since you saw it is not deleted, and merging two pages stops when the kept one changed before the other was removed. A picture put on a page while unused pictures are cleaned up stays.

@@ -1,5 +1,6 @@
 import 'dart:convert';
 
+import 'package:anthorum_ui/diagnostics/app_log.dart';
 import 'package:anthorum_core/anthorum_core.dart'
     show
         TypstProject,
@@ -46,8 +47,10 @@ Future<Map<String, String>> loadProjectBibliographies(
         if (await storage.exists(path)) {
           result[path] = await storage.readText(path);
         }
-      } on Object {
-        onUnread?.call(); // The other projects' entries are still offered.
+      } on Object catch (error, stack) {
+        // The other projects' entries are still offered.
+        AppLog.instance?.record('read $path', error, stack);
+        onUnread?.call();
       }
     }
   } on Object {

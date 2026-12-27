@@ -476,11 +476,16 @@ void main() {
       storage.appendBytes(path, utf8.encode('one\n')),
       throwsA(isA<PlatformException>()),
     );
-    final second = storage.appendBytes(path, utf8.encode('two\n'));
+    // It is told in time that nothing was written.
+    await expectLater(
+      storage.appendBytes(path, utf8.encode('two\n')),
+      throwsA(isA<PlatformException>()),
+    );
+    final third = storage.appendBytes(path, utf8.encode('three\n'));
     await Future<void>.delayed(const Duration(milliseconds: 10));
     expect(calls, 1);
     pending.complete();
-    await second;
+    await third;
     expect(calls, 2);
   });
 

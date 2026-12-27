@@ -20,6 +20,16 @@ DAILY = ('#import "/_system/tylog.typ" as tylog\n\n= 2026-11-24\n\n'
          '- 10:05 Fui no médico com meu celular #tylog.tag("pt-audio")\n  - Médico: Bom dia #1\n- other line\n')
 
 
+def test_the_audio_says_what_the_note_says(tmp_path):
+    target, job = tmp_path / "a.typ", {}
+    assert phrase_notes._write_note(target, job, "one", ["Um"]) == ["Um"]
+    # Not touched since: the new answer takes its place.
+    assert phrase_notes._write_note(target, job, "two", ["Dois"]) == ["Dois"]
+    target.write_text("two, by hand", encoding="utf-8")
+    assert phrase_notes._write_note(target, job, "three", ["Três"]) == ["Dois"]
+    assert target.read_text(encoding="utf-8") == "two, by hand"
+
+
 def make_vault(tmp_path, age=3600):
     note = tmp_path / "daily/2026/11/2026-11-24.typ"
     note.parent.mkdir(parents=True)

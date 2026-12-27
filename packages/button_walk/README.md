@@ -96,7 +96,7 @@ The trial's pages are built in `trial/pages.dart`, two pairs for each question t
 
 ## What a run leaves
 
-- `report.md`: read this one.
+- `report.md`: read this one. It also names buttons that worked only once (pressed again after Back) and those after which nothing changed on the screen.
 - `numbers.json`: buttons, pressed, pages, errors, seconds, for comparing days.
 - `shots/`, with `--shots`: `shots.jsonl`, one line per page with its elements and measured faults, and the pictures.
 - `results.jsonl`: one line per event. A press that ends the app is the last line; the run then starts again and goes on after it.

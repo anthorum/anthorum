@@ -12,6 +12,9 @@ class FakeClient extends GitHubClient {
   final shas = <String?>[];
   final conflicts = <String>{};
 
+  /// Runs while GitHub answers.
+  Future<void> Function()? meanwhile;
+
   @override
   Future<String> putContent(
     String repo,
@@ -24,6 +27,7 @@ class FakeClient extends GitHubClient {
     calls.add('$repo:$path:$branch:$message:${utf8.decode(bytes)}');
     shas.add(sha);
     if (conflicts.contains(path)) throw GitHubConflict();
+    await meanwhile?.call();
     return 'new-sha';
   }
 
@@ -130,6 +134,20 @@ void main() {
     expect(await outbox.entriesFor('notes'), hasLength(1));
     await outbox.pushAll(client, mount, meta);
     expect(client.calls, hasLength(1));
+  });
+
+  test('text saved during a push is pushed next', () async {
+    await add('a.typ', 1);
+    client.meanwhile = () async {
+      await File('${meta.parent.path}/a.typ').writeAsString('newer');
+      await add('a.typ', 2);
+    };
+    await outbox.pushAll(client, mount, meta);
+    client.meanwhile = null;
+    await outbox.pushAll(client, mount, meta);
+    expect(client.calls.last, endsWith(':newer'));
+    expect(client.shas, ['old', 'new-sha']);
+    expect(await outbox.entriesFor('notes'), isEmpty);
   });
 
   test('take theirs replaces local and removes conflict', () async {

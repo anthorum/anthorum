@@ -4,6 +4,8 @@ import 'package:anthorum/sync_versions.dart';
 import 'package:anthorum/vault.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'package:anthorum_core/write_turns.dart';
+
 import '../support/temp_dir.dart';
 
 const _path = 'notes/garden.typ';
@@ -78,6 +80,20 @@ void main() {
 
     expect(await undoSyncRestore(vault, done), isTrue);
     expect(await vault.storage.readText(_path), 'present');
+  });
+
+  test('undo waits for a save that is under way', () async {
+    final vault = await _open();
+    await _copy(vault, 1000000, 'old');
+    final version = (await listSyncVersions(vault.storage)).single;
+    final done = await restoreSyncVersion(vault, version);
+    final saving = inWriteTurn(vault.storage, _path, () async {
+      await Future<void>.delayed(const Duration(milliseconds: 50));
+      await vault.storage.writeText(_path, 'typed since');
+    });
+    expect(await undoSyncRestore(vault, done), isFalse);
+    await saving;
+    expect(await vault.storage.readText(_path), 'typed since');
   });
 
   test('undo leaves a file changed in between', () async {

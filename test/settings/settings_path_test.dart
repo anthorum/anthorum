@@ -5,6 +5,7 @@ import 'package:anthorum/ai/ai_settings.dart';
 import 'package:anthorum/audio/processing_policy.dart';
 import 'package:anthorum_ui/settings_path.dart';
 import 'package:anthorum_core/storage.dart';
+import 'package:anthorum_core/write_turns.dart';
 
 void main() {
   late Directory dir;
@@ -14,6 +15,20 @@ void main() {
     storage = LocalVaultStorage(dir);
   });
   tearDown(() => dir.delete(recursive: true));
+
+  test('a setting saved while the file moves goes with it', () async {
+    const path = '_system/settings/calendars.json';
+    await storage.writeText(path, '{"shared":true}');
+    await setSettingsDeviceOnly(storage, path, true);
+    final local = localSettingsPath(path);
+    final saving = inWriteTurn(storage, local, () async {
+      await Future<void>.delayed(const Duration(milliseconds: 50));
+      await storage.writeText(local, '{"newer":true}');
+    });
+    await setSettingsDeviceOnly(storage, path, false);
+    await saving;
+    expect(await storage.readText(path), '{"newer":true}');
+  });
 
   for (final path in [
     aiSettingsPath,
