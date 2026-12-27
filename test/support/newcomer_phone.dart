@@ -291,7 +291,15 @@ class NewcomerPhoneView extends StatelessWidget {
     ),
     PhonePlace.other || PhonePlace.app => Scaffold(
       appBar: AppBar(title: Text(phone.title)),
-      body: const Center(child: Text('Nothing new here')),
+      // What was sent to this person shows in their chat, as it would.
+      body: Center(
+        child: Text(
+          [
+            for (final (name, who) in phone.handedOut)
+              if (phone.title.contains(who)) 'You sent: $name',
+          ].join('\n').ifEmpty('Nothing new here'),
+        ),
+      ),
     ),
   };
 
@@ -429,4 +437,8 @@ class NewcomerPhoneView extends StatelessWidget {
       ],
     ),
   );
+}
+
+extension on String {
+  String ifEmpty(String other) => isEmpty ? other : this;
 }

@@ -194,7 +194,11 @@ class _Anthorum extends NewcomerApp {
       case 'trip':
         return tripSays.any(says);
       case 'share':
-        return phone.handedOut.any((sent) => sent.$2 == 'Oskar') || _devices;
+        // One page as a PDF is not the trip.
+        return phone.handedOut.any(
+              (sent) => sent.$2 == 'Oskar' && !sent.$1.endsWith('.pdf'),
+            ) ||
+            _devices;
       case 'delete':
         return !trip.existsSync();
       case 'note':
