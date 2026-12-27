@@ -231,7 +231,7 @@ Future<void> _move(Directory run, String move) async {
   stdout.writeln(
     next == null
         ? 'The end. Put the phone away.'
-        : 'Picture: ${run.absolute.path}/${stepPicture(step == 0 ? 1 : step)}\n'
+        : '${sees['hears'] == true ? '' : 'Picture: ${run.absolute.path}/${stepPicture(step == 0 ? 1 : step)}\n'}'
               '${screenText(next, sees: sees)}',
   );
 }
