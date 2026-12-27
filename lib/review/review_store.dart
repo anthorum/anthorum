@@ -1,4 +1,5 @@
 import 'package:anthorum_core/anthorum_core.dart';
+import '../write_turns.dart';
 
 /// Review annotations of one document, read from the vault: the reader's own
 /// review note and every installed review (docs/sharing.md, Review back).
@@ -86,32 +87,34 @@ Future<List<Annotation>> saveAnnotation(
 }) async {
   final inShare = await isSharedSpace(storage);
   final path = reviewNotePath(target, inShare: inShare);
-  final here = await _marksIn(storage, [path]);
-  final marks = await _marksIn(
-    storage,
-    reviewNotePaths(target, inShare: inShare),
-  );
-  final next = upsertAnnotation([
-    // Marks on another document in this same note stay where they are.
-    for (final mark in here)
-      if (mark.target != target) mark,
-    ..._of(target, marks),
-  ], annotation);
-  final date =
-      '${now.year.toString().padLeft(4, '0')}-'
-      '${now.month.toString().padLeft(2, '0')}-'
-      '${now.day.toString().padLeft(2, '0')}';
-  await storage.createDirectory(path.substring(0, path.lastIndexOf('/')));
-  await storage.writeText(
-    path,
-    renderReviewNote(
-      target: target,
-      targetTitle: targetTitle,
-      annotations: next,
-      date: date,
-    ),
-  );
-  return _of(target, next);
+  return inWriteTurn(storage, path, () async {
+    final here = await _marksIn(storage, [path]);
+    final marks = await _marksIn(
+      storage,
+      reviewNotePaths(target, inShare: inShare),
+    );
+    final next = upsertAnnotation([
+      // Marks on another document in this same note stay where they are.
+      for (final mark in here)
+        if (mark.target != target) mark,
+      ..._of(target, marks),
+    ], annotation);
+    final date =
+        '${now.year.toString().padLeft(4, '0')}-'
+        '${now.month.toString().padLeft(2, '0')}-'
+        '${now.day.toString().padLeft(2, '0')}';
+    await storage.createDirectory(path.substring(0, path.lastIndexOf('/')));
+    await storage.writeText(
+      path,
+      renderReviewNote(
+        target: target,
+        targetTitle: targetTitle,
+        annotations: next,
+        date: date,
+      ),
+    );
+    return _of(target, next);
+  });
 }
 
 /// Marks [id] resolved (or open again) in every note that holds it: a
@@ -128,9 +131,11 @@ Future<void> resolveAnnotation(
       : [for (final path in reviewNotePaths(target)) _inFolder(path, from)];
   for (final path in paths) {
     if (!await storage.exists(path)) continue;
-    final source = await storage.readText(path);
-    final next = setAnnotationResolved(source, id, resolved);
-    if (next != source) await storage.writeText(path, next);
+    await inWriteTurn(storage, path, () async {
+      final source = await storage.readText(path);
+      final next = setAnnotationResolved(source, id, resolved);
+      if (next != source) await storage.writeText(path, next);
+    });
   }
 }
 

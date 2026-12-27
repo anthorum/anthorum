@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:anthorum_core/anthorum_core.dart'
     show UnreadableSettings, readSettingsMap;
 import 'package:anthorum_core/storage.dart';
+import 'write_turns.dart';
 
 /// A saved search with a name, query, and optional tag/status filters.
 class SavedSearch {
@@ -81,13 +82,15 @@ class SavedSearchStore {
       _change(search, false);
 
   Future<List<SavedSearch>> _change(SavedSearch search, bool keep) async {
-    final next = [
-      for (final saved in await load())
-        if (saved.name != search.name) saved,
-      if (keep) search,
-    ];
-    await save(next);
-    return next;
+    return inWriteTurn(storage, _path, () async {
+      final next = [
+        for (final saved in await load())
+          if (saved.name != search.name) saved,
+        if (keep) search,
+      ];
+      await save(next);
+      return next;
+    });
   }
 
   /// Saves a list of searches to storage as JSON.

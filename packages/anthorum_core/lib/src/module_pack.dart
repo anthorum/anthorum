@@ -421,21 +421,23 @@ Future<ModuleInstallResult> installModule(
     final target = pack.targetOf(packPath);
     final bytes = pack.render(packPath, start);
     final digest = sha256.convert(bytes).toString();
-    if (await storage.exists(target)) {
-      final current = await storage.hash(target);
-      if (current == digest) {
-        installed[target] = digest;
-        continue;
+    await inWriteTurn(storage, target, () async {
+      if (await storage.exists(target)) {
+        final current = await storage.hash(target);
+        if (current == digest) {
+          installed[target] = digest;
+          return;
+        }
+        if (owned[target] != current) {
+          skipped.add(target);
+          if (owned.containsKey(target)) installed[target] = owned[target]!;
+          return;
+        }
       }
-      if (owned[target] != current) {
-        skipped.add(target);
-        if (owned.containsKey(target)) installed[target] = owned[target]!;
-        continue;
-      }
-    }
-    await storage.writeBytes(target, bytes);
-    installed[target] = digest;
-    written.add(target);
+      await storage.writeBytes(target, bytes);
+      installed[target] = digest;
+      written.add(target);
+    });
   }
   // Built-ins this pack switches on; an upgrade keeps the earlier list, so
   // uninstall turns off only what a pack turned on, never a user's choice.

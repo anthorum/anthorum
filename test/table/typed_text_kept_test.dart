@@ -2,6 +2,7 @@ import 'package:anthorum_core/table.dart';
 import 'package:anthorum_ui/table/database_controller.dart';
 import 'package:anthorum_ui/table/database_screen.dart';
 import 'package:flutter/gestures.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -18,6 +19,7 @@ class _Disk extends LoadOnlySource {
   int version = 0;
   int _loaded = 0;
   bool failing = false;
+  bool unreadable = false;
   bool file = false; // a CSV file: it can be saved as a copy
   final copies = <TableChanges>[];
 
@@ -34,6 +36,7 @@ class _Disk extends LoadOnlySource {
 
   @override
   Future<TableData> load() async {
+    if (unreadable) throw const FormatException('No table');
     _loaded = version;
     return TableData(
       title: 'People',
@@ -145,6 +148,34 @@ void main() {
     await tester.tapAt(const Offset(5, 5));
     await tester.pumpAndSettle();
     expect(_disk.rows.first, ['Mara', 'new@example.org', 'Lead']);
+  });
+
+  testWidgets('text is on the clipboard when the table can not be read', (
+    tester,
+  ) async {
+    Object? copied;
+    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+      SystemChannels.platform,
+      (call) async {
+        if (call.method == 'Clipboard.setData') copied = call.arguments;
+        return null;
+      },
+    );
+    _disk.failing = true;
+    await _open(tester);
+    await _type(tester, 'new@example.org');
+    await tester.testTextInput.receiveAction(TextInputAction.done);
+    await tester.pumpAndSettle();
+    _disk.unreadable = true;
+    await _leave(tester);
+    expect('$copied', contains('new@example.org'));
+    // After the line about the first refused save.
+    await tester.pump(const Duration(seconds: 10));
+    await tester.pumpAndSettle();
+    expect(
+      find.text('Could not save. Your text is on the clipboard.'),
+      findsOneWidget,
+    );
   });
 
   testWidgets('leaving over an outside change keeps both', (tester) async {

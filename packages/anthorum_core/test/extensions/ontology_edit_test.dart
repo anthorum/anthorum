@@ -19,6 +19,15 @@ void main() {
   Future<Map<String, dynamic>> readUser() async =>
       jsonDecode(await storage.readText(userPath)) as Map<String, dynamic>;
 
+  test('fields added at the same moment all stay', () async {
+    await Future.wait([
+      for (final key in ['phone', 'fax', 'pager'])
+        addOntologyField(storage, kind: 'person', key: key),
+    ]);
+    final fields = (await loadOntology(storage)).ontology.fieldsFor('person');
+    expect(fields, containsAll(['phone', 'fax', 'pager']));
+  });
+
   test('writes nothing while a file of kinds can not be read', () async {
     await addOntologyField(storage, kind: 'person', key: 'phone');
     final before = await storage.readText(userPath);

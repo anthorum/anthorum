@@ -94,6 +94,8 @@ def transcribe_v2_job(vault, job, note, model, settings):
         note_text = stream.read()
     previous = [] if legacy else state.get("lines", [])
     if legacy:
+        if audio_v2.section_has_lines(note_text, "Transcript") or _translation_headings(note_text):
+            audio_v2.backup_later_edits(vault, job["audio"], note_text)
         note_text = audio_v2.clear_section(note_text, "Transcript")
         # v1 translations describe the replaced transcript, so their sections go. Dropped, not emptied:
         # an empty heading would keep the sweep from queueing a fresh translation.

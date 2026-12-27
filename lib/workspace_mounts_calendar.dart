@@ -124,9 +124,11 @@ extension _WorkspaceMountsCalendar on WorkspaceController {
     final opened = vault;
     if (opened == null) throw StateError('No vault is open');
     final path = await settingsPathFor(opened.storage, mountsSettingsPath);
-    final updated = change(await readMounts(opened.storage, path));
-    await opened.storage.createDirectory('_system/settings');
-    await opened.storage.writeText(path, encodeMounts(updated));
+    await inWriteTurn(opened.storage, path, () async {
+      final updated = change(await readMounts(opened.storage, path));
+      await opened.storage.createDirectory('_system/settings');
+      await opened.storage.writeText(path, encodeMounts(updated));
+    });
     await reloadMounts();
   }
 
