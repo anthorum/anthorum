@@ -164,6 +164,21 @@ def test_job_writes_note_record_and_audio_job_without_touching_the_daily(tmp_pat
     assert note.read_text(encoding="utf-8") == DAILY
 
 
+def test_a_second_run_leaves_an_edited_note(tmp_path, monkeypatch):
+    replies = [FIRST, {"lines": {"0": "Fui ao médico com o meu telemóvel"}, "changes": []}]
+    vault, _, job, _ = run_phrase_job(tmp_path, monkeypatch, list(replies))
+    target = vault / job["phrase_note"]
+    settings = {"tasks": {"translate": {"model": "ornith"}, "phrases": {"model": "muse"}}}
+    fake_llm(monkeypatch, ["pt", FIRST, {"lines": {"0": "Fui ao médico"}, "changes": []}])
+    phrase_notes.run_job(vault, job, settings)  # not edited: written again
+    assert "== Corrected\n\nFui ao médico\n" in target.read_text(encoding="utf-8")
+    with target.open("a", encoding="utf-8") as file:
+        file.write("\nMy own line\n")
+    fake_llm(monkeypatch, ["pt", *replies])
+    phrase_notes.run_job(vault, job, settings)
+    assert "My own line" in target.read_text(encoding="utf-8")
+
+
 def test_brazilian_form_that_stays_is_flagged(tmp_path, monkeypatch):
     vault, _, job, _ = run_phrase_job(tmp_path, monkeypatch, [FIRST, {"lines": {"0": "Fui com o celular"}, "changes": []}])
     assert job["brazilian"] == ["celular"]

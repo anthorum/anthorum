@@ -186,6 +186,15 @@ def backup_legacy_note(vault, audio, note_text):
     return backup
 
 
+def backup_later_edits(vault, audio, note_text):
+    """Keeps a legacy note that was edited after its backup, in a file of its own."""
+    sidecar = sidecar_path(vault, audio)
+    if any(vault_files.read_text(path) == note_text for path in sidecar.parent.glob(sidecar.stem + ".v1*.typ")):
+        return
+    name = f"{sidecar.stem}.v1-{hashlib.sha1(note_text.encode('utf-8')).hexdigest()[:8]}.typ"
+    vault_files.write_text(sidecar.with_name(name), note_text)
+
+
 def merge_section(note_text, heading, lines):
     """Rewrites `== heading` from the sidecar lines. Returns (note_text, lines).
 

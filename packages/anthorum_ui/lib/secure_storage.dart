@@ -92,6 +92,7 @@ class SafeSecureStorage extends FlutterSecureStorage {
     WindowsOptions? wOptions,
   }) async {
     var kept = false;
+    var older = false;
     try {
       await super.write(
         key: keychainKey(key),
@@ -105,12 +106,14 @@ class SafeSecureStorage extends FlutterSecureStorage {
       );
       // The keychain has it now; an older copy in the fallback file goes.
       kept = await KeychainFallback.forget(key);
+      older = !kept;
     } catch (error) {
       _log('write', key, error);
       kept = await KeychainFallback.put(key, value);
     }
     await FolderSecrets.put(key, value);
     if (kept) return;
+    if (older) throw const SecretNotKept();
     // The folder's copy counts only when no older value is read before it.
     final read = await readOrSay(key: key);
     if ((read.value ?? '') != (value ?? '')) throw const SecretNotKept();

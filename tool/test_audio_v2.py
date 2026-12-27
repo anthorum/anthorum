@@ -200,6 +200,16 @@ def test_backup_legacy_writes_v1_once(tmp_path):
     assert path.read_text(encoding="utf-8") == legacy
 
 
+def test_an_edit_after_the_backup_gets_a_backup_of_its_own(tmp_path):
+    audio = "assets/audio/a.m4a"
+    first = v2.backup_legacy_note(tmp_path, audio, "legacy")
+    v2.backup_later_edits(tmp_path, audio, "legacy")
+    assert list(first.parent.glob("*.v1*.typ")) == [first]
+    v2.backup_later_edits(tmp_path, audio, "edited")
+    kept = sorted(path.read_text() for path in first.parent.glob("*.v1*.typ"))
+    assert kept == ["edited", "legacy"]
+
+
 def test_backup_legacy_is_noop_once_sidecar_exists(tmp_path):
     audio = "assets/audio/take.m4a"
     v2.save_sidecar(v2.sidecar_path(tmp_path, audio), {"lines": [], "stages": {}})

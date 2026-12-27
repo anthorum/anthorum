@@ -221,6 +221,7 @@ def main():
         name = Path(shot).stem
         hier = run / "hierarchy" / f"{name}.json"
         if not hier.is_file():
+            print(f"{name}: not reviewed, no hierarchy/{name}.json", file=sys.stderr)
             return
         if name in done:
             with lock:

@@ -370,6 +370,15 @@ void main() {
     expect(result.cache['places'], hasLength(1));
   });
 
+  test('decisions made in a row all stay', () async {
+    final dir = await Directory.systemTemp.createTemp('olt_decided');
+    addTearDown(() => deleteTempDir(dir));
+    await Future.wait([
+      for (var i = 0; i < 5; i++) addDecidedOltId(dir, 'olt-idea-$i'),
+    ]);
+    expect(await readDecidedOltIds(dir), hasLength(5));
+  });
+
   test('damaged decisions are kept beside the new file', () async {
     final dir = await Directory.systemTemp.createTemp('olt_decided');
     addTearDown(() => deleteTempDir(dir));

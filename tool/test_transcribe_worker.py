@@ -2457,6 +2457,23 @@ def test_legacy_note_backed_up_then_replaced(tmp_path, monkeypatch):
         "= Note\n\n== Transcript\n\n- 00:00 Olá tudo bem.\n- 00:04 [—]\n\n== Comments\nKeep me\n")
 
 
+def test_legacy_edit_during_the_passes_is_backed_up(tmp_path, monkeypatch):
+    v2_media(tmp_path, monkeypatch, [(0, 4)], seconds=10)
+    scripted_mac(monkeypatch, {0.0: "Olá tudo bem."})
+    note = tmp_path / "note.typ"
+    note.write_text("= Note\n\n== Transcript\n\n- 00:00 Old blob\n")
+    passes = audio_v2.transcribe_v2
+
+    def edited_meanwhile(*args, **kwargs):
+        note.write_text("= Note\n\n== Transcript\n\n- 00:00 Old blob, corrected\n")
+        return passes(*args, **kwargs)
+    monkeypatch.setattr(audio_v2, "transcribe_v2", edited_meanwhile)
+    v2_job(tmp_path, lang="pt")
+    worker.run_once(tmp_path, state_path=tmp_path / "state.json", probe=quiet_probe)
+    kept = audio_v2.sidecar_path(tmp_path, "audio.wav").parent.glob("*.v1-*.typ")
+    assert "corrected" in next(kept).read_text()
+
+
 def test_legacy_backup_kept_when_v1_translation_already_wrote_a_sidecar(tmp_path, monkeypatch):
     v2_media(tmp_path, monkeypatch, [(0, 4)], seconds=10)
     scripted_mac(monkeypatch, {0.0: "Olá tudo bem."})

@@ -85,10 +85,7 @@ fn run(mut arguments: Vec<OsString>, out: &mut dyn Write) -> Result<(), Box<dyn 
         None => source_files(&source_root)?,
     };
     let already = imported_sources(&target_root);
-    let graph = fs::canonicalize(&source_root)?
-        .file_name()
-        .map(|name| name.to_string_lossy().into_owned())
-        .unwrap_or_default();
+    let graph = graph_name(&fs::canonicalize(&source_root)?);
     for (source_rel, source_path, is_journal) in files {
         let bytes = fs::read(&source_path)?;
         let markdown = String::from_utf8_lossy(&bytes).into_owned();
@@ -204,6 +201,20 @@ fn vault_tag(value: OsString) -> Result<String, String> {
 }
 
 /// A source path as it can stand in a Typst string and on a comment line.
+/// The folder's name, and a number for where it is: two graphs can both be
+/// called `notes`, and a day of the second must not count as imported.
+fn graph_name(root: &Path) -> String {
+    let name = root.file_name().unwrap_or_default().to_string_lossy();
+    // FNV-1a: the same number in every version of the program.
+    let place = root
+        .to_string_lossy()
+        .bytes()
+        .fold(0x811c_9dc5_u32, |hash, byte| {
+            (hash ^ u32::from(byte)).wrapping_mul(0x0100_0193)
+        });
+    format!("{name}-{place:08x}")
+}
+
 fn import_key(source: &str) -> String {
     source.replace(|c: char| matches!(c, '"' | '\\') || c.is_control(), "")
 }
@@ -983,8 +994,15 @@ mod tests {
         // A day that an earlier version imported, without the graph's name.
         folder.write(
             DAY,
-            &day.replace("source/journals", "journals")
-                .replace("graph-b/journals", "journals"),
+            &day.lines()
+                .map(|line| match line.split_once("/journals/") {
+                    Some((before, day)) => {
+                        let quote = before.rfind('"').unwrap();
+                        format!("{}journals/{day}\n", &before[..=quote])
+                    }
+                    None => format!("{line}\n"),
+                })
+                .collect::<String>(),
         );
         for graph in ["graph-a", "graph-b"] {
             import(graph, &mut out);
@@ -1002,6 +1020,24 @@ mod tests {
         folder.write("graph-c/journals/2024_05_01.md", "- first\n- third");
         import("graph-c", &mut out);
         assert!(folder.read(DAY).contains("third"));
+    }
+
+    #[test]
+    fn a_graph_with_the_same_folder_name_adds_its_own_days() {
+        let folder = Folder::new();
+        for (graph, text) in [("one/notes", "- first"), ("two/notes", "- second")] {
+            folder.write(&format!("{graph}/journals/2024_05_01.md"), text);
+            run(
+                vec![
+                    folder.0.join(graph).into_os_string(),
+                    folder.0.join("vault").into_os_string(),
+                ],
+                &mut Vec::new(),
+            )
+            .unwrap();
+        }
+        let day = folder.read(DAY);
+        assert!(day.contains("first") && day.contains("second"), "{day}");
     }
 
     #[test]

@@ -322,9 +322,16 @@ def record_file(vault, relative):
     vault_files.write_json(path, record, indent=1)
 
 
+def _write_note(target, job, text):
+    """Writes a job's note. A job that failed later runs again: a note edited since stays as it is."""
+    if target.exists() and hashlib.sha256(target.read_bytes()).hexdigest() != job.get("note_sha256"):
+        return
+    vault_files.write_text(target, text)
+    job["note_sha256"] = hashlib.sha256(target.read_bytes()).hexdigest()
+
+
 def run_job(vault, job, settings):
-    """Writes the phrase note of a `phrases` job and, for #pt-audio, queues its `phrase-audio` job.
-    ponytail: a re-run rewrites the whole note; edits made to it in the app are lost. Merge sections if that hurts."""
+    """Writes the phrase note of a `phrases` job and, for #pt-audio, queues its `phrase-audio` job."""
     settings = phrase_settings(settings)
     lines = job["lines"]
     # 8000: a reasoning model spent the default 3000 thinking about a five-line dialogue and answered nothing.
@@ -350,7 +357,7 @@ def run_job(vault, job, settings):
                              zip(translated[target][:len(bodies)], split)] for target in translated}
     relative = f"projects/{MODULE}/{job['phrase']}.typ"
     target = vault / relative
-    vault_files.write_text(target, render(job, lang, portuguese, changes, translations, left))
+    _write_note(target, job, render(job, lang, portuguese, changes, translations, left))
     record_file(vault, relative)
     job.update(lang=lang, llm=model, phrase_note=relative, portuguese=portuguese)
     if left:
@@ -378,7 +385,7 @@ def _run_ask(vault, job, lang, chat, model):
             reply, left = again, again_left
     relative = f"projects/{MODULE}/{job['phrase']}.typ"
     target = vault / relative
-    vault_files.write_text(target, render_answer(job, lang, reply, left))
+    _write_note(target, job, render_answer(job, lang, reply, left))
     record_file(vault, relative)
     portuguese = [item["pt"] for item in reply["replies"]]
     job.update(lang=lang, llm=model, phrase_note=relative, portuguese=portuguese)

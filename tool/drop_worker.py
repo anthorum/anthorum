@@ -148,6 +148,8 @@ def run_once(vault, chat=ask, now=None, log=print):
         except Exception as error:  # noqa: BLE001 - next run retries
             log(f"{image.name}: {str(error)[:200]}")
             continue
+        if note.exists():
+            continue  # another device wrote it while the server read
         stamp = now or time.gmtime()
         vault_files.write_text(note, note_text(image, reply, _Stamp(stamp)))
         written += 1

@@ -27,6 +27,11 @@ their history is in the commit log and the GitHub release notes.
 
 ### Fixed
 
+- A record typed in a table that can't be read any more, when you left the screen before it was saved: your text is on the clipboard.
+- Logseq import: two graphs in folders of the same name both add their days.
+- Lab: signing out during a refresh leaves no rows on the device, and answers given one right after the other all stay.
+- A changed password says so when an older copy of it could still be read later.
+- Recordings and phrases: a note you edit while the computer works on it is not written over; the older transcript with your edit is kept.
 - Undo of a repair changes a page only when it is sure of the place: never a part of a longer word or a line that only looks like the repaired one; and one of two repairs on a line can be undone alone whatever the other link points to.
 - A page can have a title of any length. Before, a title of more than about 125 Cyrillic letters (250 Latin ones) could not be used for a new page or a rename. The title stays whole in the page; only the file name is cut, and two long titles never share a file.
 - The first task or line of a day, and a new page, no longer replace a page that a sync brings at the same moment. A text that another program wrote, found while a sync runs, keeps its question.
