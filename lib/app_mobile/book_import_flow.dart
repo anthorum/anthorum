@@ -236,6 +236,9 @@ class BookImportFlow extends HomeFlow<BookImportHost> {
       final opened = await _useVault(id);
       if (opened == null) return false;
       await _switchOn('books');
+      // A vault just opened may still be listing its pages: without them a
+      // book would get a second page.
+      await workspace.refreshIndex(updateStatus: false, always: true);
       if (!file.isPdf) {
         return await _importBook(opened, file, beforeOpen: closeReader);
       }
