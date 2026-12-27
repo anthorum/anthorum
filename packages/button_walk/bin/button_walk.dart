@@ -37,6 +37,7 @@ Presses every button of the app in this folder (settings: button_walk.json).
   --again                daily: go on with the review of the last day, no walk
   --all                  trial: ask every model every question
   --questions 12          most questions in one request
+  --as careful           newcomer: which kind of person (the role file lists them)
   --by-hand              newcomer: wait for moves from outside,
                          dart run button_walk move <out-dir> [tap 3]''';
 
@@ -68,7 +69,7 @@ Future<void> main(List<String> arguments) async {
   const known = {
     '--minutes', '--repeats', '--against', '--pages', '--from', '--give', //
     '--apk', '--put-back', '--rest', '--shots', '--model', '--questions', //
-    '--all', '--again', '--by-hand',
+    '--all', '--again', '--by-hand', '--as',
   };
   final strange = options.keys.where((name) => !known.contains(name));
   if (strange.isNotEmpty) _stop('unknown option ${strange.first}\n\n$_usage');
@@ -141,6 +142,13 @@ Future<void> _newcomer(
     if (wanted == null) {
       _stop('jobs: ${role.jobs.map((j) => j.id).join(', ')}');
     }
+    final type = switch (options['--as']?.last) {
+      null => role.types.first,
+      final id => role.types.where((t) => t.id == id).firstOrNull,
+    };
+    if (type == null) {
+      _stop('kinds of people: ${role.types.map((t) => t.id).join(', ')}');
+    }
     final byHand = options.containsKey('--by-hand');
     final player = byHand
         ? null
@@ -151,7 +159,11 @@ Future<void> _newcomer(
     out.createSync(recursive: true);
     writeWhole(File('${out.path}/config.json'), {
       'newcomer': job,
-      'steps': role.steps,
+      'steps': type.steps,
+      'type': type.id,
+      'who': type.who,
+      'goal': wanted.goal,
+      'sees': type.sees,
     });
     final log = File('${out.path}/flutter.log').openWrite();
     final process = await Process.start(
@@ -169,8 +181,9 @@ Future<void> _newcomer(
         await playNewcomer(
           out,
           player,
-          who: role.who,
+          who: type.who,
           goal: wanted.goal,
+          sees: type.sees,
           ended: process.exitCode,
         );
       } catch (_) {
@@ -212,11 +225,14 @@ Future<void> _move(Directory run, String move) async {
     step++;
   }
   final next = await waitForStep(run, step == 0 ? 1 : step);
+  final config =
+      jsonDecode(File('${run.path}/config.json').readAsStringSync()) as Map;
+  final sees = {...?(config['sees'] as Map?)}.cast<String, Object?>();
   stdout.writeln(
     next == null
         ? 'The end. Put the phone away.'
         : 'Picture: ${run.absolute.path}/${stepPicture(step == 0 ? 1 : step)}\n'
-              '${screenText(next)}',
+              '${screenText(next, sees: sees)}',
   );
 }
 

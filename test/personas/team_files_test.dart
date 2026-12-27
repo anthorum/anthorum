@@ -122,7 +122,25 @@ void main() {
       caseSensitive: false,
     );
     expect(role.jobs.map((j) => j.id).toSet(), hasLength(role.jobs.length));
-    for (final text in [role.who, for (final job in role.jobs) job.goal]) {
+    final yaml =
+        loadYaml(File('test/personas/team/newcomer.yaml').readAsStringSync())
+            as YamlMap;
+    final knowing = {
+      for (final type in yaml['types'] as YamlList)
+        if (type['knows'] == true) type['id'] as String,
+    };
+    // One kind may know such apps' words: it measures what they cost.
+    expect(knowing, {'versed'});
+    expect(role.types.length, greaterThanOrEqualTo(10));
+    expect(role.types.map((t) => t.id).toSet(), hasLength(role.types.length));
+    for (final type in yaml['types'] as YamlList) {
+      expect(type['from'], isA<String>(), reason: '${type['id']}');
+    }
+    for (final text in [
+      for (final type in role.types)
+        if (!knowing.contains(type.id)) type.who,
+      for (final job in role.jobs) job.goal,
+    ]) {
       expect(hints.stringMatch(text), isNull, reason: text);
     }
   });
