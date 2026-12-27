@@ -44,7 +44,7 @@ class GroupFlow extends HomeFlow<GroupHost> {
   Future<void> newGroupSpace() async {
     final registry = vaultRegistry;
     if (registry == null) return;
-    if (dirty && !await save(syncAfter: false)) return;
+    if (!await saveToLeave()) return;
     final name = (await home.askText('Name of the group space'))?.trim();
     if (name == null || name.isEmpty || !context.mounted) return;
     final you = (await home.askText('Your name, shown to the group'))?.trim();
@@ -61,7 +61,7 @@ class GroupFlow extends HomeFlow<GroupHost> {
     if (!context.mounted) return;
     await registry.select(entry);
     await home.openVault(entry);
-    if (!context.mounted) return;
+    if (!context.mounted || workspace.entry?.id != entry.id) return;
     showSnack(context, 'Started $name. Invite your group from Shares');
   }
 
@@ -158,7 +158,7 @@ class GroupFlow extends HomeFlow<GroupHost> {
       } else {
         await workspace.refreshIndex(always: true);
       }
-      if (!context.mounted) return;
+      if (!context.mounted || workspace.entry?.id != opened.entry.id) return;
       showSnack(context, opened.summary(space: peek.name, from: peek.from));
     } catch (error) {
       if (!context.mounted) return;

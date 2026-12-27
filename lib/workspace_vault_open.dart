@@ -112,12 +112,10 @@ extension _WorkspaceVaultOpen on WorkspaceController {
     flushEditor?.call();
     for (var tries = 0; dirty && note != null && tries < 3; tries++) {
       // A folder that does not answer must not hold back the next vault.
-      final answered = await save(
-        syncAfter: false,
-      ).then((_) => true).timeout(leavingSaveLimit, onTimeout: () => false);
+      await save(syncAfter: false);
       if (_disposed || generation != _vaultGeneration) return false;
       flushEditor?.call();
-      if (!answered) break;
+      if (saveUnanswered) break;
     }
     if (!keepUnsaved()) {
       _stayHere(generation);
@@ -135,6 +133,8 @@ extension _WorkspaceVaultOpen on WorkspaceController {
     _indexPending = false;
     _startVaultWatch(opened, here.storage, generation);
     startCloudPolling();
+    // Its worker ended, and perhaps its first scan.
+    unawaited(refreshIndex(always: true));
     if (!(_autosave?.isActive ?? false)) {
       _autosave = Timer(saveRetry, () {
         if (dirty) unawaited(save());
@@ -149,6 +149,12 @@ extension _WorkspaceVaultOpen on WorkspaceController {
     VaultStorage? storage,
   }) async {
     startupMark('open-start', {'trigger': trigger});
+    for (var tries = 0; !keepUnsaved(); tries++) {
+      // The page here holds text that no folder takes: its vault stays.
+      if (tries == 3) return;
+      await save(syncAfter: false);
+      if (_disposed) return;
+    }
     final generation = ++_vaultGeneration;
     _stopWork();
     // Its save waits for the new folder, and the app may be closed meanwhile.

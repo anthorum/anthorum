@@ -477,15 +477,7 @@ class VaultLifecycleFlow extends HomeFlow<VaultLifecycleHost> {
   Future<void> switchVault(VaultEntry entry) async {
     final registry = vaultRegistry;
     if (registry == null || registry.activeId == entry.id) return;
-    // A folder that does not answer is not waited for: the text is kept in the
-    // app's own folder then.
-    if (dirty &&
-        !await save(syncAfter: false).timeout(
-          workspace.leavingSaveLimit,
-          onTimeout: workspace.keepUnsaved,
-        )) {
-      return;
-    }
+    if (!await saveToLeave()) return;
     if (vaultNeedsAndroidTreeMigration(entry)) {
       if (!await _migrateAndroidVault(entry)) {
         _closeVault(
@@ -514,7 +506,7 @@ class VaultLifecycleFlow extends HomeFlow<VaultLifecycleHost> {
   }
 
   Future<bool> pickVault({bool closeCurrent = true}) async {
-    if (closeCurrent && dirty && !await save(syncAfter: false)) return false;
+    if (closeCurrent && !await saveToLeave()) return false;
     if (!context.mounted) return false;
     if (closeCurrent && Navigator.canPop(context)) Navigator.pop(context);
     if (Platform.isAndroid) {
@@ -631,7 +623,7 @@ class VaultLifecycleFlow extends HomeFlow<VaultLifecycleHost> {
   }) async {
     final registry = vaultRegistry;
     if (registry == null) return;
-    if (dirty && !await save(syncAfter: false)) return;
+    if (!await saveToLeave()) return;
     VaultEntry? made;
     VaultEntry? entry;
     try {

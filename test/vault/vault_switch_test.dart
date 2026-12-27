@@ -182,6 +182,11 @@ void main() {
     unawaited(controller.save(syncAfter: false));
     await until(() => slow.writing, 'write');
     controller.edit('${controller.source} and newer');
+    // The person hears of it, and the text is kept meanwhile.
+    expect(await controller.save(syncAfter: false), isFalse);
+    expect(controller.saveUnanswered, isTrue);
+    expect(controller.status, contains('took too long'));
+    expect(kept.listSync(), hasLength(1));
     await controller.openVault(await vault('two'));
     // Back while it still hangs: the kept text waits.
     await controller.openVault(first);

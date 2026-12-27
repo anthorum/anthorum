@@ -36,6 +36,7 @@ extension _WorkspaceNoteIo on WorkspaceController {
       return false;
     }
     if (path == null) return false;
+    saveUnanswered = false;
     if (path.startsWith('ext/') && (_pushMountFor(path) == null || !dirty)) {
       return true;
     }
@@ -56,16 +57,8 @@ extension _WorkspaceNoteIo on WorkspaceController {
           running.path == path &&
           running.revision == revision &&
           running.value == value) {
-        await running.write;
+        await running.write.timeout(leavingSaveLimit);
       } else {
-        // This text is this app's own, also when its write ends after the page
-        // was left and the newer text is kept beside it.
-        final healed = selfHealAutoEntities(value);
-        _knownOnDisk[path]?.addAll({
-          value,
-          healed,
-          withAnthorumImport(path, healed),
-        });
         final write = _persistNote(opened, path, value, keepForeign: true);
         final mine = _runningSave = (
           vault: opened,
@@ -74,11 +67,16 @@ extension _WorkspaceNoteIo on WorkspaceController {
           value: value,
           write: write,
         );
-        try {
-          await write;
-        } finally {
-          if (identical(_runningSave?.write, mine.write)) _runningSave = null;
-        }
+        unawaited(
+          write
+              .whenComplete(() {
+                if (identical(_runningSave?.write, mine.write)) {
+                  _runningSave = null;
+                }
+              })
+              .onError((_, _) {}),
+        );
+        await write.timeout(leavingSaveLimit);
       }
       if (!_owns(opened, generation)) return false;
       _lastSavedSource = value;
@@ -101,6 +99,7 @@ extension _WorkspaceNoteIo on WorkspaceController {
       // more character while the write was in flight the failure used to be
       // discarded — no status, no notify, autosave timer already cancelled, so
       // the edit was gone with the UI still claiming a save was pending.
+      saveUnanswered = error is TimeoutException;
       status = failedLine(
         path == note ? kSaveFailed : '$kSaveFailed for ${pageStem(path)}',
         error,
@@ -366,6 +365,12 @@ extension _WorkspaceNoteIo on WorkspaceController {
         ? Future<void>.value()
         : previous.then<void>((_) {}, onError: (_, _) {});
     late final Future<void> operation;
+    // This app's own text, also when the write ends after the page was left
+    // and a newer text was kept.
+    final own = keepForeign && value != null
+        ? (path: path, entry: entry?.id, text: value)
+        : null;
+    if (own != null) _ownWrites.add(own);
     Future<void> write() => inWriteTurn(opened.storage, path, () async {
       if (over != null && await opened.readText(path) != over) {
         throw const _WrittenMeanwhile();
@@ -425,6 +430,7 @@ extension _WorkspaceNoteIo on WorkspaceController {
     unawaited(
       operation
           .whenComplete(() {
+            _ownWrites.remove(own);
             if (identical(writes[path], operation)) {
               writes.remove(path);
             }

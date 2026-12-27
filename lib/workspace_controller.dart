@@ -1002,8 +1002,16 @@ class WorkspaceController extends ChangeNotifier {
   @visibleForTesting
   Duration saveRetry = const Duration(seconds: 20);
 
-  /// How long the save of a page may hold back the vault that opens next.
+  /// How long a folder may take for the save of a page before the person hears
+  /// of it, and before the next vault opens without it.
   Duration leavingSaveLimit = const Duration(seconds: 10);
+
+  /// The folder did not answer the last save within [leavingSaveLimit]. Its
+  /// write goes on.
+  bool saveUnanswered = false;
+
+  /// The texts of saves that did not end yet.
+  final _ownWrites = <({String path, String? entry, String text})>[];
 
   UnsavedTextStore? _unsaved;
   @visibleForTesting
@@ -1028,7 +1036,15 @@ class WorkspaceController extends ChangeNotifier {
       _unsaved?.keep(vaultId, (
         path: path,
         text: _textToSave(path),
-        known: [...?_knownOnDisk[path]],
+        known: [
+          ...?_knownOnDisk[path],
+          for (final own in _ownWrites)
+            if (own.path == path && own.entry == vaultId) ...{
+              own.text,
+              selfHealAutoEntities(own.text),
+              withAnthorumImport(path, selfHealAutoEntities(own.text)),
+            },
+        ],
       ));
       _unsavedRevision = editRevision;
       return _unsaved != null;
@@ -2227,7 +2243,7 @@ class WorkspaceController extends ChangeNotifier {
       for (final write in _noteWrites.values) write,
       for (final mutation in _noteMutations.values) mutation.then((_) {}),
       ?_mutationRefreshFuture,
-    ]);
+    ]).timeout(const Duration(minutes: 1));
     await flushSearch();
   }
 

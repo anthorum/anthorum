@@ -483,7 +483,7 @@ class SharesFlow extends HomeFlow<SharesHost> {
   Future<void> openSharedFile() async {
     final registry = vaultRegistry;
     if (registry == null) return;
-    if (dirty && !await save(syncAfter: false)) return;
+    if (!await saveToLeave()) return;
     final picked = await FilePicker.pickFiles();
     final path = picked.isEmpty ? null : picked.single.path;
     if (path == null || !mounted) return;
@@ -612,7 +612,7 @@ class SharesFlow extends HomeFlow<SharesHost> {
       if (!context.mounted) return;
       await registry.select(opened.entry);
       await home.openVault(opened.entry);
-      if (!context.mounted) return;
+      if (!context.mounted || workspace.entry?.id != opened.entry.id) return;
       final from = contents.owner.isEmpty ? '' : ' from ${contents.owner}';
       showSnack(
         context,
