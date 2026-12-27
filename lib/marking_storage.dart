@@ -1,13 +1,15 @@
 import 'dart:typed_data';
 
 import 'package:anthorum_core/storage.dart';
+import 'package:anthorum_core/write_turns.dart';
 
 /// [inner], telling [onWrite] every path of the vault that is written or
 /// deleted through it. Screens that write files themselves (boards) get this
 /// one ([Vault.markedStorage]), so none of them has to remember to tell sync.
-class MarkingVaultStorage extends VaultStorage {
+class MarkingVaultStorage extends VaultStorage implements SameVaultStorage {
   MarkingVaultStorage(this.inner, this.onWrite);
 
+  @override
   final VaultStorage inner;
   final void Function(String path) onWrite;
 

@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:anthorum_core/anthorum_core.dart' show UnreadableSettings;
 import 'package:anthorum_core/storage.dart';
 import 'package:anthorum_core/table.dart';
+import 'package:anthorum_core/write_turns.dart';
 
 enum ViewSaveResult { saved, unchanged, blocked, changedOnDisk, failed }
 
@@ -59,8 +60,13 @@ class DatabaseViewStore {
       // [next] was made without the views in the mended file.
       if (_loadedText != null) return ViewSaveResult.changedOnDisk;
     }
+    final path = pathFor(name);
+    // A sync that brings the file waits, and sees what was written here.
+    return inWriteTurn(storage, path, () => _write(path, next));
+  }
+
+  Future<ViewSaveResult> _write(String path, DatabaseViews next) async {
     try {
-      final path = pathFor(name);
       final text = await storage.exists(path)
           ? await storage.readText(path)
           : null;

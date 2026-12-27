@@ -6,6 +6,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:anthorum/table/csv_table_source.dart';
 import 'package:anthorum_core/src/storage.dart';
 import 'package:anthorum_core/table.dart';
+import 'package:anthorum/write_turns.dart';
+import 'package:anthorum_core/anthorum_core.dart' show UnreadableSettings;
 
 /// Says when the file has been read.
 class _Slow extends LocalVaultStorage {
@@ -148,6 +150,77 @@ void main() {
     );
     await reloaded.load();
     expect(reloaded.settings.types['Course'], ColumnType.text);
+  });
+
+  test('a sync does not write between the look and the save', () async {
+    const path = 'assets/students_fake.csv';
+    final slow = _Slow(root);
+    final source = CsvTableSource(storage: slow, path: path);
+    final data = await source.load();
+    final known = await storage.readText(path);
+    final read = slow.onRead = Completer();
+    final saving = source.save(
+      TableChanges(edited: {0: List.of(data.rows[0])..[0] = 'Changed'}),
+    );
+    await read.future;
+    final synced = await inWriteTurn(slow, path, () async {
+      if (await storage.readText(path) != known) return false;
+      await storage.writeText(path, 'Name\nFrom sync\n');
+      return true;
+    });
+    final saved = await saving == SaveResult.saved;
+    expect(synced && saved, isFalse, reason: 'one replaced the other');
+    expect(await storage.readText(path), contains('Changed'));
+  });
+
+  group('settings file', () {
+    const path = 'assets/students_fake.csv';
+    const sidecar = '$path.table.json';
+    late CsvTableSource source;
+    setUp(() => source = CsvTableSource(storage: storage, path: path));
+
+    for (final (name, text) in [
+      ('damaged', '{"version": 1, "types": '),
+      ('newer', '{"version": 9, "types": {"Course": "text"}}'),
+    ]) {
+      test('$name: stays as it is, and the save says so', () async {
+        await storage.writeText(sidecar, text);
+        await source.load();
+        await expectLater(
+          source.saveSettings(
+            const TableSettings(types: {'City': ColumnType.text}),
+          ),
+          throwsA(isA<UnreadableSettings>()),
+        );
+        expect(await storage.readText(sidecar), text);
+        expect(source.settings.types, isEmpty);
+      });
+    }
+
+    test('what a sync brought meanwhile stays', () async {
+      await source.saveSettings(
+        const TableSettings(types: {'Course': ColumnType.text}),
+      );
+      await source.load();
+      await storage.writeText(
+        sidecar,
+        '{"version": 1, "types": {"Course": "text", "Email": "email"}, '
+        '"sortColumn": "Course"}',
+      );
+      await source.saveSettings(
+        source.settings.copyWith(
+          types: {...source.settings.types, 'City': ColumnType.select},
+        ),
+      );
+      expect(source.settings.types, {
+        'Course': ColumnType.text,
+        'Email': ColumnType.email,
+        'City': ColumnType.select,
+      });
+      await source.load();
+      expect(source.settings.types, hasLength(3));
+      expect(source.settings.sortColumn, 'Course');
+    });
   });
 
   test(

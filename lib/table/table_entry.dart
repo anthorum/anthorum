@@ -11,7 +11,8 @@ import '../workspace_controller.dart';
 import '../rich_editor.dart';
 import 'package:anthorum_ui/diagnostics/app_log.dart';
 import 'package:anthorum_ui/ds/app_icons.dart';
-import 'package:anthorum_ui/ds/guarded.dart';
+import 'package:anthorum_core/anthorum_core.dart' show UnreadableSettings;
+import 'package:anthorum_ui/ds/snack.dart';
 import 'csv_table_source.dart';
 import 'note_table_source.dart';
 import 'package:anthorum_ui/table/database_controller.dart';
@@ -173,8 +174,22 @@ class _TableHostState extends State<TableHost> {
   void _viewChanged(DatabaseView view) {
     final next = settingsWithView(_source.settings, view);
     if (jsonEncode(next.toJson()) != jsonEncode(_source.settings.toJson())) {
-      unawaited(
-        guarded(context, 'save the view', () => _source.saveSettings(next)),
+      unawaited(_saveView(next));
+    }
+  }
+
+  Future<void> _saveView(TableSettings next) async {
+    try {
+      await _source.saveSettings(next);
+    } on UnreadableSettings catch (error) {
+      if (mounted) showSettingsError(context, 'View not saved', error);
+    } catch (error, stack) {
+      if (!mounted) return;
+      showError(
+        ScaffoldMessenger.of(context),
+        'save the view',
+        error,
+        stack: stack,
       );
     }
   }
