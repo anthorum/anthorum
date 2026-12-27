@@ -28,6 +28,7 @@ their history is in the commit log and the GitHub release notes.
 ### Fixed
 
 - A new title that keeps the file name, or a save while a sync looks at the conflicts, no longer loses what another program wrote in that page. When a joined page could not be checked, the screen says so and you can try again.
+- AI servers and repairs, small faults: the Mac's workers never send a server key over the internet without https; changing a server's address no longer loses its key when the new one could not be saved, and saving an address that ended in a slash keeps it; of two repairs on one line each can be undone alone; an agent's change to the second of two equal lines is a suggestion of its own.
 - Sync, conflicts and backup, small faults: text you type or another program writes while you answer a conflict or rename a page is never replaced; a page with the new name that arrives during a rename stays; a joined text that could not be checked is not saved. A device paired again starts fresh. More files come back from a damaged backup made up to 0.50.1, with their full names. A screenshot copied only halfway is copied again.
 - Tables: text you are still typing is kept when the row disappears, the table changes outside Anthorum, or you leave the screen. "Keep editing" and "Keep both" keep every edit that waited, and a refused save asks again.
 - Tables: a cell saved while a large CSV file loads stays on screen, and row counts of CSV files follow changes made outside Anthorum.

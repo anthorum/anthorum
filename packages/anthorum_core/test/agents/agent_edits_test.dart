@@ -349,6 +349,20 @@ About 120.
     expect(await waitingAgentProposals(storage), hasLength(tools.length + 1));
   });
 
+  test('a change to a second line that reads alike is one of its own', () async {
+    const path = 'notes/a.typ', before = 'x\n- tea\ny\n- tea\n';
+    Future<AgentProposal> save(String after) => saveAgentProposal(
+      storage,
+      tool: 'edit_note',
+      client: 'x',
+      title: 'A',
+      edits: [AgentEdit.between(path, before, after)],
+    );
+    final first = await save('x\n- milk\ny\n- tea\n');
+    expect((await save('x\n- tea\ny\n- milk\n')).id, isNot(first.id));
+    expect((await save('x\n- milk\ny\n- tea\n')).id, first.id);
+  });
+
   test('a yes that was not written down can be given again', () async {
     await propose();
     await call('add_task', calls['add_task']!);

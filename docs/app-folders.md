@@ -40,7 +40,7 @@ What stays outside the Anthorum folder, and why:
 |---|---|---|
 | The program | wherever it is installed (`%LOCALAPPDATA%\Anthorum\app` with the Windows launcher, `/Applications`) | it is the app, not your data |
 | Pointer to a non-default Anthorum folder | `HKCU\Software\Anthorum\Home` (Windows), `defaults` key `AnthorumHome` of `org.anthorum.app` (macOS), `~/.config/anthorum/home` (Linux); choosing a folder fails with a message when it can't be written | the app must find the folder before it can read it; absent for the default folder |
-| Worker key mirror `keys.json` | machine folder | plain text for the Mac workers: never inside a copy of the Anthorum folder. Each key is under `<server id> <address>`, so it goes to that address only |
+| Worker key mirror `keys.json` | machine folder | plain text for the Mac workers: never inside a copy of the Anthorum folder. Each key is under `<server id> <address>`, so it goes to that address only; to a server on the internet only over https |
 | The command line's name for this computer, `cli-device-id` | machine folder | a copy of the Anthorum folder or of a vault on another computer needs a name of its own |
 | Developer tooling: installed Mac workers, CLI Typst copy, launchd job state, benchmark and persona output | machine folder | owner-only tools; launchd jobs cannot read `~/Documents` on macOS |
 | Saved passwords | system password store | always kept there too; with an Anthorum password also locked inside `System/` (see Passwords) |

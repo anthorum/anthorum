@@ -9,10 +9,13 @@ point HOME, ANTHORUM_HOME or ANTHORUM_APP_DIR elsewhere.
 - machine_dir(): the OS app folder for what must not travel with a copy:
   the worker key mirror and developer tooling.
 """
+import ipaddress
 import os
+import re
 import subprocess
 import sys
 from pathlib import Path
+from urllib.parse import urlsplit
 
 
 def _home_pointer():
@@ -84,6 +87,37 @@ def server_key(keys: dict, server_id: str, url: str):
     if key is None and not any(" " in name for name in keys):
         key = keys.get(server_id)
     return key if isinstance(key, str) and key else None
+
+
+_LOCAL_NAMES = (".localhost", ".local", ".lan", ".home", ".internal", ".home.arpa", ".ts.net")
+_LOCAL_NETWORKS = [ipaddress.ip_network(n) for n in (
+    "127.0.0.0/8", "10.0.0.0/8", "172.16.0.0/12", "192.168.0.0/16", "169.254.0.0/16", "100.64.0.0/10",
+    "::1/128", "fc00::/7", "fe80::/10")]
+
+
+def is_public_server(url: str) -> bool:
+    """Whether the server is outside this computer's own networks; the same rule as lib/ai/server_reach.dart.
+    An address that can't be read counts as public."""
+    try:
+        host = (urlsplit(url.strip()).hostname or "").rstrip(".")
+    except ValueError:
+        return True
+    if not host:
+        return True
+    try:
+        address = ipaddress.ip_address(host.split("%")[0])
+    except ValueError:
+        if re.fullmatch(r"0x[0-9a-f]+|\d+", host):  # an address written as one number
+            return True
+        return "." in host and not host.endswith(_LOCAL_NAMES)
+    address = getattr(address, "ipv4_mapped", None) or address
+    return not any(address in network for network in _LOCAL_NETWORKS if network.version == address.version)
+
+
+def key_to_send(url: str, key):
+    """`key`, or None when it would cross the internet readable by everyone: the app refuses that too, but ai.json
+    can hold such an address from before, by hand or from another device."""
+    return None if not key or (url.strip().lower().startswith("http:") and is_public_server(url)) else key
 
 
 def backups_dir() -> Path:
