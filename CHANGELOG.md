@@ -589,6 +589,7 @@ their history is in the commit log and the GitHub release notes.
 - Plainer words: Schedule (was Agenda), Nearby (was Neighbourhood), and no more "paper page" questions.
 - Share: a code that was used no longer says it expired.
 - Share: when the other device does not answer, you hear it in 10 seconds with what to do, and a code that failed no longer stays in the field.
+- A first sync no longer asks which day page to keep: what was typed on both devices stays. A choice that waits on the other device says so and opens nothing here.
 
 ## 0.50.1+237
 

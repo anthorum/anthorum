@@ -56,8 +56,8 @@ class DevicesPage extends StatefulWidget {
 }
 
 class _DevicesPageState extends State<DevicesPage> {
-  /// A code typed, pasted or scanned; kept so a pairing that was cancelled or
-  /// failed is still in the field.
+  /// A code typed, pasted or scanned; kept, all selected, when the question
+  /// before connecting was cancelled. Empty after a try.
   final _code = TextEditingController();
   String? _shownCode;
 
@@ -241,6 +241,11 @@ class _DevicesPageState extends State<DevicesPage> {
   }
 
   Future<void> _type() async {
+    // What is typed or pasted next replaces what is there.
+    _code.selection = TextSelection(
+      baseOffset: 0,
+      extentOffset: _code.text.length,
+    );
     final pair = await showDialog<bool>(
       context: context,
       builder: (_) => _TypeCodeDialog(
@@ -280,13 +285,15 @@ class _DevicesPageState extends State<DevicesPage> {
     await _report('connect the device', () async {
       final theirs = PairingCode.parse(_code.text).vaultName;
       final peer = await service.pair(_code.text.trim());
-      _code.clear();
       if (theirs != null) _theirs[peer.nodeId] = theirs;
       // Here the code was used, not shown: this page's own stays.
       _atCode = {..._atCode, peer.nodeId: peer.pairedAt};
       unawaited(service.syncAll());
     });
-    if (mounted) setState(() => _busy = false);
+    if (!mounted) return;
+    // Also after a failure: the next code must not land behind this one.
+    _code.clear();
+    setState(() => _busy = false);
   }
 
   /// What a connected device shares with this one and how fresh it is.
