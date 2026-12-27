@@ -37,8 +37,16 @@ class _Thing {
     this.field = false,
     this.on = false,
     this.grey = false,
+    this.name = '',
+    this.pressed = false,
   });
   final String words;
+
+  /// What a screen reader says for it.
+  final String name;
+
+  /// Something to press, not loose words.
+  final bool pressed;
   final Rect rect;
   final Offset at;
   final bool field, on, grey;
@@ -107,6 +115,8 @@ Future<Map<String, Object?>> newcomerIn(
               if (t.field) 'field': true,
               if (t.on) 'on': true,
               if (t.grey) 'grey': true,
+              if (t.name.isNotEmpty) 'name': t.name,
+              if (t.pressed) 'size': t.rect.shortestSide.round(),
             },
         ],
       });
@@ -241,6 +251,8 @@ List<_Thing> _look(WidgetTester tester, Shots shots) {
         field: target.field,
         on: on,
         grey: grey,
+        name: target.label,
+        pressed: true,
       ),
     );
   }

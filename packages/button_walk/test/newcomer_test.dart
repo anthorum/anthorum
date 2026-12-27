@@ -121,6 +121,24 @@ void main() {
       screenText(screen, sees: {'pale': false}),
       allOf(contains('too pale'), isNot(contains('Earlier')), contains('2. ')),
     );
+    final bar = {
+      'things': [
+        {'words': '', 'x': 90, 'y': 4, 'name': 'Sync', 'size': 40},
+        {'words': '', 'x': 90, 'y': 60, 'size': 48},
+      ],
+    };
+    expect(screenText(bar, sees: {'reach': 30}), contains('too high'));
+    expect(
+      screenText(bar, sees: {'finger': 44}),
+      allOf(
+        contains('1. [a small picture, no words] at 90,4, too small'),
+        isNot(contains('90,60, too small')),
+      ),
+    );
+    expect(
+      screenText(bar, sees: {'hears': true}),
+      allOf(contains('1. "Sync"'), contains('2. "button" (it has no name)')),
+    );
   });
 
   test('the model gets its goal and the screen, and is asked again', () async {
