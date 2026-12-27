@@ -50,6 +50,8 @@ Put small questions together. A worker's own start costs it 15,000 to 22,000 tok
 
 **The thread itself is the biggest cost.** At 200,000 tokens of conversation each step costs 200,000 tokens, also a one-line one. So: one task, one thread. Put commands that don't depend on each other in one step. Above about 150,000 tokens write the state down (memory, plan, pull request) and ask for a new thread for the next task. Measured on 22 December 2026.
 
+On the Mac a conversation is shortened by itself near 200,000 tokens (`autoCompactWindow` in `.claude/settings.json`; the program's own default is 400,000): a reminder alone did not help, 47 of 86 sessions went over 150,000 between 22 and 26 December.
+
 What reminds you: on the Mac `tool/thread_size.py` says it once per 50,000 tokens above the limit (a hook, and `tool/quiet.sh`). A cloud session has no log a script can read, so there `tool/pr_notes.py` reminds you before a push to look with `get_session` (no id): `context_usage`.
 
 ## Checking

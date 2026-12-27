@@ -49,6 +49,12 @@ def update(root=ROOT):
         and git(main, "merge", "-q", "--ff-only", "origin/main") is not None
 
 
+def hooks(root=ROOT):
+    """Turns on tool/hooks (the check before a push), unless this checkout has a hooks folder of its own."""
+    if not os.environ.get("CI") and not git(root, "config", "core.hooksPath"):
+        git(root, "config", "core.hooksPath", "tool/hooks")
+
+
 if __name__ == "__main__":
     if "--update" in sys.argv:
         update()
