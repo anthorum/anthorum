@@ -354,7 +354,8 @@ class P2pNode {
       return File(
         '$folder/${keychainKey('p2p-node-key-made').replaceAll('/', '-')}',
       );
-    } catch (_) {
+    } catch (error, stack) {
+      unawaited(AppLog.instance?.record('p2p-key-made', error, stack));
       return null;
     }
   }

@@ -386,13 +386,9 @@ extension _WorkspaceMountsCalendar on WorkspaceController {
       // old two-feed settings) and publishes only when the user saves: an
       // automatic publish could race the first sync and overwrite another
       // device's list.
-      final List<Map<String, dynamic>> feeds;
-      try {
-        feeds = await _readSharedCalendars(opened) ?? _calendarFeeds(config);
-      } catch (_) {
-        if (_owns(opened, generation)) _calendarsUnread = _calendars.isEmpty;
-        rethrow;
-      }
+      _calendarsUnread = _calendars.isEmpty;
+      final feeds =
+          await _readSharedCalendars(opened) ?? _calendarFeeds(config);
       config = {...config, 'feeds': feeds};
       if (!_owns(opened, generation)) return;
       _calendarsUnread = false;
