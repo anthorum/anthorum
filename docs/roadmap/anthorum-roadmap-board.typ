@@ -1379,21 +1379,21 @@ This is the one list of planned work. Every planned task is on it, under its goa
 #tylog.task(
   id: "AUD.46.1",
   text: "Notes and headers: what the second check of the audit repairs left in the core library (17 rows)",
-  status: "todo",
+  status: "done",
   tags: ("g1",),
 )
 
 #tylog.task(
   id: "AUD.46.2",
   text: "Agents, commands and paths: what the second check left (20 rows)",
-  status: "todo",
+  status: "done",
   tags: ("g1",),
 )
 
 #tylog.task(
   id: "AUD.46.4",
   text: "Sync, conflicts, rename and backup: what the second check left (25 rows)",
-  status: "todo",
+  status: "done",
   tags: ("g1",),
 )
 
@@ -1421,7 +1421,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
 #tylog.task(
   id: "AUD.46.8",
   text: "Audio, scans, Incoming and suggestions: what the second check left (22 rows)",
-  status: "todo",
+  status: "done",
   tags: ("g1",),
 )
 

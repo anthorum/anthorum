@@ -31,6 +31,7 @@ their history is in the commit log and the GitHub release notes.
 - A file whose copy into the vault failed keeps its name until the copy is there: another file of the same name can't take it. A file shared from another app is asked for again until it is in the vault.
 - Moving a card inside Todo keeps the column it has on another page's board.
 - Two changes of the AI servers made one right after the other both stay.
+- A task added on a board while the vault's folder is slow is no longer reported as failed, so it is not added twice.
 - Undo in a message still works, or says why not, after its page was closed: on a whiteboard, in Calendars, in Older versions and for an extension.
 - A very old page with a generated Mentions block keeps the blank lines between the paragraphs below it when it is healed.
 - A vault that is deleted or disconnected while another one is open is not filled again by a paired device, and the open vault goes on syncing.

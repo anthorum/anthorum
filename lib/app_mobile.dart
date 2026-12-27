@@ -420,10 +420,10 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   late final _markdownImport = MarkdownImportFlow(_host);
   late final _audio = AudioFlow(_host)
     ..onSaved = (asset) {
-      final path = _shareCopies.remove(asset);
-      if (path == null) return;
       // The phone need not keep the shared file any longer.
-      unawaited(_shareChannel.invokeMethod<void>('shareSaved', path));
+      if (_shareCopies.remove(asset) case final id?) {
+        unawaited(_shareChannel.invokeMethod<void>('shareSaved', id));
+      }
     };
   late final Future<AnthorumDatabase?> database;
   final Map<String, Future<AnthorumDatabase?>> _vaultDatabases = {};
@@ -959,20 +959,53 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   Map<String, String>? _keptShare;
   Vault? _sharesTakenFor;
 
-  /// Shared files whose copy failed, by the name they get in the vault: the
-  /// phone keeps each until it is there.
+  /// Under what the phone keeps [_keptShare] when it could not be saved, and
+  /// those to do again. The phone offers what it keeps after a restart.
+  String? _keptId;
+  final _sharesAgain = <(Map<String, String>, String)>[];
+  int _shareIds = 0;
+
+  /// Shared files whose copy failed, by the name they get in the vault.
   final _shareCopies = <String, String>{};
+
+  /// Puts the share aside, not saved, so that the next can be asked for.
+  String _putShareAside() {
+    final id = _keptId ?? 'share-${_shareIds++}';
+    final kept = _keptId != null;
+    _keptShare = _keptId = null;
+    if (!kept) {
+      unawaited(_shareChannel.invokeMethod<void>('keepShare', id));
+    }
+    return id;
+  }
+
+  /// The share is saved, or the person wants nothing done with it.
+  void _shareDone() {
+    final id = _keptId;
+    _keptShare = _keptId = null;
+    if (id != null) {
+      unawaited(_shareChannel.invokeMethod<void>('shareSaved', id));
+    }
+  }
 
   Future<void> _handlePendingShares() async {
     if (_handlingShare || vault == null || !mounted) return;
     _handlingShare = true;
+    var failed = false;
     try {
       while (mounted && vault != null) {
-        final data =
+        var share =
             _keptShare ??
             await _shareChannel.invokeMapMethod<String, String>(
               'getPendingShare',
             );
+        // Only now: asking the phone is also the answer to the share before.
+        if (share == null && _sharesAgain.isNotEmpty) {
+          final (again, id) = _sharesAgain.removeAt(0);
+          share = again;
+          _keptId = id;
+        }
+        final data = share;
         // The phone gives a share once: kept here until it is dealt with.
         _keptShare = data;
         if (data == null || !mounted || vault == null) break;
@@ -987,7 +1020,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
             setState(() => primaryDestination = kJournalPlace);
           }
           await _audio.recordAudioNote(inline: inToday);
-          _keptShare = null;
+          _shareDone();
           continue;
         }
         final path = data['path'];
@@ -995,8 +1028,15 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
             mightBeShareFile(data['name'] ?? path, data['mime'])) {
           final bytes = await File(path).readAsBytes();
           if (looksLikeShareFile(data['name'] ?? path, bytes)) {
-            await _shares.openSharedBytes(bytes);
-            _keptShare = null;
+            String? id;
+            final opened = await _shares.openSharedBytes(
+              bytes,
+              later: () {
+                if (id == null) return;
+                unawaited(_shareChannel.invokeMethod<void>('shareSaved', id));
+              },
+            );
+            opened ? _shareDone() : id = _putShareAside();
             continue;
           }
           if (!mounted || vault == null) break;
@@ -1088,8 +1128,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
           // The phone gives the file again only while this one is unanswered.
           await _attachTasks[asset];
           if (asset != null && _pendingAttach.containsKey(asset)) {
-            _shareCopies[asset] = path;
-            await _shareChannel.invokeMethod<void>('keepShare');
+            _shareCopies[asset] = _putShareAside();
           }
         } else if (choice == 'today') {
           if (!await _captureTimestamp()) {
@@ -1105,11 +1144,12 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
             selection: TextSelection.collapsed(offset: at + text.length),
           );
         }
-        _keptShare = null;
+        _shareDone();
       }
     } catch (error, stack) {
       final kept = _keptShare;
-      _keptShare = null;
+      failed = kept != null;
+      final id = failed ? _putShareAside() : '';
       if (mounted) {
         showError(
           ScaffoldMessenger.of(context),
@@ -1117,7 +1157,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
           error,
           stack: stack,
           retry: () {
-            _keptShare = kept;
+            if (kept != null) _sharesAgain.add((kept, id));
             unawaited(_handlePendingShares());
           },
         );
@@ -1125,6 +1165,8 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     } finally {
       _handlingShare = false;
     }
+    // The next one does not wait for it.
+    if (failed) unawaited(_handlePendingShares());
   }
 
   /// The page as a PDF; a test puts its own compiler here.

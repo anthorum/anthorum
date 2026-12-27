@@ -321,7 +321,16 @@ void main() {
     controller.edit('${controller.source}\nIn the second');
     expect(await controller.save(syncAfter: false), isTrue);
     expect(kept.listSync(), hasLength(1));
+    // The write goes on, and ends before its folder is deleted here. It says
+    // that another vault is open by then.
     slow.write.complete();
+    await expectLater(controller.shutdown(), throwsStateError);
+    expect(
+      Directory(
+        '${first.path}/daily',
+      ).listSync(recursive: true).whereType<File>().single.readAsStringSync(),
+      contains('The last words'),
+    );
   });
 
   test('a second vault starts with nothing of the first', () async {

@@ -7,7 +7,10 @@ import 'package:anthorum/widgets/entity_board.dart';
 import 'package:anthorum_core/anthorum_core.dart';
 import '../support/task_board.dart';
 
-Future<(Completer<bool>, List<String>)> _mount(WidgetTester tester) async {
+Future<(Completer<bool>, List<String>)> _mount(
+  WidgetTester tester, {
+  Future<bool> Function(String, String, String Function(String))? addToNote,
+}) async {
   final dir = await boardFolder(tester);
   const entity = NoteRef(
     id: 'p',
@@ -33,6 +36,7 @@ Future<(Completer<bool>, List<String>)> _mount(WidgetTester tester) async {
           started.add(path);
           return write.future;
         },
+        addToNote: addToNote,
         refreshIndex: () async => index,
       ),
     ),
@@ -74,6 +78,25 @@ void main() {
     write.complete(true);
     await letFilesFinish(tester);
     expect(find.widgetWithText(Card, 'Book the table'), findsOneWidget);
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('a task in the open page stays while its save is to come', (
+    tester,
+  ) async {
+    final marks = <String>[];
+    await _mount(
+      tester,
+      addToNote: (path, id, add) async {
+        marks.add('$path ${add('').contains(id)}');
+        return true;
+      },
+    );
+    await letFilesFinish(tester);
+    await tester.pump(const Duration(seconds: 1));
+    expect(marks, ['notes/p.typ true']);
+    expect(find.widgetWithText(Card, 'Book the table'), findsOneWidget);
+    expect(find.textContaining('Could not add task'), findsNothing);
     await tester.pumpWidget(const SizedBox());
   });
 

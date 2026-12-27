@@ -885,11 +885,12 @@ class _HomeHost
       _s._openBoardScreen(context, board);
 
   @override
-  Future<void> openGroupBytes(
+  Future<bool> openGroupBytes(
     VaultRegistry registry,
     Uint8List bytes,
-    ({String from, bool invite, String name, String space}) peek,
-  ) => _s._group.openGroupBytes(registry, bytes, peek);
+    ({String from, bool invite, String name, String space}) peek, {
+    VoidCallback? later,
+  }) => _s._group.openGroupBytes(registry, bytes, peek, later: later);
 
   @override
   Future<void> openVault(VaultEntry entry, {String? trigger}) =>

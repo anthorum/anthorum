@@ -236,7 +236,7 @@ class MainActivity : FlutterActivity() {
         shareChannel.setMethodCallHandler { call, result ->
             if (call.method == "getPendingShare") result.success(shares.next())
             else if (call.method == "keepShare") {
-                shares.keep()
+                shares.keep(call.arguments as String)
                 result.success(null)
             }
             else if (call.method == "shareSaved") {
