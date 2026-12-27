@@ -1154,6 +1154,7 @@
         "packages/anthorum_ui/lib/surfaces.dart",
         "packages/anthorum_ui/lib/widgets/extension_error.dart",
         "lib/widgets/settings/extensions_browse_page.dart",
+        "lib/widgets/settings/add_repo_dialog.dart",
         "lib/widgets/settings/extensions_page.dart",
         "packages/anthorum_core/lib/src/extension_registry.dart",
         "packages/anthorum_core/lib/src/extension_settings.dart",

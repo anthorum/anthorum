@@ -66,6 +66,8 @@ their history is in the commit log and the GitHub release notes.
 - Extension packs: a reschedule that was stopped halfway no longer shifts notes twice, a damaged record no longer keeps the list from opening (install the pack again to repair it), and Uninstall always asks first.
 - Calendars: a repeating event from Google or Outlook whose week starts on Sunday shows on all its dates, not only on the first. One event with a broken rule no longer takes the whole calendar away.
 - Calendars: adding one after the other works while a server does not answer, and closing the app at once loses none. A changed event whose page could not be saved is marked at the next refresh.
+- Settings > General > Task reminders says "enabled" only where reminders work and Anthorum may show them.
+- Add GitHub repo keeps what you typed when the address is wrong or there is no network.
 - Passwords and keys: when this device can't keep one, the app says so instead of showing it as saved.
 - Devices: when this device can't keep the key of a connection, the connection works until the app closes and the app says so. A device that offers a vault hears when the offer could not be saved.
 - A review that could not be added can be tried again from the message, and joining live updates says why it failed.

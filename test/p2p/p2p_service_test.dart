@@ -335,6 +335,16 @@ void main() {
       await P2pService.holdOfferSecret(offer, 'pair-secret');
     });
 
+    test('is not in the list when it could not be saved', () async {
+      final blocked = File('${root.path}/no-folder')..createSync();
+      final full = VaultRegistry(File('${blocked.path}/vaults.json'), [], '');
+      await expectLater(
+        full.addVaultOffer(offer),
+        throwsA(isA<FileSystemException>()),
+      );
+      expect(full.vaultOffers, isEmpty);
+    });
+
     test('is paired with the device that offered it', () async {
       expect(
         await acceptVaultOffer(registry, offer, supportDirectory: root),

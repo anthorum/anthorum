@@ -150,22 +150,48 @@ class TaskScheduler {
     await starting.timeout(const Duration(seconds: 2), onTimeout: () {});
   }
 
-  Future<void> requestPermission() async {
-    if (!_ready) return;
+  /// True when Anthorum may notify on this device.
+  Future<bool> requestPermission() async {
+    if (!_ready) return false;
+    bool? allowed = true;
     if (Platform.isAndroid) {
-      await plugin
+      allowed = await plugin
           .resolvePlatformSpecificImplementation<
             AndroidFlutterLocalNotificationsPlugin
           >()
           ?.requestNotificationsPermission();
     } else if (Platform.isMacOS) {
-      await plugin
+      allowed = await plugin
           .resolvePlatformSpecificImplementation<
             MacOSFlutterLocalNotificationsPlugin
           >()
           ?.requestPermissions(alert: true, badge: false, sound: true);
     }
+    return allowed ?? false;
   }
+
+  /// Task reminders work here: on Linux the plugin can't schedule one.
+  static bool get canRemind => platformSupported && !Platform.isLinux;
+
+  /// Asks for the permission, plans the reminders of [tasks] and says in words
+  /// what came of it.
+  Future<String> enableReminders(Iterable<TaskRef> tasks) async {
+    if (!canRemind) return remindersText(supported: false, allowed: false);
+    final allowed = await requestPermission();
+    if (allowed) await reconcile(tasks);
+    return remindersText(supported: true, allowed: allowed);
+  }
+
+  @visibleForTesting
+  static String remindersText({
+    required bool supported,
+    required bool allowed,
+  }) => !supported
+      ? 'Task reminders work on Android and on the Mac, not on this device.'
+      : allowed
+      ? 'Task reminders enabled'
+      : 'Anthorum may not show notifications. Allow them in the settings of '
+            'this device, then tap Task reminders again.';
 
   /// Takes back this app's planned reminders, and the shown ones whose task is
   /// done or gone. A shown reminder of an open task stays until it is read, and
@@ -190,7 +216,7 @@ class TaskScheduler {
 
   Future<void> reconcile(Iterable<TaskRef> tasks) async {
     // On Linux the plugin can't schedule a reminder: it throws.
-    if (!_ready || Platform.isLinux) return;
+    if (!_ready || !canRemind) return;
     await takeBack(tasks);
     final now = DateTime.now();
     for (final task in tasks) {

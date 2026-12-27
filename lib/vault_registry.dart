@@ -914,13 +914,22 @@ class VaultRegistry {
   }
 
   /// Adds or replaces an offer (same device, same vault name).
-  Future<void> addVaultOffer(PendingVaultOffer offer) {
+  /// When it can't be saved it is not in the list either: the other device
+  /// hears that it was not taken.
+  Future<void> addVaultOffer(PendingVaultOffer offer) async {
+    final before = vaultOffers;
     vaultOffers = [
       for (final item in vaultOffers)
         if (item.id != offer.id) item,
       offer,
     ];
-    return save();
+    var saved = false;
+    try {
+      await save();
+      saved = true;
+    } finally {
+      if (!saved) vaultOffers = before;
+    }
   }
 
   Future<void> removeVaultOffer(String id) {
