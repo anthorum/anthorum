@@ -285,6 +285,8 @@ class AgentEdit {
     return path == other.path &&
         kind == other.kind &&
         before == other.before &&
+        // On the same text another place is another line that reads alike.
+        (base != other.base || start == other.start) &&
         text(this) == text(other);
   }
 

@@ -116,6 +116,23 @@ void main() {
     expect(revertEdits('${done.text}also [new]\n', r), '${page}also [new]\n');
   });
 
+  test('each of two repairs on one line can be undone alone', () {
+    const page = 'Met [Ana] in Porto and [Rui] at noon\nother\n';
+    HealRecord made(String text, HealRecord r) =>
+        r.copyWith(evidence: {'lines': applyEditsWithLines(text, r)!.lines});
+    final second = made(page, record([edit(23, '[Rui]', '[Rui Sousa]')]));
+    final between = applyEdits(page, second)!;
+    final first = made(between, record([edit(4, '[Ana]', '[Ana Luz]')]));
+    final both = applyEdits(between, first)!;
+    expect(
+      revertEdits(both, second),
+      'Met [Ana Luz] in Porto and [Rui] at noon\nother\n',
+    );
+    expect(revertEdits(both, first), between);
+    // The line is gone; its words stand alone in another one.
+    expect(revertEdits('Call [Rui Sousa] tomorrow\n', second), isNull);
+  });
+
   test('undo with several edits, on one line and on equal lines', () {
     const page = 'a X b X\nq X\nq X\n';
     final r0 = record([

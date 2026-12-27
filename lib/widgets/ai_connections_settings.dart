@@ -118,8 +118,10 @@ class _AiConnectionsSectionState extends State<AiConnectionsSection> {
         ? saved.connection.copyWith(id: _newId(saved.connection.label))
         : saved.connection;
     if (saved.apiKey case final key?) {
+      var written = false;
       try {
         await writeApiKey(next.id, next.url, key);
+        written = true;
       } catch (error, stack) {
         AppLog.instance?.record('save the API key', error, stack);
         if (mounted) {
@@ -131,7 +133,9 @@ class _AiConnectionsSectionState extends State<AiConnectionsSection> {
         }
       }
       if (!mounted) return;
-      if (connection != null && connection.url != next.url) {
+      if (written &&
+          connection != null &&
+          !sameApiKey(next.id, connection.url, next.url)) {
         await _forgetKey(connection);
         if (!mounted) return;
       }

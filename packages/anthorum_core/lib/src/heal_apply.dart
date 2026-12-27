@@ -1,5 +1,5 @@
 import 'dart:convert';
-import 'dart:math' show min;
+import 'dart:math' show max, min;
 
 import 'package:crypto/crypto.dart';
 
@@ -25,7 +25,8 @@ String? applyEdits(String current, HealRecord r) =>
 
 /// [applyEdits], and for each edit (by place) what [revertEdits] needs to find
 /// it again on a page that changed: the [healSha] of the whole lines it stands
-/// in now and where in them it starts. Kept as `evidence['lines']`.
+/// in now, where in them it starts, and the words around it. Kept as
+/// `evidence['lines']`.
 ({String text, List<Object> lines})? applyEditsWithLines(
   String current,
   HealRecord r,
@@ -68,12 +69,12 @@ String? applyEdits(String current, HealRecord r) =>
   for (final (i, edit) in sorted.indexed) {
     final start = places[i] + delta;
     delta += edit.after.length - edit.before.length;
+    final end = start + edit.after.length;
     final line = _lineStart(current, start);
     lines.add([
-      healSha(
-        current.substring(line, _lineEnd(current, start + edit.after.length)),
-      ),
+      healSha(current.substring(line, _lineEnd(current, end))),
       start - line,
+      _wordsAround(current, start, end).join(' '),
     ]);
   }
   return (text: current, lines: lines);
@@ -87,8 +88,33 @@ int _lineEnd(String text, int at) {
   return end < 0 ? text.length : end;
 }
 
+/// The words of the line around [start] to [end], up to 60 characters away. The
+/// helper's own words stand in every link and tell nothing.
+Set<String> _wordsAround(String text, int start, int end) {
+  final from = max(_lineStart(text, start), start - 60);
+  final to = min(_lineEnd(text, end), end + 60);
+  return {
+    for (final part in [text.substring(from, start), text.substring(end, to)])
+      for (final word in _word.allMatches(part)) word[0]!.toLowerCase(),
+  }.difference(const {'tylog', 'anthorum', 'ref', 'note'});
+}
+
+final _word = RegExp(r'[\p{L}\p{N}]+', unicode: true);
+
+/// Where the one text of [edit] stands in [current], when at least half of the
+/// words that stood around it ([around]) still do: another repair, or the
+/// person, changed its line. Null when it can't be told.
+int? _placeInChangedLine(String current, HealEdit edit, String around) {
+  final at = current.indexOf(edit.after);
+  if (at < 0 || current.indexOf(edit.after, at + 1) >= 0) return null;
+  final words = around.split(' ').where((w) => w.isNotEmpty).toSet();
+  if (words.isEmpty) return null;
+  final now = _wordsAround(current, at, at + edit.after.length);
+  return now.intersection(words).length * 2 >= words.length ? at : null;
+}
+
 /// Where the texts of [sorted] stand in [current], found by the [lines] that
-/// were written down with them, or null when one of those lines changed.
+/// were written down with them, or null when they can't be told for sure.
 List<int>? _repairedPlaces(
   String current,
   List<HealEdit> sorted,
@@ -99,7 +125,7 @@ List<int>? _repairedPlaces(
   final places = <int>[];
   for (final (i, edit) in sorted.indexed) {
     if (edit.after.isEmpty) return null;
-    if (lines[i] case [final String sha, final int column]) {
+    if (lines[i] case [final String sha, final int column, ...final rest]) {
       final found = [
         for (final start in starts)
           if (current.startsWith(
@@ -118,17 +144,39 @@ List<int>? _repairedPlaces(
       // The same line twice: both must be repaired ones.
       final same = [
         for (final (j, other) in lines.indexed)
-          if (other case [final String s, final int c]
+          if (other case [final String s, final int c, ...]
               when s == sha &&
                   c == column &&
                   sorted[j].after == edit.after &&
                   sorted[j].before == edit.before)
             j,
       ];
-      if (found.length != same.length) return null;
-      places.add(found[same.indexOf(i)]);
+      if (found.length == same.length) {
+        places.add(found[same.indexOf(i)]);
+        continue;
+      }
+      final place = switch (rest) {
+        [final String around, ...] => _placeInChangedLine(
+          current,
+          edit,
+          around,
+        ),
+        _ => null,
+      };
+      if (place == null) return null;
+      places.add(place);
     } else {
       return null;
+    }
+  }
+  // One text can be a part of the other.
+  for (var i = 0; i < places.length; i++) {
+    for (var j = 0; j < places.length; j++) {
+      if (i != j &&
+          places[i] <= places[j] &&
+          places[j] < places[i] + sorted[i].after.length) {
+        return null;
+      }
     }
   }
   return places;

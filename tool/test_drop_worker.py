@@ -66,6 +66,12 @@ def test_key_comes_from_this_machine(tmp_path, monkeypatch):
     assert drop_worker.connection_key({"id": "pc"}) == "local-key"
 
 
+def test_a_key_is_not_sent_over_the_internet_unprotected(monkeypatch):
+    monkeypatch.setenv("ANTHORUM_KEY_PC", "local-key")
+    assert drop_worker.connection_key({"id": "pc", "url": "http://ai.example.org/v1"}) is None
+    assert drop_worker.connection_key({"id": "pc", "url": "https://ai.example.org/v1"}) == "local-key"
+
+
 def test_a_key_is_for_one_address(tmp_path, monkeypatch):
     monkeypatch.delenv("ANTHORUM_KEY_PC", raising=False)
     monkeypatch.setattr(drop_worker, "KEYS_PATH", tmp_path / "keys.json")

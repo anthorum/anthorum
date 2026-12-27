@@ -399,6 +399,56 @@ void main() {
     expect((await readApiKey('studio', studio.url)).key, isNull);
   });
 
+  testWidgets('a stored address with a slash at the end keeps its key', (
+    tester,
+  ) async {
+    await writeApiKey('studio', studio.url, 'sk-1');
+    await pumpSection(
+      tester,
+      initial: AiSettings(
+        connections: [studio.copyWith(url: '${studio.url}/')],
+      ),
+      onChanged: (_) {},
+    );
+    await tap(tester, find.text('Studio'));
+    await tap(tester, find.text('Save'));
+    expect((await readApiKey('studio', studio.url)).key, 'sk-1');
+  });
+
+  testWidgets('the old key stays when the new one was not kept', (
+    tester,
+  ) async {
+    const channel = MethodChannel(
+      'plugins.it_nomads.com/flutter_secure_storage',
+    );
+    FlutterSecureStoragePlatform.instance = MethodChannelFlutterSecureStorage();
+    final deleted = <Object?>[];
+    final messenger = tester.binding.defaultBinaryMessenger;
+    messenger.setMockMethodCallHandler(channel, (call) async {
+      final key = (call.arguments as Map)['key'];
+      switch (call.method) {
+        case 'read':
+          return key == 'ai-key:studio ${studio.url}' ? 'sk-1' : null;
+        case 'delete':
+          deleted.add(key);
+          return null;
+        default:
+          throw PlatformException(code: 'locked');
+      }
+    });
+    addTearDown(() => messenger.setMockMethodCallHandler(channel, null));
+    await pumpSection(
+      tester,
+      initial: const AiSettings(connections: [studio]),
+      onChanged: (_) {},
+    );
+    await tap(tester, find.text('Studio'));
+    await tester.enterText(field('Server URL'), 'http://new:1/v1');
+    await tap(tester, find.text('Save'));
+    expect(find.textContaining('but not its key'), findsOneWidget);
+    expect(deleted, isNot(contains('ai-key:studio ${studio.url}')));
+  });
+
   testWidgets('a key from before is asked for again, not used', (tester) async {
     FlutterSecureStorage.setMockInitialValues({'ai-key:studio': 'sk-old'});
     await pumpSection(
