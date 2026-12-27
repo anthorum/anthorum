@@ -366,11 +366,7 @@ extension _EditorPopup on _AnthorumRichEditorState {
     (c) => c.setCurrentTaskFields(recurrence: taskRepeatRule(repeat)),
   );
 
-  void _pickDate(DateTime date) => _setTaskDate(
-    date.hour == 0 && date.minute == 0
-        ? isoDay(date)
-        : '${isoDay(date)}T${localTime(date)}',
-  );
+  void _pickDate(DateTime date) => _setTaskDate(taskDateText(date));
 
   void _setTaskDate(String value) => _setTaskFields(
     (c) => c.setCurrentTaskFields(

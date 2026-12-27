@@ -30,6 +30,11 @@ String taskRepeatRule(String repeat) => switch (repeat) {
   _ => 'RRULE:FREQ=WEEKLY;BYDAY=MO,TU,WE,TH,FR',
 };
 
+/// [date] as a task keeps it: the time only when there is one.
+String taskDateText(DateTime date) => date.hour == 0 && date.minute == 0
+    ? isoDay(date)
+    : '${isoDay(date)}T${localTime(date)}';
+
 /// Said when typed words are no date; the date stays as it is.
 const kTypeADate = 'Type a date like today, tomorrow or +3d';
 
@@ -186,11 +191,8 @@ class _TaskFieldPopupState extends State<TaskFieldPopup> {
     }
   }
 
-  void _pick(DateTime date) => _complete(
-    date.hour == 0 && date.minute == 0
-        ? isoDay(date)
-        : '${isoDay(date)}T${localTime(date)}',
-  );
+  void _pick(DateTime date) => _complete(taskDateText(date));
+
   @override
   Widget build(BuildContext context) {
     final dates = parseDateWords(_input.text, _now);
