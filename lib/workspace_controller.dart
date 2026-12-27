@@ -1011,7 +1011,7 @@ class WorkspaceController extends ChangeNotifier {
   bool saveUnanswered = false;
 
   /// The texts of saves that did not end yet.
-  final _ownWrites = <({String path, String? entry, String text})>[];
+  final _ownWrites = <({Vault vault, String path, Set<String> texts})>[];
 
   UnsavedTextStore? _unsaved;
   @visibleForTesting
@@ -1038,12 +1038,9 @@ class WorkspaceController extends ChangeNotifier {
         text: _textToSave(path),
         known: [
           ...?_knownOnDisk[path],
+          // Of this opening only: the page was not made from an earlier one's.
           for (final own in _ownWrites)
-            if (own.path == path && own.entry == vaultId) ...{
-              own.text,
-              selfHealAutoEntities(own.text),
-              withAnthorumImport(path, selfHealAutoEntities(own.text)),
-            },
+            if (own.path == path && identical(own.vault, vault)) ...own.texts,
         ],
       ));
       _unsavedRevision = editRevision;

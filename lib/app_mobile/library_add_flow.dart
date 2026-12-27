@@ -72,7 +72,10 @@ class LibraryAddFlow extends HomeFlow<LibraryAddHost> {
 
       if (note == day) {
         home.loadSource(apply(currentSource()));
-        if (!await save()) throw StateError('today\'s page was not saved');
+        // A slow folder gets it later: adding it again would make two.
+        if (!await save() && !workspace.saveUnanswered) {
+          throw StateError('today\'s page was not saved');
+        }
       } else if (!await workspace.mutateNote(day, apply)) {
         throw StateError('the vault changed');
       }

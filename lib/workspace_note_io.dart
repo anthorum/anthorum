@@ -345,6 +345,12 @@ extension _WorkspaceNoteIo on WorkspaceController {
     }
   }
 
+  /// [value] and what its file can hold after a save.
+  Set<String> _asWritten(String path, String value) {
+    final healed = selfHealAutoEntities(value);
+    return {value, healed, withAnthorumImport(path, healed)};
+  }
+
   /// [over]: only while the file holds this text. [moves]: the page moves to
   /// [path], which must be free or hold one of these, what the move wrote.
   Future<void> _persistNote(
@@ -368,9 +374,13 @@ extension _WorkspaceNoteIo on WorkspaceController {
     // This app's own text, also when the write ends after the page was left
     // and a newer text was kept.
     final own = keepForeign && value != null
-        ? (path: path, entry: entry?.id, text: value)
+        ? (vault: opened, path: path, texts: _asWritten(path, value))
         : null;
-    if (own != null) _ownWrites.add(own);
+    if (own != null) {
+      _ownWrites.add(own);
+      // A folder that hangs while the person types on: each is a whole page.
+      if (_ownWrites.length > 5) _ownWrites.removeAt(1);
+    }
     Future<void> write() => inWriteTurn(opened.storage, path, () async {
       if (over != null && await opened.readText(path) != over) {
         throw const _WrittenMeanwhile();
@@ -391,14 +401,21 @@ extension _WorkspaceNoteIo on WorkspaceController {
       final foreign = keepForeign && mount == null
           ? await _keepForeignText(opened, path, value!)
           : null;
-      await (mount == null
-          ? _writeNote(opened, path, value)
-          : _withMountLock(mount.id, () => _writeNote(opened, path, value)));
+      try {
+        await (mount == null
+            ? _writeNote(opened, path, value)
+            : _withMountLock(mount.id, () => _writeNote(opened, path, value)));
+      } catch (_) {
+        // The file can have it all the same: only what follows failed.
+        if (own != null && identical(vault, opened)) {
+          _knownOnDisk[path]?.addAll(own.texts);
+        }
+        rethrow;
+      }
       if (!identical(vault, opened)) return;
       if (value != null && _knownOnDisk.containsKey(path)) {
         // The file can hold more than the editor: saving adds the import line.
-        final healed = selfHealAutoEntities(value);
-        _knownOnDisk[path] = {value, healed, withAnthorumImport(path, healed)};
+        _knownOnDisk[path] = _asWritten(path, value);
       }
       recentWrites.add(path, value);
       if (foreign != null) {

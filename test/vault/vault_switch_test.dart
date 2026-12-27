@@ -202,6 +202,43 @@ void main() {
     expect(kept.listSync(), isEmpty);
   });
 
+  test('two texts kept of one page are both there in the end', () async {
+    final kept = await Directory.systemTemp.createTemp('anthorum-kept-');
+    addTearDown(() => deleteTempDir(kept));
+    controller
+      ..unsavedStore = UnsavedTextStore(kept)
+      ..leavingSaveLimit = const Duration(milliseconds: 100);
+    final first = await vault('one');
+    final slow = _SlowStorage(Directory(first.path))
+      ..look.complete()
+      ..read.complete();
+    await controller.openVault(first, storage: slow);
+    final today = controller.note!;
+    final before = controller.source;
+    slow.holdDays = true;
+    controller.edit('$before\nThe first text');
+    await controller.openVault(await vault('two'));
+    // The page is the old one here, and is typed on as it is.
+    await controller.openVault(first);
+    expect(controller.source, isNot(contains('The first text')));
+    controller.edit('$before\nThe second text');
+    await controller.openVault(await vault('two'));
+    expect(kept.listSync(), hasLength(2));
+    slow.write.complete();
+    await until(
+      () => File('${first.path}/$today').existsSync(),
+      'write of the first text',
+    );
+    await controller.openVault(first);
+    expect(controller.source, contains('The first text'));
+    final conflict = controller.syncConflicts.single;
+    expect(
+      File('${first.path}/${conflict.remoteSnapshot}').readAsStringSync(),
+      contains('The second text'),
+    );
+    expect(kept.listSync(), isEmpty);
+  });
+
   test('a page opened while its kept text comes back has that text', () async {
     final kept = await Directory.systemTemp.createTemp('anthorum-kept-');
     addTearDown(() => deleteTempDir(kept));
