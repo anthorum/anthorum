@@ -7,6 +7,8 @@ import 'package:anthorum_core/src/scanner.dart';
 import 'package:anthorum_core/src/storage.dart';
 import 'package:anthorum_core/src/vault.dart';
 
+import '../support/cli.dart';
+
 void main() {
   late Directory vault;
   late Directory home;
@@ -45,7 +47,7 @@ void main() {
 
   Future<ProcessResult> runHeal(List<String> args) => Process.run(
     Platform.resolvedExecutable,
-    ['run', 'bin/anthorum.dart', 'heal', vault.path, ...args],
+    [cliFile, 'heal', vault.path, ...args],
     environment: {'HOME': home.path},
   );
 
@@ -77,7 +79,7 @@ void main() {
         ]) {
           final result = await Process.run(
             Platform.resolvedExecutable,
-            ['run', 'bin/anthorum.dart', 'heal', path, ...args],
+            [cliFile, 'heal', path, ...args],
             environment: {
               'HOME': home.path,
               'ANTHORUM_HEAL_SKIP_APP_CHECK': '1',

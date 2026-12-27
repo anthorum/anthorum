@@ -4,6 +4,8 @@ import 'dart:io';
 import 'package:anthorum_core/anthorum_core.dart';
 import 'package:test/test.dart';
 
+import '../support/cli.dart';
+
 String _note(String id, String kind, String body, {String header = ''}) =>
     '#show: tylog.note.with(\n  id: "$id",\n  title: "$id",\n  kind: "$kind",\n$header)\n\n$body\n';
 
@@ -245,7 +247,7 @@ void main() {
     final before = await storage.list(recursive: true);
     Future<ProcessResult> run(List<String> args) => Process.run(
       Platform.resolvedExecutable,
-      ['run', 'bin/anthorum.dart', 'graph', 'claims', temp.path, ...args],
+      [cliFile, 'graph', 'claims', temp.path, ...args],
     );
     final text = await run(['--about', 'a', '--relation', 'links_to']);
     expect(text.exitCode, 0, reason: '${text.stderr}');

@@ -8,6 +8,8 @@ import 'dart:io';
 import 'package:test/test.dart';
 import 'package:anthorum_core/anthorum_core.dart';
 
+import '../support/cli.dart';
+
 void main() {
   AgentFact fact({String? from, String? until, String? replaces}) =>
       AgentFact.fromRecord(
@@ -128,18 +130,15 @@ void main() {
     });
     tearDown(() => temp.delete(recursive: true));
 
-    Future<ProcessResult> cli(List<String> args) => Process.run(
-      Platform.resolvedExecutable,
-      ['run', 'bin/anthorum.dart', ...args],
-    );
+    Future<ProcessResult> cli(List<String> args) =>
+        Process.run(Platform.resolvedExecutable, [cliFile, ...args]);
     File decisions() => File('${vault.path}/$factDecisionsPath');
 
     test(
       'remember proposes only, with every guard; no tool writes decisions',
       () async {
         final process = await Process.start(Platform.resolvedExecutable, [
-          'run',
-          'bin/anthorum.dart',
+          cliFile,
           'mcp',
           vault.path,
         ]);

@@ -2,6 +2,8 @@ import 'dart:io';
 
 import 'package:test/test.dart';
 
+import '../support/cli.dart';
+
 void main() {
   test('migrates marked notes outside daily folders', () async {
     final vault = await Directory.systemTemp.createTemp('anthorum_mentions_');
@@ -29,13 +31,7 @@ Alice met #tylog.ref-note("bob")[Bob].
     Future<ProcessResult> run(List<String> args) => Process.run(
       Platform.resolvedExecutable,
       // With a slash at the end, as a shell completes a folder.
-      [
-        'run',
-        'bin/anthorum.dart',
-        'migrate-mentions',
-        '${vault.path}/',
-        ...args,
-      ],
+      [cliFile, 'migrate-mentions', '${vault.path}/', ...args],
       environment: _environment(app),
     );
 
@@ -87,7 +83,7 @@ Alice met #tylog.ref-note("bob")[Bob].
     await note.writeAsString(source);
     Future<ProcessResult> run(List<String> args) => Process.run(
       Platform.resolvedExecutable,
-      ['run', 'bin/anthorum.dart', 'migrate-mentions', vault.path, ...args],
+      [cliFile, 'migrate-mentions', vault.path, ...args],
       environment: _environment(app),
     );
 
@@ -146,7 +142,7 @@ Alice met #tylog.ref-note("bob")[Bob].
     for (final command in ['migrate-mentions', 'dedupe']) {
       final run = await Process.run(
         Platform.resolvedExecutable,
-        ['run', 'bin/anthorum.dart', command, vault.path, '--apply'],
+        [cliFile, command, vault.path, '--apply'],
         environment: {'PATH': '${bin.path}:${Platform.environment['PATH']}'},
       );
       expect(run.exitCode, 1, reason: command);
@@ -168,8 +164,7 @@ Alice met #tylog.ref-note("bob")[Bob].
         '#show: tylog.note.with(id: "day", tags: custom)\n= Day\n// Alice\n\n// tylog:auto-entities\n== Mentions\n- #tylog.ref-note("alice")[Alice]\n#tylog.tag("design")\n';
     await note.writeAsString(source);
     final result = await Process.run(Platform.resolvedExecutable, [
-      'run',
-      'bin/anthorum.dart',
+      cliFile,
       'migrate-mentions',
       vault.path,
       '--apply',

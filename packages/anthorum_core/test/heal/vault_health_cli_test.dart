@@ -4,6 +4,8 @@ import 'dart:io';
 import 'package:anthorum_core/anthorum_core.dart';
 import 'package:test/test.dart';
 
+import '../support/cli.dart';
+
 void main() {
   test('reports suspicious notes and markers without changing notes', () async {
     final vault = await Directory.systemTemp.createTemp('anthorum_health_');
@@ -23,8 +25,7 @@ void main() {
       '#metadata((id: "thesis-ch01-x", title: "X", kind: "chapter")) <tylog-note>\n= X\n',
     );
     final result = await Process.run(Platform.resolvedExecutable, [
-      'run',
-      'bin/anthorum.dart',
+      cliFile,
       'vault-health',
       vault.path,
     ]);
@@ -76,8 +77,7 @@ void main() {
       'Попросить новый пароль завтра.\n',
     );
     final result = await Process.run(Platform.resolvedExecutable, [
-      'run',
-      'bin/anthorum.dart',
+      cliFile,
       'vault-health',
       vault.path,
     ]);
@@ -126,8 +126,7 @@ Screenshot text: // tylog:auto-entities
 ''');
 
     final result = await Process.run(Platform.resolvedExecutable, [
-      'run',
-      'bin/anthorum.dart',
+      cliFile,
       'vault-health',
       vault.path,
     ]);
@@ -152,8 +151,7 @@ Screenshot text: // tylog:auto-entities
       '${notes.path}/ocr.typ',
     ).writeAsString('$content\n// tylog:auto-entities\n');
     final second = await Process.run(Platform.resolvedExecutable, [
-      'run',
-      'bin/anthorum.dart',
+      cliFile,
       'vault-health',
       vault.path,
     ]);
@@ -199,7 +197,7 @@ exit 0
     Future<Map> runReport() async {
       final result = await Process.run(
         Platform.resolvedExecutable,
-        ['run', 'bin/anthorum.dart', 'vault-health', vault.path],
+        [cliFile, 'vault-health', vault.path],
         environment: {
           ...Platform.environment,
           'PATH': '${bin.path}:${Platform.environment['PATH'] ?? ''}',
@@ -263,8 +261,7 @@ exit 0
         '#show: tylog.note.with(id: "n", title: "N")\n## Heading\n',
       );
     final result = await Process.run(Platform.resolvedExecutable, [
-      'run',
-      'bin/anthorum.dart',
+      cliFile,
       'vault-health',
       vault.path,
     ]);
@@ -325,8 +322,7 @@ exit 0
       publishDonor: false,
     ).buildIndex();
     final result = await Process.run(Platform.resolvedExecutable, [
-      'run',
-      'bin/anthorum.dart',
+      cliFile,
       'vault-health',
       vault.path,
     ]);

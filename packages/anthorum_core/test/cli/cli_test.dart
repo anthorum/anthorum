@@ -4,6 +4,8 @@ import 'dart:io';
 import 'package:test/test.dart';
 import 'package:anthorum_core/anthorum_core.dart';
 
+import '../support/cli.dart';
+
 void main() {
   test('CLI init, index, doctor, and export work without Flutter', () async {
     final typst = await Process.run('typst', ['--version']);
@@ -280,7 +282,7 @@ Future<ProcessResult> _cli(
   Map<String, String> environment,
 ) => Process.run(
   Platform.resolvedExecutable,
-  ['run', 'bin/anthorum.dart', ...arguments],
+  [cliFile, ...arguments],
   workingDirectory: Directory.current.path,
   environment: environment,
 );

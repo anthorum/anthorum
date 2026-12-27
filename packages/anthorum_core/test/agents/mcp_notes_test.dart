@@ -3,8 +3,10 @@ import 'dart:convert';
 import 'dart:io';
 import 'package:test/test.dart';
 
+import '../support/cli.dart';
+
 void main() {
-    test('add_task writes a compilable task and refuses non-notes', () async {
+  test('add_task writes a compilable task and refuses non-notes', () async {
     final vault = await Directory.systemTemp.createTemp('anthorum_mcp_task_');
     addTearDown(() => vault.delete(recursive: true));
     final settings = File('${vault.path}/.anthorum/settings.json');
@@ -18,8 +20,7 @@ void main() {
         '#show: tylog.note.with(id: "a", title: "A")\nExisting\n// tylog:auto-entities\n';
     await note.writeAsString(source);
     final process = await Process.start(Platform.resolvedExecutable, [
-      'run',
-      'bin/anthorum.dart',
+      cliFile,
       'mcp',
       vault.path,
     ]);
@@ -90,8 +91,7 @@ void main() {
         'Existing\n\n// tylog:auto-entities\n';
     await note.writeAsString(source);
     final process = await Process.start(Platform.resolvedExecutable, [
-      'run',
-      'bin/anthorum.dart',
+      cliFile,
       'mcp',
       vault.path,
     ]);

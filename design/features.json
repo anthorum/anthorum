@@ -1875,6 +1875,7 @@
         "tool/prefetch_pdfium.sh",
         "tool/public_files.py",
         "tool/quiet.sh",
+        "tool/mutants.py",
         "tool/ratchet.py",
         "tool/requirements-transcribe.txt",
         "tool/setup_typst_native.sh"

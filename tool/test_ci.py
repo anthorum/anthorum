@@ -10,7 +10,7 @@ ROOT = Path(__file__).resolve().parents[1]
 
 
 def test_every_test_file_is_in_exactly_one_part():
-    for folder, count in (("test", 4), ("packages/anthorum_core/test", 2)):
+    for folder, count in (("test", 5), ("packages/anthorum_core/test", 2)):
         files = [f for part in ci_shard.parts(ROOT / folder, count) for f in part]
         assert sorted(files) == sorted(p.as_posix() for p in (ROOT / folder).rglob("*_test.dart"))
         assert all(ci_shard.parts(ROOT / folder, count))

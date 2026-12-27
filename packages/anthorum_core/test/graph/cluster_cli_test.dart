@@ -3,10 +3,14 @@ import 'dart:io';
 
 import 'package:test/test.dart';
 
+import '../support/cli.dart';
+
 void main() {
   test('cluster keeps labels stable and respects rejected proposals', () async {
     final vault = await Directory.systemTemp.createTemp('anthorum_cluster_');
-    final home = await Directory.systemTemp.createTemp('anthorum_cluster_home_');
+    final home = await Directory.systemTemp.createTemp(
+      'anthorum_cluster_home_',
+    );
     addTearDown(() => vault.delete(recursive: true));
     addTearDown(() => home.delete(recursive: true));
     final settings = File('${vault.path}/.anthorum/settings.json');
@@ -40,7 +44,7 @@ void main() {
       });
       final result = await Process.run(
         Platform.resolvedExecutable,
-        ['run', 'bin/anthorum.dart', 'cluster', vault.path],
+        [cliFile, 'cluster', vault.path],
         environment: {'HOME': home.path},
       );
       expect(result.exitCode, 0, reason: '${result.stderr}');

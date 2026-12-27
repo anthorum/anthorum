@@ -4,6 +4,8 @@ import 'dart:io';
 import 'package:test/test.dart';
 import 'package:anthorum_core/anthorum_core.dart';
 
+import '../support/cli.dart';
+
 const _from = '2026-01-01';
 const _to = '2026-01-02';
 
@@ -193,7 +195,7 @@ void main() {
   group('cluster-diff CLI', () {
     Future<ProcessResult> run(List<String> args) => Process.run(
       Platform.resolvedExecutable,
-      ['run', 'bin/anthorum.dart', 'cluster-diff', ...args],
+      [cliFile, 'cluster-diff', ...args],
       workingDirectory: Directory.current.path,
     );
 

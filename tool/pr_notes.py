@@ -10,6 +10,10 @@ of its commit messages is the way out, with a reason:
     No user change: <reason>
     Guide unchanged: <reason>
 
+Changed app code needs a changed test, so that a repair can't come undone:
+
+    No test: <reason>
+
 A new code file needs its place in design/features.json: there is no way out,
 it is one line.
 
@@ -23,6 +27,8 @@ import subprocess
 import sys
 import urllib.request
 from fnmatch import fnmatchcase
+
+from cycles import GENERATED
 
 APP = (
     "lib/*",
@@ -117,6 +123,17 @@ def is_app(path):
     return any(fnmatchcase(path, glob) for glob in APP)
 
 
+def is_test(path):
+    name = path.split("/")[-1]
+    return bool({*TEST_FOLDERS, "integration_test"}.intersection(path.split("/")[:-1])
+                or name.startswith(("test_", "tests.")) or re.search(r"_test\.\w+$", name))
+
+
+def needs_test(path):
+    """App code in Dart or Rust; what a tool writes is not code of ours."""
+    return is_app(path) and path.endswith((".dart", ".rs")) and not is_test(path) and not GENERATED.search(path)
+
+
 def said(label, texts):
     """True when a text has a line `label: reason`; a placeholder is no reason."""
     for text in texts:
@@ -151,6 +168,14 @@ def problems(changed, changelog_added, texts, homeless=()):
             f"The app changed ({', '.join(app[:3])}{more}) but CHANGELOG.md has no new line.\n"
             "  Either add a line under Unreleased in CHANGELOG.md,\n"
             "  or write `No user change: <reason>` in the pull request's description or a commit message."
+        )
+    code = [path for path in changed if needs_test(path)]
+    if code and not any(map(is_test, changed)) and not said("No test", texts):
+        more = f" and {len(code) - 3} more" if len(code) > 3 else ""
+        found.append(
+            f"Code changed ({', '.join(code[:3])}{more}) but no test did.\n"
+            "  Either add a test that fails without the change (docs/dev/testing.md),\n"
+            "  or write `No test: <reason>` in the pull request's description or a commit message."
         )
     stale = []
     for guide, globs in GUIDES.items():

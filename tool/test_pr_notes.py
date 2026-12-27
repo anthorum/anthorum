@@ -11,6 +11,7 @@ import pr_notes
 
 ROOT = Path(__file__).resolve().parents[1]
 APP_FILE = "lib/main.dart"
+TEST_FILE = "test/main_test.dart"
 MCP = "packages/anthorum_core/bin/mcp.dart"
 
 
@@ -25,22 +26,35 @@ def test_what_counts_as_the_app():
 
 
 def test_an_app_change_needs_a_changelog_line_or_a_reason():
-    [message] = pr_notes.problems([APP_FILE], False, [""])
+    [message] = pr_notes.problems([APP_FILE, TEST_FILE], False, [""])
     assert "CHANGELOG.md" in message and "No user change: <reason>" in message
-    assert not pr_notes.problems([APP_FILE], True, [""])
+    assert not pr_notes.problems([APP_FILE, TEST_FILE], True, [""])
     assert not pr_notes.problems(["tool/brief.py"], False, [""])
-    assert not pr_notes.problems([APP_FILE], False, ["Text\r\nNo user change: a rename\r\n"])
+    assert not pr_notes.problems([APP_FILE, TEST_FILE], False, ["Text\r\nNo user change: a rename\r\n"])
     for empty in ("No user change:", "No user change:   \r\nmore", "No user change: <reason>",
                   "<!-- No user change: why -->", "there is No user change: here"):
-        assert pr_notes.problems([APP_FILE], False, [empty]), empty
+        assert pr_notes.problems([APP_FILE, TEST_FILE], False, [empty]), empty
 
 
 def test_a_mapped_file_needs_its_guide_or_a_reason():
-    [message] = pr_notes.problems([MCP], True, [""])
+    [message] = pr_notes.problems([MCP, TEST_FILE], True, [""])
     assert MCP in message and "docs/mcp.md" in message and "Guide unchanged: <reason>" in message
-    assert not pr_notes.problems([MCP, "docs/mcp.md"], True, [""])
-    assert not pr_notes.problems([MCP], True, ["", "Fix\n\nGuide unchanged: same behaviour\n"])
-    assert pr_notes.problems([MCP], True, ["Guide unchanged: "])
+    assert not pr_notes.problems([MCP, TEST_FILE, "docs/mcp.md"], True, [""])
+    assert not pr_notes.problems([MCP, TEST_FILE], True, ["", "Fix\n\nGuide unchanged: same behaviour\n"])
+    assert pr_notes.problems([MCP, TEST_FILE], True, ["Guide unchanged: "])
+
+
+def test_changed_code_needs_a_test_or_a_reason():
+    [message] = pr_notes.problems([APP_FILE], True, [""])
+    assert APP_FILE in message and "No test: <reason>" in message
+    assert not pr_notes.problems([APP_FILE], True, ["No test: only a word on a button"])
+    assert pr_notes.problems([APP_FILE], True, ["No test: <reason>"])
+    for test in (TEST_FILE, "packages/anthorum_core/test/support/a.dart", "integration_test/ci/a_test.dart",
+                 "packages/typst_flutter/rust/src/p2p_node/tests.rs", "tool/test_brief.py"):
+        assert not pr_notes.problems([APP_FILE, test], True, [""]), test
+    for path in ("lib/a.g.dart", "packages/typst_flutter/lib/src/rust/api.dart", "typst/vault/page.typ",
+                 "android/app/build.gradle.kts", "assets/a.png", "tool/brief.py"):
+        assert not pr_notes.problems([path], True, [""]), path
 
 
 def test_every_glob_matches_a_file_and_every_guide_exists():
@@ -72,6 +86,7 @@ def test_it_reads_the_change_from_git(tmp_path, monkeypatch, capsys):
     commit("CHANGELOG.md", "# Changelog\n", "start\n\nNo user change: before the pull request")
     git("checkout", "-b", "work")
     commit(APP_FILE, "void main() {}\n", "change")
+    commit(TEST_FILE, "void main() {}\n", "its test")
     assert pr_notes.main(["--base", "main"]) == 1
     commit("CHANGELOG.md", "# Changelog\n\n", "blank line only")
     assert pr_notes.main(["--base", "main"]) == 1

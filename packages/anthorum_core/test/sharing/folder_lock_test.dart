@@ -158,6 +158,63 @@ void main() {
     expect(File('$restored/a.typ').readAsStringSync(), 'a.typ');
   });
 
+  test('a backup leaves nothing readable in the temporary folder', () async {
+    final scratch = Directory('${temp.path}/tmp')..createSync();
+    File('${temp.path}/Anthorum/page.typ')
+      ..createSync(recursive: true)
+      ..writeAsStringSync('= Page\n');
+    final out = '${temp.path}/backup.age';
+    await IOOverrides.runZoned(() async {
+      await writeEncryptedBackup('${temp.path}/Anthorum', out, 'pw');
+      expect(scratch.listSync(), isEmpty);
+      await restoreEncryptedBackup(out, '${temp.path}/Restored', 'pw');
+      expect(scratch.listSync(), isEmpty);
+    }, getSystemTempDirectory: () => scratch);
+  });
+
+  test('a backup does not follow a link out of the folder', () async {
+    File('${temp.path}/outside/private.txt')
+      ..createSync(recursive: true)
+      ..writeAsStringSync('private');
+    File('${temp.path}/Anthorum/page.typ')
+      ..createSync(recursive: true)
+      ..writeAsStringSync('= Page\n');
+    Link('${temp.path}/Anthorum/link').createSync('${temp.path}/outside');
+    final out = '${temp.path}/backup.age';
+    expect(await writeEncryptedBackup('${temp.path}/Anthorum', out, 'pw'), 1);
+  });
+
+  test('a backup can not write outside its folder', () async {
+    for (final name in ['../x.typ', 'a/../../x.typ', r'a\x.typ', 'C:x.typ']) {
+      final tar = File('${temp.path}/backup.tar');
+      final encoder = TarFileEncoder()..create(tar.path);
+      final file = File('${temp.path}/file')..writeAsStringSync('x');
+      await encoder.addFile(file, name);
+      await encoder.close();
+      final out = File('${temp.path}/backup.age');
+      await ageEncryptFile(tar, out, passphrase: 'pw');
+      final restored = Directory('${temp.path}/Restored');
+      await expectLater(
+        restoreEncryptedBackup(out.path, restored.path, 'pw'),
+        throwsA(
+          isA<FormatException>().having(
+            (e) => e.message,
+            'message',
+            contains('Unsafe path'),
+          ),
+        ),
+        reason: name,
+      );
+      expect(restored.listSync(), isEmpty, reason: name);
+    }
+  });
+
+  test('a folder key that can not be read opens nothing', () async {
+    final lock = FolderLock('${temp.path}/System');
+    await lock.turnOn('horse battery', const {});
+    expect(await lock.opens('not a key'), isFalse);
+  });
+
   test('the files of an old damaged backup come back', () async {
     final files = {
       'Vault/first.typ': 'first',

@@ -61,7 +61,6 @@ cd "$root"
 python3 -c 'import sys; sys.path.insert(0, "tool"); import main_folder; main_folder.hooks()'
 flutter --disable-analytics >/dev/null 2>&1 || true
 ANTHORUM_SKIP_SOURCE_BUILD=1 ./tool/setup_typst_native.sh >/dev/null
-for package in anthorum_core anthorum_scan button_walk; do
-  (cd "packages/$package" && flutter pub get >/dev/null)
-done
+# The app's `pub get` in that script covers its packages; this one is not in the workspace.
+(cd packages/button_walk && flutter pub get >/dev/null)
 echo "cloud_setup: Flutter $flutter_version, $(typst --version 2>/dev/null || echo 'no typst'), packages ready"

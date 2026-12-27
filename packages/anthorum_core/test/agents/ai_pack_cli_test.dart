@@ -4,6 +4,8 @@ import 'dart:io';
 import 'package:archive/archive.dart';
 import 'package:test/test.dart';
 
+import '../support/cli.dart';
+
 void main() {
   test('ai-pack cuts servers and tasks, never keys', () async {
     final dir = await Directory.systemTemp.createTemp('ai_pack_cli_');
@@ -25,8 +27,7 @@ void main() {
     );
     final out = '${dir.path}/pc.anthorumpack';
     final r = await Process.run(Platform.resolvedExecutable, [
-      'run',
-      'bin/anthorum.dart',
+      cliFile,
       'ai-pack',
       '${dir.path}/vault',
       'screenshots-pc',

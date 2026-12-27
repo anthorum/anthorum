@@ -77,6 +77,26 @@ def direct_writes(text):
             if "FileMode.append" not in text[m.end():end_of(text, m.end(), "")]]
 
 
+INDEX = r"(?:\w+[!?]?\.)*_?(?:\w*I|i)ndex!?"
+SAME_INDEX = re.compile(rf"\bidentical\(\s*{INDEX}\s*,\s*{INDEX}\s*,?\s*\)|"
+                        rf"\bold\w*\.{INDEX} [!=]= {INDEX}(?![\w.(\[])")
+
+
+def index_objects(text):
+    """Offsets where a VaultIndex is compared as an object, or a value is kept for one in an Expando."""
+    if "VaultIndex" not in text:
+        return []
+    found = []
+    for m in SAME_INDEX.finditer(text):
+        # The whole condition: one that also reads the revision sees a change.
+        start = max(text.rfind(c, 0, m.start()) for c in ";{}") + 1
+        if "evision" not in text[start:end_of(text, m.end(), ";{")]:
+            found.append(m.start())
+    for name in re.findall(r"\b(\w+) = Expando\b", text):
+        found += [m.start() for m in re.finditer(rf"\b{name}\[{INDEX}\]", text)]
+    return sorted(set(found))
+
+
 # name: (files, finder, what to do instead)
 RULES = {
     "Raw errors on screen": (
@@ -96,6 +116,10 @@ RULES = {
     "Prints in the app": (
         IN_LIBS, matches(r"(?<![\w.$])print\("),
         "Use AppLog, which stays on the device; print reaches the system log."),
+    "Index compared as an object": (
+        IN_SCREENS, index_objects,
+        "A rescan changes the index in place, so the object stays the same while its notes do not, and the screen keeps old text. "
+        "Keep values with index.view(...), or compare index.viewsRevision (lib/index_views.dart)."),
 }
 
 

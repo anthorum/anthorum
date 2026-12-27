@@ -11,6 +11,10 @@ Collected from the finished work waves. Read it before you write a widget test o
 - A test never sleeps for a real delay of the app: make the delay a value the test can lower, or move the clock it reads.
 - A test that reads a file of `lib/` as text only for a rule about all files (tokens, dialogs, words). What a button does is tested by pressing it.
 
+- A test of the command line starts the compiled one: `Process.run(Platform.resolvedExecutable, [cliFile, ...])` with `cliFile` from `packages/anthorum_core/test/support/cli.dart`, never `dart run`, which compiles everything again for each call (7 seconds instead of 0.2).
+- A repair comes with a test that fails without it. `python3 tool/pr_notes.py --base origin/main` asks for a test, or for a line `No test: <reason>`, when app code changed.
+- A widget that keeps something it read from the vault index gets a test in which the *same* `VaultIndex` object changes (add a note, then `index.viewsChanged()`): that is what a rescan does. With a new object the test passes while the app shows old text.
+
 ## Tests that CI skips
 
 Run them by hand, with made-up data or a copy, never on a live vault. Without the variable they are skipped.
@@ -27,6 +31,18 @@ Run them by hand, with made-up data or a copy, never on a live vault. Without th
 | `test/table/typed_edit_vault_copy_test.dart` | `TYPED_EDIT_DIR=<folder with orig/ and work/>` | every property edited once |
 | `packages/anthorum_core/test/table/typst_table_vault_copy_test.dart` | `ANTHORUM_TABLES_VAULT=<vault copy>` | every table read and edited |
 | `test/family/` board and views | `RENDER_DIR=<folder>` | saves pictures beside the checks |
+
+## Random sync runs
+
+`test/sync/random_devices_test.dart` lets three made-up devices type, rename and delete at random, stops the app at a write and lets the server fail. At the end all devices must be the same and no typed line may be gone. CI makes 6 runs, the nightly job 150 with new numbers. A failure prints its number and a diary: repeat it with `ANTHORUM_SEED=<number> ANTHORUM_RUNS=1`.
+
+## Bad moments
+
+`everyBadMoment` (`test/support/bad_moments.dart`) runs an action again and again: each of its writes is refused once, the app is stopped at each, and another program adds a line to the page in between. The check then reads the disk as the next start finds it. A new place that saves gets its test in `test/vault/bad_moments_test.dart`: no text is lost, and what did not work is not called done.
+
+## Planted faults
+
+`python3 tool/mutants.py` changes one line at a time in the code that locks, sends, shares or repairs (`==` to `!=`, a `return` or a write left out), each in a copy, and counts the changes that no test notices. The weekly job fails when a file has more than its number in `LIMITS`. `python3 tool/mutants.py share --show` names them for one file. First write a test for those that could lose or leak something, then lower the number; many of the others change nothing that matters.
 
 ## Tests in the running app
 
@@ -63,6 +79,7 @@ A test that does not fit a platform says `skip:`, never `return`: a `return` rep
 - Keep unknown board keys (`extra`) byte for byte. Generators are deterministic and must end on cycles and self-links.
 - A ranking test whose fixture uses the candidate's own key can pass while the rule never fires on real data.
 - `kVaultIndexVersion` goes up only when parsing changes.
+- Anything that packs, sends, copies or renames files is tested with `difficultNames` (`test/support/difficult_names.dart`), and names and contents are compared, not the count.
 - Made-up data only. No test reads or writes a real vault.
 
 - For a test at a large size make the data, don't copy a real vault: `python3 tool/anthorum_scale_fixture.py --output-dir <new folder> --nodes 15000 --edges 60000 --chunks 0` writes the same notes and links on every run (three languages, few notes with very many links) as JSON lines.
