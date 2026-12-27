@@ -1476,6 +1476,27 @@ This is the one list of planned work. Every planned task is on it, under its goa
   tags: ("g1",),
 )
 
+#tylog.task(
+  id: "NU.8",
+  text: "The Library shows things that hold pages on top, a trip, a project and a book each as one row with its...",
+  status: "todo",
+  tags: ("g1",),
+)
+
+#tylog.task(
+  id: "NU.11",
+  text: "A deleted vault or space stays in \"Recently deleted\" for 30 days with Undo, and the question says what...",
+  status: "todo",
+  tags: ("g1",),
+)
+
+#tylog.task(
+  id: "NU.12",
+  text: "The place is named: the Library's title is the open vault's or space's name with who it is shared with, a...",
+  status: "todo",
+  tags: ("g1",),
+)
+
 == G2 Plan in the app
 
 #tylog.task(
@@ -2321,6 +2342,14 @@ This is the one list of planned work. Every planned task is on it, under its goa
   properties: (column: "backlog"),
 )
 
+#tylog.task(
+  id: "NU.9",
+  text: "One \"Share\" on a space: it shows the code and offers the invitation, stays until it names the other...",
+  status: "todo",
+  tags: ("g5",),
+  properties: (column: "backlog"),
+)
+
 == G6 Paper archive results
 
 #tylog.task(
@@ -2599,6 +2628,14 @@ This is the one list of planned work. Every planned task is on it, under its goa
   id: "SC.11",
   text: "OpenLabTwin exporter writes the Anthorum note names in its own repository too (scripts/export_tylog.py and...",
   status: "done",
+  tags: ("g7",),
+  properties: (column: "backlog"),
+)
+
+#tylog.task(
+  id: "NU.10",
+  text: "An ability appears when it is needed: \"Book or PDF\" is in New of the Library in every vault and switches...",
+  status: "todo",
   tags: ("g7",),
   properties: (column: "backlog"),
 )
@@ -4379,6 +4416,20 @@ This is the one list of planned work. Every planned task is on it, under its goa
   id: "FAST.69",
   text: "One helper for a bad moment, used on every place that saves, through the page: a write that is refused,...",
   status: "done",
+  tags: ("g11",),
+)
+
+#tylog.task(
+  id: "NU.6",
+  text: "Newcomer jobs as tests: about ten jobs in a person's words run from start to end in a vault that holds a...",
+  status: "todo",
+  tags: ("g11",),
+)
+
+#tylog.task(
+  id: "NU.7",
+  text: "One real person before each release: five newcomer jobs, twenty minutes, no hints, the screen recorded",
+  status: "todo",
   tags: ("g11",),
 )
 
