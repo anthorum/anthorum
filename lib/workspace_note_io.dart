@@ -57,7 +57,7 @@ extension _WorkspaceNoteIo on WorkspaceController {
           running.path == path &&
           running.revision == revision &&
           running.value == value) {
-        await running.write.timeout(leavingSaveLimit);
+        await _withinSaveLimit(running.write);
       } else {
         final write = _persistNote(opened, path, value, keepForeign: true);
         final mine = _runningSave = (
@@ -76,7 +76,7 @@ extension _WorkspaceNoteIo on WorkspaceController {
               })
               .onError((_, _) {}),
         );
-        await write.timeout(leavingSaveLimit);
+        await _withinSaveLimit(write);
       }
       if (!_owns(opened, generation)) return false;
       _lastSavedSource = value;
@@ -508,9 +508,10 @@ extension _WorkspaceNoteIo on WorkspaceController {
       try {
         // A write from before this vault was left can still hang: it would
         // land on this text.
-        await _noteWrites[path]
-            ?.catchError((Object _) {})
-            .timeout(leavingSaveLimit);
+        final hanging = _noteWrites[path];
+        if (hanging != null) {
+          await _withinSaveLimit(hanging.catchError((Object _) {}));
+        }
         if (!identical(vault, opened)) return;
         final healed = selfHealAutoEntities(text);
         final disk = await opened.storage.exists(path)

@@ -1006,6 +1006,41 @@ class WorkspaceController extends ChangeNotifier {
   /// of it, and before the next vault opens without it.
   Duration leavingSaveLimit = const Duration(seconds: 10);
 
+  final _saveLimits = <Timer>{};
+
+  /// [write], or a [TimeoutException] after [leavingSaveLimit]. A closed
+  /// workspace waits without a limit: nobody is left to hear of it.
+  Future<void> _withinSaveLimit(Future<void> write) {
+    if (_disposed) return write;
+    final result = Completer<void>();
+    late final Timer limit;
+    limit = Timer(leavingSaveLimit, () {
+      _saveLimits.remove(limit);
+      if (!result.isCompleted) {
+        result.completeError(
+          TimeoutException('The folder does not answer', leavingSaveLimit),
+        );
+      }
+    });
+    _saveLimits.add(limit);
+    void ended() {
+      limit.cancel();
+      _saveLimits.remove(limit);
+    }
+
+    write.then(
+      (_) {
+        ended();
+        if (!result.isCompleted) result.complete();
+      },
+      onError: (Object error, StackTrace stack) {
+        ended();
+        if (!result.isCompleted) result.completeError(error, stack);
+      },
+    );
+    return result.future;
+  }
+
   /// The folder did not answer the last save within [leavingSaveLimit]. Its
   /// write goes on.
   bool saveUnanswered = false;
@@ -2413,6 +2448,10 @@ class WorkspaceController extends ChangeNotifier {
     dirtyNotifier.dispose();
     syncProgressTick.dispose();
     _cancelTimers();
+    for (final limit in _saveLimits) {
+      limit.cancel();
+    }
+    _saveLimits.clear();
     // The search file is a cache; a vault that vanished mid-close just loses it.
     _workerShutdowns.add(flushSearch().catchError((_) {}));
     _shutdownWorker();
