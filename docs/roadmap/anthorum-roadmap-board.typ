@@ -1469,6 +1469,13 @@ This is the one list of planned work. Every planned task is on it, under its goa
   tags: ("g1",),
 )
 
+#tylog.task(
+  id: "NU.5",
+  text: "A converted book or PDF shows as one item in the Library, with its chapters inside it, and a trip or...",
+  status: "todo",
+  tags: ("g1",),
+)
+
 == G2 Plan in the app
 
 #tylog.task(
