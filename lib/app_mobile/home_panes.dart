@@ -1464,7 +1464,7 @@ extension _HomePanes on _HomeScreenState {
               onDecide: (note, action) {
                 // The Undo message would hide under the open sheet.
                 if (action == 'removed') Navigator.of(context).pop();
-                unawaited(_incoming.decideIncoming(note, action));
+                unawaited(_incoming.answerIncoming(note, action));
               },
             ),
           ),

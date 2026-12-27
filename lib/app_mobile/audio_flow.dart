@@ -147,7 +147,12 @@ class AudioFlow extends HomeFlow<AudioHost> {
         continue;
       }
       final take = finishTake(raw, const [], left.startedAt, left);
-      if (await _saveTake(take, open: false)) saved++;
+      try {
+        if (await _saveTake(take, open: false)) saved++;
+      } catch (error, stack) {
+        // Tried again at the next start; the others go on.
+        _saveFailed('save a recording', error, stack);
+      }
     }
     if (context.mounted && saved > 0) {
       showSnack(
@@ -293,7 +298,8 @@ class AudioFlow extends HomeFlow<AudioHost> {
     );
   }
 
-  /// A file shared from another app (voice recorder, call recording).
+  /// A file shared from another app (voice recorder, call recording). Throws
+  /// when it was not saved.
   Future<void> saveSharedAudio(File source, {String? sourceApp}) =>
       _createAudioNote(
         null,
@@ -408,10 +414,20 @@ class AudioFlow extends HomeFlow<AudioHost> {
 
     // A later try offers its page: the person does something else by then.
     Future<bool> run({bool again = false}) async {
+      final String path;
       try {
-        final path = await persist();
-        _saveUnsaved(openVault: true);
-        if (!open || !context.mounted) return true;
+        path = await persist();
+      } catch (error, stack) {
+        // The caller says so and keeps the share, which outlives the app; a
+        // retry in memory would not.
+        if (shared) rethrow;
+        _unsaved[asset] = (vaultId, () => unawaited(run(again: true)));
+        _saveFailed('save the recording', error, stack, again: true);
+        return false;
+      }
+      _saveUnsaved(openVault: true);
+      if (!open || !context.mounted) return true;
+      try {
         if (!again) {
           await show(path);
           return true;
@@ -436,9 +452,9 @@ class AudioFlow extends HomeFlow<AudioHost> {
         );
         return true;
       } catch (error, stack) {
-        _unsaved[asset] = (vaultId, () => unawaited(run(again: true)));
-        _saveFailed('save the recording', error, stack, again: true);
-        return false;
+        // It is saved: only its page did not open.
+        _saveFailed('open the recording', error, stack);
+        return true;
       }
     }
 

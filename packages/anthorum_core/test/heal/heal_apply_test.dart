@@ -201,6 +201,21 @@ void main() {
     expect(revertEdits('q YY\n${done.text}', r), isNull);
   });
 
+  test('undo of two repairs that stand side by side', () {
+    final r0 = record([edit(2, 'X', 'one'), edit(3, 'Z', 'two')]);
+    final done = applyEditsWithLines('a XZ b\n', r0)!;
+    expect(done.text, 'a onetwo b\n');
+    final r = r0.copyWith(evidence: {'lines': done.lines});
+    expect(revertEdits('new\n${done.text}', r), 'new\na XZ b\n');
+  });
+
+  test('undo of equal old repairs takes all of them or none', () {
+    final r = record([edit(0, 'X', 'YY'), edit(9, 'X', 'YY')]);
+    expect(revertEdits('new YY and YY\n', r), 'new X and X\n');
+    expect(revertEdits('new YY\n', r), isNull);
+    expect(revertEdits('YY YY YY\n', r), isNull);
+  });
+
   test('undoing a line leaves the same words in another line alone', () {
     final r = HealRecord.proposed(
       detector: 'star-bullet',

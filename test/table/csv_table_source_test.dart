@@ -19,15 +19,17 @@ class _Slow extends LocalVaultStorage {
 
   @override
   Future<bool> existsNow(String path) async {
-    if (path.startsWith('assets/') && path.endsWith('.json'))
+    if (path.startsWith('assets/') && path.endsWith('.json')) {
       await settings?.future;
+    }
     return super.existsNow(path);
   }
 
   @override
   Future<bool> exists(String path) async {
-    if (path.startsWith('assets/') && path.endsWith('.json'))
+    if (path.startsWith('assets/') && path.endsWith('.json')) {
       await settings?.future;
+    }
     return super.exists(path);
   }
 

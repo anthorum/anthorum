@@ -128,5 +128,53 @@ void main() {
       await tester.pumpWidget(const SizedBox());
     },
   );
-}
 
+  testWidgets('a shared recording that was not saved stays the shared one', (
+    tester,
+  ) async {
+    final root = Directory.systemTemp.createTempSync('anthorum_share_');
+    addTearDown(() => root.deleteSync(recursive: true));
+    const channel = MethodChannel('org.anthorum.app/share');
+    final messenger = tester.binding.defaultBinaryMessenger;
+    var asked = 0;
+    messenger.setMockMethodCallHandler(channel, (call) async {
+      // The phone takes the next question as the answer to the share before.
+      return asked++ == 0
+          ? {
+              'path': '${root.path}/gone.m4a',
+              'name': 'a.m4a',
+              'mime': 'audio/mp4',
+            }
+          : null;
+    });
+    addTearDown(() => messenger.setMockMethodCallHandler(channel, null));
+    await tester.pumpWidget(
+      const MaterialApp(home: HomeScreen(startup: _emptyStartup)),
+    );
+    await tester.pumpAndSettle();
+    final dynamic home = tester.state(find.byType(HomeScreen));
+    home.workspace.vault = Vault.withStorage(LocalVaultStorage(root));
+    home.workspace.index = const VaultIndex(
+      notesByPath: {},
+      backlinksByTarget: {},
+    );
+    messenger.handlePlatformMessage(
+      channel.name,
+      const StandardMethodCodec().encodeMethodCall(
+        const MethodCall('shareAvailable'),
+      ),
+      (_) {},
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Save as recording'));
+    for (var i = 0; i < 40 && find.text('Try again').evaluate().isEmpty; i++) {
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 50)),
+      );
+      await tester.pump(const Duration(milliseconds: 50));
+    }
+    expect(find.text('Try again'), findsOneWidget);
+    expect(asked, 1);
+    await tester.pumpWidget(const SizedBox());
+  });
+}

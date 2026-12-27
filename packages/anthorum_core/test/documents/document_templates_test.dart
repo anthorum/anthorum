@@ -114,6 +114,18 @@ void main() {
           createDocumentFromTemplate(storage, template, name: 'final report'),
           throwsStateError,
         );
+        // Stopped half-way: the name can be used again.
+        await expectLater(
+          createDocumentFromTemplate(_Full(dir), template, name: 'Next'),
+          throwsA(isA<FileSystemException>()),
+        );
+        expect(Directory('${dir.path}/projects/next').existsSync(), isFalse);
+        final next = await createDocumentFromTemplate(
+          storage,
+          template,
+          name: 'Next',
+        );
+        expect(next.root, 'projects/next');
       },
     );
   });
@@ -137,4 +149,17 @@ void main() {
       },
     );
   });
+}
+
+/// The disk is full after the first files.
+class _Full extends LocalVaultStorage {
+  _Full(super.root);
+
+  int _left = 2;
+
+  @override
+  Future<void> writeBytes(String path, List<int> bytes) {
+    if (_left-- == 0) throw const FileSystemException('No space left');
+    return super.writeBytes(path, bytes);
+  }
 }
