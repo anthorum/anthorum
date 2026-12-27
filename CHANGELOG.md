@@ -27,6 +27,7 @@ their history is in the commit log and the GitHub release notes.
 
 ### Fixed
 
+- Sync: when two devices added the same line at different places of a page, joining the copies no longer drops the line between them. An app that is closed while it removes an answered conflict no longer leaves a question without its second text.
 - Undo of a repair changes a page only when it is sure of the place: never a part of a longer word or a line that only looks like the repaired one; and one of two repairs on a line can be undone alone whatever the other link points to.
 - A page can have a title of any length. Before, a title of more than about 125 Cyrillic letters (250 Latin ones) could not be used for a new page or a rename. The title stays whole in the page; only the file name is cut, and two long titles never share a file.
 - The first task or line of a day, and a new page, no longer replace a page that a sync brings at the same moment. A text that another program wrote, found while a sync runs, keeps its question.

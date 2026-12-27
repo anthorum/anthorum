@@ -69,10 +69,11 @@ Uint8List? mergeAddedLines({
   if (b.isNotEmpty && b.last.isEmpty) b.removeLast();
   final pairs = _pairLines(a, b);
   if (pairs == null) return null;
-  // Which lines each side still has from the base. A base in other line
-  // endings, or not text, is no base.
-  var fromBaseA = List.filled(a.length, false);
-  var fromBaseB = List.filled(b.length, false);
+  // The lines of each side that go when they pair with none of the other: it
+  // removed them from the base, or has them at another place. A base in other
+  // line endings, or not text, is no base.
+  var goesA = List.filled(a.length, false);
+  var goesB = List.filled(b.length, false);
   if (base != null) {
     String? baseText;
     try {
@@ -92,8 +93,12 @@ Uint8List? mergeAddedLines({
       final keptA = _keptFrom(o, a);
       final keptB = _keptFrom(o, b);
       if (keptA != null && keptB != null) {
-        fromBaseA = keptA;
-        fromBaseB = keptB;
+        // A line that both kept can still pair with none, when a line that
+        // both added stands before it here and after it there. It stays once,
+        // where this side has it.
+        final inB = keptB.toSet();
+        goesA = [for (final line in keptA) line >= 0 && !inB.contains(line)];
+        goesB = [for (final line in keptB) line >= 0];
       }
     }
   }
@@ -104,8 +109,8 @@ Uint8List? mergeAddedLines({
   final localOnly = <String>[];
   final remoteOnly = <String>[];
   bool flush() {
-    // A base line only one side still has: the other side removed or
-    // rewrote it, so it goes. Lines the sides added stay.
+    // A base line that the other side removed or rewrote goes. Lines the
+    // sides added stay.
     if (localOnly.isNotEmpty || remoteOnly.isNotEmpty) {
       localOnly.removeWhere((line) => identical(line, _dropped));
       remoteOnly.removeWhere((line) => identical(line, _dropped));
@@ -132,10 +137,10 @@ Uint8List? mergeAddedLines({
       i++;
       j++;
     } else if (i < a.length && pair < 0) {
-      localOnly.add(fromBaseA[i] ? _dropped : a[i]);
+      localOnly.add(goesA[i] ? _dropped : a[i]);
       i++;
     } else {
-      remoteOnly.add(fromBaseB[j] ? _dropped : b[j]);
+      remoteOnly.add(goesB[j] ? _dropped : b[j]);
       j++;
     }
   }
@@ -200,19 +205,19 @@ List<int>? baseBeforeRename(List<List<int>> sides, String hash) {
   return null;
 }
 
-/// Stands in for a base line the other side removed; dropped on flush.
+/// Stands in for a base line that goes; dropped on flush.
 /// Identity, not text, marks it, so a real line with this text is kept.
 final String _dropped = String.fromCharCodes([0]);
 
-/// For each line of [side], whether it is a line of [base] that [side]
-/// kept (on the longest common subsequence of the two). Null when the two
-/// differ too much to say.
-List<bool>? _keptFrom(List<String> base, List<String> side) {
+/// For each line of [side], the line of [base] that it is, or -1 (on the
+/// longest common subsequence of the two). Null when the two differ too much
+/// to say.
+List<int>? _keptFrom(List<String> base, List<String> side) {
   final pairs = _pairLines(base, side);
   if (pairs == null) return null;
-  final kept = List.filled(side.length, false);
-  for (final j in pairs) {
-    if (j >= 0) kept[j] = true;
+  final kept = List.filled(side.length, -1);
+  for (final (line, j) in pairs.indexed) {
+    if (j >= 0) kept[j] = line;
   }
   return kept;
 }

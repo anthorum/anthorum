@@ -10,6 +10,22 @@ import 'package:anthorum_ui/vault_storage.dart';
 import '../support/temp_dir.dart';
 import 'support/webdav_server.dart';
 
+/// The app is closed after [deletesLeft] more deletes.
+class _StoppingStorage extends LocalVaultStorage {
+  _StoppingStorage(super.root);
+
+  int? deletesLeft;
+
+  @override
+  Future<void> delete(String path) async {
+    if (deletesLeft case final left?) {
+      if (left == 0) throw StateError('closed');
+      deletesLeft = left - 1;
+    }
+    await super.delete(path);
+  }
+}
+
 void main() {
   final defaultRetryDelays = NextcloudSync.connectionRetryDelays;
   final defaultBusyRetryDelays = NextcloudSync.busyRetryDelays;
@@ -456,6 +472,81 @@ void main() {
     await sync();
     expect(await loadSyncConflicts(vault), isEmpty);
     expect(onServer(), contains('typed'));
+  });
+
+  test('closed while it removes a conflict, the app leaves no question '
+      'without its texts', () async {
+    const path = 'notes/plan.typ';
+    final dir = await Directory.systemTemp.createTemp('anthorum_killed_');
+    addTearDown(() => deleteTempDir(dir));
+    for (var stop = 1; stop <= 3; stop++) {
+      final storage = _StoppingStorage(dir);
+      final vault = Vault.withStorage(storage);
+      await vault.ensureCreated();
+      await vault.saveNote(path, 'typed');
+      await createSyncConflict(
+        vault,
+        path,
+        localBytes: utf8.encode('typed'),
+        remoteBytes: utf8.encode('from the phone'),
+      );
+      storage.deletesLeft = stop - 1;
+      await expectLater(endSyncConflict(vault, path), throwsStateError);
+
+      for (final conflict in await loadSyncConflicts(Vault(dir))) {
+        expect(
+          await vault.storage.readText(conflict.remoteSnapshot!),
+          'from the phone',
+        );
+      }
+    }
+  });
+
+  test('a conflict whose texts an older version removed is dropped', () async {
+    final dir = await Directory.systemTemp.createTemp('anthorum_empty_');
+    addTearDown(() => deleteTempDir(dir));
+    final vault = Vault(dir);
+    await vault.ensureCreated();
+    await vault.saveNote('notes/plan.typ', 'typed');
+    await createSyncConflict(
+      vault,
+      'notes/plan.typ',
+      localBytes: utf8.encode('typed'),
+      remoteBytes: utf8.encode('from the phone'),
+    );
+    final conflict = (await loadSyncConflicts(vault)).single;
+    await vault.storage.delete(conflict.localSnapshot!);
+    expect(await loadSyncConflicts(vault), hasLength(1));
+    await vault.storage.delete(conflict.remoteSnapshot!);
+    expect(await loadSyncConflicts(vault), isEmpty);
+    expect(await vault.storage.exists(conflict.recordPath), isFalse);
+  });
+
+  test('texts of a conflict that is gone are removed after 30 days', () async {
+    final server = await webDavServer(<String, RemoteFile>{});
+    final dir = await Directory.systemTemp.createTemp('anthorum_left_');
+    addTearDown(() async {
+      await server.close(force: true);
+      await deleteTempDir(dir);
+    });
+    final vault = Vault(dir);
+    await vault.ensureCreated();
+    final folder = Directory('${dir.path}/.anthorum/conflicts');
+    await folder.create(recursive: true);
+    for (final (name, days) in [
+      ('gone.remote', 31),
+      ('fresh.remote', 1),
+      ('asked.remote', 31),
+      ('asked.json', 31),
+    ]) {
+      final file = File('${folder.path}/$name');
+      await file.writeAsString('{}');
+      await file.setLastModified(DateTime.now().subtract(Duration(days: days)));
+    }
+    await NextcloudSync(nextcloudConfig(server)).sync(vault);
+    expect([
+      for (final file in folder.listSync()) file.uri.pathSegments.last,
+    ], unorderedEquals(['fresh.remote', 'asked.remote', 'asked.json']));
   });
 
   // The server still differs, or is back at a text that this device sent.
