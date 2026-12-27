@@ -587,6 +587,7 @@
       ],
       "files": [
         "android/app/src/main/kotlin/org/anthorum/app/MainActivity.kt",
+        "android/app/src/main/kotlin/org/anthorum/app/WaitingShares.kt",
         "lib/mobile_share_intake.dart",
         "lib/open_requests.dart",
         "lib/share_senders.dart",

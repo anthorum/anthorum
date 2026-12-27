@@ -70,6 +70,8 @@ their history is in the commit log and the GitHub release notes.
 - Calendars: adding one after the other works while a server does not answer, and closing the app at once loses none. A changed event whose page could not be saved is marked at the next refresh.
 - Settings > General > Task reminders says "enabled" only where reminders work and Anthorum may show them.
 - Add GitHub repo keeps what you typed when the address is wrong or there is no network.
+- Android: something you shared and answered no longer comes back when you open the app again from the recent apps, and a recording no longer starts by itself. A share you had not answered yet comes back once.
+- Windows: turning "Start at login" off says so when Windows refused it.
 - Passwords and keys: when this device can't keep one, the app says so instead of showing it as saved.
 - Devices: when this device can't keep the key of a connection, the connection works until the app closes and the app says so. A device that offers a vault hears when the offer could not be saved.
 - A review that could not be added can be tried again from the message, and joining live updates says why it failed.
