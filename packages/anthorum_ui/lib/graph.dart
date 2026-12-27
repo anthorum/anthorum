@@ -231,12 +231,13 @@ class _GraphViewState extends State<GraphView>
   /// Repaints happen per-frame via the painter's `repaint:` listenable; here we
   /// only flip the collapsed bucket (cheap, on threshold-cross) so chrome and
   /// tap semantics track the zoom.
+  bool get _showsZones =>
+      _zoneCommunities != null &&
+      (_clusters?.length ?? 0) >= 2 &&
+      _transform.value.getMaxScaleOnAxis() < kLodZoomThreshold;
+
   void _onTransform() {
-    final scale = _transform.value.getMaxScaleOnAxis();
-    final collapsed =
-        _zoneCommunities != null &&
-        (_clusters?.length ?? 0) >= 2 &&
-        scale < kLodZoomThreshold;
+    final collapsed = _showsZones;
     if (collapsed != _collapsed) setState(() => _collapsed = collapsed);
   }
 
@@ -270,6 +271,13 @@ class _GraphViewState extends State<GraphView>
       );
     } else if (oldWidget.atlas.map != widget.atlas.map) {
       _invalidateLayout();
+    }
+    // Topics are worked out after the pages: the places stay, the zones don't.
+    if (!identical(oldWidget.communities, widget.communities) &&
+        _positions != null &&
+        !_stale) {
+      _refreshClusters(widget.graph);
+      _collapsed = _showsZones;
     }
   }
 

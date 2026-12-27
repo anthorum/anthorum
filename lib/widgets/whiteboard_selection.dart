@@ -399,6 +399,10 @@ abstract interface class BoardSelectionHost {
 
   /// Writes a changed board: saved, and one step to undo.
   void change(Board next);
+
+  /// A change asked for later, by an Undo message: it is made on the board as
+  /// it is then, also when this view was left meanwhile.
+  void changeLater(Board Function(Board now) make);
   void selectAll();
   void toggleSelectMore();
   void duplicateSelected();

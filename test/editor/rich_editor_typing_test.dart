@@ -6,7 +6,7 @@ import 'package:anthorum/rich_editor.dart';
 import 'support/rich_editor_samples.dart';
 
 void main() {
-    test('Time inserts at the cursor in source and rich editors', () {
+  test('Time inserts at the cursor in source and rich editors', () {
     expect(localTime(DateTime(2026, 10, 5, 9, 7)), '09:07');
     const request = MagicRequest(action: MagicAction.time, value: '09:07');
     final edit = applyMagicEdit(
@@ -361,5 +361,25 @@ void main() {
     await controller.paste();
 
     expect(saved, contains('#emph[italic]#strong[Bold]'));
+  });
+
+  test('a rich paste over two paragraphs replaces both', () async {
+    TestWidgetsFlutterBinding.ensureInitialized(); // for the clipboard
+    var saved = '';
+    final controller = AnthorumEditingController(
+      source: 'One word\n\nTwo\n\nThree',
+      onSourceChanged: (value) => saved = value,
+      onError: (error) => fail('$error'),
+      onProtectedTap: (_) {},
+    );
+    addTearDown(controller.dispose);
+    controller.selection = const TextSelection(baseOffset: 4, extentOffset: 8);
+    await controller.copySelection();
+    controller.selection = TextSelection(
+      baseOffset: 0,
+      extentOffset: controller.text.indexOf('Two') + 3,
+    );
+    await controller.paste();
+    expect(saved.trim(), 'word\n\nThree');
   });
 }

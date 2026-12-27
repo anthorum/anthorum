@@ -415,7 +415,7 @@ class _AnthorumRichEditorState extends State<AnthorumRichEditor>
         }
       });
     }
-    widget.controller.handleEditorTap();
+    widget.controller.handleEditorTap(tasks: !widget.readOnly);
   }
 
   LocalHistoryEntry? _taskMenuHistory;
@@ -428,7 +428,11 @@ class _AnthorumRichEditorState extends State<AnthorumRichEditor>
     },
   );
 
+  void _tickTask(String id) =>
+      widget.readOnly ? null : widget.controller.toggleTask(id);
+
   void _showTaskStatus(int index) {
+    if (widget.readOnly) return;
     final editable = editableIn(_editorKey.currentContext);
     if (editable == null) return;
     final overlay =
@@ -481,6 +485,7 @@ class _AnthorumRichEditorState extends State<AnthorumRichEditor>
   }
 
   KeyEventResult _handleKey(FocusNode node, KeyEvent event) {
+    if (widget.readOnly) return KeyEventResult.ignored;
     final keyboard = HardwareKeyboard.instance;
     if (node == focusNode &&
         event is KeyDownEvent &&
@@ -1161,6 +1166,7 @@ class _AnthorumRichEditorState extends State<AnthorumRichEditor>
                       widget.processingJobs,
                     ]),
                     builder: (context, _) {
+                      final document = widget.controller.document;
                       final failedJobs = _failedArticleJobs();
                       widget.controller.failedArticleStripHeights.removeWhere(
                         (id, _) => !failedJobs.containsKey(id),
@@ -1194,27 +1200,17 @@ class _AnthorumRichEditorState extends State<AnthorumRichEditor>
                                 ]),
                               ),
                               children: [
-                                for (final range
-                                    in widget.controller.document._ranges)
-                                  if (widget
-                                          .controller
-                                          .document
-                                          .blocks[range.index]
-                                          .style ==
+                                for (final range in document._ranges)
+                                  if (document.blocks[range.index].style ==
                                       AnthorumBlockStyle.taskLine) ...[
                                     Semantics(
                                       label: 'Task status',
                                       button: true,
                                       child: GestureDetector(
                                         behavior: HitTestBehavior.opaque,
-                                        onTap: () =>
-                                            widget.controller.toggleTask(
-                                              widget
-                                                  .controller
-                                                  .document
-                                                  .blocks[range.index]
-                                                  .id,
-                                            ),
+                                        onTap: () => _tickTask(
+                                          document.blocks[range.index].id,
+                                        ),
                                         onLongPress: () =>
                                             _showTaskStatus(range.index),
                                         child: const SizedBox(
@@ -1224,25 +1220,18 @@ class _AnthorumRichEditorState extends State<AnthorumRichEditor>
                                       ),
                                     ),
                                     if (_taskHasStrip(
-                                      widget.controller.document.blocks[range
-                                          .index],
+                                      document.blocks[range.index],
                                     ))
                                       TaskChipStrip(
                                         task: taskFromSource(
-                                          widget.controller.document.sourceFor(
-                                            widget
-                                                .controller
-                                                .document
-                                                .blocks[range.index]
-                                                .id,
+                                          document.sourceFor(
+                                            document.blocks[range.index].id,
                                           ),
                                         ),
                                         onCommand: (command) =>
                                             _openTaskChip(range.index, command),
                                       ),
-                                  ] else if (failedJobs[widget
-                                          .controller
-                                          .document
+                                  ] else if (failedJobs[document
                                           .blocks[range.index]
                                           .id]
                                       case final job?)

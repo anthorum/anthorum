@@ -434,6 +434,13 @@ class _GithubFieldState extends State<_GithubField> {
 
   @override
   void dispose() {
+    // Closed while typing: a removed field hears of no lost focus.
+    final value = _text.text.trim();
+    if (value != _saved.trim() &&
+        (value.isEmpty || parseGitHubRepo(value) != null)) {
+      final changed = widget.onChanged;
+      WidgetsBinding.instance.addPostFrameCallback((_) => changed(value));
+    }
     _text.dispose();
     super.dispose();
   }

@@ -11,7 +11,6 @@ import 'package:anthorum_core/anthorum_core.dart'
 import 'package:anthorum_core/enrich.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:share_plus/share_plus.dart';
 
 import 'package:anthorum_ui/atlas.dart';
 import '../write_turns.dart';
@@ -32,6 +31,7 @@ import '../vault_registry.dart';
 import '../voronoi_view.dart';
 import '../widgets/atlas_bar.dart';
 import '../widgets/enrich_review.dart';
+import '../widgets/save_or_share.dart';
 import '../widgets/work_surface.dart';
 import '../workspace_controller.dart';
 import 'enrich_view.dart';
@@ -350,7 +350,15 @@ class GraphFlow extends HomeFlow<GraphHost> {
       state: atlas.copyWith(query: ''),
       focusId: focusId,
     );
-    unawaited(_changeAtlasViews((views) => [...views, view]));
+    // The same name again is the same view, changed.
+    bool same(AtlasView v) => v.name.toLowerCase() == name.toLowerCase();
+    unawaited(
+      _changeAtlasViews(
+        (views) => views.any(same)
+            ? [for (final v in views) same(v) ? view : v]
+            : [...views, view],
+      ),
+    );
   }
 
   void _applyAtlasView(AtlasView view) {
@@ -408,19 +416,8 @@ class GraphFlow extends HomeFlow<GraphHost> {
         }
         return true;
       }
-      await SharePlus.instance.share(
-        ShareParams(
-          files: [
-            XFile.fromData(
-              bytes,
-              mimeType: 'text/plain',
-              name: filename,
-              length: bytes.length,
-            ),
-          ],
-          fileNameOverrides: [filename],
-        ),
-      );
+      if (!context.mounted) return false;
+      await shareFile(context, filename, bytes, mimeType: 'text/plain');
       return true;
     });
   }
@@ -594,75 +591,88 @@ class GraphFlow extends HomeFlow<GraphHost> {
     onOpenPath: (path) => unawaited(openPath(path)),
     onOpenNotes: (paths) {
       final ids = paths.toSet();
-      final filtered = VaultIndex(
-        notesByPath: {
-          for (final entry in index.notesByPath.entries)
-            if (ids.contains(entry.key)) entry.key: entry.value,
-        },
-        backlinksByTarget: const {},
-      );
+      VaultIndex? of;
+      late VaultIndex filtered;
+      // Its own route: a ticked task or a deleted page shows here too.
+      VaultIndex shown() {
+        final now = workspace.index ?? index;
+        if (identical(of, now)) return filtered;
+        of = now;
+        return filtered = VaultIndex(
+          notesByPath: {
+            for (final entry in now.notesByPath.entries)
+              if (ids.contains(entry.key)) entry.key: entry.value,
+          },
+          backlinksByTarget: const {},
+        );
+      }
+
       final target = LibraryAddTarget();
       var tab = Surface.libraryNotes;
       Navigator.of(context).push(
         MaterialPageRoute<void>(
           builder: (context) => StatefulBuilder(
-            builder: (context, setPage) {
-              final library = LibraryView(
-                addTarget: target,
-                initialTab: tab,
-                onTabChanged: (next) => setPage(() => tab = next),
-                searchPaths: home.searchPaths,
-                searchOpen: true,
-                index: filtered,
-                calendar: const [],
-                dayMarks: (daily: <String>{}, refs: <String>{}),
-                progressByPath: const {},
-                onOpenPath: (path) {
-                  Navigator.of(context).pop();
-                  unawaited(openPath(path));
-                },
-                onOpenDay: (day) {
-                  Navigator.of(context).pop();
-                  unawaited(home.openDay(day));
-                },
-                onSetTaskStatus: home.setTaskStatus,
-                onSetTaskField: home.setTaskField,
-                onSetReadStatus: home.setReadStatus,
-                onSetRelevance: home.setRelevance,
-                onCreateNote: (kind) {
-                  Navigator.of(context).pop();
-                  unawaited(home.newPage(kind: kind));
-                },
-                onCreateEntity: () {
-                  Navigator.of(context).pop();
-                  unawaited(
-                    guarded(this.context, 'make the page', home.createEntity),
-                  );
-                },
-                onImportMarkdownArticles: home.importMarkdownArticles,
-                onReadPath: (path) {
-                  Navigator.of(context).pop();
-                  return home.readPath(path);
-                },
-                onDeleteArticle: home.deleteArticle,
-              );
-              final adds = library.adds(tab);
-              return Scaffold(
-                appBar: AppBar(
-                  title: Text(
-                    ids.length == 1 ? '1 page' : '${ids.length} pages',
+            builder: (context, setPage) => ListenableBuilder(
+              listenable: workspace,
+              builder: (context, _) {
+                final filtered = shown();
+                final library = LibraryView(
+                  addTarget: target,
+                  initialTab: tab,
+                  onTabChanged: (next) => setPage(() => tab = next),
+                  searchPaths: home.searchPaths,
+                  searchOpen: true,
+                  index: filtered,
+                  calendar: const [],
+                  dayMarks: (daily: <String>{}, refs: <String>{}),
+                  progressByPath: const {},
+                  onOpenPath: (path) {
+                    Navigator.of(context).pop();
+                    unawaited(openPath(path));
+                  },
+                  onOpenDay: (day) {
+                    Navigator.of(context).pop();
+                    unawaited(home.openDay(day));
+                  },
+                  onSetTaskStatus: home.setTaskStatus,
+                  onSetTaskField: home.setTaskField,
+                  onSetReadStatus: home.setReadStatus,
+                  onSetRelevance: home.setRelevance,
+                  onCreateNote: (kind) {
+                    Navigator.of(context).pop();
+                    unawaited(home.newPage(kind: kind));
+                  },
+                  onCreateEntity: () {
+                    Navigator.of(context).pop();
+                    unawaited(
+                      guarded(this.context, 'make the page', home.createEntity),
+                    );
+                  },
+                  onImportMarkdownArticles: home.importMarkdownArticles,
+                  onReadPath: (path) {
+                    Navigator.of(context).pop();
+                    return home.readPath(path);
+                  },
+                  onDeleteArticle: home.deleteArticle,
+                );
+                final adds = library.adds(tab);
+                return Scaffold(
+                  appBar: AppBar(
+                    title: Text(
+                      ids.length == 1 ? '1 page' : '${ids.length} pages',
+                    ),
+                    actions: [
+                      if (!library.addsInOneMenu(tab)) ?libraryAddMenu(adds),
+                    ],
                   ),
-                  actions: [
-                    if (!library.addsInOneMenu(tab)) ?libraryAddMenu(adds),
-                  ],
-                ),
-                floatingActionButton: libraryAddButton(
-                  adds,
-                  menu: library.addsInOneMenu(tab),
-                ),
-                body: library,
-              );
-            },
+                  floatingActionButton: libraryAddButton(
+                    adds,
+                    menu: library.addsInOneMenu(tab),
+                  ),
+                  body: library,
+                );
+              },
+            ),
           ),
         ),
       );

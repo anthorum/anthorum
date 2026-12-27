@@ -1021,10 +1021,13 @@ String selfHealAutoEntities(String source) {
   final tags = <String>[];
   var inBlock = false;
   var headingSeen = false;
+  // From the person's first own line on, only the tags are still ours.
+  var own = false;
+  var blank = false;
   for (var line in lines) {
     if (line.trim() == autoEntitiesMarker) {
       inBlock = true;
-      headingSeen = false;
+      headingSeen = own = blank = false;
       continue;
     }
     if (inBlock &&
@@ -1047,12 +1050,24 @@ String selfHealAutoEntities(String source) {
         line = line.replaceAll(tagCall, '');
         if (!RegExp(r'[\p{L}\p{N}]', unicode: true).hasMatch(line)) continue;
       }
+      if (own) {
+        kept.add(line);
+        continue;
+      }
+      if (line.trim().isEmpty) {
+        blank = true;
+        continue;
+      }
       final link = RegExp(
         r'^\s*[-+*]\s+(#(?:tylog|anthorum)\.ref-note\(.*)$',
       ).firstMatch(line);
       if (link != null) {
         kept.add(link.group(1)!);
-      } else if (line.trim().isNotEmpty) {
+      } else {
+        own = true;
+        if (blank && kept.isNotEmpty && kept.last.trim().isNotEmpty) {
+          kept.add('');
+        }
         kept.add(line);
       }
       continue;

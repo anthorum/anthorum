@@ -1783,6 +1783,7 @@
         "lib/app_mobile/search_flow.dart",
         "lib/app_mobile/home_flow.dart",
         "lib/app_mobile/home_host.dart",
+        "lib/app_mobile/back_view.dart",
         "lib/app_mobile/navigation_flow.dart",
         "lib/app_mobile/note_text.dart",
         "packages/anthorum_ui/lib/http_limits.dart",

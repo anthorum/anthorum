@@ -140,13 +140,18 @@ class _AiProcessingSettingsState extends State<AiProcessingSettings> {
             mode: was?.mode == task.mode ? null : task.mode,
             time: was?.time == task.time ? null : task.time,
           );
+      // A sync may have brought servers and choices since the page opened.
+      final whole = previous == null
+          ? next
+          : next.changedOn(await widget.readAi!(), was: previous);
       await widget.writeAi!(
-        next.copyWith(
-          articles: changed(previous?.articles, next.articles),
-          screenshots: changed(previous?.screenshots, next.screenshots),
-          enrich: changed(previous?.enrich, next.enrich),
+        whole.copyWith(
+          articles: changed(previous?.articles, whole.articles),
+          screenshots: changed(previous?.screenshots, whole.screenshots),
+          enrich: changed(previous?.enrich, whole.enrich),
         ),
       );
+      _ai = whole;
       return true;
     } catch (error, stack) {
       if (mounted) {

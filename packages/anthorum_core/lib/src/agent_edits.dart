@@ -150,6 +150,7 @@ class AgentEdit {
     this.start = 0,
     this.base,
     this.had = 0,
+    this.among = 1,
   });
 
   final String path;
@@ -170,6 +171,10 @@ class AgentEdit {
   /// How often the note held [after] before this change. Finding it there more
   /// often later means that the change has already arrived.
   final int had;
+
+  /// How often the note held [before]. Of lines that read alike, the one left
+  /// after an edit need not be the one that was meant.
+  final int among;
 
   /// [had] of a proposal from before it was counted: never enough to tell.
   static const _unknown = 1 << 30;
@@ -227,6 +232,7 @@ class AgentEdit {
     return AgentEdit._(
       path: path,
       kind: 'replace',
+      among: _wholeLines(before, before.substring(start, end)).length,
       before: before.substring(start, end),
       after: after.substring(start, after.length - (before.length - end)),
       start: start,
@@ -257,7 +263,7 @@ class AgentEdit {
     // Lines added beside [before] leave it in place.
     if (_wholeLines(after, before).isNotEmpty && made()) return current;
     final found = _wholeLines(current, before);
-    if (found.length == 1) {
+    if (found.length == 1 && among < 2) {
       return current.replaceRange(
         found.single,
         found.single + before.length,
@@ -275,6 +281,7 @@ class AgentEdit {
     'base': ?base,
     // `fresh` is what versions before `had` read.
     if (had > 0) ...{'fresh': false, 'had': had},
+    if (among > 1) 'among': among,
   };
 
   /// Whether [other] asks for the same change. A tool gives each task a new
@@ -299,6 +306,7 @@ class AgentEdit {
       after: json['after'] as String,
       start: json['start'] as int? ?? 0,
       base: json['base'] as String?,
+      among: json['among'] as int? ?? 1,
       had: json['had'] as int? ?? (json['fresh'] == false ? _unknown : 0),
     );
     if (!const {'create', 'append', 'replace'}.contains(edit.kind) ||

@@ -1665,12 +1665,12 @@ class AnthorumEditingController extends TextEditingController {
   /// If the caret sits on a taskLine's checkbox glyph (its first two
   /// characters), tapping toggles the task instead of just placing the
   /// caret there.
-  void handleEditorTap() {
+  void handleEditorTap({bool tasks = true}) {
     if (!selection.isValid || !selection.isCollapsed) return;
     final offset = selection.baseOffset;
     for (final range in document._ranges) {
       final block = document.blocks[range.index];
-      if (block.style != AnthorumBlockStyle.taskLine) continue;
+      if (!tasks || block.style != AnthorumBlockStyle.taskLine) continue;
       if (offset < range.start || offset >= range.start + 2) continue;
       toggleTask(block.id);
       selection = TextSelection.collapsed(offset: range.start + 2);
@@ -1822,13 +1822,15 @@ class AnthorumEditingController extends TextEditingController {
     final data = await Clipboard.getData(Clipboard.kTextPlain);
     final pasted = data?.text ?? _richClipboard?.plain;
     if (pasted == null) return;
-    final rich = _richClipboard;
-    if (rich != null && rich.plain == pasted && rich.parts != null) {
+    final rich = _richClipboard?.plain == pasted ? _richClipboard : null;
+    if (rich?.parts != null &&
+        (document._inlineFragment(selection) != null ||
+            document._coversTask(selection))) {
       final before = _snapshot();
       try {
         document._replaceWithParts(
           selection,
-          rich.parts!.map((part) => part.copy()).toList(),
+          rich!.parts!.map((part) => part.copy()).toList(),
         );
         final start = selection.isValid ? selection.start : text.length;
         final inserted = rich.parts!.fold<int>(

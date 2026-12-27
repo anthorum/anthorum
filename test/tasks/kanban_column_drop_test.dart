@@ -82,6 +82,27 @@ Future<void> _dragToReview(WidgetTester tester, _Harness h) async {
 }
 
 void main() {
+  testWidgets('a task in a column of another board stands in Todo', (
+    tester,
+  ) async {
+    final h = await _mount(tester, const [
+      TaskRef(
+        id: 'a',
+        notePath: 'p.typ',
+        text: 'Alpha',
+        properties: {'column': 'blocked'},
+      ),
+    ]);
+    expect(
+      find.descendant(
+        of: find.byKey(const ValueKey('board-column-todo')),
+        matching: find.text('Alpha'),
+      ),
+      findsOneWidget,
+    );
+    expect(h.writes, isEmpty);
+  });
+
   testWidgets(
     'a todo card dropped into Review gets column review, status stays (W67.A2-11)',
     (tester) async {

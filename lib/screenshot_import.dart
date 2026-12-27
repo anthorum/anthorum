@@ -1,3 +1,5 @@
+import 'dart:convert';
+import 'dart:math' show min;
 import 'dart:typed_data';
 
 import 'package:anthorum_ui/error_text.dart' show OtherVaultOpen;
@@ -13,6 +15,36 @@ import 'package:crypto/crypto.dart';
 import 'controlled_editor.dart' show imageAttachmentSource;
 import 'write_turns.dart';
 import 'workspace_controller.dart';
+
+/// The day a picture was made, from its name (`Screenshot_20270112-101500.png`)
+/// or from what the camera wrote in the file; null when neither says it.
+DateTime? pictureDate(String name, Uint8List bytes) {
+  DateTime? day(RegExpMatch? match) {
+    if (match == null) return null;
+    final [year, month, date] = [
+      for (var i = 1; i <= 3; i++) int.parse(match[i]!),
+    ];
+    final made = DateTime(year, month, date);
+    return made.month == month &&
+            made.day == date &&
+            !made.isAfter(DateTime.now())
+        ? made
+        : null;
+  }
+
+  return day(
+        RegExp(
+          r'(?<!\d)(20\d\d)[-_. ]?(\d\d)[-_. ]?(\d\d)(?!\d(?!\d{5}(?!\d)))',
+        ).firstMatch(name),
+      ) ??
+      day(
+        RegExp(r'(20\d\d):(\d\d):(\d\d) \d\d:\d\d:\d\d\x00').firstMatch(
+          latin1.decode(
+            Uint8List.sublistView(bytes, 0, min(bytes.length, 1 << 16)),
+          ),
+        ),
+      );
+}
 
 /// Stores one picture as a screenshot: the file under `assets/screenshots/`
 /// and a `kind: screenshot` page that shows it. Its id comes from the picture,

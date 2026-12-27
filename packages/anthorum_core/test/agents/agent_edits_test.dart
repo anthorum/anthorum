@@ -291,6 +291,17 @@ About 120.
     expect(notes(), once);
   });
 
+  test('of two lines that read alike the other one is left alone', () {
+    const note = '= A\nStatus: open\n\n= B\nStatus: open\n';
+    final edit = AgentEdit.between(
+      'notes/a.typ',
+      note,
+      note.replaceFirst('open', 'done'),
+    );
+    expect(edit.applyTo(note), note.replaceFirst('open', 'done'));
+    expect(edit.applyTo(note.replaceFirst('open', 'waiting')), isNull);
+  });
+
   test('a line is not found inside a longer one', () {
     const path = 'notes/a.typ';
     final edit = AgentEdit.between(path, 'Meet at 5\nx\n', 'Meet at 6\nx\n');

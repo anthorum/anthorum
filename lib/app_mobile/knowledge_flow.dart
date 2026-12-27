@@ -3,7 +3,6 @@ import 'dart:async';
 import 'package:anthorum_core/anthorum_core.dart'
     show
         applyEdits,
-        Board,
         HealOutcome,
         healPreview,
         healRunLine,
@@ -29,22 +28,12 @@ import 'package:anthorum_ui/surfaces.dart';
 import '../widgets/heal_cards.dart';
 import '../widgets/pick_link_target_sheet.dart';
 import '../widgets/primary_nav.dart';
+import 'back_view.dart';
 import 'home_flow.dart';
 
 /// What [KnowledgeFlow] needs from the home screen besides [HomeHost].
 abstract interface class KnowledgeHost implements HomeHost {
-  List<
-    ({
-      Board? board,
-      int destination,
-      KnowledgeView? knowledge,
-      Surface libraryTab,
-      String mode,
-      String? note,
-      String? searchQuery,
-    })
-  >
-  get backViews;
+  List<BackView> get backViews;
 
   Future<bool> captureTimestamp();
 

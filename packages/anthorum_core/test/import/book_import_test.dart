@@ -414,6 +414,59 @@ void main() {
     expect(notes, 't#footnote[A #footnote[B 1]]');
   });
 
+  test('a note without a printed number keeps its first word', () {
+    for (final (marker, note) in [
+      ('1', '1990 census.'),
+      ('1', '1st edition.'),
+      ('1', '1.5 metres.'),
+      ('a', 'apparently.'),
+    ]) {
+      expect(
+        text(
+          '<p>w<a epub:type="noteref" href="#n">$marker</a></p>'
+          '<aside epub:type="footnote" id="n">$note</aside>',
+        ),
+        'w#footnote[$note]',
+        reason: note,
+      );
+    }
+  });
+
+  test('a contents list does not make chapter headings into notes', () {
+    final out = text(
+      '<p><a href="#c1">I</a></p><h2 id="c1">I</h2><p>The first.</p>',
+    );
+    expect(out, isNot(contains('#footnote')));
+    expect(out, contains('= I'));
+  });
+
+  test('a section heading with a number of the title stays', () {
+    final pages = bookPages(
+      readBook(
+        _epub(
+          more: {
+            'OPS/c1.xhtml': _page(
+              '<h1>Chapter 1</h1><h2>1</h2><p>Fog.</p>$_filler'
+              '<h2>2</h2><p>Rain.</p>',
+            ),
+            'OPS/nav.xhtml': _page(
+              '<nav epub:type="toc"><ol>'
+              '<li><a href="c1.xhtml">Chapter 1</a></li>'
+              '<li><a href="c2.xhtml">Harbour</a></li></ol></nav>',
+            ),
+          },
+        ),
+        'tides.epub',
+      ),
+    );
+    final first = pages.chapterSource(0, pages.id, 'Tides');
+    expect(RegExp(r'^=+ 1$', multiLine: true).hasMatch(first), isTrue);
+    expect(
+      RegExp(r'^=+ Chapter 1$', multiLine: true).allMatches(first).length,
+      1,
+    );
+  });
+
   test('a footnote keeps its brackets whole', () {
     for (final (note, typst) in [
       ('1 [Latin: x]', r'\[Latin: x\]'),

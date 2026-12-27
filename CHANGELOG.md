@@ -27,6 +27,16 @@ their history is in the commit log and the GitHub release notes.
 
 ### Fixed
 
+- A very old page with a generated Mentions block keeps the blank lines between the paragraphs below it when it is healed.
+- A vault that is deleted or disconnected while another one is open is not filled again by a paired device, and the open vault goes on syncing.
+- Closing the question "Choose template" makes no page. Back returns to the place a table was opened from, and to the table before it.
+- Pasting over several paragraphs replaces all of them. On a page that is only read, tasks can't be ticked for the look only.
+- Boards: a task in a column of another page's board stands in Todo instead of nowhere, an issue can only be dropped where GitHub has a place for it, and a card can be reordered during a sync.
+- Undo brings back a removed calendar after its page is closed, a card after another view of the board is opened, and a colour without dropping the ones picked meanwhile.
+- A GitHub address typed in a project is saved also when its field is closed at once. Settings > AI keep what another device changed meanwhile, and a server's own `model`.
+- Incoming on a past day, the pages of a Territory cell and the zones of the graph follow changes at once. A saved graph view replaces the one with its name. Export of the graph works on an iPad.
+- Screenshots imported on a phone get the day in their name or from the camera, not today.
+- Book import keeps numbered section headings and the first word of footnotes without a number. `anthorum preview` on Linux follows pages in folders. A proposed change is not made on another line that reads the same.
 - A task added to the open page while the folder is slow says that it is added, so it is not added twice. A folder that does not answer within ten seconds is said on the status line; the text is kept and saved later.
 - Text that was kept when the app closed comes back before its page can be opened, so an old copy of the page no longer takes its place. Pages of a connected repository get their kept text back too.
 - A folder that does not answer no longer holds back the vault you open next. When neither the vault nor this device takes your text, for example on a full disk, the page stays open.

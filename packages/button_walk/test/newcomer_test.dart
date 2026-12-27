@@ -29,6 +29,11 @@ void main() {
     });
     expect(parseMove('giveup no idea', 3), {'do': 'giveup', 'say': 'no idea'});
     expect(parseMove('tap 2 | very', 3), {'do': 'tap', 'n': 2, 'felt': 'very'});
+    expect(parseMove('done the sky is clear | clear', 3), {
+      'do': 'done',
+      'say': 'the sky is clear',
+      'felt': 'clear',
+    });
     for (final wrong in [
       'tap 4',
       'tap 2 | odd',

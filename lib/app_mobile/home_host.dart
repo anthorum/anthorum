@@ -196,18 +196,7 @@ class _HomeHost
   VaultEntry? get activeRegistryEntry => _s._activeRegistryEntry;
 
   @override
-  List<
-    ({
-      Board? board,
-      int destination,
-      KnowledgeView? knowledge,
-      Surface libraryTab,
-      String mode,
-      String? note,
-      String? searchQuery,
-    })
-  >
-  get backViews => _s._backViews;
+  List<BackView> get backViews => _s._backViews;
 
   @override
   void enterView(String next) => _s._enterView(next);
@@ -877,6 +866,9 @@ class _HomeHost
   @override
   Future<void> startP2p({bool force = false, bool shown = false}) =>
       _s._p2p.startP2p(force: force, shown: shown);
+
+  @override
+  Future<void> leaveClosedVault(String id) => _s._p2p.leaveClosedVault(id);
 
   @override
   Future<void> syncClosedP2p() => _s._p2p.syncClosedP2p();

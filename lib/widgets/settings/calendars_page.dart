@@ -24,11 +24,11 @@ class CalendarsPage extends StatefulWidget {
 }
 
 class _CalendarsPageState extends State<CalendarsPage> {
-  late var feeds = _read();
+  late var feeds = _read(widget.settings);
 
-  List<Map<String, dynamic>> _read() => [
+  static List<Map<String, dynamic>> _read(SettingsSheet settings) => [
     for (final feed
-        in (widget.settings.calendarSettings()['feeds'] as List? ?? const []))
+        in (settings.calendarSettings()['feeds'] as List? ?? const []))
       if (feed is Map) Map<String, dynamic>.from(feed),
   ];
 
@@ -49,7 +49,7 @@ class _CalendarsPageState extends State<CalendarsPage> {
     }
     if (!mounted) return;
     setState(() {
-      feeds = _read();
+      feeds = _read(widget.settings);
       _unread = widget.settings.calendarSettings()['unread'] == true;
     });
   }
@@ -72,7 +72,7 @@ class _CalendarsPageState extends State<CalendarsPage> {
       ) {
         showError(messenger, 'save the calendars', error, stack: stack);
         // The list as it is, without the change that was not saved.
-        if (mounted) setState(() => feeds = _read());
+        if (mounted) setState(() => feeds = _read(widget.settings));
       }),
     );
   }
@@ -272,13 +272,26 @@ class _CalendarsPageState extends State<CalendarsPage> {
   /// Removes at once and offers Undo.
   void _remove(int index) {
     final feed = feeds[index];
+    final settings = widget.settings;
+    final messenger = ScaffoldMessenger.of(context);
     _change(() => feeds.removeAt(index));
     showUndoSnack(context, 'Removed ${feed['name'] ?? 'calendar'}', () {
       if (mounted) {
         // There already when the removal could not be saved.
         if (feeds.any((there) => there['id'] == feed['id'])) return;
         _change(() => feeds.insert(index.clamp(0, feeds.length), feed));
+        return;
       }
+      // The page is closed, the message still stands.
+      final now = _read(settings);
+      if (now.any((there) => there['id'] == feed['id'])) return;
+      unawaited(
+        settings.onConfigureCalendars
+            ?.call({'feeds': now..insert(index.clamp(0, now.length), feed)})
+            .onError<Object>((error, stack) {
+              showError(messenger, 'save the calendars', error, stack: stack);
+            }),
+      );
     });
   }
 

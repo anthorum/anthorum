@@ -245,7 +245,9 @@ Future<int> _preview(List<String> args) async {
   }
   Stream<FileSystemEvent> changes;
   try {
-    changes = root.watch(recursive: true);
+    changes = Platform.isLinux
+        ? watchFolders(root)
+        : root.watch(recursive: true);
   } on FileSystemException {
     changes = file.parent.watch();
   }
@@ -263,6 +265,39 @@ Future<int> _preview(List<String> args) async {
     });
   }
   return 0;
+}
+
+/// Linux has no recursive watch: every folder outside the dot folders gets its
+/// own, and so does one that is made later.
+Stream<FileSystemEvent> watchFolders(Directory root) {
+  final events = StreamController<FileSystemEvent>();
+  void watch(Directory folder, {bool first = false}) {
+    try {
+      folder.watch().listen((event) {
+        events.add(event);
+        final path = event is FileSystemMoveEvent
+            ? event.destination ?? event.path
+            : event.path;
+        if (event.type != FileSystemEvent.delete &&
+            event.type != FileSystemEvent.modify &&
+            !path.split('/').last.startsWith('.') &&
+            FileSystemEntity.isDirectorySync(path)) {
+          watch(Directory(path));
+        }
+      }, onError: (Object _) {});
+      for (final below in folder.listSync(followLinks: false)) {
+        if (below is Directory && !below.path.split('/').last.startsWith('.')) {
+          watch(below);
+        }
+      }
+    } on FileSystemException {
+      // Gone again, or not readable: the other folders are still watched.
+      if (first) rethrow;
+    }
+  }
+
+  watch(root, first: true);
+  return events.stream;
 }
 
 Future<int> _diskSpace(List<String> args) async {

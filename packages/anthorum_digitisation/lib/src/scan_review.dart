@@ -574,11 +574,14 @@ class _ScanReviewScreenState extends State<ScanReviewScreen> {
   }
 
   Future<void> _skip(String reason) async {
+    if (_saving) return;
+    setState(() => _saving = true);
     try {
       record = await widget.archive.setSkip(record, reason);
       if (mounted) _next();
     } catch (error, stack) {
       if (mounted) {
+        setState(() => _saving = false);
         showError(
           ScaffoldMessenger.of(context),
           'skip the page',
@@ -784,6 +787,7 @@ class _ScanReviewScreenState extends State<ScanReviewScreen> {
             PopupMenuButton<String>(
               tooltip: 'Skip',
               icon: const Icon(AppIcons.skip),
+              enabled: !_saving,
               onSelected: _skip,
               itemBuilder: (_) => const [
                 PopupMenuItem(value: 'not a form', child: Text('Not a form')),

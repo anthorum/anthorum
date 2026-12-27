@@ -6,6 +6,7 @@ import 'package:file_picker/file_picker.dart';
 import '../article_jobs.dart';
 import '../calendar_feeds.dart';
 import '../controlled_editor.dart';
+import 'package:anthorum_ui/desktop.dart';
 import 'package:anthorum_ui/date_format.dart';
 import 'package:anthorum_ui/ds/snack.dart';
 import '../screenshot_import.dart';
@@ -126,9 +127,10 @@ class LibraryAddFlow extends HomeFlow<LibraryAddHost> {
         }
         final bytes = await file.readAsBytes();
         final path = file.path;
-        final made = path == null
-            ? DateTime.now()
-            : await File(path).lastModified();
+        final made =
+            // A phone hands over a copy: its file date is now.
+            (isDesktopPlatform ? null : pictureDate(file.name, bytes)) ??
+            (path == null ? DateTime.now() : await File(path).lastModified());
         if (!identical(vault, v)) return;
         final saved = await saveScreenshot(
           workspace,

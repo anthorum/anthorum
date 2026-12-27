@@ -296,10 +296,12 @@ void main() {
                 read: () async => const AudioPolicy(),
                 write: (_) async {},
                 processNow: () async {},
-                readAi: () async => const AiSettings(
-                  connections: [studio],
-                  translate: AiTask(model: 'explicit'),
-                ),
+                readAi: () async =>
+                    saved ??
+                    const AiSettings(
+                      connections: [studio],
+                      translate: AiTask(model: 'explicit'),
+                    ),
                 writeAi: (next) async => saved = next,
                 readWorkers: () async => [
                   WorkerStatus(

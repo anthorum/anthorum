@@ -511,6 +511,9 @@ class _PageCheckScreenState extends State<PageCheckScreen> {
   Timer? _countdown;
   int _secondsLeft = 0;
 
+  /// Touched, perhaps while the page was still being looked for.
+  bool _touched = false;
+
   @override
   void initState() {
     super.initState();
@@ -525,7 +528,7 @@ class _PageCheckScreenState extends State<PageCheckScreen> {
 
   void _startCountdown() {
     final wait = widget.autoSave;
-    if (wait == null || !_found) return;
+    if (wait == null || !_found || _touched) return;
     _secondsLeft = wait.inSeconds;
     _countdown = Timer.periodic(const Duration(seconds: 1), (timer) {
       // Left with Back, the page is still here until it has moved away.
@@ -543,6 +546,7 @@ class _PageCheckScreenState extends State<PageCheckScreen> {
 
   /// Any touch means the page needs a look: wait for Save.
   void _stopCountdown() {
+    _touched = true;
     if (_countdown == null) return;
     _countdown!.cancel();
     _countdown = null;

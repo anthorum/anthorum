@@ -127,7 +127,7 @@ Future<Map<String, Object?>> newcomerIn(
       }
     }
     clock.stop();
-    await _quietLook(tester, shots);
+    last = await _quietLook(tester, shots);
     final finished = await app.reached(job, [for (final t in last) t.words]);
     final outcome = {
       'job': job,

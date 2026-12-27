@@ -318,8 +318,7 @@ class _EntityBoardState extends State<EntityBoard> {
       await _moveTask(task, column);
       return;
     }
-    if (busy) return;
-    setState(() => busy = true);
+    // Not `busy`: a sync with GitHub may run, and the writes have their turns.
     try {
       if (loadFailed) throw StateError('Board file could not be read');
       final ordered = List.of(keys);
@@ -346,11 +345,9 @@ class _EntityBoardState extends State<EntityBoard> {
         stale: false,
         pendingSync: true,
       );
-      board = next;
+      if (mounted) setState(() => board = next);
     } catch (e, stack) {
       _failed('move the card', e, stack);
-    } finally {
-      if (mounted) setState(() => busy = false);
     }
   }
 
@@ -1238,7 +1235,14 @@ class _EntityBoardState extends State<EntityBoard> {
           },
         });
       }
-      (tasksByStatus[taskColumn(task)] ??= []).add(task);
+      // A column of another page's board that this one does not have.
+      final own = taskColumn(task);
+      final drawn = own == 'cancelled' || board.columns.values.contains(own)
+          ? own
+          : board.columns.values.contains('todo')
+          ? 'todo'
+          : board.columns.values.first;
+      (tasksByStatus[drawn] ??= []).add(task);
       current.add(task);
     }
     final issuesByStatus = <String, List<IssueRef>>{};
@@ -1467,7 +1471,13 @@ class _EntityBoardState extends State<EntityBoard> {
             )
           : null,
       endPosition: cards.length,
-      canDrop: (data) => data is TaskRef || !busy,
+      canDrop: (data) =>
+          data is TaskRef ||
+          !busy &&
+              (githubIssueColumns.contains(column) ||
+                  column == 'cancelled' &&
+                      data is IssueRef &&
+                      data.githubNumber == null),
       onDrop: (data, position) {
         switch (data) {
           case final TaskRef task:
