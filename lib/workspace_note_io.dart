@@ -36,6 +36,7 @@ extension _WorkspaceNoteIo on WorkspaceController {
       return false;
     }
     if (path == null) return false;
+    saveUnanswered = false;
     if (path.startsWith('ext/') && (_pushMountFor(path) == null || !dirty)) {
       return true;
     }
@@ -56,7 +57,7 @@ extension _WorkspaceNoteIo on WorkspaceController {
           running.path == path &&
           running.revision == revision &&
           running.value == value) {
-        await running.write;
+        await _withinSaveLimit(running.write);
       } else {
         final write = _persistNote(opened, path, value, keepForeign: true);
         final mine = _runningSave = (
@@ -66,11 +67,16 @@ extension _WorkspaceNoteIo on WorkspaceController {
           value: value,
           write: write,
         );
-        try {
-          await write;
-        } finally {
-          if (identical(_runningSave?.write, mine.write)) _runningSave = null;
-        }
+        unawaited(
+          write
+              .whenComplete(() {
+                if (identical(_runningSave?.write, mine.write)) {
+                  _runningSave = null;
+                }
+              })
+              .onError((_, _) {}),
+        );
+        await _withinSaveLimit(write);
       }
       if (!_owns(opened, generation)) return false;
       _lastSavedSource = value;
@@ -93,6 +99,7 @@ extension _WorkspaceNoteIo on WorkspaceController {
       // more character while the write was in flight the failure used to be
       // discarded — no status, no notify, autosave timer already cancelled, so
       // the edit was gone with the UI still claiming a save was pending.
+      saveUnanswered = error is TimeoutException;
       status = failedLine(
         path == note ? kSaveFailed : '$kSaveFailed for ${pageStem(path)}',
         error,
@@ -179,7 +186,8 @@ extension _WorkspaceNoteIo on WorkspaceController {
     opened.restoreWriteMarkers(path, stale: true, pendingSync: true);
     recentWrites.created(path);
     try {
-      final previous = _noteWrites[path];
+      final writes = _noteWrites;
+      final previous = writes[path];
       final wait = previous == null
           ? Future<void>.value()
           : previous.then<void>((_) {}, onError: (_, _) {});
@@ -200,11 +208,11 @@ extension _WorkspaceNoteIo on WorkspaceController {
           updatedAtMs: _now().millisecondsSinceEpoch,
         );
       });
-      _noteWrites[path] = operation;
+      writes[path] = operation;
       try {
         await operation;
       } finally {
-        if (identical(_noteWrites[path], operation)) _noteWrites.remove(path);
+        if (identical(writes[path], operation)) writes.remove(path);
       }
     } catch (error) {
       if (_owns(opened, generation)) {
@@ -337,6 +345,12 @@ extension _WorkspaceNoteIo on WorkspaceController {
     }
   }
 
+  /// [value] and what its file can hold after a save.
+  Set<String> _asWritten(String path, String value) {
+    final healed = selfHealAutoEntities(value);
+    return {value, healed, withAnthorumImport(path, healed)};
+  }
+
   /// [over]: only while the file holds this text. [moves]: the page moves to
   /// [path], which must be free or hold one of these, what the move wrote.
   Future<void> _persistNote(
@@ -351,11 +365,26 @@ extension _WorkspaceNoteIo on WorkspaceController {
         (_pushMountFor(path) == null || value == null)) {
       throw UnsupportedError('Read-only extension storage');
     }
-    final previous = _noteWrites[path];
+    final writes = _noteWrites;
+    final previous = writes[path];
     final wait = previous == null
         ? Future<void>.value()
         : previous.then<void>((_) {}, onError: (_, _) {});
     late final Future<void> operation;
+    // This app's own text, also when the write ends after the page was left
+    // and a newer text was kept.
+    final own = keepForeign && value != null
+        ? (vault: opened, path: path, texts: _asWritten(path, value))
+        : null;
+    if (own != null) {
+      _ownWrites.add(own);
+      // A folder that hangs while the person types on: each is a whole page.
+      final here = _ownWrites
+          .where((o) => identical(o.vault, opened) && o.path == path)
+          .toList();
+      // The first is under way.
+      if (here.length > 20) _ownWrites.remove(here[1]);
+    }
     Future<void> write() => inWriteTurn(opened.storage, path, () async {
       if (over != null && await opened.readText(path) != over) {
         throw const _WrittenMeanwhile();
@@ -376,14 +405,21 @@ extension _WorkspaceNoteIo on WorkspaceController {
       final foreign = keepForeign && mount == null
           ? await _keepForeignText(opened, path, value!)
           : null;
-      await (mount == null
-          ? _writeNote(opened, path, value)
-          : _withMountLock(mount.id, () => _writeNote(opened, path, value)));
+      try {
+        await (mount == null
+            ? _writeNote(opened, path, value)
+            : _withMountLock(mount.id, () => _writeNote(opened, path, value)));
+      } catch (_) {
+        // The file can have it all the same: only what follows failed.
+        if (own != null && identical(vault, opened)) {
+          _knownOnDisk[path]?.addAll(own.texts);
+        }
+        rethrow;
+      }
       if (!identical(vault, opened)) return;
       if (value != null && _knownOnDisk.containsKey(path)) {
         // The file can hold more than the editor: saving adds the import line.
-        final healed = selfHealAutoEntities(value);
-        _knownOnDisk[path] = {value, healed, withAnthorumImport(path, healed)};
+        _knownOnDisk[path] = _asWritten(path, value);
       }
       recentWrites.add(path, value);
       if (foreign != null) {
@@ -411,12 +447,13 @@ extension _WorkspaceNoteIo on WorkspaceController {
           ? runZoned(write, zoneValues: {urgentStorage: true})
           : write(),
     );
-    _noteWrites[path] = operation;
+    writes[path] = operation;
     unawaited(
       operation
           .whenComplete(() {
-            if (identical(_noteWrites[path], operation)) {
-              _noteWrites.remove(path);
+            _ownWrites.remove(own);
+            if (identical(writes[path], operation)) {
+              writes.remove(path);
             }
           })
           .onError((_, _) {}),
@@ -439,7 +476,12 @@ extension _WorkspaceNoteIo on WorkspaceController {
   /// Writes what [WorkspaceController.keepUnsaved] left when the app was closed
   /// before its save. A page changed meanwhile stays, and the kept text goes to
   /// the conflict screen ([_newerPageStays]).
-  Future<void> _bringBackUnsaved(Vault opened, String vaultId) async {
+  /// [mounted]: the pages of repositories, once those are there.
+  Future<void> _bringBackUnsaved(
+    Vault opened,
+    String vaultId, {
+    bool mounted = false,
+  }) async {
     try {
       _unsaved ??= UnsavedTextStore(
         unsavedFolder ??
@@ -450,6 +492,10 @@ extension _WorkspaceNoteIo on WorkspaceController {
     } catch (_) {
       return;
     }
+    if (!mounted) {
+      _unsaved!.startAnew();
+      _unsavedRevision = null;
+    }
     final waiting = <String>{};
     final left = await _unsaved!.left(
       vaultId,
@@ -458,7 +504,15 @@ extension _WorkspaceNoteIo on WorkspaceController {
     for (final (file, page) in left) {
       if (!identical(vault, opened)) return;
       final (:path, :text, :known) = page;
+      if (path.startsWith('ext/') != mounted) continue;
       try {
+        // A write from before this vault was left can still hang: it would
+        // land on this text.
+        final hanging = _noteWrites[path];
+        if (hanging != null) {
+          await _withinSaveLimit(hanging.catchError((Object _) {}));
+        }
+        if (!identical(vault, opened)) return;
         final healed = selfHealAutoEntities(text);
         final disk = await opened.storage.exists(path)
             ? await opened.storage.readText(path)
@@ -466,11 +520,24 @@ extension _WorkspaceNoteIo on WorkspaceController {
         if (disk == null ||
             !{text, healed, withAnthorumImport(path, healed)}.contains(disk)) {
           _knownOnDisk[path] = {...known};
-          if (await _newerPageStays(opened, path, text)) {
+          if (!mounted && await _newerPageStays(opened, path, text)) {
             await file.delete();
             continue;
           }
-          await _persistNote(opened, path, text, keepForeign: true);
+          // A repository has no conflicts here: its page keeps both texts.
+          final newer = mounted ? await _foreignText(opened, path, text) : null;
+          await _persistNote(
+            opened,
+            path,
+            newer == null
+                ? text
+                : mergeConflictBlocks(
+                    conflictBlocks(newer, text),
+                    remoteName: 'this device, kept when the app closed',
+                  ),
+            keepForeign: true,
+            over: newer,
+          );
         }
         await file.delete();
       } on Object catch (error) {

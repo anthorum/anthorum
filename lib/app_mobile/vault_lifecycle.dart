@@ -438,6 +438,13 @@ class VaultLifecycleFlow extends HomeFlow<VaultLifecycleHost> {
     // often comes before the vault is found and this runs.
     final destination = home.vaultOpening ? 0 : home.destinationGeneration;
     await workspace.openVault(entry, trigger: trigger);
+    if (workspace.entry case final here? when here.id != entry.id) {
+      // The page here could not be saved anywhere, so its vault stayed open.
+      if (vaultRegistry?.activeId == entry.id) {
+        await vaultRegistry!.select(here);
+      }
+      return;
+    }
     if (workspace.projectBibsUnread && context.mounted) {
       showSnack(context, 'The references of a project can’t be read');
     }
@@ -470,7 +477,7 @@ class VaultLifecycleFlow extends HomeFlow<VaultLifecycleHost> {
   Future<void> switchVault(VaultEntry entry) async {
     final registry = vaultRegistry;
     if (registry == null || registry.activeId == entry.id) return;
-    if (dirty && !await save(syncAfter: false)) return;
+    if (!await saveToLeave()) return;
     if (vaultNeedsAndroidTreeMigration(entry)) {
       if (!await _migrateAndroidVault(entry)) {
         _closeVault(
@@ -499,7 +506,7 @@ class VaultLifecycleFlow extends HomeFlow<VaultLifecycleHost> {
   }
 
   Future<bool> pickVault({bool closeCurrent = true}) async {
-    if (closeCurrent && dirty && !await save(syncAfter: false)) return false;
+    if (closeCurrent && !await saveToLeave()) return false;
     if (!context.mounted) return false;
     if (closeCurrent && Navigator.canPop(context)) Navigator.pop(context);
     if (Platform.isAndroid) {
@@ -616,7 +623,7 @@ class VaultLifecycleFlow extends HomeFlow<VaultLifecycleHost> {
   }) async {
     final registry = vaultRegistry;
     if (registry == null) return;
-    if (dirty && !await save(syncAfter: false)) return;
+    if (!await saveToLeave()) return;
     VaultEntry? made;
     VaultEntry? entry;
     try {

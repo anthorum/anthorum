@@ -144,6 +144,186 @@ void main() {
     );
   });
 
+  test('text that nothing takes keeps its page open', () async {
+    final kept = await Directory.systemTemp.createTemp('anthorum-kept-');
+    addTearDown(() => deleteTempDir(kept));
+    // A file where the folder should be: nothing can be kept.
+    final blocked = File('${kept.path}/blocked')..writeAsStringSync('');
+    controller.unsavedStore = UnsavedTextStore(Directory(blocked.path));
+    final first = await vault('one');
+    final storage = _SlowStorage(Directory(first.path))
+      ..look.complete()
+      ..read.complete();
+    await controller.openVault(first, storage: storage);
+    storage.full = true;
+    controller.edit('${controller.source}\nNowhere to go');
+    await controller.openVault(await vault('two'));
+    expect(controller.entry!.id, 'one');
+    expect(controller.source, contains('Nowhere to go'));
+    expect(controller.dirty, isTrue);
+    storage.full = false;
+    expect(await controller.save(syncAfter: false), isTrue);
+  });
+
+  test('an old write that hangs does not land on newer text', () async {
+    final kept = await Directory.systemTemp.createTemp('anthorum-kept-');
+    addTearDown(() => deleteTempDir(kept));
+    controller
+      ..unsavedStore = UnsavedTextStore(kept)
+      ..leavingSaveLimit = const Duration(milliseconds: 100);
+    final first = await vault('one');
+    final slow = _SlowStorage(Directory(first.path))
+      ..look.complete()
+      ..read.complete();
+    await controller.openVault(first, storage: slow);
+    final today = File('${first.path}/${controller.note!}');
+    slow.holdDays = true;
+    controller.edit('${controller.source}\nOlder');
+    unawaited(controller.save(syncAfter: false));
+    await until(() => slow.writing, 'write');
+    controller.edit('${controller.source} and newer');
+    // The person hears of it, and the text is kept meanwhile.
+    expect(await controller.save(syncAfter: false), isFalse);
+    expect(controller.saveUnanswered, isTrue);
+    expect(controller.status, contains('took too long'));
+    expect(kept.listSync(), hasLength(1));
+    await controller.openVault(await vault('two'));
+    // Back while it still hangs: the kept text waits.
+    await controller.openVault(first);
+    expect(kept.listSync(), hasLength(1));
+    slow.write.complete();
+    await until(
+      () => today.existsSync() && today.readAsStringSync().contains('Older'),
+      'old write',
+    );
+    await controller.openVault(await vault('two'));
+    await controller.openVault(first);
+    expect(controller.source, contains('Older and newer'));
+    expect(kept.listSync(), isEmpty);
+  });
+
+  test(
+    'what is added to the open page counts as added on a slow disk',
+    () async {
+      final first = await vault('one');
+      final storage = _SlowStorage(Directory(first.path))
+        ..look.complete()
+        ..read.complete();
+      await controller.openVault(first, storage: storage);
+      storage.full = true;
+      expect(
+        await controller.addToNote(
+          controller.note!,
+          't-1',
+          (source) => '$source\nt-1',
+        ),
+        isTrue,
+      );
+      expect(controller.status, startsWith('Save failed'));
+      expect(
+        await controller
+            .addToNote('notes/x.typ', 't-2', (source) => 't-2')
+            .then((added) => added, onError: (_) => false),
+        isFalse,
+      );
+      storage.full = false;
+      expect(await controller.save(syncAfter: false), isTrue);
+    },
+  );
+
+  test('two texts kept of one page are both there in the end', () async {
+    final kept = await Directory.systemTemp.createTemp('anthorum-kept-');
+    addTearDown(() => deleteTempDir(kept));
+    controller
+      ..unsavedStore = UnsavedTextStore(kept)
+      ..leavingSaveLimit = const Duration(milliseconds: 100);
+    final first = await vault('one');
+    final slow = _SlowStorage(Directory(first.path))
+      ..look.complete()
+      ..read.complete();
+    await controller.openVault(first, storage: slow);
+    final today = controller.note!;
+    final before = controller.source;
+    slow.holdDays = true;
+    controller.edit('$before\nThe first text');
+    await controller.openVault(await vault('two'));
+    // The page is the old one here, and is typed on as it is.
+    await controller.openVault(first);
+    expect(controller.source, isNot(contains('The first text')));
+    controller.edit('$before\nThe second text');
+    await controller.openVault(await vault('two'));
+    expect(kept.listSync(), hasLength(2));
+    slow.write.complete();
+    await until(
+      () => File('${first.path}/$today').existsSync(),
+      'write of the first text',
+    );
+    await controller.openVault(first);
+    expect(controller.source, contains('The first text'));
+    final conflict = controller.syncConflicts.single;
+    expect(
+      File('${first.path}/${conflict.remoteSnapshot}').readAsStringSync(),
+      contains('The second text'),
+    );
+    expect(kept.listSync(), isEmpty);
+  });
+
+  test('a page opened while its kept text comes back has that text', () async {
+    final kept = await Directory.systemTemp.createTemp('anthorum-kept-');
+    addTearDown(() => deleteTempDir(kept));
+    final store = UnsavedTextStore(kept);
+    controller.unsavedStore = store;
+    final entry = await vault('one');
+    await opened(entry);
+    final page = File('${entry.path}/notes/a.typ');
+    await page.create(recursive: true);
+    await page.writeAsString('= A\n\nOld\n');
+    store.keep('one', (
+      path: 'notes/a.typ',
+      text: '= A\n\nOld and the last words\n',
+      known: ['= A\n\nOld\n'],
+    ));
+    final slow = _SlowStorage(Directory(entry.path))
+      ..look.complete()
+      ..read.complete();
+    final opening = controller.openVault(entry, storage: slow);
+    await until(() => slow.writing, 'write of the kept text');
+    final read = controller.readNoteSnapshot('notes/a.typ');
+    await Future<void>.delayed(const Duration(milliseconds: 50));
+    slow.write.complete();
+    expect((await read).source, contains('the last words'));
+    await opening;
+    expect(page.readAsStringSync(), contains('the last words'));
+  });
+
+  test('a folder that does not answer does not hold back the next', () async {
+    final kept = await Directory.systemTemp.createTemp('anthorum-kept-');
+    addTearDown(() => deleteTempDir(kept));
+    controller
+      ..unsavedStore = UnsavedTextStore(kept)
+      ..leavingSaveLimit = const Duration(milliseconds: 100);
+    final first = await vault('one');
+    final second = await vault('two');
+    final slow = _SlowStorage(Directory(first.path))
+      ..look.complete()
+      ..read.complete();
+    await controller.openVault(first, storage: slow);
+    slow.holdDays = true;
+    controller.edit('${controller.source}\nThe last words');
+    await controller.openVault(second);
+    expect(controller.entry!.id, 'two');
+    expect(controller.source, isNot(contains('The last words')));
+    expect(
+      kept.listSync().whereType<File>().single.readAsStringSync(),
+      contains('The last words'),
+    );
+    // Nor a page of the same name in it.
+    controller.edit('${controller.source}\nIn the second');
+    expect(await controller.save(syncAfter: false), isTrue);
+    expect(kept.listSync(), hasLength(1));
+    slow.write.complete();
+  });
+
   test('a second vault starts with nothing of the first', () async {
     controller.autoCluster = true;
     final first = await vault('one');
@@ -172,6 +352,21 @@ class _SlowStorage extends LocalVaultStorage {
   final read = Completer<void>();
   bool looking = false;
   bool reading = false;
+
+  final write = Completer<void>();
+  bool writing = false;
+  bool holdDays = false;
+  bool full = false;
+
+  @override
+  Future<void> writeText(String path, String text) async {
+    if (full) throw FileSystemException('full', path);
+    if (path == 'notes/a.typ' || holdDays && path.startsWith('daily/')) {
+      writing = true;
+      await write.future;
+    }
+    return super.writeText(path, text);
+  }
 
   /// The folder went away.
   bool gone = false;

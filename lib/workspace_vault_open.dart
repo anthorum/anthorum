@@ -90,6 +90,7 @@ extension _WorkspaceVaultOpen on WorkspaceController {
   /// What was derived from the vault that was open: the next one must not
   /// show it, nor count its own as done.
   void _forgetShown() {
+    projectBibsUnread = false;
     // Not earlier: a page of one is still saved through it.
     mounts = const [];
     _mountPaths = const {};
@@ -105,17 +106,41 @@ extension _WorkspaceVaultOpen on WorkspaceController {
 
   /// Saves the open page before it leaves the screen with its vault. What the
   /// vault does not take waits in the app's own folder. False when another
-  /// vault is being opened by now.
+  /// vault is being opened by now, or when nothing took the text: then the page
+  /// stays.
   Future<bool> _saveLeaving(int generation) async {
     flushEditor?.call();
     for (var tries = 0; dirty && note != null && tries < 3; tries++) {
+      // A folder that does not answer must not hold back the next vault.
       await save(syncAfter: false);
       if (_disposed || generation != _vaultGeneration) return false;
       flushEditor?.call();
+      if (saveUnanswered) break;
     }
-    keepUnsaved();
+    if (!keepUnsaved()) {
+      _stayHere(generation);
+      return false;
+    }
     _cancelTimers();
     return true;
+  }
+
+  /// The other vault does not open: the page here holds text that no folder
+  /// takes.
+  void _stayHere(int generation) {
+    final opened = vault, here = entry;
+    if (opened == null || here == null) return;
+    _indexPending = false;
+    _startVaultWatch(opened, here.storage, generation);
+    startCloudPolling();
+    // Its worker ended, and perhaps its first scan.
+    unawaited(refreshIndex(always: true));
+    if (!(_autosave?.isActive ?? false)) {
+      _autosave = Timer(saveRetry, () {
+        if (dirty) unawaited(save());
+      });
+    }
+    notifyListeners();
   }
 
   Future<void> _openVault(
@@ -124,13 +149,16 @@ extension _WorkspaceVaultOpen on WorkspaceController {
     VaultStorage? storage,
   }) async {
     startupMark('open-start', {'trigger': trigger});
+    for (var tries = 0; !keepUnsaved(); tries++) {
+      // The page here holds text that no folder takes: its vault stays.
+      if (tries == 3) return;
+      await save(syncAfter: false);
+      if (_disposed) return;
+    }
     final generation = ++_vaultGeneration;
     _stopWork();
     // Its save waits for the new folder, and the app may be closed meanwhile.
     keepUnsaved();
-    typstPackagesReady = false;
-    typstPackageFiles = const {};
-    _mountWarning = null;
     _pollInFlight = false;
     _indexPending = true;
     _indexFailed = false;
@@ -175,6 +203,9 @@ extension _WorkspaceVaultOpen on WorkspaceController {
       note = null;
       source = '';
       index = null;
+      typstPackagesReady = false;
+      typstPackageFiles = const {};
+      _mountWarning = null;
       cloud = next.cloud;
       lastSync = null;
       syncConflicts = const [];
@@ -191,7 +222,15 @@ extension _WorkspaceVaultOpen on WorkspaceController {
       _knownOnDisk.clear();
       lastEditAt = null;
       _setDirty(false);
+      // A file that does not come back stays for the next start.
+      final textBack = _textBack = _bringBackUnsaved(
+        opened,
+        next.id,
+      ).catchError((Object _) {});
+      _mountedTextBack = null;
       notifyListeners();
+      await textBack;
+      if (_disposed || generation != _vaultGeneration) return;
       kindRegistry.value = const {};
       ontologyDomains.value = const [];
       await reloadKindRegistry();
@@ -244,11 +283,6 @@ extension _WorkspaceVaultOpen on WorkspaceController {
       if (_disposed || generation != _vaultGeneration) return;
       syncConflicts = await loadSyncConflicts(opened);
       if (_disposed || generation != _vaultGeneration) return;
-      try {
-        await _bringBackUnsaved(opened, next.id);
-      } catch (_) {
-        // Its file stays for the next start.
-      }
       await _finishRenamedFiles(opened, generation);
       if (_disposed || generation != _vaultGeneration) return;
       final initialRead = await readNoteSnapshot(today);
@@ -321,8 +355,18 @@ extension _WorkspaceVaultOpen on WorkspaceController {
       // One startup scan, after the mounts load so it covers them: started
       // beside reloadMounts, the mount rescan queued a second full pass on
       // every launch (A24, 2026-11-29: 4.8 s + 6.4 s).
+      final mountsLoaded = reloadMounts(rescan: false);
+      _mountedTextBack = () async {
+        try {
+          await mountsLoaded;
+          if (!_owns(opened, generation)) return;
+          await _bringBackUnsaved(opened, next.id, mounted: true);
+        } on Object catch (error, stack) {
+          AppLog.instance?.record('read the repositories', error, stack);
+        }
+      }();
       unawaited(() async {
-        await reloadMounts(rescan: false);
+        await mountsLoaded;
         if (!_owns(opened, generation)) return;
         // The mounts this open found; one added while the scan runs refreshes
         // through its own add path.

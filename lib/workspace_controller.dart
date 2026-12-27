@@ -106,6 +106,7 @@ import 'database/anthorum_database.dart';
 import 'diagnostics/startup_trace.dart';
 import 'index_views.dart';
 import 'package:anthorum_core/models.dart';
+import 'nextcloud_sync/conflict_merge.dart';
 import 'nextcloud_sync.dart';
 import 'sync_notices.dart';
 import 'sync_versions.dart';
@@ -1001,26 +1002,87 @@ class WorkspaceController extends ChangeNotifier {
   @visibleForTesting
   Duration saveRetry = const Duration(seconds: 20);
 
+  /// How long a folder may take for the save of a page before the person hears
+  /// of it, and before the next vault opens without it.
+  Duration leavingSaveLimit = const Duration(seconds: 10);
+
+  final _saveLimits = <Timer>{};
+
+  /// [write], or a [TimeoutException] after [leavingSaveLimit]. A closed
+  /// workspace waits without a limit: nobody is left to hear of it.
+  Future<void> _withinSaveLimit(Future<void> write) {
+    if (_disposed) return write;
+    final result = Completer<void>();
+    late final Timer limit;
+    limit = Timer(leavingSaveLimit, () {
+      _saveLimits.remove(limit);
+      if (!result.isCompleted) {
+        result.completeError(
+          TimeoutException('The folder does not answer', leavingSaveLimit),
+        );
+      }
+    });
+    _saveLimits.add(limit);
+    void ended() {
+      limit.cancel();
+      _saveLimits.remove(limit);
+    }
+
+    write.then(
+      (_) {
+        ended();
+        if (!result.isCompleted) result.complete();
+      },
+      onError: (Object error, StackTrace stack) {
+        ended();
+        if (!result.isCompleted) result.completeError(error, stack);
+      },
+    );
+    return result.future;
+  }
+
+  /// The folder did not answer the last save within [leavingSaveLimit]. Its
+  /// write goes on.
+  bool saveUnanswered = false;
+
+  /// The texts of saves that did not end yet.
+  final _ownWrites = <({Vault vault, String path, Set<String> texts})>[];
+
   UnsavedTextStore? _unsaved;
   @visibleForTesting
   set unsavedStore(UnsavedTextStore value) => _unsaved = value;
   int? _unsavedRevision;
 
+  /// Kept texts on their way back, and those of mounted repositories.
+  Future<void>? _textBack;
+  Future<void>? _mountedTextBack;
+
   /// Call this when the app goes out of view, before the save: it may be
   /// closed before the vault takes the text. The next start brings it back.
-  void keepUnsaved() {
+  ///
+  /// False when there is text that could not be kept.
+  bool keepUnsaved() {
     final path = note;
     final vaultId = entry?.id;
-    if (!dirty || path == null || vaultId == null || noteIsExtension) return;
+    if (!dirty || path == null || vaultId == null || noteIsExtension) {
+      return true;
+    }
     try {
       _unsaved?.keep(vaultId, (
         path: path,
         text: _textToSave(path),
-        known: [...?_knownOnDisk[path]],
+        known: [
+          ...?_knownOnDisk[path],
+          // Of this opening only: the page was not made from an earlier one's.
+          for (final own in _ownWrites)
+            if (own.path == path && identical(own.vault, vault)) ...own.texts,
+        ],
       ));
       _unsavedRevision = editRevision;
+      return _unsaved != null;
     } on FileSystemException {
       // The save goes on as usual.
+      return false;
     }
   }
 
@@ -1344,6 +1406,17 @@ class WorkspaceController extends ChangeNotifier {
     await _persistCreatedNote(opened, generation, path);
   }
 
+  /// [mutateNote] for something that is added once and holds [mark]. True also
+  /// when it stands in the open page and the save is still to come, which the
+  /// status line says: added again it would be there twice.
+  Future<bool> addToNote(
+    String path,
+    String mark,
+    String Function(String current) transform,
+  ) async =>
+      await mutateNote(path, transform) ||
+      note == path && source.contains(mark);
+
   /// Applies one metadata/body transform without racing the editor or another
   /// writer for the same path. Open notes use the latest buffer; closed notes
   /// read and rewrite disk in order.
@@ -1527,6 +1600,10 @@ class WorkspaceController extends ChangeNotifier {
     final generation = _vaultGeneration;
     if (opened == null) throw StateError('No vault is open');
     final requestedRevision = editRevision;
+    // Text kept from a closed app comes back first: a page opened before it
+    // would write its older text over it.
+    await (path.startsWith('ext/') ? _mountedTextBack : _textBack);
+    if (!_owns(opened, generation)) throw StateError('Vault changed');
     while (true) {
       final version = _noteMutationVersions[path] ?? 0;
       final pending = _noteMutations[path];
@@ -1588,7 +1665,11 @@ class WorkspaceController extends ChangeNotifier {
     return true;
   }
 
-  final _noteWrites = <String, Future<void>>{};
+  /// The last write of each page, of every vault that was open: one that hangs
+  /// in its folder holds back the pages of no other.
+  final _noteWritesOf = <String?, Map<String, Future<void>>>{};
+  Map<String, Future<void>> get _noteWrites =>
+      _noteWritesOf[entry?.id] ??= <String, Future<void>>{};
 
   Future<void> waitForMutationRefresh() async {
     final refresh = _mutationRefreshFuture;
@@ -2205,7 +2286,7 @@ class WorkspaceController extends ChangeNotifier {
       for (final write in _noteWrites.values) write,
       for (final mutation in _noteMutations.values) mutation.then((_) {}),
       ?_mutationRefreshFuture,
-    ]);
+    ]).timeout(const Duration(minutes: 1));
     await flushSearch();
   }
 
@@ -2343,7 +2424,7 @@ class WorkspaceController extends ChangeNotifier {
       ..._vaultOpens,
       ..._workerShutdowns,
       ?_activeScan,
-      for (final write in _noteWrites.values) write,
+      for (final writes in _noteWritesOf.values) ...writes.values,
       for (final mutation in _noteMutations.values) mutation.then((_) {}),
       ?_mutationRefreshFuture,
       for (final sync in _syncFlights) sync.then((_) {}),
@@ -2367,6 +2448,10 @@ class WorkspaceController extends ChangeNotifier {
     dirtyNotifier.dispose();
     syncProgressTick.dispose();
     _cancelTimers();
+    for (final limit in _saveLimits) {
+      limit.cancel();
+    }
+    _saveLimits.clear();
     // The search file is a cache; a vault that vanished mid-close just loses it.
     _workerShutdowns.add(flushSearch().catchError((_) {}));
     _shutdownWorker();

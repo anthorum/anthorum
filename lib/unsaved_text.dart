@@ -1,5 +1,6 @@
 import 'dart:convert';
 import 'dart:io';
+import 'dart:math';
 
 import 'package:anthorum_core/storage.dart' show writeFileAtomicSync;
 import 'package:crypto/crypto.dart';
@@ -19,8 +20,13 @@ class UnsavedTextStore {
 
   final Directory folder;
 
-  /// One start of the app never replaces what an earlier one left behind.
-  final _start = DateTime.now().microsecondsSinceEpoch;
+  /// One start of the app, and one opening of a vault, never replaces what an
+  /// earlier one left behind.
+  var _start = DateTime.now().microsecondsSinceEpoch;
+
+  /// Leaves what is kept so far to [left]: it is neither replaced nor dropped.
+  void startAnew() =>
+      _start = max(_start + 1, DateTime.now().microsecondsSinceEpoch);
 
   String _prefix(String vaultId) =>
       sha1.convert(utf8.encode(vaultId)).toString().substring(0, 12);

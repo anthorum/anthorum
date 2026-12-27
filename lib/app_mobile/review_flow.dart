@@ -234,7 +234,7 @@ class ReviewFlow extends HomeFlow<ReviewHost> {
         text,
         knownIds: {...?index?.tasks.map((t) => t.id)},
       );
-      final saved = await workspace.mutateNote(today, (source) {
+      final saved = await workspace.addToNote(today, id, (source) {
         final separator = source.isEmpty || source.endsWith('\n') ? '' : '\n';
         return '$source$separator${taskSnippet(id: id, text: text)}\n';
       });

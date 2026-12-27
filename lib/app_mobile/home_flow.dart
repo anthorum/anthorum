@@ -79,6 +79,13 @@ abstract class HomeFlow<H extends HomeHost> {
   @protected
   Future<bool> save({bool syncAfter = true}) => home.save(syncAfter: syncAfter);
 
+  /// Saves the open page before another vault opens. A folder that does not
+  /// answer is not waited for: the text is kept in the app's own folder then.
+  Future<bool> saveToLeave() async =>
+      !dirty ||
+      await save(syncAfter: false) ||
+      workspace.saveUnanswered && workspace.keepUnsaved();
+
   @protected
   Future<void> openPath(String path) => home.openPath(path);
 

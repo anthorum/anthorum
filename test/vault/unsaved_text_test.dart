@@ -44,6 +44,19 @@ void main() {
     expect([for (final (_, page) in left) page.text], ['old start']);
   });
 
+  test(
+    'what waits when a vault opens is not dropped by a later save',
+    () async {
+      final store = UnsavedTextStore(folder)
+        ..keep('home', page('notes/a.typ', 'refused'))
+        ..startAnew()
+        ..keep('home', page('notes/a.typ', 'typed later'))
+        ..drop('home', 'notes/a.typ');
+      final left = await store.left('home');
+      expect([for (final (_, page) in left) page.text], ['refused']);
+    },
+  );
+
   test('a damaged file does not hide the others', () async {
     final store = UnsavedTextStore(folder)
       ..keep('home', page('notes/a.typ', 'a'))
