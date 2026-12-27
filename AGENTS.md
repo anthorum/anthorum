@@ -61,7 +61,7 @@ Cloud session without Flutter: `bash tool/cloud_setup.sh` once.
 
 ## explore
 
-Code questions (callers, impact, declarations, type uses, imports): `tool/explore.sh <name | path | path#decl>` before grep.
+Finding a place or who uses a name: grep, as usual. In 21 pairs of helpers on 26 December the map gave the same right answers and was slower each time. `tool/explore.sh <name | path | path#decl>` is for what grep cannot answer: code nobody uses (`--dead`), import cycles, a total audit, the tests a change needs (`--tests`).
 - Decisions about the files you change, and the map's answer to a name you search, show up by themselves (`tool/nearby.py`: hooks on the Mac, `tool/quiet.sh` everywhere). Follow the decisions; they are private.
 - `STALE` on line 1: map older than HEAD or uncommitted edits (it rebuilds itself). "Word matches" are hints; check them.
 - Text, literals, design JSON and widget internals: use grep.
