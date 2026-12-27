@@ -311,6 +311,15 @@ class AudioFlow extends HomeFlow<AudioHost> {
   /// The next save that works starts only those of the [openVault].
   final _unsaved = <String, (String? vaultId, VoidCallback save)>{};
 
+  /// Told each file that is in its vault now.
+  void Function(String path)? onSaved;
+
+  /// Whether [path] waits for another try in a vault that is not open.
+  bool waitsElsewhere(String path) {
+    final waiting = _unsaved[path];
+    return waiting != null && waiting.$1 != workspace.entry?.id;
+  }
+
   void saveUnsaved({bool openVault = false}) {
     final open = workspace.entry?.id;
     for (final asset in [..._unsaved.keys]) {
@@ -347,7 +356,10 @@ class AudioFlow extends HomeFlow<AudioHost> {
         .whenComplete(() {
           home.attachTasks.remove(path);
           // Its name stays taken while the copy waits for another try.
-          if (!_unsaved.containsKey(path)) home.pendingAttach.remove(path);
+          if (!_unsaved.containsKey(path)) {
+            home.pendingAttach.remove(path);
+            onSaved?.call(path);
+          }
           if (context.mounted) home.refreshNoteAssets(currentSource());
         });
   }

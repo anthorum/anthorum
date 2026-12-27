@@ -67,6 +67,7 @@ Future<void> applyWantedScreenshots(
   if (publish != null) {
     // Read again: a server may have been added while the agents were asked.
     final now = await readAiSettings(storage);
+    if (now.screenshots.mode != task.mode) return;
     await writeAiSettings(
       storage,
       now.copyWith(

@@ -418,7 +418,11 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   late final _update = UpdateFlow(_host);
   late final _repoMap = repoMapParts.firstOrNull?.start(_host);
   late final _markdownImport = MarkdownImportFlow(_host);
-  late final _audio = AudioFlow(_host);
+  late final _audio = AudioFlow(_host)
+    ..onSaved = (path) {
+      // The phone need not keep the shared file any longer.
+      if (path == _shareCopy) unawaited(_handlePendingShares());
+    };
   late final Future<AnthorumDatabase?> database;
   final Map<String, Future<AnthorumDatabase?>> _vaultDatabases = {};
   List<String> _favoriteIds = const [];
@@ -956,7 +960,9 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   /// The shared file whose copy failed: the phone keeps it until it is there.
   String? _shareCopy;
 
-  Future<void> _handlePendingShares() async {
+  /// With [another] waiting, one whose copy fails again holds up nothing: its
+  /// message still offers Try again.
+  Future<void> _handlePendingShares({bool another = false}) async {
     if (_handlingShare || vault == null || !mounted) return;
     _handlingShare = true;
     try {
@@ -967,7 +973,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
             await _attachTasks[asset];
           }
           // Still not there: the message with Try again says so.
-          if (_pendingAttach.containsKey(asset)) break;
+          if (!another && _pendingAttach.containsKey(asset)) break;
           _shareCopy = _keptShare = null;
         }
         final data =
@@ -1313,7 +1319,9 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     kindRegistry.addListener(_kindRegistryChanged);
     WidgetsBinding.instance.addObserver(this);
     _shareChannel.setMethodCallHandler((call) async {
-      if (call.method == 'shareAvailable') await _handlePendingShares();
+      if (call.method == 'shareAvailable') {
+        await _handlePendingShares(another: true);
+      }
     });
     _openRequests = OpenRequests.instance.changes.listen(
       (_) => unawaited(_handleOpenRequests()),
@@ -1760,7 +1768,9 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     try {
       final clean = path.replaceFirst(RegExp(r'^/+'), '');
       final pending = _pendingAttach[clean];
-      if (pending != null) return await pending.readAsBytes();
+      if (pending != null && !_audio.waitsElsewhere(clean)) {
+        return await pending.readAsBytes();
+      }
       return await v.storage.readBytesNow(clean);
     } catch (_) {
       return null;

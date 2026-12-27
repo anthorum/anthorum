@@ -728,9 +728,10 @@ class P2pFlow extends HomeFlow<P2pHost> {
   /// the files into the empty folder again.
   Future<void> leaveClosedVault(String id) async {
     final service = _p2pClosed.remove(id);
-    if (service == null) return;
-    await service.stop();
-    service.dispose();
+    if (service != null) {
+      await service.stop();
+      service.dispose();
+    }
     // A file still arriving would be written into the folder that is gone.
     await _closedSyncs[id]?.timeout(const Duration(seconds: 10));
   }

@@ -972,7 +972,8 @@ class VaultLifecycleFlow extends HomeFlow<VaultLifecycleHost> {
     } catch (e) {
       if (context.mounted) {
         rebuild(
-          () => workspace.status = entry.storageKind == 'android-tree'
+          () => workspace.status =
+              entry.storageKind == 'android-tree' && e is! TimeoutException
               ? failedLine('Delete ${entry.name} in Android Files instead', e)
               : failedLine('Delete failed; vault kept', e),
         );
