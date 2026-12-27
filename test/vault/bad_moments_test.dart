@@ -387,13 +387,23 @@ void main() {
         if (!result.worked) {
           await applyGroupBundle(result.disk, bundle.zip, now: now);
         }
-        await has(result, [
+        final files = await has(result, [
           'By Ana',
           'By Teo',
           'Only Teo',
           '= New',
           ...result.outside,
         ]);
+        expect(
+          files.entries.where(
+            (file) =>
+                file.key.startsWith('notes/') && file.value.contains('By Teo'),
+          ),
+          hasLength(1),
+          reason: 'one copy of his text: ${files.keys}',
+        );
+        final copies = await groupCopies(result.disk);
+        expect(copies.map((copy) => copy.of), contains('notes/both.typ'));
       },
     );
   });
