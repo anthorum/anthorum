@@ -132,6 +132,7 @@ their history is in the commit log and the GitHub release notes.
 - Sync: two devices whose Nextcloud address differs only by a "/" at the end no longer send one small settings file back and forth at every sync.
 - A crash, a stopped app or a full disk no longer leaves half a file: settings, passwords, backups and files from the command line are written whole or stay as they were. A write that found no room also leaves no half copy behind.
 - When the list of extensions, calendars, page kinds or cluster names in a vault is damaged, a change is refused and says so. Before, the change could replace the whole list on all your devices. A change also keeps what a sync brought in a moment earlier.
+- Devices: Add device opens again after you left its page without pairing. Before, it did nothing until the app was restarted, and sync with a paired device could stop the same way after going to another vault and back.
 - Shared spaces: after the first check for updates, sending pictures and further checks did nothing until the app was restarted, and then only once. The connection between devices now switches off and on again as it should.
 - Shared spaces: the notes your sender's AI wrote for you show in Library and Search. A share of one note opens on that note. When a computer is off or no longer takes your files, the app says so.
 - On the Mac, the question about devices on your local network says why Anthorum asks: with a yes, your devices talk directly, not over the internet.
