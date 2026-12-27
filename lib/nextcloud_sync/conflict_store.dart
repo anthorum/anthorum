@@ -315,11 +315,14 @@ Future<void> endSyncConflict(Vault vault, String path) async {
 /// [path] so a fresh record replaces it instead of stacking. Conflicts are
 /// per-path: only the newest divergence is ever worth the user's review.
 ///
-/// [except]: the id of the fresh record, already written.
+/// [except]: the id of the fresh record, already written. [keepFound]: another
+/// program's text stays, unless its record is [known] to whoever settled it.
 Future<void> _discardConflictsForPath(
   Vault vault,
   String path, {
   String? except,
+  bool keepFound = false,
+  SyncConflict? known,
 }) async {
   for (final entry in await vault.storage.list(path: '.anthorum/conflicts')) {
     if (entry.isDirectory || !entry.path.endsWith('.json')) continue;
@@ -332,6 +335,7 @@ Future<void> _discardConflictsForPath(
     }
     final recordPath = json['path'];
     if (except != null && json['id'] == except) continue;
+    if (keepFound && json['local'] == true && json['id'] != known?.id) continue;
     if (recordPath is! String || nfcPath(recordPath) != nfcPath(path)) {
       continue;
     }

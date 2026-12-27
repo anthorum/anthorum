@@ -366,7 +366,7 @@ extension _PathSync on NextcloudSync {
         remoteExists &&
         remoteFile.sha256 != null &&
         localHash == remoteFile.sha256) {
-      await _discardConflictsForPath(vault, path);
+      await _dropSettled(vault, path, unresolvedConflict);
       unresolvedConflict = null;
       verifiedRevision = true;
     }
@@ -380,7 +380,7 @@ extension _PathSync on NextcloudSync {
         // A cached poll only knows paths with a cursor; a conflicted new file
         // has none. Ask the disk before discarding the only evidence.
         !await vault.storage.exists(path)) {
-      await _discardConflictsForPath(vault, path);
+      await _dropSettled(vault, path, unresolvedConflict);
       unresolvedConflict = null;
     }
 
@@ -410,7 +410,7 @@ extension _PathSync on NextcloudSync {
       } finally {
         await captured.file.delete();
       }
-      await _discardConflictsForPath(vault, path);
+      await _dropSettled(vault, path, unresolvedConflict);
       unresolvedConflict = null;
       settledByServer = true;
     }
@@ -424,7 +424,7 @@ extension _PathSync on NextcloudSync {
         remoteExists &&
         isAppStatePath(path) &&
         !await vault.storage.exists(path)) {
-      await _discardConflictsForPath(vault, path);
+      await _dropSettled(vault, path, unresolvedConflict);
       unresolvedConflict = null;
       takeRemoteAppState = true;
     }
@@ -466,7 +466,7 @@ extension _PathSync on NextcloudSync {
         }
         if (isMachineRevisionPath(path) &&
             sha256.convert(bytes).toString() == await _sha256(captured.file)) {
-          await _discardConflictsForPath(vault, path);
+          await _dropSettled(vault, path, unresolvedConflict);
           unresolvedConflict = null;
           verifiedRevision = true;
         }
@@ -492,7 +492,7 @@ extension _PathSync on NextcloudSync {
                       NextcloudSync._normEtag(latest!.remoteEtag)) ||
               await vault.hasLocalRevision(path, remoteHash)) {
             await _keepDeviceText(vault, unresolvedConflict!, captured.file);
-            await _discardConflictsForPath(vault, path);
+            await _dropSettled(vault, path, unresolvedConflict);
             unresolvedConflict = null;
             adoptRemoteConflict = true;
           }
@@ -508,7 +508,7 @@ extension _PathSync on NextcloudSync {
                   remote: remoteBytes,
                   path: path,
                 ))) {
-          await _discardConflictsForPath(vault, path);
+          await _dropSettled(vault, path, unresolvedConflict);
           unresolvedConflict = null;
           adoptRemoteConflict = true;
         }
@@ -531,7 +531,7 @@ extension _PathSync on NextcloudSync {
                     base: base,
                   ) !=
                   null) {
-            await _discardConflictsForPath(vault, path);
+            await _dropSettled(vault, path, unresolvedConflict);
             unresolvedConflict = null;
             adoptRemoteConflict = true;
           }
@@ -549,7 +549,7 @@ extension _PathSync on NextcloudSync {
                 ) ||
                 (bytes.isEmpty && emptyDailyTemplate(path) != null))) {
           if (!isMachineRevisionPath(path)) {
-            await _discardConflictsForPath(vault, path);
+            await _dropSettled(vault, path, unresolvedConflict);
           }
           unresolvedConflict = null;
           adoptRemoteConflict = true;
@@ -575,7 +575,7 @@ extension _PathSync on NextcloudSync {
       // branches that know a donor is regenerable, so the record is the only
       // thing keeping it alive. Drop it and let this pass handle the path
       // normally.
-      await _discardConflictsForPath(vault, path);
+      await _dropSettled(vault, path, unresolvedConflict);
       unresolvedConflict = null;
       repaired++;
     }
@@ -614,7 +614,7 @@ extension _PathSync on NextcloudSync {
           downloaded++;
           reason = 'auto-resolved-remote-extends-local';
         }
-        await _discardConflictsForPath(vault, path);
+        await _dropSettled(vault, path, unresolvedConflict);
         repaired++;
       } on _RemoteChanged {
         // Keep the evidence; the next pass must check the new remote ancestry.
@@ -725,7 +725,7 @@ extension _PathSync on NextcloudSync {
         reason = 'auto-resolved-job-remote-newer';
       }
       if (unresolvedConflict != null) {
-        await _discardConflictsForPath(vault, path);
+        await _dropSettled(vault, path, unresolvedConflict);
       }
     } else if (localExists &&
         remoteExists &&
@@ -1268,7 +1268,7 @@ extension _PathSync on NextcloudSync {
     if (wasDownloaded) {
       vault.markLocallyWritten(path);
       if (isMachineRevisionPath(path)) {
-        await _discardConflictsForPath(vault, path);
+        await _dropSettled(vault, path, unresolvedConflict);
       }
     }
     final nextLocal = wasDownloaded

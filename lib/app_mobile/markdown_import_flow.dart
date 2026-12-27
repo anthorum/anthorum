@@ -18,6 +18,7 @@ import '../markdown_article_import.dart';
 import 'package:anthorum_core/models.dart';
 import '../scanner.dart';
 import '../vault.dart';
+import '../write_turns.dart';
 import 'home_flow.dart';
 import 'note_text.dart';
 
@@ -49,6 +50,11 @@ class _MarkdownDuplicateDecision {
 
   final _MarkdownDuplicateChoice choice;
   final String? source;
+}
+
+/// The page is no longer the one that was shown.
+class _ChangedMeanwhile implements Exception {
+  const _ChangedMeanwhile();
 }
 
 /// What [MarkdownImportFlow] needs from the home screen besides [HomeHost].
@@ -188,7 +194,15 @@ class MarkdownImportFlow extends HomeFlow<MarkdownImportHost> {
               draft.title,
             );
             checkVault();
-            await opened.saveNote(path, typstSource);
+            if (!await createInTurn(
+              opened.storage,
+              path,
+              () => opened.saveNote(path, typstSource),
+            )) {
+              throw StateError(
+                'A page with this name just came by sync. Import it again.',
+              );
+            }
             if (vault == opened) await workspace.persistCreatedNote(path);
             articles.add(_noteForImportedArticle(path, draft));
             wroteFiles = true;
@@ -212,11 +226,12 @@ class MarkdownImportFlow extends HomeFlow<MarkdownImportHost> {
             break;
           case MarkdownDuplicateKind.changed:
             final existing = duplicate.existing!;
-            final existingSource = await opened.readText(existing.path);
-            final decision = await _resolveMarkdownDuplicate(
-              existing: existingSource,
-              incoming: typstSource,
-              title: draft.title,
+            final decision = await _decideAndReplace(
+              opened,
+              existing.path,
+              typstSource,
+              draft.title,
+              checkVault,
             );
             if (decision.choice == _MarkdownDuplicateChoice.keepExisting) {
               report.add(
@@ -227,20 +242,6 @@ class MarkdownImportFlow extends HomeFlow<MarkdownImportHost> {
                 ),
               );
               continue;
-            }
-            final source = decision.choice == _MarkdownDuplicateChoice.merged
-                ? decision.source!
-                : typstSource;
-            if (note == existing.path && dirty) {
-              throw StateError(
-                'Save the open note before replacing it from the import.',
-              );
-            }
-            checkVault();
-            await opened.snapshotNotes([existing.path]);
-            checkVault();
-            if (!await workspace.mutateNote(existing.path, (_) => source)) {
-              throw StateError('This page could not be changed. Try again.');
             }
             final position = articles.indexOf(existing);
             if (position >= 0) {
@@ -278,6 +279,54 @@ class MarkdownImportFlow extends HomeFlow<MarkdownImportHost> {
       queueCloudSync();
     }
     return report;
+  }
+
+  /// Asks what to do with the page [path] that [incoming] changes, and writes
+  /// it. Asks again when the page changed while the question was open.
+  Future<_MarkdownDuplicateDecision> _decideAndReplace(
+    Vault opened,
+    String path,
+    String incoming,
+    String title,
+    void Function() checkVault,
+  ) async {
+    var draft = incoming;
+    var heading = 'Article changed: $title';
+    while (true) {
+      final before = note == path
+          ? currentSource()
+          : await opened.readText(path);
+      final decision = await _resolveMarkdownDuplicate(
+        existing: before,
+        incoming: incoming,
+        draft: draft,
+        heading: heading,
+      );
+      if (decision.choice == _MarkdownDuplicateChoice.keepExisting) {
+        return decision;
+      }
+      if (note == path && dirty) {
+        throw StateError(
+          'Save the open note before replacing it from the import.',
+        );
+      }
+      checkVault();
+      await opened.snapshotNotes([path]);
+      checkVault();
+      try {
+        final written = await workspace.mutateNote(path, (current) {
+          if (current != before) throw const _ChangedMeanwhile();
+          return decision.source ?? incoming;
+        });
+        if (!written) {
+          throw StateError('This page could not be changed. Try again.');
+        }
+        return decision;
+      } on _ChangedMeanwhile {
+        draft = decision.source ?? draft;
+        heading = 'Your page changed again: $title';
+      }
+    }
   }
 
   NoteRef _noteForImportedArticle(String path, MarkdownArticleDraft draft) =>
@@ -435,17 +484,21 @@ class MarkdownImportFlow extends HomeFlow<MarkdownImportHost> {
   Future<_MarkdownDuplicateDecision> _resolveMarkdownDuplicate({
     required String existing,
     required String incoming,
-    required String title,
+    required String draft,
+    required String heading,
   }) async {
-    final merged = TextEditingController(text: incoming);
+    final merged = TextEditingController(text: draft);
     final result = await showDialog<_MarkdownDuplicateDecision>(
       context: context,
       barrierDismissible: false,
       builder: (context) => AlertDialog(
         insetPadding: const EdgeInsets.all(kSpace16),
-        title: Text('Article changed: $title'),
+        title: Text(heading),
         content: ConstrainedBox(
+          // A fixed width, as far as the screen has it: the panes below can't
+          // tell a dialog how wide they want to be.
           constraints: BoxConstraints(
+            minWidth: 1000,
             maxWidth: 1000,
             maxHeight: MediaQuery.sizeOf(context).height * 0.7,
           ),

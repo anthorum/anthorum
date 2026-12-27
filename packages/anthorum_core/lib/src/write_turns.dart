@@ -41,3 +41,15 @@ Future<T> inWriteTurn<T>(
     done.complete();
   }
 }
+
+/// Runs [write], which makes the file [path], unless there is one by then: a
+/// sync can bring it at any moment. False when it was there already.
+Future<bool> createInTurn(
+  VaultStorage storage,
+  String path,
+  Future<void> Function() write,
+) => inWriteTurn(storage, path, () async {
+  if (await storage.exists(path)) return false;
+  await write();
+  return true;
+});

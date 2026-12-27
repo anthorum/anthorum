@@ -73,17 +73,8 @@ class LibraryAddFlow extends HomeFlow<LibraryAddHost> {
       if (note == day) {
         home.loadSource(apply(currentSource()));
         if (!await save()) throw StateError('today\'s page was not saved');
-      } else if (await v.storage.exists(day)) {
-        if (!await workspace.mutateNote(day, apply)) {
-          throw StateError('the vault changed');
-        }
-      } else {
-        // Nothing was written today yet: the page starts with this task.
-        await v.storage.createDirectory(day.substring(0, day.lastIndexOf('/')));
-        final page = apply(emptyDailyTemplate(day)!);
-        await v.storage.writeText(day, page);
-        await workspace.persistCreatedNote(day);
-        workspace.showWrittenTasks(day, page);
+      } else if (!await workspace.mutateNote(day, apply)) {
+        throw StateError('the vault changed');
       }
       unawaited(workspace.refreshIndex(updateStatus: false, always: true));
       if (context.mounted) showSnack(context, 'Task added to today\'s page');

@@ -1,1 +1,1 @@
-export 'package:anthorum_core/write_turns.dart' show inWriteTurn;
+export 'package:anthorum_core/write_turns.dart' show createInTurn, inWriteTurn;

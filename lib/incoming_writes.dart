@@ -10,6 +10,7 @@ import 'review_queue.dart';
 import 'screenshot_events.dart';
 import 'vault.dart';
 import 'workspace_controller.dart';
+import 'write_turns.dart';
 
 /// What an agent suggests to change (SL.8), and whether it still fits into its
 /// pages as they are now.
@@ -69,8 +70,9 @@ Future<bool> decideAgentEdit(
   ) async {
     if (!await storage.exists(path)) {
       await storage.createDirectory(path.substring(0, path.lastIndexOf('/')));
-      await vault.saveNote(path, text);
-      return true;
+      if (await createInTurn(storage, path, () => vault.saveNote(path, text))) {
+        return true;
+      }
     }
     var fits = true;
     final saved = await workspace.mutateNote(path, (current) {

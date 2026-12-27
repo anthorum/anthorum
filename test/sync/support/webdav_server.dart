@@ -244,6 +244,7 @@ Future<HttpServer> webDavServer(
   /// Fires just before a PUT is evaluated, so a test can move the remote
   /// between the client's read and its write — the ETag race itself.
   FutureOr<void> Function(String path)? onBeforePut,
+  FutureOr<void> Function(String path)? onBeforeGet,
   bool unquotedPutEtag = false,
   bool omitPutEtag = false,
   FutureOr<void> Function(String path)? onAfterPut,
@@ -495,6 +496,7 @@ Future<HttpServer> webDavServer(
       }
       request.response.write('</d:multistatus>');
     } else if (request.method == 'GET') {
+      await onBeforeGet?.call(path);
       if (path.isEmpty) {
         metrics?.archiveGets++;
         if (!serveArchive) {

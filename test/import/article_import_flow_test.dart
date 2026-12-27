@@ -208,4 +208,58 @@ void main() {
     expect(await storage.readText(copies.single), contains('== Related'));
     await tester.pumpWidget(const SizedBox());
   });
+
+  for (final merge in [false, true]) {
+    testWidgets('an article that sync changes under the question is asked '
+        'about again, ${merge ? 'Merge' : 'Replace'}', (tester) async {
+      final note = NoteRef(
+        id: 'a',
+        path: 'articles/a.typ',
+        title: 'A',
+        kind: 'article',
+        outgoingLinks: const [],
+        properties: const {'url': 'https://example.org/a'},
+      );
+      final (home, storage) = await _mount(tester, [note]);
+      _pick([
+        _File(
+          'A.md',
+          '---\nurl: https://example.org/a\ntitle: A\n---\nImported fog.\n',
+        ),
+      ]);
+      // The progress below the question never settles.
+      Future<void> pump() async {
+        for (var frame = 0; frame < 4; frame++) {
+          await tester.pump(const Duration(milliseconds: 500));
+        }
+      }
+
+      Future<void> choose() async {
+        await tester.tap(
+          find.text(merge ? 'Save combined text' : 'Use imported'),
+        );
+        await pump();
+      }
+
+      unawaited(home.importMarkdownForTesting() as Future<void>);
+      await pump();
+      expect(find.text('Article changed: A'), findsOneWidget);
+      if (merge) {
+        await tester.enterText(find.byType(TextField).last, 'My mix.');
+      }
+      await storage.writeText(note.path, _article('a', 'A', 'From the phone.'));
+      await choose();
+      expect(await storage.readText(note.path), contains('From the phone.'));
+      expect(find.text('Your page changed again: A'), findsOneWidget);
+      expect(find.textContaining('From the phone.'), findsWidgets);
+      if (merge) expect(find.text('My mix.'), findsOneWidget);
+      await choose();
+      expect(find.text('Markdown import complete'), findsOneWidget);
+      expect(
+        await storage.readText(note.path),
+        contains(merge ? 'My mix.' : 'Imported fog.'),
+      );
+      await tester.pumpWidget(const SizedBox());
+    });
+  }
 }

@@ -6,6 +6,8 @@ import 'package:anthorum/vault_registry.dart';
 import 'package:anthorum/workspace_controller.dart';
 import 'package:anthorum_core/anthorum_core.dart' show emptyDailyTemplate;
 
+import 'package:anthorum/write_turns.dart';
+
 import '../support/memory_vault.dart';
 import '../support/scan_inspector.dart';
 
@@ -19,6 +21,21 @@ Future<void> _waitUntil(
       throw TimeoutException('condition was not met in time');
     }
     await Future.delayed(const Duration(milliseconds: 5));
+  }
+}
+
+/// Brings [text] as a sync does, right after the app saw that [path] is free.
+class _SyncedVault extends MemoryVault {
+  String? path;
+  String text = '';
+
+  @override
+  Future<void> createDirectory(String folder) async {
+    await super.createDirectory(folder);
+    final arrives = path;
+    if (arrives == null || !arrives.startsWith('$folder/')) return;
+    path = null;
+    await inWriteTurn(this, arrives, () => super.writeText(arrives, text));
   }
 }
 
@@ -101,6 +118,37 @@ void main() {
     await _waitUntil(() => controller.index!.notesByPath.containsKey(day));
   });
 
+  test(
+    'a day page that sync brings at the first line keeps its text',
+    () async {
+      final storage = _SyncedVault();
+      final controller = await _openFixture(storage);
+      final day = await controller.ensureTodayNote(DateTime(2027, 3, 21));
+      storage
+        ..path = day
+        ..text = '${emptyDailyTemplate(day)!}\n- From the phone\n';
+
+      expect(
+        await controller.mutateNote(day, (source) => '$source- Concert\n'),
+        isTrue,
+      );
+      final written = await storage.readText(day);
+      expect(written, contains('- From the phone\n'));
+      expect(written, endsWith('- Concert\n'));
+    },
+  );
+
+  test('a new page that sync brings at the same moment stays', () async {
+    final storage = _SyncedVault();
+    final controller = await _openFixture(storage);
+    storage
+      ..path = 'notes/River.typ'
+      ..text = '#show: tylog.note.with(id: "river", title: "River")\nBanks';
+
+    expect(await controller.createPage('River'), 'notes/River.typ');
+    expect(await storage.readText('notes/River.typ'), contains('Banks'));
+  });
+
   test('a change that finds nothing on a day without a page fails', () async {
     final storage = MemoryVault();
     final controller = await _openFixture(storage);
@@ -129,4 +177,3 @@ void main() {
     expect(storage.writes, isNot(contains(_closedPath)));
   });
 }
-

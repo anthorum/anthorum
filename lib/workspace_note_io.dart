@@ -281,10 +281,18 @@ extension _WorkspaceNoteIo on WorkspaceController {
         path.substring(0, path.lastIndexOf('/')),
       );
       if (!_owns(opened, generation)) return false;
-      await opened.storage.writeText(path, first!);
-      await _persistCreatedNote(opened, generation, path);
-      _queueMutationRefresh();
-      return true;
+      // A page that a sync brought in the meantime gets the change below.
+      if (await createInTurn(
+        opened.storage,
+        path,
+        () => opened.storage.writeText(path, first!),
+      )) {
+        showWrittenTasks(path, first!);
+        await _persistCreatedNote(opened, generation, path);
+        _queueMutationRefresh();
+        return true;
+      }
+      if (!_owns(opened, generation)) return false;
     }
     while (true) {
       final current = await opened.readText(path);

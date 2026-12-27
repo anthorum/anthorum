@@ -104,6 +104,18 @@ extension _SyncConflicts on NextcloudSync {
     return (file: file, etag: result.etag);
   }
 
+  /// Removes the records of [path] that this pass settled. A text of another
+  /// program found since the pass read [known] is not among them.
+  Future<void> _dropSettled(Vault vault, String path, SyncConflict? known) =>
+      _serializeConflictWrite(
+        () => _discardConflictsForPath(
+          vault,
+          path,
+          keepFound: true,
+          known: known,
+        ),
+      );
+
   Future<void> _storeConflict(
     Vault vault,
     String path, {
@@ -133,6 +145,17 @@ extension _SyncConflicts on NextcloudSync {
     File? capturedRemote,
     String? observedRemoteEtag,
   }) async {
+    // Another program's text was found while this pass ran. That question is
+    // the first: its record can hold the only copy, and the page rests until it
+    // is answered. The next sync after that asks about this difference.
+    if ((await loadSyncConflicts(vault)).any(
+      (conflict) => conflict.local && nfcPath(conflict.path) == nfcPath(path),
+    )) {
+      if (capturedRemote != null && await capturedRemote.exists()) {
+        await capturedRemote.delete();
+      }
+      return;
+    }
     final id = sha256
         .convert(utf8.encode('$path:${DateTime.now().microsecondsSinceEpoch}'))
         .toString()
