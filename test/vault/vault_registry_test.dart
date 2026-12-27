@@ -827,6 +827,16 @@ void main() {
       'node': ['family'],
     });
     expect(registry.pausedDevices, ['node']);
+
+    // Tags that could not be saved don't come back with the next save.
+    await file.delete();
+    await Directory(file.path).create();
+    await File('${file.path}/x').writeAsString('x');
+    await expectLater(
+      registry.setDeviceTags('node', ['lab']),
+      throwsA(isA<FileSystemException>()),
+    );
+    expect(registry.deviceTags['node'], ['family']);
   });
 
   test('reading preferences use legacy defaults and survive reload', () async {

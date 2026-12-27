@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
 
+import 'package:anthorum_ui/ds/guarded.dart';
 import 'package:anthorum_ui/ds/app_icons.dart';
 import 'background_sync_notice.dart';
 import '../nextcloud_sync.dart';
@@ -508,8 +509,13 @@ class _SyncDashboardScreenState extends State<SyncDashboardScreen> {
                           value: value.liveOn!,
                           onChanged: busy
                               ? null
-                              : (on) =>
-                                    unawaited(_run(() => widget.onLive!(on))),
+                              : (on) => unawaited(
+                                  guarded(
+                                    context,
+                                    'save this choice',
+                                    () => _run(() => widget.onLive!(on)),
+                                  ),
+                                ),
                         ),
                       ),
                       const SizedBox(height: kSpace12),

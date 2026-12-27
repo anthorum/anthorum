@@ -118,6 +118,9 @@ void main() {
       'projects/b/references.bib': '@book{b}',
     });
     expect(unread, 1);
+    storage.unread = (path) => path == kTypstProjectsPath;
+    await loadProjectBibliographies(storage, onUnread: () => unread++);
+    expect(unread, 2, reason: 'the list of projects itself');
   });
 
   test('text kept for a page is told when it can’t be read', () async {
@@ -175,6 +178,31 @@ void main() {
     expect(await last.keepDraft(scan, const {}, reviewed: true), isTrue);
     ScanKeep.newRun();
     expect(await ScanKeep(UnreadStorage(root)).draft(scan), isEmpty);
+  });
+
+  test('words typed while a draft is read again stay', () async {
+    final archive = ScanArchive(storage);
+    final forms = await archive.createCollection('Forms');
+    final scan = await archive.addScan(
+      forms,
+      original: Uint8List.fromList([1]),
+      page: Uint8List.fromList([2]),
+    );
+    await archive.summariesSaved;
+    await ScanKeep(storage).keepDraft(scan, {'name': 'Example'});
+    ScanKeep.newRun();
+    final later = UnreadStorage(root)
+      ..unread = (path) => path.endsWith('.draft.json');
+    final keep = ScanKeep(later);
+    await keep.draft(scan);
+    expect(keep.unread(scan), isTrue);
+    await keep.keepDraft(scan, {'number': '1'});
+    later.unread = (_) => false;
+    final read = keep.draft(scan);
+    await keep.keepDraft(scan, {'number': '12'});
+    expect(await read, {'name': 'Example', 'number': '12'});
+    expect(keep.unread(scan), isFalse);
+    ScanKeep.newRun();
   });
 
   test('a question just made is not taken for a settled one', () async {

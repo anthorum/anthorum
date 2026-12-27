@@ -41,6 +41,46 @@ Future<_Calls> _pump(WidgetTester tester) async {
 }
 
 void main() {
+  testWidgets('a form that was not written stays open with its text', (
+    tester,
+  ) async {
+    var works = false;
+    final set = <String>[];
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Builder(
+          builder: (context) => TextButton(
+            onPressed: () => showDialog<void>(
+              context: context,
+              builder: (_) => TaskEditSheet(
+                task: _task,
+                dialog: true,
+                onSetText: (_, text) async {
+                  set.add(text);
+                  return works;
+                },
+                onSetStatus: (_, _) async {},
+                onSetField: (_, _, _) async => null,
+              ),
+            ),
+            child: const Text('Edit'),
+          ),
+        ),
+      ),
+    );
+    await tester.tap(find.text('Edit'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField).first, 'New words');
+    await tester.tap(find.text('Save'));
+    await tester.pumpAndSettle();
+    expect(find.text('New words'), findsOneWidget);
+    works = true;
+    await tester.tap(find.text('Save'));
+    await tester.pumpAndSettle();
+    expect(find.byType(TaskEditSheet), findsNothing);
+    expect(set, ['New words', 'New words']);
+  });
+
   testWidgets('date picker month uses secondary text colour', (tester) async {
     await tester.pumpWidget(
       MaterialApp(
@@ -86,7 +126,7 @@ void main() {
               calls.add(value);
               return Completer<void>().future; // a very long scan
             },
-            onSetField: (_, _, _) async {},
+            onSetField: (_, _, _) async => null,
           ),
         ),
       ),
@@ -140,9 +180,9 @@ void main() {
           body: TaskEditSheet(
             task: _task,
             columns: columns,
-            onSetText: (_, _) async {},
+            onSetText: (_, _) async => null,
             onSetStatus: (_, value) async => calls.add(value),
-            onSetField: (_, _, _) async {},
+            onSetField: (_, _, _) async => null,
           ),
         ),
       ),
@@ -232,12 +272,13 @@ void main() {
               TableColumn('cost', ColumnType.number),
               TableColumn('owner', ColumnType.text),
             ],
-            onSetText: (_, _) async {},
+            onSetText: (_, _) async => null,
             onSetStatus: (_, _) async {},
-            onSetField: (_, _, _) async {},
+            onSetField: (_, _, _) async => null,
             onSetOwnField: (_, key, value) async {
               await Future<void>.value();
               writes.add('$key=$value');
+              return true;
             },
           ),
         ),
@@ -280,9 +321,9 @@ void main() {
           body: TaskEditSheet(
             key: UniqueKey(),
             task: _task,
-            onSetText: (_, _) async {},
+            onSetText: (_, _) async => null,
             onSetStatus: (_, _) async {},
-            onSetField: (_, _, _) async {},
+            onSetField: (_, _, _) async => null,
             parent: parent,
             onPickParent: () async => phase,
             onSetParent: (_, parent) async => set.add(parent?.id),
@@ -326,9 +367,9 @@ void main() {
                 key: UniqueKey(),
                 task: task,
                 fields: fields,
-                onSetText: (_, _) async {},
+                onSetText: (_, _) async => null,
                 onSetStatus: (_, _) async {},
-                onSetField: (_, _, _) async {},
+                onSetField: (_, _, _) async => null,
                 onOpenFile: opened.add,
               ),
             ),

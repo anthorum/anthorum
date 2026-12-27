@@ -646,7 +646,7 @@ class _EntityBoardState extends State<EntityBoard> {
     return chosen is NoteRef ? others[int.parse(chosen.id)] : null;
   }
 
-  Future<void> _setOwnField(TaskRef task, String key, String value) =>
+  Future<bool> _setOwnField(TaskRef task, String key, String value) =>
       _writeTask(
         task,
         (s) => setTaskProperty(s, task.id, key, value.isEmpty ? null : value),
@@ -764,7 +764,7 @@ class _EntityBoardState extends State<EntityBoard> {
     );
   }
 
-  Future<void> _setParent(TaskRef task, TaskRef? parent) =>
+  Future<bool> _setParent(TaskRef task, TaskRef? parent) =>
       _writeTask(task, (s) => setTaskParent(s, task.id, parent?.id ?? ''));
 
   /// Opens a file the task names, as a file mention in its note opens.

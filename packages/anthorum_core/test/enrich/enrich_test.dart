@@ -771,6 +771,18 @@ void main() {
     },
   );
 
+  test('what was written beside a generated tag stays', () {
+    final healed = selfHealAutoEntities(
+      '#show: tylog.note.with(id: "d", title: "D")\n'
+      '= Day\n\n// tylog:auto-entities\n== Mentions\n'
+      '- #tylog.tag("design") Ask about the poster\n- #tylog.tag("a"), '
+      '#tylog.tag("b")\n',
+    );
+    expect(healed, contains('- Ask about the poster'));
+    expect(healed, contains('tags: ("design", "a", "b",)'));
+    expect(healed, isNot(contains('- ,')));
+  });
+
   test('self-healed legacy block compiles', () {
     if (Process.runSync('which', ['typst']).exitCode != 0) {
       markTestSkipped('typst not on PATH');

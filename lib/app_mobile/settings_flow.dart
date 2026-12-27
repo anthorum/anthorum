@@ -244,7 +244,13 @@ class SettingsFlow extends HomeFlow<SettingsHost> {
                       : () => readWorkers(vault!.storage),
                   onShareAiSetup: vault == null
                       ? null
-                      : () => unawaited(_shareAiSetup(context)),
+                      : () => unawaited(
+                          guarded(
+                            context,
+                            'share the AI setup',
+                            () => _shareAiSetup(context),
+                          ),
+                        ),
                   audioPolicyRead: vault == null
                       ? null
                       : () => readAudioPolicy(vault!.storage),

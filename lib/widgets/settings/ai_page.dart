@@ -172,7 +172,7 @@ Widget aiSectionPage(
   ],
 );
 
-void _openServers(BuildContext context, SettingsSheet settings) =>
+Future<void> _openServers(BuildContext context, SettingsSheet settings) =>
     Navigator.push<void>(
       context,
       MaterialPageRoute(

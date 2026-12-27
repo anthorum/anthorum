@@ -25,6 +25,10 @@ List<BoardSelectionAction> boardArrangeActions(
   final cards = {...host.selection.cards};
   final items = host.selection.items;
   if (items.isEmpty) return const [];
+  // Locked ones stay as they are: an entry that would change none is grey.
+  final free = board.cards
+      .where((c) => cards.contains(c.id) && !c.locked)
+      .length;
   BoardSelectionAction entry(
     String id,
     String label,
@@ -54,20 +58,25 @@ List<BoardSelectionAction> boardArrangeActions(
       (BoardAlign.middle, 'Align middle'),
       (BoardAlign.bottom, 'Align bottom'),
     ])
-      entry('align-${side.name}', label, () => board.alignCards(cards, side)),
+      entry(
+        'align-${side.name}',
+        label,
+        () => board.alignCards(cards, side),
+        enabled: free > 1,
+      ),
   ];
   final distribute = [
     entry(
       'distribute-across',
       'Distribute across',
       () => board.distributeCards(cards),
-      enabled: cards.length > 2,
+      enabled: free > 2,
     ),
     entry(
       'distribute-down',
       'Distribute down',
       () => board.distributeCards(cards, down: true),
-      enabled: cards.length > 2,
+      enabled: free > 2,
     ),
   ];
   final size = [
@@ -75,22 +84,26 @@ List<BoardSelectionAction> boardArrangeActions(
       'same-width',
       'Same width',
       () => board.sameSizeCards(cards, height: false),
+      enabled: free > 1,
     ),
     entry(
       'same-height',
       'Same height',
       () => board.sameSizeCards(cards, width: false),
+      enabled: free > 1,
     ),
     entry(
       'same-size',
       'Same width and height',
       () => board.sameSizeCards(cards),
+      enabled: free > 1,
     ),
   ];
   final tidy = entry(
     'tidy',
     'Tidy',
     () => board.tidyCards(cards),
+    enabled: free > 1,
     icon: Icons.auto_awesome_mosaic_outlined,
   );
   final grouped =
@@ -108,14 +121,24 @@ List<BoardSelectionAction> boardArrangeActions(
     ],
   ];
   final order = [
-    entry('front', 'Bring to front', () => board.bringToFront(cards)),
-    entry('back', 'Send to back', () => board.sendToBack(cards)),
+    entry(
+      'front',
+      'Bring to front',
+      () => board.bringToFront(cards),
+      enabled: free > 0,
+    ),
+    entry(
+      'back',
+      'Send to back',
+      () => board.sendToBack(cards),
+      enabled: free > 0,
+    ),
   ];
   // Only what changes something: both when some items are locked, some not.
   final locked = lockedBoardItems(board, items).length;
+  final unlocked = locked < items.length;
   final lock = [
-    if (locked < items.length)
-      entry('lock-on', 'Lock', () => board.setLocked(items, true)),
+    if (unlocked) entry('lock-on', 'Lock', () => board.setLocked(items, true)),
     if (locked > 0)
       entry('lock-off', 'Unlock', () => board.setLocked(items, false)),
   ];
@@ -124,12 +147,14 @@ List<BoardSelectionAction> boardArrangeActions(
       'colour-none',
       'No colour',
       () => colourBoardItems(board, items, null),
+      enabled: unlocked,
     ),
     for (final (id, label, hex) in boardColours)
       entry(
         'colour-$id',
         label,
         () => colourBoardItems(board, items, hex),
+        enabled: unlocked,
         colour: boardHexColor(hex),
       ),
   ]);

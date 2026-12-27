@@ -1021,7 +1021,7 @@ String selfHealAutoEntities(String source) {
   final tags = <String>[];
   var inBlock = false;
   var headingSeen = false;
-  for (final line in lines) {
+  for (var line in lines) {
     if (line.trim() == autoEntitiesMarker) {
       inBlock = true;
       headingSeen = false;
@@ -1035,14 +1035,17 @@ String selfHealAutoEntities(String source) {
     }
     if (inBlock && RegExp(r'^\s*=+\s').hasMatch(line)) inBlock = false;
     if (inBlock) {
-      final tagMatches = RegExp(
-        r'#(?:tylog|anthorum)\.tag\("((?:\\.|[^"\\])*)"\)',
-      ).allMatches(line);
+      final tagCall = RegExp(
+        r'[ \t]*#(?:tylog|anthorum)\.tag\("((?:\\.|[^"\\])*)"\)',
+      );
+      final tagMatches = tagCall.allMatches(line);
       if (tagMatches.isNotEmpty) {
         tags.addAll(
           tagMatches.map((tag) => unescapeTypstString(tag.group(1)!)),
         );
-        continue;
+        // What the person wrote beside the tags stays.
+        line = line.replaceAll(tagCall, '');
+        if (!RegExp(r'[\p{L}\p{N}]', unicode: true).hasMatch(line)) continue;
       }
       final link = RegExp(
         r'^\s*[-+*]\s+(#(?:tylog|anthorum)\.ref-note\(.*)$',

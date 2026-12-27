@@ -154,7 +154,9 @@ class LibraryFilterChip extends StatelessWidget {
   final IconData? icon;
   final bool showCheck;
   final bool selected;
-  final ValueChanged<bool> onSelected;
+
+  /// Null while a choice is not possible.
+  final ValueChanged<bool>? onSelected;
 
   @override
   Widget build(BuildContext context) => ChoiceChip(

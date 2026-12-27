@@ -522,9 +522,11 @@ class _NewsDeskActionsState extends State<NewsDeskActions> {
               key: Key('channel-status-$status'),
               label: _capital(status),
               selected: value('status') == status,
-              onSelected: (_) => value('status') == status
+              onSelected: _busy
                   ? null
-                  : _send('set', {'status': status}),
+                  : (_) => value('status') == status
+                        ? null
+                        : _send('set', {'status': status}),
             ),
         ],
       ),
@@ -538,7 +540,9 @@ class _NewsDeskActionsState extends State<NewsDeskActions> {
               key: Key('channel-role-$role'),
               label: _capital(role),
               selected: '${value(role)}' == 'true',
-              onSelected: (on) => _send('set', {role: on ? 'true' : 'false'}),
+              onSelected: _busy
+                  ? null
+                  : (on) => _send('set', {role: on ? 'true' : 'false'}),
             ),
         ],
       ),

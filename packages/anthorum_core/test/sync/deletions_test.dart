@@ -7,6 +7,7 @@ import 'package:anthorum_core/anthorum_core.dart';
 import 'package:test/test.dart';
 
 import '../../bin/mcp.dart' show callMcpTool;
+import '../support/busy_storage.dart';
 
 String page(String id, String body) =>
     '#show: tylog.note.with(id: "$id", title: "$id", kind: "note")\n\n$body';
@@ -212,6 +213,29 @@ void main() {
       expect(after.shas['note:mira-key'], passageSha('Ключ теперь у соседа.'));
       expect(factStatus(after, await readFactDecisions(storage)), 'accepted');
     });
+
+    test(
+      'Still holds keeps what is written to the decision meanwhile',
+      () async {
+        await write(
+          'notes/mira-key.typ',
+          page('mira-key', 'Ключ теперь у соседа.\n\nYes.\n'),
+        );
+        final item = (await waitingFacts(storage)).single;
+        final busy = BusyStorage(
+          vault,
+          fact.path,
+          (now) => '$now\nTyped meanwhile.\n',
+        );
+        expect(await acceptWaitingFact(busy, item), true);
+        await busy.saved;
+        expect(await storage.readText(fact.path), contains('Typed meanwhile.'));
+        expect(
+          (await readFactRecords(storage)).single.shas['note:mira-key'],
+          passageSha('Ключ теперь у соседа.'),
+        );
+      },
+    );
 
     test('a removed paragraph can only be dropped', () async {
       await write('notes/mira-key.typ', page('mira-key', 'Yes.\n'));

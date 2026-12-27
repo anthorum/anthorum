@@ -157,6 +157,7 @@
         "lib/widgets/page_error.dart",
         "lib/typst_brackets.dart",
         "lib/metadata_lines.dart",
+        "lib/rich_editor/clipboard_items.dart",
         "lib/rich_editor/drag_scroll.dart",
         "lib/rich_editor/steady_span.dart",
         "lib/rich_editor.dart",

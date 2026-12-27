@@ -29,6 +29,13 @@ class _TypingVault extends MemoryVault {
 
 class _LockedCalendars extends MemoryVault {
   var locked = false;
+  var lockAfterWrite = false;
+
+  @override
+  Future<void> writeBytes(String path, List<int> bytes) async {
+    await super.writeBytes(path, bytes);
+    if (lockAfterWrite && path.endsWith('calendars.json')) locked = true;
+  }
 
   @override
   Future<Uint8List> readBytes(String path) async {
@@ -616,6 +623,90 @@ void main() {
     expect(await storage.readText(path), kept);
     expect(controller.calendarSettings['unread'], isNull);
     expect(controller.calendarSettings['feeds'], hasLength(1));
+
+    // Saved, and the list can't be read right after: the new one is known.
+    storage.lockAfterWrite = true;
+    await controller.configureCalendars({
+      'feeds': [
+        for (final id in ['a', 'b']) {'id': id, 'kind': 'ics'},
+      ],
+    });
+    expect(storage.locked, isTrue);
+    expect(controller.calendarSettings['feeds'], hasLength(2));
+    storage.locked = false;
+    await controller.shutdown();
+  });
+
+  test(
+    'a list that was damaged when read is read again before a save',
+    () async {
+      final storage = MemoryVault();
+      const path = '_system/settings/calendars.json';
+      final controller = WorkspaceController(
+        taskScheduler: TaskScheduler(),
+        inspector: ScanInspector(),
+        reconcileTasks: (_) async {},
+        fetchFeed: (_) async => throw const SocketException('offline'),
+      );
+      addTearDown(controller.dispose);
+      await controller.openVault(
+        const VaultEntry(id: 'v', name: 'V', path: '/v'),
+        storage: storage,
+      );
+      const whole = '{"feeds":[{"id":"a","kind":"ics"}]}';
+      await storage.writeText(path, whole.substring(0, 12)); // Half written.
+      await controller.refreshCalendarFeeds(force: true);
+      await storage.writeText(path, whole);
+      await expectLater(
+        controller.configureCalendars({'feeds': const []}),
+        throwsA(isA<FileSystemException>()),
+      );
+      expect(await storage.readText(path), whole);
+      expect(controller.calendarSettings['feeds'], hasLength(1));
+      // Known now: the next change is saved.
+      await controller.configureCalendars({'feeds': const []});
+      expect(controller.calendarSettings['feeds'], isEmpty);
+      await controller.shutdown();
+    },
+  );
+
+  test('another address that fails first cancels no events', () async {
+    final storage = MemoryVault();
+    final now = DateTime(2026, 10, 8);
+    String ics(String uid) =>
+        'BEGIN:VCALENDAR\nBEGIN:VEVENT\nUID:$uid\nSUMMARY:Boat $uid\n'
+        'DTSTART:20261009T100000Z\nDTEND:20261009T110000Z\nEND:VEVENT\n'
+        'END:VCALENDAR';
+    var offline = false;
+    final controller = WorkspaceController(
+      taskScheduler: TaskScheduler(),
+      inspector: ScanInspector(),
+      reconcileTasks: (_) async {},
+      now: () => now,
+      fetchFeed: (url) async => offline
+          ? throw const SocketException('offline')
+          : ics(url.contains('one') ? 'one' : 'two'),
+    );
+    addTearDown(controller.dispose);
+    await controller.openVault(
+      const VaultEntry(id: 'v', name: 'V', path: '/v'),
+      storage: storage,
+    );
+    Future<void> use(String name) => controller.configureCalendars({
+      'feeds': [
+        {'id': 'x', 'kind': 'ics', 'url': 'https://example.org/$name.ics'},
+      ],
+    });
+    await use('one');
+    final event = controller.feedEvents.single;
+    await controller.materializeEvent(event.path);
+    expect(await storage.exists(event.path), isTrue);
+    offline = true;
+    await use('two');
+    offline = false;
+    await controller.refreshCalendarFeeds(force: true);
+    expect(controller.feedEvents.single.title, contains('two'));
+    expect(await storage.readText(event.path), isNot(contains('cancelled')));
     await controller.shutdown();
   });
 

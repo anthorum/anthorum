@@ -87,8 +87,13 @@ class AudioNoteRecorder {
   /// A microphone that does not stop must not keep the take, or the sheet.
   static const _patience = Duration(seconds: 5);
 
+  /// Whether the last [stop] may have lost the end of the take: the microphone
+  /// did not answer.
+  bool cutShort = false;
+
   /// Stops capture and returns the take, raw ADTS.
   Future<Uint8List> stop() async {
+    cutShort = false;
     final sub = _sub;
     _sub = null;
     try {
@@ -109,6 +114,7 @@ class AudioNoteRecorder {
       }
     } catch (_) {
       // The microphone did not stop cleanly: what it gave is still the take.
+      cutShort = true;
     }
     return _buffer.takeBytes();
   }

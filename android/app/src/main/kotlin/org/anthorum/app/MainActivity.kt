@@ -109,6 +109,8 @@ class MainActivity : FlutterActivity() {
         val intentMime = intent.type
         val referrerPackage = referrer?.takeIf { it.scheme == "android-app" }?.host
         intent.action = null
+        // Of a share that is read again after the app was closed.
+        val answered = shares.answered
         val copy = shares.copyStarted(files = streams.isNotEmpty())
         shareWorker.execute {
             val root = File(cacheDir, "shared")
@@ -117,7 +119,11 @@ class MainActivity : FlutterActivity() {
                 it.deleteRecursively()
             }
             var copied = 0
-            for (uri in streams) {
+            for ((part, uri) in streams.withIndex()) {
+                if (part in answered) {
+                    copied++
+                    continue
+                }
                 val directory = File(root, UUID.randomUUID().toString())
                 try {
                     require(fromAnotherApp(uri)) { "Not a file from another app" }
@@ -150,7 +156,7 @@ class MainActivity : FlutterActivity() {
                     } ?: uri.authority
                     from?.let { payload["referrer"] = it }
                     copied++
-                    runOnUiThread { enqueueShare(payload, copy) }
+                    runOnUiThread { enqueueShare(payload, copy, part) }
                 } catch (error: Exception) {
                     directory.deleteRecursively()
                     Log.w("Anthorum", "Could not copy shared file", error)
@@ -181,8 +187,8 @@ class MainActivity : FlutterActivity() {
         enqueueShare(payload, copy)
     }
 
-    private fun enqueueShare(payload: Map<String, String>, copy: Any? = null) {
-        shares.add(payload, copy)
+    private fun enqueueShare(payload: Map<String, String>, copy: Any? = null, part: Int = 0) {
+        shares.add(payload, copy, part)
         shareAvailable()
     }
 
@@ -198,6 +204,7 @@ class MainActivity : FlutterActivity() {
             comesBack = true
             newIntent = shares.restore(savedInstanceState)
             Log.i("Anthorum", "Shares still waiting: ${shares.size}")
+            if (shares.lost) Toast.makeText(this, R.string.share_failed, Toast.LENGTH_LONG).show()
         } else if (((intent?.flags ?: 0) and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY) != 0) {
             newIntent = false
         }

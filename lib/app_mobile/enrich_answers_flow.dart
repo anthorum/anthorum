@@ -108,11 +108,15 @@ class EnrichAnswersFlow extends HomeFlow<EnrichAnswersHost> {
         linked = linkMentionInline(source, mention, target);
       }
       // Only over the text we linked: anything typed since wins.
+      var same = false;
+      if (linked != source) {
+        final written = await workspace.mutateNote(path, (current) {
+          same = current == source;
+          return same ? linked : current;
+        });
+        changed = written && same;
+      }
       if (linked != source &&
-          await workspace.mutateNote(path, (current) {
-            changed = current == source;
-            return changed ? linked : current;
-          }) &&
           changed &&
           (path != note || workspace.source == linked)) {
         // Same lines, new text: move the mentions file along so the worker

@@ -357,16 +357,19 @@ Future<List<Leftover>> correctionLeftovers(
 }
 
 /// For the Problems page: what was made from a page deleted in the last two
-/// weeks and is still in use. [scanned] as in [readNotesById].
+/// weeks and is still in use. [scanned] as in [readNotesById]. [onUnread] gets
+/// the files that could not be looked at.
 Future<List<PkmsProblem>> leftoverProblems(
   VaultStorage storage, {
   DateTime? now,
   VaultIndex? scanned,
+  void Function(String path)? onUnread,
 }) async => [
   for (final left in await correctionLeftovers(
     storage,
     inUse: true,
     scanned: scanned,
+    onUnread: onUnread,
     since: (now ?? DateTime.now())
         .subtract(const Duration(days: 14))
         .toUtc()

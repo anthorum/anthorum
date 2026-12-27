@@ -295,8 +295,11 @@ class _ConnectionEditorState extends State<_ConnectionEditor> {
   @override
   void initState() {
     super.initState();
-    if (widget.connection case final server?) unawaited(_showKey(server));
+    if (widget.connection case final server?) _keyShown = _showKey(server);
   }
+
+  /// Ends when the saved key is in its field.
+  Future<void> _keyShown = Future.value();
 
   Future<void> _showKey(AiConnection server) async {
     final saved = await readApiKey(server.id, server.url);
@@ -509,8 +512,11 @@ class _ConnectionEditorState extends State<_ConnectionEditor> {
                   FilledButton(
                     onPressed: _busy
                         ? null
-                        : () {
+                        : () async {
                             if (!_form.currentState!.validate()) return;
+                            // A changed address takes the saved key along.
+                            await _keyShown;
+                            if (!context.mounted) return;
                             Navigator.pop(
                               context,
                               _ConnectionEdit(

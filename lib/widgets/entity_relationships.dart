@@ -4,6 +4,7 @@ import 'package:anthorum_core/anthorum_core.dart'
     show Ontology, incomingRelations;
 
 import 'package:anthorum_core/models.dart';
+import 'package:anthorum_ui/ds/snack.dart';
 import 'package:anthorum_ui/ds/constants.dart';
 import 'package:anthorum_ui/ds/app_sheet.dart';
 import 'package:anthorum_ui/ds/property_pill.dart';
@@ -235,11 +236,12 @@ class _EntityRelationshipsState extends State<EntityRelationships> {
                 ),
                 child: PropertyPill(
                   title,
-                  // An unknown parent stays tappable so the pill keeps its
-                  // 48 dp area for the long press; the tap does nothing.
-                  onTap: () {
-                    if (parent != null) widget.onOpen(parent.path);
-                  },
+                  onTap: () => parent != null
+                      ? widget.onOpen(parent.path)
+                      : showSnack(
+                          context,
+                          'There is no page “$title”. Hold to remove it here.',
+                        ),
                 ),
               );
             },

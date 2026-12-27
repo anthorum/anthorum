@@ -11,7 +11,7 @@ void main() {
     final dir = await Directory.systemTemp.createTemp('projects');
     addTearDown(() => deleteTempDir(dir));
     final storage = LocalVaultStorage(dir);
-    final damaged = <UnreadableSettings>[];
+    final damaged = <Object>[];
     Future<List<TypstProject>> load() =>
         loadTypstProjects(storage, onDamaged: damaged.add);
     Future<void> put(String text) async {

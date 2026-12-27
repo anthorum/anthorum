@@ -502,14 +502,15 @@ class _CollectionScreenState extends State<CollectionScreen> {
     if (!mounted) return;
     String pages(int n) => '$n ${n == 1 ? 'page' : 'pages'}';
     if (_unsaved.isNotEmpty) {
+      final rest = left == 0 ? '' : ' ${pages(left)} not imported.';
       showSnack(
         context,
         _unsaved.every((page) => page.onDevice)
             ? 'Could not save ${pages(_unsaved.length)}. '
                   '${_unsaved.length == 1 ? 'It is' : 'They are'} kept on this '
-                  'device.'
+                  'device.$rest'
             : 'Could not save ${pages(_unsaved.length)}. Keep this screen open, '
-                  'free some space and try again.',
+                  'free some space and try again.$rest',
         action: SnackBarAction(
           label: 'Try again',
           onPressed: () => unawaited(_storeUnsaved()),

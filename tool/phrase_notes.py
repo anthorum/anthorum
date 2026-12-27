@@ -322,11 +322,23 @@ def record_file(vault, relative):
     vault_files.write_json(path, record, indent=1)
 
 
+def _portuguese_of(text):
+    """The Portuguese lines of a phrase or answer note as it reads now; [] when it has none."""
+    plain = lambda escaped: re.sub(r"\\(.)", r"\1", escaped).strip()  # noqa: E731
+    section = re.search(r"^== (Corrected|Translation pt|Replies)[ \t]*\n(.*?)(?=^== |^#emph\[|\Z)", text, re.M | re.S)
+    if section is None:
+        return []
+    if section[1] != "Replies":
+        return [plain(part) for part in re.split(r"\n[ \t]*\n", section[2]) if part.strip()]
+    cells = re.findall(r"\[((?:\\.|[^\]\\])*)\]", section[2])
+    return [plain(cell) for cell in cells[3::3]] if len(cells) % 3 == 0 else []
+
+
 def _write_note(target, job, text, portuguese):
     """Writes a job's note. A job that failed later runs again: a note edited since stays as it is.
     Returns the Portuguese of the note that is there now, which the audio has to say."""
     if target.exists() and hashlib.sha256(target.read_bytes()).hexdigest() != job.get("note_sha256"):
-        return job.get("portuguese", portuguese)
+        return _portuguese_of(target.read_text(encoding="utf-8")) or job.get("portuguese", portuguese)
     vault_files.write_text(target, text)
     job.update(note_sha256=hashlib.sha256(target.read_bytes()).hexdigest(), portuguese=portuguese)
     return portuguese

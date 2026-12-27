@@ -129,6 +129,21 @@ void main() {
     await archive.summariesSaved;
   });
 
+  test('a stored scan that was not read is not made anew', () async {
+    final archive = ScanArchive(storage);
+    final forms = await archive.createCollection('Forms');
+    final page = Uint8List.fromList([1]);
+    final scan = await archive.addScan(forms, original: page, page: page);
+    final path = scanRecordPath(forms.id, scan.id);
+    await storage.writeText(path, '{"damaged":');
+    await expectLater(
+      archive.addScan(forms, original: page, page: page, id: scan.id),
+      throwsA(isA<Exception>()),
+    );
+    expect(await storage.readText(path), '{"damaged":');
+    await archive.summariesSaved;
+  });
+
   test('a template that was not read is told', () async {
     await storage.createDirectory('$templatesDir/iade');
     await storage.writeText(
@@ -142,5 +157,10 @@ void main() {
       isEmpty,
     );
     expect(unread, 1);
+    // One that is there but no template.
+    storage.unread = (_) => false;
+    await storage.writeText('$templatesDir/iade/template.json', '{"name":5}');
+    await listDocumentTemplates(storage, onUnread: () => unread++);
+    expect(unread, 2);
   });
 }

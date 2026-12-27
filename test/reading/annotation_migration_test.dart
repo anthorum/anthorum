@@ -29,6 +29,29 @@ void main() {
     expect(passage.suffix, startsWith(' after'));
   });
 
+  test('the same words twice near each other are two places', () {
+    const page =
+        'Before the start. We see what we know and we see what we '
+        'like, and then a long tail of other words follows here.';
+    final passages = [
+      for (final at in [
+        'see'.allMatches(page).first,
+        'see'.allMatches(page).last,
+      ])
+        passageFromAnnotation(
+          annotation(
+            quote: 'see',
+            context: page.substring(max(0, at.start - 40), at.end + 40),
+          ),
+          'paper',
+          Random(1),
+        ),
+    ];
+    expect(passages.first.prefix, endsWith('We '));
+    expect(passages.last.prefix, endsWith('and we '));
+    expect(passages.first.marksSame(passages.last), isFalse);
+  });
+
   test('context is empty when it does not contain the quote', () {
     final passage = passageFromAnnotation(
       annotation(context: 'no matching selection'),

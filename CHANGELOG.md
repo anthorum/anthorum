@@ -27,6 +27,19 @@ their history is in the commit log and the GitHub release notes.
 
 ### Fixed
 
+- Merging two pages again after it stopped half way looks at the kept page once more before the other one is deleted. A new page for a person or a place, and a decision you keep, take in what a sync wrote meanwhile.
+- A recording whose microphone did not stop says that its end may be missing. A recording that gets another name no longer changes the player of an older one.
+- Text beside old generated tags, and your own words in a summary section of a recording, stay. The audio of a phrase says what you corrected in its note.
+- Scans: a stored scan that can't be read is not made anew, and corrections that could not be read are shown before you mark a scan as reviewed.
+- PDF highlights moved from the device to the page: the same words marked twice near each other stay two marks.
+- Tasks made from several lines no longer replace other text you selected meanwhile. A task form on a board stays open with your text when it was not saved.
+- Calendars, folded pictures and device tags show what was really saved.
+- Android: a share that was lost because the app closed says so, and an answered file of it is not offered again.
+- A calendar added while its server did not answer loads later, a new address of a calendar no longer marks the events of the old one as cancelled, and a synced list that was damaged for a moment is read again before a change is saved.
+- Two files of one name attached at once stay two files, and two diagrams made at once two diagrams.
+- A server address changed right after its form opened takes the saved key along. The size graph shows what is in a folder you open. The list of what a whiteboard's PDF leaves out comes after the save dialog.
+- Pages that are only read offer no Cut and Paste; Copy, Cut and Paste, opening a page and Typing together say when they failed.
+- Buttons that did nothing now say why or are grey: a missing parent page, a wrong pairing code, an unknown date, Paste with nothing to paste, actions for locked cards, an empty name, and Next while a scan is saved.
 - A whiteboard with a picture that can't be read is printed and exported again. Settings > Calendars reads the list again when it was not read yet, and an import from Logseq keeps a day of another graph that only differs in its picture.
 - A record edited in a table is saved also when the table is left at that moment, and Retry works after that.
 - Fields typed in a scan stay when its kept draft could not be read once. Calendars, the look of a page and recent senders also survive a file that can't be read for a moment.

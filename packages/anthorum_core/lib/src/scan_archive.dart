@@ -621,6 +621,11 @@ class ScanArchive {
         }
         return stored;
       }
+      // Its corrections would go with it.
+      final path = scanRecordPath(collection.id, id);
+      if (await storage.exists(path)) {
+        throw FileSystemException('The scan is there and cannot be read', path);
+      }
     } else {
       do {
         id = newScanId(created, random);

@@ -15,7 +15,7 @@ import 'package:anthorum_core/anthorum_core.dart'
 /// that the Document page does not just vanish.
 Future<List<TypstProject>> loadTypstProjects(
   VaultStorage storage, {
-  void Function(UnreadableSettings damaged)? onDamaged,
+  void Function(Object error)? onDamaged,
 }) async {
   try {
     final json = await readSettingsJson(storage, kTypstProjectsPath);
@@ -25,10 +25,11 @@ Future<List<TypstProject>> loadTypstProjects(
       throw UnreadableSettings(storage, kTypstProjectsPath);
     }
     return projects;
-  } on UnreadableSettings catch (error) {
+  } catch (error, stack) {
+    if (error is! UnreadableSettings) {
+      AppLog.instance?.record('read $kTypstProjectsPath', error, stack);
+    }
     onDamaged?.call(error);
-    return const [];
-  } catch (_) {
     return const [];
   }
 }
@@ -40,7 +41,10 @@ Future<Map<String, String>> loadProjectBibliographies(
 }) async {
   final result = <String, String>{};
   try {
-    for (final project in await loadTypstProjects(storage)) {
+    for (final project in await loadTypstProjects(
+      storage,
+      onDamaged: (_) => onUnread?.call(),
+    )) {
       final main = '${project.root}/${project.main}';
       final path = '${main.substring(0, main.lastIndexOf('/'))}/references.bib';
       try {

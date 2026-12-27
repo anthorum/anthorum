@@ -113,8 +113,13 @@ class BookPages {
 
   /// [page], the book's own page (null: it has none yet), with the original
   /// file, the cover and the list of chapters. Highlights that are there stay
-  /// below them.
-  String bookSource(String? page, {String? original, String kind = bookKind}) {
+  /// below them. [place] is given only what is added, never the page.
+  String bookSource(
+    String? page, {
+    String? original,
+    String kind = bookKind,
+    String Function(String added)? place,
+  }) {
     final source =
         page ??
         replaceNoteHeader(
@@ -130,7 +135,7 @@ class BookPages {
             },
           ),
         );
-    final blocks = [
+    final added = [
       if (coverPath case final path?)
         '#image(${typstString('/$path')}, height: 8cm)',
       if (original != null && !source.contains(typstString('/$original')))
@@ -144,6 +149,7 @@ class BookPages {
               : '- ${_ref(chapter.id, title)}',
       ].join('\n'),
     ].join('\n\n');
+    final blocks = place?.call(added) ?? added;
     final below = RegExp(
       r'^={1,2} (?:Highlights|Marked passages)[ \t]*$',
       multiLine: true,

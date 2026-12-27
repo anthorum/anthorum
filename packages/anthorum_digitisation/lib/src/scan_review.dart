@@ -303,6 +303,19 @@ class _ScanReviewScreenState extends State<ScanReviewScreen> {
     }
   }
 
+  void _fill(Map<String, String> draft) {
+    for (final MapEntry(:key, :value) in draft.entries) {
+      (_controllers[key] ??
+                  switch (key) {
+                    'lines' => _lines,
+                    'notes' => _notes,
+                    _ => null,
+                  })
+              ?.text =
+          value;
+    }
+  }
+
   Future<void> _loadRecord() async {
     // Read it again: a scan met earlier may have been reviewed since.
     final fresh = await widget.archive.scan(
@@ -342,16 +355,7 @@ class _ScanReviewScreenState extends State<ScanReviewScreen> {
         : (record.text ?? reading?.text);
     _notes.text = notes is String ? notes : '';
     final stored = _texts;
-    for (final MapEntry(:key, :value) in draft.entries) {
-      (_controllers[key] ??
-                  switch (key) {
-                    'lines' => _lines,
-                    'notes' => _notes,
-                    _ => null,
-                  })
-              ?.text =
-          value;
-    }
+    _fill(draft);
     (Size, Rect?)? geometry;
     if (page != null) {
       try {
@@ -489,10 +493,46 @@ class _ScanReviewScreenState extends State<ScanReviewScreen> {
     unawaited(_load());
   }
 
+  /// Corrections typed here earlier that could not be read: marking the scan
+  /// would remove them unseen. They are read again and shown, else said once.
+  Future<bool> _showsUnreadDraft() async {
+    if (!_keep.unread(record)) return false;
+    await _keepDraft();
+    final scan = record;
+    final draft = await _keep.draft(scan);
+    if (!mounted || scan != record) return true;
+    if (_keep.unread(scan)) {
+      if (_unreadTold == scan.id) return false;
+      _unreadTold = scan.id;
+      showSnack(
+        context,
+        'Corrections typed here earlier can’t be read. Mark reviewed again to '
+        'go on without them.',
+      );
+      return true;
+    }
+    final before = _texts;
+    _fill(draft);
+    _fromDraft = draft.isNotEmpty;
+    if (mapEquals(before, _texts)) return false;
+    showSnack(
+      context,
+      'Corrections typed here earlier are back. Look at them, then mark the '
+      'scan again.',
+    );
+    return true;
+  }
+
+  String? _unreadTold;
+
   Future<void> _markReviewed() async {
     if (_saving) return;
     setState(() => _saving = true);
     try {
+      if (await _showsUnreadDraft()) {
+        if (mounted) setState(() => _saving = false);
+        return;
+      }
       record = _form || _own.isNotEmpty
           ? await widget.archive.review(
               record,
@@ -508,7 +548,14 @@ class _ScanReviewScreenState extends State<ScanReviewScreen> {
       _stored = null;
       _draftTimer?.cancel();
       await _draftWrite;
-      await _keep.keepDraft(record, const {}, reviewed: true);
+      final forgotten = await _keep.keepDraft(record, const {}, reviewed: true);
+      if (!forgotten && mounted) {
+        showSnack(
+          context,
+          'Marked. What was typed before could not be removed: if it is back '
+          'in this scan, mark it again.',
+        );
+      }
       if (mounted) _next();
     } catch (error, stack) {
       if (mounted) {
@@ -712,12 +759,16 @@ class _ScanReviewScreenState extends State<ScanReviewScreen> {
             IconButton(
               tooltip: withKeys('Previous scan', 'Alt+Left'),
               icon: const Icon(Icons.chevron_left),
-              onPressed: _neighbour(-1) == null ? null : () => _browse(-1),
+              onPressed: _saving || _neighbour(-1) == null
+                  ? null
+                  : () => _browse(-1),
             ),
             IconButton(
               tooltip: withKeys('Next scan', 'Alt+Right'),
               icon: const Icon(Icons.chevron_right),
-              onPressed: _neighbour(1) == null ? null : () => _browse(1),
+              onPressed: _saving || _neighbour(1) == null
+                  ? null
+                  : () => _browse(1),
             ),
           ],
           IconButton(

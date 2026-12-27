@@ -628,7 +628,13 @@ class _OpenSharePassphraseDialogState extends State<OpenSharePassphraseDialog> {
         onPressed: () => Navigator.pop(context),
         child: const Text('Cancel'),
       ),
-      FilledButton(onPressed: _open, child: const Text('Open')),
+      ValueListenableBuilder(
+        valueListenable: _phrase,
+        builder: (_, value, _) => FilledButton(
+          onPressed: value.text.trim().isEmpty ? null : _open,
+          child: const Text('Open'),
+        ),
+      ),
     ],
   );
 }
@@ -727,7 +733,13 @@ class _JoinShareDialogState extends State<JoinShareDialog> {
         onPressed: () => Navigator.pop(context),
         child: const Text('Cancel'),
       ),
-      FilledButton(onPressed: _join, child: const Text('Join')),
+      ValueListenableBuilder(
+        valueListenable: _code,
+        builder: (_, value, _) => FilledButton(
+          onPressed: value.text.trim().isEmpty ? null : _join,
+          child: const Text('Join'),
+        ),
+      ),
     ],
   );
 }

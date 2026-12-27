@@ -528,7 +528,7 @@ class _ScreenshotTextViewState extends State<ScreenshotTextView> {
                 ? translation[i].text
                 : null,
             showTimestamp: false,
-            onTap: () {},
+            onTap: null,
           ),
       ],
     );

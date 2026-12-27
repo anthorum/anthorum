@@ -50,6 +50,10 @@ abstract final class PairSecrets {
     }
   }
 
+  /// [value] works until the app closes; what the store holds stays.
+  static void writeForThisRun(String key, String value) =>
+      _thisRun[key] = value;
+
   /// Whether the last [write] of [key] outlives the app.
   static bool kept(String key) => !_thisRun.containsKey(key);
 

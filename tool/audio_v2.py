@@ -930,7 +930,10 @@ def merge_generated(note_text, heading, items, previous, later):
             built.append({"start": float(start), "kind": "speech", "text": text, "status": "ok",
                           "rendered": dict(old.get("rendered", {})) if old else {}})
     if found is not None and previous is None:
-        note_text = clear_section(note_text, heading)
+        # Lines of an earlier run whose record is gone; what the person wrote there stays.
+        chunks = note_text.splitlines(keepends=True)[found[0] + 1:found[1]]
+        note_text = remove_section_lines(
+            note_text, heading, {raw for raw in (chunk.rstrip("\r\n") for chunk in chunks) if NOTE_LINE.match(raw)})
     elif found is not None:
         stale = {line["rendered"][heading] for queue in by_start.values() for line in queue
                  if line.get("status") not in ("user", "deleted") and heading in line.get("rendered", {})}

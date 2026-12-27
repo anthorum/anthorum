@@ -123,27 +123,31 @@ Future<String?> _askName(BuildContext context, String title, String initial) {
   var name = initial;
   return showDialog<String>(
     context: context,
-    builder: (dialog) => AlertDialog(
-      title: Text(title),
-      content: Semantics(
-        label: title,
-        child: TextFormField(
-          initialValue: initial,
-          autofocus: true,
-          onChanged: (value) => name = value,
-          decoration: const InputDecoration(border: kFieldBorder),
+    builder: (dialog) => StatefulBuilder(
+      builder: (dialog, setState) => AlertDialog(
+        title: Text(title),
+        content: Semantics(
+          label: title,
+          child: TextFormField(
+            initialValue: initial,
+            autofocus: true,
+            onChanged: (value) => setState(() => name = value),
+            decoration: const InputDecoration(border: kFieldBorder),
+          ),
         ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialog),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            onPressed: name.trim().isEmpty
+                ? null
+                : () => Navigator.pop(dialog, name.trim()),
+            child: const Text('Save'),
+          ),
+        ],
       ),
-      actions: [
-        TextButton(
-          onPressed: () => Navigator.pop(dialog),
-          child: const Text('Cancel'),
-        ),
-        FilledButton(
-          onPressed: () => Navigator.pop(dialog, name.trim()),
-          child: const Text('Save'),
-        ),
-      ],
     ),
   );
 }

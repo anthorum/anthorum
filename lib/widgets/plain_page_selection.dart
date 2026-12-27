@@ -270,7 +270,12 @@ mixin PlainPageSelection<T extends StatefulWidget> on State<T> {
 
   Future<void> _paste() async {
     _hideMenu();
-    final data = await Clipboard.getData(Clipboard.kTextPlain);
+    ClipboardData? data;
+    await guarded(
+      context,
+      'paste the text',
+      () async => data = await Clipboard.getData(Clipboard.kTextPlain),
+    );
     if (data?.text case final text? when mounted) _replace(text);
   }
 

@@ -335,6 +335,12 @@ class P2pNode {
     final key = Uint8List.fromList(
       List.generate(32, (_) => random.nextInt(256)),
     );
+    if (failed) {
+      // No sign of a paired device, but the devices of a paused or closed vault
+      // may know a key made before that sign existed: it is not replaced.
+      PairSecrets.writeForThisRun(_nodeKeyName, base64Encode(key));
+      return key;
+    }
     // Not kept: this run works; after a restart the others don't know this one.
     await _limited(PairSecrets.write(_nodeKeyName, base64Encode(key)));
     if (PairSecrets.kept(_nodeKeyName)) await _noteKeyMade(made);

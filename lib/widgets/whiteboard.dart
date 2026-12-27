@@ -930,17 +930,19 @@ class _WhiteboardState extends State<Whiteboard>
         onUnread: (cards) => unread = cards,
       );
       if (!mounted) return;
-      sayUnreadCards(context, unread);
       if (widget.onSharePdf case final share?) {
-        return await share(board.title, pdf);
+        await share(board.title, pdf);
+      } else {
+        await saveOrShareFile(
+          context,
+          '${exportFileStem(board.title)}.pdf',
+          pdf,
+          mimeType: 'application/pdf',
+          subject: board.title,
+        );
       }
-      await saveOrShareFile(
-        context,
-        '${exportFileStem(board.title)}.pdf',
-        pdf,
-        mimeType: 'application/pdf',
-        subject: board.title,
-      );
+      // After the dialog, which would hide it.
+      if (mounted) sayUnreadCards(context, unread);
     } catch (error, stack) {
       showError(messenger, 'print the whiteboard', error, stack: stack);
     }
@@ -1207,7 +1209,7 @@ class _WhiteboardState extends State<Whiteboard>
         by.dx.abs() < 4 && by.dy.abs() < 4 ? const Offset(24, 24) : by,
       );
     } else if (none) {
-      return;
+      showSnack(context, 'Nothing to paste');
     } else if (validUrl(value.trim())) {
       addCard('url', ref: value.trim());
     } else {

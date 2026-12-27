@@ -87,8 +87,48 @@ Uint8List _withManifest(
   return Uint8List.fromList(ZipEncoder().encode(archive));
 }
 
+/// The person settles the remark right after its note was read.
+class _Settles extends LocalVaultStorage {
+  _Settles(super.root, this.path);
+  final String path;
+  var armed = false;
+
+  @override
+  Future<Uint8List> readBytes(String path) async {
+    final bytes = await super.readBytes(path);
+    if (armed && path == this.path) {
+      armed = false;
+      await writeText(
+        path,
+        setAnnotationResolved(utf8.decode(bytes), 'a-1', true),
+      );
+    }
+    return bytes;
+  }
+}
+
 void main() {
   const folder = 'notes/reviews/from-p-thesis';
+
+  test('a remark settled while a newer review is read stays settled', () async {
+    final vault = _Settles(await _dir('review-settled-'), '$folder/a.typ');
+    await installReview(
+      vault,
+      _review({'a': _note('a', 'old')}),
+      ownerId: 'owner1',
+    );
+    vault.armed = true;
+    await expectLater(
+      installReview(
+        vault,
+        _review({'a': _note('a', 'old')}, builtAt: '2026-12-17T00:00:00.000Z'),
+        ownerId: 'owner1',
+      ),
+      throwsStateError,
+    );
+    final mark = parseAnnotations(await vault.readText('$folder/a.typ')).single;
+    expect(mark.resolved, isTrue);
+  });
 
   group('a review that cannot be written whole', () {
     for (final (what, blocked) in [
@@ -134,10 +174,10 @@ void main() {
         _review({'a': _note('a', 'old'), 'dropped': _note('d', 'old')}),
         ownerId: 'owner1',
       );
-      // Read for its marks first, then for what to put back.
+      // Read once, for its marks and for what to put back.
       var reads = 0;
       final busy = _ChangesOn(dir, (path) async {
-        if (path == dropped && ++reads == 2) {
+        if (path == dropped && ++reads == 1) {
           await vault.writeText(dropped, _note('d', 'an answer'));
         }
       });

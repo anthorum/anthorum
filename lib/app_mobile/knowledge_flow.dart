@@ -500,6 +500,8 @@ class KnowledgeFlow extends HomeFlow<KnowledgeHost> {
                   final undone = await workspace.undoHealFix(
                     record.copyWith(shaAfter: {problem.subject: healSha(now)}),
                   );
+                  // Nothing was written: said as any other failure.
+                  if (undone == HealOutcome.failed) return false;
                   if (undone != HealOutcome.done && context.mounted) {
                     showSnack(
                       context,

@@ -75,12 +75,13 @@ void main() {
           asset,
           'b.wav',
           linksBeforeChange(before, after, asset),
+          3,
         ),
         before.replaceRange(at, at, 'New ${chip('b.wav')}\n'),
       );
     }
-    expect(withNthLink(chip(asset), asset, 'b.wav', 2), chip('b.wav'));
-    expect(withNthLink('none', asset, 'b.wav', 0), 'none');
+    expect(withNthLink(chip(asset), asset, 'b.wav', 2, 3), chip(asset));
+    expect(withNthLink('none', asset, 'b.wav', 0, 1), 'none');
   });
 
   testWidgets('a page left without its recording gets it', (tester) async {

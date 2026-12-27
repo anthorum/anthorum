@@ -167,9 +167,9 @@ final Map<String, OpenPage> notePages = {
     context,
     TaskEditSheet(
       task: _task,
-      onSetText: (_, _) async {},
+      onSetText: (_, _) async => null,
       onSetStatus: (_, _) async {},
-      onSetField: (_, _, _) async {},
+      onSetField: (_, _, _) async => null,
       onOpenNote: () {},
       parent: const TaskRef(
         id: 'garden',
@@ -177,9 +177,9 @@ final Map<String, OpenPage> notePages = {
         text: 'Get the garden ready',
       ),
       onPickParent: () async => null,
-      onSetParent: (_, _) async {},
+      onSetParent: (_, _) async => null,
       fields: const [TableColumn('cost', ColumnType.number)],
-      onSetOwnField: (_, _, _) async {},
+      onSetOwnField: (_, _, _) async => null,
       onOpenFile: (_) {},
       pictures: _pictures,
       readPicture: _readPicture,

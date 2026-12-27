@@ -192,8 +192,11 @@ Future<void> keepLeftRow(
       if (row < before.rows.length &&
           listEquals(now, before.rows[row]) &&
           await controller.commitRow(at, typed.values) == SaveResult.saved) {
-        await controller.written();
-        return;
+        if (await controller.written()) return;
+        return await _copyLeft(navigator, [
+          for (final (i, value) in typed.values.indexed)
+            if (i >= now.length || now[i] != value) value,
+        ]);
       }
       if (controller.hasConflict) await controller.reload();
     }

@@ -41,6 +41,23 @@ void main() {
     expect(blocked.existsSync(), isTrue);
   });
 
+  test(
+    'what was folded before is not lost when it can be read later',
+    () async {
+      final dir = await Directory.systemTemp.createTemp('fold-');
+      addTearDown(() => deleteTempDir(dir));
+      final file = File('${dir.path}/fold_state.json');
+      final blocked = Directory(file.path)..createSync();
+      final store = await FoldStore.open(file);
+      blocked.deleteSync();
+      file.writeAsStringSync('["asset:/assets/a.png"]');
+      await store.toggle('asset:/assets/b.png');
+      expect(store.isFolded('asset:/assets/a.png'), isTrue);
+      expect(file.readAsStringSync(), contains('a.png'));
+      expect(file.readAsStringSync(), contains('b.png'));
+    },
+  );
+
   test('fold state persists across reopen and stays out of notes', () async {
     final dir = await Directory.systemTemp.createTemp('fold-');
     addTearDown(() => deleteTempDir(dir));

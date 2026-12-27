@@ -43,7 +43,7 @@ class AiProcessingSettings extends StatefulWidget {
   final Future<List<WorkerStatus>> Function()? readWorkers;
 
   /// Opens the page with the server list, from a section that has none.
-  final void Function(BuildContext context)? onOpenServers;
+  final FutureOr<void> Function(BuildContext context)? onOpenServers;
 
   @override
   State<AiProcessingSettings> createState() => _AiProcessingSettingsState();
@@ -512,7 +512,11 @@ class _AiProcessingSettingsState extends State<AiProcessingSettings> {
         if (!listAbove && open != null) {
           aiWidgets.add(
             TextButton(
-              onPressed: () => open(context),
+              onPressed: () async {
+                await open(context);
+                // A server added there is offered here at once.
+                if (mounted) await _loadAi();
+              },
               child: const Text('Open Servers'),
             ),
           );

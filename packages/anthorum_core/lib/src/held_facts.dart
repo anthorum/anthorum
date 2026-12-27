@@ -8,6 +8,7 @@ import 'models.dart' show VaultIndex;
 import 'passages.dart';
 import 'scanner.dart' show replaceNoteProperty;
 import 'storage.dart';
+import 'write_turns.dart';
 
 /// A decision that waits for the person. [status] is `proposed`, `edited`, or
 /// `held` when a passage it rests on changed or is gone. [now] is then what
@@ -106,17 +107,21 @@ Future<bool> acceptWaitingFact(VaultStorage storage, WaitingFact item) async {
       if (place == null) return false;
       places[cite] = place;
     }
-    if (!await storage.exists(fact.path)) return false;
-    var text = await storage.readText(fact.path);
-    for (final (key, values) in [
-      ('cite_shas', shas),
-      ('cite_places', places),
-    ]) {
-      text = replaceNoteProperty(text, key, [
-        for (final cite in fact.citeTexts) values[cite] ?? '',
-      ]);
-    }
-    await storage.writeText(fact.path, text);
+    final written = await inWriteTurn(storage, item.fact.path, () async {
+      if (!await storage.exists(item.fact.path)) return false;
+      var text = await storage.readText(item.fact.path);
+      for (final (key, values) in [
+        ('cite_shas', shas),
+        ('cite_places', places),
+      ]) {
+        text = replaceNoteProperty(text, key, [
+          for (final cite in item.fact.citeTexts) values[cite] ?? '',
+        ]);
+      }
+      await storage.writeText(item.fact.path, text);
+      return true;
+    });
+    if (!written) return false;
     final saved = (await readFactRecords(
       storage,
     )).where((f) => f.path == item.fact.path).firstOrNull;

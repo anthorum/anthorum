@@ -283,7 +283,7 @@ class BookImportFlow extends HomeFlow<BookImportHost> {
         );
         await opened.saveNote(
           bookPath,
-          placed(pages.bookSource(null, original: kept)),
+          pages.bookSource(null, original: kept, place: placed),
         );
         await workspace.persistCreatedNote(bookPath);
         workspace.recentNotePaths[pages.id] = bookPath;
@@ -291,7 +291,7 @@ class BookImportFlow extends HomeFlow<BookImportHost> {
         bookPath = pagePath;
         final saved = await workspace.mutateNote(
           bookPath,
-          (current) => placed(pages.bookSource(current, original: kept)),
+          (current) => pages.bookSource(current, original: kept, place: placed),
         );
         if (!saved) throw StateError('${page!.title} could not be saved');
       }

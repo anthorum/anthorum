@@ -122,6 +122,35 @@ class WaitingSharesTest {
     }
 
     @Test
+    fun anOlderShareStillCopiedIsToldAsLost() {
+        val before = shares()
+        val copy = before.copyStarted()
+        before.add(one, before.copyStarted(files = false))
+        val state = Bundle()
+        before.save(state)
+        assertTrue(shares().also { it.restore(state) }.lost)
+        before.copyEnded(copy)
+        val later = Bundle()
+        before.save(later)
+        assertFalse(shares().also { it.restore(later) }.lost)
+    }
+
+    @Test
+    fun anAnsweredFileOfAHalfCopiedShareIsNotCopiedAgain() {
+        val before = shares()
+        val copy = before.copyStarted()
+        before.add(one, copy, 0)
+        before.add(two, copy, 1)
+        before.next()
+        before.next()
+        val state = Bundle()
+        before.save(state)
+        val after = shares()
+        assertTrue(after.restore(state))
+        assertEquals(setOf(0), after.answered)
+    }
+
+    @Test
     fun aHalfCopiedOrUnkeptShareIsReadAgain() {
         val copying = shares()
         copying.copyStarted()
@@ -133,6 +162,9 @@ class WaitingSharesTest {
         File(file, "x").mkdirs()
         val full = shares()
         full.add(one)
+        full.save(state)
+        assertEquals(one, shares().also { assertFalse(it.restore(state)) }.next())
+        full.add(mapOf("text" to "x".repeat(200_000)))
         full.save(state)
         assertTrue(shares().restore(state))
     }
