@@ -993,7 +993,13 @@ extension _NavigationFlow on _HomeScreenState {
     if (v == null || ix == null || n == null) return;
     final path = n;
     final current = ix.notesByPath[path];
-    if (current == null) return;
+    if (current == null) {
+      showSnack(
+        context,
+        'This page has nothing saved yet. Write something first.',
+      );
+      return;
+    }
     if (!hasNoteHeader(_currentSource())) {
       final convert = await showConfirmDialog(
         context,
