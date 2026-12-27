@@ -3,13 +3,14 @@ import 'dart:async';
 import 'package:anthorum_ui/date_format.dart';
 import 'package:anthorum_ui/diagnostics/app_log.dart';
 import 'package:anthorum_ui/ds/snack.dart';
+import 'package:anthorum_ui/error_text.dart' show OtherVaultOpen;
 import 'package:material_ui/material_ui.dart';
 
 import '../database/anthorum_database.dart';
 import '../nextcloud_sync/page_check.dart';
 import '../page_versions.dart';
 import '../rich_editor.dart';
-import '../vault.dart' show pageStem;
+import '../vault.dart' show Vault, pageStem;
 import '../widgets/page_versions_page.dart';
 import 'home_flow.dart';
 
@@ -82,8 +83,10 @@ class VersionsFlow extends HomeFlow<HomeHost> {
     await _bringBack(path, source, choice, await database);
   }
 
-  /// Gives the page at [path] the text [to] if it still has the text [from].
-  Future<void> _write(String path, String from, String to) async {
+  /// Gives the page at [path] of the vault [opened] the text [to] if it still
+  /// has the text [from].
+  Future<void> _write(Vault opened, String path, String from, String to) async {
+    if (!identical(vault, opened)) throw const OtherVaultOpen();
     final done = await workspace.mutateNote(path, (current) {
       if (pageBody(current) != from) throw const _ChangedSince();
       return withPageBody(current, to);
@@ -98,7 +101,8 @@ class VersionsFlow extends HomeFlow<HomeHost> {
     PageVersionChoice choice,
     AnthorumDatabase? database,
   ) async {
-    final storage = vault!.storage;
+    final opened = vault!;
+    final storage = opened.storage;
     final before = pageBody(source);
     try {
       // Lines out of their place can leave a page that Typst can't read.
@@ -121,7 +125,7 @@ class VersionsFlow extends HomeFlow<HomeHost> {
       if (database != null) {
         await keepPageVersion(database: database, path: path, source: source);
       }
-      await _write(path, before, choice.body);
+      await _write(opened, path, before, choice.body);
     } on _ChangedSince {
       if (context.mounted) {
         showSnack(
@@ -140,12 +144,17 @@ class VersionsFlow extends HomeFlow<HomeHost> {
       null => 'Brought back ${shortStamp(choice.version.at.toIso8601String())}',
       1 => 'Brought back 1 line',
       _ => 'Brought back $lines lines',
-    }, () => unawaited(_undo(path, choice.body, before)));
+    }, () => unawaited(_undo(opened, path, choice.body, before)));
   }
 
-  Future<void> _undo(String path, String written, String before) async {
+  Future<void> _undo(
+    Vault opened,
+    String path,
+    String written,
+    String before,
+  ) async {
     try {
-      await _write(path, written, before);
+      await _write(opened, path, written, before);
     } on _ChangedSince {
       if (context.mounted) {
         showSnack(context, 'The page changed since, so it was left as it is.');

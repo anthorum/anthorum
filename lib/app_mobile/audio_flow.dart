@@ -8,6 +8,8 @@ import 'package:flutter/foundation.dart' show listEquals;
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../page_versions.dart' show pageBody;
+import 'package:anthorum_core/values.dart' show escapeMarkup;
 import '../audio/audio_note_actions.dart';
 import '../audio/audio_note_doc.dart';
 import '../audio/audio_notes.dart';
@@ -272,17 +274,31 @@ class AudioFlow extends HomeFlow<AudioHost> {
     int of,
   ) async {
     if (_pendingAudio[from] case final pending?) _pendingAudio[to] = pending;
-    String renamed(String source) => withNthLink(source, from, to, nth, of);
+    var found = true;
+    String renamed(String source) {
+      final next = withNthLink(source, from, to, nth, of);
+      found = next != source;
+      return next;
+    }
+
+    void say() {
+      if (found || !context.mounted) return;
+      showSnack(
+        context,
+        'The recording is saved as ${to.split('/').last}. Its page changed '
+        'meanwhile: check which recording the player there opens.',
+      );
+    }
 
     if (page == null) return;
     if (!identical(vault, opened)) throw const OtherVaultOpen();
     if (note == page) {
       home.loadSource(renamed(currentSource()));
       home.queueAutosave();
-      return;
+      return say();
     }
     try {
-      if (await workspace.mutateNote(page, renamed)) return;
+      if (await workspace.mutateNote(page, renamed)) return say();
     } on NoteDeletedException {
       return; // The player went with its page.
     }
@@ -740,6 +756,18 @@ class AudioFlow extends HomeFlow<AudioHost> {
     if (audioPathOf(before) != assetPath) {
       final written = await workspace.mutateNote(path, (current) {
         if (audioPathOf(current) == assetPath) return current;
+        final body = audioNoteBody(
+          assetPath,
+          base,
+          fromId: origin != null && origin.kind != 'audio' ? origin.id : null,
+          fromTitle: origin?.title,
+        );
+        // Words on it are the person's, who took the player out. A page just
+        // made has its title alone.
+        final words = pageBody(current).trim();
+        if (words.isNotEmpty && words != '= ${escapeMarkup(title)}') {
+          return '${current.trimRight()}\n$body';
+        }
         final header = replaceNoteHeader(
           current,
           NoteMetadataDraft(
@@ -749,15 +777,7 @@ class AudioFlow extends HomeFlow<AudioHost> {
             properties: {'source_app': ?sourceApp},
           ),
         );
-        return header +
-            audioNoteBody(
-              assetPath,
-              base,
-              fromId: origin != null && origin.kind != 'audio'
-                  ? origin.id
-                  : null,
-              fromTitle: origin?.title,
-            );
+        return header + body;
       });
       if (!written) throw StateError('Its note was not written');
       unawaited(workspace.refreshIndex(updateStatus: false, always: true));

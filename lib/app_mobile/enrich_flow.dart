@@ -131,7 +131,8 @@ class EnrichFlow extends HomeFlow<EnrichHost> {
         await v.storage.createDirectory(enrichSkippedDir);
         await v.storage.writeText('$enrichSkippedDir/$device.json', contents);
       } catch (error, stack) {
-        AppLog.instance?.record('save skipped lines', error, stack);
+        // Skipped until the app closes; the next skip saves this one too.
+        failed('save what you skipped', error, stack);
       }
     });
   }

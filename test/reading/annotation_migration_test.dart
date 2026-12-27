@@ -61,6 +61,17 @@ void main() {
       Random(1),
     );
     expect(passage.prefix, 'We ');
+    final later = passageFromAnnotation(
+      annotation(
+        quote: 'see',
+        context: page.substring(0, 46),
+        startOffset: 903,
+      ),
+      'paper',
+      Random(1),
+      pageStart: 900,
+    );
+    expect(later.prefix, 'We ');
   });
 
   test('context is empty when it does not contain the quote', () {

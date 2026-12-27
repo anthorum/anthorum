@@ -1382,7 +1382,9 @@ class _AnthorumRichEditorState extends State<AnthorumRichEditor>
                                           ])
                                         IconButton(
                                           tooltip: tip,
-                                          onPressed: press,
+                                          onPressed: widget.controller.canIndent
+                                              ? press
+                                              : null,
                                           icon: Icon(icon),
                                         ),
                                     if (isDesktopTarget())

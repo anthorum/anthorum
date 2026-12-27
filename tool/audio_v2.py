@@ -954,19 +954,19 @@ def remove_generated(note_text, heading):
     return "".join(chunks[:found[0] + 1] + kept + chunks[found[1]:])
 
 
-def loses_lines(note_text, previous, langs):
+def loses_lines(note_text, previous, langs, legacy=False):
     """Whether render_context drops lines of the note that no record says a run wrote."""
-    return any(section_has_lines(note_text, name) for name in GENERATED) or any(
+    return legacy and any(section_has_lines(note_text, name) for name in GENERATED) or any(
         previous.get(f"{name} {lang}") is None and section_has_lines(note_text, f"{name} {lang}")
         for name in GENERATED for lang in langs)
 
 
-def render_context(note_text, previous, results, speech):
+def render_context(note_text, previous, results, speech, legacy=False):
     """Writes Summary, Scenes and References for each language. Returns (note_text, {heading: lines}).
 
     `results` maps a language to its context result, the transcript's language first; the headings are
-    `Summary <lang>`, `Scenes <lang>` and `References <lang>`. The lines of the first version, in sections
-    without a language, are removed. `speech` are the speech lines the result's line numbers count; `previous` maps each heading
+    `Summary <lang>`, `Scenes <lang>` and `References <lang>`. With `legacy` the record is the first version's,
+    whose lines stand in sections without a language: they are removed. Otherwise such a section is the person's own. `speech` are the speech lines the result's line numbers count; `previous` maps each heading
     to the lines the last run stored. The Context section is never touched.
     """
     def at(number):
@@ -979,7 +979,7 @@ def render_context(note_text, previous, results, speech):
         items[f"Scenes {lang}"] = [(at(scene["line"]), scene["title"]) for scene in result["scenes"]]
         items[f"References {lang}"] = [(at(ref["line"]), f"{ref['term']} -- {ref['explanation']} (AI)")
                                        for ref in result["references"]]
-    for name in GENERATED:
+    for name in GENERATED if legacy else ():
         note_text = remove_generated(note_text, name)
     order = list(items)
     sections = {}

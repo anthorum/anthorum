@@ -6,15 +6,17 @@ import 'package:anthorum_core/scanner.dart';
 Passage passageFromAnnotation(
   AnnotationData annotation,
   String idStem,
-  math.Random random,
-) {
+  math.Random random, {
+  int pageStart = 0,
+}) {
   // The same words can stand twice in the context. It has 40 characters on
   // each side of the marked ones, fewer where the page begins or ends.
-  // At the start of the document the offset says how many.
+  // The offset says how many stand before it when [pageStart] is known.
   final AnnotationData(:context, :quote, :startOffset) = annotation;
   final match =
       [
-        if (startOffset < 40) startOffset,
+        if (startOffset >= pageStart && startOffset < pageStart + 40)
+          startOffset - pageStart,
         40,
         context.length - quote.length - 40,
       ].firstWhere(

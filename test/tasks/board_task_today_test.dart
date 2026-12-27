@@ -56,6 +56,7 @@ Future<(Completer<bool>, List<String>)> _mount(
     find.byKey(const Key('board-new-task-text')),
     'Book the table',
   );
+  await tester.pump();
   await tester.tap(find.text('Add'));
   await tester.pump(const Duration(milliseconds: 400));
   // Wait for a visible state: the card, or the write having started.

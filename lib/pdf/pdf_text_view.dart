@@ -43,14 +43,16 @@ class PdfTextView extends StatefulWidget {
   const PdfTextView({
     super.key,
     required this.page,
-    required this.onSaveSelection,
+    this.onSaveSelection,
     this.pageLabel,
     this.onPrevious,
     this.onNext,
   });
 
   final PdfTextPage page;
-  final ValueChanged<({int start, int end})> onSaveSelection;
+
+  /// Null when nothing can be saved here, as in a PDF opened from a page.
+  final ValueChanged<({int start, int end})>? onSaveSelection;
 
   /// Where the reader is, e.g. "p. 2 of 8".
   final String? pageLabel;
@@ -95,10 +97,10 @@ class _PdfTextViewState extends State<PdfTextView> {
               if (widget.pageLabel case final label?) Text(label),
               const Spacer(),
               OutlinedButton(
-                onPressed: hasSelection
+                onPressed: hasSelection && widget.onSaveSelection != null
                     ? () {
                         final selected = _selection!;
-                        widget.onSaveSelection((
+                        widget.onSaveSelection!((
                           start: selected.start,
                           end: selected.end,
                         ));

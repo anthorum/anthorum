@@ -27,6 +27,23 @@ class _Storage extends MemoryVaultStorage {
   }
 }
 
+/// Another import made the page, and the person wrote on it, while the picture
+/// was written.
+class _LateEdit extends MemoryVaultStorage {
+  @override
+  Future<void> writeBytes(String path, List<int> bytes) async {
+    await super.writeBytes(path, bytes);
+    if (!path.endsWith('.png')) return;
+    final id = path.split('/').last.replaceAll('.png', '');
+    await super.writeBytes(
+      'screenshots/$id.typ',
+      utf8.encode(
+        '${starterNoteSource(id: id, title: id, kind: 'screenshot')}\nMy words\n',
+      ),
+    );
+  }
+}
+
 void main() {
   test('a picture whose page failed can be imported again', () async {
     final storage = _Storage();
@@ -79,6 +96,28 @@ void main() {
     // A page with words of its own is never replaced.
     await storage.writeText(page, '$whole\nMy words\n');
     expect(await save(), isFalse);
+    expect(await storage.readText(page), contains('My words'));
+  });
+
+  test('words typed between two imports of one picture stay', () async {
+    final storage = _LateEdit();
+    final workspace = WorkspaceController(
+      taskScheduler: TaskScheduler(),
+      reconcileTasks: (_) async {},
+    )..vault = Vault.withStorage(storage);
+    addTearDown(workspace.dispose);
+    expect(
+      await saveScreenshot(
+        workspace,
+        storage,
+        bytes: Uint8List.fromList([1, 2, 3]),
+        extension: 'png',
+        title: 'Map',
+        day: '2026-12-24',
+      ),
+      isFalse,
+    );
+    final page = (await storage.list(path: 'screenshots')).single.path;
     expect(await storage.readText(page), contains('My words'));
   });
 

@@ -2879,6 +2879,10 @@ def test_legacy_unsuffixed_context_sections_removed(tmp_path, monkeypatch):
         "== Scenes\n\n- 00:00 Cena antiga\n\n"
         "== References\n\n- 00:10 Antigo -- explicação antiga. (AI)\n\n"
         + text[text.index("== Transcript"):])
+    record = audio_v2.sidecar_path(tmp_path, "audio.wav")
+    first = audio_v2.load_sidecar(record)
+    del first["context_lines"]
+    audio_v2.save_sidecar(record, first)
 
     v2_job(tmp_path, lang="pt")
     worker.run_once(tmp_path, translate=unchanged_translate, state_path=tmp_path / "state.json", probe=quiet_probe)

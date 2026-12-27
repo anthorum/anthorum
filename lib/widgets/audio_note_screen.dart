@@ -681,10 +681,11 @@ class _AudioNoteScreenState extends State<AudioNoteScreen> {
     final text = typed.trim();
     final ms = _pendingMs ?? _position.inMilliseconds;
     if (text.isEmpty || _sending) return;
-    _sending = true;
+    setState(() => _sending = true);
     final ok = await _mutateComments((cur) => appendComment(cur, ms, text));
     _sending = false;
     if (!mounted) return;
+    setState(() {});
     if (!ok) {
       showSnack(context, 'Could not save comment');
       return;
@@ -1360,7 +1361,7 @@ class _AudioNoteScreenState extends State<AudioNoteScreen> {
         IconButton(
           tooltip: 'Add comment',
           icon: const Icon(Icons.send),
-          onPressed: () => unawaited(_addComment()),
+          onPressed: _sending ? null : () => unawaited(_addComment()),
         ),
       ],
     ),

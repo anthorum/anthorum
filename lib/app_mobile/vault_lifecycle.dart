@@ -438,6 +438,9 @@ class VaultLifecycleFlow extends HomeFlow<VaultLifecycleHost> {
     // often comes before the vault is found and this runs.
     final destination = home.vaultOpening ? 0 : home.destinationGeneration;
     await workspace.openVault(entry, trigger: trigger);
+    if (workspace.projectBibsUnread && context.mounted) {
+      showSnack(context, 'The references of a project can’t be read');
+    }
     unawaited(home.saveLeftTakes());
     // A shared space on live updates asks the owner's device once on open;
     // the download happens only when a newer version is there.

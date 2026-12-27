@@ -193,7 +193,7 @@ final Map<String, OpenPage> notePages = {
       title: _task.text,
       pictures: _pictures,
       read: _readPicture,
-      onChanged: (_) {},
+      onChanged: (_) async => true,
     ),
   ),
   'EnrichReview': (context) => openPage(

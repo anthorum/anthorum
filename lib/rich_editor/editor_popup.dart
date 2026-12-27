@@ -359,32 +359,25 @@ extension _EditorPopup on _AnthorumRichEditorState {
     return true;
   }
 
-  void _pickPriority(String priority) {
-    if (!_restoreTaskFieldCaret()) return;
-    widget.controller.setCurrentTaskFields(priority: priority);
-    _cancelAutocomplete();
-    focusNode.requestFocus();
-  }
+  void _pickPriority(String priority) =>
+      _setTaskFields((c) => c.setCurrentTaskFields(priority: priority));
 
-  void _pickRepeat(String repeat) {
-    if (!_restoreTaskFieldCaret()) return;
-    widget.controller.setCurrentTaskFields(recurrence: taskRepeatRule(repeat));
-    _cancelAutocomplete();
-    focusNode.requestFocus();
-  }
-
-  void _pickDate(DateTime date) => _setTaskDate(
-    date.hour == 0 && date.minute == 0
-        ? isoDay(date)
-        : '${isoDay(date)}T${localTime(date)}',
+  void _pickRepeat(String repeat) => _setTaskFields(
+    (c) => c.setCurrentTaskFields(recurrence: taskRepeatRule(repeat)),
   );
 
-  void _setTaskDate(String value) {
-    if (!_restoreTaskFieldCaret()) return;
-    widget.controller.setCurrentTaskFields(
+  void _pickDate(DateTime date) => _setTaskDate(taskDateText(date));
+
+  void _setTaskDate(String value) => _setTaskFields(
+    (c) => c.setCurrentTaskFields(
       due: _taskField == 'due' ? value : null,
       scheduled: _taskField == 'scheduled' ? value : null,
-    );
+    ),
+  );
+
+  void _setTaskFields(void Function(AnthorumEditingController) write) {
+    if (!_restoreTaskFieldCaret()) return;
+    write(widget.controller);
     _cancelAutocomplete();
     focusNode.requestFocus();
   }

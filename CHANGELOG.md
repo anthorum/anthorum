@@ -27,6 +27,11 @@ their history is in the commit log and the GitHub release notes.
 
 ### Fixed
 
+- Words you wrote on a recording's page stay when the recording is put back into it, and words typed on a screenshot's page stay when the same picture is imported twice.
+- Undo of a version you brought back does nothing in another vault, and a book import never writes over a page that arrived meanwhile.
+- A box for a name or a task keeps its button grey until there is a word in it; Indent and Outdent are grey on a heading; a PDF you can only read no longer offers Save highlight in its text.
+- A page opens although you still typed in the one before it, a paste goes only where you asked for it, and a picture that could not be removed is shown again.
+- More failures are told: a skipped suggestion that was not saved, an older version that can't be read, references of a project, shares lost at a restart. An AI server's new address asks for its key when the saved one can't be read.
 - Calendars: a refresh that began before you changed the list no longer brings the old list back, and Undo after a removal that could not be saved adds nothing twice.
 - A due date stays when you type words that are no date and press Enter in the editor's date box.
 - Before new summary, scene and reference lines replace old ones in a recording's note, a copy of the note is kept, and your own section with such a name stays.

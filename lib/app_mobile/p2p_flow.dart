@@ -88,6 +88,13 @@ class P2pFlow extends HomeFlow<P2pHost> {
           'Anthorum closes. Check that the disk is not full, then connect the '
           'devices again.',
         );
+      } else if (error is PasswordStoreSilent) {
+        showSnack(
+          context,
+          'The password store of this device did not answer. Close Anthorum, '
+          'unlock the store and open Anthorum again before you connect '
+          'devices.',
+        );
       } else {
         showError(ScaffoldMessenger.of(context), doing, error);
       }

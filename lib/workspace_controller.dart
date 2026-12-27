@@ -549,6 +549,9 @@ class WorkspaceController extends ChangeNotifier {
   /// Each Typst project's `references.bib`, by vault path.
   Map<String, String> projectBibSources = const {};
 
+  /// Whether the references of a project could not be read at the opening.
+  bool projectBibsUnread = false;
+
   /// Reading recents/progress merged from every device's
   /// `_system/reading/<deviceId>.json` (newest openedAt wins per path).
   List<RecentNote> mergedReading = const [];

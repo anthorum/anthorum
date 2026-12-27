@@ -501,6 +501,7 @@ Future<bool> acceptAgentProposal(
     String? Function(String current) edit,
   )?
   write,
+  void Function()? onWritten,
 }) async {
   final plan = await planAgentProposal(storage, proposal);
   if (plan == null) return false;
@@ -548,12 +549,11 @@ Future<bool> acceptAgentProposal(
   }
 
   for (final MapEntry(key: path, value: text) in plan.entries) {
-    final old = await storage.exists(path)
-        ? await storage.readText(path)
-        : null;
-    if (old == text) continue;
+    final String? old;
     final bool written;
     try {
+      old = await storage.exists(path) ? await storage.readText(path) : null;
+      if (old == text) continue;
       written = await save(path, text, (current) {
         String? next = current;
         for (final edit in proposal.edits) {
@@ -572,6 +572,7 @@ Future<bool> acceptAgentProposal(
     }
     before[path] = old;
   }
+  onWritten?.call();
   await decideAgentProposal(storage, proposal, 'accepted', device: device);
   return true;
 }

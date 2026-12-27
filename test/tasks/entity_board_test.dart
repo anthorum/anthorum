@@ -493,6 +493,7 @@ void main() {
       find.byKey(const Key('board-new-task-text')),
       'Book the table',
     );
+    await tester.pump();
     await tester.tap(find.text('Add'));
     await settleUntil(tester, () => refreshed != 0);
     expect(refreshed, 1);

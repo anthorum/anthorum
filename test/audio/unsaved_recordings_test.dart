@@ -96,10 +96,32 @@ void main() {
     expect(audioPathOf(await workspace.readNote(path)), asset);
     await audio.openAudioAsset(asset, open: false);
     expect(pages(), [path]);
+    // A page just made gets the name of the app the sound came from.
+    await audio.openAudioAsset(
+      'assets/audio/new.mp3',
+      open: false,
+      shared: true,
+      sourceApp: 'Telegram',
+    );
+    final made = pages().singleWhere((page) => page != path);
+    expect(await workspace.readNote(made), contains('"source_app": "Telegram"'));
     expect(
       'attachment('.allMatches(await workspace.readNote(path)),
       hasLength(1),
     );
+  });
+
+  testWidgets('words on a page without its player stay', (tester) async {
+    final audio = AudioFlow(await flowHost(tester, workspace));
+    const asset = 'assets/audio/lesson.mp3';
+    storage.failNotes = false;
+    final (:id, :title) = audioAssetNote(asset);
+    final path = await workspace.createPage(title, kind: 'audio', id: id);
+    await workspace.mutateNote(path, (source) => '$source\nMy own words.\n');
+    await audio.openAudioAsset(asset, open: false);
+    final source = await workspace.readNote(path);
+    expect(audioPathOf(source), asset);
+    expect(source, contains('My own words.'));
   });
 
   testWidgets('two recordings with one file name get a page each', (

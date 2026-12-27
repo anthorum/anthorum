@@ -276,8 +276,8 @@ Future<List<RevisionData>> _splitRevisions(
       }
     } catch (error, stack) {
       unawaited(AppLog.instance?.record('read a revision', error, stack));
-      // Half written by a sync: the other versions are still shown.
-      if (error is! FormatException) onUnread?.call();
+      // Also one half written by a sync: the other versions are still shown.
+      onUnread?.call();
     }
   }
 

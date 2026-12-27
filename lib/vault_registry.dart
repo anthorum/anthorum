@@ -943,11 +943,14 @@ class VaultRegistry {
   }
 
   Future<void> removeVaultOffer(String id) {
-    vaultOffers = [
+    final before = vaultOffers;
+    final next = vaultOffers = [
       for (final item in vaultOffers)
         if (item.id != id) item,
     ];
-    return save();
+    return _saveOr(() {
+      if (identical(vaultOffers, next)) vaultOffers = before;
+    });
   }
 
   /// Pauses or resumes one device's P2P sync in every vault.
@@ -1009,6 +1012,8 @@ class VaultRegistry {
         }
       : const {};
 
+  /// A device added or removed counts at once, also when it can't be saved:
+  /// the other one knows the pairing, and a removed one must not sync on.
   Future<void> setPeers(String vaultId, List<PeerEntry> peers) async {
     final index = entries.indexWhere((item) => item.id == vaultId);
     if (index < 0) return;

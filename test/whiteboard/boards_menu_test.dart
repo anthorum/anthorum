@@ -69,6 +69,7 @@ void main() {
     await tester.tap(find.text('Rename'));
     await tester.pumpAndSettle();
     await tester.enterText(find.byType(TextField), 'Map');
+    await tester.pump();
     await tester.tap(find.widgetWithText(FilledButton, 'Rename'));
     await tester.pumpAndSettle();
     for (var i = 0; i < 30 && find.text('Map').evaluate().isEmpty; i++) {

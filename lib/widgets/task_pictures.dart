@@ -160,8 +160,8 @@ class TaskPicturesPage extends StatefulWidget {
   final PictureReader read;
 
   /// Keeps the pictures that are left, and all of them again after an Undo.
-  /// Without it the pictures are only shown.
-  final ValueChanged<List<String>>? onChanged;
+  /// Without it the pictures are only shown. False when they were not saved.
+  final Future<bool> Function(List<String> pictures)? onChanged;
 
   @override
   State<TaskPicturesPage> createState() => _TaskPicturesPageState();
@@ -169,6 +169,9 @@ class TaskPicturesPage extends StatefulWidget {
 
 class _TaskPicturesPageState extends State<TaskPicturesPage> {
   late List<String> _pictures = widget.pictures;
+
+  /// The pictures as they were last saved.
+  late List<String> _saved = widget.pictures;
   late int _at = widget.start;
   late final _pages = PageController(initialPage: widget.start);
   final _bytes = <String, Future<Uint8List?>>{};
@@ -207,20 +210,30 @@ class _TaskPicturesPageState extends State<TaskPicturesPage> {
     super.dispose();
   }
 
-  void _show(List<String> pictures) {
-    widget.onChanged?.call(pictures);
-    if (!mounted) return;
-    setState(() {
-      _pictures = pictures;
-      _at = pictures.isEmpty ? 0 : _at.clamp(0, pictures.length - 1);
-    });
+  Future<void> _show(List<String> pictures) async {
+    void show(List<String> next) {
+      if (!mounted) return;
+      setState(() {
+        _pictures = next;
+        _at = next.isEmpty ? 0 : _at.clamp(0, next.length - 1);
+      });
+    }
+
+    show(pictures);
+    final saved = await widget.onChanged?.call(pictures) ?? true;
+    // The next change must not carry one that was not saved.
+    if (saved) {
+      _saved = pictures;
+    } else if (identical(_pictures, pictures)) {
+      show(_saved);
+    }
   }
 
   void _remove() {
     final before = _pictures;
-    _show([...before]..removeAt(_at));
+    unawaited(_show([...before]..removeAt(_at)));
     // The file stays in the vault, so Undo only has to name it again.
-    showUndoSnack(context, 'Removed picture', () => _show(before));
+    showUndoSnack(context, 'Removed picture', () => unawaited(_show(before)));
   }
 
   @override

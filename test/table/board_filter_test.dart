@@ -184,6 +184,7 @@ void main() {
       find.byKey(const Key('board-new-task-text')),
       'Buy cable',
     );
+    await tester.pump();
     await tester.tap(find.text('Add'));
     await _settle(tester, find.text('Buy cable'));
     await tester.tap(find.byTooltip('Gantt'));

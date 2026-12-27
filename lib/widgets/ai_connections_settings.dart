@@ -298,18 +298,21 @@ class _ConnectionEditorState extends State<_ConnectionEditor> {
     if (widget.connection case final server?) _keyShown = _showKey(server);
   }
 
+  static const _unreadKey =
+      'The saved key could not be read. It stays unless you enter another one. '
+      'With another address, enter the key again.';
+
   /// Ends when the saved key is in its field.
   Future<void> _keyShown = Future.value();
 
   Future<void> _showKey(AiConnection server) async {
     final saved = await readApiKey(server.id, server.url);
-    if (!mounted || _keyTyped) return;
+    if (!mounted || _keyTyped || _keyNote != null) return;
     if (saved.key case final key?) _key.text = key;
     if (saved.failed || saved.old) {
       setState(
         () => _keyNote = saved.failed
-            ? 'The saved key could not be read. It stays unless you enter '
-                  'another one.'
+            ? _unreadKey
             : 'Enter the key again: this device now keeps a key together with '
                   'the address of its server.',
       );
@@ -321,9 +324,13 @@ class _ConnectionEditorState extends State<_ConnectionEditor> {
   String? _keyToSave() {
     final server = widget.connection;
     if (_keyTyped || server == null) return _key.text;
-    final moved = normalizeConnectionUrl(_url.text) != server.url;
-    return moved && _key.text.isNotEmpty ? _key.text : null;
+    return _moved && _key.text.isNotEmpty ? _key.text : null;
   }
+
+  bool get _moved => switch (widget.connection) {
+    final server? => normalizeConnectionUrl(_url.text) != server.url,
+    null => false,
+  };
 
   @override
   void dispose() {
@@ -516,11 +523,23 @@ class _ConnectionEditorState extends State<_ConnectionEditor> {
                             if (!_form.currentState!.validate()) return;
                             // A changed address takes the saved key along.
                             setState(() => _busy = true);
-                            await _keyShown;
+                            await _keyShown.timeout(
+                              const Duration(seconds: 10),
+                              onTimeout: () => _keyNote = _unreadKey,
+                            );
                             if (!context.mounted) return;
                             setState(() => _busy = false);
                             // Left while the password store was asking.
                             if (ModalRoute.of(context)?.isCurrent == false) {
+                              return;
+                            }
+                            // The key would stay behind with the old address.
+                            if (_keyNote != null && !_keyTyped && _moved) {
+                              showSnack(
+                                context,
+                                'Enter the key again: the address is another '
+                                'one now.',
+                              );
                               return;
                             }
                             Navigator.pop(

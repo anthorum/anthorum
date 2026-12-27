@@ -92,7 +92,7 @@ class _SyncVersionsPageState extends State<SyncVersionsPage> {
   static String _saved(SyncVersion version) =>
       shortStamp(version.at.toIso8601String());
 
-  /// The text of the copy, or null when only its size can be shown.
+  /// The text of the copy, null for a file without text.
   Future<String?> _text(SyncVersion version) async {
     if (!isTextSyncPath(version.path)) return null;
     try {
@@ -103,7 +103,8 @@ class _SyncVersionsPageState extends State<SyncVersionsPage> {
           ? text
           : '${text.substring(0, _shownCharacters)}…';
     } catch (_) {
-      return null;
+      return 'The text of this version could not be read '
+          '(${sizeInWords(version.size)}).';
     }
   }
 

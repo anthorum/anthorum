@@ -50,6 +50,7 @@ Future<(Completer<bool>, List<String>)> _mount(WidgetTester tester) async {
     find.byKey(const Key('board-new-task-text')),
     'Book the table',
   );
+  await tester.pump();
   await tester.tap(find.text('Add'));
   await tester.pump(const Duration(milliseconds: 400));
   // Wait for a visible state: the card, or the write having started.
@@ -76,7 +77,9 @@ void main() {
     await tester.pumpWidget(const SizedBox());
   });
 
-  testWidgets('a refused write takes the card back and says so', (tester) async {
+  testWidgets('a refused write takes the card back and says so', (
+    tester,
+  ) async {
     final (write, _) = await _mount(tester);
     write.complete(false);
     for (

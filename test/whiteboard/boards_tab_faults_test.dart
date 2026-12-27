@@ -165,6 +165,7 @@ void main() {
       ),
     );
     await tester.enterText(find.byType(TextField).last, 'Harbour');
+    await tester.pump();
     await tester.tap(find.widgetWithText(FilledButton, 'Rename'));
     await tester.pumpAndSettle();
     final now = (await readBoard(storage, 'w'))!;

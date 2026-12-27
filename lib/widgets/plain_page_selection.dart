@@ -269,6 +269,8 @@ mixin PlainPageSelection<T extends StatefulWidget> on State<T> {
   }
 
   Future<void> _paste() async {
+    final selection = pageSelection.value;
+    final before = _text;
     _hideMenu();
     ClipboardData? data;
     await guarded(
@@ -276,7 +278,9 @@ mixin PlainPageSelection<T extends StatefulWidget> on State<T> {
       'paste the text',
       () async => data = await Clipboard.getData(Clipboard.kTextPlain),
     );
-    if (data?.text case final text? when mounted) _replace(text);
+    // Typed or marked something else meanwhile: that would be replaced.
+    if (!mounted || _text != before || pageSelection.value != selection) return;
+    if (data?.text case final text?) _replace(text);
   }
 
   // ── Mouse and finger ──────────────────────────────────────────────────────
