@@ -343,6 +343,7 @@
       ],
       "files": [
         "lib/app_mobile/graph_flow.dart",
+        "lib/widgets/more_sheet.dart",
         "lib/entry_visibility.dart",
         "packages/anthorum_ui/lib/atlas.dart",
         "lib/atlas_views.dart",
@@ -596,6 +597,7 @@
         "lib/mobile_share_intake.dart",
         "lib/open_requests.dart",
         "lib/share_senders.dart",
+        "lib/widgets/share_intake_sheet.dart",
         "lib/widgets/share_from_sheet.dart",
         "packages/anthorum_core/lib/src/file_types.dart"
       ]
