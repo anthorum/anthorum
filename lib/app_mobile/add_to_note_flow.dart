@@ -52,6 +52,7 @@ abstract interface class AddToNoteHost implements HomeHost {
     String path,
     Future<void> work, {
     void Function()? retry,
+    String? vaultId,
   });
 }
 
@@ -203,11 +204,14 @@ class AddToNoteFlow extends HomeFlow<AddToNoteHost> {
             : 'file',
       ),
     );
+    // Tried again while another vault is open, it still belongs here.
+    final owner = workspace.entry?.id;
     void copy() => home.trackSave(
       base,
       target,
       importPlatformFile(v.storage, target, source),
       retry: copy,
+      vaultId: owner,
     );
     copy();
     return target;

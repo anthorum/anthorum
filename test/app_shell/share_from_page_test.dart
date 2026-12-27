@@ -436,9 +436,10 @@ void main() {
       {'path': file!.path, 'name': 'list.pdf', 'mime': 'application/pdf'},
       {'text': 'the next one'},
     ];
-    var calls = 0;
-    messenger.setMockMethodCallHandler(channel, (_) async {
-      calls++;
+    final calls = <String>[];
+    messenger.setMockMethodCallHandler(channel, (call) async {
+      calls.add([call.method, ?call.arguments].join(' '));
+      if (call.method != 'getPendingShare') return null;
       return waiting.isEmpty ? null : waiting.removeAt(0);
     });
     addTearDown(() => messenger.setMockMethodCallHandler(channel, null));
@@ -470,13 +471,20 @@ void main() {
     final again = find.text('Try again');
     const frame = Duration(milliseconds: 50);
     await settleUntil(tester, () => again.evaluate().isNotEmpty, pump: frame);
-    expect(calls, 1, reason: 'the phone still keeps the file');
+    // The next one is offered, and the phone keeps the file.
+    final next = find.text('the next one');
+    await settleUntil(tester, () => next.evaluate().isNotEmpty, pump: frame);
+    expect(next, findsOneWidget);
+    expect(calls, ['getPendingShare', 'keepShare', 'getPendingShare']);
+    Navigator.of(tester.element(next)).pop();
+    await tester.pump(const Duration(seconds: 1));
 
     storage.broken = false;
     await tester.pump(const Duration(seconds: 1));
     await tester.tap(again);
-    await settleUntil(tester, () => calls == 2, pump: frame);
-    expect(calls, 2);
+    final saved = 'shareSaved ${file.path}';
+    await settleUntil(tester, () => calls.contains(saved), pump: frame);
+    expect(calls.where((call) => call == saved), hasLength(1));
     expect(storage.files.keys, contains('assets/list.pdf'));
     await tester.pumpWidget(const SizedBox());
     await tester.pump(const Duration(seconds: 10));

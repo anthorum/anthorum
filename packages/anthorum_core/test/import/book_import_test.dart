@@ -447,6 +447,11 @@ void main() {
     );
     expect(out, isNot(contains('#footnote')));
     expect(out, contains('A poem.'));
+    final picture = text(
+      '<p><a href="#c1">I</a></p>'
+      '<section id="c1"><h2><img alt=""/></h2><p>I was born.</p></section>',
+    );
+    expect(picture, isNot(contains('#footnote')));
   });
 
   test('a section heading with a number of the title stays', () {

@@ -59,6 +59,22 @@ class WaitingSharesTest {
     }
 
     @Test
+    fun aShareWhoseFileWasNotSavedComesBack() {
+        val before = shares()
+        before.add(two)
+        before.add(one)
+        assertEquals(two, before.next())
+        before.keep()
+        // The next one is answered as usual.
+        assertEquals(one, before.next())
+        assertNull(before.next())
+        assertEquals(listOf(File("/tmp/two.png")), before.files)
+        assertEquals(two, restarted(before).next())
+        before.saved("/tmp/two.png")
+        assertEquals(0, restarted(before).size)
+    }
+
+    @Test
     fun aLongTextComesBackWhole() {
         val before = shares()
         val long = mapOf("text" to "x".repeat(2_000_000))
