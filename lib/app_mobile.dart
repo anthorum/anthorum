@@ -953,11 +953,23 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   Map<String, String>? _keptShare;
   Vault? _sharesTakenFor;
 
+  /// The shared file whose copy failed: the phone keeps it until it is there.
+  String? _shareCopy;
+
   Future<void> _handlePendingShares() async {
     if (_handlingShare || vault == null || !mounted) return;
     _handlingShare = true;
     try {
       while (mounted && vault != null) {
+        if (_shareCopy case final asset?) {
+          if (_pendingAttach.containsKey(asset)) {
+            _audio.saveUnsaved();
+            await _attachTasks[asset];
+          }
+          // Still not there: the message with Try again says so.
+          if (_pendingAttach.containsKey(asset)) break;
+          _shareCopy = _keptShare = null;
+        }
         final data =
             _keptShare ??
             await _shareChannel.invokeMapMethod<String, String>(
@@ -1077,6 +1089,10 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
           }
           // The phone gives the file again only while this one is unanswered.
           await _attachTasks[asset];
+          if (_pendingAttach.containsKey(asset)) {
+            _shareCopy = asset;
+            break;
+          }
         } else if (choice == 'today') {
           if (!await _captureTimestamp()) {
             throw StateError('No line was added to today');

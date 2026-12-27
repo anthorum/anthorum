@@ -103,6 +103,43 @@ void main() {
     expect(h.writes, isEmpty);
   });
 
+  testWidgets('and keeps its column when it is moved inside Todo', (
+    tester,
+  ) async {
+    final h = await _mount(tester, const [
+      TaskRef(id: 'b', notePath: 'p.typ', text: 'Beta'),
+      TaskRef(
+        id: 'a',
+        notePath: 'p.typ',
+        text: 'Alpha',
+        properties: {'column': 'blocked'},
+      ),
+    ]);
+    final gesture = await tester.startGesture(
+      tester.getCenter(find.text('Alpha')),
+    );
+    await tester.pump(const Duration(milliseconds: 600));
+    await gesture.moveTo(
+      // Above the first card.
+      tester.getCenter(find.byKey(const ValueKey('board-todo-0'))),
+    );
+    await tester.pump();
+    await gesture.up();
+    await settleUntil(
+      tester,
+      () =>
+          find.text('Alpha').evaluate().length == 1 &&
+          tester.getTopLeft(find.text('Alpha')).dy <
+              tester.getTopLeft(find.text('Beta')).dy,
+    );
+    expect(
+      tester.getTopLeft(find.text('Alpha')).dy,
+      lessThan(tester.getTopLeft(find.text('Beta')).dy),
+    );
+    expect(h.writes, isEmpty);
+    expect(h.statuses, isEmpty);
+  });
+
   testWidgets(
     'a todo card dropped into Review gets column review, status stays (W67.A2-11)',
     (tester) async {

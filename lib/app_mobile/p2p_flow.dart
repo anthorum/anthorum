@@ -731,10 +731,8 @@ class P2pFlow extends HomeFlow<P2pHost> {
     if (service == null) return;
     await service.stop();
     service.dispose();
-    await _closedSyncs[id]?.timeout(
-      const Duration(seconds: 10),
-      onTimeout: () => false,
-    );
+    // A file still arriving would be written into the folder that is gone.
+    await _closedSyncs[id]?.timeout(const Duration(seconds: 10));
   }
 
   Future<void> stopClosedP2p() async {
@@ -759,7 +757,8 @@ class P2pFlow extends HomeFlow<P2pHost> {
     final before = _closedSyncs[entry.id];
     final run = _syncClosedVaultNow(entry, vault, config);
     late final Future<bool> all;
-    all = Future.wait([?before, run]).then((_) => true).whenComplete(() {
+    final ended = run.then((_) => true, onError: (_) => false);
+    all = Future.wait([?before, ended]).then((_) => true).whenComplete(() {
       if (identical(_closedSyncs[entry.id], all)) _closedSyncs.remove(entry.id);
     });
     _closedSyncs[entry.id] = all;

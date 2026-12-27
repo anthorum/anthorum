@@ -376,9 +376,28 @@ class _WhiteboardState extends State<Whiteboard>
     scheduleSave();
   }
 
+  /// The whiteboards on screen: an Undo from an earlier view goes there.
+  static final _views = <_WhiteboardState>{};
+  late ScaffoldMessengerState _messenger;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _messenger = ScaffoldMessenger.of(context);
+  }
+
   @override
   void changeLater(Board Function(Board now) make) {
     if (mounted) return change(make(board));
+    // The same board opened again: it shows the change and saves it.
+    for (final view in _views) {
+      if (view.board.id == board.id &&
+          identical(view.widget.storage, widget.storage) &&
+          view._asSaved &&
+          !view._viewOnly()) {
+        return view.change(make(view.board));
+      }
+    }
     // Another view of the same board may have written the file since.
     writes = writes
         .then<void>(
@@ -389,7 +408,7 @@ class _WhiteboardState extends State<Whiteboard>
           ),
         )
         .catchError((Object error, StackTrace stack) {
-          AppLog.instance?.record('undo on the whiteboard', error, stack);
+          showError(_messenger, 'undo that', error, stack: stack);
         });
   }
 
@@ -545,6 +564,7 @@ class _WhiteboardState extends State<Whiteboard>
   @override
   void initState() {
     super.initState();
+    _views.add(this);
     widget.index?.viewsChanges.addListener(_indexChanged);
     widget.registerFlush?.call(() async {
       _keepView();
@@ -882,6 +902,7 @@ class _WhiteboardState extends State<Whiteboard>
 
   @override
   void dispose() {
+    _views.remove(this);
     widget.index?.viewsChanges.removeListener(_indexChanged);
     // The app redraws when a setting is kept, which it can't in the middle of
     // taking a page away.

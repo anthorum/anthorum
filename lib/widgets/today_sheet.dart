@@ -4,10 +4,6 @@ import 'package:anthorum_ui/date_format.dart';
 import 'package:anthorum_ui/ds/ds.dart';
 import 'today_dock.dart';
 
-/// Opens the Today [AppSheet] with sections selected through a segmented
-/// control, using [showAppSheet]. Opened from the page of another [day], it
-/// carries that date. [sections] is read again each time [changes] fires, so
-/// an open sheet follows the vault.
 /// The dock of a day that is not today. An open sheet is a route of its own:
 /// it draws again with each build of the page under it.
 class PastDayDock extends StatefulWidget {
@@ -60,6 +56,10 @@ class _PastDayDockState extends State<PastDayDock> {
         );
 }
 
+/// Opens the Today [AppSheet] with sections selected through a segmented
+/// control, using [showAppSheet]. Opened from the page of another [day], it
+/// carries that date. [sections] is read again each time [changes] fires, so
+/// an open sheet follows the vault.
 Future<void> showTodaySheet(
   BuildContext context, {
   required TodaySection initial,

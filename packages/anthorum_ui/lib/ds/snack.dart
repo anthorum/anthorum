@@ -37,6 +37,12 @@ ScaffoldFeatureController<SnackBar, SnackBarClosedReason> showSnack(
   );
 }
 
+/// [showSnack] for work that may outlive its page: take [messenger] with
+/// `ScaffoldMessenger.of(context)` before the work starts.
+void showSnackOn(ScaffoldMessengerState messenger, String message) {
+  if (messenger.mounted) messenger.showSnackBar(_snackBar(message));
+}
+
 SnackBar _snackBar(
   String message, {
   Widget? content,
