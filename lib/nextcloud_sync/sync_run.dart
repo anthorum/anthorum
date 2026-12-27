@@ -584,9 +584,17 @@ class _SyncRun {
     // vault, or that lost most of what our cursors remember, is a server
     // incident (wiped folder, wrong mount) — restore it, never mirror the
     // wipe locally. Individual remote deletions pass this easily.
-    allowLocalDeletes =
-        remote.containsKey('_system/tylog.typ') &&
-        remote.length >= (syncState.length * 0.5).ceil();
+    final marked = remote.containsKey('_system/tylog.typ');
+    var whole = remote.length >= (syncState.length * 0.5).ceil();
+    // Unless what is missing is what a person deleted there (a whole trip or
+    // book): the other device says which files that are.
+    if (marked && !whole) {
+      final said = await _removedThere();
+      whole =
+          remote.length + _excused(said, (p) => !remote.containsKey(p)) >=
+          (syncState.length * 0.5).ceil();
+    }
+    allowLocalDeletes = marked && whole;
     if (initialMode == InitialSyncMode.uploadLocal &&
         (remoteUserCount > 0 ||
             remote.isNotEmpty && !remote.containsKey('_system/tylog.typ'))) {
@@ -613,6 +621,34 @@ class _SyncRun {
       pristineStarterPaths = local.pristineStarterPaths;
     }
   }
+
+  Future<Set<String>> _removedThere() async {
+    final said = <String>{};
+    for (final path in remote.keys) {
+      if (!path.startsWith('$removedByHandDir/')) continue;
+      final captured = await sync._captureRemote(
+        path,
+        remoteFile: remote[path],
+      );
+      try {
+        said.addAll(parseRemoved(await captured.file.readAsString()));
+      } finally {
+        await captured.file.delete();
+      }
+    }
+    return said;
+  }
+
+  /// How many of the files that are [gone] were deleted by hand, with the
+  /// content both sides last had.
+  int _excused(Set<String> removed, bool Function(String path) gone) => syncState
+      .entries
+      .where(
+        (e) =>
+            gone(e.key) &&
+            removed.contains(removedKey(e.key, e.value.localSha256 ?? '')),
+      )
+      .length;
 
   Future<void> scanLocal() async {
     // The shortcut above already walked the tree; on a pass where it found a
@@ -708,12 +744,13 @@ class _SyncRun {
     // ponytail: proportional guard against a flaky DocumentsProvider dropping
     // listing entries; threshold max(10, 25%), add a confirmation flow if it
     // ever fires on legitimate bulk deletes.
-    final plannedDeletions = syncState.keys
-        .where(
-          (path) => !localEntries.containsKey(path) && remote.containsKey(path),
-        )
-        .length;
+    bool gone(String path) =>
+        !localEntries.containsKey(path) && remote.containsKey(path);
+    var plannedDeletions = syncState.keys.where(gone).length;
     final deletionLimit = math.max(10, syncState.length ~/ 4);
+    if (plannedDeletions > deletionLimit) {
+      plannedDeletions -= _excused(await readRemoved(vault.storage), gone);
+    }
     if (plannedDeletions > deletionLimit) {
       throw StateError(
         'Refusing to propagate $plannedDeletions deletions '
