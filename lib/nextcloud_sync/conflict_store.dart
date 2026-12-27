@@ -254,11 +254,16 @@ Future<List<SyncConflict>> loadSyncConflicts(Vault vault) async {
           await vault.storage.exists(path) &&
           sha256.convert(await vault.storage.readBytes(path)) ==
               sha256.convert(await vault.storage.readBytes(remoteSnapshot))) {
-        if (localSnapshot != null &&
-            await vault.storage.exists(localSnapshot)) {
-          await vault.storage.delete(localSnapshot);
-        }
-        await vault.storage.delete(remoteSnapshot);
+        await _deleteRecord(vault, entry.path, json);
+        continue;
+      }
+      // Older versions removed the two texts first, and were closed before the
+      // record went: nobody can answer it. The next sync compares again.
+      if (json['remoteExists'] != false &&
+          remoteSnapshot != null &&
+          !await vault.storage.exists(remoteSnapshot) &&
+          (localSnapshot == null ||
+              !await vault.storage.exists(localSnapshot))) {
         await vault.storage.delete(entry.path);
         continue;
       }
@@ -339,13 +344,23 @@ Future<void> _discardConflictsForPath(
     if (recordPath is! String || nfcPath(recordPath) != nfcPath(path)) {
       continue;
     }
-    for (final key in const ['localSnapshot', 'remoteSnapshot']) {
-      final snapshot = json[key] as String?;
-      if (snapshot != null && await vault.storage.exists(snapshot)) {
-        await vault.storage.delete(snapshot);
-      }
+    await _deleteRecord(vault, entry.path, json);
+  }
+}
+
+/// The record goes first: closed in between, the app leaves a text that
+/// nothing names, not a question without its texts.
+Future<void> _deleteRecord(
+  Vault vault,
+  String recordPath,
+  Map<String, Object?> json,
+) async {
+  await vault.storage.delete(recordPath);
+  for (final key in const ['localSnapshot', 'remoteSnapshot']) {
+    final snapshot = json[key] as String?;
+    if (snapshot != null && await vault.storage.exists(snapshot)) {
+      await vault.storage.delete(snapshot);
     }
-    await vault.storage.delete(entry.path);
   }
 }
 

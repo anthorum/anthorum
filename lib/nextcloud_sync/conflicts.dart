@@ -75,6 +75,18 @@ extension _SyncConflicts on NextcloudSync {
       final stamp = int.tryParse(name.substring(5));
       if (stamp != null && stamp < cutoff) await storage.delete(entry.path);
     }
+    // Texts of a conflict whose record is gone: the app was closed in between.
+    final kept = await storage.listNow(path: '.anthorum/conflicts');
+    final records = {for (final entry in kept) entry.path};
+    for (final entry in kept) {
+      final modified = entry.modified?.microsecondsSinceEpoch;
+      if ((entry.path.endsWith('.local') || entry.path.endsWith('.remote')) &&
+          modified != null &&
+          modified < cutoff &&
+          !records.contains(p.setExtension(entry.path, '.json'))) {
+        await storage.delete(entry.path);
+      }
+    }
   }
 
   Future<({File file, String? etag})> _captureRemote(

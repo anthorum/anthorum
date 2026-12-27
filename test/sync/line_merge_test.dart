@@ -144,6 +144,73 @@ void main() {
       );
     });
 
+    test('a line both kept stays, when a line both added stands on its other '
+        'side', () {
+      const b2 = '$head= One\n= Two\n= Three\n';
+      const local = '$head= One\n= Two\n= New\n= Three\n';
+      const remote = '$head= One\n= New\n= Two\n= Three\n= Four\n';
+      expect(merge(local, remote, base: b2), '$local= Four\n');
+      expect(
+        '= Two\n'.allMatches(merge(remote, local, base: b2)!),
+        hasLength(1),
+      );
+    });
+
+    test('two devices that each remove another copy of a line are asked', () {
+      const b2 = '$head= Two\n= One\n= Three\n= Two\n';
+      const local = '$head= One\n= Three\n= Two\n';
+      const remote = '$head= Two\n= One\n= Three\n';
+      expect(merge(local, remote, base: b2), isNull);
+      expect(merge(remote, local, base: b2), isNull);
+    });
+
+    test('what both sides have, or one side added, is in every merge', () {
+      var merges = 0;
+      for (var seed = 0; seed < 20000; seed++) {
+        final random = Random(seed);
+        final before = [for (var i = 0; i < 5; i++) '- 1$i:00 line $i'];
+        final both = ['- 20:00 both', '- 09:30 both early'];
+        List<String> side(String name) {
+          final lines = [...before];
+          for (var i = 0; i < 3; i++) {
+            final at = random.nextInt(lines.length + 1);
+            switch (random.nextInt(4)) {
+              case 0 when at < lines.length:
+                lines.removeAt(at);
+              case 1 when at < lines.length:
+                lines[at] = '- 1$at:30 $name $i';
+              case 2:
+                lines.insert(at, '- 1$i:45 $name new $i');
+              case _:
+                final line = both[random.nextInt(2)];
+                if (!lines.contains(line)) lines.insert(at, line);
+            }
+          }
+          return lines;
+        }
+
+        final (local, remote) = (side('local'), side('remote'));
+        // One side unchanged is no question for the merge.
+        if ('$local' == '$before' || '$remote' == '$before') continue;
+        String text(List<String> lines) => '$head${lines.join('\n')}\n';
+        final merged = merge(text(local), text(remote), base: text(before));
+        if (merged == null) continue;
+        merges++;
+        final there = merged.split('\n').toSet();
+        for (final line in {...local, ...remote}) {
+          final wanted =
+              !before.contains(line) ||
+              local.contains(line) && remote.contains(line);
+          expect(
+            there.contains(line),
+            wanted,
+            reason: 'seed $seed, "$line"\nlocal: $local\nremote: $remote',
+          );
+        }
+      }
+      expect(merges, greaterThan(5000));
+    });
+
     test('a non-entry line rewritten on one side merges too', () {
       const b2 = '$head= Title\n\n- 09:00 a\n';
       expect(
