@@ -4647,6 +4647,7 @@ Owner, 2026-12-26: a person who had never used the app set it up on a phone and 
 | What they met | Where it is handled |
 |---|---|
 | Deleting a vault asks to type its whole, long name, and nothing marks what to type | NU.1 |
+| Add device did nothing, with no message, so two phones could not pair (0.50.1) | NU.2, done, PR 667 |
 | "Sync" in the shared files does not sync by itself; nobody can tell the file kinds apart | LV.9 |
 | Edits do not reach the other phone without sending a file | LV.6, LV.8 |
 | Pairing the shared space asks about its own bookkeeping files | LV.7 (found in a test, not by them) |
@@ -4656,6 +4657,7 @@ Owner, 2026-12-26: a person who had never used the app set it up on a phone and 
 | They deleted the space and joined again from the same invite, and expected the newer pages: an invite is a copy from the moment it was made and does not say so | LV.9 (the invite says its date, and that later changes come separately) |
 
 - [ ] `G1` NU.1 Deleting a vault asks for the word `delete` instead of the vault's full name: the word is shown as code or in bold, capitals and spaces around it do not matter, and the vault's name stays clear in the question (the only place in the app that asks for a typed name; after AUD.46, first in line then); done-when: a test deletes a vault with a long name by typing delete, any other word keeps the button off, the name and the marked word are on the screen, and the dialog that asks for the word has its own frame in light and dark (today only the warning before it has one, `vault_delete_dialog`) (files: lib/app_mobile/vault_lifecycle.dart, test/app_shell/dialogs_test.dart, design/figcraft/specs, design/screens.json)
+- [x] `G1` NU.2 Add device does nothing in 0.50.1 after its page was left once without pairing, until the app is restarted: stopping the connection waited for a stream that never ends, so every later start waited too; repaired in main with PR 667 before it was reported, found again by a new user on 2026-12-27; ships with the next release (files: lib/p2p/p2p_node.dart, test/p2p/p2p_node_stop_test.dart)
 
 ## LV. Typing together in one note (2026-12-24)
 
