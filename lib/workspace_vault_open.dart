@@ -106,7 +106,8 @@ extension _WorkspaceVaultOpen on WorkspaceController {
 
   /// Saves the open page before it leaves the screen with its vault. What the
   /// vault does not take waits in the app's own folder. False when another
-  /// vault is being opened by now.
+  /// vault is being opened by now, or when nothing took the text: then the page
+  /// stays.
   Future<bool> _saveLeaving(int generation) async {
     flushEditor?.call();
     for (var tries = 0; dirty && note != null && tries < 3; tries++) {
@@ -118,9 +119,28 @@ extension _WorkspaceVaultOpen on WorkspaceController {
       flushEditor?.call();
       if (!answered) break;
     }
-    keepUnsaved();
+    if (!keepUnsaved()) {
+      _stayHere(generation);
+      return false;
+    }
     _cancelTimers();
     return true;
+  }
+
+  /// The other vault does not open: the page here holds text that no folder
+  /// takes.
+  void _stayHere(int generation) {
+    final opened = vault, here = entry;
+    if (opened == null || here == null) return;
+    _indexPending = false;
+    _startVaultWatch(opened, here.storage, generation);
+    startCloudPolling();
+    if (!(_autosave?.isActive ?? false)) {
+      _autosave = Timer(saveRetry, () {
+        if (dirty) unawaited(save());
+      });
+    }
+    notifyListeners();
   }
 
   Future<void> _openVault(
@@ -133,9 +153,6 @@ extension _WorkspaceVaultOpen on WorkspaceController {
     _stopWork();
     // Its save waits for the new folder, and the app may be closed meanwhile.
     keepUnsaved();
-    typstPackagesReady = false;
-    typstPackageFiles = const {};
-    _mountWarning = null;
     _pollInFlight = false;
     _indexPending = true;
     _indexFailed = false;
@@ -180,6 +197,9 @@ extension _WorkspaceVaultOpen on WorkspaceController {
       note = null;
       source = '';
       index = null;
+      typstPackagesReady = false;
+      typstPackageFiles = const {};
+      _mountWarning = null;
       cloud = next.cloud;
       lastSync = null;
       syncConflicts = const [];
@@ -194,11 +214,6 @@ extension _WorkspaceVaultOpen on WorkspaceController {
       indexedRevision = editRevision;
       recentWrites.clear();
       _knownOnDisk.clear();
-      // A write that hangs in the folder before holds back no page of this one.
-      _workerShutdowns.addAll([
-        for (final write in _noteWrites.values) write.catchError((_) {}),
-      ]);
-      _noteWrites.clear();
       lastEditAt = null;
       _setDirty(false);
       // A file that does not come back stays for the next start.

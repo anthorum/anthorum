@@ -144,6 +144,59 @@ void main() {
     );
   });
 
+  test('text that nothing takes keeps its page open', () async {
+    final kept = await Directory.systemTemp.createTemp('anthorum-kept-');
+    addTearDown(() => deleteTempDir(kept));
+    // A file where the folder should be: nothing can be kept.
+    final blocked = File('${kept.path}/blocked')..writeAsStringSync('');
+    controller.unsavedStore = UnsavedTextStore(Directory(blocked.path));
+    final first = await vault('one');
+    final storage = _SlowStorage(Directory(first.path))
+      ..look.complete()
+      ..read.complete();
+    await controller.openVault(first, storage: storage);
+    storage.full = true;
+    controller.edit('${controller.source}\nNowhere to go');
+    await controller.openVault(await vault('two'));
+    expect(controller.entry!.id, 'one');
+    expect(controller.source, contains('Nowhere to go'));
+    expect(controller.dirty, isTrue);
+    storage.full = false;
+    expect(await controller.save(syncAfter: false), isTrue);
+  });
+
+  test('an old write that hangs does not land on newer text', () async {
+    final kept = await Directory.systemTemp.createTemp('anthorum-kept-');
+    addTearDown(() => deleteTempDir(kept));
+    controller
+      ..unsavedStore = UnsavedTextStore(kept)
+      ..leavingSaveLimit = const Duration(milliseconds: 100);
+    final first = await vault('one');
+    final slow = _SlowStorage(Directory(first.path))
+      ..look.complete()
+      ..read.complete();
+    await controller.openVault(first, storage: slow);
+    final today = File('${first.path}/${controller.note!}');
+    slow.holdDays = true;
+    controller.edit('${controller.source}\nOlder');
+    unawaited(controller.save(syncAfter: false));
+    await until(() => slow.writing, 'write');
+    controller.edit('${controller.source} and newer');
+    await controller.openVault(await vault('two'));
+    // Back while it still hangs: the kept text waits.
+    await controller.openVault(first);
+    expect(kept.listSync(), hasLength(1));
+    slow.write.complete();
+    await until(
+      () => today.existsSync() && today.readAsStringSync().contains('Older'),
+      'old write',
+    );
+    await controller.openVault(await vault('two'));
+    await controller.openVault(first);
+    expect(controller.source, contains('Older and newer'));
+    expect(kept.listSync(), isEmpty);
+  });
+
   test('a page opened while its kept text comes back has that text', () async {
     final kept = await Directory.systemTemp.createTemp('anthorum-kept-');
     addTearDown(() => deleteTempDir(kept));
@@ -232,9 +285,11 @@ class _SlowStorage extends LocalVaultStorage {
   final write = Completer<void>();
   bool writing = false;
   bool holdDays = false;
+  bool full = false;
 
   @override
   Future<void> writeText(String path, String text) async {
+    if (full) throw FileSystemException('full', path);
     if (path == 'notes/a.typ' || holdDays && path.startsWith('daily/')) {
       writing = true;
       await write.future;

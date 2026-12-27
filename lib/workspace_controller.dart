@@ -1003,7 +1003,6 @@ class WorkspaceController extends ChangeNotifier {
   Duration saveRetry = const Duration(seconds: 20);
 
   /// How long the save of a page may hold back the vault that opens next.
-  @visibleForTesting
   Duration leavingSaveLimit = const Duration(seconds: 10);
 
   UnsavedTextStore? _unsaved;
@@ -1017,10 +1016,14 @@ class WorkspaceController extends ChangeNotifier {
 
   /// Call this when the app goes out of view, before the save: it may be
   /// closed before the vault takes the text. The next start brings it back.
-  void keepUnsaved() {
+  ///
+  /// False when there is text that could not be kept.
+  bool keepUnsaved() {
     final path = note;
     final vaultId = entry?.id;
-    if (!dirty || path == null || vaultId == null || noteIsExtension) return;
+    if (!dirty || path == null || vaultId == null || noteIsExtension) {
+      return true;
+    }
     try {
       _unsaved?.keep(vaultId, (
         path: path,
@@ -1028,8 +1031,10 @@ class WorkspaceController extends ChangeNotifier {
         known: [...?_knownOnDisk[path]],
       ));
       _unsavedRevision = editRevision;
+      return _unsaved != null;
     } on FileSystemException {
       // The save goes on as usual.
+      return false;
     }
   }
 
@@ -1601,7 +1606,11 @@ class WorkspaceController extends ChangeNotifier {
     return true;
   }
 
-  final _noteWrites = <String, Future<void>>{};
+  /// The last write of each page, of every vault that was open: one that hangs
+  /// in its folder holds back the pages of no other.
+  final _noteWritesOf = <String?, Map<String, Future<void>>>{};
+  Map<String, Future<void>> get _noteWrites =>
+      _noteWritesOf[entry?.id] ??= <String, Future<void>>{};
 
   Future<void> waitForMutationRefresh() async {
     final refresh = _mutationRefreshFuture;
@@ -2356,7 +2365,7 @@ class WorkspaceController extends ChangeNotifier {
       ..._vaultOpens,
       ..._workerShutdowns,
       ?_activeScan,
-      for (final write in _noteWrites.values) write,
+      for (final writes in _noteWritesOf.values) ...writes.values,
       for (final mutation in _noteMutations.values) mutation.then((_) {}),
       ?_mutationRefreshFuture,
       for (final sync in _syncFlights) sync.then((_) {}),

@@ -58,6 +58,14 @@ extension _WorkspaceNoteIo on WorkspaceController {
           running.value == value) {
         await running.write;
       } else {
+        // This text is this app's own, also when its write ends after the page
+        // was left and the newer text is kept beside it.
+        final healed = selfHealAutoEntities(value);
+        _knownOnDisk[path]?.addAll({
+          value,
+          healed,
+          withAnthorumImport(path, healed),
+        });
         final write = _persistNote(opened, path, value, keepForeign: true);
         final mine = _runningSave = (
           vault: opened,
@@ -179,7 +187,8 @@ extension _WorkspaceNoteIo on WorkspaceController {
     opened.restoreWriteMarkers(path, stale: true, pendingSync: true);
     recentWrites.created(path);
     try {
-      final previous = _noteWrites[path];
+      final writes = _noteWrites;
+      final previous = writes[path];
       final wait = previous == null
           ? Future<void>.value()
           : previous.then<void>((_) {}, onError: (_, _) {});
@@ -200,11 +209,11 @@ extension _WorkspaceNoteIo on WorkspaceController {
           updatedAtMs: _now().millisecondsSinceEpoch,
         );
       });
-      _noteWrites[path] = operation;
+      writes[path] = operation;
       try {
         await operation;
       } finally {
-        if (identical(_noteWrites[path], operation)) _noteWrites.remove(path);
+        if (identical(writes[path], operation)) writes.remove(path);
       }
     } catch (error) {
       if (_owns(opened, generation)) {
@@ -351,7 +360,8 @@ extension _WorkspaceNoteIo on WorkspaceController {
         (_pushMountFor(path) == null || value == null)) {
       throw UnsupportedError('Read-only extension storage');
     }
-    final previous = _noteWrites[path];
+    final writes = _noteWrites;
+    final previous = writes[path];
     final wait = previous == null
         ? Future<void>.value()
         : previous.then<void>((_) {}, onError: (_, _) {});
@@ -411,12 +421,12 @@ extension _WorkspaceNoteIo on WorkspaceController {
           ? runZoned(write, zoneValues: {urgentStorage: true})
           : write(),
     );
-    _noteWrites[path] = operation;
+    writes[path] = operation;
     unawaited(
       operation
           .whenComplete(() {
-            if (identical(_noteWrites[path], operation)) {
-              _noteWrites.remove(path);
+            if (identical(writes[path], operation)) {
+              writes.remove(path);
             }
           })
           .onError((_, _) {}),
@@ -469,6 +479,12 @@ extension _WorkspaceNoteIo on WorkspaceController {
       final (:path, :text, :known) = page;
       if (path.startsWith('ext/') != mounted) continue;
       try {
+        // A write from before this vault was left can still hang: it would
+        // land on this text.
+        await _noteWrites[path]
+            ?.catchError((Object _) {})
+            .timeout(leavingSaveLimit);
+        if (!identical(vault, opened)) return;
         final healed = selfHealAutoEntities(text);
         final disk = await opened.storage.exists(path)
             ? await opened.storage.readText(path)

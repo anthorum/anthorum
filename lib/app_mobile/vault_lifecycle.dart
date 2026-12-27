@@ -438,6 +438,13 @@ class VaultLifecycleFlow extends HomeFlow<VaultLifecycleHost> {
     // often comes before the vault is found and this runs.
     final destination = home.vaultOpening ? 0 : home.destinationGeneration;
     await workspace.openVault(entry, trigger: trigger);
+    if (workspace.entry case final here? when here.id != entry.id) {
+      // The page here could not be saved anywhere, so its vault stayed open.
+      if (vaultRegistry?.activeId == entry.id) {
+        await vaultRegistry!.select(here);
+      }
+      return;
+    }
     if (workspace.projectBibsUnread && context.mounted) {
       showSnack(context, 'The references of a project can’t be read');
     }
@@ -470,7 +477,15 @@ class VaultLifecycleFlow extends HomeFlow<VaultLifecycleHost> {
   Future<void> switchVault(VaultEntry entry) async {
     final registry = vaultRegistry;
     if (registry == null || registry.activeId == entry.id) return;
-    if (dirty && !await save(syncAfter: false)) return;
+    // A folder that does not answer is not waited for: the text is kept in the
+    // app's own folder then.
+    if (dirty &&
+        !await save(syncAfter: false).timeout(
+          workspace.leavingSaveLimit,
+          onTimeout: workspace.keepUnsaved,
+        )) {
+      return;
+    }
     if (vaultNeedsAndroidTreeMigration(entry)) {
       if (!await _migrateAndroidVault(entry)) {
         _closeVault(
