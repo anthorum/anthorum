@@ -102,6 +102,8 @@ The trial's pages are built in `trial/pages.dart`, two pairs for each question t
 "newcomer": {"test": "test/app_shell/newcomer_test.dart", "role": "test/personas/team/newcomer.yaml"}
 ```
 
+The role file may list `types`, kinds of people: `id`, `how` (added to `player`), `steps` (their patience) and `sees`, what of a screen's words reaches them: `{words: 2}` the first two words of each thing, `{long: 8}` no word longer than eight letters, `{pale: false}` nothing grey. `--as <id>` picks one; the report has it in the column "As". The picture stays whole, so `sees` is a strong hint, not a wall.
+
 `--by-hand` waits for `move <out-dir> tap 3` instead of asking a model, for an agent whose helpers play. `newcomer report <folder>` writes one table of all runs. Looked at for the method: AppAgent (MIT) and Mobile-Agent (MIT) number the things on a screen for a model and act on them, but aim to finish the task with learned notes about the app; here the point is where a person without notes stops, so only visible words are given and nothing is kept between runs.
 
 ## What a run leaves

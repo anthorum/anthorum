@@ -16,12 +16,37 @@ class NewcomerJob {
   final String goal;
 }
 
-/// The role file: who the person is, and the jobs.
-({String who, List<NewcomerJob> jobs, int steps}) readNewcomer(File file) {
+/// One kind of new person: how they act, how long they keep trying and what
+/// of a screen reaches them.
+class NewcomerType {
+  NewcomerType(this.id, this.who, this.steps, this.sees);
+  final String id;
+
+  /// The whole text the player gets about itself.
+  final String who;
+
+  /// Their patience: the app ends the run after that many moves.
+  final int steps;
+
+  /// Limits of [screenText]: "words", "long", "pale".
+  final Map<String, Object?> sees;
+}
+
+/// The role file: the kinds of people, and the jobs. The first kind is the one
+/// a run plays when none is named.
+({List<NewcomerType> types, List<NewcomerJob> jobs}) readNewcomer(File file) {
   final yaml = loadYaml(file.readAsStringSync()) as YamlMap;
+  final frame = (yaml['player'] as String).trim();
   return (
-    who: (yaml['player'] as String).trim(),
-    steps: yaml['steps'] as int,
+    types: [
+      for (final type in yaml['types'] as YamlList)
+        NewcomerType(
+          type['id'] as String,
+          '$frame ${(type['how'] as String).trim()}',
+          type['steps'] as int? ?? yaml['steps'] as int,
+          {...?(type['sees'] as YamlMap?)}.cast<String, Object?>(),
+        ),
+    ],
     jobs: [
       for (final job in yaml['jobs'] as YamlList)
         NewcomerJob(job['id'] as String, (job['goal'] as String).trim()),
@@ -62,14 +87,40 @@ After every move write | and how this screen left you, before you moved:
 const _feelings = ['clear', 'slightly', 'very'];
 
 /// What the player gets to read about a screen, beside its picture. It does
-/// not say what can be tapped: a person can't see that either.
-String screenText(Map<String, Object?> step) {
+/// not say what can be tapped: a person can't see that either. [sees] takes
+/// away what this kind of person does not take in: {"words": 2} leaves the
+/// first two words of each thing, {"long": 8} blanks longer words, {"pale":
+/// false} the grey things. The numbers stay, and so does the picture: a limit
+/// here is a strong hint to the player, not a wall.
+String screenText(
+  Map<String, Object?> step, {
+  Map<String, Object?> sees = const {},
+}) {
   final things = (step['things'] as List).cast<Map<String, Object?>>();
+  String words(Map<String, Object?> thing) {
+    var words = '${thing['words']}'.split(' ');
+    if (sees['pale'] == false && thing['grey'] == true) {
+      return '[too pale for you to read]';
+    }
+    if (sees['long'] case final int most) {
+      words = [
+        for (final word in words)
+          word.replaceAll(RegExp(r'[^\p{L}]', unicode: true), '').length > most
+              ? '…'
+              : word,
+      ];
+    }
+    if (sees['words'] case final int most when words.length > most) {
+      words = [...words.take(most), '…'];
+    }
+    return '"${words.join(' ')}"';
+  }
+
   return [
     if (step['note'] case final String note) '($note)',
     'On the screen now (number, words, where from the left and the top in %):',
     for (final (i, thing) in things.indexed)
-      '${i + 1}. ${thing['words'] == '' ? '[a small picture, no words]' : '"${thing['words']}"'}'
+      '${i + 1}. ${thing['words'] == '' ? '[a small picture, no words]' : words(thing)}'
           ' at ${thing['x']},${thing['y']}'
           '${thing['field'] == true ? ', a place to type' : ''}'
           '${thing['on'] == true ? ', marked' : ''}'
@@ -172,6 +223,7 @@ Future<void> playNewcomer(
   required String who,
   required String goal,
   required Future<int> ended,
+  Map<String, Object?> sees = const {},
 }) async {
   final system =
       '$who\n\nEach time you get the picture of your phone and the things on '
@@ -189,7 +241,7 @@ Future<void> playNewcomer(
         system,
         'What you want: $goal\n\n'
         '${before.isEmpty ? '' : 'What you did so far:\n${before.join('\n')}\n\n'}'
-        '${screenText(screen)}$wrong',
+        '${screenText(screen, sees: sees)}$wrong',
         File('${run.path}/${stepPicture(step)}'),
       );
       final lines = [
@@ -237,6 +289,12 @@ List<String> _lostAt(Directory run) => [
           if ((thing as Map)['words'] != '') thing['words']].take(3).join(' / ')}',
 ];
 
+String _typeOf(Directory run) {
+  final config = File('${run.path}/config.json');
+  if (!config.existsSync()) return '';
+  return '${(jsonDecode(config.readAsStringSync()) as Map)['type'] ?? ''}';
+}
+
 /// One line per run of [folder] (its outcome.json, at any depth).
 String newcomerReport(Directory folder) {
   final runs = [
@@ -246,6 +304,7 @@ String newcomerReport(Directory folder) {
           file.parent.path.substring(folder.path.length).replaceAll(r'\', '/'),
           {
             ...jsonDecode(file.readAsStringSync()) as Map<String, Object?>,
+            'type': _typeOf(file.parent),
             'lostAt': _lostAt(file.parent).join('; '),
           },
         ),
@@ -253,6 +312,7 @@ String newcomerReport(Directory folder) {
   String cell(Object? text) =>
       '${text ?? ''}'.replaceAll('|', '/').replaceAll('\n', ' ');
   const columns = {
+    'type': 'As',
     'end': 'Said',
     'taps': 'Taps',
     'turnedBack': 'Turned back',

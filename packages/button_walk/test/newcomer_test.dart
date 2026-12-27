@@ -85,7 +85,11 @@ void main() {
   });
 
   testWidgets('saying done does not finish a job', (tester) async {
-    writeWhole(File('${box.path}/config.json'), {'newcomer': 'on', 'steps': 9});
+    writeWhole(File('${box.path}/config.json'), {
+      'newcomer': 'on',
+      'steps': 9,
+      'type': 'careful',
+    });
     writeWhole(moveFile(box, 1), {
       'do': 'done',
       'say': 'surely',
@@ -94,8 +98,29 @@ void main() {
     final outcome = await newcomerIn(box, tester, _Lamp());
     expect(outcome, containsPair('finished', false));
     writeWhole(File('${box.path}/outcome.json'), outcome);
-    expect(newcomerReport(box), contains('| on | no | done | 0 |'));
+    expect(newcomerReport(box), contains('| on | no | careful | done | 0 |'));
     expect(newcomerReport(box), contains('| 1: The lamp is off / Switch |'));
+  });
+
+  test('a kind of person takes in less of a screen', () {
+    final screen = {
+      'things': [
+        {'words': 'Connect Nextcloud to sync this vault', 'x': 1, 'y': 2},
+        {'words': 'Earlier days', 'x': 1, 'y': 3, 'grey': true},
+      ],
+    };
+    expect(
+      screenText(screen, sees: {'words': 2}),
+      allOf(contains('"Connect Nextcloud …"'), isNot(contains('sync'))),
+    );
+    expect(
+      screenText(screen, sees: {'long': 8}),
+      contains('"Connect … to sync this vault"'),
+    );
+    expect(
+      screenText(screen, sees: {'pale': false}),
+      allOf(contains('too pale'), isNot(contains('Earlier')), contains('2. ')),
+    );
   });
 
   test('the model gets its goal and the screen, and is asked again', () async {
