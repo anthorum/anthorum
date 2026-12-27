@@ -256,13 +256,26 @@ class ExtensionDetailPage extends StatefulWidget {
 class _ExtensionDetailPageState extends State<ExtensionDetailPage> {
   late bool _packInstalled = widget.packInstalled;
   bool _busy = false;
+  late ScaffoldMessengerState _messenger;
 
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _messenger = ScaffoldMessenger.of(context);
+  }
+
+  /// The Undo of a message can come after the page is left.
   Future<void> _run(Future<void> Function() action) async {
-    setState(() => _busy = true);
+    final messenger = _messenger;
+    if (mounted) setState(() => _busy = true);
     try {
       await action();
-    } catch (error) {
-      if (mounted) showSettingsError(context, 'Not changed', error);
+    } catch (error, stack) {
+      if (mounted) {
+        showSettingsError(context, 'Not changed', error);
+      } else {
+        showError(messenger, 'change the extension', error, stack: stack);
+      }
     } finally {
       if (mounted) setState(() => _busy = false);
     }

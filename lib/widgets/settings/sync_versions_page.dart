@@ -162,9 +162,7 @@ class _SyncVersionsPageState extends State<SyncVersionsPage> {
     } catch (_) {
       problem = 'Could not undo the restore of $name';
     }
-    if (problem != null && messenger.mounted) {
-      showSnack(messenger.context, problem);
-    }
+    if (problem != null) showSnackOn(messenger, problem);
     if (mounted) await _load();
   }
 

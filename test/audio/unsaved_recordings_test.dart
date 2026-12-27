@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:io';
 
 import 'package:anthorum/app_mobile/audio_flow.dart';
 import 'package:anthorum/audio/audio_note_doc.dart';
@@ -35,6 +36,42 @@ void main() {
     await tester.pump();
     expect(readyTakeSpool?.folder.path, '/spare/recordings');
     await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('a file that waits for another try keeps its name', (
+    tester,
+  ) async {
+    final host = await flowHost(tester, workspace);
+    final audio = AudioFlow(host);
+    const path = 'assets/x.jpg';
+    final copies = <int>[];
+    void copy(int bytes) {
+      host.pendingAttach[path] = File('x.jpg');
+      audio.trackSave(
+        'x.jpg',
+        path,
+        storage.writeBytes(path, Uint8List(bytes)),
+        retry: () => copy(bytes),
+      );
+      copies.add(bytes);
+    }
+
+    Future<void> settle() async {
+      await tester.pump();
+      await tester.pump();
+    }
+
+    storage.full = true;
+    copy(3);
+    await settle();
+    expect(host.pendingAttach.keys, [path]);
+    storage.full = false;
+    audio.saveUnsaved();
+    await settle();
+    expect(copies, [3, 3]);
+    expect(host.pendingAttach, isEmpty);
+    expect(await storage.readBytes(path), hasLength(3));
+    await tester.pumpAndSettle(const Duration(seconds: 5));
   });
 
   testWidgets('a save that failed is not lost behind the next message', (
@@ -104,7 +141,10 @@ void main() {
       sourceApp: 'Telegram',
     );
     final made = pages().singleWhere((page) => page != path);
-    expect(await workspace.readNote(made), contains('"source_app": "Telegram"'));
+    expect(
+      await workspace.readNote(made),
+      contains('"source_app": "Telegram"'),
+    );
     expect(
       'attachment('.allMatches(await workspace.readNote(path)),
       hasLength(1),

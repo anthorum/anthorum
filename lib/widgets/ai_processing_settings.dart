@@ -125,10 +125,17 @@ class _AiProcessingSettingsState extends State<AiProcessingSettings> {
     }
   }
 
+  /// One save after another: each reads what the one before it wrote.
+  Future<bool> _aiSaves = Future.value(true);
+
   /// False when it was not saved.
-  Future<bool> _saveAi(AiSettings next) async {
+  Future<bool> _saveAi(AiSettings next) {
     final previous = _ai;
     _ai = next;
+    return _aiSaves = _aiSaves.then((_) => _writeAi(previous, next));
+  }
+
+  Future<bool> _writeAi(AiSettings? previous, AiSettings next) async {
     _aiBusy = true;
     // A server whose key was still being kept is saved after the page is left.
     if (mounted) setState(() {});
@@ -151,11 +158,12 @@ class _AiProcessingSettingsState extends State<AiProcessingSettings> {
           enrich: changed(previous?.enrich, whole.enrich),
         ),
       );
-      _ai = whole;
+      // Unless something was changed again meanwhile.
+      if (identical(_ai, next)) _ai = whole;
       return true;
     } catch (error, stack) {
       if (mounted) {
-        setState(() => _ai = previous);
+        if (identical(_ai, next)) setState(() => _ai = previous);
         _failed('save the AI settings', error, stack);
       }
       return false;

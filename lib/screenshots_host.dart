@@ -65,10 +65,15 @@ Future<void> applyWantedScreenshots(
     registry.screenshotsTime,
   );
   if (publish != null) {
+    // Read again: a server may have been added while the agents were asked.
+    final now = await readAiSettings(storage);
     await writeAiSettings(
       storage,
-      ai.copyWith(
-        screenshots: task.copyWith(mode: publish.$1, time: publish.$2),
+      now.copyWith(
+        screenshots: now.screenshots.copyWith(
+          mode: publish.$1,
+          time: publish.$2,
+        ),
       ),
       device: registry.deviceId,
       deviceName: aiDeviceName(),

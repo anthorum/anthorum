@@ -440,6 +440,15 @@ void main() {
     expect(out, contains('= I'));
   });
 
+  test('nor a short chapter that starts with its heading', () {
+    final out = text(
+      '<p><a href="#c1">I</a></p>'
+      '<section id="c1"><h2>I</h2><p>A poem.</p></section>',
+    );
+    expect(out, isNot(contains('#footnote')));
+    expect(out, contains('A poem.'));
+  });
+
   test('a section heading with a number of the title stays', () {
     final pages = bookPages(
       readBook(

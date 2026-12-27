@@ -307,6 +307,15 @@ class _EntityBoardState extends State<EntityBoard> {
     return byKey;
   }
 
+  /// The column [task] stands in here: Todo for a column that only another
+  /// page's board has.
+  String _drawnIn(TaskRef task) {
+    final own = taskColumn(task);
+    final here = board.columns.values;
+    if (own == 'cancelled' || here.contains(own)) return own;
+    return here.contains('todo') ? 'todo' : here.first;
+  }
+
   Future<void> _drop(
     TaskRef task,
     String column,
@@ -314,7 +323,7 @@ class _EntityBoardState extends State<EntityBoard> {
     List<TaskRef> cards,
     List<String> keys,
   ) async {
-    if (taskColumn(task) != column) {
+    if (_drawnIn(task) != column) {
       await _moveTask(task, column);
       return;
     }
@@ -1235,14 +1244,7 @@ class _EntityBoardState extends State<EntityBoard> {
           },
         });
       }
-      // A column of another page's board that this one does not have.
-      final own = taskColumn(task);
-      final drawn = own == 'cancelled' || board.columns.values.contains(own)
-          ? own
-          : board.columns.values.contains('todo')
-          ? 'todo'
-          : board.columns.values.first;
-      (tasksByStatus[drawn] ??= []).add(task);
+      (tasksByStatus[_drawnIn(task)] ??= []).add(task);
       current.add(task);
     }
     final issuesByStatus = <String, List<IssueRef>>{};
@@ -1482,7 +1484,7 @@ class _EntityBoardState extends State<EntityBoard> {
         switch (data) {
           case final TaskRef task:
             // Sorted or grouped cards have no order of their own to change.
-            if (shown.ordered || taskColumn(task) != column) {
+            if (shown.ordered || _drawnIn(task) != column) {
               _drop(task, column, position ?? cards.length, cards, keys);
             }
           case final IssueRef issue:

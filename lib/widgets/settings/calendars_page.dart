@@ -26,6 +26,9 @@ class CalendarsPage extends StatefulWidget {
 class _CalendarsPageState extends State<CalendarsPage> {
   late var feeds = _read(widget.settings);
 
+  /// The page as it is open now: an Undo from an earlier one goes there.
+  static _CalendarsPageState? _open;
+
   static List<Map<String, dynamic>> _read(SettingsSheet settings) => [
     for (final feed
         in (settings.calendarSettings()['feeds'] as List? ?? const []))
@@ -38,7 +41,14 @@ class _CalendarsPageState extends State<CalendarsPage> {
   @override
   void initState() {
     super.initState();
+    _open = this;
     if (_unread) unawaited(_readAgain());
+  }
+
+  @override
+  void dispose() {
+    if (identical(_open, this)) _open = null;
+    super.dispose();
   }
 
   Future<void> _readAgain() async {
@@ -276,10 +286,11 @@ class _CalendarsPageState extends State<CalendarsPage> {
     final messenger = ScaffoldMessenger.of(context);
     _change(() => feeds.removeAt(index));
     showUndoSnack(context, 'Removed ${feed['name'] ?? 'calendar'}', () {
-      if (mounted) {
+      if (mounted ? this : _open case final page?) {
         // There already when the removal could not be saved.
-        if (feeds.any((there) => there['id'] == feed['id'])) return;
-        _change(() => feeds.insert(index.clamp(0, feeds.length), feed));
+        final list = page.feeds;
+        if (list.any((there) => there['id'] == feed['id'])) return;
+        page._change(() => list.insert(index.clamp(0, list.length), feed));
         return;
       }
       // The page is closed, the message still stands.

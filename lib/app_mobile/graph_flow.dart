@@ -591,19 +591,23 @@ class GraphFlow extends HomeFlow<GraphHost> {
     onOpenPath: (path) => unawaited(openPath(path)),
     onOpenNotes: (paths) {
       final ids = paths.toSet();
-      VaultIndex? of;
+      int? of;
       late VaultIndex filtered;
       // Its own route: a ticked task or a deleted page shows here too.
       VaultIndex shown() {
         final now = workspace.index ?? index;
-        if (identical(of, now)) return filtered;
-        of = now;
+        if (of == workspace.indexRevision) return filtered;
+        of = workspace.indexRevision;
         return filtered = VaultIndex(
           notesByPath: {
             for (final entry in now.notesByPath.entries)
               if (ids.contains(entry.key)) entry.key: entry.value,
           },
           backlinksByTarget: const {},
+          tasks: [
+            for (final task in now.tasks)
+              if (ids.contains(task.notePath)) task,
+          ],
         );
       }
 
