@@ -16,9 +16,19 @@ class BareLink {
   final String url;
 }
 
-final _url = RegExp(r'https?://[^\s<>\]\)"`]+');
+/// Brackets belong to an address only in pairs, as in Typst.
+final _url = RegExp(
+  r'https?://(?:[^\s<>()\[\]"`]'
+  r'|\((?:[^\s<>()\[\]"`]|\([^\s<>()\[\]"`]*\))*\)'
+  r'|\[[^\s<>()\[\]"`]*\])+',
+);
 final _call = RegExp(r'#[A-Za-z_][\w-]*(?:\.[A-Za-z_][\w-]*)*\(');
-final _statement = RegExp(r'#(?:let|set|show|import|include)\b');
+final _statement = RegExp(
+  r'#(?:let|set|show|import|include|if|for|while|context|return)\b',
+);
+
+/// What goes on after a call: `#a("x").replace("y", "z")`.
+final _chained = RegExp(r'(?:\.[A-Za-z_][\w-]*)*\(');
 
 /// The addresses in the text of [source]. Raw text, comments, strings and the
 /// code around them are passed over, whatever line they are on.
@@ -75,6 +85,13 @@ Iterable<Match> _urlsInText(String source) sync* {
         i += 2;
         continue;
       }
+      if (sign == '#' &&
+          i + 1 < source.length &&
+          '({'.contains(source[i + 1])) {
+        open.add(code);
+        i += 2;
+        continue;
+      }
       if (sign == '#') {
         final start = _statement.matchAsPrefix(source, i);
         final call = start ?? _call.matchAsPrefix(source, i);
@@ -99,7 +116,17 @@ Iterable<Match> _urlsInText(String source) sync* {
     } else if (sign == '[') {
       open.add(text);
     } else if (sign == ')' || sign == '}') {
-      if (open.last == code) open.removeLast();
+      if (open.last == code) {
+        open.removeLast();
+        final more = open.last == text
+            ? _chained.matchAsPrefix(source, i + 1)
+            : null;
+        if (more != null) {
+          open.add(code);
+          i = more.end;
+          continue;
+        }
+      }
     } else if (open.last == statement && (sign == '\n' || sign == ']')) {
       // A bracket that closes the text around the statement is that text's.
       open.removeLast();

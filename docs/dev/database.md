@@ -2,11 +2,11 @@
 
 Each vault has a SQLite file next to the app's settings. It holds the history of each note, the passages for semantic search, and what waits to be sent. The `.typ` files stay the real notes. There is no copy of the pages for search: word search has its own index, and semantic search reads the pages.
 
-Code: `lib/database/`. `anthorum_database.dart` has the tables (Drift) and the rules, `note_persistence.dart` saves a note, and `revision_publisher.dart` writes the files other devices read.
+Code: `lib/database/`. `anthorum_database.dart` has the tables (Drift) and the rules, with four parts: `database_open.dart` (which file, damage), `database_passages.dart` (search by meaning), `database_revisions.dart` (what devices tell each other) and `database_imports.dart` (big imports); `note_persistence.dart` saves a note, and `revision_publisher.dart` writes the files other devices read.
 
 ## Which file
 
-The first vault that claims it owns `tylog.db` in the app's support folder (`database_owner_vault_id` in `database_metadata`); every other vault has `tylog-<sha256 of the vault id>.db`. The names are kept from before the rename, so an update finds its data. `openDatabaseForVault` picks the file. When a vault is disconnected, a separate file is deleted and the shared one is emptied (`eraseForNewOwner`).
+The first vault that claims it owns `tylog.db` in the app's support folder (`database_owner_vault_id` in `database_metadata`); every other vault has `tylog-<sha256 of the vault id>.db`. The names are kept from before the rename, so an update finds its data. `openDatabaseForVault` picks the file. A vault that has a separate file never claims the shared one, which has no owner again after damage. When a vault is disconnected, a separate file is deleted and the shared one is emptied (`eraseForNewOwner`).
 
 A file that SQLite cannot open because it is damaged or no database is renamed to `<name>.corrupt-<time>` with its side files, and a new empty one is opened, which the index fills. Rows that exist only there (marks not yet moved to their page, unwritten revisions, drafts) stay in the copy. A busy file, a full disk, missing permission or a newer schema leave the file as it is. Damage further inside shows only when a query reads that part: the query fails and leaves a file `<name>-damaged`, and the next open does the same as above.
 

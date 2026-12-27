@@ -273,6 +273,51 @@ void main() {
     final out = _export(const [], [_task('t', text: 'One\r\nLOCATION:x')]);
     expect(out, contains(r'SUMMARY:One\nLOCATION:x'));
   });
+
+  test('a timed repeat on the last weekday of a month moves on', () {
+    // Today is 24 December 2026; the repeat starts on Tuesday 6 October.
+    for (final (rule, date) in [
+      ('FREQ=MONTHLY;BYDAY=MO,TU,WE,TH,FR;BYSETPOS=-1;COUNT=12', '2026-12-31'),
+      ('FREQ=MONTHLY;BYDAY=TU;BYSETPOS=2;COUNT=12', '2027-01-12'),
+      ('FREQ=MONTHLY;BYDAY=2TU', '2027-01-12'),
+      ('FREQ=MONTHLY;BYDAY=-1FR', '2026-12-25'),
+      ('FREQ=YEARLY;BYMONTH=11;BYDAY=4TH', '2027-11-25'),
+      ('FREQ=WEEKLY;INTERVAL=2;WKST=SU;BYDAY=TU,SU', '2026-12-27'),
+      ('FREQ=YEARLY;BYYEARDAY=-1', '2026-12-31'),
+    ]) {
+      final out = _export(const [], [
+        _task('t', due: '2026-10-06T09:00', recurrence: 'RRULE:$rule'),
+      ]);
+      expect(
+        parseIcsCalendar(out).single.properties['start'],
+        startsWith('${date}T09:00'),
+        reason: rule,
+      );
+    }
+  });
+
+  test('pages are read together, and a private one is left out', () async {
+    final notes = [
+      for (var i = 0; i < 20; i++) _note('n$i', title: 'Event $i'),
+    ];
+    var open = 0, most = 0;
+    final out = await exportIcsCalendarNow(
+      VaultIndex(
+        notesByPath: {for (final n in notes) n.path: n},
+        backlinksByTarget: const {},
+      ),
+      now: DateTime(2026, 12, 24, 12),
+      read: (path) async {
+        most = ++open > most ? open : most;
+        await Future<void>.delayed(Duration.zero);
+        open--;
+        return path == 'notes/n3.typ' ? '#tylog.tag("private")' : 'Text';
+      },
+    );
+    expect(most, greaterThan(1));
+    expect('BEGIN:VEVENT'.allMatches(out), hasLength(19));
+    expect(out, isNot(contains('SUMMARY:Event 3\r')));
+  });
 }
 
 int _bytes(int rune) => rune < 0x80

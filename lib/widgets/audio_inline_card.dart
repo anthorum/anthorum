@@ -209,9 +209,9 @@ class _AudioInlineCardState extends State<AudioInlineCard> {
       message: done ? '$name ready' : 'No ${name.toLowerCase()} yet',
       child: InkResponse(
         onTap: () => unawaited(_expand(tab)),
-        radius: 18,
+        radius: kMinTapTarget / 2,
         child: SizedBox.square(
-          dimension: kMinTapTarget - kSpace12,
+          dimension: kMinTapTarget,
           child: Icon(
             icon,
             size: kIconDense,

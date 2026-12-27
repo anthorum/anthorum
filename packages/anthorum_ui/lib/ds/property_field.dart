@@ -17,6 +17,7 @@ class PropertyField extends StatefulWidget {
     required this.column,
     required this.value,
     this.onChanged,
+    this.onTyping,
     this.readOnly = false,
     this.lockedReason,
     this.interactive = true,
@@ -33,6 +34,10 @@ class PropertyField extends StatefulWidget {
   final TableColumn column;
   final String value;
   final ValueChanged<String>? onChanged;
+
+  /// Called at each keystroke with the text so far, and with null when the
+  /// field is left; [onChanged] follows then if the text is another one.
+  final ValueChanged<String?>? onTyping;
   final bool readOnly;
   final String? lockedReason;
   final bool interactive;
@@ -305,6 +310,7 @@ class _PropertyFieldState extends State<PropertyField> {
       // was typed yet: show the new one instead of writing the old one back.
       if (_editing && _controller.text == _opened) {
         _controller.text = _opened = _value;
+        widget.onTyping?.call(null);
       }
     }
     if (!_editable) _editing = false;
@@ -340,6 +346,7 @@ class _PropertyFieldState extends State<PropertyField> {
     if (!_editing) return;
     final value = _controller.text;
     setState(() => _editing = false);
+    widget.onTyping?.call(null);
     if (value != _opened) _change(value);
   }
 
@@ -414,6 +421,7 @@ class _PropertyFieldState extends State<PropertyField> {
           border: kFieldBorder,
           labelText: widget.column.title,
         ),
+        onChanged: widget.onTyping,
         onSubmitted: (_) => _commitText(),
       );
     }

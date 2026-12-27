@@ -157,7 +157,12 @@ final _fenceSpan = RegExp(r'```[\s\S]*?```');
 /// (`- #tylog.task(...)` — the shape the Logseq importer emits) is still its
 /// own semantic block; the marker stays inside the block source and is
 /// re-emitted verbatim, so it round-trips byte-for-byte.
-final _listItemMarker = RegExp(r'^(?:[-+]|\d+\.)[ \t]+');
+final _listItemMarker = RegExp('^$_marker[ \\t]+');
+
+const _marker = r'(?:[-+]|\d+\.)';
+
+/// A line of a list, with its indent.
+final _listLine = RegExp('^([ \\t]*)$_marker ', multiLine: true);
 
 /// Whether [value] starts a `prefix` call, with or without a list marker in
 /// front of it. Shared by [_semanticBlockEnd] and [_block] so the two can never
@@ -178,10 +183,7 @@ String controlledBlockPreview(ControlledBlock block) {
           .map(
             (line) => _inlinePreview(
               // Indent survives the swap: it is what makes the list nest.
-              line.replaceFirstMapped(
-                RegExp(r'^([ \t]*)(?:[-+] |\d+\. )'),
-                (marker) => '${marker[1]}• ',
-              ),
+              line.replaceFirstMapped(_listLine, (marker) => '${marker[1]}• '),
             ),
           )
           .join('\n'),
@@ -257,10 +259,9 @@ ControlledBlock _block(String source, int start, int end) {
       ControlledBlockKind.heading,
     // A fence's lines are code: `- x` inside it is not a list item.
     String value
-        when RegExp(
-          r'^[ \t]*(?:[-+] |\d+\. )',
-          multiLine: true,
-        ).hasMatch(withoutMath(value.replaceAll(_fenceSpan, ''))) =>
+        when _listLine.hasMatch(
+          withoutMath(value.replaceAll(_fenceSpan, '')),
+        ) =>
       ControlledBlockKind.list,
     _ => ControlledBlockKind.paragraph,
   };
@@ -518,6 +519,14 @@ String imageAttachmentSource(
 }) =>
     '#$helperName.attachment(${typstString(path)}, kind: "image")[#align($align, image(${typstString(path)}, width: $width%))]';
 
+/// [text] as markup that shows the same characters. A web address stays a link;
+/// other double slashes would hide the rest of the line, with the `]` in it.
+String _shown(String text) => escapeMarkup(
+  text,
+).replaceAll('~', r'\~').replaceAllMapped(_commentSlash, (_) => r'\/');
+
+final _commentSlash = RegExp(r'(?<!https?:|\\)/(?=[/*])');
+
 SourceEdit applyMagicEdit(
   String source,
   TextSelection selection,
@@ -533,15 +542,15 @@ SourceEdit applyMagicEdit(
     MagicAction.noteLink || MagicAction.project =>
       '#$helperName.ref-note(${typstString(request.id ?? value ?? selected)}'
           '${request.heading == null ? '' : ', heading: ${typstString(request.heading!)}'}'
-          '${request.label == null ? '' : ', label: ${typstString(request.label!)}'})[${escapeMarkup(selected.isEmpty ? value ?? '' : selected)}]',
+          '${request.label == null ? '' : ', label: ${typstString(request.label!)}'})[${_shown(selected.isEmpty ? value ?? '' : selected)}]',
     // Same shape as noteLink: the old '@'-prefixed body was a second on-disk
     // spelling of the same reference that previews had to strip again.
     // Existing notes keep their '@Title' bodies; only new insertions change.
     MagicAction.mention =>
-      '#$helperName.ref-note(${typstString(request.id ?? value ?? selected)})[${escapeMarkup(value ?? selected)}]',
+      '#$helperName.ref-note(${typstString(request.id ?? value ?? selected)})[${_shown(value ?? selected)}]',
     MagicAction.tag => '#$helperName.tag(${typstString(value ?? selected)})',
     // The body is the user's own Typst markup, checked for balanced brackets.
-    MagicAction.draft => '#draft[${value ?? escapeMarkup(selected)}]',
+    MagicAction.draft => '#draft[${value ?? _shown(selected)}]',
     MagicAction.task => taskSnippet(
       id: request.id ?? 'task',
       text: value ?? selected,
@@ -549,27 +558,27 @@ SourceEdit applyMagicEdit(
       project: request.project,
     ),
     MagicAction.date =>
-      '#$helperName.date-ref(${typstString(value ?? selected)})[${escapeMarkup(selected.isEmpty ? value ?? '' : selected)}]',
+      '#$helperName.date-ref(${typstString(value ?? selected)})[${_shown(selected.isEmpty ? value ?? '' : selected)}]',
     MagicAction.time => value ?? localTime(DateTime.now()),
     MagicAction.citation => '@${_citationKey(value ?? selected)}',
     MagicAction.attachment when request.kind == 'image' =>
       imageAttachmentSource(value ?? ''),
     MagicAction.attachment || MagicAction.audio =>
-      '#$helperName.attachment(${typstString(value ?? '')}, kind: ${typstString(request.kind ?? 'file')})[${escapeMarkup(selected.isEmpty ? value?.split('/').last ?? '' : selected)}]',
+      '#$helperName.attachment(${typstString(value ?? '')}, kind: ${typstString(request.kind ?? 'file')})[${_shown(selected.isEmpty ? value?.split('/').last ?? '' : selected)}]',
     MagicAction.heading =>
-      '= ${escapeMarkup(selected.isEmpty ? value ?? '' : selected)}',
-    MagicAction.bold => '#strong[${escapeMarkup(selected)}]',
-    MagicAction.italic => '#emph[${escapeMarkup(selected)}]',
-    MagicAction.strike => '#strike[${escapeMarkup(selected)}]',
-    MagicAction.underline => '#underline[${escapeMarkup(selected)}]',
+      '= ${_shown(selected.isEmpty ? value ?? '' : selected)}',
+    MagicAction.bold => '#strong[${_shown(selected)}]',
+    MagicAction.italic => '#emph[${_shown(selected)}]',
+    MagicAction.strike => '#strike[${_shown(selected)}]',
+    MagicAction.underline => '#underline[${_shown(selected)}]',
     // Raw Typst content is literal — no escapeMarkup escaping inside.
     MagicAction.mono => '`$selected`',
     MagicAction.highlight => switch (value) {
-      null || '' => '#highlight[${escapeMarkup(selected)}]',
+      null || '' => '#highlight[${_shown(selected)}]',
       // Source mode has nothing to "remove" from a plain insert; emit the
       // selected text unwrapped as the closest honest equivalent.
-      kHighlightNone => escapeMarkup(selected),
-      _ => '#highlight(fill: $value)[${escapeMarkup(selected)}]',
+      kHighlightNone => _shown(selected),
+      _ => '#highlight(fill: $value)[${_shown(selected)}]',
     },
     MagicAction.table => _tableSnippet(request.rows, request.columns),
     // Spaces inside the dollars: a formula on its own line, in display size.
@@ -727,8 +736,8 @@ String _rowsSource(List<List<String>> rows, int columns, {bool header = true}) {
     for (var i = 0; i < columns; i++)
       switch (i < values.length ? values[i] : '') {
         '' => '[]',
-        final value when bold => '[*${escapeMarkup(value)}*]',
-        final value => '[${escapeMarkup(value)}]',
+        final value when bold => '[*${_shown(value)}*]',
+        final value => '[${_shown(value)}]',
       },
   ].join(', ');
   return [

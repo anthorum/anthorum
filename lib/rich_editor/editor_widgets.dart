@@ -629,24 +629,13 @@ class _AnthorumRichEditorState extends State<AnthorumRichEditor>
     if (storage == null) return;
     final messenger = ScaffoldMessenger.of(context);
     final c = widget.controller;
+    final page = widget.notePath;
     final source = c.document.toSource();
     final fences = mermaidFences(source);
     if (number >= fences.length) return;
-    final stem = (widget.notePath ?? '')
-        .split('/')
-        .last
-        .replaceAll(RegExp(r'\.typ$'), '')
-        .replaceAll(RegExp(r'[^A-Za-z0-9 -]'), ' ')
-        .trim();
-    final title = [
-      stem.isEmpty ? 'Mermaid diagram' : 'Diagram from $stem',
-      if (number > 0) '${number + 1}',
-    ].join(' ');
+    final title = mermaidBoardTitle(page, number);
     try {
-      var id = 'mermaid-1';
-      for (var n = 2; await storage.exists(boardPath(id)); n++) {
-        id = 'mermaid-$n';
-      }
+      final id = await freeMermaidId(storage);
       final body = fences[number].body;
       if (isMermaidChart(mermaidHeader(body).kind)) {
         if (!mounted) return;
@@ -654,14 +643,18 @@ class _AnthorumRichEditorState extends State<AnthorumRichEditor>
         return;
       }
       final board = mermaidTextBoard(body, id: id, title: title);
-      final next = linkBoardUnderFence(
-        source,
-        number,
-        boardLinkLine(id, title),
-      );
       await writeBoard(storage, board);
-      if (!mounted || next == source) return;
-      c.replaceSource(next);
+      if (!mounted) return;
+      final link = boardLinkLine(id, title);
+      final now = c.document.toSource();
+      final next = page != widget.notePath
+          ? null
+          : linkUnderDiagram(now, number, body, link);
+      if (next == null) {
+        showSnack(context, 'The diagram changed. "$title" is in the Library.');
+      } else if (next != now) {
+        c.replaceSource(next);
+      }
     } on MermaidParseError catch (e) {
       if (mounted) showSnack(context, mermaidProblem(e));
     } catch (error, stack) {

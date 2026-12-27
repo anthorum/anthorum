@@ -6,6 +6,7 @@ import 'dart:typed_data';
 import 'package:camera/camera.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:anthorum_scan/anthorum_scan.dart' show detectionSide;
+import 'package:anthorum_ui/diagnostics/app_log.dart';
 
 /// A small frame from the camera, upright, for page detection: luma plus,
 /// when the camera gives colour, the chroma planes (Cb, Cr) at the same size.
@@ -186,12 +187,14 @@ class PluginScanCamera implements ScanCamera {
       _streaming = false;
     }
     final file = await controller.takePicture();
+    // First: whatever fails after it, the photo is not left behind.
+    final photo = await takeFile(File(file.path));
     try {
       await controller.pausePreview();
     } on CameraException {
       // Rest is a saving, not a must.
     }
-    return takeFile(File(file.path));
+    return photo;
   }
 
   @override
@@ -253,14 +256,23 @@ class PluginScanCamera implements ScanCamera {
   }
 }
 
-/// The bytes of [file], which is gone after: a photo of a page does not stay
-/// behind in the cache of the app.
+/// Photos that could not be deleted; each next photo tries again.
+final _leftPhotos = <File>{};
+
+/// The bytes of [file], which is gone after, also when it can't be read: a
+/// photo of a page does not stay behind in the cache of the app.
 Future<Uint8List> takeFile(File file) async {
-  final bytes = await file.readAsBytes();
   try {
-    await file.delete();
-  } on FileSystemException catch (_) {
-    // The phone clears its cache.
+    return await file.readAsBytes();
+  } finally {
+    _leftPhotos.add(file);
+    for (final left in [..._leftPhotos]) {
+      try {
+        if (await left.exists()) await left.delete();
+        _leftPhotos.remove(left);
+      } on FileSystemException catch (error, stack) {
+        unawaited(AppLog.instance?.record('delete a photo', error, stack));
+      }
+    }
   }
-  return bytes;
 }

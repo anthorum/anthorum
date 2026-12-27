@@ -17,6 +17,7 @@ import 'doc_edges.dart';
 import 'native_edges.dart';
 import 'repo_file.dart';
 import 'script_edges.dart';
+import 'storage.dart' show withoutEndSlash;
 
 export 'repo_file.dart';
 
@@ -641,8 +642,9 @@ const repoMapMaxFileBytes = 5 * 1024 * 1024;
 Future<(Map<String, List<int>>, int)> readRepoDirectory(Directory root) async {
   final files = <String, List<int>>{};
   var tooBig = 0;
-  final prefix = root.absolute.path.length + 1;
-  final folders = [root.absolute];
+  final top = withoutEndSlash(root.absolute);
+  final prefix = top.path.length + 1;
+  final folders = [top];
   while (folders.isNotEmpty) {
     final entries = await folders
         .removeLast()

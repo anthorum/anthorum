@@ -94,28 +94,60 @@ class SemanticModelStore {
           onProgress?.call(doneBytes, totalBytes);
           continue;
         }
-        await _delete(part);
+        // A download that broke goes on where it stopped.
+        var kept = await part.exists() ? await part.length() : 0;
+        if (kept >= item.bytes) kept = 0;
         final uri = Uri.parse('$baseUrl/${item.name}');
-        final response = await sendWithin(http, 'GET', uri);
-        if (response.statusCode != HttpStatus.ok) {
+        final response = await sendWithin(
+          http,
+          'GET',
+          uri,
+          headers: {
+            if (kept > 0) ...{
+              HttpHeaders.rangeHeader: 'bytes=$kept-',
+              // The place counts bytes of the file, not of a packed answer.
+              HttpHeaders.acceptEncodingHeader: 'identity',
+            },
+          },
+        );
+        final goesOn =
+            kept > 0 &&
+            response.statusCode == HttpStatus.partialContent &&
+            (response.headers
+                    .value(HttpHeaders.contentRangeHeader)
+                    ?.startsWith('bytes $kept-') ??
+                false);
+        if (!goesOn && response.statusCode != HttpStatus.ok) {
+          // The server refused the rest: the next try starts from nothing.
+          if (response.statusCode == HttpStatus.partialContent ||
+              response.statusCode == HttpStatus.requestedRangeNotSatisfiable) {
+            await _delete(part);
+          }
           throw HttpException('download failed: ${response.statusCode}');
         }
+        if (!goesOn) kept = 0;
         final digestSink = _DigestSink();
         final converter = sha256.startChunkedConversion(digestSink);
-        var received = 0;
+        if (goesOn) await part.openRead().forEach(converter.add);
+        var received = kept;
         await saveBody(
           response,
           uri,
           part,
+          append: goesOn,
           hash: converter,
           body: _watched(response, cancelled),
           onReceived: (bytes) {
-            received = bytes;
+            received = kept + bytes;
             onProgress?.call(doneBytes + received, totalBytes);
           },
         );
         converter.close();
+        if (received < item.bytes) {
+          throw const HttpException('The download broke off. Try again.');
+        }
         if (received != item.bytes || digestSink.value != item.sha256) {
+          await _delete(part);
           throw StateError('verification failed for ${item.name}');
         }
         await _delete(target);
@@ -126,9 +158,11 @@ class SemanticModelStore {
         File('${root.path}/$_marker'),
         utf8.encode('verified\n'),
       );
-    } catch (_) {
-      for (final item in manifest) {
-        await _delete(File('${root.path}/${item.name}.part'));
+    } catch (error) {
+      if (error is _Cancelled) {
+        for (final item in manifest) {
+          await _delete(File('${root.path}/${item.name}.part'));
+        }
       }
       await _delete(File('${root.path}/$_marker'));
       rethrow;

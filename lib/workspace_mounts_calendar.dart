@@ -448,11 +448,13 @@ extension _WorkspaceMountsCalendar on WorkspaceController {
                 if (status != null &&
                     await opened.storage.exists(before.path)) {
                   if (!_owns(opened, generation)) return;
-                  await mutateNote(
+                  final marked = await mutateNote(
                     before.path,
                     (source) =>
                         replaceNoteProperty(source, 'source_status', status),
                   );
+                  if (!_owns(opened, generation)) return;
+                  if (!marked) throw StateError('${before.path} was not saved');
                 }
               }
             }
@@ -472,6 +474,8 @@ extension _WorkspaceMountsCalendar on WorkspaceController {
               'url': url,
               'error': error is FormatException
                   ? 'The link gives no calendar.'
+                  : error is StateError
+                  ? 'A page of a changed event could not be saved.'
                   : errorCause(error) ?? 'It could not be refreshed.',
             };
           }

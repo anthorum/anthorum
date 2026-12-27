@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+  <key>Label</key><string>org.anthorum.transcribe</string>
+  <key>ProgramArguments</key>
+  <array>
+    <!-- Load it with tool/install_worker.sh: macOS keeps background jobs out of ~/Documents, so that script
+         copies the workers into the app folder and points this path there.
+         For speaker labels add the other packages of docs/audio-transcription.md. -->
+    <string>/opt/homebrew/bin/uv</string>
+    <string>run</string>
+    <string>--with</string>
+    <string>faster-whisper</string>
+    <string>--with</string>
+    <string>av==17.0.1</string>
+    <string>python</string>
+    <string>@REPO@/tool/transcribe_worker.py</string>
+    <string>--vault</string>
+    <string>@VAULT@</string>
+    <string>--once</string>
+  </array>
+  <key>StartInterval</key><integer>60</integer>
+  <key>StandardOutPath</key><string>@HOME@/Library/Logs/Anthorum/transcribe.log</string>
+  <key>StandardErrorPath</key><string>@HOME@/Library/Logs/Anthorum/transcribe.log</string>
+</dict>
+</plist>

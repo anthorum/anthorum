@@ -1050,8 +1050,9 @@ class WorkspaceController extends ChangeNotifier {
     _ => null,
   };
 
-  /// Saves the list of calendars; one save after the other, so the last
-  /// change is the one that stays.
+  /// Saves the list of calendars at once, one save after the other, so the
+  /// last change is the one that stays. Then fetches them: a server that does
+  /// not answer holds up neither this save nor the next.
   Future<void> configureCalendars(Map<String, dynamic> config) {
     final opened = vault;
     if (opened == null) return Future.value();
@@ -1059,24 +1060,27 @@ class WorkspaceController extends ChangeNotifier {
     final feeds = config['feeds'] as List? ?? const [];
     _changedCalendars = feeds;
     final save = _calendarSaves.then((_) async {
-      try {
-        await _feedFlight;
-        if (!_owns(opened, generation)) return;
-        // The list syncs with the vault; downloaded bodies stay on this device.
-        await _writeSettings(opened, (settings) async {
-          final previous = settings['calendars'] as Map?;
-          await _writeSharedCalendars(opened, feeds);
-          settings['calendars'] = {
-            if (previous?['cache'] != null) 'cache': previous!['cache'],
-          };
-        });
-        await refreshCalendarFeeds(force: true);
-      } finally {
-        if (identical(_changedCalendars, feeds)) _changedCalendars = null;
-      }
+      if (!_owns(opened, generation)) return;
+      // The list syncs with the vault; downloaded bodies stay on this device.
+      await _writeSettings(opened, (settings) async {
+        final previous = settings['calendars'] as Map?;
+        await _writeSharedCalendars(opened, feeds);
+        settings['calendars'] = {
+          if (previous?['cache'] != null) 'cache': previous!['cache'],
+        };
+      });
     });
     _calendarSaves = save.then((_) {}, onError: (_, _) {});
-    return save;
+    return save
+        .then((_) async {
+          // A refresh under way still works with the list from before.
+          await _feedFlight;
+          if (!_owns(opened, generation)) return;
+          await refreshCalendarFeeds(force: true);
+        })
+        .whenComplete(() {
+          if (identical(_changedCalendars, feeds)) _changedCalendars = null;
+        });
   }
 
   Future<void> reloadKindRegistry() async {

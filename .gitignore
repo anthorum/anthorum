@@ -101,8 +101,7 @@ android/app/*.jks
 
 # Agent/session artifacts
 .claude/*
-!.claude/session-end.sh
-!.claude/session-log.sh
+!.claude/*.sh
 !.claude/settings.json
 .codex/
 /2026-*.txt

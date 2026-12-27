@@ -149,6 +149,101 @@ void main() {
     await controller.shutdown();
   });
 
+  test('calendars are saved while a server does not answer', () async {
+    final storage = MemoryVault();
+    final answer = Completer<String>();
+    final controller = WorkspaceController(
+      taskScheduler: TaskScheduler(),
+      inspector: ScanInspector(),
+      reconcileTasks: (_) async {},
+      fetchFeed: (_) => answer.future,
+    );
+    addTearDown(controller.dispose);
+    await controller.openVault(
+      const VaultEntry(id: 'slow', name: 'Slow', path: '/slow'),
+      storage: storage,
+    );
+    Map<String, dynamic> feed(String id) => {
+      'id': id,
+      'kind': 'ics',
+      'name': id,
+      'url': 'https://example.org/$id.ics',
+    };
+    Future<List<Object?>> saved() async => [
+      for (final feed in jsonDecode(
+        await storage.readText(WorkspaceController.calendarsSyncPath),
+      )['feeds'])
+        feed['id'],
+    ];
+    final first = controller.configureCalendars({
+      'feeds': [feed('one')],
+    });
+    await pumpEventQueue();
+    expect(await saved(), ['one']);
+    final second = controller.configureCalendars({
+      'feeds': [feed('one'), feed('two')],
+    });
+    await pumpEventQueue();
+    expect(await saved(), ['one', 'two']);
+    answer.complete(
+      'BEGIN:VCALENDAR\nBEGIN:VEVENT\nUID:e\nDTSTART:20261008T190000\n'
+      'SUMMARY:E\nEND:VEVENT\nEND:VCALENDAR',
+    );
+    await Future.wait([first, second]);
+    expect(controller.feedEvents.map((e) => e.id), ['one:e', 'two:e']);
+    await controller.shutdown();
+  });
+
+  test(
+    'a mark that could not be saved is written by the next refresh',
+    () async {
+      final storage = MemoryVault();
+      var place = 'Room 1';
+      final controller = WorkspaceController(
+        taskScheduler: TaskScheduler(),
+        inspector: ScanInspector(),
+        reconcileTasks: (_) async {},
+        fetchFeed: (_) async =>
+            'BEGIN:VCALENDAR\nBEGIN:VEVENT\nUID:e\nDTSTART:20261008T190000\n'
+            'SUMMARY:E\nLOCATION:$place\nEND:VEVENT\nEND:VCALENDAR',
+      );
+      addTearDown(controller.dispose);
+      await controller.openVault(
+        const VaultEntry(id: 'mark', name: 'Mark', path: '/mark'),
+        storage: storage,
+      );
+      await controller.configureCalendars({
+        'feeds': [
+          {
+            'id': 'one',
+            'kind': 'ics',
+            'name': 'One',
+            'url': 'https://example.org/one.ics',
+          },
+        ],
+      });
+      final path = controller.feedEvents.single.path;
+      await controller.materializeEvent(path);
+      // The page stands open: its save says false instead of throwing.
+      controller.replaceNote(path, await storage.readText(path));
+      storage.failNotes = true;
+      place = 'Room 2';
+      await controller.refreshCalendarFeeds(force: true);
+      final cache = controller.calendarSettings['cache'] as Map;
+      expect(
+        (cache['one'] as Map)['error'],
+        'A page of a changed event could not be saved.',
+      );
+      storage.failNotes = false;
+      await controller.refreshCalendarFeeds(force: true);
+      expect(
+        await storage.readText(path),
+        contains('"source_status": "changed"'),
+      );
+      await controller.shutdown();
+    },
+  );
+
   test('migrates legacy calendar keys without changing event ids', () async {
     final storage = MemoryVault();
     final controller = WorkspaceController(

@@ -14,6 +14,7 @@ import 'package:anthorum_core/anthorum_core.dart';
 import '../board_pdf.dart';
 import '../anthorum_assets.dart';
 import '../board_kinds.dart';
+import '../index_views.dart';
 import 'package:anthorum_ui/extension.dart';
 import '../write_turns.dart';
 import 'package:anthorum_ui/ds/constants.dart';
@@ -93,6 +94,10 @@ void openWhiteboard(
   required VaultStorage storage,
   VaultIndex? index,
   String deviceId = 'unknown',
+  Future<Uint8List?> Function(String)? imageResolver,
+  ValueChanged<String>? onOpenPath,
+  Map<String, String> prefs = const {},
+  ValueChanged<Map<String, String>>? onPrefs,
 }) => unawaited(
   Navigator.of(context).push(
     MaterialPageRoute<void>(
@@ -101,6 +106,10 @@ void openWhiteboard(
         storage: storage,
         index: index,
         deviceId: deviceId,
+        imageResolver: imageResolver,
+        onOpenPath: onOpenPath,
+        prefs: prefs,
+        onPrefs: onPrefs,
       ),
     ),
   ),
@@ -256,7 +265,15 @@ class _WhiteboardState extends State<Whiteboard>
   }
 
   @override
-  ValueChanged<String>? get openPath => widget.onOpenPath;
+  ValueChanged<String>? get openPath {
+    final open = widget.onOpenPath;
+    return open == null ? null : (path) => unawaited(_openPath(path, open));
+  }
+
+  /// Leaves the board for the page at [path], once the board is saved.
+  Future<void> _openPath(String path, ValueChanged<String> open) async {
+    if (await leave()) open(path);
+  }
 
   @override
   void openCardOf(String id) =>
@@ -270,13 +287,26 @@ class _WhiteboardState extends State<Whiteboard>
   @override
   void didUpdateWidget(covariant Whiteboard oldWidget) {
     super.didUpdateWidget(oldWidget);
+    if (oldWidget.index != widget.index) {
+      oldWidget.index?.viewsChanges.removeListener(_indexChanged);
+      widget.index?.viewsChanges.addListener(_indexChanged);
+    }
     if (oldWidget.index != widget.index ||
         oldWidget.storage != widget.storage ||
         oldWidget.imageResolver != widget.imageResolver) {
-      imageFutures.clear();
-      noteFutures.clear();
-      _previews.clear();
+      _readAgain();
     }
+  }
+
+  void _readAgain() {
+    imageFutures.clear();
+    noteFutures.clear();
+    _previews.clear();
+  }
+
+  /// A scan or a sync changed pages: the cards show them as they are now.
+  void _indexChanged() {
+    if (mounted) setState(_readAgain);
   }
 
   @override
@@ -477,6 +507,7 @@ class _WhiteboardState extends State<Whiteboard>
   @override
   void initState() {
     super.initState();
+    widget.index?.viewsChanges.addListener(_indexChanged);
     widget.registerFlush?.call(() async {
       _keepView();
       // A save that failed is tried again: the cause may be gone by now.
@@ -772,29 +803,34 @@ class _WhiteboardState extends State<Whiteboard>
       identical(a.edges, b.edges) &&
       identical(a.extra, b.extra);
 
-  Future<void> leave() async {
-    if (leaving) return;
+  /// Saves what is open and takes the board away. False when it stays: the
+  /// save failed, and the user wants to keep the board.
+  Future<bool> leave() async {
+    if (leaving) return false;
     leaving = true;
     pen.finishStroke?.call();
     _keepView();
     if (timer != null || saveFailed) save();
     try {
       await writes;
-      if (!mounted) return;
+      if (!mounted) return false;
       if (saveFailed) {
         if (!await confirmLeavingUnsavedBoard(context) || !mounted) {
           leaving = false;
-          return;
+          return false;
         }
       }
       Navigator.of(context).pop();
+      return true;
     } catch (_) {
       leaving = false;
+      return false;
     }
   }
 
   @override
   void dispose() {
+    widget.index?.viewsChanges.removeListener(_indexChanged);
     // The app redraws when a setting is kept, which it can't in the middle of
     // taking a page away.
     if ((_view, widget.onPrefs) case (final view?, final keep?)) {
@@ -1195,10 +1231,8 @@ class _WhiteboardState extends State<Whiteboard>
       final path = card.type == 'task'
           ? names?.task(card.ref)?.notePath
           : names?.note(card.ref)?.path;
-      if (path != null && widget.onOpenPath != null) {
-        Navigator.of(context).pop();
-        widget.onOpenPath!(path);
-      }
+      final open = widget.onOpenPath;
+      if (path != null && open != null) await _openPath(path, open);
     }
   }
 

@@ -115,6 +115,28 @@ void main() {
     expect(left, isEmpty);
   });
 
+  test(
+    'a vault with a file of its own leaves a new shared one alone',
+    () async {
+      await (await openDatabaseForVault('vault-a')).close();
+      final own = await openDatabaseForVault('vault-b');
+      await own.writeMetadata('mark', 'kept');
+      await own.close();
+      // The shared one is damaged and set aside: the new one has no owner.
+      final shared = File('${directory.path}/tylog.db');
+      await shared.writeAsString('not a database any more, ' * 100);
+
+      final primary = await openDatabase();
+      addTearDown(primary.close);
+      expect(await primary.claimVault('vault-b'), isFalse);
+      final again = await openDatabaseForVault('vault-b');
+      addTearDown(again.close);
+      expect(await again.readMetadata('mark'), 'kept');
+      expect(await again.claimVault('vault-b'), isTrue);
+      expect(await primary.claimVault('vault-a'), isTrue);
+    },
+  );
+
   test('empty vault ids are rejected before opening a database', () async {
     await expectLater(openDatabaseForVault(''), throwsArgumentError);
   });

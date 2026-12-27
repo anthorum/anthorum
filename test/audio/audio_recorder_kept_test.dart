@@ -146,6 +146,39 @@ void main() {
     expect(out.single!.durationMs, 64);
   });
 
+  testWidgets('a part without sound is named while the recording goes on', (
+    tester,
+  ) async {
+    final parts = <AudioTake>[];
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Builder(
+          builder: (context) => TextButton(
+            onPressed: () => showAudioRecorder(
+              context,
+              onPart: (part) async => parts.add(part),
+            ),
+            child: const Text('open'),
+          ),
+        ),
+      ),
+    );
+    await tester.tap(find.text('open'));
+    await tester.pumpAndSettle();
+    for (var i = 0; i < kSegmentSeconds; i++) {
+      await tester.pump(const Duration(seconds: 1));
+    }
+    expect(parts, isEmpty);
+    expect(
+      find.text(
+        'No sound came in from 00:00 to 20:00. That part is not saved.',
+      ),
+      findsOneWidget,
+    );
+    expect(find.text('Save'), findsOneWidget);
+    await tester.pumpWidget(const SizedBox());
+  });
+
   testWidgets('Save with no sound says so', (tester) async {
     await tester.pumpWidget(
       MaterialApp(

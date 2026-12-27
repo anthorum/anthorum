@@ -21,15 +21,11 @@ Future<List<String>> deleteUnusedPictures(
     _ => (storage, const <VaultStorage>[]),
   };
   Set<String>? left = {...pictures};
-  if (main.runtimeType == LocalVaultStorage) {
-    final root = main.syncIdentity as String;
-    left = await _searchApart(root, left);
-    for (final mount in mounts) {
-      if (left == null || left.isEmpty || !stillWanted()) return const [];
-      left = await _unnamed(mount, left, stillWanted);
-    }
-  } else {
-    left = await _unnamed(storage, left, stillWanted);
+  for (final part in [main, ...mounts]) {
+    if (left == null || left.isEmpty || !stillWanted()) return const [];
+    left = part.runtimeType == LocalVaultStorage
+        ? await _searchApart(part.syncIdentity as String, left)
+        : await _unnamed(part, left, stillWanted);
   }
   if (left == null) return const [];
   final deleted = <String>[];

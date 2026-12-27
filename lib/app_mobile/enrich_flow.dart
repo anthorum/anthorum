@@ -121,11 +121,17 @@ class EnrichFlow extends HomeFlow<EnrichHost> {
   }
 
   void pruneEnrichSkipped(Vault v, String path, EnrichView view) {
-    final keys = enrichLineCards(
-      decisions: view.decisions,
-      loans: view.loans,
-      lines: view.source.split('\n'),
-    ).map((card) => card.key).toSet();
+    final skipped = enrichSkipped.notes[path];
+    if (skipped == null) return;
+    // By the lines, not by the cards: after an edit there are no cards until
+    // the worker has read the day again, and the skipped ones would come back.
+    final lines = {
+      for (final line in view.source.split('\n')) '${enrichLineText(line)}|',
+    };
+    final keys = {
+      for (final key in skipped)
+        if (lines.any(key.startsWith)) key,
+    };
     if (enrichSkipped.prune(path, keys)) _saveEnrichSkipped(v);
   }
 
@@ -342,18 +348,14 @@ class EnrichFlow extends HomeFlow<EnrichHost> {
     print('ANTHORUM_ENRICH $message');
   }
 
-  /// Rebuilt at most every 10 minutes or after a decision: ~30 ms on a Mac
-  /// for 10k notes, several times that on a phone, and index revisions
-  /// arrive on every save while the user types in the day note. Priors
-  /// barely move between saves.
-  // ponytail: time-based staleness; key on entity/link changes if new pages
-  // must resolve within the 10 minutes.
   /// The next look reads the ledger again, with [pages] also each page.
   void forgetEnrichMemory({bool pages = false}) {
     _enrichMemoryCache = null;
     if (pages) _enrichMemo.clear();
   }
 
+  /// Made again for each index revision, on another isolate: a scan is also the
+  /// only sign that answers of other devices or new lessons came in.
   Future<EnrichMemory> enrichMemory(Vault v, VaultIndex currentIndex) async {
     final currentIndexRevision = workspace.indexRevision;
     final cached = _enrichMemoryCache;

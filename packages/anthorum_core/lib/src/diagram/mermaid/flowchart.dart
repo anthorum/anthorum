@@ -41,7 +41,9 @@ MermaidNode? parseFlowNode(String token) {
         rest.length < open.length + close.length) {
       continue;
     }
-    final label = rest.substring(open.length, rest.length - close.length).trim();
+    final label = rest
+        .substring(open.length, rest.length - close.length)
+        .trim();
     var quoted = false;
     for (final char in label.split('')) {
       if (char == '"') {
@@ -172,9 +174,6 @@ MermaidDiagram parseFlowchart(String text) {
   final header = RegExp(r'^(?:flowchart|graph)(?:\s+(TD|TB|LR|RL|BT))?$');
   // Styling only changes colours on a board: skip it instead of refusing the diagram.
   final styling = RegExp(r'^(?:style|classDef|class|click|linkStyle)(?:\s|$)');
-  final operator = RegExp(
-    r'^(?:--\s+(.+?)\s+-->|-\.\s+(.+?)\s+\.->|==\s+(.+?)\s+==>|-\.->|-\.-|-->|---|==>|===)',
-  );
 
   // Subgraphs: open ones (innermost last), each with the node ids written
   // inside it. A node belongs to the first subgraph that closes around it,
@@ -301,7 +300,7 @@ MermaidDiagram parseFlowchart(String text) {
         }
       }
       final match = i < line.length && depth == 0 && !quoted
-          ? operator.matchAsPrefix(line.substring(i))
+          ? mermaidFlowArrow.matchAsPrefix(line, i)
           : null;
       if (match == null && i < line.length) continue;
       final current = readNodes(line.substring(start, i), ands);

@@ -240,13 +240,11 @@ List<EnrichLoanOffer> typedLoanOffers(
   final code = enrichCodeLines(source);
   final lines = source.split('\n');
   final offers = <EnrichLoanOffer>[];
-  var raw = false;
+  var fence = 0;
   for (final (i, line) in lines.indexed) {
-    if (line.trimLeft().startsWith('```')) {
-      raw = !raw;
-      continue;
-    }
-    if (raw || code.contains(i + 1)) continue;
+    final raw = fence > 0 || line.trimLeft().startsWith('```');
+    fence = rawFenceAfter(line, fence);
+    if (raw || fence > 0 || code.contains(i + 1)) continue;
     if (hasHelperCall(line, 'task')) continue;
     final match = _typedLoan.firstMatch(line);
     if (match == null) continue;

@@ -47,7 +47,6 @@ class KnowledgeScreen extends StatefulWidget {
     this.vectorSearch,
     this.resolveMissing,
     this.citedSearch,
-    this.onOpenCitation,
     this.onOpenSearchNote,
     this.onOpenSearchCitation,
     this.onFixProblems,
@@ -104,7 +103,6 @@ class KnowledgeScreen extends StatefulWidget {
 
   /// Optional retrieved chunks with a validated source locator and range.
   final Future<List<ChunkCitation>> Function(String query)? citedSearch;
-  final Future<void> Function(ChunkCitation)? onOpenCitation;
   final Future<void> Function(String path, String query)? onOpenSearchNote;
   final Future<void> Function(ChunkCitation, String)? onOpenSearchCitation;
 
@@ -979,25 +977,17 @@ class _KnowledgeScreenState extends State<KnowledgeScreen> {
               subtitle: citation.sourceKind == 'note'
                   ? passageText(citation.content)
                   : citation.content.replaceAll(RegExp(r'\s+'), ' ').trim(),
-              onTap:
-                  widget.onOpenCitation == null &&
-                      widget.onOpenSearchCitation == null
+              onTap: widget.onOpenSearchCitation == null
                   ? null
                   : switch (citation.sourceKind) {
-                      'pdf' =>
-                        () =>
-                            widget.onOpenSearchCitation?.call(
-                              citation,
-                              query,
-                            ) ??
-                            widget.onOpenCitation?.call(citation),
-                      'note' =>
-                        () =>
-                            widget.onOpenSearchCitation?.call(
-                              citation,
-                              query,
-                            ) ??
-                            widget.onOpenCitation?.call(citation),
+                      'pdf' => () => widget.onOpenSearchCitation?.call(
+                        citation,
+                        query,
+                      ),
+                      'note' => () => widget.onOpenSearchCitation?.call(
+                        citation,
+                        query,
+                      ),
                       _ => null,
                     },
             ),

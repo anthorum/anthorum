@@ -86,10 +86,26 @@ Future<void> syncOltCache(OltClient client, Directory dir) async {
     }
     fetched[entry.key] = rows;
   }
-  // Signed out while the last answer was on its way: keep nothing of it.
-  if (client.signOuts.value != signOuts) throw OltSignInNeeded();
   for (final entry in fetched.entries) {
+    // Signed out meanwhile: keep nothing of the answers.
+    if (client.signOuts.value != signOuts) throw OltSignInNeeded();
     await _writeJson(dir, entry.key, entry.value);
+  }
+  if (client.signOuts.value != signOuts) {
+    // Signed out during the last write, maybe after its file was deleted.
+    await _dropRows(dir);
+    throw OltSignInNeeded();
+  }
+}
+
+Future<void> _dropRows(Directory dir) async {
+  for (final name in [..._oltTables, 'meta']) {
+    final file = File('${dir.path}/$name.json');
+    try {
+      if (await file.exists()) await file.delete();
+    } on PathNotFoundException {
+      // A sign-out and a refresh it stopped both clear up.
+    }
   }
 }
 
@@ -104,10 +120,7 @@ Future<void> _writeJson(Directory dir, String name, Object? value) =>
 /// only), so nothing they answered comes back at the next sign-in.
 Future<void> signOutOfOlt(OltClient client, Directory dir) async {
   await client.signOut();
-  for (final name in [..._oltTables, 'meta']) {
-    final file = File('${dir.path}/$name.json');
-    if (await file.exists()) await file.delete();
-  }
+  await _dropRows(dir);
 }
 
 const _oltTables = ['activities', 'ideas', 'places'];
@@ -185,6 +198,14 @@ refreshOltCache(OltClient client, Directory dir) async {
     );
   }
   await _writeOltMeta(dir, meta);
+  if (client.signOuts.value != signOuts) {
+    await _dropRows(dir);
+    return (
+      cache: const <String, List>{},
+      meta: const OltCacheMeta(),
+      signedOut: true,
+    );
+  }
   return (cache: cache, meta: meta, signedOut: signedOut);
 }
 

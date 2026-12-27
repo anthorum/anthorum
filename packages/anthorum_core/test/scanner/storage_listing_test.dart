@@ -14,7 +14,10 @@ void main() {
     final entries = {
       for (final e in await storage.list(recursive: true)) e.path: e,
     };
-    expect(entries.keys, containsAll(['notes', 'notes/a b.typ', 'assets/empty']));
+    expect(
+      entries.keys,
+      containsAll(['notes', 'notes/a b.typ', 'assets/empty']),
+    );
     final note = entries['notes/a b.typ']!;
     expect(note.isDirectory, isFalse);
     expect(note.size, 5);
@@ -68,4 +71,25 @@ void main() {
     expect(chunked, isEmpty);
     expect(() => chunked[0], throwsRangeError);
   });
+
+  test('a path with a slash at the end lists the same', () async {
+    final root = await Directory.systemTemp.createTemp('listing-slash');
+    addTearDown(() => root.delete(recursive: true));
+    await File('${root.path}/notes/a.typ').create(recursive: true);
+    final slashed = Directory('${root.path}/');
+    final storage = LocalVaultStorage(slashed);
+    for (final recursive in [true, false]) {
+      final paths = await storage.list(path: 'notes', recursive: recursive);
+      expect(paths.map((e) => e.path), ['notes/a.typ']);
+      final top = await storage.list(recursive: recursive);
+      expect(top.map((e) => e.path), contains('notes'));
+    }
+    expect(storage.syncIdentity, LocalVaultStorage(root).syncIdentity);
+    expect((await readRepoDirectory(slashed)).$1.keys, ['notes/a.typ']);
+  });
+
+  test('a disk itself keeps its slash', () {
+    expect(withoutEndSlash(Directory('/')).path, '/');
+    expect(withoutEndSlash(Directory('/a//')).path, '/a');
+  }, testOn: '!windows');
 }

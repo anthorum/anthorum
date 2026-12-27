@@ -28,8 +28,12 @@ The app does the repairs by itself (Settings > Maintenance > Repairs, and `antho
 | What | Start | Notes |
 |---|---|---|
 | Lab catalogue and loans (`lab_sync.sh`) | `tool/lab_sync.sh`, then `tool/lab_sync.sh --apply --staff-id <n>` | The first form only prints. Needs the OpenLabTwin repository (`OLT_REPO`) with its `.env`, and the installed `anthorum` command. `ANTHORUM_VAULT` names the vault |
-| Jobs that macOS starts | `tool/launchd/install.sh [cluster enrich indexer lab roadmap-sync]`, then the `launchctl bootstrap` line it names | Writes the job files, does not start them. The transcription job has no template: see the audio guide |
+| Jobs that macOS starts | `tool/launchd/install.sh [cluster enrich indexer lab roadmap-sync transcribe]`, then the `launchctl bootstrap` line it names | Writes the job files, does not start them. `tool/install_worker.sh` starts enrich and transcribe |
 | Mac copy of the workers | `tool/install_worker.sh` | Run it again after every change to a worker: the jobs run the installed copy |
+
+## Before a push
+
+`tool/hooks/pre-push` runs the checks of CI that need seconds (import cycles, bad habits, words, the roadmap, private data, the design queue) and stops the push when one fails. `tool/brief.py` and `tool/cloud_setup.sh` turn it on for every work tree of the checkout, unless the checkout has its own `core.hooksPath`. The changelog and guide lines are only a reminder there, because the reason may stand in the pull request. Skip it once with `git push --no-verify`.
 
 ## Test the app on a phone with Maestro
 

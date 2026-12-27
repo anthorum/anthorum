@@ -47,6 +47,19 @@ Map<String, String> keychainEntries(
   };
 }
 
+/// Nothing on this device took a password: not the keychain, not the file that
+/// stands in for it, not the locked copy in the Anthorum folder. It would be
+/// gone after a restart.
+class SecretNotKept implements Exception {
+  const SecretNotKept();
+
+  /// Written for the person.
+  @override
+  String toString() =>
+      'This device could not keep the password or key. Check that the disk is '
+      'not full, then try again.';
+}
+
 /// Saved passwords the keychain refused, in an owner-only file on this
 /// computer (`<machine folder>/secrets.json`, never in the Anthorum folder or
 /// a vault).
@@ -127,25 +140,28 @@ abstract final class KeychainFallback {
     return _serial(() async => keychainEntries(await _load(file)));
   }
 
-  /// Saves [value] for [key]; a null or empty value removes it.
-  static Future<void> put(String key, String? value) async {
+  /// Saves [value] for [key]; a null or empty value removes it. False when
+  /// there is no file for it here or it could not be written.
+  static Future<bool> put(String key, String? value) async {
     final file = _file;
-    if (file == null) return;
-    await _serial(() async {
+    if (file == null) return false;
+    return _serial(() async {
       try {
         // A copy: what could not be written must not look saved.
         final values = {...await _load(file)};
         final name = keychainKey(key);
         if (value == null || value.isEmpty) {
-          if (values.remove(name) == null) return;
+          if (values.remove(name) == null) return true;
         } else {
-          if (values[name] == value) return;
+          if (values[name] == value) return true;
           values[name] = value;
         }
         await _write(file, values);
         _cache = values;
+        return true;
       } catch (error) {
         debugPrint('Saving "$key" outside the keychain failed: $error');
+        return false;
       }
     });
   }

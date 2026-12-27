@@ -310,7 +310,7 @@ class _HomeHost
 
   @override
   Future<String?> existingBackup(String? location) =>
-      _s._magic.existingBackup(location);
+      _s._vaults.existingBackup(location);
 
   @override
   Directory? get localVaultDirectory => _s._localVaultDirectory;

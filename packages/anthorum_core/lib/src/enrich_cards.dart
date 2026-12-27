@@ -86,6 +86,16 @@ String? enrichPrimaryLabel(int willLinkCount, EnrichLoanOffer? loan) {
   return loan?.due == null ? label : '$label · due ${loan!.due}';
 }
 
+final _linkMarkup = RegExp(
+  r'#(?:tylog|anthorum)\.ref-note\("((?:\\.|[^"\\])*)"\)\[([^\]]*)\]',
+);
+
+/// A line of the source as [EnrichLineCard.key] begins with it: links by their
+/// label, without the list mark.
+String enrichLineText(String line) => line
+    .replaceAllMapped(_linkMarkup, (match) => match[2]!)
+    .replaceFirst(RegExp(r'^\s*[-+*] '), '');
+
 List<EnrichLineCard> enrichLineCards({
   required List<EnrichDecision> decisions,
   required List<EnrichLoanOffer> loans,
@@ -135,19 +145,12 @@ List<EnrichLineCard> enrichLineCards({
   final numbers = {...byLine.keys, ...loansByLine.keys}.toList()
     ..removeWhere((line) => _startsUnclosedCall(lines[line - 1]))
     ..sort();
-  final markup = RegExp(
-    r'#(?:tylog|anthorum)\.ref-note\("((?:\\.|[^"\\])*)"\)\[([^\]]*)\]',
-  );
   return [
     for (final line in numbers)
       (() {
         final source = lines[line - 1];
-        final matches = markup.allMatches(source).toList();
-        final text =
-            taskLines[line]?.$2 ??
-            source
-                .replaceAllMapped(markup, (match) => match[2]!)
-                .replaceFirst(RegExp(r'^\s*[-+*] '), '');
+        final matches = _linkMarkup.allMatches(source).toList();
+        final text = taskLines[line]?.$2 ?? enrichLineText(source);
         final rows = <EnrichCardRow>[];
         void add(
           EnrichRowState state,
@@ -242,7 +245,7 @@ List<EnrichLineCard> enrichLineCards({
           willLinkCount: count,
           primaryLabel: enrichPrimaryLabel(count, loan),
           key:
-              '${source.replaceAllMapped(markup, (match) => match[2]!).replaceFirst(RegExp(r'^\s*[-+*] '), '')}|${signatures.join('|')}|${loan != null}',
+              '${enrichLineText(source)}|${signatures.join('|')}|${loan != null}',
         );
       })(),
   ];

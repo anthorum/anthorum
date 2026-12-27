@@ -16,20 +16,15 @@ Widget _app(Widget body) => MaterialApp(
   home: Scaffold(body: body),
 );
 
-Finder _pill(String label) => find.ancestor(
-  of: find.text(label),
-  matching: find.byType(PropertyPill),
-);
+Finder _pill(String label) =>
+    find.ancestor(of: find.text(label), matching: find.byType(PropertyPill));
 
 void _expectLabIcon(WidgetTester tester, Finder pill) {
   final icon = find.descendant(of: pill, matching: find.byIcon(AppIcons.lab));
   expect(icon, findsOneWidget);
   expect(tester.widget<Icon>(icon).size, kIconSmall);
   final label = find.descendant(of: pill, matching: find.text('Main lab'));
-  expect(
-    tester.getTopLeft(icon).dx,
-    lessThan(tester.getTopLeft(label).dx),
-  );
+  expect(tester.getTopLeft(icon).dx, lessThan(tester.getTopLeft(label).dx));
   final textColor = tester.widget<Text>(label).style!.color;
   expect(tester.widget<Icon>(icon).color, textColor);
 }
@@ -71,10 +66,7 @@ void main() {
       await pumpField(readOnly: readOnly);
       _expectLabIcon(tester, _pill('Main lab'));
       expect(
-        find.descendant(
-          of: _pill('Ana'),
-          matching: find.byIcon(AppIcons.lab),
-        ),
+        find.descendant(of: _pill('Ana'), matching: find.byIcon(AppIcons.lab)),
         findsNothing,
       );
     }
@@ -100,10 +92,7 @@ void main() {
 
     _expectLabIcon(tester, _pill('Main lab'));
     expect(
-      find.descendant(
-        of: _pill('Ana'),
-        matching: find.byIcon(AppIcons.lab),
-      ),
+      find.descendant(of: _pill('Ana'), matching: find.byIcon(AppIcons.lab)),
       findsNothing,
     );
   });

@@ -28,7 +28,7 @@ PRIVATE is refused. At its limit the remaining screens stay open: the same comma
 Writes <run-dir>/findings-<lens or persona-id>.json for tool/app_audit/merge.py. A screen whose
 reply was cut off or unreadable is named on stderr and makes the exit code 1.
 """
-import base64, hashlib, ipaddress, json, os, re, sys, threading, time
+import base64, hashlib, ipaddress, json, os, re, socket, sys, threading, time
 import urllib.parse
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
@@ -149,16 +149,18 @@ def json_array(text: str):
 
 
 def local(base):
-    """This machine or one at home: a private address, or a name only the home network knows."""
+    """This machine or one at home: every address its name stands for is a private one. The name alone says
+    nothing: one without a dot can be an address on the internet (134744072 is 8.8.8.8)."""
     host = urllib.parse.urlsplit(base).hostname or ""
-    if host and ("." not in host and ":" not in host or host.endswith(".local")):
-        return True
+    if not host:
+        return False
     try:
-        address = ipaddress.ip_address(host)
-    except ValueError:
+        found = {ipaddress.ip_address(row[4][0].split("%")[0]) for row in socket.getaddrinfo(host, None)}
+    except (OSError, UnicodeError, ValueError):
         return False
     # 100.64.0.0/10 is the owner's own network between devices (Tailscale)
-    return address.is_loopback or address.is_private or address in ipaddress.ip_network("100.64.0.0/10")
+    return bool(found) and all(address.is_loopback or address.is_private or address in ipaddress.ip_network(
+        "100.64.0.0/10") for address in found)
 
 
 def main():

@@ -13,7 +13,7 @@ void main() {
         .setMockMethodCallHandler(channel, null),
   );
 
-  test('a locked or missing keyring does not throw', () async {
+  test('a locked or missing keyring says only what is lost', () async {
     final calls = <String>[];
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
         .setMockMethodCallHandler(channel, (call) async {
@@ -25,7 +25,11 @@ void main() {
         });
     const storage = SafeSecureStorage();
     expect(await storage.read(key: 'p2p-node-key'), isNull);
-    await storage.write(key: 'p2p-node-key', value: 'x');
+    // No keychain and no file for it here, as on a phone.
+    await expectLater(
+      storage.write(key: 'p2p-node-key', value: 'x'),
+      throwsA(isA<SecretNotKept>()),
+    );
     await storage.delete(key: 'p2p-node-key');
     expect(calls, ['read', 'write', 'delete']);
   });
@@ -103,6 +107,18 @@ void main() {
       KeychainFallback.reset();
       expect(await storage.read(key: 'nextcloud-password-v1'), isNull);
       expect(await storage.read(key: 'p2p-node-key'), 'node');
+    });
+
+    test('a password that nothing took is told', () async {
+      refuseKeychain([]);
+      // A folder where the file should be: every write to it fails.
+      Directory('${dir.path}/secrets.json').createSync();
+      const storage = SafeSecureStorage();
+      await expectLater(
+        storage.write(key: 'nextcloud-password-v1', value: 'app-pass'),
+        throwsA(isA<SecretNotKept>()),
+      );
+      expect(await storage.read(key: 'nextcloud-password-v1'), isNull);
     });
 
     test('a keychain that works again takes the entry over', () async {

@@ -21,6 +21,7 @@ import '../desktop_updater.dart' as updater;
 import 'package:anthorum_ui/ds/app_sheet.dart';
 import 'package:anthorum_ui/ds/constants.dart';
 import 'package:anthorum_ui/ds/snack.dart';
+import 'package:anthorum_ui/error_text.dart' show kOpenFailed;
 import '../knowledge_screen.dart';
 import '../nextcloud_sync.dart';
 import '../scanner.dart';
@@ -167,7 +168,7 @@ class SettingsFlow extends HomeFlow<SettingsHost> {
         : Future.value(initialStorageHealth);
     final registry = vaultRegistry;
     final activeLocation = vaultEntryLocation(home.activeRegistryEntry);
-    final openError = workspace.status.startsWith('Open failed:');
+    final openError = workspace.status.startsWith('$kOpenFailed:');
     final vaultPath = openError
         ? [activeLocation, workspace.status].whereType<String>().join('\n')
         : activeLocation ?? workspace.status;
@@ -265,44 +266,52 @@ class SettingsFlow extends HomeFlow<SettingsHost> {
                         },
                   screenshotsMode: registry?.screenshotsMode ?? 'off',
                   screenshotsTime: registry?.screenshotsTime ?? '03:00',
-                  readScreenshotsStatus: () async => vault!.storage.readText(
-                    '_system/screenshots/status.json',
-                  ),
-                  onConfigureScreenshots: (mode, time) async {
-                    // The wanted mode syncs in ai.json, so any device can set it;
-                    // the Mac applies it to its LaunchAgents.
-                    final storage = vault!.storage;
-                    final ai = await readAiSettings(storage);
-                    await writeAiSettings(
-                      storage,
-                      ai.copyWith(
-                        screenshots: ai.screenshots.copyWith(
-                          mode: mode,
-                          time: time,
+                  readScreenshotsStatus: vault == null
+                      ? null
+                      : () async => vault!.storage.readText(
+                          '_system/screenshots/status.json',
                         ),
-                      ),
-                      device: registry?.deviceId,
-                      deviceName: aiDeviceName(),
-                    );
-                    if (Platform.isMacOS) {
-                      await configureScreenshotsOcr(
-                        vaultFolder(),
-                        mode,
-                        time,
-                        scriptsDir: registry?.screenshotsFolder,
-                      );
-                      await registry?.setScreenshotsOcr(mode, time);
-                    } else {
-                      unawaited(home.syncNow(prompt: false));
-                    }
-                  },
-                  readScreenshotsWanted: () async {
-                    final task = (await readAiSettings(
-                      vault!.storage,
-                    )).screenshots;
-                    final mode = task.mode;
-                    return mode == null ? null : (mode, task.time ?? '03:00');
-                  },
+                  onConfigureScreenshots: vault == null
+                      ? null
+                      : (mode, time) async {
+                          // The wanted mode syncs in ai.json, so any device can set it;
+                          // the Mac applies it to its LaunchAgents.
+                          final storage = vault!.storage;
+                          final ai = await readAiSettings(storage);
+                          await writeAiSettings(
+                            storage,
+                            ai.copyWith(
+                              screenshots: ai.screenshots.copyWith(
+                                mode: mode,
+                                time: time,
+                              ),
+                            ),
+                            device: registry?.deviceId,
+                            deviceName: aiDeviceName(),
+                          );
+                          if (Platform.isMacOS) {
+                            await configureScreenshotsOcr(
+                              vaultFolder(),
+                              mode,
+                              time,
+                              scriptsDir: registry?.screenshotsFolder,
+                            );
+                            await registry?.setScreenshotsOcr(mode, time);
+                          } else {
+                            unawaited(home.syncNow(prompt: false));
+                          }
+                        },
+                  readScreenshotsWanted: vault == null
+                      ? null
+                      : () async {
+                          final task = (await readAiSettings(
+                            vault!.storage,
+                          )).screenshots;
+                          final mode = task.mode;
+                          return mode == null
+                              ? null
+                              : (mode, task.time ?? '03:00');
+                        },
                   sendScreenshots: registry?.sendScreenshots,
                   onSendScreenshotsChanged:
                       registry == null || Platform.isAndroid || Platform.isIOS
@@ -314,7 +323,7 @@ class SettingsFlow extends HomeFlow<SettingsHost> {
                   screenshotsFolder: Platform.isMacOS
                       ? registry?.screenshotsFolder
                       : null,
-                  onScreenshotsFolderChanged: !Platform.isMacOS
+                  onScreenshotsFolderChanged: !Platform.isMacOS || vault == null
                       ? null
                       : (folder) async {
                           await registry?.setScreenshotsFolder(folder);
@@ -327,17 +336,19 @@ class SettingsFlow extends HomeFlow<SettingsHost> {
                           );
                           if (mounted) rebuild(() {});
                         },
-                  onProcessScreenshots: () async {
-                    if (Platform.isMacOS) {
-                      await runScreenshotsBackfill(
-                        vaultFolder(),
-                        scriptsDir: registry?.screenshotsFolder,
-                      );
-                    } else {
-                      await requestScreenshotsRun(vault!.storage);
-                      unawaited(home.syncNow(prompt: false));
-                    }
-                  },
+                  onProcessScreenshots: vault == null
+                      ? null
+                      : () async {
+                          if (Platform.isMacOS) {
+                            await runScreenshotsBackfill(
+                              vaultFolder(),
+                              scriptsDir: registry?.screenshotsFolder,
+                            );
+                          } else {
+                            await requestScreenshotsRun(vault!.storage);
+                            unawaited(home.syncNow(prompt: false));
+                          }
+                        },
                   pdfPaper: registry?.pdfPaper ?? 'a4',
                   onPdfPaperChanged: (paper) {
                     unawaited(registry?.setPdfPaper(paper) ?? Future.value());

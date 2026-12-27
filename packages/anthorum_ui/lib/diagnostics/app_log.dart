@@ -9,6 +9,22 @@ import 'package:flutter/foundation.dart';
 /// folder (#45). Same bounds as `.anthorum/sync_trace.jsonl`: past [maxBytes]
 /// it keeps the newest half. Diagnostics must never break the app, so every
 /// failure here is swallowed.
+/// [text] with every web address cut down to its site. The rest can hold a
+/// secret: a private calendar, a sign-in, a shared page.
+String withoutAddresses(String text) => text.replaceAllMapped(
+  RegExp(
+    r'''((?:https?|webcal|wss?):/+)(?:[^\s/?#"'<>]*@)?([^\s/?#"'<>,;)]*)([^\s"'<>]*)''',
+    caseSensitive: false,
+  ),
+  (match) {
+    final rest = match[3]!;
+    // A sentence goes on after the address.
+    final end = RegExp(r'[.,;:)\]]*$').firstMatch(rest)![0]!;
+    return '${match[1]}${match[2]}'
+        '${rest.length > end.length && rest != '/' ? '/…$end' : rest}';
+  },
+);
+
 class AppLog {
   AppLog(this.file);
 
@@ -36,8 +52,8 @@ class AppLog {
   Future<void> record(String source, Object error, StackTrace? stack) {
     final line = jsonEncode({
       'at': DateTime.now().toIso8601String(),
-      'source': source,
-      'error': '$error',
+      'source': withoutAddresses(source),
+      'error': withoutAddresses('$error'),
       if (stack != null) 'stack': '$stack',
     });
     return _tail = _tail.then((_) => _append(line)).catchError((_) {});

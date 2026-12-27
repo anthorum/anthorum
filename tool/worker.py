@@ -271,6 +271,15 @@ def added(cwd):
     return lines, binary
 
 
+def together(cwd, begun):
+    """Stages all that changed since the commit [begun], also what the worker committed itself, so that it is read
+    and pushed as one commit. What changed."""
+    git(cwd, "checkout", "-q", "--detach")  # a branch the worker made stays as it is
+    git(cwd, "reset", "-q", "--soft", begun)
+    git(cwd, "add", "-A")
+    return git(cwd, "diff", "--cached", "--name-only")
+
+
 def private(cwd, title):
     """What must not leave this computer unread: where in the staged change, and why. The repository is public, and
     the worker could read the owner's decisions and run any code. The text itself is not repeated."""
@@ -339,6 +348,7 @@ def main():
     folder.mkdir(parents=True, exist_ok=True)
     base = git(ROOT, "rev-parse", "HEAD") if args.no_push else None
     cwd = tree(args.branch, base) if args.branch else ROOT
+    begun = git(cwd, "rev-parse", "HEAD")
     text = brief(args.task, args.files, bool(args.branch), args.check, args.to != "local")
     (folder / "brief.txt").write_text(text, encoding="utf-8")
     start = time.time()
@@ -356,11 +366,10 @@ def main():
         lines.append(f"Check {'passed' if ok else 'FAILED'}: {args.check}")
         if not ok:
             lines += [output[-800:], f"The work is in {cwd}, not pushed."]
-        elif not git(cwd, "status", "--porcelain"):
+        elif not together(cwd, begun):
             lines.append("The worker changed nothing.")
             git(ROOT, "worktree", "remove", str(cwd))
         else:
-            git(cwd, "add", "-A")
             title = args.title or textwrap.shorten(args.task, 70)
             held = private(cwd, title)
             git(cwd, "commit", "-q", "-m", f"{title}\n\nWritten by {name}, checked with: {args.check}")

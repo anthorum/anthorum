@@ -2,6 +2,7 @@
 /// board linked from a note.
 library;
 
+import 'dart:async';
 import 'dart:convert';
 import 'dart:math' as math;
 import 'dart:typed_data';
@@ -13,6 +14,7 @@ import 'package:material_ui/material_ui.dart';
 
 import 'package:anthorum_ui/ds/constants.dart';
 import '../board_kinds.dart';
+import '../index_views.dart';
 import 'save_or_share.dart';
 import 'package:anthorum_ui/ds/snack.dart';
 import 'whiteboard_card_text.dart';
@@ -258,12 +260,13 @@ class _BoardPreviewState extends State<BoardPreview> {
   /// [board] with what the vault knows of a family tree's people on its cards;
   /// made again for another board or index only.
   Board? _shown;
-  (Board, VaultIndex?)? _shownFrom;
+  (Board, VaultIndex?, int?)? _shownFrom;
   Board? get shown {
     final board = this.board, index = BoardPreview.index?.call();
     if (board == null) return null;
-    if (_shownFrom != (board, index)) {
-      _shownFrom = (board, index);
+    final from = (board, index, index?.viewsRevision);
+    if (_shownFrom != from) {
+      _shownFrom = from;
       _shown = index == null
           ? board
           : boardKindOf(board)?.decorated(board, index) ?? board;
@@ -271,8 +274,24 @@ class _BoardPreviewState extends State<BoardPreview> {
     return _shown;
   }
 
+  Listenable? _follows;
+  String? _text;
+
+  /// A scan or a sync may bring another board, or other names for its cards.
+  void _follow() {
+    final next = BoardPreview.index?.call()?.viewsChanges;
+    if (identical(next, _follows)) return;
+    _follows?.removeListener(_indexChanged);
+    (_follows = next)?.addListener(_indexChanged);
+  }
+
+  void _indexChanged() {
+    if (mounted) unawaited(_read(changedOnly: true));
+  }
+
   @override
   void dispose() {
+    _follows?.removeListener(_indexChanged);
     _reading++;
     _drop(pictures);
     super.dispose();
@@ -342,15 +361,19 @@ class _BoardPreviewState extends State<BoardPreview> {
     if (oldWidget.id != widget.id) _read();
   }
 
-  Future<void> _read() async {
+  /// With [changedOnly] an unchanged board keeps its pictures.
+  Future<void> _read({bool changedOnly = false}) async {
     Board? next;
+    String? text;
     try {
       final bytes = await widget.load(boardPath(widget.id));
-      if (bytes != null) next = parseBoard(utf8.decode(bytes));
+      if (bytes != null) next = parseBoard(text = utf8.decode(bytes));
     } catch (_) {
       // An unreadable board leaves the plain link.
     }
     if (!mounted) return;
+    if (changedOnly && text == _text) return setState(() {});
+    _text = text;
     final reading = ++_reading;
     setState(() => board = next);
     if (next != null) await _readPictures(next, reading);
@@ -358,6 +381,7 @@ class _BoardPreviewState extends State<BoardPreview> {
 
   @override
   Widget build(BuildContext context) {
+    _follow();
     final shown = this.shown;
     if (shown == null || boardBounds(shown) == null) return widget.fallback;
     return Semantics(
@@ -414,6 +438,7 @@ class _PreviewPainter extends CustomPainter {
     final known =
         card.text != null ||
         isPicture(card) ||
+        card.type == 'url' ||
         names?.note(card.ref) != null ||
         names?.task(card.ref) != null;
     return known ? boardCardTitle(card, index, unnamed: '') : '';

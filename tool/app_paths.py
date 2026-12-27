@@ -20,11 +20,16 @@ def _home_pointer():
     try:
         if sys.platform == "win32":
             import winreg
-            with winreg.OpenKey(winreg.HKEY_CURRENT_USER, r"Software\Anthorum") as key:
-                return winreg.QueryValueEx(key, "Home")[0] or None
+            try:
+                with winreg.OpenKey(winreg.HKEY_CURRENT_USER, r"Software\Anthorum") as key:
+                    return winreg.QueryValueEx(key, "Home")[0] or None
+            except FileNotFoundError:
+                return None  # nothing chosen
         if sys.platform == "darwin":
             out = subprocess.run(["defaults", "read", "org.anthorum.app", "AnthorumHome"],
                                  capture_output=True, text=True, timeout=5)
+            if out.returncode and "does not exist" not in out.stderr:  # that is: nothing chosen
+                raise OSError(out.stderr.strip() or f"defaults ended with {out.returncode}")
             return out.stdout.strip() or None if out.returncode == 0 else None
         config = os.environ.get("XDG_CONFIG_HOME", "").strip() or Path.home() / ".config"
         pointer = Path(config) / "anthorum/home"

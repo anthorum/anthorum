@@ -4,17 +4,22 @@ import '../vault.dart';
 import 'table_entry.dart';
 
 /// The row counts on the chips of data tables. A count is read again when its
-/// table closes and when the vault's files changed; another vault never sees
-/// the count of a table on the same path.
+/// table closes, when the vault's files changed and, as the folder watch skips
+/// data files, on a draw [checkEvery] after the last look; another vault never
+/// sees the count of a table on the same path.
 class CsvRowCounts {
-  CsvRowCounts(this._onChanged);
+  CsvRowCounts(this._onChanged, {DateTime Function()? now})
+    : _now = now ?? DateTime.now;
+
+  static const checkEvery = Duration(seconds: 10);
+  final DateTime Function() _now;
 
   /// A count is known or changed.
   final void Function() _onChanged;
 
   Vault? _vault;
   final _counts = <String, int?>{};
-  final _readAt = <String, int>{};
+  final _readAt = <String, (int, DateTime)>{};
 
   /// The rows of the table at [path] in [vault], null until they are read.
   /// [revision] grows when the files of the vault changed.
@@ -24,8 +29,12 @@ class CsvRowCounts {
       _counts.clear();
       _readAt.clear();
     }
-    if (_readAt[path] != revision) {
-      _readAt[path] = revision;
+    final last = _readAt[path];
+    final now = _now();
+    if (last == null ||
+        last.$1 != revision ||
+        now.difference(last.$2) >= checkEvery) {
+      _readAt[path] = (revision, now);
       refresh(path);
     }
     return _counts[path];
