@@ -27,6 +27,7 @@ their history is in the commit log and the GitHub release notes.
 
 ### Fixed
 
+- When a full folder refused a page twice, over two starts of the app, both texts come back: the second no longer takes the place of the first.
 - PDF as text: the page number and Save highlight stay on the screen of a phone with large text.
 - A file whose copy into the vault failed keeps its name until the copy is there: another file of the same name can't take it. A file shared from another app is asked for again until it is in the vault.
 - Moving a card inside Todo keeps the column it has on another page's board.
