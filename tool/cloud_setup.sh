@@ -58,6 +58,7 @@ git config --global --get-all safe.directory | grep -qxF "$sdk" ||
   git config --global --add safe.directory "$sdk"
 ln -sf "$sdk/bin/flutter" "$sdk/bin/dart" /usr/local/bin/
 cd "$root"
+python3 -c 'import sys; sys.path.insert(0, "tool"); import main_folder; main_folder.hooks()'
 flutter --disable-analytics >/dev/null 2>&1 || true
 ANTHORUM_SKIP_SOURCE_BUILD=1 ./tool/setup_typst_native.sh >/dev/null
 for package in anthorum_core anthorum_scan button_walk; do

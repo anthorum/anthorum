@@ -46,3 +46,12 @@ def test_another_branch_or_a_change_is_left_alone(desk):
     git(main, "switch", "-q", "-c", "work")
     assert not main_folder.update(tree)
     assert "is on work" in main_folder.problem(tree)
+
+
+def test_the_check_before_a_push_is_turned_on_once(desk):
+    main, tree, _ = desk
+    main_folder.hooks(tree)
+    assert main_folder.git(main, "config", "core.hooksPath") == "tool/hooks"
+    git(main, "config", "core.hooksPath", "mine")
+    main_folder.hooks(tree)
+    assert main_folder.git(main, "config", "core.hooksPath") == "mine"
