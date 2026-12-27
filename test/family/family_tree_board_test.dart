@@ -203,6 +203,21 @@ void main() {
     expect(kept!.frames.single.title, 'Lisbon branch');
   });
 
+  testWidgets('a tree that a sync brings while it is drawn again stays', (tester) async {
+    final first = await draw(tester);
+    // The family changed, and another device moved a card.
+    final moved = Board.fromJson({
+      ...first.toJson(),
+      'cards': [for (final c in first.cards) {...c.toJson(), if (c.id == 'ann') 'x': c.x + 500}],
+    });
+    index = changed('ann', ['bob', 'leo']);
+    storage = _ChangedAfterRead(dir, boardPath(first.id), jsonEncode(moved.toJson()));
+    final drawn = await draw(tester);
+    expect(drawn.id, isNot(first.id));
+    final kept = await tester.runAsync(() => readBoard(storage, first.id));
+    expect(kept!.cards.singleWhere((c) => c.id == 'ann').x, moved.cards.singleWhere((c) => c.id == 'ann').x);
+  });
+
   testWidgets('More > Family tree draws the best-linked person, then reopens the saved tree (F-004)', (tester) async {
     final first = await tester.runAsync(() => openFamilyTreeBoard(storage, index.notes));
     // Kate has the most links (parents John and Jane, partners Max and Leo).
@@ -485,5 +500,22 @@ void main() {
       );
       expect(result.ok, isTrue, reason: result.toString());
     });
+  }
+}
+
+/// A sync replaces [path] with [text] right after it was read once.
+class _ChangedAfterRead extends LocalVaultStorage {
+  _ChangedAfterRead(super.root, this.path, this.text);
+  final String path, text;
+  var _done = false;
+
+  @override
+  Future<Uint8List> readBytes(String at) async {
+    final bytes = await super.readBytes(at);
+    if (at == path && !_done) {
+      _done = true;
+      await super.writeText(path, text);
+    }
+    return bytes;
   }
 }
