@@ -36,12 +36,17 @@ class AiConnectionsSection extends StatefulWidget {
     super.key,
     required this.settings,
     required this.onChanged,
+    this.read,
     this.workerView = const {},
     this.probe = connection_probe.probeServer,
     this.testModel = connection_probe.testModel,
     this.onModelsChanged,
   });
   final AiSettings settings;
+
+  /// The settings as they are kept now, for a server that is saved after the
+  /// page was left.
+  final Future<AiSettings> Function()? read;
 
   /// Answers false when the servers could not be saved.
   final FutureOr<dynamic> Function(AiSettings) onChanged;
@@ -159,7 +164,11 @@ class _AiConnectionsSectionState extends State<AiConnectionsSection> {
       if (mounted) setState(() {});
       widget.onModelsChanged?.call(next.id, const []);
     }
-    await _change(widget.settings.upsertConnection(next), forget: forget);
+    final now = mounted ? null : await widget.read?.call();
+    await _change(
+      (now ?? widget.settings).upsertConnection(next),
+      forget: forget,
+    );
   }
 
   /// The key of [forget] goes once the servers are saved without it: after a

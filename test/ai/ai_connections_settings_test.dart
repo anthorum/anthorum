@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
@@ -447,6 +448,51 @@ void main() {
     await tap(tester, find.text('Studio'));
     await tap(tester, find.text('Save'));
     expect((await readApiKey('studio', studio.url)).key, 'sk-1');
+  });
+
+  testWidgets('a server saved after its page was left undoes nothing', (
+    tester,
+  ) async {
+    const channel = MethodChannel(
+      'plugins.it_nomads.com/flutter_secure_storage',
+    );
+    FlutterSecureStoragePlatform.instance = MethodChannelFlutterSecureStorage();
+    final key = Completer<void>();
+    final messenger = tester.binding.defaultBinaryMessenger;
+    messenger.setMockMethodCallHandler(channel, (call) async {
+      if (call.method == 'write') await key.future;
+      return null;
+    });
+    addTearDown(() => messenger.setMockMethodCallHandler(channel, null));
+    var file = const AiSettings();
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: SingleChildScrollView(
+            child: AiProcessingSettings(
+              read: () async => const AudioPolicy(),
+              write: (_) async {},
+              processNow: () async {},
+              readAi: () async => file,
+              writeAi: (next) async => file = next,
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tap(tester, find.text('Add server'));
+    await tap(tester, find.text('Other server…'));
+    await tester.enterText(field('Name'), 'Slow');
+    await tester.enterText(field('Server URL'), 'http://localhost:8888');
+    await tester.enterText(field('API key'), 'secret');
+    await tap(tester, find.text('Save'));
+    expect(file.connections, isEmpty);
+    await tester.pumpWidget(const SizedBox.shrink());
+    file = const AiSettings(connections: [studio]);
+    key.complete();
+    await tester.pumpAndSettle();
+    expect(file.connections.map((c) => c.label), ['Studio', 'Slow']);
   });
 
   testWidgets('the old key stays when the new one was not kept', (

@@ -417,6 +417,7 @@ class _AiProcessingSettingsState extends State<AiProcessingSettings> {
             settings: ai,
             workerView: _workerView,
             onChanged: _saveAi,
+            read: widget.readAi,
             onModelsChanged: (id, models) {
               _discoveredModels[id] = models.map((m) => m.id).toList();
               if (mounted) setState(() {});

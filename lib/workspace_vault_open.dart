@@ -69,8 +69,6 @@ extension _WorkspaceVaultOpen on WorkspaceController {
     _mountFetcher = null;
     _feedFlight = null;
     _eventCreates.clear();
-    mounts = const [];
-    _mountPaths = const {};
     _cancelTimers();
     _feedTimer?.cancel();
     _calendarLinkTimer?.cancel();
@@ -92,6 +90,9 @@ extension _WorkspaceVaultOpen on WorkspaceController {
   /// What was derived from the vault that was open: the next one must not
   /// show it, nor count its own as done.
   void _forgetShown() {
+    // Not earlier: a page of one is still saved through it.
+    mounts = const [];
+    _mountPaths = const {};
     _autoClusterStarted = false;
     _clusterSnapshot = null;
     _clusterNames = const {};
@@ -102,6 +103,21 @@ extension _WorkspaceVaultOpen on WorkspaceController {
     calendarLinkError = null;
   }
 
+  /// Saves the open page before it leaves the screen with its vault. What the
+  /// vault does not take waits in the app's own folder. False when another
+  /// vault is being opened by now.
+  Future<bool> _saveLeaving(int generation) async {
+    flushEditor?.call();
+    for (var tries = 0; dirty && note != null && tries < 3; tries++) {
+      await save(syncAfter: false);
+      if (_disposed || generation != _vaultGeneration) return false;
+      flushEditor?.call();
+    }
+    keepUnsaved();
+    _cancelTimers();
+    return true;
+  }
+
   Future<void> _openVault(
     VaultEntry next, {
     String? trigger,
@@ -110,6 +126,8 @@ extension _WorkspaceVaultOpen on WorkspaceController {
     startupMark('open-start', {'trigger': trigger});
     final generation = ++_vaultGeneration;
     _stopWork();
+    // Its save waits for the new folder, and the app may be closed meanwhile.
+    keepUnsaved();
     typstPackagesReady = false;
     typstPackageFiles = const {};
     _mountWarning = null;
@@ -139,16 +157,8 @@ extension _WorkspaceVaultOpen on WorkspaceController {
         loadedFiles['/${asset.key}'] = bytes;
       }
       if (_disposed || generation != _vaultGeneration) return;
-      // Typed while the new folder was looked at: it belongs to the page that is
-      // left. What the vault does not take waits in the app's own folder.
-      flushEditor?.call();
-      for (var tries = 0; dirty && note != null && tries < 3; tries++) {
-        await save(syncAfter: false);
-        if (_disposed || generation != _vaultGeneration) return;
-        flushEditor?.call();
-      }
-      keepUnsaved();
-      _cancelTimers();
+      // Typed while the new folder was looked at: it belongs to that page.
+      if (!await _saveLeaving(generation)) return;
       // Fast path: assign what a handful of reads can give us right away so
       // the UI is usable immediately, instead of waiting on a full index +
       // search-index rebuild (thousands of sequential reads on SAF vaults).
@@ -164,8 +174,23 @@ extension _WorkspaceVaultOpen on WorkspaceController {
       // screen, and no page takes text until today's is read.
       note = null;
       source = '';
-      _setDirty(false);
       index = null;
+      cloud = next.cloud;
+      lastSync = null;
+      syncConflicts = const [];
+      lastSyncAt = null;
+      lastPollAt = null;
+      _lastAutosaveSyncAt = null;
+      _firstTransientFailureAt = null;
+      _transientFailures = 0;
+      syncError = null;
+      storageHealthy = null;
+      savedRevision = editRevision;
+      indexedRevision = editRevision;
+      recentWrites.clear();
+      _knownOnDisk.clear();
+      lastEditAt = null;
+      _setDirty(false);
       notifyListeners();
       kindRegistry.value = const {};
       ontologyDomains.value = const [];
@@ -217,23 +242,8 @@ extension _WorkspaceVaultOpen on WorkspaceController {
         onUnread: () => projectBibsUnread = true,
       );
       if (_disposed || generation != _vaultGeneration) return;
-      lastSync = null;
       syncConflicts = await loadSyncConflicts(opened);
       if (_disposed || generation != _vaultGeneration) return;
-      cloud = next.cloud;
-      lastSyncAt = null;
-      lastPollAt = null;
-      _lastAutosaveSyncAt = null;
-      _firstTransientFailureAt = null;
-      _transientFailures = 0;
-      syncError = null;
-      storageHealthy = null;
-      savedRevision = editRevision;
-      indexedRevision = editRevision;
-      recentWrites.clear();
-      _knownOnDisk.clear();
-      lastEditAt = null;
-      _setDirty(false);
       try {
         await _bringBackUnsaved(opened, next.id);
       } catch (_) {
@@ -345,6 +355,7 @@ extension _WorkspaceVaultOpen on WorkspaceController {
       }());
     } catch (error) {
       if (!_disposed && generation == _vaultGeneration) {
+        if (!await _saveLeaving(generation)) return;
         close(failedLine(kOpenFailed, error), nextCloud: next.cloud);
       }
     }
