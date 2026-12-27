@@ -7,6 +7,7 @@ import 'package:anthorum_core/anthorum_core.dart';
 import 'package:test/test.dart';
 
 import '../../bin/mcp.dart' show callMcpTool;
+import '../support/cli.dart';
 
 void main() {
   late Directory vault;
@@ -395,10 +396,8 @@ void main() {
   });
 
   test('anthorum tasks and anthorum task do the same', () async {
-    Future<ProcessResult> cli(List<String> args) => Process.run(
-      Platform.resolvedExecutable,
-      ['run', 'bin/anthorum.dart', ...args],
-    );
+    Future<ProcessResult> cli(List<String> args) =>
+        Process.run(Platform.resolvedExecutable, [cliFile, ...args]);
     var run = await cli([
       'tasks',
       vault.path,

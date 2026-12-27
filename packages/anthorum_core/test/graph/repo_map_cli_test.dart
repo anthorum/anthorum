@@ -5,6 +5,8 @@ import 'dart:io';
 import 'package:test/test.dart';
 import 'package:anthorum_core/anthorum_core.dart';
 
+import '../support/cli.dart';
+
 void main() {
   late Directory temp;
   setUp(
@@ -28,8 +30,7 @@ void main() {
       await write('repo/.git/HEAD', 'ref: main\n');
       final out = '${temp.path}/map.json';
       final result = await Process.run(Platform.resolvedExecutable, [
-        'run',
-        'bin/anthorum.dart',
+        cliFile,
         'repo-map',
         '${temp.path}/repo',
         '--repo',
@@ -64,8 +65,7 @@ void main() {
           '${temp.path}/vault/${repoMapPath(const GitHubRepoRef('me', 'repo'))}';
       await File(out).parent.create(recursive: true);
       final result = await Process.run(Platform.resolvedExecutable, [
-        'run',
-        'bin/anthorum.dart',
+        cliFile,
         'repo-map',
         '${temp.path}/repo',
         '--repo',
@@ -104,8 +104,7 @@ void main() {
       map.encode(),
     );
     final process = await Process.start(Platform.resolvedExecutable, [
-      'run',
-      'bin/anthorum.dart',
+      cliFile,
       'mcp',
       vault.path,
     ]);

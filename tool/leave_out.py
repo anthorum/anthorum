@@ -43,6 +43,7 @@ def leave_out(ids, root=ROOT):
     for package, name in (here[id] for id in ids):
         dart = take(dart, rf"^import 'package:{package}/{package}\.dart';\n", f"the import of {package}")
         dart = take(dart, rf"^  {name}\(\),\n|(?<=\[){name}\(\)(?=\];)", f"{name}() in the list")
+        yaml = take(yaml, rf"^  - packages/{package}\n", f"{package} in the workspace of pubspec.yaml")
         yaml = take(yaml, rf"^  {package}:\n    path: .*\n", f"{package} in pubspec.yaml")
     registry.write_text(dart, encoding="utf-8")
     pubspec.write_text(yaml, encoding="utf-8")

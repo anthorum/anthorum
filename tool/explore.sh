@@ -45,7 +45,8 @@ bin="$cache/anthorum"
 need_dart() {
   command -v dart >/dev/null 2>&1 ||
     { echo "explore: dart not found; get it with tool/cloud_setup.sh" >&2; exit 1; }
-  [ -f "$core/.dart_tool/package_config.json" ] && return
+  # One resolution for the app and its packages, at the root (`workspace:` in pubspec.yaml).
+  [ -f "$root/.dart_tool/package_config.json" ] && [ -f "$core/.dart_tool/pub/workspace_ref.json" ] && return
   (cd "$core" && { dart pub get --offline >/dev/null 2>&1 || dart pub get >/dev/null; }) ||
     { echo "explore: dart pub get failed in packages/anthorum_core" >&2; exit 1; }
 }

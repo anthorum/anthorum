@@ -4,6 +4,8 @@ import 'dart:io';
 import 'package:test/test.dart';
 import 'package:anthorum_core/anthorum_core.dart';
 
+import '../support/cli.dart';
+
 String _line(Map<String, Object?> entry) => jsonEncode(entry);
 
 void main() {
@@ -206,8 +208,7 @@ void main() {
 
     Future<ProcessResult> run([List<String> extra = const []]) =>
         Process.run(Platform.resolvedExecutable, [
-          'run',
-          'bin/anthorum.dart',
+          cliFile,
           'session-log',
           vault.path,
           '--repo',
@@ -220,8 +221,7 @@ void main() {
     setUp(() async {
       vault = await Directory.systemTemp.createTemp('anthorum_session_vault_');
       final init = await Process.run(Platform.resolvedExecutable, [
-        'run',
-        'bin/anthorum.dart',
+        cliFile,
         'init',
         vault.path,
       ]);

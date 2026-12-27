@@ -3,8 +3,10 @@ import 'dart:convert';
 import 'dart:io';
 import 'package:test/test.dart';
 
+import '../support/cli.dart';
+
 void main() {
-    test('MCP clients discover, search, and retrieve notes over stdio', () async {
+  test('MCP clients discover, search, and retrieve notes over stdio', () async {
     final vault = await Directory.systemTemp.createTemp('anthorum_mcp_');
     addTearDown(() => vault.delete(recursive: true));
     final settings = File('${vault.path}/.anthorum/settings.json');
@@ -20,8 +22,7 @@ void main() {
       '#show: tylog.note.with(id: "b", title: "Bee")\n#tylog.ref-note("a")[Apple]\n#tylog.task(id: "t1", text: "Call", status: "todo")\n',
     );
     final process = await Process.start(Platform.resolvedExecutable, [
-      'run',
-      'bin/anthorum.dart',
+      cliFile,
       'mcp',
       vault.path,
     ]);
@@ -147,8 +148,7 @@ void main() {
         '${longLines.join('\n')}\n';
     await File('${vault.path}/notes/long.typ').writeAsString(longSource);
     final process = await Process.start(Platform.resolvedExecutable, [
-      'run',
-      'bin/anthorum.dart',
+      cliFile,
       'mcp',
       vault.path,
     ]);
@@ -279,8 +279,7 @@ void main() {
 
     // The same tools without a server, for the tylog agent skill.
     final call = await Process.run(Platform.resolvedExecutable, [
-      'run',
-      'bin/anthorum.dart',
+      cliFile,
       'call',
       vault.path,
       'search',
@@ -291,15 +290,13 @@ void main() {
     expect(jsonDecode(lines.first), hasLength(2));
     expect(lines.last, startsWith('Showing 1-2 of 30.'));
     final listed = await Process.run(Platform.resolvedExecutable, [
-      'run',
-      'bin/anthorum.dart',
+      cliFile,
       'call',
       vault.path,
     ]);
     expect(listed.stdout, contains('save_conversation('));
     final missing = await Process.run(Platform.resolvedExecutable, [
-      'run',
-      'bin/anthorum.dart',
+      cliFile,
       'call',
       vault.path,
       'get_note',

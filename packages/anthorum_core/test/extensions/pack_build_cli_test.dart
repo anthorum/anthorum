@@ -1,22 +1,16 @@
-// Each test starts `dart run bin/anthorum.dart` up to four times, and each
-// start compiles the CLI first (about 8-10 s on a CI runner): three of them in
-// one test passed the default 30 s and failed PRs 215 and 230 (2026-12-17).
-@Timeout(Duration(minutes: 3))
-library;
-
 import 'dart:convert';
 import 'dart:io';
 
 import 'package:test/test.dart';
 
+import '../support/cli.dart';
+
 const _spec =
     '{"id":"demo-class","name":"Demo class","unit":"notes",'
     '"lang":"en","source_markers":["vault-A"]}';
 
-Future<ProcessResult> _cli(List<String> args) => Process.run(
-  Platform.resolvedExecutable,
-  ['run', 'bin/anthorum.dart', ...args],
-);
+Future<ProcessResult> _cli(List<String> args) =>
+    Process.run(Platform.resolvedExecutable, [cliFile, ...args]);
 
 Future<Map<String, int>> _listing(Directory root) async => {
   for (final entity in root.listSync(recursive: true).whereType<File>())
@@ -43,9 +37,7 @@ Future<({Directory vault, File spec, File output})> _fixture() async {
 = Second
 A second imported note.
 ''');
-  final attachment = File(
-    '${vault.path}/assets/obsidian/vault-A/handout.pdf',
-  );
+  final attachment = File('${vault.path}/assets/obsidian/vault-A/handout.pdf');
   await attachment.parent.create(recursive: true);
   await attachment.writeAsBytes([1, 2, 3]);
 
@@ -63,11 +55,7 @@ A second imported note.
   addTearDown(() async {
     if (await spec.exists()) await spec.delete();
   });
-  return (
-    vault: vault,
-    spec: spec,
-    output: output,
-  );
+  return (vault: vault, spec: spec, output: output);
 }
 
 Future<ProcessResult> _build(

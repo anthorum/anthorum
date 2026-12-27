@@ -190,4 +190,33 @@ void main() {
     expect(await groupCopies(ana), isEmpty);
     expect(groupMemberId('João Silva'), 'joao-silva');
   });
+
+  test('a kept list of members of another space changes nothing', () async {
+    final ana = await member();
+    const copy = '.anthorum/list (from Teo).json';
+    await ana.writeText(
+      copy,
+      jsonEncode(
+        const GroupSpace(
+          id: 'another-group',
+          name: 'Another',
+          members: [
+            GroupMember(id: 'eve', name: 'Eve', transports: ['file']),
+          ],
+        ).toJson(),
+      ),
+    );
+    await ana.writeText(
+      groupConflictsPath,
+      jsonEncode({
+        copy: {'of': groupSpacePath, 'from': 'teo'},
+      }),
+    );
+    await resolveGroupCopy(ana, copy, takeTheirs: true);
+    final list = (await readGroupSpace(ana))!;
+    expect(list.id, space.id);
+    expect(list.members.map((m) => m.id), ['teo', 'ana', 'rui']);
+    // The question is answered, also for the next start of the app.
+    expect(jsonDecode(await ana.readText(groupConflictsPath)), isEmpty);
+  });
 }

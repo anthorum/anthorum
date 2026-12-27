@@ -2,6 +2,8 @@ import 'dart:io';
 
 import 'package:test/test.dart';
 
+import '../support/cli.dart';
+
 const _page = '''#import "/_system/tylog.typ" as tylog
 
 #show: tylog.note.with(
@@ -40,7 +42,9 @@ void main() {
       }
       final repository = Directory.current.parent.parent.absolute;
       final root = await Directory.systemTemp.createTemp('anthorum_repair_');
-      final home = await Directory.systemTemp.createTemp('anthorum_repair_home_');
+      final home = await Directory.systemTemp.createTemp(
+        'anthorum_repair_home_',
+      );
       addTearDown(() async {
         await root.delete(recursive: true);
         await home.delete(recursive: true);
@@ -92,7 +96,7 @@ Future<ProcessResult> _cli(
   Map<String, String> environment,
 ) => Process.run(
   Platform.resolvedExecutable,
-  ['run', 'bin/anthorum.dart', ...arguments],
+  [cliFile, ...arguments],
   workingDirectory: Directory.current.path,
   environment: environment,
 );

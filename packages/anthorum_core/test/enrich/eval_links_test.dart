@@ -6,6 +6,8 @@ import 'dart:typed_data';
 import 'package:test/test.dart';
 import 'package:anthorum_core/anthorum_core.dart';
 
+import '../support/cli.dart';
+
 class _MemoryStorage extends VaultStorage {
   final files = <String, Uint8List>{};
   @override
@@ -613,8 +615,7 @@ void main() {
       }
       final out = '${root.path}/labels.jsonl';
       final sample = await Process.run(Platform.resolvedExecutable, [
-        'run',
-        'bin/anthorum.dart',
+        cliFile,
         'eval-links',
         '--vault',
         root.path,
@@ -632,8 +633,7 @@ void main() {
       );
       await File(out).writeAsString(gold);
       final eval = await Process.run(Platform.resolvedExecutable, [
-        'run',
-        'bin/anthorum.dart',
+        cliFile,
         'eval-links',
         '--vault',
         root.path,

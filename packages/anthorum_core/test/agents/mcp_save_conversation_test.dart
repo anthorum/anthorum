@@ -4,8 +4,10 @@ import 'dart:io';
 import 'package:test/test.dart';
 import 'package:anthorum_core/anthorum_core.dart';
 
+import '../support/cli.dart';
+
 void main() {
-    group('save_conversation', () {
+  group('save_conversation', () {
     late Directory vault;
     late Process process;
     late StreamIterator<String> responses;
@@ -36,8 +38,7 @@ void main() {
         'anthorum_mcp_conversation_',
       );
       final init = await Process.run(Platform.resolvedExecutable, [
-        'run',
-        'bin/anthorum.dart',
+        cliFile,
         'init',
         vault.path,
       ]);
@@ -56,8 +57,7 @@ void main() {
         'Existing\n\n// tylog:auto-entities\n',
       );
       process = await Process.start(Platform.resolvedExecutable, [
-        'run',
-        'bin/anthorum.dart',
+        cliFile,
         'mcp',
         vault.path,
       ]);

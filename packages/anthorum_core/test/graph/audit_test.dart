@@ -4,6 +4,8 @@ import 'dart:io';
 import 'package:anthorum_core/anthorum_core.dart';
 import 'package:test/test.dart';
 
+import '../support/cli.dart';
+
 Map<String, List<int>> _bytes(Map<String, String> texts) => {
   for (final e in texts.entries) e.key: utf8.encode(e.value),
 };
@@ -103,28 +105,16 @@ void main() {
   });
 
   group('the command', () {
-    late Directory built, temp;
-    late String command, repo, state;
-
-    // Compiled once: ten calls from source take a minute.
-    setUpAll(() async {
-      built = await Directory.systemTemp.createTemp('audit-command-');
-      command = '${built.path}/anthorum';
-      final run = await Process.run(Platform.resolvedExecutable, [
-        'compile', 'exe', 'bin/anthorum.dart', '-o', command, //
-      ]);
-      expect(run.exitCode, 0, reason: '${run.stderr}');
-    });
-    tearDownAll(() => built.delete(recursive: true));
+    late Directory temp;
+    late String repo, state;
 
     Future<ProcessResult> git(List<String> args) =>
         Process.run('git', ['-C', repo, ...args]);
-    Future<ProcessResult> audit(List<String> args) => Process.run(command, [
-      'audit',
-      repo,
-      state,
-      ...args,
-    ], stdoutEncoding: utf8);
+    Future<ProcessResult> audit(List<String> args) => Process.run(
+      Platform.resolvedExecutable,
+      [cliFile, 'audit', repo, state, ...args],
+      stdoutEncoding: utf8,
+    );
 
     setUp(() async {
       temp = await Directory.systemTemp.createTemp('audit-test-');

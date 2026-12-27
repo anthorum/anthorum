@@ -5,6 +5,8 @@ import 'package:archive/archive.dart';
 import 'package:crypto/crypto.dart';
 import 'package:test/test.dart';
 
+import '../support/cli.dart';
+
 Future<int> validate(String note) async {
   final bytes = utf8.encode(note);
   final manifest = utf8.encode(
@@ -24,18 +26,15 @@ Future<int> validate(String note) async {
   final file = File('${dir.path}/p.anthorumpack')
     ..writeAsBytesSync(ZipEncoder().encode(zip));
   final r = await Process.run(Platform.resolvedExecutable, [
-    'run',
-    'bin/anthorum.dart',
+    cliFile,
     'pack-validate',
     file.path,
   ]);
   return r.exitCode;
 }
 
-Future<ProcessResult> cli(List<String> args) => Process.run(
-  Platform.resolvedExecutable,
-  ['run', 'bin/anthorum.dart', ...args],
-);
+Future<ProcessResult> cli(List<String> args) =>
+    Process.run(Platform.resolvedExecutable, [cliFile, ...args]);
 
 void main() {
   test('pack-vault builds a vault pack that pack-validate accepts', () async {

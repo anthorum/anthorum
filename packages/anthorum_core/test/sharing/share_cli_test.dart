@@ -4,10 +4,10 @@ import 'dart:io';
 import 'package:anthorum_core/src/age.dart';
 import 'package:test/test.dart';
 
-Future<ProcessResult> _cli(List<String> args) => Process.run(
-  Platform.resolvedExecutable,
-  ['run', 'bin/anthorum.dart', ...args],
-);
+import '../support/cli.dart';
+
+Future<ProcessResult> _cli(List<String> args) =>
+    Process.run(Platform.resolvedExecutable, [cliFile, ...args]);
 
 void main() {
   test(
@@ -132,8 +132,7 @@ Knows #tylog.ref-note("secret")[a secret].
       // From standard input, so it is not in the shell's history.
       final typed = '${tmp.path}/typed.anthorumshare';
       final build3 = await Process.start(Platform.resolvedExecutable, [
-        'run',
-        'bin/anthorum.dart',
+        cliFile,
         'share-build',
         vault,
         'family',

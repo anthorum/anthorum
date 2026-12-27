@@ -55,7 +55,7 @@ jobs:
       - name: No new import cycle, upward import or larger biggest library
         if: github.event_name == 'pull_request'
         run: python3 tool/cycles.py --base HEAD^1
-      - name: No new raw error on screen, swallowed error, direct write, bare client or print
+      - name: No new raw error on screen, swallowed error, direct write, bare client, print or stale index
         if: github.event_name == 'pull_request'
         run: python3 tool/ratchet.py --base HEAD^1
       - name: Nothing private in a public repository
@@ -98,14 +98,13 @@ jobs:
             tool/windows_shell/target
           key: cargo-ci-${{ runner.os }}-${{ hashFiles('packages/anthorum_import_core/Cargo.lock', 'packages/typst_flutter/rust/Cargo.lock', 'packages/anthorum_engine/Cargo.lock', 'tool/windows_*/Cargo.lock') }}
           restore-keys: cargo-ci-${{ runner.os }}-
-      # Analysis reads the small package's tests, so its packages come first.
-      - run: dart pub get
-        working-directory: packages/anthorum_scan
+      # The app and its packages share one resolution, made with the native
+      # library above. This one is not in the workspace, and analysis reads its tests.
       - run: flutter pub get
         working-directory: packages/button_walk
       - run: flutter analyze
       # The root analysis leaves the core tests out (analysis_options.yaml).
-      - run: dart pub get && dart analyze
+      - run: dart analyze
         working-directory: packages/anthorum_core
       - run: make test-typst
       - run: make test-rust
@@ -125,7 +124,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        part: [0, 1, 2]
+        part: [0, 1]
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
       - uses: ./.github/actions/flutter
@@ -154,7 +153,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        part: [0, 1, 2, 3]
+        part: [0, 1, 2, 3, 4]
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
       - uses: ./.github/actions/flutter

@@ -16,8 +16,10 @@ environment:
   sdk: ^3.11.0
   flutter: ">=3.27.0"
 
+resolution: workspace
+
 dependencies:
-  archive: ^4.0.0
+  archive: ^4.8.3
   crypto: ^3.0.0
   flutter:
     sdk: flutter

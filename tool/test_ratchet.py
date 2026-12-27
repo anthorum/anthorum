@@ -25,6 +25,12 @@ PLANTED = {
     "Direct file writes": ["await file.writeAsString(text);", "file.writeAsStringSync(text);"],
     "Bare network clients": ["final client = HttpClient();"],
     "Prints in the app": ["print('here');"],
+    "Index compared as an object": [
+        "VaultIndex? index;\nif (!identical(oldWidget.index, widget.index)) _read();",
+        "VaultIndex? index;\nif (oldWidget.index != widget.index || oldWidget.day != widget.day) {\n  _read();\n}",
+        "VaultIndex? _readIndex;\nif (identical(_readIndex, index)) return;",
+        "final _kept = Expando<Names>();\nNames of(VaultIndex index) => _kept[index] ??= Names(index);",
+    ],
 }
 
 FINE = [
@@ -39,6 +45,11 @@ FINE = [
     "final client = limitedClient();",
     "log.writeAsStringSync('$line\\n', mode: FileMode.append);",
     "await writeFileAtomic(file, utf8.encode(text));",
+    "VaultIndex? index;\nif (!identical(index, _index) || revision != _revision) {\n  read();\n}",
+    "VaultIndex index;\nfinal names = index.view('names', () => Names(index));",
+    "VaultIndex? vault;\nif (index != _field) return;",
+    "if (oldWidget.index != widget.index) scroll();",  # the number of a tab
+    "final _kept = Expando<Inputs>();\nfinal VaultIndex index;\n_kept[storage] = read(index);",
 ]
 
 

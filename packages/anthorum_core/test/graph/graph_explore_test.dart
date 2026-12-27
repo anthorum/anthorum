@@ -5,6 +5,8 @@ import 'dart:io';
 import 'package:anthorum_core/anthorum_core.dart';
 import 'package:test/test.dart';
 
+import '../support/cli.dart';
+
 String _note(String id, String title, String body, {String header = ''}) =>
     '#show: tylog.note.with(\n  id: "$id",\n  title: "$title",\n  kind: "note",\n$header)\n\n$body\n';
 
@@ -13,10 +15,8 @@ void main() {
   late LocalVaultStorage storage;
   late String factId;
 
-  Future<ProcessResult> cli(List<String> args) => Process.run(
-    Platform.resolvedExecutable,
-    ['run', 'bin/anthorum.dart', ...args],
-  );
+  Future<ProcessResult> cli(List<String> args) =>
+      Process.run(Platform.resolvedExecutable, [cliFile, ...args]);
 
   setUpAll(() async {
     temp = await Directory.systemTemp.createTemp('graph_explore_');
@@ -380,8 +380,7 @@ void main() {
     'the MCP server keeps the data and reloads when a claim file changes',
     () async {
       final process = await Process.start(Platform.resolvedExecutable, [
-        'run',
-        'bin/anthorum.dart',
+        cliFile,
         'mcp',
         temp.path,
       ]);

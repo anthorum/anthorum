@@ -1,0 +1,31 @@
+name: Planted faults
+
+# On Sundays: faults planted in the code that locks, sends, shares or repairs
+# (docs/dev/testing.md). Only counts here: this log is public.
+on:
+  schedule:
+    - cron: '30 4 * * 0'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  planted-faults:
+    timeout-minutes: 45
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      issues: write
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: ./.github/actions/flutter
+      - run: python3 tool/mutants.py
+      - name: Open or close the issue
+        if: always() && github.ref == 'refs/heads/main'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          STATE: ${{ job.status == 'success' && 'good' || 'bad' }}
+        run: >-
+          ./tool/ci_issue.sh "$STATE" "Planted faults did not pass"
+          "More planted faults go unnoticed than before, or the run failed. python3 tool/mutants.py --show names them."

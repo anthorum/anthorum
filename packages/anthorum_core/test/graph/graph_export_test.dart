@@ -4,6 +4,8 @@ import 'dart:io';
 import 'package:anthorum_core/anthorum_core.dart';
 import 'package:test/test.dart';
 
+import '../support/cli.dart';
+
 Claim _c(String s, String r, String o, String sure, {List<String>? maybe}) =>
     Claim(
       s: s,
@@ -83,10 +85,8 @@ void main() {
       AnthorumVaultPaths.index,
       encodeVaultIndexBytes(await scanVaultStorage(storage)),
     );
-    Future<ProcessResult> cli(List<String> args) => Process.run(
-      Platform.resolvedExecutable,
-      ['run', 'bin/anthorum.dart', ...args],
-    );
+    Future<ProcessResult> cli(List<String> args) =>
+        Process.run(Platform.resolvedExecutable, [cliFile, ...args]);
     final out = await cli([
       'graph',
       'export',

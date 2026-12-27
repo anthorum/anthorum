@@ -5,6 +5,8 @@ import 'dart:io';
 import 'package:test/test.dart';
 import 'package:anthorum_core/anthorum_core.dart';
 
+import '../support/cli.dart';
+
 void main() {
   group('replaceNoteSection', () {
     const source =
@@ -74,8 +76,7 @@ void main() {
     setUp(() async {
       vault = await Directory.systemTemp.createTemp('anthorum_mcp_edit_');
       final init = await Process.run(Platform.resolvedExecutable, [
-        'run',
-        'bin/anthorum.dart',
+        cliFile,
         'init',
         vault.path,
       ]);
@@ -87,8 +88,7 @@ void main() {
         '== Status\n\nOld status\n\n// tylog:auto-entities\n',
       );
       process = await Process.start(Platform.resolvedExecutable, [
-        'run',
-        'bin/anthorum.dart',
+        cliFile,
         'mcp',
         vault.path,
       ]);
