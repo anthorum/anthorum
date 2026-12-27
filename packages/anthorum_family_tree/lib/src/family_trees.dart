@@ -115,13 +115,15 @@ Future<Board> createFamilyTreeBoard(
   NoteRef person,
 ) async {
   final pack = '$ontologyDir/family.json';
-  if (!await storage.exists(pack)) {
-    await storage.createDirectory(ontologyDir);
+  await inWriteTurn(storage, pack, () async {
+    if (!await storage.exists(pack)) {
+      await storage.createDirectory(ontologyDir);
+    } else if (!isFamilyPackOld(await storage.readText(pack))) {
+      return;
+    }
+    // New, or an untouched earlier pack that gains the newer fields.
     await storage.writeText(pack, familyPackJson());
-  } else if (isFamilyPackOld(await storage.readText(pack))) {
-    // An untouched earlier pack gains the newer fields.
-    await storage.writeText(pack, familyPackJson());
-  }
+  });
   // Parents, adoptive parents, spouses and partners, until no new person
   // turns up.
   final family = familyOf(person.id, notes);
@@ -214,10 +216,10 @@ Future<Board?> openFamilyTreeBoard(
           .replaceFirst(RegExp(r'\.board\.json$'), '');
       final board = await _readTree(storage, id);
       if (board == null) continue;
-      final person = notes
-          .where((n) => n.id == board.scopeEntity)
-          .firstOrNull;
-      return person == null ? board : createFamilyTreeBoard(storage, notes, person);
+      final person = notes.where((n) => n.id == board.scopeEntity).firstOrNull;
+      return person == null
+          ? board
+          : createFamilyTreeBoard(storage, notes, person);
     }
   }
   // `[[id|Name]]` links, several to a value ("[[a]], [[b]]"), or bare ids and

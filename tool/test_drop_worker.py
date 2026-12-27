@@ -39,6 +39,19 @@ def test_reads_each_waiting_screenshot_once(tmp_path):
     assert len(asked) == 1
 
 
+def test_a_note_that_came_meanwhile_stays(tmp_path):
+    vault = _vault(tmp_path)
+    note = vault / "_system/drops-out/family/mama/Screenshot_1.typ"
+
+    def chat(*_args, **_kwargs):
+        note.parent.mkdir(parents=True)
+        note.write_text("from another device")
+        return "Title"
+
+    assert drop_worker.run_once(vault, chat=chat, log=lambda _: None) == 0
+    assert note.read_text() == "from another device"
+
+
 def test_a_failure_leaves_the_screenshot_waiting(tmp_path):
     vault = _vault(tmp_path)
 

@@ -7,6 +7,7 @@ import 'package:anthorum_core/storage.dart';
 
 import 'package:anthorum_ui/settings_path.dart';
 import 'server_reach.dart';
+import '../write_turns.dart';
 
 class AiConnection {
   const AiConnection({
@@ -526,90 +527,99 @@ Future<void> writeAiSettings(
   String? deviceName,
 }) async {
   final path = await settingsPathFor(storage, aiSettingsPath);
-  final all = await readSettingsMap(storage, path) ?? {};
-  final tasks = all['tasks'];
-  // What this version does not know, or does not mention, stays in the file.
-  Map<String, Object?> mergeTask(String name, AiTask task) => {
-    if (tasks is Map)
-      if (tasks[name] case final Map existing)
-        for (final MapEntry(:key, :value) in existing.entries)
-          if (!const {'quality', 'model', 'connection'}.contains(key))
-            '$key': value,
-    ...task.toJson(),
-  };
-  Map<String, Object?> mergeServerTask(String name, AiServerTask task) {
-    final existing = tasks is Map ? tasks[name] : null;
-    return {
-      if (existing is Map) ...existing.cast<String, Object?>(),
-      'connection': task.connection,
-      'model': task.model,
-      // A device that never saw a mode must not delete another device's;
-      // only an explicit choice (non-null) writes mode and time.
-      'mode': task.mode ?? (existing is Map ? existing['mode'] : null),
-      'time': task.time ?? (existing is Map ? existing['time'] : null),
-      'host': task.host ?? (existing is Map ? existing['host'] : null),
-    }..removeWhere(
-      (key, value) =>
-          const {'connection', 'model', 'mode', 'time', 'host'}.contains(key) &&
-          value == null,
-    );
-  }
-
-  all.addAll(settings.toJson());
-  all['tasks'] = {
-    if (tasks is Map) ...tasks.cast<String, Object?>(),
-    'transcribe': mergeTask('transcribe', settings.transcribe),
-    'translate': mergeTask('translate', settings.translate),
-    'articles': mergeServerTask('articles', settings.articles),
-    'screenshots': mergeServerTask('screenshots', settings.screenshots),
-    'enrich':
-        {
-          ...mergeServerTask('enrich', settings.enrich),
-          'fallback_connection': settings.enrichFallback,
-        }..removeWhere(
-          (key, value) => key == 'fallback_connection' && value == null,
-        ),
-  };
-  final merged = all['tasks'] as Map<String, Object?>;
-  for (final task in aiPriorityTasks) {
-    final order = settings.priority[task];
-    if (order == null) continue;
-    final entry = <String, Object?>{
-      if (merged[task] is Map) ...(merged[task] as Map).cast<String, Object?>(),
+  return inWriteTurn(storage, path, () async {
+    final all = await readSettingsMap(storage, path) ?? {};
+    final tasks = all['tasks'];
+    // What this version does not know, or does not mention, stays in the file.
+    Map<String, Object?> mergeTask(String name, AiTask task) => {
+      if (tasks is Map)
+        if (tasks[name] case final Map existing)
+          for (final MapEntry(:key, :value) in existing.entries)
+            if (!const {'quality', 'model', 'connection'}.contains(key))
+              '$key': value,
+      ...task.toJson(),
     };
-    if (order.isEmpty) {
-      entry.remove('priority');
-    } else {
-      entry['priority'] = order;
+    Map<String, Object?> mergeServerTask(String name, AiServerTask task) {
+      final existing = tasks is Map ? tasks[name] : null;
+      return {
+        if (existing is Map) ...existing.cast<String, Object?>(),
+        'connection': task.connection,
+        'model': task.model,
+        // A device that never saw a mode must not delete another device's;
+        // only an explicit choice (non-null) writes mode and time.
+        'mode': task.mode ?? (existing is Map ? existing['mode'] : null),
+        'time': task.time ?? (existing is Map ? existing['time'] : null),
+        'host': task.host ?? (existing is Map ? existing['host'] : null),
+      }..removeWhere(
+        (key, value) =>
+            const {
+              'connection',
+              'model',
+              'mode',
+              'time',
+              'host',
+            }.contains(key) &&
+            value == null,
+      );
     }
-    if (entry.isNotEmpty || merged.containsKey(task)) merged[task] = entry;
-  }
-  // Classes in the file that the settings do not mention keep their entry.
-  final enrichEntry = merged['enrich'] as Map<String, Object?>;
-  final slm = <String, Object?>{
-    if (enrichEntry['slm'] case final Map existing)
-      ...existing.cast<String, Object?>(),
-  };
-  slm.removeWhere((kind, _) => settings.slmRemoved.contains(kind));
-  for (final e in settings.slm.entries) {
-    final old = slm[e.key];
-    slm[e.key] = {
-      if (old is Map) ...old.cast<String, Object?>(),
-      ...e.value.toJson(),
+
+    all.addAll(settings.toJson());
+    all['tasks'] = {
+      if (tasks is Map) ...tasks.cast<String, Object?>(),
+      'transcribe': mergeTask('transcribe', settings.transcribe),
+      'translate': mergeTask('translate', settings.translate),
+      'articles': mergeServerTask('articles', settings.articles),
+      'screenshots': mergeServerTask('screenshots', settings.screenshots),
+      'enrich':
+          {
+            ...mergeServerTask('enrich', settings.enrich),
+            'fallback_connection': settings.enrichFallback,
+          }..removeWhere(
+            (key, value) => key == 'fallback_connection' && value == null,
+          ),
     };
-  }
-  if (slm.isEmpty) {
-    enrichEntry.remove('slm');
-  } else {
-    enrichEntry['slm'] = slm;
-  }
-  all['_written_by'] = {
-    'device': device ?? 'unknown',
-    'name': ?deviceName,
-    'at': DateTime.now().toUtc().toIso8601String(),
-  };
-  await storage.createDirectory('_system/settings');
-  await storage.writeText(path, jsonEncode(all));
+    final merged = all['tasks'] as Map<String, Object?>;
+    for (final task in aiPriorityTasks) {
+      final order = settings.priority[task];
+      if (order == null) continue;
+      final entry = <String, Object?>{
+        if (merged[task] is Map)
+          ...(merged[task] as Map).cast<String, Object?>(),
+      };
+      if (order.isEmpty) {
+        entry.remove('priority');
+      } else {
+        entry['priority'] = order;
+      }
+      if (entry.isNotEmpty || merged.containsKey(task)) merged[task] = entry;
+    }
+    // Classes in the file that the settings do not mention keep their entry.
+    final enrichEntry = merged['enrich'] as Map<String, Object?>;
+    final slm = <String, Object?>{
+      if (enrichEntry['slm'] case final Map existing)
+        ...existing.cast<String, Object?>(),
+    };
+    slm.removeWhere((kind, _) => settings.slmRemoved.contains(kind));
+    for (final e in settings.slm.entries) {
+      final old = slm[e.key];
+      slm[e.key] = {
+        if (old is Map) ...old.cast<String, Object?>(),
+        ...e.value.toJson(),
+      };
+    }
+    if (slm.isEmpty) {
+      enrichEntry.remove('slm');
+    } else {
+      enrichEntry['slm'] = slm;
+    }
+    all['_written_by'] = {
+      'device': device ?? 'unknown',
+      'name': ?deviceName,
+      'at': DateTime.now().toUtc().toIso8601String(),
+    };
+    await storage.createDirectory('_system/settings');
+    await storage.writeText(path, jsonEncode(all));
+  });
 }
 
 class WorkerStatus {

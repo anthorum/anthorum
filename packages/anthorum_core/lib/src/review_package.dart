@@ -16,6 +16,7 @@ import 'package:crypto/crypto.dart';
 import 'annotations.dart';
 import 'share.dart' show readShareSpace;
 import 'storage.dart';
+import 'write_turns.dart';
 
 /// Owner-side records of installed review packages, one per folder.
 const reviewRecordsDir = '_system/reviews';
@@ -296,8 +297,19 @@ Future<ReviewInstallResult> installReview(
   final touched = <String>[];
   try {
     for (final MapEntry(key: path, value: bytes) in notes.entries) {
-      touched.add(path);
-      await vault.writeBytes(path, bytes);
+      await inWriteTurn(vault, path, () async {
+        final now = await vault.exists(path)
+            ? await vault.readBytes(path)
+            : null;
+        if (base64.encode(now ?? const []) !=
+            base64.encode(before[path] ?? const [])) {
+          throw StateError(
+            'A note of this review changed meanwhile. Open the review again.',
+          );
+        }
+        touched.add(path);
+        await vault.writeBytes(path, bytes);
+      });
     }
     for (final path in removed) {
       touched.add(path);

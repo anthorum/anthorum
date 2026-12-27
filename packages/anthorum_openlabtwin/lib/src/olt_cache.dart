@@ -88,11 +88,11 @@ Future<void> syncOltCache(OltClient client, Directory dir) async {
   }
   for (final entry in fetched.entries) {
     // Signed out meanwhile: keep nothing of the answers.
-    if (client.signOuts.value != signOuts) throw OltSignInNeeded();
+    if (client.signOuts.value != signOuts) break;
     await _writeJson(dir, entry.key, entry.value);
   }
   if (client.signOuts.value != signOuts) {
-    // Signed out during the last write, maybe after its file was deleted.
+    // A write can have ended after the sign-out deleted its file.
     await _dropRows(dir);
     throw OltSignInNeeded();
   }
@@ -226,7 +226,16 @@ Future<Set<String>> readDecidedOltIds(Directory dir) async {
   }
 }
 
-Future<void> addDecidedOltId(Directory dir, String id) async {
+Future<void> _decisions = Future.value();
+
+/// One at a time: two decisions in a row must both stay.
+Future<void> addDecidedOltId(Directory dir, String id) {
+  final done = _decisions.then((_) => _addDecided(dir, id));
+  _decisions = done.onError((_, _) {});
+  return done;
+}
+
+Future<void> _addDecided(Directory dir, String id) async {
   final file = File('${dir.path}/decided.json');
   final decided = await readDecidedOltIds(dir);
   // Nothing readable in a file that is there: keep it beside the new one.

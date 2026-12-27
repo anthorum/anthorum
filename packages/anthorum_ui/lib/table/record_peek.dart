@@ -175,10 +175,7 @@ Future<void> keepLeftRow(
   final controller = DatabaseController(left.source);
   try {
     await controller.load();
-    if (controller.data == null) {
-      if (navigator.mounted) showSnack(navigator.context, 'Could not save.');
-      return;
-    }
+    if (controller.data == null) return await _copyLeft(navigator, values);
     final typed = controller.typedAfter(before, row, values);
     if (typed.row case final at?) {
       final now = controller.data!.rows[at];
@@ -209,6 +206,17 @@ Future<void> keepLeftRow(
   }
 }
 
+/// The table can't be read, so no record can open with [values].
+Future<void> _copyLeft(NavigatorState navigator, List<String> values) async {
+  final text = values.where((value) => value.isNotEmpty).join('\n');
+  await Clipboard.setData(ClipboardData(text: text));
+  if (!navigator.mounted) return;
+  showSnack(
+    navigator.context,
+    'Could not save. Your text is on the clipboard.',
+  );
+}
+
 /// [keepLeftRow] for what a record handed on when it closed.
 Future<void> keepLeftUnsaved(
   NavigatorState navigator,
@@ -229,6 +237,8 @@ Future<void> keepLeftUnsaved(
       onOpenUrl: onOpenUrl,
       pickRelation: pickRelation,
     );
+  } else {
+    await _copyLeft(navigator, unsaved.values);
   }
 }
 

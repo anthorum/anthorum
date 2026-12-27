@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'ontology.dart';
 import 'storage.dart';
 import 'table/kind_columns.dart' show looksSecretKey;
+import 'write_turns.dart';
 
 /// Result of adding a field to the vault's user ontology.
 enum AddFieldStatus { added, exists, conflict, invalidKey, failed }
@@ -20,12 +21,38 @@ Future<AddFieldStatus> addOntologyField(
   List<String> options = const [],
   bool multiple = false,
   String? range,
+}) => inWriteTurn(
+  storage,
+  _userOntology,
+  () => _addField(
+    storage,
+    kind: kind,
+    key: key,
+    type: type,
+    label: label,
+    options: options,
+    multiple: multiple,
+    range: range,
+  ),
+);
+
+const _userOntology = '$ontologyDir/user.json';
+
+Future<AddFieldStatus> _addField(
+  VaultStorage storage, {
+  required String kind,
+  required String key,
+  required String type,
+  required String? label,
+  required List<String> options,
+  required bool multiple,
+  required String? range,
 }) async {
   if (!RegExp(r'^[a-z][a-z0-9_]*$').hasMatch(key) || looksSecretKey(key)) {
     return AddFieldStatus.invalidKey;
   }
   try {
-    const path = '$ontologyDir/user.json';
+    const path = _userOntology;
     final Object? decoded = await storage.exists(path)
         ? jsonDecode(await storage.readText(path))
         : <String, Object?>{'schema': 1, 'id': 'user'};

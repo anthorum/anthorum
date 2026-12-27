@@ -166,12 +166,10 @@ abstract final class KeychainFallback {
     });
   }
 
-  /// False when an older value is still in the file.
-  static Future<bool> forget(String key) async {
-    // Cheap when the file never held it: no write.
-    if (await read(key) == null) return true;
-    return put(key, null);
-  }
+  /// False when an older value is still in the file, or may be: a file that
+  /// can't be read now can be read again later.
+  static Future<bool> forget(String key) async =>
+      _file == null || await put(key, null);
 
   static Future<void> _write(File file, Map<String, String> values) =>
       writeFileAtomic(file, utf8.encode(jsonEncode(values)), ownerOnly: true);

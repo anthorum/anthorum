@@ -138,6 +138,29 @@ void main() {
       );
     });
 
+    test('an older password in a file that can not be read is told', () async {
+      refuseKeychain([]);
+      const storage = SafeSecureStorage();
+      await storage.write(key: 'nextcloud-password-v1', value: 'old');
+      final saved = <String, String>{};
+      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+          .setMockMethodCallHandler(channel, (call) async {
+            final args = (call.arguments as Map).cast<String, Object?>();
+            if (call.method == 'write') {
+              saved[args['key'] as String] = args['value'] as String;
+            }
+            return saved[args['key']];
+          });
+      // The next launch finds a folder in the file's place.
+      KeychainFallback.reset();
+      File('${dir.path}/secrets.json').deleteSync();
+      Directory('${dir.path}/secrets.json').createSync();
+      await expectLater(
+        storage.write(key: 'nextcloud-password-v1', value: 'new'),
+        throwsA(isA<SecretNotKept>()),
+      );
+    });
+
     test('a keychain that works again takes the entry over', () async {
       refuseKeychain([]);
       const storage = SafeSecureStorage();

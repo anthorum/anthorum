@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'settings_file.dart';
 import 'storage.dart';
+import 'write_turns.dart';
 
 /// AI setup packs (decision 0058): a `.anthorumpack` may carry
 /// `settings/ai.json`, a piece of the vault's AI settings
@@ -457,23 +458,25 @@ Future<List<AiPieceChange>> installAiSettingsPiece(
   List<AiPieceChange> earlier = const [],
 }) async {
   final path = await _settingsFile(storage);
-  final settings = await _readSettings(storage, path);
-  final before = settings['connections'];
-  revertAiSettingsPiece(settings, earlier);
-  _rememberGone(settings, before);
-  final changes = applyAiSettingsPiece(
-    settings,
-    _withOwnServerIds(piece, [
-      if (before is List) ...before,
-      if (settings['connections'] case final List list) ...list,
-      if (settings[_goneServers] case final Map gone)
-        for (final e in gone.entries) {'id': e.key, 'url': e.value},
-    ]),
-  );
-  if (changes.isNotEmpty || earlier.isNotEmpty) {
-    await _writeSettings(storage, path, settings, packId);
-  }
-  return changes;
+  return inWriteTurn(storage, path, () async {
+    final settings = await _readSettings(storage, path);
+    final before = settings['connections'];
+    revertAiSettingsPiece(settings, earlier);
+    _rememberGone(settings, before);
+    final changes = applyAiSettingsPiece(
+      settings,
+      _withOwnServerIds(piece, [
+        if (before is List) ...before,
+        if (settings['connections'] case final List list) ...list,
+        if (settings[_goneServers] case final Map gone)
+          for (final e in gone.entries) {'id': e.key, 'url': e.value},
+      ]),
+    );
+    if (changes.isNotEmpty || earlier.isNotEmpty) {
+      await _writeSettings(storage, path, settings, packId);
+    }
+    return changes;
+  });
 }
 
 /// Undoes what pack [packId] set. Returns the paths kept because they were
@@ -485,12 +488,14 @@ Future<List<List<String>>> uninstallAiSettingsPiece(
 ) async {
   if (changes.isEmpty) return const [];
   final path = await _settingsFile(storage);
-  final settings = await _readSettings(storage, path);
-  final before = settings['connections'];
-  final kept = revertAiSettingsPiece(settings, changes);
-  _rememberGone(settings, before);
-  await _writeSettings(storage, path, settings, packId);
-  return kept;
+  return inWriteTurn(storage, path, () async {
+    final settings = await _readSettings(storage, path);
+    final before = settings['connections'];
+    final kept = revertAiSettingsPiece(settings, changes);
+    _rememberGone(settings, before);
+    await _writeSettings(storage, path, settings, packId);
+    return kept;
+  });
 }
 
 /// A piece cut from [settings] (a whole `ai.json`): the connections in
