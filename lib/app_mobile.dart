@@ -1031,8 +1031,10 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
             String? id;
             final opened = await _shares.openSharedBytes(
               bytes,
-              later: () =>
-                  unawaited(_shareChannel.invokeMethod<void>('shareSaved', id)),
+              later: () {
+                if (id == null) return;
+                unawaited(_shareChannel.invokeMethod<void>('shareSaved', id));
+              },
             );
             opened ? _shareDone() : id = _putShareAside();
             continue;

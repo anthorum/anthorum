@@ -591,8 +591,8 @@ class SharesFlow extends HomeFlow<SharesHost> {
           ),
         );
       }
-      // Refused for good: asking again would not help.
-      return error is StateError || error is FormatException;
+      // Refused for good, and without Try again (see [showShareError]).
+      return error is StateError;
     }
   }
 
@@ -668,8 +668,8 @@ class SharesFlow extends HomeFlow<SharesHost> {
           ),
         );
       }
-      // Refused for good: asking again would not help.
-      return error is StateError || error is FormatException;
+      // Refused for good, and without Try again (see [showShareError]).
+      return error is StateError;
     }
   }
 }
