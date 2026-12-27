@@ -258,13 +258,19 @@ class BoardPaletteBar extends StatelessWidget {
           ..on = true;
         onChanged();
       case 'remove':
-        final before = board.palette;
+        final at = board.palette.indexOf(hex);
         if (colors.last == hex) colors.last = null;
         host.change(board.removePaletteColor(hex));
         showUndoSnack(
           context,
           'Removed $hex',
-          () => host.change(host.board.withPalette(before)),
+          () => host.changeLater((now) {
+            final palette = now.palette;
+            if (palette.contains(hex)) return now;
+            return now.withPalette(
+              [...palette]..insert(at.clamp(0, palette.length), hex),
+            );
+          }),
           bottomInset: kSnackAboveFab,
         );
     }

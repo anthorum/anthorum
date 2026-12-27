@@ -313,6 +313,8 @@ class _Writer {
         final own = link.attrs['id'] ?? parents[link]?.attrs['id'];
         final marker = _marker(link.plain);
         final declared = _declared(link) || _declared(note);
+        // A contents list links to a chapter called "I" in the same way.
+        if (!declared && RegExp(r'^h[1-6]$').hasMatch(note.tag)) continue;
         final back = note.all.any(
           (node) => node.tag == 'a' && node.attrs['href'] == '$name#$own',
         );
@@ -373,9 +375,15 @@ class _Writer {
     _inLink = linked;
     if (marker.isNotEmpty) {
       // Brackets come escaped: each goes with its backslash, or stays.
+      // The first letters of a word or of a year are not the number.
+      final alone = RegExp(r'\d$').hasMatch(marker)
+          ? r'(?!\d|[.,]\d|(?:st|nd|rd|th)\b)'
+          : RegExp(r'[a-z]$').hasMatch(marker)
+          ? r'(?![a-z\u00df-\u00f6\u00f8-\u00ff])'
+          : '';
       final number =
           r'(?:\\?[\[(])*'
-          '(?:${RegExp.escape(escapeProse(marker))}'
+          '(?:${RegExp.escape(escapeProse(marker))}$alone'
           '|${_smallDigits(marker, below: false) ?? r'(?!)'})'
           r'(?:\\?[\])])*';
       // A raised number goes whole or stays: half of `#super[1.]` won't do.
@@ -1225,6 +1233,30 @@ int? _pictureHeight(Uint8List bytes) {
 String _fold(String text) =>
     text.toLowerCase().replaceAll(RegExp(r'[^\p{L}\p{N}]+', unicode: true), '');
 
+List<String> _words(String text) => [
+  for (final word in text.split(RegExp(r'[^\p{L}\p{N}]+', unicode: true)))
+    if (word.isNotEmpty) word.toLowerCase(),
+];
+
+/// Whether [heading] stands in [title] as whole words. They are used up: a
+/// section called "1" under "Chapter 1" is a heading of its own.
+bool _takeWords(List<String> title, List<String> heading) {
+  if (heading.isEmpty) return true;
+  if (heading.join() == title.join()) {
+    title.clear();
+    return true;
+  }
+  for (var at = 0; at + heading.length <= title.length; at++) {
+    if ([
+      for (var i = 0; i < heading.length; i++) title[at + i] == heading[i],
+    ].every((same) => same)) {
+      title.removeRange(at, at + heading.length);
+      return true;
+    }
+  }
+  return false;
+}
+
 final _contentsName = RegExp(
   r'^(?:(?:table of )?contents|índice|sumário|содержание|оглавление)$',
   caseSensitive: false,
@@ -1393,9 +1425,10 @@ List<({String title, BookChapter? chapter})> _chapters(
     var from = start;
     // The title is the page's title, not a heading in it too.
     final folded = _fold(title);
+    final words = _words(title);
     while (from < end &&
         blocks[from].title.isNotEmpty &&
-        folded.contains(_fold(blocks[from].title))) {
+        _takeWords(words, _words(blocks[from].title))) {
       from++;
     }
     if (from == start &&

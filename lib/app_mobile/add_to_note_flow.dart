@@ -203,7 +203,13 @@ class AddToNoteFlow extends HomeFlow<AddToNoteHost> {
             : 'file',
       ),
     );
-    home.trackSave(base, target, importPlatformFile(v.storage, target, source));
+    void copy() => home.trackSave(
+      base,
+      target,
+      importPlatformFile(v.storage, target, source),
+      retry: copy,
+    );
+    copy();
     return target;
   }
 

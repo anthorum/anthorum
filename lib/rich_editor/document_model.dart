@@ -1524,8 +1524,16 @@ class AnthorumDocument {
     _uniqueIds();
   }
 
+  /// A paste over a task leaves the task, and what is after it, alone.
+  bool _coversTask(TextRange selection) => _ranges.any(
+    (r) =>
+        r.start < selection.end &&
+        r.end > selection.start &&
+        blocks[r.index].style == AnthorumBlockStyle.taskLine,
+  );
+
   List<AnthorumInline>? _inlineFragment(TextRange selection) {
-    if (!selection.isValid || selection.isCollapsed) return null;
+    if (!selection.isValid) return null;
     final start = _blockAt(selection.start, preferPrevious: true);
     final end = _blockAt(selection.end, preferPrevious: true);
     if (start == null ||

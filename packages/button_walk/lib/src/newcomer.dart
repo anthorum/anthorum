@@ -137,13 +137,18 @@ Map<String, Object?> parseMove(String line, int things) {
     if (!_feelings.contains(felt)) {
       throw const FormatException('after | clear, slightly or very');
     }
-    return {...parseMove(line.substring(0, bar), things), 'felt': felt};
+    return {..._move(line.substring(0, bar), things), 'felt': felt};
   }
-  final words = line.trim().split(RegExp(r'\s+'));
+  final last = line.trim().split(RegExp(r'\s+')).last;
   // Without the bar the word would be typed into the app.
-  if (words.length > 1 && _feelings.contains(words.last.toLowerCase())) {
-    throw FormatException('put | before "${words.last}"');
+  if (last != line.trim() && _feelings.contains(last.toLowerCase())) {
+    throw FormatException('put | before "$last"');
   }
+  return _move(line, things);
+}
+
+Map<String, Object?> _move(String line, int things) {
+  final words = line.trim().split(RegExp(r'\s+'));
   int thing(String? word) {
     final n = int.tryParse(word?.replaceAll(RegExp(r'[^\d]'), '') ?? '');
     if (n == null || n < 1 || n > things) {

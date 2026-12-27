@@ -640,6 +640,35 @@ void main() {
     },
   );
 
+  testWidgets('a task of a page that is only read stays as it is', (
+    tester,
+  ) async {
+    final controller = AnthorumEditingController(
+      source: '#tylog.task(id: "t1", text: "Ship it")\n',
+      onSourceChanged: (value) => fail('changed: $value'),
+      onError: (error) => fail('$error'),
+      onProtectedTap: (_) {},
+    );
+    addTearDown(controller.dispose);
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: AnthorumRichEditor(
+            controller: controller,
+            onInsert: () async {},
+            readOnly: true,
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.bySemanticsLabel('Task status'), warnIfMissed: false);
+    controller.selection = const TextSelection.collapsed(offset: 0);
+    controller.handleEditorTap(tasks: false);
+    await tester.pumpAndSettle();
+    expect(controller.document.toSource(), contains('Ship it'));
+  });
+
   testWidgets('tapping the task checkbox glyph toggles its status', (
     tester,
   ) async {

@@ -860,6 +860,9 @@ Future<VaultIndex> scanVaultStorage(
     final bytes = await storage.readBytes(relative);
     final source = _noteText(bytes);
     final project = typstProjectFor(relative, projects);
+    issueLines[relative] = _issuePath(relative)
+        ? _issueCandidateLines(source)
+        : const [];
     if (project != null && !hasAnthorumHeader(source)) {
       final stem = relative.split('/').last.replaceFirst(_typExtension, '');
       notes[relative] =
@@ -880,9 +883,6 @@ Future<VaultIndex> scanVaultStorage(
       onProgress?.call(fileIndex + 1, files.length);
       continue;
     }
-    issueLines[relative] = _issuePath(relative)
-        ? _issueCandidateLines(source)
-        : const [];
     // Always from *these* bytes, never the earlier probe hash. Reaching here
     // means that probe did not match, so it describes a version of the file we
     // are not about to index — and two SAF round trips is plenty of room for

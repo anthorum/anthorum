@@ -347,17 +347,20 @@ Future<bool> _flutterTest(
     for (final output in [process.stdout, process.stderr])
       output.listen(sink.add).asFuture<void>(),
   ];
+  int length() => results.existsSync() ? results.lengthSync() : 0;
+  // A start after a broken press finds the lines of the ones before it.
+  final start = length();
   var size = -1;
   var changed = DateTime.now();
   var hung = false;
   final watch = Timer.periodic(const Duration(seconds: 2), (_) {
-    final now = results.existsSync() ? results.lengthSync() : 0;
+    final now = length();
     if (now != size) {
       size = now;
       changed = DateTime.now();
       // Before the first line the app is still being compiled.
     } else if (DateTime.now().difference(changed) >
-        (now == 0 ? _compiling : _silent)) {
+        (now == start ? _compiling : _silent)) {
       hung = true;
       process.kill(); // flutter ends its test process itself
     }

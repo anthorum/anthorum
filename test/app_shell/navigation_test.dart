@@ -173,6 +173,40 @@ void main() {
       expect(_openDatabase, findsNothing);
     });
 
+    testWidgets('Back returns to the place and to the table before', (
+      tester,
+    ) async {
+      final home = await _mountEntityDatabase(tester);
+      Future<void> back() async {
+        await tester.binding.handlePopRoute();
+        await tester.pumpAndSettle();
+      }
+
+      tester
+          .widget<NavigationBar>(find.byType(NavigationBar))
+          .onDestinationSelected!(0);
+      await tester.pumpAndSettle();
+      await home.openEntityKindTableForTesting('person');
+      await tester.pumpAndSettle();
+      expect(home.primaryDestination, 2);
+      await tester.tap(find.byKey(const Key('record-card-0')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Open page'));
+      await tester.pumpAndSettle();
+      await home.openEntityKindTableForTesting('project');
+      await tester.pumpAndSettle();
+      expect(find.textContaining('· 1'), findsWidgets);
+      await back();
+      expect(home.mode, isNot('database'));
+      await back();
+      expect(home.mode, 'database');
+      expect(_openDatabase, findsOneWidget);
+      expect(find.textContaining('· 2'), findsWidgets);
+      await back();
+      expect(home.primaryDestination, 0);
+      expect(find.byType(JournalFeed), findsOneWidget);
+    });
+
     testWidgets('selecting Journal leaves the database', (tester) async {
       final home = await _mountEntityDatabase(tester);
       await home.openEntityKindTableForTesting('person');

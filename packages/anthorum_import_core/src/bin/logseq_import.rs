@@ -174,7 +174,7 @@ fn run(mut arguments: Vec<OsString>, out: &mut dyn Write) -> Result<(), Box<dyn 
         for work in &notes {
             let target = target_root.join(&work.note.rel_path);
             if work.append {
-                append_note(&target, &appended_block(work))?;
+                append_note(&target, &appended_block(work, obsidian.is_some()))?;
             } else {
                 create_file(&target, work.note.typst.as_bytes())?;
             }
@@ -219,9 +219,10 @@ fn import_key(source: &str) -> String {
     source.replace(|c: char| matches!(c, '"' | '\\') || c.is_control(), "")
 }
 
-fn appended_block(work: &WorkNote) -> String {
+fn appended_block(work: &WorkNote, obsidian: bool) -> String {
+    let app = if obsidian { "Obsidian" } else { "Logseq" };
     format!(
-        "\n== From Logseq\n// import_source_path: \"{}\"\n\n{}",
+        "\n== From {app}\n// import_source_path: \"{}\"\n\n{}",
         work.key,
         note_body(&work.note.typst)
     )

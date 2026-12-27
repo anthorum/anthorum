@@ -2,7 +2,6 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
-import 'package:anthorum_core/anthorum_core.dart' show Board;
 import 'package:anthorum_core/values.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -12,7 +11,6 @@ import 'package:anthorum_ui/ds/guarded.dart';
 import 'package:anthorum_ui/ds/remove_asks.dart';
 import 'package:anthorum_ui/ds/snack.dart';
 import '../incoming_day.dart';
-import '../knowledge_screen.dart';
 import 'package:anthorum_core/models.dart';
 import '../reading_log.dart';
 import '../scanner.dart';
@@ -21,6 +19,7 @@ import '../unused_pictures.dart';
 import '../vault.dart';
 import '../vault_registry.dart';
 import '../widgets/work_surface.dart';
+import 'back_view.dart';
 import 'home_flow.dart';
 import 'note_text.dart';
 
@@ -28,18 +27,7 @@ import 'note_text.dart';
 abstract interface class ReadingHost implements HomeHost {
   VaultEntry? get activeRegistryEntry;
 
-  List<
-    ({
-      Board? board,
-      int destination,
-      KnowledgeView? knowledge,
-      Surface libraryTab,
-      String mode,
-      String? note,
-      String? searchQuery,
-    })
-  >
-  get backViews;
+  List<BackView> get backViews;
 
   void enterView(String next);
 

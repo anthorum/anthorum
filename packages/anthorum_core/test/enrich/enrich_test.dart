@@ -783,6 +783,22 @@ void main() {
     expect(healed, isNot(contains('- ,')));
   });
 
+  test('paragraphs typed below a generated block stay paragraphs', () {
+    final healed = selfHealAutoEntities(
+      '#show: tylog.note.with(id: "d", title: "D")\n'
+      '= Day\n\n// tylog:auto-entities\n== Mentions\n'
+      '- #tylog.ref-note("alice")[Alice]\n#tylog.tag("design")\n\n'
+      'One.\n\nTwo.\n- #tylog.ref-note("bo")[Bo]\n\nThree.\n',
+    );
+    expect(
+      healed,
+      endsWith(
+        '#tylog.ref-note("alice")[Alice]\n\n'
+        'One.\n\nTwo.\n- #tylog.ref-note("bo")[Bo]\n\nThree.\n',
+      ),
+    );
+  });
+
   test('self-healed legacy block compiles', () {
     if (Process.runSync('which', ['typst']).exitCode != 0) {
       markTestSkipped('typst not on PATH');

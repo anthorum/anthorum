@@ -126,6 +126,7 @@ extension _HomePanes on _HomeScreenState {
       searchQuery: place.searchQuery,
       board: board,
       note: overPage ? from : place.note,
+      table: place.table,
     ));
     // The app bar's arrow follows the places kept.
     _redraw();
@@ -1505,24 +1506,19 @@ extension _HomePanes on _HomeScreenState {
       documentContent = Column(
         children: [
           Expanded(child: dailyEditor),
-          if (!keyboardUp)
-            TodayDock(
-              counts: {
-                TodaySection.incoming: incomingTotal,
-                TodaySection.refs: referenceTotal,
-              },
-              onOpen: (section) => showTodaySheet(
-                context,
-                day: currentDaily,
-                initial: section,
-                sections: () => {
-                  if (incomingTotal > 0)
-                    TodaySection.incoming: (_) => incomingView!,
-                  if (referenceTotal > 0)
-                    TodaySection.refs: (_) => referencesView!,
-                },
-              ),
-            ),
+          PastDayDock(
+            typing: keyboardUp,
+            day: currentDaily,
+            counts: {
+              TodaySection.incoming: incomingTotal,
+              TodaySection.refs: referenceTotal,
+            },
+            sections: {
+              if (incomingTotal > 0)
+                TodaySection.incoming: (_) => incomingView!,
+              if (referenceTotal > 0) TodaySection.refs: (_) => referencesView!,
+            },
+          ),
         ],
       );
     }

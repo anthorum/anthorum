@@ -108,6 +108,9 @@ class P2pFlow extends HomeFlow<P2pHost> {
 
   Timer? _p2pClosedTimer;
 
+  /// The syncs of closed vaults that still run.
+  final _closedSyncs = <String, Future<bool>>{};
+
   /// The last sync failure of each closed vault, by vault id then node id.
   final _p2pClosedErrors = <String, Map<String, String>>{};
 
@@ -721,6 +724,19 @@ class P2pFlow extends HomeFlow<P2pHost> {
     }
   }
 
+  /// Before a closed vault is disconnected or deleted: its devices would send
+  /// the files into the empty folder again.
+  Future<void> leaveClosedVault(String id) async {
+    final service = _p2pClosed.remove(id);
+    if (service == null) return;
+    await service.stop();
+    service.dispose();
+    await _closedSyncs[id]?.timeout(
+      const Duration(seconds: 10),
+      onTimeout: () => false,
+    );
+  }
+
   Future<void> stopClosedP2p() async {
     _p2pClosedTimer?.cancel();
     _p2pClosedTimer = null;
@@ -738,6 +754,22 @@ class P2pFlow extends HomeFlow<P2pHost> {
     VaultEntry entry,
     Vault vault,
     NextcloudConfig config,
+  ) {
+    if (!_p2pClosed.containsKey(entry.id)) return Future.value(false);
+    final before = _closedSyncs[entry.id];
+    final run = _syncClosedVaultNow(entry, vault, config);
+    late final Future<bool> all;
+    all = Future.wait([?before, run]).then((_) => true).whenComplete(() {
+      if (identical(_closedSyncs[entry.id], all)) _closedSyncs.remove(entry.id);
+    });
+    _closedSyncs[entry.id] = all;
+    return run;
+  }
+
+  Future<bool> _syncClosedVaultNow(
+    VaultEntry entry,
+    Vault vault,
+    NextcloudConfig config,
   ) async {
     final storage = vault.storage;
     if (!await VaultLock.acquire(
@@ -748,6 +780,7 @@ class P2pFlow extends HomeFlow<P2pHost> {
       return false;
     }
     var handover = false;
+    bool stopped() => handover || !_p2pClosed.containsKey(entry.id);
     final watch = Timer.periodic(const Duration(seconds: 2), (_) async {
       handover |= await VaultLock.handoverRequested(storage);
     });
@@ -779,7 +812,7 @@ class P2pFlow extends HomeFlow<P2pHost> {
             unawaited(SyncForeground.acquire('${entry.name} · $label'));
           }
         },
-      ).sync(vault, trigger: 'peer-closed', isCancelled: () => handover);
+      ).sync(vault, trigger: 'peer-closed', isCancelled: () => stopped());
       _p2pClosedErrors[entry.id]?.remove(config.peerId);
       unawaited(
         SyncNotices.instance.syncFinished(
@@ -790,7 +823,7 @@ class P2pFlow extends HomeFlow<P2pHost> {
           conflicts: result.conflicts,
         ),
       );
-      return !handover;
+      return !stopped();
     } on Object catch (error) {
       // An offline peer is normal, not a failure, and a handover or an edit
       // only puts the sync off: the last failure stays as it was.
@@ -800,7 +833,7 @@ class P2pFlow extends HomeFlow<P2pHost> {
           error is TimeoutException ||
           error is HttpException &&
               !RegExp(r'\b[1-5]\d{2}\b').hasMatch(error.message);
-      if (!handover && !unreachable && error is! SyncDeferred) {
+      if (!stopped() && !unreachable && error is! SyncDeferred) {
         (_p2pClosedErrors[entry.id] ??= {})[config.peerId!] = friendlySyncError(
           error,
           peer: true,

@@ -202,6 +202,7 @@ class BoardFrameView extends StatelessWidget {
     this.selected = false,
     required this.board,
     required this.change,
+    required this.changeLater,
     required this.rename,
     required this.scale,
     required this.onDragStart,
@@ -220,6 +221,9 @@ class BoardFrameView extends StatelessWidget {
 
   /// Writes a changed board, as one step to undo.
   final void Function(Board next) change;
+
+  /// The same for an Undo message, which can outlive the view.
+  final void Function(Board Function(Board now) make) changeLater;
 
   /// Asks for a new title; null when cancelled.
   final Future<String?> Function(String title) rename;
@@ -287,7 +291,7 @@ class BoardFrameView extends StatelessWidget {
         change(removeFrame(before, frame.id));
         // Asked for now: this frame's context goes with the next build.
         showUndoSnack(context, 'Removed frame', () {
-          change(_restoreFrame(board(), before, frame));
+          changeLater((now) => _restoreFrame(now, before, frame));
         });
     }
   }

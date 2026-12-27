@@ -322,6 +322,7 @@ extension _EditorPopup on _AnthorumRichEditorState {
   }
 
   void _openTaskChip(int index, String command) {
+    if (widget.readOnly) return;
     _cancelAutocomplete();
     final c = widget.controller;
     final end = c.document.blockRanges[index].end;

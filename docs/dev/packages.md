@@ -82,7 +82,7 @@ Without `--dry-run` it writes. Quit Anthorum first and try it on a copy.
 
 | Option | Meaning |
 |---|---|
-| (none) | The old vault is a Logseq graph. A page that exists already gets the text under "From Logseq" at its end |
+| (none) | The old vault is a Logseq graph. A page that exists already gets the text under "From Logseq" (with `--obsidian`: "From Obsidian") at its end |
 | `--obsidian <tag>` | The old vault is an Obsidian vault. Every page gets the tag, and pictures go to `assets/obsidian/<tag>/` |
 | `--only <file>` | With `--obsidian`: only the paths listed in this file |
 | `--assets-from <folder>` | With `--obsidian`: look for pictures here too |

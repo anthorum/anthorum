@@ -137,15 +137,21 @@ class _SyncVersionsPageState extends State<SyncVersionsPage> {
     }
     widget.onChanged?.call(done.path);
     if (!mounted) return;
+    final messenger = ScaffoldMessenger.of(context);
     showUndoSnack(
       context,
       'Restored ${_name(version)}',
-      () => unawaited(_undo(done, _name(version))),
+      () => unawaited(_undo(done, _name(version), messenger)),
     );
     await _load();
   }
 
-  Future<void> _undo(SyncRestore done, String name) async {
+  /// The message outlives this page, so [messenger] says what went wrong.
+  Future<void> _undo(
+    SyncRestore done,
+    String name,
+    ScaffoldMessengerState messenger,
+  ) async {
     String? problem;
     try {
       if (await undoSyncRestore(widget.vault, done)) {
@@ -156,9 +162,10 @@ class _SyncVersionsPageState extends State<SyncVersionsPage> {
     } catch (_) {
       problem = 'Could not undo the restore of $name';
     }
-    if (!mounted) return;
-    if (problem != null) showSnack(context, problem);
-    await _load();
+    if (problem != null && messenger.mounted) {
+      showSnack(messenger.context, problem);
+    }
+    if (mounted) await _load();
   }
 
   @override

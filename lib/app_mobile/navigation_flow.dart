@@ -925,12 +925,13 @@ extension _NavigationFlow on _HomeScreenState {
       if (title == null || title.trim().isEmpty) return;
       final template = await _chooseTemplate(v);
       if (!mounted || generation != _openGeneration || vault != v) return;
+      if (template == null) return;
       if (dirty && !await _save()) return;
       if (!mounted || generation != _openGeneration || vault != v) return;
       final result = await workspace.openOrCreatePage(
         title,
         kind: kind,
-        template: template,
+        template: template.isEmpty ? null : template,
       );
       if (!await _openNote(result.path, generation: generation)) return;
       unawaited(workspace.refreshIndex(always: true));
@@ -949,6 +950,7 @@ extension _NavigationFlow on _HomeScreenState {
     }
   }
 
+  /// The file, '' for a blank page, null when the question was closed.
   Future<String?> _chooseTemplate(Vault v) async {
     final templates =
         (await v.storage.list(path: '_system/templates'))
@@ -958,15 +960,15 @@ extension _NavigationFlow on _HomeScreenState {
             .map((entity) => entity.path)
             .toList()
           ..sort();
-    if (templates.isEmpty) return null;
+    if (templates.isEmpty) return '';
     if (!mounted) return null;
-    return showDialog<String?>(
+    return showDialog<String>(
       context: context,
       builder: (context) => SimpleDialog(
         title: const Text('Choose template'),
         children: [
           SimpleDialogOption(
-            onPressed: () => Navigator.pop(context),
+            onPressed: () => Navigator.pop(context, ''),
             child: const Text('Blank page'),
           ),
           for (final file in templates)

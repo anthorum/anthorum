@@ -321,9 +321,11 @@ void main() {
     await step(tester);
     await step(tester);
     expect(find.text('Removed #1e88e5'), findsOneWidget);
+    // A colour picked meanwhile stays.
+    state.change(board().addPaletteColor('#8e24aa'));
     await tester.tap(find.text('Undo'));
     await step(tester);
-    expect(board().palette, ['#1e88e5', '#fdd835']);
+    expect(board().palette, ['#1e88e5', '#8e24aa', '#fdd835']);
 
     // The pen takes the colour and is on; the droplet is off.
     await swatch(tester, '#1e88e5', 'pen');

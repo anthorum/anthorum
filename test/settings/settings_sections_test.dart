@@ -164,6 +164,36 @@ void main() {
     expect(saved, hasLength(3));
   });
 
+  testWidgets('a removed calendar comes back after the page is closed', (
+    tester,
+  ) async {
+    final calendars = <String, dynamic>{
+      'feeds': [
+        {'id': 'one', 'kind': 'ics', 'name': 'One', 'url': ''},
+      ],
+    };
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: sheet(
+            calendars: calendars,
+            onConfigure: (value) async => calendars.addAll(value),
+          ),
+        ),
+      ),
+    );
+    await tester.tap(find.text('Calendars'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('Remove calendar'));
+    await tester.pumpAndSettle();
+    expect(calendars['feeds'], isEmpty);
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Undo'));
+    await tester.pumpAndSettle();
+    expect((calendars['feeds'] as List).single['name'], 'One');
+  });
+
   testWidgets('IADE preset adds classes and lab feeds', (tester) async {
     Map<String, dynamic>? saved;
     await tester.pumpWidget(

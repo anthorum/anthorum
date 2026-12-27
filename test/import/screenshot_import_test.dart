@@ -45,6 +45,23 @@ class _LateEdit extends MemoryVaultStorage {
 }
 
 void main() {
+  test('the day of a picture comes from its name or its camera', () {
+    final none = Uint8List(0);
+    expect(
+      pictureDate('Screenshot_20260312-101500.png', none),
+      DateTime(2026, 3, 12),
+    );
+    expect(pictureDate('IMG-20260312-WA0001.jpg', none), DateTime(2026, 3, 12));
+    expect(pictureDate('20260312101500.jpg', none), DateTime(2026, 3, 12));
+    expect(pictureDate('2026-03-12 at 10.15.png', none), DateTime(2026, 3, 12));
+    expect(pictureDate('20261399.png', none), isNull);
+    expect(pictureDate('12020260312.png', none), isNull);
+    expect(
+      pictureDate('a.jpg', ascii.encode('Exif 2026:03:12 10:15:00\x00')),
+      DateTime(2026, 3, 12),
+    );
+  });
+
   test('a picture whose page failed can be imported again', () async {
     final storage = _Storage();
     final workspace = WorkspaceController(

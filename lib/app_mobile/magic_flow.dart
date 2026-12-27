@@ -820,12 +820,9 @@ class MagicFlow extends HomeFlow<MagicHost> {
           final caret = editor.selection.isValid
               ? editor.selection.extentOffset
               : editor.text.length;
-          final start =
-              editor.text.lastIndexOf(
-                '\n',
-                (caret - 1).clamp(0, editor.text.length),
-              ) +
-              1;
+          final start = caret == 0
+              ? 0
+              : editor.text.lastIndexOf('\n', caret - 1) + 1;
           final lineEnd = editor.text.indexOf('\n', caret);
           final end = lineEnd < 0 ? editor.text.length : lineEnd;
           final original = editor.text;

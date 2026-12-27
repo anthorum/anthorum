@@ -30,6 +30,7 @@ import 'package:anthorum_ui/ds/snack.dart';
 import 'package:anthorum_ui/ds/page_header.dart' show BarTitle;
 import 'package:anthorum_ui/ds/app_sheet.dart';
 import 'package:anthorum_ui/ds/loading.dart';
+import 'board_change.dart';
 import 'whiteboard_card_look.dart';
 import 'whiteboard_card_text.dart';
 import '../platform_file_actions.dart' show hasScheme;
@@ -369,15 +370,27 @@ class _WhiteboardState extends State<Whiteboard>
   @override
   void change(Board next) {
     next = joinFrames(board, next);
-    // An Undo snack outlives a left board: its change still goes to the file.
-    if (!mounted) {
-      board = next;
-      return save();
-    }
-    if (_viewOnly()) return;
+    if (!mounted || _viewOnly()) return;
     history.push(board, next);
     setState(() => board = next);
     scheduleSave();
+  }
+
+  @override
+  void changeLater(Board Function(Board now) make) {
+    if (mounted) return change(make(board));
+    // Another view of the same board may have written the file since.
+    writes = writes
+        .then<void>(
+          (_) => changeBoard(
+            widget.storage,
+            board.id,
+            (now) => now == null ? null : joinFrames(now, make(now)),
+          ),
+        )
+        .catchError((Object error, StackTrace stack) {
+          AppLog.instance?.record('undo on the whiteboard', error, stack);
+        });
   }
 
   /// The board as a drag found it: at its end cards join and leave frames.
@@ -1029,11 +1042,10 @@ class _WhiteboardState extends State<Whiteboard>
     }
     change(next);
     showUndoSnack(context, ['Removed $what', ?stay].join(', '), () {
-      final now = board;
-      final cards = {for (final card in now.cards) card.id};
-      final edges = {for (final edge in now.edges) edge.id};
-      change(
-        Board.fromJson({
+      changeLater((now) {
+        final cards = {for (final card in now.cards) card.id};
+        final edges = {for (final edge in now.edges) edge.id};
+        return Board.fromJson({
           ...now.toJson(),
           'cards': [
             for (final card in now.cards) card.toJson(),
@@ -1050,8 +1062,8 @@ class _WhiteboardState extends State<Whiteboard>
                 edge.toJson(),
           ],
           ...restoredBoardItems(now, before, gone),
-        }),
-      );
+        });
+      });
     });
   }
 
@@ -2322,6 +2334,7 @@ class _WhiteboardState extends State<Whiteboard>
                         selected: selection.frames.contains(frame.id),
                         board: () => board,
                         change: change,
+                        changeLater: changeLater,
                         rename: (title) =>
                             prompt('Frame title', initial: title),
                         scale: () => transform.value.getMaxScaleOnAxis(),

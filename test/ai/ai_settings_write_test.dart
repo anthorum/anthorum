@@ -43,4 +43,45 @@ void main() {
       expect(await storage.readText('_system/settings/ai.json'), original);
     },
   );
+
+  test('what another device changed meanwhile stays', () {
+    const a = AiConnection(id: 'a', label: 'A', url: 'http://localhost:1');
+    const b = AiConnection(id: 'b', label: 'B', url: 'http://localhost:2');
+    const c = AiConnection(id: 'c', label: 'C', url: 'http://localhost:3');
+    const was = AiSettings(
+      connections: [a, b],
+      priority: {
+        'translate': ['a', 'b'],
+      },
+    );
+    final now = was
+        .upsertConnection(c)
+        .copyWith(articles: const AiServerTask(connection: 'c'));
+    final mine = was
+        .removeConnection('b')
+        .copyWith(transcribe: was.transcribe.copyWith(quality: 'fast'));
+    final whole = mine.changedOn(now, was: was);
+    expect([for (final it in whole.connections) it.id], ['a', 'c']);
+    expect(whole.transcribe.quality, 'fast');
+    expect(whole.articles.connection, 'c');
+    expect(whole.priority['translate'], ['a']);
+    expect(mine.changedOn(was, was: was).toJson(), mine.toJson());
+  });
+
+  test('a server keeps what only the workers know', () async {
+    FlutterSecureStorage.setMockInitialValues({});
+    final dir = await Directory.systemTemp.createTemp('anthorum_ai_write_');
+    addTearDown(() => deleteTempDir(dir));
+    final storage = LocalVaultStorage(dir);
+    await storage.createDirectory('_system/settings');
+    await storage.writeText(
+      '_system/settings/ai.json',
+      '{"connections":[{"id":"a","url":"http://localhost:1","model":"big"}]}',
+    );
+    await writeAiSettings(storage, await readAiSettings(storage));
+    expect(
+      await storage.readText('_system/settings/ai.json'),
+      contains('"model":"big"'),
+    );
+  });
 }

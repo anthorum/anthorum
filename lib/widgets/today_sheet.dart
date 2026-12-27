@@ -8,6 +8,58 @@ import 'today_dock.dart';
 /// control, using [showAppSheet]. Opened from the page of another [day], it
 /// carries that date. [sections] is read again each time [changes] fires, so
 /// an open sheet follows the vault.
+/// The dock of a day that is not today. An open sheet is a route of its own:
+/// it draws again with each build of the page under it.
+class PastDayDock extends StatefulWidget {
+  const PastDayDock({
+    super.key,
+    required this.counts,
+    required this.sections,
+    required this.typing,
+    this.day,
+  });
+
+  final Map<TodaySection, int> counts;
+  final Map<TodaySection, WidgetBuilder> sections;
+  final bool typing;
+  final DateTime? day;
+
+  @override
+  State<PastDayDock> createState() => _PastDayDockState();
+}
+
+class _PastDayDockState extends State<PastDayDock> {
+  final _changes = ValueNotifier(0);
+
+  @override
+  void didUpdateWidget(PastDayDock old) {
+    super.didUpdateWidget(old);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) _changes.value++;
+    });
+  }
+
+  @override
+  void dispose() {
+    _changes.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => widget.typing
+      ? const SizedBox.shrink()
+      : TodayDock(
+          counts: widget.counts,
+          onOpen: (section) => showTodaySheet(
+            context,
+            day: widget.day,
+            initial: section,
+            changes: _changes,
+            sections: () => mounted ? widget.sections : const {},
+          ),
+        );
+}
+
 Future<void> showTodaySheet(
   BuildContext context, {
   required TodaySection initial,

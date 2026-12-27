@@ -152,6 +152,11 @@ void main() {
     expect(find.text('For example name/project'), findsOneWidget);
     await type('ana/roof');
     expect(saved, ['ana/roof']);
+    // Left while still typing.
+    await tester.enterText(field, 'ana/shed');
+    await tester.pumpWidget(const SizedBox());
+    await tester.pump();
+    expect(saved, ['ana/roof', 'ana/shed']);
   });
 
   testWidgets('format fixes are applied only after "Fix all"', (tester) async {

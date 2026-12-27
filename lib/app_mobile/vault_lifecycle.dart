@@ -6,7 +6,6 @@ import 'package:anthorum_core/anthorum_core.dart'
     show
         adoptLegacyVaultState,
         applyInferredExtensions,
-        Board,
         vaultIsFresh,
         writeSampleVault;
 import 'package:file_picker/file_picker.dart';
@@ -22,13 +21,11 @@ import 'package:anthorum_ui/ds/remove_asks.dart';
 import 'package:anthorum_ui/ds/snack.dart';
 import 'package:anthorum_ui/error_text.dart';
 import 'package:anthorum_ui/folder_secrets.dart';
-import '../knowledge_screen.dart';
 import '../module_pack_io.dart';
 import '../nextcloud_sync.dart';
 import '../p2p/p2p_node.dart';
 import '../sample_vault.dart';
 import '../scanner.dart';
-import 'package:anthorum_ui/surfaces.dart';
 import '../task_scheduler.dart';
 import '../vault.dart';
 import '../vault_registry.dart';
@@ -36,6 +33,7 @@ import 'package:anthorum_ui/vault_storage.dart';
 import '../widgets/anthorum_password_dialog.dart';
 import '../widgets/start_page.dart';
 import '../widgets/vaults_sheet.dart';
+import 'back_view.dart';
 import 'home_flow.dart';
 
 /// A finished start page: the [way], a computer's own Anthorum folder
@@ -50,18 +48,7 @@ abstract interface class VaultLifecycleHost implements HomeHost {
 
   Future<void> askKeepSyncingOnce();
 
-  List<
-    ({
-      Board? board,
-      int destination,
-      KnowledgeView? knowledge,
-      Surface libraryTab,
-      String mode,
-      String? note,
-      String? searchQuery,
-    })
-  >
-  get backViews;
+  List<BackView> get backViews;
 
   BatteryMode? get batteryMode;
 
@@ -90,6 +77,8 @@ abstract interface class VaultLifecycleHost implements HomeHost {
   Future<void> startP2p({bool force, bool shown});
 
   Future<void> syncClosedP2p();
+
+  Future<void> leaveClosedVault(String id);
 
   TaskScheduler get taskScheduler;
 
@@ -899,8 +888,12 @@ class VaultLifecycleFlow extends HomeFlow<VaultLifecycleHost> {
       return;
     }
     try {
-      workspace.cancelPendingWork();
       final wasActive = entry.id == registry.activeId;
+      if (wasActive) {
+        workspace.cancelPendingWork();
+      } else {
+        await home.leaveClosedVault(entry.id);
+      }
       await registry.forget(entry);
       if (registry.entries.isEmpty) {
         _closeVault('Forgot ${entry.name}; add a vault to continue');
@@ -914,6 +907,7 @@ class VaultLifecycleFlow extends HomeFlow<VaultLifecycleHost> {
       }
     } catch (e) {
       _statusFailed('Could not disconnect it', e);
+      unawaited(home.syncClosedP2p());
     }
   }
 
@@ -949,9 +943,13 @@ class VaultLifecycleFlow extends HomeFlow<VaultLifecycleHost> {
         !await save(syncAfter: false)) {
       return;
     }
-    workspace.cancelPendingWork();
     try {
       final wasActive = registry.activeId == entry.id;
+      if (wasActive) {
+        workspace.cancelPendingWork();
+      } else {
+        await home.leaveClosedVault(entry.id);
+      }
       await registry.delete(entry);
       if (shouldCreateDefaultReplacementVault(
         entriesEmpty: registry.entries.isEmpty,
@@ -978,6 +976,7 @@ class VaultLifecycleFlow extends HomeFlow<VaultLifecycleHost> {
               ? failedLine('Delete ${entry.name} in Android Files instead', e)
               : failedLine('Delete failed; vault kept', e),
         );
+        unawaited(home.syncClosedP2p());
       }
     }
   }

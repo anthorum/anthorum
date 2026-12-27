@@ -400,6 +400,64 @@ class AiSettings {
     },
   );
 
+  /// What changed here since [was], made on [now]: another device's servers
+  /// and choices that arrived meanwhile stay.
+  AiSettings changedOn(AiSettings now, {required AiSettings was}) {
+    bool same(Object? a, Object? b) => jsonEncode(a) == jsonEncode(b);
+    Map<String, T> merge<T>(
+      Map<String, T> was,
+      Map<String, T> mine,
+      Map<String, T> now,
+      Object? Function(T) json,
+    ) => {
+      for (final key in {...now.keys, ...mine.keys})
+        if (!was.containsKey(key) && mine.containsKey(key) ||
+            mine.containsKey(key) &&
+                !same(json(was[key] as T), json(mine[key] as T)))
+          key: mine[key] as T
+        else if (now.containsKey(key) &&
+            (mine.containsKey(key) || !was.containsKey(key)))
+          key: now[key] as T,
+    };
+    Map<String, Object?> fields(
+      Map<String, Object?> was,
+      Map<String, Object?> mine,
+      Map<String, Object?> now,
+    ) => merge<Object?>(was, mine, now, (value) => value);
+
+    final kept = {for (final c in connections) c.id};
+    var out = now;
+    for (final c in was.connections) {
+      if (!kept.contains(c.id)) out = out.removeConnection(c.id);
+    }
+    for (final c in connections) {
+      final old = was.connections.where((o) => o.id == c.id).firstOrNull;
+      if (!same(old?.toJson(), c.toJson())) out = out.upsertConnection(c);
+    }
+    AiTask task(AiTask was, AiTask mine, AiTask now) =>
+        AiTask.fromJson(fields(was.toJson(), mine.toJson(), now.toJson()));
+    AiServerTask server(
+      AiServerTask was,
+      AiServerTask mine,
+      AiServerTask now,
+    ) => AiServerTask.fromJson(
+      fields(was.toJson(), mine.toJson(), now.toJson()),
+    );
+    return out.copyWith(
+      transcribe: task(was.transcribe, transcribe, out.transcribe),
+      translate: task(was.translate, translate, out.translate),
+      articles: server(was.articles, articles, out.articles),
+      screenshots: server(was.screenshots, screenshots, out.screenshots),
+      enrich: server(was.enrich, enrich, out.enrich),
+      enrichFallback: enrichFallback == was.enrichFallback
+          ? out.enrichFallback
+          : enrichFallback,
+      priority: merge(was.priority, priority, out.priority, (order) => order),
+      slm: merge(was.slm, slm, out.slm, (binding) => binding.toJson()),
+      slmRemoved: {...out.slmRemoved, ...slmRemoved},
+    );
+  }
+
   Map<String, Object?> toJson() => {
     'schema': 1,
     'connections': [for (final connection in connections) connection.toJson()],
@@ -556,7 +614,27 @@ Future<void> writeAiSettings(
       );
     }
 
+    final servers = all['connections'];
     all.addAll(settings.toJson());
+    // The workers read more of a server than this app knows, such as `model`.
+    all['connections'] = [
+      for (final connection in settings.connections)
+        {
+          if (servers is List)
+            for (final old in servers)
+              if (old is Map && old['id'] == connection.id)
+                for (final MapEntry(:key, :value) in old.entries)
+                  if (!const {
+                    'id',
+                    'kind',
+                    'label',
+                    'url',
+                    'cloud',
+                  }.contains(key))
+                    '$key': value,
+          ...connection.toJson(),
+        },
+    ];
     all['tasks'] = {
       if (tasks is Map) ...tasks.cast<String, Object?>(),
       'transcribe': mergeTask('transcribe', settings.transcribe),

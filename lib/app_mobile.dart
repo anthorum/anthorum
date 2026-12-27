@@ -210,6 +210,7 @@ import 'package:anthorum_ui/desktop.dart';
 import 'app_mobile/home_flow.dart';
 import 'app_mobile/note_text.dart';
 import 'app_mobile/audio_flow.dart';
+import 'app_mobile/back_view.dart';
 import 'app_mobile/markdown_import_flow.dart';
 import 'app_mobile/update_flow.dart';
 import 'app_mobile/reading_flow.dart';
@@ -516,20 +517,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   /// The Library on screen: the add button around it asks it what to add.
   LibraryView? _libraryShown;
   final _libraryAddTarget = LibraryAddTarget();
-  final _backViews =
-      <
-        ({
-          String mode,
-          int destination,
-          Surface libraryTab,
-          KnowledgeView? knowledge,
-          String? searchQuery,
-          // Shown again over the view: the page was opened out of it.
-          Board? board,
-          // The page the board or the next page was opened over.
-          String? note,
-        })
-      >[];
+  final _backViews = <BackView>[];
 
   Future<void> _clockMutation = Future<void>.value();
 
@@ -615,6 +603,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
       searchQuery: searchQuery,
       board: null,
       note: page,
+      table: mode == 'database' ? _openTable : null,
     ));
   }
 
@@ -643,7 +632,8 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     final left = _leaveSearch();
     if (left && destination != kSearchPlace) primaryDestination = destination;
     if (mode == next && !left) return;
-    if (!left) _rememberView();
+    // A page opened out of the next view takes the place of this one.
+    if (!left) _rememberView(page: mode == 'normal' ? note : null);
     if (next != 'source' && next != 'split') _leaveSource();
     setState(() => mode = next);
   }
@@ -681,6 +671,18 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     }
     if (previous.note case final path? when path != note) {
       unawaited(_openNote(path, rememberView: false));
+    }
+    if (previous.table case final table?
+        when _databaseTarget != (kind: table.kind, partOfId: table.partOfId)) {
+      unawaited(
+        _openEntityKindTable(
+          table.kind,
+          partOfId: table.partOfId,
+          linksTo: table.linksTo,
+          viewId: table.viewId,
+          back: previous.destination,
+        ),
+      );
     }
     if (previous.board case final board?) _openBoardScreen(context, board);
   }
@@ -1073,6 +1075,8 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
               sourceApp: shareSourceApp(data['referrer']),
             );
           }
+          // The phone gives the file again only while this one is unanswered.
+          await _attachTasks[asset];
         } else if (choice == 'today') {
           if (!await _captureTimestamp()) {
             throw StateError('No line was added to today');
@@ -2633,6 +2637,17 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   }
 
   ({String kind, String? partOfId})? _databaseTarget;
+  ({String field, String id, String? title})? _databaseLinksTo;
+
+  BackTable? get _openTable => switch (_databaseTarget) {
+    final target? => (
+      kind: target.kind,
+      partOfId: target.partOfId,
+      linksTo: _databaseLinksTo,
+      viewId: _databaseController?.view.id,
+    ),
+    _ => null,
+  };
   DatabaseController? _databaseController;
   DatabaseViewStore? _databaseViews;
 
@@ -2642,6 +2657,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     _databaseController = null;
     _databaseViews = null;
     _databaseTarget = null;
+    _databaseLinksTo = null;
     if (controller != null) {
       WidgetsBinding.instance.addPostFrameCallback((_) => controller.dispose());
     }
@@ -2744,6 +2760,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     String? partOfId,
     ({String field, String id, String? title})? linksTo,
     String? viewId,
+    int? back,
   }) async {
     final v = vault;
     if (v == null) return;
@@ -2751,7 +2768,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     // Read before the screen is built: nothing redraws it when they arrive.
     final views = DatabaseViewStore(v.storage, kind);
     await views.load();
-    if (!mounted) return;
+    if (!mounted || back != null && mode != 'database') return;
     _closeDatabase();
     final controller = _databaseSource(kind, partOfId, packs, kindOntology);
     final opening = views.views.views.where((w) => w.id == viewId).firstOrNull;
@@ -2761,12 +2778,12 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
       controller.showLinksTo(linksTo.field, linksTo.id, title: linksTo.title);
     }
     _databaseTarget = (kind: kind, partOfId: partOfId);
+    _databaseLinksTo = linksTo;
     _databaseController = controller;
     _databaseViews = views;
-    primaryDestination = 2;
-    // Over another table [_enterView] changes nothing, and draws nothing.
-    if (mode == 'database') setState(() {});
+    // Back returns to the place this was opened from.
     _enterView('database');
+    setState(() => primaryDestination = back ?? 2);
   }
 
   Future<void> _openPath(String path) async {

@@ -6,7 +6,7 @@ import 'dart:io';
 import 'package:anthorum_core/anthorum_core.dart';
 import 'package:test/test.dart';
 
-import '../../bin/anthorum.dart' show previewWatches;
+import '../../bin/anthorum.dart' show previewWatches, watchFolders;
 import '../../bin/mcp.dart' show callMcpTool, serveMcp;
 
 void main() {
@@ -124,6 +124,28 @@ void main() {
     expect([for (final e in errors) e['code']], [-32603, -32700, -32600]);
     expect(errors.first['message'], isNot(contains('Invalid request')));
   });
+
+  test('preview hears of files in folders below, new ones too', () async {
+    final root = Directory.systemTemp.createTempSync('watch');
+    addTearDown(() => root.deleteSync(recursive: true));
+    final below = Directory('${root.path}/notes')..createSync();
+    final heard = <String>{};
+    final listening = watchFolders(root).listen((e) => heard.add(e.path));
+    addTearDown(listening.cancel);
+    Future<void> until(String path) async {
+      for (var i = 0; i < 100 && !heard.contains(path); i++) {
+        await Future<void>.delayed(const Duration(milliseconds: 20));
+      }
+      expect(heard, contains(path));
+    }
+
+    File('${below.path}/a.typ').writeAsStringSync('a');
+    await until('${below.path}/a.typ');
+    final later = Directory('${below.path}/later')..createSync();
+    await until(later.path);
+    File('${later.path}/b.typ').writeAsStringSync('b');
+    await until('${later.path}/b.typ');
+  }, skip: Platform.isLinux ? null : 'Linux only');
 
   test('preview follows files of a project inside a dot folder', () {
     final s = Platform.pathSeparator;

@@ -513,6 +513,45 @@ void main() {
     expect(find.text('New page'), findsNothing);
   });
 
+  testWidgets('closing Choose template makes no page', (tester) async {
+    final storage = MemoryVault();
+    await storage.writeText('_system/templates/plan.typ', '= Plan');
+    await tester.pumpWidget(const MaterialApp(home: HomeScreen()));
+    await tester.pumpAndSettle();
+    final dynamic home = tester.state(find.byType(HomeScreen));
+    final controller = home.workspace;
+    controller.vault = Vault.withStorage(storage);
+    controller.replaceNote('notes/current.typ', 'Current note');
+    home.mode = 'library';
+    controller.notifyListeners();
+    await tester.pump();
+    Future<void> step() async {
+      for (var i = 0; i < 5; i++) {
+        await tester.pump(const Duration(milliseconds: 100));
+      }
+    }
+
+    Future<void> ask() async {
+      final page = tester.widget<LibraryView>(find.byType(LibraryView));
+      page.onCreateNote('note');
+      await step();
+      await tester.enterText(find.byType(TextField).last, 'Trip');
+      await tester.pump();
+      await tester.tap(find.widgetWithText(FilledButton, 'Create'));
+      await step();
+      expect(find.text('Choose template'), findsOneWidget);
+    }
+
+    await ask();
+    await tester.tapAt(const Offset(5, 5));
+    await step();
+    expect(await storage.exists('notes/Trip.typ'), isFalse);
+    await ask();
+    await tester.tap(find.text('Blank page'));
+    await step();
+    expect(await storage.exists('notes/Trip.typ'), isTrue);
+  });
+
   testWidgets('new page save failure preserves the original buffer', (
     tester,
   ) async {
