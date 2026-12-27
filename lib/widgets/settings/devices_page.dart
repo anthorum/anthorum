@@ -1,7 +1,6 @@
 import 'dart:async';
 
 import 'package:flutter/foundation.dart';
-import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mobile_scanner/mobile_scanner.dart';
 import 'package:qr_flutter/qr_flutter.dart';
@@ -150,8 +149,7 @@ class _DevicesPageState extends State<DevicesPage> {
       showSnack(context, 'This code expired');
       return;
     }
-    await Clipboard.setData(ClipboardData(text: code));
-    if (mounted) showSnack(context, 'Code copied');
+    await copyText(context, code, said: 'Code copied');
   }
 
   Future<void> _scan() async {

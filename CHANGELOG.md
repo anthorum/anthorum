@@ -27,6 +27,11 @@ their history is in the commit log and the GitHub release notes.
 
 ### Fixed
 
+- Calendars: a refresh that began before you changed the list no longer brings the old list back, and Undo after a removal that could not be saved adds nothing twice.
+- A due date stays when you type words that are no date and press Enter in the editor's date box.
+- Before new summary, scene and reference lines replace old ones in a recording's note, a copy of the note is kept, and your own section with such a name stays.
+- When this device can only keep its connection key until it closes, it says so. A pause or a new device name that could not be saved is taken back.
+- Importing the same Logseq journal again no longer repeats a day with a picture on a task. "Copied" is shown only when the text was copied.
 - Merging two pages again after it stopped half way looks at the kept page once more before the other one is deleted. A new page for a person or a place, and a decision you keep, take in what a sync wrote meanwhile.
 - A recording whose microphone did not stop says that its end may be missing. A recording that gets another name no longer changes the player of an older one.
 - Text beside old generated tags, and your own words in a summary section of a recording, stay. The audio of a phrase says what you corrected in its note.

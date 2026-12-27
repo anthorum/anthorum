@@ -29,6 +29,7 @@ import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:typst_flutter/typst_flutter.dart';
 
+import 'package:anthorum_ui/ds/guarded.dart';
 import 'package:anthorum_ui/diagnostics/app_log.dart';
 import 'package:anthorum_ui/ds/app_sheet.dart';
 import 'package:anthorum_ui/ds/remove_asks.dart';
@@ -255,10 +256,7 @@ class SharesFlow extends HomeFlow<SharesHost> {
           builder: (context) => SharePassphraseDialog(
             name: record.name,
             passphrase: phrase,
-            onCopy: () {
-              unawaited(Clipboard.setData(ClipboardData(text: phrase)));
-              showSnack(context, 'Passphrase copied');
-            },
+            onCopy: () => copyText(context, phrase, said: 'Passphrase copied'),
           ),
         );
         if (!context.mounted) return;
@@ -327,10 +325,7 @@ class SharesFlow extends HomeFlow<SharesHost> {
       builder: (context) => ShareInviteDialog(
         name: record.name,
         code: code,
-        onCopy: () {
-          unawaited(Clipboard.setData(ClipboardData(text: code)));
-          showSnack(context, 'Code copied');
-        },
+        onCopy: () => copyText(context, code, said: 'Code copied'),
       ),
     );
     // Keep the node for the code's 10 minutes even with no recipient yet:

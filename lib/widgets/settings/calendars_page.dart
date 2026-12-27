@@ -1,8 +1,8 @@
 import 'dart:async';
 import 'dart:io' show FileSystemException;
 
-import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:anthorum_ui/ds/guarded.dart';
 import 'package:anthorum_ui/ds/app_icons.dart';
 import 'package:anthorum_ui/ds/constants.dart';
 import '../../calendar_feeds.dart' show isValidFeedUrl;
@@ -179,8 +179,7 @@ class _CalendarsPageState extends State<CalendarsPage> {
               'Outlook: Add calendar > Subscribe from web.',
             ),
             onTap: () async {
-              await Clipboard.setData(ClipboardData(text: link.url));
-              if (mounted) showSnack(context, 'Link copied');
+              await copyText(context, link.url, said: 'Link copied');
             },
           ),
       ],
@@ -276,6 +275,8 @@ class _CalendarsPageState extends State<CalendarsPage> {
     _change(() => feeds.removeAt(index));
     showUndoSnack(context, 'Removed ${feed['name'] ?? 'calendar'}', () {
       if (mounted) {
+        // There already when the removal could not be saved.
+        if (feeds.any((there) => there['id'] == feed['id'])) return;
         _change(() => feeds.insert(index.clamp(0, feeds.length), feed));
       }
     });

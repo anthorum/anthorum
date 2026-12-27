@@ -30,6 +30,9 @@ String taskRepeatRule(String repeat) => switch (repeat) {
   _ => 'RRULE:FREQ=WEEKLY;BYDAY=MO,TU,WE,TH,FR',
 };
 
+/// Said when typed words are no date; the date stays as it is.
+const kTypeADate = 'Type a date like today, tomorrow or +3d';
+
 class TaskFieldList extends StatelessWidget {
   const TaskFieldList({
     super.key,
@@ -200,7 +203,7 @@ class _TaskFieldPopupState extends State<TaskFieldPopup> {
       onChanged: (_) => setState(() {}),
       onSubmitted: (_) {
         if (dates.isNotEmpty) return _pick(dates.first);
-        showSnack(context, 'Type a date like today, tomorrow or +3d');
+        showSnack(context, kTypeADate);
       },
       onPriority: _complete,
       onRepeat: (repeat) => _complete(taskRepeatRule(repeat)),

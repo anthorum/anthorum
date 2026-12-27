@@ -1,21 +1,18 @@
 import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
-import 'package:flutter/services.dart' show Clipboard, ClipboardData;
 import 'package:anthorum_audio/anthorum_audio.dart' show formatTimestamp;
 
 import '../audio/audio_note_doc.dart';
 import '../audio/processing_policy.dart'
     show kLanguageNames, kTranslatedLanguages;
 import 'package:anthorum_ui/ds/constants.dart';
-import 'package:anthorum_ui/ds/snack.dart';
+import 'package:anthorum_ui/ds/guarded.dart';
 import 'package:anthorum_ui/ds/app_sheet.dart';
 import 'package:anthorum_ui/ds/loading.dart';
 
-Future<void> copyNoteText(BuildContext context, String text) async {
-  await Clipboard.setData(ClipboardData(text: text));
-  if (context.mounted) showSnack(context, 'Copied');
-}
+Future<void> copyNoteText(BuildContext context, String text) =>
+    copyText(context, text);
 
 /// Language choices and translation retries for an audio transcript.
 class AudioLanguageBar extends StatelessWidget {

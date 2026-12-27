@@ -3,7 +3,6 @@ import 'dart:async';
 import 'package:anthorum_core/anthorum_core.dart' show sizeInWords;
 import 'package:anthorum_ui/ds/guarded.dart';
 import 'package:flutter/foundation.dart';
-import 'package:flutter/services.dart';
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -138,8 +137,7 @@ class _SyncDevicePageState extends State<SyncDevicePage> {
   }
 
   Future<void> _copyId() async {
-    await Clipboard.setData(ClipboardData(text: device.nodeId));
-    if (mounted) showSnack(context, 'ID copied');
+    await copyText(context, device.nodeId, said: 'ID copied');
   }
 
   Future<void> _rename() async {

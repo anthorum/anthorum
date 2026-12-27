@@ -273,13 +273,22 @@ fn is_in(source_root: &Path, target_root: &Path, note: &ConvertedNote) -> bool {
                 return true;
             };
             let name = Path::new(asset).file_name();
-            page.split(FOLDER)
-                .skip(1)
-                .filter_map(|rest| rest.split('"').next())
+            // A task keeps only the name of its picture.
+            if !shown(&note.typst).any(|path| Path::new(path).file_name() == name) {
+                return true;
+            }
+            shown(&page)
                 .filter(|path| Path::new(path).file_name() == name)
                 .filter_map(|path| fs::read(target_root.join(FOLDER).join(path)).ok())
                 .any(|there| there == bytes)
         })
+}
+
+/// The files of the import that `page` shows, below `assets/logseq/`.
+fn shown(page: &str) -> impl Iterator<Item = &str> {
+    page.split(FOLDER)
+        .skip(1)
+        .filter_map(|rest| rest.split('"').next())
 }
 
 const FOLDER: &str = "assets/logseq/";
@@ -1058,6 +1067,28 @@ mod tests {
         .unwrap();
         // The day's picture is another one now, so the day is not the same.
         assert_eq!(folder.read(DAY).matches("pic.png").count(), 2);
+    }
+
+    #[test]
+    fn a_day_with_a_picture_on_a_task_comes_once() {
+        let folder = Folder::new();
+        folder.write(
+            "source/journals/2024_05_01.md",
+            "- DONE ![](../assets/x.png)",
+        );
+        folder.write("source/assets/x.png", "one");
+        folder.import(&[]).unwrap();
+        let before = folder.read(DAY);
+        fs::rename(folder.0.join("source"), folder.0.join("old")).unwrap();
+        run(
+            vec![
+                folder.0.join("old").into_os_string(),
+                folder.0.join("vault").into_os_string(),
+            ],
+            &mut Vec::new(),
+        )
+        .unwrap();
+        assert_eq!(folder.read(DAY), before);
     }
 
     #[test]

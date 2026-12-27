@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:io';
 
+import 'package:anthorum/p2p/pair_secrets.dart';
 import 'package:anthorum/p2p/p2p_node.dart';
 import 'package:anthorum/p2p/vault_dav_server.dart';
 import 'package:flutter/services.dart';
@@ -172,9 +173,14 @@ void main() {
     P2pNode.keyMadeFolder = null;
 
     // Never paired: nobody knows this device, so pairing can start.
+    final told = <String>[];
+    PairSecrets.onFault = (doing, _) => told.add(doing);
+    addTearDown(() => PairSecrets.onFault = null);
     final first = _Host();
     expect(await node.attach(first), isNotNull);
     expect(native.starts, 1);
+    // After a restart the others would not know it.
+    expect(told, ['keep the key of a connection']);
     // A key that is there and could not be read is not written over.
     expect(written, isEmpty);
     await node.detach(first);

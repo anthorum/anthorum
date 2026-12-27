@@ -10,11 +10,18 @@ Passage passageFromAnnotation(
 ) {
   // The same words can stand twice in the context. It has 40 characters on
   // each side of the marked ones, fewer where the page begins or ends.
-  final AnnotationData(:context, :quote) = annotation;
-  final match = [40, context.length - quote.length - 40].firstWhere(
-    (at) => at >= 0 && at <= context.length && context.startsWith(quote, at),
-    orElse: () => context.indexOf(quote),
-  );
+  // At the start of the document the offset says how many.
+  final AnnotationData(:context, :quote, :startOffset) = annotation;
+  final match =
+      [
+        if (startOffset < 40) startOffset,
+        40,
+        context.length - quote.length - 40,
+      ].firstWhere(
+        (at) =>
+            at >= 0 && at <= context.length && context.startsWith(quote, at),
+        orElse: () => context.indexOf(quote),
+      );
   final prefix = match < 0
       ? ''
       : context.substring(math.max(0, match - 32), match);

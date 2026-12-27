@@ -509,7 +509,13 @@ class _WhiteboardState extends State<Whiteboard>
   void copySelected() {
     if (selection.every.isEmpty) return;
     final clip = BoardClip.copied = _clip();
-    unawaited(Clipboard.setData(ClipboardData(text: clip.text)));
+    unawaited(
+      guarded(
+        context,
+        'copy to other apps',
+        () => Clipboard.setData(ClipboardData(text: clip.text)),
+      ),
+    );
   }
 
   @override

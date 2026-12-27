@@ -2889,6 +2889,9 @@ def test_legacy_unsuffixed_context_sections_removed(tmp_path, monkeypatch):
     assert "Resumo antigo" not in text and "Cena antiga" not in text and "explicação antiga" not in text
     assert audio_v2.section_text(text, "Summary pt") == "- 00:00 Resumo da peça."
     assert text.count("== Transcript") == 1
+    # A line may have been edited: the note from before is kept beside the record.
+    kept = audio_v2.sidecar_path(tmp_path, "audio.wav")
+    assert any("Resumo antigo" in path.read_text() for path in kept.parent.glob(kept.stem + ".v1-*.typ"))
 
 
 def test_context_translation_failure_for_one_language_falls_back(tmp_path, monkeypatch):

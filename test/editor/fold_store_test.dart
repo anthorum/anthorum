@@ -51,10 +51,15 @@ void main() {
       final store = await FoldStore.open(file);
       blocked.deleteSync();
       file.writeAsStringSync('["asset:/assets/a.png"]');
-      await store.toggle('asset:/assets/b.png');
+      // Two at once: neither writes over what was there.
+      await Future.wait([
+        store.toggle('asset:/assets/b.png'),
+        store.toggle('asset:/assets/c.png'),
+      ]);
       expect(store.isFolded('asset:/assets/a.png'), isTrue);
-      expect(file.readAsStringSync(), contains('a.png'));
-      expect(file.readAsStringSync(), contains('b.png'));
+      for (final name in ['a.png', 'b.png', 'c.png']) {
+        expect(file.readAsStringSync(), contains(name));
+      }
     },
   );
 

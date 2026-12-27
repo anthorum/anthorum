@@ -407,6 +407,22 @@ def test_own_words_in_a_summary_section_stay_when_it_is_first_written():
     assert "Old line." not in section
 
 
+def test_the_persons_own_unsuffixed_section_stays():
+    own = CONTEXT_NOTE.replace("== Transcript", "== Summary\n\nMy own words.\n\n== Transcript")
+    assert not v2.loses_lines(own, {}, ["pt"])
+    assert "== Summary\n\nMy own words." in v2.render_context(own, {}, {"pt": CONTEXT}, SPEECH)[0]
+    mixed = own.replace("My own words.\n", "My own words.\n- 00:00 Old line.\n")
+    assert v2.loses_lines(mixed, {}, ["pt"])
+    text = v2.render_context(mixed, {}, {"pt": CONTEXT}, SPEECH)[0]
+    assert "My own words." in text and "Old line." not in text
+
+
+def test_lines_without_a_record_are_known_before_they_go():
+    note, sections = v2.render_context(CONTEXT_NOTE, {}, {"pt": CONTEXT}, SPEECH)
+    assert v2.loses_lines(note, {}, ["pt"])
+    assert not v2.loses_lines(note, sections, ["pt"])
+
+
 def test_context_sections_written_above_transcript_and_context_untouched():
     note, sections = v2.render_context(CONTEXT_NOTE, {}, {"pt": CONTEXT}, SPEECH)
     assert note == (

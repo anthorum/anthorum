@@ -17,6 +17,9 @@ class ViewStateFile {
   /// There and not readable: what it holds is not replaced.
   bool _unread = false;
 
+  /// What it held, once it could be read after all.
+  Object? _late;
+
   Future<Object?> read() async {
     try {
       final bytes = await file.readAsBytes();
@@ -36,13 +39,15 @@ class ViewStateFile {
   /// makes the state to write from one that could not be read before.
   Future<void> write(Object? json, {Object? Function(Object? kept)? merge}) {
     var bytes = utf8.encode(jsonEncode(json));
+    // Asked for without knowing what the file holds.
+    final unknown = _unread;
     return _writes = _writes.then((_) async {
       try {
         if (_unread) {
-          final kept = await read();
-          if (!_unread && kept != null && merge != null) {
-            bytes = utf8.encode(jsonEncode(merge(kept)));
-          }
+          _late = await read();
+        }
+        if (unknown && !_unread && _late != null && merge != null) {
+          bytes = utf8.encode(jsonEncode(merge(_late)));
         }
         if (_unread &&
             await FileSystemEntity.type(file.path) !=

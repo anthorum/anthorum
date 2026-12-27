@@ -28,9 +28,12 @@ class WaitingShares(private val file: () -> File) {
     /** Older shares whose files are still copied: Android gives only the newest again. */
     private val older = mutableSetOf<Any>()
 
-    /** The files of the share that is read again which the person answered before. */
+    /** The files of the share being copied which the person answered before the app was closed. */
     var answered: Set<Int> = emptySet()
         private set
+
+    /** The same, until the share is read again. */
+    private var answeredBefore: Set<Int> = emptySet()
 
     /** Whether the files of an older share did not arrive before the app was closed. */
     var lost = false
@@ -53,7 +56,9 @@ class WaitingShares(private val file: () -> File) {
     fun copyStarted(files: Boolean = true): Any? {
         copying?.let { older.add(it) }
         copied.clear()
-        answered = emptySet()
+        // Only the first one after a restart is a share that is read again.
+        answered = if (files) answeredBefore else emptySet()
+        answeredBefore = emptySet()
         copying = if (files) Any() else null
         return copying
     }
@@ -64,6 +69,7 @@ class WaitingShares(private val file: () -> File) {
         if (copy !== copying) return
         copying = null
         copied.clear()
+        answered = emptySet()
     }
 
     fun save(state: Bundle) {
@@ -75,7 +81,7 @@ class WaitingShares(private val file: () -> File) {
         val waiting = open.filter { share ->
             share["action"] == null && copied.values.none { it === share }
         }
-        val done = answered + copied.filterValues { share -> open.none { it === share } }.keys
+        val done = answeredBefore + answered + copied.filterValues { share -> open.none { it === share } }.keys
         val text = JSONArray(waiting.map { JSONObject(it) }).toString()
         try {
             // Not in the state itself: a long text is too much for it.
@@ -102,7 +108,7 @@ class WaitingShares(private val file: () -> File) {
     fun restore(state: Bundle): Boolean {
         val again = state.getBoolean(AGAIN)
         lost = state.getBoolean(LOST)
-        answered = state.getIntegerArrayList(DONE)?.toSet() ?: emptySet()
+        answeredBefore = state.getIntegerArrayList(DONE)?.toSet() ?: emptySet()
         try {
             val waiting = JSONArray(state.getString(KEPT) ?: file().readText())
             for (i in 0 until waiting.length()) {

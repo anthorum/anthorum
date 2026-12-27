@@ -9,12 +9,13 @@ void main() {
   AnnotationData annotation({
     String quote = 'QUOTE',
     String context = 'xxxx before QUOTE after yyyy',
+    int startOffset = 0,
   }) => AnnotationData(
     id: 'annotation',
     sourceVersionId: 'version',
     page: 2,
-    startOffset: 0,
-    endOffset: quote.length,
+    startOffset: startOffset,
+    endOffset: startOffset + quote.length,
     quote: quote,
     context: context,
     createdAtMs: 0,
@@ -50,6 +51,16 @@ void main() {
     expect(passages.first.prefix, endsWith('We '));
     expect(passages.last.prefix, endsWith('and we '));
     expect(passages.first.marksSame(passages.last), isFalse);
+  });
+
+  test('near the start of the document a repeat 40 characters on', () {
+    final page = '${'We see '.padRight(40, '.')}see${'.' * 60}';
+    final passage = passageFromAnnotation(
+      annotation(quote: 'see', context: page.substring(0, 46), startOffset: 3),
+      'paper',
+      Random(1),
+    );
+    expect(passage.prefix, 'We ');
   });
 
   test('context is empty when it does not contain the quote', () {
