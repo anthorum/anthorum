@@ -6,6 +6,7 @@ import 'package:crypto/crypto.dart';
 
 import 'storage.dart';
 import 'values.dart';
+import 'write_turns.dart';
 
 /// Family AI over the share link (decision 0059, AIP.5-AIP.7): a recipient
 /// of a live share whose owner switched on [shareReadsScreenshots] sends its
@@ -236,17 +237,17 @@ Future<List<String>> importDropResults(
     final known = seen[name] == mark;
     seen[name] = mark;
     if (known) continue;
-    if (await space.exists(path) &&
-        (_notRead.hasMatch(entry.value) ||
-            !_notRead.hasMatch(await space.readText(path)))) {
-      continue;
-    }
+    final file = await _sentFile(space, _stem(name), entry.value);
     await space.createDirectory(dropResultsDir);
-    await space.writeText(
-      path,
-      '${entry.value}${await _sentFile(space, _stem(name), entry.value)}',
-    );
-    written.add(path);
+    await inWriteTurn(space, path, () async {
+      if (await space.exists(path) &&
+          (_notRead.hasMatch(entry.value) ||
+              !_notRead.hasMatch(await space.readText(path)))) {
+        return;
+      }
+      await space.writeText(path, '${entry.value}$file');
+      written.add(path);
+    });
   }
   final after = jsonEncode(seen);
   if (after != before) {

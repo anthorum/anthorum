@@ -26,6 +26,7 @@ import 'package:anthorum_ui/surfaces.dart';
 import '../vault.dart';
 import 'highlights_flow.dart';
 import 'home_flow.dart';
+import '../write_turns.dart';
 
 /// What [BookImportFlow] needs from the home screen besides [HomeHost].
 abstract interface class BookImportHost implements HomeHost {
@@ -254,15 +255,12 @@ class BookImportFlow extends HomeFlow<BookImportHost> {
       final parentTitle = page?.title ?? title;
       for (var i = 0; i < pages.chapters.length; i++) {
         progress.value = 'Page ${i + 1} of ${pages.chapters.length}';
-        final path = '$folder/${pages.chapterFile(i)}';
-        // A page from an earlier import may hold the reader's own words.
-        if (!await opened.exists(path) ||
-            !pages.isChapter(await opened.readText(path), i)) {
-          await opened.saveNote(
-            path,
-            pages.chapterSource(i, parentId, parentTitle),
-          );
-        }
+        final path = await _saveChapter(
+          opened,
+          '$folder/${pages.chapterFile(i)}',
+          pages.chapterSource(i, parentId, parentTitle),
+          (source) => pages.isChapter(source, i),
+        );
         await workspace.persistCreatedNote(path);
         workspace.recentNotePaths[pages.chapters[i].id] = path;
         if (vault != opened) return false;
@@ -310,6 +308,28 @@ class BookImportFlow extends HomeFlow<BookImportHost> {
       progress.dispose();
     }
     return false;
+  }
+
+  /// Writes [source] at [path], or beside it when another page has that name.
+  /// A page of an earlier import stays: it may hold the reader's own words.
+  Future<String> _saveChapter(
+    Vault opened,
+    String path,
+    String source,
+    bool Function(String source) isChapter,
+  ) async {
+    final stem = path.substring(0, path.length - '.typ'.length);
+    for (var number = 1; ; number++) {
+      final free = number == 1 ? path : '$stem ($number).typ';
+      if (await createInTurn(
+            opened.storage,
+            free,
+            () => opened.saveNote(free, source),
+          ) ||
+          isChapter(await opened.readText(free))) {
+        return free;
+      }
+    }
   }
 
   /// A folder for the chapters: new, or the one an import of the same book

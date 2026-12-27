@@ -26,16 +26,17 @@ Future<void> checkAgentLog(Directory root) => checkVaultPath(
   what: 'decision ledger',
 );
 
-/// Logs that an agent's tool did [action] on [item].
+/// Logs that an agent's tool did [action] on [item]. The note is changed by
+/// then, so a log that can't be written is no error of the tool: the agent
+/// would do its work again.
 Future<void> logAgentWrite(
   VaultStorage storage, {
   required String item,
   required String action,
   required String target,
   String? context,
-}) => storage.appendBytes(
-  agentLogPath,
-  utf8.encode(
+}) async {
+  final row = utf8.encode(
     encodeDecisions([
       Decision(
         at: DateTime.now().toUtc().toIso8601String(),
@@ -47,8 +48,16 @@ Future<void> logAgentWrite(
         context: context,
       ),
     ]),
-  ),
-);
+  );
+  for (var left = 1; ; left--) {
+    try {
+      return await storage.appendBytes(agentLogPath, row);
+    } on FileSystemException catch (error) {
+      if (left > 0) continue;
+      return stderr.writeln('The log of agents missed "$action": $error');
+    }
+  }
+}
 
 /// Where a tool's note changes go: into the notes, or, when agents only
 /// propose here (SL.8), into one proposal for the user.

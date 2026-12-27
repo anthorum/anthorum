@@ -166,6 +166,33 @@ After.
       }
     });
 
+    test('a list that code works out is not replaced', () {
+      for (final value in [
+        'days.map(str)',
+        '(1, 2).map(day)',
+        '(..days, "2026-12-23")',
+        'days + ("2026-12-23",)',
+      ]) {
+        final source = '#anthorum.task(id: "read", completed: $value)';
+        expect(
+          () => completeTaskOccurrence(source, 'read', 'now'),
+          throwsStateError,
+          reason: value,
+        );
+        expect(
+          () => setTaskCompleted(source, 'read', []),
+          throwsStateError,
+          reason: value,
+        );
+      }
+      const commented =
+          '#anthorum.task(id: "read", completed: ("a", /* b */ "c"))';
+      expect(
+        completeTaskOccurrence(commented, 'read', 'now'),
+        contains('("a", /* b */ "c", "now",)'),
+      );
+    });
+
     test('does not corrupt text field shaped like completed: (...)', () {
       const source = '''
 #tylog.task(

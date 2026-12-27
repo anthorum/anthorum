@@ -4,10 +4,12 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:anthorum_core/anthorum_core.dart';
+import 'package:anthorum_core/src/record_write.dart';
 import 'package:test/test.dart';
 
 import '../../bin/anthorum.dart' show runAnthorum;
 import '../../bin/mcp.dart' show callMcpTool, mcpTools;
+import '../support/busy_storage.dart';
 
 void main() {
   late Directory vault;
@@ -349,19 +351,22 @@ About 120.
     expect(await waitingAgentProposals(storage), hasLength(tools.length + 1));
   });
 
-  test('a change to a second line that reads alike is one of its own', () async {
-    const path = 'notes/a.typ', before = 'x\n- tea\ny\n- tea\n';
-    Future<AgentProposal> save(String after) => saveAgentProposal(
-      storage,
-      tool: 'edit_note',
-      client: 'x',
-      title: 'A',
-      edits: [AgentEdit.between(path, before, after)],
-    );
-    final first = await save('x\n- milk\ny\n- tea\n');
-    expect((await save('x\n- tea\ny\n- milk\n')).id, isNot(first.id));
-    expect((await save('x\n- milk\ny\n- tea\n')).id, first.id);
-  });
+  test(
+    'a change to a second line that reads alike is one of its own',
+    () async {
+      const path = 'notes/a.typ', before = 'x\n- tea\ny\n- tea\n';
+      Future<AgentProposal> save(String after) => saveAgentProposal(
+        storage,
+        tool: 'edit_note',
+        client: 'x',
+        title: 'A',
+        edits: [AgentEdit.between(path, before, after)],
+      );
+      final first = await save('x\n- milk\ny\n- tea\n');
+      expect((await save('x\n- tea\ny\n- milk\n')).id, isNot(first.id));
+      expect((await save('x\n- milk\ny\n- tea\n')).id, first.id);
+    },
+  );
 
   test('a yes that was not written down can be given again', () async {
     await propose();
@@ -531,5 +536,27 @@ About 120.
       expect(notes(), before);
     }
     expect(await waitingAgentProposals(storage), hasLength(1));
+  });
+
+  test('words written while a change is accepted stay', () async {
+    await propose();
+    await call('daily_append', calls['daily_append']!);
+    final proposal = (await waitingAgentProposals(storage)).single;
+    final busy = BusyStorage(
+      vault,
+      proposal.path,
+      (now) => '${now}Written by hand.\n',
+    );
+    final accepted = await acceptAgentProposal(busy, proposal, device: 'mac');
+    await busy.saved;
+    expect(accepted, true);
+    expect(read(proposal.path), contains('Written by hand.'));
+    expect(read(proposal.path), contains('A line'));
+  });
+
+  test('a log that cannot be written is no error of the tool', () async {
+    // A folder stands where the log goes.
+    await Directory('${vault.path}/$agentLogPath').create(recursive: true);
+    await logAgentWrite(storage, item: 'a', action: 'edited', target: 'b');
   });
 }

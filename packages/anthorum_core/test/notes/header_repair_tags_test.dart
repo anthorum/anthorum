@@ -46,6 +46,21 @@ void main() {
       );
     });
 
+    test('a tag with a bracket or a backslash stays', () {
+      const source =
+          '#show: tylog.note.with(id: "a", title: "A", '
+          r'tags: ("wine (red)", "b\\c", "x",))'
+          '\nBody\n';
+      expect(
+        updateNoteTags(source, add: ['y']),
+        contains(r'tags: ("wine (red)", "b\\c", "x", "y",)'),
+      );
+      expect(
+        updateNoteTags(source, remove: 'x'),
+        contains(r'tags: ("wine (red)", "b\\c",)'),
+      );
+    });
+
     test('add leaves a computed tag list untouched', () {
       final actual = updateNoteTags(computed, add: ['y']);
       expect(actual, equals(computed));

@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:math' as math;
 
 import 'package:crypto/crypto.dart';
 import 'package:drift/drift.dart';
@@ -179,7 +180,12 @@ Future<void> _commitAnnotation(
     entityId: annotation.id,
     parentRevisionId: parent?.id,
     payloadJson: payload,
-    createdAtMs: annotation.updatedAtMs,
+    // Always after its parent: the newest one counts, and a mark can be made
+    // again in the same millisecond.
+    createdAtMs: math.max(
+      annotation.updatedAtMs,
+      (parent?.createdAtMs ?? 0) + 1,
+    ),
   );
   await database.commitAnnotationEdit(
     annotation: annotation,

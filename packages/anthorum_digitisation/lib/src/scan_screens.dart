@@ -327,6 +327,7 @@ class _CollectionScreenState extends State<CollectionScreen> {
   Object? _error;
   bool _searching = false;
   late final _keep = ScanKeep(widget.archive.storage);
+  int _damaged = 0;
 
   /// Pages that could not be stored; Try again and the next opening do it.
   final _unsaved = <KeptPage>[];
@@ -367,6 +368,16 @@ class _CollectionScreenState extends State<CollectionScreen> {
           _scans = scans;
           _error = null;
         });
+        final damaged = widget.archive.damaged.length;
+        if (damaged > 0 && damaged != _damaged) {
+          showSnack(
+            context,
+            damaged == 1
+                ? 'One scan could not be read and is not in the list'
+                : '$damaged scans could not be read and are not in the list',
+          );
+        }
+        _damaged = damaged;
       }
     } catch (error) {
       if (mounted && turn == _turn) setState(() => _error = error);

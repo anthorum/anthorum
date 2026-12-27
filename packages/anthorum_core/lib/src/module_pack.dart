@@ -641,12 +641,27 @@ Future<ModuleInstallResult> rescheduleModule(
   String id,
   DateTime newStart,
   DateTime oldStart,
+) => inWriteTurn(
+  storage,
+  moduleRecordPath(id),
+  () => _reschedule(storage, id, newStart, oldStart),
+);
+
+Future<ModuleInstallResult> _reschedule(
+  VaultStorage storage,
+  String id,
+  DateTime newStart,
+  DateTime oldStart,
 ) async {
   final recordPath = moduleRecordPath(id);
   if (!await storage.exists(recordPath)) {
     return const ModuleInstallResult(written: [], skipped: []);
   }
   final record = jsonDecode(await storage.readText(recordPath)) as Map;
+  // Moved on another screen or device since the caller looked.
+  if (DateTime.tryParse('${record['start']}') case final start?) {
+    oldStart = start;
+  }
   final owned = (record['files'] as Map).cast<String, String>();
   // A run that was stopped halfway left which start each text belongs to, so
   // that no note is shifted twice.

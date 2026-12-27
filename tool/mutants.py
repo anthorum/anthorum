@@ -32,7 +32,7 @@ LIMITS = {
                           "test/sharing/received_files_test.dart"], 23),
     "share.dart": (["test/sharing/share_test.dart"], 20),
     "heal_apply.dart": (["test/heal/heal_apply_test.dart", "test/heal/heal_guards_test.dart",
-                         "test/heal/heal_run_test.dart"], 5),
+                         "test/heal/heal_run_test.dart"], 3),
 }
 
 SWAPS = [(re.compile(old), new) for old, new in [

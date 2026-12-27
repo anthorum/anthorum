@@ -9,6 +9,7 @@ import 'proposal_origin.dart';
 import 'storage.dart';
 import 'typst_run.dart';
 import 'scanner.dart' show withAnthorumImport;
+import 'write_turns.dart';
 
 const healerPath = '_system/heal/healer.json';
 
@@ -377,12 +378,13 @@ Future<HealRunResult> runHealApply({
   var undone = 0;
   Future<String?> read(String path) async =>
       await storage.exists(path) ? storage.readText(path) : null;
-  Future<bool> write(String path, String Function(String) transform) async {
-    final current = await read(path) ?? '';
-    final next = withAnthorumImport(path, transform(current));
-    if (next != current) await storage.writeText(path, next);
-    return true;
-  }
+  Future<bool> write(String path, String Function(String) transform) =>
+      inWriteTurn(storage, path, () async {
+        final current = await read(path) ?? '';
+        final next = withAnthorumImport(path, transform(current));
+        if (next != current) await storage.writeText(path, next);
+        return true;
+      });
 
   Future<void> append(List<HealRecord> rows) =>
       appendHealRecords(storage, device, rows);

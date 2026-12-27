@@ -650,6 +650,21 @@ score:: 32/40
     expect(modules.map((m) => m.id), ['a-cut', 'b-list', 'c-types', 'p1']);
     expect(modules.first.name, 'a-cut');
   });
+
+  test('two reschedules at once shift the notes once each', () async {
+    const task = '#tylog.task(id: "a", due: "{{due:0}}", status: "todo")';
+    final pack = ModulePack.parse(archive({'notes/1.typ': task}));
+    final first = DateTime(2026, 1, 1);
+    await installModule(storage, pack, first);
+    await Future.wait([
+      rescheduleModule(storage, 'p1', DateTime(2026, 1, 8), first),
+      rescheduleModule(storage, 'p1', DateTime(2026, 1, 8), first),
+    ]);
+    expect(
+      await storage.readText('projects/p1/1.typ'),
+      contains('due: "2026-01-08"'),
+    );
+  });
 }
 
 /// A disk with room for so many [notes].

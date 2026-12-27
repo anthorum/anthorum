@@ -448,6 +448,33 @@ void main() {
       expect(fixes.changed, ['equipamento']);
     },
   );
+
+  test('a list opened earlier puts no old record back', () async {
+    final c = await archive.createCollection('Papers', type: 'paper');
+    final scan = await archive.addScan(c, original: original, page: page);
+    final old = (await archive.scans(c.id)).single;
+    await archive.review(scan, fields: const {}, text: 'The words');
+    // Still "new" in that list.
+    await archive.setSkip(old, 'a copy');
+    expect((old.text, old.status), ('The words', ScanStatus.reviewed));
+    final stored = (await archive.scan(c.id, scan.id))!;
+    expect((stored.text, stored.skip), ('The words', 'a copy'));
+  });
+
+  test('a record that cannot be read is counted', () async {
+    final c = await archive.createCollection('Papers', type: 'paper');
+    final scan = await archive.addScan(c, original: original, page: page);
+    final path = scanRecordPath(c.id, scan.id);
+    final whole = await storage.readText(path);
+    await storage.writeText(path, '{"id": ');
+    final other = ScanArchive(storage, clock: () => now);
+    expect(await other.scans(c.id), isEmpty);
+    expect(other.damaged, {scan.id});
+    await storage.writeText(path, whole);
+    expect(await other.scans(c.id), hasLength(1));
+    expect(other.damaged, isEmpty);
+    await other.summariesSaved;
+  });
 }
 
 class _CountingStorage extends LocalVaultStorage {
