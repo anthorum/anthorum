@@ -79,6 +79,18 @@ void main() {
     expect((await picked)?.way, StartWay.device);
   });
 
+  testWidgets('an invitation is offered only where it can be opened', (
+    tester,
+  ) async {
+    final picked = askStart(await _app(tester), canOpenInvitation: true);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('I have pages or an invitation'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('I have an invitation'));
+    await tester.pumpAndSettle();
+    expect((await picked)?.way, StartWay.invitation);
+  });
+
   testWidgets('a device without folder access does not offer one', (
     tester,
   ) async {
@@ -170,9 +182,10 @@ void main() {
           'start_page_desktop' => askStart(
             page,
             onChangeFolder: () async => null,
+            canOpenInvitation: true,
           ),
           'start_error_reports' => askErrorReports(page),
-          _ => askStart(page),
+          _ => askStart(page, canOpenInvitation: true),
         });
         await tester.pumpAndSettle();
         if (frame == 'start_existing_sheet') {

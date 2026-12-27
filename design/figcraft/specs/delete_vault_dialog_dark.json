@@ -1,0 +1,67 @@
+{
+ "name": "Delete a shared vault \u00b7 Dark",
+ "page": "Sheets & Dialogs",
+ "mode": "dark",
+ "source": "lib/widgets/delete_vault_dialog.dart",
+ "slot": 958,
+ "top": [],
+ "body": [],
+ "overlay": [
+  {
+   "x": 0,
+   "y": 0,
+   "node": {
+    "t": "box",
+    "bg": "scrim",
+    "w": 360,
+    "h": 800,
+    "opacity": 0.32,
+    "name": "Scrim"
+   }
+  },
+  {
+   "x": 0,
+   "y": 0,
+   "node": {
+    "t": "col",
+    "name": "Modal layer",
+    "w": 360,
+    "h": 800,
+    "bg": "none",
+    "main": "center",
+    "cross": "center",
+    "pad": [
+     0,
+     "s24"
+    ],
+    "c": [
+     {
+      "t": "dialog",
+      "title": "Delete \u201cTrip together\u201d?",
+      "action": "Delete",
+      "destructive": true,
+      "c": [
+       {
+        "t": "text",
+        "v": "8 pages and every file with them leave this phone. The other device keeps its copy. It stays in Recently deleted for 30 days.",
+        "style": "bodyMedium",
+        "w": "fill"
+       },
+       {
+        "t": "text",
+        "v": "Type delete to confirm.",
+        "style": "bodyMedium",
+        "w": "fill"
+       },
+       {
+        "t": "field",
+        "v": ""
+       }
+      ],
+      "cancel": "Keep it"
+     }
+    ]
+   }
+  }
+ ]
+}

@@ -7,7 +7,7 @@
 3. To connect two pages, type `@` and the name of a page. Tap a link to a page that does not exist yet and Anthorum offers to create it. Each page lists the pages that mention it.
 4. Find things again with **Search**, or look in **Library**, where pages, tasks, pictures and recordings each have a list.
 5. The next day a new page is ready in the **Journal**. The older days stand below it.
-6. To have your pages on a second device, open Settings > Sync > Devices on both and tap the + button. One shows a code, the other scans it.
+6. To have your pages on a second device, open Settings > Sync > My other devices on both and tap the + button. One shows a code, the other scans it.
 7. Need more, for example book pages, flashcards or a family tree? Switch it on in Settings > Extensions. Nothing there is needed for writing.
 
 To see everything with example pages first, open the [tutorial](#tutorial). The rest of this handbook is for looking things up: each part stands alone. What the files look like is at the end, under [Vault format](#vault-format).
@@ -32,13 +32,13 @@ Each feature has one name, the same in the app and in this handbook. An extensio
 | The top of an open page and its ⋮ menu | Add to favorites, Linked pages, Share as PDF, Add a line with the time, Read or edit, Convert namespace, Older versions, Delete page… | Research: Document |
 | New in Library | New page, New person or place, Book or PDF | Research: New document |
 | Settings | General, Calendars, Sync, Extensions, Maintenance, About | AI helpers: AI |
-| Inside the groups of Settings | Shares, Typing together, Extension packs | AI helpers: Semantic search; Book highlights: Import highlights |
+| Inside the groups of Settings | Other people, Typing together, Extension packs | AI helpers: Semantic search; Book highlights: Import highlights |
 | Settings > Maintenance | Problems, Repairs, What Anthorum learned, Duplicates, Import vault, Clean up imported pages | Developer: Latest health report, Disk space, Rebuild index, Relink vault, Update old kinds, Turn titles like A/B into parts of a page |
 | More > Vaults | Open the tutorial, New shared vault |  |
 | The page of a person, place or thing | Timeline, Board, Edit details, Add to Google Calendar, Change kind icon | OpenLabTwin: Loans; AI helpers: Fill info; Family tree: Family tree |
 | Boards | Table, Gantt, Whiteboard | Developer: New GitHub project board |
 | In a page | Lines above a page, Tables, Diagram, Habits, PDF reader |  |
-| Journal, on today | Agenda, Linked references | Research: Continue reading, Idea hub; OpenLabTwin: Out now, Lab refusals; Developer: Repo map strip, Fact decisions |
+| Journal, on today | Schedule, Linked references | Research: Continue reading, Idea hub; OpenLabTwin: Out now, Lab refusals; Developer: Repo map strip, Fact decisions |
 | From outside the app | First start, Share from another app | Save from the web: Save from the web |
 
 ## Tutorial
@@ -145,7 +145,7 @@ Choose **Not duplicates** to hide just that set in this vault.
 
 Android, macOS, Windows and Linux are the release platforms. Each release also carries unsigned iOS builds that you sign yourself ([iPad build](docs/ios-legacy.md)). The included iOS host supports development checks on iPad. A physical iPad run requires selecting an Apple development team in `ios/Runner.xcworkspace`, allowing Xcode to register and provision the device, and trusting the development certificate on the iPad. An iPad simulator does not require signing.
 
-Below today, the Journal lists existing journal pages only. A day with events has one collapsed Agenda line; expand it to see the events. Events alone do not add empty days or a Coming up card.
+Below today, the Journal lists existing journal pages only. A day with events has one collapsed Schedule line; expand it to see the events. Events alone do not add empty days or a Coming up card.
 
 The calendar button at the top of the Journal picks another day. On an opened day the title shows its date; tap it for the calendar. A back arrow returns to where you were.
 
@@ -215,9 +215,9 @@ Images collapse to a thin strip: in the editor tap the image and choose Collapse
 
 Fold state is kept on this device only (`fold_state.json` in the app's private storage). It never changes the page and does not sync.
 
-## Agenda
+## Schedule
 
-The Agenda button under today's page lists the day's events from all your calendars in time order: start and end time on the left, the room under the title, past events dimmed, and the event running now tinted. A dot on the thin line at the left moves through the day to show where you are. Tap an event to open it. Overdue and due tasks follow below.
+The Schedule button under today's page lists the day's events from all your calendars in time order: start and end time on the left, the room under the title, past events dimmed, and the event running now tinted. A dot on the thin line at the left moves through the day to show where you are. Tap an event to open it. Overdue and due tasks follow below.
 
 ## Tasks
 
@@ -229,7 +229,7 @@ Use `/a` for high priority, `/b` for normal, `/c` for low, or `/urgent`. `/due` 
 
 Priority, due and scheduled dates, repeat and tracked time appear beside the task. Tap a priority, date or repeat chip to change it in the same popup. Doing starts the timer; leaving Doing stops it. Starting another task returns the previous one to Todo. The running pill shows the task and elapsed time; its Stop button returns the task to Todo.
 
-The Agenda, Tasks, Journal, Calendar, Search and saved queries use the same task row, with checkbox, long-press status menu and chips. Tap its text to open the page. Library > Tasks groups them by when: Overdue, Today, Next 14 days, Later, No date, From journal, Done and Cancelled.
+The Schedule, Tasks, Journal, Calendar, Search and saved queries use the same task row, with checkbox, long-press status menu and chips. Tap its text to open the page. Library > Tasks groups them by when: Overdue, Today, Next 14 days, Later, No date, From journal, Done and Cancelled.
 
 Tap **Make task** when Anthorum offers it: a line that names a deadline in plain words ("Essay on Bauhaus due friday") gets a short offer. Nothing changes until you tap, and each line is offered once. The edit sheet of a task holds its text, status, priority, due date, pictures and Open page.
 
@@ -332,13 +332,13 @@ A Typst project is a folder listed in `_system/settings/typst-projects.json` (fo
 
 Each project entry is a **Document** you hand in. It can name its citation style (`apa` is APA 7) and bibliography, which the build hands to the template, so `main.typ` no longer needs to hard-code them. A **Final** build checks that every `@key` you cite has a bibliography entry and tells you which ones are missing. Templates live in the vault's `templates/` folder (for example `templates/iade/`), one folder per template with a `template.json`. **Library > Pages > New > New document** (with the Research extension on) lists them, including templates that extensions ship. Pick one and name the document: Anthorum copies the template into `projects/<name>/`, registers it as a Document and opens its main file.
 
-Each bibliography entry has a paper page (kind **Paper**) with the PDF attached and the **My thoughts** and **Marked passages** sections. Pages that link to the paper show above it as **Thoughts elsewhere**.
+Each bibliography entry has a page of its own (kind **Paper**) with the PDF attached and the **My thoughts** and **Marked passages** sections. Pages that link to the paper show above it as **Thoughts elsewhere**.
 
-When you read, a highlight is saved as a passage under **Marked passages**; the **Text view** shows the page's text at phone width, and **Comment** and **New page from passage** follow each save. A PDF that has no paper page offers **Just read**.
+When you read, a highlight is saved as a passage under **Marked passages**; the **Text view** shows the page's text at phone width, and **Comment** and **New page from passage** follow each save. A PDF that has no page offers **Just read**.
 
 **Page link** offers the chosen page's sections and marked passages, and typing `[[Page#` lists them so you can link to part of a page; opening such a link scrolls to that section or passage, and the page's linked references are grouped by the section or passage they point at.
 
-Tapping `@key` or `#cite(<key>)` opens the paper page with that citekey, or offers to create one from the bibliography entry. Paper pages list the pages that cite them under **Cited in**.
+Tapping `@key` or `#cite(<key>)` opens the page with that citekey, or offers to create one from the bibliography entry. Paper pages list the pages that cite them under **Cited in**.
 
 **Draft note** is offered through **Add to page** in a chapter: it inserts `#draft[...]` and the template import it needs, shows as a chip that you tap to edit, and stays hidden in the final build.
 
@@ -358,6 +358,10 @@ Settings has a search box: type a word (for example "ocr") to list the matching 
 
 **Vaults.** In Vaults, the menu of a vault has **Disconnect (keep files)**, **Delete permanently…** and, on Android for an external folder, **Move to app storage**.
 
+**Settings > Sync** says where your pages are kept and has **My other devices**, **Other people** (shares), **Backup** (your Nextcloud server) and **Vaults**. While no vault is shared or synced, the top bar has no sync mark.
+
+**Recently deleted.** Deleting a vault or shared space asks you to type `delete`. It then waits 30 days under Settings > Sync > Recently deleted, where **Put back** restores it with every file; after that it is removed for good. A folder picked through Android's file picker is deleted at once.
+
 **Lock and backup** (Settings > Sync, computers): an Anthorum password, **Make encrypted backup** and **Restore encrypted backup**. See [app folders](docs/app-folders.md).
 
 **Developer.** **Sign in with GitHub** is on the Developer extension's page. GitHub asks you to allow Anthorum to read and write your repositories, private ones too: that is what sending issues and editing a repository's pages need. On a computer where you did not sign in here, Anthorum uses the sign-in of GitHub's own command line tool (`gh`), if you have one. An issue you send holds the text of the line, not the name of the page it stands on. A file over 20 MB in a repository is left out, and the repository's line says how many. When an issue changed both here and on GitHub, its card offers **Keep mine** or take theirs.
@@ -366,7 +370,7 @@ Settings has a search box: type a word (for example "ocr") to list the matching 
 
 - **Repairs:** **Repair pages automatically**, the device that does it, the last run and recent fixes with Undo.
 - **Problems**, **Duplicates**, **What Anthorum learned** and **Import vault** are described elsewhere in this handbook.
-- **Clean up imported pages:** removes empty drawers and blank lines after a Logseq import.
+- **Clean up imported pages:** removes empty drawers and blank lines after a Logseq import. It shows once something was imported.
 
 With the Developer extension on, the page also has **Latest health report** (when there is one), **Disk space** (what fills your vault, the app's own files or, on a computer, any folder; it deletes nothing), **Rebuild index**, **Relink vault** (repair links after files were moved), **Update old kinds** and **Turn titles like A/B into parts of a page**.
 
@@ -452,7 +456,7 @@ The host PC downloads pictures only, never the scripts: put those into the folde
 
 **Save from the web.** Switch it on in Settings > Extensions. On the phone, share a page from the browser to Anthorum and choose **Save as article**: the app reads the page and keeps the article as a page, with its pictures and links and without menus and adverts. On a computer the [browser button](browser/README.md) does the same with the page you have open, also on sites you are signed in to. The page is in `articles/` and in Incoming on that day: tap it to open it, hold it for Add to today, Schedule or Dismiss. A page you saved before is not saved twice, and your page of it is not changed. Without a network the link waits under Processing and the app tries again. A page that has no article text (a video, a sign-in page) stays there as a link.
 
-**Events in screenshots.** When a screenshot shows an event with a date (a ticket, an invitation, a deadline), the event goes into the calendar by itself on a computer that has the vault open; there is no notification. The Agenda shows it on its day, and Incoming lists it on the day the screenshot was taken. Tap it to open it; hold it to **Keep** it (it leaves Incoming) or **Remove from calendar** (with Undo). Only events that were still ahead when the screenshot was taken are added. Others wait in Incoming under Tasks and dates, where **Add to agenda** adds them.
+**Events in screenshots.** When a screenshot shows an event with a date (a ticket, an invitation, a deadline), the event goes into the calendar by itself on a computer that has the vault open; there is no notification. The Schedule shows it on its day, and Incoming lists it on the day the screenshot was taken. Tap it to open it; hold it to **Keep** it (it leaves Incoming) or **Remove from calendar** (with Undo). Only events that were still ahead when the screenshot was taken are added. Others wait in Incoming under Tasks and dates, where **Add to agenda** adds them.
 
 On the Mac, choose the folder that holds the scripts (default `~/Nextcloud/InstantUpload/Screenshots`); this setting stays on that Mac. `uv` is found in Homebrew, `/usr/local/bin`, `~/.local/bin` or `~/.cargo/bin`. The status line shows the last run and the pipeline's health, or "Screenshot scripts not found in <folder>".
 
@@ -476,7 +480,7 @@ Finished tasks, pages and tasks tagged private, and consultations are left out. 
 
 ## Sync
 
-Desktop-managed Nextcloud folders continue to work. Embedded sync is configured from Settings > Sync > This vault. Choose the backend:
+Desktop-managed Nextcloud folders continue to work. Embedded sync is configured from Settings > Sync > Backup. Choose the backend:
 
 - **Nextcloud:** server URL, then browser sign-in (or login and an app password), and the remote folder.
 - **WebDAV (any server):** the full WebDAV URL of the vault folder, a login and a password (for example Synology, a Hetzner Storage Box, or `rclone serve webdav`). The URL must use https (plain http only for the same machine). Large files are sent in one upload, and every sync lists the whole folder, because plain WebDAV servers do not mark parent folders as changed. Some of them, such as rclone, also don't check which version of a file is replaced: if two devices send the same page in the same second, the later one stays and the earlier text is in Older versions. Nextcloud refuses the second one, and Anthorum merges the two.
@@ -491,7 +495,7 @@ The Sync page shows transfer/deletion totals, storage access, and unresolved con
 
 On Windows, files whose names Windows cannot use are skipped on this computer and listed on the Sync screen; they stay on the server.
 
-Settings > Sync > Devices is the sync dashboard. The card on top says the one thing that is true now: what syncs with its progress (for example "Family tree · Syncing 40/113"), "2 things need you", "2 changes waiting", or "Synced 4 min ago", which is the oldest of the latest syncs of your vaults. It also shows this device's name and how many paired devices are online. When something needs you, it stands right under the card, at most three lines with Show all for the rest: conflicts, a vault that did not sync, a vault another device offers, files skipped for their names, a device never synced or not seen for a long time. Tap a line to go to its fix. Below it, a phone shows a Devices / Vaults switch with one card per row; a computer or tablet in landscape shows devices and vaults side by side as card grids. A device card says on one line whether the device is online now and how ("on this network", "direct" over the internet, "via relay" through a server) or when it was last seen, and on the next line when it last synced or how many changes wait for it, plus its tags and the vaults it gets. A vault card says whether it syncs now, when it last synced, and with which devices. Tap a card to open it. A device's page lists the vaults it gets and does not get, the files that wait for it and its Activity, and has Sync now, Give a vault, Rename (only on this device), Pause syncing (in every vault, until you resume), Remove device (unpairs it everywhere, after a confirmation), its tags such as "family", and Details: its ID with a copy button, the connection now and at the last sync, when it was last seen and since when it is paired. A vault's page lists its devices, Add device (open vault), the files that wait for each device, the number and size of its files, Sync now, Activity, Older versions, Open folder (on a computer), files skipped for their names, and Pause syncing for that vault. Activity, also behind the clock at the top of Devices, lists each file that sync received, sent, renamed or deleted, with the time and the device or Nextcloud; filter it by device, vault or kind, and tap a line to open the file. The list stays on this device and keeps the latest 5,000 changes per vault. A conflict between two devices is settled on the device that runs the sync between them; the other one says on which. Older versions lists the copies taken before this device's own sync replaced a file, before a paired device replaced or deleted one (up to 10 MB), the boards you deleted, and the text you dropped when you settled a conflict. Older versions are kept for 30 days. Tap one to read it, and Restore puts it back. Restore keeps the present file as a copy too, and Undo takes it back. The + button at the top (Add device) opens the Share page of the open vault: it shows a one-time QR code at once, with a button to scan the other device's code and **Type or paste a code** for the rest. A code works only while the page is open, and the page names the device that used it. Every vault with paired devices syncs while Anthorum runs on both devices, whether the vault is open or not: closed vaults sync every 2 minutes on a computer and every 5 minutes on a phone or tablet (only while Anthorum is in front), and the index of a closed vault catches up when you open it. No internet is needed when both devices are on the same router (for example the PC on a cable and the phone on Wi-Fi): pairing uses the code, and afterwards the devices find each other on the network by themselves. To give a vault to a whole group, pick its tag in the row above the cards and tap Give a vault to it: each tagged device that is already paired in some vault gets an offer over that pairing (no new code), shown under the card on top on that device; Accept adds the vault in app storage and starts syncing it, Decline adds nothing.
+Settings > Sync > My other devices is the sync dashboard. The card on top says the one thing that is true now: what syncs with its progress (for example "Family tree · Syncing 40/113"), "2 things need you", "2 changes waiting", or "Synced 4 min ago", which is the oldest of the latest syncs of your vaults. It also shows this device's name and how many paired devices are online. When something needs you, it stands right under the card, at most three lines with Show all for the rest: conflicts, a vault that did not sync, a vault another device offers, files skipped for their names, a device never synced or not seen for a long time. Tap a line to go to its fix. Below it, a phone shows a Devices / Vaults switch with one card per row; a computer or tablet in landscape shows devices and vaults side by side as card grids. A device card says on one line whether the device is online now and how ("on this network", "direct" over the internet, "via relay" through a server) or when it was last seen, and on the next line when it last synced or how many changes wait for it, plus its tags and the vaults it gets. A vault card says whether it syncs now, when it last synced, and with which devices. Tap a card to open it. A device's page lists the vaults it gets and does not get, the files that wait for it and its Activity, and has Sync now, Give a vault, Rename (only on this device), Pause syncing (in every vault, until you resume), Remove device (unpairs it everywhere, after a confirmation), its tags such as "family", and Details: its ID with a copy button, the connection now and at the last sync, when it was last seen and since when it is paired. A vault's page lists its devices, Add device (open vault), the files that wait for each device, the number and size of its files, Sync now, Activity, Older versions, Open folder (on a computer), files skipped for their names, and Pause syncing for that vault. Activity, also behind the clock at the top of Devices, lists each file that sync received, sent, renamed or deleted, with the time and the device or Nextcloud; filter it by device, vault or kind, and tap a line to open the file. The list stays on this device and keeps the latest 5,000 changes per vault. A conflict between two devices is settled on the device that runs the sync between them; the other one says on which. Older versions lists the copies taken before this device's own sync replaced a file, before a paired device replaced or deleted one (up to 10 MB), the boards you deleted, and the text you dropped when you settled a conflict. Older versions are kept for 30 days. Tap one to read it, and Restore puts it back. Restore keeps the present file as a copy too, and Undo takes it back. The + button at the top (Add device) opens the Share page of the open vault: it shows a one-time QR code at once, with a button to scan the other device's code and **Type or paste a code** for the rest. A code works only while the page is open, and the page names the device that used it. Every vault with paired devices syncs while Anthorum runs on both devices, whether the vault is open or not: closed vaults sync every 2 minutes on a computer and every 5 minutes on a phone or tablet (only while Anthorum is in front), and the index of a closed vault catches up when you open it. No internet is needed when both devices are on the same router (for example the PC on a cable and the phone on Wi-Fi): pairing uses the code, and afterwards the devices find each other on the network by themselves. To give a vault to a whole group, pick its tag in the row above the cards and tap Give a vault to it: each tagged device that is already paired in some vault gets an offer over that pairing (no new code), shown under the card on top on that device; Accept adds the vault in app storage and starts syncing it, Decline adds nothing.
 
 When two paired devices have the same page open, what you type on one shows on the other as you type, and two people typing in one line both keep their words. It is off until you turn it on on each device: open Sync and switch on Typing together (the row shows when the vault has a paired device). Both devices need the same text to start: if they differ, Anthorum syncs them first (pages over 100,000 characters only sync).
 

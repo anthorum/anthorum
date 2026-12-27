@@ -38,7 +38,7 @@ flows:
   - id: VAULT-START-EXISTING
     verb: add
     why: "someone with notes on another device must not start with an empty app"
-    expect: "I already use Anthorum"
+    expect: "I have pages or an invitation"
     on: [start_page, start_page_desktop]
   - id: VAULT-START-REPORTS
     verb: scope

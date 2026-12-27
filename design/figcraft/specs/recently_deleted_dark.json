@@ -1,0 +1,39 @@
+{
+ "name": "Recently deleted \u00b7 Dark",
+ "page": "Main pages",
+ "mode": "dark",
+ "source": "lib/widgets/recently_deleted_page.dart",
+ "slot": 959,
+ "top": [
+  {
+   "t": "appbar",
+   "v": "Recently deleted",
+   "leading": "arrow_back"
+  }
+ ],
+ "body": [
+  {
+   "t": "col",
+   "name": "List",
+   "pad": [
+    "s8",
+    0
+   ],
+   "gap": 0,
+   "c": [
+    {
+     "t": "tile",
+     "lead": "folder_outlined",
+     "title": "Trip together",
+     "sub": "Removed for good in 28 days"
+    },
+    {
+     "t": "text",
+     "v": "Put back",
+     "style": "labelLarge",
+     "color": "primary"
+    }
+   ]
+  }
+ ]
+}

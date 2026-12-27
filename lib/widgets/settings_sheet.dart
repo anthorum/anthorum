@@ -52,6 +52,9 @@ class SettingsSheet extends StatefulWidget {
     this.onRelinkVault,
     this.onSemanticSearch,
     this.onTypstHelp,
+    this.onHelp,
+    this.onRecentlyDeleted,
+    this.recentlyDeletedCount,
     this.onCheckForUpdates,
     this.autoUpdate,
     this.onAutoUpdateChanged,
@@ -161,6 +164,13 @@ class SettingsSheet extends StatefulWidget {
   final VoidCallback? onSemanticSearch;
 
   final VoidCallback? onTypstHelp;
+
+  /// Opens Help ("How do I… and where everything is"); null hides the row.
+  final VoidCallback? onHelp;
+
+  /// Shows Recently deleted; the row shows only while something is in it.
+  final Future<void> Function()? onRecentlyDeleted;
+  final Future<int> Function()? recentlyDeletedCount;
 
   /// Check GitHub Releases for a newer build (macOS, the Windows launcher and
   /// the Android release build). Null hides the tile.

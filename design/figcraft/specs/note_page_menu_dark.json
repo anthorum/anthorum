@@ -5,7 +5,7 @@
  "source": "lib/app_mobile/home_panes.dart (star and page menu) + lib/app_mobile.dart _pageActions",
  "slot": 141,
  "top": [
-  {"t": "appbar", "leading": "arrow_back", "v": "Reading list", "actions": ["edit", "offline_pin", "more_vert"]}
+  {"t": "appbar", "leading": "arrow_back", "v": "Reading list", "actions": ["edit", "more_vert"]}
  ],
  "body": [
   {

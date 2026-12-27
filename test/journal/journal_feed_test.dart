@@ -426,7 +426,7 @@ void main() {
     await openDay(tester, yesterday);
     await tester.pumpAndSettle();
     expect(find.text('Yesterday class'), findsNothing);
-    await tester.tap(find.text('Agenda · 1'));
+    await tester.tap(find.text('Schedule · 1'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Yesterday class'));
     expect(opened, ['events/Yesterday class.typ']);
@@ -438,12 +438,12 @@ void main() {
     PageStorage.of(dayElement).writeState(dayElement, 120.0);
     await tester.pumpWidget(app(const ValueKey(2)));
     await tester.pumpAndSettle();
-    if (find.text('Agenda · 1').evaluate().isEmpty) {
+    if (find.text('Schedule · 1').evaluate().isEmpty) {
       await openDay(tester, yesterday);
       await tester.pumpAndSettle();
     }
     expect(tester.takeException(), isNull);
-    expect(find.text('Agenda · 1'), findsOneWidget);
+    expect(find.text('Schedule · 1'), findsOneWidget);
   });
 
   testWidgets('journal atom tap wins while its background still opens', (

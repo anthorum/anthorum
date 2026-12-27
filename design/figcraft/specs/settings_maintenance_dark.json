@@ -52,12 +52,6 @@
      "lead": "drive_folder_upload_outlined",
      "title": "Import vault",
      "sub": "Convert a whole vault folder into Anthorum pages"
-    },
-    {
-     "t": "tile",
-     "lead": "cleaning_services_outlined",
-     "title": "Clean up imported pages",
-     "sub": "Remove empty Logseq drawers and trailing blanks"
     }
    ]
   }

@@ -51,7 +51,7 @@ LAYERS = [
         screenshots_host.dart screenshots_ocr.dart
         screenshots_pull.dart search_match_label.dart share_senders.dart share_spaces.dart sync_notices.dart sync_paths.dart
         sync_status.dart task_agenda.dart task_checkbox.dart task_source.dart
-        day_events.dart incoming_day.dart
+        day_events.dart incoming_day.dart entry_visibility.dart vault_bin.dart
         sync_versions.dart task_scheduler.dart thesis unsaved_text.dart unused_pictures.dart
         usage_counter.dart vault.dart vault_p2p.dart vault_trace.dart vault_registry.dart vault_watcher.dart web_article.dart
         web_clip_server.dart write_turns.dart removed_by_hand.dart thing_delete.dart things.dart"""),

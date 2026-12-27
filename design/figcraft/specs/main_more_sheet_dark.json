@@ -5,7 +5,7 @@
  "source": "lib/app_mobile.dart _showMoreMenu (AI helpers and News desk are on; without extensions: Graph, Your year, Vaults, Settings)",
  "slot": 11,
  "top": [
-  {"t": "appbar", "v": "Journal", "actions": ["calendar_month", "offline_pin", "edit", "more_vert"]}
+  {"t": "appbar", "v": "Journal", "actions": ["calendar_month", "edit", "more_vert"]}
  ],
  "body": [
   {

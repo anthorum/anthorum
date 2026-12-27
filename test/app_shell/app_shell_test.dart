@@ -316,18 +316,14 @@ void main() {
 
     await tester.tap(find.text('Sync'));
     await tester.pumpAndSettle();
-    expect(find.text('Local folder'), findsOneWidget);
+    expect(find.text('Kept on this phone'), findsOneWidget);
     expect(find.text('Sync'), findsOneWidget);
     await tester.pageBack();
     await tester.pumpAndSettle();
 
     await tester.tap(find.text('Maintenance'));
     await tester.pumpAndSettle();
-    for (final title in [
-      'Problems',
-      'Clean up imported pages',
-      'Import vault',
-    ]) {
+    for (final title in ['Problems', 'Import vault']) {
       expect(find.text(title), findsOneWidget);
     }
     // A new vault has no tools for developers (FZ.6).

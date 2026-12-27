@@ -509,13 +509,13 @@ void main() {
       () => find.text('Just read').evaluate().isNotEmpty,
       pump: const Duration(milliseconds: 50),
     );
-    expect(find.text('Create a paper page for this PDF?'), findsOneWidget);
+    expect(find.text('Make a page for this PDF?'), findsOneWidget);
     await tester.tap(find.text('Just read'));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 400));
     expect(find.byType(PdfReaderScreen), findsOneWidget);
     expect(
-      find.text('Read only: highlights save on a paper page.'),
+      find.text('Read only: highlights save on a page for this PDF.'),
       findsOneWidget,
     );
     Navigator.of(tester.element(find.byType(PdfReaderScreen))).pop();

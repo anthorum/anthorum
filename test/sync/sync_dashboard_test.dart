@@ -701,21 +701,25 @@ void main() {
       ),
     );
 
-    testWidgets('a local vault says so in words', (tester) async {
-      await pump(tester, configured: false);
-      expect(find.byKey(const Key('sync-status-label')), findsOneWidget);
-      expect(find.text('Only on this device'), findsOneWidget);
+    testWidgets('a vault that syncs with nothing has no mark', (tester) async {
+      for (final wide in [true, false]) {
+        await pump(tester, configured: false, showLabel: wide);
+        expect(find.byType(IconButton), findsNothing);
+        expect(find.byType(TextButton), findsNothing);
+        expect(find.byType(Icon), findsNothing);
+      }
     });
 
-    testWidgets('an open note shows Saved or Saving', (tester) async {
+    testWidgets('an open note still shows Saved or Saving', (tester) async {
       await pump(tester, configured: false, saved: true);
-      expect(find.text('Saved · Only on this device'), findsOneWidget);
+      expect(find.text('Saved'), findsOneWidget);
       await pump(tester, configured: false, saved: false);
-      expect(find.text('Saving… · Only on this device'), findsOneWidget);
+      expect(find.text('Saving…'), findsOneWidget);
+      expect(find.byType(Icon), findsNothing);
     });
 
     testWidgets('narrow windows keep the icon only', (tester) async {
-      await pump(tester, configured: false, showLabel: false);
+      await pump(tester, configured: true, showLabel: false);
       expect(find.byKey(const Key('sync-status-label')), findsNothing);
       expect(find.byType(IconButton), findsOneWidget);
     });

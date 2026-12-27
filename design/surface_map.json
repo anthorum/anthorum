@@ -153,7 +153,7 @@
     "lib/widgets/screenshot_view.dart": "libraryScreenshots",
     "lib/widgets/settings/about_page.dart": {
       "Check for updates": "settingsAbout",
-      "Insert formatting": "editor",
+      "Help": "settingsAbout",
       "Licences": "settingsAbout",
       "Privacy policy": "settingsAbout",
       "Update automatically": "settingsAbout"
@@ -192,6 +192,7 @@
     },
     "lib/widgets/settings/folder_lock_page.dart": "settingsSync",
     "lib/widgets/settings/general_page.dart": {
+      "Insert formatting": "editor",
       "Start at login": "settingsGeneral"
     },
     "lib/widgets/settings/github_sign_in.dart": "settingsExtensions",
@@ -218,10 +219,11 @@
     "lib/widgets/settings/sync_overview_page.dart": "settingsSync",
     "lib/widgets/settings/sync_parts.dart": "settingsSync",
     "lib/widgets/settings/sync_storage_page.dart": {
-      "Devices": "settingsSync",
+      "Backup": "settingsSync",
       "Lock and backup": "settingsSync",
-      "Shares": "shares",
-      "This vault": "settingsSync",
+      "My other devices": "settingsSync",
+      "Other people": "shares",
+      "Recently deleted": "settingsSync",
       "Vaults": "moreVaults"
     },
     "lib/widgets/share_from_sheet.dart": "shareSheet",
@@ -229,6 +231,7 @@
     "lib/widgets/share_with_sheet.dart": "shares",
     "lib/widgets/start_page.dart": {
       "In Nextcloud": "firstStart",
+      "I have an invitation": "firstStart",
       "In a folder on this device": "firstStart",
       "On my other device": "firstStart"
     },
@@ -314,6 +317,7 @@
     "LearnedPage": "settingsMaintenance",
     "PageVersionPage": "pageVersions",
     "PageVersionsPage": "pageVersions",
+    "RecentlyDeletedPage": "settingsSync",
     "RepairsPage": "settingsMaintenance",
     "ScanReviewScreen": "moreDigitisation",
     "SettingsSheet": "moreSettings",

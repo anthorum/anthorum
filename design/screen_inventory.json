@@ -197,6 +197,9 @@
       "sync_conflict_resolve_peer",
       "sync_conflict_deleted"
     ],
+    "RecentlyDeletedPage": [
+      "recently_deleted"
+    ],
     "SyncStoragePage": [
       "settings_sync_storage"
     ],
@@ -468,8 +471,8 @@
       "_moduleRepoDialog": "lib/app_mobile/module_flow.dart",
       "moveVaultToAppStorage: The vault was not moved": "lib/app_mobile/vault_lifecycle.dart",
       "_open: ………": "lib/widgets/screenshot_strip.dart",
-      "openAttachment: Choose a paper page": "lib/app_mobile/attachment_flow.dart",
-      "openAttachment: Create a paper page for this PDF?": "lib/app_mobile/attachment_flow.dart",
+      "openAttachment: Choose the page for this PDF": "lib/app_mobile/attachment_flow.dart",
+      "openAttachment: Make a page for this PDF?": "lib/app_mobile/attachment_flow.dart",
       "_openCitedPaper: No paper page for …": "lib/app_mobile/navigation_flow.dart",
       "_openDuplicateOwners: Duplicate owners": "lib/app_mobile/knowledge_flow.dart",
       "_openIncoming: … · …": "lib/widgets/entity_relationships.dart",

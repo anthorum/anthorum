@@ -581,6 +581,12 @@ their history is in the commit log and the GitHub release notes.
 - Sharing: the page is now called Share. It shows the code, names the other device once it is connected, and says when the two were last up to date. A code stops working when its page closes, and the other phone says so.
 - A shared vault's Share page sends the invitation and says in plain words that it was sent, or where it was saved, and what the other person does next. The files are called Invitation and Changes.
 - The Vaults list says New vault, New shared vault and Open an invitation or a file someone sent.
+- Deleting a vault or shared space asks you to type `delete`, not its whole name. It says what leaves this device and what your other device keeps, and it waits in Recently deleted (Settings > Sync) for 30 days, where you can put it back.
+- The first screen's second choice also takes an invitation someone sent you.
+- Settings > Sync is arranged by what you want to do: my other devices, other people, backup, vaults.
+- "Insert formatting" moved from About to General; "Clean up imported pages" shows only after an import.
+- The top bar shows a sync mark only when something is shared or synced or has a problem.
+- Plainer words: Schedule (was Agenda), Nearby (was Neighbourhood), and no more "paper page" questions.
 
 ## 0.50.1+237
 

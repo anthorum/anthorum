@@ -26,7 +26,7 @@ void main() {
         await tester.pumpAndSettle();
         await tester.tap(find.widgetWithText(ListTile, 'Settings'));
         await tester.pumpAndSettle();
-        await tester.tap(find.text('About'));
+        await tester.tap(find.text('General'));
         await tester.pumpAndSettle();
         await tester.tap(find.text('Insert formatting'));
         await tester.pumpAndSettle();
