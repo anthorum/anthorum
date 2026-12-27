@@ -590,6 +590,7 @@ their history is in the commit log and the GitHub release notes.
 - Share: a code that was used no longer says it expired.
 - Share: when the other device does not answer, you hear it in 10 seconds with what to do, and a code that failed no longer stays in the field.
 - A first sync no longer asks which day page to keep: what was typed on both devices stays. A choice that waits on the other device says so and opens nothing here.
+- A page that is open shows what your other device wrote, and the cursor stays.
 
 ## 0.50.1+237
 
