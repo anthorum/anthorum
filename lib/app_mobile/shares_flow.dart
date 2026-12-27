@@ -53,11 +53,12 @@ abstract interface class SharesHost implements HomeHost {
 
   void openBoardScreen(BuildContext context, Board board);
 
-  Future<void> openGroupBytes(
+  Future<bool> openGroupBytes(
     VaultRegistry registry,
     Uint8List bytes,
-    ({String from, bool invite, String name, String space}) peek,
-  );
+    ({String from, bool invite, String name, String space}) peek, {
+    VoidCallback? later,
+  });
 
   Future<void> openVault(VaultEntry entry, {String? trigger});
 
@@ -490,19 +491,23 @@ class SharesFlow extends HomeFlow<SharesHost> {
     await openSharedBytes(await File(path).readAsBytes());
   }
 
-  Future<void> openSharedBytes(Uint8List bytes) async {
+  /// Whether the file is dealt with: opened, or not one that can be. False
+  /// when it may work later; [later] is told when its Try again worked.
+  Future<bool> openSharedBytes(Uint8List bytes, {VoidCallback? later}) async {
     final registry = vaultRegistry;
-    if (registry == null) return;
+    if (registry == null) return false;
     final group = peekGroupBundle(bytes);
-    if (group != null) return home.openGroupBytes(registry, bytes, group);
+    if (group != null) {
+      return home.openGroupBytes(registry, bytes, group, later: later);
+    }
     // A `.anthorumreview` coming back from a reader goes into the open vault.
     final ReviewPackageContents review;
     try {
       review = parseReviewPackage(bytes);
     } on FormatException {
-      return _openShareBytes(registry, bytes);
+      return _openShareBytes(registry, bytes, later);
     }
-    await _installReviewBytes(review);
+    return _installReviewBytes(review, later);
   }
 
   /// Shared space -> Send review back: the reader's review notes as a
@@ -547,12 +552,15 @@ class SharesFlow extends HomeFlow<SharesHost> {
   }
 
   /// Owner: installs a reader's review beside the shared notes.
-  Future<void> _installReviewBytes(ReviewPackageContents review) async {
+  Future<bool> _installReviewBytes(
+    ReviewPackageContents review,
+    VoidCallback? later,
+  ) async {
     final v = vault;
-    if (v == null) return;
+    if (v == null) return false;
     if (workspace.shareSpace != null) {
       showSnack(context, 'Open your own vault to add a review');
-      return;
+      return false;
     }
     try {
       final result = await installReview(
@@ -560,7 +568,7 @@ class SharesFlow extends HomeFlow<SharesHost> {
         review,
         ownerId: await ensureShareOwnerId(v.storage),
       );
-      if (!context.mounted) return;
+      if (!context.mounted) return true;
       unawaited(workspace.refreshIndex(always: true));
       showSnack(
         context,
@@ -568,6 +576,7 @@ class SharesFlow extends HomeFlow<SharesHost> {
         '${result.annotations == 1 ? 'mark' : 'marks'} in '
         '${result.written.length} ${result.written.length == 1 ? 'page' : 'pages'}',
       );
+      return true;
     } catch (error) {
       if (context.mounted) {
         showShareError(
@@ -575,13 +584,23 @@ class SharesFlow extends HomeFlow<SharesHost> {
           'add the review',
           error,
           // The phone gives a shared file once.
-          retry: () => unawaited(_installReviewBytes(review)),
+          retry: () => unawaited(
+            _installReviewBytes(review, later).then((done) {
+              if (done) later?.call();
+            }),
+          ),
         );
       }
+      // Refused for good: asking again would not help.
+      return error is StateError || error is FormatException;
     }
   }
 
-  Future<void> _openShareBytes(VaultRegistry registry, Uint8List bytes) async {
+  Future<bool> _openShareBytes(
+    VaultRegistry registry,
+    Uint8List bytes,
+    VoidCallback? later,
+  ) async {
     SharePackageContents? contents;
     String? passphrase;
     var wrong = false;
@@ -589,30 +608,32 @@ class SharesFlow extends HomeFlow<SharesHost> {
       try {
         contents = await readShareFile(bytes, passphrase: passphrase);
       } on AgeNoMatch catch (error) {
-        if (!context.mounted) return;
+        if (!context.mounted) return false;
         if (!error.needsPassphrase) {
           showSnack(context, 'This share is locked to other devices');
-          return;
+          return true;
         }
         passphrase = await showDialog<String>(
           context: context,
           builder: (context) => OpenSharePassphraseDialog(wrong: wrong),
         );
-        if (passphrase == null) return;
+        if (passphrase == null) return true;
         wrong = true;
       } on FormatException catch (error) {
         if (context.mounted) {
           showSnack(context, 'Not a share file: ${error.message}');
         }
-        return;
+        return true;
       }
     }
     try {
       final opened = await openSharedPackage(registry, contents);
-      if (!context.mounted) return;
+      if (!context.mounted) return true;
       await registry.select(opened.entry);
       await home.openVault(opened.entry);
-      if (!context.mounted || workspace.entry?.id != opened.entry.id) return;
+      if (!context.mounted || workspace.entry?.id != opened.entry.id) {
+        return true;
+      }
       final from = contents.owner.isEmpty ? '' : ' from ${contents.owner}';
       showSnack(
         context,
@@ -632,6 +653,7 @@ class SharesFlow extends HomeFlow<SharesHost> {
       } else if (open != null) {
         await openPath(open);
       }
+      return true;
     } catch (error) {
       if (context.mounted) {
         showShareError(
@@ -639,9 +661,15 @@ class SharesFlow extends HomeFlow<SharesHost> {
           'open the share',
           error,
           // The phone gives a shared file once.
-          retry: () => unawaited(_openShareBytes(registry, bytes)),
+          retry: () => unawaited(
+            _openShareBytes(registry, bytes, later).then((done) {
+              if (done) later?.call();
+            }),
+          ),
         );
       }
+      // Refused for good: asking again would not help.
+      return error is StateError || error is FormatException;
     }
   }
 }

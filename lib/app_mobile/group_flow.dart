@@ -138,12 +138,13 @@ class GroupFlow extends HomeFlow<GroupHost> {
   }
 
   /// A `.anthorumsync` from Open shared file (or the OS): into its space, or
-  /// a new space from an invite.
-  Future<void> openGroupBytes(
+  /// a new space from an invite. Whether the file is dealt with; [later] is told when Try again worked.
+  Future<bool> openGroupBytes(
     VaultRegistry registry,
     Uint8List bytes,
-    ({String space, String name, String from, bool invite}) peek,
-  ) async {
+    ({String space, String name, String from, bool invite}) peek, {
+    void Function()? later,
+  }) async {
     try {
       final opened = await openGroupBundle(
         registry,
@@ -151,20 +152,24 @@ class GroupFlow extends HomeFlow<GroupHost> {
         peek: peek,
         askName: () => home.askText('Your name, shown to the group'),
       );
-      if (!context.mounted) return;
+      if (!context.mounted) return true;
       if (registry.activeId != opened.entry.id) {
         await registry.select(opened.entry);
         await home.openVault(opened.entry);
       } else {
         await workspace.refreshIndex(always: true);
       }
-      if (!context.mounted || workspace.entry?.id != opened.entry.id) return;
+      if (!context.mounted || workspace.entry?.id != opened.entry.id) {
+        return true;
+      }
       showSnack(context, opened.summary(space: peek.name, from: peek.from));
+      return true;
     } catch (error) {
-      if (!context.mounted) return;
+      if (!context.mounted) return false;
       final said = groupProblem('open the file', error);
       if (error is StateError || error is FormatException) {
         showSnack(context, said);
+        return true;
       } else {
         // The phone gives a shared file once.
         showSnack(
@@ -173,9 +178,14 @@ class GroupFlow extends HomeFlow<GroupHost> {
           duration: const Duration(seconds: 10),
           action: SnackBarAction(
             label: 'Try again',
-            onPressed: () => unawaited(openGroupBytes(registry, bytes, peek)),
+            onPressed: () => unawaited(
+              openGroupBytes(registry, bytes, peek, later: later).then((done) {
+                if (done) later?.call();
+              }),
+            ),
           ),
         );
+        return false;
       }
     }
   }

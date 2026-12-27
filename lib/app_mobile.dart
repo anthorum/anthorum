@@ -994,20 +994,20 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     var failed = false;
     try {
       while (mounted && vault != null) {
-        if (_keptShare == null && _sharesAgain.isNotEmpty) {
-          final (share, id) = _sharesAgain.removeAt(0);
-          _keptShare = share;
-          _keptId = id;
-        }
-        final data =
+        var share =
             _keptShare ??
             await _shareChannel.invokeMapMethod<String, String>(
               'getPendingShare',
             );
+        // Only now: asking the phone is also the answer to the share before.
+        if (share == null && _sharesAgain.isNotEmpty) {
+          final (again, id) = _sharesAgain.removeAt(0);
+          share = again;
+          _keptId = id;
+        }
+        final data = share;
         // The phone gives a share once: kept here until it is dealt with.
         _keptShare = data;
-        // Try again was pressed while the phone was asked.
-        if (data == null && _sharesAgain.isNotEmpty) continue;
         if (data == null || !mounted || vault == null) break;
         if (data['action'] == 'record') {
           // The take lands in today's log as a player card.
@@ -1028,8 +1028,13 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
             mightBeShareFile(data['name'] ?? path, data['mime'])) {
           final bytes = await File(path).readAsBytes();
           if (looksLikeShareFile(data['name'] ?? path, bytes)) {
-            await _shares.openSharedBytes(bytes);
-            _shareDone();
+            String? id;
+            final opened = await _shares.openSharedBytes(
+              bytes,
+              later: () =>
+                  unawaited(_shareChannel.invokeMethod<void>('shareSaved', id)),
+            );
+            opened ? _shareDone() : id = _putShareAside();
             continue;
           }
           if (!mounted || vault == null) break;
