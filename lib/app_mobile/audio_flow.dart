@@ -9,6 +9,7 @@ import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../page_versions.dart' show pageBody;
+import 'package:anthorum_core/values.dart' show escapeMarkup;
 import '../audio/audio_note_actions.dart';
 import '../audio/audio_note_doc.dart';
 import '../audio/audio_notes.dart';
@@ -761,8 +762,10 @@ class AudioFlow extends HomeFlow<AudioHost> {
           fromId: origin != null && origin.kind != 'audio' ? origin.id : null,
           fromTitle: origin?.title,
         );
-        // Words on it are the person's, who took the player out.
-        if (pageBody(current).trim().isNotEmpty) {
+        // Words on it are the person's, who took the player out. A page just
+        // made has its title alone.
+        final words = pageBody(current).trim();
+        if (words.isNotEmpty && words != '= ${escapeMarkup(title)}') {
           return '${current.trimRight()}\n$body';
         }
         final header = replaceNoteHeader(

@@ -37,6 +37,7 @@ extension _WorkspaceVaultOpen on WorkspaceController {
     bibliographySource = '';
     zoteroBibSource = '';
     projectBibSources = const {};
+    projectBibsUnread = false;
     mergedReading = const [];
     cloud = nextCloud;
     lastSync = null;
@@ -195,7 +196,6 @@ extension _WorkspaceVaultOpen on WorkspaceController {
           ? await opened.storage.readText(Vault.zoteroBibPath)
           : '';
       if (_disposed || generation != _vaultGeneration) return;
-      projectBibsUnread = false;
       projectBibSources = await loadProjectBibliographies(
         opened.storage,
         onUnread: () => projectBibsUnread = true,

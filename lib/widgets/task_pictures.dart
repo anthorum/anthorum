@@ -169,6 +169,9 @@ class TaskPicturesPage extends StatefulWidget {
 
 class _TaskPicturesPageState extends State<TaskPicturesPage> {
   late List<String> _pictures = widget.pictures;
+
+  /// The pictures as they were last saved.
+  late List<String> _saved = widget.pictures;
   late int _at = widget.start;
   late final _pages = PageController(initialPage: widget.start);
   final _bytes = <String, Future<Uint8List?>>{};
@@ -208,7 +211,6 @@ class _TaskPicturesPageState extends State<TaskPicturesPage> {
   }
 
   Future<void> _show(List<String> pictures) async {
-    final before = _pictures;
     void show(List<String> next) {
       if (!mounted) return;
       setState(() {
@@ -220,7 +222,11 @@ class _TaskPicturesPageState extends State<TaskPicturesPage> {
     show(pictures);
     final saved = await widget.onChanged?.call(pictures) ?? true;
     // The next change must not carry one that was not saved.
-    if (!saved && identical(_pictures, pictures)) show(before);
+    if (saved) {
+      _saved = pictures;
+    } else if (identical(_pictures, pictures)) {
+      show(_saved);
+    }
   }
 
   void _remove() {

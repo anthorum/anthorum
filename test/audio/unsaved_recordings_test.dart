@@ -96,6 +96,15 @@ void main() {
     expect(audioPathOf(await workspace.readNote(path)), asset);
     await audio.openAudioAsset(asset, open: false);
     expect(pages(), [path]);
+    // A page just made gets the name of the app the sound came from.
+    await audio.openAudioAsset(
+      'assets/audio/new.mp3',
+      open: false,
+      shared: true,
+      sourceApp: 'Telegram',
+    );
+    final made = pages().singleWhere((page) => page != path);
+    expect(await workspace.readNote(made), contains('source_app: "Telegram"'));
     expect(
       'attachment('.allMatches(await workspace.readNote(path)),
       hasLength(1),

@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
@@ -212,6 +213,39 @@ void main() {
     }
     expect(sent.last, ['b.png', 'c.png']);
     expect(sent.first, sent.last);
+  });
+
+  testWidgets('two removals that both fail show all pictures again', (
+    tester,
+  ) async {
+    final answers = [Completer<bool>(), Completer<bool>()];
+    final sent = <List<String>>[];
+    await tester.pumpWidget(
+      MaterialApp(
+        home: TaskPicturesPage(
+          title: 'Hub',
+          pictures: const ['a.png', 'b.png', 'c.png'],
+          read: (_) async => null,
+          onChanged: (pictures) {
+            sent.add(pictures);
+            return sent.length > 2
+                ? Future.value(true)
+                : answers[sent.length - 1].future;
+          },
+        ),
+      ),
+    );
+    for (final _ in answers) {
+      await tester.tap(find.byTooltip('Remove picture'));
+      await tester.pump();
+    }
+    for (final answer in answers) {
+      answer.complete(false);
+    }
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('Remove picture'));
+    await tester.pumpAndSettle();
+    expect(sent.last, hasLength(2));
   });
 
   testWidgets('a removed picture comes back with Undo', (tester) async {

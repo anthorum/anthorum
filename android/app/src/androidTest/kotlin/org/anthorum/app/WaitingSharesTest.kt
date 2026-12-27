@@ -119,6 +119,8 @@ class WaitingSharesTest {
         before.save(state)
         file.delete()
         assertTrue(shares().restore(state))
+        assertFalse(shares().also { it.restore(state) }.lost)
+        before.copyStarted(files = false)
         before.add(two)
         before.save(state)
         file.delete()

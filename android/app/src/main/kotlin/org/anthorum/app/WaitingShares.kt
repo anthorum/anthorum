@@ -25,6 +25,9 @@ class WaitingShares(private val file: () -> File) {
     /** What is copied of it already, by its place: it comes again with the rest. */
     private val copied = mutableMapOf<Int, Map<String, String>>()
 
+    /** What came with the newest share: Android gives it again. */
+    private val newest = mutableListOf<Map<String, String>>()
+
     /** Older shares whose files are still copied: Android gives only the newest again. */
     private val older = mutableSetOf<Any>()
 
@@ -44,6 +47,8 @@ class WaitingShares(private val file: () -> File) {
     /** [copy]: what [copyStarted] gave for the share of which this is file [part]. */
     fun add(share: Map<String, String>, copy: Any? = null, part: Int = 0) {
         queue.add(share)
+        // A recording is an intent of its own.
+        if (share["action"] != null) newest.clear() else if (copy === copying) newest.add(share)
         if (copy != null && copy === copying) copied[part] = share
     }
 
@@ -56,6 +61,7 @@ class WaitingShares(private val file: () -> File) {
     fun copyStarted(files: Boolean = true): Any? {
         copying?.let { older.add(it) }
         copied.clear()
+        newest.clear()
         // Only the first one after a restart is a share that is read again.
         answered = if (files) answeredBefore else emptySet()
         answeredBefore = emptySet()
@@ -100,7 +106,7 @@ class WaitingShares(private val file: () -> File) {
             }
         }
         state.putBoolean(AGAIN, again)
-        state.putInt(COUNT, waiting.size)
+        state.putBoolean(OLDER, waiting.any { share -> newest.none { it === share } })
         state.putBoolean(LOST, gone)
         state.putIntegerArrayList(DONE, ArrayList(done))
     }
@@ -114,12 +120,12 @@ class WaitingShares(private val file: () -> File) {
             val waiting = JSONArray(state.getString(KEPT) ?: file().readText())
             for (i in 0 until waiting.length()) {
                 val share = waiting.getJSONObject(i)
-                add(share.keys().asSequence().associateWith { share.getString(it) })
+                queue.add(share.keys().asSequence().associateWith { share.getString(it) })
             }
         } catch (error: Exception) {
             Log.w("Anthorum", "Could not read a kept share", error)
             // Asked once more rather than lost; Android gives only the newest.
-            if (state.getInt(COUNT) > 1) lost = true
+            if (state.getBoolean(OLDER)) lost = true
             return true
         }
         return again
@@ -127,7 +133,7 @@ class WaitingShares(private val file: () -> File) {
 
     private companion object {
         const val AGAIN = "readShareAgain"
-        const val COUNT = "sharesWaiting"
+        const val OLDER = "olderSharesWaiting"
         const val LOST = "shareLost"
         const val DONE = "shareFilesAnswered"
         const val KEPT = "sharesKept"
