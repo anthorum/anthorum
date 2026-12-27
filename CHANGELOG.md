@@ -578,6 +578,9 @@ their history is in the commit log and the GitHub release notes.
 - A PDF or e-book from your files, mail or a messenger can be opened with Anthorum and read at once. Keep it (in the vault you choose) or turn it into pages only if you want to.
 - Library > New has Book or PDF in every vault; it switches Books and PDFs on by itself. A highlights file from Kindle, KOReader or Readwise goes through it too.
 - Settings > Extensions lists the everyday ones first, those for a lab or a newsroom under their own heading, and Browse and Extension packs under Get more.
+- Sharing: the page is now called Share. It shows the code, names the other device once it is connected, and says when the two were last up to date. A code stops working when its page closes, and the other phone says so.
+- A shared vault's Share page sends the invitation and says in plain words that it was sent, or where it was saved, and what the other person does next. The files are called Invitation and Changes.
+- The Vaults list says New vault, New shared vault and Open an invitation or a file someone sent.
 
 ## 0.50.1+237
 

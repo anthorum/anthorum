@@ -9,7 +9,7 @@ import 'package:anthorum_core/anthorum_core.dart'
         GroupSpace,
         pendingGroupChanges,
         readGroupMe;
-import 'package:flutter/services.dart';
+import 'package:flutter/services.dart' show Uint8List;
 import 'package:material_ui/material_ui.dart';
 
 import 'package:anthorum_ui/ds/app_sheet.dart';
@@ -17,6 +17,7 @@ import 'package:anthorum_ui/ds/snack.dart';
 import '../group_spaces.dart';
 import '../vault_registry.dart';
 import '../widgets/group_sheet.dart';
+import '../widgets/send_group_file.dart';
 import 'home_flow.dart';
 
 /// What [GroupFlow] needs from the home screen besides [HomeHost].
@@ -24,37 +25,30 @@ abstract interface class GroupHost implements HomeHost {
   Future<String?> askText(String title, {String? initialValue});
 
   Future<void> openVault(VaultEntry entry, {String? trigger});
-
-  Future<bool> shareFileBytes(
-    String name,
-    Uint8List bytes, {
-    required String extension,
-    required String mimeType,
-  });
 }
 
 /// Group spaces in the app (GW.1b, docs/sharing.md → Group spaces): start
-/// one, send changes or an invite as a `.anthorumsync`, open one someone sent,
+/// one, send Changes or an Invitation (a `.anthorumsync` file), open one someone sent,
 /// and settle keep-both copies.
 class GroupFlow extends HomeFlow<GroupHost> {
   GroupFlow(super.home);
 
-  /// Vaults → New group space: a new app-storage vault, you as the first
+  /// Vaults → New shared vault: a new app-storage vault, you as the first
   /// member.
   Future<void> newGroupSpace() async {
     final registry = vaultRegistry;
     if (registry == null) return;
     if (!await saveToLeave()) return;
-    final name = (await home.askText('Name of the group space'))?.trim();
+    final name = (await home.askText('Name of the shared vault'))?.trim();
     if (name == null || name.isEmpty || !context.mounted) return;
-    final you = (await home.askText('Your name, shown to the group'))?.trim();
+    final you = (await home.askText('Your name, shown to the others'))?.trim();
     if (you == null || you.isEmpty || !context.mounted) return;
     final VaultEntry entry;
     try {
       entry = await createGroupVault(registry, name: name, you: you);
     } catch (error) {
       if (context.mounted) {
-        showSnack(context, groupProblem('start the group space', error));
+        showSnack(context, groupProblem('start the shared vault', error));
       }
       return;
     }
@@ -62,7 +56,7 @@ class GroupFlow extends HomeFlow<GroupHost> {
     await registry.select(entry);
     await home.openVault(entry);
     if (!context.mounted || workspace.entry?.id != entry.id) return;
-    showSnack(context, 'Started $name. Invite your group from Shares');
+    showSnack(context, 'Started $name. Tap Share with someone to invite them');
   }
 
   /// Shares in a group space.
@@ -106,19 +100,7 @@ class GroupFlow extends HomeFlow<GroupHost> {
     if (v == null) return;
     final me = await readGroupMe(v.storage);
     if (me == null || !context.mounted) return;
-    Future<bool> share(Uint8List bytes) async =>
-        context.mounted &&
-        await home.shareFileBytes(
-          '${space.name} ${file == GroupFile.invite ? 'invite' : 'changes'}',
-          bytes,
-          extension: 'anthorumsync',
-          mimeType: 'application/octet-stream',
-        );
-    try {
-      await sendGroupFile(v.storage, file, memberId: me, share: share);
-    } catch (error) {
-      if (context.mounted) showSnack(context, groupProblem('send', error));
-    }
+    await sendGroupFileSaying(context, v.storage, space, file, memberId: me);
   }
 
   Future<void> _settleGroupCopy(GroupCopy copy) async {
@@ -150,7 +132,7 @@ class GroupFlow extends HomeFlow<GroupHost> {
         registry,
         bytes,
         peek: peek,
-        askName: () => home.askText('Your name, shown to the group'),
+        askName: () => home.askText('Your name, shown to the others'),
       );
       if (!context.mounted) return true;
       if (registry.activeId != opened.entry.id) {

@@ -303,7 +303,7 @@ def test_buttons_that_take_the_test_vault_away_are_never_pressed(explorer):
     for label in ("Move to app storage", "Delete permanently…", "Disconnect (keep files)", "Publish posts at once Off", "Publish", "Save and publish",
                   "TyLogPersonaVault\nApp storage"):
         assert explorer.pages.SKIP.search(label), label
-    for label in ("Delete", "Vaults", "TyLogPersonaVault\nPaused", "Add or create vault\nApp storage or external folder"):
+    for label in ("Delete", "Vaults", "TyLogPersonaVault\nPaused", "New vault\nKept on this phone"):
         assert not explorer.pages.SKIP.search(label), label
 
 

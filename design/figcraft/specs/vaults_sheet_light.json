@@ -121,7 +121,7 @@
           "t": "tile",
           "lead": "radio_button_checked",
           "title": "Journal",
-          "sub": "Internal storage/Documents/Journal",
+          "sub": "Open now \u00b7 Internal storage/Documents/Journal",
           "trail": "more_vert",
           "name": "Vault"
          },
@@ -129,7 +129,7 @@
           "t": "tile",
           "lead": "radio_button_off",
           "title": "Thesis",
-          "sub": "App storage",
+          "sub": "Kept on this phone",
           "trail": "more_vert",
           "name": "Vault"
          },
@@ -144,20 +144,19 @@
          {
           "t": "tile",
           "lead": "create_new_folder_outlined",
-          "title": "Add or create vault",
-          "sub": "App storage or external folder"
+          "title": "New vault",
+          "sub": "Kept on this phone"
          },
          {
           "t": "tile",
           "lead": "group_outlined",
-          "title": "New group space",
-          "sub": "A vault you edit together with classmates"
+          "title": "New shared vault",
+          "sub": "Pages you edit together with other people"
          },
          {
           "t": "tile",
           "lead": "file_open_outlined",
-          "title": "Open shared file",
-          "sub": "A share, review or group changes someone sent you"
+          "title": "Open an invitation or a file someone sent"
          },
          {
           "t": "tile",

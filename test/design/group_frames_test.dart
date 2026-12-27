@@ -7,7 +7,9 @@ import 'package:material_ui/material_ui.dart';
 import 'package:anthorum_ui/ds/constants.dart';
 import 'package:anthorum_ui/ds/app_sheet.dart';
 import 'package:anthorum/group_spaces.dart' show GroupFile;
+import 'package:anthorum/vault_registry.dart';
 import 'package:anthorum/widgets/group_sheet.dart';
+import 'package:anthorum/widgets/share_with_sheet.dart';
 import 'package:anthorum_core/anthorum_core.dart'
     show GroupCopy, GroupMember, GroupSpace;
 
@@ -87,6 +89,58 @@ void main() {
       await tester.tap(find.text('02-research.typ'));
       expect(sent, [GroupFile.changes, GroupFile.lastChanges]);
       expect(opened?.of, 'notes/02-research.typ');
+    });
+  }
+
+  for (final brightness in Brightness.values) {
+    testWidgets('share_with_sheet ${brightness.name} frame', (tester) async {
+      tester.view.physicalSize = const Size(360, 800);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      late BuildContext page;
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: anthorumTheme(brightness),
+          home: Builder(
+            builder: (context) {
+              page = context;
+              return const Scaffold();
+            },
+          ),
+        ),
+      );
+      unawaited(
+        showAppSheet<Object>(
+          page,
+          isScrollControlled: true,
+          builder: (_) => ShareWithSheet(
+            open: 'Journal',
+            others: [
+              VaultEntry(
+                id: 'trip',
+                name: 'Family trip',
+                path: '/trip',
+                storageKind: 'app-local',
+              ),
+            ],
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      final spec =
+          (jsonDecode(
+                    File(
+                      'design/figcraft/specs/share_with_sheet_${brightness.name}.json',
+                    ).readAsStringSync(),
+                  )
+                  as Map)
+              .cast<String, Object?>();
+      final result = compareScreen(
+        tester,
+        frameDigest(spec),
+        brightness: brightness,
+      );
+      expect(result.ok, isTrue, reason: result.toString());
     });
   }
 

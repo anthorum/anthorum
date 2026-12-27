@@ -57,12 +57,12 @@ flows:
   - id: GROUP-SCOPE
     verb: scope
     why: "the screen must say whose space this is and how many people are in it"
-    expect: "3 members · group space"
+    expect: "3 people · shared vault"
     on: [group_sheet]
   - id: GROUP-VIEW-MEMBERS
     verb: view
     why: "a person needs to see who else holds a copy before trusting what they send"
-    expect: "Members"
+    expect: "People"
     on: [group_sheet]
   - id: GROUP-SEND
     verb: act
@@ -77,7 +77,7 @@ flows:
   - id: GROUP-INVITE
     verb: add
     why: "a person brings someone into the space and decides what they get"
-    expect: "Invite"
+    expect: "Send invitation"
     on: [group_sheet]
   - id: GROUP-VIEW-SYNC
     verb: view

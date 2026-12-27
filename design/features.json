@@ -699,6 +699,8 @@
         "lib/p2p/",
         "lib/widgets/settings/device_only_switch.dart",
         "lib/widgets/settings/devices_page.dart",
+        "lib/p2p/pair_hello.dart",
+        "lib/widgets/share_with_sheet.dart",
         "lib/widgets/settings/pair_confirm_sheet.dart",
         "packages/anthorum_core/lib/index_donor.dart",
         "packages/anthorum_core/lib/src/index_donor.dart",
@@ -783,6 +785,7 @@
         "lib/app_mobile/group_flow.dart",
         "lib/group_spaces.dart",
         "lib/widgets/group_sheet.dart",
+        "lib/widgets/send_group_file.dart",
         "packages/anthorum_core/lib/src/group_space.dart"
       ]
     },

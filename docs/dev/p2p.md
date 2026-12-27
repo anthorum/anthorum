@@ -10,7 +10,7 @@ Two paired devices sync without a server in between. One device serves its vault
 | One vault: who syncs, when, with whom | `lib/p2p/p2p_service.dart` |
 | The served vault | `lib/p2p/vault_dav_server.dart` |
 | Big files that are only partly here | `lib/p2p/partial_files.dart` |
-| Pair code, status and history on screen | `lib/p2p/pairing_code.dart`, `sync_overview.dart`, `sync_attention.dart`, `sync_history.dart` |
+| Pair code, status and history on screen | `lib/p2p/pairing_code.dart`, `pair_hello.dart`, `sync_overview.dart`, `sync_attention.dart`, `sync_history.dart` |
 
 ## Names that must not change
 
@@ -22,7 +22,7 @@ These go over the wire. Renaming one cuts off every device that has not been upd
 
 ## Pairing
 
-A code holds the device's id, a secret and its addresses. It works once and for 10 minutes. After pairing each side keeps the other's id in its list, and a password per vault and device in the system's password store. The list is checked for each new request, so a removed device is refused at once.
+A code holds the device's id, a secret and its addresses. It works once and for 10 minutes, and only while the page that shows it is open. After pairing, the scanning device asks the other whether it is let in (`/tylog-hello`, repeated for a few seconds) and says "Connected" only then. After pairing each side keeps the other's id in its list, and a password per vault and device in the system's password store. The list is checked for each new request, so a removed device is refused at once.
 
 ## Who syncs
 

@@ -38,7 +38,7 @@
      {
       "t": "dialog",
       "title": "Type or paste a code",
-      "action": "Pair",
+      "action": "Connect",
       "c": [
        {
         "t": "input",

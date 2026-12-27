@@ -56,7 +56,7 @@
          },
          {
           "t": "text",
-          "v": "Thesis already has pages and another name. To keep them apart, cancel, make a new empty vault here and pair from it.",
+          "v": "Thesis already has pages and another name. To keep them apart, cancel, make a new empty vault here and scan again from it.",
           "style": "bodyMedium",
           "color": "error",
           "w": "fill"
@@ -76,7 +76,7 @@
            },
            {
             "t": "button",
-            "v": "Pair Thesis",
+            "v": "Join Thesis",
             "kind": "filled"
            }
           ]

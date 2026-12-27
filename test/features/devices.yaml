@@ -11,11 +11,11 @@ flows:
     verb: add
     why: the dashboard's + opens pairing; a vault's page offers it too
     expect: Add device
-    on: [sync_vault_page, sync_devices_page]
+    on: [sync_vault_page]
   - id: DEV-SCOPE
     verb: scope
     why: pairing joins the device to one vault; the screen must say which
-    expect: Add device to Journal
+    expect: Share Journal
     on: [sync_devices_page]
   - id: DEV-VIEW
     verb: view

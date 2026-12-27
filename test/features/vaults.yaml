@@ -8,17 +8,17 @@ flows:
   - id: VAULT-ADD
     verb: add
     why: "making a new vault is the first thing a person does after choosing where it lives"
-    expect: "Add or create vault"
+    expect: "New vault"
     on: [vaults_sheet]
   - id: VAULT-ADD-GROUP
     verb: add
     why: "classmates need one space they all edit, not five separate vaults each"
-    expect: "New group space"
+    expect: "New shared vault"
     on: [vaults_sheet]
   - id: VAULT-ADD-SHARED
     verb: add
     why: "a share someone sent must become a vault of mine, not a file that goes nowhere"
-    expect: "Open shared file"
+    expect: "Open an invitation or a file someone sent"
     on: [vaults_sheet]
   - id: VAULT-START
     verb: add
