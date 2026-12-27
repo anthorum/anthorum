@@ -69,6 +69,8 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('Show'));
+    await tester.pumpAndSettle();
     final chip = tester.getCenter(find.text('Task u'));
     final to = tester.getCenter(find.text('No dates yet'));
     await tester.dragFrom(chip, to - chip);

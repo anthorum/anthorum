@@ -47,11 +47,9 @@ void main() {
 
   test('the pictures of an earlier import stay', () async {
     final server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
-    final png = Uint8List.fromList([
-      0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A, 1, 2, 3, 4, //
-    ]);
+    const picture = '<svg xmlns="http://www.w3.org/2000/svg"/>';
     server.listen((request) async {
-      request.response.add(png);
+      request.response.write(picture);
       await request.response.close();
     });
     addTearDown(() => server.close(force: true));
@@ -59,7 +57,7 @@ void main() {
     addTearDown(() => deleteTempDir(root));
     final storage = LocalVaultStorage(root);
     await storage.writeBytes(
-      'assets/articles/md-x/1.png',
+      'assets/articles/md-x/1.svg',
       Uint8List.fromList([9]),
     );
     Future<String> import() async => (await downloadArticleImages(
@@ -68,9 +66,9 @@ void main() {
       articleId: 'md-x',
       storage: storage,
     )).typst;
-    expect(await import(), contains('md-x/2.png'));
-    expect(await storage.readBytes('assets/articles/md-x/1.png'), [9]);
+    expect(await import(), contains('md-x/2.svg'));
+    expect(await storage.readBytes('assets/articles/md-x/1.svg'), [9]);
     // The same picture again needs no third file.
-    expect(await import(), contains('md-x/2.png'));
+    expect(await import(), contains('md-x/2.svg'));
   });
 }

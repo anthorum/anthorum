@@ -18,6 +18,19 @@ class _LockedPage extends MemoryVaultStorage {
 /// While the last page is read, the first one gets the picture.
 class _BusyPage extends MemoryVaultStorage {
   @override
+  Future<List<VaultStorageEntry>> list({
+    String path = '',
+    bool recursive = false,
+  }) async => [
+    for (final entry in await super.list(path: path, recursive: recursive))
+      VaultStorageEntry(
+        path: entry.path,
+        isDirectory: entry.isDirectory,
+        modified: DateTime.now(),
+      ),
+  ];
+
+  @override
   Future<String> readText(String path) async {
     final text = await super.readText(path);
     if (path == 'notes/b.typ') {

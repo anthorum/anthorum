@@ -376,8 +376,17 @@ void main() {
           Board(
             id: 'b',
             title: 'B',
+            layout: 'free',
             cards: [
-              BoardCard(type: 'text', id: 'c', x: 0, y: 0, w: 200, h: 120, text: text),
+              BoardCard(
+                type: 'text',
+                id: 'c',
+                x: 0,
+                y: 0,
+                w: 200,
+                h: 120,
+                text: text,
+              ),
             ],
           ).toJson(),
         ),
@@ -397,7 +406,7 @@ void main() {
     await tester.pumpWidget(page('a'));
     await tester.pumpWidget(page('b'));
     reads.last.complete(board('new'));
-    await tester.pump();
+    await tester.pumpAndSettle();
     expect(find.text('link'), findsNothing);
     reads.first.complete(null);
     await tester.pump();
