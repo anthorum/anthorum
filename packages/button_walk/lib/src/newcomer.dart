@@ -1,0 +1,224 @@
+// The newcomer role: a model gets one goal in a person's words and sees only
+// the screen. This half asks the model and counts; newcomer_desk.dart is the
+// half inside the running app. They talk through files in the run's folder.
+// No Flutter here.
+import 'dart:convert';
+import 'dart:io';
+
+import 'package:yaml/yaml.dart';
+
+import 'reviewer.dart';
+
+/// One goal, as a person would say it.
+class NewcomerJob {
+  NewcomerJob(this.id, this.goal);
+  final String id;
+  final String goal;
+}
+
+/// The role file: who the person is, and the jobs.
+({String who, List<NewcomerJob> jobs, int steps}) readNewcomer(File file) {
+  final yaml = loadYaml(file.readAsStringSync()) as YamlMap;
+  return (
+    who: (yaml['player'] as String).trim(),
+    steps: yaml['steps'] as int,
+    jobs: [
+      for (final job in yaml['jobs'] as YamlList)
+        NewcomerJob(job['id'] as String, (job['goal'] as String).trim()),
+    ],
+  );
+}
+
+String _number(int step) => '$step'.padLeft(3, '0');
+File stepFile(Directory run, int step) =>
+    File('${run.path}/step-${_number(step)}.json');
+File moveFile(Directory run, int step) =>
+    File('${run.path}/move-${_number(step)}.json');
+
+/// Written when the app has stopped, also when it broke.
+File endedFile(Directory run) => File('${run.path}/ended');
+String stepPicture(int step) => 'step-${_number(step)}.png';
+
+/// Written beside and renamed: the other side never reads half a file.
+void writeWhole(File file, Object? json) => (File(
+  '${file.path}.part',
+)..writeAsStringSync(jsonEncode(json))).renameSync(file.path);
+
+const newcomerMoves = '''
+  tap <n>             tap thing n
+  hold <n>            press and hold thing n
+  type <n> <text>     tap the field n and type the text
+  scroll down         (or up, left, right) swipe the page; "scroll left <n>" swipes thing n
+  back                the phone's back button
+  home                the phone's home screen
+  done <answer>       you have what you wanted
+  giveup <why>        you stop trying''';
+
+/// What the player gets to read about a screen, beside its picture. It does
+/// not say what can be tapped: a person can't see that either.
+String screenText(Map<String, Object?> step) {
+  final things = (step['things'] as List).cast<Map<String, Object?>>();
+  return [
+    if (step['note'] case final String note) '($note)',
+    'On the screen now (number, words, where from the left and the top in %):',
+    for (final (i, thing) in things.indexed)
+      '${i + 1}. ${thing['words'] == '' ? '[a small picture, no words]' : '"${thing['words']}"'}'
+          ' at ${thing['x']},${thing['y']}'
+          '${thing['field'] == true ? ', a place to type' : ''}'
+          '${thing['on'] == true ? ', marked' : ''}'
+          '${thing['grey'] == true ? ', grey' : ''}',
+  ].join('\n');
+}
+
+/// "tap 3" as the app's half reads it; throws [FormatException] with what is
+/// wrong. [things] is how many the screen has.
+Map<String, Object?> parseMove(String line, int things) {
+  final words = line.trim().split(RegExp(r'\s+'));
+  int thing(String? word) {
+    final n = int.tryParse(word?.replaceAll(RegExp(r'[^\d]'), '') ?? '');
+    if (n == null || n < 1 || n > things) {
+      throw FormatException('there is no thing "${word ?? ''}"');
+    }
+    return n;
+  }
+
+  final rest = words.length < 2 ? '' : words.sublist(1).join(' ');
+  switch (words.first.toLowerCase()) {
+    case final how && ('tap' || 'hold'):
+      return {'do': how, 'n': thing(words.elementAtOrNull(1))};
+    case 'type':
+      final text = words.length < 3 ? '' : words.sublist(2).join(' ');
+      if (text.isEmpty) throw const FormatException('type <n> <text>');
+      return {'do': 'type', 'n': thing(words[1]), 'text': text};
+    case 'scroll':
+      final way = words.elementAtOrNull(1)?.toLowerCase();
+      if (!const {'down', 'up', 'left', 'right'}.contains(way)) {
+        throw const FormatException('scroll down, up, left or right');
+      }
+      return {
+        'do': 'scroll',
+        'way': way,
+        if (words.length > 2) 'n': thing(words[2]),
+      };
+    case final how && ('back' || 'home'):
+      return {'do': how};
+    case 'done':
+      return {'do': 'done', 'say': rest};
+    case 'giveup' || 'give':
+      return {'do': 'giveup', 'say': rest};
+  }
+  throw FormatException('not a move: "$line"');
+}
+
+/// The next screen, or null when the app has ended.
+Future<Map<String, Object?>?> waitForStep(
+  Directory run,
+  int step, {
+  Future<int>? ended,
+  Duration patience = const Duration(minutes: 10),
+}) async {
+  var over = false;
+  if (ended != null) ended.then((_) => over = true).ignore();
+  final clock = Stopwatch()..start();
+  while (clock.elapsed < patience) {
+    final file = stepFile(run, step);
+    if (file.existsSync()) {
+      return jsonDecode(file.readAsStringSync()) as Map<String, Object?>;
+    }
+    if (over || endedFile(run).existsSync()) return null;
+    await Future<void>.delayed(const Duration(milliseconds: 100));
+  }
+  return null;
+}
+
+/// The number of the screen that waits for a move.
+int currentStep(Directory run) {
+  var step = 0;
+  while (stepFile(run, step + 1).existsSync()) {
+    step++;
+  }
+  return step;
+}
+
+/// Plays a run to its end: each screen is one question to [player], with what
+/// it did before in words. The app counts; this only asks.
+Future<void> playNewcomer(
+  Directory run,
+  Reviewer player, {
+  required String who,
+  required String goal,
+  required Future<int> ended,
+}) async {
+  final system =
+      '$who\n\nEach time you get the picture of your phone and the things on '
+      'it. Answer with two lines and nothing else. The first says in a few '
+      'words what you think. The second is one move:\n$newcomerMoves';
+  final before = <String>[];
+  for (var step = 1; ; step++) {
+    final screen = await waitForStep(run, step, ended: ended);
+    if (screen == null) return;
+    final things = (screen['things'] as List).length;
+    Map<String, Object?>? move;
+    var wrong = '';
+    for (var tries = 0; move == null && tries < 3; tries++) {
+      final answer = await player.ask(
+        system,
+        'What you want: $goal\n\n'
+        '${before.isEmpty ? '' : 'What you did so far:\n${before.join('\n')}\n\n'}'
+        '${screenText(screen)}$wrong',
+        File('${run.path}/${stepPicture(step)}'),
+      );
+      final lines = [
+        for (final line in answer.trim().split('\n'))
+          if (line.trim().isNotEmpty) line.trim(),
+      ];
+      if (lines.isEmpty) continue;
+      try {
+        move = {
+          ...parseMove(
+            lines.last.replaceAll(RegExp('^[`*> ]+|[`*]+\$'), ''),
+            things,
+          ),
+          'think': lines.take(lines.length - 1).join(' '),
+        };
+        before.add('$step. ${move['think']} -> ${_said(move, screen)}');
+      } on FormatException catch (error) {
+        wrong = '\n\n(${error.message}. Two lines: a thought, then one move.)';
+      }
+    }
+    writeWhole(
+      moveFile(run, step),
+      move ?? {'do': 'giveup', 'say': 'the player gave no move'},
+    );
+  }
+}
+
+String _said(Map<String, Object?> move, Map<String, Object?> screen) {
+  final n = move['n'] as int?;
+  final words = n == null
+      ? ''
+      : ' "${((screen['things'] as List)[n - 1] as Map)['words']}"';
+  return '${move['do']}${move['way'] == null ? '' : ' ${move['way']}'}$words'
+      '${move['text'] == null ? '' : ': ${move['text']}'}';
+}
+
+/// One line per run of [folder] (its outcome.json, at any depth) and per job.
+String newcomerReport(Directory folder) {
+  final runs = [
+    for (final file in folder.listSync(recursive: true).whereType<File>())
+      if (file.path.endsWith('outcome.json'))
+        (
+          file.parent.path.substring(folder.path.length).replaceAll(r'\', '/'),
+          jsonDecode(file.readAsStringSync()) as Map<String, Object?>,
+        ),
+  ]..sort((a, b) => a.$1.compareTo(b.$1));
+  String cell(Object? text) =>
+      '$text'.replaceAll('|', '/').replaceAll('\n', ' ');
+  return [
+    '| Run | Job | Finished | Said | Taps | Turned back | Nothing happened | Seconds | Last screen | Why |',
+    '|---|---|---|---|---|---|---|---|---|---|',
+    for (final (name, run) in runs)
+      '| ${[name, run['job'], run['finished'] == true ? 'yes' : 'no', run['end'], run['taps'], run['turnedBack'], run['nothing'], run['seconds'], run['lastScreen'], run['say']].map(cell).join(' | ')} |',
+    '',
+  ].join('\n');
+}

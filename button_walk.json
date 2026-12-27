@@ -2,6 +2,7 @@
   "test": "test/app_shell/every_button_test.dart",
   "pages": {"file": "design/screen_inventory.json", "keys": ["framed", "unframed"]},
   "roles": {"team": ["test/personas/team"], "personas": "test/personas", "known": "test/personas/known.json", "about": "Anthorum, a journal and notes app"},
+  "newcomer": {"test": "test/app_shell/newcomer_test.dart", "role": "test/personas/team/newcomer.yaml"},
   "phone": {
     "package": "org.anthorum.app.profiletest",
     "activity": "org.anthorum.app.MainActivity",
