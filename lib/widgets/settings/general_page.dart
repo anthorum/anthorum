@@ -2,6 +2,7 @@ import 'dart:async';
 import 'package:material_ui/material_ui.dart';
 import '../../battery_mode.dart';
 import '../../login_start.dart';
+import 'package:anthorum_ui/ds/app_tile.dart';
 import 'package:anthorum_ui/ds/constants.dart';
 import '../settings_sheet.dart';
 import 'package:anthorum_ui/ds/snack.dart';
@@ -189,6 +190,12 @@ class _GeneralPageState extends State<GeneralPage> {
         ),
         onTap: () => unawaited(widget.settings.onEnableReminders()),
       ),
+      if (widget.settings.onTypstHelp case final onTap?)
+        AppTile(
+          icon: Icons.text_format,
+          title: 'Insert formatting',
+          onTap: onTap,
+        ),
     ],
   );
 }

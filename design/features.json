@@ -340,6 +340,7 @@
       ],
       "files": [
         "lib/app_mobile/graph_flow.dart",
+        "lib/entry_visibility.dart",
         "packages/anthorum_ui/lib/atlas.dart",
         "lib/atlas_views.dart",
         "packages/anthorum_ui/lib/graph.dart",
@@ -1472,7 +1473,10 @@
         "lib/legacy_data.dart",
         "packages/anthorum_ui/lib/settings_path.dart",
         "lib/vault.dart",
+        "lib/vault_bin.dart",
         "lib/vault_registry.dart",
+        "lib/widgets/delete_vault_dialog.dart",
+        "lib/widgets/recently_deleted_page.dart",
         "lib/widgets/start_page.dart",
         "lib/widgets/vaults_sheet.dart",
         "lib/workspace_vault_open.dart",

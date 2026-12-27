@@ -299,7 +299,7 @@ class _JournalFeedState extends State<JournalFeed> {
         dense: true,
         tilePadding: EdgeInsets.zero,
         shape: const Border(),
-        title: Text('Agenda · ${events.length}'),
+        title: Text('Schedule · ${events.length}'),
         children: [for (final e in events) _eventRow(e)],
       ),
     if (AnthorumDocument.parse(source).visibleText.trim().isEmpty)

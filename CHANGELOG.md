@@ -566,6 +566,13 @@ their history is in the commit log and the GitHub release notes.
 - A new Nextcloud connection offers the folder "Anthorum". Connections you have keep their folder.
 - Dates are in English like the rest of the app, also on a phone in another language.
 - The repo map finds more unused code: scripts that nothing runs, or only a test runs. It follows calls in Python and Rust, so a name that is also used elsewhere no longer hides an unused function. Data tables and test fixtures no longer count as unused code. Update a map to see this.
+- Deleting a vault or shared space asks you to type `delete`, not its whole name. It says what leaves this device and what your other device keeps, and it waits in Recently deleted (Settings > Sync) for 30 days, where you can put it back.
+- The first screen's second choice also takes an invitation someone sent you.
+- Settings > Sync is arranged by what you want to do: my other devices, other people, backup, vaults.
+- "Insert formatting" moved from About to General; "Clean up imported pages" shows only after an import.
+- The top bar shows a sync mark only when something is shared or synced or has a problem.
+- Plainer words: Schedule (was Agenda), Nearby (was Neighbourhood), and no more "paper page" questions.
+
 
 ## 0.50.1+237
 

@@ -16,6 +16,7 @@ void main() {
           vaultPath: '/vault',
           syncStatusSubtitle: 'Offline',
           onNextcloud: () {},
+          onTypstHelp: () {},
           vaultCount: 1,
           themeMode: ThemeMode.system,
           onThemeModeChanged: (_) {},
@@ -62,22 +63,21 @@ void main() {
       'Appearance',
       'PDF page size',
       'Task reminders',
+      'Insert formatting',
     ]);
     await openGroup('Calendars', ['No calendars configured']);
-    await openGroup('Sync', ['Local folder', 'Vaults', 'This vault']);
+    await openGroup('Sync', ['Kept on this phone', 'Vaults', 'Backup']);
     await openGroup('Maintenance', [
       'Problems',
       'What Anthorum learned',
       'Duplicates',
       'Import vault',
-      'Clean up imported pages',
     ]);
     await openGroup('Extensions', ['Extension packs']);
     await openGroup('AI', ['Semantic search']);
     await openGroup('About', [
       'App version',
       'Check for updates',
-      'Insert formatting',
       'Privacy policy',
     ]);
 

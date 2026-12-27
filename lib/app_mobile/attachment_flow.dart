@@ -98,7 +98,7 @@ class AttachmentFlow extends HomeFlow<AttachmentHost> {
               : await showDialog<bool>(
                   context: context,
                   builder: (context) => AlertDialog(
-                    title: const Text('Create a paper page for this PDF?'),
+                    title: const Text('Make a page for this PDF?'),
                     content: Text(
                       path
                           .split('/')
@@ -134,7 +134,7 @@ class AttachmentFlow extends HomeFlow<AttachmentHost> {
                 '${source.trimRight()}\n\n#$helperName.attachment(${typstString('/$path')}, kind: "file")[PDF]\n',
           );
           if (!attached) {
-            throw StateError('Could not attach PDF to its paper page');
+            throw StateError('Could not attach the PDF to its page');
           }
           final source = await v.storage.readText(paperPath);
           paper = scanNote(paperPath, source);
@@ -144,7 +144,7 @@ class AttachmentFlow extends HomeFlow<AttachmentHost> {
           paper = await showDialog<NoteRef>(
             context: context,
             builder: (context) => AlertDialog(
-              title: const Text('Choose a paper page'),
+              title: const Text('Choose the page for this PDF'),
               content: SizedBox(
                 width: double.maxFinite,
                 child: ListView(
@@ -172,7 +172,7 @@ class AttachmentFlow extends HomeFlow<AttachmentHost> {
             paper.path,
             (source) => replaceNoteProperty(source, 'pdf-primary', primaryPath),
           )) {
-            throw StateError('Could not choose the primary paper page');
+            throw StateError('Could not choose the page for this PDF');
           }
         }
         final selectedPaper = paper;

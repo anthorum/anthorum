@@ -74,7 +74,8 @@ class TodayDock extends StatelessWidget {
                                                 (counts[section] ?? 0) == 0
                                             ? agendaNext!
                                             : switch (section) {
-                                                TodaySection.agenda => 'Agenda',
+                                                TodaySection.agenda =>
+                                                  'Schedule',
                                                 TodaySection.reading =>
                                                   'Reading',
                                                 TodaySection.incoming =>

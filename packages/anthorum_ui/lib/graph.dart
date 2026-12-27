@@ -397,7 +397,7 @@ class _GraphViewState extends State<GraphView>
                     content: Text(
                       total > shown
                           ? 'Showing the $shown best-linked of $total pages. '
-                                'Filters or Neighbourhood show the rest.'
+                                'Filters or Nearby show the rest.'
                           : '$shown pages in view — this can get hard to read.',
                     ),
                     actions: [
@@ -406,7 +406,7 @@ class _GraphViewState extends State<GraphView>
                           onPressed: () => widget.onAtlasChanged!(
                             widget.atlas.copyWith(map: 'local'),
                           ),
-                          child: const Text('Neighbourhood'),
+                          child: const Text('Nearby'),
                         ),
                       TextButton(
                         onPressed: () =>

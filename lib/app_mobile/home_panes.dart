@@ -603,8 +603,8 @@ extension _HomePanes on _HomeScreenState {
         create: () async {
           if (existing != null) return;
           if (!identical(vault, v)) throw StateError('Vault changed');
-          final file = await workspace.createPage(title, kind: kind, id: id);
-          if (mounted) showSnack(context, 'Created $file');
+          await workspace.createPage(title, kind: kind, id: id);
+          if (mounted) showSnack(context, 'Created $title');
           unawaited(workspace.refreshIndex(always: true));
         },
       );

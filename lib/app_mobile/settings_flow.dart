@@ -24,6 +24,7 @@ import 'package:anthorum_ui/ds/constants.dart';
 import 'package:anthorum_ui/ds/snack.dart';
 import 'package:anthorum_ui/error_text.dart' show kOpenFailed;
 import '../knowledge_screen.dart';
+import '../widgets/recently_deleted_page.dart';
 import '../nextcloud_sync.dart';
 import '../scanner.dart';
 import '../screenshots_ocr.dart';
@@ -458,6 +459,12 @@ class SettingsFlow extends HomeFlow<SettingsHost> {
                     unawaited(home.relinkVault());
                   },
                   onSemanticSearch: () => unawaited(home.showSemanticSearch()),
+                  onRecentlyDeleted: registry == null
+                      ? null
+                      : () => showRecentlyDeleted(context, registry),
+                  recentlyDeletedCount: registry == null
+                      ? null
+                      : () => recentlyDeletedCount(registry),
                   // Insert formatting adds snippets into the open note, so it
                   // opens over the editor, not over Settings.
                   onTypstHelp: () {

@@ -46,11 +46,13 @@ class _AboutPageState extends State<AboutPage> {
           subtitle: 'Download the latest release from GitHub',
           onTap: onTap,
         ),
-      AppTile(
-        icon: Icons.help_outline,
-        title: 'Insert formatting',
-        onTap: widget.settings.onTypstHelp,
-      ),
+      if (widget.settings.onHelp case final onTap?)
+        AppTile(
+          icon: Icons.help_outline,
+          title: 'Help',
+          subtitle: 'How do I… and where everything is',
+          onTap: onTap,
+        ),
       AppTile(
         icon: Icons.privacy_tip_outlined,
         title: 'Privacy policy',

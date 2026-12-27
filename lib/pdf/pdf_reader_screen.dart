@@ -96,7 +96,7 @@ class _PdfReaderScreenState extends State<PdfReaderScreen> {
     super.initState();
     _passages = List.of(widget.passages);
     if (widget.database == null && widget.onSavePassage == null) {
-      _status = 'Read only: highlights save on a paper page.';
+      _status = 'Read only: highlights save on a page for this PDF.';
     }
   }
 
@@ -246,7 +246,7 @@ class _PdfReaderScreenState extends State<PdfReaderScreen> {
     }
     if (mounted) await _refreshAnnotations();
     if (moved > 0 && mounted) {
-      showSnack(context, 'Moved $moved highlights to the paper page');
+      showSnack(context, 'Moved $moved highlights to the page');
     }
   }
 
