@@ -4357,7 +4357,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
 #tylog.task(
   id: "FAST.69",
   text: "One helper for a bad moment, used on every place that saves, through the page: a write that is refused,...",
-  status: "todo",
+  status: "done",
   tags: ("g11",),
 )
 
