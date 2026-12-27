@@ -8,8 +8,7 @@ import 'package:anthorum_core/anthorum_core.dart'
         groupLastSentPath,
         GroupSpace,
         pendingGroupChanges,
-        readGroupMe,
-        resolveGroupCopy;
+        readGroupMe;
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -128,7 +127,7 @@ class GroupFlow extends HomeFlow<GroupHost> {
     final takeTheirs = await askGroupCopy(context, copy);
     if (takeTheirs == null || !context.mounted || vault != v) return;
     try {
-      await resolveGroupCopy(v.storage, copy.copy, takeTheirs: takeTheirs);
+      await settleGroupCopy(v.storage, copy, takeTheirs: takeTheirs);
     } catch (error) {
       if (context.mounted) {
         showSnack(context, groupProblem('settle the copy', error));

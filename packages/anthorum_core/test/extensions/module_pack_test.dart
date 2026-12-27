@@ -259,6 +259,31 @@ void main() {
     expect((await listInstalledModules(storage)).single.unit, 'exercises');
   });
 
+  test(
+    'a reschedule keeps what a sync wrote since the notes were read',
+    () async {
+      const task = '#tylog.task(id: "a", due: "{{due:0}}", status: "todo")';
+      final pack = ModulePack.parse(
+        archive({
+          for (final n in ['1', '2', '3']) 'notes/$n.typ': task,
+        }),
+      );
+      final first = DateTime(2026, 1, 1);
+      await installModule(storage, pack, first);
+      final syncing = _WritesAfterFirst(dir);
+      await rescheduleModule(syncing, 'p1', DateTime(2026, 1, 8), first);
+      for (final n in ['1', '2', '3']) {
+        expect(
+          await storage.readText('projects/p1/$n.typ'),
+          contains('due: "2026-01-08"'),
+        );
+      }
+      final text = await storage.readText(syncing.changed!);
+      expect(text, contains('From the phone'));
+      expect((await uninstallModule(storage, 'p1')).skipped, [syncing.changed]);
+    },
+  );
+
   test('a reschedule stopped halfway shifts no note twice', () async {
     const task = '#tylog.task(id: "a", due: "{{due:0}}", status: "todo")';
     final pack = ModulePack.parse(
@@ -638,5 +663,23 @@ class _FullAfter extends LocalVaultStorage {
       throw const FileSystemException('No space left');
     }
     await super.writeText(path, text);
+  }
+}
+
+/// After the first note, another program adds a line to a second one.
+class _WritesAfterFirst extends LocalVaultStorage {
+  _WritesAfterFirst(super.root);
+  String? changed;
+
+  @override
+  Future<void> writeText(String path, String text) async {
+    await super.writeText(path, text);
+    if (changed != null || !path.endsWith('.typ')) return;
+    changed = 'projects/p1/2.typ';
+    expect(path, isNot(changed), reason: 'the notes go from an end');
+    await super.writeText(
+      changed!,
+      '${await super.readText(changed!)}\nFrom the phone',
+    );
   }
 }
