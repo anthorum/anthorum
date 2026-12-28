@@ -353,6 +353,21 @@ void main() {
     });
   }
 
+  test('a listing from before the deletion takes no line away', () async {
+    final storage = LocalVaultStorage(root);
+    await storage.writeText('notes/a.txt', 'a');
+    final listed = {'notes/a.txt': await storage.hash('notes/a.txt')};
+    // Deleted while a sync that had listed the vault was sending files.
+    await recordRemoved(storage, 'phone', listed);
+    await storage.delete('notes/a.txt');
+    expect(await forgetReturned(storage, () => listed), isNull);
+    expect(await readRemoved(storage), hasLength(1));
+
+    await storage.writeText('notes/a.txt', 'a');
+    expect(await forgetReturned(storage, () => listed), isNotNull);
+    expect(await readRemoved(storage), isEmpty);
+  });
+
   test('a line about a removed file counts for 60 days', () async {
     final storage = LocalVaultStorage(root);
     final at = DateTime.utc(2027, 1, 1);
