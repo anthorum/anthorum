@@ -1,3 +1,4 @@
+// Surface: settingsSync
 import 'dart:async';
 
 import 'package:anthorum_core/anthorum_core.dart' show sizeInWords;
@@ -50,6 +51,7 @@ Future<void> _openWaiting(
   );
 }
 
+// Frame: sync_device_page
 /// One paired device, opened from its dashboard card: the vaults it gets
 /// and does not get, what waits for it, its history, Sync now, Rename, Pause
 /// and Remove, its tags and details.
@@ -440,6 +442,7 @@ class _SyncDevicePageState extends State<SyncDevicePage> {
   }
 }
 
+// Frame: sync_vault_page
 /// One vault, opened from its dashboard card: its devices and Add device, what
 /// waits for them, its size, Sync now, history, older versions, its folder,
 /// the files skipped for their names and Pause.
@@ -738,6 +741,7 @@ class _SyncVaultPageState extends State<SyncVaultPage> {
   }
 }
 
+// Frame: sync_rename_dialog
 /// Renames a paired device on this one (the other device keeps its name).
 class RenameDeviceDialog extends StatefulWidget {
   const RenameDeviceDialog({super.key, required this.name});

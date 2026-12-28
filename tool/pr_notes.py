@@ -15,7 +15,8 @@ Changed app code needs a changed test, so that a repair can't come undone:
     No test: <reason>
 
 A new code file needs its place in design/features.json: there is no way out,
-it is one line.
+it is one comment, `Feature: <id>`, and `dart run tool/screen_lists.dart`. Nor is
+there one for a screen or dialog without a frame: their number may only fall.
 
 Only committed changes count.
 """
@@ -146,6 +147,7 @@ def said(label, texts):
     return False
 
 
+INVENTORY = "design/screen_inventory.json"
 CODE = re.compile(r"\.(dart|py|sh|ps1|kt|java|swift|rs|c|cc|cpp|h|m|mm|js|mjs|ts)$")
 
 
@@ -158,7 +160,12 @@ def without_feature(new, features):
             and not any(p == e or e.endswith("/") and p.startswith(e) for e in entries)]
 
 
-def problems(changed, changelog_added, texts, homeless=()):
+def unframed(inventory):
+    """How many screens and dialogs of design/screen_inventory.json have no frame."""
+    return len(inventory["unframed"]) + len(inventory["dialogs"]["unframed"])
+
+
+def problems(changed, changelog_added, texts, homeless=(), frameless=(0, 0)):
     """What is missing, as messages; empty when the pull request is fine."""
     found = []
     app = [path for path in changed if is_app(path)]
@@ -190,7 +197,12 @@ def problems(changed, changelog_added, texts, homeless=()):
         )
     if homeless:
         found.append("New code files without a feature:\n" + "".join(f"  {p}\n" for p in homeless)
-                     + '  Add each to "files" of one feature in design/features.json.')
+                     + '  Write `Feature: <id>` (an id of design/features.json) in a comment at the top of each,\n'
+                     '  then run `dart run tool/screen_lists.dart`.')
+    before, now = frameless
+    if now > before:
+        found.append(f"design/screen_inventory.json: {now} screens and dialogs without a frame, {before} before.\n"
+                     "  A new one needs its frame (docs/design-system.md, Design pipeline).")
     return found
 
 
@@ -254,7 +266,14 @@ def main(argv=None):
             homeless = without_feature(new, json.load(file)["features"])
     except FileNotFoundError:
         homeless = []
-    found = problems(changed, added, [description(os.environ), *messages], homeless)
+    frameless = (0, 0)
+    if INVENTORY in changed:
+        try:
+            frameless = tuple(unframed(json.loads(git("show", f"{at}:{INVENTORY}")))
+                              for at in (git("merge-base", base, "HEAD").strip(), "HEAD"))
+        except subprocess.CalledProcessError:
+            pass  # the list is new or gone
+    found = problems(changed, added, [description(os.environ), *messages], homeless, frameless)
     for message in found:
         print(message)
     if not found:

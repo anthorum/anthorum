@@ -201,6 +201,7 @@ class RepoMapFlow implements RepoMaps {
     final saved = await readSavedRepoMap(v, repo);
     if (!_host.context.mounted || !identical(_host.openStorage, v)) return;
     await Navigator.of(_host.context).push(
+      // Surface: todayRepoMap
       MaterialPageRoute<void>(
         builder: (context) => Scaffold(
           appBar: AppBar(title: Text(repo.slug)),

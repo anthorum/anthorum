@@ -1,3 +1,4 @@
+// Surface: pageDocument
 import 'package:material_ui/material_ui.dart';
 import 'package:anthorum_core/anthorum_core.dart'
     show DocumentChapter, DocumentInboxLine, TypstProject;
@@ -20,6 +21,7 @@ class OpenDocumentPage extends DocumentChoice {
   final String path;
 }
 
+// Frame: document_sheet
 /// More -> Document on a file of a Document (DV.4): words and days left at
 /// the top, Build PDF, the chapters in the main file's order, and the Inbox:
 /// daily lines tagged for the Document, newest day first.

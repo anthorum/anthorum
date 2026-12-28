@@ -25,6 +25,8 @@ import 'package:anthorum_ui/error_text.dart';
 import 'pair_confirm_sheet.dart';
 import 'settings_page.dart';
 
+// Surface: settingsSync
+// Frame: sync_devices_page
 /// Share with someone: the code another device scans, the Invitation file for
 /// a shared vault, and a line for each connected device.
 ///
@@ -545,6 +547,7 @@ class _DevicesPageState extends State<DevicesPage> {
   }
 }
 
+// Frame: sync_type_code_dialog
 /// A code typed or pasted by hand, and this device's own code as text for a
 /// device that cannot scan. Pops true to pair with what [code] holds.
 class _TypeCodeDialog extends StatelessWidget {
@@ -603,6 +606,7 @@ class _TypeCodeDialog extends StatelessWidget {
   );
 }
 
+// Surface: settingsSync
 /// Full-screen camera that returns the first pairing code it reads, or an
 /// empty text for "Type the code".
 class _PairingScanner extends StatefulWidget {

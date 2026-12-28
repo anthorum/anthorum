@@ -244,6 +244,7 @@ class _TodayPageState extends State<TodayPage> {
             mainAxisSize: MainAxisSize.min,
             children: [
               if (agendaCount == 0 && next != null)
+                // Surface: todayAgenda
                 ListTile(
                   title: Text(
                     'Nothing today · Next: ${compactHumanDate(nextDay!, now: nextDay)} ${nextStart == null ? '' : '${localTime(nextStart)} '}${next.title}',
@@ -278,6 +279,7 @@ class _TodayPageState extends State<TodayPage> {
                   children: [for (final task in overdue) taskRow(task)],
                 ),
               if (onAllTasks != null)
+                // Surface: libraryTasks
                 ListTile(
                   title: const Text('All tasks →'),
                   // Close the sheet first: the task list opened
@@ -574,6 +576,7 @@ class LibraryView extends StatelessWidget {
   /// button, the others go in the app bar's menu.
   List<ListAction> adds(Surface tab) => switch (shownTab(tab)) {
     Surface.libraryNotes => [
+      // Surface: createPage
       ListAction('New page', Icons.note_add_outlined, () {
         if ((addTarget?.thing, onNewPageIn) case (final thing?, final add?)) {
           add(thing);
@@ -581,6 +584,7 @@ class LibraryView extends StatelessWidget {
           onCreateNote(addTarget?.noteKind ?? 'note');
         }
       }),
+      // Surface: createEntity
       ListAction(
         'New person or place',
         Icons.person_add_alt,
@@ -588,6 +592,7 @@ class LibraryView extends StatelessWidget {
         subtitle: 'A page about them. To share with them, open More',
       ),
       if (onNewTask case final add?)
+        // Surface: libraryTasks
         ListAction(
           'Task',
           Icons.check_box_outlined,
@@ -595,8 +600,10 @@ class LibraryView extends StatelessWidget {
           subtitle: 'Something to do, with a box to tick',
         ),
       if (onNewThing case final add?)
+        // Surface: createPage
         ListAction('Trip or project', Icons.luggage_outlined, add),
       if (onCreateDocument case final create?)
+        // Surface: createDocument
         ListAction('New document', Icons.description_outlined, create),
       if (onImportBook case final import?)
         ListAction(
@@ -608,7 +615,9 @@ class LibraryView extends StatelessWidget {
     ],
     Surface.libraryArticles => [
       if (onSaveLink case final save?)
+        // Surface: libraryArticles
         ListAction('Save link', Icons.add_link, save),
+      // Surface: libraryArticles
       ListAction(
         'Import Markdown articles',
         Icons.file_upload_outlined,
@@ -617,13 +626,16 @@ class LibraryView extends StatelessWidget {
     ],
     Surface.libraryScreenshots => [
       if (onImportScreenshots case final import?)
+        // Surface: libraryScreenshots
         ListAction('Import', AppIcons.photoImport, import),
     ],
     Surface.libraryTasks => [
+      // Surface: libraryTasks
       if (onNewTask case final add?) ListAction('New task', Icons.add, add),
     ],
     Surface.libraryCalendar => [
       if (onNewEvent case final add?)
+        // Surface: libraryCalendar
         ListAction(
           'New event',
           Icons.add,
@@ -632,17 +644,21 @@ class LibraryView extends StatelessWidget {
     ],
     Surface.libraryAudio => [
       if (onRecordAudio case final record?)
+        // Surface: libraryAudio
         ListAction('Record', Icons.mic, record),
       if (onImportAudio case final import?)
+        // Surface: libraryAudio
         ListAction('Import file', Icons.audio_file_outlined, import),
     ],
     _ => [
+      // Surface: libraryBoards
       ListAction(
         'New whiteboard',
         Icons.add,
         () => boardsController?.newWhiteboard?.call(),
       ),
       if (githubClient != null)
+        // Surface: boardGitHub
         ListAction(
           'New GitHub project board',
           Icons.dashboard_customize_outlined,
@@ -701,13 +717,16 @@ class LibraryView extends StatelessWidget {
       onThingChip: (thing) => addTarget?.thing = thing,
       onDeleteThing: onDeleteThing,
       emptyActions: [
+        // Surface: createPage
         ListAction(
           'New page',
           Icons.note_add_outlined,
           () => onCreateNote('note'),
         ),
         if (onAddFile case final add?)
+          // Surface: createBook
           ListAction('Add a file or PDF', Icons.attach_file, add),
+        // Surface: createEntity
         ListAction('Add a person', Icons.person_add_alt, onCreateEntity),
       ],
       shelfPrefs: shelfPrefs,

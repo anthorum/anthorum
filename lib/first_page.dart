@@ -1,3 +1,4 @@
+// Surface: vaultsGroupSpace
 // The page a vault opens on. The maker marks one page in its own header, so
 // the mark travels with every way of sharing and older versions keep it.
 import 'package:anthorum_core/anthorum_core.dart';

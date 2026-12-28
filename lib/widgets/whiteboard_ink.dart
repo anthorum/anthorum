@@ -1,3 +1,4 @@
+// Surface: whiteboard
 /// Pen, highlighter and eraser of a whiteboard (WB.5). A stylus always draws;
 /// a finger or the mouse draws while the pen tool is on.
 library;

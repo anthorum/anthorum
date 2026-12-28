@@ -146,12 +146,14 @@ class _EntityHeaderState extends State<EntityHeader> {
     final narrow = MediaQuery.sizeOf(context).width < 600;
     final menu = <PopupMenuEntry<VoidCallback>>[
       if (widget.onAddFamilyParent != null)
+        // Surface: relations
         PopupMenuItem(
           key: const Key('entity-add-family-parent'),
           value: widget.onAddFamilyParent!,
           child: const Text('Add parent'),
         ),
       if (narrow && widget.onAddParent != null)
+        // Surface: relations
         PopupMenuItem(
           key: const Key('entity-add-parent'),
           value: widget.onAddParent!,
@@ -160,12 +162,14 @@ class _EntityHeaderState extends State<EntityHeader> {
           ),
         ),
       if (onOpenBoard != null)
+        // Surface: entityBoard
         PopupMenuItem(
           key: const Key('entity-board-button'),
           value: onOpenBoard!,
           child: const Text('Board'),
         ),
       if (onFillInfo != null)
+        // Surface: entityFillInfo
         PopupMenuItem(
           key: const Key('entity-fill-info'),
           value: onFillInfo!,
@@ -186,24 +190,28 @@ class _EntityHeaderState extends State<EntityHeader> {
           child: Text(line.surface.label),
         ),
       if (note.kind == 'person' && widget.onAddPicture != null)
+        // Surface: entityEditDetails
         PopupMenuItem(
           key: const Key('entity-add-picture'),
           value: widget.onAddPicture!,
           child: Text(_avatarPath == null ? 'Add picture' : 'Change picture'),
         ),
       if (onEditDetails != null)
+        // Surface: entityEditDetails
         PopupMenuItem(
           key: const Key('entity-edit-details'),
           value: onEditDetails!,
           child: const Text('Edit details'),
         ),
       if (calendarUrl != null)
+        // Surface: entityGoogleCalendar
         PopupMenuItem(
           key: const Key('entity-google-calendar'),
           value: () => onOpenUrl(calendarUrl),
           child: const Text('Add to Google Calendar'),
         ),
       if (onChangeKindIcon != null)
+        // Surface: entityKindIcon
         PopupMenuItem(
           key: const Key('entity-kind-icon'),
           value: onChangeKindIcon!,

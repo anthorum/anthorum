@@ -1,3 +1,4 @@
+// Surface: maintenanceDisk
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
@@ -58,6 +59,7 @@ String? diskOfTree(String uri) {
       : '/storage/$volume';
 }
 
+// Frame: disk_space
 /// Settings > Maintenance > Disk space: what fills the vault, the app's own
 /// folder or, on a computer, any folder. It shows and highlights; it never
 /// deletes.

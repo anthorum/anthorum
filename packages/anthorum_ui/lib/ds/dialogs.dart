@@ -57,6 +57,7 @@ Future<bool?> askYesOrNo(
   bool barrierDismissible = true,
 }) {
   assert(message != null || contentBuilder != null);
+  // No frame: the shared question before a removal; its frames are the *_delete_dialog and *_remove_dialog ones
   return showDialog<bool>(
     context: context,
     barrierDismissible: barrierDismissible,

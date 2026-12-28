@@ -55,6 +55,8 @@ class _OutlinePainter extends CustomPainter {
       old.quad != quad || old.color != color || old.handles != handles;
 }
 
+// Surface: moreDigitisation
+// Frame: scan_capture
 /// The camera with the page outline found live; takes the page when the
 /// outline holds still, or on the shutter (DS.5).
 class CaptureScreen extends StatefulWidget {
@@ -389,6 +391,8 @@ class PendingScan {
   final Quad quad;
 }
 
+// Surface: moreDigitisation
+// Frame: scan_page_check
 /// Corners of the found page over the photo: drag to fix, then save the flat
 /// page. The contrast button previews the black-and-white view (DS.6).
 class PageCheckScreen extends StatefulWidget {

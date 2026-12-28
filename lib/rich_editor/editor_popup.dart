@@ -1,3 +1,4 @@
+// Surface: editor
 part of '../rich_editor.dart';
 
 extension _EditorPopup on _AnthorumRichEditorState {

@@ -1,3 +1,4 @@
+// Surface: whiteboard
 import 'dart:async';
 import 'dart:convert';
 import 'dart:math' as math;
@@ -118,6 +119,11 @@ void openWhiteboard(
   ),
 );
 
+// Frame: whiteboard_find, whiteboard_ink, whiteboard_colors, w64_whiteboard
+// Frame: w64_whiteboard_desktop, w64_family_tree_right, w64_family_tree_years
+// Frame: w64_family_tree_focus, w64_family_card_menu, w64_family_path
+// Frame: w64_family_life_lines, w64_whiteboard_selection
+// Frame: w64_whiteboard_frame_menu
 class Whiteboard extends StatefulWidget {
   const Whiteboard({
     super.key,
@@ -2746,6 +2752,7 @@ BoardViewport? boardViewFrom(String? text) => switch ([
   _ => null,
 };
 
+// Frame: board_print_sheet
 /// Print and export layouts for a board: the whole board on one page (A4, A3,
 /// or a full-size poster a print dialog scales to any paper), or readable A4
 /// pages. Pops `(fit,)`, the anthorum-diagram `fit` option (null = pages).

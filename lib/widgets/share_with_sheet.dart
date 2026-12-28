@@ -1,3 +1,4 @@
+// Surface: shares
 import 'package:material_ui/material_ui.dart';
 
 import 'package:anthorum_ui/ds/app_sheet.dart';
@@ -53,6 +54,7 @@ Future<void> openShareWithSomeone(
 /// What the person picked besides another shared vault.
 enum ShareWith { newVault, openVault, theirCode }
 
+// Frame: share_with_sheet
 /// The choice of what to share. Pops a [ShareWith] or a [VaultEntry].
 class ShareWithSheet extends StatelessWidget {
   const ShareWithSheet({

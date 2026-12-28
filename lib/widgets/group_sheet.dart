@@ -1,3 +1,4 @@
+// Surface: vaultsGroupSpace
 import 'package:material_ui/material_ui.dart';
 import 'package:anthorum_core/anthorum_core.dart' show GroupCopy, GroupSpace;
 
@@ -7,6 +8,7 @@ import 'package:anthorum_ui/ds/app_section.dart';
 import 'package:anthorum_ui/ds/app_sheet.dart';
 import 'package:anthorum_ui/ds/app_tile.dart';
 
+// Frame: group_sheet
 /// Shares in a group space (GW.1b): send your changes as a file, invite a
 /// new member, the members and how each one syncs, and the keep-both
 /// copies waiting for a choice (tap one to keep yours or take theirs).

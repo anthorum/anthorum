@@ -1,3 +1,4 @@
+// Surface: pageViews
 import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
@@ -9,6 +10,7 @@ import 'package:anthorum_ui/ds/constants.dart';
 import 'package:anthorum_ui/ds/app_sheet.dart';
 import 'package:anthorum_ui/ds/app_icons.dart';
 
+// Frame: reading_review
 class ReadingMode extends StatefulWidget {
   /// Every article has a state of its own: its place in the text, its rating.
   ReadingMode({

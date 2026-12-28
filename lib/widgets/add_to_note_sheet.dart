@@ -1,3 +1,4 @@
+// Surface: editor
 import 'package:material_ui/material_ui.dart';
 
 import '../controlled_editor.dart';
@@ -40,6 +41,7 @@ const Map<MagicAction, String> kMoreForWriting = {
   MagicAction.draft: 'Words for you that are not printed',
 };
 
+// Frame: add_to_note_sheet, add_to_note_popover
 /// "Add to note": everything that can go into a note, all in sight at once.
 /// A phone gets small tiles, four in a row; a large window gets a list in four
 /// columns with a search field. Pops the chosen [MagicAction].

@@ -19,6 +19,7 @@ import 'package:anthorum/widgets/share_sheets.dart';
 import 'package:anthorum/widgets/sync_conflict_dialog.dart';
 import 'package:anthorum_core/anthorum_core.dart' show GroupMember, GroupSpace;
 
+import '../memory_vault.dart';
 import 'every_page.dart';
 
 final Map<String, OpenPage> devicePages = {
@@ -282,7 +283,7 @@ class _OtherDevice extends P2pService {
   _OtherDevice()
     : super(
         vaultId: 'journal',
-        vault: Vault(Directory.systemTemp),
+        vault: Vault.withStorage(MemoryVault()),
         peers: () => const [],
         savePeers: (_) async {},
         syncPeer: (_) async => true,

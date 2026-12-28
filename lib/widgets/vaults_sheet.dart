@@ -11,6 +11,7 @@ import 'package:anthorum_ui/error_text.dart';
 import '../vault_registry.dart';
 import 'package:anthorum_ui/vault_storage.dart';
 
+// Frame: vaults_sheet
 class VaultsSheet extends StatelessWidget {
   const VaultsSheet({
     super.key,
@@ -80,15 +81,18 @@ class VaultsSheet extends StatelessWidget {
               return [
                 if (entry.storageKind == 'android-tree' &&
                     onMoveToAppStorage != null)
+                  // Surface: moreVaults
                   const PopupMenuItem(
                     value: 'move',
                     child: Text('Move to app storage'),
                   ),
+                // Surface: moreVaults
                 const PopupMenuItem(
                   value: 'forget',
                   child: Text('Disconnect (keep files)'),
                 ),
                 const PopupMenuDivider(),
+                // Surface: moreVaults
                 PopupMenuItem(
                   value: 'delete',
                   child: Text(
@@ -100,6 +104,7 @@ class VaultsSheet extends StatelessWidget {
             },
           ),
         ),
+      // Surface: moreVaults
       AppTile(
         icon: AppIcons.folderAdd,
         title: 'New vault',
@@ -110,6 +115,7 @@ class VaultsSheet extends StatelessWidget {
         },
       ),
       if (onNewGroupSpace != null)
+        // Surface: vaultsGroupSpace
         AppTile(
           icon: Icons.group_outlined,
           title: 'New shared vault',
@@ -120,6 +126,7 @@ class VaultsSheet extends StatelessWidget {
           },
         ),
       if (onOpenSharedFile != null)
+        // Surface: shares
         AppTile(
           icon: Icons.file_open_outlined,
           title: 'Open an invitation or a file someone sent',
@@ -129,6 +136,7 @@ class VaultsSheet extends StatelessWidget {
           },
         ),
       if (onOpenSample != null)
+        // Surface: vaultsTutorial
         AppTile(
           icon: Icons.explore_outlined,
           title: 'Open the tutorial',

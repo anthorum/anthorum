@@ -1,6 +1,58 @@
 {
   "schema": 1,
   "frames": {
+    "add_to_note_popover": {
+      "status": "pending",
+      "test": "test/design/add_to_note_frames_test.dart"
+    },
+    "add_to_note_sheet": {
+      "status": "pending",
+      "test": "test/design/add_to_note_frames_test.dart"
+    },
+    "ai_setup_share_sheet": {
+      "status": "covered",
+      "test": "test/design/ai_setup_frames_test.dart"
+    },
+    "anthorum_password_remove": {
+      "status": "covered",
+      "test": "test/design/folder_lock_frames_test.dart"
+    },
+    "anthorum_password_set": {
+      "status": "covered",
+      "test": "test/design/folder_lock_frames_test.dart"
+    },
+    "anthorum_password_unlock": {
+      "status": "covered",
+      "test": "test/design/folder_lock_frames_test.dart"
+    },
+    "board_filter_sheet": {
+      "status": "covered",
+      "test": "test/design/board_filter_frames_test.dart"
+    },
+    "board_print_sheet": {
+      "status": "covered",
+      "test": "test/whiteboard/whiteboard_print_test.dart"
+    },
+    "board_table": {
+      "status": "covered",
+      "test": "test/design/board_levels_frames_test.dart"
+    },
+    "board_table_desktop": {
+      "status": "covered",
+      "test": "test/design/board_levels_frames_test.dart"
+    },
+    "calendar_editor": {
+      "status": "covered",
+      "test": "test/design/settings_dialog_frames_test.dart"
+    },
+    "channel_peek": {
+      "status": "covered",
+      "test": "test/design/news_frames_test.dart"
+    },
+    "channel_peek_removed": {
+      "status": "covered",
+      "test": "test/design/news_frames_test.dart"
+    },
     "components_core": {
       "status": "manual",
       "reason": "needs the whole app shell; compared by eye at the release pass"
@@ -152,6 +204,10 @@
         "Storage · 12": "frame: placeholder count (12 storage rows); the screen renders title and count separately."
       },
       "test": "test/design/cards_frames_test.dart"
+    },
+    "db_merged_row_snackbar": {
+      "status": "covered",
+      "test": "test/design/typst_frames_test.dart"
     },
     "db_papers_cards": {
       "status": "covered",
@@ -650,10 +706,6 @@
       "status": "covered",
       "test": "test/design/typst_frames_test.dart"
     },
-    "db_merged_row_snackbar": {
-      "status": "covered",
-      "test": "test/design/typst_frames_test.dart"
-    },
     "db_typst_refused_dialog": {
       "status": "covered",
       "test": "test/design/typst_frames_test.dart",
@@ -678,57 +730,121 @@
       },
       "test": "test/design/typst_frames_test.dart"
     },
-    "main_entity_page": {
-      "status": "manual",
-      "reason": "needs the whole app shell; compared by eye at the release pass"
-    },
-    "main_entity_page_reverse": {
-      "status": "manual",
-      "reason": "needs the whole app shell; compared by eye at the release pass"
-    },
-    "main_journal": {
+    "delete_vault_blocked": {
       "status": "covered",
-      "test": "test/design/journal_frames_test.dart"
+      "test": "test/design/delete_vault_frames_test.dart"
     },
-    "main_library_databases": {
-      "status": "manual",
-      "reason": "needs the whole app shell; compared by eye at the release pass"
-    },
-    "main_library_sections": {
-      "status": "manual",
-      "reason": "needs the whole app shell; compared by eye at the release pass"
-    },
-    "main_more_sheet": {
+    "delete_vault_dialog": {
       "status": "covered",
-      "test": "test/design/shell_menu_frames_test.dart"
+      "test": "test/design/delete_vault_frames_test.dart"
     },
-    "main_note_page": {
-      "status": "manual",
-      "reason": "needs the whole app shell; compared by eye at the release pass"
+    "diagram_class": {
+      "status": "covered",
+      "test": "test/design/diagram_frames_test.dart"
     },
-    "main_library_search": {
-      "status": "manual",
-      "reason": "needs the whole app shell; compared by eye at the release pass"
+    "diagram_flowchart": {
+      "status": "covered",
+      "test": "test/design/diagram_frames_test.dart"
     },
-    "note_inline_table": {
-      "status": "manual",
-      "reason": "needs the whole app shell; compared by eye at the release pass"
+    "diagram_journey": {
+      "status": "covered",
+      "test": "test/design/diagram_frames_test.dart"
     },
-    "today_b_dock": {
-      "status": "manual",
-      "reason": "needs the whole app shell; compared by eye at the release pass"
+    "diagram_sequence": {
+      "status": "covered",
+      "test": "test/design/diagram_frames_test.dart"
     },
-    "today_b_sheet": {
-      "status": "manual",
-      "reason": "needs the whole app shell; compared by eye at the release pass"
+    "disk_space": {
+      "status": "covered",
+      "test": "test/design/disk_space_frames_test.dart"
     },
-    "today_b_reading": {
-      "status": "manual",
-      "reason": "needs the whole app shell; compared by eye at the release pass"
+    "document_sheet": {
+      "status": "covered",
+      "test": "test/design/document_frames_test.dart"
     },
-    "today_b_incoming": {
-      "status": "manual",
-      "reason": "needs the whole app shell; compared by eye at the release pass"
+    "duplicates": {
+      "status": "covered",
+      "test": "test/design/settings_frames_test.dart"
+    },
+    "extension_detail": {
+      "status": "covered",
+      "test": "test/design/extensions_frames_test.dart"
+    },
+    "extension_detail_off": {
+      "status": "covered",
+      "test": "test/design/extensions_frames_test.dart"
+    },
+    "extension_settings": {
+      "status": "covered",
+      "test": "test/design/extensions_frames_test.dart"
+    },
+    "extensions_browse": {
+      "status": "covered",
+      "test": "test/design/extensions_frames_test.dart"
+    },
+    "extensions_get_more": {
+      "status": "covered",
+      "test": "test/design/extensions_frames_test.dart"
+    },
+    "filter_editor": {
+      "status": "covered",
+      "test": "test/design/board_filter_frames_test.dart"
+    },
+    "flashcards_answer": {
+      "status": "covered",
+      "test": "test/design/flashcards_frames_test.dart"
+    },
+    "flashcards_done": {
+      "status": "covered",
+      "test": "test/design/flashcards_frames_test.dart"
+    },
+    "flashcards_empty": {
+      "status": "covered",
+      "test": "test/design/flashcards_frames_test.dart"
+    },
+    "flashcards_question": {
+      "status": "covered",
+      "test": "test/design/flashcards_frames_test.dart"
+    },
+    "gantt_board": {
+      "status": "covered",
+      "test": "test/design/gantt_frames_test.dart"
+    },
+    "gantt_board_desktop": {
+      "status": "covered",
+      "test": "test/design/gantt_frames_test.dart"
+    },
+    "gantt_levels": {
+      "status": "covered",
+      "test": "test/design/board_levels_frames_test.dart"
+    },
+    "gantt_levels_desktop": {
+      "status": "covered",
+      "test": "test/design/board_levels_frames_test.dart"
+    },
+    "github_sign_in_code": {
+      "status": "covered",
+      "test": "test/design/settings_dialog_frames_test.dart"
+    },
+    "graph_local_depth": {
+      "status": "covered",
+      "test": "test/design/atlas_depth_frames_test.dart",
+      "knownDrift": [
+        "daily"
+      ],
+      "driftReasons": {
+        "daily": "screen: the Kind chips are sorted by count (daily, article, audio) while the frame lists article, audio, daily."
+      }
+    },
+    "graph_scope": {
+      "status": "covered",
+      "test": "test/design/atlas_depth_frames_test.dart",
+      "knownDrift": [
+        "daily"
+      ],
+      "driftReasons": {
+        "daily": "screen: the Kind chips are sorted by count (daily, article, audio) while the frame lists article, audio, daily."
+      }
     },
     "graph_structure": {
       "status": "covered",
@@ -744,91 +860,25 @@
         "daily": "screen: the Kind chips are sorted by count (daily, article, audio) while the frame lists article, audio, daily."
       }
     },
-    "graph_local_depth": {
+    "graph_views_menu": {
       "status": "covered",
-      "test": "test/design/atlas_depth_frames_test.dart",
-      "knownDrift": [
-        "daily"
-      ],
-      "driftReasons": {
-        "daily": "screen: the Kind chips are sorted by count (daily, article, audio) while the frame lists article, audio, daily."
-      }
+      "test": "test/design/atlas_depth_frames_test.dart"
     },
-    "review_slm_card": {
+    "group_sheet": {
       "status": "covered",
-      "test": "test/design/slm_card_frames_test.dart"
+      "test": "test/design/group_frames_test.dart"
     },
-    "w64_db_diagram_sheet": {
+    "help_page": {
       "status": "covered",
-      "test": "test/table/database_diagram_menu_test.dart"
+      "test": "test/design/help_frames_test.dart"
     },
-    "w64_db_menu_diagram": {
+    "iade_calendar_dialog": {
       "status": "covered",
-      "test": "test/table/database_diagram_menu_test.dart"
+      "test": "test/design/settings_dialog_frames_test.dart"
     },
-    "w64_note_mermaid_converted": {
+    "incoming_agent_changes": {
       "status": "covered",
-      "test": "test/whiteboard/mermaid_convert_test.dart"
-    },
-    "w64_note_mermaid_fence": {
-      "status": "covered",
-      "test": "test/whiteboard/mermaid_convert_test.dart"
-    },
-    "w64_people_family_fields": {
-      "status": "pending",
-      "row": "W64 UI rows build it; set covered with its widget test then"
-    },
-    "w64_person_family_tree": {
-      "status": "covered",
-      "test": "test/family/family_tree_action_test.dart"
-    },
-    "w64_whiteboard_desktop": {
-      "status": "covered",
-      "test": "test/whiteboard/whiteboard_print_test.dart"
-    },
-    "w64_whiteboard": {
-      "status": "covered",
-      "test": "test/whiteboard/whiteboard_print_test.dart"
-    },
-    "whiteboard_find": {
-      "status": "covered",
-      "test": "test/whiteboard/whiteboard_find_test.dart"
-    },
-    "whiteboard_ink": {
-      "status": "covered",
-      "test": "test/whiteboard/whiteboard_ink_test.dart"
-    },
-    "whiteboard_colors": {
-      "status": "covered",
-      "test": "test/whiteboard/whiteboard_colors_test.dart"
-    },
-    "whiteboard_palette": {
-      "status": "covered",
-      "test": "test/whiteboard/whiteboard_colors_test.dart"
-    },
-    "w67_block_palette": {
-      "status": "covered",
-      "test": "test/editor/block_palette_sheet_test.dart"
-    },
-    "sync_devices_page": {
-      "status": "covered",
-      "test": "test/design/sync_frames_test.dart"
-    },
-    "sync_conflict_resolve": {
-      "status": "covered",
-      "test": "test/design/sync_frames_test.dart"
-    },
-    "sync_conflict_resolve_peer": {
-      "status": "covered",
-      "test": "test/design/sync_frames_test.dart"
-    },
-    "incoming_topic_changes": {
-      "status": "covered",
-      "test": "test/design/incoming_topic_frames_test.dart"
-    },
-    "incoming_new_page_type": {
-      "status": "covered",
-      "test": "test/design/incoming_new_page_frames_test.dart"
+      "test": "test/design/agent_proposal_frames_test.dart"
     },
     "incoming_fact_decisions": {
       "status": "covered",
@@ -838,161 +888,117 @@
       "status": "covered",
       "test": "test/design/incoming_fact_frames_test.dart"
     },
-    "incoming_agent_changes": {
+    "incoming_new_page_type": {
       "status": "covered",
-      "test": "test/design/agent_proposal_frames_test.dart"
+      "test": "test/design/incoming_new_page_frames_test.dart"
     },
-    "repo_map_page": {
+    "incoming_topic_changes": {
       "status": "covered",
-      "test": "test/design/repo_map_frames_test.dart"
+      "test": "test/design/incoming_topic_frames_test.dart"
     },
-    "repo_map_page_code": {
+    "kanban_board": {
       "status": "covered",
-      "test": "test/design/repo_map_frames_test.dart"
+      "test": "test/design/board_filter_frames_test.dart"
     },
-    "repo_map_page_note": {
+    "keep_syncing_dialog": {
       "status": "covered",
-      "test": "test/design/repo_map_frames_test.dart"
+      "test": "test/sync/sync_notices_test.dart"
     },
-    "diagram_flowchart": {
+    "library_audio": {
       "status": "covered",
-      "test": "test/design/diagram_frames_test.dart"
+      "test": "test/design/library_list_frames_test.dart"
     },
-    "diagram_journey": {
+    "library_delete_dialog": {
       "status": "covered",
-      "test": "test/design/diagram_frames_test.dart"
+      "test": "test/design/remove_asks_frames_test.dart"
     },
-    "diagram_class": {
+    "library_empty": {
       "status": "covered",
-      "test": "test/design/diagram_frames_test.dart"
+      "test": "test/design/library_list_frames_test.dart"
     },
-    "diagram_sequence": {
+    "library_event_dialog": {
       "status": "covered",
-      "test": "test/design/diagram_frames_test.dart"
+      "test": "test/design/library_list_frames_test.dart"
     },
-    "w64_family_tree_board": {
+    "library_kind_menu": {
       "status": "covered",
-      "test": "test/family/family_tree_board_test.dart"
+      "test": "test/design/library_list_frames_test.dart"
     },
-    "w64_family_tree_board_zoom": {
+    "library_link_dialog": {
       "status": "covered",
-      "test": "test/family/family_tree_board_test.dart"
+      "test": "test/design/library_list_frames_test.dart"
     },
-    "settings_home": {
+    "library_new_menu": {
       "status": "covered",
-      "test": "test/design/settings_frames_test.dart"
+      "test": "test/design/shell_menu_frames_test.dart"
     },
-    "settings_general": {
+    "library_new_thing_dialog": {
       "status": "covered",
-      "test": "test/design/settings_frames_test.dart"
+      "test": "test/design/library_list_frames_test.dart"
     },
-    "settings_sync_storage": {
+    "library_screenshots": {
       "status": "covered",
-      "test": "test/design/settings_frames_test.dart"
+      "test": "test/design/library_list_frames_test.dart"
     },
-    "settings_ai": {
+    "library_screenshots_table": {
       "status": "covered",
-      "test": "test/design/settings_frames_test.dart"
+      "test": "test/design/library_list_frames_test.dart"
     },
-    "settings_calendars": {
+    "library_search_elsewhere": {
       "status": "covered",
-      "test": "test/design/settings_frames_test.dart"
+      "test": "test/design/library_search_frames_test.dart"
     },
-    "settings_about": {
+    "library_task_dialog": {
       "status": "covered",
-      "test": "test/design/settings_frames_test.dart"
+      "test": "test/design/library_list_frames_test.dart"
     },
-    "settings_commands": {
+    "library_things": {
       "status": "covered",
-      "test": "test/design/settings_frames_test.dart"
+      "test": "test/design/library_list_frames_test.dart"
     },
-    "vaults_sheet": {
+    "list_actions_sheet": {
       "status": "covered",
-      "test": "test/design/settings_frames_test.dart"
+      "test": "test/design/library_list_frames_test.dart"
     },
-    "disk_space": {
-      "status": "covered",
-      "test": "test/design/disk_space_frames_test.dart"
+    "main_entity_page": {
+      "status": "manual",
+      "reason": "needs the whole app shell; compared by eye at the release pass"
     },
-    "settings_learned": {
-      "status": "covered",
-      "test": "test/design/learned_frames_test.dart"
+    "main_entity_page_reverse": {
+      "status": "manual",
+      "reason": "needs the whole app shell; compared by eye at the release pass"
     },
-    "settings_learned_forgotten": {
+    "main_journal": {
       "status": "covered",
-      "test": "test/design/learned_frames_test.dart"
+      "test": "test/design/journal_frames_test.dart"
     },
-    "settings_repairs": {
+    "main_journal_wide": {
       "status": "covered",
-      "test": "test/design/settings_frames_test.dart"
+      "test": "test/design/journal_frames_test.dart"
     },
-    "settings_maintenance": {
-      "status": "covered",
-      "test": "test/design/settings_frames_test.dart"
+    "main_library_databases": {
+      "status": "manual",
+      "reason": "needs the whole app shell; compared by eye at the release pass"
     },
-    "calendar_editor": {
-      "status": "covered",
-      "test": "test/design/settings_dialog_frames_test.dart"
+    "main_library_search": {
+      "status": "manual",
+      "reason": "needs the whole app shell; compared by eye at the release pass"
     },
-    "iade_calendar_dialog": {
-      "status": "covered",
-      "test": "test/design/settings_dialog_frames_test.dart"
+    "main_library_sections": {
+      "status": "manual",
+      "reason": "needs the whole app shell; compared by eye at the release pass"
     },
-    "view_name_dialog": {
+    "main_more_sheet": {
       "status": "covered",
-      "test": "test/design/settings_dialog_frames_test.dart"
+      "test": "test/design/shell_menu_frames_test.dart"
     },
-    "nextcloud_connect": {
-      "status": "covered",
-      "test": "test/design/settings_dialog_frames_test.dart"
+    "main_note_page": {
+      "status": "manual",
+      "reason": "needs the whole app shell; compared by eye at the release pass"
     },
-    "github_sign_in_code": {
+    "new_document_sheet": {
       "status": "covered",
-      "test": "test/design/settings_dialog_frames_test.dart"
-    },
-    "settings_extensions": {
-      "status": "covered",
-      "test": "test/design/extensions_frames_test.dart"
-    },
-    "extension_settings": {
-      "status": "covered",
-      "test": "test/design/extensions_frames_test.dart"
-    },
-    "scan_collections": {
-      "status": "covered",
-      "test": "test/design/scan_frames_test.dart"
-    },
-    "scan_collection": {
-      "status": "covered",
-      "test": "test/design/scan_frames_test.dart"
-    },
-    "scan_capture": {
-      "status": "covered",
-      "test": "test/design/scan_frames_test.dart"
-    },
-    "scan_page_check": {
-      "status": "covered",
-      "test": "test/design/scan_frames_test.dart"
-    },
-    "scan_review": {
-      "status": "covered",
-      "test": "test/design/scan_frames_test.dart"
-    },
-    "scan_review_desktop": {
-      "status": "covered",
-      "test": "test/design/scan_frames_test.dart"
-    },
-    "scan_review_desktop_stacked": {
-      "status": "covered",
-      "test": "test/design/scan_frames_test.dart"
-    },
-    "scan_new_collection": {
-      "status": "covered",
-      "test": "test/design/scan_frames_test.dart"
-    },
-    "update_available_dialog": {
-      "status": "covered",
-      "test": "test/design/settings_dialog_frames_test.dart"
+      "test": "test/design/new_document_frames_test.dart"
     },
     "news_peek": {
       "status": "covered",
@@ -1002,69 +1008,89 @@
       "status": "covered",
       "test": "test/design/news_frames_test.dart"
     },
-    "channel_peek": {
+    "news_peek_menu": {
       "status": "covered",
       "test": "test/design/news_frames_test.dart"
     },
-    "w64_family_tree_right": {
+    "news_peek_removed": {
       "status": "covered",
-      "test": "test/family/family_tree_views_test.dart"
+      "test": "test/design/news_frames_test.dart"
     },
-    "w64_family_tree_years": {
+    "nextcloud_connect": {
       "status": "covered",
-      "test": "test/family/family_tree_views_test.dart"
+      "test": "test/design/settings_dialog_frames_test.dart"
     },
-    "w64_family_tree_focus": {
+    "note_editing_dock": {
       "status": "covered",
-      "test": "test/family/family_tree_views_test.dart",
-      "unordered": [
-        "2",
-        "3"
-      ]
+      "test": "test/design/editor_dock_frames_test.dart"
     },
-    "w64_family_life_lines": {
+    "note_editing_dock_desktop": {
       "status": "covered",
-      "test": "test/family/family_tree_views_test.dart"
+      "test": "test/design/editor_dock_frames_test.dart"
     },
-    "w64_family_filters": {
+    "note_editing_more": {
       "status": "covered",
-      "test": "test/family/family_tree_views_test.dart"
+      "test": "test/design/editor_dock_frames_test.dart"
     },
-    "w64_family_card_menu": {
+    "note_habits": {
       "status": "covered",
-      "test": "test/family/family_tree_views_test.dart"
+      "test": "test/design/habit_chart_frames_test.dart"
     },
-    "w64_family_path": {
-      "status": "covered",
-      "test": "test/family/family_tree_views_test.dart"
+    "note_inline_table": {
+      "status": "manual",
+      "reason": "needs the whole app shell; compared by eye at the release pass"
     },
-    "shares_sheet": {
+    "note_page_menu": {
       "status": "covered",
-      "test": "test/design/share_frames_test.dart"
+      "test": "test/design/shell_menu_frames_test.dart"
     },
-    "share_editor": {
+    "outside_reader": {
       "status": "covered",
-      "test": "test/design/share_frames_test.dart"
+      "test": "test/design/outside_reader_frames_test.dart"
     },
-    "share_passphrase": {
+    "page_changed_dialog": {
       "status": "covered",
-      "test": "test/design/share_frames_test.dart"
+      "test": "test/design/sync_frames_test.dart"
     },
-    "share_open_passphrase": {
+    "page_delete_dialog": {
       "status": "covered",
-      "test": "test/design/share_frames_test.dart"
+      "test": "test/design/remove_asks_frames_test.dart"
     },
-    "shares_sheet_space": {
+    "page_version": {
       "status": "covered",
-      "test": "test/design/share_frames_test.dart"
+      "test": "test/design/page_versions_frames_test.dart"
     },
-    "share_invite": {
+    "page_version_lines": {
       "status": "covered",
-      "test": "test/design/share_frames_test.dart"
+      "test": "test/design/page_versions_frames_test.dart"
     },
-    "share_join": {
+    "page_version_restored": {
       "status": "covered",
-      "test": "test/design/share_frames_test.dart"
+      "test": "test/design/page_versions_frames_test.dart"
+    },
+    "page_version_whole": {
+      "status": "covered",
+      "test": "test/design/page_versions_frames_test.dart"
+    },
+    "page_versions": {
+      "status": "covered",
+      "test": "test/design/page_versions_frames_test.dart"
+    },
+    "page_versions_desktop": {
+      "status": "covered",
+      "test": "test/design/page_versions_frames_test.dart"
+    },
+    "pair_confirm_sheet": {
+      "status": "covered",
+      "test": "test/design/pair_confirm_frames_test.dart"
+    },
+    "pick_link_target_sheet": {
+      "status": "covered",
+      "test": "test/design/pick_link_target_frames_test.dart"
+    },
+    "quit_unsaved_dialog": {
+      "status": "covered",
+      "test": "test/design/remove_asks_frames_test.dart"
     },
     "reading_review": {
       "status": "covered",
@@ -1106,201 +1132,45 @@
       },
       "test": "test/design/reading_review_frames_test.dart"
     },
-    "board_print_sheet": {
+    "recently_deleted": {
       "status": "covered",
-      "test": "test/whiteboard/whiteboard_print_test.dart"
-    },
-    "review_sheet": {
-      "status": "covered",
-      "test": "test/design/reading_review_frames_test.dart"
-    },
-    "extensions_get_more": {
-      "status": "covered",
-      "test": "test/design/extensions_frames_test.dart"
-    },
-    "outside_reader": {
-      "status": "covered",
-      "test": "test/design/outside_reader_frames_test.dart"
-    },
-    "extensions_browse": {
-      "status": "covered",
-      "test": "test/design/extensions_frames_test.dart"
-    },
-    "extension_detail": {
-      "status": "covered",
-      "test": "test/design/extensions_frames_test.dart"
-    },
-    "new_document_sheet": {
-      "status": "covered",
-      "test": "test/design/new_document_frames_test.dart"
-    },
-    "document_sheet": {
-      "status": "covered",
-      "test": "test/design/document_frames_test.dart"
-    },
-    "group_sheet": {
-      "status": "covered",
-      "test": "test/design/group_frames_test.dart"
-    },
-    "share_with_sheet": {
-      "status": "covered",
-      "test": "test/design/group_frames_test.dart"
-    },
-    "ai_setup_share_sheet": {
-      "status": "covered",
-      "test": "test/design/ai_setup_frames_test.dart"
-    },
-    "sync_overview_page": {
-      "status": "covered",
-      "test": "test/design/sync_overview_frames_test.dart"
-    },
-    "graph_views_menu": {
-      "status": "covered",
-      "test": "test/design/atlas_depth_frames_test.dart"
-    },
-    "graph_scope": {
-      "status": "covered",
-      "test": "test/design/atlas_depth_frames_test.dart",
-      "knownDrift": [
-        "daily"
-      ],
-      "driftReasons": {
-        "daily": "screen: the Kind chips are sorted by count (daily, article, audio) while the frame lists article, audio, daily."
-      }
-    },
-    "help_page": {
-      "status": "covered",
-      "test": "test/design/help_frames_test.dart"
-    },
-    "search_actions": {
-      "status": "covered",
-      "test": "test/design/help_frames_test.dart"
-    },
-    "library_search_elsewhere": {
-      "status": "covered",
-      "test": "test/design/library_search_frames_test.dart"
-    },
-    "settings_folder_lock": {
-      "status": "covered",
-      "test": "test/design/folder_lock_frames_test.dart"
-    },
-    "anthorum_password_unlock": {
-      "status": "covered",
-      "test": "test/design/folder_lock_frames_test.dart"
-    },
-    "anthorum_password_set": {
-      "status": "covered",
-      "test": "test/design/folder_lock_frames_test.dart"
-    },
-    "sync_dashboard_page": {
-      "status": "covered",
-      "test": "test/design/sync_dashboard_frames_test.dart"
-    },
-    "sync_dashboard_paired_cloud": {
-      "status": "covered",
-      "test": "test/design/sync_dashboard_frames_test.dart"
-    },
-    "note_editing_dock": {
-      "status": "covered",
-      "test": "test/design/editor_dock_frames_test.dart"
-    },
-    "note_editing_dock_desktop": {
-      "status": "covered",
-      "test": "test/design/editor_dock_frames_test.dart"
-    },
-    "note_editing_more": {
-      "status": "covered",
-      "test": "test/design/editor_dock_frames_test.dart"
-    },
-    "settings_calendars_removed": {
-      "status": "covered",
-      "test": "test/design/settings_frames_test.dart"
-    },
-    "w64_whiteboard_selection": {
-      "status": "covered",
-      "knownDrift": [
-        "Kitchen plan"
-      ],
-      "driftReasons": {
-        "Kitchen plan": "frame: the app bar node is titleLarge; the board draws its title with BarTitle"
-      },
-      "test": "test/whiteboard/whiteboard_selection_bar_test.dart"
-    },
-    "whiteboard_shapes": {
-      "status": "covered",
-      "test": "test/whiteboard/whiteboard_shapes_test.dart"
-    },
-    "w64_whiteboard_frame_menu": {
-      "status": "covered",
-      "test": "test/whiteboard/whiteboard_frames_test.dart"
-    },
-    "w64_whiteboard_crop": {
-      "status": "covered",
-      "test": "test/whiteboard/whiteboard_pictures_test.dart"
-    },
-    "w64_whiteboard_removed": {
-      "status": "covered",
-      "test": "test/whiteboard/whiteboard_undo_test.dart"
-    },
-    "extension_detail_off": {
-      "status": "covered",
-      "test": "test/design/extensions_frames_test.dart"
-    },
-    "sync_device_remove_dialog": {
-      "status": "covered",
-      "test": "test/design/sync_overview_frames_test.dart"
-    },
-    "anthorum_password_remove": {
-      "status": "covered",
-      "test": "test/design/folder_lock_frames_test.dart"
-    },
-    "screenshots_send_dialog": {
-      "status": "covered",
-      "test": "test/design/screenshot_asks_frames_test.dart"
-    },
-    "screenshots_scripts_dialog": {
-      "status": "covered",
-      "test": "test/design/screenshot_asks_frames_test.dart"
-    },
-    "server_delete_dialog": {
-      "status": "covered",
-      "test": "test/design/remove_asks_frames_test.dart"
-    },
-    "quit_unsaved_dialog": {
-      "status": "covered",
-      "test": "test/design/remove_asks_frames_test.dart"
+      "test": "test/design/delete_vault_frames_test.dart"
     },
     "recording_discard_dialog": {
       "status": "covered",
       "test": "test/design/remove_asks_frames_test.dart"
     },
+    "repo_map_page": {
+      "status": "covered",
+      "test": "test/design/repo_map_frames_test.dart"
+    },
+    "repo_map_page_code": {
+      "status": "covered",
+      "test": "test/design/repo_map_frames_test.dart"
+    },
+    "repo_map_page_note": {
+      "status": "covered",
+      "test": "test/design/repo_map_frames_test.dart"
+    },
+    "review_sheet": {
+      "status": "covered",
+      "test": "test/design/reading_review_frames_test.dart"
+    },
+    "review_slm_card": {
+      "status": "covered",
+      "test": "test/design/slm_card_frames_test.dart"
+    },
     "row_edits_discard_dialog": {
       "status": "covered",
       "test": "test/design/remove_asks_frames_test.dart"
     },
-    "page_delete_dialog": {
+    "scan_capture": {
       "status": "covered",
-      "test": "test/design/remove_asks_frames_test.dart"
+      "test": "test/design/scan_frames_test.dart"
     },
-    "library_delete_dialog": {
+    "scan_collection": {
       "status": "covered",
-      "test": "test/design/remove_asks_frames_test.dart"
-    },
-    "delete_vault_dialog": {
-      "status": "covered",
-      "test": "test/design/delete_vault_frames_test.dart"
-    },
-    "delete_vault_blocked": {
-      "status": "covered",
-      "test": "test/design/delete_vault_frames_test.dart"
-    },
-    "recently_deleted": {
-      "status": "covered",
-      "test": "test/design/delete_vault_frames_test.dart"
-    },
-    "vault_not_opened_dialog": {
-      "status": "covered",
-      "test": "test/design/remove_asks_frames_test.dart"
+      "test": "test/design/scan_frames_test.dart"
     },
     "scan_collection_menu": {
       "status": "covered",
@@ -1310,43 +1180,215 @@
       "status": "covered",
       "test": "test/design/scan_frames_test.dart"
     },
-    "task_options_menu": {
+    "scan_collection_table": {
       "status": "covered",
-      "test": "test/design/task_remove_frames_test.dart"
+      "test": "test/design/scan_frames_test.dart"
     },
-    "task_removed": {
+    "scan_collections": {
       "status": "covered",
-      "test": "test/design/task_remove_frames_test.dart"
+      "test": "test/design/scan_frames_test.dart"
     },
-    "news_peek_removed": {
+    "scan_new_collection": {
       "status": "covered",
-      "test": "test/design/news_frames_test.dart"
+      "test": "test/design/scan_frames_test.dart"
     },
-    "channel_peek_removed": {
+    "scan_page_check": {
       "status": "covered",
-      "test": "test/design/news_frames_test.dart"
+      "test": "test/design/scan_frames_test.dart"
     },
-    "share_remove_dialog": {
+    "scan_review": {
+      "status": "covered",
+      "test": "test/design/scan_frames_test.dart"
+    },
+    "scan_review_desktop": {
+      "status": "covered",
+      "test": "test/design/scan_frames_test.dart"
+    },
+    "scan_review_desktop_stacked": {
+      "status": "covered",
+      "test": "test/design/scan_frames_test.dart"
+    },
+    "screenshots_scripts_dialog": {
+      "status": "covered",
+      "test": "test/design/screenshot_asks_frames_test.dart"
+    },
+    "screenshots_send_dialog": {
+      "status": "covered",
+      "test": "test/design/screenshot_asks_frames_test.dart"
+    },
+    "search_actions": {
+      "status": "covered",
+      "test": "test/design/help_frames_test.dart"
+    },
+    "server_delete_dialog": {
       "status": "covered",
       "test": "test/design/remove_asks_frames_test.dart"
+    },
+    "settings_about": {
+      "status": "covered",
+      "test": "test/design/settings_frames_test.dart"
+    },
+    "settings_ai": {
+      "status": "covered",
+      "test": "test/design/settings_frames_test.dart"
+    },
+    "settings_calendars": {
+      "status": "covered",
+      "test": "test/design/settings_frames_test.dart"
+    },
+    "settings_calendars_removed": {
+      "status": "covered",
+      "test": "test/design/settings_frames_test.dart"
+    },
+    "settings_commands": {
+      "status": "covered",
+      "test": "test/design/settings_frames_test.dart"
+    },
+    "settings_extensions": {
+      "status": "covered",
+      "test": "test/design/extensions_frames_test.dart"
+    },
+    "settings_folder_lock": {
+      "status": "covered",
+      "test": "test/design/folder_lock_frames_test.dart"
+    },
+    "settings_general": {
+      "status": "covered",
+      "test": "test/design/settings_frames_test.dart"
+    },
+    "settings_home": {
+      "status": "covered",
+      "test": "test/design/settings_frames_test.dart"
+    },
+    "settings_learned": {
+      "status": "covered",
+      "test": "test/design/learned_frames_test.dart"
+    },
+    "settings_learned_forgotten": {
+      "status": "covered",
+      "test": "test/design/learned_frames_test.dart"
+    },
+    "settings_maintenance": {
+      "status": "covered",
+      "test": "test/design/settings_frames_test.dart"
+    },
+    "settings_repairs": {
+      "status": "covered",
+      "test": "test/design/settings_frames_test.dart"
+    },
+    "settings_sync_storage": {
+      "status": "covered",
+      "test": "test/design/settings_frames_test.dart"
     },
     "share_device_remove_dialog": {
       "status": "covered",
       "test": "test/design/remove_asks_frames_test.dart"
     },
-    "pair_confirm_sheet": {
+    "share_editor": {
       "status": "covered",
-      "test": "test/design/pair_confirm_frames_test.dart"
+      "test": "test/design/share_frames_test.dart"
     },
-    "sync_overview_tag": {
+    "share_invite": {
+      "status": "covered",
+      "test": "test/design/share_frames_test.dart"
+    },
+    "share_join": {
+      "status": "covered",
+      "test": "test/design/share_frames_test.dart"
+    },
+    "share_open_passphrase": {
+      "status": "covered",
+      "test": "test/design/share_frames_test.dart"
+    },
+    "share_passphrase": {
+      "status": "covered",
+      "test": "test/design/share_frames_test.dart"
+    },
+    "share_remove_dialog": {
+      "status": "covered",
+      "test": "test/design/remove_asks_frames_test.dart"
+    },
+    "share_with_sheet": {
+      "status": "covered",
+      "test": "test/design/group_frames_test.dart"
+    },
+    "shares_sheet": {
+      "status": "covered",
+      "test": "test/design/share_frames_test.dart"
+    },
+    "shares_sheet_space": {
+      "status": "covered",
+      "test": "test/design/share_frames_test.dart"
+    },
+    "short_choice_popover": {
+      "status": "pending",
+      "test": "test/design/add_to_note_frames_test.dart"
+    },
+    "start_error_reports": {
+      "status": "covered",
+      "test": "test/design/start_page_frames_test.dart"
+    },
+    "start_existing_sheet": {
+      "status": "covered",
+      "test": "test/design/start_page_frames_test.dart"
+    },
+    "start_page": {
+      "status": "covered",
+      "test": "test/design/start_page_frames_test.dart"
+    },
+    "start_page_desktop": {
+      "status": "covered",
+      "test": "test/design/start_page_frames_test.dart"
+    },
+    "sync_changes_page": {
+      "status": "covered",
+      "test": "test/design/sync_files_frames_test.dart"
+    },
+    "sync_conflict_deleted": {
+      "status": "covered",
+      "test": "test/design/sync_frames_test.dart"
+    },
+    "sync_conflict_resolve": {
+      "status": "covered",
+      "test": "test/design/sync_frames_test.dart"
+    },
+    "sync_conflict_resolve_peer": {
+      "status": "covered",
+      "test": "test/design/sync_frames_test.dart"
+    },
+    "sync_dashboard_page": {
+      "status": "covered",
+      "test": "test/design/sync_dashboard_frames_test.dart"
+    },
+    "sync_dashboard_paired_cloud": {
+      "status": "covered",
+      "test": "test/design/sync_dashboard_frames_test.dart"
+    },
+    "sync_device_page": {
       "status": "covered",
       "test": "test/design/sync_overview_frames_test.dart"
+    },
+    "sync_device_remove_dialog": {
+      "status": "covered",
+      "test": "test/design/sync_overview_frames_test.dart"
+    },
+    "sync_devices_page": {
+      "status": "covered",
+      "test": "test/design/sync_frames_test.dart"
     },
     "sync_give_vault_sheet": {
       "status": "covered",
       "test": "test/design/sync_overview_frames_test.dart"
     },
-    "sync_vault_offer_sheet": {
+    "sync_overview_needs": {
+      "status": "covered",
+      "test": "test/design/sync_overview_frames_test.dart"
+    },
+    "sync_overview_page": {
+      "status": "covered",
+      "test": "test/design/sync_overview_frames_test.dart"
+    },
+    "sync_overview_tag": {
       "status": "covered",
       "test": "test/design/sync_overview_frames_test.dart"
     },
@@ -1358,7 +1400,23 @@
       "status": "covered",
       "test": "test/design/sync_overview_frames_test.dart"
     },
-    "sync_device_page": {
+    "sync_rename_dialog": {
+      "status": "covered",
+      "test": "test/design/sync_overview_frames_test.dart"
+    },
+    "sync_resolve_all_sheet": {
+      "status": "covered",
+      "test": "test/design/sync_frames_test.dart"
+    },
+    "sync_skipped_page": {
+      "status": "covered",
+      "test": "test/design/sync_files_frames_test.dart"
+    },
+    "sync_type_code_dialog": {
+      "status": "covered",
+      "test": "test/design/sync_frames_test.dart"
+    },
+    "sync_vault_offer_sheet": {
       "status": "covered",
       "test": "test/design/sync_overview_frames_test.dart"
     },
@@ -1366,199 +1424,7 @@
       "status": "covered",
       "test": "test/design/sync_overview_frames_test.dart"
     },
-    "sync_rename_dialog": {
-      "status": "covered",
-      "test": "test/design/sync_overview_frames_test.dart"
-    },
-    "keep_syncing_dialog": {
-      "status": "covered",
-      "test": "test/sync/sync_notices_test.dart"
-    },
-    "gantt_board": {
-      "status": "covered",
-      "test": "test/design/gantt_frames_test.dart"
-    },
-    "gantt_board_desktop": {
-      "status": "covered",
-      "test": "test/design/gantt_frames_test.dart"
-    },
-    "pick_link_target_sheet": {
-      "status": "covered",
-      "test": "test/design/pick_link_target_frames_test.dart"
-    },
-    "kanban_board": {
-      "status": "covered",
-      "test": "test/design/board_filter_frames_test.dart"
-    },
-    "board_filter_sheet": {
-      "status": "covered",
-      "test": "test/design/board_filter_frames_test.dart"
-    },
-    "gantt_levels": {
-      "status": "covered",
-      "test": "test/design/board_levels_frames_test.dart"
-    },
-    "gantt_levels_desktop": {
-      "status": "covered",
-      "test": "test/design/board_levels_frames_test.dart"
-    },
-    "task_edit_sheet": {
-      "status": "covered",
-      "test": "test/design/board_levels_frames_test.dart"
-    },
-    "board_table": {
-      "status": "covered",
-      "test": "test/design/board_levels_frames_test.dart"
-    },
-    "board_table_desktop": {
-      "status": "covered",
-      "test": "test/design/board_levels_frames_test.dart"
-    },
-    "task_pictures_page": {
-      "status": "covered",
-      "test": "test/design/task_pictures_frames_test.dart"
-    },
-    "w64_family_table": {
-      "status": "covered",
-      "test": "test/family/family_table_test.dart"
-    },
-    "library_screenshots": {
-      "status": "covered",
-      "test": "test/design/library_list_frames_test.dart"
-    },
-    "library_screenshots_table": {
-      "status": "covered",
-      "test": "test/design/library_list_frames_test.dart"
-    },
-    "library_audio": {
-      "status": "covered",
-      "test": "test/design/library_list_frames_test.dart"
-    },
-    "list_actions_sheet": {
-      "status": "covered",
-      "test": "test/design/library_list_frames_test.dart"
-    },
-    "start_page": {
-      "status": "covered",
-      "test": "test/design/start_page_frames_test.dart"
-    },
-    "start_page_desktop": {
-      "status": "covered",
-      "test": "test/design/start_page_frames_test.dart"
-    },
-    "start_existing_sheet": {
-      "status": "covered",
-      "test": "test/design/start_page_frames_test.dart"
-    },
-    "start_error_reports": {
-      "status": "covered",
-      "test": "test/design/start_page_frames_test.dart"
-    },
-    "add_to_note_sheet": {
-      "status": "pending",
-      "test": "test/design/add_to_note_frames_test.dart"
-    },
-    "add_to_note_popover": {
-      "status": "pending",
-      "test": "test/design/add_to_note_frames_test.dart"
-    },
-    "short_choice_popover": {
-      "status": "pending",
-      "test": "test/design/add_to_note_frames_test.dart"
-    },
-    "sync_conflict_deleted": {
-      "status": "covered",
-      "test": "test/design/sync_frames_test.dart"
-    },
-    "sync_resolve_all_sheet": {
-      "status": "covered",
-      "test": "test/design/sync_frames_test.dart"
-    },
-    "page_changed_dialog": {
-      "status": "covered",
-      "test": "test/design/sync_frames_test.dart"
-    },
-    "filter_editor": {
-      "status": "covered",
-      "test": "test/design/board_filter_frames_test.dart"
-    },
-    "news_peek_menu": {
-      "status": "covered",
-      "test": "test/design/news_frames_test.dart"
-    },
-    "sync_type_code_dialog": {
-      "status": "covered",
-      "test": "test/design/sync_frames_test.dart"
-    },
-    "w64_edge_bar": {
-      "status": "covered",
-      "test": "test/family/edge_bar_test.dart"
-    },
-    "w64_edge_bar_menu": {
-      "status": "covered",
-      "test": "test/family/edge_bar_test.dart"
-    },
-    "w64_edge_bar_desktop": {
-      "status": "covered",
-      "test": "test/family/edge_bar_test.dart"
-    },
-    "task_edit_dialog": {
-      "status": "covered",
-      "test": "test/design/board_levels_frames_test.dart"
-    },
-    "duplicates": {
-      "status": "covered",
-      "test": "test/design/settings_frames_test.dart"
-    },
-    "main_journal_wide": {
-      "status": "covered",
-      "test": "test/design/journal_frames_test.dart"
-    },
-    "library_kind_menu": {
-      "status": "covered",
-      "test": "test/design/library_list_frames_test.dart"
-    },
-    "library_link_dialog": {
-      "status": "covered",
-      "test": "test/design/library_list_frames_test.dart"
-    },
-    "library_task_dialog": {
-      "status": "covered",
-      "test": "test/design/library_list_frames_test.dart"
-    },
-    "library_event_dialog": {
-      "status": "covered",
-      "test": "test/design/library_list_frames_test.dart"
-    },
-    "note_page_menu": {
-      "status": "covered",
-      "test": "test/design/shell_menu_frames_test.dart"
-    },
-    "library_new_menu": {
-      "status": "covered",
-      "test": "test/design/shell_menu_frames_test.dart"
-    },
-    "scan_collection_table": {
-      "status": "covered",
-      "test": "test/design/scan_frames_test.dart"
-    },
-    "year_recap": {
-      "status": "covered",
-      "test": "test/design/year_recap_frames_test.dart"
-    },
-    "sync_overview_needs": {
-      "status": "covered",
-      "test": "test/design/sync_overview_frames_test.dart"
-    },
-    "sync_changes_page": {
-      "status": "covered",
-      "test": "test/design/sync_files_frames_test.dart"
-    },
-    "sync_waiting_page": {
-      "status": "covered",
-      "test": "test/design/sync_files_frames_test.dart"
-    },
-    "sync_skipped_page": {
+    "sync_version_sheet": {
       "status": "covered",
       "test": "test/design/sync_files_frames_test.dart"
     },
@@ -1566,69 +1432,203 @@
       "status": "covered",
       "test": "test/design/sync_files_frames_test.dart"
     },
-    "sync_version_sheet": {
+    "sync_waiting_page": {
       "status": "covered",
       "test": "test/design/sync_files_frames_test.dart"
     },
-    "note_habits": {
+    "task_edit_dialog": {
       "status": "covered",
-      "test": "test/design/habit_chart_frames_test.dart"
+      "test": "test/design/board_levels_frames_test.dart"
     },
-    "flashcards_question": {
+    "task_edit_sheet": {
       "status": "covered",
-      "test": "test/design/flashcards_frames_test.dart"
+      "test": "test/design/board_levels_frames_test.dart"
     },
-    "flashcards_answer": {
+    "task_options_menu": {
       "status": "covered",
-      "test": "test/design/flashcards_frames_test.dart"
+      "test": "test/design/task_remove_frames_test.dart"
     },
-    "flashcards_done": {
+    "task_pictures_page": {
       "status": "covered",
-      "test": "test/design/flashcards_frames_test.dart"
+      "test": "test/design/task_pictures_frames_test.dart"
     },
-    "flashcards_empty": {
+    "task_removed": {
       "status": "covered",
-      "test": "test/design/flashcards_frames_test.dart"
-    },
-    "page_versions": {
-      "status": "covered",
-      "test": "test/design/page_versions_frames_test.dart"
-    },
-    "page_version": {
-      "status": "covered",
-      "test": "test/design/page_versions_frames_test.dart"
-    },
-    "page_version_lines": {
-      "status": "covered",
-      "test": "test/design/page_versions_frames_test.dart"
-    },
-    "page_version_whole": {
-      "status": "covered",
-      "test": "test/design/page_versions_frames_test.dart"
-    },
-    "page_version_restored": {
-      "status": "covered",
-      "test": "test/design/page_versions_frames_test.dart"
-    },
-    "page_versions_desktop": {
-      "status": "covered",
-      "test": "test/design/page_versions_frames_test.dart"
-    },
-    "library_things": {
-      "status": "covered",
-      "test": "test/design/library_list_frames_test.dart"
-    },
-    "library_empty": {
-      "status": "covered",
-      "test": "test/design/library_list_frames_test.dart"
-    },
-    "library_new_thing_dialog": {
-      "status": "covered",
-      "test": "test/design/library_list_frames_test.dart"
+      "test": "test/design/task_remove_frames_test.dart"
     },
     "thing_delete_dialog": {
       "status": "covered",
       "test": "test/design/remove_asks_frames_test.dart"
+    },
+    "today_b_dock": {
+      "status": "manual",
+      "reason": "needs the whole app shell; compared by eye at the release pass"
+    },
+    "today_b_incoming": {
+      "status": "manual",
+      "reason": "needs the whole app shell; compared by eye at the release pass"
+    },
+    "today_b_reading": {
+      "status": "manual",
+      "reason": "needs the whole app shell; compared by eye at the release pass"
+    },
+    "today_b_sheet": {
+      "status": "manual",
+      "reason": "needs the whole app shell; compared by eye at the release pass"
+    },
+    "update_available_dialog": {
+      "status": "covered",
+      "test": "test/design/settings_dialog_frames_test.dart"
+    },
+    "vault_not_opened_dialog": {
+      "status": "covered",
+      "test": "test/design/remove_asks_frames_test.dart"
+    },
+    "vaults_sheet": {
+      "status": "covered",
+      "test": "test/design/settings_frames_test.dart"
+    },
+    "view_name_dialog": {
+      "status": "covered",
+      "test": "test/design/settings_dialog_frames_test.dart"
+    },
+    "w64_db_diagram_sheet": {
+      "status": "covered",
+      "test": "test/table/database_diagram_menu_test.dart"
+    },
+    "w64_db_menu_diagram": {
+      "status": "covered",
+      "test": "test/table/database_diagram_menu_test.dart"
+    },
+    "w64_edge_bar": {
+      "status": "covered",
+      "test": "test/family/edge_bar_test.dart"
+    },
+    "w64_edge_bar_desktop": {
+      "status": "covered",
+      "test": "test/family/edge_bar_test.dart"
+    },
+    "w64_edge_bar_menu": {
+      "status": "covered",
+      "test": "test/family/edge_bar_test.dart"
+    },
+    "w64_family_card_menu": {
+      "status": "covered",
+      "test": "test/family/family_tree_views_test.dart"
+    },
+    "w64_family_filters": {
+      "status": "covered",
+      "test": "test/family/family_tree_views_test.dart"
+    },
+    "w64_family_life_lines": {
+      "status": "covered",
+      "test": "test/family/family_tree_views_test.dart"
+    },
+    "w64_family_path": {
+      "status": "covered",
+      "test": "test/family/family_tree_views_test.dart"
+    },
+    "w64_family_table": {
+      "status": "covered",
+      "test": "test/family/family_table_test.dart"
+    },
+    "w64_family_tree_board": {
+      "status": "covered",
+      "test": "test/family/family_tree_board_test.dart"
+    },
+    "w64_family_tree_board_zoom": {
+      "status": "covered",
+      "test": "test/family/family_tree_board_test.dart"
+    },
+    "w64_family_tree_focus": {
+      "status": "covered",
+      "test": "test/family/family_tree_views_test.dart",
+      "unordered": [
+        "2",
+        "3"
+      ]
+    },
+    "w64_family_tree_right": {
+      "status": "covered",
+      "test": "test/family/family_tree_views_test.dart"
+    },
+    "w64_family_tree_years": {
+      "status": "covered",
+      "test": "test/family/family_tree_views_test.dart"
+    },
+    "w64_note_mermaid_converted": {
+      "status": "covered",
+      "test": "test/whiteboard/mermaid_convert_test.dart"
+    },
+    "w64_note_mermaid_fence": {
+      "status": "covered",
+      "test": "test/whiteboard/mermaid_convert_test.dart"
+    },
+    "w64_people_family_fields": {
+      "status": "pending",
+      "row": "W64 UI rows build it; set covered with its widget test then"
+    },
+    "w64_person_family_tree": {
+      "status": "covered",
+      "test": "test/family/family_tree_action_test.dart"
+    },
+    "w64_whiteboard": {
+      "status": "covered",
+      "test": "test/whiteboard/whiteboard_print_test.dart"
+    },
+    "w64_whiteboard_crop": {
+      "status": "covered",
+      "test": "test/whiteboard/whiteboard_pictures_test.dart"
+    },
+    "w64_whiteboard_desktop": {
+      "status": "covered",
+      "test": "test/whiteboard/whiteboard_print_test.dart"
+    },
+    "w64_whiteboard_frame_menu": {
+      "status": "covered",
+      "test": "test/whiteboard/whiteboard_frames_test.dart"
+    },
+    "w64_whiteboard_removed": {
+      "status": "covered",
+      "test": "test/whiteboard/whiteboard_undo_test.dart"
+    },
+    "w64_whiteboard_selection": {
+      "status": "covered",
+      "knownDrift": [
+        "Kitchen plan"
+      ],
+      "driftReasons": {
+        "Kitchen plan": "frame: the app bar node is titleLarge; the board draws its title with BarTitle"
+      },
+      "test": "test/whiteboard/whiteboard_selection_bar_test.dart"
+    },
+    "w67_block_palette": {
+      "status": "covered",
+      "test": "test/editor/block_palette_sheet_test.dart"
+    },
+    "whiteboard_colors": {
+      "status": "covered",
+      "test": "test/whiteboard/whiteboard_colors_test.dart"
+    },
+    "whiteboard_find": {
+      "status": "covered",
+      "test": "test/whiteboard/whiteboard_find_test.dart"
+    },
+    "whiteboard_ink": {
+      "status": "covered",
+      "test": "test/whiteboard/whiteboard_ink_test.dart"
+    },
+    "whiteboard_palette": {
+      "status": "covered",
+      "test": "test/whiteboard/whiteboard_colors_test.dart"
+    },
+    "whiteboard_shapes": {
+      "status": "covered",
+      "test": "test/whiteboard/whiteboard_shapes_test.dart"
+    },
+    "year_recap": {
+      "status": "covered",
+      "test": "test/design/year_recap_frames_test.dart"
     }
   },
   "baseline": {
@@ -1636,6 +1636,17 @@
     "manual": 12,
     "drift": 259,
     "hashes": {
+      "ai_setup_share_sheet": "5f527037ec87b00443dc897add6d79257ea3a98c73c5389d0f7e0184a7184eba",
+      "anthorum_password_remove": "112e247feb6e7c02852e70fd073b2eb288dd34d903b3375cde9885032fbf852f",
+      "anthorum_password_set": "7cb0f2c69dd5c68fa4d2c2b783be59aad1d2a8dfce0efbf8fc487e9d1e6912a1",
+      "anthorum_password_unlock": "414a1364e54dc1088da7f286b96834a590038773d01f70c674bf15e006aea0e3",
+      "board_filter_sheet": "305e09f384b0add03af56f9f4213ea564462054020169aea34b83f015e780308",
+      "board_print_sheet": "62bbea6b09d7f4c3b1a2024d691dd172bd82d9d542d2553180a02b6efeef90df",
+      "board_table": "dfa2eba7ee6a3762174e8540ac25575474a61171535bd0caeadff9efdaf2efc9",
+      "board_table_desktop": "75855704388e57f7957b36bf7f8ff2f914e3abd76d7bc89807efc4d24d5061f6",
+      "calendar_editor": "112c4b4ee851204956709252b6defc82c906184ae91a4413c949925cc5328979",
+      "channel_peek": "8b306043c91906e8d8819a8b86083c781ed34b43936ed2189ce218e2499fbf69",
+      "channel_peek_removed": "5b3a531faaf25adce2bfa8d3f6e01f0841c53e5662fad75834d41f9c334483c0",
       "db_add_field": "71b5aa195603534c943e66700bb95dedd032f71185e29d7d068c420a304a86d5",
       "db_board": "33ed936c9ee867590c39b32b5db962d34f542e437f1876ccba3202be10fb3696",
       "db_board_chips": "e2b0dc521527cd3996578e26f457785be050bf4f89d7d91f4207591f71f8b037",
@@ -1644,6 +1655,7 @@
       "db_board_readonly": "2f50cf4a873ff4615e9f1276bbccc2583a5775e0a4d51711616edff57b115c2b",
       "db_display_sheet": "e08a76d19c3af6103c765061f6e4150f825bb64452e478ad525a644d0a1c5e18",
       "db_locked_rows": "68db07733c16c1ae754dd94cd3cb1eba63c635f36b038af114df9a30391f33e1",
+      "db_merged_row_snackbar": "05ffdc294232b50b68c123c40b83dee6b7774f9ce7bd3aab8bdc9bc08eb6ede4",
       "db_papers_cards": "c6ef7b97286b73125f2ed38e11481889c3355a849f63048770fc26d7454b30e2",
       "db_peek_edit": "ac60af12b6b564f398ad4de70bae45c61eac067313e0a2d5586acaa7d7eba78a",
       "db_peek_relations": "b7ec1d48248d093aabc85e9dd8550db143928b59b4fdbf3455db94726acc7376",
@@ -1658,216 +1670,204 @@
       "db_typst_cards": "8f4a5e8ff8e6c80dce3536e78c1e91154a141e980d433069ac908c8e463ef015",
       "db_typst_footer": "344d01dd9c3703a3bef7500476ef1114eb11bf0b2eece01643b8c596c7e802ec",
       "db_typst_merged": "ececfea499e69fbc67c95001622ee8e071f7860ac6b8c677ec78187fc4f13e1a",
-      "db_merged_row_snackbar": "05ffdc294232b50b68c123c40b83dee6b7774f9ce7bd3aab8bdc9bc08eb6ede4",
       "db_typst_refused_dialog": "b3b35bcd71eeda04b7ae3aed07ed73cbb6091e8833116416b0b81eb7e97a6fef",
       "db_typst_rich_cell": "a6f8a3111fbdb66cf663c6ceed5e52ea61ae7e49a1d8d50eb624943579fc59cf",
-      "main_journal": "b3fa18eb5f50823e4597b186a4068f268fb1df2b85fc697586a06a7a7e4b8af6",
-      "main_more_sheet": "8c1e9ce478e19fef90223f2665baed6059a4394998f2489968256291a3af6e6f",
+      "delete_vault_blocked": "dc91956fec1d1872e15bf041ba58c8b7640b62023ad0a1de369faf17c1e91112",
+      "delete_vault_dialog": "9766fd1a646c311d510c5b9729a99df406fba1a9073d966cffede497e71faf0a",
+      "diagram_class": "728a60781176adddcbf69d371136f22c4a6ba98410738600970aba0679bdcb6b",
+      "diagram_flowchart": "e18e86757bf05cd827cb775c5ee411cebf958f973410476b89df6a5106d786b3",
+      "diagram_journey": "42bfdbfdef52809d75f38855bb7570be9e9839f0f6cfc1b47faddd083c393e1c",
+      "diagram_sequence": "b6aafb6df8bcb3802dd551b39d8ea667f2a68eef8b25b2cebc96e9c36e4df7f7",
+      "disk_space": "01352b02ccd3c6ae7c88c97e7995b8bec226517dcfae2ac43e5b0767e1fda13e",
+      "document_sheet": "3471b641ee38d329e06068f800ac6a6d2c05d81cd044240a7fa77a179493e921",
+      "duplicates": "4c2f4e2eddc4fb378cbe2c0c2ff4a9625f48c32facd9b23cf11ed08abedc18f5",
+      "extension_detail": "b5d216e2079b98c001ac923aaea0f62851d1ff19eda02527207c1e0a33db8347",
+      "extension_detail_off": "ff255e2665f6e89f70c0cc5443a2db89a74b927fa1e4d43941c6889403304956",
+      "extension_settings": "d8f9c87ea25a968f0f2265e38352451ea7e78441b1217ca8da4de03596722d55",
+      "extensions_browse": "a34e764ba10d5249190240a8ed2f96a43644eafb16ac26482443aaf04afd2469",
+      "extensions_get_more": "94adb9c1db20abf3f11edee46f90914c2a46b643333375683de3bf6bd306d498",
+      "filter_editor": "8793eafc2048f9eef8729de10ed573ba0e37cab43b1ac05156bfc8e1e3c4c081",
+      "flashcards_answer": "5fa0f31515f9b61816c2000723686af1a11604944618335e0728cb29ca4e9304",
+      "flashcards_done": "2d8b9b20132d0545c4db8a39e55a6d8cde8dbc831657e0cdce7caad563e17ca2",
+      "flashcards_empty": "096dfe91a18b8ac12aaac94b44c7518cfb2ad59e49b27273f687133e3bd2fb40",
+      "flashcards_question": "aff9d0c4e1a66e6e543414896cacd4bfe7443de1b56ca1bc6bab926e096384b8",
+      "gantt_board": "77bc2c2b121009de690fa2551e5d258511e21d2df841d9d55c96500cc0bdee41",
+      "gantt_board_desktop": "96e35ad0e138b06a7b67a430a7aba68afcbb1bd9f04a89b4810f7f92b0196b55",
+      "gantt_levels": "7c01ff50adf2a9c183b96b689b99618ad7e80a45e87558cec304c6a2ed68120c",
+      "gantt_levels_desktop": "3a59a9d6fbd074692db2c3bf79e76e6d78453a79f4932547f37f0f71ff3da284",
+      "github_sign_in_code": "75c21df19a9e19ea151057bd66a618c25c08c10786ffd7423c4634a3a13fc059",
+      "graph_local_depth": "7ab960a45c239ecb35dc3c29a4bad8fa17dbe32fb4ad12b474a74919b83359f9",
+      "graph_scope": "d051c260ce99c6cb8a94685a90edbc92067389f25444cc16ef10a92cc9697740",
       "graph_structure": "8c47a12bb9942380ed9d77400a51e01c467023cd75fdaa894c5a96dad9ea636e",
       "graph_timeline_window": "4a848f840649178609831f875cfa1a2ee56180a235ce59e678fbdad9c419de0d",
-      "graph_local_depth": "7ab960a45c239ecb35dc3c29a4bad8fa17dbe32fb4ad12b474a74919b83359f9",
-      "review_slm_card": "c45c4dde41144ee02f345128cae565844afbc0511d8bb637ca7b5325e29f5416",
-      "w64_db_diagram_sheet": "9dece0e30d78b1cd7e8ede563dbd33616913b41c038e960176611472d7df9135",
-      "w64_db_menu_diagram": "a2be0adbbbbee9cd3501154fa899416f3350c13fdf38b8a89f4de2fb4128883c",
-      "w64_note_mermaid_converted": "e025ceb981074c229565a004373268ea4f1c6ca18a97e2271fcfefdabc9ea95e",
-      "w64_note_mermaid_fence": "317e9e47b99ae68b7f220e043267759033647b605c1968795e4000f4afc40ae1",
-      "w64_person_family_tree": "6ecefb3c85e1e628e2164a9ac849687a47a21bd93e6c372317ac4837b906cb56",
-      "w64_whiteboard_desktop": "e468fe29f2c3f68e91f3beaca579dea422d04277eb6bb7812ac431b0daa35235",
-      "w64_whiteboard": "6d5c2322b57f2c1a9703f9a3a27f8f0533a9eb909960db29f9fc85fc8f9a32a1",
-      "whiteboard_find": "b492c784aabffdfca7f3d1a8396ce115602dcc130a7a819f1b51decf70d1cc8b",
-      "whiteboard_ink": "c83e942ce16c0baf623d08d459e7b458f0112007fdad1fce749c1fe6c6c235e5",
-      "whiteboard_colors": "e67ef275743665d19bc226072f026ff34a690424b6fdb30cfacdf880239a9a62",
-      "whiteboard_palette": "9afab4554cb462337f9722237c16188a60aec6efbeb7fdfaf46737635b72c1d7",
-      "w67_block_palette": "029f8706d5316841964cfc9bc24500ac3a1d22757178ab3748ee0e289f1e0f45",
-      "sync_devices_page": "5495f72261534e085fb3993bf7d92d84e09a1fb4d751cca36fce3af5dd8445d7",
-      "sync_conflict_resolve": "d566ab8fee73cb08de8e9076056dce5e3a9cf2e3626150bcff323bed3394257f",
-      "sync_conflict_resolve_peer": "574262f77bcc11a8069535a6b36c0fa9a88a275d02b83f900ba5d91e1bb0b18c",
-      "incoming_topic_changes": "0a5f548b2715f475716c3954c83c5da8059f36990eb446f9c08e39b61a33efa7",
-      "incoming_new_page_type": "1019b2c0b092c0f830213addc42a3ec2d72cdd4f5e85e4156113fa8f831f82d2",
+      "graph_views_menu": "73677553122b12de7d20610a2db24164fd27e06399481cd9a60bf732a9aac771",
+      "group_sheet": "4f89b8873c6ab3dfc24d4fd6dfb26da2eee0b57b38a915c6a630ea6c6831e9d3",
+      "help_page": "cbe36b8b135abd1ebe5f5b763df5ee716d295d11b5794741dac55027adae33a9",
+      "iade_calendar_dialog": "e853a52ded740ea5bc017b5f9bc265932f5198751bd388cd96415d764998c4eb",
+      "incoming_agent_changes": "f539836f4b3c20fb2575c80cb41cb617879bc660c5cc5cecf20e0f1dcbc8db39",
       "incoming_fact_decisions": "0b217c8c2a553af01f8ef78452712804b53b0aa4e6e8e9ab4622fff144c2eb65",
       "incoming_held_decisions": "454295c63c12e473c1c5d4aa49d235da188645a8c1e84c9dbea7a9a66bdb05e3",
-      "incoming_agent_changes": "f539836f4b3c20fb2575c80cb41cb617879bc660c5cc5cecf20e0f1dcbc8db39",
+      "incoming_new_page_type": "1019b2c0b092c0f830213addc42a3ec2d72cdd4f5e85e4156113fa8f831f82d2",
+      "incoming_topic_changes": "0a5f548b2715f475716c3954c83c5da8059f36990eb446f9c08e39b61a33efa7",
+      "kanban_board": "ce5ab36919facec2d49b71457b7e92fe6523179a28ffd391914a03c3fef61f95",
+      "keep_syncing_dialog": "76eafa053c6063ea5d48a88049c50e226dc657b607780eb46c33596777279c72",
+      "library_audio": "19f21c773f1d60bde86537e4df6b6a4ab62fb3d3414c2ca2c5a5d66c428d661b",
+      "library_delete_dialog": "bf09fcb56f55b188ffbcbdcf7c6a4802d3e672870bbd340212a8c740c8486b1d",
+      "library_empty": "272e9a1a5757656b0397c0eb64a946cf40f22f89ac49aac32ffbb901519e54df",
+      "library_event_dialog": "d4eea7ffdbd64d38a2a314f4fffa26bfcd43394bc43278fcf9f91dd6532a7bec",
+      "library_kind_menu": "de160184b576cfbe7d2f677c0d3b4761aa806b0202687d4170b6b8278a786270",
+      "library_link_dialog": "e1812cddbbe27f2c0762aeedc9a0054ea8aaab90674ff68a1e8229248142ea96",
+      "library_new_menu": "74e267ae91940030bc677182bc605cdd4ca648070b05d8329e815edfba22d94a",
+      "library_new_thing_dialog": "189b99a5a21c201222e0e3fa1fb5955498bccbf2a14f59bc4b98d960cd7a3bb1",
+      "library_screenshots": "c1e65e8da485547da82a604e6dff08bcb86d9ca985ca78ba792411ffd69f5b95",
+      "library_screenshots_table": "121ab37acfc4d402970f384ddfcad250c4cc21b388a4a554b344b66975b148a0",
+      "library_search_elsewhere": "7386a1d345456c56c80d6f836930dc0a3199d483435b6c0f9d3db24a42f08503",
+      "library_task_dialog": "66b12502a39d64a926bec15326a015344393319732443418cde7bde8f136892b",
+      "library_things": "8affcc3125b273e2070a123d4a941e32f8dff7f189f124a60dfabecd3ac1cd31",
+      "list_actions_sheet": "37b8a97c0cf06189fd2a44df42f5f2fe0a53ee7f1fdbc8ea3bfbe79019bb4b5e",
+      "main_journal": "b3fa18eb5f50823e4597b186a4068f268fb1df2b85fc697586a06a7a7e4b8af6",
+      "main_journal_wide": "1db9c883b958c02dbd1ce474a10f93af872ac2e87567c63ed1aa81d4edbdab52",
+      "main_more_sheet": "8c1e9ce478e19fef90223f2665baed6059a4394998f2489968256291a3af6e6f",
+      "new_document_sheet": "e5518ca27087cd68c78c538e6d017de2b256153a585184d240e993fc20a80366",
+      "news_peek": "89aba1ca98d36fb1bd7fed6813a5ebe09a3a3cf386bc8ecf6c0c352d744ebdf0",
+      "news_peek_edit": "b4b9ad4ed4815b1dbad44a493674656e0721eb66b643c1eceeb28a42e7b082a5",
+      "news_peek_menu": "c2ad95e74d4c458d25d1e10185f869d28de7099601c89a656a4aae99903cb430",
+      "news_peek_removed": "e8841ad8faf1cae1bdf589dfd094b50534780cfbc4371768a8956432ebb6084a",
+      "nextcloud_connect": "49ef7b8dbb786d4dbcd86a92a614b2ced22050ad6ac2cc09c05cf7e61671c6c9",
+      "note_editing_dock": "a44e4520fd13e9972ae5d7adfe4851f1345f333c4e7aae42a170bd58ebc116b7",
+      "note_editing_dock_desktop": "2a22ea6123a5b5921950f35a98dcf9bfb88bc9049ff141087d3f91076a8d3986",
+      "note_editing_more": "057f458f9853e3ccc0fb117dbc963355161f736973b7aac3528ac9b260710ab5",
+      "note_habits": "bf395b82ca6098c21def1c95e134f7af5c38cc827b98cc3faa2116ef2d5e881e",
+      "note_page_menu": "df2cc726a87c76938cf286f3766362c23e27872c3c3dc537884cf33d18c44b08",
+      "outside_reader": "c3221e9944cd3b77674d4fce409138b33005cd50ea2b6449c6233664a7118da7",
+      "page_changed_dialog": "5e0f4478dcadb0a202f8ffdcdacee2ebf3659e5d02e752c498302c0d7f3780e0",
+      "page_delete_dialog": "88da3058336e67eca66871415f5d2b9f1191751fda3c578bbda859042e9443a2",
+      "page_version": "08a467560c7ccc38294aaa843370b5bb0cd4708391585621bb77b6af11b450c0",
+      "page_version_lines": "66f5e1bb1b53429292ef4dc4327bbba59840d3bc16778e4e85ebea8d46ba4a92",
+      "page_version_restored": "bdcb263a4c09ae74ed22ece68e87605f38f0b2d203daf2b772c832811aa633ea",
+      "page_version_whole": "86645c1d1273399ee64697bf02ae497a717ebbdfe3e1ea2df86cd9f53dcc647e",
+      "page_versions": "abb54cd601ab16f165e80cdeb8186ea74a624e16e3947a4d58c86af49637c3ba",
+      "page_versions_desktop": "c49a1ad5afd50b09cac6bee251843739370f5f8b60cbce0564daa820d592843c",
+      "pair_confirm_sheet": "4e565a1c8ae0c0141bb8f4c8107d070a5ab9a89d017e21008714afadd9b4b5e8",
+      "pick_link_target_sheet": "830360d14fb2582c868d895c556556e1a3d0b9a08b6b86152a0ec14ae18b4455",
+      "quit_unsaved_dialog": "b80dfbaac0bd8b111de809774fa502a51db5d80d802e35038d072f17eae89550",
+      "reading_review": "70a28ff2abc1781e06630adc06e632556cb2873e6abfaa3759f9128832ed91ba",
+      "recently_deleted": "2402460a37f30bb7594c0b21856f406dfcdb663111b8b342f3aece20afc0db8b",
+      "recording_discard_dialog": "2c193ab0cf20b593223465e95a6edb98716a886f0cc7c990638baf1e1f01c879",
       "repo_map_page": "063008629a18c494d2d6b5b751306fcec88ffea6beb527bceccaf93a38cbab9c",
       "repo_map_page_code": "7002266ed94e734dc9c602eff6a37bae8a9e325591ec42ee7198046ef8f70f70",
       "repo_map_page_note": "4757a85154ede7992d0d506227ebe4a4083d0f23b3e006e2932cab55a08e74a2",
-      "diagram_flowchart": "e18e86757bf05cd827cb775c5ee411cebf958f973410476b89df6a5106d786b3",
-      "diagram_journey": "42bfdbfdef52809d75f38855bb7570be9e9839f0f6cfc1b47faddd083c393e1c",
-      "diagram_class": "728a60781176adddcbf69d371136f22c4a6ba98410738600970aba0679bdcb6b",
-      "diagram_sequence": "b6aafb6df8bcb3802dd551b39d8ea667f2a68eef8b25b2cebc96e9c36e4df7f7",
-      "w64_family_tree_board": "977fd85a7b0c5571195f1c83a720a9d0afc309b714111146d09be15f895a69f4",
-      "w64_family_tree_board_zoom": "639978b6094b7242e34a19b4c5e1b8c67a2ef2da7317978b4d0c2d648f6554d5",
-      "settings_home": "7c1bfa6a453a683bbd57f93966e389a40a0f0339bb7fc28a7a4709e8193d74ec",
-      "settings_general": "5d6ead36ee3c4b8dec9403f8fb229475aee094a39b14ec8f40c3c90560e97087",
-      "settings_sync_storage": "e7c6c35963278672f1fa0d9ce587bee59337d9a01c66ebf1649c70de4596f3ae",
-      "settings_ai": "fbe14efd45c806ca4b80f052e67a378e8cd7c1dd922854a7e2c70a37b37a3fa8",
-      "settings_calendars": "d12c8ccec8c6be9022b1fa5f1c87e1e778727b593a8ddf5e5b01360a7b7d5623",
-      "settings_about": "a2352a7971b09639d5b9d831485927c1021bacc2159d2eb27570de321f904aaf",
-      "settings_commands": "beb3650dc7a6993b9d48b0c3ea9ce0cd85725ba56317588fd4cdffb5433d7918",
-      "vaults_sheet": "69f66187b2a9e52582d7df2417e5b9a89892991f2a645723988bbd43f88cb303",
-      "disk_space": "01352b02ccd3c6ae7c88c97e7995b8bec226517dcfae2ac43e5b0767e1fda13e",
-      "settings_learned": "a205df714e26e335f784273f843987d468a63b28427394def4ba3391b70a33b9",
-      "settings_learned_forgotten": "1e62c4fff50da69631ca7eee1cfab16df56d0c6d03d327cdad79b86bf85f341c",
-      "settings_repairs": "8eaf51e8360157f4a9454bd3903106703d3d792b4b66dccdc4ce3e2f5c94d6e2",
-      "settings_maintenance": "5c81af677226332105e5a915dc178cec23ae20f1b049f1e1a2c3c538139c1c7c",
-      "calendar_editor": "112c4b4ee851204956709252b6defc82c906184ae91a4413c949925cc5328979",
-      "iade_calendar_dialog": "e853a52ded740ea5bc017b5f9bc265932f5198751bd388cd96415d764998c4eb",
-      "view_name_dialog": "b08fe073b79c28b57f671c2638efa158b0f766e0ccf0f52ffbf540a46b0bb3ca",
-      "nextcloud_connect": "49ef7b8dbb786d4dbcd86a92a614b2ced22050ad6ac2cc09c05cf7e61671c6c9",
-      "github_sign_in_code": "75c21df19a9e19ea151057bd66a618c25c08c10786ffd7423c4634a3a13fc059",
-      "settings_extensions": "cfc91ef75c123c770323d9a7ee007125e430ea992925e12d9d5bee1c1b024775",
-      "extension_settings": "d8f9c87ea25a968f0f2265e38352451ea7e78441b1217ca8da4de03596722d55",
-      "scan_collections": "0bbb10f63f29cd834f979de526322a0616427da55adf6421a164c6a609a32363",
-      "scan_collection": "af375ecdf1fcc279d6c1b1374b3cf8b3ddb37ad9737bfe1055f5c9952ec0471a",
+      "review_sheet": "08803127af32c088b423a483fa9bfcfc080e230abc7499ec1e1e3919ae8186f7",
+      "review_slm_card": "c45c4dde41144ee02f345128cae565844afbc0511d8bb637ca7b5325e29f5416",
+      "row_edits_discard_dialog": "c0ff6f6c99f35f2bcf6c56449a70e2db4e9ad42eae58b92a9487ea6960c26704",
       "scan_capture": "69ffd465ab12a4a0288f6a5889ac4ccbaa71f5d4f17d37bdfeb9ed75c8de9e46",
+      "scan_collection": "af375ecdf1fcc279d6c1b1374b3cf8b3ddb37ad9737bfe1055f5c9952ec0471a",
+      "scan_collection_menu": "5dbf1fdeb04333b167654c9077b70534d8472981482c92ddb011b5324c2670ba",
+      "scan_collection_removed": "815f36de0a5e3b853640d2ef488e891c67bc44f7cd002ee6122f1994162c484a",
+      "scan_collection_table": "31abdd0e6ed32e18c15ba011acc5ab7c692ad7295b2a1b83b583d1883062de07",
+      "scan_collections": "0bbb10f63f29cd834f979de526322a0616427da55adf6421a164c6a609a32363",
+      "scan_new_collection": "23565d79eb58e254790e2890bcc5684ea1cecef8a18e9a45a54406663977dc50",
       "scan_page_check": "2360c7f97d4302b39848482d9eb57b6d4d887edbb8d480ec7963e59ee09abda4",
       "scan_review": "f47589f6216719d9d1ee4441aedaf0d42a169f4198a50924ce6b4671fcf028fa",
       "scan_review_desktop": "c7d1f00cf7b542bea7a856384dcd0d6a8a73bda13b2f1a5762a14abb39d1f99c",
       "scan_review_desktop_stacked": "d150d8a6d26070bf18891bb1648af662c009f1907a01c77abb178d092b97860d",
-      "scan_new_collection": "23565d79eb58e254790e2890bcc5684ea1cecef8a18e9a45a54406663977dc50",
-      "update_available_dialog": "7800cbcbbf78fe8e606d1224a708cbdf27eeb7f23fdcbac87e0b9ebbb2b47f1c",
-      "news_peek": "89aba1ca98d36fb1bd7fed6813a5ebe09a3a3cf386bc8ecf6c0c352d744ebdf0",
-      "news_peek_edit": "b4b9ad4ed4815b1dbad44a493674656e0721eb66b643c1eceeb28a42e7b082a5",
-      "channel_peek": "8b306043c91906e8d8819a8b86083c781ed34b43936ed2189ce218e2499fbf69",
-      "w64_family_tree_right": "397daef573b8cd146d5fb46eda93b45e3540754e508c5acb240dba9e38b2d25f",
-      "w64_family_tree_years": "7654b1ac55102e98b068e9451972a2e7f1c821676ae74bba48ae446031c3dead",
-      "w64_family_tree_focus": "af951e057d49928668a887a9016a1c19568d45a40602a81304e1d6bb30cc20ef",
-      "w64_family_life_lines": "bfbecdcb16afd184068c3b9c619cc05579d52d6fe7234f24ad2cfb77f7a519fd",
-      "w64_family_filters": "aa2533dd629263d39549bbae3da17d78b9f8fe0420834dacf5f21902a156e870",
-      "w64_family_card_menu": "19439f80bb20818b612ae80baf6f790281631ab93038f625ec9f74b01981a974",
-      "w64_family_path": "a4c15c8d58535bef9f8f989114708dae556004d9a932c655d6ad96dcd9bdf135",
-      "shares_sheet": "1f90b69a25f3db11d1a7c88c9bd95411984fcd2b0cc160533a8c98847db03db4",
+      "screenshots_scripts_dialog": "44d52967bc2c3f9d298dacede28c4714562235a22f9e10aa6a6e89f76052175f",
+      "screenshots_send_dialog": "ee065ab153e0ffcfdcb9274bc78a8037d5bb9a03d00626b826d7935b9cbe8bdd",
+      "search_actions": "953f0e381fc913bebd50a696246a9a91e4b3781c115e3d8c3592164580421ce7",
+      "server_delete_dialog": "836bf952fa46c0c57ef6ca8d4458a8acbdc2ed46fd1dcd1448361a0d1ddc5ad3",
+      "settings_about": "a2352a7971b09639d5b9d831485927c1021bacc2159d2eb27570de321f904aaf",
+      "settings_ai": "fbe14efd45c806ca4b80f052e67a378e8cd7c1dd922854a7e2c70a37b37a3fa8",
+      "settings_calendars": "d12c8ccec8c6be9022b1fa5f1c87e1e778727b593a8ddf5e5b01360a7b7d5623",
+      "settings_calendars_removed": "3d67c51df5cfd3600c029f651cc458269574a3b0db246bd7f7c1b96df959bd83",
+      "settings_commands": "beb3650dc7a6993b9d48b0c3ea9ce0cd85725ba56317588fd4cdffb5433d7918",
+      "settings_extensions": "cfc91ef75c123c770323d9a7ee007125e430ea992925e12d9d5bee1c1b024775",
+      "settings_folder_lock": "ca56af8edd340083d1b0fb9f69c60621e5d99890659e277a85c992190b6f4213",
+      "settings_general": "5d6ead36ee3c4b8dec9403f8fb229475aee094a39b14ec8f40c3c90560e97087",
+      "settings_home": "7c1bfa6a453a683bbd57f93966e389a40a0f0339bb7fc28a7a4709e8193d74ec",
+      "settings_learned": "a205df714e26e335f784273f843987d468a63b28427394def4ba3391b70a33b9",
+      "settings_learned_forgotten": "1e62c4fff50da69631ca7eee1cfab16df56d0c6d03d327cdad79b86bf85f341c",
+      "settings_maintenance": "5c81af677226332105e5a915dc178cec23ae20f1b049f1e1a2c3c538139c1c7c",
+      "settings_repairs": "8eaf51e8360157f4a9454bd3903106703d3d792b4b66dccdc4ce3e2f5c94d6e2",
+      "settings_sync_storage": "e7c6c35963278672f1fa0d9ce587bee59337d9a01c66ebf1649c70de4596f3ae",
+      "share_device_remove_dialog": "083f8dbb00cd3a2aff59919d6ee2da1e835285bc33462b36ceff2dfb095fe9c1",
       "share_editor": "6da9c0ec2831f4f93888836e74721afd6b8fc3d78296937c577b3a50542e4d18",
-      "share_passphrase": "f9b58ae2f5d5fa2aa1e15b62bb0fb41ef92c3186d31eb40ce8fb3388a2324397",
-      "share_open_passphrase": "ef096fb9cc284427a4d18fb7345bad8a893254f3316a26ef21f1926f020035c5",
-      "shares_sheet_space": "3ead35402c43bf9521aef4334e949212981971719ab0488cd34f803b0074cff6",
       "share_invite": "9d17765e123fd62813e3dc0a695853826a63193ba43f669141bd2e9b50f3d831",
       "share_join": "579ffd9487bccb18d3942d916e357cde27228326430fa465ebc4a159e0667b31",
-      "reading_review": "70a28ff2abc1781e06630adc06e632556cb2873e6abfaa3759f9128832ed91ba",
-      "board_print_sheet": "62bbea6b09d7f4c3b1a2024d691dd172bd82d9d542d2553180a02b6efeef90df",
-      "review_sheet": "08803127af32c088b423a483fa9bfcfc080e230abc7499ec1e1e3919ae8186f7",
-      "extensions_get_more": "94adb9c1db20abf3f11edee46f90914c2a46b643333375683de3bf6bd306d498",
-      "outside_reader": "c3221e9944cd3b77674d4fce409138b33005cd50ea2b6449c6233664a7118da7",
-      "extensions_browse": "a34e764ba10d5249190240a8ed2f96a43644eafb16ac26482443aaf04afd2469",
-      "extension_detail": "b5d216e2079b98c001ac923aaea0f62851d1ff19eda02527207c1e0a33db8347",
-      "new_document_sheet": "e5518ca27087cd68c78c538e6d017de2b256153a585184d240e993fc20a80366",
-      "document_sheet": "3471b641ee38d329e06068f800ac6a6d2c05d81cd044240a7fa77a179493e921",
-      "group_sheet": "4f89b8873c6ab3dfc24d4fd6dfb26da2eee0b57b38a915c6a630ea6c6831e9d3",
-      "share_with_sheet": "6abf2a923cfa040eed2eab515dc8027072e3099ee43e8e593c03bec7e8b0b98b",
-      "ai_setup_share_sheet": "5f527037ec87b00443dc897add6d79257ea3a98c73c5389d0f7e0184a7184eba",
-      "sync_overview_page": "cc355e1fc995220223b2d70f359cc9c242f6def590039065c00dc982f1ae302e",
-      "graph_views_menu": "73677553122b12de7d20610a2db24164fd27e06399481cd9a60bf732a9aac771",
-      "graph_scope": "d051c260ce99c6cb8a94685a90edbc92067389f25444cc16ef10a92cc9697740",
-      "help_page": "cbe36b8b135abd1ebe5f5b763df5ee716d295d11b5794741dac55027adae33a9",
-      "search_actions": "953f0e381fc913bebd50a696246a9a91e4b3781c115e3d8c3592164580421ce7",
-      "library_search_elsewhere": "7386a1d345456c56c80d6f836930dc0a3199d483435b6c0f9d3db24a42f08503",
-      "settings_folder_lock": "ca56af8edd340083d1b0fb9f69c60621e5d99890659e277a85c992190b6f4213",
-      "anthorum_password_unlock": "414a1364e54dc1088da7f286b96834a590038773d01f70c674bf15e006aea0e3",
-      "anthorum_password_set": "7cb0f2c69dd5c68fa4d2c2b783be59aad1d2a8dfce0efbf8fc487e9d1e6912a1",
-      "sync_dashboard_page": "b8ff5d010767a4017f6278b439531488e3c672b288cd598a4f0f6a524bbaa4ee",
-      "sync_dashboard_paired_cloud": "e8808ad7e61d2959c7bbb652f3a3e6427db2815d8376317635cbab8a7985d778",
-      "note_editing_dock": "a44e4520fd13e9972ae5d7adfe4851f1345f333c4e7aae42a170bd58ebc116b7",
-      "note_editing_dock_desktop": "2a22ea6123a5b5921950f35a98dcf9bfb88bc9049ff141087d3f91076a8d3986",
-      "note_editing_more": "057f458f9853e3ccc0fb117dbc963355161f736973b7aac3528ac9b260710ab5",
-      "settings_calendars_removed": "3d67c51df5cfd3600c029f651cc458269574a3b0db246bd7f7c1b96df959bd83",
-      "w64_whiteboard_selection": "90eb36e2272616316d1ca8d0e2b81d5aceebe73ad569532e4de37f86eb029608",
-      "whiteboard_shapes": "6333ceb70a930fae262163fb4d7312b0e2c484e0a2456b69b8a5be1936a527e5",
-      "w64_whiteboard_frame_menu": "82659ef8d617ec677bdae1ca71ff51479b5acbe68b5064fd99bc0f76c934b6ae",
-      "w64_whiteboard_crop": "e264b5b936eb24fb2c5edc8673d86cc98788e4dd7a9408c3c34bc3bf3ee7ab0d",
-      "w64_whiteboard_removed": "2765f4bdfa5502ec16c664082226f33edbcb3fcbcde601124c8fb9e3f3a6dd49",
-      "extension_detail_off": "ff255e2665f6e89f70c0cc5443a2db89a74b927fa1e4d43941c6889403304956",
-      "sync_device_remove_dialog": "1ffecfa3f680ea58d5edd23c63696387d943ba83d571788e0e26c269d9f41b7f",
-      "anthorum_password_remove": "112e247feb6e7c02852e70fd073b2eb288dd34d903b3375cde9885032fbf852f",
-      "screenshots_send_dialog": "ee065ab153e0ffcfdcb9274bc78a8037d5bb9a03d00626b826d7935b9cbe8bdd",
-      "screenshots_scripts_dialog": "44d52967bc2c3f9d298dacede28c4714562235a22f9e10aa6a6e89f76052175f",
-      "server_delete_dialog": "836bf952fa46c0c57ef6ca8d4458a8acbdc2ed46fd1dcd1448361a0d1ddc5ad3",
-      "quit_unsaved_dialog": "b80dfbaac0bd8b111de809774fa502a51db5d80d802e35038d072f17eae89550",
-      "recording_discard_dialog": "2c193ab0cf20b593223465e95a6edb98716a886f0cc7c990638baf1e1f01c879",
-      "row_edits_discard_dialog": "c0ff6f6c99f35f2bcf6c56449a70e2db4e9ad42eae58b92a9487ea6960c26704",
-      "page_delete_dialog": "88da3058336e67eca66871415f5d2b9f1191751fda3c578bbda859042e9443a2",
-      "library_delete_dialog": "bf09fcb56f55b188ffbcbdcf7c6a4802d3e672870bbd340212a8c740c8486b1d",
-      "delete_vault_dialog": "9766fd1a646c311d510c5b9729a99df406fba1a9073d966cffede497e71faf0a",
-      "delete_vault_blocked": "dc91956fec1d1872e15bf041ba58c8b7640b62023ad0a1de369faf17c1e91112",
-      "recently_deleted": "2402460a37f30bb7594c0b21856f406dfcdb663111b8b342f3aece20afc0db8b",
-      "vault_not_opened_dialog": "f2a472214725a4389f51734ae9a9eee554dffa0c6c3678c12fed4af4fd60a995",
-      "scan_collection_menu": "5dbf1fdeb04333b167654c9077b70534d8472981482c92ddb011b5324c2670ba",
-      "scan_collection_removed": "815f36de0a5e3b853640d2ef488e891c67bc44f7cd002ee6122f1994162c484a",
-      "task_options_menu": "af616d605134e9bbc196a6ac33af2c774c9827abd7ebb5a0fd64f12490af3b05",
-      "task_removed": "3c32599bf33e0111a32ffeb88cbab503d7aabe0a6fd7579181eea4e3f363d2f7",
-      "news_peek_removed": "e8841ad8faf1cae1bdf589dfd094b50534780cfbc4371768a8956432ebb6084a",
-      "channel_peek_removed": "5b3a531faaf25adce2bfa8d3f6e01f0841c53e5662fad75834d41f9c334483c0",
+      "share_open_passphrase": "ef096fb9cc284427a4d18fb7345bad8a893254f3316a26ef21f1926f020035c5",
+      "share_passphrase": "f9b58ae2f5d5fa2aa1e15b62bb0fb41ef92c3186d31eb40ce8fb3388a2324397",
       "share_remove_dialog": "bd8bc5bf42c49e27874b871f58eccd1e53a88be11396dc93aa2aed8ee1459f90",
-      "share_device_remove_dialog": "083f8dbb00cd3a2aff59919d6ee2da1e835285bc33462b36ceff2dfb095fe9c1",
-      "pair_confirm_sheet": "4e565a1c8ae0c0141bb8f4c8107d070a5ab9a89d017e21008714afadd9b4b5e8",
-      "sync_overview_tag": "b5d27338108666225756f883247502fcf7330fe5e12be3d58d30e34633f30136",
-      "sync_give_vault_sheet": "36f28a5930a710fc265edab197157ef9d0309031473793a5c2ff2878a7a40293",
-      "sync_vault_offer_sheet": "b32f72ba149628f9ecbfe2b888ff8ba8df28167ba9b43b7dd200f34f8dbdeca7",
-      "sync_overview_vaults": "6a83ef2bce4b92a30f87142e567fe2c9c2359b42bd06f067efe6ab4696fb06ec",
-      "sync_overview_wide": "bd276da4ac38a13aaee8e62d14f9f179a312af754cf3aebd21829de4f85e9691",
-      "sync_device_page": "8a3df9467825e55afe06905dcf2b584aba127c2cb270e932bc56f5a55778d571",
-      "sync_vault_page": "f1fb177bbdd5ada73fdb35748a431decbd9e918f924dec1cb565f8b9599ba26b",
-      "sync_rename_dialog": "016f760d32542668f9311af2d5023fe1b8932cea1692802c63a65802ca61f48e",
-      "keep_syncing_dialog": "76eafa053c6063ea5d48a88049c50e226dc657b607780eb46c33596777279c72",
-      "gantt_board": "77bc2c2b121009de690fa2551e5d258511e21d2df841d9d55c96500cc0bdee41",
-      "gantt_board_desktop": "96e35ad0e138b06a7b67a430a7aba68afcbb1bd9f04a89b4810f7f92b0196b55",
-      "pick_link_target_sheet": "830360d14fb2582c868d895c556556e1a3d0b9a08b6b86152a0ec14ae18b4455",
-      "kanban_board": "ce5ab36919facec2d49b71457b7e92fe6523179a28ffd391914a03c3fef61f95",
-      "board_filter_sheet": "305e09f384b0add03af56f9f4213ea564462054020169aea34b83f015e780308",
-      "gantt_levels": "7c01ff50adf2a9c183b96b689b99618ad7e80a45e87558cec304c6a2ed68120c",
-      "gantt_levels_desktop": "3a59a9d6fbd074692db2c3bf79e76e6d78453a79f4932547f37f0f71ff3da284",
-      "task_edit_sheet": "2511329c444d47b2de81766dbc662f7285a7fe818f0b9573c23a3e34627276a5",
-      "board_table": "dfa2eba7ee6a3762174e8540ac25575474a61171535bd0caeadff9efdaf2efc9",
-      "board_table_desktop": "75855704388e57f7957b36bf7f8ff2f914e3abd76d7bc89807efc4d24d5061f6",
-      "task_pictures_page": "3b5688dad171a00b41ddb65783e5119c1f4a20a7757f13aa9b4d6f31bd52588f",
-      "w64_family_table": "b62f33f2ea3940a46df2b563d424f8b8c538da1945340cbf450209f3f9c537d9",
-      "library_screenshots": "c1e65e8da485547da82a604e6dff08bcb86d9ca985ca78ba792411ffd69f5b95",
-      "library_screenshots_table": "121ab37acfc4d402970f384ddfcad250c4cc21b388a4a554b344b66975b148a0",
-      "library_audio": "19f21c773f1d60bde86537e4df6b6a4ab62fb3d3414c2ca2c5a5d66c428d661b",
-      "list_actions_sheet": "37b8a97c0cf06189fd2a44df42f5f2fe0a53ee7f1fdbc8ea3bfbe79019bb4b5e",
+      "share_with_sheet": "6abf2a923cfa040eed2eab515dc8027072e3099ee43e8e593c03bec7e8b0b98b",
+      "shares_sheet": "1f90b69a25f3db11d1a7c88c9bd95411984fcd2b0cc160533a8c98847db03db4",
+      "shares_sheet_space": "3ead35402c43bf9521aef4334e949212981971719ab0488cd34f803b0074cff6",
+      "start_error_reports": "f2c954023aea72ff128bac0c8730187261b49face00a830ea029dceacd14dd0e",
+      "start_existing_sheet": "c7213988375ca78bbf1c5443671c880f689a70ea403158b27523b8e791ed93e5",
       "start_page": "55a46f4712798f9971d3e482183e9dd6f197b1714a21e14588dbbdab75353db0",
       "start_page_desktop": "b7121371bd4af39872d9a37c0e344e8c71ad7e3597b8e5acca1bde69074271c1",
-      "start_existing_sheet": "c7213988375ca78bbf1c5443671c880f689a70ea403158b27523b8e791ed93e5",
-      "start_error_reports": "f2c954023aea72ff128bac0c8730187261b49face00a830ea029dceacd14dd0e",
-      "sync_conflict_deleted": "c54f61a1d2cee2a3e07e50f7dbfa38b49a503834dd2d8faf27e6e01cb4533cff",
-      "sync_resolve_all_sheet": "750ff2f20fa8d12d37b3b1f5cc1aba81724e3e48ea50e7b9968d6af4025ee7ff",
-      "page_changed_dialog": "5e0f4478dcadb0a202f8ffdcdacee2ebf3659e5d02e752c498302c0d7f3780e0",
-      "filter_editor": "8793eafc2048f9eef8729de10ed573ba0e37cab43b1ac05156bfc8e1e3c4c081",
-      "news_peek_menu": "c2ad95e74d4c458d25d1e10185f869d28de7099601c89a656a4aae99903cb430",
-      "sync_type_code_dialog": "5c1b4dad4c0f786f29602156740deb51ecc5f065c446eedb8d0cf72c70119408",
-      "w64_edge_bar": "2c4cd428305e853c7dd1c58c4ee46ea82183c87a025ad4b86910eb731a1dc845",
-      "w64_edge_bar_menu": "57f794999fc5cc465ea4e2b4a72022e7a445fe6d249866ba8ab4c8f6b6a27db3",
-      "w64_edge_bar_desktop": "38358a4d07bfd7e4204e75f464ed24438a0bac0042a573fbae39761d20af65ad",
-      "task_edit_dialog": "2bb64c5becacc5ca5fca0ca24ca8ff77c6b115b48c85a84e9e1c35502476b3c9",
-      "duplicates": "4c2f4e2eddc4fb378cbe2c0c2ff4a9625f48c32facd9b23cf11ed08abedc18f5",
-      "main_journal_wide": "1db9c883b958c02dbd1ce474a10f93af872ac2e87567c63ed1aa81d4edbdab52",
-      "library_kind_menu": "de160184b576cfbe7d2f677c0d3b4761aa806b0202687d4170b6b8278a786270",
-      "library_link_dialog": "e1812cddbbe27f2c0762aeedc9a0054ea8aaab90674ff68a1e8229248142ea96",
-      "library_task_dialog": "66b12502a39d64a926bec15326a015344393319732443418cde7bde8f136892b",
-      "library_event_dialog": "d4eea7ffdbd64d38a2a314f4fffa26bfcd43394bc43278fcf9f91dd6532a7bec",
-      "note_page_menu": "df2cc726a87c76938cf286f3766362c23e27872c3c3dc537884cf33d18c44b08",
-      "library_new_menu": "74e267ae91940030bc677182bc605cdd4ca648070b05d8329e815edfba22d94a",
-      "scan_collection_table": "31abdd0e6ed32e18c15ba011acc5ab7c692ad7295b2a1b83b583d1883062de07",
-      "year_recap": "75d247a91c169678a58611bb22dc3188bd6321ea75f2f36b3c66a1669d88f30f",
-      "sync_overview_needs": "ccbc997436a4c2272e13cb0a69b190feca94e7ae8781ca0f79c6ccad64aec012",
       "sync_changes_page": "164b19dea5fc239ae87030f719d2904b02a523291de9641bb32eae6f1ec8d3aa",
-      "sync_waiting_page": "189a5c3727ae907e4b42433e71a792ae61b39960f3788aab7a5d862533415274",
+      "sync_conflict_deleted": "c54f61a1d2cee2a3e07e50f7dbfa38b49a503834dd2d8faf27e6e01cb4533cff",
+      "sync_conflict_resolve": "d566ab8fee73cb08de8e9076056dce5e3a9cf2e3626150bcff323bed3394257f",
+      "sync_conflict_resolve_peer": "574262f77bcc11a8069535a6b36c0fa9a88a275d02b83f900ba5d91e1bb0b18c",
+      "sync_dashboard_page": "b8ff5d010767a4017f6278b439531488e3c672b288cd598a4f0f6a524bbaa4ee",
+      "sync_dashboard_paired_cloud": "e8808ad7e61d2959c7bbb652f3a3e6427db2815d8376317635cbab8a7985d778",
+      "sync_device_page": "8a3df9467825e55afe06905dcf2b584aba127c2cb270e932bc56f5a55778d571",
+      "sync_device_remove_dialog": "1ffecfa3f680ea58d5edd23c63696387d943ba83d571788e0e26c269d9f41b7f",
+      "sync_devices_page": "5495f72261534e085fb3993bf7d92d84e09a1fb4d751cca36fce3af5dd8445d7",
+      "sync_give_vault_sheet": "36f28a5930a710fc265edab197157ef9d0309031473793a5c2ff2878a7a40293",
+      "sync_overview_needs": "ccbc997436a4c2272e13cb0a69b190feca94e7ae8781ca0f79c6ccad64aec012",
+      "sync_overview_page": "cc355e1fc995220223b2d70f359cc9c242f6def590039065c00dc982f1ae302e",
+      "sync_overview_tag": "b5d27338108666225756f883247502fcf7330fe5e12be3d58d30e34633f30136",
+      "sync_overview_vaults": "6a83ef2bce4b92a30f87142e567fe2c9c2359b42bd06f067efe6ab4696fb06ec",
+      "sync_overview_wide": "bd276da4ac38a13aaee8e62d14f9f179a312af754cf3aebd21829de4f85e9691",
+      "sync_rename_dialog": "016f760d32542668f9311af2d5023fe1b8932cea1692802c63a65802ca61f48e",
+      "sync_resolve_all_sheet": "750ff2f20fa8d12d37b3b1f5cc1aba81724e3e48ea50e7b9968d6af4025ee7ff",
       "sync_skipped_page": "d25f35683bac4f753886bd8967de77bc853f017060d5a4df2fae98184f5f5969",
-      "sync_versions_page": "c65a30a24c6365f4e4e436bea91495f2a2602ef8149e7561cf57f95126e157a2",
+      "sync_type_code_dialog": "5c1b4dad4c0f786f29602156740deb51ecc5f065c446eedb8d0cf72c70119408",
+      "sync_vault_offer_sheet": "b32f72ba149628f9ecbfe2b888ff8ba8df28167ba9b43b7dd200f34f8dbdeca7",
+      "sync_vault_page": "f1fb177bbdd5ada73fdb35748a431decbd9e918f924dec1cb565f8b9599ba26b",
       "sync_version_sheet": "853e70036a76a13ee6b17644ddc50120ccbe83ce880447aca3f18e4091539e1d",
-      "note_habits": "bf395b82ca6098c21def1c95e134f7af5c38cc827b98cc3faa2116ef2d5e881e",
-      "flashcards_question": "aff9d0c4e1a66e6e543414896cacd4bfe7443de1b56ca1bc6bab926e096384b8",
-      "flashcards_answer": "5fa0f31515f9b61816c2000723686af1a11604944618335e0728cb29ca4e9304",
-      "flashcards_done": "2d8b9b20132d0545c4db8a39e55a6d8cde8dbc831657e0cdce7caad563e17ca2",
-      "flashcards_empty": "096dfe91a18b8ac12aaac94b44c7518cfb2ad59e49b27273f687133e3bd2fb40",
-      "page_versions": "abb54cd601ab16f165e80cdeb8186ea74a624e16e3947a4d58c86af49637c3ba",
-      "page_version": "08a467560c7ccc38294aaa843370b5bb0cd4708391585621bb77b6af11b450c0",
-      "page_version_lines": "66f5e1bb1b53429292ef4dc4327bbba59840d3bc16778e4e85ebea8d46ba4a92",
-      "page_version_whole": "86645c1d1273399ee64697bf02ae497a717ebbdfe3e1ea2df86cd9f53dcc647e",
-      "page_version_restored": "bdcb263a4c09ae74ed22ece68e87605f38f0b2d203daf2b772c832811aa633ea",
-      "page_versions_desktop": "c49a1ad5afd50b09cac6bee251843739370f5f8b60cbce0564daa820d592843c",
-      "library_things": "8affcc3125b273e2070a123d4a941e32f8dff7f189f124a60dfabecd3ac1cd31",
-      "library_empty": "272e9a1a5757656b0397c0eb64a946cf40f22f89ac49aac32ffbb901519e54df",
-      "library_new_thing_dialog": "189b99a5a21c201222e0e3fa1fb5955498bccbf2a14f59bc4b98d960cd7a3bb1",
-      "thing_delete_dialog": "5fe1614aa8a0b87567c5e5802f460d4c1e1d005df174f658163a4839f7bce359"
+      "sync_versions_page": "c65a30a24c6365f4e4e436bea91495f2a2602ef8149e7561cf57f95126e157a2",
+      "sync_waiting_page": "189a5c3727ae907e4b42433e71a792ae61b39960f3788aab7a5d862533415274",
+      "task_edit_dialog": "2bb64c5becacc5ca5fca0ca24ca8ff77c6b115b48c85a84e9e1c35502476b3c9",
+      "task_edit_sheet": "2511329c444d47b2de81766dbc662f7285a7fe818f0b9573c23a3e34627276a5",
+      "task_options_menu": "af616d605134e9bbc196a6ac33af2c774c9827abd7ebb5a0fd64f12490af3b05",
+      "task_pictures_page": "3b5688dad171a00b41ddb65783e5119c1f4a20a7757f13aa9b4d6f31bd52588f",
+      "task_removed": "3c32599bf33e0111a32ffeb88cbab503d7aabe0a6fd7579181eea4e3f363d2f7",
+      "thing_delete_dialog": "5fe1614aa8a0b87567c5e5802f460d4c1e1d005df174f658163a4839f7bce359",
+      "update_available_dialog": "7800cbcbbf78fe8e606d1224a708cbdf27eeb7f23fdcbac87e0b9ebbb2b47f1c",
+      "vault_not_opened_dialog": "f2a472214725a4389f51734ae9a9eee554dffa0c6c3678c12fed4af4fd60a995",
+      "vaults_sheet": "69f66187b2a9e52582d7df2417e5b9a89892991f2a645723988bbd43f88cb303",
+      "view_name_dialog": "b08fe073b79c28b57f671c2638efa158b0f766e0ccf0f52ffbf540a46b0bb3ca",
+      "w64_db_diagram_sheet": "9dece0e30d78b1cd7e8ede563dbd33616913b41c038e960176611472d7df9135",
+      "w64_db_menu_diagram": "a2be0adbbbbee9cd3501154fa899416f3350c13fdf38b8a89f4de2fb4128883c",
+      "w64_edge_bar": "2c4cd428305e853c7dd1c58c4ee46ea82183c87a025ad4b86910eb731a1dc845",
+      "w64_edge_bar_desktop": "38358a4d07bfd7e4204e75f464ed24438a0bac0042a573fbae39761d20af65ad",
+      "w64_edge_bar_menu": "57f794999fc5cc465ea4e2b4a72022e7a445fe6d249866ba8ab4c8f6b6a27db3",
+      "w64_family_card_menu": "19439f80bb20818b612ae80baf6f790281631ab93038f625ec9f74b01981a974",
+      "w64_family_filters": "aa2533dd629263d39549bbae3da17d78b9f8fe0420834dacf5f21902a156e870",
+      "w64_family_life_lines": "bfbecdcb16afd184068c3b9c619cc05579d52d6fe7234f24ad2cfb77f7a519fd",
+      "w64_family_path": "a4c15c8d58535bef9f8f989114708dae556004d9a932c655d6ad96dcd9bdf135",
+      "w64_family_table": "b62f33f2ea3940a46df2b563d424f8b8c538da1945340cbf450209f3f9c537d9",
+      "w64_family_tree_board": "977fd85a7b0c5571195f1c83a720a9d0afc309b714111146d09be15f895a69f4",
+      "w64_family_tree_board_zoom": "639978b6094b7242e34a19b4c5e1b8c67a2ef2da7317978b4d0c2d648f6554d5",
+      "w64_family_tree_focus": "af951e057d49928668a887a9016a1c19568d45a40602a81304e1d6bb30cc20ef",
+      "w64_family_tree_right": "397daef573b8cd146d5fb46eda93b45e3540754e508c5acb240dba9e38b2d25f",
+      "w64_family_tree_years": "7654b1ac55102e98b068e9451972a2e7f1c821676ae74bba48ae446031c3dead",
+      "w64_note_mermaid_converted": "e025ceb981074c229565a004373268ea4f1c6ca18a97e2271fcfefdabc9ea95e",
+      "w64_note_mermaid_fence": "317e9e47b99ae68b7f220e043267759033647b605c1968795e4000f4afc40ae1",
+      "w64_person_family_tree": "6ecefb3c85e1e628e2164a9ac849687a47a21bd93e6c372317ac4837b906cb56",
+      "w64_whiteboard": "6d5c2322b57f2c1a9703f9a3a27f8f0533a9eb909960db29f9fc85fc8f9a32a1",
+      "w64_whiteboard_crop": "e264b5b936eb24fb2c5edc8673d86cc98788e4dd7a9408c3c34bc3bf3ee7ab0d",
+      "w64_whiteboard_desktop": "e468fe29f2c3f68e91f3beaca579dea422d04277eb6bb7812ac431b0daa35235",
+      "w64_whiteboard_frame_menu": "82659ef8d617ec677bdae1ca71ff51479b5acbe68b5064fd99bc0f76c934b6ae",
+      "w64_whiteboard_removed": "2765f4bdfa5502ec16c664082226f33edbcb3fcbcde601124c8fb9e3f3a6dd49",
+      "w64_whiteboard_selection": "90eb36e2272616316d1ca8d0e2b81d5aceebe73ad569532e4de37f86eb029608",
+      "w67_block_palette": "029f8706d5316841964cfc9bc24500ac3a1d22757178ab3748ee0e289f1e0f45",
+      "whiteboard_colors": "e67ef275743665d19bc226072f026ff34a690424b6fdb30cfacdf880239a9a62",
+      "whiteboard_find": "b492c784aabffdfca7f3d1a8396ce115602dcc130a7a819f1b51decf70d1cc8b",
+      "whiteboard_ink": "c83e942ce16c0baf623d08d459e7b458f0112007fdad1fce749c1fe6c6c235e5",
+      "whiteboard_palette": "9afab4554cb462337f9722237c16188a60aec6efbeb7fdfaf46737635b72c1d7",
+      "whiteboard_shapes": "6333ceb70a930fae262163fb4d7312b0e2c484e0a2456b69b8a5be1936a527e5",
+      "year_recap": "75d247a91c169678a58611bb22dc3188bd6321ea75f2f36b3c66a1669d88f30f"
     }
   }
 }

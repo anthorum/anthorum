@@ -344,6 +344,7 @@ class VaultLifecycleFlow extends HomeFlow<VaultLifecycleHost> {
     var wrong = false;
     while (FolderSecrets.needsUnlock) {
       if (!context.mounted) return;
+      // No frame: shows AnthorumPasswordDialog, which is under "framed"
       final password = await showDialog<String>(
         context: context,
         builder: (_) => unlockAnthorumDialog(wrong: wrong),
@@ -815,6 +816,7 @@ class VaultLifecycleFlow extends HomeFlow<VaultLifecycleHost> {
     if (!context.mounted) return;
     final progress = ValueNotifier<(int, int)>((0, 0));
     final navigator = Navigator.of(context, rootNavigator: true);
+    // No frame: progress only: it closes by itself when the work ends
     final dialog = showDialog<void>(
       context: context,
       barrierDismissible: false,

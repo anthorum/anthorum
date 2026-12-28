@@ -1,3 +1,4 @@
+// Surface: editor
 part of '../rich_editor.dart';
 
 class AnthorumRichEditor extends StatefulWidget {

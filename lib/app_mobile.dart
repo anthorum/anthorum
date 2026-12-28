@@ -356,6 +356,10 @@ class _JournalScroll extends ScrollController {
   double get initialScrollOffset => kept;
 }
 
+// Frame: main_journal, main_journal_wide, main_library_sections
+// Frame: main_library_search, main_more_sheet, library_kind_menu, library_audio
+// Frame: library_screenshots, library_screenshots_table, note_page_menu
+// Frame: library_new_menu
 class HomeScreen extends StatefulWidget {
   const HomeScreen({
     super.key,
@@ -2940,27 +2944,33 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     );
     return [
       if (narrow && editor?.canUndo == true && editor?.canRedo == true)
+        // Surface: editor
         ListAction('Redo', Icons.redo, editor!.redo),
       if (narrow && _historyInBar && _processingJobs.activeCount > 0)
+        // Surface: moreProcessing
         ListAction(
           'Processing · ${_processingJobs.activeCount}',
           Icons.hourglass_top,
           () => unawaited(_showProcessing()),
         ),
       if (showsLinkedPages(index, note, dayItems: linksPanel.dayItems.length))
+        // Surface: pageLinkedPages
         ListAction(
           'Linked pages',
           AppIcons.link,
           () => unawaited(_showLinkedPages(linksPanel)),
         ),
+      // Surface: pageSharePdf
       item(_ShellAction.sharePdf, Icons.ios_share, 'Send this page as PDF'),
       if (favorite && current != null)
+        // Surface: pageFavorite
         item(
           _ShellAction.favorite,
           _isFavorite(current) ? Icons.star : Icons.star_outline,
           _favoriteLabel(current),
         ),
       if (capture)
+        // Surface: pageAddTime
         ListAction(
           'Add a line with the time',
           Icons.more_time,
@@ -2968,19 +2978,23 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
         ),
       if (_projectPreview?.path == note &&
           workspace.shows(Surface.pageDocument))
+        // Surface: pageDocument
         item(_ShellAction.buildProject, Icons.description_outlined, 'Document'),
       if (current?.title.contains('/') == true)
+        // Surface: pageNamespace
         item(
           _ShellAction.namespace,
           Icons.account_tree_outlined,
           'Convert namespace',
         ),
       if (note != null && !workspace.noteIsExtension)
+        // Surface: pageVersions
         item(_ShellAction.versions, Icons.history, 'Older versions'),
       ?_vaults.firstPageItem(current),
       // Pages had no delete on the phone, only articles and screenshots did
       // (AU.4). Daily pages are kept.
       if (current != null && canDeletePage(current.path))
+        // Surface: pageDelete
         item(
           _ShellAction.deletePage,
           AppIcons.delete,

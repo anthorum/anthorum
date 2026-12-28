@@ -36,6 +36,7 @@ import 'package:anthorum_ui/ds/loading.dart';
 bool hasImportedPages(Iterable<NoteRef> notes) =>
     notes.any((note) => note.properties.containsKey('import_sha256'));
 
+// Frame: settings_maintenance
 class MaintenancePage extends StatelessWidget {
   const MaintenancePage({super.key, required this.settings});
   final SettingsSheet settings;
@@ -289,6 +290,7 @@ HealthReportSummary parseHealthReport(String text) {
   );
 }
 
+// Surface: maintenanceHealth
 /// A health report as a readable list: findings grouped by kind, each
 /// group collapsed, each row opens its note.
 class HealthReportPage extends StatefulWidget {
@@ -416,6 +418,8 @@ class _HealthReportPageState extends State<HealthReportPage> {
 
 const _maxRowsPerKind = 200;
 
+// Surface: maintenanceDuplicates
+// Frame: duplicates
 class _DuplicatesPage extends StatefulWidget {
   const _DuplicatesPage({required this.workspace});
   final WorkspaceController workspace;

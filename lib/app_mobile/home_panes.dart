@@ -124,17 +124,20 @@ extension _HomePanes on _HomeScreenState {
             unawaited(_vaults.switchVault(entry));
           }
         }, selected: entry.id == registry.activeId),
+      // Surface: moreVaults
       ListAction(
         'Share',
         Icons.person_add_alt,
         () => unawaited(guarded(context, 'share', _sharePlace)),
       ),
+      // Surface: moreVaults
       ListAction(
         'Delete "${active.name}"…',
         AppIcons.delete,
         () => unawaited(_vaults.deleteVault(active)),
         destructive: true,
       ),
+      // Surface: moreVaults
       ListAction('New or open another', Icons.add, _showVaults),
     ];
   }
@@ -175,10 +178,13 @@ extension _HomePanes on _HomeScreenState {
         for (final entry in _extensions.expand((e) => e.more)) entry,
     ]..sort((a, b) => a.surface.index.compareTo(b.surface.index));
     final shown = [
+      // Surface: moreGraph
       if (showsGraph(index)) act(AppIcons.graph, 'Graph', _ShellAction.graph),
       if (vault != null && workspace.shows(Surface.moreReview))
+        // Surface: moreReview
         act(Icons.rate_review_outlined, 'Review', _ShellAction.review),
       if (vault != null && workspace.shows(Surface.moreProcessing))
+        // Surface: moreProcessing
         act(Icons.hourglass_top, 'Processing', _ShellAction.processing),
       for (final entry in extensions)
         row(
@@ -187,10 +193,13 @@ extension _HomePanes on _HomeScreenState {
           () => vault == null ? null : unawaited(entry.open(_host)),
         ),
       if (vault != null && showsYearRecap(entryDay()))
+        // Surface: moreYear
         act(Icons.auto_awesome_outlined, 'Your year', _ShellAction.yearRecap),
     ];
     return [
+      // Surface: moreShare
       act(Icons.person_add_alt, 'Share with someone', _ShellAction.share),
+      // Surface: moreHelp
       act(
         Icons.help_outline,
         'Help',
@@ -199,7 +208,9 @@ extension _HomePanes on _HomeScreenState {
       ),
       if (shown.isNotEmpty) ...[null, ...shown],
       null,
+      // Surface: moreVaults
       act(AppIcons.folder, 'Vaults', _ShellAction.vaults),
+      // Surface: moreSettings
       act(AppIcons.settings, 'Settings', _ShellAction.settings),
     ];
   }
@@ -308,6 +319,7 @@ extension _HomePanes on _HomeScreenState {
           outgoingLinks: const [],
         );
     Navigator.of(context).push(
+      // Surface: entityBoard
       MaterialPageRoute<void>(
         builder: (_) => _unifiedBoard(
           entity,
@@ -1068,10 +1080,15 @@ extension _HomePanes on _HomeScreenState {
                       },
                       itemBuilder: (_) => [
                         for (final (value, label, icon) in const [
+                          // Surface: pageViews
                           ('normal', 'Edit', AppIcons.edit),
+                          // Surface: pageViews
                           ('read', 'Read', Icons.chrome_reader_mode_outlined),
+                          // Surface: pageViews
                           ('preview', 'Preview', Icons.preview_outlined),
+                          // Surface: pageViews
                           ('source', 'Source', Icons.code),
+                          // Surface: pageViews
                           ('split', 'Split', Icons.vertical_split),
                         ])
                           PopupMenuItem(
@@ -1420,6 +1437,7 @@ extension _HomePanes on _HomeScreenState {
                   ),
                   onOpenBoard: v != null && index != null
                       ? () => Navigator.of(context).push(
+                          // Surface: entityBoard
                           MaterialPageRoute<void>(
                             builder: (_) =>
                                 _unifiedBoard(currentNote, v, index!),
@@ -1551,6 +1569,7 @@ extension _HomePanes on _HomeScreenState {
         children: [
           if (formatFixes.isNotEmpty)
             Builder(
+              // Surface: lineHints
               builder: (context) => ListTile(
                 key: const ValueKey('format-fixes'),
                 dense: true,
@@ -1567,6 +1586,7 @@ extension _HomePanes on _HomeScreenState {
             ),
           if (reviewCount > 0)
             Builder(
+              // Surface: moreReview
               builder: (context) => ListTile(
                 key: const ValueKey('review-lines'),
                 dense: true,
@@ -1599,6 +1619,7 @@ extension _HomePanes on _HomeScreenState {
             ),
           ),
           Builder(
+            // Surface: moreReview
             builder: (context) => ListTile(
               key: const ValueKey('incoming-open'),
               title: const Text('Incoming suggestions'),

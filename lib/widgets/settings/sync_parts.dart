@@ -1,3 +1,4 @@
+// Surface: settingsSync
 /// What the sync pages share: the actions, the cards, the sheets and the words
 /// for the state of a device or a vault.
 library;
@@ -412,6 +413,7 @@ Future<void> giveVaultTo(
   );
 }
 
+// Frame: sync_give_vault_sheet
 /// Picks a vault to give [targets] (a tag's devices, or one device). Returns
 /// the vault id; devices already syncing it are left alone.
 class GiveVaultSheet extends StatelessWidget {
@@ -481,6 +483,7 @@ class GiveVaultSheet extends StatelessWidget {
   );
 }
 
+// Frame: sync_vault_offer_sheet
 /// A vault another device offered this one: accept it as a new vault, or
 /// decline.
 class VaultOfferSheet extends StatelessWidget {

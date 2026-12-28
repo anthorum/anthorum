@@ -1,3 +1,4 @@
+// Surface: settingsMaintenance
 import 'dart:async';
 
 import 'package:anthorum_core/anthorum_core.dart'
@@ -28,6 +29,7 @@ typedef _State = ({
   Map<String, HealCheck> checks,
 });
 
+// Frame: settings_repairs
 /// Settings > Maintenance > Repairs: which device repairs notes by itself, and
 /// what the answers so far did to each check (SL.6, SL.7).
 class RepairsPage extends StatefulWidget {

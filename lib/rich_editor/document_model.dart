@@ -817,6 +817,7 @@ class AnthorumDocument {
               headingLevel: single.headingLevel,
               listStart: single.listStart,
             )
+          // Surface: editor
           : AnthorumBlock(
               id: blocks[index].id,
               style: AnthorumBlockStyle.protected,

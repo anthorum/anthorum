@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../controlled_editor.dart' show MagicAction, kHighlightNone;
 
+// Surface: editor
 /// Icon and label shown for each [MagicAction] \u2014 the single source of truth
 /// reused by both the Magic bottom-sheet menu (`app_mobile.dart`) and the
 /// inline "/" command palette.

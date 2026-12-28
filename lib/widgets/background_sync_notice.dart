@@ -1,3 +1,4 @@
+// Surface: settingsSync
 import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
@@ -97,6 +98,7 @@ class _BackgroundSyncNoticeState extends State<BackgroundSyncNotice>
   }
 }
 
+// Frame: keep_syncing_dialog
 /// Asked once on Android when a vault first syncs with a server or another
 /// device: battery saving can stop Anthorum in the background, and syncing with
 /// it. Pops true for Open settings.

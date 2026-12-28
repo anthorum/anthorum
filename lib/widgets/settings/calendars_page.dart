@@ -16,6 +16,7 @@ import 'device_only_switch.dart';
 import 'package:anthorum_ui/extension.dart';
 import '../../workspace_controller.dart';
 
+// Frame: settings_calendars
 class CalendarsPage extends StatefulWidget {
   const CalendarsPage({super.key, required this.settings});
   final SettingsSheet settings;
@@ -131,13 +132,16 @@ class _CalendarsPageState extends State<CalendarsPage> {
         tooltip: 'Add calendar',
         onSelected: _add,
         itemBuilder: (_) => [
+          // Surface: settingsCalendars
           const PopupMenuItem(value: 'google', child: Text('Google Calendar')),
+          // Surface: settingsCalendars
           const PopupMenuItem(
             value: 'outlook',
             child: Text('Microsoft Outlook'),
           ),
           for (final name in activeExtensions.expand((e) => e.calendars.keys))
             PopupMenuItem(value: name, child: Text(name)),
+          // Surface: settingsCalendars
           const PopupMenuItem(value: 'other', child: Text('Other (ICS link)')),
         ],
         child: const Chip(avatar: Icon(Icons.add), label: Text('Add calendar')),
@@ -148,6 +152,7 @@ class _CalendarsPageState extends State<CalendarsPage> {
           builder: (context, _) => _secretLink(workspace),
         ),
       if (widget.settings.onExportCalendar case final export?)
+        // Surface: settingsCalendars
         ListTile(
           leading: const Icon(AppIcons.calendarOut),
           title: const Text('Save events and tasks as a file'),
@@ -164,6 +169,7 @@ class _CalendarsPageState extends State<CalendarsPage> {
     final ready = CalendarLinkServer.canUse(workspace.cloud);
     return Column(
       children: [
+        // Surface: settingsCalendars
         SwitchListTile(
           title: const Text('Secret link for Google and Outlook'),
           subtitle: Text(
@@ -180,6 +186,7 @@ class _CalendarsPageState extends State<CalendarsPage> {
               : (on) => _setLink(workspace, on),
         ),
         if (link != null)
+          // Surface: settingsCalendars
           ListTile(
             leading: const Icon(AppIcons.link),
             title: const Text('Copy link'),
@@ -320,6 +327,7 @@ const _linkNote =
     'Whoever has this link can read the calendar. It is kept as plain text in '
     'your vault and syncs with it; "This device only" keeps it here.';
 
+// Frame: calendar_editor
 class _CalendarEditor extends StatefulWidget {
   const _CalendarEditor({this.feed, this.preset = 'other'});
   final Map<String, dynamic>? feed;

@@ -181,6 +181,7 @@ class _LibraryTitleState extends State<LibraryTitle> {
   }
 }
 
+// Frame: library_new_thing_dialog
 class NewThingDialog extends StatefulWidget {
   const NewThingDialog({super.key, this.within});
 

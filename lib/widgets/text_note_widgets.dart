@@ -1,3 +1,4 @@
+// Surface: libraryScreenshots
 import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
@@ -156,6 +157,7 @@ class AudioLanguageBar extends StatelessWidget {
   }
 }
 
+// No frame: a row inside a note, its menu is a sheet
 /// One seek target shared by the original line and its optional translation.
 class AudioTranscriptRow extends StatelessWidget {
   const AudioTranscriptRow({

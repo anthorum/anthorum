@@ -431,6 +431,7 @@ String lockReasonText(String code) => switch (code) {
   _ => 'Read-only',
 };
 
+// Frame: db_peek_sheet, db_peek_edit
 class _Peek extends StatefulWidget {
   const _Peek({
     this.canOpenPage = true,

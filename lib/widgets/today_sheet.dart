@@ -69,6 +69,7 @@ Future<void> showTodaySheet(
 }) {
   final available = TodaySection.values.where(sections().containsKey).toList();
   var selected = available.contains(initial) ? initial : available.first;
+  // Frame: today_b_sheet, today_b_reading, today_b_incoming
   return showAppSheet<void>(
     context,
     isScrollControlled: true,

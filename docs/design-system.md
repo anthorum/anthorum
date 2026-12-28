@@ -45,11 +45,11 @@ Show content, not controls. Never stack control rows under a field or chip row. 
    There is one FigCraft file, `design/figcraft/anthorum-screens.figcraft` on main, built only by `build.py all --save`; `build.py audit` and `design/figcraft/rebuild-queue.txt` (checked in CI) say which frames it lacks or has from an older spec (`design/figcraft/SPEC.md` → The one FigCraft file).
    Never save it (or a copy) from a worktree or another folder. A spec or token change commits the spec plus the `build.py audit --queue` output (`design/figcraft/rebuild-queue.txt`), which CI checks.
 4. Each framed screen has a widget test that compares the screen with its frame (`test/design/support/frame_digest.dart`, `screen_compare.dart`).
-5. `design/screens.json` and `dart run tool/design_ratchet.dart` keep a matching screen from drifting: covered frames never fall, `manual` never grows, `knownDrift` never grows, and a changed frame forces its screen test to run again (then `dart run tool/design_ratchet.dart --update`).
-   A new frame is added to `design/screens.json` as `pending` first.
-6. `design/screen_inventory.json` lists every screen, sheet and dialog class in `lib/` once: `framed` (its frames), `parts` (not a screen of its own) or `unframed` (shipped before the check, no frame yet). `test/design/screen_inventory_test.dart` finds those classes (a widget whose build puts up a `Scaffold`, `SettingsPage`, `AppSheet`, `AlertDialog` or `Dialog`) and fails on one that is not listed, so a new screen cannot land without its frame. `unframed` only shrinks: when a listed screen gets its frame, move it to `framed` and lower `baseline.unframed`. Its `dialogs` part does the same for a dialog or sheet that a function builds without a class (`showDialog`, `showAppSheet`): the key is `function: title`, or the class that is shown; `parts` says why one needs no frame (progress only, a shared question), and `baseline.dialogs` only shrinks.
+5. `dart run tool/screen_lists.dart` writes the lists of screens from the code. Nobody edits them for a new screen; `test/design/screen_lists_test.dart` fails when one is not what the command writes, and names what the code does not say yet.
+   - `design/screens.json`: every frame with the test that names it. A frame that changed needs its screen test again, then the command. Covered frames never fall (unless the specs are deleted), `manual` (compared by eye, with a reason) and `knownDrift` (texts that may differ, each with a reason) never grow: these two are the only parts written by hand.
+   - `design/screen_inventory.json`: every screen, sheet and dialog class (a widget whose build puts up a `Scaffold`, `SettingsPage`, `AppSheet`, `AlertDialog` or `Dialog`), and under `dialogs` those a function builds without a class (`showDialog`, `showAppSheet`), as `function: title` or the class that is shown. A comment on the line above the class, or above the call, says which list it is in: `// Frame: share_editor, share_invite` (framed) or `// No frame: progress only` (parts, with why). Without a comment it is `unframed`: shipped before this check. A new one fails, and `tool/pr_notes.py` fails when their number grows.
 
-A new screen, sheet or dialog ships with its FigCraft frame in the same change: light and dark specs in `design/figcraft/specs/`, an entry in `design/screens.json` with a screen test (`test/design/*_frames_test.dart`), and its class under `framed`. Build it from the same `lib/ds` components and tokens the frame uses. Behaviour with no screen of its own (a sync rule, a merge) needs no frame.
+A new screen, sheet or dialog ships with its FigCraft frame in the same change: light and dark specs in `design/figcraft/specs/`, a screen test (`test/design/*_frames_test.dart`) and its `// Frame:` comment; then run the command. Build it from the same `lib/ds` components and tokens the frame uses. Behaviour with no screen of its own (a sync rule, a merge) needs no frame.
 
 ## Icons
 
@@ -509,15 +509,13 @@ something else.
 
 ### Every way in is on the list
 
-`test/app_shell/surfaces_test.dart` reads the menu entries, settings rows, switches, blocks of
-a page and pushed pages from the code in `lib/`, and `design/surface_map.json`
-says which surface each belongs to. The files where a feature gets its way in
-(More, the page menu, the add buttons, Settings, the views of a board, the
-block palette) are listed entry by entry, any other file as a whole. A new
-entry or page fails the test until it has an owner:
+`dart run tool/screen_lists.dart` reads the menu entries, settings rows, switches, blocks of
+a page and pushed pages from the code in `lib/` and writes `design/surface_map.json`:
+which surface each belongs to. A new entry or page fails `test/design/screen_lists_test.dart`
+until the code says its owner:
 
-- a new feature: add it to `enum Surface` in `packages/anthorum_ui/lib/surfaces.dart` and name it;
-- more of a feature that is there: name that surface;
+- a new feature: add it to `enum Surface` in `packages/anthorum_ui/lib/surfaces.dart` and draw the entry with its `label`;
+- more of a feature that is there: write `// Surface: moreShare` on the line above the entry, the list it is in, the push or the page's class. A file that belongs to one surface as a whole says it once, before its first import; the files where a feature gets its way in (More, the page menu, the add buttons, Settings, the views of a board, the block palette: `doors` in `tool/screen_lists.dart`) may not;
 - a feature has one name: the entry shows the `label` of its surface. The
   handbook's table "Where everything is" is made from the same list; when the
   test says that it is old, paste the table the test prints.

@@ -4,6 +4,7 @@ import 'package:anthorum_core/anthorum_core.dart' show DocumentTemplate;
 import 'package:anthorum_ui/ds/app_sheet.dart';
 import 'package:anthorum_ui/ds/app_tile.dart';
 
+// Frame: new_document_sheet
 /// More -> New document (DV.2): one row per template in the vault's
 /// `templates/` folder, including the ones extensions ship. Picking one
 /// returns it; the caller asks for the name and copies it.

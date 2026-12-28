@@ -130,4 +130,12 @@ def test_a_new_code_file_needs_a_feature():
     homeless = pr_notes.without_feature(new, features)
     assert homeless == ["lib/other.dart", "packages/a/lib/b.dart"]
     [message] = pr_notes.problems([], True, [""], homeless)
-    assert "lib/other.dart" in message and "design/features.json" in message
+    assert "lib/other.dart" in message and "tool/screen_lists.dart" in message
+
+
+def test_screens_without_a_frame_may_only_get_fewer():
+    old = {"unframed": {"A": "a.dart"}, "dialogs": {"unframed": {"ask": "a.dart"}}}
+    assert pr_notes.unframed(old) == 2
+    [message] = pr_notes.problems([], True, [""], frameless=(2, 3))
+    assert "3 screens and dialogs without a frame, 2 before" in message
+    assert not pr_notes.problems([], True, [""], frameless=(2, 1))

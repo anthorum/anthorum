@@ -37,6 +37,8 @@ Widget Function(Uint8List bytes, String name, Widget? bar) outsidePdfView =
 /// A vault the file can be kept in.
 typedef KeepPlace = ({String id, String name});
 
+// Surface: createBook
+// Frame: outside_reader
 class OutsideReaderScreen extends StatefulWidget {
   const OutsideReaderScreen({
     super.key,

@@ -1,3 +1,4 @@
+// Surface: editor
 part of '../rich_editor.dart';
 
 /// Renders an image atom (`#image(...)`) as a real inline picture, loaded from
