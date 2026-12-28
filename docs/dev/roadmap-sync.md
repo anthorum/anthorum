@@ -11,6 +11,10 @@ So: no session copies the board by hand any more. Change the plan in the reposit
 3. Writes what changed on main into the vault note, after a backup.
 4. Puts what changed in the vault into one pull request (branch `roadmap/vault-sync`) and turns auto-merge on: GitHub merges it when the checks pass, else a later pass does.
 
+5. Gives the app's board of the note (`boards/<id>.board.json`) the columns Todo, Now, Next, Later and Done, once and after a backup. Todo is for a task just added in the app: it stays there until it has a tracker id. Columns of the owner's own stay.
+
+A known task that stands in none of the three lists goes to Later.
+
 ## What never leaves the vault
 
 - tasks tagged `private`, and tasks without a tracker id (the log lists them, so somebody gives them one);
@@ -27,6 +31,7 @@ It changes nothing, and the Mac shows a notification once, when it stops twice i
 |---|---|
 | `X: due changed in the vault and in the repository` | run it once with `--keep X=vault` or `--keep X=repo` |
 | `X is now private but is already public` | take its line out of the tracker and the public copy first, or remove the tag |
+| `Next has 11 tasks and holds at most 10` | move one of the named tasks to Later, on the board or with `tool/roadmap.py move` |
 | `N tasks are missing from the vault board` | the note is damaged: restore it from `backups/` or the app's history |
 | `the checks of pull request N failed` | read the checks; main's format changed or the tracker has a mistake |
 

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """A short start for a session: what we work on now and what was decided.
 
-    python3 tool/brief.py                 # the goals in progress, what can start
+    python3 tool/brief.py                 # the plan: Now and Next
     python3 tool/brief.py FAST.12         # one task and the decisions about it
     python3 tool/brief.py "board filter"  # the decisions about these words
 
@@ -22,12 +22,6 @@ LIMIT = 2000
 WEAK = set("a an and are as at by every for from has have in into is it its new no not of on one or that "
            "the this to when where which with all after before must show start".split())
 ROOT = Path(__file__).resolve().parent.parent
-
-
-def goals(board):
-    """The goals in progress, one line each."""
-    return [f"{t}  {roadmap.field(b, 'text')}" for t, b in roadmap.board_tasks(board).items()
-            if re.fullmatch(r"g\d+", t) and roadmap.status_of(b) == "doing"]
 
 
 def plain(text):
@@ -79,7 +73,7 @@ def brief(words, board, tracker, ask=recall):
     known = {t.lower() for t in roadmap.board_tasks(board) if t}
     if not words:
         old = main_folder.problem()
-        return fit([*([old, ""] if old else []), "Goals in progress:", *goals(board), "", "Can start now:", roadmap.next_tasks(board, limit=5),
+        return fit([*([old, ""] if old else []), roadmap.plan(board),
                     "", "One task with its decisions: python3 tool/brief.py ID"])
     parts, asked = [], words
     if words.lower() in known or roadmap.sections(tracker, words):

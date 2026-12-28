@@ -6,8 +6,9 @@ roadmap follows the app's roadmap board without hand edits:
 
 - docs/roadmap/anthorum-roadmap-board.typ is the repo copy of the vault's
   "Anthorum roadmap board" note (the board the app shows as a Gantt chart);
-- goals listed in site/roadmap-public.toml `show` become cards: status doing
-  -> Now, todo -> Next, done -> Shipped; their dates draw the timeline;
+- goals listed in site/roadmap-public.toml `show` become cards: a goal
+  with a task in the board's Now is in Now, another open goal in Next, a done
+  one in Shipped; their dates draw the timeline;
 - Later lists the public items from roadmap-public.toml;
 - Shipped also lists the newest releases from CHANGELOG.md.
 """
@@ -59,6 +60,17 @@ def board_tasks(text):
     return tasks
 
 
+def goals_now(text):
+    """The goal tags of the open tasks that are being built (tool/roadmap.py, `list_of`)."""
+    goals = set()
+    for m in TASK.finditer(text):
+        b, status = m.group(1), field(m.group(1), "status") or "todo"
+        if status == "doing" or status == "todo" and re.search(r'\bcolumn:\s*"now"', b):
+            tags = re.search(r"^\s*tags:\s*\((.*?)\)", b, re.M | re.S)
+            goals |= set(re.findall(r'"(g\d+)"', tags.group(1))) if tags else set()
+    return goals
+
+
 def releases(text, n):
     out = []
     for m in re.finditer(r"^## (\d+\.\d+\.\d+)(?:\+\d+)?\s*$(.*?)(?=^## |\Z)", text, re.S | re.M):
@@ -78,12 +90,15 @@ def releases(text, n):
 
 def build(today):
     cfg = tomllib.loads(PUBLIC.read_text(encoding="utf-8"))
-    tasks = board_tasks(BOARD.read_text(encoding="utf-8"))
+    board = BOARD.read_text(encoding="utf-8")
+    tasks, current = board_tasks(board), goals_now(board)
     now, nxt, done, gantt = [], [], [], []
     for tid in cfg.get("show", []):
         t = tasks.get(tid)
         if not t:
             continue
+        if t["status"] != "done":
+            t["status"] = "doing" if tid in current else "todo"
         title = cfg.get("titles", {}).get(tid, t["title"])
         when = " - ".join(d.strftime("%-d %b %Y") for d in (t["start"], t["due"]) if d)
         card = {"title": title, "text": cfg.get("texts", {}).get(tid, t["text"]), "version": when}

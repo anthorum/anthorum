@@ -14,7 +14,7 @@
 
 The goals of #tylog.ref-note("20261220-anthorum-roadmap")[Anthorum roadmap] as tasks, so the board opens as a Gantt chart. Each task runs from its start (`scheduled`) to its end (`due`); `dependencies` draw the order. Rules: three goals at a time, Monday 09:00 review, stabilise before new features. Move a bar in the Gantt view and the dates here change.
 
-This is the one list of planned work. Every planned task is on it, under its goal; Later holds the parked ones. Ideas holds what came up and is not planned yet: nobody works on it until a planning session gives it a goal, links it to a feature or drops it. Add a task here, or move, rename, finish or cancel one, and the technical plan in the repository follows. On the board, To do holds the goals of now (G1 to G3) and Backlog holds the rest.
+This is the one list of planned work. Every planned task is on it, under its goal; Later holds the parked ones. Ideas holds what came up and is not planned yet. Add a task here, or move, rename, finish or cancel one, and the technical plan in the repository follows. On the board every open task is in one of three columns: Now is what is being built, Next holds at most ten tasks, Later is everything else.
 
 == Ideas: not planned yet
 
@@ -23,7 +23,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   text: "Use the Anthorum MCP from Claude and ChatGPT on the web",
   status: "todo",
   tags: ("idea",),
-  properties: (column: "ideas"),
+  properties: (column: "later"),
 )
 
 #tylog.task(
@@ -31,7 +31,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   text: "A small report with an infographic from the current slice of a family tree",
   status: "todo",
   tags: ("idea",),
-  properties: (column: "ideas"),
+  properties: (column: "later"),
 )
 
 #tylog.task(
@@ -39,7 +39,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   text: "One page for all forms of a name",
   status: "todo",
   tags: ("idea",),
-  properties: (column: "ideas"),
+  properties: (column: "later"),
 )
 
 #tylog.task(
@@ -47,7 +47,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   text: "The same archive and bot for other groups",
   status: "todo",
   tags: ("idea",),
-  properties: (column: "ideas"),
+  properties: (column: "later"),
 )
 
 #tylog.task(
@@ -55,7 +55,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   text: "Read the text of any picture added to a page, as with screenshots",
   status: "todo",
   tags: ("idea",),
-  properties: (column: "ideas"),
+  properties: (column: "later"),
 )
 
 #tylog.task(
@@ -63,7 +63,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   text: "Several overlapping pictures as one",
   status: "todo",
   tags: ("idea",),
-  properties: (column: "ideas"),
+  properties: (column: "later"),
 )
 
 #tylog.task(
@@ -71,7 +71,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   text: "Features without a command or an MCP tool",
   status: "todo",
   tags: ("idea",),
-  properties: (column: "ideas"),
+  properties: (column: "later"),
 )
 
 #tylog.task(
@@ -95,7 +95,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   text: "Full Material 3 alignment",
   status: "todo",
   tags: ("idea",),
-  properties: (column: "ideas"),
+  properties: (column: "later"),
 )
 
 #tylog.task(
@@ -111,7 +111,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   text: "Linux without a password store",
   status: "todo",
   tags: ("idea",),
-  properties: (column: "ideas"),
+  properties: (column: "later"),
 )
 
 #tylog.task(
@@ -127,7 +127,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   text: "Very large vaults (measured on the P30 with 51,686 files, 36,184 notes, 2026-12-23)",
   status: "todo",
   tags: ("idea",),
-  properties: (column: "ideas"),
+  properties: (column: "later"),
 )
 
 #tylog.task(
@@ -135,7 +135,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   text: "Borrow four rules from a public UI/UX skill (github.com/smokeeaasd/flawless-ui-ux, not installed, in our...",
   status: "todo",
   tags: ("idea",),
-  properties: (column: "ideas"),
+  properties: (column: "later"),
 )
 
 #tylog.task(
@@ -143,7 +143,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   text: "Archive scans as searchable pages",
   status: "todo",
   tags: ("idea",),
-  properties: (column: "ideas"),
+  properties: (column: "later"),
 )
 
 #tylog.task(
@@ -167,7 +167,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   text: "One table for people in the Library",
   status: "todo",
   tags: ("idea",),
-  properties: (column: "ideas"),
+  properties: (column: "later"),
 )
 
 #tylog.task(
@@ -175,7 +175,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   text: "Who can help whom",
   status: "todo",
   tags: ("idea",),
-  properties: (column: "ideas"),
+  properties: (column: "later"),
 )
 
 #tylog.task(
@@ -183,7 +183,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   text: "Defence sessions: results of the IADE counter in the app",
   status: "todo",
   tags: ("idea",),
-  properties: (column: "ideas"),
+  properties: (column: "later"),
 )
 
 #tylog.task(
@@ -199,7 +199,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   text: "Disk space",
   status: "todo",
   tags: ("idea",),
-  properties: (column: "ideas"),
+  properties: (column: "later"),
 )
 
 #tylog.task(
@@ -295,7 +295,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   text: "Note format upgrades that the app runs by itself, with a backup and a way back, for the next change of the...",
   status: "todo",
   tags: ("idea",),
-  properties: (column: "ideas"),
+  properties: (column: "later"),
 )
 
 #tylog.task(
@@ -303,7 +303,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   text: "A share's recipient watches the owner type, read-only (owner asked about working together, 2026-12-24",
   status: "todo",
   tags: ("idea",),
-  properties: (column: "ideas"),
+  properties: (column: "later"),
 )
 
 #tylog.task(
@@ -319,7 +319,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   text: "DjVu in Books and PDFs (after ID.48",
   status: "todo",
   tags: ("idea",),
-  properties: (column: "ideas"),
+  properties: (column: "later"),
 )
 
 #tylog.task(
@@ -327,7 +327,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   text: "Comics and manga in Books and PDFs (after ID.48",
   status: "todo",
   tags: ("idea",),
-  properties: (column: "ideas"),
+  properties: (column: "later"),
 )
 
 #tylog.task(
@@ -335,7 +335,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   text: "Party queue",
   status: "todo",
   tags: ("idea",),
-  properties: (column: "ideas"),
+  properties: (column: "later"),
 )
 
 #tylog.task(
@@ -343,7 +343,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   text: "Select several rows of a table and act on them at once",
   status: "todo",
   tags: ("idea",),
-  properties: (column: "ideas"),
+  properties: (column: "later"),
 )
 
 #tylog.task(
@@ -351,7 +351,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   text: "A fair test of learning (after SL.5): start from a copy of the vault as it was before the first accepts,...",
   status: "todo",
   tags: ("idea",),
-  properties: (column: "ideas"),
+  properties: (column: "later"),
 )
 
 #tylog.task(
@@ -359,7 +359,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   text: "Extension \"Move notes\": bring notes in from Google Keep (the Google Takeout zip, JSON files) and Apple...",
   status: "todo",
   tags: ("idea",),
-  properties: (column: "ideas"),
+  properties: (column: "later"),
 )
 
 #tylog.task(
@@ -367,7 +367,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   text: "Around New Year the Journal reminds the person that More > Your year (the year recap, ID.53) exists...",
   status: "todo",
   tags: ("idea",),
-  properties: (column: "ideas"),
+  properties: (column: "later"),
 )
 
 == Goals
@@ -375,27 +375,27 @@ This is the one list of planned work. Every planned task is on it, under its goa
 #tylog.task(
   id: "g1",
   text: "G1 Sync works again (Nextcloud + P2P, rename fallout)",
-  status: "doing",
+  status: "todo",
   priority: "normal",
   scheduled: "2026-12-21",
   due: "2027-01-03",
   dependencies: (),
   assignees: (),
   tags: ("roadmap",),
-  properties: (exit: "Phone, Mac and Linux sync one vault for 3 days with no \"no server\", crash or freeze; release", open-items: "16"),
+  properties: (column: "later", exit: "Phone, Mac and Linux sync one vault for 3 days with no \"no server\", crash or freeze; release", open-items: "16"),
 )
 
 #tylog.task(
   id: "g2",
   text: "G2 Plan in the app: Gantt view + roadmap level",
-  status: "doing",
+  status: "todo",
   priority: "normal",
   scheduled: "2026-12-20",
   due: "2027-01-10",
   dependencies: (),
   assignees: (),
   tags: ("roadmap",),
-  properties: (exit: "This roadmap opens as Gantt on Mac and phone; projects as bars", open-items: "7"),
+  properties: (column: "later", exit: "This roadmap opens as Gantt on Mac and phone; projects as bars", open-items: "7"),
 )
 
 #tylog.task(
@@ -408,7 +408,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   dependencies: (),
   assignees: (),
   tags: ("roadmap",),
-  properties: (exit: "The supervisor's written OK on the proposal (gap from literature)", open-items: "5"),
+  properties: (column: "later", exit: "The supervisor's written OK on the proposal (gap from literature)", open-items: "5"),
 )
 
 #tylog.task(
@@ -421,7 +421,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   dependencies: (),
   assignees: (),
   tags: ("roadmap",),
-  properties: (exit: "PC and Linux node reachable again", open-items: "1"),
+  properties: (column: "later", exit: "PC and Linux node reachable again", open-items: "1"),
 )
 
 #tylog.task(
@@ -434,7 +434,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   dependencies: ("campus",),
   assignees: (),
   tags: ("roadmap",),
-  properties: (exit: "PC and Linux node restarted; device-check backlog run once and closed or re-filed", open-items: "33"),
+  properties: (column: "later", exit: "PC and Linux node restarted; device-check backlog run once and closed or re-filed", open-items: "33"),
 )
 
 #tylog.task(
@@ -447,7 +447,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   dependencies: ("g1",),
   assignees: (),
   tags: ("roadmap",),
-  properties: (exit: "Devices view of the 19 Dec concept in the app; jobs fall back from PC to Mac", open-items: "40"),
+  properties: (column: "later", exit: "Devices view of the 19 Dec concept in the app; jobs fall back from PC to Mac", open-items: "40"),
 )
 
 #tylog.task(
@@ -460,7 +460,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   dependencies: ("g4",),
   assignees: (),
   tags: ("roadmap",),
-  properties: (exit: "Fields extracted on the PC, accuracy table in the thesis", open-items: "6"),
+  properties: (column: "later", exit: "Fields extracted on the PC, accuracy table in the thesis", open-items: "6"),
 )
 
 #tylog.task(
@@ -473,7 +473,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   dependencies: ("g5",),
   assignees: (),
   tags: ("roadmap",),
-  properties: (exit: "Digitisation, News desk, OpenLabTwin install from the Installed list", open-items: "16"),
+  properties: (column: "later", exit: "Digitisation, News desk, OpenLabTwin install from the Installed list", open-items: "16"),
 )
 
 #tylog.task(
@@ -486,7 +486,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   dependencies: ("g7",),
   assignees: (),
   tags: ("roadmap",),
-  properties: (exit: "anthorum.org download, @preview/anthorum, VS Code / Zed extension, forum post", open-items: "57"),
+  properties: (column: "later", exit: "anthorum.org download, @preview/anthorum, VS Code / Zed extension, forum post", open-items: "57"),
 )
 
 #tylog.task(
@@ -499,7 +499,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   dependencies: ("g3", "g6"),
   assignees: (),
   tags: ("roadmap",),
-  properties: (exit: "Chapters drafted from the vault; evaluation data from G6, G10 and the persona fleet", open-items: "9"),
+  properties: (column: "later", exit: "Chapters drafted from the vault; evaluation data from G6, G10 and the persona fleet", open-items: "9"),
 )
 
 #tylog.task(
@@ -512,20 +512,20 @@ This is the one list of planned work. Every planned task is on it, under its goa
   dependencies: ("g1",),
   assignees: (),
   tags: ("roadmap", "thesis", "later"),
-  properties: (exit: "Results B1-B4 on both tiers; Recommended for this device packs; data in G9 and the articles", open-items: "10"),
+  properties: (column: "later", exit: "Results B1-B4 on both tiers; Recommended for this device packs; data in G9 and the articles", open-items: "10"),
 )
 
 #tylog.task(
   id: "g11",
   text: "G11 Faster development: plan, repo map, memory and tests work as one",
-  status: "doing",
+  status: "todo",
   priority: "high",
   scheduled: "2026-12-23",
   due: "2027-01-10",
   dependencies: (),
   assignees: (),
   tags: ("roadmap",),
-  properties: (exit: "Checks under 15 minutes; a new cloud session has map, tests and decisions; next task in one command", open-items: "8"),
+  properties: (column: "later", exit: "Checks under 15 minutes; a new cloud session has map, tests and decisions; next task in one command", open-items: "8"),
 )
 
 #tylog.task(
@@ -538,7 +538,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   dependencies: ("g9",),
   assignees: (),
   tags: ("roadmap",),
-  properties: (exit: "Owner to confirm the real date"),
+  properties: (column: "later", exit: "Owner to confirm the real date"),
 )
 
 == G1 Sync works again
@@ -548,6 +548,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   text: "Windows: only one copy of the app may run at once",
   status: "todo",
   tags: ("g1",),
+  properties: (column: "later"),
 )
 
 #tylog.task(
@@ -555,6 +556,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   text: "Windows: bundled files get the wrong line endings and conflict in sync",
   status: "todo",
   tags: ("g1",),
+  properties: (column: "later"),
 )
 
 #tylog.task(
@@ -569,6 +571,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   text: "Watch the daily pages for a week for wrongly merged lines",
   status: "todo",
   tags: ("g1",),
+  properties: (column: "later"),
 )
 
 #tylog.task(
@@ -583,6 +586,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   text: "Stop the breakage: notes first, longer log, Windows firewall, relay fallback",
   status: "todo",
   tags: ("g1",),
+  properties: (column: "later"),
 )
 
 #tylog.task(
@@ -590,6 +594,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   text: "Linux freeze at \"Finishing sync\"",
   status: "todo",
   tags: ("g1",),
+  properties: (column: "later"),
 )
 
 #tylog.task(
@@ -597,6 +602,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   text: "Mac crash: read the next crash report",
   status: "todo",
   tags: ("g1",),
+  properties: (column: "later"),
 )
 
 #tylog.task(
@@ -604,6 +610,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   text: "Check the lower CPU and disk use on the Mac after 0.46.1",
   status: "todo",
   tags: ("g1",),
+  properties: (column: "later"),
 )
 
 #tylog.task(
@@ -618,6 +625,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   text: "Check: no more conflicts for the app's own settings files after 0.46.1",
   status: "todo",
   tags: ("g1",),
+  properties: (column: "later"),
 )
 
 #tylog.task(
@@ -625,6 +633,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   text: "Three-day sync test on the Mac and the phone: no crash, no false conflict",
   status: "todo",
   tags: ("g1",),
+  properties: (column: "next"),
 )
 
 #tylog.task(
@@ -646,6 +655,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   text: "vaults of 100,000 files (owner 2026-12-22, for archives)",
   status: "todo",
   tags: ("g1",),
+  properties: (column: "later"),
 )
 
 #tylog.task(
@@ -660,6 +670,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   text: "Feature freeze for four weeks, to 22 January",
   status: "todo",
   tags: ("g1",),
+  properties: (column: "later"),
 )
 
 #tylog.task(
@@ -1311,6 +1322,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   text: "The tries the device check could not make are made on the release build, with the list in the private...",
   status: "todo",
   tags: ("g1",),
+  properties: (column: "next"),
 )
 
 #tylog.task(
@@ -1374,6 +1386,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   text: "Nothing from the audit is left open before the next release (owner, 2026-12-26)",
   status: "todo",
   tags: ("g1",),
+  properties: (column: "later"),
 )
 
 #tylog.task(
@@ -1444,6 +1457,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   text: "The release version is made from main after AUD.46.1 to AUD.46.10 and tested again as a whole",
   status: "todo",
   tags: ("g1",),
+  properties: (column: "now"),
 )
 
 #tylog.task(
@@ -1460,6 +1474,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   text: "A tap on a PDF or an e-book in a file manager, mail or messenger offers Anthorum and opens it for reading...",
   status: "todo",
   tags: ("g1",),
+  properties: (column: "later"),
 )
 
 #tylog.task(
@@ -1467,6 +1482,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   text: "A scan that says \"Paired\" means that both devices know each other (owner 2026-12-27: the second phone was...",
   status: "todo",
   tags: ("g1",),
+  properties: (column: "later"),
 )
 
 #tylog.task(
@@ -1518,6 +1534,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   text: "Drag tasks in the Gantt view on phone and Mac",
   status: "todo",
   tags: ("g2",),
+  properties: (column: "later"),
 )
 
 #tylog.task(
@@ -1525,6 +1542,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   text: "Roadmap level: projects as bars, milestones",
   status: "todo",
   tags: ("g2",),
+  properties: (column: "later"),
 )
 
 #tylog.task(
@@ -1532,6 +1550,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   text: "Snapshot of the plan against reality",
   status: "todo",
   tags: ("g2",),
+  properties: (column: "later"),
 )
 
 #tylog.task(
@@ -1539,6 +1558,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   text: "Set a task to Cancelled from the opened task",
   status: "todo",
   tags: ("g2",),
+  properties: (column: "later"),
 )
 
 #tylog.task(
@@ -1546,6 +1566,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   text: "GitHub board shows one card per issue",
   status: "todo",
   tags: ("g2",),
+  properties: (column: "later"),
 )
 
 #tylog.task(
@@ -1581,6 +1602,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   text: "Phone check of the board",
   status: "todo",
   tags: ("g2",),
+  properties: (column: "later"),
 )
 
 #tylog.task(
@@ -1657,6 +1679,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   text: "Frames, manual and a phone check of FV.8 to FV.11 on the real tree",
   status: "todo",
   tags: ("g2",),
+  properties: (column: "later"),
 )
 
 == G3 Thesis proposal approved
@@ -1666,6 +1689,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   text: "Read the sources in literature sections 7 and 8; ask the supervisor which source is meant",
   status: "todo",
   tags: ("g3",),
+  properties: (column: "later"),
 )
 
 #tylog.task(
@@ -1673,6 +1697,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   text: "Proposal: write the gap as views of different fields, from the literature",
   status: "todo",
   tags: ("g3",),
+  properties: (column: "later"),
 )
 
 #tylog.task(
@@ -1680,6 +1705,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   text: "Every article found for the thesis as a note in the thesis folder, readable in the app",
   status: "todo",
   tags: ("g3",),
+  properties: (column: "later"),
 )
 
 #tylog.task(
@@ -1687,6 +1713,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   text: "Thesis chapters follow the new question and gap; fresh PDF",
   status: "todo",
   tags: ("g3",),
+  properties: (column: "later"),
 )
 
 #tylog.task(
@@ -1694,6 +1721,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   text: "Confirm the MSc submission date",
   status: "todo",
   tags: ("g3",),
+  properties: (column: "later"),
 )
 
 == G4 Lab back
@@ -1703,7 +1731,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   text: "Windows PC: sync finishes and lists skipped files",
   status: "todo",
   tags: ("g4",),
-  properties: (column: "backlog"),
+  properties: (column: "later"),
 )
 
 #tylog.task(
@@ -1711,7 +1739,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   text: "Repository map page on Mac and phone",
   status: "todo",
   tags: ("g4",),
-  properties: (column: "backlog"),
+  properties: (column: "later"),
 )
 
 #tylog.task(
@@ -1719,7 +1747,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   text: "Family tree on the real family",
   status: "todo",
   tags: ("g4",),
-  properties: (column: "backlog"),
+  properties: (column: "later"),
 )
 
 #tylog.task(
@@ -1727,7 +1755,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   text: "Topic cards are gone from Incoming; Territory map reads well",
   status: "todo",
   tags: ("g4",),
-  properties: (column: "backlog"),
+  properties: (column: "later"),
 )
 
 #tylog.task(
@@ -1735,7 +1763,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   text: "New page header: sharing, chips, mentions",
   status: "todo",
   tags: ("g4",),
-  properties: (column: "backlog"),
+  properties: (column: "later"),
 )
 
 #tylog.task(
@@ -1743,7 +1771,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   text: "Extensions list, GitHub sign-in, OpenLabTwin switch",
   status: "todo",
   tags: ("g4",),
-  properties: (column: "backlog"),
+  properties: (column: "later"),
 )
 
 #tylog.task(
@@ -1751,7 +1779,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   text: "App icon on the phone",
   status: "todo",
   tags: ("g4",),
-  properties: (column: "backlog"),
+  properties: (column: "later"),
 )
 
 #tylog.task(
@@ -1759,7 +1787,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   text: "Notes from other tools show up live on Mac, Windows, Linux",
   status: "todo",
   tags: ("g4",),
-  properties: (column: "backlog"),
+  properties: (column: "later"),
 )
 
 #tylog.task(
@@ -1767,7 +1795,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   text: "Shared packages: export, password, Windows, messengers",
   status: "todo",
   tags: ("g4",),
-  properties: (column: "backlog"),
+  properties: (column: "later"),
 )
 
 #tylog.task(
@@ -1775,7 +1803,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   text: "Linux: the window is filled correctly",
   status: "todo",
   tags: ("g4",),
-  properties: (column: "backlog"),
+  properties: (column: "later"),
 )
 
 #tylog.task(
@@ -1783,7 +1811,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   text: "New vault on a phone; your vault loses nothing with the new core",
   status: "todo",
   tags: ("g4",),
-  properties: (column: "backlog"),
+  properties: (column: "later"),
 )
 
 #tylog.task(
@@ -1791,7 +1819,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   text: "Print the family tree on one page and share it",
   status: "todo",
   tags: ("g4",),
-  properties: (column: "backlog"),
+  properties: (column: "later"),
 )
 
 #tylog.task(
@@ -1799,7 +1827,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   text: "First night run of the local reviewer",
   status: "todo",
   tags: ("g4",),
-  properties: (column: "backlog"),
+  properties: (column: "later"),
 )
 
 #tylog.task(
@@ -1815,7 +1843,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   text: "First night with the full test team",
   status: "todo",
   tags: ("g4",),
-  properties: (column: "backlog"),
+  properties: (column: "later"),
 )
 
 #tylog.task(
@@ -1823,7 +1851,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   text: "Family screenshot processed on your PC, end to end",
   status: "todo",
   tags: ("g4",),
-  properties: (column: "backlog"),
+  properties: (column: "later"),
 )
 
 #tylog.task(
@@ -1831,7 +1859,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   text: "Sync on one router with no internet",
   status: "todo",
   tags: ("g4",),
-  properties: (column: "backlog"),
+  properties: (column: "later"),
 )
 
 #tylog.task(
@@ -1839,7 +1867,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   text: "Sync notices and battery prompt during a big sync",
   status: "todo",
   tags: ("g4",),
-  properties: (column: "backlog"),
+  properties: (column: "later"),
 )
 
 #tylog.task(
@@ -1847,7 +1875,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   text: "Sync of a closed vault between Mac and Windows",
   status: "todo",
   tags: ("g4",),
-  properties: (column: "backlog"),
+  properties: (column: "later"),
 )
 
 #tylog.task(
@@ -1855,7 +1883,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   text: "Pause, rename and online dot on real devices",
   status: "todo",
   tags: ("g4",),
-  properties: (column: "backlog"),
+  properties: (column: "later"),
 )
 
 #tylog.task(
@@ -1863,7 +1891,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   text: "Running in the background on Windows, Linux and Mac",
   status: "todo",
   tags: ("g4",),
-  properties: (column: "backlog"),
+  properties: (column: "later"),
 )
 
 #tylog.task(
@@ -1871,7 +1899,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   text: "One app folder: Mac and PC move, lock, backup and restore",
   status: "todo",
   tags: ("g4",),
-  properties: (column: "backlog"),
+  properties: (column: "later"),
 )
 
 #tylog.task(
@@ -1879,7 +1907,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   text: "Local model compares real screenshots with the feature maps",
   status: "todo",
   tags: ("g4",),
-  properties: (column: "backlog"),
+  properties: (column: "later"),
 )
 
 #tylog.task(
@@ -1887,7 +1915,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   text: "Move a GitHub card on phone and desktop",
   status: "todo",
   tags: ("g4",),
-  properties: (column: "backlog"),
+  properties: (column: "later"),
 )
 
 #tylog.task(
@@ -1895,7 +1923,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   text: "Restart the PC and read its logs: our app, Unsloth Studio or the memory",
   status: "todo",
   tags: ("g4",),
-  properties: (column: "backlog"),
+  properties: (column: "later"),
 )
 
 #tylog.task(
@@ -1903,7 +1931,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   text: "PC runs on Ollama only for a week, to see if Unsloth Studio caused the freeze",
   status: "todo",
   tags: ("g4",),
-  properties: (column: "backlog"),
+  properties: (column: "later"),
 )
 
 #tylog.task(
@@ -1911,7 +1939,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   text: "PC comes back by itself after a freeze: smart plug and power-on setting",
   status: "todo",
   tags: ("g4",),
-  properties: (column: "backlog"),
+  properties: (column: "later"),
 )
 
 #tylog.task(
@@ -1919,7 +1947,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   text: "After 4 January: move the Mac's AI jobs back to the PC",
   status: "todo",
   tags: ("g4",),
-  properties: (column: "backlog"),
+  properties: (column: "later"),
 )
 
 #tylog.task(
@@ -1927,7 +1955,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   text: "Which model does which job on the PC: Qwen 4 or Ornith for tags and translation, Gemma for scans",
   status: "todo",
   tags: ("g4",),
-  properties: (column: "backlog"),
+  properties: (column: "later"),
 )
 
 #tylog.task(
@@ -1935,7 +1963,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   text: "Full test round on the PC with the desktop roles",
   status: "todo",
   tags: ("g4",),
-  properties: (column: "backlog"),
+  properties: (column: "later"),
 )
 
 #tylog.task(
@@ -1943,7 +1971,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   text: "iPad mini 4: install the iPadOS 15 version",
   status: "todo",
   tags: ("g4",),
-  properties: (column: "backlog"),
+  properties: (column: "later"),
 )
 
 #tylog.task(
@@ -1951,7 +1979,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   text: "Move the loan sync job from the Mac to the lab's Linux node",
   status: "todo",
   tags: ("g4",),
-  properties: (column: "backlog"),
+  properties: (column: "later"),
 )
 
 #tylog.task(
@@ -1959,7 +1987,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   text: "Test the Studio PC memory overnight",
   status: "todo",
   tags: ("g4",),
-  properties: (column: "backlog"),
+  properties: (column: "later"),
 )
 
 #tylog.task(
@@ -1967,7 +1995,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   text: "Keep Anthorum and Studio closed on the Studio PC until the memory test passes",
   status: "todo",
   tags: ("g4",),
-  properties: (column: "backlog"),
+  properties: (column: "later"),
 )
 
 #tylog.task(
@@ -1985,7 +2013,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   text: "Battery and data cost of an idle paired device",
   status: "todo",
   tags: ("g5",),
-  properties: (column: "backlog"),
+  properties: (column: "later"),
 )
 
 #tylog.task(
@@ -1993,7 +2021,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   text: "PC serves a second vault (the archive) to the phone",
   status: "todo",
   tags: ("g5",),
-  properties: (column: "backlog"),
+  properties: (column: "later"),
 )
 
 #tylog.task(
@@ -2001,7 +2029,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   text: "Share encryption: key per device",
   status: "todo",
   tags: ("g5",),
-  properties: (column: "backlog"),
+  properties: (column: "later"),
 )
 
 #tylog.task(
@@ -2009,7 +2037,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   text: "Shared content updates in the background on Wi-Fi and charging",
   status: "todo",
   tags: ("g5",),
-  properties: (column: "backlog"),
+  properties: (column: "later"),
 )
 
 #tylog.task(
@@ -2017,7 +2045,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   text: "Battery and data with one family member connected",
   status: "todo",
   tags: ("g5",),
-  properties: (column: "backlog"),
+  properties: (column: "later"),
 )
 
 #tylog.task(
@@ -2025,7 +2053,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   text: "Invite to a share by QR code",
   status: "todo",
   tags: ("g5",),
-  properties: (column: "backlog"),
+  properties: (column: "later"),
 )
 
 #tylog.task(
@@ -2033,7 +2061,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   text: "Give a vault to a group of devices by tag",
   status: "todo",
   tags: ("g5",),
-  properties: (column: "backlog"),
+  properties: (column: "later"),
 )
 
 #tylog.task(
@@ -2041,7 +2069,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   text: "See devices of closed vaults",
   status: "todo",
   tags: ("g5",),
-  properties: (column: "backlog"),
+  properties: (column: "later"),
 )
 
 #tylog.task(
@@ -2049,7 +2077,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   text: "Give a live share to a group by tag",
   status: "todo",
   tags: ("g5",),
-  properties: (column: "backlog"),
+  properties: (column: "later"),
 )
 
 #tylog.task(
@@ -2057,7 +2085,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   text: "Tray icon shows the sync state",
   status: "todo",
   tags: ("g5",),
-  properties: (column: "backlog"),
+  properties: (column: "later"),
 )
 
 #tylog.task(
@@ -2065,7 +2093,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   text: "Remember device addresses on the local network",
   status: "todo",
   tags: ("g5",),
-  properties: (column: "backlog"),
+  properties: (column: "later"),
 )
 
 #tylog.task(
@@ -2073,7 +2101,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   text: "Devices page: rename, sync now, empty and error states",
   status: "todo",
   tags: ("g5",),
-  properties: (column: "backlog"),
+  properties: (column: "later"),
 )
 
 #tylog.task(
@@ -2081,7 +2109,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   text: "Rebuild the FigCraft file with the device screens",
   status: "todo",
   tags: ("g5",),
-  properties: (column: "backlog"),
+  properties: (column: "later"),
 )
 
 #tylog.task(
@@ -2089,7 +2117,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   text: "Your answers on sensors (file format, protocol, first hub)",
   status: "todo",
   tags: ("g5",),
-  properties: (column: "backlog"),
+  properties: (column: "later"),
 )
 
 #tylog.task(
@@ -2097,7 +2125,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   text: "Device kind and receipts, first part",
   status: "todo",
   tags: ("g5",),
-  properties: (column: "backlog"),
+  properties: (column: "later"),
 )
 
 #tylog.task(
@@ -2105,7 +2133,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   text: "Device jobs: which device does screenshots, audio, memory, with fallback",
   status: "todo",
   tags: ("g5",),
-  properties: (column: "backlog"),
+  properties: (column: "later"),
 )
 
 #tylog.task(
@@ -2113,7 +2141,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   text: "\"Synced\" only when the other device confirmed it",
   status: "todo",
   tags: ("g5",),
-  properties: (column: "backlog"),
+  properties: (column: "later"),
 )
 
 #tylog.task(
@@ -2121,7 +2149,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   text: "Pairing links devices only; vaults are chosen after",
   status: "todo",
   tags: ("g5",),
-  properties: (column: "backlog"),
+  properties: (column: "later"),
 )
 
 #tylog.task(
@@ -2129,7 +2157,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   text: "Introducer: devices share the devices they know",
   status: "todo",
   tags: ("g5",),
-  properties: (column: "backlog"),
+  properties: (column: "later"),
 )
 
 #tylog.task(
@@ -2137,7 +2165,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   text: "New Devices dashboard with real data",
   status: "todo",
   tags: ("g5",),
-  properties: (column: "backlog"),
+  properties: (column: "later"),
 )
 
 #tylog.task(
@@ -2146,7 +2174,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   status: "todo",
   dependencies: ("EV.3",),
   tags: ("g5",),
-  properties: (column: "backlog"),
+  properties: (column: "later"),
 )
 
 #tylog.task(
@@ -2154,7 +2182,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   text: "Nextcloud: pick the server folder from a list instead of typing it",
   status: "todo",
   tags: ("g5",),
-  properties: (column: "backlog"),
+  properties: (column: "later"),
 )
 
 #tylog.task(
@@ -2162,7 +2190,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   text: "Pairing works the first time, and the Mac can show the code for the phone to scan",
   status: "todo",
   tags: ("g5",),
-  properties: (column: "backlog"),
+  properties: (column: "later"),
 )
 
 #tylog.task(
@@ -2171,7 +2199,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   status: "todo",
   dependencies: ("RC.1",),
   tags: ("g5",),
-  properties: (
+  properties: (column: "later", 
     "done-when": "The contact book vault is connected on the Mac and the phone, listed under Connected vaults, found by search with its name, and nothing in the main vault can change it",
   ),
 )
@@ -2229,7 +2257,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   text: "Direction per vault and device",
   status: "todo",
   tags: ("g5",),
-  properties: (column: "backlog"),
+  properties: (column: "later"),
 )
 
 #tylog.task(
@@ -2237,7 +2265,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   text: "Choose what a device keeps",
   status: "todo",
   tags: ("g5",),
-  properties: (column: "backlog"),
+  properties: (column: "later"),
 )
 
 #tylog.task(
@@ -2245,7 +2273,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   text: "When to sync",
   status: "todo",
   tags: ("g5",),
-  properties: (column: "backlog"),
+  properties: (column: "later"),
 )
 
 #tylog.task(
@@ -2253,7 +2281,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   text: "Accept vaults from a trusted device without asking, off by default (after RC.1, with SR.7)",
   status: "todo",
   tags: ("g5",),
-  properties: (column: "backlog"),
+  properties: (column: "later"),
 )
 
 #tylog.task(
@@ -2261,7 +2289,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   text: "Devices tell each other name, app version, free space and vault name (after RC.1)",
   status: "todo",
   tags: ("g5",),
-  properties: (column: "backlog"),
+  properties: (column: "later"),
 )
 
 #tylog.task(
@@ -2269,7 +2297,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   text: "How this device can be reached",
   status: "todo",
   tags: ("g5",),
-  properties: (column: "backlog"),
+  properties: (column: "later"),
 )
 
 #tylog.task(
@@ -2277,7 +2305,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   text: "Show who else has the note open and where their caret is (after LV.3",
   status: "todo",
   tags: ("g5",),
-  properties: (column: "backlog"),
+  properties: (column: "later"),
 )
 
 #tylog.task(
@@ -2285,7 +2313,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   text: "Mac and phone check of typing together, on one router with the internet off (after LV.3",
   status: "todo",
   tags: ("g5",),
-  properties: (column: "backlog"),
+  properties: (column: "later"),
 )
 
 #tylog.task(
@@ -2295,7 +2323,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   priority: "high",
   scheduled: "2027-01-22",
   tags: ("g5",),
-  properties: (column: "backlog"),
+  properties: (column: "later"),
 )
 
 #tylog.task(
@@ -2303,7 +2331,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   text: "Two paired devices that both use Nextcloud can swap two texts of one note without end, when they always...",
   status: "todo",
   tags: ("g5",),
-  properties: (column: "backlog"),
+  properties: (column: "later"),
 )
 
 #tylog.task(
@@ -2327,7 +2355,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   text: "phone and computer on one Wi-Fi: files went through a relay at 100 to 150 KB/s",
   status: "todo",
   tags: ("g5",),
-  properties: (column: "backlog"),
+  properties: (column: "later"),
 )
 
 #tylog.task(
@@ -2335,7 +2363,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   text: "Two devices paired on one group space share the space's private bookkeeping (_system/group/: who I am,...",
   status: "todo",
   tags: ("g5",),
-  properties: (column: "backlog"),
+  properties: (column: "now"),
 )
 
 #tylog.task(
@@ -2345,7 +2373,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   priority: "high",
   scheduled: "2027-01-22",
   tags: ("g5",),
-  properties: (column: "backlog"),
+  properties: (column: "later"),
 )
 
 #tylog.task(
@@ -2353,7 +2381,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   text: "The words for sending notes say what happens: a person cannot tell a read-only copy (.anthorumshare), a...",
   status: "todo",
   tags: ("g5",),
-  properties: (column: "backlog"),
+  properties: (column: "now"),
 )
 
 #tylog.task(
@@ -2361,7 +2389,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   text: "One \"Share\" on a space: it shows the code and offers the invitation, stays until it names the other...",
   status: "todo",
   tags: ("g5",),
-  properties: (column: "backlog"),
+  properties: (column: "later"),
 )
 
 #tylog.task(
@@ -2369,7 +2397,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   text: "A shared vault's record gives each person a role: owner, can edit or reads",
   status: "todo",
   tags: ("g5",),
-  properties: (column: "backlog"),
+  properties: (column: "next"),
 )
 
 #tylog.task(
@@ -2377,7 +2405,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   text: "A person is one hidden id, not the typed name, and their devices are listed under them with the last time...",
   status: "todo",
   tags: ("g5",),
-  properties: (column: "backlog"),
+  properties: (column: "next"),
 )
 
 #tylog.task(
@@ -2385,7 +2413,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   text: "Two ways to end a shared vault: Leave (it goes from my devices into Recently deleted and the others see...",
   status: "todo",
   tags: ("g5",),
-  properties: (column: "backlog"),
+  properties: (column: "next"),
 )
 
 #tylog.task(
@@ -2393,7 +2421,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   text: "A change that arrives over pairing from a device of a person who only reads is refused and that device is...",
   status: "todo",
   tags: ("g5",),
-  properties: (column: "backlog"),
+  properties: (column: "next"),
 )
 
 #tylog.task(
@@ -2401,7 +2429,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   text: "One row per vault, the list of vaults says for each its name, on which of my devices it is and with whom,...",
   status: "todo",
   tags: ("g5",),
-  properties: (column: "backlog"),
+  properties: (column: "next"),
 )
 
 == G6 Paper archive results
@@ -2411,7 +2439,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   text: "Scanner speed on phone and Windows",
   status: "todo",
   tags: ("g6",),
-  properties: (column: "backlog"),
+  properties: (column: "later"),
 )
 
 #tylog.task(
@@ -2419,7 +2447,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   text: "Import the 113 archive photos and make the accuracy table",
   status: "todo",
   tags: ("g6",),
-  properties: (column: "backlog"),
+  properties: (column: "later"),
 )
 
 #tylog.task(
@@ -2427,7 +2455,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   text: "Read the 32 PS4 loan scans on the PC",
   status: "todo",
   tags: ("g6",),
-  properties: (column: "backlog"),
+  properties: (column: "later"),
 )
 
 #tylog.task(
@@ -2435,7 +2463,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   text: "Finish the review of the paper archive and hand-check 10 forms for the accuracy figure",
   status: "todo",
   tags: ("g6",),
-  properties: (column: "backlog"),
+  properties: (column: "later"),
 )
 
 #tylog.task(
@@ -2443,7 +2471,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   text: "A results page for the paper archive: what was read, how well",
   status: "todo",
   tags: ("g6",),
-  properties: (column: "backlog"),
+  properties: (column: "later"),
 )
 
 #tylog.task(
@@ -2451,7 +2479,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   text: "Put the scan reading scripts in a repository",
   status: "todo",
   tags: ("g6",),
-  properties: (column: "backlog"),
+  properties: (column: "later"),
 )
 
 == G7 Extensions and marketplace
@@ -2461,7 +2489,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   text: "OpenLabTwin public form loses date and time edits",
   status: "todo",
   tags: ("g7",),
-  properties: (column: "backlog"),
+  properties: (column: "later"),
 )
 
 #tylog.task(
@@ -2469,7 +2497,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   text: "Add ESP32 and other untagged items to the lab inventory; first real loan",
   status: "todo",
   tags: ("g7",),
-  properties: (column: "backlog"),
+  properties: (column: "later"),
 )
 
 #tylog.task(
@@ -2477,7 +2505,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   text: "News bot acts on Monitor, Archive and Competitor ticks",
   status: "todo",
   tags: ("g7",),
-  properties: (column: "backlog"),
+  properties: (column: "later"),
 )
 
 #tylog.task(
@@ -2485,7 +2513,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   text: "Spaces: own folder per extension, search by space, family notes moved",
   status: "todo",
   tags: ("g7",),
-  properties: (column: "backlog"),
+  properties: (column: "later"),
 )
 
 #tylog.task(
@@ -2493,7 +2521,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   text: "Course packs in their own linked vaults (waits for your OK)",
   status: "todo",
   tags: ("g7",),
-  properties: (column: "backlog"),
+  properties: (column: "later"),
 )
 
 #tylog.task(
@@ -2502,7 +2530,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   status: "todo",
   dependencies: ("EV.3",),
   tags: ("g7",),
-  properties: (column: "backlog"),
+  properties: (column: "later"),
 )
 
 #tylog.task(
@@ -2511,7 +2539,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   status: "todo",
   dependencies: ("ID.11",),
   tags: ("g7",),
-  properties: (column: "backlog"),
+  properties: (column: "later"),
 )
 
 #tylog.task(
@@ -2521,7 +2549,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   dependencies: ("EV.3",),
   tags: ("g7",),
   properties: (
-    column: "backlog",
+    column: "later",
     "done-when": "The bot writes only to the Amadora vault, News desk shows it and sends decisions back, and no news records are left in the main vault",
   ),
 )
@@ -2533,7 +2561,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   dependencies: ("EV.2",),
   tags: ("g7",),
   properties: (
-    column: "backlog",
+    column: "later",
     "done-when": "One bot runs two topics, each writes to its own vault, and News desk switches between them",
   ),
 )
@@ -2543,7 +2571,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   text: "Due dates of a course pack show in the main agenda",
   status: "todo",
   tags: ("g7",),
-  properties: (column: "backlog"),
+  properties: (column: "later"),
 )
 
 #tylog.task(
@@ -2551,7 +2579,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   text: "Choose on each device which extension vaults it keeps",
   status: "todo",
   tags: ("g7",),
-  properties: (column: "backlog"),
+  properties: (column: "later"),
 )
 
 #tylog.task(
@@ -2568,7 +2596,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   status: "todo",
   dependencies: ("EV.3",),
   tags: ("g7",),
-  properties: (column: "backlog"),
+  properties: (column: "later"),
 )
 
 #tylog.task(
@@ -2584,7 +2612,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   text: "Contact book adds new people every day",
   status: "todo",
   tags: ("g7",),
-  properties: (column: "backlog"),
+  properties: (column: "later"),
 )
 
 #tylog.task(
@@ -2592,7 +2620,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   text: "Contact book as an extension the user can switch on",
   status: "todo",
   tags: ("g7",),
-  properties: (column: "backlog"),
+  properties: (column: "later"),
 )
 
 #tylog.task(
@@ -2643,7 +2671,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   text: "Try the Arduino library on a real ESP32 (the example PlantReminder against readings_worker.py serve), then...",
   status: "todo",
   tags: ("g7",),
-  properties: (column: "backlog"),
+  properties: (column: "later"),
 )
 
 #tylog.task(
@@ -2667,7 +2695,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   text: "The extension market waits",
   status: "todo",
   tags: ("g7",),
-  properties: (column: "backlog"),
+  properties: (column: "later"),
 )
 
 #tylog.task(
@@ -2699,7 +2727,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   text: "One place where the app talks to a person, Incoming with three parts, Asks you, Did by itself (with Undo)...",
   status: "todo",
   tags: ("g7",),
-  properties: (column: "backlog"),
+  properties: (column: "next"),
 )
 
 #tylog.task(
@@ -2707,7 +2735,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   text: "Learning keeps what a person can feel, a no is never offered again and a name stands for its page",
   status: "todo",
   tags: ("g7",),
-  properties: (column: "backlog"),
+  properties: (column: "next"),
 )
 
 #tylog.task(
@@ -2715,7 +2743,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   text: "An ability shows when the vault has something for it, as Book or PDF does since NU.10",
   status: "todo",
   tags: ("g7",),
-  properties: (column: "backlog"),
+  properties: (column: "next"),
 )
 
 == G8 Public test
@@ -2725,7 +2753,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   text: "Mac app signing (needs an Apple ID) and first-start guide",
   status: "todo",
   tags: ("g8",),
-  properties: (column: "backlog"),
+  properties: (column: "later"),
 )
 
 #tylog.task(
@@ -2733,7 +2761,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   text: "Answer Typst reviewers on our two packages",
   status: "todo",
   tags: ("g8",),
-  properties: (column: "backlog"),
+  properties: (column: "later"),
 )
 
 #tylog.task(
@@ -2741,7 +2769,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   text: "Draw the last 27 screens in FigCraft",
   status: "todo",
   tags: ("g8",),
-  properties: (column: "backlog"),
+  properties: (column: "later"),
 )
 
 #tylog.task(
@@ -2749,7 +2777,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   text: "Pick the final logo variant",
   status: "todo",
   tags: ("g8",),
-  properties: (column: "backlog"),
+  properties: (column: "later"),
 )
 
 #tylog.task(
@@ -2774,7 +2802,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   text: "A shared package opens on its first note, not an empty Today",
   status: "todo",
   tags: ("g8",),
-  properties: (column: "backlog"),
+  properties: (column: "later"),
 )
 
 #tylog.task(
@@ -2782,7 +2810,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   text: "Publish the blog post",
   status: "todo",
   tags: ("g8",),
-  properties: (column: "backlog"),
+  properties: (column: "later"),
 )
 
 #tylog.task(
@@ -2790,7 +2818,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   text: "Publish the diagram package on Typst Universe",
   status: "todo",
   tags: ("g8",),
-  properties: (column: "backlog"),
+  properties: (column: "later"),
 )
 
 #tylog.task(
@@ -2798,7 +2826,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   text: "Screen tests for the main pages",
   status: "todo",
   tags: ("g8",),
-  properties: (column: "backlog"),
+  properties: (column: "later"),
 )
 
 #tylog.task(
@@ -2806,7 +2834,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   text: "Delete stray FigCraft copies on the Mac",
   status: "todo",
   tags: ("g8",),
-  properties: (column: "backlog"),
+  properties: (column: "later"),
 )
 
 #tylog.task(
@@ -2814,7 +2842,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   text: "Design fixes from the phone test (small targets, cut text, empty states)",
   status: "todo",
   tags: ("g8",),
-  properties: (column: "backlog"),
+  properties: (column: "later"),
 )
 
 #tylog.task(
@@ -2822,7 +2850,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   text: "Test journeys: mother, student, professor",
   status: "todo",
   tags: ("g8",),
-  properties: (column: "backlog"),
+  properties: (column: "later"),
 )
 
 #tylog.task(
@@ -2830,7 +2858,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   text: "Fix persona findings P-001 to P-008",
   status: "todo",
   tags: ("g8",),
-  properties: (column: "backlog"),
+  properties: (column: "later"),
 )
 
 #tylog.task(
@@ -2838,7 +2866,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   text: "Fix journey findings J-001 to J-007 and D-001 to D-007",
   status: "todo",
   tags: ("g8",),
-  properties: (column: "backlog"),
+  properties: (column: "later"),
 )
 
 #tylog.task(
@@ -2846,7 +2874,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   text: "VS Code and Zed extensions",
   status: "todo",
   tags: ("g8",),
-  properties: (column: "backlog"),
+  properties: (column: "later"),
 )
 
 #tylog.task(
@@ -2854,7 +2882,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   text: "Typst Forum post and awesome-typst entry",
   status: "todo",
   tags: ("g8",),
-  properties: (column: "backlog"),
+  properties: (column: "later"),
 )
 
 #tylog.task(
@@ -2862,7 +2890,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   text: "Capture button right after a cold start",
   status: "todo",
   tags: ("g8",),
-  properties: (column: "backlog"),
+  properties: (column: "later"),
 )
 
 #tylog.task(
@@ -2870,7 +2898,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   text: "Website: tick Enforce HTTPS (the site is live)",
   status: "todo",
   tags: ("g8",),
-  properties: (column: "backlog"),
+  properties: (column: "later"),
 )
 
 #tylog.task(
@@ -2878,7 +2906,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   text: "Website: a post with each release",
   status: "todo",
   tags: ("g8",),
-  properties: (column: "backlog"),
+  properties: (column: "later"),
 )
 
 #tylog.task(
@@ -2886,7 +2914,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   text: "List the app on IzzyOnDroid",
   status: "todo",
   tags: ("g8",),
-  properties: (column: "backlog"),
+  properties: (column: "later"),
 )
 
 #tylog.task(
@@ -2894,7 +2922,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   text: "Guide for updates with Obtainium",
   status: "todo",
   tags: ("g8",),
-  properties: (column: "backlog"),
+  properties: (column: "later"),
 )
 
 #tylog.task(
@@ -2902,7 +2930,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   text: "Use the design system's shadows and motion everywhere",
   status: "todo",
   tags: ("g8",),
-  properties: (column: "backlog"),
+  properties: (column: "later"),
 )
 
 #tylog.task(
@@ -2910,7 +2938,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   text: "Check missing steps on the running app and fix them",
   status: "todo",
   tags: ("g8",),
-  properties: (column: "backlog"),
+  properties: (column: "later"),
 )
 
 #tylog.task(
@@ -2918,7 +2946,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   text: "Undo or ask first on the last removals",
   status: "todo",
   tags: ("g8",),
-  properties: (column: "backlog"),
+  properties: (column: "later"),
 )
 
 #tylog.task(
@@ -2926,7 +2954,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   text: "Alpha and Beta update channels",
   status: "todo",
   tags: ("g8",),
-  properties: (column: "backlog"),
+  properties: (column: "later"),
 )
 
 #tylog.task(
@@ -2942,7 +2970,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   text: "Phone: turn selected lines into a table from the magic menu",
   status: "todo",
   tags: ("g8",),
-  properties: (column: "backlog"),
+  properties: (column: "later"),
 )
 
 #tylog.task(
@@ -2958,7 +2986,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   text: "User guide and first steps for new people",
   status: "todo",
   tags: ("g8",),
-  properties: (column: "backlog"),
+  properties: (column: "later"),
 )
 
 #tylog.task(
@@ -2966,7 +2994,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   text: "Phone: text in a note can be selected, and the page stays still when the keyboard opens",
   status: "todo",
   tags: ("g8",),
-  properties: (column: "backlog"),
+  properties: (column: "later"),
 )
 
 #tylog.task(
@@ -2974,7 +3002,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   text: "Typing # shows your most used tags first",
   status: "todo",
   tags: ("g8",),
-  properties: (column: "backlog"),
+  properties: (column: "later"),
 )
 
 #tylog.task(
@@ -2982,7 +3010,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   text: "No extra space added by itself after a chip",
   status: "todo",
   tags: ("g8",),
-  properties: (column: "backlog"),
+  properties: (column: "later"),
 )
 
 #tylog.task(
@@ -2990,7 +3018,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   text: "Long note names in links look right, and a saved web page opens from its link",
   status: "todo",
   tags: ("g8",),
-  properties: (column: "backlog"),
+  properties: (column: "later"),
 )
 
 #tylog.task(
@@ -3006,7 +3034,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   text: "Clean-up of code and app: unused code, slow parts, old TyLog names",
   status: "todo",
   tags: ("g8",),
-  properties: (column: "backlog"),
+  properties: (column: "later"),
 )
 
 #tylog.task(
@@ -3014,7 +3042,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   text: "Updates on the computer: say clearly what was updated and when",
   status: "todo",
   tags: ("g8",),
-  properties: (column: "backlog"),
+  properties: (column: "later"),
 )
 
 #tylog.task(
@@ -3022,7 +3050,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   text: "Trademark search, and register anthorum.com, .app and .dev",
   status: "todo",
   tags: ("g8",),
-  properties: (column: "backlog"),
+  properties: (column: "later"),
 )
 
 #tylog.task(
@@ -3030,7 +3058,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   text: "Contributor agreement before outside code is accepted",
   status: "todo",
   tags: ("g8",),
-  properties: (column: "backlog"),
+  properties: (column: "later"),
 )
 
 #tylog.task(
@@ -3038,7 +3066,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   text: "Choose the first 5 to 10 testers",
   status: "todo",
   tags: ("g8",),
-  properties: (column: "backlog"),
+  properties: (column: "later"),
 )
 
 #tylog.task(
@@ -3046,7 +3074,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   text: "Try a shared group space with real people",
   status: "todo",
   tags: ("g8",),
-  properties: (column: "backlog"),
+  properties: (column: "later"),
 )
 
 #tylog.task(
@@ -3054,7 +3082,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   text: "Try direct sync with a second person on a new vault",
   status: "todo",
   tags: ("g8",),
-  properties: (column: "backlog"),
+  properties: (column: "later"),
 )
 
 #tylog.task(
@@ -3062,7 +3090,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   text: "Phone test of every button: finish the run on real notes",
   status: "todo",
   tags: ("g8",),
-  properties: (column: "backlog"),
+  properties: (column: "later"),
 )
 
 #tylog.task(
@@ -3070,7 +3098,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   text: "Phone test: long press and typing, and screens that need prepared data",
   status: "todo",
   tags: ("g8",),
-  properties: (column: "backlog"),
+  properties: (column: "later"),
 )
 
 #tylog.task(
@@ -3078,7 +3106,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   text: "Go through the planned features that are not built yet, about 125, and keep or drop each",
   status: "todo",
   tags: ("g8",),
-  properties: (column: "backlog"),
+  properties: (column: "later"),
 )
 
 #tylog.task(
@@ -3086,7 +3114,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   text: "Sync test with two real devices in the test fleet",
   status: "todo",
   tags: ("g8",),
-  properties: (column: "backlog"),
+  properties: (column: "later"),
 )
 
 #tylog.task(
@@ -3094,7 +3122,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   text: "Text contrast check on every screen in the automatic tests",
   status: "todo",
   tags: ("g8",),
-  properties: (column: "backlog"),
+  properties: (column: "later"),
 )
 
 #tylog.task(
@@ -3102,7 +3130,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   text: "Small findings of the test rounds: small buttons, a \"Saved\" sign, a first-sync explanation, alike icons",
   status: "todo",
   tags: ("g8",),
-  properties: (column: "backlog"),
+  properties: (column: "later"),
 )
 
 #tylog.task(
@@ -3110,7 +3138,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   text: "Editor error \"RangeError\" on the computer: find it with the next log",
   status: "todo",
   tags: ("g8",),
-  properties: (column: "backlog"),
+  properties: (column: "later"),
 )
 
 #tylog.task(
@@ -3133,7 +3161,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   scheduled: "2026-12-23",
   due: "2026-12-23",
   tags: ("g8",),
-  properties: (
+  properties: (column: "later", 
     parent: "GP.1",
     "done-when": "After one yes on first launch, a crash, an error, a freeze, a failed sync and a slow start on a tester's phone each arrive by themselves with the last screens and buttons and the tester code, and hold no notes, typed text, file names or secrets",
   ),
@@ -3152,7 +3180,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   text: "A small visual report of any table's current slice",
   status: "todo",
   tags: ("g8",),
-  properties: (column: "backlog"),
+  properties: (column: "later"),
 )
 
 #tylog.task(
@@ -3160,7 +3188,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   text: "@preview/anthorum on Typst Universe, so the new name can be shared",
   status: "todo",
   tags: ("g8",),
-  properties: (column: "backlog"),
+  properties: (column: "later"),
 )
 
 #tylog.task(
@@ -3209,7 +3237,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   text: "Mac: one copy of the Typst engine, shared by the app, Quick Look and the thumbnails (three copies today",
   status: "todo",
   tags: ("g8",),
-  properties: (column: "backlog"),
+  properties: (column: "later"),
 )
 
 #tylog.task(
@@ -3217,7 +3245,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   text: "Mac: a separate build for Intel Macs, so the Apple silicon download gets smaller by about 37 MB",
   status: "todo",
   tags: ("g8",),
-  properties: (column: "backlog"),
+  properties: (column: "later"),
 )
 
 #tylog.task(
@@ -3225,7 +3253,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   text: "Phone",
   status: "todo",
   tags: ("g8",),
-  properties: (column: "backlog"),
+  properties: (column: "later"),
 )
 
 #tylog.task(
@@ -3305,7 +3333,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   text: "Check on the phone and the Mac",
   status: "todo",
   tags: ("g8",),
-  properties: (column: "backlog"),
+  properties: (column: "later"),
 )
 
 #tylog.task(
@@ -3313,7 +3341,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   text: "Sibling repositories get the new name (tylog-pack-pt-pt is MV.1, the app's repository is MV.3)",
   status: "todo",
   tags: ("g8",),
-  properties: (column: "backlog"),
+  properties: (column: "later"),
 )
 
 #tylog.task(
@@ -3321,7 +3349,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   text: "Fix the real faults of the first daily role runs (24 Dec 2026)",
   status: "todo",
   tags: ("g8",),
-  properties: (column: "backlog"),
+  properties: (column: "later"),
 )
 
 #tylog.task(
@@ -3329,7 +3357,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   text: "The faults of the role runs that change how a screen looks (24 Dec 2026, each with a picture and the...",
   status: "todo",
   tags: ("g8",),
-  properties: (column: "backlog"),
+  properties: (column: "later"),
 )
 
 #tylog.task(
@@ -3361,7 +3389,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   text: "Large boards stay quick (whiteboard test 2026-12-24, faults 19 and 20",
   status: "todo",
   tags: ("g8",),
-  properties: (column: "backlog"),
+  properties: (column: "later"),
 )
 
 #tylog.task(
@@ -3369,7 +3397,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   text: "First people",
   status: "todo",
   tags: ("g8",),
-  properties: (column: "backlog"),
+  properties: (column: "later"),
 )
 
 #tylog.task(
@@ -3473,7 +3501,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   text: "Healing is seen to work on the owner's Mac: the last repair in the log is of 8 December and the note of...",
   status: "todo",
   tags: ("g8",),
-  properties: (column: "backlog"),
+  properties: (column: "later"),
 )
 
 == G9 Thesis evaluation and writing
@@ -3483,7 +3511,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   text: "Effort table: how long a loan takes the old way and the new ways",
   status: "todo",
   tags: ("g9",),
-  properties: (column: "backlog"),
+  properties: (column: "later"),
 )
 
 #tylog.task(
@@ -3491,7 +3519,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   text: "Convert the thesis project to the Anthorum note format",
   status: "todo",
   tags: ("g9",),
-  properties: (column: "backlog"),
+  properties: (column: "later"),
 )
 
 #tylog.task(
@@ -3507,7 +3535,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   text: "Agent memory pilot (stage 2 done, no effect found; stage 4 in January)",
   status: "todo",
   tags: ("g9",),
-  properties: (column: "backlog"),
+  properties: (column: "later"),
 )
 
 #tylog.task(
@@ -3515,7 +3543,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   text: "Share the whole thesis project with your supervisor",
   status: "todo",
   tags: ("g9",),
-  properties: (column: "backlog"),
+  properties: (column: "later"),
 )
 
 #tylog.task(
@@ -3523,7 +3551,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   text: "Poster: fill in the real numbers",
   status: "todo",
   tags: ("g9",),
-  properties: (column: "backlog"),
+  properties: (column: "later"),
 )
 
 #tylog.task(
@@ -3555,7 +3583,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   text: "Systematic literature review: register, search, screen, extract",
   status: "todo",
   tags: ("g9",),
-  properties: (column: "backlog"),
+  properties: (column: "later"),
 )
 
 #tylog.task(
@@ -3563,7 +3591,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   text: "Build for the thesis: agents only propose, versioned passages, corrections that reach every agent, snapshot tool",
   status: "todo",
   tags: ("g9",),
-  properties: (column: "backlog"),
+  properties: (column: "later"),
 )
 
 #tylog.task(
@@ -3571,7 +3599,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   text: "Freeze the archive twice for the evaluation: 31 January and 31 May 2027",
   status: "todo",
   tags: ("g9",),
-  properties: (column: "backlog"),
+  properties: (column: "later"),
 )
 
 #tylog.task(
@@ -3579,7 +3607,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   text: "Study with 5 to 10 participants and consent forms, spring 2027",
   status: "todo",
   tags: ("g9",),
-  properties: (column: "backlog"),
+  properties: (column: "later"),
 )
 
 == G10 Local AI benchmark
@@ -3589,7 +3617,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   text: "Check models and competitors again on the start day",
   status: "todo",
   tags: ("g10",),
-  properties: (column: "backlog"),
+  properties: (column: "later"),
 )
 
 #tylog.task(
@@ -3597,7 +3625,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   text: "Public test vault in three languages",
   status: "todo",
   tags: ("g10",),
-  properties: (column: "backlog"),
+  properties: (column: "later"),
 )
 
 #tylog.task(
@@ -3605,7 +3633,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   text: "Test runner and scoring",
   status: "todo",
   tags: ("g10",),
-  properties: (column: "backlog"),
+  properties: (column: "later"),
 )
 
 #tylog.task(
@@ -3613,7 +3641,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   text: "Runs on the Mac",
   status: "todo",
   tags: ("g10",),
-  properties: (column: "backlog"),
+  properties: (column: "later"),
 )
 
 #tylog.task(
@@ -3621,7 +3649,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   text: "Runs on an ordinary Windows laptop",
   status: "todo",
   tags: ("g10",),
-  properties: (column: "backlog"),
+  properties: (column: "later"),
 )
 
 #tylog.task(
@@ -3629,7 +3657,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   text: "Runs of five other apps",
   status: "todo",
   tags: ("g10",),
-  properties: (column: "backlog"),
+  properties: (column: "later"),
 )
 
 #tylog.task(
@@ -3637,7 +3665,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   text: "Our own small model",
   status: "todo",
   tags: ("g10",),
-  properties: (column: "backlog"),
+  properties: (column: "later"),
 )
 
 #tylog.task(
@@ -3645,7 +3673,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   text: "\"Recommended for this device\" setup in the app",
   status: "todo",
   tags: ("g10",),
-  properties: (column: "backlog"),
+  properties: (column: "later"),
 )
 
 #tylog.task(
@@ -3653,7 +3681,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   text: "Write-up for thesis and articles",
   status: "todo",
   tags: ("g10",),
-  properties: (column: "backlog"),
+  properties: (column: "later"),
 )
 
 #tylog.task(
@@ -3661,7 +3689,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   text: "Yearly competition, pilot June 2027",
   status: "todo",
   tags: ("g10",),
-  properties: (column: "backlog"),
+  properties: (column: "later"),
 )
 
 == G11 Faster development
@@ -3833,6 +3861,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   due: "2027-01-10",
   dependencies: ("g1",),
   tags: ("g11",),
+  properties: (column: "later"),
 )
 
 #tylog.task(
@@ -3996,7 +4025,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   text: "Agents reach the Library lists, saved views, the family table and pictures with the same filter and sort...",
   status: "todo",
   tags: ("g11",),
-  properties: (
+  properties: (column: "later", 
     "done-when": "An agent gets the same rows as the Library table for the same filter",
     files: "packages/anthorum_core/bin/mcp.dart",
   ),
@@ -4019,6 +4048,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   text: "Before something new is built, the picky designer asks the owner one hard question at a time and saves the...",
   status: "todo",
   tags: ("g11",),
+  properties: (column: "later"),
 )
 
 #tylog.task(
@@ -4033,6 +4063,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   text: "One test package for Anthorum and FlowGroove",
   status: "todo",
   tags: ("g11",),
+  properties: (column: "later"),
 )
 
 #tylog.task(
@@ -4068,6 +4099,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   text: "The desk of the role review proves that a helper opened each picture (24 Dec",
   status: "todo",
   tags: ("g11",),
+  properties: (column: "later"),
 )
 
 #tylog.task(
@@ -4488,6 +4520,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   text: "The saved FigCraft file is rebuilt before each release: 24 frames wait again half a day after a full rebuild",
   status: "todo",
   tags: ("g11",),
+  properties: (column: "later"),
 )
 
 #tylog.task(
@@ -4516,12 +4549,13 @@ This is the one list of planned work. Every planned task is on it, under its goa
   text: "A newcomer role for the test team (owner 2026-12-27: \"do we need a special role for exactly this?\"): a...",
   status: "todo",
   tags: ("g11",),
+  properties: (column: "later"),
 )
 
 #tylog.task(
   id: "SIM.5",
   text: "The plan fits one screen, three rows Now, Next and Later",
-  status: "todo",
+  status: "done",
   tags: ("g11",),
 )
 
@@ -4530,6 +4564,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   text: "The repo map keeps what search cannot do, unused code, import cycles, the tests a change needs and the...",
   status: "todo",
   tags: ("g11",),
+  properties: (column: "now"),
 )
 
 #tylog.task(
@@ -4537,6 +4572,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   text: "The lists of screens and features are made from the code, design/screens.json,...",
   status: "todo",
   tags: ("g11",),
+  properties: (column: "now"),
 )
 
 == Later: parked, no date
@@ -4548,7 +4584,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   text: "Print dialog: compact or overview plus parts",
   status: "todo",
   tags: ("later",),
-  properties: (column: "backlog"),
+  properties: (column: "later"),
 )
 
 #tylog.task(
@@ -4556,7 +4592,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   text: "Mind maps on both sides of the centre",
   status: "todo",
   tags: ("later",),
-  properties: (column: "backlog"),
+  properties: (column: "later"),
 )
 
 #tylog.task(
@@ -4564,7 +4600,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   text: "Gantt chart in print",
   status: "todo",
   tags: ("later",),
-  properties: (column: "backlog"),
+  properties: (column: "later"),
 )
 
 #tylog.task(
@@ -4572,7 +4608,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   text: "Draw a UML class or sequence by hand on the whiteboard",
   status: "todo",
   tags: ("later",),
-  properties: (column: "backlog"),
+  properties: (column: "later"),
 )
 
 #tylog.task(
@@ -4612,7 +4648,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   text: "Class diagram made from a repository",
   status: "todo",
   tags: ("later",),
-  properties: (column: "backlog"),
+  properties: (column: "later"),
 )
 
 === Graph, maps and explore
@@ -4622,7 +4658,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   text: "Territory map by any property; repository map as a graph; family charts",
   status: "todo",
   tags: ("later",),
-  properties: (column: "backlog"),
+  properties: (column: "later"),
 )
 
 #tylog.task(
@@ -4630,7 +4666,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   text: "Every fact a model extracts needs a quote from the source",
   status: "todo",
   tags: ("later",),
-  properties: (column: "backlog"),
+  properties: (column: "later"),
 )
 
 #tylog.task(
@@ -4638,7 +4674,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   text: "Test on the colleague's thesis data",
   status: "todo",
   tags: ("later",),
-  properties: (column: "backlog"),
+  properties: (column: "later"),
 )
 
 #tylog.task(
@@ -4646,7 +4682,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   text: "Graph view like Obsidian's",
   status: "todo",
   tags: ("later",),
-  properties: (column: "backlog"),
+  properties: (column: "later"),
 )
 
 #tylog.task(
@@ -4654,7 +4690,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   text: "Check every graph and map",
   status: "todo",
   tags: ("later",),
-  properties: (column: "backlog"),
+  properties: (column: "later"),
 )
 
 #tylog.task(
@@ -4662,7 +4698,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   text: "Function calls in the repository map for other languages",
   status: "todo",
   tags: ("later",),
-  properties: (column: "backlog"),
+  properties: (column: "later"),
 )
 
 #tylog.task(
@@ -4670,7 +4706,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   text: "Two pairs of audio tape notes share a name",
   status: "todo",
   tags: ("later",),
-  properties: (column: "backlog"),
+  properties: (column: "later"),
 )
 
 #tylog.task(
@@ -4678,7 +4714,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   text: "Index page per area",
   status: "todo",
   tags: ("later",),
-  properties: (column: "backlog"),
+  properties: (column: "later"),
 )
 
 #tylog.task(
@@ -4686,7 +4722,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   text: "Local model reads text into graph facts",
   status: "todo",
   tags: ("later",),
-  properties: (column: "backlog"),
+  properties: (column: "later"),
 )
 
 #tylog.task(
@@ -4694,7 +4730,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   text: "Memory pilot stage 4 and a public memory benchmark (after 4 January)",
   status: "todo",
   tags: ("later",),
-  properties: (column: "backlog"),
+  properties: (column: "later"),
 )
 
 #tylog.task(
@@ -4702,7 +4738,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   text: "Memory pilot: fix the test runner first",
   status: "todo",
   tags: ("later",),
-  properties: (column: "backlog"),
+  properties: (column: "later"),
 )
 
 #tylog.task(
@@ -4710,7 +4746,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   text: "Explore: answer free text directly",
   status: "todo",
   tags: ("later",),
-  properties: (column: "backlog"),
+  properties: (column: "later"),
 )
 
 #tylog.task(
@@ -4718,7 +4754,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   text: "Explore: a class no longer lists itself",
   status: "todo",
   tags: ("later",),
-  properties: (column: "backlog"),
+  properties: (column: "later"),
 )
 
 #tylog.task(
@@ -4726,7 +4762,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   text: "\"Exclude from search\" switch for a page",
   status: "todo",
   tags: ("later",),
-  properties: (column: "backlog"),
+  properties: (column: "later"),
 )
 
 === Memory for agents
@@ -4736,7 +4772,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   text: "Agent atlas: record where every fact came from",
   status: "todo",
   tags: ("later",),
-  properties: (column: "backlog"),
+  properties: (column: "later"),
 )
 
 #tylog.task(
@@ -4744,7 +4780,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   text: "Agent atlas: shared database and search in the core",
   status: "todo",
   tags: ("later",),
-  properties: (column: "backlog"),
+  properties: (column: "later"),
 )
 
 #tylog.task(
@@ -4752,7 +4788,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   text: "Agent atlas: outside sources in the core",
   status: "todo",
   tags: ("later",),
-  properties: (column: "backlog"),
+  properties: (column: "later"),
 )
 
 #tylog.task(
@@ -4760,7 +4796,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   text: "Agent atlas: readers for code, documents and media",
   status: "todo",
   tags: ("later",),
-  properties: (column: "backlog"),
+  properties: (column: "later"),
 )
 
 #tylog.task(
@@ -4768,7 +4804,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   text: "Agent atlas: ontology packs for code and memory",
   status: "todo",
   tags: ("later",),
-  properties: (column: "backlog"),
+  properties: (column: "later"),
 )
 
 #tylog.task(
@@ -4776,7 +4812,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   text: "Agent atlas: one query service for all agents",
   status: "todo",
   tags: ("later",),
-  properties: (column: "backlog"),
+  properties: (column: "later"),
 )
 
 #tylog.task(
@@ -4784,7 +4820,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   text: "Agent atlas: memory with nightly clean-up and dated facts",
   status: "todo",
   tags: ("later",),
-  properties: (column: "backlog"),
+  properties: (column: "later"),
 )
 
 #tylog.task(
@@ -4792,7 +4828,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   text: "Agent atlas: new map views (sources, repository, memory timeline)",
   status: "todo",
   tags: ("later",),
-  properties: (column: "backlog"),
+  properties: (column: "later"),
 )
 
 #tylog.task(
@@ -4800,7 +4836,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   text: "Agent atlas: quality tests that run in CI",
   status: "todo",
   tags: ("later",),
-  properties: (column: "backlog"),
+  properties: (column: "later"),
 )
 
 #tylog.task(
@@ -4808,7 +4844,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   text: "One vault memory for every agent, with a one-line install",
   status: "todo",
   tags: ("later",),
-  properties: (column: "backlog"),
+  properties: (column: "later"),
 )
 
 #tylog.task(
@@ -4816,7 +4852,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   text: "Agents on two computers know when the memory changed on the other one",
   status: "todo",
   tags: ("later",),
-  properties: (column: "backlog"),
+  properties: (column: "later"),
 )
 
 === Board
@@ -4826,7 +4862,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   text: "Compare similar tools again before starting",
   status: "todo",
   tags: ("later",),
-  properties: (column: "backlog"),
+  properties: (column: "later"),
 )
 
 #tylog.task(
@@ -4834,7 +4870,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   text: "Agents claim a card",
   status: "todo",
   tags: ("later",),
-  properties: (column: "backlog"),
+  properties: (column: "later"),
 )
 
 #tylog.task(
@@ -4842,7 +4878,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   text: "History per card",
   status: "todo",
   tags: ("later",),
-  properties: (column: "backlog"),
+  properties: (column: "later"),
 )
 
 #tylog.task(
@@ -4850,7 +4886,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   text: "Command palette (⌘K) for every action",
   status: "todo",
   tags: ("later",),
-  properties: (column: "backlog"),
+  properties: (column: "later"),
 )
 
 #tylog.task(
@@ -4858,7 +4894,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   text: "Commits shown on a card",
   status: "todo",
   tags: ("later",),
-  properties: (column: "backlog"),
+  properties: (column: "later"),
 )
 
 === AI models and agent tools
@@ -4868,7 +4904,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   text: "Windows command line tool with its own vault copy",
   status: "todo",
   tags: ("later",),
-  properties: (column: "backlog"),
+  properties: (column: "later"),
 )
 
 #tylog.task(
@@ -4884,7 +4920,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   text: "Agent tools in a web version",
   status: "todo",
   tags: ("later",),
-  properties: (column: "backlog"),
+  properties: (column: "later"),
 )
 
 #tylog.task(
@@ -4892,7 +4928,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   text: "Screenshots: test Muse Glimmer on the PC",
   status: "todo",
   tags: ("later",),
-  properties: (column: "backlog"),
+  properties: (column: "later"),
 )
 
 #tylog.task(
@@ -4900,7 +4936,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   text: "Screenshots: test a larger Qwen 4 on the PC",
   status: "todo",
   tags: ("later",),
-  properties: (column: "backlog"),
+  properties: (column: "later"),
 )
 
 #tylog.task(
@@ -4908,7 +4944,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   text: "Screenshots: test Mistral 5 Nano when supported",
   status: "todo",
   tags: ("later",),
-  properties: (column: "backlog"),
+  properties: (column: "later"),
 )
 
 #tylog.task(
@@ -4916,7 +4952,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   text: "Screenshots: retest Gemma 4 from Unsloth",
   status: "todo",
   tags: ("later",),
-  properties: (column: "backlog"),
+  properties: (column: "later"),
 )
 
 #tylog.task(
@@ -4924,7 +4960,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   text: "Name the computer that really did an AI job",
   status: "todo",
   tags: ("later",),
-  properties: (column: "backlog"),
+  properties: (column: "later"),
 )
 
 #tylog.task(
@@ -4932,7 +4968,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   text: "Bots can remove a field from their own notes",
   status: "todo",
   tags: ("later",),
-  properties: (column: "backlog"),
+  properties: (column: "later"),
 )
 
 #tylog.task(
@@ -4940,7 +4976,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   text: "Compare the search models too, and list the best settings per computer",
   status: "todo",
   tags: ("later",),
-  properties: (column: "backlog"),
+  properties: (column: "later"),
 )
 
 === Devices and sync
@@ -4950,7 +4986,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   text: "ESP32 and IoT sensors found on Wi-Fi",
   status: "todo",
   tags: ("later",),
-  properties: (column: "backlog"),
+  properties: (column: "later"),
 )
 
 #tylog.task(
@@ -4958,7 +4994,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   text: "Vault checker: compare file counts across devices",
   status: "todo",
   tags: ("later",),
-  properties: (column: "backlog"),
+  properties: (column: "later"),
 )
 
 #tylog.task(
@@ -4966,7 +5002,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   text: "Merge two vaults",
   status: "todo",
   tags: ("later",),
-  properties: (column: "backlog"),
+  properties: (column: "later"),
 )
 
 #tylog.task(
@@ -4974,7 +5010,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   text: "Study Briar's pairing",
   status: "todo",
   tags: ("later",),
-  properties: (column: "backlog"),
+  properties: (column: "later"),
 )
 
 #tylog.task(
@@ -4982,7 +5018,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   text: "Linux: device links and the screenshots inbox",
   status: "todo",
   tags: ("later",),
-  properties: (column: "backlog"),
+  properties: (column: "later"),
 )
 
 #tylog.task(
@@ -4990,7 +5026,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   text: "Report the empty Linux window to Flutter",
   status: "todo",
   tags: ("later",),
-  properties: (column: "backlog"),
+  properties: (column: "later"),
 )
 
 #tylog.task(
@@ -4998,7 +5034,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   text: "Old phones and cameras as sensors in your own network",
   status: "todo",
   tags: ("later",),
-  properties: (column: "backlog"),
+  properties: (column: "later"),
 )
 
 === Sharing, review and groups
@@ -5008,7 +5044,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   text: "Comments of the person you shared with survive updates",
   status: "todo",
   tags: ("later",),
-  properties: (column: "backlog"),
+  properties: (column: "later"),
 )
 
 #tylog.task(
@@ -5016,7 +5052,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   text: "Add a PDF copy to a shared package",
   status: "todo",
   tags: ("later",),
-  properties: (column: "backlog"),
+  properties: (column: "later"),
 )
 
 #tylog.task(
@@ -5024,7 +5060,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   text: "Share through Nextcloud",
   status: "todo",
   tags: ("later",),
-  properties: (column: "backlog"),
+  properties: (column: "later"),
 )
 
 #tylog.task(
@@ -5032,7 +5068,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   text: "Share through GitHub",
   status: "todo",
   tags: ("later",),
-  properties: (column: "backlog"),
+  properties: (column: "later"),
 )
 
 #tylog.task(
@@ -5040,7 +5076,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   text: "Read or write tickets for shares",
   status: "todo",
   tags: ("later",),
-  properties: (column: "backlog"),
+  properties: (column: "later"),
 )
 
 #tylog.task(
@@ -5048,7 +5084,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   text: "Review: a tag also goes into the note header",
   status: "todo",
   tags: ("later",),
-  properties: (column: "backlog"),
+  properties: (column: "later"),
 )
 
 #tylog.task(
@@ -5056,7 +5092,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   text: "Open review files by double-click or share",
   status: "todo",
   tags: ("later",),
-  properties: (column: "backlog"),
+  properties: (column: "later"),
 )
 
 #tylog.task(
@@ -5064,7 +5100,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   text: "Your own notes in shared spaces are searchable",
   status: "todo",
   tags: ("later",),
-  properties: (column: "backlog"),
+  properties: (column: "later"),
 )
 
 #tylog.task(
@@ -5072,7 +5108,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   text: "Group space inside your personal vault",
   status: "todo",
   tags: ("later",),
-  properties: (column: "backlog"),
+  properties: (column: "later"),
 )
 
 #tylog.task(
@@ -5080,7 +5116,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   text: "Group work over direct sync, Nextcloud or GitHub",
   status: "todo",
   tags: ("later",),
-  properties: (column: "backlog"),
+  properties: (column: "later"),
 )
 
 #tylog.task(
@@ -5088,7 +5124,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   text: "Choose how many linked notes go with a share",
   status: "todo",
   tags: ("later",),
-  properties: (column: "backlog"),
+  properties: (column: "later"),
 )
 
 #tylog.task(
@@ -5096,7 +5132,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   text: "Teaching course space",
   status: "todo",
   tags: ("later",),
-  properties: (column: "backlog"),
+  properties: (column: "later"),
 )
 
 === Editor and export
@@ -5106,7 +5142,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   text: "Zotero bridge and PDF/A export",
   status: "todo",
   tags: ("later",),
-  properties: (column: "backlog"),
+  properties: (column: "later"),
 )
 
 #tylog.task(
@@ -5114,7 +5150,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   text: "Editor: images in the terminal",
   status: "todo",
   tags: ("later",),
-  properties: (column: "backlog"),
+  properties: (column: "later"),
 )
 
 #tylog.task(
@@ -5122,7 +5158,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   text: "Editor: export PDF, PNG, SVG, HTML",
   status: "todo",
   tags: ("later",),
-  properties: (column: "backlog"),
+  properties: (column: "later"),
 )
 
 #tylog.task(
@@ -5130,7 +5166,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   text: "Editor: formatting, folding, highlighting",
   status: "todo",
   tags: ("later",),
-  properties: (column: "backlog"),
+  properties: (column: "later"),
 )
 
 #tylog.task(
@@ -5138,7 +5174,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   text: "Editor: rename notes; create a note from a dead link",
   status: "todo",
   tags: ("later",),
-  properties: (column: "backlog"),
+  properties: (column: "later"),
 )
 
 #tylog.task(
@@ -5146,7 +5182,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   text: "Editor: tags, tasks and dates",
   status: "todo",
   tags: ("later",),
-  properties: (column: "backlog"),
+  properties: (column: "later"),
 )
 
 #tylog.task(
@@ -5154,7 +5190,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   text: "Agent tools on any Typst project",
   status: "todo",
   tags: ("later",),
-  properties: (column: "backlog"),
+  properties: (column: "later"),
 )
 
 #tylog.task(
@@ -5162,7 +5198,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   text: "Agent memory in the editor",
   status: "todo",
   tags: ("later",),
-  properties: (column: "backlog"),
+  properties: (column: "later"),
 )
 
 #tylog.task(
@@ -5170,7 +5206,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   text: "Images: text around them, crop, fixed place",
   status: "todo",
   tags: ("later",),
-  properties: (column: "backlog"),
+  properties: (column: "later"),
 )
 
 #tylog.task(
@@ -5178,7 +5214,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   text: "A big table or CSV file as a searchable, protected table",
   status: "todo",
   tags: ("later",),
-  properties: (column: "backlog"),
+  properties: (column: "later"),
 )
 
 === Actions from plain sentences
@@ -5188,7 +5224,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   text: "A plain sentence starts an action (loan, issue, event)",
   status: "todo",
   tags: ("later",),
-  properties: (column: "backlog"),
+  properties: (column: "later"),
 )
 
 #tylog.task(
@@ -5196,7 +5232,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   text: "Untagged lab items also become equipment notes",
   status: "todo",
   tags: ("later",),
-  properties: (column: "backlog"),
+  properties: (column: "later"),
 )
 
 #tylog.task(
@@ -5204,7 +5240,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   text: "Read a note for actions right after saving",
   status: "todo",
   tags: ("later",),
-  properties: (column: "backlog"),
+  properties: (column: "later"),
 )
 
 #tylog.task(
@@ -5212,7 +5248,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   text: "Check which connectors can write back",
   status: "todo",
   tags: ("later",),
-  properties: (column: "backlog"),
+  properties: (column: "later"),
 )
 
 #tylog.task(
@@ -5220,7 +5256,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   text: "Time the plain-sentence loan for the thesis table",
   status: "todo",
   tags: ("later",),
-  properties: (column: "backlog"),
+  properties: (column: "later"),
 )
 
 === Vault clean-up
@@ -5230,7 +5266,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   text: "Recent list counts bulk tool rewrites as changes",
   status: "todo",
   tags: ("later",),
-  properties: (column: "backlog"),
+  properties: (column: "later"),
 )
 
 #tylog.task(
@@ -5238,7 +5274,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   text: "Split the merged \"Google Search\" page back into 17",
   status: "todo",
   tags: ("later",),
-  properties: (column: "backlog"),
+  properties: (column: "later"),
 )
 
 #tylog.task(
@@ -5246,7 +5282,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   text: "Nightly check that every page compiles",
   status: "todo",
   tags: ("later",),
-  properties: (column: "backlog"),
+  properties: (column: "later"),
 )
 
 #tylog.task(
@@ -5254,7 +5290,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   text: "Self-repair on the Mac while the app is open",
   status: "todo",
   tags: ("later",),
-  properties: (column: "backlog"),
+  properties: (column: "later"),
 )
 
 #tylog.task(
@@ -5262,7 +5298,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   text: "Link suggestions learn from what you ignore",
   status: "todo",
   tags: ("later",),
-  properties: (column: "backlog"),
+  properties: (column: "later"),
 )
 
 #tylog.task(
@@ -5270,7 +5306,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   text: "Clean 34 pages with leftover Logseq fields",
   status: "todo",
   tags: ("later",),
-  properties: (column: "backlog"),
+  properties: (column: "later"),
 )
 
 #tylog.task(
@@ -5278,7 +5314,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   text: "Find repeated titles and missing images, with a fix",
   status: "todo",
   tags: ("later",),
-  properties: (column: "backlog"),
+  properties: (column: "later"),
 )
 
 #tylog.task(
@@ -5286,7 +5322,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   text: "Move old Logseq fields into the page header",
   status: "todo",
   tags: ("later",),
-  properties: (column: "backlog"),
+  properties: (column: "later"),
 )
 
 #tylog.task(
@@ -5294,7 +5330,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   text: "Remove leftover \"Merged from\" headings",
   status: "todo",
   tags: ("later",),
-  properties: (column: "backlog"),
+  properties: (column: "later"),
 )
 
 === Family tree
@@ -5305,7 +5341,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   status: "todo",
   dependencies: ("ID.12",),
   tags: ("later",),
-  properties: (column: "backlog"),
+  properties: (column: "later"),
 )
 
 #tylog.task(
@@ -5313,7 +5349,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   text: "Family tree: surname filter lists wrong words",
   status: "todo",
   tags: ("later",),
-  properties: (column: "backlog"),
+  properties: (column: "later"),
 )
 
 === Course packs and showcase
@@ -5323,7 +5359,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   text: "IADE exam materials from Obsidian, one pack per class",
   status: "todo",
   tags: ("later",),
-  properties: (column: "backlog"),
+  properties: (column: "later"),
 )
 
 #tylog.task(
@@ -5339,7 +5375,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   text: "Portuguese course voice: test new pt-PT voices",
   status: "todo",
   tags: ("later",),
-  properties: (column: "backlog"),
+  properties: (column: "later"),
 )
 
 #tylog.task(
@@ -5347,7 +5383,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   text: "Portuguese course voice: redo the 98 clips with the winner",
   status: "todo",
   tags: ("later",),
-  properties: (column: "backlog"),
+  properties: (column: "later"),
 )
 
 #tylog.task(
@@ -5355,7 +5391,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   text: "IADE packs: real run on your vault",
   status: "todo",
   tags: ("later",),
-  properties: (column: "backlog"),
+  properties: (column: "later"),
 )
 
 #tylog.task(
@@ -5363,7 +5399,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   text: "Fit a small model for one finished class",
   status: "todo",
   tags: ("later",),
-  properties: (column: "backlog"),
+  properties: (column: "later"),
 )
 
 #tylog.task(
@@ -5371,7 +5407,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   text: "Portuguese course: a tag for \"I want to work on this question\"",
   status: "todo",
   tags: ("later",),
-  properties: (column: "backlog"),
+  properties: (column: "later"),
 )
 
 #tylog.task(
@@ -5379,7 +5415,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   text: "Songwriting with FlowGroove: a shared extension",
   status: "todo",
   tags: ("later",),
-  properties: (column: "backlog"),
+  properties: (column: "later"),
 )
 
 === Lab inventory
@@ -5389,7 +5425,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   text: "Import the Bluetooth/box pairing scan into OpenLabTwin (on hold)",
   status: "todo",
   tags: ("later",),
-  properties: (column: "backlog"),
+  properties: (column: "later"),
 )
 
 #tylog.task(
@@ -5397,7 +5433,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   text: "Shelf labels and a stock count of room R15 and the vitrine",
   status: "todo",
   tags: ("later",),
-  properties: (column: "backlog"),
+  properties: (column: "later"),
 )
 
 #tylog.task(
@@ -5405,7 +5441,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   text: "Scanner: spiral notebooks and a photo from the clipboard",
   status: "todo",
   tags: ("later",),
-  properties: (column: "backlog"),
+  properties: (column: "later"),
 )
 
 === Tests
@@ -5415,7 +5451,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   text: "Second wave of test personas",
   status: "todo",
   tags: ("later",),
-  properties: (column: "backlog"),
+  properties: (column: "later"),
 )
 
 #tylog.task(
@@ -5423,7 +5459,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   text: "Shared test tools with FlowGroove",
   status: "todo",
   tags: ("later",),
-  properties: (column: "backlog"),
+  properties: (column: "later"),
 )
 
 #tylog.task(
@@ -5431,7 +5467,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   text: "Try the ready-made Android explorer Fastbot2 against ours",
   status: "todo",
   tags: ("later",),
-  properties: (column: "backlog"),
+  properties: (column: "later"),
 )
 
 === Website and stores
@@ -5441,7 +5477,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   text: "Website: screenshots on the first page",
   status: "todo",
   tags: ("later",),
-  properties: (column: "backlog"),
+  properties: (column: "later"),
 )
 
 #tylog.task(
@@ -5449,7 +5485,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   text: "List the app on F-Droid",
   status: "todo",
   tags: ("later",),
-  properties: (column: "backlog"),
+  properties: (column: "later"),
 )
 
 #tylog.task(
@@ -5457,7 +5493,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   text: "iPhone and iPad release in the App Store",
   status: "todo",
   tags: ("later",),
-  properties: (column: "backlog"),
+  properties: (column: "later"),
 )
 
 === Articles
@@ -5467,7 +5503,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   text: "Article: Gap and conceptual model (Hypertext 2027)",
   status: "todo",
   tags: ("later",),
-  properties: (column: "backlog"),
+  properties: (column: "later"),
 )
 
 #tylog.task(
@@ -5475,7 +5511,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   text: "Article: Systematic review (journal)",
   status: "todo",
   tags: ("later",),
-  properties: (column: "backlog"),
+  properties: (column: "later"),
 )
 
 #tylog.task(
@@ -5483,7 +5519,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   text: "Article: System paper (DocEng 2027)",
   status: "todo",
   tags: ("later",),
-  properties: (column: "backlog"),
+  properties: (column: "later"),
 )
 
 #tylog.task(
@@ -5491,7 +5527,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   text: "Article: Graph format and agent memory (K-CAP 2027)",
   status: "todo",
   tags: ("later",),
-  properties: (column: "backlog"),
+  properties: (column: "later"),
 )
 
 #tylog.task(
@@ -5499,7 +5535,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   text: "Article: Main experiment (IUI or CHIIR 2028)",
   status: "todo",
   tags: ("later",),
-  properties: (column: "backlog"),
+  properties: (column: "later"),
 )
 
 #tylog.task(
@@ -5507,7 +5543,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   text: "Article: Local models on ordinary laptops (EPIA 2027)",
   status: "todo",
   tags: ("later",),
-  properties: (column: "backlog"),
+  properties: (column: "later"),
 )
 
 #tylog.task(
@@ -5515,7 +5551,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   text: "Article: Paper archive (TPDL or DocEng 2027)",
   status: "todo",
   tags: ("later",),
-  properties: (column: "backlog"),
+  properties: (column: "later"),
 )
 
 #tylog.task(
@@ -5523,7 +5559,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   text: "Check the expected deadlines again in February 2027",
   status: "todo",
   tags: ("later",),
-  properties: (column: "backlog"),
+  properties: (column: "later"),
 )
 
 #tylog.task(
@@ -5531,7 +5567,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   text: "Reserve: software paper, sync without a server",
   status: "todo",
   tags: ("later",),
-  properties: (column: "backlog"),
+  properties: (column: "later"),
 )
 
 #tylog.task(
@@ -5539,6 +5575,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   text: "Agent memory keeps a table when it edits a note",
   status: "todo",
   tags: ("g11",),
+  properties: (column: "later"),
 )
 
 #tylog.task(
@@ -5546,7 +5583,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   text: "Linux app updates itself",
   status: "todo",
   tags: ("later",),
-  properties: (column: "backlog"),
+  properties: (column: "later"),
 )
 
 #tylog.task(
@@ -5554,7 +5591,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   text: "Finished sections of the tracker move to an archive file",
   status: "todo",
   tags: ("later",),
-  properties: (column: "backlog"),
+  properties: (column: "later"),
 )
 
 #tylog.task(
@@ -5562,7 +5599,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   text: "Local model reviews each pull request",
   status: "todo",
   tags: ("later",),
-  properties: (column: "backlog"),
+  properties: (column: "later"),
 )
 
 #tylog.task(
@@ -5570,7 +5607,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   text: "Visitor counter on anthorum.org with GoatCounter (no cookies)",
   status: "todo",
   tags: ("later",),
-  properties: (column: "backlog"),
+  properties: (column: "later"),
 )
 
 #tylog.task(
@@ -5578,7 +5615,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   text: "Think through: a Nextcloud app for Typst files, and maybe a vault, on the web",
   status: "todo",
   tags: ("later",),
-  properties: (column: "backlog"),
+  properties: (column: "later"),
 )
 
 #tylog.task(
@@ -5586,7 +5623,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   text: "A device that stores an encrypted copy it cannot read",
   status: "todo",
   tags: ("later",),
-  properties: (column: "backlog"),
+  properties: (column: "later"),
 )
 
 #tylog.task(
@@ -5594,7 +5631,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   text: "PureRef's window modes on desktop (always on top, click-through, see-through)",
   status: "todo",
   tags: ("later",),
-  properties: (column: "backlog"),
+  properties: (column: "later"),
 )
 
 #tylog.task(
@@ -5602,7 +5639,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   text: "Curved arrows and arrows from any edge",
   status: "todo",
   tags: ("later",),
-  properties: (column: "backlog"),
+  properties: (column: "later"),
 )
 
 #tylog.task(
@@ -5610,7 +5647,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   text: "The vault uses the new repository id",
   status: "todo",
   tags: ("later",),
-  properties: (column: "backlog"),
+  properties: (column: "later"),
 )
 
 #tylog.task(
@@ -5618,7 +5655,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   text: "Core",
   status: "todo",
   tags: ("later",),
-  properties: (column: "backlog"),
+  properties: (column: "later"),
 )
 
 #tylog.task(
@@ -5626,7 +5663,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   text: "Project page",
   status: "todo",
   tags: ("later",),
-  properties: (column: "backlog"),
+  properties: (column: "later"),
 )
 
 #tylog.task(
@@ -5634,7 +5671,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   text: "Share editor",
   status: "todo",
   tags: ("later",),
-  properties: (column: "backlog"),
+  properties: (column: "later"),
 )
 
 #tylog.task(
@@ -5642,7 +5679,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   text: "\"Invite to edit\" on a vault that already has notes",
   status: "todo",
   tags: ("later",),
-  properties: (column: "backlog"),
+  properties: (column: "later"),
 )
 
 #tylog.task(
@@ -5650,7 +5687,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   text: "A share for people without Anthorum",
   status: "todo",
   tags: ("later",),
-  properties: (column: "backlog"),
+  properties: (column: "later"),
 )
 
 #tylog.task(
@@ -5658,7 +5695,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   text: "Links from the main vault to a moved project, and back, are cross-vault links (after SR.9)",
   status: "todo",
   tags: ("later",),
-  properties: (column: "backlog"),
+  properties: (column: "later"),
 )
 
 #tylog.task(
@@ -5666,9 +5703,8 @@ This is the one list of planned work. Every planned task is on it, under its goa
   text: "A group space's Shares offers \"Sync by itself\": a code that pairs that space only, whichever vault is open...",
   status: "todo",
   priority: "high",
-  scheduled: "2027-01-22",
   tags: ("g5",),
-  properties: (column: "backlog"),
+  properties: (column: "now"),
 )
 
 #tylog.task(
@@ -5676,7 +5712,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   text: "Changes that travel as a file are signed with a key each person's app keeps, so a role also holds for...",
   status: "todo",
   tags: ("later",),
-  properties: (column: "backlog"),
+  properties: (column: "later"),
 )
 
 #tylog.task(
@@ -5684,7 +5720,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   text: "A read-only share is made and opened as a shared vault whose people read",
   status: "todo",
   tags: ("later",),
-  properties: (column: "backlog"),
+  properties: (column: "later"),
 )
 
 #tylog.task(
@@ -5692,7 +5728,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   text: "Packs and mounted folders are connected read-only vaults",
   status: "todo",
   tags: ("later",),
-  properties: (column: "backlog"),
+  properties: (column: "later"),
 )
 
 #tylog.task(
@@ -5700,5 +5736,5 @@ This is the one list of planned work. Every planned task is on it, under its goa
   text: "One file type for a vault in a file (invitation, changes, share, pack); .anthorumsync, .anthorumshare,...",
   status: "todo",
   tags: ("later",),
-  properties: (column: "backlog"),
+  properties: (column: "later"),
 )

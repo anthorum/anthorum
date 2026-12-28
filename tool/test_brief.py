@@ -39,9 +39,9 @@ def test_a_task_comes_with_its_decisions_and_stays_short():
     assert asked == ["Checks run side by side, under 15 minutes"]
 
 
-def test_no_words_show_the_goals_without_asking_for_decisions():
+def test_no_words_show_the_plan_without_asking_for_decisions():
     text = brief.brief("", *board_and_tracker(), ask=None)
-    assert "Goals in progress:" in text and "Can start now:" in text and len(text) <= brief.LIMIT
+    assert "Now (" in text and "Next (" in text and "Later (" in text and len(text) <= brief.LIMIT
 
 
 def test_the_session_start_hook_runs_the_brief():

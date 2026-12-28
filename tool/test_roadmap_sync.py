@@ -1,3 +1,4 @@
+import json
 import re
 import subprocess
 from pathlib import Path
@@ -16,8 +17,9 @@ def task(tid, text, status="todo", tag="g1", **more):
 
 
 GOAL = task("g1", "G1 Sync", "doing", "goal", properties='(open-items: "2", exit: "It works")')
-A, B = task("AA.1", "First"), task("AA.2", "Second", properties='(column: "backlog")')
-PRIVATE = task("task-77", "Call the doctor", tag="private")
+LATER = '(column: "later")'
+A, B = task("AA.1", "First", properties=LATER), task("AA.2", "Second", properties=LATER)
+PRIVATE = task("task-77", "Call the doctor", tag="private", properties=LATER)
 TRACKER = "# Plan\n\n- [ ] `G1` AA.1 First, in detail\n- [ ] `G1` AA.2 Second\n"
 
 
@@ -108,7 +110,7 @@ def test_a_task_opened_again_in_the_vault_opens_in_the_tracker():
 def test_private_things_stay_in_the_vault():
     vault = board(
         A.replace("  tags", '  dependencies: ("AA.2", "task-77"),\n  tags'),
-        B.replace('column: "backlog"', 'column: "backlog", parent: "task-77", doctor: "Dr. Silva"'),
+        B.replace('column: "later"', 'column: "later", parent: "task-77", doctor: "Dr. Silva"'),
         PRIVATE, task("task-88", "Not in the tracker yet"),
     ).replace("The plan.\n", "The plan.\n\nAsk my sister about money.\n")
     r = sync.compare(vault, COPY, TRACKER, COPY)
@@ -134,6 +136,37 @@ def test_a_public_task_made_private_stops():
         sync.compare(board(A.replace('("g1",)', '("g1", "private")'), B), COPY, TRACKER, COPY)
 
 
+def test_the_lists_go_both_ways_and_an_eleventh_next_stops():
+    old = COPY.replace('column: "later"', 'column: "backlog"')
+    main = board(A.replace('"later"', '"next"'), B)
+    r = sync.compare(old, main, TRACKER, old)
+    assert (field(r.vault, "AA.1", "properties.column"), field(r.vault, "AA.2", "properties.column")) == ('"next"', '"later"')
+    r = sync.compare(board(A, B.replace('"later"', '"now"')), COPY, TRACKER, COPY)
+    assert field(r.copy, "AA.2", "properties.column") == '"now"'
+    many = [task(f"BB.{n}", f"Task {n}", properties='(column: "next")') for n in range(11)]
+    tracker = TRACKER + "".join(f"- [ ] `G1` BB.{n} Task {n}\n" for n in range(11))
+    with pytest.raises(sync.Stop, match="Next has 11 tasks"):
+        sync.compare(board(A, B, *many), board(A, B, *many), tracker, board(A, B, *many))
+
+
+def test_the_board_file_gets_the_lists_once_and_keeps_the_rest(tmp_path, monkeypatch):
+    monkeypatch.setattr(sync, "JOB", tmp_path / "job")
+    sync.JOB.mkdir()
+    note, file = tmp_path / "projects/b.typ", tmp_path / "boards/b.board.json"
+    assert sync.show_lists(note) is None
+    file.parent.mkdir()
+    before = {"id": "b", "layout": "gantt", "mine": 1, "order": {"todo": ["x"]},
+              "columns": {"values": ["ideas", "backlog", "todo", "doing", "waiting", "done"], "showCancelled": True}}
+    file.write_text(json.dumps(before))
+    assert "Now, Next and Later" in sync.show_lists(note)
+    after = json.loads(file.read_text())
+    assert after == {**before, "columns": {"values": ["todo", "now", "next", "later", "waiting", "done"], "showCancelled": True}}
+    assert [json.loads(f.read_text()) for f in (sync.JOB / "backups").iterdir()] == [before]
+    assert sync.show_lists(note) is None
+    file.write_text("{")
+    assert "can't be read" in sync.show_lists(note) and file.read_text() == "{"
+
+
 def test_new_goals_wait_and_damage_stops():
     r = sync.compare(COPY.replace("== G1", task("g2", "G2 Secret plan", tag="goal") + "\n== G1"), COPY, TRACKER, COPY)
     assert "Secret" not in r.copy and "Secret" in r.vault
@@ -146,8 +179,8 @@ def test_new_goals_wait_and_damage_stops():
 
 
 def test_another_layout_is_no_change():
-    lines = B.replace('(column: "backlog")', '(\n    column: "backlog",\n    "done-when": "x",\n  )')
-    one = B.replace('(column: "backlog")', '(column: "backlog", done-when: "x",)')
+    lines = B.replace('(column: "later")', '(\n    column: "later",\n    "done-when": "x",\n  )')
+    one = B.replace('(column: "later")', '(column: "later", done-when: "x",)')
     main = board(A, lines)
     assert sync.compare(board(A, one), main, TRACKER, main).copy == main
     changed = sync.compare(board(A, one.replace("Second", "2nd")), main, TRACKER, main).copy
