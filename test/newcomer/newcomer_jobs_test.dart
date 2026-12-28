@@ -285,6 +285,14 @@ void main() {
       await job.tap('Library');
       await job.tap('Days', first: true);
       await job.expectWords('We leave at noon');
+      // The friend deletes the page that is open here.
+      await job.tester.runAsync(() async {
+        await friend.sync();
+        await friend.vault.deleteNote('notes/Days.typ');
+        await friend.sync();
+      });
+      await job.expectWords('“Days” was deleted or moved somewhere else');
+      expect(find.text('Start writing…'), findsNothing);
     } finally {
       await job.tester.runAsync(friend.close);
     }

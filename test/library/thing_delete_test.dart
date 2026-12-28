@@ -498,14 +498,24 @@ void main() {
     expect(await again.storage.exists('notes/trip.typ'), isFalse);
     final kept = (await keptThings(again.storage)).single;
     expect((kept.title, kept.daysLeft(DateTime.now())), ('trip', 30));
-    // A page written there since is never replaced.
-    await again.saveNote('notes/days.typ', 'newer');
+    // A page written there since keeps both texts, a picture stays as it is.
+    final old = await again.storage.readText(kept.copyOf('notes/days.typ'));
+    await again.storage.writeText('notes/days.typ', 'newer');
+    final picture = kept.files.keys.firstWhere((p) => p.startsWith('assets/'));
+    await again.storage.writeText(picture, 'another picture');
     final removed = RemovedThing(again, kept);
-    expect(await removed.restore(), ['notes/days.typ']);
-    expect(await again.readText('notes/days.typ'), 'newer');
+    expect(await removed.restore(), [picture]);
+    final both = await again.readText('notes/days.typ');
+    for (final line in [...old.trim().split('\n'), 'newer']) {
+      expect(both, contains(line));
+    }
+    expect(await again.storage.readText(picture), 'another picture');
     expect(await keptThings(again.storage), hasLength(1));
-    await again.deleteNote('notes/days.typ');
+    // Another try joins nothing twice.
+    await again.storage.delete(picture);
     expect(await removed.restore(), isEmpty);
+    expect(await again.readText('notes/days.typ'), both);
+    await again.storage.writeText('notes/days.typ', old);
     expect(await _snapshot(again), before);
   });
 

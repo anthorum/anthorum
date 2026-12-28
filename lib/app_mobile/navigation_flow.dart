@@ -657,6 +657,30 @@ extension _NavigationFlow on _HomeScreenState {
     return true;
   }
 
+  /// Another device deleted or moved the open page: says so and shows the
+  /// Library, unless the person is somewhere else in the app.
+  void _pageGone(String path) {
+    if (!mounted) return;
+    final title = index?.notesByPath[path]?.title;
+    const page = {'normal', 'read', 'preview', 'source', 'split'};
+    // A page kept without a path is the open one.
+    _backViews.removeWhere(
+      (view) =>
+          view.note == path || (view.note == null && page.contains(view.mode)),
+    );
+    if (!page.contains(mode)) {
+      return;
+    }
+    mode = 'normal';
+    unawaited(_selectDestination(kLibraryPlace));
+    showSnack(
+      context,
+      '${title == null ? 'This page' : '“$title”'} was deleted or moved '
+      'somewhere else',
+      duration: const Duration(seconds: 10),
+    );
+  }
+
   Future<bool> _openToday() async {
     final generation = ++_openGeneration;
     final v = vault;
