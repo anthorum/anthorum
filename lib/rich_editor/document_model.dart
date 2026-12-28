@@ -393,6 +393,9 @@ class AnthorumDocument {
       throw RangeError.range(end, start, visibleText.length);
     }
     replacement = replacement.replaceAll(_object, '');
+    // Nothing for nothing: rebuilding the blocks around a place just before a
+    // table would leave the table out.
+    if (start == end && replacement.isEmpty) return;
     if (blocks.isEmpty) {
       if (replacement.isEmpty) return;
       blocks = [_newParagraph(replacement, 0, separator: '')];
@@ -840,12 +843,35 @@ class AnthorumDocument {
     }
   }
 
+  /// Whether what is put or typed at [offset] needs a paragraph of its own: on
+  /// the empty line between two blocks, which belongs to neither, and at the
+  /// edge of a protected one (a table, a formula), which takes nothing in.
+  bool _needsParagraph(int offset) {
+    final hit = _blockAt(offset, preferPrevious: true);
+    return hit != null && (offset < hit.start || blocks[hit.index].isProtected);
+  }
+
+  TextRange _ownParagraph(TextRange selection) {
+    if (!_needsParagraph(selection.start)) return selection;
+    final hit = _blockAt(selection.start, preferPrevious: true)!;
+    if (selection.isCollapsed && selection.start < hit.start) {
+      final id = DateTime.now().microsecondsSinceEpoch;
+      blocks.insert(hit.index, _newParagraph('', id, separator: '\n\n'));
+    } else if (selection.isCollapsed && selection.start == hit.start) {
+      insertNewline(hit.start);
+    } else {
+      return TextRange.collapsed(insertNewline(hit.end));
+    }
+    return TextRange.collapsed(_ranges[hit.index].start);
+  }
+
   int insertSource(
     TextRange selection,
     String source, {
     required String label,
   }) {
     if (blocks.isEmpty) blocks = [_newParagraph('', 0, separator: '')];
+    selection = _ownParagraph(selection);
     var insertion = selection;
     if (selection.start == selection.end) {
       final hit = _blockAt(selection.start, preferPrevious: true);
@@ -885,6 +911,7 @@ class AnthorumDocument {
   }
 
   int insertImage(TextRange selection, String source) {
+    if (selection.isCollapsed) selection = _ownParagraph(selection);
     final hit = _blockAt(selection.start, preferPrevious: true);
     if (hit != null &&
         blocks[hit.index].style != AnthorumBlockStyle.paragraph) {
@@ -1079,6 +1106,7 @@ class AnthorumDocument {
       blocks = [...replacements, _newParagraph('', count, separator: '')];
       return isTask ? _ranges[count - 1].end : 3;
     }
+    if (selection.isCollapsed) selection = _ownParagraph(selection);
     replace(selection.start, selection.end, '');
     final hit = _blockAt(selection.start, preferPrevious: true);
     if (hit == null) {
