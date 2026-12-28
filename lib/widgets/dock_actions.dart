@@ -52,6 +52,7 @@ class TaskOffer extends StatelessWidget {
       return false;
     }
     final text = controller.text;
+    if (at.start > text.length) return false;
     final start = at.start == 0 ? 0 : text.lastIndexOf('\n', at.start - 1) + 1;
     final end = text.indexOf('\n', at.start);
     return text.substring(start, end < 0 ? text.length : end).trim().isNotEmpty;

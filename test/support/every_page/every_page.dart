@@ -9,6 +9,7 @@ import 'package:material_ui/material_ui.dart';
 
 import 'devices.dart';
 import 'notes.dart';
+import 'outside.dart';
 import 'pdf.dart';
 import 'tables.dart';
 import 'tools.dart';
@@ -21,6 +22,7 @@ typedef OpenPage = Future<void> Function(BuildContext context);
 final Map<String, OpenPage> everyPage = {
   ...devicePages,
   ...notePages,
+  ...outsidePages,
   ...pdfPages,
   ...tablePages,
   ...toolPages,
