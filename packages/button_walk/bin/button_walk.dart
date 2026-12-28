@@ -375,6 +375,14 @@ Future<bool> _flutterTest(
   return hung;
 }
 
+/// The app's own words at the time of the run in [folder].
+Set<String> _words(String folder) {
+  final file = File('$folder/config.json');
+  if (!file.existsSync()) return const {};
+  final config = jsonDecode(file.readAsStringSync()) as Map<String, Object?>;
+  return {...?(config['words'] as List<Object?>?)?.cast<String>()};
+}
+
 void _report(
   String out,
   Map<String, List<String>> options,
@@ -397,6 +405,8 @@ void _report(
         ? null
         : RunResult(readEvents(File('$against/results.jsonl'))),
     allPages: _pageClasses(settings),
+    // A button that got other words is still known by those of the earlier run.
+    words: against == null ? const {} : {..._words(against), ..._words(out)},
   );
   File('$out/report.md').writeAsStringSync(text);
   File('$out/buttons.tsv').writeAsStringSync(result.buttonList());
