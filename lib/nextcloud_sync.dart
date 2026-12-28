@@ -8,7 +8,13 @@ import 'dart:math' as math;
 import 'dart:typed_data';
 
 import 'package:anthorum_core/anthorum_core.dart'
-    show GroupSide, groupSideOf, groupSpacePath, mergeGroupRecords;
+    show
+        GroupSide,
+        groupSideOf,
+        groupSpacePath,
+        loadProgramTexts,
+        mergeGroupRecords,
+        programWritesDir;
 import 'package:anthorum_core/image_identity.dart';
 import 'package:anthorum_core/safe_file_name.dart';
 import 'package:anthorum_core/scanner.dart' show recoverStrandedWrites;
@@ -38,6 +44,7 @@ import 'vault.dart';
 import 'package:anthorum_ui/vault_storage.dart';
 import 'vault_trace.dart';
 import 'write_turns.dart';
+import 'settled_pages.dart';
 import 'stay_awake.dart';
 
 export 'package:anthorum_core/maintenance.dart'
@@ -59,6 +66,7 @@ part 'nextcloud_sync/webdav_client.dart';
 part 'nextcloud_sync/remote_listing.dart';
 part 'nextcloud_sync/conflict_store.dart';
 part 'nextcloud_sync/sync_result.dart';
+part 'nextcloud_sync/untyped.dart';
 
 class NextcloudConfig {
   const NextcloudConfig({
@@ -402,6 +410,7 @@ class NextcloudSync {
   final void Function(String from, String to)? onRespelled;
   final bool isWindows;
   final _windowsSkippedPaths = <String>{};
+  final _settled = <SettledPage>[];
 
   // One object serves one call ([sync], [resolveConflict], ...): the call
   // closes this client when it ends, so a second one needs a new object.
@@ -592,6 +601,7 @@ class NextcloudSync {
     _vaultRuns[key] = done.future;
     await previous;
     _windowsSkippedPaths.clear();
+    _settled.clear();
     final storage = vault.storage is CompositeVaultStorage
         ? (vault.storage as CompositeVaultStorage).main
         : vault.storage;

@@ -858,6 +858,11 @@ class _SyncRun {
     allPaths.sort((a, b) {
       if (a == vaultFormatPath) return -1;
       if (b == vaultFormatPath) return 1;
+      // What programs wrote is known before the pages are compared.
+      final aProgram = a.startsWith('$programWritesDir/');
+      if (aProgram != b.startsWith('$programWritesDir/')) {
+        return aProgram ? -1 : 1;
+      }
       // Apply proven absences before transfers; _syncPath keeps the wipe and
       // local-change guards. No second confirmation pull is needed.
       final aMissing = syncState.containsKey(a) && !remote.containsKey(a);
@@ -874,6 +879,10 @@ class _SyncRun {
       await worker(1);
       await vault.storage.checkVaultFormat(fresh: true);
     }
+    final first = allPaths.lastIndexWhere(
+      (path) => path.startsWith('$programWritesDir/'),
+    );
+    if (first >= 0) await worker(first + 1);
     // 8 in-flight requests: local I/O behind these is capped lower anyway
     // (SafBridge runs 4 read threads and 1 write thread), so this mainly
     // buys overlap on network latency. Archive bootstrap stays serial.
@@ -1098,6 +1107,7 @@ class _SyncRun {
       renamed: renamed,
       deletedLocal: deletedLocal,
       deletedRemote: deletedRemote,
+      settled: List.of(sync._settled),
       skippedPaths:
           NextcloudSync._lastWindowsSkipped[vault.storage.syncIdentity] =
               sync._windowsSkippedPaths.toList()..sort(),

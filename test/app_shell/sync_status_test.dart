@@ -13,6 +13,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:anthorum/app_mobile.dart';
 import 'package:anthorum/main.dart';
 import 'package:anthorum/nextcloud_sync.dart';
+import 'package:anthorum/settled_pages.dart';
+import 'package:anthorum/sync_versions.dart';
 import 'package:anthorum/vault_registry.dart';
 import '../support/memory_vault.dart';
 import '../support/notifications.dart';
@@ -132,6 +134,43 @@ void main() {
         expect(home.workspace.status, isNot(contains('changes saved')));
       }, createHttpClient: (_) => http),
     );
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('what sync settled by itself is said once, and Undo brings the '
+      'other copy back', (tester) async {
+    final (storage, home) = await mountTaskTimers(tester);
+    const path = 'notes/plan.typ';
+    late final SettledPage settled;
+    await tester.runAsync(() async {
+      await storage.writeText(path, 'open: 3');
+      settled = SettledPage(
+        path: path,
+        at: DateTime.now().toUtc(),
+        copyPath: await keepSyncVersion(storage, path, utf8.encode('open: 2')),
+        keptSha256: sha256.convert(utf8.encode('open: 3')).toString(),
+        keptHere: false,
+      );
+    });
+    home.workspace.settledPages = [settled];
+    home.workspace.notifyListeners();
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
+    expect(find.text('plan: took the copy from Nextcloud'), findsOneWidget);
+    await tester.tap(find.text('Undo'));
+    await settleUntil(
+      tester,
+      () => find.text('The other copy is back').evaluate().isNotEmpty,
+    );
+    expect(await storage.readText(path), contains('open: 2'));
+    // The same news again says nothing.
+    ScaffoldMessenger.of(
+      tester.element(find.byType(Scaffold).first),
+    ).clearSnackBars();
+    await tester.pumpAndSettle();
+    home.workspace.notifyListeners();
+    await tester.pump(const Duration(milliseconds: 400));
+    expect(find.textContaining('took the copy'), findsNothing);
     await tester.pumpWidget(const SizedBox());
   });
 

@@ -664,7 +664,10 @@
       ],
       "files": [
         "lib/sync_versions.dart",
-        "lib/widgets/settings/sync_versions_page.dart"
+        "lib/widgets/settings/sync_versions_page.dart",
+        "lib/nextcloud_sync/untyped.dart",
+        "lib/settled_pages.dart",
+        "packages/anthorum_core/lib/src/program_writes.dart"
       ]
     },
     "page_versions": {

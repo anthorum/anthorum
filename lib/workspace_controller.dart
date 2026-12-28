@@ -87,8 +87,9 @@ import 'extensions.dart';
 import 'play_build.dart';
 import 'retrieval/hybrid_search.dart' show withRecentResults;
 import 'retrieval/recent_writes.dart';
+import 'settled_pages.dart';
 import 'package:anthorum_core/anthorum_core.dart'
-    show ShareSpaceRecord, isSharedPath, readShareSpace;
+    show ShareSpaceRecord, isSharedPath, markProgramWrite, readShareSpace;
 import 'package:anthorum_core/anthorum_core.dart'
     show
         ModulePack,
@@ -894,7 +895,18 @@ class WorkspaceController extends ChangeNotifier {
   int _scanStamp = 0;
   PkmsValidationReport? validation;
   SyncResult? lastSync;
-  List<SyncConflict> syncConflicts = const [];
+  List<SyncConflict> _conflictRecords = const [];
+
+  /// The questions for the person. One that a paired device can still answer
+  /// is not among them.
+  List<SyncConflict> get syncConflicts => [
+    for (final conflict in _conflictRecords)
+      if (conflict.asks()) conflict,
+  ];
+
+  /// What the latest sync settled without a question, to say it once.
+  List<SettledPage> settledPages = const [];
+  set syncConflicts(List<SyncConflict> records) => _conflictRecords = records;
   DateTime? lastSyncAt;
 
   /// Per paired peer (node id): the last sync failure.
@@ -1507,17 +1519,21 @@ class WorkspaceController extends ChangeNotifier {
   /// Applies one metadata/body transform without racing the editor or another
   /// writer for the same path. Open notes use the latest buffer; closed notes
   /// read and rewrite disk in order.
+  ///
+  /// [program]: the name of what writes by itself, with no person taking part.
+  /// Sync then asks nobody about this text ([markProgramWrite]).
   Future<bool> mutateNote(
     String path,
-    String Function(String current) transform,
-  ) {
+    String Function(String current) transform, {
+    String? program,
+  }) {
     final opened = vault;
     final generation = _vaultGeneration;
     if (opened == null) return Future<bool>.value(false);
     _noteMutationVersions[path] = (_noteMutationVersions[path] ?? 0) + 1;
     return _queueNoteMutation(
       path,
-      () => _mutateNote(opened, generation, path, transform),
+      () => _mutateNote(opened, generation, path, transform, program),
     );
   }
 

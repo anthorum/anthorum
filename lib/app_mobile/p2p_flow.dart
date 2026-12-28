@@ -563,6 +563,11 @@ class P2pFlow extends HomeFlow<P2pHost> {
       MaterialPageRoute<void>(
         builder: (_) => SyncVersionsPage(
           vault: vault,
+          deviceNames: {
+            for (final entry in vaultRegistry?.entries ?? const <VaultEntry>[])
+              if (entry.id == vaultId)
+                for (final peer in entry.peers) peer.nodeId: peer.name,
+          },
           onChanged: open
               ? (path) {
                   if (!identical(workspace.vault, vault)) return;

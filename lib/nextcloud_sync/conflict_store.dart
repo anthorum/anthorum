@@ -16,6 +16,7 @@ class SyncConflict {
     this.peerId,
     this.local = false,
     this.unsaved = false,
+    this.waitsFor,
   });
 
   final String id;
@@ -41,6 +42,16 @@ class SyncConflict {
 
   /// The second text is what was typed here before the app was closed.
   final bool unsaved;
+
+  /// The paired device that gave this one the text here. Nobody typed it here,
+  /// so for a day that device can end the question: its next sync says whether
+  /// the server's copy came later.
+  final String? waitsFor;
+
+  /// Whether the person is asked by now.
+  bool asks([DateTime? now]) =>
+      waitsFor == null ||
+      (now ?? DateTime.now()).difference(createdAt) >= const Duration(days: 1);
 
   bool get isText => isTextSyncPath(path);
 }
@@ -319,6 +330,7 @@ SyncConflict conflictFromRecordJson(
   peerId: json['peerId'] as String?,
   local: json['local'] == true,
   unsaved: json['unsaved'] == true,
+  waitsFor: json['waitsFor'] as String?,
 );
 
 /// Ends the conflict of [path]: its page holds what the person chose, and the

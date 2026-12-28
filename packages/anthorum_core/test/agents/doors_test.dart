@@ -606,6 +606,7 @@ const helpers = <String, String>{
   'typst_engine.dart': 'Typst compiler interface',
   'values.dart': 'shared value parsing',
   'vault.dart': 'vault paths and setup',
+  'program_writes.dart': 'which page texts a program wrote, for sync',
   'write_turns.dart': 'one writer at a time for each file',
 };
 

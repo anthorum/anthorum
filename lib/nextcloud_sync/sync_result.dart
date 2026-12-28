@@ -27,6 +27,7 @@ class SyncResult {
     this.deletedLocal = 0,
     this.deletedRemote = 0,
     this.skippedPaths = const [],
+    this.settled = const [],
   }) : uploadedContent = uploadedContent ?? uploaded,
        downloadedContent = downloadedContent ?? downloaded;
 
@@ -54,6 +55,9 @@ class SyncResult {
   final int deletedLocal;
   final int deletedRemote;
   final List<String> skippedPaths;
+
+  /// Pages where one of two copies was kept without a question.
+  final List<SettledPage> settled;
 
   /// Local content written, deleted or renamed by sync, including repairs.
   final bool localContentChanged;

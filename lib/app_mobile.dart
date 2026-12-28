@@ -149,7 +149,6 @@ import 'package:anthorum_ui/table/database_view_store.dart';
 import 'task_scheduler.dart';
 import 'database/anthorum_database.dart';
 import 'vault.dart';
-import 'sync_notices.dart';
 import 'vault_registry.dart';
 import 'package:anthorum_ui/vault_storage.dart';
 import 'widgets/start_page.dart';
@@ -747,11 +746,6 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   // after midnight can detect the Today screen is showing a stale day.
   String? _todayNotePath;
   DateTime? _todayOpenedAt;
-  // Last syncError/conflict count a snackbar fired for, so background sync
-  // polling (which calls notifyListeners repeatedly while unchanged) doesn't
-  // spam a snackbar per tick — only a genuinely new failure/conflict does.
-  String? _lastSnackedSyncError;
-  int _lastSnackedConflictCount = 0;
   bool _newPageInFlight = false;
 
   late final _lives = ExtensionLives()..addListener(_kindRegistryChanged);
@@ -1574,7 +1568,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
       _sharesTakenFor = vault;
       unawaited(_handlePendingShares());
     }
-    _maybeSnackNewSyncTrouble();
+    _sync.sayNews();
     _loadFavorites();
     setState(() {});
   }
@@ -1646,25 +1640,6 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
             .catchError((_) {}),
       );
     }
-  }
-
-  void _maybeSnackNewSyncTrouble() {
-    final error = syncError;
-    if (error != null && error != _lastSnackedSyncError) {
-      showSnack(context, syncErrorNotice(error));
-    }
-    _lastSnackedSyncError = error;
-
-    final conflictCount = syncConflicts.length;
-    if (conflictCount > _lastSnackedConflictCount) {
-      showSnack(
-        context,
-        conflictCount == 1
-            ? 'Sync conflict needs attention'
-            : '$conflictCount sync conflicts need attention',
-      );
-    }
-    _lastSnackedConflictCount = conflictCount;
   }
 
   VaultEntry? get _activeRegistryEntry {

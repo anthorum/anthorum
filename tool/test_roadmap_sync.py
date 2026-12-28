@@ -1,3 +1,4 @@
+import hashlib
 import json
 import re
 import subprocess
@@ -307,3 +308,21 @@ def test_a_command_that_hangs_ends_the_pass(tmp_path, monkeypatch):
     monkeypatch.setattr(sync, "MOST", 0.2)
     with pytest.raises(RuntimeError, match="no answer"):
         sync.run("sleep", "30", cwd=tmp_path)
+
+
+def test_the_vault_note_is_marked_as_written_by_a_program(tmp_path, monkeypatch):
+    monkeypatch.setattr(sync, "JOB", tmp_path / "job")
+    sync.JOB.mkdir()
+    vault = tmp_path / "vault"
+    (vault / "_system").mkdir(parents=True)
+    (vault / "projects").mkdir()
+    note = vault / "projects" / "board.typ"
+    note.write_text("open: 1\n", encoding="utf-8")
+    sync.write_vault(note, "open: 1\n", "open: 2\n")
+    assert note.read_text() == "open: 2\n"
+    (file,) = (vault / "_system" / "program-writes").iterdir()
+    row = json.loads(file.read_text())
+    assert file.stem == row["at"][:7]
+    assert (row["path"], row["by"]) == ("projects/board.typ", "roadmap-sync")
+    assert row["from"] == hashlib.sha256(b"open: 1\n").hexdigest()
+    assert row["to"] == hashlib.sha256(note.read_bytes()).hexdigest()
