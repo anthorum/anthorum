@@ -353,6 +353,8 @@ extension _WorkspaceNoteIo on WorkspaceController {
 
   /// [over]: only while the file holds this text. [moves]: the page moves to
   /// [path], which must be free or hold one of these, what the move wrote.
+  /// [broughtBack]: kept text of an earlier start. When it is refused, the open
+  /// page was made without it, so a later kept text must not count it as known.
   Future<void> _persistNote(
     Vault opened,
     String path,
@@ -360,6 +362,7 @@ extension _WorkspaceNoteIo on WorkspaceController {
     bool keepForeign = false,
     String? over,
     Set<String>? moves,
+    bool broughtBack = false,
   }) {
     if (path.startsWith('ext/') &&
         (_pushMountFor(path) == null || value == null)) {
@@ -373,7 +376,7 @@ extension _WorkspaceNoteIo on WorkspaceController {
     late final Future<void> operation;
     // This app's own text, also when the write ends after the page was left
     // and a newer text was kept.
-    final own = keepForeign && value != null
+    final own = keepForeign && value != null && !broughtBack
         ? (vault: opened, path: path, texts: _asWritten(path, value))
         : null;
     if (own != null) {
@@ -519,7 +522,9 @@ extension _WorkspaceNoteIo on WorkspaceController {
             : null;
         if (disk == null ||
             !{text, healed, withAnthorumImport(path, healed)}.contains(disk)) {
-          _knownOnDisk[path] = {...known};
+          // Not this text itself: until it is written, the page that opens now
+          // is made without it, and the next kept text must not replace it.
+          _knownOnDisk[path] = known.toSet().difference(_asWritten(path, text));
           if (!mounted && await _newerPageStays(opened, path, text)) {
             await file.delete();
             continue;
@@ -537,6 +542,7 @@ extension _WorkspaceNoteIo on WorkspaceController {
                   ),
             keepForeign: true,
             over: newer,
+            broughtBack: true,
           );
         }
         await file.delete();
