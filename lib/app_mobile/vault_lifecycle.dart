@@ -24,6 +24,7 @@ import 'package:anthorum_ui/ds/snack.dart';
 import 'package:anthorum_ui/error_text.dart';
 import 'package:anthorum_ui/folder_secrets.dart';
 import '../first_page.dart';
+import '../group_spaces.dart' show settledGroupSpace;
 import '../module_pack_io.dart';
 import '../nextcloud_sync.dart';
 import '../p2p/p2p_node.dart';
@@ -88,6 +89,8 @@ abstract interface class VaultLifecycleHost implements HomeHost {
   Future<void> openInvitation();
 
   Future<bool> showSyncSettings();
+
+  Future<void> lookGroupEnded();
 
   Future<void> startP2p({bool force, bool shown});
 
@@ -495,6 +498,7 @@ class VaultLifecycleFlow extends HomeFlow<VaultLifecycleHost> {
         }
       });
     }
+    if (groupVault) unawaited(home.lookGroupEnded());
   }
 
   /// Several people edit the open vault, so one of them chooses where it opens.
@@ -502,7 +506,9 @@ class VaultLifecycleFlow extends HomeFlow<VaultLifecycleHost> {
 
   Future<bool> _isGroup(Vault opened) async {
     try {
-      return await isGroupVault(opened.storage);
+      if (!await isGroupVault(opened.storage)) return false;
+      await settledGroupSpace(opened.storage);
+      return true;
     } catch (error, stack) {
       unawaited(AppLog.instance?.record('look who shares it', error, stack));
       return false;
@@ -1050,7 +1056,16 @@ class VaultLifecycleFlow extends HomeFlow<VaultLifecycleHost> {
         !context.mounted) {
       return;
     }
+    await removeVault(entry);
+  }
 
+  /// Deletes [entry] without asking, into Recently deleted where it can be.
+  /// [onBack] runs after Undo.
+  Future<void> removeVault(
+    VaultEntry entry, {
+    Future<void> Function()? onBack,
+  }) async {
+    final registry = vaultRegistry!;
     if (entry.id == registry.activeId &&
         dirty &&
         !await save(syncAfter: false)) {
@@ -1082,7 +1097,9 @@ class VaultLifecycleFlow extends HomeFlow<VaultLifecycleHost> {
       await home.dropVaultDatabase(entry);
       if (context.mounted) {
         rebuild(() => workspace.status = 'Deleted ${entry.name}');
-        if (gone != null) offerUndoDelete(context, registry, gone);
+        if (gone != null) {
+          offerUndoDelete(context, registry, gone, onBack: onBack);
+        }
       }
     } catch (e) {
       if (context.mounted) {

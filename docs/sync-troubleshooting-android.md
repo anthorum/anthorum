@@ -35,6 +35,14 @@ Safety rules that look like "nothing happens" but are on purpose:
 - **A page nobody changed here does not ask.** When the text on this device is one the paired
   device wrote earlier, its later text is taken. The device knows its last 32 texts of a page;
   both devices need a version from 28 December 2026 or later.
+- **A page a program wrote does not ask.** A background job and Anthorum's own repairs
+  note each page they write (`_system/program-writes/`). When nobody typed one of the
+  two copies, the typed one stays, and of two such copies the later one. The other copy
+  goes to Older versions, and the message has Undo. When it is not certain who wrote a
+  text, it asks. Both devices need the version after 0.52.0.
+- **A question can wait for the paired device.** When the page here came from a paired
+  device, nobody typed here and Nextcloud has another text, Anthorum asks that device
+  first. After a day without it, or as soon as you type on the page, it asks you.
 - **"Your unsaved copy" is your own text.** The app was closed before it saved, and
   the page changed meanwhile. The newer page stays; tick what you want back.
 - **The other device can be off.** A conflict with a paired device is settled through

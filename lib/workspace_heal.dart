@@ -103,9 +103,12 @@ extension _WorkspaceHeal on WorkspaceController {
   Future<bool> _healWrite(
     Vault opened,
     String path,
-    String Function(String current) transform,
-  ) async {
-    if (await opened.storage.exists(path)) return mutateNote(path, transform);
+    String Function(String current) transform, {
+    String? program,
+  }) async {
+    if (await opened.storage.exists(path)) {
+      return mutateNote(path, transform, program: program);
+    }
     try {
       final slash = path.lastIndexOf('/');
       if (slash > 0) {
@@ -121,7 +124,7 @@ extension _WorkspaceHeal on WorkspaceController {
     } catch (_) {
       return false;
     }
-    return mutateNote(path, transform);
+    return mutateNote(path, transform, program: program);
   }
 
   Future<void> _appendHeal(Vault opened, List<HealRecord> rows) async {
@@ -277,7 +280,8 @@ extension _WorkspaceHeal on WorkspaceController {
       final outcome = await applyHealRecord(
         record,
         read: read,
-        write: (path, transform) => _healWrite(opened, path, transform),
+        write: (path, transform) =>
+            _healWrite(opened, path, transform, program: 'repair'),
         append: (rows) async {
           await _appendHeal(opened, rows);
           for (final r in rows) {
@@ -314,7 +318,8 @@ extension _WorkspaceHeal on WorkspaceController {
         await undoHealRecord(
           record,
           read: read,
-          write: (path, transform) => _healWrite(opened, path, transform),
+          write: (path, transform) =>
+              _healWrite(opened, path, transform, program: 'repair'),
           append: (rows) => _appendHeal(opened, rows),
           device: deviceId ?? 'unknown',
           now: clock,

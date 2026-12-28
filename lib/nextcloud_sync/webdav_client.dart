@@ -757,6 +757,20 @@ extension _WebDavClient on NextcloudSync {
     return part;
   }
 
+  /// Writes down the text this remote gave for a page that was here before: the
+  /// base of the next merge, and from a paired device, that nobody typed it here.
+  Future<void> _rememberTaken(
+    VaultStorage storage,
+    String path,
+    List<int> bytes,
+  ) async {
+    final vault = Vault.withStorage(storage);
+    await vault.rememberSyncedText(path, bytes);
+    if (config.isPeer && path.endsWith('.typ')) {
+      await vault.rememberReceived(path, await sha256Of(bytes), config.peerId!);
+    }
+  }
+
   Future<_DownloadResult> _downloadStorage(
     String path,
     VaultStorage storage, {
@@ -791,7 +805,7 @@ extension _WebDavClient on NextcloudSync {
         previous: previous,
       );
       if (replaces != null) {
-        await Vault.withStorage(storage).rememberSyncedText(path, bytes);
+        await _rememberTaken(storage, path, bytes);
       }
       return _DownloadResult(
         protected: false,
@@ -832,7 +846,7 @@ extension _WebDavClient on NextcloudSync {
         previous: previous,
       );
       if (replaces != null) {
-        await Vault.withStorage(storage).rememberSyncedText(path, bytes);
+        await _rememberTaken(storage, path, bytes);
       }
       return _DownloadResult(
         protected: result.protected,

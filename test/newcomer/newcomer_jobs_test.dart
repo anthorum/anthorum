@@ -18,7 +18,7 @@ import 'package:anthorum/vault.dart';
 import 'package:anthorum/vault_registry.dart';
 import 'package:anthorum/widgets/outside_reader.dart';
 import 'package:anthorum_core/anthorum_core.dart'
-    show readGroupMe, readGroupSpace;
+    show GroupRole, endGroupSpace, readGroupMe, readGroupSpace, setGroupRole;
 
 import '../support/newcomer_app.dart';
 import '../support/newcomer_data.dart';
@@ -101,6 +101,32 @@ class _Phone extends PhoneApp {
       keepSyncingAsked: true,
     ).save();
   }
+}
+
+/// The trip of [friend] on this phone too, by the code that [friend] shows.
+Future<void> _joinByCode(Job job, SecondPhone friend) async {
+  late String code;
+  await job.tester.runAsync(() async {
+    await writeTrip(friend.folder, book: false);
+    await Vault(job.app.notes).saveNote('notes/Secret.typ', 'Only mine.');
+    code = PairingCode(
+      await friend.showCode(),
+      vaultName: tripName,
+      space: 'bergen',
+    ).encode();
+  });
+  await job.tap('More');
+  await job.tap('Share with someone');
+  await job.tap('I have their code');
+  await job.tap('Type or paste a code');
+  await job.type(code);
+  await job.tap('Connect');
+  await job.expectWords('Join $tripName');
+  await job.type('Rosa');
+  await job.tap('Join');
+  await job.expectWords('Share $tripName');
+  await job.expectWords('Galaxy of Oskar');
+  await job.tester.runAsync(friend.sync);
 }
 
 /// Runs one job on its own phone and takes it down afterwards.
@@ -345,28 +371,7 @@ void main() {
       final folder = Directory('${job.app.box.path}/second');
       final friend = SecondPhone(folder, P2pNode.instance as StandInNode);
       try {
-        late String code;
-        await job.tester.runAsync(() async {
-          await writeTrip(folder, book: false);
-          await Vault(job.app.notes).saveNote('notes/Secret.typ', 'Only mine.');
-          code = PairingCode(
-            await friend.showCode(),
-            vaultName: tripName,
-            space: 'bergen',
-          ).encode();
-        });
-        await job.tap('More');
-        await job.tap('Share with someone');
-        await job.tap('I have their code');
-        await job.tap('Type or paste a code');
-        await job.type(code);
-        await job.tap('Connect');
-        await job.expectWords('Join $tripName: your name');
-        await job.type('Rosa');
-        await job.tap('Apply');
-        await job.expectWords('Share $tripName');
-        await job.expectWords('Galaxy of Oskar');
-        await job.tester.runAsync(friend.sync);
+        await _joinByCode(job, friend);
         await job.back();
         await job.expectWords(tripName);
         await job.expectWords('Packing list');
@@ -381,6 +386,8 @@ void main() {
             trip!.members.map((m) => m.name),
             unorderedEquals(['Me', 'Rosa']),
           );
+          // Its own device goes under its person by itself.
+          expect(trip.member('me')!.devices, hasLength(1));
           expect(await readGroupMe(friend.vault.storage), 'me');
           expect(await loadSyncConflicts(friend.vault), isEmpty);
         });
@@ -389,6 +396,101 @@ void main() {
       }
     },
   );
+
+  _job('leave a trip, and take it back', taps: 15, begin: Start.empty, (
+    job,
+  ) async {
+    final friend = SecondPhone(
+      Directory('${job.app.box.path}/second'),
+      P2pNode.instance as StandInNode,
+    );
+    Future<bool?> rosaLeft() async => await job.tester.runAsync<bool>(() async {
+      final trip = await readGroupSpace(friend.vault.storage);
+      return trip!.members.singleWhere((m) => m.name == 'Rosa').left;
+    });
+    try {
+      await _joinByCode(job, friend);
+      await job.back();
+      await job.tester.runAsync(friend.sync);
+      expect(await rosaLeft(), isFalse);
+      await job.tap(tripName);
+      await job.tap('People and devices');
+      await job.tap('Leave…');
+      await job.expectWords('The others see that you left');
+      await job.tap('Leave');
+      await job.expectWords('Deleted “$tripName”');
+      expect(await rosaLeft(), isTrue);
+      await job.tap('Undo');
+      await job.tap('Library');
+      await job.tap('My notes');
+      await job.tap(tripName);
+      // Nothing asks about a trip that they left: Undo took that back.
+      await job.expectWords('Packing list');
+    } finally {
+      await job.tester.runAsync(friend.close);
+    }
+  });
+
+  _job(
+    'a trip that its owner deleted for everyone',
+    taps: 9,
+    begin: Start.empty,
+    (job) async {
+      final friend = SecondPhone(
+        Directory('${job.app.box.path}/second'),
+        P2pNode.instance as StandInNode,
+      );
+      try {
+        await _joinByCode(job, friend);
+        await job.back();
+        await job.tester.runAsync(() async {
+          await friend.sync();
+          await endGroupSpace(friend.vault.storage, now: DateTime.now());
+          await friend.sync();
+        });
+        await job.expectWords('“$tripName” has ended');
+        await job.expectWords('Me deleted it for everyone');
+        await job.tap('Remove from this device');
+        await job.expectWords('Deleted “$tripName”');
+        // A phone that syncs later brings nothing back.
+        await job.tester.runAsync(friend.sync);
+        final trip = await job.tester.runAsync(
+          () => readGroupSpace(friend.vault.storage),
+        );
+        expect(trip!.ended, isTrue);
+      } finally {
+        await job.tester.runAsync(friend.close);
+      }
+    },
+  );
+
+  _job('a trip that this person may only read', taps: 9, begin: Start.empty, (
+    job,
+  ) async {
+    final friend = SecondPhone(
+      Directory('${job.app.box.path}/second'),
+      P2pNode.instance as StandInNode,
+    );
+    try {
+      await _joinByCode(job, friend);
+      await job.back();
+      await job.tester.runAsync(() async {
+        await friend.sync();
+        final trip = (await readGroupSpace(friend.vault.storage))!;
+        await setGroupRole(
+          friend.vault.storage,
+          trip.people.last.id,
+          GroupRole.read,
+          now: DateTime.now(),
+        );
+        await friend.sync();
+      });
+      await job.tap('Days', first: true);
+      await job.expectWords('You can read this vault');
+    } finally {
+      await job.tester.runAsync(friend.close);
+    }
+  });
 
   _job('choose what the trip opens on', taps: 9, (job) async {
     await job.tap('Days', first: true);
@@ -423,7 +525,7 @@ void main() {
       await job.tap(_invitation.uri.pathSegments.last);
       await job.tap('Anthorum');
       await job.type('Rosa');
-      await job.tap('Apply');
+      await job.tap('Join');
       await job.expectWords('Joined $tripName');
       await job.expectWords(tripName);
       await job.expectWords('Packing list');

@@ -277,8 +277,10 @@ extension _WorkspaceNoteIo on WorkspaceController {
     int generation,
     String path,
     String Function(String current) transform,
+    String? program,
   ) async {
     if (!_owns(opened, generation)) return false;
+    // The open page can hold typing too: nothing is said about its text.
     if (note == path) {
       if (noteIsExtension) return false;
       flushEditor?.call();
@@ -324,6 +326,9 @@ extension _WorkspaceNoteIo on WorkspaceController {
       if (next == current) return true;
       try {
         await _persistNote(opened, path, next, over: current);
+        if (program != null) {
+          await _markProgram(opened, path, current, next, program);
+        }
         break;
       } on _WrittenMeanwhile {
         // A sync wrote it since: the change goes on top of the new text.
@@ -333,6 +338,31 @@ extension _WorkspaceNoteIo on WorkspaceController {
     opened.markLocallyWritten(path);
     _queueMutationRefresh();
     return true;
+  }
+
+  /// Best effort: without the mark sync asks, as for a typed text.
+  Future<void> _markProgram(
+    Vault opened,
+    String path,
+    String before,
+    String next,
+    String program,
+  ) async {
+    try {
+      final after = await opened.readText(path);
+      // Something else was saved right after it.
+      if (!_asWritten(path, next).contains(after)) return;
+      await markProgramWrite(
+        opened.markedStorage,
+        path,
+        before: before,
+        after: after,
+        by: program,
+        now: _now(),
+      );
+    } on Object catch (error, stack) {
+      AppLog.instance?.record('mark a page a program wrote', error, stack);
+    }
   }
 
   /// Writes [text] over [known], what the caller saw on disk, null for no file.

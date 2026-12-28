@@ -9,7 +9,16 @@ import 'dart:convert';
 /// native pairing and the pair's secret, so a code without the vault part
 /// (an older app, a live-share invite) still pairs.
 class PairingCode {
-  const PairingCode(this.node, {this.vaultName, this.noteCount, this.space});
+  const PairingCode(
+    this.node, {
+    this.vaultName,
+    this.noteCount,
+    this.space,
+    this.people = const [],
+  });
+
+  /// So many people fit in a code that a camera still reads easily.
+  static const maxPeople = 8;
 
   /// The code the native node checks (starts with `TYLOG`).
   final String node;
@@ -25,12 +34,22 @@ class PairingCode {
   /// versions up to 0.51.0. Names can be equal, ids are not.
   final String? space;
 
+  /// The people of [space], so that someone who joins with a second device can
+  /// say which of them they are.
+  final List<({String id, String name})> people;
+
   static const _separator = '~';
 
   String encode() {
     final name = vaultName;
     if (name == null) return node;
-    final about = <String, Object>{'v': name, 'n': ?noteCount, 's': ?space};
+    final about = <String, Object>{
+      'v': name,
+      'n': ?noteCount,
+      's': ?space,
+      if (people.isNotEmpty)
+        'p': {for (final p in people.take(maxPeople)) p.id: p.name},
+    };
     final packed = base64Url.encode(utf8.encode(jsonEncode(about)));
     return '$node$_separator${packed.replaceAll('=', '')}';
   }
@@ -49,11 +68,17 @@ class PairingCode {
       final name = about['v'];
       final count = about['n'];
       final space = about['s'];
+      final people = about['p'];
       return PairingCode(
         node,
         vaultName: name is String && name.trim().isNotEmpty ? name : null,
         noteCount: count is int && count >= 0 ? count : null,
         space: space is String && space.isNotEmpty ? space : null,
+        people: [
+          if (people is Map)
+            for (final MapEntry(:key, :value) in people.entries)
+              if (key is String && value is String) (id: key, name: value),
+        ],
       );
     } on FormatException {
       return PairingCode(node);

@@ -119,6 +119,9 @@
     "GiveVaultSheet": [
       "sync_give_vault_sheet"
     ],
+    "GroupEndDialog": [
+      "group_end_dialog"
+    ],
     "GroupSheet": [
       "group_sheet"
     ],
@@ -146,6 +149,9 @@
     ],
     "JoinShareDialog": [
       "share_join"
+    ],
+    "JoinSheet": [
+      "join_sheet"
     ],
     "KeepSyncingDialog": [
       "keep_syncing_dialog"
@@ -407,6 +413,9 @@
       ],
       "askDeleteVault: “…” can't be deleted yet": [
         "delete_vault_blocked"
+      ],
+      "askGroupEnd": [
+        "group_end_dialog"
       ],
       "showConflictDialog": [
         "page_changed_dialog"

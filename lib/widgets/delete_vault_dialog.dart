@@ -169,7 +169,7 @@ void offerUndoDelete(
   BuildContext context,
   VaultRegistry registry,
   DeletedVault gone, {
-  VoidCallback? onBack,
+  FutureOr<void> Function()? onBack,
 }) {
   showUndoSnack(
     context,
@@ -178,7 +178,7 @@ void offerUndoDelete(
     () => unawaited(
       guarded(context, 'put ${gone.name} back', () async {
         await VaultBin.of(registry).putBack(registry, gone);
-        onBack?.call();
+        await onBack?.call();
         // The screen stays where it was: without this nothing says it worked.
         if (context.mounted) showSnack(context, '“${gone.name}” is back');
         return true;

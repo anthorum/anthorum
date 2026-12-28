@@ -239,6 +239,7 @@ class _SyncRun {
             !loadedState.legacy);
     cursors = keepCursors ? loadedState.cursors : <String, SyncCursor>{};
     if (sync.config.isPeer) {
+      sync._groupSide = await groupSideOf(vault.storage, sync.config.peerId!);
       // Versions up to 0.51.0 sent these too: no longer listed is not deleted.
       final kept = {
         for (final MapEntry(:key, :value) in cursors!.entries)
@@ -295,10 +296,18 @@ class _SyncRun {
     return pushOnly && !pushRaced ? finishPush() : null;
   }
 
+  /// The paired device takes no change of this person, who only reads the vault
+  /// and may not have heard it yet.
+  bool _refused(Object error) =>
+      sync.config.isPeer &&
+      error is WebDavStatusException &&
+      error.statusCode == VaultDavServer.refusedStatus;
+
   /// Until the server has answered once, a push that hangs means no server.
   var answered = false;
 
   Future<void> pushOne(String path) async {
+    if (sync._mineOnlyReads && path != groupSpacePath) return;
     final previous = syncState[nfcPath(path)];
     if (previous != null && previous.remoteEtag == null) return;
     // The receipt certifies the bytes as of the read, not the PUT's end:
@@ -369,6 +378,12 @@ class _SyncRun {
         answered = true;
         pushRaced = true;
         return; // Re-list and let the existing conflict path decide.
+      } on WebDavStatusException catch (error) {
+        // The full pass brings the list that says so.
+        if (!_refused(error)) rethrow;
+        answered = true;
+        pushRaced = true;
+        return;
       }
     }
     // A save of this same path may have landed during the PUT.
@@ -743,8 +758,10 @@ class _SyncRun {
       for (final conflict in await loadSyncConflicts(vault))
         nfcPath(conflict.path),
     };
-    await matchCapitals(conflicted);
-    renameDetection = deferredLocalPaths.isNotEmpty
+    // Who only reads renames nothing for the others.
+    final oneWay = sync._groupSide != GroupSide.both;
+    if (!oneWay) await matchCapitals(conflicted);
+    renameDetection = oneWay || deferredLocalPaths.isNotEmpty
         ? const _RenameDetection(
             decisions: [],
             protectedLocalDeletions: <String>{},
@@ -841,6 +858,11 @@ class _SyncRun {
     allPaths.sort((a, b) {
       if (a == vaultFormatPath) return -1;
       if (b == vaultFormatPath) return 1;
+      // What programs wrote is known before the pages are compared.
+      final aProgram = a.startsWith('$programWritesDir/');
+      if (aProgram != b.startsWith('$programWritesDir/')) {
+        return aProgram ? -1 : 1;
+      }
       // Apply proven absences before transfers; _syncPath keeps the wipe and
       // local-change guards. No second confirmation pull is needed.
       final aMissing = syncState.containsKey(a) && !remote.containsKey(a);
@@ -857,6 +879,10 @@ class _SyncRun {
       await worker(1);
       await vault.storage.checkVaultFormat(fresh: true);
     }
+    final first = allPaths.lastIndexWhere(
+      (path) => path.startsWith('$programWritesDir/'),
+    );
+    if (first >= 0) await worker(first + 1);
     // 8 in-flight requests: local I/O behind these is capped lower anyway
     // (SafBridge runs 4 read threads and 1 write thread), so this mainly
     // buys overlap on network latency. Archive bootstrap stays serial.
@@ -926,7 +952,10 @@ class _SyncRun {
         );
         await checkpoint();
       } catch (error, stack) {
-        if (_stopsWholeRun(error) ||
+        if (_refused(error)) {
+          skip++;
+          completed++;
+        } else if (_stopsWholeRun(error) ||
             failedPaths.length + 1 >= maxFailedPathsPerRun) {
           firstError ??= error;
           firstStack ??= stack;
@@ -1078,6 +1107,7 @@ class _SyncRun {
       renamed: renamed,
       deletedLocal: deletedLocal,
       deletedRemote: deletedRemote,
+      settled: List.of(sync._settled),
       skippedPaths:
           NextcloudSync._lastWindowsSkipped[vault.storage.syncIdentity] =
               sync._windowsSkippedPaths.toList()..sort(),

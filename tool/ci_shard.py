@@ -3,10 +3,13 @@
 
     python3 tool/ci_shard.py DIR PART PARTS     # PART counts from 0
 
+The variable FILES names the files that ci_scope.py picked, or `all` (also when it is not set).
+
 Whole files, not single tests: `flutter test --total-shards` makes every part
 compile every file. Every file lands in exactly one part, a new file without
 being listed anywhere, and all machines get the same answer.
 """
+import os
 import re
 import sys
 from pathlib import Path
@@ -31,10 +34,11 @@ def weight(path):
     return 2 + 0.1 * tests + SLOW.get(path.name, 0)
 
 
-def parts(folder, count):
-    """The files, heaviest first, each into the part with the least work so far."""
+def parts(folder, count, picked="all"):
+    """The files (all of them, or the [picked] ones), heaviest first, each into the part with the least work so far."""
     out = [[0.0, []] for _ in range(count)]
-    files = sorted(Path(folder).rglob("*_test.dart"), key=lambda p: (-weight(p), p.as_posix()))
+    files = Path(folder).rglob("*_test.dart") if picked == "all" else map(Path, picked.split())
+    files = sorted(files, key=lambda p: (-weight(p), p.as_posix()))
     for path in files:
         part = min(out, key=lambda p: p[0])
         part[0] += weight(path)
@@ -44,4 +48,4 @@ def parts(folder, count):
 
 if __name__ == "__main__":
     folder, part, count = sys.argv[1], int(sys.argv[2]), int(sys.argv[3])
-    print("\n".join(parts(folder, count)[part]))
+    print("\n".join(parts(folder, count, os.environ.get("FILES", "all"))[part]))

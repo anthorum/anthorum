@@ -18,6 +18,7 @@ import hashlib
 import json
 import os
 import re
+import subprocess
 import sys
 from pathlib import Path
 
@@ -35,6 +36,7 @@ ROOT = Path(__file__).resolve().parent.parent
 REPO = "berlogabob/TypstSeq"  # the id the decisions keep since before the move of 24 Dec 2026
 FACTS = "notes/records/fact"
 DECIDED = "Decided by the owner (private, not for the repository):"
+NIGHT = "Nightly integration run did not pass"  # the title in nightly.yml
 WAITING = 20  # proposals that may wait at once, as in fact_store.dart
 
 
@@ -156,6 +158,20 @@ def remember(what, why, cites, source, agent, root=ROOT):
     return name
 
 
+def red_night():
+    """What a session must know first: the last nightly run failed. "" when it is good or can't be asked."""
+    if os.environ.get("CI"):
+        return ""
+    try:
+        run = subprocess.run(["gh", "api", "repos/anthorum/anthorum/issues?state=open&creator=github-actions%5Bbot%5D", "--jq",
+                              f'.[] | select(.title == "{NIGHT}") | .html_url'],
+                             capture_output=True, text=True, timeout=5)
+    except (OSError, subprocess.TimeoutExpired):
+        return ""
+    url = run.stdout.strip() if run.returncode == 0 else ""
+    return f"The last nightly run failed. Only it runs every test, so main may be broken: {url}\n\n" if url else ""
+
+
 def fit(parts, limit=LIMIT):
     """Whole lines up to [limit] characters."""
     out, size = [], 0
@@ -209,6 +225,8 @@ def main():
     main_folder.hooks()
     text = brief(" ".join(args.words), roadmap.COPY.read_text(encoding="utf-8"),
                  roadmap.TRACKER.read_text(encoding="utf-8"))
+    if not args.words:
+        text = red_night() + text
     if text:
         print(text)
 

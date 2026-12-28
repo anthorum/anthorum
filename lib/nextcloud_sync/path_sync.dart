@@ -329,6 +329,24 @@ extension _PathSync on NextcloudSync {
                   ? NextcloudSync._normEtag(remoteFile.etag) !=
                         NextcloudSync._normEtag(previous.remoteEtag)
                   : _isChanged(remoteTime, previous.remoteMillis));
+    // In a shared vault only editors change files for the others. The file here
+    // and the reader's own stay as they are; the group's list goes both ways.
+    if (path != groupSpacePath &&
+        (_mineOnlyReads && localChanged || _theirsOnlyReads && remoteChanged) &&
+        !(localExists && remoteExists && remoteFile.sha256 == localHash)) {
+      return _PathResult(
+        decision: SyncDecision(
+          path: path,
+          action: SyncAction.skip,
+          reason: 'reads-only',
+          localMillis: localStat?.modified?.millisecondsSinceEpoch,
+          remoteMillis: remoteTime?.millisecondsSinceEpoch,
+        ),
+        updateCursor: false,
+        cursor: null,
+        skipped: 1,
+      );
+    }
     final listingConfirmsUpload =
         previous?.remoteEtag != null &&
         remoteFile?.etag != null &&
@@ -436,6 +454,8 @@ extension _PathSync on NextcloudSync {
     Uint8List? revisionRemoteBytes;
     String? revisionRemoteEtag;
     var adoptRemoteConflict = false;
+    // Its record goes once the page is settled: until then nothing is decided.
+    SyncConflict? settling;
     if (unresolvedConflict != null &&
         !unresolvedConflict.local &&
         localExists &&
@@ -554,6 +574,23 @@ extension _PathSync on NextcloudSync {
           unresolvedConflict = null;
           adoptRemoteConflict = true;
         }
+        // A program wrote one of the copies, and the note that says so came after
+        // the question. The record goes only once the page is settled below.
+        if (unresolvedConflict != null &&
+            !stateRecovered &&
+            unresolvedConflict.peerId == config.pendingKey &&
+            await _untypedChoice(
+                  vault,
+                  path,
+                  localHash: sha256.convert(bytes).toString(),
+                  remoteHash: await _sha256(captured.file),
+                  previous: previous,
+                ) !=
+                null) {
+          settling = unresolvedConflict;
+          unresolvedConflict = null;
+          adoptRemoteConflict = true;
+        }
         final winner = fastForwardWinner(
           local: bytes,
           remote: remoteBytes,
@@ -653,6 +690,14 @@ extension _PathSync on NextcloudSync {
             : revisionRemoteEtag == null
             ? ':no-etag'
             : ':diverged';
+      }
+      // It waited for a paired device as nobody had typed here. Now there is
+      // another text, so the person is asked.
+      if (unresolvedConflict.waitsFor != null &&
+          (!localExists ||
+              await vault.receivedFrom(path, localHash!) == null)) {
+        unresolvedConflict = await _askNow(vault, unresolvedConflict);
+        conflicts++;
       }
       // The stored etag is frozen at record time; the sync loop skips this
       // path forever otherwise, and resolveConflict's own guard throws
@@ -906,12 +951,19 @@ extension _PathSync on NextcloudSync {
           // until Phase 1 it also froze the whole vault's sync.
           await captured.file.delete();
           if (winner == SyncConflictResolution.keepRemote) {
+            // The device's own later text comes instead of one it had before:
+            // said in the list, as nobody was asked.
+            final copy = why == 'device-had-this-text'
+                ? await _keepUntaken(vault, path, await ours())
+                : null;
             action = SyncAction.download;
             final download = await _downloadStorage(
               path,
               vault.storage,
               replaces: localHash,
-              previous: previous,
+              previous: copy == null
+                  ? previous
+                  : SyncCursor(localSha256: localHash),
               protectNonEmpty:
                   emptyDailyTemplate(path) == null ||
                   !isPristineStarterNote(
@@ -925,6 +977,15 @@ extension _PathSync on NextcloudSync {
             downloadedHash = download.localSha256;
             downloaded++;
             reason = why ?? 'auto-resolved-remote-extends-local';
+            if (copy != null) {
+              await _noteSettled(
+                vault,
+                path,
+                copy: copy,
+                keptHash: downloadedHash ?? remoteHash,
+                keptHere: false,
+              );
+            }
           } else {
             action = SyncAction.upload;
             await snapshotForUpload();
@@ -1003,18 +1064,106 @@ extension _PathSync on NextcloudSync {
             reason = 'auto-merged-lines-remote-moved';
           }
         } else {
-          action = SyncAction.conflict;
-          await _storeConflict(
-            vault,
-            path,
-            localExists: true,
-            remoteExists: true,
-            remoteFile: remoteFile,
-            capturedRemote: captured.file,
-            observedRemoteEtag: observedRemoteEtag,
-          );
-          conflicts++;
-          reason = previous == null ? 'first-sync-different' : 'both-changed';
+          final mine = await ours();
+          final other = await theirs();
+          // Typed on while this pass ran: the next one compares the new text.
+          if (sha256.convert(mine).toString() != localHash) {
+            await captured.file.delete();
+            throw const SyncDeferred();
+          }
+          final choice = stateRecovered || wrongRecord
+              ? null
+              : await _untypedChoice(
+                  vault,
+                  path,
+                  localHash: localHash,
+                  remoteHash: remoteHash,
+                  previous: previous,
+                );
+          final takesTheirs = choice?.keep == SyncConflictResolution.keepRemote;
+          final copy = choice == null
+              ? null
+              : await _keepUntaken(vault, path, takesTheirs ? mine : other);
+          if (choice != null && copy != null) {
+            final comparedEtag = captured.etag;
+            await captured.file.delete();
+            reason = choice.why;
+            if (takesTheirs) {
+              // The bytes that were compared, not a new download.
+              await _replaceLocal(
+                vault.storage,
+                path,
+                other,
+                replaces: localHash,
+                // The copy is kept already.
+                previous: SyncCursor(localSha256: localHash),
+              );
+              await _rememberTaken(vault.storage, path, other);
+              action = SyncAction.download;
+              downloadedHash = remoteHash;
+              downloaded++;
+              repaired++;
+            } else {
+              try {
+                uploadedRemoteEtag = await _uploadStorage(
+                  path,
+                  vault.storage,
+                  localHash: localHash!,
+                  bytes: mine,
+                  remote: _RemoteFile(
+                    modified: remoteTime ?? DateTime.now().toUtc(),
+                    etag: comparedEtag ?? remoteFile.etag,
+                  ),
+                );
+                action = SyncAction.upload;
+                uploadedRemoteTime = DateTime.now().toUtc();
+                uploaded++;
+                repaired++;
+              } on _RemoteChanged {
+                // Another text by now: the next pass looks at that one.
+                skipped++;
+                leaveCursor = true;
+                reason = '${choice.why}-remote-moved';
+              }
+            }
+            if (!leaveCursor) {
+              await _noteSettled(
+                vault,
+                path,
+                copy: copy,
+                keptHash: takesTheirs ? remoteHash : localHash!,
+                keptHere: !takesTheirs,
+              );
+            }
+          } else {
+            action = SyncAction.conflict;
+            // Nobody typed the text here: the paired device it came from can
+            // say what became of it, so it is asked first.
+            final waitsFor = config.isPeer
+                ? null
+                : await vault.receivedFrom(path, localHash!);
+            await _storeConflict(
+              vault,
+              path,
+              localExists: true,
+              remoteExists: true,
+              remoteFile: remoteFile,
+              capturedRemote: captured.file,
+              observedRemoteEtag: observedRemoteEtag,
+              waitsFor: waitsFor,
+            );
+            if (waitsFor == null) {
+              conflicts++;
+              reason = previous == null
+                  ? 'first-sync-different'
+                  : 'both-changed';
+            } else {
+              reason = 'waits-for-device';
+            }
+          }
+        }
+        if (settling != null && action != SyncAction.conflict && !leaveCursor) {
+          await _dropSettled(vault, path, settling);
         }
       }
     } else if (isMachineRevisionPath(path) && !localExists && remoteExists) {

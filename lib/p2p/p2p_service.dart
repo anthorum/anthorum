@@ -6,7 +6,16 @@ import 'dart:math';
 import 'package:crypto/crypto.dart';
 import 'package:flutter/foundation.dart';
 import 'package:anthorum_core/anthorum_core.dart'
-    show listShareRecords, readDropResults, saveDrop, shareReadsScreenshots;
+    show
+        GroupSide,
+        groupDeviceId,
+        groupSideOf,
+        groupSpacePath,
+        listShareRecords,
+        readDropResults,
+        saveDrop,
+        settleGroupRoles,
+        shareReadsScreenshots;
 import 'package:typst_flutter/typst_flutter.dart' as native;
 
 import 'package:anthorum_ui/diagnostics/app_log.dart';
@@ -291,6 +300,9 @@ class P2pService extends ChangeNotifier implements P2pVaultHost {
         }
         return ok;
       },
+      mayWrite: (user, path) async =>
+          path == groupSpacePath ||
+          await groupSideOf(vault.storage, user) != GroupSide.theirsReads,
       onWritten: (path) {
         vault.restoreWriteMarkers(path, stale: true, pendingSync: true);
         onPeerWrote?.call(path);
@@ -1061,7 +1073,26 @@ class P2pService extends ChangeNotifier implements P2pVaultHost {
               )
             : peer,
     ]);
+    await _tellWhoseDevice();
     notifyListeners();
+  }
+
+  /// Puts this device under its person in a shared vault's list, now that the
+  /// list has arrived. It changes once; the next sync takes it along.
+  Future<void> _tellWhoseDevice() async {
+    final self = _nodeId;
+    if (self == null) return;
+    try {
+      await settleGroupRoles(
+        vault.storage,
+        mark: true,
+        device: (id: groupDeviceId(self), name: node.deviceName),
+      );
+    } catch (error, stack) {
+      unawaited(
+        AppLog.instance?.record('say whose device this is', error, stack),
+      );
+    }
   }
 
   void _servedSoon(String peerId) {

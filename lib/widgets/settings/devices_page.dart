@@ -1,7 +1,7 @@
 import 'dart:async';
 
 import 'package:anthorum_core/anthorum_core.dart'
-    show GroupSpace, readGroupMe, readGroupSpace;
+    show GroupMember, GroupSpace, readGroupMe, readGroupSpace;
 import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mobile_scanner/mobile_scanner.dart';
@@ -221,6 +221,10 @@ class _DevicesPageState extends State<DevicesPage> {
         vaultName: widget.vaultName,
         noteCount: widget.noteCount,
         space: space?.id,
+        people: [
+          for (final m in space?.people ?? const <GroupMember>[])
+            (id: m.id, name: m.name),
+        ],
       ).encode();
       _codeExpiry?.cancel();
       _codeExpiry = Timer(codeLifetime, () {

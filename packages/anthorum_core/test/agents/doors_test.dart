@@ -291,7 +291,7 @@ final List<Feature> features = [
     noMcp: 'private: the numbers are for the person, not for an agent',
   ),
   _feature(
-    'tests reached by a change',
+    'tests that reach a file',
     files: ['test_reach.dart'],
     cli: 'explore',
     noMcp: 'no agent needs it: it reads a checkout',
@@ -606,6 +606,7 @@ const helpers = <String, String>{
   'typst_engine.dart': 'Typst compiler interface',
   'values.dart': 'shared value parsing',
   'vault.dart': 'vault paths and setup',
+  'program_writes.dart': 'which page texts a program wrote, for sync',
   'write_turns.dart': 'one writer at a time for each file',
 };
 
@@ -618,8 +619,6 @@ const List<({String function, String cli, String? mcp})> doors = [
   // No MCP tool until `explore` (GF.4).
   (function: 'allClaims', cli: 'graph claims', mcp: null),
   (function: 'exploreGraph', cli: 'explore', mcp: 'explore'),
-  // FAST.10: reads a checkout, so no MCP tool.
-  (function: 'testsReaching', cli: 'explore', mcp: null),
   // RC.89: reads a checkout, so no MCP tool.
   (function: 'findDeadCode', cli: 'dead-code', mcp: null),
   // FAST.49: reads a checkout, so no MCP tool.

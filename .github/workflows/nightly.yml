@@ -1,6 +1,7 @@
 name: Nightly
 
-# The integration tests every night, the app's tests on a build without the
+# Every test of the app and the core (a change runs only those it touches,
+# ci.yml), the integration tests every night, the app's tests on a build without the
 # extensions that are packages, and the tests with a time limit at their real
 # limit (elsewhere ten times that, packages/anthorum_core/test/support/timing.dart). A night that failed, or got no Mac
 # ("not acquired by Runner"), leaves an open issue; the next good one closes it.
@@ -13,6 +14,9 @@ permissions:
   contents: read
 
 jobs:
+  every-test:
+    uses: ./.github/workflows/ci.yml
+
   integration:
     uses: ./.github/workflows/integration.yml
 
@@ -76,7 +80,7 @@ jobs:
       - run: flutter test test/updates/desktop_updater_test.dart test/app_shell/login_start_test.dart
 
   report:
-    needs: [integration, without-extensions, timing, random-sync, android, windows]
+    needs: [every-test, integration, without-extensions, timing, random-sync, android, windows]
     if: always() && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     permissions:
@@ -87,8 +91,8 @@ jobs:
       - name: Open or close the issue
         env:
           GH_TOKEN: ${{ github.token }}
-          TITLE: Nightly integration run did not pass
-          STATE: ${{ needs.integration.result == 'success' && needs.without-extensions.result == 'success' && needs.timing.result == 'success' && needs.random-sync.result == 'success' && needs.android.result == 'success' && needs.windows.result == 'success' && 'good' || 'bad' }}
+          TITLE: Nightly integration run did not pass # tool/brief.py looks for it
+          STATE: ${{ needs.every-test.result == 'success' && needs.integration.result == 'success' && needs.without-extensions.result == 'success' && needs.timing.result == 'success' && needs.random-sync.result == 'success' && needs.android.result == 'success' && needs.windows.result == 'success' && 'good' || 'bad' }}
           TEXT: |
-            The nightly integration tests ended as "${{ needs.integration.result }}", the tests of the app without its extensions as "${{ needs.without-extensions.result }}", the time limits as "${{ needs.timing.result }}", the random sync as "${{ needs.random-sync.result }}", Android's file tests as "${{ needs.android.result }}", the parts for Windows as "${{ needs.windows.result }}", at ${{ github.sha }}. "cancelled" with no steps means that GitHub had no free Mac, so nothing was tested.
+            The full list of tests ended as "${{ needs.every-test.result }}", the integration tests as "${{ needs.integration.result }}", the tests of the app without its extensions as "${{ needs.without-extensions.result }}", the time limits as "${{ needs.timing.result }}", the random sync as "${{ needs.random-sync.result }}", Android's file tests as "${{ needs.android.result }}", the parts for Windows as "${{ needs.windows.result }}", at ${{ github.sha }}. "cancelled" with no steps means that GitHub had no free Mac, so nothing was tested.
         run: ./tool/ci_issue.sh "$STATE" "$TITLE" "$TEXT"

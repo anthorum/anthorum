@@ -145,6 +145,7 @@ extension _WorkspaceMountsCalendar on WorkspaceController {
     final storage = opened.storage as CompositeVaultStorage;
     final loadGeneration = ++_mountLoadGeneration;
     shareSpace = await readShareSpace(storage);
+    await reloadGroupRole();
     try {
       final path = await settingsPathFor(storage, mountsSettingsPath);
       final loaded = await readMounts(storage, path);
@@ -468,6 +469,7 @@ extension _WorkspaceMountsCalendar on WorkspaceController {
                     before.path,
                     (source) =>
                         replaceNoteProperty(source, 'source_status', status),
+                    program: 'calendar',
                   );
                   if (!_owns(opened, generation)) return;
                   // Not saved, or saved and typed on since: the file knows.

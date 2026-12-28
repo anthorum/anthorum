@@ -392,7 +392,7 @@ String exploreText(
         .reaching([file.path])
         .where((p) => p.endsWith('_test.dart') && p != file.path)
         .length;
-    if (tests > 0) out.add('tests that reach it: $tests (explore --tests)');
+    if (tests > 0) out.add('tests that reach it: $tests');
   }
   final groups = <(String, String), Map<String, String>>{};
   String marker(Claim c, String other) => c.sure == 'ambiguous'

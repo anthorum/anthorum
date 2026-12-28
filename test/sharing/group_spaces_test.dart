@@ -1,4 +1,5 @@
 import 'dart:io';
+import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:anthorum/group_spaces.dart';
@@ -48,7 +49,7 @@ void main() {
       await vaultForCode(
         registry,
         code,
-        askName: (_) async => null,
+        askWho: (_, _) async => null,
         supportDirectory: support,
       ),
       isNull,
@@ -57,7 +58,8 @@ void main() {
     final made = await vaultForCode(
       registry,
       code,
-      askName: (space) async => space == 'Trip' ? 'Ana' : fail(space),
+      askWho: (space, people) async =>
+          space == 'Trip' ? groupMemberNamed('Ana', people) : fail(space),
       supportDirectory: support,
     );
     // A private vault of the same name is not it.
@@ -67,10 +69,74 @@ void main() {
     final again = await vaultForCode(
       registry,
       code,
-      askName: (_) async => fail('this vault is known'),
+      askWho: (_, _) async => fail('this vault is known'),
       supportDirectory: support,
     );
     expect(again!.id, made.id);
+  });
+
+  test('one person with two spellings and two devices is one person', () async {
+    final hers = await temp('group-two-');
+    Future<VaultEntry> open(
+      String folder,
+      AskWho askWho,
+      List<int> file,
+    ) async {
+      final support = await Directory('${hers.path}/$folder').create();
+      final opened = await openGroupBundle(
+        VaultRegistry(File('${support.path}/vaults.json'), [], ''),
+        Uint8List.fromList(file),
+        peek: peekGroupBundle(file)!,
+        askWho: askWho,
+        supportDirectory: support,
+      );
+      return opened.entry;
+    }
+
+    final teo = await createGroupVault(
+      VaultRegistry(File('${hers.path}/vaults.json'), [], ''),
+      name: 'Trip',
+      you: 'Teo',
+      supportDirectory: hers,
+    );
+    Future<List<int>> invite(VaultEntry from, String who) async =>
+        (await buildGroupInvite(
+          from.storage,
+          memberId: who,
+          now: DateTime.now(),
+        )).zip;
+    // Typed on the phone; on the laptop she taps her name in the list, and the
+    // laptop has her as "Ana Maria" in its other vaults.
+    final phone = await open(
+      'phone',
+      (_, people) async => groupMemberNamed('ana maria ', people),
+      await invite(teo, 'teo'),
+    );
+    await settleGroupRoles(
+      phone.storage,
+      mark: true,
+      device: (id: groupDeviceId('phone-node'), name: 'Pixel'),
+    );
+    final laptop = await open('laptop', (space, people) async {
+      expect(space, 'Trip');
+      expect(people.map((p) => p.name), ['Teo', 'ana maria']);
+      return people.last;
+    }, await invite(phone, 'ana-maria'));
+    await settleGroupRoles(
+      laptop.storage,
+      mark: true,
+      device: (id: groupDeviceId('laptop-node'), name: 'MacBook'),
+    );
+    // Typing the other spelling is the same person too.
+    final again = await open(
+      'again',
+      (_, people) async => groupMemberNamed('Ana Maria', people),
+      await invite(laptop, 'ana-maria'),
+    );
+    final space = (await readGroupSpace(again.storage))!;
+    expect(space.members, hasLength(2));
+    expect(space.members.last.devices.values, ['Pixel', 'MacBook']);
+    expect(space.rolesOn, isTrue);
   });
 
   test('start, invite, join, and changes come back', () async {
@@ -97,7 +163,7 @@ void main() {
       hers,
       invite.zip,
       peek: peekGroupBundle(invite.zip)!,
-      askName: () async => 'Ana',
+      askWho: (_, people) async => groupMemberNamed('Ana', people),
       supportDirectory: herSupport,
     );
     expect(joined.joined, isTrue);
@@ -112,7 +178,7 @@ void main() {
       mine,
       hello.zip,
       peek: peekGroupBundle(hello.zip)!,
-      askName: () async => fail('no name needed for a known space'),
+      askWho: (_, _) async => fail('no name needed for a known space'),
       supportDirectory: mySupport,
     );
     expect(back.joined, isFalse);
@@ -144,7 +210,7 @@ void main() {
         registry,
         bundle.zip,
         peek: peekGroupBundle(bundle.zip)!,
-        askName: () async => 'B',
+        askWho: (_, people) async => groupMemberNamed('B', people),
         supportDirectory: support,
       ),
       throwsStateError,

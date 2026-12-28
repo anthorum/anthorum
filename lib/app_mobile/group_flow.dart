@@ -5,20 +5,32 @@ import 'package:anthorum_core/anthorum_core.dart'
         GroupChange,
         groupCopies,
         GroupCopy,
+        groupDeviceId,
         groupLastSentPath,
+        GroupMember,
+        groupSeen,
+        setGroupRole,
         GroupSpace,
         GroupPeek,
-        pendingGroupChanges;
+        endGroupSpace,
+        markGroupLeft,
+        pendingGroupChanges,
+        readGroupMe,
+        readGroupSpace;
 import 'package:flutter/services.dart' show Uint8List;
 import 'package:material_ui/material_ui.dart';
 
 import 'package:anthorum_ui/ds/app_sheet.dart';
+import 'package:anthorum_ui/ds/guarded.dart';
+import 'package:anthorum_ui/ds/progress_dialog.dart';
 import 'package:anthorum_ui/ds/snack.dart';
 import 'package:anthorum_ui/vault_storage.dart' show VaultStorage;
 import '../group_spaces.dart';
 import '../p2p/pairing_code.dart';
+import '../vault.dart' show Vault;
 import '../vault_registry.dart';
 import '../widgets/group_sheet.dart';
+import '../widgets/join_sheet.dart';
 import '../widgets/send_group_file.dart';
 import 'home_flow.dart';
 
@@ -29,6 +41,10 @@ abstract interface class GroupHost implements HomeHost {
   Future<void> openVault(VaultEntry entry, {String? trigger});
 
   Future<void> switchVault(VaultEntry entry);
+
+  Future<void> removeVault(VaultEntry entry, {Future<void> Function()? onBack});
+
+  Future<List<String>> tellPeers(DateTime at);
 }
 
 /// Group spaces in the app (GW.1b, docs/sharing.md → Group spaces): start
@@ -71,12 +87,7 @@ class GroupFlow extends HomeFlow<GroupHost> {
     final registry = vaultRegistry;
     if (registry == null) return false;
     try {
-      final entry = await vaultForCode(
-        registry,
-        code,
-        askName: (space) =>
-            home.askText('Join $space: your name, shown to the others'),
-      );
+      final entry = await vaultForCode(registry, code, askWho: _askWho);
       if (entry == null || !context.mounted) return false;
       if (registry.activeId != entry.id) await home.switchVault(entry);
       if (!context.mounted || workspace.entry?.id != entry.id) return false;
@@ -89,18 +100,25 @@ class GroupFlow extends HomeFlow<GroupHost> {
     }
   }
 
-  Future<String?> _me(VaultStorage storage, GroupSpace space) => groupMeOrAsk(
-    storage,
-    space,
-    askName: () =>
-        home.askText('Your name in ${space.name}, shown to the others'),
-  );
+  Future<GroupMember?> _askWho(String space, List<GroupMember> people) async =>
+      context.mounted ? askWhoJoins(context, space, people) : null;
+
+  Future<String?> _me(VaultStorage storage, GroupSpace space) =>
+      groupMeOrAsk(storage, space, askWho: _askWho);
+
+  /// Who is in the open shared vault.
+  Future<void> showPeople() async {
+    final v = vault;
+    final space = v == null ? null : await readGroupSpace(v.storage);
+    if (space != null && context.mounted) await showGroup(space);
+  }
 
   /// Shares in a group space.
   Future<void> showGroup(GroupSpace space) async {
     final v = vault;
     if (v == null) return;
     final me = await _me(v.storage, space);
+    var settled = await settledGroupSpace(v.storage) ?? space;
     final pending = me == null
         ? const <GroupChange>[]
         : await pendingGroupChanges(
@@ -110,27 +128,156 @@ class GroupFlow extends HomeFlow<GroupHost> {
           );
     final copies = await groupCopies(v.storage);
     final sentBefore = await v.storage.exists(groupLastSentPath);
+    final seen = await groupSeen(v.storage);
     if (!context.mounted) return;
+    final peers = vaultRegistry?.active.peers ?? const [];
     await showAppSheet<void>(
       context,
       isScrollControlled: true,
-      builder: (context) => GroupSheet(
-        space: space,
-        me: me,
-        pending: pending.length,
-        copies: copies,
-        sentBefore: sentBefore,
-        connected: vaultRegistry?.active.peers.length ?? 0,
-        onSend: (file) {
-          Navigator.pop(context);
-          unawaited(_sendGroupFile(space, file));
-        },
-        onCopy: (copy) {
-          Navigator.pop(context);
-          unawaited(_settleGroupCopy(copy));
-        },
+      builder: (context) => StatefulBuilder(
+        builder: (context, rebuildSheet) => GroupSheet(
+          space: settled,
+          me: me,
+          pending: pending.length,
+          copies: copies,
+          sentBefore: sentBefore,
+          connectedDevices: {for (final p in peers) groupDeviceId(p.nodeId)},
+          seen: seen,
+          deviceSeen: {
+            for (final peer in peers)
+              groupDeviceId(peer.nodeId): ?peer.lastSyncAt,
+          },
+          onSend: (file) {
+            Navigator.pop(context);
+            unawaited(_sendGroupFile(space, file));
+          },
+          onCopy: (copy) {
+            Navigator.pop(context);
+            unawaited(_settleGroupCopy(copy));
+          },
+          onEnd: () {
+            Navigator.pop(context);
+            unawaited(_end(settled, me!));
+          },
+          onRole: (person, role) =>
+              guarded(context, 'choose who edits', () async {
+                await setGroupRole(
+                  v.storage,
+                  person.id,
+                  role,
+                  now: DateTime.now(),
+                );
+                final next = await readGroupSpace(v.storage);
+                if (next != null && context.mounted) {
+                  rebuildSheet(() => settled = next);
+                }
+                home.queueCloudSync();
+                return null;
+              }),
+        ),
       ),
     );
+  }
+
+  /// Leaves [space], or ends it for everyone when [me] owns it, tells the
+  /// devices that can be reached and removes the copy here. An ended vault
+  /// stays until all of them have heard it: nobody else can tell them.
+  Future<void> _end(GroupSpace space, String me) async {
+    final v = vault, entry = workspace.entry;
+    if (v == null || entry == null) return;
+    final forEveryone = space.ownerId == me;
+    final answer = await askGroupEnd(
+      context,
+      GroupEndDialog.before(space, forEveryone: forEveryone),
+    );
+    if (answer == null || !context.mounted || vault != v) return;
+    if (!await saveToLeave() || !context.mounted) return;
+    await guarded(context, 'end ${space.name}', () async {
+      final at = DateTime.now();
+      _toldEnded = v;
+      if (forEveryone) {
+        await endGroupSpace(v.storage, now: at);
+      } else {
+        await markGroupLeft(v.storage, me, now: at);
+      }
+      if (!context.mounted) return null;
+      final waiting = await withProgress(
+        context,
+        'Telling the others',
+        (_) => home.tellPeers(at),
+      );
+      if (!context.mounted || vault != v) return null;
+      if (forEveryone && waiting.isNotEmpty) {
+        showSnack(
+          context,
+          '${space.name} has ended. It stays here until '
+          '${waiting.join(' and ')} heard it',
+          duration: const Duration(seconds: 10),
+        );
+        return null;
+      }
+      await _remove(entry, forEveryone ? null : me);
+      return null;
+    });
+  }
+
+  /// Removes the copy here; Undo brings [left] back into the list.
+  Future<void> _remove(VaultEntry entry, String? left) => home.removeVault(
+    entry,
+    onBack: left == null
+        ? null
+        : () => markGroupLeft(
+            entry.storage,
+            left,
+            now: DateTime.now(),
+            back: true,
+          ),
+  );
+
+  /// The open vault that this device already said it is over for.
+  Vault? _toldEnded;
+
+  /// Says that the open shared vault has ended, or that this person left it on
+  /// another device, and offers to remove the copy here. Once while it is open.
+  Future<void> lookGroupEnded() async {
+    final v = vault, entry = workspace.entry;
+    if (v == null || entry == null) return;
+    try {
+      await workspace.reloadGroupRole();
+      if (identical(_toldEnded, v)) return;
+      final space = await readGroupSpace(v.storage);
+      if (space == null) return;
+      final me = await readGroupMe(v.storage);
+      final left = space.member(me ?? '')?.left ?? false;
+      if (!space.ended && !left) return;
+      if (!context.mounted || vault != v || identical(_toldEnded, v)) return;
+      _toldEnded = v;
+      final answer = await askGroupEnd(
+        context,
+        GroupEndDialog.after(
+          space,
+          me: me,
+          waiting: [
+            for (final peer in entry.peers)
+              if ((peer.lastSyncAt?.millisecondsSinceEpoch ?? 0) <
+                  space.endedAt)
+                peer.name,
+          ],
+        ),
+      );
+      if (!context.mounted || vault != v) return;
+      switch (answer) {
+        case GroupEndAnswer.remove:
+          if (await saveToLeave()) await _remove(entry, null);
+        case GroupEndAnswer.joinAgain:
+          await markGroupLeft(v.storage, me!, now: DateTime.now(), back: true);
+          _toldEnded = null;
+          home.queueCloudSync();
+        case null:
+      }
+    } catch (error, stack) {
+      if (context.mounted) home.failed('close the shared vault', error, stack);
+    }
   }
 
   Future<void> _sendGroupFile(GroupSpace space, GroupFile file) async {
@@ -170,8 +317,7 @@ class GroupFlow extends HomeFlow<GroupHost> {
         registry,
         bytes,
         peek: peek,
-        askName: () =>
-            home.askText('Join ${peek.name}: your name, shown to the others'),
+        askWho: _askWho,
       );
       if (!context.mounted) return true;
       if (registry.activeId != opened.entry.id) {

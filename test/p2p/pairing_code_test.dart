@@ -42,4 +42,16 @@ void main() {
   test('without a vault name the code is the node code alone', () {
     expect(const PairingCode('TYLOGx').encode(), 'TYLOGx');
   });
+
+  test('a code names the people of its shared vault, eight at most', () {
+    final code = PairingCode(
+      'TYLOGabc',
+      vaultName: 'Trip',
+      space: 'trip-1',
+      people: [for (var i = 0; i < 12; i++) (id: 'p$i', name: 'Person $i')],
+    );
+    final read = PairingCode.parse(code.encode());
+    expect(read.people, code.people.take(8));
+    expect(read.space, 'trip-1');
+  });
 }

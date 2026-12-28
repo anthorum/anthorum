@@ -161,6 +161,7 @@ final Map<String, OpenPage> devicePages = {
       ],
       sentBefore: true,
       onSend: (_) {},
+      onEnd: () {},
       onCopy: (_) {},
     ),
   ),

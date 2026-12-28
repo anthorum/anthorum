@@ -2,6 +2,8 @@
 # `build.py audit --queue`; emptied by `build.py all --save` on the Mac.
 duplicates_dark.json	missing
 duplicates_light.json	missing
+group_end_dialog_dark.json	missing
+group_end_dialog_light.json	missing
 group_sheet_dark.json	stale
 group_sheet_light.json	stale
 incoming_asks_dark.json	missing
@@ -14,6 +16,8 @@ incoming_forgotten_dark.json	missing
 incoming_forgotten_light.json	missing
 incoming_remembers_dark.json	missing
 incoming_remembers_light.json	missing
+join_sheet_dark.json	missing
+join_sheet_light.json	missing
 library_audio_dark.json	stale
 library_audio_light.json	stale
 library_kind_menu_dark.json	stale
@@ -58,5 +62,7 @@ sync_conflict_resolve_dark.json	stale
 sync_conflict_resolve_light.json	stale
 sync_conflict_resolve_peer_dark.json	stale
 sync_conflict_resolve_peer_light.json	stale
+sync_versions_page_dark.json	stale
+sync_versions_page_light.json	stale
 vaults_sheet_dark.json	stale
 vaults_sheet_light.json	stale
