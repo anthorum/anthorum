@@ -372,6 +372,35 @@ extension _WebDavClient on NextcloudSync {
 
   /// Single-resource Depth:0 probe used by resolveConflict — one request
   /// instead of a whole-tree PROPFIND to check one file's current etag.
+  /// Whether the paired device had the text here ([hash]) after the last text
+  /// both agreed on ([before]). Then the text here is one of its own, not an edit
+  /// made on this device, and its copy with [etag] came later. Never true for a
+  /// server, or for a device with an older version.
+  Future<bool> _deviceHadText(
+    String path, {
+    required String? hash,
+    required String? before,
+    required String? etag,
+  }) async {
+    if (!config.isPeer ||
+        !path.endsWith('.typ') ||
+        hash == null ||
+        before == null ||
+        etag == null) {
+      return false;
+    }
+    final request = await _open('HEAD', _remoteUri(path));
+    request.headers.set(VaultDavServer.hadHeader, '$hash $before');
+    final response = await request.close().timeout(const Duration(seconds: 60));
+    _discard(response);
+    return response.statusCode == HttpStatus.ok &&
+        response.headers.value(VaultDavServer.hadHeader) == '1' &&
+        NextcloudSync._normEtag(
+              response.headers.value(HttpHeaders.etagHeader),
+            ) ==
+            NextcloudSync._normEtag(etag);
+  }
+
   Future<_RemoteFile?> _probeRemoteFile(String path) async {
     final response = await _propfind(_remoteUri(path), '0', const [
       'd:getlastmodified',
