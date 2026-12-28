@@ -105,6 +105,7 @@ SettingsSheet _settings({
   onImportVault: () async {},
   onInstallModule: () async {},
   onTypstHelp: () {},
+  onHelp: () {},
   onCheckForUpdates: () {},
   onAutoUpdateChanged: (_) {},
 );

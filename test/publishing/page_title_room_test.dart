@@ -1,18 +1,11 @@
-import 'package:anthorum_ui/table/list_shell.dart' show ListAction;
 import 'package:anthorum_ui/ds/page_header.dart' show BarTitle;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../support/open_menu.dart';
 import '../support/open_page.dart';
 
 const _title = 'Spring garden plan for the north terrace and the herb beds';
-
-List<String> _menu(WidgetTester tester) => [
-  for (final item in tester.widgetList<PopupMenuItem<ListAction>>(
-    find.byType(PopupMenuItem<ListAction>),
-  ))
-    item.value!.label,
-];
 
 Finder _inBar(Finder finder) =>
     find.descendant(of: find.byType(AppBar), matching: finder);
@@ -34,10 +27,9 @@ void main() {
     await tester.tap(find.byTooltip('Page actions'));
     await tester.pumpAndSettle();
     expect(
-      _menu(tester),
+      openMenuLabels(tester),
       containsAll([
-        'Linked pages',
-        'Share as PDF',
+        'Send this page as PDF',
         'Add to favorites',
         'Add a line with the time',
         'Delete page…',
@@ -103,7 +95,7 @@ void main() {
     expect(_inBar(find.byTooltip('Processing · 1')), findsNothing);
     await tester.tap(find.byTooltip('Page actions'));
     await tester.pumpAndSettle();
-    expect(_menu(tester), contains('Processing · 1'));
+    expect(openMenuLabels(tester), contains('Processing · 1'));
     await tester.pumpWidget(const SizedBox());
   });
 

@@ -25,7 +25,7 @@ sees, on every device:
   Settings › Extensions turns them on.
 - **Start with the tutorial** makes the same first vault and then opens the
   tutorial, which lives in app storage (`docs/sample-vault.md`).
-- **I already use Anthorum** asks where the notes are: on another device (opens
+- **I already use Anthorum** (or **I have pages or an invitation**) asks where the notes are: on another device (opens
   Add device), in Nextcloud (opens the sign-in) or in a folder on this device
   (a vault, or a copied Anthorum folder with its `System/`; not on iPhone).
 - On a computer one line says where everything is saved, with **Change** for
@@ -191,3 +191,21 @@ reinstalls the workers, then removes `~/.local/bin/tylog` and
 Folders made by hand during development (`persona-night`, `tylog-gliner`,
 `TyLogBackups`, `TypstRAG` on the PC) are not created by the code; move or
 delete them yourself.
+
+## A deleted vault
+
+The vault's folder is renamed into a hidden folder `.anthorum-deleted` beside it
+(never inside another vault), so nothing is copied and nothing leaves the disk.
+`deleted.json` beside `vaults.json` records it. After 30 days it is removed;
+nothing is removed when the clock went backwards or that record is damaged. An
+Android folder picked through the system cannot be renamed and is deleted at
+once. A vault whose folder holds another listed vault is not deleted: the
+question says which one to delete or move first. Code: `lib/vault_bin.dart`.
+
+## A deleted trip, project or book
+
+Before the first file goes, all of them are copied to
+`<vault>/.anthorum/undo/thing-<microseconds>/`, which never syncs: `files/` holds
+them, `thing.json` names them, and `deleting` stands there until the last one is
+gone. When a vault opens and finds `deleting`, everything is put back. After 30
+days the folder is removed. Code: `lib/thing_bin.dart`, `lib/thing_delete.dart`.

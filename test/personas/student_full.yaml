@@ -17,7 +17,7 @@ journeys:
     pass: [citations render, the bibliography lists both]
   - id: export
     goal: Send the chapter to the supervisor as a PDF
-    steps: [open the chapter, Share as PDF]
+    steps: [open the chapter, Send this page as PDF]
     pass: [PDF made without Typst knowledge, share sheet opens]
 mistakes:
   - pastes a DOI instead of a full reference

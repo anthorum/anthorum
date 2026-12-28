@@ -4,6 +4,7 @@ import 'dart:io';
 import 'package:anthorum_core/safe_file_name.dart' show exportFileStem;
 import 'package:anthorum_core/search_index.dart';
 import 'package:file_picker/file_picker.dart';
+import 'package:flutter/foundation.dart' show listEquals;
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -13,6 +14,8 @@ import 'package:anthorum_ui/date_format.dart';
 import 'package:anthorum_ui/ds/app_search_field.dart';
 import 'package:anthorum_ui/ds/app_sheet.dart';
 import 'package:anthorum_ui/ds/constants.dart';
+import 'package:anthorum_ui/ds/snack.dart';
+import 'package:anthorum_ui/diagnostics/app_log.dart';
 import 'package:anthorum_core/models.dart';
 import '../platform_file_actions.dart';
 import '../report.dart';
@@ -53,6 +56,7 @@ abstract interface class AddToNoteHost implements HomeHost {
     Future<void> work, {
     void Function()? retry,
     String? vaultId,
+    String? done,
   });
 }
 
@@ -164,9 +168,11 @@ class AddToNoteFlow extends HomeFlow<AddToNoteHost> {
     );
   }
 
-  Future<void> insertAttachment() async {
+  Future<void> insertAttachment({bool photo = false}) async {
     if (vault == null) return;
-    final picked = await FilePicker.pickFiles();
+    final picked = await FilePicker.pickFiles(
+      type: photo ? FileType.image : FileType.any,
+    );
     final sourcePath = picked.isEmpty ? null : picked.single.path;
     if (sourcePath == null) return;
     await attachFile(File(sourcePath));
@@ -178,10 +184,16 @@ class AddToNoteFlow extends HomeFlow<AddToNoteHost> {
     final base = source.path.split(Platform.pathSeparator).last;
     var target = 'assets/$base';
     var suffix = 2;
+    var kept = false;
     while (home.pendingAttach.containsKey(target) ||
         await v.storage.existsNow(target) ||
         // Taken by another file while this one looked.
         home.pendingAttach.containsKey(target)) {
+      // The same file again stays one file.
+      if (await _holds(v, target, source)) {
+        kept = true;
+        break;
+      }
       final dot = base.lastIndexOf('.');
       final stem = dot < 0 ? base : base.substring(0, dot);
       final extension = dot < 0 ? '' : base.substring(dot);
@@ -190,9 +202,13 @@ class AddToNoteFlow extends HomeFlow<AddToNoteHost> {
     const imageExtensions = {'.png', '.jpg', '.jpeg', '.gif', '.svg', '.webp'};
     final lower = target.toLowerCase();
     final image = imageExtensions.any(lower.endsWith);
+    // Where the chip lands, in the words of the message.
+    final today =
+        note?.endsWith('/${isoDay(DateTime.now())}.typ') == true &&
+        note!.startsWith('daily/');
     // Chip first, copy after: the SAF write can queue behind the index for
     // minutes, and the user must see the attachment land at once.
-    home.pendingAttach[target] = source;
+    if (!kept) home.pendingAttach[target] = source;
     home.applyMagic(
       MagicRequest(
         action: MagicAction.attachment,
@@ -204,6 +220,14 @@ class AddToNoteFlow extends HomeFlow<AddToNoteHost> {
             : 'file',
       ),
     );
+    final where = today ? 'today\'s page' : 'this page';
+    if (kept) {
+      // A copy still under way says it itself.
+      if (context.mounted && !home.pendingAttach.containsKey(target)) {
+        showSnack(context, 'Saved $base to $where');
+      }
+      return target;
+    }
     // Tried again while another vault is open, it still belongs here.
     final owner = workspace.entry?.id;
     void copy() => home.trackSave(
@@ -212,9 +236,24 @@ class AddToNoteFlow extends HomeFlow<AddToNoteHost> {
       importPlatformFile(v.storage, target, source),
       retry: copy,
       vaultId: owner,
+      done: 'Saved $base to $where',
     );
     copy();
     return target;
+  }
+
+  Future<bool> _holds(Vault v, String path, File source) async {
+    try {
+      final pending = home.pendingAttach[path];
+      final there = pending == null
+          ? await v.storage.readBytes(path)
+          : await pending.readAsBytes();
+      return listEquals(there, await source.readAsBytes());
+    } catch (error, stack) {
+      // A file that cannot be read is another file: this one gets its own name.
+      unawaited(AppLog.instance?.record('compare the file', error, stack));
+      return false;
+    }
   }
 
   Future<void> createReport() async {

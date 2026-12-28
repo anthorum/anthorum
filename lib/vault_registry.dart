@@ -386,7 +386,7 @@ class VaultRegistry {
         file,
         documents,
         'The list of vaults could not be read. No vault was changed. Add your '
-        'other vaults again under Vaults, with Add or create vault. The old '
+        'other vaults again under Vaults, with New vault. The old '
         'list is kept as ${kept.uri.pathSegments.last}.',
       );
     }
@@ -1100,7 +1100,9 @@ class VaultRegistry {
     await save();
   }
 
-  Future<void> forget(VaultEntry entry) async {
+  /// Takes [entry] out of the list. [keepSecret] keeps its saved password, for
+  /// a vault that can still be put back (vault_bin.dart).
+  Future<void> forget(VaultEntry entry, {bool keepSecret = false}) async {
     if (entry.storageKind == 'android-tree') {
       try {
         await (entry.storage as AndroidTreeVaultStorage).releaseAccess();
@@ -1114,9 +1116,11 @@ class VaultRegistry {
     // Keystore access can fail/hang (macOS keychain entitlement mismatch);
     // an orphaned secret must not block forgetting the vault.
     try {
-      await NextcloudConfig.deleteSecret(
-        vaultId: entry.id,
-      ).timeout(const Duration(seconds: 5));
+      if (!keepSecret) {
+        await NextcloudConfig.deleteSecret(
+          vaultId: entry.id,
+        ).timeout(const Duration(seconds: 5));
+      }
     } catch (error) {
       stderr.writeln('Could not delete secret for ${entry.id}: $error');
       unawaited(AppLog.instance?.record('delete-secret', error, null));
@@ -1126,6 +1130,29 @@ class VaultRegistry {
       _activate(entries.isNotEmpty ? entries.first.id : '');
     }
     await save();
+  }
+
+  /// Lists a vault again that was taken out with its password kept.
+  Future<VaultEntry> takeBack(VaultEntry entry) async {
+    var back = entries.any((other) => other.id == entry.id)
+        ? entry.copyWith(id: _freeId(entry.path))
+        : entry;
+    if (back.cloud case final cloud?) {
+      try {
+        final secret = await NextcloudConfig.readSecret(
+          vaultId: entry.id,
+        ).timeout(const Duration(seconds: 5));
+        if (secret != null) {
+          back = back.copyWith(cloud: cloud.withPassword(secret));
+        }
+      } on Exception {
+        // Without the password the pages still come back.
+      }
+    }
+    entries.add(back);
+    if (activeId.isEmpty) _activate(back.id);
+    await save();
+    return back;
   }
 
   Future<void> delete(VaultEntry entry) async {

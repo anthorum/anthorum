@@ -80,6 +80,10 @@ Future<dynamic> mountBlockFlow(WidgetTester tester) async {
 Future<void> tapBlockTile(WidgetTester tester, String id) async {
   await tester.tap(find.byTooltip('Add to page'));
   await tester.pumpAndSettle();
+  await tester.tap(find.text('More for writing'));
+  await tester.pumpAndSettle();
+  await tester.ensureVisible(find.text('Blocks'));
+  await tester.pumpAndSettle();
   await tester.tap(find.text('Blocks'));
   await tester.pumpAndSettle();
   expect(find.byKey(Key('block-tile-$id')), findsOneWidget);

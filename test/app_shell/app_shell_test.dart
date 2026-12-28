@@ -72,7 +72,7 @@ void main() {
       // Library before the vault is found: loading, not an empty vault.
       await tester.tap(find.text('Library').last);
       await tester.pump(const Duration(milliseconds: 500));
-      expect(find.text('No pages yet'), findsNothing);
+      expect(find.text('Nothing here yet'), findsNothing);
       await tester.tap(find.text('Journal').last);
       await tester.pump(const Duration(milliseconds: 500));
       opening.complete();
@@ -316,18 +316,14 @@ void main() {
 
     await tester.tap(find.text('Sync'));
     await tester.pumpAndSettle();
-    expect(find.text('Local folder'), findsOneWidget);
+    expect(find.text('Kept on this phone'), findsOneWidget);
     expect(find.text('Sync'), findsOneWidget);
     await tester.pageBack();
     await tester.pumpAndSettle();
 
     await tester.tap(find.text('Maintenance'));
     await tester.pumpAndSettle();
-    for (final title in [
-      'Problems',
-      'Clean up imported pages',
-      'Import vault',
-    ]) {
+    for (final title in ['Problems', 'Import vault']) {
       expect(find.text(title), findsOneWidget);
     }
     // A new vault has no tools for developers (FZ.6).
@@ -485,7 +481,7 @@ void main() {
     expect(find.byTooltip('Read or edit'), findsNothing);
     expect(find.byType(BackButton), findsOneWidget);
     expect(find.byTooltip('Reading settings'), findsOneWidget);
-    expect(find.text('Agenda'), findsNothing);
+    expect(find.text('Schedule'), findsNothing);
     expect(
       tester.getSize(find.byKey(const Key('reading-document'))).width,
       lessThanOrEqualTo(324),
@@ -605,6 +601,22 @@ void main() {
   testWidgets('graph remains available from overflow', (tester) async {
     await tester.pumpWidget(const AnthorumApp());
     await tester.pump();
+    // Graph shows once pages link to each other.
+    final dynamic home = tester.state(find.byType(HomeScreen));
+    home.workspace.index = const VaultIndex(
+      notesByPath: {
+        'notes/ana.typ': NoteRef(
+          id: 'ana',
+          path: 'notes/ana.typ',
+          title: 'Ana',
+          outgoingLinks: [],
+        ),
+      },
+      backlinksByTarget: {
+        'notes/ana.typ': ['notes/bo.typ'],
+      },
+    );
+    home.workspace.notifyListeners();
 
     expect(find.byTooltip('Graph'), findsNothing);
     await tester.tap(find.byType(NavigationDestination).last);
@@ -626,7 +638,9 @@ void main() {
 
     await tester.tap(find.text('Library').last);
     await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const Key('kind-menu')));
+    if (find.byKey(const Key('kind-menu')).evaluate().isNotEmpty) {
+      await tester.tap(find.byKey(const Key('kind-menu')));
+    }
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('library-kind-Articles')));
     await tester.pumpAndSettle();

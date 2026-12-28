@@ -2,10 +2,10 @@
  "name": "More sheet · Light",
  "page": "Main pages",
  "mode": "light",
- "source": "lib/app_mobile.dart _showMoreMenu (AI helpers and News desk are on; without extensions: Graph, Your year, Vaults, Settings)",
+ "source": "lib/app_mobile/home_panes.dart _moreRows (AI helpers and News desk are on; without extensions: Share with someone, Help, Graph, Your year, Vaults, Settings)",
  "slot": 10,
  "top": [
-  {"t": "appbar", "v": "Journal", "actions": ["calendar_month", "offline_pin", "edit", "more_vert"]}
+  {"t": "appbar", "v": "Journal", "actions": ["calendar_month", "edit", "more_vert"]}
  ],
  "body": [
   {
@@ -81,6 +81,9 @@
       "title": "More",
       "gap": 0,
       "c": [
+       {"t": "tile", "lead": "person_add_alt", "title": "Share with someone", "minH": 48},
+       {"t": "tile", "lead": "help_outline", "title": "Help", "sub": "How do I… and where everything is", "minH": 48},
+       {"t": "divider"},
        {"t": "tile", "lead": "account_tree", "title": "Graph", "minH": 48},
        {"t": "tile", "lead": "rate_review", "title": "Review", "minH": 48},
        {"t": "tile", "lead": "hourglass_top", "title": "Processing", "minH": 48},

@@ -21,6 +21,7 @@ class SettingsSheet extends StatefulWidget {
   const SettingsSheet({
     super.key,
     required this.entries,
+    this.openPage,
     this.calendarSettings = _noCalendars,
     this.onConfigureCalendars,
     this.onExportCalendar,
@@ -52,6 +53,9 @@ class SettingsSheet extends StatefulWidget {
     this.onRelinkVault,
     this.onSemanticSearch,
     this.onTypstHelp,
+    this.onHelp,
+    this.onRecentlyDeleted,
+    this.recentlyDeletedCount,
     this.onCheckForUpdates,
     this.autoUpdate,
     this.onAutoUpdateChanged,
@@ -81,6 +85,9 @@ class SettingsSheet extends StatefulWidget {
 
   /// Every page of Settings (`settingsSearchEntries`); the first one opens.
   final List<SettingsSearchEntry> entries;
+
+  /// The title of the page to show at once, as Search and Help ask for it.
+  final String? openPage;
 
   /// Asked again each time: the pages stay open while the list changes.
   final Map<String, dynamic> Function() calendarSettings;
@@ -162,6 +169,13 @@ class SettingsSheet extends StatefulWidget {
 
   final VoidCallback? onTypstHelp;
 
+  /// Opens Help ("How do I… and where everything is"); null hides the row.
+  final VoidCallback? onHelp;
+
+  /// Shows Recently deleted; the row shows only while something is in it.
+  final Future<void> Function()? onRecentlyDeleted;
+  final Future<int> Function()? recentlyDeletedCount;
+
   /// Check GitHub Releases for a newer build (macOS, the Windows launcher and
   /// the Android release build). Null hides the tile.
   final VoidCallback? onCheckForUpdates;
@@ -188,6 +202,18 @@ class _SettingsSheetState extends State<SettingsSheet> {
   ThemeMode? _themeOverride;
   String _query = '';
   late SettingsSearchEntry? _selected = widget.entries.first;
+
+  @override
+  void initState() {
+    super.initState();
+    final asked = widget.openPage;
+    if (asked == null) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      final entry = _entries.where((e) => e.title == asked).firstOrNull;
+      if (!mounted || entry == null) return;
+      unawaited(_open(entry, wide: MediaQuery.sizeOf(context).width >= 900));
+    });
+  }
 
   @override
   Widget build(BuildContext context) {

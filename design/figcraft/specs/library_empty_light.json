@@ -1,0 +1,124 @@
+{
+ "name": "Library with nothing yet · Light",
+ "page": "Main pages",
+ "mode": "light",
+ "source": "lib/widgets/note_list.dart",
+ "slot": 959,
+ "top": [
+  {
+   "t": "appbar",
+   "v": "Library"
+  },
+  {
+   "t": "row",
+   "name": "Library kind",
+   "h": "tap",
+   "cross": "center",
+   "pad": [
+    0,
+    0,
+    0,
+    "s16"
+   ],
+   "gap": "s12",
+   "c": [
+    {
+     "t": "text",
+     "v": "Pages",
+     "style": "labelLarge",
+     "w": "hug",
+     "color": "onSecondaryContainer"
+    },
+    {
+     "t": "text",
+     "v": "Tasks",
+     "style": "labelLarge",
+     "w": "hug",
+     "color": "onSurfaceVariant"
+    },
+    {
+     "t": "text",
+     "v": "Calendar",
+     "style": "labelLarge",
+     "w": "hug",
+     "color": "onSurfaceVariant"
+    },
+    {
+     "t": "text",
+     "v": "More",
+     "style": "labelLarge",
+     "w": "hug",
+     "color": "onSurfaceVariant"
+    },
+    {
+     "t": "icon",
+     "v": "arrow_drop_down"
+    }
+   ]
+  }
+ ],
+ "body": [
+  {
+   "t": "col",
+   "cross": "center",
+   "gap": "s12",
+   "pad": [
+    "s24",
+    "s24"
+   ],
+   "c": [
+    {
+     "t": "icon",
+     "v": "description_outlined"
+    },
+    {
+     "t": "text",
+     "v": "Nothing here yet",
+     "style": "titleMedium",
+     "color": "onSurface",
+     "w": "hug"
+    },
+    {
+     "t": "text",
+     "v": "Pages, people, trips and books you add show here.",
+     "style": "bodyMedium",
+     "color": "onSurfaceVariant",
+     "w": "hug"
+    },
+    {
+     "t": "text",
+     "v": "New page",
+     "style": "labelLarge",
+     "color": "primary",
+     "w": "hug"
+    },
+    {
+     "t": "text",
+     "v": "Add a file or PDF",
+     "style": "labelLarge",
+     "color": "primary",
+     "w": "hug"
+    },
+    {
+     "t": "text",
+     "v": "Add a person",
+     "style": "labelLarge",
+     "color": "primary",
+     "w": "hug"
+    }
+   ]
+  }
+ ],
+ "bottom": [],
+ "overlay": [
+  {
+   "x": 240,
+   "y": 728,
+   "node": {
+    "t": "fab",
+    "icon": "add",
+    "v": "New"
+   }
+  }
+ ]
+}

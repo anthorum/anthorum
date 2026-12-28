@@ -24,6 +24,7 @@ import 'package:anthorum_ui/ds/constants.dart';
 import 'package:anthorum_ui/ds/snack.dart';
 import 'package:anthorum_ui/error_text.dart' show kOpenFailed;
 import '../knowledge_screen.dart';
+import '../widgets/recently_deleted_page.dart';
 import '../nextcloud_sync.dart';
 import '../scanner.dart';
 import '../screenshots_ocr.dart';
@@ -96,6 +97,8 @@ abstract interface class SettingsHost implements HomeHost {
 
   Future<void> showModules({void Function()? onChosen});
 
+  Future<void> showHelp();
+
   Future<void> showProcessing();
 
   Future<void> showSemanticSearch();
@@ -160,7 +163,8 @@ class SettingsFlow extends HomeFlow<SettingsHost> {
     (route) => !(route.settings.name?.startsWith(kSettingsRoute) ?? false),
   );
 
-  void showSettings() {
+  /// [open] is the title of the page to show at once, such as `Sync`.
+  void showSettings({String? open}) {
     final initialStorageHealth = vault == null
         ? false
         : workspace.storageHealthy;
@@ -209,6 +213,7 @@ class SettingsFlow extends HomeFlow<SettingsHost> {
                       );
                 return SettingsSheet(
                   entries: settingsSearchEntries,
+                  openPage: open,
                   workspace: workspace,
                   onOpenPath: (path) {
                     // Open the note in front, not behind the Settings pages.
@@ -458,11 +463,21 @@ class SettingsFlow extends HomeFlow<SettingsHost> {
                     unawaited(home.relinkVault());
                   },
                   onSemanticSearch: () => unawaited(home.showSemanticSearch()),
+                  onRecentlyDeleted: registry == null
+                      ? null
+                      : () => showRecentlyDeleted(context, registry, workspace),
+                  recentlyDeletedCount: registry == null
+                      ? null
+                      : () => recentlyDeletedCount(registry, vault),
                   // Insert formatting adds snippets into the open note, so it
                   // opens over the editor, not over Settings.
                   onTypstHelp: () {
                     _closeSettings(context);
                     unawaited(showTypstHelp());
+                  },
+                  onHelp: () {
+                    _closeSettings(context);
+                    unawaited(home.showHelp());
                   },
                   onCheckForUpdates:
                       Platform.isMacOS ||

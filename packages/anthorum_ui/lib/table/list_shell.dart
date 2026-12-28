@@ -15,9 +15,13 @@ class ListAction {
     this.onSelected, {
     this.selected = false,
     this.destructive = false,
+    this.subtitle,
   });
 
   final String label;
+
+  /// One line on what it does, under the name in a menu.
+  final String? subtitle;
   final IconData icon;
   final VoidCallback onSelected;
 
@@ -40,8 +44,19 @@ class ListShell {
     this.search,
     this.tree,
     this.controlsOf,
+    this.chips = const [],
+    this.narrowed = false,
+    this.onAll,
     required this.empty,
   });
+
+  /// The list's own chips, after the one of [home].
+  final List<Widget> chips;
+
+  /// One of [chips] narrows the list: the chip of [home] is not the chosen one
+  /// and a tap on it calls [onAll].
+  final bool narrowed;
+  final VoidCallback? onAll;
 
   /// Draws the shown rows as a tree: a fourth layout of the list. The view
   /// keeps the choice in its extra field [treeKey].
@@ -108,9 +123,22 @@ List<PopupMenuEntry<ListAction>> listActionItems(
             ),
             const SizedBox(width: kSpace12),
             Flexible(
-              child: Text(
-                action.label,
-                style: action.destructive ? TextStyle(color: error) : null,
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    action.label,
+                    style: action.destructive ? TextStyle(color: error) : null,
+                  ),
+                  if (action.subtitle case final subtitle?)
+                    Text(
+                      subtitle,
+                      style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                        color: Theme.of(context).colorScheme.onSurfaceVariant,
+                      ),
+                    ),
+                ],
               ),
             ),
           ],
@@ -127,21 +155,40 @@ class ListActionsButton extends StatelessWidget {
     this.tooltip = 'More',
     this.icon = const Icon(AppIcons.overflow, size: kIcon),
     this.style,
+    this.title,
   });
 
   final List<ListAction> Function() actions;
   final String tooltip;
+
+  /// The heading of the sheet a phone shows; the tooltip when not given.
+  final String? title;
   final Widget icon;
   final ButtonStyle? style;
 
   @override
-  Widget build(BuildContext context) => PopupMenuButton<ListAction>(
-    tooltip: tooltip,
-    icon: icon,
-    style: style,
-    onSelected: (action) => action.onSelected(),
-    itemBuilder: (context) => listActionItems(context, actions()),
-  );
+  Widget build(BuildContext context) {
+    // A phone opens them from below, where one thumb reaches (NU.14).
+    if (MediaQuery.sizeOf(context).width < kSheetMaxWidth) {
+      return IconButton(
+        tooltip: tooltip,
+        icon: icon,
+        style: style,
+        onPressed: () => showListActions(
+          context,
+          title: title ?? tooltip,
+          actions: actions(),
+        ),
+      );
+    }
+    return PopupMenuButton<ListAction>(
+      tooltip: tooltip,
+      icon: icon,
+      style: style,
+      onSelected: (action) => action.onSelected(),
+      itemBuilder: (context) => listActionItems(context, actions()),
+    );
+  }
 }
 
 /// The same actions as a sheet, for a long press.
@@ -180,6 +227,7 @@ class ListActionsSheet extends StatelessWidget {
           ListTile(
             leading: Icon(action.icon),
             title: Text(action.label),
+            subtitle: action.subtitle == null ? null : Text(action.subtitle!),
             selected: action.selected,
             trailing: action.selected ? const Icon(Icons.check) : null,
             textColor: action.destructive ? error : null,
@@ -225,7 +273,9 @@ class ContentCard extends StatelessWidget {
               ?details,
             ],
           ),
-    trailing: actions == null ? null : ListActionsButton(actions: actions!),
+    trailing: actions == null
+        ? null
+        : ListActionsButton(title: title, actions: actions!),
     onTap: onOpen,
     onLongPress: actions == null
         ? null

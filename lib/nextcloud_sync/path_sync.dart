@@ -1693,6 +1693,13 @@ Uint8List? _mergeSides(
       path: sides.path,
       base: sides.base,
     ) ??
+    (sides.base == null
+        ? joinDayPages(
+            local: sides.local,
+            remote: sides.remote,
+            path: sides.path,
+          )
+        : null) ??
     _mergeAppState(
       local: sides.local,
       remote: sides.remote,

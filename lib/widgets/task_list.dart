@@ -26,6 +26,7 @@ class TaskList extends StatefulWidget {
     required this.onOpenPath,
     required this.onSetStatus,
     this.onSetField,
+    this.onNewTask,
     this.imageResolver,
     this.indexing = false,
     this.storage,
@@ -43,6 +44,9 @@ class TaskList extends StatefulWidget {
   final ValueChanged<String> onOpenPath;
   final Future<void> Function(TaskRef task, String status) onSetStatus;
   final Future<void> Function(TaskRef, String, String)? onSetField;
+
+  /// Offered by the empty screen.
+  final VoidCallback? onNewTask;
   final Future<Uint8List?> Function(String)? imageResolver;
   final bool indexing;
   final VaultStorage? storage;
@@ -310,7 +314,11 @@ class _TaskListState extends State<TaskList> {
           ),
       ],
       emptyTitle: 'No tasks yet',
-      emptyHint: 'Tasks written in pages show here.',
+      emptyHint: 'A task is something to do, with a box to tick.',
+      emptyActions: [
+        if (widget.onNewTask case final add?)
+          ListAction('New task', Icons.add, add),
+      ],
       loading: widget.indexing,
       storage: widget.storage,
       prefs: widget.prefs,

@@ -1,5 +1,5 @@
 {
- "name": "Settings Extensions \u00b7 Dark",
+ "name": "Settings Extensions · Dark",
  "page": "Main pages",
  "mode": "dark",
  "source": "lib/widgets/settings/extensions_page.dart",
@@ -28,95 +28,10 @@
     },
     {
      "t": "tile",
-     "name": "Browse",
-     "lead": "storefront_outlined",
-     "title": "Browse extensions",
-     "sub": "Find more and see what each one adds",
-     "trail": [
-      "chevron_right"
-     ]
-    },
-    {
-     "t": "tile",
-     "name": "Extension packs",
-     "lead": "extension_outlined",
-     "title": "Extension packs",
-     "sub": "Manage courses or install a .anthorumpack",
-     "trail": [
-      "chevron_right"
-     ]
-    },
-    {
-     "t": "tile",
-     "name": "OpenLabTwin",
-     "lead": "science_outlined",
-     "title": "OpenLabTwin",
-     "sub": "Lab loans, students and /loan",
-     "trail": [
-      {
-       "t": "switch",
-       "on": false
-      }
-     ]
-    },
-    {
-     "t": "tile",
-     "name": "Digitisation",
-     "lead": "document_scanner_outlined",
-     "title": "Digitisation",
-     "sub": "Scan paper into collections",
-     "trail": [
-      {
-       "t": "switch",
-       "on": false
-      }
-     ]
-    },
-    {
-     "t": "tile",
-     "name": "News desk",
-     "lead": "newspaper_outlined",
-     "title": "News desk",
-     "sub": "Decide a news bot's drafts and channels",
-     "trail": [
-      {
-       "t": "switch",
-       "on": false
-      }
-     ]
-    },
-    {
-     "t": "tile",
-     "name": "Family tree",
-     "lead": "family_restroom_outlined",
-     "title": "Family tree",
-     "sub": "Family tree views on people",
-     "trail": [
-      {
-       "t": "switch",
-       "on": false
-      }
-     ]
-    },
-    {
-     "t": "tile",
-     "name": "Research",
-     "lead": "menu_book_outlined",
-     "title": "Research",
-     "sub": "Papers, citations, articles, PDF builds",
-     "trail": [
-      {
-       "t": "switch",
-       "on": false
-      }
-     ]
-    },
-    {
-     "t": "tile",
-     "name": "Flashcards",
-     "lead": "style_outlined",
-     "title": "Flashcards",
-     "sub": "Learn words and facts, spaced over days",
+     "name": "Books and PDFs",
+     "lead": "auto_stories_outlined",
+     "title": "Books and PDFs",
+     "sub": "Turn e-books and PDFs into pages",
      "trail": [
       {
        "t": "switch",
@@ -139,10 +54,10 @@
     },
     {
      "t": "tile",
-     "name": "Books and PDFs",
-     "lead": "auto_stories_outlined",
-     "title": "Books and PDFs",
-     "sub": "Turn e-books and PDFs into pages",
+     "name": "Family tree",
+     "lead": "family_restroom_outlined",
+     "title": "Family tree",
+     "sub": "Family tree views on people",
      "trail": [
       {
        "t": "switch",
@@ -152,10 +67,23 @@
     },
     {
      "t": "tile",
-     "name": "Book highlights",
-     "lead": "format_quote_outlined",
-     "title": "Book highlights",
-     "sub": "Marked passages from Kindle and others",
+     "name": "Flashcards",
+     "lead": "style_outlined",
+     "title": "Flashcards",
+     "sub": "Learn words and facts, spaced over days",
+     "trail": [
+      {
+       "t": "switch",
+       "on": false
+      }
+     ]
+    },
+    {
+     "t": "tile",
+     "name": "Research",
+     "lead": "menu_book_outlined",
+     "title": "Research",
+     "sub": "Papers, citations, articles, PDF builds",
      "trail": [
       {
        "t": "switch",
@@ -178,6 +106,55 @@
     },
     {
      "t": "tile",
+     "lead": "school_outlined",
+     "title": "Meu português",
+     "sub": "Version 1 · personal"
+    },
+    {
+     "t": "section",
+     "v": "For a lab or a newsroom"
+    },
+    {
+     "t": "tile",
+     "name": "OpenLabTwin",
+     "lead": "science_outlined",
+     "title": "OpenLabTwin",
+     "sub": "Lab loans, students and /loan",
+     "trail": [
+      {
+       "t": "switch",
+       "on": false
+      }
+     ]
+    },
+    {
+     "t": "tile",
+     "name": "News desk",
+     "lead": "newspaper_outlined",
+     "title": "News desk",
+     "sub": "Decide a news bot's drafts and channels",
+     "trail": [
+      {
+       "t": "switch",
+       "on": false
+      }
+     ]
+    },
+    {
+     "t": "tile",
+     "name": "Digitisation",
+     "lead": "document_scanner_outlined",
+     "title": "Digitisation",
+     "sub": "Scan paper into collections",
+     "trail": [
+      {
+       "t": "switch",
+       "on": false
+      }
+     ]
+    },
+    {
+     "t": "tile",
      "name": "Developer",
      "lead": "code",
      "title": "Developer",
@@ -190,10 +167,17 @@
      ]
     },
     {
+     "t": "divider"
+    },
+    {
      "t": "tile",
-     "lead": "school_outlined",
-     "title": "Meu portugu\u00eas",
-     "sub": "Version 1 \u00b7 personal"
+     "name": "Get more",
+     "lead": "storefront_outlined",
+     "title": "Get more",
+     "sub": "Browse extensions and add packs",
+     "trail": [
+      "chevron_right"
+     ]
     }
    ]
   }

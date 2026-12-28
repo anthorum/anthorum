@@ -5,74 +5,99 @@
  "source": "lib/app_mobile/home_panes.dart (star and page menu) + lib/app_mobile.dart _pageActions",
  "slot": 141,
  "top": [
-  {"t": "appbar", "leading": "arrow_back", "v": "Reading list", "actions": ["edit", "offline_pin", "more_vert"]}
+  {
+   "t": "appbar",
+   "leading": "arrow_back",
+   "v": "Reading list",
+   "actions": [
+    "edit",
+    "more_vert"
+   ]
+  }
  ],
  "body": [
   {
    "t": "col",
    "name": "Page text",
    "gap": "s12",
-   "pad": ["s8", "editorInset", "s24", "editorInset"],
+   "pad": [
+    "s8",
+    "editorInset",
+    "s24",
+    "editorInset"
+   ],
    "c": [
-    {"t": "text", "v": "Three papers to read before the indexing review.", "style": "bodyLarge", "color": "onSurface"}
+    {
+     "t": "text",
+     "v": "Three papers to read before the indexing review.",
+     "style": "bodyLarge",
+     "color": "onSurface"
+    }
    ]
   }
  ],
  "bottom": [
-  {"t": "bottomnav", "sel": "Library"}
+  {
+   "t": "bottomnav",
+   "sel": "Library"
+  }
  ],
  "overlay": [
   {
-   "x": 72,
-   "y": 32,
+   "x": 0,
+   "y": 0,
+   "node": {
+    "t": "box",
+    "bg": "scrim",
+    "w": 360,
+    "h": 800,
+    "opacity": 0.32,
+    "name": "Scrim"
+   }
+  },
+  {
+   "x": 0,
+   "y": 0,
    "node": {
     "t": "col",
-    "name": "Page menu",
-    "w": 280,
-    "bg": "surfaceContainer",
-    "radius": "extraSmall",
-    "pad": ["s8", 0],
+    "name": "Modal layer",
+    "w": 360,
+    "h": 800,
+    "bg": "none",
+    "main": "max",
+    "pad": 0,
     "c": [
      {
-      "t": "row", "name": "Menu item", "h": 48, "w": "fill", "cross": "center", "gap": "s12", "pad": [0, "s12"],
+      "t": "sheet",
+      "title": "Page actions",
+      "gap": 0,
       "c": [
-       {"t": "icon", "v": "link", "size": "base", "color": "onSurfaceVariant"},
-       {"t": "text", "v": "Linked pages", "style": "labelLarge", "color": "onSurface", "w": "fill"}
-      ]
-     },
-     {
-      "t": "row", "name": "Menu item", "h": 48, "w": "fill", "cross": "center", "gap": "s12", "pad": [0, "s12"],
-      "c": [
-       {"t": "icon", "v": "ios_share", "size": "base", "color": "onSurfaceVariant"},
-       {"t": "text", "v": "Share as PDF", "style": "labelLarge", "color": "onSurface", "w": "fill"}
-      ]
-     },
-     {
-      "t": "row", "name": "Menu item", "h": 48, "w": "fill", "cross": "center", "gap": "s12", "pad": [0, "s12"],
-      "c": [
-       {"t": "icon", "v": "star_border", "size": "base", "color": "onSurfaceVariant"},
-       {"t": "text", "v": "Add to favorites", "style": "labelLarge", "color": "onSurface", "w": "fill"}
-      ]
-     },
-     {
-      "t": "row", "name": "Menu item", "h": 48, "w": "fill", "cross": "center", "gap": "s12", "pad": [0, "s12"],
-      "c": [
-       {"t": "icon", "v": "more_time", "size": "base", "color": "onSurfaceVariant"},
-       {"t": "text", "v": "Add a line with the time", "style": "labelLarge", "color": "onSurface", "w": "fill"}
-      ]
-     },
-     {
-      "t": "row", "name": "Menu item", "h": 48, "w": "fill", "cross": "center", "gap": "s12", "pad": [0, "s12"],
-      "c": [
-       {"t": "icon", "v": "history", "size": "base", "color": "onSurfaceVariant"},
-       {"t": "text", "v": "Older versions", "style": "labelLarge", "color": "onSurface", "w": "fill"}
-      ]
-     },
-     {
-      "t": "row", "name": "Menu item", "h": 48, "w": "fill", "cross": "center", "gap": "s12", "pad": [0, "s12"],
-      "c": [
-       {"t": "icon", "v": "delete_outline", "size": "base", "color": "error"},
-       {"t": "text", "v": "Delete page…", "style": "labelLarge", "color": "error", "w": "fill"}
+       {
+        "t": "tile",
+        "lead": "ios_share",
+        "title": "Send this page as PDF"
+       },
+       {
+        "t": "tile",
+        "lead": "star_border",
+        "title": "Add to favorites"
+       },
+       {
+        "t": "tile",
+        "lead": "more_time",
+        "title": "Add a line with the time"
+       },
+       {
+        "t": "tile",
+        "lead": "history",
+        "title": "Older versions"
+       },
+       {
+        "t": "tile",
+        "lead": "delete_outline",
+        "title": "Delete page…",
+        "color": "error"
+       }
       ]
      }
     ]

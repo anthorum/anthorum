@@ -342,16 +342,21 @@ class AudioFlow extends HomeFlow<AudioHost> {
     Future<void> work, {
     VoidCallback? retry,
     String? vaultId,
+    String? done,
   }) {
+    // Taken now: "Saving" gives way to how it ended, also on another page.
+    final messenger = context.mounted ? ScaffoldMessenger.of(context) : null;
     if (context.mounted) showSnack(context, 'Saving $label…');
     final owner = _owners[path] = vaultId ?? workspace.entry?.id;
     home.attachTasks[path] = work
         .then<void>(
           (_) {
-            if (context.mounted) showSnack(context, 'Saved $label');
+            messenger?.removeCurrentSnackBar();
+            if (context.mounted) showSnack(context, done ?? 'Saved $label');
             saveUnsaved(openVault: true);
           },
           onError: (Object error, StackTrace stack) {
+            messenger?.removeCurrentSnackBar();
             if (retry != null) _unsaved[path] = (owner, retry);
             _saveFailed('save $label', error, stack, again: retry != null);
           },

@@ -47,8 +47,8 @@ class GroupSheet extends StatelessWidget {
 
   static String changes(int n) => switch (n) {
     0 => 'Nothing new to send',
-    1 => '1 change, as a file for the group',
-    _ => '$n changes, as a file for the group',
+    1 => '1 change, as a file for the others',
+    _ => '$n changes, as a file for the others',
   };
 
   String _member(String id) {
@@ -62,10 +62,8 @@ class GroupSheet extends StatelessWidget {
   Widget build(BuildContext context) => AppSheet(
     title: space.name,
     subtitle: [
-      space.members.length == 1
-          ? '1 member'
-          : '${space.members.length} members',
-      'group space',
+      space.members.length == 1 ? '1 person' : '${space.members.length} people',
+      'shared vault',
     ].join(' · '),
     children: [
       AppTile(
@@ -79,17 +77,17 @@ class GroupSheet extends StatelessWidget {
         AppTile(
           icon: Icons.history,
           title: 'Send last changes again',
-          subtitle: 'The same file, for a member who did not get it',
+          subtitle: 'The same file, for someone who did not get it',
           onTap: () => onSend(GroupFile.lastChanges),
         ),
       AppTile(
         icon: Icons.person_add_alt,
-        title: 'Invite',
-        subtitle: 'The whole space, as a file for a new member',
+        title: 'Send invitation',
+        subtitle: 'Everything here, as a file for a new person',
         onTap: () => onSend(GroupFile.invite),
       ),
       AppSection(
-        title: 'Members',
+        title: 'People',
         children: [
           for (final m in space.members)
             AppTile(

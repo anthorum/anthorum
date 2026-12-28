@@ -91,7 +91,7 @@ Future<void> showTodaySheet(
                   ButtonSegment(
                     value: section,
                     label: Text(switch (section) {
-                      TodaySection.agenda => 'Agenda',
+                      TodaySection.agenda => 'Schedule',
                       TodaySection.reading => 'Reading',
                       TodaySection.incoming => 'Incoming',
                       TodaySection.refs => 'Refs',

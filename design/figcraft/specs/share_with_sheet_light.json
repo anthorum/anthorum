@@ -1,0 +1,82 @@
+{
+ "name": "Share with sheet · Light",
+ "page": "Sheets & Dialogs",
+ "mode": "light",
+ "source": "lib/widgets/share_with_sheet.dart",
+ "slot": 954,
+ "top": [],
+ "body": [],
+ "overlay": [
+  {
+   "x": 0,
+   "y": 0,
+   "node": {
+    "t": "box",
+    "bg": "scrim",
+    "w": 360,
+    "h": 800,
+    "opacity": 0.32,
+    "name": "Scrim"
+   }
+  },
+  {
+   "x": 0,
+   "y": 0,
+   "node": {
+    "t": "col",
+    "name": "Modal layer",
+    "w": 360,
+    "h": 800,
+    "bg": "none",
+    "main": "max",
+    "pad": 0,
+    "c": [
+     {
+      "t": "sheet",
+      "title": "Share with someone",
+      "sub": "What do you want to share?",
+      "gap": 0,
+      "c": [
+       {
+        "t": "col",
+        "pad": [
+         0,
+         "s16",
+         "s16",
+         "s16"
+        ],
+        "gap": 0,
+        "c": [
+         {
+          "t": "tile",
+          "lead": "group_outlined",
+          "title": "Family trip",
+          "sub": "Shared already"
+         },
+         {
+          "t": "tile",
+          "lead": "group_add_outlined",
+          "title": "A new shared vault",
+          "sub": "Starts empty. Only what you put there is shared"
+         },
+         {
+          "t": "tile",
+          "lead": "folder_shared_outlined",
+          "title": "Everything in Journal",
+          "sub": "All its pages, the same on both devices"
+         },
+         {
+          "t": "tile",
+          "lead": "qr_code_scanner",
+          "title": "I have their code",
+          "sub": "Their pages and Journal become one"
+         }
+        ]
+       }
+      ]
+     }
+    ]
+   }
+  }
+ ]
+}

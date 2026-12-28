@@ -1,3 +1,4 @@
+import 'package:anthorum_ui/diagnostics/app_log.dart';
 import 'package:anthorum_ui/github_client.dart';
 import 'dart:async';
 import 'package:anthorum_core/anthorum_core.dart' show VaultStorage, Board;
@@ -29,6 +30,7 @@ import 'task_list.dart';
 import 'today_dock.dart';
 import 'today_sheet.dart';
 export '../task_agenda.dart' show isTaskInTodayAgenda, isTaskOverdue;
+export 'library_things.dart' show LibraryTitle, deleteThing, newThingPage;
 
 class WorkSurface extends StatelessWidget {
   const WorkSurface({super.key, required this.child, this.gutter = true});
@@ -370,7 +372,11 @@ Future<void> _showAddMenu(BuildContext button, List<ListAction> adds) async {
       Navigator.of(button).overlay!.context.findRenderObject()! as RenderBox;
   final box = button.findRenderObject()! as RenderBox;
   final at = box.localToGlobal(Offset.zero, ancestor: overlay) & box.size;
-  final height = adds.length * kMinTapTarget + kSpace24;
+  // A row with a line under its name is taller.
+  final height =
+      adds.length * kMinTapTarget +
+      adds.where((add) => add.subtitle != null).length * kSpace24 +
+      kSpace24;
   final chosen = await showMenu<ListAction>(
     context: button,
     position: RelativeRect.fromRect(
@@ -397,6 +403,9 @@ Widget? libraryAddMenu(List<ListAction> adds) => adds.length < 2
 class LibraryAddTarget {
   /// The kind of the chosen chip in Notes.
   String? noteKind;
+
+  /// The trip or project chosen in Notes: a new page goes into it.
+  NoteRef? thing;
 
   /// The day chosen in Calendar.
   DateTime day = DateTime.now();
@@ -454,7 +463,23 @@ class LibraryView extends StatelessWidget {
     this.boardDeviceId = 'unknown',
     this.searchPaths,
     this.showArticles = true,
+    this.onNewThing,
+    this.onNewPageIn,
+    this.onDeleteThing,
+    this.onAddFile,
   });
+
+  /// New > Trip or project.
+  final VoidCallback? onNewThing;
+
+  /// New page while a trip or project is chosen.
+  final ValueChanged<NoteRef>? onNewPageIn;
+
+  /// "Delete trip" on its row.
+  final ValueChanged<NoteRef>? onDeleteThing;
+
+  /// "Add a file or PDF" of the empty Library.
+  final VoidCallback? onAddFile;
 
   /// Articles belong to the Research extension (CX.3). The numbers of the kinds
   /// in [initialTab] and [onTabChanged] stay the same with them hidden:
@@ -509,7 +534,7 @@ class LibraryView extends StatelessWidget {
   /// Null hides New document (it comes with the Research extension).
   final VoidCallback? onCreateDocument;
 
-  /// Null hides Import book or PDF (it comes with its extension).
+  /// "Book or PDF", in every vault: using it switches its extension on.
   final VoidCallback? onImportBook;
   final Future<void> Function() onImportMarkdownArticles;
   final ValueChanged<String> onReadPath;
@@ -549,16 +574,32 @@ class LibraryView extends StatelessWidget {
   /// button, the others go in the app bar's menu.
   List<ListAction> adds(Surface tab) => switch (shownTab(tab)) {
     Surface.libraryNotes => [
-      ListAction(
-        'New page',
-        Icons.note_add_outlined,
-        () => onCreateNote(addTarget?.noteKind ?? 'note'),
-      ),
+      ListAction('New page', Icons.note_add_outlined, () {
+        if ((addTarget?.thing, onNewPageIn) case (final thing?, final add?)) {
+          add(thing);
+        } else {
+          onCreateNote(addTarget?.noteKind ?? 'note');
+        }
+      }),
       ListAction('New person or place', Icons.person_add_alt, onCreateEntity),
+      if (onNewTask case final add?)
+        ListAction(
+          'Task',
+          Icons.check_box_outlined,
+          add,
+          subtitle: 'Something to do, with a box to tick',
+        ),
+      if (onNewThing case final add?)
+        ListAction('Trip or project', Icons.luggage_outlined, add),
       if (onCreateDocument case final create?)
         ListAction('New document', Icons.description_outlined, create),
       if (onImportBook case final import?)
-        ListAction(Surface.createBook.label, AppIcons.books, import),
+        ListAction(
+          Surface.createBook.label,
+          AppIcons.books,
+          import,
+          subtitle: 'Read it, keep it, or turn it into pages',
+        ),
     ],
     Surface.libraryArticles => [
       if (onSaveLink case final save?)
@@ -605,9 +646,22 @@ class LibraryView extends StatelessWidget {
     ],
   };
 
+  /// Whether the vault has something of [tab]: those kinds stand in the row,
+  /// the others under More.
+  bool _has(Surface tab) => switch (tab) {
+    Surface.libraryArticles =>
+      articleJobs.isNotEmpty || _ofKind('article').isNotEmpty,
+    Surface.libraryScreenshots => _ofKind('screenshot').isNotEmpty,
+    Surface.libraryAudio => _ofKind('audio').isNotEmpty,
+    Surface.libraryBoards => false,
+    _ => true,
+  };
+
   @override
   Widget build(BuildContext context) => _KindPages(
     kinds: _kinds,
+    has: _has,
+    boards: boardStorage,
     initial: shownTab(initialTab),
     onChanged: onTabChanged,
     page: _page,
@@ -637,6 +691,20 @@ class LibraryView extends StatelessWidget {
           ? onReadPath(path)
           : onOpenPath(path),
       onKindChip: (kind) => addTarget?.noteKind = kind,
+      // Kept there, so that the Library opens on the same trip again.
+      thing: addTarget?.thing?.id,
+      onThingChip: (thing) => addTarget?.thing = thing,
+      onDeleteThing: onDeleteThing,
+      emptyActions: [
+        ListAction(
+          'New page',
+          Icons.note_add_outlined,
+          () => onCreateNote('note'),
+        ),
+        if (onAddFile case final add?)
+          ListAction('Add a file or PDF', Icons.attach_file, add),
+        ListAction('Add a person', Icons.person_add_alt, onCreateEntity),
+      ],
       shelfPrefs: shelfPrefs,
       onShelfPrefsChanged: onShelfPrefsChanged,
       onOpenKindTable: onOpenKindTable,
@@ -686,6 +754,7 @@ class LibraryView extends StatelessWidget {
       onOpenPath: onOpenPath,
       onSetStatus: onSetTaskStatus,
       onSetField: onSetTaskField,
+      onNewTask: onNewTask,
       imageResolver: imageResolver,
       storage: boardStorage,
       prefs: shelfPrefs,
@@ -733,12 +802,16 @@ class LibraryView extends StatelessWidget {
 class _KindPages extends StatefulWidget {
   const _KindPages({
     required this.kinds,
+    required this.has,
+    required this.boards,
     required this.initial,
     required this.onChanged,
     required this.page,
   });
 
   final List<KindChoice<Surface>> kinds;
+  final bool Function(Surface tab) has;
+  final VaultStorage? boards;
   final Surface initial;
   final ValueChanged<Surface>? onChanged;
   final Widget Function(Surface tab) page;
@@ -754,9 +827,49 @@ class _KindPagesState extends State<_KindPages> {
   /// arrive, or another kind has a list of another make.
   final _menu = GlobalKey();
 
+  /// The vault has a board of its own.
+  var _hasBoards = false;
+
+  @override
+  void initState() {
+    super.initState();
+    unawaited(_lookForBoards());
+  }
+
+  Future<void> _lookForBoards() async {
+    final storage = widget.boards;
+    if (storage == null) return;
+    var found = false;
+    try {
+      found =
+          await storage.exists('boards') &&
+          (await storage.list(
+            path: 'boards',
+          )).any((entry) => entry.path.endsWith('.board.json'));
+    } on Object catch (error, stack) {
+      // Boards stays under More, where it says what is wrong.
+      AppLog.instance?.record('look for boards', error, stack);
+    }
+    if (mounted && found != _hasBoards) setState(() => _hasBoards = found);
+  }
+
+  /// Pages, Tasks and Calendar first, then what the vault has; the chosen kind
+  /// is always among them.
+  bool _inRow(Surface tab) =>
+      tab == _tab ||
+      (tab == Surface.libraryBoards ? _hasBoards : widget.has(tab));
+
+  int _order(Surface tab) => switch (tab) {
+    Surface.libraryNotes => 0,
+    Surface.libraryTasks => 1,
+    Surface.libraryCalendar => 2,
+    _ => 3,
+  };
+
   @override
   void didUpdateWidget(_KindPages old) {
     super.didUpdateWidget(old);
+    if (widget.boards != old.boards) unawaited(_lookForBoards());
     if (widget.initial != old.initial ||
         !widget.kinds.any((kind) => kind.value == _tab)) {
       _tab = widget.initial;
@@ -771,9 +884,17 @@ class _KindPagesState extends State<_KindPages> {
 
   @override
   Widget build(BuildContext context) {
-    final menu = KindMenu<Surface>(
+    final menu = KindBar<Surface>(
       key: _menu,
-      kinds: widget.kinds,
+      kinds: [
+        for (var place = 0; place < 4; place++)
+          for (final kind in widget.kinds)
+            if (_order(kind.value) == place && _inRow(kind.value)) kind,
+      ],
+      more: [
+        for (final kind in widget.kinds)
+          if (!_inRow(kind.value)) kind,
+      ],
       selected: _tab,
       onSelected: _choose,
     );

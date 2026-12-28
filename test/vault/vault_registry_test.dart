@@ -616,7 +616,7 @@ void main() {
         allOf(
           contains('The list of vaults could not be read'),
           contains('No vault was changed'),
-          contains('Add or create vault'),
+          contains('New vault'),
           isNot(contains('Exception')),
           isNot(contains('type ')),
         ),

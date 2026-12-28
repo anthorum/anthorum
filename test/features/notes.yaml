@@ -118,7 +118,7 @@ flows:
   - id: NOTES-SHARE-PDF
     verb: act
     why: "sending what you are reading should start where you read it"
-    expect: "Share as PDF"
+    expect: "Send this page as PDF"
     on: [note_page_menu]
   - id: NOTES-REMOVE-ASK
     verb: undo
@@ -128,7 +128,7 @@ flows:
   - id: NOTES-EMPTY
     verb: empty
     why: "a vault with no notes must say so instead of showing a blank page"
-    expect: "No pages yet"
+    expect: "Nothing here yet"
     on: [main_note_page]
   - id: NOTES-ERROR
     verb: error
@@ -137,6 +137,8 @@ flows:
     on: [main_note_page]
 # missing = not on every frame it is expected on (not yet checked against code).
 known_gaps:
+  # Shows once the page has a link; the frame is a page without one.
+  NOTES-LINKED-PAGES: unframed
   NOTES-ADD-BLANK: missing
   NOTES-ACT-OPEN-EDIT: missing
   NOTES-MORE: unframed

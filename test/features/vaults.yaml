@@ -8,17 +8,17 @@ flows:
   - id: VAULT-ADD
     verb: add
     why: "making a new vault is the first thing a person does after choosing where it lives"
-    expect: "Add or create vault"
+    expect: "New vault"
     on: [vaults_sheet]
   - id: VAULT-ADD-GROUP
     verb: add
     why: "classmates need one space they all edit, not five separate vaults each"
-    expect: "New group space"
+    expect: "New shared vault"
     on: [vaults_sheet]
   - id: VAULT-ADD-SHARED
     verb: add
     why: "a share someone sent must become a vault of mine, not a file that goes nowhere"
-    expect: "Open shared file"
+    expect: "Open an invitation or a file someone sent"
     on: [vaults_sheet]
   - id: VAULT-START
     verb: add
@@ -38,7 +38,7 @@ flows:
   - id: VAULT-START-EXISTING
     verb: add
     why: "someone with notes on another device must not start with an empty app"
-    expect: "I already use Anthorum"
+    expect: "I have pages or an invitation"
     on: [start_page, start_page_desktop]
   - id: VAULT-START-REPORTS
     verb: scope
@@ -88,8 +88,8 @@ flows:
   - id: VAULT-REMOVE-ASK
     verb: undo
     why: "removing deletes or hides the folder; it asks first or offers Undo"
-    expect: "Delete vault and files?"
-    on: [vault_delete_dialog]
+    expect: "Recently deleted"
+    on: [delete_vault_dialog]
   - id: VAULT-EMPTY
     verb: empty
     why: "a fresh install has no vaults and must say so instead of showing a blank list"

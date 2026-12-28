@@ -131,6 +131,10 @@ class ContentList<T> extends StatefulWidget {
     this.top = const [],
     this.tree,
     this.controlsOf,
+    this.chips = const [],
+    this.narrowed = false,
+    this.onAll,
+    this.emptyActions = const [],
     required this.emptyTitle,
     required this.emptyHint,
     this.loading = false,
@@ -180,6 +184,14 @@ class ContentList<T> extends StatefulWidget {
 
   /// Controls for the chosen chip, such as "Open database" for a kind.
   final List<Widget> Function(QuickFilter? chip)? controlsOf;
+
+  /// See [ListShell.chips], [ListShell.narrowed] and [ListShell.onAll].
+  final List<Widget> chips;
+  final bool narrowed;
+  final VoidCallback? onAll;
+
+  /// The next steps an empty list offers, one under another.
+  final List<ListAction> emptyActions;
   final String emptyTitle;
   final String emptyHint;
 
@@ -317,6 +329,19 @@ class _ContentListState<T> extends State<ContentList<T>> {
           ? widget.emptyTitle
           : 'Nothing matches',
       hint: none ? widget.emptyHint : 'Try another search or filter.',
+      primaryAction: !none || reading || widget.emptyActions.isEmpty
+          ? null
+          : Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                for (final action in widget.emptyActions)
+                  TextButton.icon(
+                    onPressed: action.onSelected,
+                    icon: Icon(action.icon),
+                    label: Text(action.label),
+                  ),
+              ],
+            ),
     );
   }
 
@@ -346,6 +371,9 @@ class _ContentListState<T> extends State<ContentList<T>> {
           : (row) => widget.actionsOf!(_item(row)),
       top: widget.top,
       controlsOf: widget.controlsOf,
+      chips: widget.chips,
+      narrowed: widget.narrowed,
+      onAll: widget.onAll,
       tree: widget.tree == null
           ? null
           : (context, rows) =>

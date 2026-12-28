@@ -64,7 +64,9 @@ Future<(MemoryVault, dynamic)> mountTaskTimers(
   home.primaryDestination = 2;
   home.workspace.notifyListeners();
   await tester.pumpAndSettle();
-  await tester.tap(find.byKey(const Key('kind-menu')));
+  if (find.byKey(const Key('kind-menu')).evaluate().isNotEmpty) {
+    await tester.tap(find.byKey(const Key('kind-menu')));
+  }
   await tester.pumpAndSettle();
   await tester.tap(find.byKey(const ValueKey('library-kind-Tasks')));
   await tester.pumpAndSettle();

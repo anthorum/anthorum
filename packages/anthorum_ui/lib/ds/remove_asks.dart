@@ -50,6 +50,35 @@ Future<bool> confirmDeletePage(
   destructive: true,
 );
 
+/// A whole trip, project or book: names it and the place, and counts what
+/// goes. Undo brings it back, so nothing has to be typed.
+Future<bool> confirmDeleteThing(
+  BuildContext context,
+  String title, {
+  required String place,
+  required int pages,
+  required int pictures,
+  int files = 0,
+  int stay = 0,
+  int linking = 0,
+}) {
+  String n(int count, String one) => '$count $one${count == 1 ? '' : 's'}';
+  return showConfirmDialog(
+    context,
+    title: 'Delete "$title"?',
+    message: [
+      '${[n(pages, 'page'), if (pictures > 0) n(pictures, 'picture'), if (files > 0) n(files, 'file')].join(', ')} '
+          'will be deleted from "$place" and from devices that share it.',
+      if (stay > 0)
+        '${n(stay, 'page')} also ${stay == 1 ? 'belongs' : 'belong'} '
+            'somewhere else and ${stay == 1 ? 'stays' : 'stay'}.',
+      if (linking > 0) 'Pages that only link to it stay as they are.',
+    ].join(' '),
+    confirmLabel: 'Delete',
+    destructive: true,
+  );
+}
+
 /// A library item has no recovery once it is removed from the vault.
 Future<bool> confirmDeleteLibraryItem(
   BuildContext context,
@@ -98,18 +127,6 @@ Future<bool> confirmDiscardRowEdits(
   cancelLabel: 'Keep editing',
   destructive: true,
 );
-
-/// The first of two asks before a vault and its files are deleted for good.
-Future<bool> confirmDeleteVault(BuildContext context, String name) =>
-    showConfirmDialog(
-      context,
-      title: 'Delete vault and files?',
-      message:
-          'This permanently deletes all pages, assets, metadata, and '
-          'sync state in $name. There is no recovery.',
-      confirmLabel: 'Delete permanently',
-      destructive: true,
-    );
 
 /// A share: live devices stop getting it; files already sent can't be called
 /// back, so the ask says so.

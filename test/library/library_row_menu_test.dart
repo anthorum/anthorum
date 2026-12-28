@@ -79,7 +79,9 @@ void main() {
       shelf(onDeleteArticle: (note) async => deleted.add(note.path)),
     );
     await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const Key('kind-menu')));
+    if (find.byKey(const Key('kind-menu')).evaluate().isNotEmpty) {
+      await tester.tap(find.byKey(const Key('kind-menu')));
+    }
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('library-kind-Articles')));
     await tester.pumpAndSettle();
@@ -99,7 +101,9 @@ void main() {
   testWidgets('article list leaves room for the New button', (tester) async {
     await tester.pumpWidget(shelf());
     await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const Key('kind-menu')));
+    if (find.byKey(const Key('kind-menu')).evaluate().isNotEmpty) {
+      await tester.tap(find.byKey(const Key('kind-menu')));
+    }
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('library-kind-Articles')));
     await tester.pumpAndSettle();

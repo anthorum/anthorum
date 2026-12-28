@@ -77,7 +77,7 @@ jobs:
           ln -s anthorum AppDir/AppRun
           # The runner sets the program name (WM_CLASS) to the application ID,
           # so the desktop entry and icon use it too and docks match the window.
-          printf '[Desktop Entry]\nName=Anthorum\nComment=Local-first journal and research notes\nExec=anthorum %f\nIcon=org.anthorum.app\nType=Application\nCategories=Office;\nMimeType=application/x-anthorumshare;\nStartupWMClass=org.anthorum.app\n' > AppDir/org.anthorum.app.desktop
+          printf '[Desktop Entry]\nName=Anthorum\nComment=Local-first journal and research notes\nExec=anthorum %f\nIcon=org.anthorum.app\nType=Application\nCategories=Office;\nMimeType=application/x-anthorumshare;application/pdf;application/epub+zip;application/x-fictionbook+xml;application/x-fictionbook;application/x-zip-compressed-fb2;application/x-mobipocket-ebook;application/vnd.amazon.ebook;application/vnd.amazon.mobi8-ebook;application/x-mobi8-ebook;\nStartupWMClass=org.anthorum.app\n' > AppDir/org.anthorum.app.desktop
           mkdir -p AppDir/usr/share/applications AppDir/usr/share/icons/hicolor/256x256/apps
           cp AppDir/org.anthorum.app.desktop AppDir/usr/share/applications/
           # .anthorumshare files (docs/sharing.md); desktop tools that integrate the

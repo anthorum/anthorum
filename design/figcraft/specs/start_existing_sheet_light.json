@@ -63,6 +63,12 @@
           "lead": "folder_open_outlined",
           "title": "In a folder on this device",
           "sub": "For example a copy or a backup"
+         },
+         {
+          "t": "tile",
+          "lead": "mail_outline",
+          "title": "I have an invitation",
+          "sub": "Open the file someone sent you"
          }
         ]
        }

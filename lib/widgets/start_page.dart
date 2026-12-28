@@ -8,8 +8,9 @@ import 'package:anthorum_ui/ds/constants.dart';
 import 'package:anthorum_ui/ds/app_sheet.dart';
 
 /// How a person starts on this device: with an empty journal, with a look at
-/// the sample vault first, or with the notes they already have.
-enum StartWay { fresh, sample, device, nextcloud, folder }
+/// the sample vault first, with the notes they already have, or with an
+/// invitation someone sent.
+enum StartWay { fresh, sample, device, nextcloud, folder, invitation }
 
 /// What the start page returns. [folder] is a computer's own place for the
 /// Anthorum folder (docs/app-folders.md), null for Documents › Anthorum.
@@ -20,7 +21,12 @@ typedef StartChoice = ({StartWay way, String? folder});
 /// have notes. It asks nothing
 /// about vaults, folders or extensions; those wait in Settings.
 class StartPage extends StatefulWidget {
-  const StartPage({super.key, this.onChangeFolder, this.canOpenFolder = true});
+  const StartPage({
+    super.key,
+    this.onChangeFolder,
+    this.canOpenFolder = true,
+    this.canOpenInvitation = false,
+  });
 
   /// Picks another place for the Anthorum folder; null hides that line
   /// (phones keep the notes in the app).
@@ -28,6 +34,9 @@ class StartPage extends StatefulWidget {
 
   /// Whether notes can be opened from a folder on this device.
   final bool canOpenFolder;
+
+  /// Whether the caller can open an invitation ([StartWay.invitation]).
+  final bool canOpenInvitation;
 
   @override
   State<StartPage> createState() => _StartPageState();
@@ -42,7 +51,10 @@ class _StartPageState extends State<StartPage> {
   Future<void> _existing() async {
     final way = await showAppSheet<StartWay>(
       context,
-      builder: (_) => StartExistingSheet(canOpenFolder: widget.canOpenFolder),
+      builder: (_) => StartExistingSheet(
+        canOpenFolder: widget.canOpenFolder,
+        canOpenInvitation: widget.canOpenInvitation,
+      ),
     );
     if (way != null && mounted) _start(way);
   }
@@ -76,7 +88,11 @@ class _StartPageState extends State<StartPage> {
         TextButton(
           key: const ValueKey('start-existing'),
           onPressed: _existing,
-          child: const Text('I already use Anthorum'),
+          child: Text(
+            widget.canOpenInvitation
+                ? 'I have pages or an invitation'
+                : 'I already use Anthorum',
+          ),
         ),
       ],
       footer: widget.onChangeFolder == null
@@ -105,11 +121,17 @@ class _StartPageState extends State<StartPage> {
   }
 }
 
-/// Where the notes of someone who already uses Anthorum come from.
+/// Where the notes of someone who already uses Anthorum come from, or what
+/// someone sent them.
 class StartExistingSheet extends StatelessWidget {
-  const StartExistingSheet({super.key, this.canOpenFolder = true});
+  const StartExistingSheet({
+    super.key,
+    this.canOpenFolder = true,
+    this.canOpenInvitation = false,
+  });
 
   final bool canOpenFolder;
+  final bool canOpenInvitation;
 
   @override
   Widget build(BuildContext context) => AppSheet(
@@ -134,6 +156,13 @@ class StartExistingSheet extends StatelessWidget {
             AppIcons.folderOpen,
             'In a folder on this device',
             'For example a copy or a backup',
+          ),
+        if (canOpenInvitation)
+          (
+            StartWay.invitation,
+            Icons.mail_outline,
+            'I have an invitation',
+            'Open the file someone sent you',
           ),
       ])
         ListTile(
@@ -180,9 +209,14 @@ Future<StartChoice?> askStart(
   BuildContext context, {
   Future<String?> Function()? onChangeFolder,
   bool canOpenFolder = true,
+  bool canOpenInvitation = false,
 }) => _ask<StartChoice>(
   context,
-  StartPage(onChangeFolder: onChangeFolder, canOpenFolder: canOpenFolder),
+  StartPage(
+    onChangeFolder: onChangeFolder,
+    canOpenFolder: canOpenFolder,
+    canOpenInvitation: canOpenInvitation,
+  ),
 );
 
 /// Asks a tester whether this version may send error reports.

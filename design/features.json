@@ -13,7 +13,7 @@
       ],
       "guides": [
         "USER_MANUAL.md#Workspace",
-        "USER_MANUAL.md#Agenda"
+        "USER_MANUAL.md#Schedule"
       ],
       "files": [
         "lib/widgets/idea_hub.dart",
@@ -23,7 +23,7 @@
       ]
     },
     "agenda": {
-      "name": "Agenda, events and month calendar",
+      "name": "Schedule, events and month calendar",
       "group": "core",
       "where": "Journal, Library > Calendar",
       "surfaces": [
@@ -32,7 +32,7 @@
         "entityGoogleCalendar"
       ],
       "guides": [
-        "USER_MANUAL.md#Agenda"
+        "USER_MANUAL.md#Schedule"
       ],
       "files": [
         "lib/app_mobile/due_offer_flow.dart",
@@ -178,7 +178,8 @@
         "lib/rich_editor/block_palette.dart",
         "lib/rich_editor/editor_choices.dart",
         "lib/rich_editor/editor_popup.dart",
-        "lib/widgets/add_to_note_sheet.dart"
+        "lib/widgets/add_to_note_sheet.dart",
+        "lib/widgets/dock_actions.dart"
       ]
     },
     "page_views": {
@@ -192,6 +193,7 @@
       "files": [
         "lib/rich_editor/plain_page.dart",
         "lib/widgets/plain_page_selection.dart",
+        "lib/widgets/show_page_text.dart",
         "lib/widgets/virtual_plain_editor.dart"
       ]
     },
@@ -303,6 +305,10 @@
         "lib/app_mobile/home_panes.dart",
         "lib/app_mobile/library_add_flow.dart",
         "lib/widgets/library_add_dialogs.dart",
+        "lib/widgets/library_things.dart",
+        "lib/things.dart",
+        "lib/thing_delete.dart",
+        "lib/thing_bin.dart",
         "lib/widgets/note_list.dart",
         "lib/widgets/primary_nav.dart",
         "lib/widgets/work_surface.dart"
@@ -313,13 +319,18 @@
       "group": "core",
       "where": "Search tab, Cmd/Ctrl+K",
       "surfaces": [
-        "barSearch"
+        "barSearch",
+        "moreHelp"
       ],
       "guides": [
         "USER_MANUAL.md#Backup and troubleshooting"
       ],
       "files": [
+        "lib/app_mobile/do_flow.dart",
         "lib/app_mobile/knowledge_flow.dart",
+        "lib/widgets/action_results.dart",
+        "lib/widgets/find_actions.dart",
+        "lib/widgets/help_page.dart",
         "lib/knowledge_screen.dart",
         "lib/saved_searches.dart",
         "lib/search_match_label.dart",
@@ -340,6 +351,8 @@
       ],
       "files": [
         "lib/app_mobile/graph_flow.dart",
+        "lib/widgets/more_sheet.dart",
+        "lib/entry_visibility.dart",
         "packages/anthorum_ui/lib/atlas.dart",
         "lib/atlas_views.dart",
         "packages/anthorum_ui/lib/graph.dart",
@@ -592,6 +605,7 @@
         "lib/mobile_share_intake.dart",
         "lib/open_requests.dart",
         "lib/share_senders.dart",
+        "lib/widgets/share_intake_sheet.dart",
         "lib/widgets/share_from_sheet.dart",
         "packages/anthorum_core/lib/src/file_types.dart"
       ]
@@ -605,6 +619,7 @@
         "docs/sync-troubleshooting-android.md"
       ],
       "files": [
+        "lib/removed_by_hand.dart",
         "lib/nextcloud_sync.dart",
         "lib/nextcloud_sync/",
         "lib/nfc.dart",
@@ -628,6 +643,7 @@
         "lib/nextcloud_sync/conflict_merge.dart",
         "lib/nextcloud_sync/conflict_store.dart",
         "lib/nextcloud_sync/conflicts.dart",
+        "lib/nextcloud_sync/day_join.dart",
         "lib/nextcloud_sync/line_merge.dart",
         "lib/nextcloud_sync/page_check.dart",
         "lib/widgets/sync_conflict_dialog.dart",
@@ -684,6 +700,7 @@
       "group": "core",
       "where": "Settings > Sync",
       "surfaces": [
+        "moreShare",
         "settingsSync"
       ],
       "guides": [
@@ -695,6 +712,8 @@
         "lib/p2p/",
         "lib/widgets/settings/device_only_switch.dart",
         "lib/widgets/settings/devices_page.dart",
+        "lib/p2p/pair_hello.dart",
+        "lib/widgets/share_with_sheet.dart",
         "lib/widgets/settings/pair_confirm_sheet.dart",
         "packages/anthorum_core/lib/index_donor.dart",
         "packages/anthorum_core/lib/src/index_donor.dart",
@@ -779,6 +798,7 @@
         "lib/app_mobile/group_flow.dart",
         "lib/group_spaces.dart",
         "lib/widgets/group_sheet.dart",
+        "lib/widgets/send_group_file.dart",
         "packages/anthorum_core/lib/src/group_space.dart"
       ]
     },
@@ -927,6 +947,12 @@
       ],
       "files": [
         "lib/app_mobile/book_import_flow.dart",
+        "lib/app_mobile/paper_page.dart",
+        "lib/import/kept_book.dart",
+        "lib/import/outside_file.dart",
+        "lib/import/readable_files.dart",
+        "lib/widgets/book_view.dart",
+        "lib/widgets/outside_reader.dart",
         "lib/pdf/pdf_convert.dart",
         "packages/anthorum_core/lib/book_import.dart",
         "packages/anthorum_core/lib/src/books/"
@@ -1472,7 +1498,10 @@
         "lib/legacy_data.dart",
         "packages/anthorum_ui/lib/settings_path.dart",
         "lib/vault.dart",
+        "lib/vault_bin.dart",
         "lib/vault_registry.dart",
+        "lib/widgets/delete_vault_dialog.dart",
+        "lib/widgets/recently_deleted_page.dart",
         "lib/widgets/start_page.dart",
         "lib/widgets/vaults_sheet.dart",
         "lib/workspace_vault_open.dart",
@@ -1751,6 +1780,7 @@
         "semanticSearch"
       ],
       "files": [
+        "lib/widgets/semantic_search_sheet.dart",
         "lib/retrieval/",
         "packages/typst_flutter/rust/src/api/embedding.rs"
       ]

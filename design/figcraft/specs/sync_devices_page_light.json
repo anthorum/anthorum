@@ -1,5 +1,5 @@
 {
- "name": "Add device · Light",
+ "name": "Share · Light",
  "page": "Main pages",
  "mode": "light",
  "source": "lib/widgets/settings/devices_page.dart",
@@ -7,14 +7,14 @@
  "top": [
   {
    "t": "appbar",
-   "v": "Add device to Journal",
+   "v": "Share Journal",
    "leading": "arrow_back"
   }
  ],
  "body": [
   {
    "t": "col",
-   "name": "Add device",
+   "name": "Share",
    "pad": [
     "s8",
     "s16"
@@ -24,7 +24,7 @@
    "c": [
     {
      "t": "text",
-     "v": "Open Anthorum on the other device, choose Add device and scan this.",
+     "v": "On the other phone, open Anthorum, tap Share with someone and scan this.",
      "style": "bodyMedium",
      "align": "center",
      "w": "fill"
@@ -54,13 +54,35 @@
     },
     {
      "t": "text",
-     "v": "Works once, for 10 minutes",
-     "style": "bodySmall"
+     "v": "Works once, for 10 minutes, while this page is open",
+     "style": "bodySmall",
+     "align": "center",
+     "w": "fill"
     },
     {
      "t": "box",
      "w": 1,
-     "h": 24,
+     "h": 16,
+     "bg": "none"
+    },
+    {
+     "t": "tile",
+     "lead": "check_circle_outline",
+     "title": "Connected: Pixel 8",
+     "sub": "Shares only \"Journal\" · up to date 2 min ago",
+     "name": "Device"
+    },
+    {
+     "t": "tile",
+     "lead": "check_circle_outline",
+     "title": "Connected: MacBook Air",
+     "sub": "Shares only \"Journal\" · up to date 1 h ago",
+     "name": "Device"
+    },
+    {
+     "t": "box",
+     "w": 1,
+     "h": 8,
      "bg": "none"
     },
     {
@@ -79,6 +101,18 @@
     {
      "t": "button",
      "v": "Type or paste a code",
+     "kind": "text",
+     "w": "fill"
+    },
+    {
+     "t": "box",
+     "w": 1,
+     "h": 8,
+     "bg": "none"
+    },
+    {
+     "t": "button",
+     "v": "Done",
      "kind": "text",
      "w": "fill"
     }

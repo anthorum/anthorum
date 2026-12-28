@@ -1,9 +1,9 @@
 {
- "name": "Delete vault \u00b7 Dark",
+ "name": "Delete a shared vault \u00b7 Light",
  "page": "Sheets & Dialogs",
- "mode": "dark",
- "source": "lib/ds/remove_asks.dart",
- "slot": 101,
+ "mode": "light",
+ "source": "lib/widgets/delete_vault_dialog.dart",
+ "slot": 958,
  "top": [],
  "body": [],
  "overlay": [
@@ -37,17 +37,28 @@
     "c": [
      {
       "t": "dialog",
-      "title": "Delete vault and files?",
-      "action": "Delete permanently",
+      "title": "Delete \u201cTrip together\u201d?",
+      "action": "Delete",
       "destructive": true,
       "c": [
        {
         "t": "text",
-        "v": "This permanently deletes all pages, assets, metadata, and sync state in Thesis. There is no recovery.",
+        "v": "8 pages and every file with them leave this phone. The other device keeps its copy. It stays in Recently deleted for 30 days.",
         "style": "bodyMedium",
         "w": "fill"
+       },
+       {
+        "t": "text",
+        "v": "Type delete to confirm.",
+        "style": "bodyMedium",
+        "w": "fill"
+       },
+       {
+        "t": "field",
+        "v": ""
        }
-      ]
+      ],
+      "cancel": "Keep it"
      }
     ]
    }

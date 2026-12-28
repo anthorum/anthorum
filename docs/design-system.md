@@ -209,11 +209,13 @@ card. The view is kept per device under `list.<name>.view`; saved views sync in
 `audio_shelf.dart`, `task_list.dart`. A list on a page of its own puts Search in
 the app bar (`scan/scan_screens.dart`).
 
-### `KindMenu` and `KindRow`
-Library and Search put the selected kind in `titleMedium` with a down arrow
-under the app bar. `KindMenu` opens a content-width `MenuAnchor` with an icon
-for each kind and a check on the current one. `KindRow` keeps the list controls
-at the end of that row within `kListMaxWidth`. Filter chips follow below.
+### `KindBar`, `KindMenu` and `KindRow`
+Library shows its lists as one `KindBar` under the app bar: Pages, Tasks,
+Calendar and the other kinds that have content, the rest under More. Search puts
+the selected kind in `titleMedium` with a down arrow: `KindMenu` opens a
+content-width `MenuAnchor` with an icon for each kind and a check on the current
+one. `KindRow` holds that row within `kListMaxWidth`. Filter chips follow below;
+on a phone the list controls stand at the end of the chip row.
 The floating button runs the first action for the kind. Other creation actions
 live in the app bar’s ⋮ menu. Empty lists show an icon, a title and one sentence.
 
@@ -298,7 +300,7 @@ actions next to it, `TextButton` for dismiss and low-weight actions. No
 unless an enclosing `Tooltip` already labels it.
 
 ### Menus
-Overflow and pick-one menus are `PopupMenuButton` (`AppIcons.overflow` for
+A menu of `ListAction`s (`ListActionsButton`) is a sheet from below on a window under `kSheetMaxWidth`. Other overflow and pick-one menus are `PopupMenuButton` (`AppIcons.overflow` for
 overflow). The theme gives menus and `MenuAnchor` the extra-small radius (Material 3).
 The Display sheet ("Filter and group") never opens a second sheet: a filter is made
 in place (`_FilterEditor`, frame `filter_editor`), and field, condition, sort and
@@ -468,7 +470,7 @@ Three places for actions, so each has one home:
 | Action | Where | Frame |
 |---|---|---|
 | Belongs to the whole vault | More: Graph, Review, Processing, the entries of extensions, Your year, a divider, Vaults, Settings. At most 640 wide | `main_more_sheet` |
-| Belongs to the open page | The page's app bar: a star for favorites, then ⋮ (`AppIcons.overflowVertical`, "Page actions") with Linked pages, Share as PDF and the rest, Delete page… last | `note_page_menu` |
+| Belongs to the open page | The page's app bar: a star for favorites, then ⋮ (`AppIcons.overflowVertical`, "Page actions") with Linked pages, Send this page as PDF and the rest, Delete page… last | `note_page_menu` |
 | Makes something new | New in the Library: New page, New person or place, New document | `library_new_menu` |
 
 Under 600 dp the title comes first: "Add a line with the time" and favorites

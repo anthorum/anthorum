@@ -39,7 +39,8 @@ class _HomeHost
         EnrichLedgerHost,
         EnrichAnswersHost,
         ProposalsHost,
-        IncomingSheetHost {
+        IncomingSheetHost,
+        DoHost {
   _HomeHost(this._s) : context = _s.context;
 
   final _HomeScreenState _s;
@@ -323,9 +324,6 @@ class _HomeHost
   BatteryMode? get batteryMode => _s._batteryMode;
 
   @override
-  bool get bookImportOn => _s._bookImport.bookImportOn;
-
-  @override
   Future<void> checkForUpdates({required bool silent}) =>
       _s._update.checkForUpdates(silent: silent);
 
@@ -353,7 +351,11 @@ class _HomeHost
   Future<void> importBookFile() => _s._bookImport.importBookFile();
 
   @override
-  Future<void> importHighlights() => _s._highlights.importHighlights();
+  Future<void> importHighlights({({String name, Uint8List bytes})? picked}) =>
+      _s._highlights.importHighlights(picked: picked);
+
+  @override
+  Future<void> switchVault(VaultEntry entry) => _s._vaults.switchVault(entry);
 
   @override
   Future<void> importVaultFolder() => _s._vaultImport.importVaultFolder();
@@ -501,7 +503,8 @@ class _HomeHost
   );
 
   @override
-  Future<void> insertAttachment() => _s._addToNote.insertAttachment();
+  Future<void> insertAttachment({bool photo = false}) =>
+      _s._addToNote.insertAttachment(photo: photo);
 
   @override
   Future<void> insertAudio() => _s._audio.insertAudio();
@@ -521,6 +524,9 @@ class _HomeHost
 
   @override
   TextEditingController get sourceController => _s.sourceController;
+
+  @override
+  Future<void> shareWithSomeone() => _s._sharePlace();
 
   @override
   Future<void>? get assetLoadFuture => _s._assetLoadFuture;
@@ -559,9 +565,17 @@ class _HomeHost
     String label,
     String path,
     Future<void> work, {
-    void Function()? retry,
+    VoidCallback? retry,
     String? vaultId,
-  }) => _s._audio.trackSave(label, path, work, retry: retry, vaultId: vaultId);
+    String? done,
+  }) => _s._audio.trackSave(
+    label,
+    path,
+    work,
+    retry: retry,
+    vaultId: vaultId,
+    done: done,
+  );
 
   @override
   Map<String, Uint8List> typstFiles() => _s._typstFiles();
@@ -682,6 +696,45 @@ class _HomeHost
 
   @override
   Future<void> newPage({String kind = 'note'}) => _s._newPage(kind: kind);
+
+  @override
+  Future<void> doFind(Find find) => _s._do.open(find);
+
+  @override
+  Future<void> showHelp() => _s._do.help();
+
+  @override
+  void showSettingsPage([String? title]) =>
+      _s._settings.showSettings(open: title);
+
+  @override
+  Future<void> showAddDevice() => _s._p2p.showDevices();
+
+  @override
+  Future<void> newEntry(Surface surface) => switch (surface) {
+    .createEntity => _s._magic.createEntity(),
+    .createDocument => _s._documents.newDocument(),
+    .vaultsGroupSpace => _s._group.newGroupSpace(),
+    _ => _s._vaults.openSampleVault(),
+  };
+
+  @override
+  Future<void> runEntry(Surface surface) =>
+      _s._runShellAction(switch (surface) {
+        .moreShare => _ShellAction.share,
+        .moreGraph => _ShellAction.graph,
+        .moreReview => _ShellAction.review,
+        .moreProcessing => _ShellAction.processing,
+        .moreYear => _ShellAction.yearRecap,
+        .moreVaults => _ShellAction.vaults,
+        .pageFavorite => _ShellAction.favorite,
+        .pageSharePdf => _ShellAction.sharePdf,
+        .pageDocument => _ShellAction.buildProject,
+        .pageNamespace => _ShellAction.namespace,
+        .pageVersions => _ShellAction.versions,
+        .pageDelete => _ShellAction.deletePage,
+        _ => _ShellAction.settings,
+      });
 
   @override
   Future<bool> openDay(DateTime day) => _s._openDay(day);
@@ -860,6 +913,9 @@ class _HomeHost
 
   @override
   Future<void> showDevices() => _s._p2p.showDevices();
+
+  @override
+  Future<void> openInvitation() => _s._shares.openSharedFile();
 
   @override
   Future<bool> showSyncSettings() => _s._sync.showSyncSettings();

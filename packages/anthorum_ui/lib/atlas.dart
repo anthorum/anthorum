@@ -28,7 +28,7 @@ const atlasMaps = <String, String>{
   'voronoi': 'Territory',
   'conceptMap': 'Topics',
   'allFiles': 'Network',
-  'local': 'Neighbourhood',
+  'local': 'Nearby',
   'timeline': 'Timeline',
   'structure': 'Structure',
 };

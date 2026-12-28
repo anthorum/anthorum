@@ -32,6 +32,10 @@ import 'package:anthorum_ui/ds/app_empty_state.dart';
 import 'package:anthorum_ui/ds/dialogs.dart';
 import 'package:anthorum_ui/ds/loading.dart';
 
+/// Whether any page came in by an import, which marks each one it writes.
+bool hasImportedPages(Iterable<NoteRef> notes) =>
+    notes.any((note) => note.properties.containsKey('import_sha256'));
+
 class MaintenancePage extends StatelessWidget {
   const MaintenancePage({super.key, required this.settings});
   final SettingsSheet settings;
@@ -110,12 +114,14 @@ class MaintenancePage extends StatelessWidget {
               subtitle: 'Convert a whole vault folder into Anthorum pages',
               onTap: () => unawaited(settings.onImportVault()),
             ),
-            AppTile(
-              icon: Icons.cleaning_services_outlined,
-              title: Surface.maintenanceCleanImport.label,
-              subtitle: 'Remove empty Logseq drawers and trailing blanks',
-              onTap: () => unawaited(settings.onStripImportNoise()),
-            ),
+            // Only an import leaves what it cleans up.
+            if (hasImportedPages(workspace?.index?.notes.toList() ?? const []))
+              AppTile(
+                icon: Icons.cleaning_services_outlined,
+                title: Surface.maintenanceCleanImport.label,
+                subtitle: 'Remove empty Logseq drawers and trailing blanks',
+                onTap: () => unawaited(settings.onStripImportNoise()),
+              ),
           ],
         ),
         // Tools most people never need: only with Developer on (FZ.6).

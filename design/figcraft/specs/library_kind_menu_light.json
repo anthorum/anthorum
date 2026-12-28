@@ -23,31 +23,53 @@
     0,
     "s16"
    ],
-   "gap": "s4",
+   "gap": "s12",
    "c": [
     {
      "t": "text",
+     "v": "Pages",
+     "style": "labelLarge",
+     "w": "hug",
+     "color": "onSurfaceVariant"
+    },
+    {
+     "t": "text",
+     "v": "Tasks",
+     "style": "labelLarge",
+     "w": "hug",
+     "color": "onSurfaceVariant"
+    },
+    {
+     "t": "text",
+     "v": "Calendar",
+     "style": "labelLarge",
+     "w": "hug",
+     "color": "onSurfaceVariant"
+    },
+    {
+     "t": "text",
+     "v": "Screenshots",
+     "style": "labelLarge",
+     "w": "hug",
+     "color": "onSurfaceVariant"
+    },
+    {
+     "t": "text",
      "v": "Audio",
-     "style": "titleMedium",
-     "w": "hug"
+     "style": "labelLarge",
+     "w": "hug",
+     "color": "onSecondaryContainer"
+    },
+    {
+     "t": "text",
+     "v": "More",
+     "style": "labelLarge",
+     "w": "hug",
+     "color": "onSurfaceVariant"
     },
     {
      "t": "icon",
      "v": "arrow_drop_down"
-    },
-    {
-     "t": "box",
-     "bg": "none",
-     "w": "fill",
-     "h": 1
-    },
-    {
-     "t": "iconbtn",
-     "v": "view_agenda"
-    },
-    {
-     "t": "iconbtn",
-     "v": "tune"
     }
    ]
   },
@@ -82,6 +104,14 @@
        "count": 2
       }
      ]
+    },
+    {
+     "t": "iconbtn",
+     "v": "view_agenda"
+    },
+    {
+     "t": "iconbtn",
+     "v": "tune"
     }
    ]
   }
@@ -144,7 +174,7 @@
  "bottom": [],
  "overlay": [
   {
-   "x": 8,
+   "x": 220,
    "y": 128,
    "node": {
     "t": "col",
@@ -158,46 +188,9 @@
     "c": [
      {
       "t": "tile",
-      "lead": "description_outlined",
-      "title": "Pages",
-      "trail": [],
-      "h": "tap"
-     },
-     {
-      "t": "tile",
       "lead": "article_outlined",
       "title": "Articles",
       "trail": [],
-      "h": "tap"
-     },
-     {
-      "t": "tile",
-      "lead": "screenshot_outlined",
-      "title": "Screenshots",
-      "trail": [],
-      "h": "tap"
-     },
-     {
-      "t": "tile",
-      "lead": "checklist",
-      "title": "Tasks",
-      "trail": [],
-      "h": "tap"
-     },
-     {
-      "t": "tile",
-      "lead": "calendar_month_outlined",
-      "title": "Calendar",
-      "trail": [],
-      "h": "tap"
-     },
-     {
-      "t": "tile",
-      "lead": "graphic_eq",
-      "title": "Audio",
-      "trail": [
-       "check"
-      ],
       "h": "tap"
      },
      {

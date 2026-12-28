@@ -18,7 +18,7 @@ flows:
   - id: GRAPH-NEIGHBOURHOOD
     verb: view
     why: "from one open note you want its neighbours, not the whole map"
-    expect: "Neighbourhood"
+    expect: "Nearby"
     on: [graph_scope]
   - id: GRAPH-PARTOF
     verb: view

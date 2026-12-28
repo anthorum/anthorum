@@ -841,14 +841,30 @@ class _SyncIconButtonState extends State<SyncIconButton> {
     // long press tells more than the icon (persona roles 2026-12-16).
     final label = _unreachable
         ? 'Still trying to connect…'
-        : kind == SyncStatusKind.notConfigured
-        ? '${syncStatusTitle(kind)}. Set up sync'
         : syncStatusTitle(kind, conflicts: w.conflicts);
+    // Nothing is shared or synced: no mark. A tick in a circle was taken for
+    // the tasks by every newcomer (NU.14). A wide window still says Saved.
+    if (kind == SyncStatusKind.notConfigured) {
+      final saved = w.saved;
+      if (!w.showLabel || saved == null) return const SizedBox.shrink();
+      return Padding(
+        padding: const EdgeInsets.symmetric(horizontal: kSpace8),
+        child: Center(
+          widthFactor: 1,
+          child: Text(
+            saved ? 'Saved' : 'Saving…',
+            key: const Key('sync-status-label'),
+            style: Theme.of(context).textTheme.bodySmall,
+          ),
+        ),
+      );
+    }
     final icon = switch (kind) {
       SyncStatusKind.vaultClosed => AppIcons.folder,
       SyncStatusKind.storageUnavailable => AppIcons.storageUnavailable,
       SyncStatusKind.desktopManaged => AppIcons.syncManaged,
-      SyncStatusKind.notConfigured => AppIcons.savedHere,
+      // Returned above.
+      SyncStatusKind.notConfigured => AppIcons.syncOff,
       SyncStatusKind.devicesOnly => Icons.devices_outlined,
       SyncStatusKind.syncing => AppIcons.syncBusy,
       SyncStatusKind.paused => AppIcons.syncPaused,

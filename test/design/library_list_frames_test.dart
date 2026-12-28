@@ -19,6 +19,7 @@ import 'package:anthorum_ui/table/content_list.dart';
 import 'package:anthorum/widgets/audio_shelf.dart';
 import 'package:anthorum_ui/ds/constants.dart';
 import 'package:anthorum/widgets/library_add_dialogs.dart';
+import 'package:anthorum/widgets/library_things.dart';
 import 'package:anthorum/widgets/work_surface.dart';
 import 'package:anthorum_core/storage.dart' show LocalVaultStorage;
 import 'package:anthorum_core/table.dart';
@@ -38,6 +39,26 @@ const _shots = [
   ('Concert in the park', 'music-concert', 'Safari', 'kept', '2026-11-30'),
   ('Soup recipe', 'food-restaurant', 'Notes', 'archived', '2026-11-12'),
   ('Bicycle light', 'shopping-product', 'Safari', 'inbox', '2026-11-02'),
+];
+
+NoteRef _page(String title, {String kind = 'note', String? of}) => NoteRef(
+  id: title,
+  path: 'notes/$title.typ',
+  title: title,
+  kind: kind,
+  partOf: [?of],
+  outgoingLinks: const [],
+);
+
+/// A trip with two pages, a book with two chapters and a page on its own.
+final _things = [
+  _page('Trip to the coast', kind: 'trip'),
+  _page('Heat pump manual', kind: 'book'),
+  _page('Garden'),
+  _page('Packing list', of: 'Trip to the coast'),
+  _page('Plan by days', of: 'Trip to the coast'),
+  _page('One', kind: 'chapter', of: 'Heat pump manual'),
+  _page('Two', kind: 'chapter', of: 'Heat pump manual'),
 ];
 
 void main() {
@@ -130,6 +151,7 @@ void main() {
     Surface tab = Surface.libraryScreenshots,
     DatabaseView? view,
     bool menu = false,
+    List<NoteRef>? shown,
   }) => libraryScaffold(
     LibraryView(
       initialTab: tab,
@@ -139,7 +161,7 @@ void main() {
       onImportAudio: () {},
       onImportScreenshots: () {},
       index: VaultIndex(
-        notesByPath: {for (final n in notes) n.path: n},
+        notesByPath: {for (final n in shown ?? notes) n.path: n},
         backlinksByTarget: const {},
       ),
       imageResolver: picture,
@@ -150,6 +172,7 @@ void main() {
         if (view != null)
           listViewPref('screenshots'): jsonEncode(view.toJson()),
       },
+      onAddFile: () {},
       audioShelf: (notes, _) =>
           AudioShelf(notes: notes, onOpen: (_) {}, onDelete: (_) {}),
       onOpenPath: (_) {},
@@ -185,6 +208,14 @@ void main() {
     'library_audio': () => library(tab: Surface.libraryAudio),
     'library_kind_menu': () => library(tab: Surface.libraryAudio, menu: true),
     'library_link_dialog': () => dialog(askArticleLink),
+    'library_new_thing_dialog': () => dialog(
+      (context) => showDialog<void>(
+        context: context,
+        builder: (_) => const NewThingDialog(),
+      ),
+    ),
+    'library_things': () => library(tab: Surface.libraryNotes, shown: _things),
+    'library_empty': () => library(tab: Surface.libraryNotes, shown: const []),
     'library_task_dialog': () => dialog(askNewTask),
     'library_event_dialog': () =>
         dialog((context) => askNewEvent(context, day: DateTime(2020, 7, 6))),
@@ -222,7 +253,7 @@ void main() {
         if (name == 'library_kind_menu') {
           await tester.tap(find.byKey(const Key('kind-menu')));
           await tester.pumpAndSettle();
-          expect(find.byType(MenuItemButton), findsNWidgets(7));
+          expect(find.byType(MenuItemButton), findsNWidgets(2));
         }
         if (name == 'list_actions_sheet') {
           await tester.tap(find.text('Hold'));
@@ -256,7 +287,7 @@ void main() {
           // Two cards share a line, so their names come before both facts.
           unordered: name == 'library_screenshots'
               ? {for (final s in _shots) s.$1}
-              : const {'Cancel'},
+              : const {'Cancel', 'More', 'Trip', 'Project'},
         );
         expect(result.ok, isTrue, reason: result.toString());
       });

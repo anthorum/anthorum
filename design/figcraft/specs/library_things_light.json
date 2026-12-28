@@ -1,0 +1,201 @@
+{
+ "name": "Library with a trip and a book · Light",
+ "page": "Main pages",
+ "mode": "light",
+ "source": "lib/widgets/note_list.dart + lib/things.dart",
+ "slot": 958,
+ "top": [
+  {
+   "t": "appbar",
+   "v": "Library"
+  },
+  {
+   "t": "row",
+   "name": "Library kind",
+   "h": "tap",
+   "cross": "center",
+   "pad": [
+    0,
+    0,
+    0,
+    "s16"
+   ],
+   "gap": "s12",
+   "c": [
+    {
+     "t": "text",
+     "v": "Pages",
+     "style": "labelLarge",
+     "w": "hug",
+     "color": "onSecondaryContainer"
+    },
+    {
+     "t": "text",
+     "v": "Tasks",
+     "style": "labelLarge",
+     "w": "hug",
+     "color": "onSurfaceVariant"
+    },
+    {
+     "t": "text",
+     "v": "Calendar",
+     "style": "labelLarge",
+     "w": "hug",
+     "color": "onSurfaceVariant"
+    },
+    {
+     "t": "text",
+     "v": "More",
+     "style": "labelLarge",
+     "w": "hug",
+     "color": "onSurfaceVariant"
+    },
+    {
+     "t": "icon",
+     "v": "arrow_drop_down"
+    }
+   ]
+  },
+  {
+   "t": "row",
+   "name": "Filters",
+   "cross": "center",
+   "pad": [
+    0,
+    0,
+    0,
+    "s16"
+   ],
+   "gap": "s8",
+   "c": [
+    {
+     "t": "row",
+     "w": "fill",
+     "clip": true,
+     "gap": "s8",
+     "c": [
+      {
+       "t": "chip",
+       "v": "Everything",
+       "sel": true,
+       "count": 5
+      },
+      {
+       "t": "chip",
+       "v": "Trip",
+       "sel": false
+      }
+     ]
+    },
+    {
+     "t": "iconbtn",
+     "v": "view_agenda"
+    },
+    {
+     "t": "iconbtn",
+     "v": "tune"
+    }
+   ]
+  }
+ ],
+ "body": [
+  {
+   "t": "col",
+   "c": [
+    {
+     "t": "tile",
+     "lead": "menu_book_outlined",
+     "title": "Heat pump manual",
+     "trail": [
+      "more_horiz"
+     ],
+     "pad": [
+      "s8",
+      "s16"
+     ],
+     "radius": 0,
+     "sub": "Book · 2 chapters"
+    },
+    {
+     "t": "divider"
+    },
+    {
+     "t": "tile",
+     "lead": "luggage_outlined",
+     "title": "Trip to the coast",
+     "trail": [
+      "more_horiz"
+     ],
+     "pad": [
+      "s8",
+      "s16"
+     ],
+     "radius": 0,
+     "sub": "Trip · 2 pages"
+    },
+    {
+     "t": "divider"
+    },
+    {
+     "t": "tile",
+     "lead": "description_outlined",
+     "title": "Garden",
+     "trail": [
+      "more_horiz"
+     ],
+     "pad": [
+      "s8",
+      "s16"
+     ],
+     "radius": 0
+    },
+    {
+     "t": "divider"
+    },
+    {
+     "t": "tile",
+     "lead": "description_outlined",
+     "title": "Packing list",
+     "trail": [
+      "more_horiz"
+     ],
+     "pad": [
+      "s8",
+      "s16"
+     ],
+     "radius": 0,
+     "sub": "in Trip to the coast"
+    },
+    {
+     "t": "divider"
+    },
+    {
+     "t": "tile",
+     "lead": "description_outlined",
+     "title": "Plan by days",
+     "trail": [
+      "more_horiz"
+     ],
+     "pad": [
+      "s8",
+      "s16"
+     ],
+     "radius": 0,
+     "sub": "in Trip to the coast"
+    }
+   ]
+  }
+ ],
+ "bottom": [],
+ "overlay": [
+  {
+   "x": 240,
+   "y": 728,
+   "node": {
+    "t": "fab",
+    "icon": "add",
+    "v": "New"
+   }
+  }
+ ]
+}

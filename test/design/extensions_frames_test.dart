@@ -143,6 +143,33 @@ void main() {
     }
   }
 
+  for (final brightness in Brightness.values) {
+    testWidgets('extensions_get_more ${brightness.name} frame', (tester) async {
+      // Tall: the row is at the end of the list.
+      tester.view.physicalSize = const Size(360, 1400);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: anthorumTheme(brightness),
+          home: ExtensionsPage(workspace: null, onManagePacks: () async {}),
+        ),
+      );
+      await tester.ensureVisible(
+        find.byKey(const ValueKey('extensions-get-more')),
+      );
+      await tester.tap(find.byKey(const ValueKey('extensions-get-more')));
+      await tester.pumpAndSettle();
+      final result = compareScreen(
+        tester,
+        frameDigest(frameSpec('extensions_get_more', brightness)),
+        brightness: brightness,
+      );
+      expect(result.ok, isTrue, reason: result.toString());
+      await tester.pumpWidget(const SizedBox());
+    });
+  }
+
   final registry = withAllBuiltins(
     parseExtensionRegistry(File('registry/index.json').readAsStringSync()),
   );

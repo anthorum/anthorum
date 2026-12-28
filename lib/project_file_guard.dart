@@ -5,6 +5,7 @@ import 'controlled_editor.dart';
 bool magicActionAllowedInProjectFile(MagicAction action) => switch (action) {
   MagicAction.citation ||
   MagicAction.heading ||
+  MagicAction.list ||
   MagicAction.bold ||
   MagicAction.italic ||
   MagicAction.strike ||

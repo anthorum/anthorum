@@ -9,20 +9,25 @@
 library;
 
 enum SurfacePlace {
-  bar,
-  libraryTab,
-  more,
-  page,
-  create,
-  settingsGroup,
-  settingsRow,
-  maintenance,
-  vaults,
-  entityAction,
-  boardView,
-  inPage,
-  today,
-  outside,
+  bar('The bar with the main pages'),
+  libraryTab('Library'),
+  more('More'),
+  page('The top of an open page and its ⋮ menu'),
+  create('New in Library'),
+  settingsGroup('Settings'),
+  settingsRow('Inside the groups of Settings'),
+  maintenance('Settings > Maintenance'),
+  vaults('More > Vaults'),
+  entityAction('The page of a person, place or thing'),
+  boardView('Boards'),
+  inPage('In a page'),
+  today('Journal, on today'),
+  outside('From outside the app');
+
+  const SurfacePlace(this.title);
+
+  /// The place as the handbook and the Help page say it.
+  final String title;
 }
 
 /// How many core entries each place may hold. Raising a number is a design
@@ -30,9 +35,10 @@ enum SurfacePlace {
 const coreBudget = {
   SurfacePlace.bar: 4,
   SurfacePlace.libraryTab: 6,
-  SurfacePlace.more: 4,
+  SurfacePlace.more:
+      6, // Share with someone and Help: the doors newcomers missed (NU.13)
   SurfacePlace.page: 8, // Older versions: text is lost on every page (RC.33)
-  SurfacePlace.create: 2,
+  SurfacePlace.create: 3, // Book or PDF: an ability shows when needed (NU.10)
   SurfacePlace.settingsGroup: 6,
   SurfacePlace.settingsRow: 3,
   SurfacePlace.maintenance: 6,
@@ -61,6 +67,8 @@ enum Surface {
   libraryBoards(SurfacePlace.libraryTab, 'Boards'),
 
   // More sheet.
+  moreShare(SurfacePlace.more, 'Share with someone'),
+  moreHelp(SurfacePlace.more, 'Help'),
   moreGraph(SurfacePlace.more, 'Graph'),
   // Suggestions and OCR or transcription jobs come from AI helpers.
   moreReview(SurfacePlace.more, 'Review', 'ai'),
@@ -77,7 +85,7 @@ enum Surface {
   // App bar of the open page: the star and the ⋮ menu.
   pageFavorite(SurfacePlace.page, 'Add to favorites'),
   pageLinkedPages(SurfacePlace.page, 'Linked pages'),
-  pageSharePdf(SurfacePlace.page, 'Share as PDF'),
+  pageSharePdf(SurfacePlace.page, 'Send this page as PDF'),
   pageDocument(SurfacePlace.page, 'Document', 'research'),
   pageAddTime(SurfacePlace.page, 'Add a line with the time'),
   pageViews(SurfacePlace.page, 'Read or edit'),
@@ -89,7 +97,7 @@ enum Surface {
   createPage(SurfacePlace.create, 'New page'),
   createEntity(SurfacePlace.create, 'New person or place'),
   createDocument(SurfacePlace.create, 'New document', 'research'),
-  createBook(SurfacePlace.create, 'Import book or PDF', 'books'),
+  createBook(SurfacePlace.create, 'Book or PDF'),
 
   // Settings groups.
   settingsGeneral(SurfacePlace.settingsGroup, 'General'),
@@ -101,7 +109,7 @@ enum Surface {
   settingsAbout(SurfacePlace.settingsGroup, 'About'),
 
   // Rows inside a settings group that are a feature of their own.
-  shares(SurfacePlace.settingsRow, 'Shares'),
+  shares(SurfacePlace.settingsRow, 'Other people'),
   typingTogether(SurfacePlace.settingsRow, 'Typing together'),
   extensionPacks(SurfacePlace.settingsRow, 'Extension packs'),
   semanticSearch(SurfacePlace.settingsRow, 'Semantic search', 'ai'),
@@ -127,7 +135,7 @@ enum Surface {
 
   // More > Vaults.
   vaultsTutorial(SurfacePlace.vaults, 'Open the tutorial'),
-  vaultsGroupSpace(SurfacePlace.vaults, 'New group space'),
+  vaultsGroupSpace(SurfacePlace.vaults, 'New shared vault'),
 
   // Entity page header actions.
   entityTimeline(SurfacePlace.entityAction, 'Timeline'),
@@ -153,7 +161,7 @@ enum Surface {
   pdfReader(SurfacePlace.inPage, 'PDF reader'),
 
   // Today and the daily page.
-  todayAgenda(SurfacePlace.today, 'Agenda'),
+  todayAgenda(SurfacePlace.today, 'Schedule'),
   todayLinkedReferences(SurfacePlace.today, 'Linked references'),
   todayContinueReading(SurfacePlace.today, 'Continue reading', 'research'),
   todayIdeaHub(SurfacePlace.today, 'Idea hub', 'research'),

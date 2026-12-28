@@ -34,7 +34,7 @@
      {
       "t": "sheet",
       "title": "UX group project",
-      "sub": "3 members \u00b7 group space",
+      "sub": "3 people \u00b7 shared vault",
       "gap": 0,
       "c": [
        {
@@ -51,23 +51,23 @@
           "t": "tile",
           "lead": "upload_file_outlined",
           "title": "Send changes",
-          "sub": "3 changes, as a file for the group"
+          "sub": "3 changes, as a file for the others"
          },
          {
           "t": "tile",
           "lead": "history",
           "title": "Send last changes again",
-          "sub": "The same file, for a member who did not get it"
+          "sub": "The same file, for someone who did not get it"
          },
          {
           "t": "tile",
           "lead": "person_add_alt",
-          "title": "Invite",
-          "sub": "The whole space, as a file for a new member"
+          "title": "Send invitation",
+          "sub": "Everything here, as a file for a new person"
          },
          {
           "t": "section",
-          "v": "Members"
+          "v": "People"
          },
          {
           "t": "tile",

@@ -115,8 +115,8 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.text('Sync'));
       await tester.pumpAndSettle();
-      await tester.ensureVisible(find.text('Shares'));
-      await tester.tap(find.text('Shares'));
+      await tester.ensureVisible(find.text('Other people'));
+      await tester.tap(find.text('Other people'));
       await settleUntil(
         tester,
         () => find.byType(GroupSheet).evaluate().isNotEmpty,

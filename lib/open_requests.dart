@@ -5,12 +5,16 @@ import 'package:anthorum_core/anthorum_core.dart'
     show isShareFileName, shareFileExtensions;
 import 'package:flutter/services.dart';
 
-/// Files the desktop OS asks Anthorum to open (docs/sharing.md → Deliveries):
-/// a double-clicked `.anthorumshare`.
+import 'import/readable_files.dart';
+
+/// Files the system asks Anthorum to open (docs/sharing.md → Deliveries): a
+/// double-clicked `.anthorumshare`, a PDF or an e-book. Android hands its
+/// files over as shares instead.
 ///
 /// - Start-up: the paths arrive as `main` arguments (Windows, Linux).
 /// - macOS: the app delegate buffers `application(_:openFiles:)` and pokes
 ///   `filesAvailable` on `org.anthorum.app/open`; Dart drains `pendingFiles`.
+///   iOS does the same from its scene delegate.
 /// - Linux, app already running: a second start hands its paths to the
 ///   running copy (GApplication `open`), which uses the same channel.
 /// - Windows, app already running: the second start cannot run (single
@@ -49,8 +53,12 @@ class OpenRequests {
   }
 
   Future<void> start(List<String> arguments) async {
-    add(arguments.where(isShareFileName));
-    if (Platform.isMacOS || Platform.isLinux) {
+    add(
+      arguments.where(
+        (path) => isShareFileName(path) || readableExtension(path) != null,
+      ),
+    );
+    if (Platform.isMacOS || Platform.isLinux || Platform.isIOS) {
       channel.setMethodCallHandler((call) async {
         if (call.method == 'filesAvailable') await _drainChannel();
       });
@@ -118,7 +126,8 @@ String? windowsOpenInbox([Map<String, String>? environment]) {
 }
 
 /// The per-user registry file that makes a double-clicked `.anthorumshare` open
-/// in Anthorum through [launcher] (no admin rights, HKCU only).
+/// in Anthorum through [launcher], and offers Anthorum for PDFs and e-books
+/// (no admin rights, HKCU only).
 String windowsShareTypeRegistry(String launcher) {
   final exe = launcher.replaceAll(r'\', r'\\').replaceAll('"', r'\"');
   return [
@@ -138,6 +147,18 @@ String windowsShareTypeRegistry(String launcher) {
     r'[HKEY_CURRENT_USER\Software\Classes\Anthorum\shell\open\command]',
     '@="\\"$exe\\" \\"%1\\""',
     '',
+    // PDFs and e-books: Anthorum is in "Open with", the default stays.
+    r'[HKEY_CURRENT_USER\Software\Classes\Anthorum.Reading]',
+    '@="Anthorum"',
+    '',
+    r'[HKEY_CURRENT_USER\Software\Classes\Anthorum.Reading\shell\open\command]',
+    '@="\\"$exe\\" \\"%1\\""',
+    '',
+    for (final extension in readableExtensions) ...[
+      '[HKEY_CURRENT_USER\\Software\\Classes\\.$extension\\OpenWithProgids]',
+      '"Anthorum.Reading"=""',
+      '',
+    ],
   ].join('\r\n');
 }
 
@@ -156,8 +177,15 @@ Future<void> registerWindowsShareType(String launcher) async {
       'HKCU\\Software\\Classes\\.${shareFileExtensions.first}',
       '/ve',
     ]);
+    final reading = await Process.run('reg', [
+      'query',
+      'HKCU\\Software\\Classes\\.${readableExtensions.last}\\OpenWithProgids',
+      '/v',
+      'Anthorum.Reading',
+    ]);
     if (current.exitCode == 0 &&
         type.exitCode == 0 &&
+        reading.exitCode == 0 &&
         (current.stdout as String).contains('"$launcher" "%1"')) {
       return;
     }

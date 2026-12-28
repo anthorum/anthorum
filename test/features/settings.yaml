@@ -77,7 +77,7 @@ flows:
     verb: add
     why: "a course or a .anthorumpack is something I install, not something I configure"
     expect: "Extension packs"
-    on: [settings_extensions]
+    on: [extensions_get_more]
   - id: SET-CLEANUP
     verb: act
     expect: "Clean up imported pages"
@@ -138,6 +138,8 @@ flows:
     on: [settings_commands]
 # missing = not on every frame it is expected on (not yet checked against code).
 known_gaps:
+  # Shows after an import; the frame is a new vault.
+  SET-CLEANUP: unframed
   # The Developer extension shows these four; the frame is a new vault.
   SET-DISK-SPACE: unframed
   SET-REBUILD: unframed

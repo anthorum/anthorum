@@ -8,6 +8,7 @@ import 'dart:convert';
 import 'dart:io';
 import 'dart:ui' as ui;
 
+import 'package:anthorum/entry_visibility.dart';
 import 'package:anthorum_core/models.dart';
 import 'package:anthorum_ui/date_format.dart';
 import 'package:anthorum_ui/ds/ds.dart';
@@ -70,7 +71,10 @@ Future<dynamic> _open(WidgetTester tester, Size size, Brightness mode) async {
       _list.path: _list,
       _mara.path: _mara,
     },
-    backlinksByTarget: const {},
+    // A link, so that Graph and Linked pages have something to show.
+    backlinksByTarget: {
+      _list.path: [_mara.path],
+    },
   );
   home.workspace.enabledExtensions.value = {'ai', 'news', 'research'};
   home.workspace.notifyListeners();
@@ -131,6 +135,9 @@ void main() {
   const phone = Size(360, 800), mac = Size(1440, 900);
   for (final mode in Brightness.values) {
     testWidgets('main_more_sheet ${mode.name} frame', (tester) async {
+      // Your year is a row in December and January.
+      entryDay = () => DateTime(2026, 12, 28);
+      addTearDown(() => entryDay = DateTime.now);
       await _open(tester, phone, mode);
       await tester.tap(mainPlace('More'));
       await tester.pumpAndSettle();

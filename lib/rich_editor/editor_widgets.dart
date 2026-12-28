@@ -6,6 +6,7 @@ class AnthorumRichEditor extends StatefulWidget {
     required this.controller,
     this.focusNode,
     required this.onInsert,
+    this.onMakeTask,
     this.onApplyMagic,
     this.onMentionQuery,
     this.onCommandSelected,
@@ -57,6 +58,8 @@ class AnthorumRichEditor extends StatefulWidget {
   final AnthorumEditingController controller;
   final FocusNode? focusNode;
   final Future<void> Function() onInsert;
+
+  final Future<void> Function()? onMakeTask;
   final void Function(MagicRequest request)? onApplyMagic;
 
   /// Resolves candidates for the inline "@" mention popup. Kept decoupled
@@ -1298,6 +1301,13 @@ class _AnthorumRichEditorState extends State<AnthorumRichEditor>
             );
           },
         ),
+        if (widget.onMakeTask case final make? when !widget.readOnly)
+          TaskOffer(
+            controller: widget.controller,
+            focus: focusNode,
+            onTaskLine: () => widget.controller.onTaskLine,
+            onPressed: make,
+          ),
         // AnimatedSize slides the dock open/closed instead of snapping the
         // text field by 48px on every focus change. In flow on purpose:
         // overlaying would cover the last line of text.
@@ -1325,8 +1335,7 @@ class _AnthorumRichEditorState extends State<AnthorumRichEditor>
                           listenable: widget.controller,
                           builder: (context, _) => Row(
                             children: [
-                              IconButton(
-                                tooltip: 'Add to page',
+                              AddButton(
                                 onPressed: () async {
                                   try {
                                     await widget.onInsert();
@@ -1334,7 +1343,6 @@ class _AnthorumRichEditorState extends State<AnthorumRichEditor>
                                     if (mounted) focusNode.requestFocus();
                                   }
                                 },
-                                icon: const Icon(Icons.add_circle_outline),
                               ),
                               Expanded(
                                 child: ListView(

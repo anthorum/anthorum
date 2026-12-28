@@ -532,6 +532,7 @@ const entityNoteKinds = {
   'website',
   'event',
   'project',
+  'trip',
 };
 
 /// Every kind validation accepts without an extension warning.

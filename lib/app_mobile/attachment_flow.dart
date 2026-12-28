@@ -9,6 +9,8 @@ import 'package:material_ui/material_ui.dart';
 import 'package:pdfrx/pdfrx.dart' show PdfDocument;
 
 import '../database/anthorum_database.dart';
+import '../import/outside_file.dart';
+import '../import/readable_files.dart';
 import 'package:anthorum_core/models.dart';
 import '../pdf/paper_link.dart';
 import '../pdf/pdf_reader_screen.dart';
@@ -19,13 +21,13 @@ import '../table/table_entry.dart';
 import '../vault_registry.dart';
 import '../widgets/audio_note_screen.dart' show AudioTab;
 import '../widgets/audio_sheets.dart';
+import '../widgets/outside_reader.dart';
 import 'home_flow.dart';
+import 'paper_page.dart';
 
 /// What [AttachmentFlow] needs from the home screen besides [HomeHost].
 abstract interface class AttachmentHost implements HomeHost {
   Map<String, Future<void>> get attachTasks;
-
-  bool get bookImportOn;
 
   Future<bool> convertPdfFile(
     NoteRef paper,
@@ -98,7 +100,7 @@ class AttachmentFlow extends HomeFlow<AttachmentHost> {
               : await showDialog<bool>(
                   context: context,
                   builder: (context) => AlertDialog(
-                    title: const Text('Create a paper page for this PDF?'),
+                    title: const Text('Make a page for this PDF?'),
                     content: Text(
                       path
                           .split('/')
@@ -119,23 +121,7 @@ class AttachmentFlow extends HomeFlow<AttachmentHost> {
                 );
           if (!context.mounted || create == null || vault != v) return;
           if (!create) return await readOnly();
-          final title = path
-              .split('/')
-              .last
-              .replaceFirst(RegExp(r'\.[^.]*$'), '');
-          final paperPath = await workspace.createPage(
-            title,
-            kind: 'paper',
-            exclusive: true,
-          );
-          final attached = await workspace.mutateNote(
-            paperPath,
-            (source) =>
-                '${source.trimRight()}\n\n#$helperName.attachment(${typstString('/$path')}, kind: "file")[PDF]\n',
-          );
-          if (!attached) {
-            throw StateError('Could not attach PDF to its paper page');
-          }
+          final paperPath = await createPaperPage(workspace, v, path);
           final source = await v.storage.readText(paperPath);
           paper = scanNote(paperPath, source);
         } else if (paperPages.length == 1) {
@@ -144,7 +130,7 @@ class AttachmentFlow extends HomeFlow<AttachmentHost> {
           paper = await showDialog<NoteRef>(
             context: context,
             builder: (context) => AlertDialog(
-              title: const Text('Choose a paper page'),
+              title: const Text('Choose the page for this PDF'),
               content: SizedBox(
                 width: double.maxFinite,
                 child: ListView(
@@ -172,7 +158,7 @@ class AttachmentFlow extends HomeFlow<AttachmentHost> {
             paper.path,
             (source) => replaceNoteProperty(source, 'pdf-primary', primaryPath),
           )) {
-            throw StateError('Could not choose the primary paper page');
+            throw StateError('Could not choose the page for this PDF');
           }
         }
         final selectedPaper = paper;
@@ -241,8 +227,7 @@ class AttachmentFlow extends HomeFlow<AttachmentHost> {
             onNewNoteFromPassage: (passage) => createNoteFromPassage(passage),
             // Pages of this PDF are listed on the paper page already.
             onConvert:
-                !home.bookImportOn ||
-                    paperSource.contains(typstString('${selectedPaper.id}-001'))
+                paperSource.contains(typstString('${selectedPaper.id}-001'))
                 ? null
                 : (document) => home.convertPdfFile(
                     selectedPaper,
@@ -263,6 +248,15 @@ class AttachmentFlow extends HomeFlow<AttachmentHost> {
           ),
         );
         await Navigator.of(context).push<void>(readerRoute);
+      } else if (readableExtension(path) != null) {
+        // A kept e-book is read here too, not handed to another app.
+        final bytes = await v.storage.readBytes(path);
+        if (!context.mounted || vault != v) return;
+        await Navigator.of(context).push<void>(
+          MaterialPageRoute(
+            builder: (_) => OutsideReaderScreen(file: OutsideFile(path, bytes)),
+          ),
+        );
       } else if (isAudioPath(path)) {
         await home.openAudioAsset(path);
       } else {

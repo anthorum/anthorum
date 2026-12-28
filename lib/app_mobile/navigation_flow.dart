@@ -333,7 +333,7 @@ extension _NavigationFlow on _HomeScreenState {
     final create = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        title: Text('No paper page for $key'),
+        title: Text('No page for $key'),
         content: entry == null ? null : Text(cleanBibText(entry.title)),
         actions: [
           TextButton(
@@ -444,7 +444,7 @@ extension _NavigationFlow on _HomeScreenState {
         context,
         result.existed
             ? 'Opened existing page ${workspace.index?.notesByPath[result.path]?.title ?? name}'
-            : 'Created ${result.path}',
+            : 'Made the page $name',
       );
     }
     unawaited(workspace.refreshIndex(always: true));
@@ -905,7 +905,7 @@ extension _NavigationFlow on _HomeScreenState {
         context,
         result.existed
             ? 'Opened existing page ${workspace.index?.notesByPath[result.path]?.title ?? title}'
-            : 'Created ${result.path}',
+            : 'Made the page $title',
       );
     }
     // Without the refresh the new note stays unresolvable to every chip
@@ -940,7 +940,7 @@ extension _NavigationFlow on _HomeScreenState {
           context,
           result.existed
               ? 'Opened existing page ${workspace.index?.notesByPath[result.path]?.title ?? title}'
-              : 'Created ${result.path}',
+              : 'Made the page $title',
         );
       }
     } catch (error, stack) {

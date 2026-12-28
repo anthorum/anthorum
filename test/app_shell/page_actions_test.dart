@@ -8,6 +8,7 @@ import 'package:anthorum_ui/ds/constants.dart';
 import 'package:anthorum_ui/kind_registry.dart';
 import 'package:flutter_local_notifications_platform_interface/flutter_local_notifications_platform_interface.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:anthorum/entry_visibility.dart';
 import 'package:anthorum/app_mobile.dart';
 import 'package:anthorum/extensions.dart';
 import 'package:anthorum/main.dart';
@@ -21,10 +22,10 @@ import 'package:anthorum_ui/vault_storage.dart';
 import 'package:anthorum/widgets/work_surface.dart';
 import 'package:anthorum_ui/ds/app_sheet.dart';
 import 'package:anthorum/favorites.dart';
-import 'package:anthorum_ui/table/list_shell.dart' show ListAction;
 import 'package:anthorum_ui/ds/app_tile.dart';
 import 'package:anthorum/widgets/idea_hub.dart';
 import '../support/memory_vault.dart';
+import '../support/open_menu.dart';
 import '../support/notifications.dart';
 import '../support/settle.dart';
 import 'support/home.dart';
@@ -238,16 +239,24 @@ void main() {
       ];
       // Review and Processing come with AI helpers; Problems is in
       // Settings > Maintenance (persona audit F-020).
-      expect(tiles(), ['Graph', 'Your year', 'Vaults', 'Settings']);
+      // Graph waits for a link between pages, Your year for December.
+      final year = [if (showsYearRecap(entryDay())) 'Your year'];
+      expect(tiles(), [
+        'Share with someone',
+        'Help',
+        ...year,
+        'Vaults',
+        'Settings',
+      ]);
       final divider = find.descendant(
         of: find.byType(AppSheet),
         matching: find.byType(Divider),
       );
-      expect(divider, findsOneWidget);
+      expect(divider, findsNWidgets(year.isEmpty ? 1 : 2));
       expect(
-        tester.getTopLeft(divider).dy,
+        tester.getTopLeft(divider.last).dy,
         inInclusiveRange(
-          tester.getTopLeft(find.widgetWithText(AppTile, 'Graph')).dy,
+          tester.getTopLeft(find.widgetWithText(AppTile, 'Help')).dy,
           tester.getTopLeft(find.widgetWithText(AppTile, 'Vaults')).dy,
         ),
       );
@@ -258,7 +267,7 @@ void main() {
         'Add to favorites',
         'Linked pages',
         'Context',
-        'Share as PDF',
+        'Send this page as PDF',
         'Delete page…',
         'Audio',
         'Maintenance',
@@ -293,7 +302,8 @@ void main() {
       await tester.tap(find.text('More').last);
       await tester.pumpAndSettle();
       expect(tiles(), [
-        'Graph',
+        'Share with someone',
+        'Help',
         'Review',
         'Processing',
         'Digitisation',
@@ -301,26 +311,20 @@ void main() {
         'Channels',
         'Family tree',
         'Flashcards',
-        'Your year',
+        ...year,
         'Vaults',
         'Settings',
       ]);
       Navigator.of(tester.element(find.byType(AppSheet))).pop();
       await tester.pumpAndSettle();
 
-      List<String> menu() => [
-        for (final item in tester.widgetList<PopupMenuItem<ListAction>>(
-          find.byType(PopupMenuItem<ListAction>),
-        ))
-          item.value!.label,
-      ];
+      List<String> menu() => openMenuLabels(tester);
       // The page: a star in its app bar, the rest in the ⋮ next to it.
       expect(find.byTooltip('Add to favorites'), findsOneWidget);
       await tester.tap(find.byTooltip('Page actions'));
       await tester.pumpAndSettle();
       expect(menu(), [
-        'Linked pages',
-        'Share as PDF',
+        'Send this page as PDF',
         'Older versions',
         'Delete page…',
       ]);
@@ -331,14 +335,23 @@ void main() {
       await tester.tap(find.text('Library'));
       await tester.pumpAndSettle();
       expect(find.byTooltip('Page actions'), findsNothing);
-      await tester.tap(find.byKey(const Key('kind-menu')));
+      if (find.byKey(const Key('kind-menu')).evaluate().isNotEmpty) {
+        await tester.tap(find.byKey(const Key('kind-menu')));
+      }
       await tester.pumpAndSettle();
       await tester.tap(find.byKey(const ValueKey('library-kind-Pages')));
       await tester.pumpAndSettle();
       await tester.tap(find.byKey(const ValueKey('library-new')));
       await tester.pumpAndSettle();
 
-      expect(menu(), ['New page', 'New person or place', 'New document']);
+      expect(menu(), [
+        'New page',
+        'New person or place',
+        'Task',
+        'Trip or project',
+        'New document',
+        'Book or PDF',
+      ]);
       await tester.tap(find.text('New person or place'));
       await tester.pumpAndSettle();
       expect(
@@ -443,7 +456,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(
       tester.widgetList<AppTile>(find.byType(AppTile)).map((t) => t.title),
-      ['Graph', 'Vaults', 'Settings'],
+      ['Share with someone', 'Help', 'Vaults', 'Settings'],
     );
     await tester.pumpWidget(const SizedBox());
   });

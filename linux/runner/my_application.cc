@@ -269,6 +269,19 @@ static void my_application_activate(GApplication* application) {
   gtk_widget_grab_focus(GTK_WIDGET(view));
 }
 
+// A share file, or a book or PDF (lib/import/readable_files.dart).
+static gboolean is_opened_file(const gchar* path) {
+  static const gchar* endings[] = {".anthorumshare", ".tylogshare", ".pdf",
+                                   ".epub",          ".fb2",        ".fb2.zip",
+                                   ".mobi",          ".azw",        ".azw3",
+                                   ".prc"};
+  g_autofree gchar* lower = g_ascii_strdown(path, -1);
+  for (const gchar* ending : endings) {
+    if (g_str_has_suffix(lower, ending)) return TRUE;
+  }
+  return FALSE;
+}
+
 // Implements GApplication::local_command_line.
 static gboolean my_application_local_command_line(GApplication* application,
                                                   gchar*** arguments,
@@ -287,16 +300,13 @@ static gboolean my_application_local_command_line(GApplication* application,
     return TRUE;
   }
 
-  // Anthorum already runs: hand a double-clicked .anthorumshare to it, or just
+  // Anthorum already runs: hand a double-clicked file to it, or just
   // bring its window forward, and exit.
   if (g_application_get_is_remote(application)) {
     g_autoptr(GPtrArray) files = g_ptr_array_new_with_free_func(g_object_unref);
     for (gchar** arg = self->dart_entrypoint_arguments; *arg != nullptr;
          arg++) {
-      if (g_str_has_suffix(*arg, ".anthorumshare") ||
-          g_str_has_suffix(*arg, ".ANTHORUMSHARE") ||
-          g_str_has_suffix(*arg, ".tylogshare") ||
-          g_str_has_suffix(*arg, ".TYLOGSHARE")) {
+      if (is_opened_file(*arg)) {
         g_ptr_array_add(files, g_file_new_for_commandline_arg(*arg));
       }
     }

@@ -1,9 +1,9 @@
 {
- "name": "Delete vault \u00b7 Light",
+ "name": "Delete a trip · Dark",
  "page": "Sheets & Dialogs",
- "mode": "light",
+ "mode": "dark",
  "source": "lib/ds/remove_asks.dart",
- "slot": 100,
+ "slot": 955,
  "top": [],
  "body": [],
  "overlay": [
@@ -37,13 +37,13 @@
     "c": [
      {
       "t": "dialog",
-      "title": "Delete vault and files?",
-      "action": "Delete permanently",
+      "title": "Delete \"Trip to the coast\"?",
+      "action": "Delete",
       "destructive": true,
       "c": [
        {
         "t": "text",
-        "v": "This permanently deletes all pages, assets, metadata, and sync state in Thesis. There is no recovery.",
+        "v": "8 pages, 3 pictures will be deleted from \"My notes\" and from devices that share it. Pages that only link to it stay as they are.",
         "style": "bodyMedium",
         "w": "fill"
        }

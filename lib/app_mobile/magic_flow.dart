@@ -64,7 +64,7 @@ abstract interface class MagicHost implements HomeHost {
     bool plain,
   });
 
-  Future<void> insertAttachment();
+  Future<void> insertAttachment({bool photo});
 
   Future<void> insertAudio();
 
@@ -611,6 +611,7 @@ class MagicFlow extends HomeFlow<MagicHost> {
       case MagicAction.bold:
       case MagicAction.italic:
       case MagicAction.heading:
+      case MagicAction.list:
       case MagicAction.strike:
       case MagicAction.underline:
       case MagicAction.mono:
@@ -807,10 +808,13 @@ class MagicFlow extends HomeFlow<MagicHost> {
           }
         }
         if (home.mode == 'normal') {
-          if (!await home.richController.createTaskLine() && context.mounted) {
+          final made = await home.richController.createTaskLine();
+          if (context.mounted) {
             showSnack(
               context,
-              home.richController.onTaskLine
+              made
+                  ? 'Task added. Find it in Library, Tasks.'
+                  : home.richController.onTaskLine
                   ? 'This line is a task already.'
                   : 'Put the cursor on a line of text or a list to make a task.',
             );
@@ -870,6 +874,9 @@ class MagicFlow extends HomeFlow<MagicHost> {
         return;
       case MagicAction.attachment:
         await home.insertAttachment();
+        return;
+      case MagicAction.photo:
+        await home.insertAttachment(photo: true);
         return;
       case MagicAction.audio:
         await home.insertAudio();

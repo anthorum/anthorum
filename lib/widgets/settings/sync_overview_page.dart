@@ -215,8 +215,9 @@ class _SyncOverviewPageState extends State<SyncOverviewPage> {
         return _actions.answerOffer == null
             ? null
             : () => unawaited(_answer(item.offer!));
-      case SyncAttentionKind.conflicts when device != null:
-        return () => unawaited(_openDevice(device));
+      // Answered on the other device: there is nothing to open here.
+      case SyncAttentionKind.conflicts when item.nodeId != null:
+        return null;
       case SyncAttentionKind.conflicts:
       case SyncAttentionKind.storage:
       case SyncAttentionKind.skippedNames:

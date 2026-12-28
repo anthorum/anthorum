@@ -271,6 +271,11 @@
        ]
       }
      ]
+    },
+    {
+     "t": "tile",
+     "lead": "text_format",
+     "title": "Insert formatting"
     }
    ]
   }

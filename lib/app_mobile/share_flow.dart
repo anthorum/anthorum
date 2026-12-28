@@ -41,6 +41,9 @@ abstract interface class ShareHost implements HomeHost {
 
   Future<void> showTypstHelp({String? error});
 
+  /// "Share with someone", as More has it.
+  Future<void> shareWithSomeone();
+
   Map<String, Uint8List> typstFiles();
 }
 
@@ -116,7 +119,34 @@ class ShareFlow extends HomeFlow<ShareHost> {
       index?.notesByPath[exportPath]?.title ?? '',
       fallback: exportPath.split('/').last.replaceFirst(RegExp(r'\.typ$'), ''),
     );
+    _left = null;
     await home.handOutPdf(name, pdf);
+    if (context.mounted && _left != false) _saySentOnePage();
+  }
+
+  /// Whether the last PDF left the app; null where that is not known.
+  bool? _left;
+
+  /// One page as PDF is easily taken for sharing the whole trip.
+  void _saySentOnePage() {
+    final place = workspace.entry?.name;
+    // In place of "Building PDF" or "Saved", not after it.
+    ScaffoldMessenger.of(context).removeCurrentSnackBar();
+    showSnack(
+      context,
+      'Sent this one page as PDF, not the whole of '
+      '${place == null ? 'your pages' : '"$place"'}.',
+      duration: const Duration(seconds: 10),
+      action: SnackBarAction(
+        label: 'Share with someone',
+        onPressed: () => unawaited(
+          guarded(context, 'share', () async {
+            await home.shareWithSomeone();
+            return true;
+          }),
+        ),
+      ),
+    );
   }
 
   /// Settings > Calendars: own events and dated tasks as one .ics file.
@@ -135,8 +165,14 @@ class ShareFlow extends HomeFlow<ShareHost> {
     }
   }
 
-  Future<void> sharePdfBytes(String name, Uint8List pdf) =>
-      shareFileBytes(name, pdf, extension: 'pdf', mimeType: 'application/pdf');
+  Future<void> sharePdfBytes(String name, Uint8List pdf) async {
+    _left = await shareFileBytes(
+      name,
+      pdf,
+      extension: 'pdf',
+      mimeType: 'application/pdf',
+    );
+  }
 
   /// Whether the file left the app: saved, or given to another app. A failure
   /// is said here: most callers have nothing left to do after it.

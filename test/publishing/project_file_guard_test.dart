@@ -13,6 +13,7 @@ void main() {
         {
           MagicAction.citation,
           MagicAction.heading,
+          MagicAction.list,
           MagicAction.bold,
           MagicAction.italic,
           MagicAction.strike,

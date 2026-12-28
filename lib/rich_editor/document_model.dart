@@ -1717,18 +1717,6 @@ class _RichClipboard {
   final List<AnthorumInline>? parts;
 }
 
-bool magicActionMatches(MagicAction action, String query) {
-  final terms = [
-    kMagicActionDisplay[action]?.$2 ?? action.name,
-    ...switch (action) {
-      MagicAction.time => ['now', 'current time'],
-      MagicAction.attachment => ['image', 'photo', 'picture'],
-      _ => <String>[],
-    },
-  ];
-  return terms.any((term) => term.toLowerCase().contains(query.toLowerCase()));
-}
-
 /// Whether [incoming] holds the blocks of [current] as they are written, not
 /// only as they look: a table, a code block or a formula is one placeholder on
 /// screen. Empty lines between and after blocks do not count.

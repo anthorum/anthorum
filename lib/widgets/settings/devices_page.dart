@@ -1,5 +1,7 @@
 import 'dart:async';
 
+import 'package:anthorum_core/anthorum_core.dart'
+    show GroupSpace, readGroupMe, readGroupSpace;
 import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mobile_scanner/mobile_scanner.dart';
@@ -8,7 +10,13 @@ import 'package:typst_flutter/typst_flutter.dart' show PeerError;
 
 import '../../p2p/p2p_service.dart';
 import '../../p2p/pairing_code.dart';
+import '../../p2p/peer_entry.dart';
+import '../../group_spaces.dart' show GroupFile;
+import '../send_group_file.dart';
+import 'package:anthorum_ui/date_format.dart';
+import 'package:anthorum_ui/diagnostics/app_log.dart';
 import 'package:anthorum_ui/ds/app_sheet.dart';
+import 'package:anthorum_ui/ds/app_tile.dart';
 import 'package:anthorum_ui/ds/constants.dart';
 import 'package:anthorum_ui/ds/loading.dart';
 import 'package:anthorum_ui/ds/guarded.dart';
@@ -16,7 +24,8 @@ import 'package:anthorum_ui/ds/snack.dart';
 import 'pair_confirm_sheet.dart';
 import 'settings_page.dart';
 
-/// Pair devices for P2P sync and see each one's state.
+/// Share with someone: the code another device scans, the Invitation file for
+/// a shared vault, and a line for each connected device.
 class DevicesPage extends StatefulWidget {
   const DevicesPage({
     super.key,
@@ -24,6 +33,7 @@ class DevicesPage extends StatefulWidget {
     required this.vaultName,
     this.noteCount,
     this.peerErrors = const {},
+    this.handOut,
   });
 
   final P2pService service;
@@ -38,20 +48,44 @@ class DevicesPage extends StatefulWidget {
   /// Last sync failure per peer node id (from the workspace).
   final Map<String, String> peerErrors;
 
+  /// How the Invitation leaves the device; null is the real share.
+  final HandOut? handOut;
+
   @override
   State<DevicesPage> createState() => _DevicesPageState();
 }
 
 class _DevicesPageState extends State<DevicesPage> {
-  /// A code typed, pasted or scanned; kept so a pairing that was cancelled or
-  /// failed is still in the field.
+  /// A code typed, pasted or scanned; kept, all selected, when the question
+  /// before connecting was cancelled. Empty after a try.
   final _code = TextEditingController();
   String? _shownCode;
+
+  /// The part of the shown code that the other device is let in with.
+  String? _liveCode;
   Timer? _codeExpiry;
   bool _expired = false;
   bool _makingCode = false;
   bool _askedForCode = false;
   bool _busy = false;
+
+  /// The devices and when each joined, as they were when the code appeared.
+  Map<String, DateTime> _atCode = const {};
+
+  /// The devices seen so far, to sync with a new one at once.
+  late final Set<String> _seen = {for (final p in service.peers()) p.nodeId};
+
+  /// The vault name the other device showed, by its node id.
+  final _theirs = <String, String>{};
+
+  /// Set when this is a shared vault that an Invitation can be made of.
+  ({GroupSpace space, String me})? _group;
+
+  /// The devices there were when this one began to connect.
+  Set<String> _beforePair = const {};
+
+  /// Keeps "just now" true.
+  late final Timer _clock;
 
   /// How long a shown code stays valid (the node accepts it once, for 10
   /// minutes); after that the page stops showing it.
@@ -77,6 +111,25 @@ class _DevicesPageState extends State<DevicesPage> {
   void initState() {
     super.initState();
     service.addListener(_changed);
+    _seen;
+    _clock = Timer.periodic(const Duration(seconds: 30), (_) {
+      if (mounted) setState(() {});
+    });
+    unawaited(_readGroup());
+  }
+
+  Future<void> _readGroup() async {
+    final storage = service.vault.storage;
+    try {
+      final space = await readGroupSpace(storage);
+      final me = space == null ? null : await readGroupMe(storage);
+      if (mounted && space != null && me != null) {
+        setState(() => _group = (space: space, me: me));
+      }
+    } on Object catch (error, stack) {
+      // The code still works; only the Invitation is not offered.
+      unawaited(AppLog.instance?.record('read the shared vault', error, stack));
+    }
   }
 
   @override
@@ -89,13 +142,31 @@ class _DevicesPageState extends State<DevicesPage> {
   @override
   void dispose() {
     service.removeListener(_changed);
+    // A code is good only while its page is open.
+    _retire();
+    _clock.cancel();
     _codeExpiry?.cancel();
     _code.dispose();
     super.dispose();
   }
 
+  void _retire() {
+    final code = _liveCode;
+    _liveCode = null;
+    if (code != null) service.retireCode(code);
+  }
+
+  /// Whether a device joined since the shown code appeared, which used it.
+  bool get _codeUsed =>
+      service.peers().any((p) => _atCode[p.nodeId] != p.pairedAt);
+
   void _changed() {
     if (!mounted) return;
+    // While this device connects, the other one has not said yes yet.
+    for (final peer in _busy ? const <PeerEntry>[] : service.peers()) {
+      // Nothing else starts the first sync before the next round.
+      if (_seen.add(peer.nodeId)) unawaited(service.syncAll());
+    }
     _showFirstCode();
     setState(() {});
   }
@@ -123,16 +194,22 @@ class _DevicesPageState extends State<DevicesPage> {
     _makingCode = true;
     _expired = false;
     if (mounted) setState(() {});
-    await _report('make a pairing code', () async {
+    _retire();
+    await _report('make a code', () async {
+      final node = await service.pairingCode();
+      if (!mounted) return service.retireCode(node);
+      _liveCode = node;
+      _atCode = {for (final p in service.peers()) p.nodeId: p.pairedAt};
       final code = PairingCode(
-        await service.pairingCode(),
+        node,
         vaultName: widget.vaultName,
         noteCount: widget.noteCount,
       ).encode();
-      if (!mounted) return;
       _codeExpiry?.cancel();
       _codeExpiry = Timer(codeLifetime, () {
-        if (!mounted) return;
+        // A code that was used does not expire: its device stays listed.
+        if (!mounted || _codeUsed) return;
+        _retire();
         setState(() {
           _shownCode = null;
           _expired = true;
@@ -164,6 +241,11 @@ class _DevicesPageState extends State<DevicesPage> {
   }
 
   Future<void> _type() async {
+    // What is typed or pasted next replaces what is there.
+    _code.selection = TextSelection(
+      baseOffset: 0,
+      extentOffset: _code.text.length,
+    );
     final pair = await showDialog<bool>(
       context: context,
       builder: (_) => _TypeCodeDialog(
@@ -177,7 +259,7 @@ class _DevicesPageState extends State<DevicesPage> {
   Future<void> _pair() async {
     final code = PairingCode.parse(_code.text);
     if (code.node.isEmpty) {
-      showSnack(context, 'This is not a pairing code');
+      showSnack(context, 'This is not a code from Anthorum');
       return;
     }
     final theirs = code.vaultName;
@@ -198,18 +280,62 @@ class _DevicesPageState extends State<DevicesPage> {
   }
 
   Future<void> _pairNow() async {
+    _beforePair = {for (final p in service.peers()) p.nodeId};
     setState(() => _busy = true);
-    await _report('pair the device', () async {
+    await _report('connect the device', () async {
+      final theirs = PairingCode.parse(_code.text).vaultName;
       final peer = await service.pair(_code.text.trim());
-      _code.clear();
-      if (mounted) showSnack(context, 'Paired with ${peer.name}');
+      if (theirs != null) _theirs[peer.nodeId] = theirs;
+      // Here the code was used, not shown: this page's own stays.
+      _atCode = {..._atCode, peer.nodeId: peer.pairedAt};
       unawaited(service.syncAll());
     });
-    if (mounted) setState(() => _busy = false);
+    if (!mounted) return;
+    // Also after a failure: the next code must not land behind this one.
+    _code.clear();
+    setState(() => _busy = false);
+  }
+
+  /// What a connected device shares with this one and how fresh it is.
+  String _line(PeerEntry peer) {
+    final theirs = _theirs[peer.nodeId];
+    final mine = widget.vaultName;
+    final what = theirs == null || theirs.toLowerCase() == mine.toLowerCase()
+        ? 'Shares only "$mine"'
+        : 'Shares "$mine" as one with "$theirs"';
+    final at = peer.lastSyncAt;
+    return '$what · '
+        '${at == null ? 'not up to date yet' : 'up to date ${syncAgo(at)}'}';
+  }
+
+  Widget _device(ThemeData theme, PeerEntry peer) {
+    final error = widget.peerErrors[peer.nodeId];
+    return Semantics(
+      liveRegion: true,
+      child: AppTile(
+        icon: error == null ? Icons.check_circle_outline : Icons.error_outline,
+        title: error == null ? 'Connected: ${peer.name}' : peer.name,
+        subtitle: error == null ? _line(peer) : null,
+        meta: error == null
+            ? null
+            : Text(
+                error,
+                style: theme.textTheme.bodySmall?.copyWith(
+                  color: theme.colorScheme.error,
+                ),
+              ),
+      ),
+    );
   }
 
   /// The QR code, or what stands in its place.
   Widget _codeArea(ThemeData theme) {
+    if (_shownCode != null && _codeUsed) {
+      return FilledButton.tonal(
+        onPressed: _showCode,
+        child: const Text('New code for another device'),
+      );
+    }
     final shown = _shownCode;
     if (shown != null) {
       return Column(
@@ -223,12 +349,14 @@ class _DevicesPageState extends State<DevicesPage> {
               data: shown,
               size: _qrSize,
               backgroundColor: Colors.white,
-              semanticsLabel: 'Pairing code for ${widget.vaultName}',
+              semanticsLabel: 'Code to share ${widget.vaultName}',
             ),
           ),
           const SizedBox(height: kSpace8),
           Text(
-            'Works once, for ${codeLifetime.inMinutes} minutes',
+            'Works once, for ${codeLifetime.inMinutes} minutes, '
+            'while this page is open',
+            textAlign: TextAlign.center,
             style: theme.textTheme.bodySmall,
           ),
         ],
@@ -259,8 +387,13 @@ class _DevicesPageState extends State<DevicesPage> {
     final theme = Theme.of(context);
     final unavailable = service.unavailable;
     final wide = MediaQuery.sizeOf(context).width >= kSidePeekMinWidth;
+    final group = _group;
+    final peers = [
+      for (final peer in service.peers())
+        if (!_busy || _beforePair.contains(peer.nodeId)) peer,
+    ];
     return SettingsPage(
-      title: 'Add device to ${widget.vaultName}',
+      title: 'Share ${widget.vaultName}',
       children: [
         Center(
           child: ConstrainedBox(
@@ -285,14 +418,42 @@ class _DevicesPageState extends State<DevicesPage> {
                     ),
                   if (service.running) ...[
                     Text(
-                      'Open Anthorum on the other device, choose Add device '
-                      'and scan this.',
+                      'On the other phone, open Anthorum, tap Share with '
+                      'someone and scan this'
+                      '${group == null ? '.' : ', or send the invitation.'}',
                       textAlign: TextAlign.center,
                       style: theme.textTheme.bodyMedium,
                     ),
                     const SizedBox(height: kSpace16),
                     Center(child: _codeArea(theme)),
-                    const SizedBox(height: kSpace24),
+                    const SizedBox(height: kSpace16),
+                    if (_busy)
+                      Semantics(
+                        liveRegion: true,
+                        child: const Text(
+                          'Connecting…',
+                          textAlign: TextAlign.center,
+                        ),
+                      ),
+                    for (final peer in peers) _device(theme, peer),
+                    const SizedBox(height: kSpace8),
+                    if (group != null) ...[
+                      FilledButton.tonalIcon(
+                        onPressed: () => unawaited(
+                          sendGroupFileSaying(
+                            context,
+                            service.vault.storage,
+                            group.space,
+                            GroupFile.invite,
+                            memberId: group.me,
+                            handOut: widget.handOut,
+                          ),
+                        ),
+                        icon: const Icon(Icons.send_outlined),
+                        label: const Text('Send invitation'),
+                      ),
+                      const SizedBox(height: kSpace8),
+                    ],
                     if (canScan) ...[
                       FilledButton.icon(
                         onPressed: _busy ? null : _scan,
@@ -309,6 +470,13 @@ class _DevicesPageState extends State<DevicesPage> {
                         onPressed: _busy ? null : _type,
                         child: const Text('Type or paste a code'),
                       ),
+                    if (peers.isNotEmpty) ...[
+                      const SizedBox(height: kSpace8),
+                      TextButton(
+                        onPressed: () => Navigator.maybePop(context),
+                        child: const Text('Done'),
+                      ),
+                    ],
                   ],
                 ],
               ),
@@ -370,7 +538,7 @@ class _TypeCodeDialog extends StatelessWidget {
           ),
           FilledButton(
             onPressed: filled ? () => Navigator.pop(context, true) : null,
-            child: const Text('Pair'),
+            child: const Text('Connect'),
           ),
         ],
       );
@@ -405,7 +573,7 @@ class _PairingScannerState extends State<_PairingScanner> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: const Text('Scan pairing code')),
+    appBar: AppBar(title: const Text('Scan their code')),
     body: MobileScanner(
       onDetect: _detected,
       errorBuilder: (context, error) => Center(

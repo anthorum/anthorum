@@ -17,6 +17,7 @@ import '../vault.dart';
 import 'package:anthorum_ui/vault_storage.dart';
 import 'live_share.dart';
 import 'p2p_node.dart';
+import 'pair_hello.dart';
 import 'pairing_code.dart';
 import 'partial_files.dart';
 import 'pair_secrets.dart';
@@ -54,7 +55,33 @@ class P2pService extends ChangeNotifier implements P2pVaultHost {
     this.onBigFile,
     this.isPaused,
     P2pNode? node,
-  }) : node = node ?? P2pNode.instance;
+    Future<native.PairedPeer> Function(String code)? pairNative,
+  }) : node = node ?? P2pNode.instance,
+       _pairNative = pairNative ?? native.p2pPair;
+
+  final Future<native.PairedPeer> Function(String code) _pairNative;
+
+  /// Said to the device that used a code the other one no longer accepts.
+  static const staleCode =
+      'That code no longer works. Open Share on the other device and scan the '
+      'new code.';
+
+  /// Said when the device that showed the code does not answer.
+  static const noAnswer =
+      'The other device did not answer. Open Share on it, keep that page open '
+      'and scan the new code.';
+
+  /// How long the other device gets to answer: the node itself waits half a
+  /// minute.
+  @visibleForTesting
+  static Duration pairWait = const Duration(seconds: 10);
+
+  /// How long after pairing a refusal only means that the other device is
+  /// still saving it, and how often and how far apart it is asked again.
+  static const freshPairing = Duration(seconds: 30);
+  static const helloTries = 10;
+  @visibleForTesting
+  static Duration helloWait = const Duration(seconds: 1);
 
   /// Said where something needs device sync and it does not run.
   static const p2pOff =
@@ -290,6 +317,8 @@ class P2pService extends ChangeNotifier implements P2pVaultHost {
           onUnpaired?.call(from, peer.name);
         });
       },
+      // The question after pairing is no sync: it must not show as one.
+      onHello: (from) => _servedTimers.remove(from)?.cancel(),
       onNotify: () {
         // The tunnel hides which peer asked; sync every peer we lead.
         for (final peer in peers()) {
@@ -408,13 +437,119 @@ class P2pService extends ChangeNotifier implements P2pVaultHost {
   /// A one-time code for another device to enter (10 minutes, single use).
   Future<String> pairingCode() => node.pairingCode(this);
 
+  /// Stops [code] from [pairingCode]: the page that showed it closed.
+  void retireCode(String code) => node.retireCode(code);
+
   /// Pairs with the device that showed [code] (a node code, or one that
-  /// also names the vault: [PairingCode]).
+  /// also names the vault: [PairingCode]). Throws when that device does not
+  /// let this one in, and leaves things as they were.
   Future<PeerEntry> pair(String code) async {
     final node = PairingCode.parse(code).node;
-    final peer = await native.p2pPair(node);
-    return _addPeer(peer.nodeId, peer.name, _secretFor(node));
+    final answer = _pairNative(node);
+    final native.PairedPeer peer;
+    try {
+      peer = await answer.timeout(pairWait);
+    } on TimeoutException {
+      // A slow line can still get there, and then the other device lists this
+      // one: it is connected here too, as if it had answered in time.
+      unawaited(
+        answer
+            .then<void>((late) async {
+              if (running) await _letInPeer(late, node);
+            })
+            .catchError((Object error, StackTrace stack) {
+              unawaited(
+                AppLog.instance?.record(
+                  'connect, after the limit',
+                  error,
+                  stack,
+                ),
+              );
+            }),
+      );
+      throw const native.PeerError(
+        kind: native.PeerErrorKind.timeout,
+        message: noAnswer,
+      );
+    } on native.PeerError catch (error) {
+      throw native.PeerError(kind: error.kind, message: _plain(error));
+    }
+    return _letInPeer(peer, node);
   }
+
+  /// What to tell the person about [error] from the node.
+  static String _plain(native.PeerError error) => switch (error.kind) {
+    native.PeerErrorKind.timeout ||
+    native.PeerErrorKind.unreachable => noAnswer,
+    native.PeerErrorKind.pairingRefused
+        when error.message.contains('own code') =>
+      'That is the code of this device. Scan the code on the other one.',
+    native.PeerErrorKind.pairingRefused
+        when error.message.contains('Not an Anthorum') =>
+      'This is not a code from Anthorum',
+    native.PeerErrorKind.pairingRefused => staleCode,
+    _ => error.message,
+  };
+
+  /// Saves [peer], which took the code of [node], once it lets this device in.
+  Future<PeerEntry> _letInPeer(native.PairedPeer peer, String node) async {
+    final before = peers().where((p) => p.nodeId == peer.nodeId).firstOrNull;
+    final secretBefore = before == null
+        ? null
+        : await PairSecrets.read(_secretKey(peer.nodeId));
+    // What both have in common is forgotten for a new pairing; a refused one
+    // must leave it, or deleted pages come back and edits ask as conflicts.
+    final record = _peerConfig(peer.nodeId).syncStatePath;
+    final recordBefore = before != null && await vault.storage.exists(record)
+        ? await vault.storage.readBytes(record)
+        : null;
+    final entry = await _addPeer(peer.nodeId, peer.name, _secretFor(node));
+    // Its side saves at the same time, so a first "no" means little. No
+    // answer at all is no "no": the next sync asks again.
+    if (running && await _letIn(peer.nodeId) == false) {
+      if (before == null) {
+        await removePeer(peer.nodeId);
+      } else {
+        await PairSecrets.write(_secretKey(peer.nodeId), secretBefore ?? '');
+        _secrets[peer.nodeId] = secretBefore ?? '';
+        await savePeers([
+          for (final p in peers()) p.nodeId == peer.nodeId ? before : p,
+        ]);
+        if (recordBefore != null) {
+          await vault.storage.writeBytes(record, recordBefore);
+        }
+        notifyListeners();
+      }
+      throw const native.PeerError(
+        kind: native.PeerErrorKind.pairingRefused,
+        message: staleCode,
+      );
+    }
+    return entry;
+  }
+
+  /// Asks [peerId] up to [helloTries] times whether it lets this device in;
+  /// only this device's own question is repeated.
+  Future<bool?> _letIn(String peerId) async {
+    final since = Stopwatch()..start();
+    bool? answer;
+    for (var i = 0; i < helloTries && since.elapsed < freshPairing; i++) {
+      if (i > 0) await Future<void>.delayed(helloWait);
+      try {
+        answer = await sayHello(await peerConfig(peerId), probeTimeout);
+      } on native.PeerError {
+        answer = null;
+      }
+      if (answer == true) break;
+    }
+    return answer;
+  }
+
+  bool _justPaired(String peerId) => peers().any(
+    (p) =>
+        p.nodeId == peerId &&
+        DateTime.now().toUtc().difference(p.pairedAt) < freshPairing,
+  );
 
   @override
   Future<void> paired(native.PairedPeer peer) async {
@@ -875,6 +1010,8 @@ class P2pService extends ChangeNotifier implements P2pVaultHost {
     // ~49 s on its first request (the loopback port accepts; the tunnel
     // behind it waits). One short probe first keeps the poll loop quick.
     if (!await _reachable(config)) return false;
+    // A refusal right after pairing is waited out before it shows as an error.
+    if (_justPaired(peerId)) await _letIn(peerId);
     final ok = await syncPeer(config);
     if (ok) {
       await _markSynced(peerId);
@@ -890,7 +1027,9 @@ class P2pService extends ChangeNotifier implements P2pVaultHost {
     try {
       final conflicts = await loadSyncConflicts(vault);
       final count = conflicts.where((c) => c.peerId == peerId).length;
-      if (count == 0 && (_toldConflicts[peerId] ?? 0) == 0) return;
+      // None is said once too: this app may have restarted since it told of
+      // one, and that screen would ask for ever.
+      if (count == 0 && _toldConflicts[peerId] == 0) return;
       final told = await _post(
         config,
         VaultDavServer.conflictsPath,

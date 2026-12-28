@@ -20,35 +20,39 @@
     0,
     "s16"
    ],
-   "gap": "s4",
+   "gap": "s12",
    "c": [
     {
      "t": "text",
      "v": "Pages",
-     "style": "titleMedium",
-     "w": "hug"
+     "style": "labelLarge",
+     "w": "hug",
+     "color": "onSecondaryContainer"
+    },
+    {
+     "t": "text",
+     "v": "Tasks",
+     "style": "labelLarge",
+     "w": "hug",
+     "color": "onSurfaceVariant"
+    },
+    {
+     "t": "text",
+     "v": "Calendar",
+     "style": "labelLarge",
+     "w": "hug",
+     "color": "onSurfaceVariant"
+    },
+    {
+     "t": "text",
+     "v": "More",
+     "style": "labelLarge",
+     "w": "hug",
+     "color": "onSurfaceVariant"
     },
     {
      "t": "icon",
      "v": "arrow_drop_down"
-    },
-    {
-     "t": "box",
-     "bg": "none",
-     "w": "fill",
-     "h": 1
-    },
-    {
-     "t": "iconbtn",
-     "v": "table_chart"
-    },
-    {
-     "t": "iconbtn",
-     "v": "view_agenda"
-    },
-    {
-     "t": "iconbtn",
-     "v": "tune"
     }
    ]
   },
@@ -101,6 +105,18 @@
        "count": 32
       }
      ]
+    },
+    {
+     "t": "iconbtn",
+     "v": "table_chart"
+    },
+    {
+     "t": "iconbtn",
+     "v": "view_agenda"
+    },
+    {
+     "t": "iconbtn",
+     "v": "tune"
     }
    ]
   }
