@@ -104,6 +104,123 @@ void main() {
     await tester.pump(const Duration(milliseconds: 600));
   });
 
+  // The every-button walk comes to these only by luck, so each is pressed here.
+  testWidgets('every entry of Align, Distribute, Same size, Tidy and Group '
+      'does what it says', (tester) async {
+    const board = Board(
+      id: 'three',
+      title: 'Kitchen plan',
+      layout: 'free',
+      cards: [
+        BoardCard(id: 'a', type: 'text', text: 'A', x: 40, y: 96, w: 104),
+        BoardCard(
+          id: 'b',
+          type: 'text',
+          text: 'B',
+          x: 330,
+          y: 150,
+          w: 160,
+          h: 160,
+        ),
+        BoardCard(id: 'c', type: 'text', text: 'C', x: 520, y: 420, w: 208),
+      ],
+    );
+    final state = await pump(tester, board: board);
+    await tester.tap(card('a'));
+    await tester.sendKeyDownEvent(LogicalKeyboardKey.shiftLeft);
+    await tester.tap(card('b'));
+    await tester.tap(card('c'));
+    await tester.sendKeyUpEvent(LogicalKeyboardKey.shiftLeft);
+    await tester.pump();
+
+    void same(String what, double Function(Rect) of) {
+      final all = [
+        for (final id in ['a', 'b', 'c']) of(tester.getRect(card(id))),
+      ];
+      expect(all[1], moreOrLessEquals(all[0], epsilon: 1), reason: what);
+      expect(all[2], moreOrLessEquals(all[0], epsilon: 1), reason: what);
+    }
+
+    void evenGaps(
+      String what,
+      double Function(Rect) start,
+      double Function(Rect) end,
+    ) {
+      final all = [
+        for (final id in ['a', 'b', 'c']) tester.getRect(card(id)),
+      ]..sort((a, b) => start(a).compareTo(start(b)));
+      expect(
+        start(all[1]) - end(all[0]),
+        moreOrLessEquals(start(all[2]) - end(all[1]), epsilon: 1),
+        reason: what,
+      );
+    }
+
+    final entries = <(String, String, void Function(String))>[
+      ('align', 'align-left', (w) => same(w, (r) => r.left)),
+      ('align', 'align-centre', (w) => same(w, (r) => r.center.dx)),
+      ('align', 'align-right', (w) => same(w, (r) => r.right)),
+      ('align', 'align-top', (w) => same(w, (r) => r.top)),
+      ('align', 'align-middle', (w) => same(w, (r) => r.center.dy)),
+      ('align', 'align-bottom', (w) => same(w, (r) => r.bottom)),
+      (
+        'distribute',
+        'distribute-across',
+        (w) => evenGaps(w, (r) => r.left, (r) => r.right),
+      ),
+      (
+        'distribute',
+        'distribute-down',
+        (w) => evenGaps(w, (r) => r.top, (r) => r.bottom),
+      ),
+      ('size', 'same-width', (w) => same(w, (r) => r.width)),
+      ('size', 'same-height', (w) => same(w, (r) => r.height)),
+      (
+        'size',
+        'same-size',
+        (w) {
+          same(w, (r) => r.width);
+          same(w, (r) => r.height);
+        },
+      ),
+    ];
+    Object places() => [
+      for (final c in (state.board as Board).cards) (c.x, c.y, c.w, c.h),
+    ];
+    final first = places();
+    for (final (menu, entry, check) in entries) {
+      await choose(tester, menu, entry);
+      expect(places(), isNot(first), reason: entry);
+      check(entry);
+      await tester.sendKeyDownEvent(LogicalKeyboardKey.controlLeft);
+      await tester.sendKeyEvent(LogicalKeyboardKey.keyZ);
+      await tester.sendKeyUpEvent(LogicalKeyboardKey.controlLeft);
+      await tester.pumpAndSettle();
+      expect(places(), first, reason: 'Undo of $entry');
+      expect(state.selection.cards, {'a', 'b', 'c'}, reason: entry);
+    }
+
+    await choose(tester, 'tidy-menu', 'tidy');
+    final tidied = [
+      for (final id in ['a', 'b', 'c']) tester.getRect(card(id)),
+    ];
+    expect(places(), isNot(first));
+    for (final (i, one) in tidied.indexed) {
+      for (final other in tidied.skip(i + 1)) {
+        expect(one.overlaps(other), isFalse, reason: 'tidy');
+      }
+    }
+
+    Set<String?> groups() => {
+      for (final c in (state.board as Board).cards) c.group,
+    };
+    await choose(tester, 'group', 'group-make');
+    expect(groups().single, isNotNull);
+    await choose(tester, 'group', 'ungroup');
+    expect(groups(), {null});
+    await tester.pump(const Duration(milliseconds: 600));
+  });
+
   testWidgets('selected: a primary outline; locked: a lock; a group: one box', (
     tester,
   ) async {

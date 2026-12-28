@@ -18,7 +18,7 @@ dart run button_walk phone <adb-serial> <out-dir> --give seed=<made-up vault> --
 | only the pages a fix changed | `--pages DevicesPage,VaultsSheet --from <out-dir of a full run>` |
 | only what a run left: pages with unpressed buttons, pages never seen or not opened again | `--rest --from <out-dir of a full run>`; the report counts both runs together |
 
-**After screens are changed:** keep the out-dir of a run from before (`results.jsonl` is enough) and run the walk with `--against` it. A button is known by its words, so it is found again on another page. The report then lists what is on another page now, what is no longer there (or has other words), what is still there but was not pressed, and what is new. `buttons.tsv` in the out-dir is the whole list: page, button, and what a press did or why there was none.
+**After screens are changed:** keep `results.jsonl` and `config.json` of a run from before and run the walk with `--against` it. A button is known by its words, so it is found again on another page. The report then lists what is on another page now, what is no longer there (or has other words), what is still there but was not pressed, and what is new. `buttons.tsv` in the out-dir is the whole list: page, button, and what a press did or why there was none.
 
 The vault: `test/personas/seed`, or a small one from `tool/persona_audit/make_vault.py <folder> --scale 0.05`.
 

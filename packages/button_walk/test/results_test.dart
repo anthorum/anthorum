@@ -326,11 +326,12 @@ void main() {
 
     test('each button of before is found again by its words', () {
       final change = after.changedSince(before);
-      expect(change.moved, ['button|Add|tap: Shelf -> Menu (Dialog)']);
+      expect(change.moved, ['button|Add|tap: Shelf -> Menu']);
       expect(change.gone, ['button|Old|tap: Shelf']);
       expect(change.unpressed, ['button|Sort|tap']);
       expect(change.added, ['button|New|tap: Shelf']);
       expect(after.report(before: before), contains('No longer there (1)'));
+      expect(after.changedSince(before, words: {'Add'}).gone, isEmpty);
     });
 
     test('the list has every button with its result', () {
