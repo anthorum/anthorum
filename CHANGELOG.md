@@ -30,6 +30,7 @@ their history is in the commit log and the GitHub release notes.
 
 ### Fixed
 
+- Android: a tap on a page or on the day log opens the keyboard again. Before, only "Add a line with the time" opened it.
 - Typing on the empty line between two paragraphs, or right above or below a table, works: the letters were refused and nothing appeared.
 - Add to page with the cursor beside a table or another special block: a task, a table, a formula or a quote put in just before it no longer deletes it, and what you put in after it is no longer lost or refused.
 - Tasks timeline: the bar of a short done task no longer spills over its edge when you zoom out to a quarter.
