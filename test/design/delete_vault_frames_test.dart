@@ -1,4 +1,4 @@
-// frames: delete_vault_dialog, recently_deleted
+// frames: delete_vault_dialog, delete_vault_blocked, recently_deleted
 import 'dart:convert';
 import 'dart:io';
 
@@ -118,33 +118,44 @@ void main() {
     expect(await answer, isFalse);
   });
 
-  testWidgets('a vault that holds another says why and what to do', (
-    tester,
-  ) async {
-    final root = _root();
-    final trip = _trip(root, 'Trip together');
-    final inner = Directory('${trip.path}/recipes')..createSync();
-    final registry = VaultRegistry(File('${root.path}/vaults.json'), [
-      trip,
-      VaultEntry(id: 'inner', name: 'Recipes', path: inner.path),
-    ], 'trip');
-    await _app(tester, Brightness.light, const Scaffold());
-    final answer = askDeleteVault(
-      tester.element(find.byType(Scaffold)),
-      trip,
-      registry: registry,
-    );
-    await settleUntil(
-      tester,
-      () => find.byType(AlertDialog).evaluate().isNotEmpty,
-    );
-    expect(find.text('“Trip together” can\'t be deleted yet'), findsOneWidget);
-    expect(find.textContaining('Delete “Recipes” first'), findsOneWidget);
-    expect(find.byType(TextField), findsNothing);
-    await tester.tap(find.text('Close'));
-    await tester.pumpAndSettle();
-    expect(await answer, isFalse);
-  });
+  for (final brightness in Brightness.values) {
+    testWidgets('delete_vault_blocked ${brightness.name} frame: a vault that '
+        'holds another says why and what to do', (tester) async {
+      final root = _root();
+      final trip = _trip(root, 'Trip together');
+      final inner = Directory('${trip.path}/recipes')..createSync();
+      final registry = VaultRegistry(File('${root.path}/vaults.json'), [
+        trip,
+        VaultEntry(id: 'inner', name: 'Recipes', path: inner.path),
+      ], 'trip');
+      await _app(tester, brightness, const Scaffold());
+      final answer = askDeleteVault(
+        tester.element(find.byType(Scaffold)),
+        trip,
+        registry: registry,
+      );
+      await settleUntil(
+        tester,
+        () => find.byType(AlertDialog).evaluate().isNotEmpty,
+      );
+      expect(
+        find.text('“Trip together” can\'t be deleted yet'),
+        findsOneWidget,
+      );
+      expect(find.textContaining('Delete “Recipes” first'), findsOneWidget);
+      expect(find.byType(TextField), findsNothing);
+      await tester.pumpAndSettle();
+      final result = compareScreen(
+        tester,
+        frameDigest(_spec('delete_vault_blocked', brightness)),
+        brightness: brightness,
+      );
+      expect(result.ok, isTrue, reason: result.toString());
+      await tester.tap(find.text('Close'));
+      await tester.pumpAndSettle();
+      expect(await answer, isFalse);
+    });
+  }
 
   testWidgets('a deleted trip is in Recently deleted and comes back', (
     tester,

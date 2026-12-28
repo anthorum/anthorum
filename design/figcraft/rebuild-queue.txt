@@ -10,6 +10,8 @@ anthorum_password_unlock_dark.json	stale
 anthorum_password_unlock_light.json	stale
 calendar_editor_dark.json	stale
 calendar_editor_light.json	stale
+delete_vault_blocked_dark.json	missing
+delete_vault_blocked_light.json	missing
 delete_vault_dialog_dark.json	missing
 delete_vault_dialog_light.json	missing
 extensions_get_more_dark.json	missing

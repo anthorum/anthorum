@@ -1,0 +1,56 @@
+{
+ "name": "Vault holds another \u00b7 Light",
+ "page": "Sheets & Dialogs",
+ "mode": "light",
+ "source": "lib/widgets/delete_vault_dialog.dart",
+ "slot": 959,
+ "top": [],
+ "body": [],
+ "overlay": [
+  {
+   "x": 0,
+   "y": 0,
+   "node": {
+    "t": "box",
+    "bg": "scrim",
+    "w": 360,
+    "h": 800,
+    "opacity": 0.32,
+    "name": "Scrim"
+   }
+  },
+  {
+   "x": 0,
+   "y": 0,
+   "node": {
+    "t": "col",
+    "name": "Modal layer",
+    "w": 360,
+    "h": 800,
+    "bg": "none",
+    "main": "center",
+    "cross": "center",
+    "pad": [
+     0,
+     "s24"
+    ],
+    "c": [
+     {
+      "t": "dialog",
+      "title": "\u201cTrip together\u201d can't be deleted yet",
+      "action": "Close",
+      "c": [
+       {
+        "t": "text",
+        "v": "\u201cRecipes\u201d is kept inside the folder of \u201cTrip together\u201d and would be deleted with it. Delete \u201cRecipes\u201d first, or move its folder to another place. Nothing was deleted.",
+        "style": "bodyMedium",
+        "w": "fill"
+       }
+      ],
+      "cancel": ""
+     }
+    ]
+   }
+  }
+ ]
+}

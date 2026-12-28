@@ -400,6 +400,9 @@
       "showFamilyPath: How are we related?": [
         "w64_family_path"
       ],
+      "askDeleteVault: “…” can't be deleted yet": [
+        "delete_vault_blocked"
+      ],
       "_resolveAll: Resolve … conflicts": [
         "sync_resolve_all_sheet"
       ],
