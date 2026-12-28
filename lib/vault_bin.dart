@@ -199,6 +199,7 @@ class VaultBin {
   /// nothing, when something is at the old place.
   Future<VaultEntry> putBack(VaultRegistry registry, DeletedVault item) =>
       _inTurn(() async {
+        await _dropLateIndex(item.from);
         if (await FileSystemEntity.type(item.from, followLinks: false) !=
             FileSystemEntityType.notFound) {
           throw StateError(
@@ -235,6 +236,31 @@ class VaultBin {
         await _dropIfEmpty(held.parent);
         return back;
       });
+
+  /// An index still being written when its vault was moved aside makes the
+  /// folder at [path] again. With nothing else in it, it goes: it is built
+  /// again from the pages.
+  static Future<void> _dropLateIndex(String path) async {
+    final folder = Directory(path);
+    if (await FileSystemEntity.type(path, followLinks: false) !=
+        FileSystemEntityType.directory) {
+      return;
+    }
+    await for (final found in folder.list(
+      recursive: true,
+      followLinks: false,
+    )) {
+      if (found is Directory) continue;
+      final inside = found.path
+          .substring(path.length)
+          .replaceAll(Platform.pathSeparator, '/');
+      if (!inside.startsWith('/_index/') &&
+          !inside.startsWith('/_system/index/')) {
+        return;
+      }
+    }
+    await folder.delete(recursive: true);
+  }
 
   /// Removes for good what has been in the bin for 30 days; returns how many.
   Future<int> purge(VaultRegistry registry) => _inTurn(() async {
