@@ -1,6 +1,9 @@
 """A release takes finished Mac work only when it is whole and ours."""
 import re
+import time
 from pathlib import Path
+
+import pytest
 
 import mac_release
 
@@ -58,6 +61,21 @@ def test_the_build_gets_no_login_and_its_own_home(tmp_path, monkeypatch):
     env = mac_release.own_environment(tmp_path)
     assert "GH_TOKEN" not in env and env["HOME"] == str(tmp_path)
     assert env["ANTHORUM_HOME"].startswith(str(tmp_path)) and env["ANTHORUM_INSTANCE"]
+
+
+def test_a_full_disk_stops_the_build_and_all_it_started(tmp_path, monkeypatch):
+    monkeypatch.setattr(mac_release, "free_gb", lambda: mac_release.STOP_GB - 1)
+    mark = tmp_path / "mark"
+    with pytest.raises(SystemExit, match="GB free"):
+        mac_release.watched(["sh", "-c", f"(sleep 1; touch {mark}) & sleep 30"], every=0.2)
+    time.sleep(1.5)
+    assert not mark.exists()
+
+
+def test_a_failed_command_is_a_failure():
+    mac_release.watched(["true"])
+    with pytest.raises(mac_release.subprocess.CalledProcessError):
+        mac_release.watched(["false"])
 
 
 def test_the_names_fit_the_workflows():

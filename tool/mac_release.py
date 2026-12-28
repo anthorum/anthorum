@@ -22,6 +22,7 @@ import hashlib
 import json
 import os
 import shutil
+import signal
 import subprocess
 import sys
 from pathlib import Path
@@ -35,7 +36,10 @@ FILES = (
     "anthorum-cli-macos-arm64.tar.gz.sha256",
 )
 SUMS = "SHA256SUMS"
-FREE_GB = 15
+# Free disk space: to start, and never less while it runs. The owner's own app
+# and notes are on this disk.
+START_GB = 20
+STOP_GB = 8
 # Step names in ci.yml, pictures.yml and integration.yml.
 STEPS = {"goldens": "Golden tests", "integration": "Integration tests"}
 OWN_EVENTS = ("push", "workflow_dispatch", "schedule")
@@ -102,6 +106,31 @@ def ready(sha, folder):
         print(f"{name}={str(value).lower()}")
 
 
+def free_gb():
+    return shutil.disk_usage(Path.home()).free / 1e9
+
+
+def watched(command, every=10, **more):
+    """Runs it, and stops it with all it started when the disk gets too full or this script is stopped."""
+    process = subprocess.Popen(command, start_new_session=True, **more)
+    try:
+        while True:
+            try:
+                status = process.wait(every)
+                break
+            except subprocess.TimeoutExpired:
+                if free_gb() < STOP_GB:
+                    sys.exit(f"Stopped: less than {STOP_GB} GB free. GitHub does the Mac part.")
+        if status:
+            raise subprocess.CalledProcessError(status, command)
+    finally:
+        try:
+            os.killpg(process.pid, signal.SIGKILL)
+        except (ProcessLookupError, PermissionError):
+            pass  # all of it has ended
+        process.wait()
+
+
 def own_environment(home):
     """The build's own home, with the downloads of the real one."""
     real = Path.home()
@@ -134,25 +163,29 @@ def build(commit):
     place = Path.home() / ".cache/anthorum-release" / sha[:12]
     if place.exists():
         sys.exit(f"{place} is in use or left over: look at it, then remove it.")
-    free = shutil.disk_usage(Path.home()).free / 1e9
-    if free < FREE_GB:
-        sys.exit(f"{free:.0f} GB free, {FREE_GB} needed. Let GitHub do the Mac part.")
+    if free_gb() < START_GB:
+        sys.exit(f"{free_gb():.0f} GB free, {START_GB} needed. GitHub does the Mac part.")
 
+    # `kill` cleans up too, as Ctrl-C does.
+    signal.signal(signal.SIGTERM, lambda *_: sys.exit("Stopped."))
     copy, home, files = place / "copy", place / "home", place / "files"
     home.mkdir(parents=True)
     env = own_environment(home)
 
     def run(*command, **extra):
         print("+", *command, flush=True)
-        subprocess.run(["caffeinate", "-i", *command], cwd=copy, env={**env, **extra}, check=True)
+        watched(["caffeinate", "-i", *command], cwd=copy, env={**env, **extra})
 
     try:
         out("git", "worktree", "add", "-q", "--detach", str(copy), sha, cwd=root)
         run("./tool/mac_build.sh", str(files))
         write_sums(files)
         forget_app(copy)
-        # Room for the tests, which build the app again.
+        # Room for the tests, which build the app again but not the native library.
         shutil.rmtree(copy / "build")
+        shutil.rmtree(copy / "packages/anthorum_engine/target")
+        for made in (copy / "packages/typst_flutter").glob(".native-build-*"):
+            shutil.rmtree(made)
         run("flutter", "test", "test/golden", GOLDENS="1")
         # The tests start the app: never as the real one.
         name = copy / "macos/Runner/Configs/AppInfo.xcconfig"
