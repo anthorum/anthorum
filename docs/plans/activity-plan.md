@@ -4174,6 +4174,7 @@ Owner: "we always have 3 conflicts in sync for settings". On the Mac the waiting
 - [x] `G1` AC.8 "Keep both" on a long page keeps each shared line once (D.101 of the release test, 2026-12-26)
 - [x] `G1` AC.9 A conflict with Nextcloud ends when the paired device a page came from has a newer copy and nothing was changed here; a paired device is asked whether the text here is an earlier one of its own (2026-12-28)
 - [x] `G1` AC.9 a paired device that is away no longer uses up the file handles of the app ("Too many open files" on the Mac after some hours, 2026-12-28): calls that wait for one failed dial end with it
+- [x] `G1` AC.10 paired devices find each other on a phone's hotspot with no internet after both apps were restarted (2026-12-28): discovery spoke only on the network that leads to the internet, so only a fresh pairing on the hotspot worked
 
 ## Faster development (FAST) (2026-12-22)
 
