@@ -423,7 +423,24 @@ class MagicFlow extends HomeFlow<MagicHost> {
     final current = currentNoteRef();
     if (current == null) return;
     final source = currentSource();
-    final fresh = scanNote(current.path, source);
+    final updated = _withPartOf(current.path, source, parentId, remove: remove);
+    if (remove && updated == source) {
+      showSnack(context, 'The page does not name it, so nothing was removed.');
+      return;
+    }
+    home.loadSource(updated);
+    home.queueAutosave();
+    rebuild(() {});
+  }
+
+  /// [source] of the page [path] as a part of [parentId], or no longer.
+  String _withPartOf(
+    String path,
+    String source,
+    String parentId, {
+    bool remove = false,
+  }) {
+    final fresh = scanNote(path, source);
     final resolve = partOfResolver(index?.notes ?? const []);
     String idOf(String item) {
       final target = partOfTargets(item).firstOrNull ?? item;
@@ -460,13 +477,35 @@ class MagicFlow extends HomeFlow<MagicHost> {
             : parents,
       );
     }
-    if (remove && updated == source) {
-      showSnack(context, 'The page does not name it, so nothing was removed.');
-      return;
-    }
-    home.loadSource(updated);
-    home.queueAutosave();
-    rebuild(() {});
+    return updated;
+  }
+
+  /// Puts a page, asked for, in the open one.
+  Future<void> addChild() async {
+    final parent = currentNoteRef();
+    final opened = vault;
+    if (parent == null) return;
+    final child = await showAppSheet<NoteRef>(
+      context,
+      builder: (context) => NotePickerSheet(
+        heading: 'Add a page to ${parent.title}',
+        notes: [
+          for (final note in _entities)
+            if (note.id != parent.id) note,
+        ],
+        recency: _recency,
+        showDismissHint: false,
+        subtitleFor: (note) => note.kind,
+      ),
+    );
+    if (!mounted || child == null || !identical(vault, opened)) return;
+    final added = await home.mutateNoteHeader(
+      child,
+      (source) => _withPartOf(child.path, source, parent.id),
+    );
+    if (!added || !mounted || !identical(vault, opened)) return;
+    unawaited(workspace.refreshIndex(always: true));
+    showSnack(context, '“${child.title}” is now in “${parent.title}”');
   }
 
   Future<void> addParent() async {
@@ -480,6 +519,7 @@ class MagicFlow extends HomeFlow<MagicHost> {
       return;
     }
     updatePartOf(parent.id);
+    showSnack(context, 'This page is now in “${parent.title}”');
   }
 
   /// Links a mother or father of [person] in the Parents field, the one the

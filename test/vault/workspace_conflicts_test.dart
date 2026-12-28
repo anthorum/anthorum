@@ -1267,7 +1267,10 @@ void main() {
     await controller.vault!.saveNote(path, '#show: note.with(title: "Trip")');
     controller.replaceNote(path, await controller.vault!.readText(path));
     final left = <String>[];
-    controller.onPageGone = left.add;
+    controller.onPageGone = (path, movedTo) {
+      left.add(path);
+      if (movedTo != null) left.add(movedTo);
+    };
     controller.cloud = server.config;
     expect(await controller.syncNow(trigger: 'setup'), isTrue);
     expect(server.files.remove(path), isNotNull);

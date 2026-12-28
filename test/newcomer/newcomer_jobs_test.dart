@@ -10,11 +10,15 @@ import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:anthorum/group_spaces.dart';
+import 'package:anthorum/nextcloud_sync.dart' show loadSyncConflicts;
 import 'package:anthorum/p2p/p2p_node.dart';
+import 'package:anthorum/p2p/pairing_code.dart';
 import 'package:anthorum/p2p/partial_files.dart';
 import 'package:anthorum/vault.dart';
 import 'package:anthorum/vault_registry.dart';
 import 'package:anthorum/widgets/outside_reader.dart';
+import 'package:anthorum_core/anthorum_core.dart'
+    show readGroupMe, readGroupSpace;
 
 import '../support/newcomer_app.dart';
 import '../support/newcomer_data.dart';
@@ -297,6 +301,59 @@ void main() {
       await job.tester.runAsync(friend.close);
     }
   });
+
+  _job(
+    'scan the code of a trip from my own pages',
+    taps: 8,
+    begin: Start.empty,
+    (job) async {
+      final folder = Directory('${job.app.box.path}/second');
+      final friend = SecondPhone(folder, P2pNode.instance as StandInNode);
+      try {
+        late String code;
+        await job.tester.runAsync(() async {
+          await writeTrip(folder, book: false);
+          await Vault(job.app.notes).saveNote('notes/Secret.typ', 'Only mine.');
+          code = PairingCode(
+            await friend.showCode(),
+            vaultName: tripName,
+            space: 'bergen',
+          ).encode();
+        });
+        await job.tap('More');
+        await job.tap('Share with someone');
+        await job.tap('I have their code');
+        await job.tap('Type or paste a code');
+        await job.type(code);
+        await job.tap('Connect');
+        await job.expectWords('Join $tripName: your name');
+        await job.type('Rosa');
+        await job.tap('Apply');
+        await job.expectWords('Share $tripName');
+        await job.expectWords('Galaxy of Oskar');
+        await job.tester.runAsync(friend.sync);
+        await job.back();
+        await job.expectWords(tripName);
+        await job.expectWords('Packing list');
+        await job.tester.runAsync(() async {
+          await friend.sync();
+          final names = [
+            for (final file in folder.listSync(recursive: true)) file.path,
+          ].join('\n');
+          expect(names, isNot(contains('Secret')));
+          final trip = await readGroupSpace(friend.vault.storage);
+          expect(
+            trip!.members.map((m) => m.name),
+            unorderedEquals(['Me', 'Rosa']),
+          );
+          expect(await readGroupMe(friend.vault.storage), 'me');
+          expect(await loadSyncConflicts(friend.vault), isEmpty);
+        });
+      } finally {
+        await job.tester.runAsync(friend.close);
+      }
+    },
+  );
 
   _job(
     'join from an invitation',

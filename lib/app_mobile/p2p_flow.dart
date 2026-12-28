@@ -17,6 +17,7 @@ import '../p2p/live_share.dart' show readLivePackage;
 import '../p2p/p2p_node.dart';
 import '../p2p/p2p_service.dart';
 import '../p2p/pair_secrets.dart';
+import '../p2p/pairing_code.dart';
 import '../p2p/peer_entry.dart';
 import '../p2p/peer_writes.dart';
 import '../p2p/serial_runner.dart';
@@ -54,6 +55,9 @@ abstract interface class P2pHost implements HomeHost {
   void flushTyping();
 
   bool get inFront;
+
+  /// Opens the shared vault a scanned code is for. False when it did not open.
+  Future<bool> openVaultForCode(PairingCode code);
 
   Future<void> openAttachment(
     String path, {
@@ -287,17 +291,20 @@ class P2pFlow extends HomeFlow<P2pHost> {
     }
   }
 
-  Future<void> showDevices() async {
+  /// The Share page of the open vault. A [code] for another shared vault is
+  /// used there, so the open vault never becomes one with it.
+  Future<void> showDevices({PairingCode? code}) async {
     await startP2p(force: true, shown: true);
     final service = p2pService;
     if (!context.mounted || service == null) return;
-    await Navigator.of(context).push(
-      MaterialPageRoute<void>(
+    final other = await Navigator.of(context).push<PairingCode>(
+      MaterialPageRoute(
         builder: (_) => DevicesPage(
           service: service,
           vaultName: vaultRegistry?.active.name ?? 'this vault',
           noteCount: workspace.index?.notesByPath.length,
           peerErrors: workspace.peerSyncErrors,
+          code: code,
         ),
       ),
     );
@@ -308,6 +315,8 @@ class P2pFlow extends HomeFlow<P2pHost> {
             (active.peers.isEmpty && active.shareRecipients.isEmpty))) {
       await stopP2p();
     }
+    if (other == null || !context.mounted) return;
+    if (await home.openVaultForCode(other)) await showDevices(code: other);
   }
 
   /// Every vault and paired device on one screen (Settings > Devices).
@@ -365,7 +374,7 @@ class P2pFlow extends HomeFlow<P2pHost> {
             openSync: home.showSyncDashboard,
             openActivity: _showSyncActivity,
             setTags: registry.setDeviceTags,
-            addDevice: workspace.vault == null ? null : showDevices,
+            addDevice: workspace.vault == null ? null : () => showDevices(),
             syncNow: _syncDeviceNow,
             syncVault: _syncVaultNow,
             waiting: () => [
@@ -1017,11 +1026,11 @@ class P2pFlow extends HomeFlow<P2pHost> {
     final status = await backgroundSyncStatus();
     if (status == null || status.ignoring || !context.mounted) return;
     // After the vault's first frame, not over the opening screen, and not over
-    // another question or page.
+    // another question, page or a message still to be read.
     do {
       await Future<void>.delayed(const Duration(seconds: 3));
       if (!context.mounted || registry.keepSyncingAsked) return;
-    } while (Navigator.of(context).canPop());
+    } while (Navigator.of(context).canPop() || snackShowing(context));
     registry.keepSyncingAsked = true;
     await registry.save();
     if (!context.mounted) return;

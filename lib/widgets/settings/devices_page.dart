@@ -21,11 +21,15 @@ import 'package:anthorum_ui/ds/constants.dart';
 import 'package:anthorum_ui/ds/loading.dart';
 import 'package:anthorum_ui/ds/guarded.dart';
 import 'package:anthorum_ui/ds/snack.dart';
+import 'package:anthorum_ui/error_text.dart';
 import 'pair_confirm_sheet.dart';
 import 'settings_page.dart';
 
 /// Share with someone: the code another device scans, the Invitation file for
 /// a shared vault, and a line for each connected device.
+///
+/// Pops a [PairingCode] that is for another shared vault than the open one, to
+/// be used there.
 class DevicesPage extends StatefulWidget {
   const DevicesPage({
     super.key,
@@ -34,6 +38,7 @@ class DevicesPage extends StatefulWidget {
     this.noteCount,
     this.peerErrors = const {},
     this.handOut,
+    this.code,
   });
 
   final P2pService service;
@@ -50,6 +55,9 @@ class DevicesPage extends StatefulWidget {
 
   /// How the Invitation leaves the device; null is the real share.
   final HandOut? handOut;
+
+  /// A code scanned in another vault, for this shared one: used at once.
+  final PairingCode? code;
 
   @override
   State<DevicesPage> createState() => _DevicesPageState();
@@ -176,6 +184,10 @@ class _DevicesPageState extends State<DevicesPage> {
     if (_askedForCode || !service.running) return;
     _askedForCode = true;
     unawaited(_showCode());
+    if (widget.code case final code?) {
+      _code.text = code.encode();
+      unawaited(_pair());
+    }
   }
 
   Future<void> _report(String doing, Future<void> Function() action) async {
@@ -196,6 +208,8 @@ class _DevicesPageState extends State<DevicesPage> {
     if (mounted) setState(() {});
     _retire();
     await _report('make a code', () async {
+      // A code that hides which shared vault it is for could join another one.
+      final space = await readGroupSpace(service.vault.storage);
       final node = await service.pairingCode();
       if (!mounted) return service.retireCode(node);
       _liveCode = node;
@@ -204,6 +218,7 @@ class _DevicesPageState extends State<DevicesPage> {
         node,
         vaultName: widget.vaultName,
         noteCount: widget.noteCount,
+        space: space?.id,
       ).encode();
       _codeExpiry?.cancel();
       _codeExpiry = Timer(codeLifetime, () {
@@ -262,8 +277,33 @@ class _DevicesPageState extends State<DevicesPage> {
       showSnack(context, 'This is not a code from Anthorum');
       return;
     }
+    final GroupSpace? mine;
+    try {
+      mine = await readGroupSpace(service.vault.storage);
+    } on Object catch (error) {
+      if (mounted) {
+        showSnack(context, errorText(error, doing: 'read the vault'));
+      }
+      return;
+    }
+    if (!mounted) return;
     final theirs = code.vaultName;
-    if (theirs != null) {
+    // A shared vault is joined with itself only, never with another vault.
+    if (code.space != null && code.space != mine?.id) {
+      return Navigator.of(context).pop(code);
+    }
+    if (mine != null && code.space == null && !_sameVault(theirs)) {
+      _code.clear();
+      showSnack(
+        context,
+        '${theirs == null ? 'That code' : 'That code is for $theirs. It'} '
+        'cannot be used in ${widget.vaultName}, which is shared. Open '
+        '${widget.vaultName} on the other device and scan its code.',
+        duration: const Duration(seconds: 10),
+      );
+      return;
+    }
+    if (theirs != null && code.space == null) {
       final ok = await showAppSheet<bool>(
         context,
         isScrollControlled: true,
@@ -296,11 +336,14 @@ class _DevicesPageState extends State<DevicesPage> {
     setState(() => _busy = false);
   }
 
+  bool _sameVault(String? theirs) =>
+      theirs?.trim().toLowerCase() == widget.vaultName.trim().toLowerCase();
+
   /// What a connected device shares with this one and how fresh it is.
   String _line(PeerEntry peer) {
     final theirs = _theirs[peer.nodeId];
     final mine = widget.vaultName;
-    final what = theirs == null || theirs.toLowerCase() == mine.toLowerCase()
+    final what = theirs == null || _group != null || _sameVault(theirs)
         ? 'Shares only "$mine"'
         : 'Shares "$mine" as one with "$theirs"';
     final at = peer.lastSyncAt;

@@ -113,7 +113,9 @@ class VaultsSheet extends StatelessWidget {
         AppTile(
           icon: Icons.group_outlined,
           title: 'New shared vault',
-          subtitle: 'Pages you edit together with other people',
+          subtitle:
+              'Everyone in it can edit. Changes travel by themselves '
+              'between connected devices, or as a file',
           onTap: () {
             Navigator.pop(context);
             onNewGroupSpace!();

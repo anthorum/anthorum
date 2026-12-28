@@ -651,22 +651,56 @@ class WorkspaceController extends ChangeNotifier {
   /// Makes the editor hand over what it still holds back, by [edit].
   void Function()? flushEditor;
 
-  /// Leaves the open page, which another device deleted or moved. Null: it
-  /// stays, empty.
-  void Function(String path)? onPageGone;
+  /// Leaves the open page, which another device deleted or moved, for the
+  /// path it has now, if it was only renamed. Null: it stays, empty.
+  void Function(String path, String? movedTo)? onPageGone;
 
   /// Closes the open page [path] when its file is gone and nothing was typed.
   /// An empty page in its place would be written there as a new one.
-  bool _leaveGone(String path) {
+  /// False when it stays.
+  Future<bool> _leaveGone(Vault opened, int generation, String path) async {
     final leave = onPageGone;
     if (leave == null || note != path) return false;
+    flushEditor?.call();
+    if (dirty) return false;
+    final movedTo = await _movedTo(opened, path, source);
+    // Something else is open by now, which nobody may empty.
+    if (!_owns(opened, generation) || note != path) return true;
     flushEditor?.call();
     if (dirty) return false;
     note = null;
     source = '';
     _followLive();
-    leave(path);
+    leave(path, movedTo);
     return true;
+  }
+
+  /// Where the page [path], last seen as [text], is after a rename elsewhere:
+  /// a page beside it, new here, with the same id in its header.
+  Future<String?> _movedTo(Vault opened, String path, String text) async {
+    final id = scanNote(path, text).id;
+    // A page without an id of its own is named after its file.
+    if (id == scanNote(path, '').id) return null;
+    final slash = path.lastIndexOf('/');
+    if (slash < 0) return null;
+    try {
+      for (final entry in await opened.storage.list(
+        path: path.substring(0, slash),
+      )) {
+        final other = entry.path;
+        if (entry.isDirectory ||
+            other == path ||
+            !other.endsWith('.typ') ||
+            index?.notesByPath[other] != null) {
+          continue;
+        }
+        final found = await opened.storage.readText(other);
+        if (scanNote(other, found).id == id) return other;
+      }
+    } catch (error, stack) {
+      unawaited(AppLog.instance?.record('look for a moved page', error, stack));
+    }
+    return null;
   }
 
   /// Shows a change another device made to the open note.
@@ -1879,7 +1913,8 @@ class WorkspaceController extends ChangeNotifier {
               !await opened.storage.exists(open) &&
               await opened.storage.exists(Vault.settingsPath);
           if (!_owns(opened, generation)) return;
-          if (gone) _leaveGone(open);
+          if (gone) await _leaveGone(opened, generation, open);
+          if (!_owns(opened, generation)) return;
         }
       } else if (note == open && !dirty) {
         source = disk;

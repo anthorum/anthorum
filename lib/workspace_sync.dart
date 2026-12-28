@@ -602,7 +602,13 @@ extension _WorkspaceSync on WorkspaceController {
             diskSource != sourceBeforeSync &&
             !_liveOwns(openNote, diskSource)) {
           final text = diskSource ?? emptyDailyTemplate(openNote);
-          if (text != null || !_leaveGone(openNote)) source = text ?? '';
+          if (text != null) {
+            source = text;
+          } else if (!await _leaveGone(opened, generation, openNote) &&
+              !dirty) {
+            source = '';
+          }
+          if (!_owns(opened, generation)) return false;
         }
       }
       final conflicts = await loadSyncConflicts(opened);

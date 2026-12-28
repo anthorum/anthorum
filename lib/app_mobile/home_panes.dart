@@ -145,7 +145,7 @@ extension _HomePanes on _HomeScreenState {
     await openShareWithSomeone(
       context,
       registry: registry,
-      showSharePage: _p2p.showDevices,
+      showSharePage: () => _p2p.showDevices(),
       switchVault: _vaults.switchVault,
       newSharedVault: _group.newGroupSpace,
     );
@@ -1393,6 +1393,7 @@ extension _HomePanes on _HomeScreenState {
                     index: index,
                     indexRevision: workspace.indexRevision,
                     onAdd: _magic.addParent,
+                    onAddChild: () => unawaited(_magic.addChild()),
                     onRemove: (id) => _magic.updatePartOf(id, remove: true),
                     onOpen: _openPath,
                     onOpenMentions: references == null || !referencesInSheet

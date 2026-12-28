@@ -18,6 +18,7 @@ class EntityRelationships extends StatefulWidget {
     required this.onAdd,
     required this.onRemove,
     required this.onOpen,
+    this.onAddChild,
     this.onOpenMentions,
     this.onOpenKindTable,
     this.ontology,
@@ -30,6 +31,9 @@ class EntityRelationships extends StatefulWidget {
   final VaultIndex? index;
   final VoidCallback onAdd;
   final ValueChanged<String> onRemove;
+
+  /// Puts another page in this one, from the list of what it contains.
+  final VoidCallback? onAddChild;
   final ValueChanged<String> onOpen;
 
   /// Opens the notes that mention this one (the linked references sheet).
@@ -305,7 +309,16 @@ class _EntityRelationshipsState extends State<EntityRelationships> {
                     ),
                 ],
                 if (children.isEmpty)
-                  const ListTile(title: Text('No children')),
+                  const ListTile(title: Text('Nothing in it yet')),
+                if (widget.onAddChild case final add?)
+                  AppTile(
+                    icon: Icons.add,
+                    title: 'Add a page',
+                    onTap: () {
+                      Navigator.pop(sheetContext);
+                      add();
+                    },
+                  ),
               ],
             ),
           ),
