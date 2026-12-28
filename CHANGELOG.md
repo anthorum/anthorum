@@ -27,6 +27,7 @@ their history is in the commit log and the GitHub release notes.
 
 ### Changed
 
+- Sync: no question about a page where nobody typed one of the two copies, such as a plan that a background job keeps up to date. The typed copy stays, or the later one of two such copies; a message says where it came from, with Undo, and the other copy is in Older versions. A page that came from a paired device waits up to a day for that device instead of asking you. All your devices need this version.
 - Sync: when two devices changed one page, the question is two cards (which device, when, what differs) and one tap keeps the newer copy. The other copy stays in Older versions and the message has Undo. The differences open only when you ask, in plain words instead of page code.
 - A shared vault or a share opens on its first page, not on an empty journal: the page you choose (page menu > Open this vault here), or the list of its pages.
 - Shared trip: one scan of its code connects only the trip, whatever is open on the other phone. If the trip is not there yet, the phone asks for a name and adds it. Your other pages stay yours.
