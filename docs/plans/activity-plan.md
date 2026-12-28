@@ -4811,6 +4811,7 @@ Owner, 2026-12-28: too many kinds of shared things (shared vault, read-only shar
 - [ ] `later` OV.6 A read-only share is made and opened as a shared vault whose people read; existing shared spaces and `.anthorumshare` files keep opening unchanged (depends on OV.1); done-when: the Vaults list shows a share and a shared vault the same way and a test opens a 0.50.1 share
 - [ ] `later` OV.7 Packs and mounted folders are connected read-only vaults; this is EV.3 with packs already copied into the main vault left in place until moved (depends on EV.3)
 - [ ] `later` OV.8 One file type for a vault in a file (invitation, changes, share, pack); `.anthorumsync`, `.anthorumshare`, `.anthorumpack` and the `.tylog` names open for ever; done-when: a test opens one file of every old type
+- [x] `G5` OV.9 A shared vault or a share never opens on an empty journal: it opens on the page its maker chose (page menu, Open this vault here), else on the list of its pages; the guides for packages and sharing say how to choose it (owner, 2026-12-28); done-when: a test marks a page, leaves the vault and comes back to that page, and a vault without a mark opens on the Library (files: lib/first_page.dart, lib/app_mobile/vault_lifecycle.dart, docs/sharing.md, docs/modules/PACK-SPEC.md) (2026-12-28: built)
 
 ## SIM. Simpler Anthorum (2026-12-28)
 

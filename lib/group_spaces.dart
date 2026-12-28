@@ -99,17 +99,30 @@ Future<VaultEntry?> vaultForCode(
   final name = code.vaultName ?? 'Shared vault';
   final you = (await askName(name))?.trim();
   if (you == null || you.isEmpty) return null;
+  return _newVault(registry, name, supportDirectory, (storage) async {
+    final me = GroupMember(id: groupMemberId(you), name: you);
+    await createGroupSpace(
+      storage,
+      GroupSpace(id: id, name: name, members: [me]),
+    );
+    await writeGroupMe(storage, me.id);
+  });
+}
+
+/// A new vault that [fill] writes the first files of; when that fails, the
+/// vault is gone again.
+Future<VaultEntry> _newVault(
+  VaultRegistry registry,
+  String name,
+  Directory? supportDirectory,
+  Future<void> Function(VaultStorage storage) fill,
+) async {
   final entry = await registry.createAppLocal(
     name,
     supportDirectory: supportDirectory,
   );
   try {
-    final me = GroupMember(id: groupMemberId(you), name: you);
-    await createGroupSpace(
-      entry.storage,
-      GroupSpace(id: id, name: name, members: [me]),
-    );
-    await writeGroupMe(entry.storage, me.id);
+    await fill(entry.storage);
   } catch (_) {
     await registry.delete(entry);
     rethrow;
@@ -241,20 +254,16 @@ Future<OpenedGroupBundle> openGroupBundle(
   }
   final you = (await askName())?.trim();
   if (you == null || you.isEmpty) throw StateError('No name given');
-  final entry = await registry.createAppLocal(
+  final entry = await _newVault(
+    registry,
     peek.name,
-    supportDirectory: supportDirectory,
-  );
-  try {
-    await joinGroupSpace(
-      entry.storage,
+    supportDirectory,
+    (storage) => joinGroupSpace(
+      storage,
       bytes,
       me: GroupMember(id: groupMemberId(you), name: you),
       now: DateTime.now(),
-    );
-  } catch (_) {
-    await registry.delete(entry);
-    rethrow;
-  }
+    ),
+  );
   return OpenedGroupBundle(entry, true, null, builtAt: peek.builtAt);
 }
