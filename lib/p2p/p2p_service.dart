@@ -510,14 +510,16 @@ class P2pService extends ChangeNotifier implements P2pVaultHost {
       if (before == null) {
         await removePeer(peer.nodeId);
       } else {
+        // First: once the pairing works again a sync may start, and without
+        // the record it brings back what was deleted.
+        if (recordBefore != null) {
+          await vault.storage.writeBytes(record, recordBefore);
+        }
         await PairSecrets.write(_secretKey(peer.nodeId), secretBefore ?? '');
         _secrets[peer.nodeId] = secretBefore ?? '';
         await savePeers([
           for (final p in peers()) p.nodeId == peer.nodeId ? before : p,
         ]);
-        if (recordBefore != null) {
-          await vault.storage.writeBytes(record, recordBefore);
-        }
         notifyListeners();
       }
       throw const native.PeerError(
