@@ -69,6 +69,9 @@ class SyncDashboardData {
   final List<Map<String, Object?>> events;
 }
 
+// Surface: settingsSync
+// Frame: sync_dashboard_page, sync_dashboard_paired_cloud
+// Frame: sync_resolve_all_sheet
 class SyncDashboardScreen extends StatefulWidget {
   const SyncDashboardScreen({
     super.key,
@@ -273,6 +276,7 @@ class _SyncDashboardScreenState extends State<SyncDashboardScreen> {
     final count = conflicts.length;
     const listed = 5;
     var review = false;
+    // Frame: sync_resolve_all_sheet
     final choice = await showAppSheet<SyncConflictResolution>(
       context,
       isScrollControlled: true,
@@ -286,6 +290,7 @@ class _SyncDashboardScreenState extends State<SyncDashboardScreen> {
             ),
           if (count > listed) Text('and ${count - listed} more'),
           const SizedBox(height: kSpace8),
+          // Surface: settingsSync
           ListTile(
             leading: const Icon(AppIcons.checkNext),
             title: const Text('Review one by one'),
@@ -295,12 +300,14 @@ class _SyncDashboardScreenState extends State<SyncDashboardScreen> {
               Navigator.pop(sheet);
             },
           ),
+          // Surface: settingsSync
           ListTile(
             leading: const Icon(Icons.smartphone),
             title: const Text("Keep this device's version"),
             subtitle: Text('What was changed on $remote is lost'),
             onTap: () => Navigator.pop(sheet, SyncConflictResolution.keepLocal),
           ),
+          // Surface: settingsSync
           ListTile(
             leading: const Icon(AppIcons.cloud),
             title: Text("Keep $remote's version"),
@@ -482,6 +489,7 @@ class _SyncDashboardScreenState extends State<SyncDashboardScreen> {
                   if (widget.onDevices != null) ...[
                     Card(
                       key: const Key('sync-devices-card'),
+                      // Surface: settingsSync
                       child: ListTile(
                         leading: const Icon(Icons.devices_outlined),
                         title: const Text('Paired devices'),
@@ -500,6 +508,7 @@ class _SyncDashboardScreenState extends State<SyncDashboardScreen> {
                         widget.onLive != null) ...[
                       Card(
                         key: const Key('sync-live-card'),
+                        // Surface: typingTogether
                         child: SwitchListTile(
                           secondary: const Icon(Icons.keyboard_outlined),
                           title: const Text('Typing together'),
@@ -539,6 +548,7 @@ class _SyncDashboardScreenState extends State<SyncDashboardScreen> {
                     ),
                   ),
                   Card(
+                    // Surface: settingsSync
                     child: ListTile(
                       leading: const Icon(AppIcons.cloud),
                       title: Text(

@@ -6,6 +6,7 @@ import 'package:anthorum_ui/ds/app_tile.dart';
 import '../settings_sheet.dart';
 import 'settings_page.dart';
 
+// Frame: settings_about
 class AboutPage extends StatefulWidget {
   const AboutPage({super.key, required this.settings});
   final SettingsSheet settings;
@@ -27,6 +28,7 @@ class _AboutPageState extends State<AboutPage> {
         ),
       ),
       if (widget.settings.onAutoUpdateChanged case final onChanged?)
+        // Surface: settingsAbout
         SwitchListTile(
           key: const ValueKey('about-auto-update'),
           secondary: const Icon(Icons.new_releases_outlined, size: kIcon),
@@ -40,6 +42,7 @@ class _AboutPageState extends State<AboutPage> {
           },
         ),
       if (widget.settings.onCheckForUpdates case final onTap?)
+        // Surface: settingsAbout
         AppTile(
           icon: Icons.system_update,
           title: 'Check for updates',
@@ -47,17 +50,20 @@ class _AboutPageState extends State<AboutPage> {
           onTap: onTap,
         ),
       if (widget.settings.onHelp case final onTap?)
+        // Surface: settingsAbout
         AppTile(
           icon: Icons.help_outline,
           title: 'Help',
           subtitle: 'How do I… and where everything is',
           onTap: onTap,
         ),
+      // Surface: settingsAbout
       AppTile(
         icon: Icons.privacy_tip_outlined,
         title: 'Privacy policy',
         onTap: () => openExternalUrl(context, 'https://anthorum.org/privacy/'),
       ),
+      // Surface: settingsAbout
       AppTile(
         icon: Icons.description_outlined,
         title: 'Licences',

@@ -20,6 +20,7 @@ Future<void> showMoreSheet(
   required Listenable changes,
   required List<MoreRow?> Function() rows,
 }) async {
+  // Frame: main_more_sheet
   final open = await showAppSheet<VoidCallback>(
     context,
     isScrollControlled: true,

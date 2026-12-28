@@ -35,6 +35,11 @@ def test_parts_count_as_their_library():
     assert "lib/app_mobile/flow.dart" not in g.lines
 
 
+def test_a_comment_for_the_screen_lists_is_no_line():
+    marked = CLEAN | {"lib/app_mobile.dart": CLEAN["lib/app_mobile.dart"] + "  // Surface: moreHelp\n// Frame: a\n"}
+    assert Graph(marked).biggest() == Graph(CLEAN).biggest()
+
+
 def test_a_new_upward_import_fails():
     g = changed(lib__ai__ask="import '../app_mobile.dart' as app;\n")
     assert g.upward == {("lib/ai/ask.dart", "lib/app_mobile.dart")}

@@ -1,3 +1,4 @@
+// Surface: moreDigitisation
 import 'dart:async';
 import 'dart:typed_data';
 
@@ -25,6 +26,7 @@ import 'scan_words.dart';
 
 export 'scan_lists.dart' show ScanListHost;
 
+// Frame: scan_collections
 /// Digitisation extension (DS.3–DS.8): collections of paper scans in this
 /// vault. Plan: docs/plans/2026-12-14-digitisation-extension-plan.md.
 class DigitisationScreen extends StatefulWidget {
@@ -226,6 +228,7 @@ String collectionId(String name) {
   return key.length > 64 ? key.substring(0, 64) : key;
 }
 
+// Frame: scan_new_collection
 /// Name and type of a new collection.
 class NewCollectionDialog extends StatefulWidget {
   const NewCollectionDialog({super.key});
@@ -298,6 +301,7 @@ class _NewCollectionDialogState extends State<NewCollectionDialog> {
   );
 }
 
+// Frame: scan_collection, scan_collection_table
 /// One collection: its scans as cards, table or board, newest first until
 /// sorted, with Scan and Import.
 class CollectionScreen extends StatefulWidget {

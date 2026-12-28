@@ -5,6 +5,7 @@ import 'package:anthorum_ui/ds/app_sheet.dart';
 /// A note this link may mean: its id, title and path.
 typedef LinkCandidate = ({String id, String title, String path});
 
+// Frame: pick_link_target_sheet
 /// Problems > a link that matches several notes (graph format GF.6): the
 /// notes it may mean, one tap each. Pops the picked note's id; the caller
 /// writes it into the link with Undo.

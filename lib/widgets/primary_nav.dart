@@ -41,9 +41,13 @@ class PrimaryNavigationBar extends StatelessWidget {
     selectedIndex: _visibleIndex(selectedIndex),
     onDestinationSelected: (i) => onSelected(_destinationOf(i)),
     destinations: const [
+      // Surface: barJournal
       NavigationDestination(icon: Icon(AppIcons.daily), label: 'Journal'),
+      // Surface: barLibrary
       NavigationDestination(icon: Icon(AppIcons.library), label: 'Library'),
+      // Surface: barSearch
       NavigationDestination(icon: Icon(Icons.search), label: 'Search'),
+      // Surface: barMore
       NavigationDestination(icon: Icon(AppIcons.overflow), label: 'More'),
     ],
   );
@@ -71,18 +75,22 @@ class PrimaryNavigationRail extends StatelessWidget {
         ? NavigationRailLabelType.none
         : NavigationRailLabelType.all,
     destinations: const [
+      // Surface: barJournal
       NavigationRailDestination(
         icon: Icon(AppIcons.daily),
         label: Text('Journal'),
       ),
+      // Surface: barLibrary
       NavigationRailDestination(
         icon: Icon(AppIcons.library),
         label: Text('Library'),
       ),
+      // Surface: barSearch
       NavigationRailDestination(
         icon: Icon(Icons.search),
         label: Text('Search'),
       ),
+      // Surface: barMore
       NavigationRailDestination(
         icon: Icon(AppIcons.overflow),
         label: Text('More'),

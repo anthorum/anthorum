@@ -51,6 +51,7 @@ Future<T?> showAppSheet<T>(
       );
     }
   }
+  // No frame: the design system's way to open any sheet
   return showModalBottomSheet<T>(
     context: context,
     // AppSheet draws the handle, so the Material one would be a second handle.
@@ -81,6 +82,7 @@ Future<T?> showAppSheet<T>(
   );
 }
 
+// No frame: design-system component (lib/ds), drawn on the Components page
 /// The one frame for bottom sheets: drag handle, `titleLarge` title, safe
 /// area and [kSpace16] gutters. Open it with [showAppSheet].
 ///

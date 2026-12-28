@@ -9,6 +9,7 @@ import 'package:anthorum_ui/ds/snack.dart';
 import 'scope_note.dart';
 import 'settings_page.dart';
 
+// Frame: settings_general
 class GeneralPage extends StatefulWidget {
   const GeneralPage({
     super.key,
@@ -141,6 +142,7 @@ class _GeneralPageState extends State<GeneralPage> {
       // Desktops only: start hidden in the tray / menu bar at login, so
       // sync and AI processing run without opening Anthorum.
       if (_loginStart != null)
+        // Surface: settingsGeneral
         SwitchListTile(
           key: const ValueKey('general-start-at-login'),
           secondary: const Icon(Icons.power_settings_new_outlined),
@@ -191,6 +193,7 @@ class _GeneralPageState extends State<GeneralPage> {
         onTap: () => unawaited(widget.settings.onEnableReminders()),
       ),
       if (widget.settings.onTypstHelp case final onTap?)
+        // Surface: editor
         AppTile(
           icon: Icons.text_format,
           title: 'Insert formatting',

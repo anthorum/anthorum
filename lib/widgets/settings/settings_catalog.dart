@@ -24,6 +24,7 @@ Widget _general(
 
 /// The single index used by Settings search and desktop's split view.
 const settingsSearchEntries = <SettingsSearchEntry>[
+  // Surface: settingsGeneral
   SettingsSearchEntry(
     title: 'General',
     keywords:
@@ -32,6 +33,7 @@ const settingsSearchEntries = <SettingsSearchEntry>[
     routeName: '$kSettingsRoute/page',
     builder: _general,
   ),
+  // Surface: settingsCalendars
   SettingsSearchEntry(
     title: 'Calendars',
     keywords: 'calendar feeds ics timetable',
@@ -39,6 +41,7 @@ const settingsSearchEntries = <SettingsSearchEntry>[
     routeName: '$kSettingsRoute/page',
     builder: _calendars,
   ),
+  // Surface: settingsAi
   SettingsSearchEntry(
     title: 'AI',
     keywords: 'servers audio articles screenshots ocr semantic search',
@@ -46,6 +49,7 @@ const settingsSearchEntries = <SettingsSearchEntry>[
     routeName: '$kSettingsRoute/page',
     builder: _ai,
   ),
+  // Surface: settingsSync
   SettingsSearchEntry(
     title: 'Sync',
     keywords:
@@ -54,6 +58,7 @@ const settingsSearchEntries = <SettingsSearchEntry>[
     routeName: '$kSettingsRoute/page',
     builder: _sync,
   ),
+  // Surface: settingsExtensions
   SettingsSearchEntry(
     title: 'Extensions',
     keywords: 'packs courses browse install mounts folder github repositories',
@@ -61,6 +66,7 @@ const settingsSearchEntries = <SettingsSearchEntry>[
     routeName: '$kSettingsRoute/page',
     builder: _extensions,
   ),
+  // Surface: settingsMaintenance
   SettingsSearchEntry(
     title: 'Maintenance',
     keywords:
@@ -70,6 +76,7 @@ const settingsSearchEntries = <SettingsSearchEntry>[
     routeName: '$kSettingsRoute/page',
     builder: _maintenance,
   ),
+  // Surface: settingsAbout
   SettingsSearchEntry(
     title: 'About',
     keywords: 'version updates help typst github privacy policy',
@@ -77,6 +84,7 @@ const settingsSearchEntries = <SettingsSearchEntry>[
     routeName: '$kSettingsRoute/page',
     builder: _about,
   ),
+  // Surface: settingsExtensions
   SettingsSearchEntry(
     title: 'OpenLabTwin',
     keywords: 'olt lab booking places staff account login',
@@ -85,6 +93,7 @@ const settingsSearchEntries = <SettingsSearchEntry>[
     builder: _olt,
     extension: 'olt',
   ),
+  // Surface: settingsExtensions
   SettingsSearchEntry(
     title: 'News desk',
     keywords: 'amadora bot vault publish posts queue channels news',
@@ -93,6 +102,7 @@ const settingsSearchEntries = <SettingsSearchEntry>[
     builder: _news,
     extension: 'news',
   ),
+  // Surface: settingsExtensions
   SettingsSearchEntry(
     title: 'Developer',
     keywords: 'github sign in repositories sources folders mounts push',
@@ -101,6 +111,7 @@ const settingsSearchEntries = <SettingsSearchEntry>[
     builder: _dev,
     extension: 'dev',
   ),
+  // Surface: settingsExtensions
   SettingsSearchEntry(
     title: 'Books and PDFs',
     keywords: 'epub fb2 mobi azw3 pdf import convert reflow ebook',
@@ -109,6 +120,7 @@ const settingsSearchEntries = <SettingsSearchEntry>[
     builder: _books,
     extension: 'books',
   ),
+  // Surface: bookHighlights
   SettingsSearchEntry(
     title: 'Book highlights',
     keywords: 'kindle clippings koreader readwise import books quotes',
@@ -117,6 +129,7 @@ const settingsSearchEntries = <SettingsSearchEntry>[
     builder: _highlights,
     extension: 'highlights',
   ),
+  // Surface: settingsAi
   SettingsSearchEntry(
     title: 'Servers',
     keywords: 'connections worker status ai',
@@ -124,6 +137,7 @@ const settingsSearchEntries = <SettingsSearchEntry>[
     routeName: '$kSettingsRoute/ai',
     builder: _servers,
   ),
+  // Surface: settingsAi
   SettingsSearchEntry(
     title: 'Audio',
     keywords: 'transcription translation languages processing ai',
@@ -131,6 +145,7 @@ const settingsSearchEntries = <SettingsSearchEntry>[
     routeName: '$kSettingsRoute/ai',
     builder: _audio,
   ),
+  // Surface: settingsAi
   SettingsSearchEntry(
     title: 'Articles',
     keywords: 'article extraction server model ai',
@@ -138,6 +153,7 @@ const settingsSearchEntries = <SettingsSearchEntry>[
     routeName: '$kSettingsRoute/ai',
     builder: _articles,
   ),
+  // Surface: settingsAi
   SettingsSearchEntry(
     title: 'Screenshots',
     keywords: 'ocr model schedule folder ai',

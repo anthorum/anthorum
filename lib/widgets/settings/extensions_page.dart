@@ -64,6 +64,7 @@ String mountIdFor(String name, Iterable<Mount> taken) {
 const _everyday = ['books', 'web', 'family', 'flashcards', 'research', 'ai'];
 const _forSpecialists = ['olt', 'news', 'scan', 'dev'];
 
+// Frame: settings_extensions, extension_settings
 class ExtensionsPage extends StatefulWidget {
   const ExtensionsPage({
     super.key,
@@ -337,17 +338,20 @@ class _ExtensionsPageState extends State<ExtensionsPage> {
                     _ => _remove(mount),
                   },
                   itemBuilder: (context) => [
+                    // Surface: settingsExtensions
                     CheckedPopupMenuItem(
                       value: 'edit',
                       checked: mount.push,
                       enabled: canPush.data == true,
                       child: const Text('Allow editing (push to GitHub)'),
                     ),
+                    // Surface: settingsExtensions
                     PopupMenuItem(
                       value: 'push',
                       enabled: mount.push,
                       child: const Text('Push now'),
                     ),
+                    // Surface: settingsExtensions
                     const PopupMenuItem(value: 'remove', child: Text('Remove')),
                   ],
                 ),
@@ -359,6 +363,7 @@ class _ExtensionsPageState extends State<ExtensionsPage> {
 
   void _open(Widget page) => Navigator.push<void>(
     context,
+    // Surface: settingsExtensions
     MaterialPageRoute(
       settings: const RouteSettings(name: '$kSettingsRoute/extensions'),
       builder: (_) => page,
@@ -402,6 +407,7 @@ class _ExtensionsPageState extends State<ExtensionsPage> {
               children: [
                 for (final id in _everyday) ?_extensionRow(id, enabled),
                 if (_failed case final failed?)
+                  // Surface: settingsExtensions
                   AppTile(
                     key: const ValueKey('extensions-packs-failed'),
                     icon: AppIcons.warning,
@@ -449,6 +455,7 @@ class _ExtensionsPageState extends State<ExtensionsPage> {
               ],
             ),
             const Divider(),
+            // Surface: settingsExtensions
             AppTile(
               key: const ValueKey('extensions-get-more'),
               icon: Icons.storefront_outlined,
@@ -489,11 +496,13 @@ class _ExtensionsPageState extends State<ExtensionsPage> {
   /// Browse extensions and Extension packs behind one row.
   Future<void> _getMore() async {
     final manage = widget.onManagePacks;
+    // Frame: extensions_get_more
     final chosen = await showAppSheet<String>(
       context,
       builder: (context) => AppSheet(
         title: 'Get more',
         children: [
+          // Surface: settingsExtensions
           ListTile(
             key: const ValueKey('extensions-browse'),
             leading: const Icon(Icons.storefront_outlined),
@@ -543,6 +552,7 @@ class _ExtensionsPageState extends State<ExtensionsPage> {
         AppTile(icon: AppIcons.warning, title: warning),
       ?appExtensions.where((e) => e.id == id).firstOrNull?.settings,
       if (id == 'web' && desktop)
+        // Surface: webPages
         AppTile(
           key: const ValueKey('extensions-web-button'),
           icon: Icons.extension_outlined,
@@ -574,6 +584,7 @@ class _ExtensionsPageState extends State<ExtensionsPage> {
               : () => unawaited(widget.onImportHighlights?.call()),
         ),
       if (id == 'news') ...[
+        // Surface: moreNewsDesk
         SwitchListTile(
           key: const ValueKey('extensions-news-publish-now'),
           contentPadding: const EdgeInsets.symmetric(horizontal: kSpace8),
@@ -596,6 +607,7 @@ class _ExtensionsPageState extends State<ExtensionsPage> {
         for (final mount in mounts)
           if (isBot(mount)) _folderMount(workspace!, mount),
         if (desktop)
+          // Surface: settingsExtensions
           AppTile(
             icon: Icons.smart_toy_outlined,
             title: 'Add bot vault',
@@ -615,11 +627,13 @@ class _ExtensionsPageState extends State<ExtensionsPage> {
           else if (!isBot(mount))
             _folderMount(workspace!, mount),
         if (desktop)
+          // Surface: settingsExtensions
           AppTile(
             icon: Icons.create_new_folder_outlined,
             title: 'Add folder',
             onTap: workspace == null || _busy ? null : _addFolder,
           ),
+        // Surface: settingsExtensions
         AppTile(
           icon: Icons.code,
           title: 'Add GitHub repo',
@@ -627,6 +641,7 @@ class _ExtensionsPageState extends State<ExtensionsPage> {
         ),
       ],
       if (hasSources)
+        // Surface: settingsExtensions
         AppTile(
           icon: Icons.refresh,
           title: 'Refresh',
@@ -646,6 +661,7 @@ class _ExtensionsPageState extends State<ExtensionsPage> {
           title: 'Extension',
           divider: false,
           children: [
+            // Surface: settingsExtensions
             AppTile(
               key: ValueKey('extensions-$id'),
               icon: extensionIcons[id] ?? Icons.extension_outlined,

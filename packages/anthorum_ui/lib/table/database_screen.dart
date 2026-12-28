@@ -89,6 +89,7 @@ String emptyTableHint(
       : '$what Give a page this kind and it appears.';
 }
 
+// Frame: db_people_cards, db_board, db_people_grid_desktop, db_typst_cards
 /// A database destination embedded in the Library shell.
 class DatabaseScreen extends StatefulWidget {
   const DatabaseScreen({
@@ -741,7 +742,9 @@ class _DatabaseScreenState extends State<DatabaseScreen> {
         Offset.zero & overlay.size,
       ),
       items: const [
+        // Surface: tables
         PopupMenuItem(value: 'rename', child: Text('Rename')),
+        // Surface: tables
         PopupMenuItem(value: 'delete', child: Text('Delete')),
       ],
     );
@@ -917,15 +920,20 @@ class _DatabaseScreenState extends State<DatabaseScreen> {
           },
           itemBuilder: (_) => [
             if (widget.diagram != null)
+              // Surface: diagrams
               const PopupMenuItem(value: 'diagram', child: Text('Diagram')),
+            // Surface: tables
             const PopupMenuItem(value: 'display', child: Text('Display…')),
             if (_fileTable && !(_c.data?.readOnly ?? true))
+              // Surface: tables
               const PopupMenuItem(value: 'columns', child: Text('Columns…')),
             if (widget.onAddField != null && !_fileTable)
+              // Surface: tables
               const PopupMenuItem(
                 value: 'add-field',
                 child: Text('Add field…'),
               ),
+            // Surface: tables
             const PopupMenuItem(value: 'refresh', child: Text('Refresh')),
           ],
         ),
@@ -1038,6 +1046,7 @@ class _DatabaseScreenState extends State<DatabaseScreen> {
             for (final MapEntry(key: layout, value: (name, icon))
                 in layoutNames.entries)
               (layout, name, icon),
+            // Surface: tables
             if (list.tree != null) (null, 'Tree', Icons.account_tree),
           ])
             PopupMenuItem(
@@ -1470,6 +1479,7 @@ class _DatabaseScreenState extends State<DatabaseScreen> {
   }
 }
 
+// Frame: w64_db_diagram_sheet
 class _DiagramSheet extends StatefulWidget {
   const _DiagramSheet({required this.title, required this.rows});
   final String title;

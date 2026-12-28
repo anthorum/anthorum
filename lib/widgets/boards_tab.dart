@@ -1,3 +1,4 @@
+// Surface: libraryBoards
 import 'dart:async';
 import 'dart:convert';
 
@@ -29,6 +30,7 @@ class BoardsTabController {
   VoidCallback? newProjectBoard;
 }
 
+// Frame: w64_whiteboard
 class BoardsTab extends StatefulWidget {
   const BoardsTab({
     super.key,

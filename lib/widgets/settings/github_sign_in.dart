@@ -1,3 +1,4 @@
+// Surface: settingsExtensions
 import 'dart:async';
 import 'dart:io' show IOException;
 
@@ -19,6 +20,7 @@ String _reason(Object error) => switch (error) {
   _ => 'GitHub did not answer as expected. Try again later.',
 };
 
+// Frame: github_sign_in_code
 class GitHubSignIn extends StatefulWidget {
   const GitHubSignIn({
     super.key,
@@ -157,6 +159,7 @@ class _GitHubSignInState extends State<GitHubSignIn> {
   );
 }
 
+// Frame: github_sign_in_code
 /// The device code, large, with one action that copies it and opens GitHub's
 /// page for it. GitHub's page asks for the code; it cannot be passed in a link.
 class GitHubCodeDialog extends StatefulWidget {

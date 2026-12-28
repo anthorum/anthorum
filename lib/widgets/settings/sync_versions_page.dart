@@ -19,6 +19,8 @@ import 'package:anthorum_ui/ds/snack.dart';
 /// A longer text is cut here: one text widget does not scroll a whole book.
 const _shownCharacters = 20000;
 
+// Surface: settingsSync
+// Frame: sync_versions_page, sync_version_sheet
 /// The copies sync kept before it replaced files, by file. A tap shows one,
 /// with Restore.
 class SyncVersionsPage extends StatefulWidget {
@@ -111,6 +113,7 @@ class _SyncVersionsPageState extends State<SyncVersionsPage> {
   Future<void> _show(SyncVersion version) async {
     final text = await _text(version);
     if (!mounted) return;
+    // Frame: sync_version_sheet
     final restore = await showAppSheet<bool>(
       context,
       isScrollControlled: true,

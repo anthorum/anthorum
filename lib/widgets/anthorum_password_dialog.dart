@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import 'package:anthorum_ui/ds/constants.dart';
 
+// Frame: anthorum_password_set, anthorum_password_unlock
 /// Asks for a password of the Anthorum folder (docs/app-folders.md →
 /// Passwords): the Anthorum password that locks saved passwords, or the
 /// password of an encrypted backup. With [repeat] it is a new password,

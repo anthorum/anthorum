@@ -10,6 +10,7 @@ import '../../vault_registry.dart' show readableVaultLocation;
 import 'folder_lock_page.dart';
 import 'settings_page.dart';
 
+// Frame: settings_sync_storage
 /// Settings > Sync, its rows by what a person wants to do.
 class SyncStoragePage extends StatefulWidget {
   const SyncStoragePage({super.key, required this.settings});
@@ -52,6 +53,7 @@ class _SyncStoragePageState extends State<SyncStoragePage> {
           ),
         ),
         if (settings.onDevices != null)
+          // Surface: settingsSync
           AppTile(
             icon: AppIcons.syncManaged,
             title: 'My other devices',
@@ -59,12 +61,14 @@ class _SyncStoragePageState extends State<SyncStoragePage> {
             onTap: settings.onDevices,
           ),
         if (settings.onShares != null)
+          // Surface: shares
           AppTile(
             icon: Icons.share_outlined,
             title: 'Other people',
             subtitle: 'Send pages to family or a class',
             onTap: settings.onShares,
           ),
+        // Surface: settingsSync
         AppTile(
           icon: AppIcons.sync,
           title: 'Backup',
@@ -72,6 +76,7 @@ class _SyncStoragePageState extends State<SyncStoragePage> {
               'A copy on your Nextcloud server · ${settings.syncStatusSubtitle}',
           onTap: settings.onNextcloud,
         ),
+        // Surface: moreVaults
         AppTile(
           icon: AppIcons.folder,
           title: 'Vaults',
@@ -80,6 +85,7 @@ class _SyncStoragePageState extends State<SyncStoragePage> {
           onTap: settings.onManageVaults,
         ),
         if (settings.folderLock)
+          // Surface: settingsSync
           AppTile(
             icon: Icons.lock_outline,
             title: 'Lock and backup',
@@ -94,6 +100,7 @@ class _SyncStoragePageState extends State<SyncStoragePage> {
             future: _deleted,
             builder: (context, count) => (count.data ?? 0) == 0
                 ? const SizedBox.shrink()
+                // Surface: settingsSync
                 : AppTile(
                     icon: Icons.restore_from_trash_outlined,
                     title: 'Recently deleted',

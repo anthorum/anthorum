@@ -1,3 +1,4 @@
+// Surface: libraryAudio
 import 'dart:async';
 import 'dart:io';
 import 'dart:math' as math;
@@ -1204,6 +1205,7 @@ class _AudioNoteScreenState extends State<AudioNoteScreen> {
     if (_sharing) return;
     setState(() => _sharing = true);
     try {
+      // Frame: short_choice_popover
       final format = await showAppSheet<AudioExportFormat>(
         context,
         builder: (context) => AppSheet(

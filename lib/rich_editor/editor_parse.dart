@@ -22,6 +22,7 @@ AnthorumBlock _parseBlock(ControlledBlock block, String separator, int index) {
         separator: separator,
       );
     }
+    // Surface: editor
     return AnthorumBlock(
       id: id,
       style: AnthorumBlockStyle.protected,
@@ -41,14 +42,18 @@ AnthorumBlock _parseBlock(ControlledBlock block, String separator, int index) {
       originalSource: source,
       separator: separator,
       protectedLabel: switch (block.kind) {
+        // Surface: editor
         ControlledBlockKind.table => 'Table',
+        // Surface: editor
         ControlledBlockKind.equation => 'Equation',
+        // Surface: editor
         _ => 'Special block (code)',
       },
     );
   }
 
   if (habitsFence.stringMatch(source)?.length == source.trimRight().length) {
+    // Surface: habits
     return AnthorumBlock(
       id: id,
       style: AnthorumBlockStyle.protected,
@@ -83,6 +88,7 @@ AnthorumBlock _parseBlock(ControlledBlock block, String separator, int index) {
   }
   final parts = _parseInline(body);
   if (parts == null) {
+    // Surface: editor
     return AnthorumBlock(
       id: id,
       style: AnthorumBlockStyle.protected,
@@ -100,6 +106,7 @@ AnthorumBlock _parseBlock(ControlledBlock block, String separator, int index) {
       !parts.first.isAtom &&
       parts.first.style.fence >= 3 &&
       source.trimLeft().startsWith('```')) {
+    // Surface: editor
     return AnthorumBlock(
       id: id,
       style: AnthorumBlockStyle.protected,

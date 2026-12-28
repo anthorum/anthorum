@@ -1,3 +1,4 @@
+// Surface: whiteboard
 /// The colours of a whiteboard (WB.14, WB.15): the droplet that picks a
 /// colour from anything drawn on the board, the board's palette of picked
 /// colours, and the palette made from a picture.
@@ -514,6 +515,7 @@ Future<({Uint8List rgba, int width, int height})?> _pixels(
   }
 }
 
+// Frame: whiteboard_palette
 /// Makes 3, 4, 5, 6 or 8 colours from a picture and closes with a
 /// [PaletteChoice]: add them to the board's palette, or put them on the board.
 class BoardPaletteSheet extends StatefulWidget {

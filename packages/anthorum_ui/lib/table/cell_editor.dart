@@ -21,6 +21,7 @@ Future<bool> editRichCell(
     ) ??
     false;
 
+// Frame: db_typst_rich_cell
 class _RichCellDialog extends StatefulWidget {
   const _RichCellDialog({required this.source, required this.submit});
 
@@ -146,6 +147,7 @@ Future<String?> editCellInPlace(
   }
 }
 
+// Surface: tables
 class _TextEditor extends StatefulWidget {
   const _TextEditor({
     required this.cell,

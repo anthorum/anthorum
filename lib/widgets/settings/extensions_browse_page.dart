@@ -92,6 +92,7 @@ List<String> browseCategories(Iterable<RegistryEntry> entries) {
   ];
 }
 
+// Frame: extensions_browse
 /// Settings > Extensions > Browse: every extension on offer, by category,
 /// with a search field. A tap opens its detail page.
 class ExtensionsBrowsePage extends StatefulWidget {
@@ -232,6 +233,8 @@ class _ExtensionsBrowsePageState extends State<ExtensionsBrowsePage> {
   }
 }
 
+// Surface: settingsExtensions
+// Frame: extension_detail
 /// One extension: what it adds, where it shows up, what it may touch, and
 /// Install or Remove. A built-in installs by switching on; a pack downloads
 /// from its GitHub release.

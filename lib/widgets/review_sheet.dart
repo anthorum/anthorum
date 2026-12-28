@@ -11,6 +11,7 @@ import 'package:anthorum_ui/ds/app_tile.dart';
 typedef ReviewResolve =
     void Function(Annotation annotation, String? from, bool resolved);
 
+// Frame: review_sheet
 /// The review of one document (RT.4): the reader's own marks, then each
 /// reviewer's, with Resolve on every row (docs/sharing.md, Review back).
 class ReviewSheet extends StatefulWidget {

@@ -44,6 +44,8 @@ IconData _changeIcon(SyncChange change) => switch (change.kind) {
   SyncChangeKind.conflict => Icons.call_split,
 };
 
+// Surface: settingsSync
+// Frame: sync_changes_page
 /// The files sync exchanged in every vault, newest first.
 class SyncChangesPage extends StatefulWidget {
   const SyncChangesPage({

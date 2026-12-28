@@ -72,6 +72,7 @@ Future<bool> askDeleteVault(
       : await VaultBin.inside(registry, entry);
   if (!context.mounted) return false;
   if (other != null) {
+    // Frame: delete_vault_blocked
     await showDialog<void>(
       context: context,
       builder: (context) => AlertDialog(

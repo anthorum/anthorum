@@ -1,3 +1,4 @@
+// Surface: entityBoard
 import 'dart:async';
 import 'dart:convert';
 
@@ -33,6 +34,7 @@ import 'board_table.dart';
 import 'package:anthorum_ui/table/add_field_dialog.dart';
 import 'package:anthorum_ui/table/database_controller.dart';
 
+// Frame: kanban_board
 class EntityBoard extends StatefulWidget {
   const EntityBoard({
     super.key,

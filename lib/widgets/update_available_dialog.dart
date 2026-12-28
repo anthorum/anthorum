@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+// Frame: update_available_dialog
 /// Offers a newer Anthorum release: its notes, Later, and [action] ("Install"
 /// on Android, "Update & restart" on desktop). Pops true for [action].
 class UpdateAvailableDialog extends StatelessWidget {

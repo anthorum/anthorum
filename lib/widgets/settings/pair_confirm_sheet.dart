@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:anthorum_ui/ds/constants.dart';
 import 'package:anthorum_ui/ds/app_sheet.dart';
 
+// Frame: pair_confirm_sheet
 /// Asks before a scanned or pasted code pairs this vault with another
 /// device's: names both vaults and warns when they look like different ones,
 /// since pairing makes them one (2026-12-17: a phone joined the Mac's main

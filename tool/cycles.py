@@ -93,6 +93,10 @@ def resolve(file, uri):
     return posixpath.normpath(posixpath.join(posixpath.dirname(file), uri))
 
 
+# A comment for tool/screen_lists.dart is no code of the library it stands in.
+MARK = re.compile(r"\s*// (Surface|Frame|No frame|Feature): ")
+
+
 def directives(file, text):
     """(kind, target) of each directive; a conditional import has several targets."""
     for kind, rest in DIRECTIVE.findall(text):
@@ -120,7 +124,7 @@ class Graph:
         owner = {part: f for f, all_ in found.items() for kind, part in all_ if kind == "part" and part in texts}
         self.lines = Counter()
         for f, t in texts.items():
-            self.lines[owner.get(f, f)] += len(t.splitlines())
+            self.lines[owner.get(f, f)] += sum(not MARK.match(line) for line in t.splitlines())
         self.imports = {(owner.get(f, f), owner.get(to, to)) for f, all_ in found.items()
                         for kind, to in all_ if kind in ("import", "export") and to in texts}
         self.imports = {(a, b) for a, b in self.imports if a != b}

@@ -112,7 +112,6 @@ void main() {
             multiLine: true,
           ).allMatches(text('packages/anthorum_ui/lib/surfaces.dart')!))
             m[1]!,
-          ...(map['unlisted'] as Map).keys.cast<String>(),
           ...(map['parts'] as Map).keys.cast<String>(),
         },
         guides: text,

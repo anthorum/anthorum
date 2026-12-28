@@ -1,6 +1,7 @@
 import 'package:anthorum_ui/ds/constants.dart';
 import 'package:material_ui/material_ui.dart';
 
+// Frame: iade_calendar_dialog
 /// The calendars of the school: a person's classes and the lab's schedule.
 class IadeCalendarDialog extends StatefulWidget {
   const IadeCalendarDialog({super.key});

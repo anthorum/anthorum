@@ -44,6 +44,7 @@ Future<({String title, DateTime day})?> askNewEvent(
   ),
 );
 
+// Frame: library_link_dialog, library_task_dialog, library_event_dialog
 /// One line to fill in, and a day when [day] is given. The primary button
 /// waits for text; a [link] must hold a web address.
 class LibraryAddDialog extends StatefulWidget {

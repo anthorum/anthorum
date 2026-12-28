@@ -1,3 +1,4 @@
+// Surface: shares
 import 'dart:async';
 import 'dart:convert';
 
@@ -40,6 +41,7 @@ String screenshotsSentText(int sent, int total, String name) => sent == 0
     ? 'Sent $sent of $total: only pictures and recordings up to 20 MB go'
     : 'Sent $sent to $name; pages arrive with Check for updates';
 
+// Frame: shares_sheet, shares_sheet_space
 /// Shares the vault keeps (docs/sharing.md): one row per share, then new ones.
 class SharesSheet extends StatelessWidget {
   const SharesSheet({
@@ -194,6 +196,7 @@ enum ShareEditAction { save, send, invite, remove }
 /// invite a device to live updates.
 typedef ShareEditResult = ({ShareRecord record, ShareEditAction action});
 
+// Frame: share_editor
 /// One share: name, which notes, passphrase and living-people switches, and
 /// what would leave the vault, counted before anything is sent.
 class ShareEditorSheet extends StatefulWidget {
@@ -533,6 +536,7 @@ class _Line extends StatelessWidget {
   );
 }
 
+// Frame: share_passphrase
 /// Shows a new passphrase once, after a locked file was made.
 class SharePassphraseDialog extends StatelessWidget {
   const SharePassphraseDialog({
@@ -574,6 +578,7 @@ class SharePassphraseDialog extends StatelessWidget {
   );
 }
 
+// Frame: share_open_passphrase
 /// Asks for the passphrase of a locked share file.
 class OpenSharePassphraseDialog extends StatefulWidget {
   const OpenSharePassphraseDialog({super.key, this.wrong = false});
@@ -639,6 +644,7 @@ class _OpenSharePassphraseDialogState extends State<OpenSharePassphraseDialog> {
   );
 }
 
+// Frame: share_invite
 /// The owner's device shows a one-time code that invites a device to a
 /// share's live updates.
 class ShareInviteDialog extends StatelessWidget {
@@ -679,6 +685,7 @@ class ShareInviteDialog extends StatelessWidget {
   );
 }
 
+// Frame: share_join
 /// Asks a shared space's reader for the code the owner's device showed.
 class JoinShareDialog extends StatefulWidget {
   const JoinShareDialog({super.key, required this.owner, this.wrong = false});

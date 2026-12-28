@@ -11,12 +11,7 @@ Start: `python3 tool/brief.py [task id or words]` prints the goals in progress, 
 
 ## Pull requests say what changed
 
-CI runs `python3 tool/pr_notes.py --base <ref>` on each pull request; run it before a push.
-- An app change needs a line in `CHANGELOG.md`, or `No user change: <reason>`.
-- A changed file that a guide describes needs that guide, or `Guide unchanged: <reason>`.
-- Changed Dart or Rust code of the app needs a changed test, or `No test: <reason>`. A repair's test fails without the repair.
-- A new code file needs its line in `design/features.json` (`files` of one feature).
-- A reason line goes in the pull request's description or a commit message.
+Run `python3 tool/pr_notes.py --base origin/main` before a push; CI runs it too. It says what is missing: a line in `CHANGELOG.md`, a guide, a test, the feature of a new file, a frame. A way out (`No user change: <reason>`, `Guide unchanged:`, `No test:`) goes in the pull request's description or a commit message. A repair's test fails without the repair.
 
 ## Workers: save this session's tokens
 
@@ -45,10 +40,9 @@ The vault board "Anthorum roadmap board" lists all planned work; `docs/plans/act
 - Tests: read `docs/dev/testing.md` before you write a widget test.
 - A script in `tool/` needs a caller (code, CI, a guide in `docs/`) or goes; a one-off is deleted once it has run.
 - New feature or tool: first compare GitHub tools that do it, check licences before copying, record what we took and left in a vault note. Not for bug fixes.
-- Screen, sheet or dialog: the same change updates its frame (light and dark, `design/figcraft/specs/`), `design/screens.json`, its test and `design/screen_inventory.json`. Never save the `.figcraft` file from a worktree; commit `build.py audit --queue` output.
-- Any UI: read `docs/design-system.md` first; new persona findings fail CI (`tool/persona_audit/README.md`).
-- A text with "board" or "review" in a new place: another word, or a rule in `tool/glossary.json` (`python3 tool/glossary.py`).
-- Something that can fail in a screen: `guarded` (a button), `LoadView` (something that loads), `withProgress` (long work), `UnsavedGuard` (typed values), `limitedClient` (network). CI fails when a pull request adds a raw error on screen, a swallowed error, a direct file write, a bare `HttpClient`, a `print` or a comparison of the index object (it changes in place: `index.view`, `viewsRevision`) (`python3 tool/ratchet.py`, `docs/design-system.md` → When something can fail).
+- Screen, sheet or dialog: the same change updates its frame (light and dark, `design/figcraft/specs/`) and its test. A new one says `// Frame: <frame>` on the line above it, a new menu entry or page `// Surface: <feature>`, a new code file `// Feature: <id>` at its top. Then `dart run tool/screen_lists.dart` writes the lists in `design/`: never edit those by hand. Never save the `.figcraft` file from a worktree; commit `build.py audit --queue` output.
+- Any UI: read `docs/design-system.md` first.
+- Something that can fail in a screen: `guarded` (a button), `LoadView` (something that loads), `withProgress` (long work), `UnsavedGuard` (typed values), `limitedClient` (network). `docs/design-system.md` → When something can fail; `tool/ratchet.py` holds it in CI.
 - A list of content (files, notes, people, tasks) is a `ContentList` (`packages/anthorum_ui/lib/table/content_list.dart`), never its own list.
 - Startup, indexing, editor layout, sync, release tooling: read `CONTEXT.md`, Engineering rules.
 - Machines, releases, cloud work log: read `docs/dev/facts.md` (check a fact before you use it).

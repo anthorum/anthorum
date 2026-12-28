@@ -26,6 +26,7 @@ class BlockTile {
   final bool inline;
 }
 
+// Surface: editor
 const List<BlockTile> kBlockTiles = [
   BlockTile(
     id: 'divider',
@@ -136,6 +137,7 @@ final Map<String, String> kBlockSnippets = {
 bool blockTileReady(BlockTile t) =>
     kBlockSnippets.containsKey(t.id) || t.action != null;
 
+// Frame: w67_block_palette
 class BlockPaletteSheet extends StatelessWidget {
   const BlockPaletteSheet({super.key});
 

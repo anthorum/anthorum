@@ -66,7 +66,7 @@ List<String> checkRatchet({
         out.add('frame $id: test $path does not name the frame');
       }
       if (specHashes.containsKey(id) && baseHashes[id] != specHashes[id]) {
-        out.add('frame $id changed since its screen last matched: rerun its test, then dart run tool/design_ratchet.dart --update');
+        out.add('frame $id changed since its screen last matched: rerun its test, then dart run tool/screen_lists.dart');
       }
     }
     final reasons = ((f['driftReasons'] as Map?) ?? const {}).cast<String, Object?>();
@@ -86,9 +86,11 @@ List<String> checkRatchet({
 }
 
 /// The `baseline` block after an update; throws StateError when it would be worse than the stored one.
+/// [removed] covered frames went away with their specs.
 Map<String, Object?> updatedBaseline({
   required Map<String, Object?> screens,
   required Map<String, String> specHashes,
+  int removed = 0,
 }) {
   final frames = _frames(screens);
   final c = _counts(frames);
@@ -102,7 +104,7 @@ Map<String, Object?> updatedBaseline({
       admitted += ((e.value['knownDrift'] as List?) ?? const []).length;
     }
   }
-  if (c['covered']! < old('covered') || c['manual']! > old('manual') || c['drift']! > old('drift') + admitted) {
+  if (c['covered']! < old('covered') - removed || c['manual']! > old('manual') || c['drift']! > old('drift') + admitted) {
     throw StateError('baseline would get worse: $c against covered ${old('covered')}, manual ${old('manual')}, drift ${old('drift')}');
   }
   return {
@@ -114,33 +116,16 @@ Map<String, Object?> updatedBaseline({
   };
 }
 
-void main(List<String> args) {
-  final file = File('design/screens.json');
-  final screens = (jsonDecode(file.readAsStringSync()) as Map).cast<String, Object?>();
+/// frame -> specHash for every frame with a light and a dark spec.
+Map<String, String> readSpecHashes() {
+  Map<String, Object?> read(File file) => (jsonDecode(file.readAsStringSync()) as Map).cast<String, Object?>();
   final hashes = <String, String>{};
   for (final f in Directory('design/figcraft/specs').listSync().whereType<File>()) {
     final name = f.uri.pathSegments.last;
     if (!name.endsWith('_light.json')) continue;
     final dark = File('${f.path.substring(0, f.path.length - '_light.json'.length)}_dark.json');
     if (!dark.existsSync()) continue;
-    Map<String, Object?> read(File x) => (jsonDecode(x.readAsStringSync()) as Map).cast<String, Object?>();
     hashes[name.substring(0, name.length - '_light.json'.length)] = specHash(read(f), read(dark));
   }
-  if (args.contains('--update')) {
-    try {
-      screens['baseline'] = updatedBaseline(screens: screens, specHashes: hashes);
-    } on StateError catch (e) {
-      stderr.writeln(e.message);
-      exit(1);
-    }
-    file.writeAsStringSync('${const JsonEncoder.withIndent('  ').convert(screens)}\n');
-    return;
-  }
-  final violations = checkRatchet(
-    screens: screens,
-    specHashes: hashes,
-    readTest: (p) => File(p).existsSync() ? File(p).readAsStringSync() : null,
-  );
-  violations.forEach(stderr.writeln);
-  if (violations.isNotEmpty) exit(1);
+  return hashes;
 }

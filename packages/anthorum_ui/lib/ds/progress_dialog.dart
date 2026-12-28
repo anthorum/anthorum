@@ -51,6 +51,7 @@ Future<T> withProgress<T>(
   }
 }
 
+// No frame: progress only: it closes by itself when the work ends
 class _ProgressDialog extends StatelessWidget {
   const _ProgressDialog({
     required this.title,

@@ -31,6 +31,7 @@ Widget commandTile(ShortCommand command) => ListTile(
   isThreeLine: command.example != null,
 );
 
+// Frame: settings_commands
 /// Short commands (ADR 0005): every extension's slash commands, or only
 /// [extension]'s (a pack's page) under [title].
 class CommandsPage extends StatelessWidget {

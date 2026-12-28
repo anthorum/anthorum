@@ -117,6 +117,7 @@ Future<void> showErrorDetails(
   BuildContext context,
   String said,
   Object error,
+// No frame: the Details button of an error message, shows the error text
 ) => showDialog<void>(
   context: context,
   builder: (context) => AlertDialog(

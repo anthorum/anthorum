@@ -1,3 +1,4 @@
+// Surface: pageVersions
 import 'package:anthorum_ui/date_format.dart';
 import 'package:anthorum_ui/ds/app_empty_state.dart';
 import 'package:anthorum_ui/ds/app_icons.dart';
@@ -41,6 +42,7 @@ String _changeLabel(PageVersion version) {
   return version.split ? '$change, in a second copy of the page' : change;
 }
 
+// Frame: page_versions, page_versions_desktop
 /// The earlier versions of one page, by day. A tap compares one with the page
 /// now. Pops the [PageVersionChoice] the person made; writing it is the
 /// caller's.
@@ -243,6 +245,8 @@ class _TwoLines extends StatelessWidget {
   }
 }
 
+// Frame: page_version, page_version_lines, page_version_whole
+// Frame: page_version_restored
 class _VersionView extends StatefulWidget {
   const _VersionView({
     super.key,

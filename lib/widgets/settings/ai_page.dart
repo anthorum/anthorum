@@ -11,6 +11,7 @@ import '../../ai/ai_settings.dart';
 import 'package:anthorum_ui/surfaces.dart';
 import '../../audio/processing_policy.dart';
 
+// Frame: settings_ai
 class AiPage extends StatefulWidget {
   const AiPage({super.key, required this.settings});
   final SettingsSheet settings;
@@ -90,6 +91,7 @@ class _AiPageState extends State<AiPage> {
         'People, places and topics found in your day log',
         AiSettingsSection.enrich,
       ),
+      // Surface: settingsAi
       ListTile(
         title: const Text('Screenshots'),
         subtitle: const Text('OCR model, schedule, and folder'),
@@ -99,6 +101,7 @@ class _AiPageState extends State<AiPage> {
             ? null
             : () => Navigator.push<void>(
                 context,
+                // Surface: settingsAi
                 MaterialPageRoute(
                   settings: const RouteSettings(name: '$kSettingsRoute/ai'),
                   builder: (_) => screenshotsPage(settings),
@@ -115,6 +118,7 @@ class _AiPageState extends State<AiPage> {
       if (settings.storage case final storage?)
         AgentWritesSwitch(storage: storage),
       if (settings.onShareAiSetup case final share?)
+        // Surface: settingsAi
         ListTile(
           title: const Text('Share as setup'),
           subtitle: const Text('Servers and task choices as a pack, no keys'),
@@ -138,6 +142,7 @@ class _AiPageState extends State<AiPage> {
         ? null
         : () => Navigator.push<void>(
             context,
+            // Surface: settingsAi
             MaterialPageRoute(
               settings: const RouteSettings(name: '$kSettingsRoute/ai'),
               builder: (_) => aiSectionPage(settings, title, section),
@@ -175,6 +180,7 @@ Widget aiSectionPage(
 Future<void> _openServers(BuildContext context, SettingsSheet settings) =>
     Navigator.push<void>(
       context,
+      // Surface: settingsAi
       MaterialPageRoute(
         settings: const RouteSettings(name: '$kSettingsRoute/ai'),
         builder: (_) =>

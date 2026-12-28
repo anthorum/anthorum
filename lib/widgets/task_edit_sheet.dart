@@ -13,6 +13,7 @@ import 'package:anthorum_ui/ds/property_field.dart';
 import 'task_fields.dart';
 import 'task_pictures.dart';
 
+// Frame: task_edit_sheet, task_edit_dialog
 /// Edit sheet for one task: text, status, priority, due date, Open note (W67.A2-18).
 class TaskEditSheet extends StatefulWidget {
   const TaskEditSheet({

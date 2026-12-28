@@ -142,6 +142,8 @@ class _TaskPictureThumbState extends State<TaskPictureThumb> {
   }
 }
 
+// Surface: libraryTasks
+// Frame: task_pictures_page
 /// A task's pictures full screen: swipe between them (or use the arrows, where
 /// there is room for them), pinch to zoom, remove.
 class TaskPicturesPage extends StatefulWidget {

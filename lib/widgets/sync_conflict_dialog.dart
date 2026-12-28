@@ -1,3 +1,4 @@
+// Surface: settingsSync
 import 'dart:async';
 
 import 'package:anthorum_core/anthorum_core.dart' show sizeInWords;
@@ -17,6 +18,8 @@ import 'package:anthorum_ui/ds/unsaved_guard.dart';
 /// [SyncConflictResolution.merge].
 typedef ConflictDecision = ({SyncConflictResolution resolution, String? text});
 
+// Frame: sync_conflict_resolve, sync_conflict_resolve_peer
+// Frame: sync_conflict_deleted
 /// Full-screen view of one sync conflict.
 ///
 /// Two texts are shown as one page: the lines both copies have, and between
