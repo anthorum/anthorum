@@ -106,6 +106,17 @@ class _Refusing extends LocalVaultStorage {
       : super.delete(path);
 }
 
+class _NoRoom extends LocalVaultStorage {
+  _NoRoom(super.root, this.path);
+
+  final String path;
+
+  @override
+  Future<void> writeBytes(String path, List<int> bytes) => path == this.path
+      ? throw const FileSystemException('No space left on device')
+      : super.writeBytes(path, bytes);
+}
+
 /// Another program has a file of the kept copies open.
 class _CopiesStay extends LocalVaultStorage {
   _CopiesStay(super.root);
@@ -454,6 +465,21 @@ void main() {
     await again.deleteNote('notes/days.typ');
     expect(await settleThings(again), isEmpty);
     expect(await again.storage.exists('notes/days.typ'), isFalse);
+  });
+
+  test('a file that could not be put back is tried again, the others are '
+      'not', () async {
+    final again = await halfDeleted(
+      (folder) => _NoRoom(folder, 'notes/trip.typ'),
+    );
+    expect(await settleThings(again), isEmpty);
+    expect(await again.storage.exists('notes/days.typ'), isTrue);
+    await again.deleteNote('notes/days.typ');
+
+    final later = Vault(Directory('${again.storage.syncIdentity}'));
+    expect(await settleThings(later), ['trip']);
+    expect(await later.storage.exists('notes/trip.typ'), isTrue);
+    expect(await later.storage.exists('notes/days.typ'), isFalse);
   });
 
   test('a deleted thing can be put back for 30 days', () async {
