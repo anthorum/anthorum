@@ -11,9 +11,9 @@ description: "Keep articles, collect ideas and build documents to hand in as PDF
 
 ![Articles in the Library](/images/extensions/research.webp)
 
-## Turn it on
+## When it appears
 
-Open More > Settings > Extensions and switch on **Research**.
+By itself, once you save the first link, for example with Share in the browser of your phone. You can switch it off, or on before that, in More > Settings > Extensions.
 
 ## How to use it
 

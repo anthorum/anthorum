@@ -84,7 +84,6 @@ class BookImportFlow extends HomeFlow<BookImportHost> {
       final bytes = await file.readAsBytes();
       if (!context.mounted || vault != opened) return;
       if (highlights && _highlightEndings.contains(ending)) {
-        await _switchOn('highlights');
         await home.importHighlights(picked: (name: file.name, bytes: bytes));
         return;
       }
@@ -217,12 +216,6 @@ class BookImportFlow extends HomeFlow<BookImportHost> {
     );
   }
 
-  Future<void> _switchOn(String id) async {
-    if (!workspace.enabledExtensions.value.contains(id)) {
-      await workspace.setExtensionEnabled(id, true);
-    }
-  }
-
   /// The vault [id], opened if another one is; null when it did not open.
   Future<Vault?> _useVault(String id) async {
     final entry = vaultRegistry?.entries.where((e) => e.id == id).firstOrNull;
@@ -237,7 +230,6 @@ class BookImportFlow extends HomeFlow<BookImportHost> {
     try {
       final opened = await _useVault(id);
       if (opened == null) return false;
-      await _switchOn('books');
       if (file.isPdf) {
         await _keepPdf(opened, file);
       } else {
@@ -307,7 +299,6 @@ class BookImportFlow extends HomeFlow<BookImportHost> {
     try {
       final opened = await _useVault(id);
       if (opened == null) return false;
-      await _switchOn('books');
       // A vault just opened may still be listing its pages: without them a
       // book would get a second page.
       await workspace.refreshIndex(updateStatus: false, always: true);
@@ -373,7 +364,6 @@ class BookImportFlow extends HomeFlow<BookImportHost> {
     required VoidCallback closeReader,
   }) async {
     final opened = vault!;
-    await _switchOn('books');
     return _addBook(
       opened,
       paper.title,

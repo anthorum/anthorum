@@ -21,8 +21,8 @@ sees, on every device:
 
 - **Start writing** makes an empty first vault and opens today's page: `Vault/`
   in the Anthorum folder on a computer, a vault in app storage on a phone. It
-  asks nothing about vaults, folders or extensions; extensions stay off until
-  Settings › Extensions turns them on.
+  asks nothing about vaults, folders or extensions; an extension
+  appears with its first content (`extensionsUsed`).
 - **Show me how it works** makes the same first vault and then opens the
   tutorial, which lives in app storage (`docs/sample-vault.md`).
 - **I already use Anthorum** (or **I have pages or an invitation**) asks where the notes are: on another device (opens

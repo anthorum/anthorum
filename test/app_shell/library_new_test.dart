@@ -9,6 +9,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter_local_notifications_platform_interface/flutter_local_notifications_platform_interface.dart';
 import 'package:anthorum_core/models.dart';
 import 'package:anthorum/vault.dart';
+import 'package:anthorum_ui/surfaces.dart';
 import 'package:anthorum_ui/ds/constants.dart';
 import 'package:anthorum/article_jobs.dart';
 import 'package:file_picker/file_picker.dart';
@@ -432,7 +433,7 @@ void main() {
     expect(find.text('2 pages in “My notes” with 1 picture.'), findsOneWidget);
     // Nothing is written before the answer.
     expect(storage.files.keys.where(ofBook), isEmpty);
-    expect(home.workspace.enabledExtensions.value, contains('books'));
+    expect(home.workspace.enabledExtensions.value, isEmpty);
 
     // A failed write is said in plain words, and turning again goes on.
     storage.failWrites = true;
@@ -468,6 +469,9 @@ void main() {
     await until(
       () => home.workspace.index?.notes.any((it) => it.kind == 'book') ?? false,
     );
+    // Its page brings the extension; nobody switched it on.
+    await until(() => home.workspace.shows(Surface.bookHighlights));
+    expect(home.workspace.enabledExtensions.value, contains('books'));
     await tester.pumpAndSettle(const Duration(seconds: 5));
     await read();
     await tester.tap(find.byKey(const ValueKey('outside-turn')));

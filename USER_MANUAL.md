@@ -8,21 +8,34 @@
 4. Find things again with **Search**, or look in **Library**, where pages, tasks, pictures and recordings each have a list.
 5. The next day a new page is ready in the **Journal**. The older days stand below it.
 6. To have your pages on a second device, open Settings > Sync > My other devices on both and tap the + button. One shows a code, the other scans it.
-7. Need more, for example book pages, flashcards or a family tree? Switch it on in Settings > Extensions. Nothing there is needed for writing.
+7. More appears when you use it: Flashcards with the tag `flashcards` on a page, Family tree with a person's parents, Articles with the first link you save. Settings > Extensions can switch each one off.
 
 To see everything with example pages first, open the [tutorial](#tutorial). The rest of this handbook is for looking things up: each part stands alone. What the files look like is at the end, under [Vault format](#vault-format).
 
 ## Core and extensions
 
-A new vault shows the core: Journal, Library (Pages, Screenshots, Tasks, Calendar, Audio, Boards), Search and More. Everything else is an extension you switch on in Settings > Extensions: OpenLabTwin (lab loans, `/loan`), Digitisation, News desk, Family tree, Research (papers, citations, Articles in Library, the Document page and Build PDF, Continue reading, the idea strip), Flashcards, Save from the web (see below), Books and PDFs (see below, with the highlights from a Kindle, KOReader or Readwise), AI helpers (the AI settings, Fill info, suggestions, transcription, OCR, all by the AI you connect) and Developer (GitHub sources, `/bug` and `/featurerequest`, repo maps, agent memory, and more tools in Settings > Maintenance). The choice is saved in the vault, so every device of the vault agrees. Search always covers every page: an extension that is off only hides its menus, tabs and commands. A vault you used before this change turns on, once, the extensions its pages already use (papers turn on Research, equipment OpenLabTwin, family fields Family tree, and so on), so nothing disappears. Pages with flashcards turn on Flashcards. Save from the web is not switched on this way: turn it on in Settings if its entry is missing. Books and PDFs switches itself on when you use **Book or PDF**. The Google Play version has no OpenLabTwin and no highlights import yet.
+A new vault shows the core: Journal, Library (Pages, Screenshots, Tasks, Calendar, Audio, Boards), Search and More. Everything else is an extension: OpenLabTwin (lab loans, `/loan`), Digitisation, News desk, Family tree, Research (papers, citations, Articles in Library, the Document page and Build PDF, Continue reading, the idea strip), Flashcards, Save from the web (see below), Books and PDFs (see below, with the highlights from a Kindle, KOReader or Readwise), AI helpers (the AI settings, Fill info, suggestions, transcription, OCR, all by the AI you connect) and Developer (GitHub sources, `/bug` and `/featurerequest`, repo maps, agent memory, and more tools in Settings > Maintenance). An extension appears by itself with its first content, on every device of the vault, and no restart is needed:
 
-The first start is one page. **Start writing** makes a vault on this device and opens today's page; on a computer the line below shows where it is saved, with **Change**. **Show me how it works** does the same and then opens the tutorial. **I already use Anthorum** brings your pages: **On my other device** (connect the two with a code), **In Nextcloud** (sign in and download them) or **In a folder on this device**. Extensions wait in Settings. A shared family tree switches on Family tree in its own space when you open it.
+| Extension | Appears when |
+|---|---|
+| Family tree | a person has parents, a spouse or a partner: **Add parent** in the menu of a person's page |
+| Flashcards | a page has the tag `flashcards` |
+| Research, Save from the web | you save the first link, for example from the browser with Share |
+| Books and PDFs, with highlights | you keep the first book or PDF, or import highlights |
+| News desk | a news bot's first draft is in the vault |
+| Digitisation | the vault has a scan collection; to make the first one, switch it on |
+| AI helpers | a server or model for the AI is set up; to set up the first one, switch it on |
+| OpenLabTwin, Developer | only when you switch them on |
 
-Settings > Extensions lists everything installed in one place: the everyday extensions as switches, then your packs (lessons, shared trees, class materials), then those for a lab or a newsroom. **Get more**, at the end of that list, has Browse extensions and Extension packs. Browse extensions shows what else you can install, by category, with search; tap one to see what it adds and what it may touch, then Install. A pack that needs an extension switches it on when you install it and off again when you remove it, unless you had switched it on yourself.
+What you choose in Settings > Extensions counts more than what the vault holds: an extension you switched off stays off, one you switched on stays on also without content. The choice is saved in the vault, so every device of the vault agrees. Search always covers every page: an extension that is off only hides its menus, tabs and commands. The Google Play version has no OpenLabTwin and no highlights import yet.
+
+The first start is one page. **Start writing** makes a vault on this device and opens today's page; on a computer the line below shows where it is saved, with **Change**. **Show me how it works** does the same and then opens the tutorial. **I already use Anthorum** brings your pages: **On my other device** (connect the two with a code), **In Nextcloud** (sign in and download them) or **In a folder on this device**. A shared family tree switches on Family tree in its own space when you open it.
+
+Settings > Extensions has three groups. **In this vault** are the extensions in use, each with a switch to turn it off, and your packs (lessons, shared trees, class materials). **Not used yet** are the others, each with a line on what brings it; you can switch one on before that. **For a lab or a developer** has OpenLabTwin and Developer. **Get more**, at the end of that list, has Browse extensions and Extension packs. Browse extensions shows what else you can install, by category, with search; tap one to see what it adds and what it may touch, then Install. A pack that needs an extension switches it on when you install it. When you remove the pack, the extension stays only if you had switched it on yourself or the vault has something for it.
 
 ## Where everything is
 
-Each feature has one name, the same in the app and in this handbook. An extension's entries show when you switch it on in Settings > Extensions.
+Each feature has one name, the same in the app and in this handbook. An extension's entries show once the vault has something for it, or when you switch it on in Settings > Extensions.
 
 | Where | Always there | With an extension |
 |---|---|---|
@@ -47,7 +60,7 @@ The tutorial shows what Anthorum can do: ten short lessons, with something to tr
 
 ## Flashcards
 
-Learn words or facts from your own pages. Switch on Settings > Extensions > Flashcards.
+Learn words or facts from your own pages. Flashcards appears in More with the first page of cards.
 
 1. Give a page the tag `flashcards`.
 2. Write one card per line, with a space on both sides of the two colons: `obrigado :: thank you`. Three colons (`bom dia ::: good morning`) ask it in both directions.
@@ -57,7 +70,7 @@ A card you knew comes back after a few days, then after weeks and months; the bu
 
 ## Family tree
 
-Switch on the extension Family tree, open a person and choose Family tree in the menu. **Layout** in the row above the tree puts the oldest at the top or on the left, places people **By birth year** with a year ruler and dotted lines, or shows **Life lines**: one bar per life, with marriages, divorces, births and adoptions at their years. The table shows everyone in rows. **Filters** fades people by side, surname, unsure and birth year, and hides dates, birth names or symbols under "On the cards". Hold a card (tap in Life lines) for Focus here and "How are we related?". A saved tree opens again while the family is the same. When the family changes, a tree you did not rearrange is drawn again; a rearranged one is kept and the new one is saved beside it.
+Open a person and choose **Add parent** in the menu. From then on the menu has Family tree, and so has More. **Layout** in the row above the tree puts the oldest at the top or on the left, places people **By birth year** with a year ruler and dotted lines, or shows **Life lines**: one bar per life, with marriages, divorces, births and adoptions at their years. The table shows everyone in rows. **Filters** fades people by side, surname, unsure and birth year, and hides dates, birth names or symbols under "On the cards". Hold a card (tap in Life lines) for Focus here and "How are we related?". A saved tree opens again while the family is the same. When the family changes, a tree you did not rearrange is drawn again; a rearranged one is kept and the new one is saved beside it.
 
 What a person's page can say:
 
@@ -267,7 +280,7 @@ When it's fixed, type `/done` on that line: it writes `@done` and the card moves
 
 ## News desk: decide a news bot's drafts
 
-For a news bot that writes its drafts into the vault (the Amadora bot does). Switch on Settings > Extensions > News desk. More > News desk shows the bot's news items, opening on the ones to decide, with By status (pending, queued, published, skipped) as a board; More > Channels opens on the channels to review and has every channel the bot has found, used or not. The bot keeps these records, so their fields are read-only in Anthorum. Open a pending item, read the draft and choose **Publish**, or in the ⋮ menu **Already posted**, **Report a mistake…** (Typo, Wrong place or Other), **Skip this story** or **Put in the queue** (shown only when posts go out at once). **Open page** shows the record. If the news is good but the text has a mistake, press Edit, correct it, then Save (it keeps waiting) or Save and publish; the bot remembers corrected names. A skipped or reported draft can come back with Reopen or Edit. Open a channel to set its status (found, watching, trial, active, disabled, rejected) and what it is used for: Source (draft posts from it), Monitor, Archive or Competitor (labels for now: the bot does not act on these three yet). Each choice is saved in the vault for the bot, which applies it within a few minutes; until then the record says "Waiting for the bot". The first decision wins: if you already decided in Telegram, Anthorum shows the conflict. Publish puts the draft in the bot's queue, and the draft in Telegram gets a button to remove it; turn on "Publish posts at once" under the News desk switch to post directly, with no undo. Step by step: [Using the Amadora news bot](docs/news-bot-guide.md).
+For a news bot that writes its drafts into the vault (the Amadora bot does). News desk appears in More with the first draft. More > News desk shows the bot's news items, opening on the ones to decide, with By status (pending, queued, published, skipped) as a board; More > Channels opens on the channels to review and has every channel the bot has found, used or not. The bot keeps these records, so their fields are read-only in Anthorum. Open a pending item, read the draft and choose **Publish**, or in the ⋮ menu **Already posted**, **Report a mistake…** (Typo, Wrong place or Other), **Skip this story** or **Put in the queue** (shown only when posts go out at once). **Open page** shows the record. If the news is good but the text has a mistake, press Edit, correct it, then Save (it keeps waiting) or Save and publish; the bot remembers corrected names. A skipped or reported draft can come back with Reopen or Edit. Open a channel to set its status (found, watching, trial, active, disabled, rejected) and what it is used for: Source (draft posts from it), Monitor, Archive or Competitor (labels for now: the bot does not act on these three yet). Each choice is saved in the vault for the bot, which applies it within a few minutes; until then the record says "Waiting for the bot". The first decision wins: if you already decided in Telegram, Anthorum shows the conflict. Publish puts the draft in the bot's queue, and the draft in Telegram gets a button to remove it; turn on "Publish posts at once" under the News desk switch to post directly, with no undo. Step by step: [Using the Amadora news bot](docs/news-bot-guide.md).
 
 ## Images
 
@@ -464,7 +477,7 @@ Settings > AI > Screenshots (OCR) sets when screenshots are read: only when you 
 
 The host PC downloads pictures only, never the scripts: put those into the folder yourself. It asks before it runs them, and again whenever a script there has changed.
 
-**Save from the web.** Switch it on in Settings > Extensions. On the phone, share a page from the browser to Anthorum and choose **Save as article**: the app reads the page and keeps the article as a page, with its pictures and links and without menus and adverts. On a computer the [browser button](browser/README.md) does the same with the page you have open, also on sites you are signed in to. The page is in `articles/` and in Incoming on that day: tap it to open it, hold it for Add to today, Schedule or Dismiss. A page you saved before is not saved twice, and your page of it is not changed. Without a network the link waits under Processing and the app tries again. A page that has no article text (a video, a sign-in page) stays there as a link.
+**Save from the web.** On the phone, share a page from the browser to Anthorum and choose **Save as article**: the app reads the page and keeps the article as a page, with its pictures and links and without menus and adverts. On a computer the [browser button](browser/README.md) does the same with the page you have open, once a first link is saved or Save from the web is on in Settings > Extensions, also on sites you are signed in to. The page is in `articles/` and in Incoming on that day: tap it to open it, hold it for Add to today, Schedule or Dismiss. A page you saved before is not saved twice, and your page of it is not changed. Without a network the link waits under Processing and the app tries again. A page that has no article text (a video, a sign-in page) stays there as a link.
 
 **Events in screenshots.** When a screenshot shows an event with a date (a ticket, an invitation, a deadline), the event goes into the calendar by itself on a computer that has the vault open; there is no notification. The Schedule shows it on its day, and Incoming lists it on the day the screenshot was taken. Tap it to open it; hold it to **Keep** it (it leaves Incoming) or **Remove from calendar** (with Undo). Only events that were still ahead when the screenshot was taken are added. Others wait in Incoming under Tasks and dates, where **Add to agenda** adds them.
 

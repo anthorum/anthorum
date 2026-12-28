@@ -9,7 +9,11 @@ import 'package:crypto/crypto.dart';
 import 'age.dart';
 import 'board.dart' show boardPath;
 import 'extension_settings.dart'
-    show inferExtensions, optionalBuiltInExtensions, writeExtensionChoice;
+    show
+        extensionsUsed,
+        optionalBuiltInExtensions,
+        readExtensionChoices,
+        writeExtensionChoice;
 import 'models.dart';
 import 'ontology.dart' show ontologyDir;
 import 'pictures.dart';
@@ -667,14 +671,7 @@ Future<SharePackage> buildSharePackage(
 
   final paths = files.keys.toList()..sort();
   final when = builtAt.toUtc().toIso8601String();
-  final requires = inferExtensions(
-    notes: [
-      for (final note in plan.notes)
-        (kind: note.kind, path: note.path, properties: note.properties.keys),
-    ],
-    hasAiSettings: false,
-    hasMounts: false,
-  ).toList()..sort();
+  final requires = extensionsUsed(plan.notes).toList()..sort();
   final firstPage =
       (plan.notes
               .where((n) => '${n.properties[firstPageField]}' == 'true')
@@ -1018,7 +1015,10 @@ Future<ShareInstallResult> installShare(
   }
   await space.createDirectory('_system');
   await space.createDirectory(shareOwnNotesDir);
+  // One that the reader switched off stays off when the share is updated.
+  final chosen = await readExtensionChoices(space);
   for (final id in contents.requiresBuiltin) {
+    if (chosen.containsKey(id)) continue;
     await writeExtensionChoice(space, id, true);
   }
   final record = ShareSpaceRecord(

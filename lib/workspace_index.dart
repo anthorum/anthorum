@@ -586,6 +586,7 @@ extension _WorkspaceIndex on WorkspaceController {
     // contents.
     _publishCalendar(next);
     _startAutoCluster(next);
+    _readUse(next);
     unawaited(_inferExtensionsOnce(next));
     final current = index;
     if (current == null ||

@@ -549,6 +549,34 @@ void main() {
     await job.expectWords('Where everything is');
   });
 
+  // Abilities that show because the vault has something for them (SIM.4).
+  _job(
+    'be quizzed on the words on a page',
+    taps: 2,
+    begin: Start.empty,
+    write: writeQuiz,
+    (job) async {
+      await job.tap('More');
+      await job.tap('Flashcards');
+      await _reached(job, 'quiz');
+    },
+  );
+
+  _job('see a family drawn', taps: 3, begin: Start.empty, write: writeFamily, (
+    job,
+  ) async {
+    await job.tap('More');
+    await job.tap('Family tree');
+    await _reached(job, 'tree');
+    await job.back();
+    // Leaving the tree keeps how it was looked at, on this phone.
+    final kept = File('${job.app.own.path}/vaults.json');
+    expect(
+      await job.until(() => kept.readAsStringSync().contains('.look')),
+      isTrue,
+    );
+  });
+
   // The three jobs of Incoming: what it asks, did and remembers (SIM.1).
   _job(
     'answer what Anthorum asks',

@@ -22,9 +22,8 @@ void main() {
   // In a widget test every web request is answered 400, a page that can't
   // be had: the link must survive that.
   for (final on in [true, false]) {
-    testWidgets('a shared page, Save from the web ${on ? 'on' : 'off'}', (
-      tester,
-    ) async {
+    testWidgets('the first shared page, Save from the web '
+        '${on ? 'never switched' : 'switched off'}', (tester) async {
       final root = Directory.systemTemp.createTempSync('anthorum_web_');
       addTearDown(() => deleteTempDir(root));
       const channel = MethodChannel('org.anthorum.app/share');
@@ -52,11 +51,16 @@ void main() {
         deviceId: 'phone-a',
       );
       home.workspace.vault = Vault.withStorage(storage);
-      home.workspace.enabledExtensions.value = {'research', if (on) 'web'};
       home.workspace.index = const VaultIndex(
         notesByPath: {},
         backlinksByTarget: {},
       );
+      if (!on) {
+        await tester.runAsync(
+          () async => home.workspace.setExtensionEnabled('web', false),
+        );
+      }
+      expect(home.workspace.enabledExtensions.value, isEmpty);
       messenger.handlePlatformMessage(
         channel.name,
         const StandardMethodCodec().encodeMethodCall(
@@ -87,6 +91,12 @@ void main() {
       expect(job, isNot(contains('device')));
       expect(job['app_error'], on ? 'the site answered 400' : null);
       expect(kept, on ? findsOneWidget : findsNothing);
+      // The first link brings Articles, and Save from the web unless it was
+      // switched off by hand.
+      expect(home.workspace.enabledExtensions.value, {
+        'research',
+        if (on) 'web',
+      });
       await tester.pump(const Duration(seconds: 10));
       await tester.pumpWidget(const SizedBox());
     });

@@ -4,7 +4,7 @@ The bot finds news, writes short drafts and posts them to the Telegram channel. 
 
 ## Set up once
 
-1. Open Settings > Extensions and turn on **News desk**.
+1. Open Settings > Extensions. **News desk** is on once the bot's first draft is in the vault; before that, turn it on.
 2. Tap **News desk** to open its page and choose what Publish does with **Publish posts at once**:
    - Off (default): Publish puts the draft in the bot's queue.
    - On: Publish posts to the channel straight away, with no undo.
@@ -66,7 +66,7 @@ Put your own comments in your own note. Don't edit the files under `notes/record
 
 | You see | Do this |
 |---|---|
-| No News desk under More | Turn the extension on in Settings > Extensions, in this vault |
+| No News desk under More | The vault has no draft yet, or News desk was switched off: look in Settings > Extensions, in this vault |
 | News desk is empty or old | Sync, then check that the bot is running (below) |
 | Waiting for more than 15 minutes | Sync the device you decided on. If it still waits, decide the draft in Telegram |
 | No new drafts at night | Normal: the bot makes none from 02:00 to 06:00 |

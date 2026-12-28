@@ -25,6 +25,7 @@ import 'package:anthorum_core/anthorum_core.dart'
         parseExtensionRegistry,
         withAllBuiltins;
 
+import '../support/scan_inspector.dart';
 import '../support/temp_dir.dart';
 import 'support/frame_digest.dart';
 import 'support/frame_spec.dart';
@@ -47,7 +48,7 @@ void main() {
   ]) {
     for (final brightness in Brightness.values) {
       testWidgets('$frame ${brightness.name} frame', (tester) async {
-        // Tall: the list shows nine extensions and a pack (CX.2).
+        // Tall: the list shows ten extensions and a pack (CX.2).
         tester.view.physicalSize = const Size(360, 1400);
         tester.view.devicePixelRatio = 1;
         addTearDown(tester.view.reset);
@@ -60,6 +61,7 @@ void main() {
             taskScheduler: TaskScheduler(),
             reconcileTasks: (_) async {},
             mountCacheDirectory: Directory('${root.path}/cache'),
+            inspector: ScanInspector(),
             extensionInUse: (_) async => false,
           );
           await workspace.openVault(
@@ -85,7 +87,26 @@ void main() {
             push: false,
           );
           await workspace.addMount(mount);
-          if (only != null) await workspace.setExtensionEnabled(only, true);
+          if (only != null) {
+            await workspace.setExtensionEnabled(only, true);
+          } else {
+            // Two that show by what the vault holds, one switched off (SIM.4).
+            for (final (id, header) in [
+              ('kim', 'kind: "person", properties: ("parents": ("ana",))'),
+              ('words', 'kind: "note", tags: ("flashcards",)'),
+              ('moss', 'kind: "article"'),
+            ]) {
+              await workspace.vault!.saveNote(
+                'notes/$id.typ',
+                '#import "/_system/anthorum.typ" as anthorum\n'
+                    '#show: anthorum.note.with(id: "$id", title: "$id", '
+                    '$header)\n\n= $id\n',
+              );
+            }
+            await workspace.setExtensionEnabled('research', false);
+            await workspace.setExtensionEnabled('web', false);
+            await workspace.refreshIndex(updateStatus: false, always: true);
+          }
           final fetcher = await workspace.mountFetcher;
           final cache = Directory(
             '${fetcher.cache.path}/${mountCacheName(mount)}',

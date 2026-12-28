@@ -159,9 +159,8 @@ void main() {
     final storage = await _vault();
     await storage.writeText('notes/c.typ', _entity('c', 'Third', 'person', '"lab"'));
     final (s, home) = await _mount(tester, storage);
-    home.workspace.enabledExtensions.value = {'family'};
-    home.workspace.notifyListeners();
-    await tester.pumpAndSettle();
+    // The first parent needs no switch, and brings the tree (SIM.4).
+    expect(home.workspace.enabledExtensions.value, isNot(contains('family')));
     for (final (name, link) in [
       ('Second', '[[b|Second]]'),
       ('Third', '[[c|Third]]'),
@@ -192,6 +191,7 @@ void main() {
     }
     final saved = scanNote('notes/a.typ', await s.readText('notes/a.typ'));
     expect('${saved.properties['parents']}', allOf(contains('b|Second'), contains('c|Third')));
+    await settleUntil(tester, () => home.workspace.enabledExtensions.value.contains('family'));
     await _flush(tester, s);
     await tester.pumpWidget(const SizedBox());
   });

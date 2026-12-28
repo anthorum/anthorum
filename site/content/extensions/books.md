@@ -9,9 +9,9 @@ description: "Turn an e-book or a PDF into pages that fit your screen."
 - A page for the book, with a page per chapter.
 - **Convert** in the PDF reader. The PDF stays as it is.
 
-## Turn it on
+## When it appears
 
-Open More > Settings > Extensions and switch on **Books and PDFs**.
+By itself, once you keep the first book or PDF. You can switch it off, or on before that, in More > Settings > Extensions.
 
 ## How to use it
 

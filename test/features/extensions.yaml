@@ -18,7 +18,7 @@ flows:
   - id: EXT-INSTALLED
     verb: view
     why: "what is already on this vault must be visible in its own place"
-    expect: "Installed"
+    expect: "In this vault"
     on: [settings_extensions]
   - id: EXT-VIEW
     verb: view

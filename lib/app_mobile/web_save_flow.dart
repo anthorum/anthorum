@@ -41,9 +41,10 @@ class WebSaveFlow extends HomeFlow<WebSaveHost> {
   bool get _webOn => workspace.shows(Surface.webPages);
 
   /// Names this device in a new article job, so that this device saves the
-  /// page and no other one does it too. Null leaves the job to the article
-  /// worker, as before.
-  String? get webSaver => _webOn ? vaultRegistry?.deviceId : null;
+  /// page and no other one does it too, the first one of a vault as well. Null,
+  /// once a person switched it off, leaves the job to the article worker.
+  String? get webSaver =>
+      workspace.mayStart(Surface.webPages) ? vaultRegistry?.deviceId : null;
 
   /// Says what becomes of a page, in place of what was said before.
   void _sayPage(String message) {
@@ -132,6 +133,7 @@ class WebSaveFlow extends HomeFlow<WebSaveHost> {
   /// and is tried again later. No article in the page: the job is left to
   /// the article worker with the reason in it.
   Future<void> saveQueuedPages(Vault v, List<ArticleJob> jobs) async {
+    workspace.linksWait = jobs.isNotEmpty;
     final device = webSaver;
     if (device == null || _savingPages) return;
     final now = DateTime.now();

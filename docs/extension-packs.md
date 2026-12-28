@@ -76,8 +76,8 @@ Optional `requires` names what the pack needs: `app` (a version range string,
 for example `">=0.41.0"`; an older app refuses the pack and says so) and `builtin`, a list of
 first-party extension ids (`olt`, `scan`, `news`, `family`, `research`, `flashcards`,
 `web`, `books`, `highlights`, `ai`, `dev`). An unknown id rejects the pack. Installing the pack switches those
-extensions on; uninstalling the last pack that needs one switches it off
-again, unless the user had it on before. A family-tree share package, for
+extensions on; uninstalling the last pack that needs one takes that back,
+unless the user had it on before: it then shows only if the vault has something for it. A family-tree share package, for
 example, declares `"requires": { "builtin": ["family"] }`.
 
 ### Short commands
@@ -130,7 +130,7 @@ ownership list used for safe upgrades and uninstall. This sample shows the
 record shape; `source.github` is present when a GitHub update source is set.
 The app may add update-check fields, and older records may omit newer fields.
 `turnedOn` lists the built-in extensions this install switched on, so
-uninstall turns off only those (and hands them to another installed pack that
+uninstall takes back only those (and hands them to another installed pack that
 still requires them).
 
 ```json

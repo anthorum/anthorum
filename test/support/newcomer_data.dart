@@ -228,8 +228,7 @@ Future<void> writeMessyVault(Directory folder) async {
 /// The page that stands for the whole trip.
 const tripPage = 'Trip to Bergen';
 
-/// The vault of a new user: nothing is switched on, and pages written later
-/// switch nothing on either (CX.2).
+/// The vault of a new user: nothing is switched on or off by hand.
 Future<Vault> _ownVault(Directory folder) async {
   final vault = Vault(folder);
   await vault.ensureCreated();
