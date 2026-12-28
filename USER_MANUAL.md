@@ -145,7 +145,7 @@ Search also finds what the app can do: type a word such as `share`, `calendar`, 
 More > **Incoming** is the only place where the app asks you something and tells what it did. The number beside it says how many questions wait. **Incoming** under a page of the Journal opens the same place with what came in on that day first, and the hourglass at the top opens it at **Did by itself**. It has three parts:
 
 - **Asks you:** links, new pages, dates, repairs and drafts to accept or reject; what only you can mend, such as a password written in a page or a page without a header (the card opens the page); pages with problems; pages with two versions after a sync; pages that look the same; jobs that failed, with **Retry**. After an import it also offers **Clean up imported pages**, which removes empty drawers and blank lines a Logseq import left. **Regroup** rebuilds the topics, and **Run suggestions now** asks the worker for a new pass.
-- **Did by itself:** the repairs of the last 30 days, each with **Undo**, the last repair run, and what your computer works on or has finished (imports, transcriptions, translations). **Repair pages automatically** opens the switch, the device that does it and the checks.
+- **Did by itself:** the repairs of the last 30 days and the pages where sync kept one of two versions without asking, each with **Undo**, the last repair run, and what your computer works on or has finished (imports, transcriptions, translations). **Repair pages automatically** opens the switch, the device that does it and the checks.
 - **Remembers:** the names it links by itself, what you said no to and the decisions agents use, each with **Forget**.
 
 **Missing pages and namespaces**

@@ -28,7 +28,7 @@ Broken links in the whole vault, and formatting leftovers (such as Markdown head
 
 - **One device repairs.** Incoming > Did by itself > Repair pages automatically says which one, and turns it off. If you choose none, a phone may take the job, after its first sync. The page shows the last run, even when nothing needed fixing.
 - **Undo.** Did by itself lists the repairs of the last 30 days, each with Undo: first those made without asking ("Recently auto-fixed"), then those you said yes to. When the page changed since, Undo looks for the repaired line itself. If it can't put the text back, it says so and changes nothing.
-- **Safety.** A repair is written in the log before the page changes; when that fails, it is not made. A run that leaves more broken links than before is taken back. An automatic repair also notes that a program wrote the page. If another device changed the same page meanwhile, sync keeps the copy a person typed, puts the other one under Older versions (Settings > Sync) and asks nobody.
+- **Safety.** A repair is written in the log before the page changes; when that fails, it is not made. A run that leaves more broken links than before is taken back. An automatic repair also notes that a program wrote the page. If another device changed the same page meanwhile, sync keeps the copy a person typed, puts the other one under Older versions (Settings > Sync) and asks nobody. Did by itself lists those pages too, each with Undo.
 
 Some small repairs belong to other moments: a damaged page header is mended when the page is saved, two pages with one id are told apart when the vault is read, and sync joins changes line by line and asks when it cannot. `anthorum repair-merges` cleans up pages that an old merge damaged.
 

@@ -1,6 +1,9 @@
 import 'dart:convert';
 
+import 'package:crypto/crypto.dart' show sha256;
+
 import '../nextcloud_sync.dart';
+import '../settled_pages.dart';
 import '../sync_versions.dart' show keepSyncVersion;
 import 'package:anthorum_ui/vault_storage.dart';
 import 'conflict_merge.dart';
@@ -240,4 +243,31 @@ Future<bool> putOtherCopyBack({
     return changed ? current : other;
   });
   return saved && !changed;
+}
+
+/// Puts the copy back that sync did not take in [page], and notes it. False,
+/// and the page is left alone, when it changed since.
+Future<bool> undoSettledPage(
+  VaultStorage storage,
+  SettledPage page, {
+  required Future<bool> Function(
+    String path,
+    String Function(String current) transform,
+  )
+  mutate,
+}) async {
+  final now = await storage.readBytes(page.path);
+  if (sha256.convert(now).toString() != page.keptSha256) return false;
+  final kept = conflictText(now);
+  final other = conflictText(await storage.readBytes(page.copyPath));
+  if (kept == null || other == null) return false;
+  final back = await putOtherCopyBack(
+    storage: storage,
+    path: page.path,
+    kept: kept,
+    other: other,
+    mutate: mutate,
+  );
+  if (back) await markSettledUndone(storage, page);
+  return back;
 }

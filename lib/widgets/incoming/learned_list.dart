@@ -34,6 +34,7 @@ import 'package:anthorum_ui/ds/snack.dart';
 enum LearnedGroup {
   fixed('Recently auto-fixed'),
   repairs('Repairs'),
+  synced('Two versions, one kept'),
   names('Names'),
   saidNo('Said no'),
   decisions('Decisions');
@@ -42,7 +43,7 @@ enum LearnedGroup {
   final String label;
 
   /// Done to pages, so it is undone. The others are remembered and forgotten.
-  bool get done => this == fixed || this == repairs;
+  bool get done => this == fixed || this == repairs || this == synced;
 }
 
 /// One row: what was done or learned, and how to take it back.
@@ -56,6 +57,7 @@ class LearnedRow {
     required this.takeBack,
     this.restore,
     this.path,
+    this.undone = 'Repair undone',
   });
   final LearnedGroup group;
   final String id, title, subtitle;
@@ -67,6 +69,9 @@ class LearnedRow {
   /// Null for a repair: its undo is the end of it.
   final Future<void> Function()? restore;
   final String? path;
+
+  /// Said after [takeBack] when there is no [restore].
+  final String undone;
 }
 
 /// More of what Anthorum did by itself: rows of [LearnedGroup.fixed], or of a
@@ -164,7 +169,7 @@ class Learned extends ChangeNotifier {
     final name = lesson.surfaces.map((s) => '“$s”').join(', ');
     final page = lesson.page?.title ?? '';
     final entity = lesson.entity;
-    final day = _day(lesson.at);
+    final day = learnedDay(lesson.at);
     final times = lesson.times == 1 ? 'once' : '${lesson.times} times';
     return LearnedRow(
       lesson.kind == LessonKind.name ? LearnedGroup.names : LearnedGroup.saidNo,
@@ -208,7 +213,7 @@ class Learned extends ChangeNotifier {
       subtitle: held
           ? 'Held back from agents: the text it rests on changed'
           : fact.validOn(DateTime.now().toIso8601String().substring(0, 10))
-          ? 'Agents use it'.withDay(_day(fact.since))
+          ? 'Agents use it'.withDay(learnedDay(fact.since))
           : 'Agents do not use it: its dates have passed',
       path: fact.path,
       takeBack: () async {
@@ -231,7 +236,7 @@ class Learned extends ChangeNotifier {
       icon: Icons.healing,
       title: '${words.what} ${words.where}',
       subtitle:
-          '${healDetectorLabel(record.detector)} · ${by.withDay(_day(record.at))}\n'
+          '${healDetectorLabel(record.detector)} · ${by.withDay(learnedDay(record.at))}\n'
           '${_short(edit.before)} -> ${_short(edit.after)}',
       path: record.subject,
       takeBack: () async => switch (await _workspace.undoHealFix(record)) {
@@ -242,17 +247,18 @@ class Learned extends ChangeNotifier {
     );
   }
 
-  static String _day(String at) {
-    final day = DateTime.tryParse(at)?.toLocal();
-    if (day == null) return '';
-    return day.year == DateTime.now().year ? dayMonth(day) : dayMonthYear(day);
-  }
-
   static String _short(String text) {
     final line = text.replaceAll(RegExp(r'\s+'), ' ').trim();
     if (line.isEmpty) return 'nothing';
     return line.characters.length > 24 ? '${line.characters.take(24)}…' : line;
   }
+}
+
+/// The day of a row, with its year when that is not this one.
+String learnedDay(String at) {
+  final day = DateTime.tryParse(at)?.toLocal();
+  if (day == null) return '';
+  return day.year == DateTime.now().year ? dayMonth(day) : dayMonthYear(day);
 }
 
 /// Undoes or forgets [row], and says so.
@@ -284,7 +290,7 @@ Future<void> _takeBack(
   }
   final restore = row.restore;
   if (restore == null) {
-    say('Repair undone');
+    say(row.undone);
     return;
   }
   if (!context.mounted) return;
