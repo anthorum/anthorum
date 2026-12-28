@@ -1538,7 +1538,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
 #tylog.task(
   id: "NU.17",
   text: "No question where a person has nothing to decide (after NU.16 and PR 833, same owner's card): when the...",
-  status: "todo",
+  status: "done",
   tags: ("g1",),
   properties: (column: "now"),
 )
