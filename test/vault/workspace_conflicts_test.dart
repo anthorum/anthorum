@@ -1246,6 +1246,38 @@ void main() {
     },
   );
 
+  test('a sync that deletes the open page closes it', () async {
+    final previousOverrides = HttpOverrides.current;
+    HttpOverrides.global = null;
+    addTearDown(() => HttpOverrides.global = previousOverrides);
+    final server = await GatedWebDavServer.start();
+    addTearDown(() => server.server.close(force: true));
+    final controller = WorkspaceController(
+      taskScheduler: TaskScheduler(),
+      inspector: ScanInspector(),
+      reconcileTasks: (_) async {},
+    );
+    addTearDown(controller.dispose);
+    await controller.openVault(
+      const VaultEntry(id: 'local', name: 'Local vault', path: '/not-used'),
+      storage: MemoryVault(),
+    );
+    await waitUntil(() => controller.index != null);
+    const path = 'notes/trip.typ';
+    await controller.vault!.saveNote(path, '#show: note.with(title: "Trip")');
+    controller.replaceNote(path, await controller.vault!.readText(path));
+    final left = <String>[];
+    controller.onPageGone = left.add;
+    controller.cloud = server.config;
+    expect(await controller.syncNow(trigger: 'setup'), isTrue);
+    expect(server.files.remove(path), isNotNull);
+    expect(await controller.syncNow(trigger: 'manual'), isTrue);
+    expect(left, [path]);
+    expect(controller.note, isNull);
+    expect(await controller.vault!.storage.exists(path), isFalse);
+    expect(controller.syncConflicts, isEmpty);
+  });
+
   test(
     'typing after a mid-sync autosave does not spuriously flag a conflict',
     () async {

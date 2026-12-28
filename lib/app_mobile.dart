@@ -1344,6 +1344,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     )..addListener(_workspaceChanged);
     workspace
       ..flushEditor = _p2p.flushForLive
+      ..onPageGone = _pageGone
       ..onLiveChange = _p2p.showLiveChange
       ..onLiveStopped = _p2p.showLiveStopped;
     workspace.thisDevice = () =>
