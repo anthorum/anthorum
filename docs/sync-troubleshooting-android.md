@@ -30,6 +30,8 @@ Safety rules that look like "nothing happens" but are on purpose:
   sides take the Nextcloud copy; between two devices without a server, the newer one.
   A conflict with a paired device also ends when a newer Nextcloud copy arrives and you
   changed nothing here.
+  The same the other way round: a conflict with Nextcloud ends when the paired device the
+  page came from has a newer copy. If that copy and Nextcloud's differ, it asks again.
 - **"Your unsaved copy" is your own text.** The app was closed before it saved, and
   the page changed meanwhile. The newer page stays; tick what you want back.
 - **The other device can be off.** A conflict with a paired device is settled through

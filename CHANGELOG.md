@@ -13,6 +13,7 @@ their history is in the commit log and the GitHub release notes.
 
 ### Fixed
 
+- Sync: a page you did not change on the phone no longer keeps asking when it came from your computer and Nextcloud has a later version. The question ends by itself at the next sync with the computer.
 - A page that another device renames while it is open here stays open under its new name.
 - Put in a trip says that it worked, and the Contains list of a trip can add a page.
 - The question about syncing in the background waits until the last message is gone.

@@ -385,15 +385,18 @@ extension _PathSync on NextcloudSync {
     }
 
     // An older version recorded unsent text as sent while a conflict waited, so
-    // what the server replaces here is kept as a copy.
-    var settledByServer = false;
+    // what the newer copy replaces here is kept.
+    var settledByNewer = false;
     // A conflict with a paired device holds the path for the server too. When
     // this device has nothing unsent and the server has a newer copy, take it:
     // the paired device still has its own copy, and the next sync with it asks
     // again if the two really differ.
+    // The same the other way round: a page that came from a paired device looks
+    // like an edit made here once the server has a later version of it. That
+    // device's newer copy ends the question, and the server is compared again.
     if (unresolvedConflict != null &&
-        !config.isPeer &&
-        unresolvedConflict.peerId != null &&
+        !unresolvedConflict.local &&
+        config.isPeer == (unresolvedConflict.peerId == null) &&
         localExists &&
         remoteExists &&
         remoteChanged &&
@@ -412,7 +415,7 @@ extension _PathSync on NextcloudSync {
       }
       await _dropSettled(vault, path, unresolvedConflict);
       unresolvedConflict = null;
-      settledByServer = true;
+      settledByNewer = true;
     }
 
     // The app removed its own file here (old link records move into one file
@@ -643,9 +646,13 @@ extension _PathSync on NextcloudSync {
       // the user reviews the current remote content.
       if (unresolvedConflict.local ||
           unresolvedConflict.peerId != null &&
-              unresolvedConflict.peerId != config.pendingKey) {
+              unresolvedConflict.peerId != config.pendingKey ||
+          // A record without a device is the server's, when there is one.
+          config.isPeer &&
+              unresolvedConflict.peerId == null &&
+              await vault.storage.exists('.anthorum/sync_state.json')) {
         // Nothing of it came from this remote: refreshing it here would put
-        // the server's copy in place of the paired device's.
+        // the server's copy in place of the paired device's, or the reverse.
       } else if (remoteFile != null) {
         if (NextcloudSync._normEtag(remoteFile.etag) !=
             NextcloudSync._normEtag(unresolvedConflict.remoteEtag)) {
@@ -1128,7 +1135,7 @@ extension _PathSync on NextcloudSync {
           path,
           vault.storage,
           replaces: localHash,
-          previous: settledByServer ? null : previous,
+          previous: settledByNewer ? null : previous,
           protectNonEmpty: true,
           archive: archive,
           remoteFile: remoteFile,

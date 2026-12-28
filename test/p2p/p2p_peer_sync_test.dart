@@ -336,6 +336,73 @@ void main() {
     return (vaults: vaults, configs: configs);
   }
 
+  test('a page of a paired device that the server has in a later version: the '
+      "device's newer copy ends the question", () async {
+    // 2026-12-28, a plan written on the Mac only: the phone got one version
+    // from the Mac, then met a later one on the server, and asked for hours.
+    const path = 'notes/plan.typ';
+    final root = await Directory.systemTemp.createTemp('p2p-later-');
+    addTearDown(() => deleteTempDir(root));
+    final (:vaults, :configs) = await three(root);
+    final [mac, cloud, phone] = vaults;
+    final [viaMac, viaCloud, _] = configs;
+    await cloud.saveNote(path, 'open: 1');
+    await mac.saveNote(path, 'open: 1');
+    for (final config in [viaCloud, viaCloud, viaMac]) {
+      await NextcloudSync(config).sync(phone);
+    }
+    await mac.saveNote(path, 'open: 2');
+    await NextcloudSync(viaMac).sync(phone);
+    await cloud.saveNote(path, 'open: 3');
+    await NextcloudSync(viaCloud).sync(phone);
+    expect((await loadSyncConflicts(phone)).single.peerId, isNull);
+
+    // The Mac has nothing newer yet: the question stays.
+    await NextcloudSync(viaMac).sync(phone);
+    expect(await loadSyncConflicts(phone), hasLength(1));
+
+    await mac.saveNote(path, 'open: 3');
+    await NextcloudSync(viaMac).sync(phone);
+    expect(await loadSyncConflicts(phone), isEmpty);
+    expect(await phone.storage.readText(path), 'open: 3');
+    await NextcloudSync(viaCloud).sync(phone);
+    expect(await loadSyncConflicts(phone), isEmpty);
+    expect(await cloud.storage.readText(path), 'open: 3');
+  });
+
+  test('a page changed on the phone, or a server text the device does not '
+      'have, is still asked', () async {
+    const path = 'notes/plan.typ';
+    for (final typed in [false, true]) {
+      final root = await Directory.systemTemp.createTemp('p2p-asked-');
+      addTearDown(() => deleteTempDir(root));
+      final (:vaults, :configs) = await three(root);
+      final [mac, cloud, phone] = vaults;
+      final [viaMac, viaCloud, _] = configs;
+      await cloud.saveNote(path, 'first');
+      await mac.saveNote(path, 'first');
+      for (final config in [viaCloud, viaCloud, viaMac]) {
+        await NextcloudSync(config).sync(phone);
+      }
+      await mac.saveNote(path, 'from the Mac');
+      await NextcloudSync(viaMac).sync(phone);
+      if (typed) await phone.saveNote(path, 'typed on the phone');
+      await cloud.saveNote(path, 'from a third device');
+      await NextcloudSync(viaCloud).sync(phone);
+      expect(await loadSyncConflicts(phone), hasLength(1));
+
+      await mac.saveNote(path, 'newer from the Mac');
+      await NextcloudSync(viaMac).sync(phone);
+      expect(
+        await phone.storage.readText(path),
+        typed ? 'typed on the phone' : 'newer from the Mac',
+      );
+      await NextcloudSync(viaCloud).sync(phone);
+      expect(await loadSyncConflicts(phone), hasLength(1));
+      expect(await cloud.storage.readText(path), 'from a third device');
+    }
+  });
+
   for (final merge in [false, true]) {
     test('text dropped by ${merge ? 'a mix' : 'the other side'} is kept when '
         'the conflict waited through more syncs', () async {
