@@ -107,7 +107,7 @@ Anthorum opens on the Journal: today's page is at the top, ready to write, and t
 
 The four main places are Journal, Library, Search and More: a bar at the bottom on a phone, a rail at the side in a wide window. ⌘K (Ctrl+K on Windows and Linux) opens Search. The title of Library is the name of your vault or shared space, with the people it is shared with under it. Tap it to switch, to share, or to delete the vault. The row under it switches lists: **Pages**, **Tasks**, **Calendar** and **More**. Screenshots, Audio, Articles and Boards join More, or the row, once the vault has one. Library remembers the list when you leave and return.
 
-A trip, a project and a book are one row at the top of Pages, with the number of pages or chapters in it. Chapters are inside their book, and search still finds them. The **Trip**, **Project** or **Book** chip shows only what belongs to the one you choose, and a new page made then belongs to it. **Everything** shows all again.
+A trip, a project and a book are one row at the top of Pages, with the number of pages or chapters in it. Chapters are inside their book, and search still finds them. The **Trip**, **Project** or **Book** chip shows only what belongs to the one you choose, and a new page made then belongs to it. **All pages** shows all again.
 
 To remove all of one, hold its row (or use its menu button) and choose **Delete trip**, **Delete project** or **Delete book**. One question says how many pages and pictures go. **Undo** puts every file back. Pages that only link to it stay as they were, and so do pages that also belong to another project and pictures another page uses. Devices that share the vault delete the same files at their next sync.
 
