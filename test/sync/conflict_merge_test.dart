@@ -815,6 +815,31 @@ void main() {
       expect(result()!.text, board([16, 35, 61]));
     });
 
+    testWidgets('a name inside a sentence keeps its small letter', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        MaterialApp(
+          home: SyncConflictDialog(
+            path: 'notes/Harbor.typ',
+            localText: _local,
+            remoteText: _remote,
+            localBytes: 1,
+            remoteBytes: 1,
+            remoteExists: true,
+            readsAsPage: (_) async => true,
+            remoteName: 'the server',
+          ),
+        ),
+      );
+      expect(find.text('The server'), findsOneWidget);
+      expect(find.text('Keep the one from the server'), findsOneWidget);
+      expect(find.textContaining('from The server'), findsNothing);
+      await look(tester);
+      expect(find.text('From the server'), findsOneWidget);
+      expect(find.text('Only from the server · kept'), findsOneWidget);
+    });
+
     testWidgets('Back leaves the differences and the choice is still one tap', (
       tester,
     ) async {
@@ -838,6 +863,15 @@ void main() {
     ) async {
       final result = await open(tester);
       await everything(tester);
+      // What is kept is not struck through.
+      expect(find.text('Both kept'), findsOneWidget);
+      expect(find.text('From Nextcloud'), findsNothing);
+      for (final row in tester.widgetList<RichText>(find.byType(RichText))) {
+        row.text.visitChildren((span) {
+          expect(span.style?.decoration, isNot(TextDecoration.lineThrough));
+          return true;
+        });
+      }
       await tap(tester, 'Save this version');
       expect(result()!.resolution, SyncConflictResolution.merge);
       final saved = _lines(result()!.text!);

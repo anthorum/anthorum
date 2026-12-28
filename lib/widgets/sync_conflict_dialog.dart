@@ -226,12 +226,13 @@ class _SyncConflictDialogState extends State<SyncConflictDialog> {
   // Two texts.
 
   /// The other side, as a card names it.
-  String get _other {
-    final name = widget.remoteName.endsWith('.local')
-        ? widget.remoteName.substring(0, widget.remoteName.length - 6)
-        : widget.remoteName;
-    return name.isEmpty ? name : name[0].toUpperCase() + name.substring(1);
-  }
+  String get _other => widget.remoteName.endsWith('.local')
+      ? widget.remoteName.substring(0, widget.remoteName.length - 6)
+      : widget.remoteName;
+
+  /// [_other] as a card's title, which starts with a capital.
+  String get _otherTitle =>
+      _other.isEmpty ? _other : _other[0].toUpperCase() + _other.substring(1);
 
   Widget _cardsBody(BuildContext context) {
     final theme = Theme.of(context);
@@ -265,7 +266,7 @@ class _SyncConflictDialogState extends State<SyncConflictDialog> {
             children: [
               Text(
                 [
-                  remote ? _other : 'This device',
+                  remote ? _otherTitle : 'This device',
                   if (marked) 'newer',
                 ].join(' · '),
                 style: theme.textTheme.titleMedium,
@@ -441,8 +442,9 @@ class _SyncConflictDialogState extends State<SyncConflictDialog> {
       _merged = _merge();
     });
     if (local != null && remote != null) {
-      // One of the two is in, the other out.
+      // One of the two is in and the other out, or both are in.
       final takesRemote = !_unticked.contains(remote);
+      final both = takesRemote && !_unticked.contains(local);
       final words = readableChange(
         _shown(takesRemote ? place.localText : place.remoteText),
         _shown(takesRemote ? place.remoteText : place.localText),
@@ -450,7 +452,11 @@ class _SyncConflictDialogState extends State<SyncConflictDialog> {
       return ListTile(
         contentPadding: EdgeInsets.zero,
         title: Text(
-          takesRemote ? 'From $_other' : 'From this device',
+          both
+              ? 'Both kept'
+              : takesRemote
+              ? 'From $_other'
+              : 'From this device',
           style: label,
         ),
         subtitle: Text.rich(
@@ -463,13 +469,16 @@ class _SyncConflictDialogState extends State<SyncConflictDialog> {
               if (words.old.isNotEmpty)
                 TextSpan(
                   text: words.old,
-                  style: TextStyle(
-                    color: grey,
-                    decoration: TextDecoration.lineThrough,
-                  ),
+                  // Struck through only when it is left out.
+                  style: both
+                      ? const TextStyle(fontWeight: FontWeight.w700)
+                      : TextStyle(
+                          color: grey,
+                          decoration: TextDecoration.lineThrough,
+                        ),
                 ),
               if (words.old.isNotEmpty && words.fresh.isNotEmpty)
-                const TextSpan(text: ' '),
+                TextSpan(text: both ? ' and ' : ' '),
               TextSpan(
                 text: words.fresh,
                 style: const TextStyle(fontWeight: FontWeight.w700),
@@ -479,9 +488,10 @@ class _SyncConflictDialogState extends State<SyncConflictDialog> {
           ),
         ),
         onTap: () => change(() {
+          // From both kept, the first tap takes the other side alone.
           _unticked
-            ..remove(takesRemote ? local : remote)
-            ..add(takesRemote ? remote : local);
+            ..remove(takesRemote && !both ? local : remote)
+            ..add(takesRemote && !both ? remote : local);
         }),
       );
     }
