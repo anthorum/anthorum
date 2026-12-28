@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 import 'dart:typed_data';
 
@@ -5,6 +6,7 @@ import 'package:anthorum_core/anthorum_core.dart';
 import 'package:flutter/foundation.dart' show debugPrint;
 
 import 'package:anthorum_ui/date_format.dart' show dayMonth;
+import 'package:anthorum_ui/diagnostics/app_log.dart';
 import 'package:anthorum_ui/error_text.dart';
 import 'p2p/pairing_code.dart';
 import 'sync_versions.dart' show keepSyncVersion;
@@ -21,6 +23,18 @@ Future<Map<String, GroupSpace>> groupSpaces(List<VaultEntry> entries) async {
     if (space != null) spaces[entry.id] = space;
   }
   return spaces;
+}
+
+/// The record of the shared vault [storage] with its roles put right
+/// ([settleGroupRoles]). A disk with no room for that is no reason not to show
+/// the vault: the record stays as it is.
+Future<GroupSpace?> settledGroupSpace(VaultStorage storage) async {
+  try {
+    return await settleGroupRoles(storage);
+  } catch (error, stack) {
+    unawaited(AppLog.instance?.record('put the roles right', error, stack));
+    return readGroupSpace(storage);
+  }
 }
 
 /// Settles a keep-both copy. The file that "Take theirs" replaces is kept in
@@ -50,36 +64,26 @@ Future<VaultEntry> createGroupVault(
   required String you,
   Directory? supportDirectory,
 }) async {
-  final entry = await registry.createAppLocal(
-    name,
-    supportDirectory: supportDirectory,
-  );
-  final me = GroupMember(
-    id: groupMemberId(you),
-    name: you,
-    transports: const ['file'],
-  );
+  final me = GroupMember(id: groupMemberId(you), name: you);
+  final now = DateTime.now();
   final id =
-      '${groupMemberId(name)}-${DateTime.now().millisecondsSinceEpoch.toRadixString(36)}';
-  try {
+      '${groupMemberId(name)}-${now.millisecondsSinceEpoch.toRadixString(36)}';
+  return _newVault(registry, name, supportDirectory, (storage) async {
     await createGroupSpace(
-      entry.storage,
-      GroupSpace(
+      storage,
+      GroupSpace.ownedBy(
+        me,
         // The cut may land on a dash, which an id can't start with.
         id: (id.length > 41 ? id.substring(id.length - 41) : id).replaceFirst(
           RegExp('^-+'),
           '',
         ),
         name: name,
-        members: [me],
+        now: now,
       ),
     );
-    await writeGroupMe(entry.storage, me.id);
-  } catch (error) {
-    await registry.delete(entry);
-    rethrow;
-  }
-  return entry;
+    await writeGroupMe(storage, me.id);
+  });
 }
 
 /// The shared vault that [code] connects: the one on this device, or a new one
@@ -100,10 +104,15 @@ Future<VaultEntry?> vaultForCode(
   final you = (await askName(name))?.trim();
   if (you == null || you.isEmpty) return null;
   return _newVault(registry, name, supportDirectory, (storage) async {
-    final me = GroupMember(id: groupMemberId(you), name: you);
+    final me = GroupMember(id: groupMemberId(you), name: you, knowsRoles: true);
     await createGroupSpace(
       storage,
-      GroupSpace(id: id, name: name, members: [me]),
+      GroupSpace(
+        id: id,
+        name: name,
+        members: [me],
+        rolesAt: GroupSpace.rolesUnknown,
+      ),
     );
     await writeGroupMe(storage, me.id);
   });

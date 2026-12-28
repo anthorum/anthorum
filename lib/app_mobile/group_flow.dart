@@ -101,6 +101,7 @@ class GroupFlow extends HomeFlow<GroupHost> {
     final v = vault;
     if (v == null) return;
     final me = await _me(v.storage, space);
+    final settled = await settledGroupSpace(v.storage) ?? space;
     final pending = me == null
         ? const <GroupChange>[]
         : await pendingGroupChanges(
@@ -115,7 +116,7 @@ class GroupFlow extends HomeFlow<GroupHost> {
       context,
       isScrollControlled: true,
       builder: (context) => GroupSheet(
-        space: space,
+        space: settled,
         me: me,
         pending: pending.length,
         copies: copies,

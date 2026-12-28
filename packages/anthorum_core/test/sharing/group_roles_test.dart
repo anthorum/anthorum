@@ -1,0 +1,177 @@
+import 'dart:convert';
+import 'dart:io';
+
+import 'package:anthorum_core/anthorum_core.dart';
+import 'package:test/test.dart';
+
+/// Roles in a shared vault's list of people (OV.1).
+void main() {
+  final now = DateTime.utc(2026, 12, 28, 10);
+  const teo = GroupMember(id: 'teo', name: 'Teo');
+  const ana = GroupMember(id: 'ana', name: 'Ana', knowsRoles: true);
+  final trip = GroupSpace.ownedBy(teo, id: 'trip', name: 'Trip', now: now);
+
+  List<int> bytes(GroupSpace space) => utf8.encode(jsonEncode(space.toJson()));
+  GroupSpace merged(GroupSpace mine, GroupSpace theirs) => GroupSpace.fromJson(
+    jsonDecode(utf8.decode(mergeGroupRecords(bytes(mine), bytes(theirs))!)),
+  )!;
+  GroupSpace edited(GroupSpace space, void Function(Map<String, dynamic>) by) {
+    final json = jsonDecode(jsonEncode(space.toJson())) as Map<String, dynamic>;
+    by(json);
+    return GroupSpace.fromJson(json)!;
+  }
+
+  GroupSpace withAna([GroupRole role = GroupRole.edit]) => edited(
+    trip,
+    (json) => (json['members'] as List).add(ana.toJson()),
+  ).withRole('ana', role, now: now.add(const Duration(minutes: 1)));
+
+  Future<VaultStorage> vault(GroupSpace space, String me) async {
+    final dir = await Directory.systemTemp.createTemp('group-roles-');
+    addTearDown(() => dir.delete(recursive: true));
+    final storage = LocalVaultStorage(dir);
+    await createGroupSpace(storage, space);
+    await writeGroupMe(storage, me);
+    return storage;
+  }
+
+  Future<void> write(VaultStorage storage, GroupSpace space) =>
+      storage.writeBytes(groupSpacePath, bytes(space));
+
+  test('a reader who made themselves an editor stays a reader', () {
+    final real = withAna(GroupRole.read);
+    final own = edited(
+      real,
+      (json) => ((json['members'] as List)[1] as Map).remove('role'),
+    );
+    expect(own.roleOf('ana'), GroupRole.edit);
+    expect(merged(real, own).roleOf('ana'), GroupRole.read);
+    expect(merged(real, own).ownerId, 'teo');
+  });
+
+  test("the owner's newer change counts on both sides", () {
+    final before = withAna();
+    final after = before.withRole(
+      'ana',
+      GroupRole.read,
+      now: now.subtract(const Duration(days: 1)), // a clock that runs behind
+    );
+    expect(merged(before, after).roleOf('ana'), GroupRole.read);
+    expect(merged(after, before).roleOf('ana'), GroupRole.read);
+  });
+
+  test('a new person can edit, whatever their own entry says', () {
+    final joined = edited(
+      trip,
+      (json) =>
+          (json['members'] as List).add({...ana.toJson(), 'role': 'owner'}),
+    );
+    final both = merged(trip, joined);
+    expect(both.roleOf('ana'), GroupRole.edit);
+    expect(both.ownerId, 'teo');
+  });
+
+  test('a vault from before there were roles belongs to its first person', () {
+    final old = GroupSpace.fromJson({
+      'schema': 1,
+      'id': 'trip',
+      'name': 'Trip',
+      'members': [
+        {'id': 'teo', 'name': 'Teo'},
+        {'id': 'ana', 'name': 'Ana'},
+      ],
+    })!;
+    expect(old.ownerId, 'teo');
+    expect(old.roleOf('teo'), GroupRole.owner);
+    expect(old.roleOf('ana'), GroupRole.edit);
+    expect(old.roleOf('rui'), isNull);
+    // Someone who scanned the code has a list with only themselves at first.
+    const scanned = GroupSpace(
+      id: 'trip',
+      name: 'Trip',
+      members: [GroupMember(id: 'rui', name: 'Rui', knowsRoles: true)],
+      rolesAt: GroupSpace.rolesUnknown,
+    );
+    expect(scanned.ownerId, isNull);
+    for (final both in [merged(scanned, old), merged(old, scanned)]) {
+      expect(both.ownerId, 'teo');
+      expect(both.members, hasLength(3));
+    }
+  });
+
+  test('roles are off while an app does not know them', () {
+    expect(withAna().rolesOn, isTrue);
+    final old = edited(
+      withAna(),
+      (json) => (json['members'] as List).add({'id': 'rui', 'name': 'Rui'}),
+    );
+    expect(old.rolesOn, isFalse);
+  });
+
+  test('roles that an older app dropped come back, once it is gone', () async {
+    final storage = await vault(withAna(GroupRole.read), 'ana');
+    await settleGroupRoles(storage);
+    await write(
+      storage,
+      const GroupSpace(
+        id: 'trip',
+        name: 'Trip',
+        members: [
+          teo,
+          GroupMember(id: 'ana', name: 'Ana'),
+        ],
+      ),
+    );
+    final back = (await settleGroupRoles(storage, mark: true))!;
+    expect(back.roleOf('ana'), GroupRole.read);
+    expect(back.ownerId, 'teo');
+    expect(back.rolesOn, isFalse, reason: "Teo's app did not say so again");
+    expect(back.member('ana')!.knowsRoles, isTrue);
+    expect((await readGroupSpace(storage))!.toJson(), back.toJson());
+  });
+
+  test('two devices do not correct each other for ever', () async {
+    final real = withAna(GroupRole.read);
+    final other = edited(
+      real,
+      (json) => ((json['members'] as List)[1] as Map).remove('role'),
+    );
+    final owner = await vault(real, 'teo');
+    final reader = await vault(other, 'ana');
+    await settleGroupRoles(owner);
+    await settleGroupRoles(reader);
+    await write(owner, other);
+    await write(reader, real);
+    expect((await settleGroupRoles(owner))!.roleOf('ana'), GroupRole.read);
+    expect((await settleGroupRoles(reader))!.roleOf('ana'), GroupRole.read);
+  });
+
+  test('a file of changes brings no role the owner did not give', () async {
+    final owner = await vault(withAna(GroupRole.read), 'teo');
+    await settleGroupRoles(owner);
+    final reader = await vault(withAna(GroupRole.read), 'ana');
+    await write(
+      reader,
+      edited(
+        withAna(GroupRole.read),
+        (json) => ((json['members'] as List)[1] as Map).remove('role'),
+      ),
+    );
+    final sent = await buildGroupBundle(reader, memberId: 'ana', now: now);
+    await applyGroupBundle(owner, sent.zip, now: now);
+    expect((await readGroupSpace(owner))!.roleOf('ana'), GroupRole.read);
+  });
+
+  test('fields of a newer app stay, and the owner stays the owner', () {
+    final newer = edited(trip, (json) {
+      json['later'] = 1;
+      ((json['members'] as List).first as Map)['later'] = 2;
+    });
+    expect(newer.toJson()['later'], 1);
+    expect((newer.toJson()['members'] as List).first, containsPair('later', 2));
+    expect(
+      () => trip.withRole('teo', GroupRole.read, now: now),
+      throwsArgumentError,
+    );
+  });
+}

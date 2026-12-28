@@ -2395,7 +2395,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
 #tylog.task(
   id: "OV.1",
   text: "A shared vault's record gives each person a role: owner, can edit or reads",
-  status: "todo",
+  status: "done",
   tags: ("g5",),
   properties: (column: "next"),
 )

@@ -69,66 +69,74 @@ class GroupSheet extends StatelessWidget {
   }
 
   @override
-  Widget build(BuildContext context) => AppSheet(
-    title: space.name,
-    subtitle: [
-      space.members.length == 1 ? '1 person' : '${space.members.length} people',
-      'shared vault',
-    ].join(' · '),
-    children: [
-      AppTile(
-        icon: connected > 0 ? AppIcons.sync : AppIcons.edit,
-        title: 'Everyone here can edit',
-        subtitle: connected > 0
-            ? 'Connected devices update by themselves'
-            : 'Connect a device with Share, or send a file',
-      ),
-      AppTile(
-        icon: Icons.upload_file_outlined,
-        title: 'Send changes',
-        subtitle: changes(pending, connected: connected > 0),
-        enabled: pending > 0,
-        onTap: pending > 0 ? () => onSend(GroupFile.changes) : null,
-      ),
-      if (sentBefore && connected == 0)
+  Widget build(BuildContext context) {
+    final owner = space.ownerId;
+    return AppSheet(
+      title: space.name,
+      subtitle: [
+        space.members.length == 1
+            ? '1 person'
+            : '${space.members.length} people',
+        'shared vault',
+      ].join(' · '),
+      children: [
         AppTile(
-          icon: Icons.history,
-          title: 'Send last changes again',
-          subtitle: 'The same file, for someone who did not get it',
-          onTap: () => onSend(GroupFile.lastChanges),
+          icon: connected > 0 ? AppIcons.sync : AppIcons.edit,
+          title: 'Everyone here can edit',
+          subtitle: connected > 0
+              ? 'Connected devices update by themselves'
+              : 'Connect a device with Share, or send a file',
         ),
-      AppTile(
-        icon: Icons.person_add_alt,
-        title: 'Send invitation',
-        subtitle: 'Everything here, as a file for a new person',
-        onTap: () => onSend(GroupFile.invite),
-      ),
-      AppSection(
-        title: 'People',
-        children: [
-          for (final m in space.members)
-            AppTile(
-              icon: Icons.person_outline,
-              title: m.id == me ? '${m.name} (you)' : m.name,
-              subtitle: transports(m.transports),
-            ),
-        ],
-      ),
-      if (copies.isNotEmpty)
+        AppTile(
+          icon: Icons.upload_file_outlined,
+          title: 'Send changes',
+          subtitle: changes(pending, connected: connected > 0),
+          enabled: pending > 0,
+          onTap: pending > 0 ? () => onSend(GroupFile.changes) : null,
+        ),
+        if (sentBefore && connected == 0)
+          AppTile(
+            icon: Icons.history,
+            title: 'Send last changes again',
+            subtitle: 'The same file, for someone who did not get it',
+            onTap: () => onSend(GroupFile.lastChanges),
+          ),
+        AppTile(
+          icon: Icons.person_add_alt,
+          title: 'Send invitation',
+          subtitle: 'Everything here, as a file for a new person',
+          onTap: () => onSend(GroupFile.invite),
+        ),
         AppSection(
-          title: 'Kept both',
+          title: 'People',
           children: [
-            for (final c in copies)
+            for (final m in space.members)
               AppTile(
-                icon: Icons.call_split,
-                title: c.of.split('/').last,
-                subtitle: 'Also changed by ${_member(c.from)}',
-                onTap: () => onCopy(c),
+                icon: Icons.person_outline,
+                title: m.id == me ? '${m.name} (you)' : m.name,
+                subtitle: [
+                  if (m.id == owner) 'Owner',
+                  transports(m.transports),
+                ].join(' · '),
               ),
           ],
         ),
-    ],
-  );
+        if (copies.isNotEmpty)
+          AppSection(
+            title: 'Kept both',
+            children: [
+              for (final c in copies)
+                AppTile(
+                  icon: Icons.call_split,
+                  title: c.of.split('/').last,
+                  subtitle: 'Also changed by ${_member(c.from)}',
+                  onTap: () => onCopy(c),
+                ),
+            ],
+          ),
+      ],
+    );
+  }
 }
 
 /// Keep mine (false) or take theirs (true) for a keep-both [copy]; null when

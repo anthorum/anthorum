@@ -24,6 +24,7 @@ import 'package:anthorum_ui/ds/snack.dart';
 import 'package:anthorum_ui/error_text.dart';
 import 'package:anthorum_ui/folder_secrets.dart';
 import '../first_page.dart';
+import '../group_spaces.dart' show settledGroupSpace;
 import '../module_pack_io.dart';
 import '../nextcloud_sync.dart';
 import '../p2p/p2p_node.dart';
@@ -502,7 +503,9 @@ class VaultLifecycleFlow extends HomeFlow<VaultLifecycleHost> {
 
   Future<bool> _isGroup(Vault opened) async {
     try {
-      return await isGroupVault(opened.storage);
+      if (!await isGroupVault(opened.storage)) return false;
+      await settledGroupSpace(opened.storage);
+      return true;
     } catch (error, stack) {
       unawaited(AppLog.instance?.record('look who shares it', error, stack));
       return false;
