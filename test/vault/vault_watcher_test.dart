@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:io';
+import 'dart:typed_data';
 
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -13,6 +14,7 @@ import 'package:anthorum_ui/vault_storage.dart';
 import 'package:anthorum/vault_watcher.dart';
 import 'package:anthorum/workspace_controller.dart';
 
+import '../support/memory_vault.dart';
 import '../support/scan_inspector.dart';
 import '../support/temp_dir.dart';
 
@@ -23,6 +25,21 @@ String _note(String id, [String body = 'body']) =>
 Future<void> _until(bool Function() done, {int tries = 600}) async {
   for (var i = 0; !done() && i < tries; i++) {
     await Future<void>.delayed(const Duration(milliseconds: 10));
+  }
+}
+
+/// Another program deletes [gone] just when it is read.
+class _GoneWhileRead extends MemoryVault {
+  _GoneWhileRead(this.gone);
+  final String gone;
+
+  @override
+  Future<Uint8List> readBytes(String path) async {
+    if (path == gone) await delete(path);
+    if (!files.containsKey(path)) {
+      throw PathNotFoundException(path, const OSError('gone', 2));
+    }
+    return super.readBytes(path);
   }
 }
 
@@ -266,6 +283,16 @@ void main() {
         ).writeAsString(_note('another'));
         await controller.applyExternalChanges({path});
         expect(left, [path, 'notes/Bergen.typ']);
+      });
+
+      test('it closes when the file goes while it is being read', () async {
+        await openTrip();
+        final storage = _GoneWhileRead(path);
+        await storage.writeText(Vault.settingsPath, '{}');
+        await storage.writeText(path, _note('trip', 'theirs'));
+        controller.vault = Vault.withStorage(storage);
+        await controller.applyExternalChanges({path});
+        expect(left, [path]);
       });
 
       test('it stays while it holds unsaved words', () async {

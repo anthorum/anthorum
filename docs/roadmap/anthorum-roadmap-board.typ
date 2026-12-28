@@ -2396,6 +2396,14 @@ This is the one list of planned work. Every planned task is on it, under its goa
   properties: (column: "backlog"),
 )
 
+#tylog.task(
+  id: "SIM.3",
+  text: "One row per vault, the list of vaults says for each its name, on which of my devices it is and with whom,...",
+  status: "todo",
+  tags: ("g5",),
+  properties: (column: "backlog"),
+)
+
 == G6 Paper archive results
 
 #tylog.task(
@@ -2682,6 +2690,30 @@ This is the one list of planned work. Every planned task is on it, under its goa
   id: "NU.10",
   text: "An ability appears when it is needed: \"Book or PDF\" is in New of the Library in every vault and switches...",
   status: "done",
+  tags: ("g7",),
+  properties: (column: "backlog"),
+)
+
+#tylog.task(
+  id: "SIM.1",
+  text: "One place where the app talks to a person, Incoming with three parts, Asks you, Did by itself (with Undo)...",
+  status: "todo",
+  tags: ("g7",),
+  properties: (column: "backlog"),
+)
+
+#tylog.task(
+  id: "SIM.2",
+  text: "Learning keeps what a person can feel, a no is never offered again and a name stands for its page",
+  status: "todo",
+  tags: ("g7",),
+  properties: (column: "backlog"),
+)
+
+#tylog.task(
+  id: "SIM.4",
+  text: "An ability shows when the vault has something for it, as Book or PDF does since NU.10",
+  status: "todo",
   tags: ("g7",),
   properties: (column: "backlog"),
 )
@@ -4482,6 +4514,27 @@ This is the one list of planned work. Every planned task is on it, under its goa
 #tylog.task(
   id: "NU.15",
   text: "A newcomer role for the test team (owner 2026-12-27: \"do we need a special role for exactly this?\"): a...",
+  status: "todo",
+  tags: ("g11",),
+)
+
+#tylog.task(
+  id: "SIM.5",
+  text: "The plan fits one screen, three rows Now, Next and Later",
+  status: "todo",
+  tags: ("g11",),
+)
+
+#tylog.task(
+  id: "SIM.6",
+  text: "The repo map keeps what search cannot do, unused code, import cycles, the tests a change needs and the...",
+  status: "todo",
+  tags: ("g11",),
+)
+
+#tylog.task(
+  id: "SIM.7",
+  text: "The lists of screens and features are made from the code, design/screens.json,...",
   status: "todo",
   tags: ("g11",),
 )
