@@ -14,7 +14,7 @@ echo no | "$sdk/cmdline-tools/latest/bin/avdmanager" create avd --force -n ci -k
 
 # Built first: the emulator needs the processors for itself while it starts.
 flutter build apk --debug --config-only
-tests=org.anthorum.app.SafBridgeWriteTest,org.anthorum.app.ScreenshotsBridgeTest,org.anthorum.app.WaitingSharesTest
+tests=org.anthorum.app.SafBridgeWriteTest,org.anthorum.app.ScreenshotsBridgeTest,org.anthorum.app.WaitingSharesTest,org.anthorum.app.BluetoothLinkTest
 gradle() {
   (cd android && ./gradlew "$@" -Ptarget-platform=android-x64 \
     "-Pandroid.testInstrumentationRunnerArguments.class=$tests")

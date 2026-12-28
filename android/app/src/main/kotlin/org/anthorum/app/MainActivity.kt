@@ -63,6 +63,7 @@ class MainActivity : FlutterActivity() {
     private lateinit var shareChannel: MethodChannel
     private lateinit var screenshotsBridge: ScreenshotsBridge
     private lateinit var powerBridge: PowerBridge
+    private lateinit var bluetoothBridge: BluetoothBridge
     private lateinit var appUpdater: AppUpdater
     // Not in the cache, which Android may empty.
     private val shares = WaitingShares { File(noBackupFilesDir, "waiting_shares.json") }
@@ -232,6 +233,7 @@ class MainActivity : FlutterActivity() {
         appUpdater = AppUpdater(this, flutterEngine.dartExecutor.binaryMessenger)
         screenshotsBridge = ScreenshotsBridge(this, flutterEngine.dartExecutor.binaryMessenger, this)
         powerBridge = PowerBridge(this, flutterEngine.dartExecutor.binaryMessenger)
+        bluetoothBridge = BluetoothBridge(this, flutterEngine.dartExecutor.binaryMessenger)
         shareChannel = MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "org.anthorum.app/share")
         shareChannel.setMethodCallHandler { call, result ->
             if (call.method == "getPendingShare") result.success(shares.next())
@@ -273,6 +275,7 @@ class MainActivity : FlutterActivity() {
 
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: android.content.Intent?) {
         if (::safBridge.isInitialized && safBridge.onActivityResult(requestCode, resultCode, data)) return
+        if (::bluetoothBridge.isInitialized && bluetoothBridge.onActivityResult(requestCode, resultCode)) return
         super.onActivityResult(requestCode, resultCode, data)
     }
 
@@ -283,6 +286,7 @@ class MainActivity : FlutterActivity() {
     ) {
         if (::screenshotsBridge.isInitialized &&
             screenshotsBridge.onPermissionResult(requestCode, grantResults)) return
+        if (::bluetoothBridge.isInitialized && bluetoothBridge.onPermissionResult(requestCode)) return
         super.onRequestPermissionsResult(requestCode, permissions, grantResults)
     }
 
@@ -306,6 +310,7 @@ class MainActivity : FlutterActivity() {
         multicastLock?.takeIf { it.isHeld }?.release()
         multicastLock = null
         if (::powerBridge.isInitialized) powerBridge.dispose()
+        if (::bluetoothBridge.isInitialized) bluetoothBridge.dispose()
         super.onDestroy()
     }
 }
