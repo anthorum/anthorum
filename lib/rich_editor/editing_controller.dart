@@ -601,30 +601,20 @@ class AnthorumEditingController extends TextEditingController {
           return;
         }
       }
-      if (change.start == change.oldEnd && change.replacement.isNotEmpty) {
-        final hit = document._blockAt(change.start, preferPrevious: true);
-        if (hit != null &&
-            document.blocks[hit.index].isProtected &&
-            (change.start == hit.end || change.start == hit.start)) {
-          // Typing at the chip's edge: open a paragraph next to the protected
-          // node and put the typed text there (before the chip at its leading
-          // edge, after it at its trailing edge).
-          snapshotBefore();
-          final leading = change.start == hit.start;
-          final opened = document.insertNewline(change.start);
-          // The new paragraph may start after a widened gap, not at the caret.
-          final start = leading
-              ? document.blockRanges[hit.index].start
-              : opened;
-          document.replace(
-            start,
-            start,
-            change.replacement,
-            insertionStyle: _typingStyle,
-          );
-          _commitEdit(before!, caret: start + change.replacement.length);
-          return;
-        }
+      if (change.start == change.oldEnd &&
+          change.replacement.isNotEmpty &&
+          document._needsParagraph(change.start)) {
+        snapshotBefore();
+        final place = TextRange.collapsed(change.start);
+        final start = document._ownParagraph(place).start;
+        document.replace(
+          start,
+          start,
+          change.replacement,
+          insertionStyle: _typingStyle,
+        );
+        _commitEdit(before!, caret: start + change.replacement.length);
+        return;
       }
       if (change.start == change.oldEnd && change.replacement.isNotEmpty) {
         final hit = document._blockAt(change.start, preferPrevious: true);
