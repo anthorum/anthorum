@@ -43,10 +43,20 @@ extension _WorkspaceNoteIo on WorkspaceController {
     final revision = editRevision;
     final value = _textToSave(path);
     final generation = _vaultGeneration;
-    if (!dirty &&
-        isPristineStarterNote(path, value) &&
-        !await opened.storage.exists(path)) {
-      return _owns(opened, generation);
+    if (!dirty) {
+      // Nothing typed: a write could only replace what a sync or another
+      // program put there since the page was opened.
+      var there = true;
+      try {
+        there = await opened.storage.exists(path).timeout(leavingSaveLimit);
+      } on Exception catch (error) {
+        debugPrint('Nothing typed in $path, and its folder: $error');
+      }
+      if (!_owns(opened, generation)) return false;
+      if (!dirty && (there || isPristineStarterNote(path, value))) {
+        if (there && syncAfter) queueCloudSync();
+        return true;
+      }
     }
     try {
       // Leaving the app asks for a save two or three times. A second write of
@@ -420,7 +430,8 @@ extension _WorkspaceNoteIo on WorkspaceController {
         rethrow;
       }
       if (!identical(vault, opened)) return;
-      if (value != null && _knownOnDisk.containsKey(path)) {
+      // The open page was made without a text that was brought back.
+      if (value != null && !broughtBack && _knownOnDisk.containsKey(path)) {
         // The file can hold more than the editor: saving adds the import line.
         _knownOnDisk[path] = _asWritten(path, value);
       }
@@ -531,18 +542,22 @@ extension _WorkspaceNoteIo on WorkspaceController {
           }
           // A repository has no conflicts here: its page keeps both texts.
           final newer = mounted ? await _foreignText(opened, path, text) : null;
-          await _persistNote(
-            opened,
-            path,
-            newer == null
-                ? text
-                : mergeConflictBlocks(
-                    conflictBlocks(newer, text),
-                    remoteName: 'this device, kept when the app closed',
-                  ),
-            keepForeign: true,
-            over: newer,
-            broughtBack: true,
+          // The vault opens after this, also when a write of an earlier
+          // opening still hangs on the page. This one goes on behind it.
+          await _withinSaveLimit(
+            _persistNote(
+              opened,
+              path,
+              newer == null
+                  ? text
+                  : mergeConflictBlocks(
+                      conflictBlocks(newer, text),
+                      remoteName: 'this device, kept when the app closed',
+                    ),
+              keepForeign: true,
+              over: newer,
+              broughtBack: true,
+            ),
           );
         }
         await file.delete();

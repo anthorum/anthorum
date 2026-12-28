@@ -9,6 +9,9 @@ import 'package:material_ui/material_ui.dart';
 /// A vault in memory: real files would keep a widget test waiting.
 /// With [readOnly] every write fails, as in a shared vault.
 class MemoryVaultStorage extends Fake implements VaultStorage {
+  @override
+  Object get syncIdentity => this;
+
   final files = <String, String>{};
   bool readOnly = false;
 

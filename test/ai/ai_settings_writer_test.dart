@@ -8,6 +8,9 @@ import 'package:anthorum_core/anthorum_core.dart';
 
 
 class _MemoryStorage extends Fake implements VaultStorage {
+  @override
+  Object get syncIdentity => this;
+
   final files = <String, String>{};
 
   @override

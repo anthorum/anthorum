@@ -30,6 +30,11 @@ class _StuckStorage extends LocalVaultStorage {
   _StuckStorage(super.root);
   bool stuck = false;
 
+  /// It stands for the process that was closed: the next one, in this same
+  /// test, does not wait for its writes.
+  @override
+  String get syncIdentity => '${super.syncIdentity}/.';
+
   @override
   Future<void> writeBytes(String path, List<int> bytes) =>
       stuck ? Completer<void>().future : super.writeBytes(path, bytes);
