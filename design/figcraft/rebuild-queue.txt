@@ -6,5 +6,11 @@ share_with_sheet_dark.json	stale
 share_with_sheet_light.json	stale
 shares_sheet_dark.json	stale
 shares_sheet_light.json	stale
+sync_conflict_differences_dark.json	missing
+sync_conflict_differences_light.json	missing
+sync_conflict_resolve_dark.json	stale
+sync_conflict_resolve_light.json	stale
+sync_conflict_resolve_peer_dark.json	stale
+sync_conflict_resolve_peer_light.json	stale
 vaults_sheet_dark.json	stale
 vaults_sheet_light.json	stale
