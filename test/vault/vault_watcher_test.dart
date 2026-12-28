@@ -264,6 +264,19 @@ void main() {
         expect(controller.source, contains('just typed'));
       });
 
+      test('it stays when the editor still holds a word back', () async {
+        await openTrip();
+        await file.delete();
+        // Typed while the folder is read: only the second look finds it.
+        var looks = 0;
+        controller.flushEditor = () {
+          if (++looks == 2) controller.edit(_note('trip', 'just typed'));
+        };
+        await controller.applyExternalChanges({path});
+        expect(left, isEmpty);
+        expect(controller.source, contains('just typed'));
+      });
+
       test('it stays when the whole folder is out of reach', () async {
         await openTrip();
         await file.delete();

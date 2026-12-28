@@ -659,7 +659,9 @@ class WorkspaceController extends ChangeNotifier {
   /// An empty page in its place would be written there as a new one.
   bool _leaveGone(String path) {
     final leave = onPageGone;
-    if (leave == null || note != path || dirty) return false;
+    if (leave == null || note != path) return false;
+    flushEditor?.call();
+    if (dirty) return false;
     note = null;
     source = '';
     _followLive();

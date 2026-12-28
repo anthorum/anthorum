@@ -662,14 +662,13 @@ extension _NavigationFlow on _HomeScreenState {
   void _pageGone(String path) {
     if (!mounted) return;
     final title = index?.notesByPath[path]?.title;
-    _backViews.removeWhere((view) => view.note == path);
-    if (!const {
-      'normal',
-      'read',
-      'preview',
-      'source',
-      'split',
-    }.contains(mode)) {
+    const page = {'normal', 'read', 'preview', 'source', 'split'};
+    // A page kept without a path is the open one.
+    _backViews.removeWhere(
+      (view) =>
+          view.note == path || (view.note == null && page.contains(view.mode)),
+    );
+    if (!page.contains(mode)) {
       return;
     }
     mode = 'normal';

@@ -598,6 +598,7 @@ extension _WorkspaceSync on WorkspaceController {
             _lastSavedPath = openNote;
           }
         } else if (!editorChanged &&
+            note == openNote &&
             diskSource != sourceBeforeSync &&
             !_liveOwns(openNote, diskSource)) {
           final text = diskSource ?? emptyDailyTemplate(openNote);
