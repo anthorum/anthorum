@@ -912,6 +912,16 @@ class VaultLifecycleFlow extends HomeFlow<VaultLifecycleHost> {
   }
 
   Future<void> deleteVault(VaultEntry entry) async {
+    final other = await vaultRegistry?.vaultInside(entry);
+    if (!context.mounted) return;
+    if (other != null) {
+      showSnack(
+        context,
+        holdsAnother(entry, other),
+        duration: const Duration(seconds: 15),
+      );
+      return;
+    }
     final warned = await confirmDeleteVault(context, entry.name);
     if (!warned || !context.mounted) return;
     final typed = TextEditingController();

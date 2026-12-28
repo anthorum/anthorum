@@ -37,6 +37,7 @@ After the update:
 
 ### Fixed
 
+- A vault that has another of your vaults inside its folder is not deleted: the app names the other one and says what to do first. Before, both were deleted.
 - A page deleted on another device while it is open here closes with a message. It stayed as an empty page, and words typed there became a new page of the same name. Going to another page while a sync ends no longer puts the first page's text there.
 - Android: a tap on a page or on the day log opens the keyboard again. Before, only "Add a line with the time" opened it.
 - Typing on the empty line between two paragraphs, or right above or below a table, works: the letters were refused and nothing appeared.

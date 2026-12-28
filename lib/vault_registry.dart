@@ -262,6 +262,12 @@ Future<String> firstVaultPath([Directory? documents]) async {
         ).absolute.path;
 }
 
+/// Why [entry] stays, and what to do.
+String holdsAnother(VaultEntry entry, VaultEntry other) =>
+    '“${other.name}” is kept inside the folder of “${entry.name}” and would be '
+    'deleted with it. Delete “${other.name}” first, or move its folder to '
+    'another place. Nothing was deleted.';
+
 class VaultRegistry {
   VaultRegistry(
     this.file,
@@ -1128,7 +1134,49 @@ class VaultRegistry {
     await save();
   }
 
+  /// The first other vault that lies inside [entry]'s folder: it would be
+  /// deleted with it.
+  Future<VaultEntry?> vaultInside(VaultEntry entry) async {
+    if (entry.storageKind == 'android-tree') {
+      // The address of a picked folder begins with that of the one around it.
+      final tree = entry.treeUri ?? '';
+      if (tree.isEmpty) return null;
+      final below = tree.endsWith('%3A') ? tree : '$tree%2F';
+      return entries
+          .where(
+            (other) =>
+                other.id != entry.id && (other.treeUri ?? '').startsWith(below),
+          )
+          .firstOrNull;
+    }
+    Future<String?> real(String path) async {
+      try {
+        return path.isEmpty
+            ? null
+            : await Directory(path).resolveSymbolicLinks();
+      } on FileSystemException {
+        return null; // Not there: nothing can be deleted with it.
+      }
+    }
+
+    final folder = await real(entry.path);
+    if (folder == null) return null;
+    final below = folder.endsWith(Platform.pathSeparator)
+        ? folder
+        : '$folder${Platform.pathSeparator}';
+    for (final other in entries) {
+      if (other.id == entry.id || other.storageKind == 'android-tree') continue;
+      final there = await real(other.path);
+      if (there != null && there.startsWith(below)) return other;
+    }
+    return null;
+  }
+
+  /// Throws, with nothing deleted, when another vault lies inside [entry].
   Future<void> delete(VaultEntry entry) async {
+    if (await vaultInside(entry) case final other?) {
+      throw StateError(holdsAnother(entry, other));
+    }
     if (entry.storageKind == 'android-tree') {
       await (entry.storage as AndroidTreeVaultStorage).deleteRoot();
     } else {

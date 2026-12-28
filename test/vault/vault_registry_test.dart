@@ -331,6 +331,35 @@ void main() {
     expect(registry.entries, isEmpty);
   });
 
+  test('a vault that holds another one is not deleted', () async {
+    final base = await Directory.systemTemp.createTemp('anthorum_nested_');
+    addTearDown(() => base.delete(recursive: true));
+    final registry = VaultRegistry(File('${base.path}/vaults.json'), [], '');
+    final outer = await registry.add(
+      (await Directory('${base.path}/home').create()).path,
+    );
+    final inner = await registry.add(
+      (await Directory('${base.path}/home/trip').create()).path,
+    );
+    final beside = await registry.add(
+      (await Directory('${base.path}/home-two').create()).path,
+    );
+    final page = File('${inner.path}/note.typ');
+    await page.writeAsString('stays');
+
+    expect((await registry.vaultInside(outer))?.id, inner.id);
+    await expectLater(registry.delete(outer), throwsStateError);
+    expect(await page.readAsString(), 'stays');
+    expect(registry.entries, hasLength(3));
+
+    // A name that only begins the same is no vault inside, and the inner one
+    // can go; then the outer one can too.
+    expect(await registry.vaultInside(beside), isNull);
+    await registry.delete(inner);
+    await registry.delete(outer);
+    expect(registry.entries.single.id, beside.id);
+  });
+
   test('Android tree deletion removes the root before forgetting it', () async {
     final base = await Directory.systemTemp.createTemp('anthorum_tree_delete_');
     addTearDown(() => deleteTempDir(base));
