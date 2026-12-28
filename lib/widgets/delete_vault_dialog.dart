@@ -178,6 +178,8 @@ void offerUndoDelete(
       guarded(context, 'put ${gone.name} back', () async {
         await VaultBin.of(registry).putBack(registry, gone);
         onBack?.call();
+        // The screen stays where it was: without this nothing says it worked.
+        if (context.mounted) showSnack(context, '“${gone.name}” is back');
         return true;
       }),
     ),

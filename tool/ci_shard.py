@@ -22,6 +22,7 @@ SLOW = {
     "downloaded_cli_test.dart": 30,
     "facts_parallel_test.dart": 14,
     "part_of_mixed_test.dart": 11,
+    "newcomer_jobs_test.dart": 55,
 }
 
 

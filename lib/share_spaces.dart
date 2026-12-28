@@ -122,14 +122,15 @@ bool mightBeShareFile(String name, String? mime) =>
     }.contains(mime);
 
 /// Whether a file handed to Anthorum (shared to it or opened with it) is a
-/// share package: by its name, as an age file, or by its manifest, since
-/// messengers rename files.
+/// share package or a shared vault's Invitation or Changes: by its name, as an
+/// age file, or by its manifest, since messengers rename files.
 bool looksLikeShareFile(String name, Uint8List bytes) {
   if (isShareFileName(name) || isAgeFile(bytes)) {
     return true;
   }
   // ZIP local file header.
   if (bytes.length < 4 || bytes[0] != 0x50 || bytes[1] != 0x4b) return false;
+  if (peekGroupBundle(bytes) != null) return true;
   try {
     parseSharePackage(bytes);
     return true;
