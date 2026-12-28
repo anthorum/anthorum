@@ -40,7 +40,14 @@ const ST_OK: u8 = 0;
 const ST_FAILED: u8 = 3;
 
 type Emit<T> = Arc<dyn Fn(T) -> bool + Send + Sync>;
-type Slot = Arc<tokio::sync::Mutex<Option<Connection>>>;
+type Slot = Arc<tokio::sync::Mutex<Pooled>>;
+
+/// The one tunnel connection to a peer, and how the last dial for it failed.
+#[derive(Default)]
+struct Pooled {
+    conn: Option<Connection>,
+    failed: Option<(Instant, PeerError)>,
+}
 
 fn fail(kind: PeerErrorKind, message: impl std::fmt::Display) -> PeerError {
     PeerError::new(kind, message.to_string())
@@ -322,6 +329,8 @@ pub(crate) struct Config {
     /// N0 relays and DNS plus mDNS, and wait for the relay before showing a
     /// pairing code. Off in tests, which stay on loopback.
     pub production: bool,
+    /// How long one dial to a peer may take.
+    pub connect_timeout: Duration,
 }
 
 struct Shared {
@@ -475,7 +484,7 @@ impl Node {
     fn cut_off(&self, id: &EndpointId) {
         let mut conns = self.shared.incoming.lock().unwrap().remove(id);
         let slot = self.shared.conns.lock().unwrap().remove(id);
-        if let Some(conn) = slot.and_then(|slot| slot.try_lock().ok()?.take()) {
+        if let Some(conn) = slot.and_then(|slot| slot.try_lock().ok()?.conn.take()) {
             conns.get_or_insert_default().push(conn);
         }
         for conn in conns.unwrap_or_default() {
@@ -498,11 +507,20 @@ impl Node {
     }
 
     /// The pooled tunnel connection to `id`, dialled if missing, closed or
-    /// `fresh` is asked for.
+    /// `fresh` is asked for. One dial at a time: whoever waited for a dial that
+    /// failed gets that failure. Each dialling again in its turn, the calls to
+    /// a device that is away came in faster than they ended, and every one held
+    /// a socket until the app had no file handles left.
     async fn connection(&self, id: EndpointId, fresh: bool) -> Result<Connection, PeerError> {
         let slot = self.slot(id);
+        let asked = Instant::now();
         let mut guard = slot.lock().await;
-        if let Some(conn) = guard.as_ref()
+        if let Some((at, error)) = &guard.failed
+            && *at >= asked
+        {
+            return Err(error.clone());
+        }
+        if let Some(conn) = guard.conn.as_ref()
             && conn.close_reason().is_none()
             && !fresh
         {
@@ -510,13 +528,25 @@ impl Node {
         }
         let addr = self.shared.addrs.lock().unwrap().get(&id).cloned();
         let addr = addr.unwrap_or_else(|| EndpointAddr::new(id));
-        let conn = tokio::time::timeout(CONNECT_TIMEOUT, self.endpoint.connect(addr, DAV_ALPN))
-            .await
-            .map_err(|_| fail(PeerErrorKind::Timeout, "Peer did not answer"))?
-            .map_err(|e| fail(PeerErrorKind::Unreachable, e))?;
-        observe_route(conn.clone());
-        *guard = Some(conn.clone());
-        Ok(conn)
+        let dial = self.endpoint.connect(addr, DAV_ALPN);
+        let dialled = match tokio::time::timeout(self.config.connect_timeout, dial).await {
+            Ok(answer) => answer.map_err(|e| fail(PeerErrorKind::Unreachable, e)),
+            Err(_) => Err(fail(PeerErrorKind::Timeout, "Peer did not answer")),
+        };
+        match dialled {
+            Ok(conn) => {
+                observe_route(conn.clone());
+                *guard = Pooled {
+                    conn: Some(conn.clone()),
+                    failed: None,
+                };
+                Ok(conn)
+            }
+            Err(error) => {
+                guard.failed = Some((Instant::now(), error.clone()));
+                Err(error)
+            }
+        }
     }
 
     /// Opens a tunnel stream to `id`, redialling once if the pooled
@@ -582,7 +612,7 @@ impl Node {
         let Ok(id) = parse_id(peer) else {
             return "offline";
         };
-        let live = self.slot(id).lock().await.clone();
+        let live = self.slot(id).lock().await.conn.clone();
         let live = live.filter(|c| c.close_reason().is_none());
         if let Some(conn) = live {
             return route_of(&conn);
@@ -815,7 +845,10 @@ pub async fn start(secret_key: Vec<u8>, dav_port: u16, name: String) -> Result<S
         on_runtime(async move { old.close().await }).await?;
     }
     let key = SecretKey::from_bytes(&key);
-    let config = Config { production: true };
+    let config = Config {
+        production: true,
+        connect_timeout: CONNECT_TIMEOUT,
+    };
     let node = on_runtime(Node::bind(key, config, dav_port, name)).await??;
     let id = node.id();
     *NODE.lock().unwrap() = Some(Arc::new(node));

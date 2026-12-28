@@ -30,6 +30,7 @@ their history is in the commit log and the GitHub release notes.
 
 ### Fixed
 
+- "Too many open files" after some hours on a computer, when a paired phone was away: calls to it piled up until the app could open no more files.
 - A page deleted on another device while it is open here closes with a message. It stayed as an empty page, and words typed there became a new page of the same name. Put back and Undo now keep both texts when a page was written again meanwhile.
 - Android: a tap on a page or on the day log opens the keyboard again. Before, only "Add a line with the time" opened it.
 - Typing on the empty line between two paragraphs, or right above or below a table, works: the letters were refused and nothing appeared.
