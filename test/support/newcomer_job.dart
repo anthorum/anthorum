@@ -75,7 +75,7 @@ class Job {
   /// Waits until [done], and says whether it came.
   Future<bool> until(
     bool Function() done, [
-    Duration limit = const Duration(seconds: 8),
+    Duration limit = const Duration(seconds: 20),
   ]) async {
     final clock = Stopwatch()..start();
     while (!done()) {

@@ -1,6 +1,6 @@
 /// A book or PDF open for reading, before anything is in a vault (NU.3):
 /// "Not saved yet", "Keep in" and the vault's name with the choice of another one, and
-/// "Turn into pages".
+/// "Copy text to my pages".
 library;
 
 import 'dart:async';
@@ -199,7 +199,7 @@ class _OutsideReaderScreenState extends State<OutsideReaderScreen> {
                       onPressed: _busy
                           ? null
                           : () => unawaited(_run((id) => turn(id, _close))),
-                      child: const Text('Turn into pages'),
+                      child: const Text('Copy text to my pages'),
                     ),
                 ],
               ),

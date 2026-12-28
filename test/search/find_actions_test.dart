@@ -113,7 +113,7 @@ void main() {
     for (final (question, _) in howDoI) {
       expect(find.text(question), findsOneWidget);
     }
-    expect(find.text('Open the tutorial'), findsOneWidget);
+    expect(find.text('Learn it step by step'), findsOneWidget);
     await tester.tap(find.text('Find the calendar'));
     await tester.pumpAndSettle();
     expect(find.text('How do I…'), findsNothing);

@@ -323,7 +323,8 @@ void main() {
     await send();
     expect(
       find.text(
-        'Invitation saved in $where. Send it to them. '
+        'Invitation saved in $where. Not sent yet: send them that file by '
+        'mail or chat. '
         '$openOnTheOtherSide',
       ),
       findsOneWidget,

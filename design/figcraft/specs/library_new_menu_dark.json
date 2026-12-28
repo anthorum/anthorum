@@ -76,7 +76,7 @@
      "c": [
       {
        "t": "chip",
-       "v": "Everything",
+       "v": "All pages",
        "sel": true
       },
       {
@@ -204,7 +204,7 @@
      {
       "t": "row",
       "name": "Menu item",
-      "h": 48,
+      "h": 72,
       "w": "fill",
       "cross": "center",
       "gap": "s12",
@@ -220,11 +220,26 @@
         "color": "onSurfaceVariant"
        },
        {
-        "t": "text",
-        "v": "New person or place",
-        "style": "labelLarge",
-        "color": "onSurface",
-        "w": "fill"
+        "t": "col",
+        "name": "Text",
+        "w": "fill",
+        "gap": 0,
+        "c": [
+         {
+          "t": "text",
+          "v": "New person or place",
+          "style": "labelLarge",
+          "color": "onSurface",
+          "w": "fill"
+         },
+         {
+          "t": "text",
+          "v": "A page about them. To share with them, open More",
+          "style": "bodySmall",
+          "color": "onSurfaceVariant",
+          "w": "fill"
+         }
+        ]
        }
       ]
      },
@@ -357,7 +372,7 @@
          },
          {
           "t": "text",
-          "v": "Read it, keep it, or turn it into pages",
+          "v": "Read it, keep it, or copy its text to pages",
           "style": "bodySmall",
           "color": "onSurfaceVariant",
           "w": "fill"

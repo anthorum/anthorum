@@ -784,7 +784,7 @@ void main() {
     // references panel; the Mentioned chip opens them in a sheet, so the
     // page text keeps most of the screen.
     expect(find.byKey(const Key('entity-app-bar-title')), findsOneWidget);
-    expect(find.textContaining('Linked references'), findsNothing);
+    expect(find.textContaining('Pages that link here'), findsNothing);
     final editor = find.byKey(const Key('rich-journal-editor'));
     expect(tester.getSize(editor).height, greaterThanOrEqualTo(780 * 0.55));
     // The chip row scrolls sideways on one line.
@@ -795,7 +795,7 @@ void main() {
     expect(
       find.descendant(
         of: find.byType(AppSheet),
-        matching: find.textContaining('Linked references'),
+        matching: find.textContaining('Pages that link here'),
       ),
       findsOneWidget,
     );

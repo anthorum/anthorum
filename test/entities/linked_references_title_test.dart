@@ -32,7 +32,7 @@ void main() {
     expect(find.text('Thoughts elsewhere (1)'), findsOneWidget);
 
     await pump();
-    expect(find.text('Linked references (1)'), findsOneWidget);
+    expect(find.text('Pages that link here (1)'), findsOneWidget);
   });
 
   testWidgets('a page with sections groups its references by part', (

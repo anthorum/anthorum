@@ -162,7 +162,7 @@ enum Surface {
 
   // Today and the daily page.
   todayAgenda(SurfacePlace.today, 'Schedule'),
-  todayLinkedReferences(SurfacePlace.today, 'Linked references'),
+  todayLinkedReferences(SurfacePlace.today, 'Pages that link here'),
   todayContinueReading(SurfacePlace.today, 'Continue reading', 'research'),
   todayIdeaHub(SurfacePlace.today, 'Idea hub', 'research'),
   todayOutNow(SurfacePlace.today, 'Out now', 'olt'),

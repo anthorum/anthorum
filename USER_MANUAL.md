@@ -16,7 +16,7 @@ To see everything with example pages first, open the [tutorial](#tutorial). The 
 
 A new vault shows the core: Journal, Library (Pages, Screenshots, Tasks, Calendar, Audio, Boards), Search and More. Everything else is an extension you switch on in Settings > Extensions: OpenLabTwin (lab loans, `/loan`), Digitisation, News desk, Family tree, Research (papers, citations, Articles in Library, the Document page and Build PDF, Continue reading, the idea strip), Flashcards, Save from the web (see below), Books and PDFs (see below, with the highlights from a Kindle, KOReader or Readwise), AI helpers (the AI settings, Fill info, suggestions, transcription, OCR, all by the AI you connect) and Developer (GitHub sources, `/bug` and `/featurerequest`, repo maps, agent memory, and more tools in Settings > Maintenance). The choice is saved in the vault, so every device of the vault agrees. Search always covers every page: an extension that is off only hides its menus, tabs and commands. A vault you used before this change turns on, once, the extensions its pages already use (papers turn on Research, equipment OpenLabTwin, family fields Family tree, and so on), so nothing disappears. Pages with flashcards turn on Flashcards. Save from the web is not switched on this way: turn it on in Settings if its entry is missing. Books and PDFs switches itself on when you use **Book or PDF**. The Google Play version has no OpenLabTwin and no highlights import yet.
 
-The first start is one page. **Start writing** makes a vault on this device and opens today's page; on a computer the line below shows where it is saved, with **Change**. **Start with the tutorial** does the same and then opens the tutorial. **I already use Anthorum** brings your pages: **On my other device** (connect the two with a code), **In Nextcloud** (sign in and download them) or **In a folder on this device**. Extensions wait in Settings. A shared family tree switches on Family tree in its own space when you open it.
+The first start is one page. **Start writing** makes a vault on this device and opens today's page; on a computer the line below shows where it is saved, with **Change**. **Show me how it works** does the same and then opens the tutorial. **I already use Anthorum** brings your pages: **On my other device** (connect the two with a code), **In Nextcloud** (sign in and download them) or **In a folder on this device**. Extensions wait in Settings. A shared family tree switches on Family tree in its own space when you open it.
 
 Settings > Extensions lists everything installed in one place: the everyday extensions as switches, then your packs (lessons, shared trees, class materials), then those for a lab or a newsroom. **Get more**, at the end of that list, has Browse extensions and Extension packs. Browse extensions shows what else you can install, by category, with search; tap one to see what it adds and what it may touch, then Install. A pack that needs an extension switches it on when you install it and off again when you remove it, unless you had switched it on yourself.
 
@@ -38,12 +38,12 @@ Each feature has one name, the same in the app and in this handbook. An extensio
 | The page of a person, place or thing | Timeline, Board, Edit details, Add to Google Calendar, Change kind icon | OpenLabTwin: Loans; AI helpers: Fill info; Family tree: Family tree |
 | Boards | Table, Gantt, Whiteboard | Developer: New GitHub project board |
 | In a page | Lines above a page, Tables, Diagram, Habits, PDF reader |  |
-| Journal, on today | Schedule, Linked references | Research: Continue reading, Idea hub; OpenLabTwin: Out now, Lab refusals; Developer: Repo map strip, Fact decisions |
+| Journal, on today | Schedule, Pages that link here | Research: Continue reading, Idea hub; OpenLabTwin: Out now, Lab refusals; Developer: Repo map strip, Fact decisions |
 | From outside the app | First start, Share from another app | Save from the web: Save from the web |
 
 ## Tutorial
 
-The tutorial shows what Anthorum can do: ten short lessons, with something to try in each, and a small made-up garden project. Open it from the first start (**Start with the tutorial**) or from More > Vaults > **Open the tutorial**. Its dates are set around the day you open it for the first time. It is a vault of its own in app storage: nothing you do there changes your pages. More > Vaults takes you back to yours. To start the tutorial again, delete it there (⋮ > Delete permanently…) and open it once more.
+The tutorial shows what Anthorum can do: ten short lessons, with something to try in each, and a small made-up garden project. Open it from the first start (**Show me how it works**) or from More > Vaults > **Open the tutorial**. Its dates are set around the day you open it for the first time. It is a vault of its own in app storage: nothing you do there changes your pages. More > Vaults takes you back to yours. To start the tutorial again, delete it there (⋮ > Delete permanently…) and open it once more.
 
 ## Flashcards
 
@@ -76,7 +76,7 @@ Symbols: square = man, circle = woman, diamond = not given, `*` born, `†` died
 
 ## Books and PDFs
 
-**Open a file someone sent.** Tap a PDF or an e-book (EPUB, FB2, MOBI, AZW3) in your files, mail or messenger and choose Anthorum, or share it to Anthorum. It opens for reading and nothing is saved. **Keep in** puts it into the vault named on the button (the arrow beside it picks another one), and the same file kept twice stays one file. **Turn into pages** keeps it and makes pages of its text.
+**Open a file someone sent.** Tap a PDF or an e-book (EPUB, FB2, MOBI, AZW3) in your files, mail or messenger and choose Anthorum, or share it to Anthorum. It opens for reading and nothing is saved. **Keep in** puts it into the vault named on the button (the arrow beside it picks another one), and the same file kept twice stays one file. **Copy text to my pages** keeps it and makes pages of its text.
 
 In the app, choose **Book or PDF** in Library > New: it opens the same way. Using it switches the extension Books and PDFs on by itself. On a computer, Anthorum is offered under Open with.
 
@@ -107,7 +107,7 @@ Anthorum opens on the Journal: today's page is at the top, ready to write, and t
 
 The four main places are Journal, Library, Search and More: a bar at the bottom on a phone, a rail at the side in a wide window. ⌘K (Ctrl+K on Windows and Linux) opens Search. The title of Library is the name of your vault or shared space, with the people it is shared with under it. Tap it to switch, to share, or to delete the vault. The row under it switches lists: **Pages**, **Tasks**, **Calendar** and **More**. Screenshots, Audio, Articles and Boards join More, or the row, once the vault has one. Library remembers the list when you leave and return.
 
-A trip, a project and a book are one row at the top of Pages, with the number of pages or chapters in it. Chapters are inside their book, and search still finds them. The **Trip**, **Project** or **Book** chip shows only what belongs to the one you choose, and a new page made then belongs to it. **Everything** shows all again.
+A trip, a project and a book are one row at the top of Pages, with the number of pages or chapters in it. Chapters are inside their book, and search still finds them. The **Trip**, **Project** or **Book** chip shows only what belongs to the one you choose, and a new page made then belongs to it. **All pages** shows all again.
 
 To remove all of one, hold its row (or use its menu button) and choose **Delete trip**, **Delete project** or **Delete book**. One question says how many pages and pictures go. **Undo** puts every file back. Pages that only link to it stay as they were, and so do pages that also belong to another project and pictures another page uses. Devices that share the vault delete the same files at their next sync.
 
@@ -160,7 +160,7 @@ Indenting a text line always makes it a sub-bullet (`- bullet`) one level under 
 Picking a tag at the start of a bullet puts it after the bullet dot. Pasting lines that start with `- ` or `1. ` makes a list.
 Typing # opens tag suggestions; typing @ opens page suggestions. They do different things:
 - A tag (`#shop`) is a label. Many pages share it; it groups them in Topics and in tag search. A tag has no page of its own.
-- An @ link (`@Anthorum`) points to one page. That page shows it under Linked references and counts it as "Mentioned in N"; the graph draws the link.
+- An @ link (`@Anthorum`) points to one page. That page shows it under Pages that link here and counts it as "Mentioned in N"; the graph draws the link.
 - Contains on a page lists only pages that belong to it (their project or Part of), not pages that mention it.
 A picked tag or link is followed by a space, so the next # or @ works right away.
 

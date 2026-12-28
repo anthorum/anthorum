@@ -79,7 +79,11 @@ class JournalFeed extends StatefulWidget {
     this.onSetStatus,
     this.onSetField,
     this.processingJobs,
+    this.onHelp,
   });
+
+  /// Opens Help from a journal without earlier days (a new vault).
+  final VoidCallback? onHelp;
 
   final Future<void> Function(TaskRef, String)? onSetStatus;
   final Future<void> Function(TaskRef, String, String)? onSetField;
@@ -257,11 +261,22 @@ class _JournalFeedState extends State<JournalFeed> {
                   horizontal: kEditorInset,
                   vertical: kSpace12,
                 ),
-                child: Text(
-                  'Earlier days show up here.',
-                  style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                    color: Theme.of(context).colorScheme.onSurfaceVariant,
-                  ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'Earlier days show up here.',
+                      style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                        color: Theme.of(context).colorScheme.onSurfaceVariant,
+                      ),
+                    ),
+                    if (widget.onHelp case final help?)
+                      TextButton(
+                        key: const ValueKey('journal-help'),
+                        onPressed: help,
+                        child: const Text('New here? See how it works'),
+                      ),
+                  ],
                 ),
               ),
       );
