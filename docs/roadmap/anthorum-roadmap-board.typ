@@ -1527,6 +1527,22 @@ This is the one list of planned work. Every planned task is on it, under its goa
   tags: ("g1",),
 )
 
+#tylog.task(
+  id: "NU.16",
+  text: "The question after two devices changed one page is answered in one tap (owner 2026-12-28, a picture of the...",
+  status: "todo",
+  tags: ("g1",),
+  properties: (column: "now"),
+)
+
+#tylog.task(
+  id: "NU.17",
+  text: "No question where a person has nothing to decide (after NU.16 and PR 833, same owner's card): when the...",
+  status: "todo",
+  tags: ("g1",),
+  properties: (column: "now"),
+)
+
 == G2 Plan in the app
 
 #tylog.task(

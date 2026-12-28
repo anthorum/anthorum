@@ -13,6 +13,8 @@ their history is in the commit log and the GitHub release notes.
 
 ### Fixed
 
+- Sync: a page you did not change on the phone no longer keeps asking when it came from your computer and there is a later version on the computer or on Nextcloud. The phone asks the computer which text is later and takes it. Both need this version.
+- On a Mac, the app's start no longer moves the files of a background job, such as the roadmap sync, out of its folder. The job stopped after an update.
 - A page that another device renames while it is open here stays open under its new name.
 - Put in a trip says that it worked, and the Contains list of a trip can add a page.
 - The question about syncing in the background waits until the last message is gone.
