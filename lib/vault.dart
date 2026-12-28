@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:io';
+import 'dart:math' show max;
 import 'dart:convert';
 import 'package:crypto/crypto.dart';
 
@@ -586,6 +587,24 @@ class Vault {
       }
     }
     return false;
+  }
+
+  /// Whether [path] here had the text [hash] after the text [before]: both are
+  /// among its receipts, in that order. What is here now then came after it.
+  Future<bool> hadLocalRevisionAfter(
+    String path,
+    String hash,
+    String before,
+  ) async {
+    if (!path.endsWith('.typ') || hash == before) return false;
+    int? had, first;
+    for (final entry in await storage.list(path: _historyPath(path))) {
+      if (entry.isDirectory) continue;
+      final name = entry.path.split('/').last.split('-').first;
+      if (name == hash) had = max(had ?? 0, _receiptOrder(entry));
+      if (name == before) first = max(first ?? 0, _receiptOrder(entry));
+    }
+    return had != null && first != null && had > first;
   }
 
   Future<void> saveNote(String path, String text) async {

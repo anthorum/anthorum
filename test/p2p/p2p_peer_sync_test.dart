@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
 
+import 'package:crypto/crypto.dart' show sha256;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:anthorum/nextcloud_sync.dart';
 import 'package:anthorum/p2p/peer_entry.dart';
@@ -401,6 +402,82 @@ void main() {
       expect(await loadSyncConflicts(phone), hasLength(1));
       expect(await cloud.storage.readText(path), 'from a third device');
     }
+  });
+
+  /// The phone gets [second] of the computer's page without its record of the
+  /// computer knowing it: from the server, or in a pass that Android stopped.
+  Future<({Vault mac, Vault phone, NextcloudConfig viaMac, Directory root})>
+  behind(String path, String second) async {
+    final root = await Directory.systemTemp.createTemp('p2p-behind-');
+    addTearDown(() => deleteTempDir(root));
+    final (:vaults, :configs) = await three(root);
+    final [mac, _, phone] = vaults;
+    for (final text in ['open: 1', 'open: 2']) {
+      await mac.saveNote(path, text);
+      await mac.rememberLocalRevision(
+        path,
+        '${sha256.convert(utf8.encode(text))}',
+      );
+      if (text == 'open: 1') await NextcloudSync(configs[0]).sync(phone);
+    }
+    await phone.saveNote(path, second);
+    await mac.saveNote(path, 'open: 3');
+    return (mac: mac, phone: phone, viaMac: configs[0], root: root);
+  }
+
+  test("an older text of the computer on the phone is no edit of the phone's: "
+      'the later one is taken', () async {
+    // 2026-12-28: the phone had the plan as the computer wrote it two days
+    // before, and asked about some 90 lines that nobody had typed there.
+    const path = 'notes/plan.typ';
+    final (:mac, :phone, :viaMac, root: _) = await behind(path, 'open: 2');
+    await NextcloudSync(viaMac).sync(phone);
+    expect(await loadSyncConflicts(phone), isEmpty);
+    expect(await phone.storage.readText(path), 'open: 3');
+    expect(await mac.storage.readText(path), 'open: 3');
+  });
+
+  test('a question that waits because the computer could not say that it had '
+      'the text ends when it can', () async {
+    const path = 'notes/plan.typ';
+    final (mac: _, :phone, :viaMac, :root) = await behind(path, 'open: 2');
+    final history = Directory('${root.path}/mac/.anthorum/local-history');
+    await history.rename('${history.path}-away');
+    await NextcloudSync(viaMac).sync(phone);
+    expect(await loadSyncConflicts(phone), hasLength(1));
+    expect(await phone.storage.readText(path), 'open: 2');
+
+    if (await history.exists()) await history.delete(recursive: true);
+    await Directory('${history.path}-away').rename(history.path);
+    await NextcloudSync(viaMac).sync(phone);
+    expect(await loadSyncConflicts(phone), isEmpty);
+    expect(await phone.storage.readText(path), 'open: 3');
+  });
+
+  test('a text typed on the phone is still asked about', () async {
+    const path = 'notes/plan.typ';
+    final (:mac, :phone, :viaMac, root: _) = await behind(path, 'open: 9');
+    for (var pass = 0; pass < 2; pass++) {
+      await NextcloudSync(viaMac).sync(phone);
+      expect(await loadSyncConflicts(phone), hasLength(1));
+    }
+    expect(await phone.storage.readText(path), 'open: 9');
+    expect(await mac.storage.readText(path), 'open: 3');
+  });
+
+  test('an older text put back on the phone is still asked about', () async {
+    const path = 'notes/plan.typ';
+    final (:mac, :phone, :viaMac, root: _) = await behind(path, 'open: 2');
+    await NextcloudSync(viaMac).sync(phone);
+    await mac.rememberLocalRevision(
+      path,
+      '${sha256.convert(utf8.encode('open: 3'))}',
+    );
+    await phone.saveNote(path, 'open: 2');
+    await mac.saveNote(path, 'open: 4');
+    await NextcloudSync(viaMac).sync(phone);
+    expect(await loadSyncConflicts(phone), hasLength(1));
+    expect(await phone.storage.readText(path), 'open: 2');
   });
 
   for (final merge in [false, true]) {

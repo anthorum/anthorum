@@ -539,6 +539,21 @@ extension _PathSync on NextcloudSync {
             adoptRemoteConflict = true;
           }
         }
+        // The paired device had the text here before its copy now: nobody
+        // changed the page on this device, so there is nothing to choose.
+        if (unresolvedConflict != null &&
+            (unresolvedConflict.peerId == null ||
+                unresolvedConflict.peerId == config.pendingKey) &&
+            await _deviceHadText(
+              path,
+              hash: sha256.convert(bytes).toString(),
+              before: previous?.localSha256,
+              etag: captured.etag,
+            )) {
+          await _dropSettled(vault, path, unresolvedConflict);
+          unresolvedConflict = null;
+          adoptRemoteConflict = true;
+        }
         final winner = fastForwardWinner(
           local: bytes,
           remote: remoteBytes,
@@ -871,12 +886,19 @@ extension _PathSync on NextcloudSync {
           skipped++;
           leaveCursor = true;
           reason = 'agent-record-left-to-server';
-        } else if (_bothChangedWinner(
-              local: await ours(),
-              remote: await theirs(),
-              path: path,
-              fromServer: !config.isPeer,
-            )
+        } else if ((await _deviceHadText(
+                  path,
+                  hash: localHash,
+                  before: previous?.localSha256,
+                  etag: captured.etag,
+                )
+                ? (SyncConflictResolution.keepRemote, 'device-had-this-text')
+                : _bothChangedWinner(
+                    local: await ours(),
+                    remote: await theirs(),
+                    path: path,
+                    fromServer: !config.isPeer,
+                  ))
             case (final winner, final why)?) {
           // One copy is the other plus an appended block. Keeping the longer
           // side is lossless by definition, so stopping the user for a
