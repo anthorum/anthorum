@@ -225,7 +225,11 @@ extension _HomePanes on _HomeScreenState {
       device: vaultRegistry?.deviceId ?? 'unknown',
       leave: (doomed) async {
         _backViews.removeWhere((view) => doomed.contains(view.note));
-        return !doomed.contains(note) || await _openToday();
+        if (!doomed.contains(note)) return true;
+        if (!await _openToday()) return false;
+        // Stay here, where Undo shows it again.
+        await _selectDestination(kLibraryPlace);
+        return true;
       },
     );
   }

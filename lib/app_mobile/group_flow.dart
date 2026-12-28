@@ -14,9 +14,11 @@ import 'package:material_ui/material_ui.dart';
 
 import 'package:anthorum_ui/ds/app_sheet.dart';
 import 'package:anthorum_ui/ds/snack.dart';
+import 'package:anthorum_ui/surfaces.dart' show Surface;
 import '../group_spaces.dart';
 import '../vault_registry.dart';
 import '../widgets/group_sheet.dart';
+import '../widgets/primary_nav.dart' show kLibraryPlace;
 import '../widgets/send_group_file.dart';
 import 'home_flow.dart';
 
@@ -25,6 +27,8 @@ abstract interface class GroupHost implements HomeHost {
   Future<String?> askText(String title, {String? initialValue});
 
   Future<void> openVault(VaultEntry entry, {String? trigger});
+
+  Future<void> selectDestination(int destination, {Surface? tab});
 }
 
 /// Group spaces in the app (GW.1b, docs/sharing.md → Group spaces): start
@@ -41,7 +45,9 @@ class GroupFlow extends HomeFlow<GroupHost> {
     if (!await saveToLeave()) return;
     final name = (await home.askText('Name of the shared vault'))?.trim();
     if (name == null || name.isEmpty || !context.mounted) return;
-    final you = (await home.askText('Your name, shown to the others'))?.trim();
+    final you = (await home.askText(
+      'Your name in $name, shown to the others',
+    ))?.trim();
     if (you == null || you.isEmpty || !context.mounted) return;
     final VaultEntry entry;
     try {
@@ -132,7 +138,8 @@ class GroupFlow extends HomeFlow<GroupHost> {
         registry,
         bytes,
         peek: peek,
-        askName: () => home.askText('Your name, shown to the others'),
+        askName: () =>
+            home.askText('Join ${peek.name}: your name, shown to the others'),
       );
       if (!context.mounted) return true;
       if (registry.activeId != opened.entry.id) {
@@ -144,6 +151,9 @@ class GroupFlow extends HomeFlow<GroupHost> {
       if (!context.mounted || workspace.entry?.id != opened.entry.id) {
         return true;
       }
+      // The new pages are in the Library; the Journal starts empty.
+      if (opened.joined) await home.selectDestination(kLibraryPlace);
+      if (!context.mounted) return true;
       showSnack(context, opened.summary(space: peek.name, from: peek.from));
       return true;
     } catch (error) {

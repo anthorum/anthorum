@@ -18,7 +18,7 @@ const Map<MagicAction, (IconData, String)> kMagicActionDisplay = {
   MagicAction.tag: (Icons.tag, 'Tag'),
   MagicAction.date: (AppIcons.calendarDate, 'Date'),
   MagicAction.time: (AppIcons.schedule, 'Time'),
-  MagicAction.project: (Icons.work_outline, 'Part of…'),
+  MagicAction.project: (Icons.work_outline, 'Put in a trip'),
   MagicAction.audio: (Icons.graphic_eq, 'Recording'),
   MagicAction.bold: (Icons.format_bold, 'Bold'),
   MagicAction.italic: (Icons.format_italic, 'Italic'),
