@@ -1,9 +1,11 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:typst_flutter/typst_flutter.dart' show PeerError, PeerErrorKind;
 import 'package:material_ui/material_ui.dart';
 import 'package:anthorum/nextcloud_sync.dart';
 import 'package:anthorum/p2p/p2p_service.dart';
@@ -61,6 +63,10 @@ class _FakeP2p extends P2pService {
     notifyListeners();
   }
 
+  /// What the other device says instead of yes, and when.
+  String? refusal;
+  Completer<void>? answer;
+
   /// Codes handed out and codes used to pair.
   int codes = 0;
   final pairedWith = <String>[];
@@ -71,6 +77,10 @@ class _FakeP2p extends P2pService {
   @override
   Future<PeerEntry> pair(String code) async {
     pairedWith.add(code);
+    if (refusal != null) {
+      await answer?.future;
+      throw PeerError(kind: PeerErrorKind.pairingRefused, message: refusal!);
+    }
     final peer = PeerEntry(
       nodeId: 'new',
       name: 'Tablet',
@@ -195,6 +205,65 @@ void main() {
       find.text('Shares only "Journal" · not up to date yet'),
       findsOneWidget,
     );
+  });
+
+  Future<void> typed(WidgetTester tester, String code) async {
+    await tester.tap(find.text('Type or paste a code'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField), code);
+    await tester.pump();
+    await tester.tap(find.text('Connect'));
+    await tester.pump();
+  }
+
+  testWidgets('a code that failed does not stay in the field', (tester) async {
+    final service = await _addDevice(tester);
+    service
+      ..refusal = P2pService.staleCode
+      ..answer = Completer<void>();
+    await typed(tester, 'TYLOGold');
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(find.text('Connecting…'), findsOneWidget);
+    service.answer!.complete();
+    await tester.pumpAndSettle();
+    expect(find.text('Connecting…'), findsNothing);
+    expect(find.text(P2pService.staleCode), findsOneWidget);
+    await tester.tap(find.text('Type or paste a code'));
+    await tester.pumpAndSettle();
+    expect(
+      tester.widget<TextField>(find.byType(TextField)).controller!.text,
+      isEmpty,
+    );
+  });
+
+  testWidgets('a code kept after Cancel is replaced by the next one', (
+    tester,
+  ) async {
+    await _addDevice(tester);
+    await typed(
+      tester,
+      const PairingCode('TYLOGother', vaultName: 'Plans').encode(),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Cancel'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Type or paste a code'));
+    await tester.pumpAndSettle();
+    final field = tester.widget<TextField>(find.byType(TextField)).controller!;
+    expect(field.text, startsWith('TYLOGother'));
+    expect(field.selection.textInside(field.text), field.text);
+  });
+
+  testWidgets('a used code never says that it expired', (tester) async {
+    final service = await _addDevice(tester);
+    service.join(
+      PeerEntry(nodeId: 'a24', name: 'A24', pairedAt: DateTime.now()),
+    );
+    await tester.pumpAndSettle();
+    await tester.pump(const Duration(minutes: 11));
+    await tester.pumpAndSettle();
+    expect(find.text('This code expired'), findsNothing);
+    expect(find.text('New code for another device'), findsOneWidget);
   });
 
   testWidgets('closing the page ends its code', (tester) async {

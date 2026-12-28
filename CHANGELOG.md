@@ -594,6 +594,10 @@ their history is in the commit log and the GitHub release notes.
 - Send this page as PDF says afterwards that only one page was sent, with Share with someone beside it.
 - Add to page shows Photo, File, Task, Link to a page, Table, Heading and List first; the rest are under More for writing, each with a line on what it does.
 - On a phone the menus of a page and of an item open from the bottom.
+- Share: a code that was used no longer says it expired.
+- Share: when the other device does not answer, you hear it in 10 seconds with what to do, and a code that failed no longer stays in the field.
+- A first sync no longer asks which day page to keep: what was typed on both devices stays. A choice that waits on the other device says so and opens nothing here.
+- A page that is open shows what your other device wrote, and the cursor stays.
 
 ## 0.50.1+237
 

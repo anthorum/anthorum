@@ -193,6 +193,7 @@
       "files": [
         "lib/rich_editor/plain_page.dart",
         "lib/widgets/plain_page_selection.dart",
+        "lib/widgets/show_page_text.dart",
         "lib/widgets/virtual_plain_editor.dart"
       ]
     },
@@ -640,6 +641,7 @@
         "lib/nextcloud_sync/conflict_merge.dart",
         "lib/nextcloud_sync/conflict_store.dart",
         "lib/nextcloud_sync/conflicts.dart",
+        "lib/nextcloud_sync/day_join.dart",
         "lib/nextcloud_sync/line_merge.dart",
         "lib/nextcloud_sync/page_check.dart",
         "lib/widgets/sync_conflict_dialog.dart",

@@ -246,6 +246,7 @@ import 'app_mobile/add_to_note_flow.dart';
 import 'app_mobile/share_flow.dart';
 
 import 'app_mobile/p2p_flow.dart';
+import 'widgets/show_page_text.dart';
 
 import 'app_mobile/enrich_ledger_flow.dart';
 import 'app_mobile/enrich_answers_flow.dart';
@@ -1526,29 +1527,16 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
       _semantic = null;
     }
     if (sourceController.text != workspace.source) {
-      // A save/sync round-trip can hand back a cosmetically different but
-      // semantically identical source — e.g. trailing blank lines left by an
-      // exited list. Reloading the rich editor then would clobber its live
-      // state, wiping the empty line the user just opened to type on. Only
-      // reload when the text on screen, a written block or the note header
-      // changes.
-      final incoming = AnthorumDocument.parse(workspace.source);
-      final current = richController.document;
-      final changed =
-          incoming.prefix != current.prefix ||
-          incoming.visibleText != current.visibleText ||
-          !sameWrittenBlocks(incoming, current);
-      sourceController.text = workspace.source;
+      final same = _editorNote == (vault, note);
+      showPageText(
+        workspace.source,
+        samePage: same,
+        foldScope: note,
+        field: sourceController,
+        rich: richController,
+        plain: same ? _plainEditorKey.currentState : null,
+      );
       _controllerRevision = workspace.editRevision;
-      if (changed) {
-        final oldText = richController.text;
-        final oldSelection = richController.selection;
-        richController.foldScope = note;
-        richController.loadSource(workspace.source);
-        if (oldSelection.isValid && richController.text == oldText) {
-          richController.selection = oldSelection;
-        }
-      }
     }
     if (_editorNote != (vault, note)) {
       _editorNote = (vault, note);

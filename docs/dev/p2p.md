@@ -22,7 +22,7 @@ These go over the wire. Renaming one cuts off every device that has not been upd
 
 ## Pairing
 
-A code holds the device's id, a secret and its addresses. It works once and for 10 minutes, and only while the page that shows it is open. After pairing, the scanning device asks the other whether it is let in (`/tylog-hello`, repeated for a few seconds) and says "Connected" only then. After pairing each side keeps the other's id in its list, and a password per vault and device in the system's password store. The list is checked for each new request, so a removed device is refused at once.
+A code holds the device's id, a secret and its addresses. It works once and for 10 minutes, and only while the page that shows it is open. After pairing, the scanning device asks the other whether it is let in (`/tylog-hello`, repeated for a few seconds) and says "Connected" only then. The scanning device waits 10 seconds for the showing one, then says what to do; an answer that still comes connects both. Two day pages that meet for the first time are joined (`nextcloud_sync/day_join.dart`), and a page that is open takes what the other device wrote at once, unless it has unsaved typing. After pairing each side keeps the other's id in its list, and a password per vault and device in the system's password store. The list is checked for each new request, so a removed device is refused at once.
 
 ## Who syncs
 

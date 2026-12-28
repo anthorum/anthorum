@@ -1,0 +1,80 @@
+import 'dart:convert';
+import 'dart:io';
+
+import 'package:anthorum/nextcloud_sync.dart';
+import 'package:anthorum/nextcloud_sync/day_join.dart';
+import 'package:anthorum/vault.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+import '../support/dav.dart';
+
+/// Two new vaults that each have a page for today, at their first sync.
+void main() {
+  const path = 'daily/2026/12/2026-12-27.typ';
+  final start = emptyDailyTemplate(path)!;
+  final head = start.trimRight();
+
+  String? join(String mine, String theirs) => switch (joinDayPages(
+    local: utf8.encode(mine),
+    remote: utf8.encode(theirs),
+    path: path,
+  )) {
+    final bytes? => utf8.decode(bytes),
+    null => null,
+  };
+
+  test('both typed lines stay, a blank line between', () {
+    expect(
+      join('${start}Buy milk\n', '${start}Call Ann\n'),
+      '$head\n\nBuy milk\n\nCall Ann\n',
+    );
+  });
+
+  test('empty lines on one side ask nothing', () {
+    expect(join('$start\n\n', '${start}Call Ann'), '$head\n\nCall Ann\n');
+  });
+
+  test('a changed first line is left to the person', () {
+    expect(
+      join('${start}Buy milk\n', '${start.replaceFirst('= 2', '= Day 2')}x\n'),
+      isNull,
+    );
+  });
+
+  test('the first sync of two day pages asks nothing', () async {
+    final server = Dav();
+    await server.start();
+    final dir = await Directory.systemTemp.createTemp('day-join-');
+    addTearDown(() async {
+      await server.server.close(force: true);
+      await dir.delete(recursive: true);
+    });
+    final vault = Vault(dir);
+    await vault.ensureCreated();
+    final file = File('${dir.path}/$path');
+    await file.parent.create(recursive: true);
+    await file.writeAsString('${start}Buy milk\n');
+    final parts = path.split('/');
+    for (var i = 1; i < parts.length; i++) {
+      server.folders.putIfAbsent(parts.take(i).join('/'), server.tag);
+    }
+    server.put(path, utf8.encode('${start}Call Ann\n'));
+
+    Future<void> sync() => NextcloudSync(
+      NextcloudConfig(
+        serverUrl: 'http://127.0.0.1:${server.port}',
+        username: 'alice',
+        password: 'x',
+      ),
+    ).sync(vault);
+    await sync();
+    await sync();
+
+    expect(await loadSyncConflicts(vault), isEmpty);
+    expect(await vault.readText(path), '$head\n\nBuy milk\n\nCall Ann\n');
+    expect(
+      utf8.decode(server.files[path]!.bytes),
+      '$head\n\nBuy milk\n\nCall Ann\n',
+    );
+  });
+}

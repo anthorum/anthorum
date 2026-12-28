@@ -14,7 +14,8 @@ import 'package:anthorum/vault_registry.dart';
 import 'package:crypto/crypto.dart' show sha256;
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:typst_flutter/typst_flutter.dart' show PairedPeer, PeerError;
+import 'package:typst_flutter/typst_flutter.dart'
+    show PairedPeer, PeerError, PeerErrorKind;
 
 import '../support/temp_dir.dart';
 
@@ -154,7 +155,9 @@ void main() {
     return asked;
   }
 
-  Future<P2pService> scanning() async {
+  Future<P2pService> scanning({
+    Future<PairedPeer> Function(String code)? answers,
+  }) async {
     final wait = P2pService.helloWait;
     P2pService.helloWait = Duration.zero;
     addTearDown(() => P2pService.helloWait = wait);
@@ -171,8 +174,10 @@ void main() {
         return true;
       },
       node: node,
-      pairNative: (code) async =>
-          const PairedPeer(nodeId: 'b', name: 'Phone', code: 'code'),
+      pairNative:
+          answers ??
+          (code) async =>
+              const PairedPeer(nodeId: 'b', name: 'Phone', code: 'code'),
     );
     addTearDown(scanner.stop);
     await scanner.start();
@@ -210,6 +215,55 @@ void main() {
     expect(
       await const FlutterSecureStorage().read(key: 'p2p-dav-v1-b'),
       'secret-b',
+    );
+  });
+
+  test('a device that does not answer is told in seconds, and a late yes '
+      'still connects', () async {
+    final limit = P2pService.pairWait;
+    P2pService.pairWait = const Duration(milliseconds: 20);
+    addTearDown(() => P2pService.pairWait = limit);
+    await other((_) => true);
+    final answer = Completer<PairedPeer>();
+    final scanner = await scanning(answers: (_) => answer.future);
+    await expectLater(
+      scanner.pair('code'),
+      throwsA(
+        isA<PeerError>().having((e) => e.message, 'said', P2pService.noAnswer),
+      ),
+    );
+    expect(peers, isEmpty);
+    answer.complete(const PairedPeer(nodeId: 'b', name: 'Phone', code: 'code'));
+    for (var i = 0; i < 200 && peers.isEmpty; i++) {
+      await Future<void>.delayed(const Duration(milliseconds: 10));
+    }
+    expect(peers.map((p) => p.nodeId), ['b']);
+  });
+
+  test('what the node says of a failed code is said in plain words', () async {
+    Future<String> said(PeerErrorKind kind, String message) async {
+      final scanner = await scanning(
+        answers: (_) async => throw PeerError(kind: kind, message: message),
+      );
+      try {
+        await scanner.pair('code');
+      } on PeerError catch (error) {
+        return error.message;
+      }
+      return '';
+    }
+
+    expect(
+      await said(PeerErrorKind.timeout, 'Device did not answer'),
+      P2pService.noAnswer,
+    );
+    expect(
+      await said(PeerErrorKind.unreachable, 'connection lost'),
+      P2pService.noAnswer,
+    );
+    expect(
+      await said(PeerErrorKind.pairingRefused, 'Pairing code was already used'),
+      P2pService.staleCode,
     );
   });
 

@@ -66,6 +66,16 @@ class P2pService extends ChangeNotifier implements P2pVaultHost {
       'That code no longer works. Open Share on the other device and scan the '
       'new code.';
 
+  /// Said when the device that showed the code does not answer.
+  static const noAnswer =
+      'The other device did not answer. Open Share on it, keep that page open '
+      'and scan the new code.';
+
+  /// How long the other device gets to answer: the node itself waits half a
+  /// minute.
+  @visibleForTesting
+  static Duration pairWait = const Duration(seconds: 10);
+
   /// How long after pairing a refusal only means that the other device is
   /// still saving it, and how often and how far apart it is asked again.
   static const freshPairing = Duration(seconds: 30);
@@ -435,7 +445,54 @@ class P2pService extends ChangeNotifier implements P2pVaultHost {
   /// let this one in, and leaves things as they were.
   Future<PeerEntry> pair(String code) async {
     final node = PairingCode.parse(code).node;
-    final peer = await _pairNative(node);
+    final answer = _pairNative(node);
+    final native.PairedPeer peer;
+    try {
+      peer = await answer.timeout(pairWait);
+    } on TimeoutException {
+      // A slow line can still get there, and then the other device lists this
+      // one: it is connected here too, as if it had answered in time.
+      unawaited(
+        answer
+            .then<void>((late) async {
+              if (running) await _letInPeer(late, node);
+            })
+            .catchError((Object error, StackTrace stack) {
+              unawaited(
+                AppLog.instance?.record(
+                  'connect, after the limit',
+                  error,
+                  stack,
+                ),
+              );
+            }),
+      );
+      throw const native.PeerError(
+        kind: native.PeerErrorKind.timeout,
+        message: noAnswer,
+      );
+    } on native.PeerError catch (error) {
+      throw native.PeerError(kind: error.kind, message: _plain(error));
+    }
+    return _letInPeer(peer, node);
+  }
+
+  /// What to tell the person about [error] from the node.
+  static String _plain(native.PeerError error) => switch (error.kind) {
+    native.PeerErrorKind.timeout ||
+    native.PeerErrorKind.unreachable => noAnswer,
+    native.PeerErrorKind.pairingRefused
+        when error.message.contains('own code') =>
+      'That is the code of this device. Scan the code on the other one.',
+    native.PeerErrorKind.pairingRefused
+        when error.message.contains('Not an Anthorum') =>
+      'This is not a code from Anthorum',
+    native.PeerErrorKind.pairingRefused => staleCode,
+    _ => error.message,
+  };
+
+  /// Saves [peer], which took the code of [node], once it lets this device in.
+  Future<PeerEntry> _letInPeer(native.PairedPeer peer, String node) async {
     final before = peers().where((p) => p.nodeId == peer.nodeId).firstOrNull;
     final secretBefore = before == null
         ? null
@@ -961,7 +1018,9 @@ class P2pService extends ChangeNotifier implements P2pVaultHost {
     try {
       final conflicts = await loadSyncConflicts(vault);
       final count = conflicts.where((c) => c.peerId == peerId).length;
-      if (count == 0 && (_toldConflicts[peerId] ?? 0) == 0) return;
+      // None is said once too: this app may have restarted since it told of
+      // one, and that screen would ask for ever.
+      if (count == 0 && _toldConflicts[peerId] == 0) return;
       final told = await _post(
         config,
         VaultDavServer.conflictsPath,

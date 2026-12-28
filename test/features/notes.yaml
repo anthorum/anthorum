@@ -118,7 +118,7 @@ flows:
   - id: NOTES-SHARE-PDF
     verb: act
     why: "sending what you are reading should start where you read it"
-    expect: "Share as PDF"
+    expect: "Send this page as PDF"
     on: [note_page_menu]
   - id: NOTES-REMOVE-ASK
     verb: undo

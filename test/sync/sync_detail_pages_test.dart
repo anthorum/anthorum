@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:anthorum/p2p/peer_entry.dart';
+import 'package:anthorum/p2p/sync_attention.dart';
 import 'package:anthorum/p2p/sync_overview.dart';
 import 'package:anthorum/p2p/sync_record.dart';
 import 'package:anthorum/sync_notices.dart';
@@ -164,6 +165,37 @@ void main() {
       'sync vault v2',
     ]);
     expect(find.text('Sync failed'), findsOneWidget);
+  });
+
+  testWidgets('a choice that waits on another device opens nothing here', (
+    tester,
+  ) async {
+    var opened = 0;
+    await _pump(
+      tester,
+      SyncOverviewPage(
+        load: () async => _overview(),
+        attention: (data) => syncAttention(
+          data,
+          peerConflicts: {
+            data.vaults.first.id: {data.devices.first.nodeId: 1},
+          },
+          now: DateTime.now().toUtc(),
+        ),
+        actions: SyncActions(
+          setTags: (_, _) async {},
+          syncNow: (_) async => true,
+          openSync: () async => opened++,
+        ),
+      ),
+    );
+    final row = find.textContaining('to choose what to keep.');
+    expect(row, findsOneWidget);
+    await tester.tap(row);
+    await tester.pumpAndSettle();
+    expect(row, findsOneWidget);
+    expect(find.byType(SyncDevicePage), findsNothing);
+    expect(opened, 0);
   });
 
   testWidgets('a removed device is no longer counted as online', (

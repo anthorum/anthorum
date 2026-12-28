@@ -18,6 +18,7 @@ import '../p2p/p2p_node.dart';
 import '../p2p/p2p_service.dart';
 import '../p2p/pair_secrets.dart';
 import '../p2p/peer_entry.dart';
+import '../p2p/peer_writes.dart';
 import '../p2p/serial_runner.dart';
 import '../p2p/sync_attention.dart';
 import '../p2p/sync_file_lists.dart';
@@ -118,7 +119,9 @@ class P2pFlow extends HomeFlow<P2pHost> {
 
   Timer? _p2pTimer;
 
-  Timer? _p2pRescanTimer;
+  late final _peerWrites = PeerWrites(
+    (paths) => workspace.applyExternalChanges(paths),
+  );
 
   /// Devices paired with the open vault; 0 while no vault is registered.
   int get pairedDeviceCount {
@@ -183,7 +186,7 @@ class P2pFlow extends HomeFlow<P2pHost> {
       opened,
       syncPeer: (config) =>
           workspace.syncNow(trigger: 'peer', configOverride: config),
-      onPeerWrote: (_) => _queueP2pRescan(),
+      onPeerWrote: _peerWrites.add,
       onPeerAsked: (id) => unawaited(service.syncWith(id)),
       onOffer: _receiveVaultOffer,
       onUnpaired: _peerUnpaired,
@@ -270,17 +273,8 @@ class P2pFlow extends HomeFlow<P2pHost> {
     home.refreshNoteAssets(change.text);
   }
 
-  /// A peer's writes arrive in bursts; one rescan after they settle.
-  void _queueP2pRescan() {
-    _p2pRescanTimer?.cancel();
-    _p2pRescanTimer = Timer(
-      const Duration(seconds: 2),
-      workspace.scanWhenRested,
-    );
-  }
-
   Future<void> _stopP2pNow() async {
-    _p2pRescanTimer?.cancel();
+    _peerWrites.cancel();
     _p2pTimer?.cancel();
     _p2pTimer = null;
     final service = p2pService;
