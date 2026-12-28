@@ -1115,6 +1115,8 @@ class _DatabaseScreenState extends State<DatabaseScreen> {
       child: FilterChipRow(
         rowKey: const Key('list-chips'),
         chips: chips,
+        // A few drop-downs share the width; more than that scrolls.
+        fit: ticks && chips.length <= 4,
         trailing: trailing,
       ),
     );

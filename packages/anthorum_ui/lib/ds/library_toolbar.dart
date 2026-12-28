@@ -102,32 +102,50 @@ class FilterChipRow extends StatelessWidget {
     required this.chips,
     this.trailing,
     this.rowKey,
+    this.fit = false,
   });
 
   final List<Widget> chips;
   final Widget? trailing;
   final Key? rowKey;
 
+  /// The chips share the width and shorten their words instead of scrolling
+  /// sideways: for a few drop-downs.
+  final bool fit;
+
   @override
   Widget build(BuildContext context) => Row(
     children: [
       Expanded(
-        // The fade says the row goes on past the edge (N-001, N-007).
-        child: EdgeFade(
-          child: SingleChildScrollView(
-            key: rowKey,
-            scrollDirection: Axis.horizontal,
-            child: Row(
-              children: [
-                for (final chip in chips)
-                  Padding(
-                    padding: const EdgeInsets.only(right: kSpace8),
-                    child: chip,
+        child: fit
+            ? Row(
+                key: rowKey,
+                children: [
+                  for (final chip in chips)
+                    Flexible(
+                      child: Padding(
+                        padding: const EdgeInsets.only(right: kSpace8),
+                        child: chip,
+                      ),
+                    ),
+                ],
+              )
+            // The fade says the row goes on past the edge (N-001, N-007).
+            : EdgeFade(
+                child: SingleChildScrollView(
+                  key: rowKey,
+                  scrollDirection: Axis.horizontal,
+                  child: Row(
+                    children: [
+                      for (final chip in chips)
+                        Padding(
+                          padding: const EdgeInsets.only(right: kSpace8),
+                          child: chip,
+                        ),
+                    ],
                   ),
-              ],
-            ),
-          ),
-        ),
+                ),
+              ),
       ),
       ?trailing,
     ],
@@ -223,16 +241,19 @@ class TickMenuChip extends StatelessWidget {
       label: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 160),
-            child: Text(
-              switch (ticked.length) {
-                0 => label,
-                1 => ticked.single,
-                final n => '$label · $n',
-              },
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
+          // Gives way in a row that fits its chips to the width.
+          Flexible(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 160),
+              child: Text(
+                switch (ticked.length) {
+                  0 => label,
+                  1 => ticked.single,
+                  final n => '$label · $n',
+                },
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+              ),
             ),
           ),
           const Icon(Icons.arrow_drop_down, size: kIconDense),

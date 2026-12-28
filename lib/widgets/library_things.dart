@@ -70,12 +70,14 @@ class ThingChip extends StatelessWidget {
       label: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 200),
-            child: Text(
-              chosen?.title ?? _word,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
+          Flexible(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 200),
+              child: Text(
+                chosen?.title ?? _word,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+              ),
             ),
           ),
           const Icon(Icons.arrow_drop_down, size: kIconDense),
