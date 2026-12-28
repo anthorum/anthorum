@@ -8,27 +8,35 @@ copy of the board (the website reads it).
 
     python3 tool/roadmap.py sync                 # repo only
     python3 tool/roadmap.py sync BOARD_NOTE.typ  # with the vault note, rewritten in place
-    python3 tool/roadmap.py check                # CI: is there anything left to sync?
-    python3 tool/roadmap.py next [GOAL] [-n 10] [BOARD_NOTE.typ]  # what can start now
+    python3 tool/roadmap.py check [--base REF]   # CI: anything left to sync? Did this change put an eleventh task in Next?
+    python3 tool/roadmap.py next [BOARD_NOTE.typ]                 # the plan: Now, Next, how many in Later
+    python3 tool/roadmap.py status [BOARD_NOTE.typ]               # the same as a table for the owner
+    python3 tool/roadmap.py later [GOAL] [BOARD_NOTE.typ]         # every task in Later, by goal
+    python3 tool/roadmap.py move ID now|next|later                # puts a task in another list
     python3 tool/roadmap.py show ID [BOARD_NOTE.typ]              # one task and its section
     python3 tool/roadmap.py merged                # open tasks whose id is on merged work
 
-`next`, `show` and `merged` only read. Use them instead of reading the tracker whole.
+`next`, `status`, `later`, `show` and `merged` only read. Use them instead of reading the tracker whole.
 
 The board decides the title, goal, column, dates and order. An item closed on
 either side is closed on both, and an open tracker item that the board lacks is
 added to it. A board task without a tracker id stays in the vault: it is listed
 so somebody gives it one, unless it is tagged `private`.
 
-What the owner raises without asking for it now is an idea: tag `idea`, first
-column of the board. A planning session gives it a goal tag, links it to a
-feature or cancels it; until then nobody works on it.
+Every open task is in one of three lists, its `column` on the board. Now is
+what is being built, Next holds at most ten tasks, Later is everything else and
+is read only when Now is empty. The owner may put an eleventh in Next on the
+board: that syncs, with a hint. A pull request of a session may not. A new task starts in Later. A task whose status
+is `doing` is in Now. Goals (G1..) are a tag, they choose nothing.
+
+What the owner raises without asking for it now is an idea: tag `idea`, in
+Later. Nobody works on it until somebody moves it to Next or Now.
 
 `merged` names, it does not tick: a merged change can be one part of a task, or
 wait for a check on a device. Read `show ID`, then close the task or say in its
 line what is left.
 """
-import argparse
+import os
 import re
 import subprocess
 import sys
@@ -46,9 +54,19 @@ TASK = re.compile(r"#(?:tylog|anthorum)\.task\((?:.*?)\n\)\n?", re.S)
 HEADING = re.compile(r"^== (?:(G\d+)\b|(Later|Ideas)\b)?.*$", re.M)
 MILESTONES = {"campus", "msc"}
 PARKED = {"later": "later", "idea": "ideas"}  # tag -> heading
-IDEAS = "ideas"  # the board column
-PRIORITIES = ["urgent", "high", "normal", "low"]
+LISTS = ("now", "next", "later")  # the board column of an open task
+MOST_NEXT = 10
+VAULT_BRANCH = "roadmap/vault-sync"  # the owner's own changes, sent by roadmap_sync.py
+PARKED_TITLES = {"later": "Parked", "idea": "Ideas"}
 ENDED = ("done", "cancelled")
+# The sync carries tasks, not the words around them, so both boards get these from here.
+OLD_INTRO = ("Ideas holds what came up and is not planned yet: nobody works on it until a planning session gives it a "
+             "goal, links it to a feature or drops it. Add a task here, or move, rename, finish or cancel one, and the "
+             "technical plan in the repository follows. On the board, To do holds the goals of now (G1 to G3) and "
+             "Backlog holds the rest.")
+INTRO = ("Ideas holds what came up and is not planned yet. Add a task here, or move, rename, finish or cancel one, and "
+         "the technical plan in the repository follows. On the board every open task is in one of three columns: Now is "
+         "what is being built, Next holds at most ten tasks, Later is everything else.")
 
 
 def is_id(token):
@@ -93,14 +111,48 @@ def column_of(block):
     return m[1] if m else None
 
 
-def planned(block, doing):
-    """An idea that got a goal leaves the Ideas column."""
-    if column_of(block) != IDEAS or goal_of(block) in (None, "idea"):
-        return block
-    if goal_of(block) in doing:
-        block = re.sub(r'^  properties: \(column: "ideas",?\),\n', "", block, flags=re.M)
-        return re.sub(r'column: "ideas",? ?', "", block)
-    return block.replace('column: "ideas"', 'column: "backlog"')
+def with_column(block, column):
+    """The task in this column; its other own fields stay."""
+    if column_of(block):
+        return re.sub(r'\bcolumn: "[^"]*"', f'column: "{column}"', block, count=1)
+    block = re.sub(r"^  properties: \(:\),?\n", "", block, flags=re.M)
+    if "\n  properties: (" in block:
+        return block.replace("\n  properties: (", f'\n  properties: (column: "{column}", ', 1)
+    return block.replace("\n)", f'\n  properties: (column: "{column}"),\n)', 1)
+
+
+def list_of(block):
+    """Now, next or later for an open task, None for an ended one."""
+    status = status_of(block)
+    if status in ENDED:
+        return None
+    if status == "doing":
+        return "now"
+    return column_of(block) if column_of(block) in LISTS else "later"
+
+
+def in_lists(board):
+    """List name -> the ids of its open tasks, in the board's order; no goals and nothing private."""
+    out = {name: [] for name in LISTS}
+    for tid, block in board_tasks(board).items():
+        if list_of(block) and not is_goal(tid) and "private" not in tags(block):
+            out[list_of(block)].append(tid)
+    return out
+
+
+def too_many(board):
+    """What to say when Next is over its limit, else None."""
+    ids = in_lists(board)["next"]
+    if len(ids) > MOST_NEXT:
+        return f"Next has {len(ids)}, at most {MOST_NEXT}: move {len(ids) - MOST_NEXT} to Later"
+    return None
+
+
+def over_limit(base, board, branch=""):
+    """The hint when this change, not the owner's board, made Next too long."""
+    if branch == VAULT_BRANCH or len(in_lists(board)["next"]) <= len(in_lists(base)["next"]):
+        return None
+    return too_many(board)
 
 
 def tracker_items(text):
@@ -153,10 +205,9 @@ def cut_titles(board, opened):
     return board
 
 
-def new_task(tid, goal, title, column=None):
-    prop = f'  properties: (column: "{column}"),\n' if column else ""
+def new_task(tid, goal, title, column="later"):
     return (f'#tylog.task(\n  id: "{tid}",\n  text: "{quote(title)}",\n  status: "todo",\n'
-            f'  tags: ("{goal}",),\n{prop})\n')
+            f'  tags: ("{goal}",),\n  properties: (column: "{column}"),\n)\n')
 
 
 def section_end(board, goal):
@@ -175,13 +226,14 @@ def merge(board, tracker):
     closed = {tid for tid, _, done, _ in items.values() if done} - set(opened)
     lines = tracker.split("\n")
 
-    board = cut_titles(board, opened)
+    board = cut_titles(board.replace(OLD_INTRO, INTRO), opened)
     blocks = {field(m[0], "id"): m[0] for m in TASK.finditer(board)}
-    doing = {tid for tid, b in blocks.items() if is_goal(tid) and status_of(b) == "doing"}
     unknown = []
     for tid, block in blocks.items():
-        moved = planned(block, doing)
-        if moved != block:
+        # A task without a tracker id stays where the owner put it, until it gets one.
+        known = tid in opened or is_goal(tid) or "private" in tags(block)
+        if known and status_of(block) == "todo" and column_of(block) not in LISTS:
+            moved = with_column(block, "later")
             board = board.replace(block, moved, 1)
             block = moved
         ended = status_of(block) in ("done", "cancelled")
@@ -202,17 +254,9 @@ def merge(board, tracker):
     for tid, (goal, words) in opened.items():
         if tid not in blocks:
             at = section_end(board, goal)
-            column = IDEAS if goal == "idea" else None if goal in doing else "backlog"
-            block = new_task(tid, goal, short(words), column)
+            block = new_task(tid, goal, short(words))
             board = board[:at].rstrip("\n") + "\n\n" + block + ("\n" + board[at:] if board[at:] else "")
     return count_open(board), "\n".join(lines), unknown
-
-
-def unplanned(board):
-    """Open ideas that were moved to another column without a goal."""
-    return [(field(m[0], "id"), field(m[0], "text")) for m in TASK.finditer(board)
-            if goal_of(m[0]) == "idea" and column_of(m[0]) != IDEAS
-            and status_of(m[0]) not in ("done", "cancelled")]
 
 
 def keep_counts(board, old):
@@ -281,32 +325,75 @@ def prop(block, name):
     return ", ".join(re.sub(r"\\(.)", r"\1", s) for s in re.findall(r'"((?:[^"\\]|\\.)*)"', m[1]))
 
 
-def next_tasks(board, goal=None, limit=10):
-    """The open tasks that nothing is in front of, of one goal or of the goals being worked on."""
-    blocks = board_tasks(board)
-    at = {tid: n for n, tid in enumerate(blocks)}
-    goals = {goal.lower()} if goal else {
-        t for t, b in blocks.items() if re.fullmatch(r"g\d+", t) and status_of(b) == "doing"}
-    if goal and not all(re.fullmatch(r"g\d+", g) and g in blocks for g in goals):
-        sys.exit(f"No such goal on the board: {goal}")
+def waits_for(blocks, tid):
+    return [d for d in dependencies(blocks[tid]) if d in blocks and status_of(blocks[d]) not in ENDED]
 
-    def waits(block):
-        return any(d in blocks and status_of(blocks[d]) not in ENDED for d in dependencies(block))
 
-    def order(tid):
-        block, head = blocks[tid], goal_of(blocks[tid])
-        date = field(block, "scheduled") or field(block, "due")
-        rank = field(blocks.get(head, ""), "priority")
-        return (status_of(block) != "doing", not date, date or "",
-                PRIORITIES.index(rank if rank in PRIORITIES else "normal"), at.get(head, len(at)), at[tid])
+def line_of(blocks, tid):
+    block, first = blocks[tid], waits_for(blocks, tid)
+    when = f"  {dates(block)}" if dates(block) != "-" else ""
+    return f"{tid}{when}  {field(block, 'text')}" + (f"  (after {', '.join(first)})" if first else "")
 
-    mine = [t for t, b in blocks.items()
-            if not is_goal(t) and goal_of(b) in goals and status_of(b) not in ENDED
-            and not {"later", "idea", "private"} & set(tags(b))]
-    ready = sorted((t for t in mine if not waits(blocks[t])), key=order)
-    out = [f"{t}  {goal_of(blocks[t])}  {dates(blocks[t])}  {field(blocks[t], 'text')}" for t in ready[:limit]]
-    out.append(f"{len(ready[limit:])} more can start, {len(mine) - len(ready)} blocked by open dependencies")
+
+def plan(board):
+    """The whole plan on one screen: Now, Next and how much is in Later."""
+    blocks, lists = board_tasks(board), in_lists(board)
+    out = []
+    for name in ("now", "next"):
+        out += [f"{name.capitalize()} ({len(lists[name])})", *(f"  {line_of(blocks, t)}" for t in lists[name])]
+    if hint := too_many(board):
+        out.append(hint)
+    out.append(f"Later ({len(lists['later'])}): python3 tool/roadmap.py later")
     return "\n".join(out)
+
+
+def brief_title(text, most=50):
+    """The first words of a title, for a table cell."""
+    text = re.split(r"[,;:(]", text)[0].strip().replace("|", "/")
+    return text if len(text) <= most else text[:most].rsplit(" ", 1)[0] + "..."
+
+
+def status_table(board):
+    """The plan for the owner: three rows."""
+    blocks, lists = board_tasks(board), in_lists(board)
+    out = ["| List | Tasks | What |", "|---|---|---|"]
+    for name in ("now", "next"):
+        titles = "; ".join(brief_title(field(blocks[t], "text")) for t in lists[name])
+        out.append(f"| **{name.capitalize()}** | {len(lists[name])} | {titles or 'Nothing'} |")
+    out.append(f"| **Later** | {len(lists['later'])} | Everything else |")
+    if hint := too_many(board):
+        out += ["", hint]
+    return "\n".join(out)
+
+
+def later(board, goal=None):
+    """Every task in Later under its goal, or those of one goal."""
+    blocks, groups = board_tasks(board), {}
+    for tid in in_lists(board)["later"]:
+        groups.setdefault(goal_of(blocks[tid]) or "no goal", []).append(tid)
+    if goal and goal.lower() not in groups:
+        sys.exit(f"Nothing in Later for {goal}. There is: {', '.join(groups) or 'nothing'}")
+    out = []
+    for name, ids in groups.items():
+        if goal and name != goal.lower():
+            continue
+        title = field(blocks[name], "text") if name in blocks else PARKED_TITLES.get(name, name)
+        out += [f"{title} ({len(ids)})", *(f"  {line_of(blocks, t)}" for t in ids), ""]
+    return "\n".join(out).rstrip("\n") or "Nothing in Later."
+
+
+def move(board, tid, to):
+    """The board with one open task in another list."""
+    blocks = board_tasks(board)
+    key = next((t for t in blocks if t.lower() == tid.lower()), None)
+    if key is None or is_goal(key):
+        sys.exit(f"No such task on the board: {tid}")
+    if to not in LISTS:
+        sys.exit(f"No such list: {to}. There is: {', '.join(LISTS)}")
+    if list_of(blocks[key]) is None:
+        sys.exit(f"{key} is {status_of(blocks[key])}")
+    block = blocks[key] if status_of(blocks[key]) == "todo" else with_status(blocks[key], "todo")
+    return board.replace(blocks[key], with_column(block, to), 1)
 
 
 def sections(tracker, tid):
@@ -345,7 +432,7 @@ def show(board, tracker, tid):
         deps = ", ".join(f"{d} ({status_of(blocks[d]) if d in blocks else 'unknown'})"
                          for d in dependencies(block))
         out += [f"{key}  {field(block, 'text')}", f"status: {status_of(block)}",
-                f"goal: {goal_of(block) or '-'}", f"dates: {dates(block)}", f"dependencies: {deps or '-'}"]
+                f"list: {list_of(block) or '-'}", f"goal: {goal_of(block) or '-'}", f"dates: {dates(block)}", f"dependencies: {deps or '-'}"]
         out += [f"{name}: {prop(block, name)}" for name in ("done-when", "files") if prop(block, name)]
     out.append("")
     out.append("\n\n".join(detail) or "Not in the tracker.")
@@ -415,19 +502,19 @@ def merged_report(tracker, commits):
 
 
 def read(argv):
-    """`next` and `show`."""
-    parser = argparse.ArgumentParser(prog=f"roadmap.py {argv[0]}")
-    parser.add_argument("words", nargs="*")
-    if argv[0] == "next":
-        parser.add_argument("-n", type=int, default=10)
-    args = parser.parse_intermixed_args(argv[1:])
-    notes = [w for w in args.words if w.endswith(".typ")]
-    words = [w for w in args.words if w not in notes]
-    if len(notes) > 1 or len(words) > 1 or (argv[0] == "show" and not words):
+    """`next`, `status`, `later` and `show`."""
+    notes = [w for w in argv[1:] if w.endswith(".typ")]
+    words = [w for w in argv[1:] if w not in notes]
+    most = 1 if argv[0] in ("later", "show") else 0
+    if len(notes) > 1 or len(words) > most or (argv[0] == "show" and not words):
         sys.exit(__doc__)
     board = helper_name.old_names(Path(notes[0] if notes else COPY).read_text(encoding="utf-8"))
     if argv[0] == "next":
-        print(next_tasks(board, words[0] if words else None, max(args.n, 0)))
+        print(plan(board))
+    elif argv[0] == "status":
+        print(status_table(board))
+    elif argv[0] == "later":
+        print(later(board, *words))
     else:
         print(show(board, TRACKER.read_text(encoding="utf-8"), words[0]))
 
@@ -435,23 +522,38 @@ def read(argv):
 def main(argv):
     if argv == ["merged"]:
         return print(merged_report(TRACKER.read_text(encoding="utf-8"), history()))
-    if argv and argv[0] in ("next", "show"):
+    if argv and argv[0] in ("next", "status", "later", "show"):
         return read(argv)
+    if argv and argv[0] == "move" and len(argv) == 3:
+        board = move(COPY.read_text(encoding="utf-8"), argv[1], argv[2].lower())
+        if argv[2].lower() == "next" and (full := too_many(board)):
+            sys.exit(full)
+        vault_files.write_text(COPY, board)
+        return print(plan(board))
     if not argv or argv[0] not in ("sync", "check"):
         sys.exit(__doc__)
+    base = argv[2] if argv[:2] == ["check", "--base"] and len(argv) == 3 else None
     tracker, copy = TRACKER.read_text(encoding="utf-8"), COPY.read_text(encoding="utf-8")
     bad = problems(tracker)
     if bad:
         sys.exit("Fix docs/plans/activity-plan.md first:\n" + "\n".join(bad))
-    vault = Path(argv[1]) if len(argv) > 1 else None
+    vault = Path(argv[1]) if len(argv) > 1 and not base else None
     page = vault.read_text(encoding="utf-8") if vault else copy
     board = helper_name.old_names(page)
     new_board, new_tracker, unknown = merge(board, tracker)
     new_copy = public(new_board, new_tracker)
+    if hint := too_many(new_copy):
+        print(hint)
     if argv[0] == "check":
         # Not the stored counts: they may be behind, see below.
         if (new_copy, new_tracker) != (count_open(copy), tracker):
             sys.exit("The roadmap board and the tracker differ. Run: python3 tool/roadmap.py sync")
+        if base:
+            old = subprocess.run(["git", "show", f"{base}:{COPY.relative_to(ROOT).as_posix()}"], cwd=ROOT, check=True,
+                                 capture_output=True, encoding="utf-8").stdout
+            if over_limit(old, copy, os.environ.get("GITHUB_HEAD_REF", "")):
+                sys.exit("This change puts more tasks in Next than it holds. "
+                         "Move one: python3 tool/roadmap.py move ID later")
         return
     if not vault:
         # A pull request leaves the counts alone: every one that closes a task
@@ -465,8 +567,6 @@ def main(argv):
     print(f"open tasks: {sum(1 for i in tracker_items(new_tracker).values() if not i[2])}")
     for tid, text in unknown:
         print(f"needs a tracker id: {text} ({tid})")
-    for tid, text in unplanned(new_board):
-        print(f"left Ideas, needs a goal tag on the board: {text} ({tid})")
 
 
 if __name__ == "__main__":

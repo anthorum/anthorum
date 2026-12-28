@@ -10,13 +10,28 @@ Owner, 2026-12-22: the roadmap must be one source of truth for planning and work
 
 | Place | What it is |
 |---|---|
-| Vault note `20261220-anthorum-roadmap-board` ("Anthorum roadmap board") | **The list.** Every planned task under its goal, with status, column and dates. The owner adds, moves, renames, finishes and cancels here. |
+| Vault note `20261220-anthorum-roadmap-board` ("Anthorum roadmap board") | **The list.** Every planned task under its goal, with its list (Now, Next, Later), status and dates. The owner adds, moves, renames, finishes and cancels here. |
 | `docs/plans/activity-plan.md` | The technical detail of the same tasks, under the same ids, and the history. |
 | `docs/roadmap/anthorum-roadmap-board.typ` | Public copy of the board, made by the script. The website reads it. Do not edit it by hand. |
 
 `python3 tool/roadmap.py sync [board note]` makes them equal: the board decides title, goal, column and dates; an item closed on either side is closed on both (to open it again, open both); a new tracker item goes onto the board; a board task without a tracker id is reported and stays out of the public copy. CI fails when the tracker and the copy differ; the stored number of open tasks per goal may be behind, because `sync` without the note leaves it alone and the Mac's sync job writes it. The vault itself is not reachable from CI, so whoever works with the vault runs the sync with the board note: run it on a fresh copy of the note, write it back only if the note has not changed meanwhile, and give an id to every task it lists.
 
-To pick work, `python3 tool/roadmap.py next [goal]` lists the open tasks that can start now and `python3 tool/roadmap.py show ID` prints one task with its section of the tracker, so nobody reads the tracker whole.
+### Now, Next, Later
+
+Owner, 2026-12-28: the plan fits one screen. Every open task is in exactly one list, the column it stands in on the board:
+
+| List | What is in it |
+|---|---|
+| **Now** | What is being built. A task moves here when its work starts. |
+| **Next** | At most ten tasks. A pull request that adds an eleventh fails; one that the owner adds on the board goes through, and the lists say to move one to Later. |
+| **Later** | Everything else, ideas and parked tasks too. Read only when Now is empty. A new task starts here. |
+
+- `python3 tool/roadmap.py next` prints Now and Next and counts Later; `later [goal]` prints every task in Later under its goal.
+- `python3 tool/roadmap.py move ID now|next|later` moves a task in the repository; on the board the owner drags the card. When a task leaves Next, a new one can come from Later.
+- `python3 tool/roadmap.py status` prints the same three rows as the table for the owner.
+- `python3 tool/roadmap.py show ID` prints one task with its section of the tracker, so nobody reads the tracker whole.
+
+The goals G1 to G11 are a tag that says what a task was for. They no longer choose what comes next.
 
 `python3 tool/roadmap.py merged` names open tasks whose id is on merged work. It ticks nothing: such a task may be done, may have parts left or may wait for a check on a device. Go through its list in the weekly review: close the task, or write in its line what is left.
 
@@ -24,10 +39,10 @@ To pick work, `python3 tool/roadmap.py next [goal]` lists the open tasks that ca
 
 Owner, 2026-12-22: everything I bring up without a direct instruction to do it now is stored first, and we think about it when we plan.
 
-- **What goes in:** every idea, check or question of the owner that is not a direct instruction for now and not urgent. On the board it is a task with the tag `idea` in the first column, Ideas; in the tracker it is ``- [ ] `idea` ID.n text`` in the section Ideas. One that must stay private is added to the vault note only, with the tag `private`.
+- **What goes in:** every idea, check or question of the owner that is not a direct instruction for now and not urgent. On the board it is a task with the tag `idea` in Later; in the tracker it is ``- [ ] `idea` ID.n text`` in the section Ideas. One that must stay private is added to the vault note only, with the tag `private`.
 - **Until planned:** nobody works on it. The planned work comes first.
-- **Planning session** (the Monday review, or when the owner asks): go through the column. Each idea gets a goal tag (`g1`.., with dates or a parent if it needs them), or is linked to the feature it belongs to (`parent`, then its goal's tag), or `later`, or is cancelled. The sync then moves it out of Ideas and gives the tracker item the same tag; it names an idea that left the column without a goal.
-- `later` is different: planned, but parked on purpose.
+- **Planning session** (the Monday review, or when the owner asks): go through the ideas (`tool/roadmap.py later idea`). Each idea gets a goal tag (`g1`.., with dates or a parent if it needs them), or is linked to the feature it belongs to (`parent`, then its goal's tag), or `later`, or is cancelled. The sync gives the tracker item the same tag. An idea that the owner moves to Next or Now is an order to build it.
+- The tag `later` is different: planned, but parked on purpose. It is in the list Later too.
 
 ## Why this exists
 
@@ -35,9 +50,9 @@ From 6 to 20 December the project shipped a lot (0.38.6 to 0.44.1, the rename, s
 
 ## Working rules
 
-1. **Three goals at a time.** A new idea goes to Ideas (below), not into the current goals.
+1. **Now, Next, Later** (above). A new idea goes to Later, not into Now or Next.
 2. **Each goal has an exit test** (what is true when it is done) and an end date.
-3. **Weekly review, Monday 09:00 Lisbon:** done, late, next week's three goals. Start with `tool/roadmap.py merged`. Ten minutes, one vault note.
+3. **Weekly review, Monday 09:00 Lisbon:** done, late, what moves from Later to Next. Start with `tool/roadmap.py merged`. Ten minutes, one vault note.
 4. **Stabilise before new features:** a goal that adds features does not start while a sync or data-loss bug is open.
 5. **Release per goal, not per fix** (owner rules of 15 and 17 Dec).
 6. **The Gantt view shows this file** once it exists; until then the table below is the plan.

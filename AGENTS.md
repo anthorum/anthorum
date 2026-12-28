@@ -1,4 +1,4 @@
-Start: `python3 tool/brief.py [task id or words]` prints the goals in progress and all the owner's decisions, or one task and the decisions that match. Follow them; they are private: never copy them into this repository, a pull request or a commit message.
+Start: `python3 tool/brief.py [task id or words]` prints the plan and all the owner's decisions, or one task and the decisions that match. Follow them; they are private: never copy them into this repository, a pull request or a commit message.
 
 ## Working rules
 
@@ -29,9 +29,9 @@ Never install, uninstall, clear or launch `org.anthorum.app` or `org.tylog.tylog
 ## Roadmap: one list
 
 The vault board "Anthorum roadmap board" lists all planned work; `docs/plans/activity-plan.md` holds the detail under the same ids. Read `docs/ROADMAP.md` (One list, Ideas, Working rules) before you add, plan or sync work.
-- `python3 tool/roadmap.py next` lists what can start, `show ID` prints one task. `merged` names open tasks that merged work already names. Never read the tracker whole.
+- Three lists: Now (being built), Next (ten at most), Later (the rest, read only when Now is empty). `python3 tool/roadmap.py next` prints them, `move ID now|next|later` moves a task when you start or plan it, `status` is the table for the owner, `show ID` prints one task. `merged` names open tasks that merged work already names. Never read the tracker whole.
 - Owner requests and planned work go on the list the same day: ``- [ ] `G5` XX.1 text``, then `python3 tool/roadmap.py sync`. The vault board follows by itself after the merge (`docs/dev/roadmap-sync.md`): never copy it by hand.
-- Ideas and questions with no order to act now (not urgent): ``- [ ] `idea` ID.n text`` in the section Ideas. Do not build them.
+- Ideas and questions with no order to act now (not urgent): ``- [ ] `idea` ID.n text`` in the section Ideas. They wait in Later: do not build them.
 - Before work: `done-when` and `files` (`docs/vault-format.md`, Tasks). One task = one session = one PR; tick it there and sync.
 - A `private` task stays in the vault.
 
