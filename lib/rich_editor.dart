@@ -39,6 +39,7 @@ import 'widgets/failed_article_row.dart';
 import 'image_crop.dart';
 import 'package:anthorum_ui/ds/app_icons.dart';
 import 'package:anthorum_ui/ds/constants.dart';
+import 'widgets/dock_actions.dart';
 import 'widgets/fold_store.dart';
 import 'widgets/habit_chart.dart';
 import 'widgets/whiteboard_export.dart' show BoardPreview, linkedBoardId;

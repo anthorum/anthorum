@@ -568,6 +568,7 @@ extension _HomePanes on _HomeScreenState {
     revealOffset: _searchRevealOffset,
     revealGeneration: _searchRevealGeneration,
     onInsert: _addToNote.showMagicMenu,
+    onMakeTask: () => _magic.runMagic(MagicAction.task),
     onApplyMagic: _magic.applyMagic,
     onSelectMention: (item) async {
       final event = workspace.feedEvents

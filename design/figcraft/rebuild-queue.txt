@@ -1,5 +1,9 @@
 # Frames the saved FigCraft file lacks or has from an older spec. Written by
 # `build.py audit --queue`; emptied by `build.py all --save` on the Mac.
+add_to_note_popover_dark.json	stale
+add_to_note_popover_light.json	stale
+add_to_note_sheet_dark.json	stale
+add_to_note_sheet_light.json	stale
 anthorum_password_remove_dark.json	stale
 anthorum_password_remove_light.json	stale
 anthorum_password_unlock_dark.json	stale
@@ -44,6 +48,8 @@ main_more_sheet_dark.json	stale
 main_more_sheet_light.json	stale
 nextcloud_connect_dark.json	stale
 nextcloud_connect_light.json	stale
+note_editing_dock_desktop_dark.json	stale
+note_editing_dock_desktop_light.json	stale
 note_page_menu_dark.json	stale
 note_page_menu_light.json	stale
 outside_reader_dark.json	missing

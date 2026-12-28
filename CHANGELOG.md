@@ -587,6 +587,11 @@ their history is in the commit log and the GitHub release notes.
 - "Insert formatting" moved from About to General; "Clean up imported pages" shows only after an import.
 - The top bar shows a sync mark only when something is shared or synced or has a problem.
 - Plainer words: Schedule (was Agenda), Nearby (was Neighbourhood), and no more "paper page" questions.
+- A task has a box to tick: New in the Library has Task, the empty Tasks list offers New task, and while you write a line, Make this a task turns it into one.
+- A shared file ends in Saved to today's page or an error, and the same file added twice stays one file.
+- Send this page as PDF says afterwards that only one page was sent, with Share with someone beside it.
+- Add to page shows Photo, File, Task, Link to a page, Table, Heading and List first; the rest are under More for writing, each with a line on what it does.
+- On a phone the menus of a page and of an item open from the bottom.
 
 ## 0.50.1+237
 

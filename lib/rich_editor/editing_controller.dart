@@ -1219,6 +1219,9 @@ class AnthorumEditingController extends TextEditingController {
       case MagicAction.heading:
         setHeading();
         return;
+      case MagicAction.list:
+        setBulletList();
+        return;
       case MagicAction.strike:
         toggleStrike();
         return;

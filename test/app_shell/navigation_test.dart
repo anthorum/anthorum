@@ -630,7 +630,7 @@ void main() {
     await tester.tap(find.byTooltip('Page actions'));
     await tester.pumpAndSettle();
     // The Journal's day is kept: no Delete here.
-    expect(find.text('Share as PDF'), findsOneWidget);
+    expect(find.text('Send this page as PDF'), findsOneWidget);
     expect(find.text('Delete page…'), findsNothing);
     await tester.tap(find.text('Linked pages'));
     await tester.pumpAndSettle();

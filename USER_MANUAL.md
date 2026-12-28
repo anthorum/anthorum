@@ -29,7 +29,7 @@ Each feature has one name, the same in the app and in this handbook. An extensio
 | The bar with the main pages | Journal, Library, Search, More |  |
 | Library | Pages, Screenshots, Tasks, Calendar, Audio, Boards | Research: Articles |
 | More | Graph, Your year, Vaults, Settings | AI helpers: Review, Processing; Digitisation: Digitisation; News desk: News desk, Channels; Family tree: Family tree; Flashcards: Flashcards |
-| The top of an open page and its ⋮ menu | Add to favorites, Linked pages, Share as PDF, Add a line with the time, Read or edit, Convert namespace, Older versions, Delete page… | Research: Document |
+| The top of an open page and its ⋮ menu | Add to favorites, Linked pages, Send this page as PDF, Add a line with the time, Read or edit, Convert namespace, Older versions, Delete page… | Research: Document |
 | New in Library | New page, New person or place, Book or PDF | Research: New document |
 | Settings | General, Calendars, Sync, Extensions, Maintenance, About | AI helpers: AI |
 | Inside the groups of Settings | Other people, Typing together, Extension packs | AI helpers: Semantic search; Book highlights: Import highlights |
@@ -123,7 +123,7 @@ To remove all of one, hold its row (or use its menu button) and choose **Delete 
 
 Every list works the same way. The row above it holds a view menu (Cards, Table or Board), search, quick filter chips and **Filter and group**, where you combine filters, sort, group and keep the result with **Save as view**. The chosen view is kept on this device; saved views sync. One quick chip is on at a time. Hold a card or a row for its actions, or use its menu button (in a table, a right click on a row also works).
 
-More holds Graph, then Review and Processing (with AI helpers on), the entries of your extensions, Your year, Vaults and Settings. What belongs to the open page is at the top of the page: the star for favorites, and ⋮ with Linked pages, Share as PDF, Add a line with the time (where the bar has no button for it), Document (in a thesis project), Convert namespace (titles with `/`), Older versions and Delete page… On a narrow phone the star can be in ⋮ too.
+More holds Graph, then Review and Processing (with AI helpers on), the entries of your extensions, Your year, Vaults and Settings. What belongs to the open page is at the top of the page: the star for favorites, and ⋮ with Linked pages, Send this page as PDF, Add a line with the time (where the bar has no button for it), Document (in a thesis project), Convert namespace (titles with `/`), Older versions and Delete page… On a narrow phone the star can be in ⋮ too.
 
 Search finds pages, tasks and attachments across every shelf; the kind menu narrows results to Pages, Articles, Screenshots, Tasks or Audio, and Back returns to where you opened it. Problems opens from Settings → Maintenance. Review (suggestions) and Processing (OCR, transcription, article jobs) are in More with AI helpers on; Incoming under today's page and the Processing badge open them anyway. Graph opens from More and offers six maps: Territory, Topics, Network, Neighbourhood, Timeline and Structure. Territory packs the vault into zoomable cells — group, then tag, then page — sized by page count; zooming or tapping a cell reveals the level below, and tapping a page cell opens the page. Topics shows the 40 busiest topics. Network shows the best-connected pages and the topics that join at least two of them. Neighbourhood shows the pages around the open page. Structure shows the pages that are part of something, as a tree from the whole down to its parts. The Colour menu colours pages by Topic, Kind, Origin or Recency. The Filters sheet hides pages by origin and kind, shows or hides suggested links, and can show only unlinked pages; on Timeline it also sets the Window (7, 30, 45 or 90 days) and on Neighbourhood the Depth (1 to 3 hops). **Scope** at the top of Filters narrows every map to one Document (its folder, for example the thesis) or one mounted space, plus the pages they link with (the papers a chapter cites, the decisions that link to it); Whole vault shows everything. Map search dims what does not match and hides nothing. A view (map, colour, filters, scope, window and depth) can be saved from the views menu and applied later. The same menu exports the links of the shown pages as Mermaid or GraphML.
 
@@ -295,22 +295,24 @@ Settings > Maintenance > Import vault converts a whole vault folder into Anthoru
 
 ## Add to page
 
-The **Add to page** button and the `/` palette can insert or transform (every choice shows at once: tiles on a phone, a list with search on a large window):
+The **Add to page** button and the `/` palette can insert or transform. The everyday choices show at once: **Photo**, **File**, **Task**, **Link to a page**, **Table**, **Heading** and **List**. The rest are under **More for writing**, each with a line that says what it does (a large window shows them all, with a search):
 
-- page link/create, mention, tag, task, date, time and project
-- citation, attachment, audio, equation and Blocks (dividers, page breaks, columns, callouts, references)
-- heading, bold, italic, underline, strikethrough, highlight, monospace and table
+- person or place, tag, date, time, part of, recording
+- bold, italic, underline, cross out, highlight, code letters
+- source (a citation), formula, and Blocks (dividers, page breaks, columns, callouts, references)
 - report, save links as articles and draft note
+
+While you write a line on a page, **Make this a task** above the toolbar turns it into a task. A file added twice to a vault stays one file.
 
 **Save links as articles** queues the bare links of the selection, or of the whole page, for saving as articles.
 
 General date and file actions use native pickers; task dates also accept typed words. Citations come from `_system/bibliography.yml`. Generated text is escaped Typst.
 
-A page's own Typst code can read a table of the vault, for example `#let rows = csv("/assets/data/iris.csv", row-type: dictionary)`, and draw a chart from it. Preview and Share as PDF read the table again each time you open the page. The tutorial's lesson 8 has a chart to copy. Code that needs too much memory or runs longer than a minute (a loop over millions of items, for example) is stopped: Preview and Share as PDF say so, and the text stays as it is.
+A page's own Typst code can read a table of the vault, for example `#let rows = csv("/assets/data/iris.csv", row-type: dictionary)`, and draw a chart from it. Preview and Send this page as PDF read the table again each time you open the page. The tutorial's lesson 8 has a chart to copy. Code that needs too much memory or runs longer than a minute (a loop over millions of items, for example) is stopped: Preview and Send this page as PDF say so, and the text stays as it is.
 
 ### Formulas
 
-A formula stands between dollar signs, in Typst's math language. Without spaces inside the dollars it stays in the line: `$e^(i pi) + 1 = 0$`. With spaces it gets its own line, and **Add to page > Math** puts one in: `$ integral_0^1 x^2 dif x = 1/3 $`. For several lines, end a line with `\` and put `&` where the lines should meet. `<eq:name>` after it gives it a name to cite with `@eq:name`. The editor and Read mode draw the formula; tap it to change its text. A formula wider than a phone gets smaller, then scrolls sideways.
+A formula stands between dollar signs, in Typst's math language. Without spaces inside the dollars it stays in the line: `$e^(i pi) + 1 = 0$`. With spaces it gets its own line, and **Add to page > More for writing > Formula** puts one in: `$ integral_0^1 x^2 dif x = 1/3 $`. For several lines, end a line with `\` and put `&` where the lines should meet. `<eq:name>` after it gives it a name to cite with `@eq:name`. The editor and Read mode draw the formula; tap it to change its text. A formula wider than a phone gets smaller, then scrolls sideways.
 
 ### Diagrams from text
 
@@ -336,7 +338,7 @@ Each bibliography entry has a page of its own (kind **Paper**) with the PDF atta
 
 When you read, a highlight is saved as a passage under **Marked passages**; the **Text view** shows the page's text at phone width, and **Comment** and **New page from passage** follow each save. A PDF that has no page offers **Just read**.
 
-**Page link** offers the chosen page's sections and marked passages, and typing `[[Page#` lists them so you can link to part of a page; opening such a link scrolls to that section or passage, and the page's linked references are grouped by the section or passage they point at.
+**Link to a page** offers the chosen page's sections and marked passages, and typing `[[Page#` lists them so you can link to part of a page; opening such a link scrolls to that section or passage, and the page's linked references are grouped by the section or passage they point at.
 
 Tapping `@key` or `#cite(<key>)` opens the page with that citekey, or offers to create one from the bibliography entry. Paper pages list the pages that cite them under **Cited in**.
 
@@ -446,7 +448,7 @@ Choose Anthorum under Settings > Apps > Default apps > Digital assistant app, th
 
 ## Recordings
 
-Record in the app with **Add to page > Audio** or Library > Audio > **Record**, or import a file. A recording stops by itself at 4 hours. The sound is kept on the device until its page is in the vault: when saving fails, **Try again** saves it, and after a crash it is saved the next time you open the vault. Back while recording asks before the sound is thrown away. A deleted comment has **Undo**. The audio page shows the waveform, playback speed and comments tied to a moment, and, when the computer that runs the worker has read it, Summary, Scenes, References and the transcript. **Request transcription** (or **Transcribe again**) asks for it, and translation chips ask for other languages. The ⋮ menu has **Copy all**, **Export…**, **Open as page** and **Re-process**. When you share audio into Anthorum, **From whom?** asks which person it came from; **Skip** leaves it empty.
+Record in the app with **Add to page > More for writing > Recording** or Library > Audio > **Record**, or import a file. A recording stops by itself at 4 hours. The sound is kept on the device until its page is in the vault: when saving fails, **Try again** saves it, and after a crash it is saved the next time you open the vault. Back while recording asks before the sound is thrown away. A deleted comment has **Undo**. The audio page shows the waveform, playback speed and comments tied to a moment, and, when the computer that runs the worker has read it, Summary, Scenes, References and the transcript. **Request transcription** (or **Transcribe again**) asks for it, and translation chips ask for other languages. The ⋮ menu has **Copy all**, **Export…**, **Open as page** and **Re-process**. When you share audio into Anthorum, **From whom?** asks which person it came from; **Skip** leaves it empty.
 
 ## Screenshots
 
