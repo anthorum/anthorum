@@ -1,4 +1,4 @@
-Start: `python3 tool/brief.py [task id or words]` prints the goals in progress and all the owner's decisions, or one task and the decisions that match. Follow them; they are private: never copy them into this repository, a pull request or a commit message.
+Start: `python3 tool/brief.py [task id or words]` prints the plan and all the owner's decisions, or one task and the decisions that match. Follow them; they are private: never copy them into this repository, a pull request or a commit message.
 
 ## Working rules
 
