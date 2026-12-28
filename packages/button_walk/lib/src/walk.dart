@@ -1071,6 +1071,7 @@ class ButtonWalk {
         }),
       );
     }
+    await _uncover(target);
     var result = '';
     switch (how) {
       case Press.tap:
@@ -1082,6 +1083,33 @@ class ButtonWalk {
     }
     await settle();
     return result;
+  }
+
+  /// By its name: Material comes from another package in each app.
+  static final _messages = find.byElementPredicate(
+    (element) => '${element.widget.runtimeType}' == 'SnackBar',
+  );
+
+  /// Waits until no message lies over [target]. It goes by itself after four
+  /// seconds, but messages wait in line. A message's own button is pressed.
+  Future<void> _uncover(WalkTarget target) async {
+    bool covered() => _messages.evaluate().any((bar) {
+      final box = bar.renderObject! as RenderBox;
+      final rect = box.localToGlobal(Offset.zero) & box.size;
+      if (!rect.contains(target.point)) return false;
+      final own = find.descendant(
+        of: find.byElementPredicate((e) => identical(e, bar)),
+        matching: find.byType(Text),
+      );
+      return !own.evaluate().any((e) {
+        final text = (e.widget as Text).data ?? '';
+        return text.isNotEmpty && target.label.contains(text);
+      });
+    });
+    for (var i = 0; i < 24 && covered(); i++) {
+      await tester.pump(const Duration(milliseconds: 500));
+      await settle();
+    }
   }
 
   EditableTextState? _focused() {
@@ -1098,12 +1126,10 @@ class ButtonWalk {
     await tester.tapAt(target.point);
     await settle();
     var field = _focused();
-    // An open list of suggestions lay over it, and the tap closed that; or the
-    // phone's keyboard moved it between looking and tapping; or a message
-    // covers it, which goes by itself after four seconds.
-    for (final wait in const [500, 5000]) {
-      if (field != null) break;
-      await tester.pump(Duration(milliseconds: wait));
+    if (field == null) {
+      // An open list of suggestions lay over it, and the tap closed that; or
+      // the phone's keyboard moved it between looking and tapping.
+      await tester.pump(const Duration(milliseconds: 500));
       await settle();
       final again = _look().targets
           .where((t) => t.field && t.key == target.key)
@@ -1113,7 +1139,7 @@ class ButtonWalk {
       await settle();
       field = _focused();
     }
-    if (field == null) return 'PROBLEM: no focus after three taps';
+    if (field == null) return 'PROBLEM: no focus after two taps';
     final old = field.widget.controller.text;
     final number =
         field.widget.keyboardType.index == TextInputType.number.index;

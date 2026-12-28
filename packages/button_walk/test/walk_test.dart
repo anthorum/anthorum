@@ -228,7 +228,7 @@ class _Months extends _Small {
       );
 }
 
-/// A message covers the field for four seconds.
+/// A message covers the last row and the field for four seconds.
 class _Told extends _Small {
   _Told(super.pressed);
 
@@ -250,6 +250,10 @@ class _Told extends _Small {
                     child: const Text('Resume'),
                   ),
                   const Spacer(),
+                  TextButton(
+                    onPressed: () => pressed.add('last row'),
+                    child: const Text('Last row'),
+                  ),
                   TextField(
                     decoration: const InputDecoration(labelText: 'New tag'),
                     onChanged: (_) => pressed.add('typed'),
@@ -1167,11 +1171,11 @@ void main() {
     expect(report['finished'], isTrue);
   });
 
-  testWidgets('types into a field after the message over it has gone', (
+  testWidgets('waits until the message over a button or field has gone', (
     tester,
   ) async {
     final (report, pressed, _) = await walk(tester, app: _Told.new);
-    expect(pressed, {'typed'});
+    expect(pressed, {'last row', 'typed'});
     expect(report['problems'], isEmpty);
   });
 
