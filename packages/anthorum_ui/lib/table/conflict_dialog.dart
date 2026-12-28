@@ -12,7 +12,7 @@ Future<ConflictChoice?> showConflictDialog(
   BuildContext context, {
   required bool canCopy,
   bool file = false,
-// Frame: page_changed_dialog
+  // Frame: page_changed_dialog
 }) => showDialog<ConflictChoice>(
   context: context,
   builder: (context) => AlertDialog(

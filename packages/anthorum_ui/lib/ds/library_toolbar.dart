@@ -171,3 +171,74 @@ class LibraryFilterChip extends StatelessWidget {
         : null,
   );
 }
+
+/// A filter of a list as one drop-down: "Kind ▾" opens the values, each with a
+/// tick, and several can be ticked. The chip shows the one ticked value, or
+/// "Kind · 2" for more.
+class TickMenuChip extends StatelessWidget {
+  const TickMenuChip({
+    super.key,
+    required this.label,
+    required this.values,
+    required this.ticked,
+    required this.onChanged,
+  });
+
+  final String label;
+
+  /// Each value with the number of items that have it.
+  final List<(String, int)> values;
+  final Set<String> ticked;
+  final ValueChanged<Set<String>> onChanged;
+
+  @override
+  Widget build(BuildContext context) => MenuAnchor(
+    menuChildren: [
+      for (final (value, count) in values)
+        CheckboxMenuButton(
+          key: ValueKey('tick-$value'),
+          value: ticked.contains(value),
+          closeOnActivate: false,
+          onChanged: (on) => onChanged(
+            on ?? false ? {...ticked, value} : {...ticked}
+              ..remove(value),
+          ),
+          trailingIcon: Text('$count'),
+          child: Text(value),
+        ),
+      if (ticked.isNotEmpty)
+        MenuItemButton(
+          key: const ValueKey('tick-clear'),
+          onPressed: () => onChanged(const {}),
+          child: const Text('Clear'),
+        ),
+    ],
+    builder: (context, menu, _) => ChoiceChip(
+      showCheckmark: false,
+      selected: ticked.isNotEmpty,
+      tooltip: label,
+      label: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 160),
+            child: Text(
+              switch (ticked.length) {
+                0 => label,
+                1 => ticked.single,
+                final n => '$label · $n',
+              },
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+            ),
+          ),
+          const Icon(Icons.arrow_drop_down, size: kIconDense),
+        ],
+      ),
+      onSelected: (_) => menu.isOpen ? menu.close() : menu.open(),
+      materialTapTargetSize: MediaQuery.sizeOf(context).height < 480
+          ? MaterialTapTargetSize.shrinkWrap
+          : null,
+    ),
+  );
+}

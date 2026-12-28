@@ -4,7 +4,6 @@ import 'package:material_ui/material_ui.dart';
 import '../ds/app_icons.dart';
 import '../ds/constants.dart';
 import '../ds/app_sheet.dart';
-import 'quick_filters.dart';
 
 /// One thing to do with an item or a list: the same entry in a card's menu,
 /// on a long press and on a table row.
@@ -64,7 +63,7 @@ class ListShell {
   static const treeKey = 'tree';
 
   /// Controls that belong to the chosen chip, before the layout button.
-  final List<Widget> Function(QuickFilter? chip)? controlsOf;
+  final List<Widget> Function(Map<String, Set<String>> ticked)? controlsOf;
 
   /// The view behind "All": how the list looks when nothing is chosen.
   final DatabaseView home;

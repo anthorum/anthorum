@@ -269,7 +269,7 @@ class _NoteListState extends State<NoteList> {
         field('name', 'Name', ColumnType.text, (note) => note.title),
         field(
           'kind',
-          'Kind',
+          'Type',
           ColumnType.select,
           (note) => labels[note.kind] ?? _kindLabel(note.kind),
           options: kindOptions,
@@ -348,9 +348,11 @@ class _NoteListState extends State<NoteList> {
           ],
         ),
       ),
-      controlsOf: (chip) {
-        final kind = chip?.field == 'kind'
-            ? kinds.where((kind) => labels[kind] == chip!.value).firstOrNull
+      controlsOf: (ticked) {
+        // One kind alone has a database to open.
+        final one = ticked['kind'];
+        final kind = one?.length == 1
+            ? kinds.where((kind) => labels[kind] == one!.single).firstOrNull
             : null;
         widget.onKindChip?.call(kind);
         final open = widget.onOpenKindTable;

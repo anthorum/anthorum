@@ -14,7 +14,6 @@ import 'database_screen.dart';
 import 'database_view_store.dart';
 import 'display_sheet.dart' show viewWith;
 import 'list_shell.dart';
-import 'quick_filters.dart';
 
 export 'list_shell.dart';
 
@@ -183,7 +182,7 @@ class ContentList<T> extends StatefulWidget {
   final Widget Function(BuildContext context, List<T> items)? tree;
 
   /// Controls for the chosen chip, such as "Open database" for a kind.
-  final List<Widget> Function(QuickFilter? chip)? controlsOf;
+  final List<Widget> Function(Map<String, Set<String>> ticked)? controlsOf;
 
   /// See [ListShell.chips], [ListShell.narrowed] and [ListShell.onAll].
   final List<Widget> chips;
