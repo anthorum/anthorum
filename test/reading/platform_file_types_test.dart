@@ -74,6 +74,22 @@ void main() {
     }
   });
 
+  test('a tapped invitation opens Anthorum on every computer', () {
+    expect(
+      windowsShareTypeRegistry(r'C:\Tools\Anthorum.exe'),
+      contains('Classes\\.anthorumsync]\r\n@="Anthorum"'),
+    );
+    expect(
+      read('macos/Runner/Info.plist'),
+      contains('<string>anthorumsync</string>'),
+    );
+    expect(read('linux/runner/my_application.cc'), contains('".anthorumsync"'));
+    expect(
+      read('.github/workflows/linux.yml'),
+      contains('pattern="*.anthorumsync"'),
+    );
+  });
+
   test('a book or PDF named at start is taken, a flag is not', () async {
     final requests = OpenRequests.instance..take();
     requests.add(
