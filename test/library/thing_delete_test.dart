@@ -1,6 +1,7 @@
 // Deleting a whole trip or book: what goes, what stays, Undo, a write that is
 // refused halfway, and a paired device.
 
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
@@ -9,6 +10,7 @@ import 'package:anthorum/nextcloud_sync.dart';
 import 'package:anthorum/p2p/vault_dav_server.dart';
 import 'package:anthorum/removed_by_hand.dart';
 import 'package:anthorum/thing_delete.dart';
+import 'package:anthorum/thing_bin.dart';
 import 'package:anthorum/things.dart';
 import 'package:anthorum/vault.dart';
 import 'package:anthorum_core/anthorum_core.dart';
@@ -163,6 +165,7 @@ void main() {
       expect(await removed.restore(), isEmpty);
       expect(await _snapshot(vault), before);
       expect(await readRemoved(vault.storage), isEmpty);
+      expect(await keptThings(vault.storage), isEmpty);
     },
   );
 
@@ -360,5 +363,85 @@ void main() {
     expect(await after(61), 0);
     // A clock that was ahead when it was written.
     expect(await after(-3), 0);
+  });
+
+  /// The folder as the app finds it after it was closed.
+  Vault restarted() {
+    final next = Directory(
+      '${root.parent.path}/${root.uri.pathSegments.lastWhere((p) => p.isNotEmpty)}-next',
+    );
+    root.renameSync(next.path);
+    addTearDown(() => deleteTempDir(next));
+    return Vault(next);
+  }
+
+  test('closed halfway, the whole thing is back at the next start', () async {
+    final (vault, notes, trip) = await _open(root);
+    final before = await _snapshot(vault);
+    final plan = await planThingDelete(vault, notes, trip);
+    final stopped = Completer<void>();
+    var asked = 0;
+    unawaited(
+      deleteThingFiles(
+        vault,
+        plan,
+        device: 'phone',
+        deletePage: (path, seen) {
+          if (++asked < 4) return _delete(vault, path, seen);
+          stopped.complete();
+          return Completer<bool>().future; // The app is gone.
+        },
+      ),
+    );
+    await stopped.future;
+    expect((await _snapshot(vault)).length, before.length - 3);
+
+    final again = restarted();
+    expect(await settleThings(again), ['trip']);
+    expect(await _snapshot(again), before);
+    expect(await readRemoved(again.storage), isEmpty);
+    expect(await keptThings(again.storage), isEmpty);
+  });
+
+  test('a deleted thing can be put back for 30 days', () async {
+    final (vault, notes, trip) = await _open(root);
+    final before = await _snapshot(vault);
+    final plan = await planThingDelete(vault, notes, trip);
+    await deleteThingFiles(
+      vault,
+      plan,
+      device: 'phone',
+      deletePage: (path, seen) => _delete(vault, path, seen),
+    );
+
+    final again = restarted();
+    expect(await settleThings(again), isEmpty);
+    expect(await again.storage.exists('notes/trip.typ'), isFalse);
+    final kept = (await keptThings(again.storage)).single;
+    expect((kept.title, kept.daysLeft(DateTime.now())), ('trip', 30));
+    // A page written there since is never replaced.
+    await again.saveNote('notes/days.typ', 'newer');
+    final removed = RemovedThing(again, kept);
+    expect(await removed.restore(), ['notes/days.typ']);
+    expect(await again.readText('notes/days.typ'), 'newer');
+    expect(await keptThings(again.storage), hasLength(1));
+    await again.deleteNote('notes/days.typ');
+    expect(await removed.restore(), isEmpty);
+    expect(await _snapshot(again), before);
+  });
+
+  test('copies go after 30 days, not sooner', () async {
+    final (vault, notes, trip) = await _open(root);
+    await deleteThingFiles(
+      vault,
+      await planThingDelete(vault, notes, trip),
+      device: 'phone',
+      deletePage: (path, seen) => _delete(vault, path, seen),
+    );
+    final now = DateTime.now();
+    await pruneThings(vault.storage, now: now.add(const Duration(days: 29)));
+    expect(await keptThings(vault.storage), hasLength(1));
+    await pruneThings(vault.storage, now: now.add(const Duration(days: 31)));
+    expect(await keptThings(vault.storage), isEmpty);
   });
 }

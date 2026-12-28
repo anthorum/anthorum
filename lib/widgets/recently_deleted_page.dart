@@ -1,5 +1,6 @@
 /// Settings > Sync > Recently deleted: what was deleted in the last 30 days,
-/// each with Put back (vault_bin.dart).
+/// each with Put back: vaults (vault_bin.dart), and the trips, projects and
+/// books of the open one (thing_bin.dart).
 library;
 
 import 'dart:async';
@@ -11,35 +12,67 @@ import 'package:anthorum_ui/ds/guarded.dart';
 import 'package:anthorum_ui/ds/load_view.dart';
 import 'package:anthorum_ui/ds/snack.dart';
 
+import '../thing_bin.dart';
+import '../thing_delete.dart' show RemovedThing;
+import '../vault.dart';
 import '../vault_bin.dart';
 import '../vault_registry.dart';
+import '../workspace_controller.dart';
 import 'settings/settings_page.dart';
 
 /// How many can be put back. What has had its 30 days is removed first.
-Future<int> recentlyDeletedCount(VaultRegistry registry) async {
+Future<int> recentlyDeletedCount(VaultRegistry registry, Vault? open) async {
   final bin = VaultBin.of(registry);
   await bin.purge(registry);
-  return (await bin.list()).length;
+  return (await bin.list()).length + (await _things(open)).length;
+}
+
+Future<List<KeptThing>> _things(Vault? open) async {
+  if (open == null) return const [];
+  await pruneThings(open.storage);
+  return keptThings(open.storage);
 }
 
 Future<void> showRecentlyDeleted(
   BuildContext context,
   VaultRegistry registry,
+  WorkspaceController workspace,
 ) => Navigator.of(context).push<void>(
   MaterialPageRoute<void>(
-    builder: (_) => RecentlyDeletedPage(registry: registry),
+    builder: (_) => RecentlyDeletedPage(
+      registry: registry,
+      open: workspace.vault,
+      onThingBack: () async {
+        await workspace.refreshIndex(updateStatus: false, always: true);
+        workspace.queueCloudSync();
+      },
+    ),
   ),
 );
+
+typedef _Row = ({
+  IconData icon,
+  String name,
+  int days,
+  DateTime at,
+  Future<void> Function() putBack,
+});
 
 class RecentlyDeletedPage extends StatefulWidget {
   const RecentlyDeletedPage({
     super.key,
     required this.registry,
+    this.open,
+    this.onThingBack,
     this.bin,
     this.now,
   });
 
   final VaultRegistry registry;
+
+  /// The open vault, whose deleted trips, projects and books are listed.
+  final Vault? open;
+  final Future<void> Function()? onThingBack;
 
   /// Null for the bin of [registry].
   final VaultBin? bin;
@@ -53,14 +86,42 @@ class _RecentlyDeletedPageState extends State<RecentlyDeletedPage> {
   late final VaultBin _bin = widget.bin ?? VaultBin.of(widget.registry);
   var _revision = 0;
 
-  Future<List<DeletedVault>> _load() async {
+  Future<List<_Row>> _load() async {
     await _bin.purge(widget.registry);
-    return _bin.list();
+    final now = widget.now ?? DateTime.now();
+    return [
+      for (final item in await _bin.list())
+        (
+          icon: AppIcons.folder,
+          name: item.name,
+          days: item.daysLeft(now),
+          at: item.deletedAt,
+          putBack: () => _bin.putBack(widget.registry, item),
+        ),
+      for (final thing in await _things(widget.open))
+        (
+          icon: AppIcons.library,
+          name: thing.title,
+          days: thing.daysLeft(now),
+          at: thing.deletedAt,
+          putBack: () => _thingBack(thing),
+        ),
+    ]..sort((a, b) => b.at.compareTo(a.at));
   }
 
-  Future<void> _putBack(DeletedVault item) async {
+  Future<void> _thingBack(KeptThing thing) async {
+    final left = await RemovedThing(widget.open!, thing).restore();
+    await widget.onThingBack?.call();
+    if (left.isEmpty) return;
+    throw StateError(
+      '${left.length} of its files could not be put back: there is a newer '
+      'file in the place, or no room. The rest is back.',
+    );
+  }
+
+  Future<void> _putBack(_Row item) async {
     final done = await guarded(context, 'put ${item.name} back', () async {
-      await _bin.putBack(widget.registry, item);
+      await item.putBack();
       return true;
     });
     if (!mounted) return;
@@ -72,7 +133,7 @@ class _RecentlyDeletedPageState extends State<RecentlyDeletedPage> {
   Widget build(BuildContext context) => SettingsPage(
     title: 'Recently deleted',
     children: [
-      LoadView<List<DeletedVault>>(
+      LoadView<List<_Row>>(
         load: _load,
         doing: 'read what was deleted',
         reloadOn: _revision,
@@ -84,14 +145,13 @@ class _RecentlyDeletedPageState extends State<RecentlyDeletedPage> {
               hint: 'What you delete stays here for $deletedKeptDays days.',
             );
           }
-          final now = widget.now ?? DateTime.now();
           return Column(
             children: [
               for (final item in items)
                 ListTile(
-                  leading: const Icon(AppIcons.folder),
+                  leading: Icon(item.icon),
                   title: Text(item.name),
-                  subtitle: Text(switch (item.daysLeft(now)) {
+                  subtitle: Text(switch (item.days) {
                     1 => 'Removed for good in 1 day',
                     final days => 'Removed for good in $days days',
                   }),

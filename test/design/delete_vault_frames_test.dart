@@ -3,10 +3,13 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:anthorum/p2p/peer_entry.dart';
+import 'package:anthorum/thing_delete.dart';
+import 'package:anthorum/vault.dart';
 import 'package:anthorum/vault_bin.dart';
 import 'package:anthorum/vault_registry.dart';
 import 'package:anthorum/widgets/delete_vault_dialog.dart';
 import 'package:anthorum/widgets/recently_deleted_page.dart';
+import 'package:anthorum_core/models.dart';
 import 'package:anthorum_ui/ds/constants.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -141,6 +144,60 @@ void main() {
     await tester.tap(find.text('Close'));
     await tester.pumpAndSettle();
     expect(await answer, isFalse);
+  });
+
+  testWidgets('a deleted trip is in Recently deleted and comes back', (
+    tester,
+  ) async {
+    final root = _root();
+    final vault = Vault(Directory('${root.path}/mine')..createSync());
+    await tester.runAsync(() async {
+      await vault.storage.writeText('notes/trip.typ', 'Lisbon');
+      await deleteThingFiles(
+        vault,
+        const ThingPlan(
+          NoteRef(
+            id: 'trip',
+            title: 'Lisbon in May',
+            path: 'notes/trip.typ',
+            outgoingLinks: [],
+          ),
+          ['notes/trip.typ'],
+          [],
+          0,
+        ),
+        device: 'phone',
+        deletePage: (path, _) async {
+          await vault.deleteNote(path);
+          return true;
+        },
+      );
+    });
+    var back = 0;
+    await _app(
+      tester,
+      Brightness.light,
+      RecentlyDeletedPage(
+        registry: VaultRegistry(File('${root.path}/vaults.json'), [], ''),
+        open: vault,
+        onThingBack: () async => back++,
+      ),
+    );
+    await settleUntil(
+      tester,
+      () => find.text('Lisbon in May').evaluate().isNotEmpty,
+    );
+    expect(find.text('Removed for good in 30 days'), findsOneWidget);
+    await tester.tap(find.text('Put back'));
+    await settleUntil(
+      tester,
+      () => find.text('Nothing deleted lately').evaluate().isNotEmpty,
+    );
+    expect(back, 1);
+    expect(
+      File('${root.path}/mine/notes/trip.typ').readAsStringSync(),
+      'Lisbon',
+    );
   });
 
   for (final brightness in Brightness.values) {

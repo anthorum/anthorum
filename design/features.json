@@ -308,6 +308,7 @@
         "lib/widgets/library_things.dart",
         "lib/things.dart",
         "lib/thing_delete.dart",
+        "lib/thing_bin.dart",
         "lib/widgets/note_list.dart",
         "lib/widgets/primary_nav.dart",
         "lib/widgets/work_surface.dart"

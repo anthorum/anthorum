@@ -26,6 +26,7 @@ import '../p2p/p2p_node.dart';
 import '../sample_vault.dart';
 import '../scanner.dart';
 import '../task_scheduler.dart';
+import '../thing_delete.dart' show settleThings;
 import '../vault.dart';
 import '../vault_bin.dart';
 import '../vault_registry.dart';
@@ -455,11 +456,14 @@ class VaultLifecycleFlow extends HomeFlow<VaultLifecycleHost> {
     // Closed vaults first, so the open one's service takes over its own
     // vault from the background one.
     unawaited(
-      home.syncClosedP2p().then(
-        (_) => entry.shareSource != null
-            ? home.checkLiveShare(quiet: true)
-            : home.startP2p(),
-      ),
+      // Before another device is asked: half a deletion is not to reach it.
+      _settleThings()
+          .then((_) => home.syncClosedP2p())
+          .then(
+            (_) => entry.shareSource != null
+                ? home.checkLiveShare(quiet: true)
+                : home.startP2p(),
+          ),
     );
     unawaited(home.askKeepSyncingOnce());
     if (mounted) {
@@ -472,6 +476,26 @@ class VaultLifecycleFlow extends HomeFlow<VaultLifecycleHost> {
           home.mode = 'normal';
         }
       });
+    }
+  }
+
+  /// A trip or book whose deletion a stop of the app cut off is whole again.
+  Future<void> _settleThings() async {
+    final opened = vault;
+    if (opened == null) return;
+    try {
+      final back = await settleThings(opened);
+      if (back.isEmpty || vault != opened) return;
+      await workspace.refreshIndex(updateStatus: false, always: true);
+      workspace.queueCloudSync();
+      if (!context.mounted) return;
+      showSnack(
+        context,
+        'Anthorum closed while it deleted ${back.join(', ')}. Everything is '
+        'back; delete it again if you want.',
+      );
+    } catch (error, stack) {
+      unawaited(AppLog.instance?.record('settle deletions', error, stack));
     }
   }
 

@@ -1,16 +1,15 @@
 // Deleting a trip, a project or a book whole, and putting it back exactly.
 //
 // What goes: the thing, the pages that belong to it and to nothing else, and
-// the files only those pages use. Every file is read before the first one is
-// deleted; when one deletion is refused, all that went before comes back.
-
-import 'dart:convert';
+// the files only those pages use. Every file is copied aside before the first
+// one is deleted (thing_bin.dart); when one deletion is refused, or the app is
+// closed halfway, all that went before comes back.
 
 import 'package:anthorum_core/models.dart';
 import 'package:anthorum_ui/diagnostics/app_log.dart';
-import 'package:crypto/crypto.dart';
 
 import 'removed_by_hand.dart';
+import 'thing_bin.dart';
 import 'things.dart';
 import 'unused_pictures.dart';
 import 'vault.dart';
@@ -121,55 +120,50 @@ class ThingNotDeleted implements Exception {
   String toString() => '$cause';
 }
 
-/// What was deleted, held until Undo is no longer offered.
+/// What was deleted, and the copies it can be put back from.
 class RemovedThing {
-  RemovedThing._(this.vault, this.device, this._files);
+  const RemovedThing(this.vault, this.kept);
 
   final Vault vault;
-  final String device;
-  final Map<String, List<int>> _files;
+  final KeptThing kept;
 
-  Iterable<String> get paths => _files.keys;
+  Iterable<String> get paths => kept.files.keys;
 
   /// Writes every file back, byte for byte, and returns those that could not
   /// be. A file that is there again with other content is left as it is and
-  /// is among them.
-  Future<List<String>> restore([Iterable<String>? only]) async {
+  /// is among them, unless [newerIsFine]. Once all are there, the copies go.
+  Future<List<String>> restore({
+    Iterable<String>? only,
+    bool newerIsFine = false,
+  }) async {
+    final storage = vault.storage;
     final failed = <String>[];
-    final back = <String, List<int>>{};
-    for (final path in only ?? _files.keys) {
-      final bytes = _files[path]!;
+    for (final path in only ?? paths) {
       try {
-        await inWriteTurn(vault.storage, path, () async {
-          if (await vault.storage.exists(path)) {
-            final there = await vault.storage.readBytes(path);
-            if (base64.encode(there) != base64.encode(bytes)) {
-              throw StateError('$path was written again meanwhile');
-            }
-            return;
+        await inWriteTurn(storage, path, () async {
+          if (!await storage.exists(path)) {
+            final copy = kept.copyOf(path);
+            await vault.writeRestored(path, await storage.readBytes(copy));
+          } else if (!newerIsFine &&
+              await storage.hash(path) != kept.files[path]) {
+            throw StateError('$path was written again meanwhile');
           }
-          await vault.writeRestored(path, bytes);
         });
-        back[path] = bytes;
       } catch (error, stack) {
         AppLog.instance?.record('put a deleted file back', error, stack);
         failed.add(path);
       }
     }
     try {
-      await forgetRemoved(vault.storage, device, _hashes(back));
+      // Also those that failed: nobody wants them deleted any more.
+      await forgetRemoved(storage, kept.device, kept.files);
+      if (failed.isEmpty) await dropThing(storage, kept.folder);
     } catch (error, stack) {
-      // A file that is here again is not deleted by any list.
       AppLog.instance?.record('forget a removed file', error, stack);
     }
     return failed;
   }
 }
-
-Map<String, String> _hashes(Map<String, List<int>> files) => {
-  for (final MapEntry(key: path, value: bytes) in files.entries)
-    path: '${sha256.convert(bytes)}',
-};
 
 /// Deletes what [plan] says. [deletePage] deletes one page that still reads
 /// [seen]; false or a throw means it did not.
@@ -179,46 +173,65 @@ Future<RemovedThing> deleteThingFiles(
   required String device,
   required Future<bool> Function(String path, String seen) deletePage,
 }) async {
-  final files = <String, List<int>>{
-    for (final path in [...plan.pages, ...plan.files])
-      path: await vault.storage.readBytes(path),
-  };
-  final removed = RemovedThing._(vault, device, files);
-  final gone = <String>[];
-  var at = '';
-  final busy = removingIn.add(vault.storage.syncIdentity);
+  final storage = vault.storage;
+  final kept = await keepThing(
+    storage,
+    title: plan.thing.title,
+    device: device,
+    paths: [...plan.pages, ...plan.files],
+  );
+  final removed = RemovedThing(vault, kept);
+  final first = removingIn.add(storage.syncIdentity);
   try {
-    await recordRemoved(vault.storage, device, _hashes(files));
+    await recordRemoved(storage, device, kept.files);
     for (final path in plan.pages) {
-      at = path;
-      if (!await deletePage(path, utf8.decode(files[path]!))) {
+      final seen = await storage.readText(kept.copyOf(path));
+      if (!await deletePage(path, seen)) {
         throw StateError('$path changed or could not be deleted');
       }
-      gone.add(path);
     }
     for (final path in plan.files) {
-      at = path;
-      await inWriteTurn(vault.storage, path, () => vault.deleteNote(path));
-      gone.add(path);
+      await inWriteTurn(storage, path, () async {
+        if (await storage.hash(path) != kept.files[path]) {
+          throw StateError('$path changed');
+        }
+        await vault.deleteNote(path);
+      });
     }
   } catch (error) {
     // The refused one too: it may be half gone.
-    var there = true;
-    try {
-      there = at.isEmpty || await vault.storage.exists(at);
-    } catch (error, stack) {
-      AppLog.instance?.record('look for a file not deleted', error, stack);
-    }
-    final lost = await removed.restore([...gone, if (!there) at]);
-    // Nothing was deleted in the end: no line may excuse a loss later.
-    try {
-      await forgetRemoved(vault.storage, device, _hashes(files));
-    } catch (error, stack) {
-      AppLog.instance?.record('forget a removed file', error, stack);
-    }
+    final lost = await removed.restore(newerIsFine: true);
+    await _ended(removed, done: lost.isEmpty);
     throw ThingNotDeleted(error, removed, lost);
   } finally {
-    if (busy) removingIn.remove(vault.storage.syncIdentity);
+    if (first) removingIn.remove(storage.syncIdentity);
   }
+  await _ended(removed);
   return removed;
+}
+
+Future<void> _ended(RemovedThing removed, {bool done = true}) async {
+  try {
+    await thingDeleted(removed.vault.storage, removed.kept, done: done);
+  } catch (error, stack) {
+    // At the next start it counts as half deleted and comes back: nothing is
+    // lost.
+    AppLog.instance?.record('end a deletion', error, stack);
+  }
+}
+
+/// When a vault opens: puts back what a stop left half deleted, and removes
+/// what was kept for 30 days. Gives the titles of what is back.
+Future<List<String>> settleThings(Vault vault) async {
+  final back = <String>[];
+  for (final kept in await keptThings(vault.storage)) {
+    if (!kept.half) continue;
+    final removed = RemovedThing(vault, kept);
+    // One that could not be written is tried again at the next start.
+    if ((await removed.restore(newerIsFine: true)).isEmpty) {
+      back.add(kept.title);
+    }
+  }
+  await pruneThings(vault.storage);
+  return back;
 }

@@ -18,6 +18,7 @@ import 'package:anthorum_ui/diagnostics/app_log.dart';
 import '../group_spaces.dart';
 import '../share_spaces.dart';
 import '../thing_delete.dart';
+import '../vault_bin.dart' show deletedKeptDays;
 import '../things.dart';
 import '../vault.dart';
 import '../vault_registry.dart';
@@ -315,7 +316,7 @@ Future<void> deleteThing(
   }
 
   Future<void> undo(RemovedThing removed, [List<String>? only]) async {
-    final failed = await removed.restore(only);
+    final failed = await removed.restore(only: only);
     await changed();
     if (failed.isEmpty || !messenger.mounted) return;
     showError(
@@ -363,7 +364,8 @@ Future<void> deleteThing(
     if (!context.mounted) return;
     showUndoSnack(
       context,
-      'Deleted ${thing.title}',
+      'Deleted ${thing.title} · it stays in Recently deleted for '
+      '$deletedKeptDays days',
       () => unawaited(undo(removed)),
       duration: const Duration(seconds: 10),
     );

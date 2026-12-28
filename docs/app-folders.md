@@ -201,3 +201,11 @@ nothing is removed when the clock went backwards or that record is damaged. An
 Android folder picked through the system cannot be renamed and is deleted at
 once. A vault whose folder holds another listed vault is not deleted: the
 question says which one to delete or move first. Code: `lib/vault_bin.dart`.
+
+## A deleted trip, project or book
+
+Before the first file goes, all of them are copied to
+`<vault>/.anthorum/undo/thing-<microseconds>/`, which never syncs: `files/` holds
+them, `thing.json` names them, and `deleting` stands there until the last one is
+gone. When a vault opens and finds `deleting`, everything is put back. After 30
+days the folder is removed. Code: `lib/thing_bin.dart`, `lib/thing_delete.dart`.

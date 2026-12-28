@@ -465,10 +465,10 @@ class SettingsFlow extends HomeFlow<SettingsHost> {
                   onSemanticSearch: () => unawaited(home.showSemanticSearch()),
                   onRecentlyDeleted: registry == null
                       ? null
-                      : () => showRecentlyDeleted(context, registry),
+                      : () => showRecentlyDeleted(context, registry, workspace),
                   recentlyDeletedCount: registry == null
                       ? null
-                      : () => recentlyDeletedCount(registry),
+                      : () => recentlyDeletedCount(registry, vault),
                   // Insert formatting adds snippets into the open note, so it
                   // opens over the editor, not over Settings.
                   onTypstHelp: () {
