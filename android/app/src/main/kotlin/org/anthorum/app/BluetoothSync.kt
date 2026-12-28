@@ -52,7 +52,7 @@ internal class BluetoothSync(
 
     private val app = context.applicationContext
     private val radio = BluetoothRadio(app, adapter, this)
-    private val saved = app.getSharedPreferences("bluetooth_sync", Context.MODE_PRIVATE)
+    private val saved = app.getSharedPreferences(SAVED, Context.MODE_PRIVATE)
 
     /// Everything below is touched on this one thread only.
     private val loop = Executors.newSingleThreadScheduledExecutor { Thread(it, "bluetooth-sync") }
@@ -117,9 +117,6 @@ internal class BluetoothSync(
         },
         "fault" to fault,
     )
-
-    /// The last speed measured with each device, also of earlier runs.
-    fun speeds(): Map<String, Map<String, Any>> = Companion.speeds(app)
 
     /// This phone can be seen under [name] for two minutes: [peer] looks for it
     /// with classic Bluetooth, once, and remembers where it is.
@@ -312,9 +309,11 @@ internal class BluetoothSync(
 
     companion object {
         const val TAG = "AnthorumBluetooth"
+        const val SAVED = "bluetooth_sync"
 
+        /// The last speed measured with each device, also of earlier runs.
         fun speeds(context: Context): Map<String, Map<String, Any>> =
-            context.getSharedPreferences("bluetooth_sync", Context.MODE_PRIVATE).all.mapNotNull { (key, value) ->
+            context.getSharedPreferences(SAVED, Context.MODE_PRIVATE).all.mapNotNull { (key, value) ->
                 val parts = (value as? String)?.split(' ')
                 if (!key.startsWith("speed ") || parts?.size != 3) null
                 else key.removePrefix("speed ") to mapOf(

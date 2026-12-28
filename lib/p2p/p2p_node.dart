@@ -12,6 +12,7 @@ import 'package:typst_flutter/typst_flutter.dart' as native;
 
 import 'package:anthorum_ui/diagnostics/app_log.dart';
 import 'package:anthorum_ui/error_text.dart';
+import 'bluetooth_sync.dart';
 import 'pair_secrets.dart';
 import 'vault_dav_server.dart';
 import 'package:anthorum/stay_awake.dart';
@@ -101,9 +102,11 @@ class P2pNode {
   /// Lets in every device any attached vault allows.
   void refreshAllowed() {
     if (!running) return;
-    native.p2pSetPairedPeers(
-      {for (final host in _hosts.values) ...host.allowedPeers}.toList(),
-    );
+    final allowed = {
+      for (final host in _hosts.values) ...host.allowedPeers,
+    }.toList();
+    native.p2pSetPairedPeers(allowed);
+    unawaited(BluetoothSync.instance.follow(_nodeId!, allowed));
   }
 
   /// A one-time pairing code; the device that uses it is paired with [owner].
@@ -127,7 +130,8 @@ class P2pNode {
   /// This device's name, as other devices see it after pairing.
   String get deviceName => _deviceName();
 
-  /// How [peerId] is reachable right now: `lan`, `direct`, `relay`, or
+  /// How [peerId] is reachable right now: `lan`, `direct`, `relay`,
+  /// `bluetooth`, or
   /// `offline` (also while the node is off). Connects if needed, briefly.
   Future<String> peerRoute(String peerId) async {
     if (!running) return 'offline';
@@ -256,6 +260,7 @@ class P2pNode {
     final ports = _openPorts.keys.toList();
     _openPorts.clear();
     _nodeId = null;
+    await BluetoothSync.instance.leave();
     try {
       for (final peer in ports) {
         await _limited(native.p2pClosePeerPort(peer));

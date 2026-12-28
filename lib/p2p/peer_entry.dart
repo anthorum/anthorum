@@ -20,7 +20,7 @@ class PeerEntry {
   final DateTime pairedAt;
   final DateTime? lastSyncAt;
 
-  /// 'lan' (same network), 'direct' (over the internet) or 'relay' at the
+  /// 'lan' (same network), 'direct' (over the internet), 'relay' or 'bluetooth' at the
   /// last successful sync.
   final String? lastRoute;
 

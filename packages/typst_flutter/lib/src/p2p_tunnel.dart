@@ -14,7 +14,7 @@
 /// void p2pSetPairedPeers(List<String> nodeIds) // allowlist for incoming
 /// Future<int> p2pOpenPeerPort(String peerId)   // 127.0.0.1 port → peer's DAV
 /// Future<void> p2pClosePeerPort(String peerId)
-/// Future<String> p2pPeerRoute(String peerId)   // 'direct' | 'relay' | 'offline'
+/// Future<String> p2pPeerRoute(String peerId)   // 'lan' | 'direct' | 'relay' | 'bluetooth' | 'offline'
 /// Future<String> p2pPairingCode()              // "TYLOG1…", 10 min, single use
 /// Future<PairedPeer> p2pPair(String code)      // → PairedPeer(nodeId, name)
 /// Stream<PairedPeer> p2pPairedEvents()         // peers that used our code

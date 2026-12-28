@@ -23,6 +23,7 @@ internal class BluetoothBridge(
     private val channel = MethodChannel(messenger, "org.anthorum.app/bluetooth")
     private val adapter: BluetoothAdapter? =
         (activity.getSystemService(Context.BLUETOOTH_SERVICE) as? BluetoothManager)?.adapter
+    private val saved = activity.getSharedPreferences(BluetoothSync.SAVED, Context.MODE_PRIVATE)
     private var sync: BluetoothSync? = null
     private var asking: MethodChannel.Result? = null
     private var faster: Pair<String, MethodChannel.Result>? = null
@@ -44,6 +45,11 @@ internal class BluetoothBridge(
         channel.setMethodCallHandler { call, result ->
             when (call.method) {
                 "state" -> result.success(state())
+                // The person's switch, kept on this phone.
+                "choose" -> {
+                    saved.edit().putBoolean(CHOSEN, call.arguments as Boolean).apply()
+                    result.success(state())
+                }
                 "ask" -> ask(result)
                 "run" -> {
                     run(call.argument<String>("self")!!, call.argument<List<String>>("peers")!!)
@@ -73,6 +79,7 @@ internal class BluetoothBridge(
         if (!supported) return mapOf("supported" to false)
         return mapOf(
             "supported" to true,
+            "chosen" to saved.getBoolean(CHOSEN, false),
             "granted" to granted(),
             "on" to (adapter?.isEnabled == true),
             "locationOff" to locationOff(),
@@ -169,6 +176,7 @@ internal class BluetoothBridge(
     }
 
     private companion object {
+        const val CHOSEN = "on"
         const val PERMISSION_CODE = 4712
         const val ENABLE_CODE = 4713
         const val VISIBLE_CODE = 4714

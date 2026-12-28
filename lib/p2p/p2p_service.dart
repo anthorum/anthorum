@@ -24,6 +24,7 @@ import '../live/live_link.dart';
 import '../nextcloud_sync.dart';
 import '../vault.dart';
 import 'package:anthorum_ui/vault_storage.dart';
+import 'bluetooth_sync.dart';
 import 'live_share.dart';
 import 'p2p_node.dart';
 import 'pair_hello.dart';
@@ -142,6 +143,9 @@ class P2pService extends ChangeNotifier implements P2pVaultHost {
   final void Function(String peerId, String name)? onUnpaired;
 
   List<PeerEntry> _recipients() => recipients?.call() ?? const [];
+
+  /// A paired phone came near over Bluetooth.
+  StreamSubscription<String>? _linked;
 
   VaultDavServer? _server;
   String? _nodeId;
@@ -351,6 +355,12 @@ class P2pService extends ChangeNotifier implements P2pVaultHost {
     if (_nodeId == null) {
       await node.detach(this);
       _server = null;
+    } else {
+      _linked ??= BluetoothSync.instance.linked.listen((peerId) {
+        if (running && peers().any((peer) => peer.nodeId == peerId)) {
+          unawaited(_pass(peerId));
+        }
+      });
     }
     notifyListeners();
   }
@@ -364,6 +374,8 @@ class P2pService extends ChangeNotifier implements P2pVaultHost {
     _servedTimers.clear();
     _bigFiles.keys.toList().forEach(_bigFileGone);
     liveDisconnect();
+    unawaited(_linked?.cancel());
+    _linked = null;
     _nodeId = null;
     _server = null;
     await node.detach(this);
@@ -929,22 +941,26 @@ class P2pService extends ChangeNotifier implements P2pVaultHost {
   Future<void> syncAll() async {
     if (!running) return;
     for (final peer in peers()) {
-      if (_paused(peer.nodeId)) continue;
-      try {
-        if (_leads(peer.nodeId)) {
-          await syncWith(peer.nodeId);
-        } else if (vault.pendingSyncWritesFor(peer.nodeId).isNotEmpty) {
-          final pending = vault.pendingSyncWritesFor(peer.nodeId);
-          if (await _notify(peer.nodeId)) {
-            vault.clearPendingSyncWrites(pending, remote: peer.nodeId);
-          }
+      await _pass(peer.nodeId);
+    }
+  }
+
+  Future<void> _pass(String peerId) async {
+    if (_paused(peerId)) return;
+    try {
+      if (_leads(peerId)) {
+        await syncWith(peerId);
+      } else if (vault.pendingSyncWritesFor(peerId).isNotEmpty) {
+        final pending = vault.pendingSyncWritesFor(peerId);
+        if (await _notify(peerId)) {
+          vault.clearPendingSyncWrites(pending, remote: peerId);
         }
-      } on native.PeerError {
-        // Offline or unreachable: the next pass tries again.
-      } on Object catch (error, stack) {
-        // One device's fault must not keep the others from their turn.
-        unawaited(AppLog.instance?.record('peer-sync', error, stack));
       }
+    } on native.PeerError {
+      // Offline or unreachable: the next pass tries again.
+    } on Object catch (error, stack) {
+      // One device's fault must not keep the others from their turn.
+      unawaited(AppLog.instance?.record('peer-sync', error, stack));
     }
   }
 
@@ -1019,11 +1035,15 @@ class P2pService extends ChangeNotifier implements P2pVaultHost {
 
   Future<bool> syncWith(String peerId) async {
     if (_paused(peerId)) return false;
-    final config = await peerConfig(peerId);
+    var config = await peerConfig(peerId);
     // A sync against a peer that dropped off the network used to sit for
     // ~49 s on its first request (the loopback port accepts; the tunnel
     // behind it waits). One short probe first keeps the poll loop quick.
     if (!await _reachable(config)) return false;
+    if (BluetoothSync.instance.links[peerId] case final link?
+        when await node.peerRoute(peerId) == 'bluetooth') {
+      config = config.overSlowLine(link.largestFile);
+    }
     // A refusal right after pairing is waited out before it shows as an error.
     if (_justPaired(peerId)) await _letIn(peerId);
     final ok = await syncPeer(config);

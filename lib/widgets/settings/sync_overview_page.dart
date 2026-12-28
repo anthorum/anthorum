@@ -15,6 +15,7 @@ import 'package:anthorum_ui/ds/app_tile.dart';
 import 'package:anthorum_ui/ds/loading.dart';
 import 'package:anthorum_ui/ds/guarded.dart';
 import 'package:anthorum_ui/ds/snack.dart';
+import 'bluetooth_tiles.dart';
 import 'sync_detail_pages.dart';
 import 'sync_parts.dart';
 
@@ -123,6 +124,7 @@ class _SyncOverviewPageState extends State<SyncOverviewPage> {
     } else if (!probe) {
       return;
     }
+    if (probe) unawaited(_actions.bluetooth.refresh());
     final check = _actions.probe;
     if (!probe || check == null) return;
     for (final device in data.devices) {
@@ -479,6 +481,10 @@ class _SyncOverviewPageState extends State<SyncOverviewPage> {
                 child: card,
               ),
           ],
+          BluetoothSwitch(
+            bluetooth: _actions.bluetooth,
+            names: {for (final d in data.devices) d.nodeId: d.name},
+          ),
         ],
       ),
     );
