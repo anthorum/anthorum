@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:io';
 import 'dart:typed_data';
 
+import 'package:anthorum/write_turns.dart';
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:anthorum/database/anthorum_database.dart';
@@ -331,6 +332,65 @@ void main() {
       ).listSync(recursive: true).whereType<File>().single.readAsStringSync(),
       contains('The last words'),
     );
+  });
+
+  test('a save with nothing typed leaves what another program wrote', () async {
+    final first = await vault('one');
+    await opened(first);
+    controller.edit('${controller.source}\nMine');
+    expect(await controller.save(syncAfter: false), isTrue);
+    final page = File('${first.path}/${controller.note!}');
+    final theirs = '${page.readAsStringSync()}\nTheirs\n';
+    page.writeAsStringSync(theirs);
+    expect(await controller.save(syncAfter: false), isTrue);
+    expect(page.readAsStringSync(), theirs);
+    expect(controller.dirty, isFalse);
+  });
+
+  test('a vault opens while a sync of its last opening still writes', () async {
+    final kept = await Directory.systemTemp.createTemp('anthorum-kept-');
+    addTearDown(() => deleteTempDir(kept));
+    controller
+      ..unsavedStore = UnsavedTextStore(kept)
+      ..leavingSaveLimit = const Duration(milliseconds: 100);
+    final first = await vault('one');
+    await opened(first);
+    controller.edit('${controller.source}\nStart');
+    expect(await controller.save(syncAfter: false), isTrue);
+    final path = controller.note!;
+    final page = File('${first.path}/$path');
+    final before = page.readAsStringSync();
+    UnsavedTextStore(
+      kept,
+    ).keep('one', (path: path, text: '$before\nKept\n', known: [before]));
+    // A sync of this opening hangs in the folder.
+    final folder = Completer<void>();
+    final storage = controller.vault!.storage;
+    final late = inWriteTurn(storage, path, () async {
+      await folder.future;
+      await storage.writeText(path, '$before\nFrom the sync\n');
+    });
+    await controller.openVault(await vault('two'));
+    await controller.openVault(first).timeout(const Duration(seconds: 20));
+    expect(controller.entry!.id, 'one');
+    controller
+      ..leavingSaveLimit = const Duration(seconds: 10)
+      ..edit('${controller.source}\nTyped after');
+    unawaited(controller.save(syncAfter: false));
+    folder.complete();
+    await late;
+    await until(() => !controller.dirty, 'save');
+    // Each text is in the page or beside it, as the other side of a conflict.
+    final all = [
+      page.readAsStringSync(),
+      for (final item in Directory(
+        '${first.path}/.anthorum/conflicts',
+      ).listSync(recursive: true))
+        if (item is File) item.readAsStringSync(),
+    ].join();
+    for (final line in ['From the sync', 'Kept', 'Typed after']) {
+      expect(all, contains(line));
+    }
   });
 
   test('a second vault starts with nothing of the first', () async {

@@ -30,6 +30,7 @@ their history is in the commit log and the GitHub release notes.
 
 ### Fixed
 
+- A folder that answers late no longer puts an old sync write over newer text after you left the vault and opened it again. Saving a page in which nothing was typed no longer replaces what another program wrote there.
 - When a full folder refused a page twice, over two starts of the app, both texts come back: the second no longer takes the place of the first.
 - PDF as text: the page number and Save highlight stay on the screen of a phone with large text.
 - A file whose copy into the vault failed keeps its name until the copy is there: another file of the same name can't take it. A file shared from another app is asked for again until it is in the vault.

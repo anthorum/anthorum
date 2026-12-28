@@ -15,6 +15,9 @@ import 'package:anthorum_core/storage.dart';
 Future<void> _emptyStartup() async {}
 
 class _Storage extends Fake implements VaultStorage {
+  @override
+  Object get syncIdentity => this;
+
   final files = <String, String>{};
   bool unreadable = false;
   bool writeFails = false;

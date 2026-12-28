@@ -64,6 +64,9 @@ class _HostSource extends _MemorySource {
 
 class _CsvStorage extends Fake implements VaultStorage {
   @override
+  Object get syncIdentity => this;
+
+  @override
   Future<Uint8List> readBytes(String path) async =>
       Uint8List.fromList('Title,name\nCopied,x\n'.codeUnits);
   @override

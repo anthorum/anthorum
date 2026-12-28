@@ -44,6 +44,9 @@ import 'support/screen_compare.dart';
 /// A vault without any setting saved.
 class _NoFiles extends Fake implements VaultStorage {
   @override
+  Object get syncIdentity => this;
+
+  @override
   Future<bool> existsNow(String path) async => false;
 }
 
