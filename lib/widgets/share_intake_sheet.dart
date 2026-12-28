@@ -6,10 +6,12 @@ import 'package:anthorum_ui/ds/app_sheet.dart';
 /// What to do with something another app shared.
 enum ShareIntake { audio, attach, article, today }
 
-/// Asks what to do with a shared file ([isFile]) or text called [title].
+/// Asks what to do with a shared file ([isFile]) or text called [title]. [why]
+/// is said below it: a book that could not be opened for reading.
 Future<ShareIntake?> askShareIntake(
   BuildContext context, {
   required String title,
+  String? why,
   required String mime,
   required bool isFile,
   required bool isRecording,
@@ -23,6 +25,7 @@ Future<ShareIntake?> askShareIntake(
       children: [
         ListTile(
           title: Text(title, maxLines: 3, overflow: TextOverflow.ellipsis),
+          subtitle: why == null ? null : Text(why),
         ),
         if (isRecording)
           ListTile(

@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:io' show FileSystemException;
 import 'dart:isolate';
 
 import 'package:anthorum_core/anthorum_core.dart'
@@ -103,15 +104,61 @@ class BookImportFlow extends HomeFlow<BookImportHost> {
     return true;
   }
 
-  /// The same for a share from another app.
-  Future<bool> takeShared(Map<String, String> data) async {
+  /// The same for a share from another app. [aside] has the phone keep the
+  /// share and gives what ends that: the file being kept in a vault, or the
+  /// reader closed. A file that can't be opened is not taken, and [why] says
+  /// it to the person, who can still attach it.
+  Future<({bool taken, String? why})> takeShared(
+    Map<String, String> data,
+    VoidCallback Function() aside,
+  ) async {
     final path = data['path'];
     final name = data['name'] ?? path?.split('/').last;
     if (path == null || readableExtension(name!, data['mime']) == null) {
-      return false;
+      return (taken: false, why: null);
     }
-    await openOutsideFile(path, name: name, mime: data['mime']);
-    return true;
+    final OutsideFile file;
+    try {
+      file = await readOutsideFile(path, name: name, mime: data['mime']);
+    } on BookProblem catch (problem) {
+      return (taken: false, why: problem.message);
+    } on FileSystemException catch (error, stack) {
+      unawaited(AppLog.instance?.record('read a shared file', error, stack));
+      return (taken: false, why: '$name could not be read.');
+    }
+    if (!context.mounted) return (taken: false, why: null);
+    final read = Completer<String?>();
+    VoidCallback? release;
+    var over = false;
+    void end() {
+      over = true;
+      release?.call();
+      release = null;
+    }
+
+    final navigator = Navigator.of(context);
+    final route = _reader(
+      file,
+      onRead: (problem) {
+        if (!read.isCompleted) read.complete(problem);
+      },
+      onKept: end,
+    );
+    unawaited(
+      navigator.push<void>(route).then((_) {
+        // Closed by the person, perhaps while it was still opening.
+        if (!read.isCompleted) read.complete(null);
+        end();
+      }),
+    );
+    // Until then the phone has the share as one without an answer.
+    if (await read.future case final why?) {
+      if (route.isActive) navigator.removeRoute(route);
+      return (taken: false, why: why);
+    }
+    release = aside();
+    if (over) end();
+    return (taken: true, why: null);
   }
 
   /// Opens a file from outside for reading; nothing is written.
@@ -128,22 +175,34 @@ class BookImportFlow extends HomeFlow<BookImportHost> {
     }
   }
 
-  void _read(OutsideFile file) => unawaited(
-    Navigator.of(context).push<void>(
-      MaterialPageRoute(
-        builder: (_) => OutsideReaderScreen(
-          file: file,
-          places: [
-            for (final entry in vaultRegistry?.entries ?? const <VaultEntry>[])
-              (id: entry.id, name: entry.name),
-          ],
-          place: vaultRegistry?.activeId,
-          onKeep: (id) => _keep(file, id),
-          onTurnIntoPages: (id, close) => _turnIntoPages(file, id, close),
-        ),
+  void _read(OutsideFile file) =>
+      unawaited(Navigator.of(context).push<void>(_reader(file)));
+
+  Route<void> _reader(
+    OutsideFile file, {
+    void Function(String? problem)? onRead,
+    VoidCallback? onKept,
+  }) {
+    Future<bool> told(Future<bool> keeping) async {
+      final kept = await keeping;
+      if (kept) onKept?.call();
+      return kept;
+    }
+
+    return MaterialPageRoute(
+      builder: (_) => OutsideReaderScreen(
+        file: file,
+        places: [
+          for (final entry in vaultRegistry?.entries ?? const <VaultEntry>[])
+            (id: entry.id, name: entry.name),
+        ],
+        place: vaultRegistry?.activeId,
+        onRead: onRead,
+        onKeep: (id) => told(_keep(file, id)),
+        onTurnIntoPages: (id, close) => told(_turnIntoPages(file, id, close)),
       ),
-    ),
-  );
+    );
+  }
 
   Future<void> _switchOn(String id) async {
     if (!workspace.enabledExtensions.value.contains(id)) {

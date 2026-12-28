@@ -1035,10 +1035,12 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
           _shareDone();
           continue;
         }
-        if (await _bookImport.takeShared(data)) {
-          _shareDone();
-          continue;
-        }
+        final book = await _bookImport.takeShared(data, () {
+          final id = _putShareAside();
+          return () =>
+              unawaited(_shareChannel.invokeMethod<void>('shareSaved', id));
+        });
+        if (book.taken) continue;
         if (!mounted || vault == null) break;
         final path = data['path'];
         if (path != null &&
@@ -1068,6 +1070,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
           title: path != null
               ? data['name'] ?? path.split('/').last
               : article?.title ?? article?.url ?? text,
+          why: book.why,
           mime: mime,
           isFile: path != null,
           isRecording: audioNote,

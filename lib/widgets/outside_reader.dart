@@ -45,6 +45,7 @@ class OutsideReaderScreen extends StatefulWidget {
     this.place,
     this.onKeep,
     this.onTurnIntoPages,
+    this.onRead,
   });
 
   final OutsideFile file;
@@ -60,6 +61,9 @@ class OutsideReaderScreen extends StatefulWidget {
   /// Keeps and converts it; true when the file is in that vault now.
   final Future<bool> Function(String id, VoidCallback closeReader)?
   onTurnIntoPages;
+
+  /// Told once: null when the file opened, else the words on why not.
+  final void Function(String? problem)? onRead;
 
   @override
   State<OutsideReaderScreen> createState() => _OutsideReaderScreenState();
@@ -90,6 +94,14 @@ class _OutsideReaderScreenState extends State<OutsideReaderScreen> {
     } catch (error, stack) {
       unawaited(AppLog.instance?.record('read-book', error, stack));
       return (book: null, problem: damaged);
+    }
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.onRead case final told?) {
+      unawaited(_read.then((read) => told(read.problem)));
     }
   }
 

@@ -95,4 +95,88 @@ void main() {
       });
     }
   }
+
+  // The phone keeps the share until it has an answer, so that it is there
+  // again when Android closes the app over the reader.
+  for (final end in ['Keep', 'closing', 'a damaged file']) {
+    testWidgets('a shared PDF stays with the phone until: $end', (
+      tester,
+    ) async {
+      final check = outsidePdfCheck;
+      outsidePdfCheck = (_) async => end != 'a damaged file';
+      final view = outsidePdfView;
+      outsidePdfView = (_, name, bar) =>
+          Scaffold(body: Text(name), bottomNavigationBar: bar);
+      addTearDown(() {
+        outsidePdfCheck = check;
+        outsidePdfView = view;
+      });
+      final folder = Directory.systemTemp.createTempSync('outside');
+      addTearDown(() => folder.deleteSync(recursive: true));
+      final path = '${folder.path}/manual.pdf';
+      File(path).writeAsBytesSync('%PDF-1.4'.codeUnits);
+
+      Map<String, String>? share = {'path': path, 'name': 'manual.pdf'};
+      final calls = <String>[];
+      const channel = MethodChannel('org.anthorum.app/share');
+      final messenger = tester.binding.defaultBinaryMessenger;
+      messenger.setMockMethodCallHandler(channel, (call) async {
+        if (call.method != 'getPendingShare') {
+          calls.add('${call.method} ${call.arguments}');
+          return null;
+        }
+        final given = share;
+        share = null;
+        return given;
+      });
+      addTearDown(() => messenger.setMockMethodCallHandler(channel, null));
+
+      final home = await mountToday(tester, const Size(400, 900));
+      home.workspace.enabledExtensions.value = <String>{};
+      home.vaultRegistry = VaultRegistry(File('${folder.path}/vaults.json'), [
+        const VaultEntry(id: 'mine', name: 'My notes', path: '/nowhere'),
+      ], 'mine');
+      calls.clear();
+      Future<void> until(bool Function() done) async {
+        for (var i = 0; i < 300 && !done(); i++) {
+          await tester.runAsync(
+            () => Future<void>.delayed(const Duration(milliseconds: 20)),
+          );
+          await tester.pump(const Duration(milliseconds: 50));
+        }
+      }
+
+      unawaited(
+        messenger.handlePlatformMessage(
+          channel.name,
+          channel.codec.encodeMethodCall(const MethodCall('shareAvailable')),
+          (_) {},
+        ),
+      );
+      if (end == 'a damaged file') {
+        await until(() => find.text('Attach to today').evaluate().isNotEmpty);
+        expect(find.text('Attach to today'), findsOneWidget);
+        expect(find.textContaining('may be damaged'), findsOneWidget);
+        expect(find.byType(OutsideReaderScreen), findsNothing);
+        expect(calls, isEmpty);
+      } else {
+        await until(
+          () =>
+              calls.isNotEmpty &&
+              find.text('Not saved yet').evaluate().isNotEmpty,
+        );
+        await tester.pump(const Duration(seconds: 1));
+        expect(calls, ['keepShare share-0']);
+        expect(find.text('Not saved yet'), findsOneWidget);
+        if (end == 'Keep') {
+          await tester.tap(find.text('Keep in My notes'));
+        } else {
+          tester.state<NavigatorState>(find.byType(Navigator).first).pop();
+        }
+        await until(() => calls.length > 1);
+        expect(calls, ['keepShare share-0', 'shareSaved share-0']);
+      }
+      await tester.pumpWidget(const SizedBox());
+    });
+  }
 }
