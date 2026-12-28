@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import '../support/every_page/devices.dart';
 import '../support/every_page/every_page.dart';
 import '../support/every_page/notes.dart';
+import '../support/every_page/outside.dart';
 import '../support/every_page/pdf.dart';
 import '../support/every_page/tables.dart';
 import '../support/every_page/tools.dart';
@@ -14,6 +15,7 @@ void main() {
   for (final (group, pages) in [
     ('devices', devicePages),
     ('notes', notePages),
+    ('outside', outsidePages),
     ('tables', tablePages),
     ('tools', toolPages),
   ]) {
@@ -85,6 +87,7 @@ void main() {
       hasLength(
         devicePages.length +
             notePages.length +
+            outsidePages.length +
             pdfPages.length +
             tablePages.length +
             toolPages.length,
