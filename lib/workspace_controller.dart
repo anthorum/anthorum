@@ -1655,7 +1655,9 @@ class WorkspaceController extends ChangeNotifier {
     String path,
     ({String source, int mutationVersion, int editRevision}) snapshot,
   ) {
-    // Even an autosaved edit must survive a read requested before that edit.
+    // Even an autosaved edit must survive a read requested before that edit,
+    // and so must the word that the keyboard still holds.
+    flushEditor?.call();
     if (snapshot.editRevision != editRevision ||
         snapshot.mutationVersion != (_noteMutationVersions[path] ?? 0) ||
         _noteMutations[path] != null) {
