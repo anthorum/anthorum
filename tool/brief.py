@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """A short start for a session: what we work on now and what was decided.
 
-    python3 tool/brief.py                 # the goals in progress, what can start, all decisions
+    python3 tool/brief.py                 # the plan (Now, Next) and all decisions
     python3 tool/brief.py FAST.12         # one task and the decisions about it
     python3 tool/brief.py "board filter"  # the decisions about these words
 
@@ -36,12 +36,6 @@ REPO = "berlogabob/TypstSeq"  # the id the decisions keep since before the move 
 FACTS = "notes/records/fact"
 DECIDED = "Decided by the owner (private, not for the repository):"
 WAITING = 20  # proposals that may wait at once, as in fact_store.dart
-
-
-def goals(board):
-    """The goals in progress, one line each."""
-    return [f"{t}  {roadmap.field(b, 'text')}" for t, b in roadmap.board_tasks(board).items()
-            if re.fullmatch(r"g\d+", t) and roadmap.status_of(b) == "doing"]
 
 
 def plain(text):
@@ -179,7 +173,7 @@ def brief(words, board, tracker, ask=decisions):
     found = ask()
     if not words:
         old = main_folder.problem()
-        start = fit([*([old, ""] if old else []), "Goals in progress:", *goals(board), "", "Can start now:", roadmap.next_tasks(board, limit=5),
+        start = fit([*([old, ""] if old else []), roadmap.plan(board),
                      "", "One task with its decisions: python3 tool/brief.py ID"])
         return "\n\n".join([start, *([every(found)] if found else [])])
     parts, asked = [], words

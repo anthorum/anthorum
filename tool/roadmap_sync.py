@@ -33,7 +33,7 @@ import roadmap
 import vault_files
 
 REPO = "anthorum/anthorum"
-BRANCH = "roadmap/vault-sync"
+BRANCH = roadmap.VAULT_BRANCH
 TRACKER = "docs/plans/activity-plan.md"
 COPY = "docs/roadmap/anthorum-roadmap-board.typ"
 JOB = Path(os.environ.get("ANTHORUM_ROADMAP_JOB")
@@ -284,7 +284,8 @@ def compare(vault, copy, tracker, base=None, proposed=None, keep=None):
         vault = vault[:at].rstrip("\n") + "\n\n" + block + ("\n" + vault[at:] if vault[at:] else "")
     vault, tracker, unknown = roadmap.merge(vault, tracker)
     notes += [f"needs a tracker id, stays in the vault until then: {text} ({tid})" for tid, text in unknown]
-    notes += [f"left Ideas, needs a goal tag: {text} ({tid})" for tid, text in roadmap.unplanned(vault)]
+    if hint := roadmap.too_many(vault):
+        notes.append(hint)
 
     result, extra = with_text_of(roadmap.public(vault, tracker), copy)
     for tid, block in blocks(result, "new copy").items():
@@ -397,6 +398,40 @@ def merge_when_green(number):
         print("  ", f"no auto-merge, a later pass merges it: {error}")
 
 
+def with_lists(board):
+    """The board file's columns as the three lists; None when it has them. Todo stays in front: the app
+    puts a new task there, and it leaves when it has a tracker id. Columns of the owner's own stay."""
+    columns = board.get("columns") if isinstance(board.get("columns"), dict) else {}
+    values = columns.get("values") if isinstance(columns.get("values"), list) else []
+    if set(roadmap.LISTS) <= set(values):
+        return None
+    old = {"ideas", "backlog", "todo", "doing", "review", "done", *roadmap.LISTS}
+    values = ["todo", *roadmap.LISTS, *(v for v in values if v not in old), "done"]
+    return {**board, "columns": {**columns, "values": values}}
+
+
+def show_lists(note):
+    """Gives the app's board of the note the columns Now, Next and Later, once."""
+    file = note.parent.parent / "boards" / f"{note.stem}.board.json"
+    if not file.is_file():
+        return None
+    before = read(file)
+    try:
+        board = json.loads(before)
+    except ValueError:
+        return "the board file can't be read, its columns stay as they are"
+    after = with_lists(board) if isinstance(board, dict) else None
+    if after is None:
+        return None
+    folder = JOB / "backups"
+    folder.mkdir(exist_ok=True)
+    save(folder / time.strftime("%Y%m%d-%H%M%S.board.json"), before)
+    if read(file) != before:
+        return "the board file changed during the pass; its columns wait for the next one"
+    vault_files.write_json(file, after)
+    return "the board has the columns Now, Next and Later"
+
+
 def publish(repo, result):
     """Our pull request with this copy and tracker."""
     old = read(repo / COPY)
@@ -455,6 +490,8 @@ def one_pass(note, keep, dry):
     # The vault now holds everything main says, so this is what both agreed on.
     save(base, copy)
     done = [] if result.vault == vault else [f"vault note updated: {', '.join(changed_ids(vault, result.vault)[:12]) or 'counts'}"]
+    if said := show_lists(note):
+        done.append(said)
 
     owner = REPO.split("/")[0]
     pulls = api(f"pulls?state=open&head={owner}:{BRANCH}")

@@ -103,9 +103,9 @@ def test_a_task_comes_with_its_decisions_and_stays_short():
     assert text.startswith("FAST.2 ") and "- Checks run side by side. Why: Time" in text and len(text) <= brief.LIMIT
 
 
-def test_the_start_shows_the_goals_and_all_decisions():
+def test_the_start_shows_the_plan_and_all_decisions():
     text = brief.brief("", *board_and_tracker(), ask=lambda: FOUND)
-    assert "Goals in progress:" in text and "Can start now:" in text
+    assert "Now (" in text and "Next (" in text and "Later (" in text
     assert text.endswith("\n".join([brief.DECIDED, *(said for said, _ in FOUND)]))
     assert brief.DECIDED not in brief.brief("", *board_and_tracker(), ask=lambda: None)
     long = brief.every([("- " + "x" * 98, "")] * 100)
