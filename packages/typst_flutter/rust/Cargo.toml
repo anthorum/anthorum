@@ -71,6 +71,7 @@ optional = true
 version = "0.6.1"
 optional = true
 
-# One function more than the published crate, see its ANTHORUM.md.
+# Each changed in one place, see its ANTHORUM.md.
 [patch.crates-io]
 rayon-core = { path = "vendor/rayon-core" }
+iroh-mdns-address-lookup = { path = "vendor/iroh-mdns-address-lookup" }

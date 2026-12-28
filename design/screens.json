@@ -1348,6 +1348,10 @@
       "status": "covered",
       "test": "test/design/sync_frames_test.dart"
     },
+    "sync_conflict_differences": {
+      "status": "covered",
+      "test": "test/design/sync_frames_test.dart"
+    },
     "sync_conflict_resolve": {
       "status": "covered",
       "test": "test/design/sync_frames_test.dart"
@@ -1632,7 +1636,7 @@
     }
   },
   "baseline": {
-    "covered": 232,
+    "covered": 233,
     "manual": 12,
     "drift": 259,
     "hashes": {
@@ -1805,8 +1809,9 @@
       "start_page_desktop": "b7121371bd4af39872d9a37c0e344e8c71ad7e3597b8e5acca1bde69074271c1",
       "sync_changes_page": "60f16061df5dfba5f14236b470fdf16da4caa8da35769833e2e3e3c368e95531",
       "sync_conflict_deleted": "c54f61a1d2cee2a3e07e50f7dbfa38b49a503834dd2d8faf27e6e01cb4533cff",
-      "sync_conflict_resolve": "d566ab8fee73cb08de8e9076056dce5e3a9cf2e3626150bcff323bed3394257f",
-      "sync_conflict_resolve_peer": "574262f77bcc11a8069535a6b36c0fa9a88a275d02b83f900ba5d91e1bb0b18c",
+      "sync_conflict_differences": "94361ad0ad0c25041c943241bc2b762c098b10dd087bdd1066f2562f7b1a2d10",
+      "sync_conflict_resolve": "21f88b228eff179e456ea01b3e2d1f833701ba32710306e5d256d203c16335ab",
+      "sync_conflict_resolve_peer": "4472d663e96eb957640a1cd3224f9a7775a909bb58000b8d9954f346e6ea36d0",
       "sync_dashboard_page": "b8ff5d010767a4017f6278b439531488e3c672b288cd598a4f0f6a524bbaa4ee",
       "sync_dashboard_paired_cloud": "e8808ad7e61d2959c7bbb652f3a3e6427db2815d8376317635cbab8a7985d778",
       "sync_device_page": "8a3df9467825e55afe06905dcf2b584aba127c2cb270e932bc56f5a55778d571",

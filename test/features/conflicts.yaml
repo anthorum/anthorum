@@ -3,17 +3,17 @@
 id: conflicts
 title: "Sync conflicts"
 thing: "a sync conflict"
-why: "two devices edited the same file separately; no line may be lost unless the person drops it"
+why: "two devices edited the same file separately; one tap answers, and the copy that is not kept stays in Older versions"
 flows:
   - id: CONF-SCOPE
     verb: scope
     why: "the screen must name the page in conflict, not just say something broke"
-    expect: "2026-12-10, two versions"
+    expect: "2026-12-10"
     on: [sync_conflict_resolve, sync_conflict_resolve_peer]
   - id: CONF-WHY
     verb: view
     why: "the person needs to know what is at stake before choosing"
-    expect: "Everything is kept unless you untick it."
+    expect: "This page changed in two places. Which one do you want?"
     on: [sync_conflict_resolve, sync_conflict_resolve_peer]
   - id: CONF-SIZES
     verb: view
@@ -22,19 +22,24 @@ flows:
     on: [sync_conflict_deleted]
   - id: CONF-MINE-STATE
     verb: view
-    why: "the lines only this device has are marked as such"
-    expect: "Only on this device"
+    why: "this device's copy has a card of its own"
+    expect: "This device"
     on: [sync_conflict_resolve]
   - id: CONF-THEIR-STATE
     verb: view
-    why: "the lines only the other copy has are named after whoever wrote them"
-    expect: "Only from Pixel 8"
+    why: "the other copy's card is named after the device it comes from"
+    expect: "Pixel 8"
     on: [sync_conflict_resolve_peer]
   - id: CONF-KEEP-BOTH
     verb: act
-    why: "keeping everything is the safe outcome and the main button"
+    why: "one tap on the main button keeps the newer copy; the other stays in Older versions"
+    expect: "Keep the one from"
+    on: [sync_conflict_resolve, sync_conflict_resolve_peer]
+  - id: CONF-KEEP-BOTH-TABLE
+    verb: act
+    why: "a table changed on two devices keeps this device's rows as a copy"
     expect: "Keep both"
-    on: [sync_conflict_resolve, sync_conflict_resolve_peer, page_changed_dialog]
+    on: [page_changed_dialog]
   - id: CONF-KEEP-MINE
     verb: act
     why: "keeping this device's copy is one of the two outcomes after a delete"
@@ -59,7 +64,7 @@ flows:
     verb: edit
     why: "sometimes neither copy is right and the person fixes the text by hand"
     expect: "Edit the text myself"
-    on: [sync_conflict_resolve, sync_conflict_resolve_peer]
+    on: [sync_conflict_differences]
   - id: CONF-DISMISS
     verb: remove
     why: "the person may want to leave the conflict alone instead of deciding now"
