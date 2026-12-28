@@ -216,6 +216,20 @@ void main() {
     await job.expectWords(tripPage);
   });
 
+  _job('take out a book that was open, and put it back', taps: 7, (job) async {
+    await job.tap('Library');
+    await job.tap('Heat pump manual');
+    await job.tap('Library');
+    await job.hold('Heat pump manual');
+    await job.tap('Delete book');
+    await job.tap('Delete');
+    await job.expectWords('Deleted Heat pump manual');
+    // Still in the Library, where Undo shows the book again.
+    await job.expectWords(tripPage);
+    await job.tap('Undo');
+    await job.expectWords('Book · 40 chapters');
+  });
+
   _job('delete a space and put it back', taps: 6, (job) async {
     await job.tap('Library');
     await job.tap(tripName);
