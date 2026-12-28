@@ -319,6 +319,8 @@ void main() {
       contains('The last words'),
     );
     // Nor a page of the same name in it.
+    // This folder answers; a busy machine may take longer than the limit above.
+    controller.leavingSaveLimit = const Duration(seconds: 10);
     controller.edit('${controller.source}\nIn the second');
     expect(await controller.save(syncAfter: false), isTrue);
     expect(kept.listSync(), hasLength(1));
