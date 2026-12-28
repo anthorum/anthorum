@@ -467,9 +467,39 @@ void main() {
         knownDrift: knownDrift('sync_conflict_resolve'),
       );
       expect(result.ok, isTrue, reason: result.toString());
-      // Nothing is left out beforehand when both copies changed.
-      final boxes = tester.widgetList<Checkbox>(find.byType(Checkbox));
-      expect(boxes.map((box) => box.value), [true, true]);
+      // One tap answers: nothing to tick.
+      expect(find.byType(Checkbox), findsNothing);
+    });
+
+    testWidgets('sync_conflict_differences ${brightness.name} frame', (
+      tester,
+    ) async {
+      await _phone(tester);
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: anthorumTheme(brightness),
+          home: SyncConflictDialog(
+            path: 'daily/2026-12-10.typ',
+            localText: _local,
+            remoteText: _remote,
+            localBytes: utf8.encode(_local).length,
+            remoteBytes: utf8.encode(_remote).length,
+            remoteExists: true,
+            readsAsPage: (_) async => true,
+            localTime: DateTime(2026, 12, 10, 9, 41),
+            remoteTime: DateTime(2026, 12, 10, 10, 12),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Show the difference'));
+      await tester.pumpAndSettle();
+      final result = compareScreen(
+        tester,
+        frameDigest(frameSpec('sync_conflict_differences', brightness)),
+        brightness: brightness,
+      );
+      expect(result.ok, isTrue, reason: result.toString());
     });
 
     testWidgets('sync_conflict_resolve_peer ${brightness.name} frame', (
