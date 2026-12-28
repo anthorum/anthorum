@@ -54,6 +54,9 @@ extension _WebDavClient on NextcloudSync {
     ));
     final entries = parsed.entries;
     final listed = await _readPropfindText(parsed);
+    if (config.isPeer && !includeNonSyncable) {
+      listed.files.removeWhere((path, _) => isGroupMemberPath(path));
+    }
     lap('parse');
     _listedFolders += depth == '1' ? 1 : listed.folders.length;
     _listedEntries += entries;

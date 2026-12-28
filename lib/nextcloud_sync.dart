@@ -7,6 +7,8 @@ import 'dart:isolate';
 import 'dart:math' as math;
 import 'dart:typed_data';
 
+import 'package:anthorum_core/anthorum_core.dart'
+    show groupSpacePath, mergeGroupRecords;
 import 'package:anthorum_core/image_identity.dart';
 import 'package:anthorum_core/safe_file_name.dart';
 import 'package:anthorum_core/scanner.dart' show recoverStrandedWrites;

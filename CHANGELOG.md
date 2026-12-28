@@ -13,6 +13,7 @@ their history is in the commit log and the GitHub release notes.
 
 ### Fixed
 
+- Shared vault: two connected devices no longer ask about files you never made, and each keeps its own person. A device that does not know who you are asks for your name.
 - Put back and Undo keep both texts when a deleted page was written again meanwhile.
 - Tasks timeline: the bar of a short done task no longer spills over its edge when you zoom out to a quarter.
 

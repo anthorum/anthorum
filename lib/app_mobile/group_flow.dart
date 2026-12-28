@@ -7,14 +7,14 @@ import 'package:anthorum_core/anthorum_core.dart'
         GroupCopy,
         groupLastSentPath,
         GroupSpace,
-        pendingGroupChanges,
-        readGroupMe;
+        pendingGroupChanges;
 import 'package:flutter/services.dart' show Uint8List;
 import 'package:material_ui/material_ui.dart';
 
 import 'package:anthorum_ui/ds/app_sheet.dart';
 import 'package:anthorum_ui/ds/snack.dart';
 import 'package:anthorum_ui/surfaces.dart' show Surface;
+import 'package:anthorum_ui/vault_storage.dart' show VaultStorage;
 import '../group_spaces.dart';
 import '../vault_registry.dart';
 import '../widgets/group_sheet.dart';
@@ -65,11 +65,18 @@ class GroupFlow extends HomeFlow<GroupHost> {
     showSnack(context, 'Started $name. Tap Share with someone to invite them');
   }
 
+  Future<String?> _me(VaultStorage storage, GroupSpace space) => groupMeOrAsk(
+    storage,
+    space,
+    askName: () =>
+        home.askText('Your name in ${space.name}, shown to the others'),
+  );
+
   /// Shares in a group space.
   Future<void> showGroup(GroupSpace space) async {
     final v = vault;
     if (v == null) return;
-    final me = await readGroupMe(v.storage);
+    final me = await _me(v.storage, space);
     final pending = me == null
         ? const <GroupChange>[]
         : await pendingGroupChanges(
@@ -104,7 +111,7 @@ class GroupFlow extends HomeFlow<GroupHost> {
   Future<void> _sendGroupFile(GroupSpace space, GroupFile file) async {
     final v = vault;
     if (v == null) return;
-    final me = await readGroupMe(v.storage);
+    final me = await _me(v.storage, space);
     if (me == null || !context.mounted) return;
     await sendGroupFileSaying(context, v.storage, space, file, memberId: me);
   }

@@ -238,6 +238,15 @@ class _SyncRun {
             !loadedState.remoteMismatch &&
             !loadedState.legacy);
     cursors = keepCursors ? loadedState.cursors : <String, SyncCursor>{};
+    if (sync.config.isPeer) {
+      // Versions up to 0.51.0 sent these too: no longer listed is not deleted.
+      final kept = {
+        for (final MapEntry(:key, :value) in cursors!.entries)
+          if (!isGroupMemberPath(key)) key: value,
+      };
+      if (kept.length != cursors!.length) cursorsDirty = true;
+      cursors = kept;
+    }
     checkCancellation();
     stateRecovered = initialMode == null && loadedState.recovered;
     canSkipLocalScan =

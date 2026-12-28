@@ -7,6 +7,33 @@ import 'package:anthorum_core/anthorum_core.dart';
 import '../support/busy_storage.dart';
 
 void main() {
+  test('two lists of members become one, two spaces do not', () {
+    List<int> record(String id, List<String> members) => utf8.encode(
+      jsonEncode(
+        GroupSpace(
+          id: id,
+          name: 'Trip',
+          members: [for (final m in members) GroupMember(id: m, name: m)],
+        ).toJson(),
+      ),
+    );
+    final merged = mergeGroupRecords(
+      record('trip', ['teo', 'ana']),
+      record('trip', ['teo', 'rui']),
+    );
+    expect(
+      GroupSpace.fromJson(
+        jsonDecode(utf8.decode(merged!)),
+      )!.members.map((m) => m.id),
+      unorderedEquals(['teo', 'ana', 'rui']),
+    );
+    expect(
+      mergeGroupRecords(record('trip', ['teo']), record('hike', ['ana'])),
+      isNull,
+    );
+    expect(mergeGroupRecords(record('trip', ['teo']), [1, 2]), isNull);
+  });
+
   final now = DateTime.utc(2026, 12, 15, 18);
   const space = GroupSpace(
     id: 'iade-ux-group',
