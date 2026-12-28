@@ -7,7 +7,7 @@ import 'package:anthorum_core/values.dart'
     show escapeMarkup, slugify, typstString;
 import 'package:anthorum_core/src/task_tools.dart';
 import 'package:anthorum_core/src/fact_write.dart';
-import 'package:anthorum_core/src/health_report.dart';
+import 'package:anthorum_core/src/heal_report.dart';
 import 'package:anthorum_core/src/learn_report.dart';
 import 'package:anthorum_core/src/record_write.dart';
 import 'package:anthorum_core/safe_file_name.dart' show safeNoteFileName;
@@ -230,7 +230,7 @@ const _tools = [
   {
     'name': 'health_report',
     'description':
-        'Read the latest saved health report or generate a fresh one.',
+        'List what the repair engine finds in the vault. It repairs nothing.',
     'inputSchema': {
       'type': 'object',
       'properties': {
@@ -1487,10 +1487,7 @@ Future<Object> callMcpTool(
     final storage = LocalVaultStorage(root);
     return reply(
       jsonEncode({
-        ...learnReportJson(
-          await learnReport(storage, weeks: weeks as int?),
-          recheck: await learnRecheck(storage),
-        ),
+        ...learnReportJson(await learnReport(storage, weeks: weeks as int?)),
         'checks': await learnCheckWeeks(LocalVaultStorage(root), weeks: weeks),
       }),
     );
@@ -1507,73 +1504,33 @@ Future<Object> callMcpTool(
       return reply('Invalid arguments', error: true);
     }
     try {
-      if (args['refresh'] == true) {
-        final now = DateTime.now();
-        final date =
-            '${now.year.toString().padLeft(4, '0')}-${now.month.toString().padLeft(2, '0')}-${now.day.toString().padLeft(2, '0')}';
-        for (final path in ['_system', '_system/health']) {
+      final refresh = args['refresh'] == true;
+      if (refresh) {
+        for (final (path, expected) in [
+          ('_system', FileSystemEntityType.directory),
+          (healDir, FileSystemEntityType.directory),
+          ('$healDir/typst-cursor.json', FileSystemEntityType.file),
+          ('$healDir/${healHost()}.jsonl', FileSystemEntityType.file),
+        ]) {
           final type = await FileSystemEntity.type(
             '${root.path}/$path',
             followLinks: false,
           );
-          if (type != FileSystemEntityType.notFound &&
-              type != FileSystemEntityType.directory) {
-            throw const FileSystemException('Unsafe health directory');
+          if (type != FileSystemEntityType.notFound && type != expected) {
+            throw const FileSystemException('Unsafe repair folder');
           }
         }
-        for (final path in [
-          'typst-cursor.json',
-          '$date.json',
-          '$date.json.tmp',
-        ]) {
-          if (await FileSystemEntity.type(
-                '${root.path}/_system/health/$path',
-                followLinks: false,
-              ) ==
-              FileSystemEntityType.link) {
-            throw const FileSystemException('Unsafe health file');
-          }
-        }
-        return _textPage(
-          await generateHealthReport(root, budget: const Duration(minutes: 1)),
-          offset,
-          'Report',
-        );
       }
-      final directory = Directory('${root.path}/_system/health');
-      if (await FileSystemEntity.type(
-                '${root.path}/_system',
-                followLinks: false,
-              ) !=
-              FileSystemEntityType.directory ||
-          await FileSystemEntity.type(directory.path, followLinks: false) !=
-              FileSystemEntityType.directory) {
-        return reply(
-          'No health report found; run anthorum vault-health first',
-          error: true,
-        );
-      }
-      final reports = <File>[];
-      await for (final entry in directory.list(followLinks: false)) {
-        if (entry is File &&
-            RegExp(
-              r'^\d{4}-\d{2}-\d{2}\.json$',
-            ).hasMatch(entry.uri.pathSegments.last)) {
-          reports.add(entry);
-        }
-      }
-      if (reports.isEmpty) {
-        return reply(
-          'No health report found; run anthorum vault-health first',
-          error: true,
-        );
-      }
-      reports.sort((a, b) => b.path.compareTo(a.path));
-      final source = await reports.first.readAsString();
-      if (jsonDecode(source) is! Map) {
-        throw const FormatException('Invalid report');
-      }
-      return _textPage(source, offset, 'Report');
+      final report = await healReport(
+        root,
+        checkPages: refresh,
+        budget: const Duration(minutes: 1),
+      );
+      return _textPage(
+        '${const JsonEncoder.withIndent('  ').convert(report)}\n',
+        offset,
+        'Report',
+      );
     } catch (error) {
       return reply('Unable to read health report: $error', error: true);
     }

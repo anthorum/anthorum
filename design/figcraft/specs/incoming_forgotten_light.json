@@ -139,8 +139,8 @@
     {
      "t": "tile",
      "lead": "link_off",
-     "title": "\u201cMax\u201d may not be Max Example",
-     "sub": "You took the link out, so it asks first \u00b7 16 Dec",
+     "title": "\u201cMax\u201d is not Max Example",
+     "sub": "You said no \u00b7 16 Dec",
      "trail": {
       "t": "button",
       "v": "Forget",

@@ -46,14 +46,8 @@ NoteRef _note(
 Future<(dynamic, _MemoryStorage)> _mount(
   WidgetTester tester, {
   String dayPath = _dayPath,
-  String shown = '',
-  String? health,
 }) async {
   final storage = _MemoryStorage();
-  await storage.writeText('$enrichShownDir/dev1.jsonl', shown);
-  if (health != null) {
-    await storage.writeText('_system/health/2026-11-04.json', health);
-  }
   await storage.writeText(dayPath, _day);
   await storage.writeText(
     'notes/kz.typ',
@@ -141,7 +135,7 @@ Future<(dynamic, _MemoryStorage)> _mount(
   home.workspace.notifyListeners();
   final count = find.descendant(
     of: find.byKey(const ValueKey('today-dock-incoming')),
-    matching: find.text(health == null ? '1' : '2'),
+    matching: find.text('1'),
   );
   await _pump(tester, () => count.evaluate().isNotEmpty);
   expect(find.byType(EnrichReview), findsNothing);

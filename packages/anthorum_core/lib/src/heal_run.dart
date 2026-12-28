@@ -18,7 +18,7 @@ const healerPath = '_system/heal/healer.json';
 const autoHealerPath = '_system/heal/auto-healer.json';
 
 /// The healer's latest run, also one that fixed nothing or was refused: the
-/// ledger only gets a line when something is repaired.
+/// ledger only gets a line when something is repaired or asked.
 const healLastRunPath = '_system/heal/last-run.json';
 
 /// Replaces [healLastRunPath]. A refused run is recorded, but `completed_at`

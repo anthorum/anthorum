@@ -1344,7 +1344,6 @@
       ],
       "files": [
         "lib/heal_card.dart",
-        "lib/widgets/format_fix_dialog.dart",
         "lib/widgets/heal_cards.dart",
         "lib/widgets/settings/repairs_page.dart",
         "lib/workspace_heal.dart",
@@ -1356,7 +1355,9 @@
         "packages/anthorum_core/lib/src/heal_format.dart",
         "packages/anthorum_core/lib/src/heal_record.dart",
         "packages/anthorum_core/lib/src/heal_run.dart",
-        "packages/anthorum_core/lib/src/page_format.dart"
+        "packages/anthorum_core/lib/src/page_format.dart",
+        "packages/anthorum_core/lib/src/heal_page_cards.dart",
+        "packages/anthorum_core/lib/src/heal_report.dart"
       ]
     },
     "learning": {
@@ -1368,7 +1369,6 @@
       ],
       "files": [
         "lib/widgets/incoming/learned_list.dart",
-        "packages/anthorum_core/lib/src/enrich_signals.dart",
         "packages/anthorum_core/lib/src/lessons.dart"
       ]
     },
@@ -1403,7 +1403,6 @@
       "where": "Incoming; Maintenance; CLI doctor, vault-health",
       "surfaces": [
         "settingsMaintenance",
-        "maintenanceHealth",
         "maintenanceRelink"
       ],
       "guides": [
@@ -1413,7 +1412,6 @@
         "lib/widgets/bulk_rewrite.dart",
         "lib/widgets/settings/maintenance_page.dart",
         "packages/anthorum_core/lib/maintenance.dart",
-        "packages/anthorum_core/lib/src/health_report.dart",
         "packages/anthorum_core/lib/src/json_pieces.dart",
         "packages/anthorum_core/lib/src/maintenance.dart",
         "packages/anthorum_core/lib/src/origin.dart",
@@ -1856,7 +1854,6 @@
         "packages/anthorum_ui/lib/ds/",
         "packages/anthorum_ui/lib/ds/guarded.dart",
         "packages/anthorum_ui/lib/ds/loading.dart",
-        "lib/widgets/on_shown.dart",
         "packages/anthorum_ui/lib/ds/progress_dialog.dart",
         "packages/anthorum_ui/lib/ds/remove_asks.dart",
         "lib/widgets/save_or_share.dart",

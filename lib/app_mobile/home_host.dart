@@ -196,19 +196,6 @@ class _HomeHost
   List<NoteRef> dayNotes(String day) => _s._dayNotes(day);
 
   @override
-  List<PageFormatFinding> dayFixes(String day) {
-    final path = _s.note;
-    final shown = path == null ? null : _s._dailyDateOf(path);
-    return shown == null || isoDay(shown) != day
-        ? const []
-        : _s._formatFixesOf(path!);
-  }
-
-  @override
-  Future<void> fixDayFormat(String path, List<PageFormatFinding> findings) =>
-      _s._enrich.fixDayFormat(path, findings);
-
-  @override
   Future<void> answerIncoming(NoteRef note, String action) =>
       _s._incoming.answerIncoming(note, action);
 
@@ -683,9 +670,6 @@ class _HomeHost
   ExtensionLife get extensions => _s._lives;
 
   @override
-  void setEditorMode(String next) => _s._setEditorMode(next);
-
-  @override
   Future<void> get enrichLedgerWrite => _s._enrichLedger.enrichLedgerWrite;
 
   @override
@@ -1119,10 +1103,6 @@ class _HomeHost
   bool get proposalAnswered => _s._proposals.proposalAnswered;
 
   @override
-  Future<void> recordProposalShown(Vault v, ProposedEntity entity) =>
-      _s._proposals.recordProposalShown(v, entity);
-
-  @override
   Future<void> loadEnrichSkipped(Vault v) => _s._enrich.loadEnrichSkipped(v);
 
   @override
@@ -1145,14 +1125,6 @@ class _HomeHost
   @override
   void pruneEnrichSkipped(Vault v, String path, EnrichView view) =>
       _s._enrich.pruneEnrichSkipped(v, path, view);
-
-  @override
-  Future<void> recordEnrichShown(
-    Vault v,
-    String path,
-    String surface,
-    String entity,
-  ) => _s._enrich.recordEnrichShown(v, path, surface, entity);
 
   @override
   Set<String> skippedLines(String path) => _s._enrich.skippedLines(path);

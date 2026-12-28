@@ -147,17 +147,9 @@ void main() {
 
   test('a written password is reported in every project', () async {
     final page = await note('projects/thesis/a.typ', 'a', 'password: made-up');
-    await ok(['vault-health', vault]);
-    final report = Directory('$vault/_system/health').listSync().singleWhere(
-      (f) => RegExp(r'\d{4}-\d{2}-\d{2}\.json$').hasMatch(f.path),
-    );
-    final issues =
-        (jsonDecode(await File(report.path).readAsString()) as Map)['issues']
-            as List;
-    expect(
-      issues.where((i) => i['code'] == 'plaintext-secret').single['path'],
-      'projects/thesis/a.typ',
-    );
+    final said = await ok(['vault-health', vault]);
+    expect(said, contains('plaintext-secret: projects/thesis/a.typ'));
+    expect(said, isNot(contains('made-up')));
     await page.delete();
   });
 

@@ -51,7 +51,7 @@ Map<String, String> duplicateIdRenames(Iterable<NoteRef> notes) {
 /// ([duplicateIdRenames]) its new id, in place: only the header's `id`, plus
 /// `attention: "new"` and a short `attention_reason`, so it shows in
 /// Incoming. Returns the paths written. A note that is not this vault's own
-/// to rewrite is left as it is and stays in the health report
+/// to rewrite is left as it is and stays a repair card
 /// (`duplicate-note-id`): a read-only vault, a mounted folder (`ext/`), a
 /// project file, a sync conflict copy or a group keep-both copy (taking that
 /// copy would carry the new id over the original), or a page that
@@ -100,7 +100,7 @@ Future<List<String>> giveDuplicateIdsNewIds(
         'Had the id ${note.id} of ${keepers[path]}; now $id',
       );
     } on Object {
-      continue; // no managed header to edit: the health report lists it
+      continue; // no managed header to edit: `vault-health` lists it
     }
     // shortcut: a save landing between this check and the write is lost;
     // storage has no conditional write. The window is one hash long.

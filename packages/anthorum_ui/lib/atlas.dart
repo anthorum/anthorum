@@ -461,7 +461,7 @@ NoteGraph buildAtlasMap(
   }
   final proposals = atlas.allProposals
       ? proposed
-      : weeklyProposals(proposed, const [], DateTime.now());
+      : weeklyProposals(proposed, const []);
   final paths = graph.nodes
       .where((node) => node.kind == GraphNodeKind.note)
       .map((node) => node.path)

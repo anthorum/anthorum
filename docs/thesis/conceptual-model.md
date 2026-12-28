@@ -98,7 +98,6 @@ Learning is a decision that travels forward, to what is suggested next. Correcti
 
 - Accept rate of suggested Links over time (`anthorum learn-report <vault>`).
 - Decision latency and ignore rate per source: read from the decision ledger; no tool computes them today.
-- Links taken out after an accept (`ignored`, `removed` in the weekly report).
 - Gold set: 100-200 hand-labelled mentions, resolver with and without the Decision ledger (`tool/label_links.py`, `anthorum eval-links`).
 - Coverage: share of Items per source that carry at least one confirmed Link.
 - Novelty claim to test: one personal graph that mixes sources and tracks provenance links better over time than per-source silos.

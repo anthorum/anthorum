@@ -377,7 +377,7 @@ Shares AI settings (server addresses and task routing, never keys) as a pack.
 anthorum learn-report <vault> [--json] [--weeks N]
 ```
 
-Reads weekly learning and repair counts, answers per repair check and dismissals in Incoming per source. Asks to check a sample again when nearly every answer was a yes.
+Reads weekly learning and repair counts, answers per repair check and dismissals in Incoming per source.
 
 ### doctor
 
@@ -393,7 +393,7 @@ Reads every note again and lists problems; exit 1 on errors.
 anthorum vault-health <vault>
 ```
 
-Scans the vault and saves a dated report in `_system/health/`.
+One look of the repair engine (`heal`): lists the automatic repairs that wait and the cards. Pages stay as they are; what only a person can mend becomes a card in Incoming.
 
 ### heal
 

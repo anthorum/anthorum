@@ -1,14 +1,11 @@
 import 'dart:async';
-import 'dart:convert';
 
 import 'package:anthorum/app_mobile/enrich_flow.dart';
 import 'package:anthorum/app_mobile/enrich_view.dart';
 import 'package:anthorum/app_mobile/graph_flow.dart';
 import 'package:anthorum/app_mobile/incoming_flow.dart';
 import 'package:anthorum/app_mobile/proposals_flow.dart';
-import 'package:anthorum/enrich_support.dart';
 import 'package:anthorum/incoming_writes.dart';
-import 'package:anthorum/vault.dart';
 import 'package:anthorum_core/anthorum_core.dart';
 import 'package:anthorum_ui/graph.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -298,37 +295,5 @@ void main() {
       expect(await waitingAgentProposals(storage), isEmpty);
     }
     expect(await storage.readText('notes/a.typ'), 'Tea\nMilk\n');
-  });
-
-  test('a removed link is noticed once a day for each vault', () async {
-    const day = 'daily/2026/10/2026-10-22.typ';
-    await storage.createDirectory('daily');
-    await storage.writeText(day, 'Met Ana today');
-    final row = jsonEncode({
-      'decision': 'accept',
-      'surface': 'Ana',
-      'entity': 'ana',
-      'note': day,
-      'linked': true,
-      'at': DateTime.now()
-          .toUtc()
-          .subtract(const Duration(days: 5))
-          .toIso8601String(),
-    });
-    await storage.writeText('_system/enrich/feedback/mac.jsonl', '$row\n');
-    final index = VaultIndex(
-      notesByPath: {
-        day: _note(day, '2026-10-22', 'daily'),
-        'entities/ana.typ': _note('entities/ana.typ', 'ana', 'person'),
-      },
-      backlinksByTarget: const {},
-    );
-    final vault = workspace.vault!;
-    expect(await dueEnrichSignals(vault, index, 'mac'), hasLength(1));
-    expect(await dueEnrichSignals(vault, index, 'mac'), isEmpty);
-    expect(
-      await dueEnrichSignals(Vault.withStorage(storage), index, 'mac'),
-      hasLength(1),
-    );
   });
 }

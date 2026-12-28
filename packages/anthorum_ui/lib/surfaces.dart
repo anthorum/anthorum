@@ -116,7 +116,6 @@ enum Surface {
 
   // Settings > Maintenance. The tools below Import are for a developer.
   maintenanceImport(SurfacePlace.maintenance, 'Import vault'),
-  maintenanceHealth(SurfacePlace.maintenance, 'Latest health report', 'dev'),
   maintenanceDisk(SurfacePlace.maintenance, 'Disk space', 'dev'),
   maintenanceIndex(SurfacePlace.maintenance, 'Rebuild index', 'dev'),
   maintenanceRelink(SurfacePlace.maintenance, 'Relink vault', 'dev'),

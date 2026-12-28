@@ -24,7 +24,6 @@ void main() {
     String note = 'daily/a.typ',
     String entity = 'b1',
     bool accepted = true,
-    bool shown = false,
     String? proposedBy = 'auto',
     String at = '2026-01-01T10:00:00Z',
   }) => EnrichFeedback(
@@ -34,7 +33,6 @@ void main() {
     note: note,
     at: at,
     proposedBy: proposedBy,
-    shown: shown,
   );
 
   Decision decision({
@@ -82,7 +80,11 @@ void main() {
       status(
         feedbackRows: [
           feedback(at: '2026-01-01T10:00:00Z'),
-          feedback(accepted: false, proposedBy: null, at: '2026-01-01T11:00:00Z'),
+          feedback(
+            accepted: false,
+            proposedBy: null,
+            at: '2026-01-01T11:00:00Z',
+          ),
         ],
       ),
       LinkStatus.outdated,
@@ -124,10 +126,6 @@ void main() {
     );
   });
 
-  test('shown feedback is ignored', () {
-    expect(status(feedbackRows: [feedback(shown: true)]), LinkStatus.source);
-  });
-
   test('missing target is outdated regardless of events', () {
     expect(status(target: 'missing'), LinkStatus.outdated);
     expect(
@@ -142,17 +140,11 @@ void main() {
 
   test('accepted ledger row is user and rejected row is outdated', () {
     expect(status(ledger: [decision()]), LinkStatus.user);
-    expect(
-      status(ledger: [decision(action: 'rejected')]),
-      LinkStatus.outdated,
-    );
+    expect(status(ledger: [decision(action: 'rejected')]), LinkStatus.outdated);
   });
 
   test('enrichment ledger row and other item are ignored', () {
-    expect(
-      status(ledger: [decision(source: 'enrich')]),
-      LinkStatus.source,
-    );
+    expect(status(ledger: [decision(source: 'enrich')]), LinkStatus.source);
     expect(
       status(ledger: [decision(item: 'daily/other.typ')]),
       LinkStatus.source,

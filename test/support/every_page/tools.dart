@@ -16,7 +16,6 @@ import 'package:anthorum/widgets/audio_note_screen.dart';
 import 'package:anthorum/widgets/audio_sheets.dart';
 import 'package:anthorum/widgets/github_project_board.dart';
 import 'package:anthorum/widgets/settings/github_sign_in.dart';
-import 'package:anthorum/widgets/settings/maintenance_page.dart';
 import 'package:anthorum/widgets/whiteboard_colors.dart';
 import 'package:anthorum/widgets/year_recap_page.dart';
 import 'package:anthorum_core/anthorum_core.dart'
@@ -88,17 +87,6 @@ final Map<String, OpenPage> toolPages = {
         client: () async => _Client(),
         deviceId: 'test',
       ),
-    );
-  },
-  'HealthReportPage': (context) async {
-    final dir = await Directory.systemTemp.createTemp('every-page-health');
-    final storage = Vault(dir).storage;
-    const path = '_system/health/2026-12-10.json';
-    await storage.writeText(path, jsonEncode(_health));
-    if (!context.mounted) return;
-    await openPage(
-      context,
-      HealthReportPage(storage: storage, path: path, onOpenPath: (_) {}),
     );
   },
   'BoardPaletteSheet': (context) =>
@@ -264,22 +252,6 @@ const _audioNote =
     '== References\n- 00:00 Seed list\n'
     '== Comments\n- 00:00 Check the roses\n'
     '== Transcript\n- 00:00 Hello from the garden.\n';
-
-const _health = {
-  'date': '2026-12-10',
-  'scanned': 12,
-  'typstCompile': {'checked': 10},
-  'issues': [
-    {
-      'code': 'broken-link',
-      'path': 'notes/garden.typ',
-      'line': 3,
-      'message': 'No page called Shed',
-    },
-    {'code': 'broken-link', 'path': 'notes/walk.typ', 'line': 7},
-    {'code': 'missing-title', 'path': 'daily/2026-12-10.typ'},
-  ],
-};
 
 /// One second of silence as a WAV file.
 Uint8List _silence() {

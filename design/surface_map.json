@@ -34,9 +34,6 @@
       "Vaults": "moreVaults",
       "Your year": "moreYear"
     },
-    "lib/app_mobile/incoming_screen_flow.dart": {
-      "… formatting …": "lineHints"
-    },
     "lib/app_mobile/module_flow.dart": "extensionPacks",
     "lib/first_page.dart": "vaultsGroupSpace",
     "lib/knowledge_screen.dart": "barSearch",
@@ -317,7 +314,6 @@
     "FolderLockPage": "settingsSync",
     "GitHubProjectBoard": "boardGitHub",
     "GraphFlow._territory()": "moreGraph",
-    "HealthReportPage": "maintenanceHealth",
     "HelpPage": "moreHelp",
     "ImageCropPage": "editor",
     "IncomingScreen": "moreIncoming",

@@ -172,7 +172,6 @@ class Learned extends ChangeNotifier {
       icon: lesson.kind == LessonKind.name ? AppIcons.link : Icons.link_off,
       title: switch (lesson.kind) {
         LessonKind.name => '$name is $page',
-        LessonKind.takenOut => '$name may not be $page',
         LessonKind.declined when entity == enrichIgnoreEntity =>
           '$name is not a page',
         LessonKind.declined when entity.startsWith('tag:') =>
@@ -187,7 +186,6 @@ class Learned extends ChangeNotifier {
       subtitle: switch (lesson.kind) {
         LessonKind.name when lesson.automatic => 'Linked by itself $times',
         LessonKind.name => 'Accepted $times',
-        LessonKind.takenOut => 'You took the link out, so it asks first',
         LessonKind.declined => 'You said no',
       }.withDay(day),
       path: lesson.page?.path,

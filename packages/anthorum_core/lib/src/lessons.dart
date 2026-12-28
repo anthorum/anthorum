@@ -11,13 +11,12 @@ import 'loan.dart' show enrichLoanEntity;
 import 'models.dart';
 import 'storage.dart';
 
-/// Every answer and signal that still teaches: the ledgers without what was
+/// Every answer that still teaches: the ledgers without what was
 /// forgotten. What builds an [EnrichMemory] reads this; history and reports
 /// read [loadEnrichFeedback], where a forgotten answer still happened.
 Future<List<EnrichFeedback>> loadEnrichLessons(VaultStorage storage) async =>
     withoutForgotten([
       ...await loadEnrichFeedback(storage),
-      ...await loadEnrichSignals(storage),
       ...await loadEnrichForgotten(storage),
     ]);
 
@@ -56,9 +55,6 @@ enum LessonKind {
 
   /// A pair the owner said no to: never offered again.
   declined,
-
-  /// A link the owner took out of the text: asked about, never made by itself.
-  takenOut,
 }
 
 /// One thing learned: [surfaces] (its spellings, the latest first) and what
@@ -97,7 +93,7 @@ class Lesson {
 class _Pair {
   final spellings = <String, String>{}; // folded -> as last written
   int accepts = 0;
-  bool rejected = false, takenOut = false, automatic = true;
+  bool rejected = false, automatic = true;
   String at = '';
 }
 
@@ -114,22 +110,16 @@ List<Lesson> enrichLessons(VaultIndex index, Iterable<EnrichFeedback> rows) {
   }
   final pairs = <String, Map<String, _Pair>>{};
   for (final row in _byTime(rows)) {
-    if (row.shown) continue;
     final surface = enrichKey(row.surface);
     if (surface.isEmpty) continue;
     final pair = (pairs[row.entity] ??= {}).putIfAbsent(surface, _Pair.new);
-    if (row.signal == enrichIgnored) continue;
     pair
       ..spellings[surface] = row.surface
       ..at = row.at;
-    if (row.signal == enrichRemoved) {
-      pair.takenOut = true;
-      if (pair.accepts > 0) pair.accepts--;
-    } else if (row.accepted) {
+    if (row.accepted) {
       pair
         ..accepts += 1
         ..rejected = false
-        ..takenOut = false
         ..automatic = pair.automatic && row.proposedBy == 'auto';
     } else {
       pair.rejected = true;
@@ -147,8 +137,6 @@ List<Lesson> enrichLessons(VaultIndex index, Iterable<EnrichFeedback> rows) {
       final LessonKind kind;
       if (pair.rejected) {
         kind = LessonKind.declined;
-      } else if (pair.takenOut) {
-        kind = LessonKind.takenOut;
       } else if (pair.accepts > 0 && !special) {
         final named = owners[surface];
         if (named != null && named.length == 1 && named.contains(entity)) {

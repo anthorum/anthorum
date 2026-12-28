@@ -9,7 +9,6 @@ import 'package:anthorum_core/anthorum_core.dart'
         ClassReadiness,
         Decision,
         EnrichArticleTag,
-        PageFormatFinding,
         HealOutcome,
         loadDecisions,
         recordFactDecision,
@@ -42,7 +41,6 @@ import '../vault.dart';
 import '../widgets/agent_proposal_tile.dart';
 import '../widgets/enrich_review.dart';
 import '../widgets/fact_decision_tile.dart';
-import '../widgets/format_fix_dialog.dart';
 import '../widgets/heal_cards.dart';
 import '../widgets/incoming/did_by_itself.dart';
 import '../widgets/incoming/duplicate_cards.dart';
@@ -137,15 +135,6 @@ abstract interface class IncomingScreenHost implements HomeHost {
 
   void pruneEnrichSkipped(Vault v, String path, EnrichView view);
 
-  Future<void> recordEnrichShown(
-    Vault v,
-    String path,
-    String surface,
-    String entity,
-  );
-
-  Future<void> recordProposalShown(Vault v, ProposedEntity entity);
-
   Future<void> rejectEnrich(String path, EnrichMention mention, NoteRef target);
 
   Future<void> rejectEnrichArticleTag(String dayPath, EnrichArticleTag t);
@@ -157,8 +146,6 @@ abstract interface class IncomingScreenHost implements HomeHost {
   Future<void> rejectEnrichTag(String path, String tag);
 
   Future<void> rejectProposedPage(Vault v, ProposedEntity entity);
-
-  void setEditorMode(String next);
 
   Future<void> showProposalSheet(
     Vault v,
@@ -177,16 +164,11 @@ abstract interface class IncomingScreenHost implements HomeHost {
   /// Asks, then removes what an import left in the pages.
   Future<void> cleanImportedPages();
 
-  /// Fires when [dayNotes] or [dayFixes] may have changed.
+  /// Fires when [dayNotes] may have changed.
   Listenable get dayChanges;
 
   /// What programs, conflicts and bots put on [day], besides its pages.
   List<NoteRef> dayNotes(String day);
-
-  /// The formatting fixes of the open page, when it is the page of [day].
-  List<PageFormatFinding> dayFixes(String day);
-
-  Future<void> fixDayFormat(String path, List<PageFormatFinding> findings);
 
   /// How many rows the Problems view has.
   int get problemCount;
@@ -337,7 +319,6 @@ typedef _Queue = ({
   Map<String, EnrichView> mentions,
   List<OcrReviewRow> ocr,
   List<AudioProposal> audio,
-  List<HealthFinding> health,
   List<Map<String, dynamic>> clusters,
   List<FillDraft> fills,
 });
@@ -407,8 +388,6 @@ class _Asks extends HomeFlow<IncomingScreenHost> with ChangeNotifier {
   final views = <String, EnrichView>{};
   final decidedClusters = <String>{};
   final decidedFills = <String>{};
-  // Pages whose format fixes were applied; hidden until the next report.
-  final fixedHealth = <String>{};
   var healCards = <HealCard>[];
   var slmCards = <ClassReadiness>[];
   var factCards = <WaitingFact>[];
@@ -580,11 +559,6 @@ class _Asks extends HomeFlow<IncomingScreenHost> with ChangeNotifier {
             )
           : Future.value(decisionSnapshot!);
       proposalData = await proposalsFuture;
-      for (final entity in proposalData.proposals) {
-        if (!quiet && !removedProposals.contains(entity.key)) {
-          await home.recordProposalShown(v, entity);
-        }
-      }
       final mentions = await mentionsFuture;
       _taken = null;
       final decisions = await decisionsFuture;
@@ -653,16 +627,6 @@ class _Asks extends HomeFlow<IncomingScreenHost> with ChangeNotifier {
           offset: audioOffset,
           summary: home.actionableSidecars,
         ),
-        loadHealthFindings(
-          v.storage,
-          onUnreadable: () {
-            if (context.mounted && !quiet) {
-              showSnack(context, 'The last check of the pages can’t be read');
-            }
-          },
-        ).then(
-          (all) => withoutRepairCards(all, healCards.map((c) => c.record)),
-        ),
         loadFillDrafts(
           v.storage,
           decisions,
@@ -673,9 +637,8 @@ class _Asks extends HomeFlow<IncomingScreenHost> with ChangeNotifier {
         mentions: mentions,
         ocr: queue[0] as List<OcrReviewRow>,
         audio: queue[1] as List<AudioProposal>,
-        health: queue[2] as List<HealthFinding>,
         clusters: proposalRows,
-        fills: queue[3] as List<FillDraft>,
+        fills: queue[2] as List<FillDraft>,
       );
     } catch (error, stack) {
       AppLog.instance?.record('load Incoming', error, stack);
@@ -686,7 +649,6 @@ class _Asks extends HomeFlow<IncomingScreenHost> with ChangeNotifier {
         mentions: <String, EnrichView>{},
         ocr: <OcrReviewRow>[],
         audio: <AudioProposal>[],
-        health: <HealthFinding>[],
         clusters: <Map<String, dynamic>>[],
         fills: <FillDraft>[],
       );
@@ -823,12 +785,6 @@ class _Asks extends HomeFlow<IncomingScreenHost> with ChangeNotifier {
     ),
   ];
 
-  List<HealthFinding> get _healthRows => [
-    for (final finding in data?.health ?? const <HealthFinding>[])
-      if (finding.format == null || !fixedHealth.contains(finding.path))
-        finding,
-  ];
-
   List<FillDraft> get _fills => [
     for (final draft in data?.fills ?? const <FillDraft>[])
       if (!decidedFills.contains(draft.item)) draft,
@@ -869,8 +825,7 @@ class _Asks extends HomeFlow<IncomingScreenHost> with ChangeNotifier {
   int get count {
     final notes = home.dayNotes(_day);
     final shown = {for (final note in notes) note.path};
-    return (home.dayFixes(_day).isEmpty ? 0 : 1) +
-        incomingOnDay(index, _day).length +
+    return incomingOnDay(index, _day).length +
         notes.length +
         (data?.clusters.length ?? 0) +
         factCards.length +
@@ -881,7 +836,6 @@ class _Asks extends HomeFlow<IncomingScreenHost> with ChangeNotifier {
         _fills.length +
         (data?.ocr.length ?? 0) +
         _bookingRows.where((note) => !shown.contains(note.path)).length +
-        healthByPage(splitProtected(_healthRows).open).length +
         healCards.length +
         slmCards.length +
         (home.problemCount > 0 ? 1 : 0) +
@@ -894,12 +848,7 @@ class _Asks extends HomeFlow<IncomingScreenHost> with ChangeNotifier {
     final conflicts = workspace.syncConflicts.length;
     final clean = hasImportedPages(index?.notes ?? const []);
     final failed = _failedJobs;
-    final empty =
-        ready &&
-        count == 0 &&
-        views.isEmpty &&
-        _healthRows.isEmpty &&
-        loadError == null;
+    final empty = ready && count == 0 && views.isEmpty && loadError == null;
     return SliverMainAxisGroup(
       slivers: [
         SliverList.list(
@@ -969,7 +918,6 @@ class _Asks extends HomeFlow<IncomingScreenHost> with ChangeNotifier {
             for (final type in reviewQueueTypes)
               ...switch (type) {
                 ReviewQueueType.heal => _heal(context),
-                ReviewQueueType.health => _health(context, _healthRows),
                 ReviewQueueType.mentions => [
                   ..._proposals(context),
                   ..._mentions(context),
@@ -1063,18 +1011,7 @@ class _Asks extends HomeFlow<IncomingScreenHost> with ChangeNotifier {
   /// What came in on the day: fixes for its page, then what programs, bots and
   /// other people put on it.
   List<Widget> _dayRows(BuildContext context) {
-    final fixes = home.dayFixes(_day);
     return [
-      if (fixes.isNotEmpty)
-        // Surface: lineHints
-        ListTile(
-          key: const ValueKey('format-fixes'),
-          title: Text(
-            '${fixes.length} formatting ${fixes.length == 1 ? 'fix' : 'fixes'}',
-          ),
-          trailing: const Icon(Icons.chevron_right),
-          onTap: () => unawaited(home.fixDayFormat(note!, fixes)),
-        ),
       ScreenshotStrip(
         index: index,
         day: _day,
@@ -1111,106 +1048,6 @@ class _Asks extends HomeFlow<IncomingScreenHost> with ChangeNotifier {
             decide(() => workspace.declineHealCard(card)),
         onLater: (card) async => decide(() => workspace.laterHealCard(card)),
       ),
-    ],
-  ];
-
-  /// Vault health.
-  List<Widget> _health(BuildContext context, List<HealthFinding> health) => [
-    if (health.isNotEmpty) ...[
-      ListTile(title: Text(ReviewQueueType.health.label)),
-      for (final (path, findings) in healthByPage(splitProtected(health).open))
-        if (path.startsWith('_system/'))
-          ListTile(title: Text(healthLabels(findings)))
-        else
-          ListTile(
-            title: Text(path),
-            subtitle: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(healthLabels(findings)),
-                Wrap(
-                  spacing: kSpace8,
-                  children: [
-                    if (findings.where((f) => f.format?.fix != null).toList()
-                        case final fixable when fixable.isNotEmpty)
-                      TextButton(
-                        onPressed: () async {
-                          final formats = [for (final f in fixable) f.format!];
-                          if (!await confirmFormatFixes(
-                                context,
-                                path,
-                                formats,
-                              ) ||
-                              !identical(vault, v)) {
-                            return;
-                          }
-                          final applied = await workspace.applyFormatFixes(
-                            path,
-                            formats,
-                          );
-                          if (!context.mounted) return;
-                          showSnack(
-                            context,
-                            applied == null
-                                ? 'Could not fix $path'
-                                : applied == formats.length
-                                ? 'Fixed $applied'
-                                : 'Fixed $applied; the rest changed since the check',
-                          );
-                          if (applied != null) fixedHealth.add(path);
-                          unawaited(_load());
-                        },
-                        child: Text(
-                          'Fix ${fixable.length} ${fixable.length == 1 ? 'line' : 'lines'}',
-                        ),
-                      ),
-                    TextButton(
-                      onPressed: () async {
-                        _leave(context);
-                        await home.openNote(path);
-                      },
-                      child: const Text('Open page'),
-                    ),
-                    TextButton(
-                      onPressed: () async {
-                        _leave(context);
-                        if (await home.openNote(path) && mounted) {
-                          home.setEditorMode('source');
-                        }
-                      },
-                      child: const Text('Edit source'),
-                    ),
-                  ],
-                ),
-              ],
-            ),
-          ),
-      if (splitProtected(health).protected case final protected
-          when protected.isNotEmpty)
-        ExpansionTile(
-          key: const ValueKey('health-protected-group'),
-          title: Text(
-            'Protected folder (${healthByPage(protected).length} page${healthByPage(protected).length == 1 ? '' : 's'})',
-          ),
-          subtitle: const Text(kProtectedHealthReason),
-          children: [
-            for (final (path, _) in healthByPage(protected))
-              ListTile(
-                title: Text(path),
-                subtitle: Wrap(
-                  children: [
-                    TextButton(
-                      onPressed: () async {
-                        _leave(context);
-                        await home.openNote(path);
-                      },
-                      child: const Text('Open page'),
-                    ),
-                  ],
-                ),
-              ),
-          ],
-        ),
     ],
   ];
 
@@ -1290,8 +1127,6 @@ class _Asks extends HomeFlow<IncomingScreenHost> with ChangeNotifier {
       const ListTile(title: Text('Review')),
       for (final entry in views.entries)
         EnrichReview(
-          onShown: (surface, entity) =>
-              unawaited(home.recordEnrichShown(v, entry.key, surface, entity)),
           dayLabel: enrichDayLabel(entry.key),
           decisions: entry.value.decisions,
           source: entry.value.source,

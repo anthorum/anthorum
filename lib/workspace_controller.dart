@@ -31,17 +31,12 @@ import 'package:anthorum_core/anthorum_core.dart'
         Decision,
         HealLevel,
         HealOutcome,
-        PageFormatFinding,
-        applyPageFix,
         readSettingsMap,
         askForOutsideText,
-        applyPageFixes,
-        formatDetectorOf,
+        openPageCards,
         formatDetectorTier,
-        formatEdit,
         healChecks,
         recentHeals,
-        healSha,
         loadDecisions,
         phoneMayHeal,
         HealRecord,
@@ -1647,7 +1642,8 @@ class WorkspaceController extends ChangeNotifier {
   }
 
   /// Tier-2 cards the user can act on, and the fixes applied by the healer in the last 30 days (newest first).
-  /// [refused] is the reason when the index is degraded (cards empty then).
+  /// [refused] is the reason when the index is degraded: only the cards of single
+  /// pages ([openPageCards]) are there then.
   Future<({List<HealCard> cards, List<HealRecord> recent, String? refused})>
   loadHealCards({DateTime? now}) => _loadHealCards(now);
   Future<HealOutcome> acceptHealCard(HealCard card, {DateTime? now}) =>
@@ -1666,14 +1662,6 @@ class WorkspaceController extends ChangeNotifier {
 
   Future<HealOutcome> undoHealFix(HealRecord record, {DateTime? now}) =>
       _undoHealFix(record, now);
-
-  /// Applies [findings] on [path] as repairs the owner accepted. Returns how
-  /// many still fitted the page, or null when it could not be saved.
-  Future<int?> applyFormatFixes(
-    String path,
-    List<PageFormatFinding> findings, {
-    DateTime? now,
-  }) => _applyFormatFixes(path, findings, now);
 
   /// Who this device is to the healer: a computer's host name, a phone's
   /// device id (every phone calls itself "localhost").

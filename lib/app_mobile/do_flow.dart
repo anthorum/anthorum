@@ -173,7 +173,6 @@ class DoFlow extends HomeFlow<DoHost> {
       case .bookHighlights:
         await home.importHighlights();
       case .maintenanceImport ||
-          .maintenanceHealth ||
           .maintenanceDisk ||
           .maintenanceIndex ||
           .maintenanceRelink ||

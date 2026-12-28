@@ -318,7 +318,6 @@ List<Claim> noteClaims(
     _taskFileClaims(index).forEach(keep);
     final last = <(String, String), EnrichFeedback>{};
     for (final row in feedback) {
-      if (row.signal == enrichIgnored) continue;
       last[(row.note, row.entity)] = row;
     }
     LinkResolver? resolver;
@@ -326,7 +325,8 @@ List<Claim> noteClaims(
       final note = index.notesByPath[row.note];
       if (note == null ||
           !row.accepted ||
-          row.shown ||
+          // Its link is in the note's own claims, for as long as it is there.
+          row.linked ||
           row.entity == enrichIgnoreEntity) {
         continue;
       }

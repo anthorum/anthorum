@@ -2,7 +2,7 @@
 
 Anthorum exposes a local Model Context Protocol (MCP) server over
 standard input and output. It lets an MCP client search note source text and
-read a note by its Anthorum ID, edit an existing note (append, or replace a section), list its backlinks and tasks, append text to an existing daily note, add tasks to notes and change them, upsert an owned record, and read or refresh the vault health report. It also saves agent conversations, lists Incoming notes, reads repository maps, and reads and proposes decisions. It does not open a network listener. Refreshing a health report writes report and scan cursor files under `_system/health/`.
+read a note by its Anthorum ID, edit an existing note (append, or replace a section), list its backlinks and tasks, append text to an existing daily note, add tasks to notes and change them, upsert an owned record, and list what the repair engine finds. It also saves agent conversations, lists Incoming notes, reads repository maps, and reads and proposes decisions. It does not open a network listener. Refreshing a health report writes report and scan cursor files under `_system/health/`.
 
 ## Requirements and launch command
 
@@ -209,7 +209,7 @@ Without a vault (for example a cloud session) it does nothing.
 | `incoming_list` | `cursor` (string), `limit` (integer) | List vault notes with new attention, 25 a page. |
 | `learn_report` | `weeks` (integer) | Read weekly learning and repair counts. |
 | `corrections` | None | Read only: what the user corrected that something still rests on. Decisions held back because their paragraph changed or is gone, and files that still name a deleted note or hold a paragraph of it (none is the goal). |
-| `health_report` | `refresh` (boolean), `cursor` (string) | Read the latest saved health report or generate a fresh one. |
+| `health_report` | `refresh` (boolean), `cursor` (string) | List what the repair engine finds in the vault. It repairs nothing. |
 | `backlinks` | `id` (string, required), `cursor` (string), `limit` (integer) | List notes linking to a note, 25 a page. |
 | `list_tasks` | `query` (string), `status` (string), `parent` (string), `filter` (array of object), `sort` (string), `board` (string), `view` (string), `columns` (array of string), `cursor` (string), `limit` (integer) | List tasks, 25 a page, with the filters of the app's boards. Give columns for a short answer. |
 | `search` | `query` (string, required), `cursor` (string), `limit` (integer) | Search the vault as the app does, best page first, 25 a page. Words match with or without accents. Put the query in "quotes" for that exact text (code, a phrase), ignoring case. |
@@ -272,7 +272,7 @@ A decision that cites a note rests on one paragraph of it (ADR 0013). When the u
 
 `short_commands`: None. Returns the extensions' short commands (ADR 0005) as JSON objects with `name`, `help`, `writes`, optional `example`, and `extension`. Built-ins plus installed packs. To use one, write its `writes` text into a line, for example with `daily_append`.
 
-`health_report`: Optional `refresh`: boolean, `cursor`. Returns the latest dated report from `_system/health/` as JSON, 8,000 characters a page. Set `refresh` to `true` to scan the vault and generate a fresh report.
+`health_report`: Optional `refresh`: boolean, `cursor`. Returns what the repair engine finds as JSON, 8,000 characters a page: `automatic` and `cards` count the findings, each entry of `issues` has `path`, `code`, `automatic` and, when known, `line`, `message`, `original` and `fix`. `refused` says why links and formatting were not checked. It repairs nothing. Set `refresh` to `true` to also read every page for what only a person can mend; that writes cards to `_system/heal/`, which the app shows in Incoming.
 
 ### Agent memory decisions
 
@@ -371,7 +371,7 @@ Search checks `.typ` files recursively in `daily/`, `notes/`, `projects/`,
 note has the requested ID or when more than one note has that ID. Tool errors
 are returned as MCP results with `isError: true`.
 
-Backlinks, tasks, and incoming notes use the vault scanner’s source-based fallback, without Typst inspection; metadata generated only by Typst evaluation may be absent. `incoming_list` uses the app's attention rules, including legacy screenshot, idea, and audio defaults. It does not include the app's separate suggestion, audio proposal, OCR, booking, or health review queues. The daily note must already exist with matching note metadata. `daily_append` and `add_task` reject control characters and non-note targets, and each writes one decision to `_system/decisions/mcp.jsonl`. Note and ledger writes are separate; a ledger I/O failure after the note write is reported as an error and requires checking the note before retrying. Without `refresh`, health reports may be stale.
+Backlinks, tasks, and incoming notes use the vault scanner’s source-based fallback, without Typst inspection; metadata generated only by Typst evaluation may be absent. `incoming_list` uses the app's attention rules, including legacy screenshot, idea, and audio defaults. It does not include the app's separate suggestion, audio proposal, OCR, booking, or repair cards. The daily note must already exist with matching note metadata. `daily_append` and `add_task` reject control characters and non-note targets, and each writes one decision to `_system/decisions/mcp.jsonl`. Note and ledger writes are separate; a ledger I/O failure after the note write is reported as an error and requires checking the note before retrying. Without `refresh`, `health_report` lists the cards of the last look.
 
 `propose_mention` never edits the note. It preserves existing suggestions and refuses stale or invalid sidecars; the Incoming queue currently supports suggestions for daily notes. The app resolves suggestions using its normal rules, including automatic linking of confident matches when leaving a daily note. A ledger failure after the sidecar write is reported as an error; check the sidecar before retrying. The enrichment worker may subsequently replace the sidecar.
 

@@ -12,7 +12,6 @@ enum ReviewQueueType {
   fill('Fill info'),
   ocr('OCR rows'),
   bookings('OpenLabTwin bookings'),
-  health('Vault health'),
   heal('Repairs'),
   slm('Small models');
 
@@ -21,175 +20,6 @@ enum ReviewQueueType {
 }
 
 const reviewQueueTypes = ReviewQueueType.values;
-
-/// Plain words for a health report code; an unknown code is returned as is (W67.D-2).
-String healthCodeText(String code) => problemTitle(code);
-
-class HealthFinding {
-  const HealthFinding(this.path, this.code, {this.format});
-  final String path, code;
-
-  /// A formatting mistake with the lines it covers and, maybe, its fix.
-  final PageFormatFinding? format;
-
-  String get label => format?.message ?? healthCodeText(code);
-}
-
-const kProtectedHealthReason =
-    'This folder is protected. Change the page in the app that owns it.';
-
-/// Splits findings into open ones and those under a protected folder (W67.D-6).
-({List<HealthFinding> open, List<HealthFinding> protected}) splitProtected(
-  List<HealthFinding> findings,
-) {
-  final open = <HealthFinding>[];
-  final protected = <HealthFinding>[];
-  for (final finding in findings) {
-    if (isHealProtectedPath(finding.path)) {
-      protected.add(finding);
-    } else {
-      open.add(finding);
-    }
-  }
-  return (open: open, protected: protected);
-}
-
-/// [findings] without the ones that a repair card among [cards] asks about, so
-/// nothing is listed twice. One without a card (the cards did not load, or it
-/// was answered with Reject or Later) stays in the list.
-List<HealthFinding> withoutRepairCards(
-  List<HealthFinding> findings,
-  Iterable<HealRecord> cards,
-) {
-  final asked = {
-    for (final card in cards)
-      for (final edit in card.edits) (edit.path, edit.before),
-  };
-  return [
-    for (final finding in findings)
-      if (!asked.contains((finding.path, finding.format?.original))) finding,
-  ];
-}
-
-/// One line per distinct label, with a count when it repeats.
-String healthLabels(List<HealthFinding> findings) {
-  final counts = <String, int>{};
-  for (final f in findings) {
-    counts[f.label] = (counts[f.label] ?? 0) + 1;
-  }
-  return [
-    for (final e in counts.entries)
-      e.value == 1 ? e.key : '${e.key} (\u00d7${e.value})',
-  ].join('\n');
-}
-
-/// Health findings grouped by page, in report order.
-List<(String, List<HealthFinding>)> healthByPage(List<HealthFinding> health) {
-  final byPage = <String, List<HealthFinding>>{};
-  for (final finding in health) {
-    byPage.putIfAbsent(finding.path, () => []).add(finding);
-  }
-  return [for (final entry in byPage.entries) (entry.key, entry.value)];
-}
-
-const _articlesOffMarker = '_system/enrich/articles-off.json';
-
-/// [onUnreadable] runs when there are reports and none can be read.
-Future<List<HealthFinding>> loadHealthFindings(
-  VaultStorage storage, {
-  void Function()? onUnreadable,
-}) async {
-  final findings = await _loadHealthReport(storage, onUnreadable);
-  try {
-    if (await storage.exists(_articlesOffMarker)) {
-      findings.add(const HealthFinding(_articlesOffMarker, 'articles-off'));
-    }
-  } catch (_) {}
-  return findings;
-}
-
-Future<List<HealthFinding>> _loadHealthReport(
-  VaultStorage storage,
-  void Function()? onUnreadable,
-) async {
-  const root = '_system/health';
-  if (!await storage.exists(root)) return [];
-  final reports =
-      (await storage.list(path: root))
-          .where(
-            (file) =>
-                !file.isDirectory &&
-                RegExp(
-                  r'^_system/health/\d{4}-\d{2}-\d{2}\.json$',
-                ).hasMatch(file.path),
-          )
-          .map((file) => file.path)
-          .toList()
-        ..sort();
-  // A report that a sync has only half brought is no report yet: the one
-  // before it counts.
-  var issues = const <Object?>[];
-  var read = reports.isEmpty;
-  for (final path in reports.reversed) {
-    try {
-      final report = jsonDecode(await storage.readText(path)) as Map;
-      issues = report['issues'] as List;
-      read = true;
-      break;
-    } catch (error, stack) {
-      // With no report at all the rest of the list still shows.
-      AppLog.instance?.record('read the health report', error, stack);
-    }
-  }
-  if (!read) onUnreadable?.call();
-  final findings = <HealthFinding>[];
-  final sources = <String, String?>{};
-  for (final issue in issues) {
-    if (issue is! Map || issue['path'] is! String || issue['code'] is! String) {
-      continue;
-    }
-    final path = issue['path'] as String;
-    final parts = path.split('/');
-    if (parts.length < 2 ||
-        parts.any(
-          (part) =>
-              part.isEmpty ||
-              part == '.' ||
-              part == '..' ||
-              part.contains('\\'),
-        ) ||
-        !const {
-          'daily',
-          'notes',
-          'projects',
-          'articles',
-          'screenshots',
-          'ext',
-        }.contains(parts.first) ||
-        !path.endsWith('.typ')) {
-      continue;
-    }
-    final code = issue['code'] as String;
-    PageFormatFinding? format;
-    if (issue['line'] is int &&
-        issue['original'] is String &&
-        issue['message'] is String &&
-        (issue['fix'] == null || issue['fix'] is String)) {
-      format = PageFormatFinding.fromJson(issue);
-      // The report is up to a day old: drop what was fixed or edited since.
-      final source = sources[path] ??= await _readOrNull(storage, path);
-      if (source == null || !_stillThere(source, format)) continue;
-    }
-    if (format == null && code == 'typst-compile-error') {
-      final source = sources[path] ??= await _readOrNull(storage, path);
-      if (source != null) {
-        format = (await loadModelFixes(storage, path, source)).firstOrNull;
-      }
-    }
-    findings.add(HealthFinding(path, code, format: format));
-  }
-  return findings;
-}
 
 /// Ready classes the user has not answered: classReadiness over the index and the enrich ledger, then slmSuggestions over the decision rows.
 Future<List<ClassReadiness>> loadSlmCards(
@@ -222,23 +52,6 @@ Future<void> answerSlmCard(
     action: action,
   ),
 ]);
-
-Future<String?> _readOrNull(VaultStorage storage, String path) async {
-  try {
-    return await storage.readText(path);
-  } on Object {
-    return null;
-  }
-}
-
-bool _stillThere(String source, PageFormatFinding finding) {
-  final lines = source.split('\n');
-  final count = finding.original.split('\n').length;
-  final start = finding.line - 1;
-  return start >= 0 &&
-      start + count <= lines.length &&
-      lines.sublist(start, start + count).join('\n') == finding.original;
-}
 
 class OcrReviewRow {
   const OcrReviewRow(this.id, this.dataset, this.date, this.fields);

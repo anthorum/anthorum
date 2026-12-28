@@ -39,7 +39,7 @@ LinkStatus linkStatus(
     }
   }
   for (final row in enrichFeedback) {
-    if (!row.shown && row.note == path && row.entity == target) {
+    if (row.note == path && row.entity == target) {
       consider(row.at, row.accepted, row.proposedBy == 'auto');
     }
   }

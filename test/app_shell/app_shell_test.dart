@@ -335,7 +335,6 @@ void main() {
     }
     // A new vault has no tools for developers (FZ.6).
     for (final title in [
-      'Latest health report',
       'Disk space',
       'Rebuild index',
       'Relink vault',

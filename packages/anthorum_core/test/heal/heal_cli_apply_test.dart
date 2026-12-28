@@ -62,7 +62,8 @@ void main() {
     expect(applied.exitCode, 0, reason: applied.stderr.toString());
     expect(
       applied.stdout.toString().trim(),
-      matches(RegExp(r'^applied empty-target 1; cards 0; broken 1 -> 0$')),
+      // Neither page has a header, which only a person can mend (SIM.2).
+      'pages 2; page cards 2\napplied empty-target 1; cards 0; broken 1 -> 0',
     );
     expect(await note.readAsString(), 'See kept now');
     final backups = Directory('${home.path}/app/backups');
@@ -77,9 +78,12 @@ void main() {
     final ledger = (await ledgerFile.readAsLines())
         .map((line) => jsonDecode(line) as Map)
         .toList();
-    expect(ledger, hasLength(1));
-    expect(ledger.single['status'], 'applied');
-    final id = ledger.single['id'] as String;
+    expect(ledger.map((row) => (row['detector'], row['status'])), [
+      ('empty-target', 'applied'),
+      ('missing-note-header', 'proposed'),
+      ('missing-note-header', 'proposed'),
+    ]);
+    final id = ledger.first['id'] as String;
     expect('${applied.stdout}${applied.stderr}', isNot(contains('kept')));
     expect(
       '${applied.stdout}${applied.stderr}',
@@ -109,6 +113,7 @@ void main() {
       '--apply',
     ], environment);
     expect(appliedAgain.exitCode, 0, reason: appliedAgain.stderr.toString());
+    // The pages are looked at once a day, not in every run.
     expect(appliedAgain.stdout.toString().trim(), 'applied none');
     expect(await note.readAsString(), original);
 

@@ -13,6 +13,8 @@ their history is in the commit log and the GitHub release notes.
 
 ### Changed
 
+- More > Incoming is the one place where Anthorum talks to you: what it asks, what it did by itself (with Undo) and what it remembers (with Forget). A number shows how much waits. Review and Processing in More are there now, and so are Problems, Repairs, What Anthorum learned, Duplicates and Clean up imported pages from Settings > Maintenance.
+- Learning and repair are simpler: only your yes and no teach Anthorum, not what you leave alone or delete from a page. The health report is gone; what it found is now a repair or a card in Incoming that opens the page. Your earlier answers and old files stay.
 - Sync: no question about a page where nobody typed one of the two copies, such as a plan that a background job keeps up to date. The typed copy stays, or the later one of two such copies; a message says where it came from, with Undo, and the other copy is in Older versions. A page that came from a paired device waits up to a day for that device instead of asking you. All your devices need this version.
 
 ## 0.52.0+239
@@ -43,7 +45,6 @@ After the update: nothing to do. If you skipped 0.51.0, read its list "After the
 
 ### Changed
 
-- More > Incoming is the one place where Anthorum talks to you: what it asks, what it did by itself (with Undo) and what it remembers (with Forget). A number shows how much waits. Review and Processing in More are there now, and so are Problems, Repairs, What Anthorum learned, Duplicates and Clean up imported pages from Settings > Maintenance.
 - Sync: when two devices changed one page, the question is two cards (which device, when, what differs) and one tap keeps the newer copy. The other copy stays in Older versions and the message has Undo. The differences open only when you ask, in plain words instead of page code.
 - A shared vault or a share opens on its first page, not on an empty journal: the page you choose (page menu > Open this vault here), or the list of its pages.
 - Shared trip: one scan of its code connects only the trip, whatever is open on the other phone. If the trip is not there yet, the phone asks for a name and adds it. Your other pages stay yours.

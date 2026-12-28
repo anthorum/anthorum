@@ -3,10 +3,8 @@ import 'dart:typed_data';
 
 import 'package:anthorum_core/models.dart';
 import 'package:anthorum/processing_jobs.dart';
-import 'package:anthorum/widgets/format_fix_dialog.dart';
 import 'package:anthorum/widgets/entity_header.dart';
 import 'package:anthorum/widgets/settings/device_only_switch.dart';
-import 'package:anthorum_core/page_format.dart';
 import 'package:anthorum_core/storage.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -160,36 +158,5 @@ void main() {
     await tester.pumpWidget(const SizedBox());
     await tester.pump();
     expect(saved, ['ana/roof', 'ana/shed']);
-  });
-
-  testWidgets('format fixes are applied only after "Fix all"', (tester) async {
-    late BuildContext context;
-    await tester.pumpWidget(
-      MaterialApp(
-        home: Builder(
-          builder: (inner) {
-            context = inner;
-            return const SizedBox();
-          },
-        ),
-      ),
-    );
-    for (final (button, answer) in [('Cancel', false), ('Fix all', true)]) {
-      final asked = confirmFormatFixes(context, 'daily/a.typ', const [
-        PageFormatFinding(
-          code: 'heading',
-          line: 3,
-          original: '# Title',
-          fix: '= Title',
-          message: 'a Markdown heading',
-        ),
-      ]);
-      await tester.pumpAndSettle();
-      expect(find.text('# Title'), findsOneWidget);
-      expect(find.text('= Title'), findsOneWidget);
-      await tester.tap(find.text(button));
-      await tester.pumpAndSettle();
-      expect(await asked, answer);
-    }
   });
 }

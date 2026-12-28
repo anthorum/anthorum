@@ -12,7 +12,7 @@ import 'package:anthorum_core/src/table/table_query.dart' show rowsToTsv;
 import 'package:anthorum_core/src/add_note.dart';
 import 'package:anthorum_core/src/command_docs.dart';
 import 'package:anthorum_core/src/fact_write.dart';
-import 'package:anthorum_core/src/health_report.dart';
+import 'package:anthorum_core/src/heal_report.dart';
 import 'package:anthorum_core/src/learn_report.dart';
 import 'package:anthorum_core/src/typst_run.dart';
 import 'package:anthorum_core/src/audit_findings.dart';
@@ -939,8 +939,17 @@ Future<int> _heal(List<String> args) async {
     return 2;
   }
   if (apply) {
+    // After the repairs: a card is tied to the text of its page.
+    Future<void> checkPages() async {
+      final now = DateTime.now();
+      if (only != null || !await pageChecksDue(root, now: now)) return;
+      final looked = await checkVaultPages(root, index: index, now: now);
+      stdout.writeln('pages ${looked.scanned}; page cards ${looked.cards}');
+    }
+
     if (!records.any((record) => record.tier == 1 && record.edits.isNotEmpty)) {
       await logRun(found: records.length);
+      await checkPages();
       stdout.writeln('applied none');
       return 0;
     }
@@ -972,6 +981,7 @@ Future<int> _heal(List<String> args) async {
       applied: result.applied.values.fold(0, (a, b) => a + b),
       undone: result.undone,
     );
+    await checkPages();
     final counts = result.applied.entries
         .map((e) => '${e.key} ${e.value}')
         .join(', ');
@@ -1327,12 +1337,15 @@ Future<int> _vaultHealth(List<String> args) async {
     throw _UsageException('vault-health requires <vault>');
   }
   final root = Directory(args.single).absolute;
-  final report = await generateHealthReport(root);
-  final data = jsonDecode(report) as Map;
+  final report = await healReport(root);
   stdout.writeln(
-    'Scanned ${data['scanned']} notes; ${(data['issues'] as List).length} findings: ${root.path}/_system/health/${data['date']}.json',
+    'Scanned ${report['scanned']} notes; ${report['automatic']} automatic '
+    'repairs wait for `heal --apply`, ${report['cards']} cards',
   );
-  for (final issue in data['issues'] as List) {
+  if (report['refused'] case final reason?) {
+    stdout.writeln('links and formatting not checked: $reason');
+  }
+  for (final issue in report['issues'] as List) {
     stdout.writeln('${issue['code']}: ${issue['path']}');
   }
   return 0;
@@ -4073,16 +4086,12 @@ Future<int> _learnReport(List<String> args) async {
     throw StateError('Anthorum vault marker is missing or invalid');
   }
   final report = await learnReport(storage, weeks: weeks);
-  final recheck = await learnRecheck(storage);
   final checks = await learnCheckWeeks(storage, weeks: weeks);
   stdout.writeln(
     json
-        ? jsonEncode({
-            ...learnReportJson(report, recheck: recheck),
-            'checks': checks,
-          })
+        ? jsonEncode({...learnReportJson(report), 'checks': checks})
         : [
-            learnReportText(report, recheck: recheck),
+            learnReportText(report),
             if (checks.isNotEmpty) learnCheckText(checks),
           ].join('\n\n'),
   );
