@@ -5,7 +5,10 @@ import 'package:anthorum_core/anthorum_core.dart'
         GroupChange,
         groupCopies,
         GroupCopy,
+        groupDeviceId,
         groupLastSentPath,
+        GroupMember,
+        groupSeen,
         GroupSpace,
         GroupPeek,
         pendingGroupChanges;
@@ -19,6 +22,7 @@ import '../group_spaces.dart';
 import '../p2p/pairing_code.dart';
 import '../vault_registry.dart';
 import '../widgets/group_sheet.dart';
+import '../widgets/join_sheet.dart';
 import '../widgets/send_group_file.dart';
 import 'home_flow.dart';
 
@@ -71,12 +75,7 @@ class GroupFlow extends HomeFlow<GroupHost> {
     final registry = vaultRegistry;
     if (registry == null) return false;
     try {
-      final entry = await vaultForCode(
-        registry,
-        code,
-        askName: (space) =>
-            home.askText('Join $space: your name, shown to the others'),
-      );
+      final entry = await vaultForCode(registry, code, askWho: _askWho);
       if (entry == null || !context.mounted) return false;
       if (registry.activeId != entry.id) await home.switchVault(entry);
       if (!context.mounted || workspace.entry?.id != entry.id) return false;
@@ -89,12 +88,11 @@ class GroupFlow extends HomeFlow<GroupHost> {
     }
   }
 
-  Future<String?> _me(VaultStorage storage, GroupSpace space) => groupMeOrAsk(
-    storage,
-    space,
-    askName: () =>
-        home.askText('Your name in ${space.name}, shown to the others'),
-  );
+  Future<GroupMember?> _askWho(String space, List<GroupMember> people) async =>
+      context.mounted ? askWhoJoins(context, space, people) : null;
+
+  Future<String?> _me(VaultStorage storage, GroupSpace space) =>
+      groupMeOrAsk(storage, space, askWho: _askWho);
 
   /// Shares in a group space.
   Future<void> showGroup(GroupSpace space) async {
@@ -111,7 +109,9 @@ class GroupFlow extends HomeFlow<GroupHost> {
           );
     final copies = await groupCopies(v.storage);
     final sentBefore = await v.storage.exists(groupLastSentPath);
+    final seen = await groupSeen(v.storage);
     if (!context.mounted) return;
+    final peers = vaultRegistry?.active.peers ?? const [];
     await showAppSheet<void>(
       context,
       isScrollControlled: true,
@@ -121,7 +121,12 @@ class GroupFlow extends HomeFlow<GroupHost> {
         pending: pending.length,
         copies: copies,
         sentBefore: sentBefore,
-        connected: vaultRegistry?.active.peers.length ?? 0,
+        connected: peers.length,
+        seen: seen,
+        deviceSeen: {
+          for (final peer in peers)
+            groupDeviceId(peer.nodeId): ?peer.lastSyncAt,
+        },
         onSend: (file) {
           Navigator.pop(context);
           unawaited(_sendGroupFile(space, file));
@@ -171,8 +176,7 @@ class GroupFlow extends HomeFlow<GroupHost> {
         registry,
         bytes,
         peek: peek,
-        askName: () =>
-            home.askText('Join ${peek.name}: your name, shown to the others'),
+        askWho: _askWho,
       );
       if (!context.mounted) return true;
       if (registry.activeId != opened.entry.id) {

@@ -2,7 +2,7 @@ import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:anthorum/app_mobile.dart';
-import 'package:anthorum/group_spaces.dart' show groupMeOrAsk;
+import 'package:anthorum/group_spaces.dart' show groupMeOrAsk, groupMemberNamed;
 import 'package:anthorum/vault.dart';
 import 'package:anthorum_ui/vault_storage.dart';
 import 'package:anthorum/widgets/group_sheet.dart';
@@ -87,15 +87,19 @@ void main() {
     );
     final space = (await readGroupSpace(storage))!;
     expect(
-      await groupMeOrAsk(storage, space, askName: () async => null),
+      await groupMeOrAsk(storage, space, askWho: (_, _) async => null),
       isNull,
     );
     expect(
-      await groupMeOrAsk(storage, space, askName: () async => 'Ines'),
+      await groupMeOrAsk(
+        storage,
+        space,
+        askWho: (_, people) async => groupMemberNamed('Ines', people),
+      ),
       'ines',
     );
     expect(
-      await groupMeOrAsk(storage, space, askName: () async => fail('known')),
+      await groupMeOrAsk(storage, space, askWho: (_, _) async => fail('known')),
       'ines',
     );
     expect((await readGroupSpace(storage))!.members.map((m) => m.id), [

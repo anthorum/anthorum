@@ -896,6 +896,10 @@
       "status": "covered",
       "test": "test/design/incoming_topic_frames_test.dart"
     },
+    "join_sheet": {
+      "status": "covered",
+      "test": "test/design/group_frames_test.dart"
+    },
     "kanban_board": {
       "status": "covered",
       "test": "test/design/board_filter_frames_test.dart"
@@ -1632,7 +1636,7 @@
     }
   },
   "baseline": {
-    "covered": 232,
+    "covered": 233,
     "manual": 12,
     "drift": 259,
     "hashes": {
@@ -1701,7 +1705,7 @@
       "graph_structure": "8c47a12bb9942380ed9d77400a51e01c467023cd75fdaa894c5a96dad9ea636e",
       "graph_timeline_window": "4a848f840649178609831f875cfa1a2ee56180a235ce59e678fbdad9c419de0d",
       "graph_views_menu": "73677553122b12de7d20610a2db24164fd27e06399481cd9a60bf732a9aac771",
-      "group_sheet": "5ceece9b5491bed44a52d1d2330fafbf677f160ea1a128d8f7dbc45f5aade6f8",
+      "group_sheet": "988ff0807d79b79bdb25953732e47f213a7dc5bf439695aab26adba56657f7fa",
       "help_page": "cbe36b8b135abd1ebe5f5b763df5ee716d295d11b5794741dac55027adae33a9",
       "iade_calendar_dialog": "e853a52ded740ea5bc017b5f9bc265932f5198751bd388cd96415d764998c4eb",
       "incoming_agent_changes": "f539836f4b3c20fb2575c80cb41cb617879bc660c5cc5cecf20e0f1dcbc8db39",
@@ -1709,6 +1713,7 @@
       "incoming_held_decisions": "454295c63c12e473c1c5d4aa49d235da188645a8c1e84c9dbea7a9a66bdb05e3",
       "incoming_new_page_type": "1019b2c0b092c0f830213addc42a3ec2d72cdd4f5e85e4156113fa8f831f82d2",
       "incoming_topic_changes": "0a5f548b2715f475716c3954c83c5da8059f36990eb446f9c08e39b61a33efa7",
+      "join_sheet": "7962eb536842eeb382ccdf75e8c456b09f55c91c7f2c9ed2deb7c7d2f9164517",
       "kanban_board": "ce5ab36919facec2d49b71457b7e92fe6523179a28ffd391914a03c3fef61f95",
       "keep_syncing_dialog": "76eafa053c6063ea5d48a88049c50e226dc657b607780eb46c33596777279c72",
       "library_audio": "19f21c773f1d60bde86537e4df6b6a4ab62fb3d3414c2ca2c5a5d66c428d661b",

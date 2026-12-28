@@ -122,7 +122,7 @@ void main() {
       VaultRegistry(File('${hers.path}/vaults.json'), [], ''),
       invite.zip,
       peek: peekGroupBundle(invite.zip)!,
-      askName: () async => 'Ana',
+      askWho: (_, people) async => groupMemberNamed('Ana', people),
       supportDirectory: hers,
     );
     expect(await pages(joined.entry.storage), await pages(entry.storage));

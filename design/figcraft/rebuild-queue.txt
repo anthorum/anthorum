@@ -2,6 +2,8 @@
 # `build.py audit --queue`; emptied by `build.py all --save` on the Mac.
 group_sheet_dark.json	stale
 group_sheet_light.json	stale
+join_sheet_dark.json	missing
+join_sheet_light.json	missing
 share_with_sheet_dark.json	stale
 share_with_sheet_light.json	stale
 shares_sheet_dark.json	stale

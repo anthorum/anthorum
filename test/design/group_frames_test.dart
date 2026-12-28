@@ -9,6 +9,7 @@ import 'package:anthorum_ui/ds/app_sheet.dart';
 import 'package:anthorum/group_spaces.dart' show GroupFile;
 import 'package:anthorum/vault_registry.dart';
 import 'package:anthorum/widgets/group_sheet.dart';
+import 'package:anthorum/widgets/join_sheet.dart';
 import 'package:anthorum/widgets/share_with_sheet.dart';
 import 'package:anthorum_core/anthorum_core.dart'
     show GroupCopy, GroupMember, GroupSpace;
@@ -23,9 +24,9 @@ void main() {
     id: 'ux-group-project',
     name: 'UX group project',
     members: [
-      GroupMember(id: 'teo', name: 'Teo', transports: ['p2p', 'github']),
-      GroupMember(id: 'ana', name: 'Ana', transports: ['file']),
-      GroupMember(id: 'rui', name: 'Rui', transports: ['nextcloud']),
+      GroupMember(id: 'teo', name: 'Teo', devices: {'t': 'Pixel 8'}),
+      GroupMember(id: 'ana', name: 'Ana'),
+      GroupMember(id: 'rui', name: 'Rui', devices: {'r1': 'P30', 'r2': 'Mac'}),
     ],
   );
   const GroupCopy copy = (
@@ -62,6 +63,11 @@ void main() {
             pending: 3,
             copies: const [copy],
             sentBefore: true,
+            seen: {'ana': DateTime.now().subtract(const Duration(hours: 2))},
+            deviceSeen: {
+              'r1': DateTime.now().subtract(const Duration(days: 3)),
+              'r2': DateTime.now().subtract(const Duration(minutes: 5)),
+            },
             onSend: sent.add,
             onCopy: (c) => opened = c,
           ),
@@ -144,6 +150,57 @@ void main() {
     });
   }
 
+  for (final brightness in Brightness.values) {
+    testWidgets('join_sheet ${brightness.name} frame', (tester) async {
+      tester.view.physicalSize = const Size(360, 800);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      late BuildContext page;
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: anthorumTheme(brightness),
+          home: Builder(
+            builder: (context) {
+              page = context;
+              return const Scaffold();
+            },
+          ),
+        ),
+      );
+      const people = [
+        GroupMember(id: 'teo', name: 'Teo'),
+        GroupMember(id: 'ana', name: 'Ana'),
+      ];
+      var answer = askWhoJoins(page, 'Trip to Bergen', people);
+      await tester.pumpAndSettle();
+      final spec =
+          (jsonDecode(
+                    File(
+                      'design/figcraft/specs/join_sheet_${brightness.name}.json',
+                    ).readAsStringSync(),
+                  )
+                  as Map)
+              .cast<String, Object?>();
+      final result = compareScreen(
+        tester,
+        frameDigest(spec),
+        brightness: brightness,
+      );
+      expect(result.ok, isTrue, reason: result.toString());
+      await tester.tap(find.text('Ana'));
+      await tester.pumpAndSettle();
+      expect((await answer)?.id, 'ana');
+
+      answer = askWhoJoins(page, 'Trip to Bergen', people);
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byType(TextField), 'Rosa');
+      await tester.pump();
+      await tester.tap(find.text('Join'));
+      await tester.pumpAndSettle();
+      expect((await answer)?.name, 'Rosa');
+    });
+  }
+
   testWidgets('nothing to send leaves Send changes off, no kept section', (
     tester,
   ) async {
@@ -165,6 +222,7 @@ void main() {
     );
     expect(find.text('Nothing new to send'), findsOneWidget);
     expect(find.text('Ana (you)'), findsOneWidget);
+    expect(find.text('Owner · Pixel 8 · not seen yet'), findsOneWidget);
     expect(find.text('Kept both'), findsNothing);
     await tester.tap(find.text('Send changes'));
   });

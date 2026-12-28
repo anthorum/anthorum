@@ -345,9 +345,9 @@ void main() {
         await job.tap('Type or paste a code');
         await job.type(code);
         await job.tap('Connect');
-        await job.expectWords('Join $tripName: your name');
+        await job.expectWords('Join $tripName');
         await job.type('Rosa');
-        await job.tap('Apply');
+        await job.tap('Join');
         await job.expectWords('Share $tripName');
         await job.expectWords('Galaxy of Oskar');
         await job.tester.runAsync(friend.sync);
@@ -365,6 +365,8 @@ void main() {
             trip!.members.map((m) => m.name),
             unorderedEquals(['Me', 'Rosa']),
           );
+          // Its own device goes under its person by itself.
+          expect(trip.member('me')!.devices, hasLength(1));
           expect(await readGroupMe(friend.vault.storage), 'me');
           expect(await loadSyncConflicts(friend.vault), isEmpty);
         });
@@ -407,7 +409,7 @@ void main() {
       await job.tap(_invitation.uri.pathSegments.last);
       await job.tap('Anthorum');
       await job.type('Rosa');
-      await job.tap('Apply');
+      await job.tap('Join');
       await job.expectWords('Joined $tripName');
       await job.expectWords(tripName);
       await job.expectWords('Packing list');

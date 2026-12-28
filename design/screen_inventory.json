@@ -141,6 +141,9 @@
     "JoinShareDialog": [
       "share_join"
     ],
+    "JoinSheet": [
+      "join_sheet"
+    ],
     "KeepSyncingDialog": [
       "keep_syncing_dialog"
     ],

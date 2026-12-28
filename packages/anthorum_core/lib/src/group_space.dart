@@ -11,7 +11,8 @@
 ///
 /// Files: `_system/group.json` (id, name, members), `_system/group/state.json`
 /// (the last agreed digest of every file), `_system/group/roles.json` (the
-/// newest roles this device saw), `_system/group/applied.json`
+/// newest roles this device saw), `_system/group/seen.json` (when each
+/// member's last file was made), `_system/group/applied.json`
 /// (change ids seen), `_system/group/conflicts.json` (keep-both copies),
 /// `_system/group/last.anthorumsync` (the last changes sent, to send again).
 library;
@@ -45,6 +46,9 @@ const groupMePath = '_system/group/me.json';
 /// wrote over.
 const groupRolesPath = '_system/group/roles.json';
 
+/// When the last file of changes that came from each member was made.
+const groupSeenPath = '_system/group/seen.json';
+
 /// Transports a member can use; a member may list several.
 const groupTransports = {'p2p', 'file', 'nextcloud', 'github'};
 
@@ -61,12 +65,19 @@ class GroupMember {
     this.transports = const ['file'],
     this.role = GroupRole.edit,
     this.knowsRoles = false,
+    this.devices = const {},
     this.more = const {},
   });
 
+  /// The name typed when the person joined; [id] is made from it once and stays.
   final String id, name;
   final List<String> transports;
   final GroupRole role;
+
+  /// The names of the person's devices by [groupDeviceId]. Each device writes
+  /// its own; when it was last seen stays out of the record, which would change
+  /// with every sync.
+  final Map<String, String> devices;
 
   /// An app that knows roles wrote this member's entry. Apps up to 0.51.0 drop
   /// what they do not know, this mark too.
@@ -75,12 +86,17 @@ class GroupMember {
   /// Fields of a newer app, kept as they are.
   final Map<String, Object?> more;
 
-  GroupMember copyWith({GroupRole? role, bool? knowsRoles}) => GroupMember(
+  GroupMember copyWith({
+    GroupRole? role,
+    bool? knowsRoles,
+    Map<String, String>? devices,
+  }) => GroupMember(
     id: id,
     name: name,
     transports: transports,
     role: role ?? this.role,
     knowsRoles: knowsRoles ?? this.knowsRoles,
+    devices: devices ?? this.devices,
     more: more,
   );
 
@@ -101,12 +117,18 @@ class GroupMember {
       transports: transports.isEmpty ? const ['file'] : transports,
       role: GroupRole.values.asNameMap()[json['role']] ?? GroupRole.edit,
       knowsRoles: json['knowsRoles'] == true,
+      devices: {
+        if (json['devices'] case final Map<Object?, Object?> devices)
+          for (final MapEntry(:key, :value) in devices.entries)
+            if (key is String && value is String) key: value,
+      },
       more: _unknown(json, const {
         'id',
         'name',
         'transports',
         'role',
         'knowsRoles',
+        'devices',
       }),
     );
   }
@@ -117,6 +139,7 @@ class GroupMember {
     'transports': transports,
     if (role != GroupRole.edit) 'role': role.name,
     if (knowsRoles) 'knowsRoles': true,
+    if (devices.isNotEmpty) 'devices': devices,
     ...more,
   };
 }
@@ -758,7 +781,47 @@ Future<GroupApplyResult> _applyBundle(
   await _writeJson(storage, groupStatePath, state);
   await _writeJson(storage, groupAppliedPath, applied.toList()..sort());
   if (written.contains(groupSpacePath)) await settleGroupRoles(storage);
+  final at = DateTime.tryParse('${manifest['builtAt']}');
+  if (manifest['from'] case final String from when at != null) {
+    final seen = await groupSeen(storage);
+    if (seen[from]?.isBefore(at) ?? true) {
+      await _writeJson(storage, groupSeenPath, {
+        for (final MapEntry(:key, :value) in {...seen, from: at}.entries)
+          key: value.toUtc().toIso8601String(),
+      });
+    }
+  }
   return GroupApplyResult(applied: written, skipped: skipped, kept: kept);
+}
+
+/// When the last file of changes that came from each member was made.
+Future<Map<String, DateTime>> groupSeen(VaultStorage storage) async => {
+  for (final MapEntry(:key, :value) in (await _readJson(
+    storage,
+    groupSeenPath,
+  )).entries)
+    if (DateTime.tryParse('$value') case final at?) key: at,
+};
+
+/// How the record names the device with network id [nodeId]: enough to know it
+/// again, not to reach it.
+String groupDeviceId(String nodeId) =>
+    _digest(utf8.encode(nodeId)).substring(0, 16);
+
+/// The people an invite lists; none when [bytes] is no invite.
+List<GroupMember> groupBundlePeople(List<int> bytes) {
+  try {
+    final record = ZipDecoder()
+        .decodeBytes(bytes)
+        .findFile('files/$groupSpacePath');
+    if (record == null) return const [];
+    return GroupSpace.fromJson(
+          jsonDecode(utf8.decode(record.content as List<int>)),
+        )?.members ??
+        const [];
+  } on FormatException {
+    return const [];
+  }
 }
 
 /// Two copies of a group space's record as one with the members of both, or
@@ -795,6 +858,7 @@ GroupSpace _everyoneOf(GroupSpace ours, GroupSpace other) {
             m.copyWith(
               knowsRoles:
                   m.knowsRoles || (second.member(m.id)?.knowsRoles ?? false),
+              devices: {...m.devices, ...?second.member(m.id)?.devices},
             ),
           for (final m in second.members)
             if (first.member(m.id) == null) m,
@@ -806,10 +870,12 @@ GroupSpace _everyoneOf(GroupSpace ours, GroupSpace other) {
 /// Puts the roles of the record right after another app wrote it: an app
 /// without roles drops them, and only the owner gives them. This device keeps
 /// the newest ones it saw at [groupRolesPath]. With [mark] the entry of this
-/// device's member also says that its app knows roles. Returns the record.
+/// device's member also says that its app knows roles, and with [device] that
+/// this device is theirs and nobody else's. Returns the record.
 Future<GroupSpace?> settleGroupRoles(
   VaultStorage storage, {
   bool mark = false,
+  ({String id, String name})? device,
 }) => inWriteTurn(storage, groupSpacePath, () async {
   final space = await readGroupSpace(storage);
   if (space == null) return null;
@@ -826,11 +892,21 @@ Future<GroupSpace?> settleGroupRoles(
               me == seen.ownerId))) {
     next = space._rolesOf(seen);
   }
-  if (mark && me != null && !(next.member(me)?.knowsRoles ?? true)) {
+  if (me != null && next.member(me) != null) {
     next = next._with(
       members: [
         for (final m in next.members)
-          m.id == me ? m.copyWith(knowsRoles: true) : m,
+          m.id == me
+              ? m.copyWith(
+                  knowsRoles: mark || m.knowsRoles,
+                  devices: {
+                    ...m.devices,
+                    if (device != null) device.id: device.name,
+                  },
+                )
+              : m.devices.containsKey(device?.id)
+              ? m.copyWith(devices: {...m.devices}..remove(device?.id))
+              : m,
       ],
     );
   }
@@ -1024,11 +1100,13 @@ Future<GroupSpace> joinGroupSpace(
   await _writeJson(storage, groupStatePath, <String, Object?>{});
   await applyGroupBundle(storage, bundle, now: now);
   // Someone the list names already joins as that member.
-  final known = space.members
-      .where((m) => _sameName(m.name) == _sameName(me.name))
-      .firstOrNull;
+  final known =
+      space.member(me.id) ??
+      space.members
+          .where((m) => _sameName(m.name) == _sameName(me.name))
+          .firstOrNull;
   await writeGroupMe(storage, known?.id ?? me.id);
-  if (known != null || space.member(me.id) != null) return space;
+  if (known != null) return space;
   final joined = space._with(
     members: [
       ...space.members,

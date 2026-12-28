@@ -2403,7 +2403,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
 #tylog.task(
   id: "OV.2",
   text: "A person is one hidden id, not the typed name, and their devices are listed under them with the last time...",
-  status: "todo",
+  status: "done",
   tags: ("g5",),
   properties: (column: "next"),
 )

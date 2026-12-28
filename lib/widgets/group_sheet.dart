@@ -1,7 +1,9 @@
 // Surface: vaultsGroupSpace
 import 'package:material_ui/material_ui.dart';
-import 'package:anthorum_core/anthorum_core.dart' show GroupCopy, GroupSpace;
+import 'package:anthorum_core/anthorum_core.dart'
+    show GroupCopy, GroupMember, GroupSpace;
 
+import 'package:anthorum_ui/date_format.dart' show syncAgo;
 import '../group_spaces.dart' show GroupFile;
 import 'package:anthorum_ui/ds/app_icons.dart';
 import 'package:anthorum_ui/ds/app_section.dart';
@@ -21,6 +23,8 @@ class GroupSheet extends StatelessWidget {
     required this.copies,
     this.sentBefore = false,
     this.connected = 0,
+    this.seen = const {},
+    this.deviceSeen = const {},
     required this.onSend,
     required this.onCopy,
   });
@@ -39,18 +43,33 @@ class GroupSheet extends StatelessWidget {
 
   /// Devices connected to this vault: their changes need no file.
   final int connected;
+
+  /// When the last file from each member was made, by member id.
+  final Map<String, DateTime> seen;
+
+  /// When this device last synced with each connected one, by [groupDeviceId].
+  final Map<String, DateTime> deviceSeen;
   final ValueChanged<GroupFile> onSend;
   final ValueChanged<GroupCopy> onCopy;
 
-  static const _transportNames = {
-    'p2p': 'P2P',
-    'file': 'File',
-    'nextcloud': 'Nextcloud',
-    'github': 'GitHub',
-  };
-
-  static String transports(List<String> list) =>
-      list.map((t) => _transportNames[t] ?? t).join(', ');
+  /// What the line under [person] says: owner, their devices, and when this
+  /// device last had changes from them.
+  String about(GroupMember person) {
+    final names = person.devices.values.toList();
+    final times = [
+      ?seen[person.id],
+      for (final id in person.devices.keys) ?deviceSeen[id],
+    ]..sort();
+    return [
+      if (person.id == space.ownerId) 'Owner',
+      if (names.length > 1)
+        '${names.length} devices'
+      else if (names.length == 1)
+        names.single,
+      if (person.id != me)
+        times.isEmpty ? 'not seen yet' : 'seen ${syncAgo(times.last)}',
+    ].join(' · ');
+  }
 
   static String changes(int n, {bool connected = false}) {
     final whom = connected ? 'who is not connected' : 'the others';
@@ -70,7 +89,6 @@ class GroupSheet extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final owner = space.ownerId;
     return AppSheet(
       title: space.name,
       subtitle: [
@@ -114,10 +132,10 @@ class GroupSheet extends StatelessWidget {
               AppTile(
                 icon: Icons.person_outline,
                 title: m.id == me ? '${m.name} (you)' : m.name,
-                subtitle: [
-                  if (m.id == owner) 'Owner',
-                  transports(m.transports),
-                ].join(' · '),
+                subtitle: switch (about(m)) {
+                  '' => null,
+                  final line => line,
+                },
               ),
           ],
         ),

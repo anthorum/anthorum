@@ -1,0 +1,86 @@
+{
+ "name": "Join sheet · Dark",
+ "page": "Sheets & Dialogs",
+ "mode": "dark",
+ "source": "lib/widgets/join_sheet.dart",
+ "slot": 962,
+ "top": [],
+ "body": [],
+ "overlay": [
+  {
+   "x": 0,
+   "y": 0,
+   "node": {
+    "t": "box",
+    "bg": "scrim",
+    "w": 360,
+    "h": 800,
+    "opacity": 0.32,
+    "name": "Scrim"
+   }
+  },
+  {
+   "x": 0,
+   "y": 0,
+   "node": {
+    "t": "col",
+    "name": "Modal layer",
+    "w": 360,
+    "h": 800,
+    "bg": "none",
+    "main": "max",
+    "pad": 0,
+    "c": [
+     {
+      "t": "sheet",
+      "title": "Join Trip to Bergen",
+      "gap": 0,
+      "c": [
+       {
+        "t": "col",
+        "pad": [
+         0,
+         "s16",
+         "s16",
+         "s16"
+        ],
+        "gap": 0,
+        "c": [
+         {
+          "t": "input",
+          "label": "Your name, shown to the others"
+         },
+         {
+          "t": "spacer",
+          "h": "s12"
+         },
+         {
+          "t": "button",
+          "kind": "filled",
+          "v": "Join",
+          "w": "fill",
+          "state": "disabled"
+         },
+         {
+          "t": "section",
+          "v": "Already in it with another device?"
+         },
+         {
+          "t": "tile",
+          "lead": "person_outline",
+          "title": "Teo"
+         },
+         {
+          "t": "tile",
+          "lead": "person_outline",
+          "title": "Ana"
+         }
+        ]
+       }
+      ]
+     }
+    ]
+   }
+  }
+ ]
+}
