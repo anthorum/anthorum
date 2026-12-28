@@ -1,0 +1,107 @@
+{
+ "name": "Incoming, Did by itself \u00b7 Light",
+ "page": "Main pages",
+ "mode": "light",
+ "source": "lib/widgets/incoming/did_by_itself.dart",
+ "slot": 966,
+ "top": [
+  {
+   "t": "appbar",
+   "v": "Incoming",
+   "leading": "arrow_back",
+   "actions": [
+    "refresh"
+   ]
+  },
+  {
+   "t": "row",
+   "name": "Parts",
+   "gap": "s8",
+   "w": "fill",
+   "pad": [
+    "s4",
+    "s16"
+   ],
+   "c": [
+    {
+     "t": "button",
+     "v": "Asks you",
+     "kind": "outlined"
+    },
+    {
+     "t": "button",
+     "v": "Did by itself",
+     "kind": "filled"
+    },
+    {
+     "t": "button",
+     "v": "Remembers",
+     "kind": "outlined"
+    }
+   ]
+  }
+ ],
+ "body": [
+  {
+   "t": "col",
+   "name": "List",
+   "pad": [
+    0,
+    0
+   ],
+   "gap": 0,
+   "c": [
+    {
+     "t": "section",
+     "v": "Recently auto-fixed \u00b7 1",
+     "divider": false
+    },
+    {
+     "t": "tile",
+     "lead": "healing",
+     "title": "Fix heading in Garden plan",
+     "sub": "Markdown heading \u00b7 Fixed by itself \u00b7 20 Dec\n# Beds -> = Beds",
+     "trail": {
+      "t": "button",
+      "v": "Undo",
+      "kind": "text"
+     }
+    },
+    {
+     "t": "section",
+     "v": "Processing",
+     "divider": false
+    },
+    {
+     "t": "card",
+     "c": [
+      {
+       "t": "text",
+       "v": "Heat pump manual",
+       "style": "titleMedium"
+      },
+      {
+       "t": "text",
+       "v": "Article \u00b7 Processing",
+       "style": "bodyMedium"
+      }
+     ]
+    },
+    {
+     "t": "divider"
+    },
+    {
+     "t": "tile",
+     "lead": "healing",
+     "title": "Repair pages automatically",
+     "sub": "Which device fixes pages, and which checks run",
+     "trail": {
+      "t": "text",
+      "v": "On",
+      "style": "bodyMedium"
+     }
+    }
+   ]
+  }
+ ]
+}

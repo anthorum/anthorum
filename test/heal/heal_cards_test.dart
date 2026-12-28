@@ -24,11 +24,9 @@ HealRecord _record(String detector, {bool edits = true}) => HealRecord.proposed(
 Future<void> _pumpPanel(
   WidgetTester tester, {
   List<HealCard> cards = const [],
-  List<HealRecord> recent = const [],
   Future<void> Function(HealCard)? onAccept,
   Future<void> Function(HealCard)? onDecline,
   Future<void> Function(HealCard)? onLater,
-  Future<void> Function(HealRecord)? onUndo,
 }) async {
   tester.view.physicalSize = const Size(360, 800);
   tester.view.devicePixelRatio = 1;
@@ -39,11 +37,9 @@ Future<void> _pumpPanel(
       home: Scaffold(
         body: HealCardsPanel(
           cards: cards,
-          recent: recent,
           onAccept: onAccept ?? (_) async {},
           onDecline: onDecline ?? (_) async {},
           onLater: onLater ?? (_) async {},
-          onUndo: onUndo ?? (_) async {},
         ),
       ),
     ),
@@ -103,11 +99,9 @@ void main() {
           body: SingleChildScrollView(
             child: HealCardsPanel(
               cards: cards,
-              recent: const [],
               onAccept: (_) async {},
               onDecline: (_) async {},
               onLater: (_) async {},
-              onUndo: (_) async {},
             ),
           ),
         ),
@@ -215,31 +209,6 @@ void main() {
     expect(find.byTooltip('Accept'), findsNothing);
     expect(find.byKey(Key('heal-decline-${card.record.id}')), findsOneWidget);
     expect(find.byKey(Key('heal-later-${card.record.id}')), findsOneWidget);
-  });
-
-  testWidgets('recently auto-fixed records can be undone', (tester) async {
-    final record = _record('journal-date');
-    final undone = <HealRecord>[];
-    await _pumpPanel(
-      tester,
-      recent: [record],
-      onUndo: (value) async {
-        undone.add(value);
-      },
-    );
-    expect(find.text('Recently auto-fixed'), findsOneWidget);
-    expect(find.text('Journal date'), findsOneWidget);
-    final undo = find.byKey(Key('heal-undo-${record.id}'));
-    expect(undo, findsOneWidget);
-    expect(find.byTooltip('Undo'), findsOneWidget);
-    expect(tester.getSize(undo).width, greaterThanOrEqualTo(48));
-    expect(tester.getSize(undo).height, greaterThanOrEqualTo(48));
-    await tester.tap(undo);
-    await tester.pump();
-    expect(undone.map((r) => r.id), [record.id]);
-
-    await _pumpPanel(tester);
-    expect(find.text('Recently auto-fixed'), findsNothing);
   });
 
   testWidgets('long context wraps and panel owns no scrollable', (

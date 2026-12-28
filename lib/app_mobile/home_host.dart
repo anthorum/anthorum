@@ -39,7 +39,7 @@ class _HomeHost
         EnrichLedgerHost,
         EnrichAnswersHost,
         ProposalsHost,
-        IncomingSheetHost,
+        IncomingScreenHost,
         DoHost {
   _HomeHost(this._s) : context = _s.context;
 
@@ -180,7 +180,53 @@ class _HomeHost
   );
 
   @override
+  Future<void> showIncoming(IncomingPart part) =>
+      _s._incomingScreen.show(start: part);
+
+  @override
   Future<void> showProcessing() => _s._showProcessing();
+
+  @override
+  ProcessingJobs get processingJobs => _s._processingJobs;
+
+  @override
+  Listenable get dayChanges => _s._dayChanges;
+
+  @override
+  List<NoteRef> dayNotes(String day) => _s._dayNotes(day);
+
+  @override
+  List<PageFormatFinding> dayFixes(String day) {
+    final path = _s.note;
+    final shown = path == null ? null : _s._dailyDateOf(path);
+    return shown == null || isoDay(shown) != day
+        ? const []
+        : _s._formatFixesOf(path!);
+  }
+
+  @override
+  Future<void> fixDayFormat(String path, List<PageFormatFinding> findings) =>
+      _s._enrich.fixDayFormat(path, findings);
+
+  @override
+  Future<void> answerIncoming(NoteRef note, String action) =>
+      _s._incoming.answerIncoming(note, action);
+
+  @override
+  Future<void> cleanImportedPages() => _s._settings.cleanImportedPages();
+
+  @override
+  int get problemCount => _s._knowledge.problems.length;
+
+  @override
+  Future<void> showProblems() =>
+      _s._knowledge.showKnowledge(initialView: KnowledgeView.problems);
+
+  @override
+  Future<Uint8List?> readAsset(String path) => _s._readAsset(path);
+
+  @override
+  Future<void> reviewSyncConflicts() => _s._sync.reviewConflicts();
 
   @override
   Future<MarkdownTypstResult> Function({
@@ -723,8 +769,6 @@ class _HomeHost
       _s._runShellAction(switch (surface) {
         .moreShare => _ShellAction.share,
         .moreGraph => _ShellAction.graph,
-        .moreReview => _ShellAction.review,
-        .moreProcessing => _ShellAction.processing,
         .moreYear => _ShellAction.yearRecap,
         .moreVaults => _ShellAction.vaults,
         .pageFavorite => _ShellAction.favorite,

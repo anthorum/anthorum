@@ -129,12 +129,12 @@ void main() {
     await tester.pumpAndSettle();
     await tester.enterText(
       find.byKey(const ValueKey('help-search')),
-      'duplicates',
+      'import vault',
     );
     await tester.pumpAndSettle();
     expect(find.text('Settings > Maintenance'), findsOneWidget);
     expect(find.text('How do I…'), findsNothing);
-    await tester.tap(find.text('Duplicates'));
+    await tester.tap(find.text('Import vault'));
     await tester.pumpAndSettle();
     expect(find.widgetWithText(AppBar, 'Maintenance'), findsOneWidget);
     await tester.pumpWidget(const SizedBox());

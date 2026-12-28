@@ -1,4 +1,4 @@
-// Ten jobs of a person who has read nothing, each from start to end on the
+// Jobs of a person who has read nothing, each from start to end on the
 // made-up phone, by visible words only (NU.6). What still fails is named in
 // the job's own list, which may only get shorter.
 import 'dart:io';
@@ -59,8 +59,11 @@ enum Start {
 }
 
 class _Phone extends PhoneApp {
-  _Phone(super.box, this.begin, this.place);
+  _Phone(super.box, this.begin, this.place, this.write);
   final Start begin;
+
+  /// What the job needs in the person's own pages.
+  final Future<void> Function(Directory folder)? write;
   final PhonePlace place;
 
   @override
@@ -75,6 +78,7 @@ class _Phone extends PhoneApp {
     // Only their own pages, as after the first start.
     final mine = Vault(notes);
     await mine.ensureCreated();
+    await write?.call(notes);
     await VaultRegistry(
       File('${own.path}/vaults.json'),
       [
@@ -133,12 +137,13 @@ void _job(
   Start begin = Start.messy,
   PhonePlace place = PhonePlace.app,
   Set<String> known = const {},
+  Future<void> Function(Directory folder)? write,
 }) => testWidgets(name, (tester) async {
   tester.view.physicalSize = const Size(1080, 2340);
   tester.view.devicePixelRatio = 3;
   addTearDown(tester.view.reset);
   final box = Directory.systemTemp.createTempSync('newcomer');
-  final app = _Phone(box, begin, place);
+  final app = _Phone(box, begin, place, write);
   final node = StandInNode('b' * 64, 'Galaxy A24');
   P2pNode.instance = node;
   final partial = PartialFiles.folder;
@@ -175,6 +180,17 @@ void _job(
     } on FileSystemException catch (_) {}
   }
 }, timeout: const Timeout(Duration(seconds: 90)));
+
+/// Waits until the files say that the job with the id [id] is done.
+Future<void> _reached(Job job, String id) async {
+  final clock = Stopwatch()..start();
+  while (!await job.app.reached(id, job.words())) {
+    if (clock.elapsed > const Duration(seconds: 20)) {
+      fail('"$id" is not done. On the screen: ${job.words().join(' | ')}');
+    }
+    await job.settle();
+  }
+}
 
 void main() {
   LiveTestWidgetsFlutterBinding.ensureInitialized();
@@ -532,4 +548,49 @@ void main() {
     await job.tap('Help');
     await job.expectWords('Where everything is');
   });
+
+  // The three jobs of Incoming: what it asks, did and remembers (SIM.1).
+  _job(
+    'answer what Anthorum asks',
+    taps: 3,
+    begin: Start.empty,
+    write: writeQuestion,
+    (job) async {
+      await job.tap('More');
+      await job.tap('Incoming');
+      await job.expectWords('Make it a table');
+      await job.tap('Apply');
+      await _reached(job, 'question');
+    },
+  );
+
+  _job(
+    'take back what Anthorum changed',
+    taps: 4,
+    begin: Start.empty,
+    write: writeTakeback,
+    (job) async {
+      await job.tap('More');
+      await job.tap('Incoming');
+      await job.tap('Did by itself');
+      await job.expectWords('Recently auto-fixed');
+      await job.tap('Undo');
+      await _reached(job, 'takeback');
+    },
+  );
+
+  _job(
+    'make Anthorum forget a wrong name',
+    taps: 4,
+    begin: Start.empty,
+    write: writeWrongName,
+    (job) async {
+      await job.tap('More');
+      await job.tap('Incoming');
+      await job.tap('Remembers');
+      await job.expectWords(wrongName);
+      await job.tap('Forget');
+      await _reached(job, 'wrongname');
+    },
+  );
 }

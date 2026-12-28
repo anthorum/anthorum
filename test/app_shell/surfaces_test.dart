@@ -146,18 +146,12 @@ void main() {
     }
   });
 
-  test('a new vault shows no developer tool in Maintenance', () {
+  test('a new vault has only the import in Maintenance', () {
     final shown = Surface.values.where(
       (s) => s.place == SurfacePlace.maintenance && s.shownWith(const {}),
     );
-    expect(shown.map((s) => s.label), [
-      'Problems',
-      'Repairs',
-      'What Anthorum learned',
-      'Duplicates',
-      'Import vault',
-      'Clean up imported pages',
-    ]);
+    expect(shown.map((s) => s.label), ['Import vault']);
+    expect(Surface.moreIncoming.isCore, isTrue);
   });
 
   test('a new vault shows the core only', () {
@@ -245,8 +239,8 @@ void main() {
     }
 
     test('a comment above a new entry says its surface', () {
-      AppCode with_(String above) => AppCode([], [], [])
-        ..add('lib/app_mobile.dart', '''
+      AppCode with_(String above) =>
+          AppCode([], [], [])..add('lib/app_mobile.dart', '''
 final a = [
   // Surface: $above
   tile(_ShellAction.x, Icons.star, 'Your week'),

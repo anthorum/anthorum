@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../extensions.dart';
 import '../widgets/find_actions.dart';
+import '../widgets/incoming/incoming_screen.dart' show IncomingPart;
 import '../widgets/help_page.dart';
 import '../widgets/primary_nav.dart';
 import 'home_flow.dart';
@@ -17,6 +18,8 @@ abstract interface class DoHost implements HomeHost, ExtensionHost {
   Future<void> selectDestination(int destination, {Surface? tab});
 
   Future<void> showMoreMenu();
+
+  Future<void> showIncoming(IncomingPart part);
 
   Future<void> showToday();
 
@@ -104,14 +107,12 @@ class DoFlow extends HomeFlow<DoHost> {
         await home.runEntry(surface);
       case .moreHelp:
         await help();
+      case .moreIncoming:
+        await home.showIncoming(find.part);
       case .moreVaults:
         await home.runEntry(surface);
         _say(find.hint);
-      case .moreGraph ||
-          .moreReview ||
-          .moreProcessing ||
-          .moreYear ||
-          .moreSettings:
+      case .moreGraph || .moreYear || .moreSettings:
         await home.runEntry(surface);
       case .moreDigitisation ||
           .moreNewsDesk ||
@@ -171,12 +172,7 @@ class DoFlow extends HomeFlow<DoHost> {
         await home.showSemanticSearch();
       case .bookHighlights:
         await home.importHighlights();
-      case .maintenanceProblems ||
-          .maintenanceRepairs ||
-          .maintenanceLearned ||
-          .maintenanceDuplicates ||
-          .maintenanceImport ||
-          .maintenanceCleanImport ||
+      case .maintenanceImport ||
           .maintenanceHealth ||
           .maintenanceDisk ||
           .maintenanceIndex ||

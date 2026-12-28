@@ -20,7 +20,7 @@ Open More > Settings > Extensions and switch on **OpenLabTwin**.
 1. On the same screen, tap **OpenLabTwin** to open its page, then open the **OpenLabTwin** section.
 2. Type your email, choose **Send code**, type the 6-digit code and choose **Sign in**.
 3. On today's page write who takes what, for example `student Alex 12345678 /loan esp32, ultrasonic sensor`.
-4. In Incoming on the Journal, open the lines to review and choose **Track loan**.
+4. In Incoming on the Journal, choose **Track loan** on the line.
 5. When it comes back, write `/loan return esp32` and choose **Return loan**.
 6. Look at **Out now** under Refs on the Journal, or **Loans** on an equipment page.
 7. Bookings from the lab that wait for you appear in Incoming.

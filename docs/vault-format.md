@@ -441,9 +441,9 @@ every 5 minutes; an app-storage vault changes only through the app's own sync.
 
 ## Maintenance actions rewrite many notes
 
-Settings → Maintenance has these tiles: Problems, Repairs, What Anthorum learned,
-Duplicates, Import vault and Clean up imported pages. With the Developer extension on
-it also has Disk space, Rebuild index, Relink vault, Update old kinds, Turn titles like
+Settings → Maintenance has Import vault. Problems, Duplicates, Repair pages
+automatically and Clean up imported pages are in More → Incoming. With the Developer
+extension on, Maintenance also has Disk space, Rebuild index, Relink vault, Update old kinds, Turn titles like
 A/B into parts of a page, and Latest health report when a report exists. Some of them can rewrite many notes in one pass.
 
 Update old kinds and Clean up imported pages show how many notes will

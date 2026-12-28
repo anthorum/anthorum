@@ -1,9 +1,21 @@
 # Frames the saved FigCraft file lacks or has from an older spec. Written by
 # `build.py audit --queue`; emptied by `build.py all --save` on the Mac.
+duplicates_dark.json	missing
+duplicates_light.json	missing
 group_end_dialog_dark.json	missing
 group_end_dialog_light.json	missing
 group_sheet_dark.json	stale
 group_sheet_light.json	stale
+incoming_asks_dark.json	missing
+incoming_asks_light.json	missing
+incoming_day_choice_dark.json	missing
+incoming_day_choice_light.json	missing
+incoming_did_dark.json	missing
+incoming_did_light.json	missing
+incoming_forgotten_dark.json	missing
+incoming_forgotten_light.json	missing
+incoming_remembers_dark.json	missing
+incoming_remembers_light.json	missing
 join_sheet_dark.json	missing
 join_sheet_light.json	missing
 library_audio_dark.json	stale
@@ -22,6 +34,8 @@ main_library_databases_dark.json	stale
 main_library_databases_light.json	stale
 main_library_sections_dark.json	stale
 main_library_sections_light.json	stale
+main_more_sheet_dark.json	stale
+main_more_sheet_light.json	stale
 scan_collection_dark.json	stale
 scan_collection_light.json	stale
 scan_collection_menu_dark.json	stale
@@ -32,6 +46,10 @@ scan_collection_table_dark.json	stale
 scan_collection_table_light.json	stale
 scan_collections_dark.json	stale
 scan_collections_light.json	stale
+settings_home_dark.json	stale
+settings_home_light.json	stale
+settings_maintenance_dark.json	stale
+settings_maintenance_light.json	stale
 share_with_sheet_dark.json	stale
 share_with_sheet_light.json	stale
 shares_sheet_dark.json	stale

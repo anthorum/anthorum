@@ -72,6 +72,9 @@
     "DocumentSheet": [
       "document_sheet"
     ],
+    "DuplicateCards": [
+      "duplicates"
+    ],
     "EntityBoard": [
       "kanban_board"
     ],
@@ -141,6 +144,9 @@
     "IadeCalendarDialog": [
       "iade_calendar_dialog"
     ],
+    "IncomingScreen": [
+      "incoming_asks"
+    ],
     "JoinShareDialog": [
       "share_join"
     ],
@@ -153,10 +159,6 @@
     "KnowledgeScreen": [
       "main_library_search",
       "library_search_elsewhere"
-    ],
-    "LearnedPage": [
-      "settings_learned",
-      "settings_learned_forgotten"
     ],
     "LibraryAddDialog": [
       "library_link_dialog",
@@ -337,9 +339,6 @@
       "board_filter_sheet",
       "filter_editor"
     ],
-    "_DuplicatesPage": [
-      "duplicates"
-    ],
     "_NameDialog": [
       "view_name_dialog"
     ],
@@ -384,7 +383,6 @@
     "KindIconPicker": "lib/widgets/kind_icon_picker.dart",
     "LinkPartSheet": "lib/widgets/link_part_sheet.dart",
     "PdfReaderScreen": "lib/pdf/pdf_reader_screen.dart",
-    "ProcessingScreen": "lib/widgets/processing_screen.dart",
     "ScreenshotStrip": "lib/widgets/screenshot_strip.dart",
     "TriageMissingPagesScreen": "lib/knowledge_screen.dart",
     "VoronoiView": "lib/voronoi_view.dart",
@@ -395,6 +393,9 @@
   },
   "dialogs": {
     "framed": {
+      "_decide": [
+        "incoming_day_choice"
+      ],
       "_export: Export as": [
         "short_choice_popover"
       ],
@@ -427,8 +428,7 @@
       ],
       "showTodaySheet: Today": [
         "today_b_sheet",
-        "today_b_reading",
-        "today_b_incoming"
+        "today_b_reading"
       ]
     },
     "parts": {
@@ -468,7 +468,6 @@
       "_configureRepo: GitHub repository": "lib/widgets/entity_board.dart",
       "_confirmRemoveTag: #…": "lib/widgets/enrich_review.dart",
       "_createFromLink: Create page?": "lib/app_mobile/navigation_flow.dart",
-      "_decide": "lib/widgets/screenshot_strip.dart",
       "_editDivider: Divider": "lib/app_mobile/navigation_flow.dart",
       "_editPassageComment: Comment on passage": "lib/pdf/pdf_reader_screen.dart",
       "_editProtectedBlock: Edit Typst block": "lib/app_mobile/navigation_flow.dart",
@@ -519,7 +518,6 @@
       "pickVault: Add or create vault": "lib/app_mobile/vault_lifecycle.dart",
       "prompt": "lib/widgets/whiteboard.dart",
       "runMagic: Highlight": "lib/app_mobile/magic_flow.dart",
-      "show: _build()": "lib/app_mobile/incoming_sheet.dart",
       "showBotItems": "lib/widgets/settings/bot_items_dialog.dart",
       "showColumnList: Columns": "packages/anthorum_ui/lib/table/column_menu.dart",
       "showColumnMenu": "packages/anthorum_ui/lib/table/column_menu.dart",

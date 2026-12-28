@@ -1,5 +1,6 @@
 // What is on the made-up phone of the newcomer role: a trip that two friends
-// planned, a book that was added to it, and two files.
+// planned, a book that was added to it, two files, and the pages of the jobs
+// about what the app does and knows by itself.
 import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
@@ -226,3 +227,156 @@ Future<void> writeMessyVault(Directory folder) async {
 
 /// The page that stands for the whole trip.
 const tripPage = 'Trip to Bergen';
+
+/// The vault of a new user: nothing is switched on, and pages written later
+/// switch nothing on either (CX.2).
+Future<Vault> _ownVault(Directory folder) async {
+  final vault = Vault(folder);
+  await vault.ensureCreated();
+  await applyInferredExtensions(vault.storage, const {});
+  return vault;
+}
+
+DateTime get _yesterday => DateTime.now().subtract(const Duration(days: 1));
+
+String _day(DateTime when) => when.toIso8601String().substring(0, 10);
+
+/// Yesterday's daily page.
+String get yesterdayPath {
+  final day = _day(_yesterday);
+  return 'daily/${day.substring(0, 4)}/${day.substring(5, 7)}/$day.typ';
+}
+
+String _yesterdayPage(String body) =>
+    '${emptyDailyTemplate(yesterdayPath)}$body';
+
+/// A table as typed in another app: the repair engine asks before it changes it.
+Future<void> writeQuestion(Directory folder) async {
+  final vault = await _ownVault(folder);
+  await vault.saveNote(
+    yesterdayPath,
+    _yesterdayPage(
+      'Prices at the market.\n\n'
+      '| apples | 2 euros |\n'
+      '| pears | 3 euros |\n',
+    ),
+  );
+}
+
+/// Yesterday's page as its writer typed it.
+String get shoppingAsWritten =>
+    _yesterdayPage('# Shopping\n\n- bread\n- milk\n- coffee\n');
+
+/// Yesterday's page, with its heading already corrected by the repair engine
+/// this morning, written down as the app does it.
+Future<void> writeTakeback(Directory folder) async {
+  final vault = await _ownVault(folder);
+  final path = yesterdayPath, source = shoppingAsWritten;
+  await vault.saveNote(path, source);
+  final at = DateTime.now().subtract(const Duration(hours: 3));
+  final record = formatRecords(
+    detector: 'markdown-heading',
+    tier: 1,
+    path: path,
+    source: source,
+    findings: [
+      for (final f in pageFormatFindings(source, stem: _day(_yesterday)))
+        if (f.code == 'markdown-heading') f,
+    ],
+    at: at.toIso8601String(),
+    device: 'morning',
+  ).single;
+  var page = source;
+  final outcome = await applyHealRecord(
+    record,
+    read: (_) async => page,
+    write: (_, change) async {
+      page = change(page);
+      await vault.saveNote(path, page);
+      return true;
+    },
+    append: (rows) => appendHealRecords(vault.storage, 'morning', rows),
+    status: 'applied',
+    device: 'morning',
+    now: at,
+  );
+  if (outcome != HealOutcome.done) throw StateError('Not repaired: $outcome');
+}
+
+/// The word that was taken for the page of [wrongPerson].
+const wrongName = 'Mum';
+const wrongPerson = 'ana-example';
+
+/// A page about Ana Example, and the answer that "Mum" means her.
+Future<void> writeWrongName(Directory folder) async {
+  final vault = await _ownVault(folder);
+  await vault.saveNote(
+    'notes/Ana Example.typ',
+    _page(wrongPerson, 'Ana Example', 'Works at the library.', kind: 'person'),
+  );
+  final when = DateTime.now().subtract(const Duration(days: 9));
+  await vault.saveNote(
+    yesterdayPath,
+    _yesterdayPage(
+      'Called #anthorum.ref-note("$wrongPerson")[$wrongName] in the evening.\n',
+    ),
+  );
+  await vault.storage.createDirectory(enrichFeedbackDir);
+  await vault.storage.appendBytes(
+    '$enrichFeedbackDir/before.jsonl',
+    utf8.encode(
+      '${jsonEncode(EnrichFeedback(surface: wrongName, entity: wrongPerson, accepted: true, note: yesterdayPath, at: when.toUtc().toIso8601String(), proposedBy: 'user'))}\n',
+    ),
+  );
+}
+
+/// Ten Norwegian words as cards, written the way the app reads them.
+Future<void> writeQuiz(Directory folder) async {
+  final vault = await _ownVault(folder);
+  const words = [
+    ('takk', 'thank you'),
+    ('hus', 'house'),
+    ('vann', 'water'),
+    ('brød', 'bread'),
+    ('bok', 'book'),
+    ('katt', 'cat'),
+    ('båt', 'boat'),
+    ('fjell', 'mountain'),
+    ('regn', 'rain'),
+    ('venn', 'friend'),
+  ];
+  await vault.saveNote(
+    'notes/Norwegian words.typ',
+    _page(
+      'norwegian-words',
+      'Norwegian words',
+      [for (final (front, back) in words) '$front :: $back'].join('\n\n'),
+    ).replaceFirst('kind: "note"', 'kind: "note", tags: ("flashcards",)'),
+  );
+}
+
+/// A person, two parents and four grandparents, a page each.
+Future<void> writeFamily(Directory folder) async {
+  final vault = await _ownVault(folder);
+  const people = {
+    'Kim Example': ['Ana Example', 'Peter Example'],
+    'Ana Example': ['Lena Sample', 'Otto Sample'],
+    'Peter Example': ['Greta Example', 'Henrik Example'],
+    'Lena Sample': <String>[],
+    'Otto Sample': <String>[],
+    'Greta Example': <String>[],
+    'Henrik Example': <String>[],
+  };
+  String id(String name) => name.toLowerCase().replaceAll(' ', '-');
+  for (final MapEntry(key: name, value: parents) in people.entries) {
+    var page = _page(id(name), name, 'About $name.', kind: 'person');
+    if (parents.isNotEmpty) {
+      final links = parents.map((p) => '"[[${id(p)}|$p]]"').join(', ');
+      page = page.replaceFirst(
+        'kind: "person"',
+        'kind: "person", properties: ("parents": ($links))',
+      );
+    }
+    await vault.saveNote('notes/$name.typ', page);
+  }
+}

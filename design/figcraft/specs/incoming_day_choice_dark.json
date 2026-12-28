@@ -1,0 +1,136 @@
+{
+ "name": "Incoming, an event of the day \u00b7 Dark",
+ "page": "Main pages",
+ "mode": "dark",
+ "source": "lib/widgets/screenshot_strip.dart",
+ "slot": 27,
+ "top": [
+  {
+   "t": "appbar",
+   "v": "Incoming",
+   "leading": "arrow_back",
+   "actions": [
+    "hub",
+    "refresh"
+   ]
+  },
+  {
+   "t": "row",
+   "name": "Parts",
+   "gap": "s8",
+   "w": "fill",
+   "pad": [
+    "s4",
+    "s16"
+   ],
+   "c": [
+    {
+     "t": "button",
+     "v": "Asks you 1",
+     "kind": "filled"
+    },
+    {
+     "t": "button",
+     "v": "Did by itself",
+     "kind": "outlined"
+    },
+    {
+     "t": "button",
+     "v": "Remembers",
+     "kind": "outlined"
+    }
+   ]
+  }
+ ],
+ "body": [
+  {
+   "t": "col",
+   "name": "Day",
+   "pad": [
+    0,
+    0
+   ],
+   "c": [
+    {
+     "t": "row",
+     "pad": [
+      "s8",
+      "s8"
+     ],
+     "c": [
+      {
+       "t": "text",
+       "v": "Incoming (1)",
+       "style": "bodyMedium"
+      }
+     ]
+    },
+    {
+     "t": "col",
+     "w": 112,
+     "cross": "center",
+     "c": [
+      {
+       "t": "icon",
+       "v": "event_available"
+      },
+      {
+       "t": "text",
+       "v": "4 Dec 20:30",
+       "style": "bodyMedium"
+      },
+      {
+       "t": "text",
+       "v": "Dinner with Ines",
+       "style": "bodyMedium",
+       "maxLines": 1
+      }
+     ]
+    }
+   ]
+  }
+ ],
+ "overlay": [
+  {
+   "x": 0,
+   "y": 0,
+   "node": {
+    "t": "box",
+    "bg": "scrim",
+    "w": 360,
+    "h": 800,
+    "opacity": 0.32,
+    "name": "Scrim"
+   }
+  },
+  {
+   "x": 0,
+   "y": 0,
+   "node": {
+    "t": "col",
+    "name": "Modal layer",
+    "w": 360,
+    "h": 800,
+    "bg": "none",
+    "main": "max",
+    "c": [
+     {
+      "t": "sheet",
+      "title": "Dinner with Ines",
+      "gap": 0,
+      "c": [
+       {
+        "t": "tile",
+        "title": "Keep"
+       },
+       {
+        "t": "tile",
+        "title": "Remove from calendar"
+       }
+      ]
+     }
+    ]
+   }
+  }
+ ]
+}

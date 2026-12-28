@@ -91,7 +91,7 @@ Small-model arm, first run 2026-11-23 (`tool/gliner_baseline.py`; GLiNER `urchad
 
 GLiNER also returned 358 spans the LLM did not; nobody has judged them. Median 0.78 s per note on CPU, 35 s for all 38. Of the 13 draft-gold mentions that have a real entity, GLiNER found 10. `gliner_baseline.py sheet` writes every span from both models (687) for a person to mark real or not; with that, both are scored against the same truth.
 
-Built (2026-12-03): the Small models queue in the Incoming sheet (`lib/review_queue.dart`, `lib/widgets/slm_card.dart`; the answer is a Decision row `slm:<class>`), the per-class binding `tasks.enrich.slm.<class>` in `ai.json` (fields `connection`, `model`, `kept`, `checked`), and `slmGuard`, which keeps a small model only when it matches the general model on held-out decisions (`kSlmGuardMinCases`, `kSlmGuardMargin`, both untuned).
+Built (2026-12-03): the Small models queue in Incoming (`lib/review_queue.dart`, `lib/widgets/slm_card.dart`; the answer is a Decision row `slm:<class>`), the per-class binding `tasks.enrich.slm.<class>` in `ai.json` (fields `connection`, `model`, `kept`, `checked`), and `slmGuard`, which keeps a small model only when it matches the general model on held-out decisions (`kSlmGuardMinCases`, `kSlmGuardMargin`, both untuned).
 
 Not built: fitting a model (a manual Studio step today, `tool/gliner_baseline.py`) and the worker choosing a connection by class.
 

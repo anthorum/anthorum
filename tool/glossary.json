@@ -29,7 +29,8 @@
       "Accept or reject what AI suggests": [
         "lib/app_mobile.dart",
         "lib/app_mobile/home_panes.dart",
-        "lib/app_mobile/incoming_sheet.dart",
+        "lib/widgets/find_actions.dart :: ^incoming review",
+        "lib/app_mobile/incoming_screen_flow.dart",
         "packages/anthorum_ui/lib/surfaces.dart",
         "lib/widgets/enrich_review.dart",
         "packages/anthorum_ui/lib/widgets/proposed_entities.dart"
@@ -48,7 +49,7 @@
       ],
       "Check a scanned form": ["packages/anthorum_digitisation/lib/src/*"],
       "Find the place of a PDF highlight again": ["lib/pdf/*"],
-      "Go through duplicates": ["lib/widgets/settings/maintenance_page.dart"]
+      "Go through duplicates": ["lib/widgets/incoming/duplicate_cards.dart"]
     }
   },
   "repair": {
@@ -56,11 +57,11 @@
     "ignore": ["lib/widgets/settings/settings_catalog.dart"],
     "meanings": {
       "Mend a broken link or formatting in a note, logged and with undo": [
-        "packages/anthorum_ui/lib/surfaces.dart :: ^Repairs$",
         "lib/review_queue.dart",
         "lib/widgets/heal_cards.dart",
         "lib/widgets/settings/maintenance_page.dart",
-        "lib/widgets/settings/learned_page.dart",
+        "lib/widgets/find_actions.dart :: ^[Rr]epair",
+        "lib/widgets/incoming/*",
         "lib/widgets/settings/repairs_page.dart"
       ],
       "Make a note readable for the index again": ["lib/app_mobile/knowledge_flow.dart", "lib/knowledge_screen.dart"],

@@ -24,10 +24,6 @@ const kPopoverWidth = 360.0;
 /// was pressed (Material 3: a menu, not a bottom sheet). [popover] decides it;
 /// by default every sheet that is not [isScrollControlled] is a short choice.
 /// Sheets the app opens by itself stay at the bottom.
-///
-/// [bare] is for the rare sheet that paints its own surface (the draggable
-/// Incoming sheet): it makes the route transparent and inset by the safe area,
-/// and the builder is then responsible for the handle and title itself.
 Future<T?> showAppSheet<T>(
   BuildContext context, {
   required WidgetBuilder builder,
@@ -35,13 +31,12 @@ Future<T?> showAppSheet<T>(
   bool isDismissible = true,
   bool enableDrag = true,
   BoxConstraints? constraints,
-  bool bare = false,
   bool? popover,
   double popoverWidth = kPopoverWidth,
 }) {
   final window = MediaQuery.sizeOf(context);
   final short = popover ?? (!isScrollControlled && constraints == null);
-  if (short && !bare && isDismissible && window.width >= kPopoverMinWindow) {
+  if (short && isDismissible && window.width >= kPopoverMinWindow) {
     if (PopoverAnchor.anchor() case final anchor?) {
       return showPopover<T>(
         context,
@@ -63,7 +58,7 @@ Future<T?> showAppSheet<T>(
     // would also cut it off above the system navigation, so cap the height.
     constraints:
         constraints ??
-        (isScrollControlled && !bare
+        (isScrollControlled
             ? BoxConstraints(
                 // Passing constraints drops Material's own limit, so it is
                 // repeated here (every tall sheet filled the Mac window).
@@ -76,8 +71,6 @@ Future<T?> showAppSheet<T>(
                         View.of(context).devicePixelRatio,
               )
             : null),
-    useSafeArea: bare,
-    backgroundColor: bare ? Colors.transparent : null,
     builder: builder,
   );
 }

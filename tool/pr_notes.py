@@ -84,7 +84,7 @@ GUIDES = {
         CORE + "agent_edits.dart",
         "lib/workspace_heal.dart",
         CORE + "lessons.dart",
-        "lib/widgets/settings/learned_page.dart",
+        "lib/widgets/incoming/learned_list.dart",
         "lib/widgets/settings/repairs_page.dart",
     ),
     "docs/editors.md": (CORE + "language_server.dart", CORE + "preview_server.dart"),

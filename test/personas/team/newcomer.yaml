@@ -272,3 +272,19 @@ jobs:
     goal: You want to see the whole month in Anthorum, as a calendar.
   - id: help
     goal: You don't understand Anthorum. You want it to show you how it works.
+  - id: question
+    goal: Anthorum noticed something in what you wrote that it is not sure about and wants your answer. You want to see what it asks, and answer it.
+  - id: takeback
+    goal: This morning Anthorum corrected something by itself in what you wrote yesterday. You don't like that. You want it back as you wrote it.
+  - id: wrongname
+    goal: >-
+      Some time ago you told Anthorum that when you write "Mum" you mean Ana Example. That was a mistake.
+      You want Anthorum to stop thinking that.
+  - id: quiz
+    goal: >-
+      You are learning Norwegian. You wrote ten words with their meaning into Anthorum, as question and
+      answer. You want Anthorum to quiz you on them.
+  - id: tree
+    goal: >-
+      You wrote about your parents and grandparents in Anthorum, about each one by themselves. You want to
+      see them in one drawing that shows who is whose child.

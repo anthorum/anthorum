@@ -13,6 +13,8 @@ import '../audio/processing_policy.dart';
 import 'package:anthorum_ui/ds/constants.dart';
 import 'package:anthorum_ui/ds/app_search_field.dart';
 import 'package:anthorum_ui/surfaces.dart';
+import 'find_actions.dart';
+import 'incoming/incoming_screen.dart' show IncomingPart;
 
 /// Route name prefix of Settings and its pages ([_closeSettings] in the app).
 const kSettingsRoute = 'settings';
@@ -43,14 +45,12 @@ class SettingsSheet extends StatefulWidget {
     required this.onMigrateEntityTypes,
     this.onMigrateNamespaces,
     this.onOpenPath,
-    required this.onStripImportNoise,
     required this.onImportVault,
     required this.onInstallModule,
     this.onUpdateModule,
     this.onInstallPack,
     this.onImportHighlights,
     this.onImportBook,
-    this.onProblems,
     this.onRebuildIndex,
     this.onRelinkVault,
     this.onSemanticSearch,
@@ -65,6 +65,7 @@ class SettingsSheet extends StatefulWidget {
     this.audioPolicyWrite,
     this.onProcessAudio,
     this.onOpenProcessing,
+    this.onIncoming,
     this.readAi,
     this.writeAi,
     this.readWorkers,
@@ -102,6 +103,9 @@ class SettingsSheet extends StatefulWidget {
   final Future<void> Function(AudioPolicy)? audioPolicyWrite;
   final Future<void> Function()? onProcessAudio;
   final VoidCallback? onOpenProcessing;
+
+  /// Opens Incoming at a part of it.
+  final ValueChanged<IncomingPart>? onIncoming;
   final Future<AiSettings> Function()? readAi;
   final Future<void> Function(AiSettings)? writeAi;
   final Future<List<WorkerStatus>> Function()? readWorkers;
@@ -147,7 +151,6 @@ class SettingsSheet extends StatefulWidget {
   final Future<void> Function() onMigrateEntityTypes;
   final Future<void> Function()? onMigrateNamespaces;
   final ValueChanged<String>? onOpenPath;
-  final Future<void> Function() onStripImportNoise;
   final Future<void> Function() onImportVault;
   final Future<void> Function() onInstallModule;
   final Future<void> Function(InstalledModule)? onUpdateModule;
@@ -160,8 +163,6 @@ class SettingsSheet extends StatefulWidget {
 
   /// Reads an e-book or a PDF (Extensions > Books and PDFs).
   final Future<void> Function()? onImportBook;
-
-  final VoidCallback? onProblems;
 
   final VoidCallback? onRebuildIndex;
 
@@ -266,6 +267,13 @@ class _SettingsSheetState extends State<SettingsSheet> {
     final entries = _query.trim().isEmpty
         ? groups
         : _entries.where((entry) => entry.matches(_query.trim())).toList();
+    // Left Settings for Incoming, but looked for here.
+    final asked = widget.workspace?.vault == null
+        ? const <Find>[]
+        : [
+            for (final find in findActions(_query))
+              if (incomingFinds.contains(find)) find,
+          ];
     return Column(
       children: [
         Padding(
@@ -284,6 +292,13 @@ class _SettingsSheetState extends State<SettingsSheet> {
         Expanded(
           child: ListView(
             children: [
+              for (final find in asked)
+                ListTile(
+                  title: Text(find.title),
+                  subtitle: Text('Incoming › ${find.part.label}'),
+                  trailing: const Icon(Icons.chevron_right),
+                  onTap: () => widget.onIncoming?.call(find.part),
+                ),
               for (final entry in entries)
                 ListTile(
                   title: Text(entry.title),
@@ -327,7 +342,7 @@ class _SettingsSheetState extends State<SettingsSheet> {
     'Calendars' => _calendarSummary,
     'AI' => 'Servers, audio, articles, screenshots',
     'Sync' => widget.syncStatusSubtitle,
-    'Maintenance' => 'Fix problems, import pages',
+    'Maintenance' => 'Import pages',
     'About' => 'Version, updates, help',
     _ => entry.path,
   };

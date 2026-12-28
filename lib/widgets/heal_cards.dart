@@ -176,18 +176,14 @@ class HealCardsPanel extends StatefulWidget {
   const HealCardsPanel({
     super.key,
     required this.cards,
-    required this.recent,
     required this.onAccept,
     required this.onDecline,
     required this.onLater,
-    required this.onUndo,
     this.onOpen,
     this.titleOf,
   });
   final List<HealCard> cards;
-  final List<HealRecord> recent; // auto-fixed lately, newest first
   final Future<void> Function(HealCard) onAccept, onDecline, onLater;
-  final Future<void> Function(HealRecord) onUndo;
 
   /// Tap on the note title opens its path.
   final ValueChanged<String>? onOpen;
@@ -201,17 +197,14 @@ class HealCardsPanel extends StatefulWidget {
 
 class _HealCardsPanelState extends State<HealCardsPanel> {
   var _shown = kHealCardsPage;
-  var _shownRecent = kHealCardsPage;
 
   @override
   Widget build(BuildContext context) {
     final HealCardsPanel(
       :cards,
-      :recent,
       :onAccept,
       :onDecline,
       :onLater,
-      :onUndo,
       :onOpen,
       :titleOf,
     ) = widget;
@@ -234,8 +227,6 @@ class _HealCardsPanelState extends State<HealCardsPanel> {
         child: Text(label),
       ),
     );
-    String cut(String value) =>
-        value.length > 40 ? value.substring(0, 40) : value;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -320,60 +311,6 @@ class _HealCardsPanelState extends State<HealCardsPanel> {
               key: const Key('heal-more'),
               onPressed: () => setState(() => _shown += kHealCardsPage),
               child: Text('Show more ($left left)'),
-            ),
-          ),
-        if (recent.isNotEmpty)
-          Padding(
-            padding: const EdgeInsets.symmetric(
-              horizontal: kSpace16,
-              vertical: kSpace8,
-            ),
-            child: Text('Recently auto-fixed', style: text.titleSmall),
-          ),
-        for (final record in recent.take(_shownRecent))
-          Builder(
-            builder: (context) {
-              final title = titleOf?.call(record.subject) ?? record.subject;
-              final what = healSentence(record, title).what;
-              return Padding(
-                padding: const EdgeInsets.symmetric(horizontal: kSpace16),
-                child: Row(
-                  children: [
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text('$what in $title', style: text.bodyMedium),
-                          Text(
-                            healDetectorLabel(record.detector),
-                            style: text.bodySmall,
-                          ),
-                          if (record.edits.isNotEmpty)
-                            Text(
-                              '${cut(record.edits.first.before)} -> ${cut(record.edits.first.after)}',
-                            ),
-                        ],
-                      ),
-                    ),
-                    action(
-                      'undo',
-                      record.id,
-                      'Undo',
-                      'Undo',
-                      () => onUndo(record),
-                    ),
-                  ],
-                ),
-              );
-            },
-          ),
-        if (recent.length > _shownRecent)
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: kSpace8),
-            child: TextButton(
-              key: const Key('heal-more-recent'),
-              onPressed: () => setState(() => _shownRecent += kHealCardsPage),
-              child: Text('Show more (${recent.length - _shownRecent} left)'),
             ),
           ),
       ],

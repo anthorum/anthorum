@@ -8,7 +8,7 @@ import 'package:anthorum/audio/processing_policy.dart';
 import 'package:anthorum_core/models.dart';
 import 'package:anthorum/processing_jobs.dart';
 import 'package:anthorum/vault.dart';
-import 'package:anthorum/widgets/processing_screen.dart';
+import 'package:anthorum/widgets/incoming/processing_list.dart';
 import 'package:anthorum/widgets/ai_processing_settings.dart';
 import 'package:anthorum_core/storage.dart';
 
@@ -63,14 +63,31 @@ class _Storage extends Fake implements VaultStorage {
   }
 }
 
-Widget _screen(ProcessingJobs jobs, {ValueChanged<String>? onQueued}) =>
-    MaterialApp(
-      home: ProcessingScreen(
-        jobs: jobs,
-        onQueued: onQueued ?? (_) {},
-        titleForPath: (path) => path == 'notes/audio.typ' ? 'Interview' : null,
+/// The failed jobs as "Asks you" shows them, then the others as "Did by
+/// itself" does.
+Widget _screen(ProcessingJobs jobs, {ValueChanged<String>? onQueued}) {
+  Widget card(ProcessingJob job) => ProcessingJobCard(
+    job: job,
+    jobs: jobs,
+    onQueued: onQueued ?? (_) {},
+    titleForPath: (path) => path == 'notes/audio.typ' ? 'Interview' : null,
+  );
+  return MaterialApp(
+    home: Scaffold(
+      body: ListenableBuilder(
+        listenable: jobs,
+        builder: (context, _) => CustomScrollView(
+          slivers: [
+            SliverList.list(
+              children: [for (final job in sortedJobs(jobs).failed) card(job)],
+            ),
+            ProcessingList(jobs: jobs, job: card),
+          ],
+        ),
       ),
-    );
+    ),
+  );
+}
 
 void main() {
   testWidgets('lists all statuses, times, errors and discovered job kinds', (
@@ -315,7 +332,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(storage.files, before);
     expect(find.text('Transcription · Processing'), findsOneWidget);
-    expect(find.text('Queued — see Processing'), findsNothing);
+    expect(find.text('Queued — see Incoming'), findsNothing);
   });
 
   test('orders processing, queued, then finished newest first', () async {
@@ -411,20 +428,19 @@ void main() {
     await tester.pumpWidget(const SizedBox.shrink());
   });
 
-  testWidgets('empty state, read failure and refresh recovery', (tester) async {
+  testWidgets('read failure and recovery', (tester) async {
     final storage = _Storage();
     final jobs = ProcessingJobs();
     addTearDown(jobs.dispose);
     await jobs.refresh(storage);
     await tester.pumpWidget(_screen(jobs));
-    expect(find.text('No processing jobs'), findsOneWidget);
     storage.job('articles', 'a', {'status': 'queued'});
     storage.unreadable = true;
-    await tester.tap(find.byTooltip('Refresh processing'));
+    await jobs.refresh(storage);
     await tester.pumpAndSettle();
     expect(find.text('Could not read jobs'), findsOneWidget);
     storage.unreadable = false;
-    await tester.tap(find.byTooltip('Refresh processing'));
+    await tester.tap(find.text('Retry'));
     await tester.pumpAndSettle();
     expect(find.text('Article · Queued'), findsOneWidget);
   });
@@ -452,7 +468,7 @@ void main() {
     await tester.pumpWidget(const SizedBox.shrink());
   });
 
-  testWidgets('Process now offers the Processing action', (tester) async {
+  testWidgets('Process now offers to open Incoming', (tester) async {
     var requested = false;
     var opened = false;
     await tester.pumpWidget(
@@ -475,8 +491,8 @@ void main() {
     await tester.tap(find.text('Process now'));
     await tester.pumpAndSettle();
     expect(requested, isTrue);
-    expect(find.text('Queued — see Processing'), findsOneWidget);
-    await tester.tap(find.widgetWithText(SnackBarAction, 'Processing'));
+    expect(find.text('Queued — see Incoming'), findsOneWidget);
+    await tester.tap(find.widgetWithText(SnackBarAction, 'Incoming'));
     expect(opened, isTrue);
     await tester.pumpWidget(const SizedBox.shrink());
   });
@@ -496,10 +512,10 @@ void main() {
     );
     await tester.tap(find.text('Save'));
     await tester.pumpAndSettle();
-    expect(find.text('Queued — see Processing'), findsOneWidget);
+    expect(find.text('Queued — see Incoming'), findsOneWidget);
     await tester.pump(const Duration(seconds: 5));
     await tester.pumpAndSettle();
-    expect(find.text('Queued — see Processing'), findsNothing);
+    expect(find.text('Queued — see Incoming'), findsNothing);
   });
 
   testWidgets('badge counts active jobs and disappears when jobs finish', (
@@ -557,7 +573,7 @@ void main() {
     expect(second.files, before);
   });
 
-  testWidgets('More and the badge open Processing; sync revisions refresh it', (
+  testWidgets('the badge opens Did by itself; sync revisions refresh it', (
     tester,
   ) async {
     final storage = _Storage()
@@ -576,7 +592,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.byTooltip('Processing · 1'));
     await tester.pumpAndSettle();
-    expect(find.byType(ProcessingScreen), findsOneWidget);
+    expect(find.text('Article · Queued'), findsOneWidget);
     storage.job('articles', 'a', {
       'title': 'Shared article',
       'status': 'processing',
@@ -595,18 +611,14 @@ void main() {
     home.workspace.notifyListeners();
     await tester.pumpAndSettle();
     expect(find.text('Article · Done'), findsOneWidget);
+    // One that failed waits for an answer.
+    expect(find.text('Transcription · Failed'), findsNothing);
+    await tester.tap(find.text('Asks you 1'));
+    await tester.pumpAndSettle();
     expect(find.text('Transcription · Failed'), findsOneWidget);
     await tester.pageBack();
     await tester.pumpAndSettle();
     expect(find.byTooltip('Processing · 1'), findsNothing);
-    // More lists Processing with AI helpers on; the badge shows it anyway.
-    home.workspace.enabledExtensions.value = {'ai'};
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('More'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Processing'));
-    await tester.pumpAndSettle();
-    expect(find.byType(ProcessingScreen), findsOneWidget);
     await tester.pumpWidget(const SizedBox.shrink());
   });
 }

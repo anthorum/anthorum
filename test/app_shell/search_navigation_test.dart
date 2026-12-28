@@ -9,6 +9,7 @@ import 'package:anthorum/knowledge_screen.dart';
 import 'package:anthorum_ui/ds/app_sheet.dart';
 import 'package:anthorum/widgets/journal_feed.dart';
 import 'package:anthorum/widgets/compact_date_title.dart';
+import '../support/incoming_screen.dart';
 import '../support/main_places.dart';
 import '../support/notifications.dart';
 import 'support/mobile_home.dart';
@@ -221,15 +222,29 @@ void main() {
         .widget<NavigationBar>(inSearch(find.byType(NavigationBar)))
         .onDestinationSelected!(3);
     await tester.pumpAndSettle();
-    for (final row in ['Settings', 'Maintenance', 'Problems']) {
-      await tester.scrollUntilVisible(
-        find.text(row).last,
-        100,
-        scrollable: find.byType(Scrollable).last,
-      );
-      await tester.tap(find.text(row).last);
-      await tester.pumpAndSettle();
-    }
+    // A link to a page that is not there: one problem.
+    final index = home.workspace.index as VaultIndex;
+    home.workspace.index = VaultIndex(
+      notesByPath: index.notesByPath,
+      backlinksByTarget: index.backlinksByTarget,
+      problems: const [
+        PkmsProblem(
+          code: 'unresolved-link',
+          severity: PkmsSeverity.warning,
+          subject: 'notes/current.typ',
+          message: 'gone',
+        ),
+      ],
+    );
+    home.workspace.notifyListeners();
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Incoming').last);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
+    final problems = find.widgetWithText(FilledButton, 'Problems');
+    await revealInIncoming(tester, problems);
+    await tester.tap(problems);
+    await tester.pumpAndSettle();
     expect(find.byType(KnowledgeScreen), findsOneWidget);
     tester
         .widget<NavigationBar>(inSearch(find.byType(NavigationBar)))

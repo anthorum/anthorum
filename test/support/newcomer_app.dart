@@ -8,6 +8,10 @@ import 'package:anthorum/vault_registry.dart';
 import 'package:anthorum/widgets/help_page.dart';
 import 'package:anthorum/widgets/outside_reader.dart';
 import 'package:anthorum/widgets/settings/devices_page.dart';
+import 'package:anthorum_core/anthorum_core.dart';
+// The tree has no page of its own: its row of controls is what only it shows.
+// ignore: implementation_imports
+import 'package:anthorum_family_tree/src/family_tree_view.dart';
 import 'package:button_walk/button_walk.dart';
 import 'package:file_picker_platform_interface/file_picker_platform_interface.dart';
 import 'package:flutter/services.dart';
@@ -61,7 +65,29 @@ class PhoneApp extends NewcomerApp {
       keepSyncingAsked: true,
     ).save();
     notes.createSync();
+    await switch (job) {
+      'question' => writeQuestion(notes),
+      'takeback' => writeTakeback(notes),
+      'wrongname' => writeWrongName(notes),
+      'quiz' => writeQuiz(notes),
+      'tree' => writeFamily(notes),
+      _ => Future<void>.value(),
+    };
   }
+
+  /// Every line of the `.jsonl` files in [folder] of the person's own pages.
+  Iterable<String> _rows(String folder) {
+    final dir = Directory('${notes.path}/$folder');
+    return !dir.existsSync()
+        ? const []
+        : [
+            for (final file in dir.listSync().whereType<File>())
+              if (file.path.endsWith('.jsonl')) file.readAsStringSync(),
+          ];
+  }
+
+  HealLedger get _repairs =>
+      HealLedger([for (final text in _rows(healDir)) ...parseHealLog(text)]);
 
   /// Where the person is when [job] begins.
   PhonePlace placeFor(String job) =>
@@ -213,6 +239,35 @@ class PhoneApp extends NewcomerApp {
       case 'help':
         return _help ||
             '${homeState?.workspace.entry?.name}'.contains('utorial');
+      case 'question':
+        // Yes or no: "Later" leaves the question waiting.
+        return _repairs.latest.values.any(
+          (r) => r.status == 'accepted' || r.status == 'rejected',
+        );
+      case 'takeback':
+        return _repairs.latest.values.any((r) => r.status == 'reverted') &&
+            File('${notes.path}/$yesterdayPath').readAsStringSync() ==
+                shoppingAsWritten;
+      case 'wrongname':
+        final rows = [
+          for (final text in _rows(enrichFeedbackDir))
+            ...EnrichFeedback.parseLedger(text),
+        ];
+        return rows.any((r) => r.signal == enrichForgotten) &&
+            !withoutForgotten(rows).any(
+              (r) =>
+                  r.accepted &&
+                  r.surface == wrongName &&
+                  r.entity == wrongPerson,
+            );
+      case 'quiz':
+        // Only a card that waits for its answer has this button.
+        return find
+            .byKey(const ValueKey('flashcard-show'))
+            .evaluate()
+            .isNotEmpty;
+      case 'tree':
+        return _shown(FamilyToolbar);
     }
     throw ArgumentError.value(job, 'job');
   }

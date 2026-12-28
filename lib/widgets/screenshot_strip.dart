@@ -215,6 +215,7 @@ class ScreenshotStrip extends StatelessWidget {
         ('Dismiss', 'dismissed'),
       ],
     };
+    // Frame: incoming_day_choice
     final action = await showAppSheet<String>(
       context,
       builder: (context) => AppSheet(

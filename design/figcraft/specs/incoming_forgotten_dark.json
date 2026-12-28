@@ -1,14 +1,41 @@
 {
- "name": "Settings What Anthorum learned \u00b7 Light",
+ "name": "Incoming, Remembers, forgotten \u00b7 Dark",
  "page": "Main pages",
- "mode": "light",
- "source": "lib/widgets/settings/learned_page.dart",
- "slot": 942,
+ "mode": "dark",
+ "source": "lib/widgets/incoming/learned_list.dart",
+ "slot": 945,
  "top": [
   {
    "t": "appbar",
-   "v": "What Anthorum learned",
+   "v": "Incoming",
    "leading": "arrow_back"
+  },
+  {
+   "t": "row",
+   "name": "Parts",
+   "gap": "s8",
+   "w": "fill",
+   "pad": [
+    "s4",
+    "s16"
+   ],
+   "c": [
+    {
+     "t": "button",
+     "v": "Asks you",
+     "kind": "outlined"
+    },
+    {
+     "t": "button",
+     "v": "Did by itself",
+     "kind": "outlined"
+    },
+    {
+     "t": "button",
+     "v": "Remembers",
+     "kind": "filled"
+    }
+   ]
   },
   {
    "t": "row",
@@ -53,10 +80,6 @@
     {
      "t": "chip",
      "v": "Decisions"
-    },
-    {
-     "t": "chip",
-     "v": "Repairs"
     }
    ]
   }
@@ -73,19 +96,8 @@
    "c": [
     {
      "t": "section",
-     "v": "Names \u00b7 2",
+     "v": "Names \u00b7 1",
      "divider": false
-    },
-    {
-     "t": "tile",
-     "lead": "link_outlined",
-     "title": "\u201cKit\u201d is Katherine Sample",
-     "sub": "Accepted 4 times \u00b7 20 Dec",
-     "trail": {
-      "t": "button",
-      "v": "Forget",
-      "kind": "text"
-     }
     },
     {
      "t": "tile",
@@ -149,23 +161,19 @@
       "v": "Forget",
       "kind": "text"
      }
-    },
-    {
-     "t": "section",
-     "v": "Repairs \u00b7 1"
-    },
-    {
-     "t": "tile",
-     "lead": "healing",
-     "title": "Fix heading in Garden plan",
-     "sub": "Fixed by itself \u00b7 20 Dec\n# Beds -> = Beds",
-     "trail": {
-      "t": "button",
-      "v": "Undo",
-      "kind": "text"
-     }
     }
    ]
+  }
+ ],
+ "overlay": [
+  {
+   "x": 16,
+   "y": 728,
+   "node": {
+    "t": "snackbar",
+    "v": "Forgotten. Links in your pages stay",
+    "action": "Undo"
+   }
   }
  ]
 }

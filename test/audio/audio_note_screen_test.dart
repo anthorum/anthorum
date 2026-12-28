@@ -200,8 +200,8 @@ void main() {
         }
         await tester.pumpAndSettle();
         expect(requested, 1);
-        expect(find.text('Queued — see Processing'), findsOneWidget);
-        await tester.tap(find.widgetWithText(SnackBarAction, 'Processing'));
+        expect(find.text('Queued — see Incoming'), findsOneWidget);
+        await tester.tap(find.widgetWithText(SnackBarAction, 'Incoming'));
         expect(opened, 1);
         await tester.pumpWidget(const SizedBox.shrink());
       },
@@ -229,8 +229,8 @@ void main() {
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 300));
     expect(requested, 1);
-    expect(find.text('Queued — see Processing'), findsOneWidget);
-    await tester.tap(find.widgetWithText(SnackBarAction, 'Processing'));
+    expect(find.text('Queued — see Incoming'), findsOneWidget);
+    await tester.tap(find.widgetWithText(SnackBarAction, 'Incoming'));
     expect(opened, 1);
     await tester.pumpWidget(const SizedBox.shrink());
   });

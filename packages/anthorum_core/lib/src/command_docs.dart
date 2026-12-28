@@ -427,8 +427,8 @@ const cliCommandGroups = <String, List<CliCommand>>{
       [
         'Finds problems it can fix, such as broken links and Markdown on daily '
             'pages, and only counts them unless `--apply` is given.',
-        '`--claim` makes this computer the one that heals, like Settings > '
-            'Maintenance > Repairs; `--undo` takes one fix back.',
+        '`--claim` makes this computer the one that heals, like Repair pages '
+            'automatically in Incoming; `--undo` takes one fix back.',
       ],
     ),
     CliCommand(

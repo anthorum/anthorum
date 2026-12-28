@@ -9,7 +9,7 @@
       "Document": "pageDocument",
       "Linked pages": "pageLinkedPages",
       "Older versions": "pageVersions",
-      "Processing · …": "moreProcessing",
+      "Processing · …": "moreIncoming",
       "Redo": "editor",
       "Send this page as PDF": "pageSharePdf",
       "_ShellAction.favorite": "pageFavorite"
@@ -21,22 +21,21 @@
       "Edit": "pageViews",
       "Graph": "moreGraph",
       "Help": "moreHelp",
-      "Incoming suggestions": "moreReview",
+      "Incoming": "moreIncoming",
       "New or open another": "moreVaults",
       "People and devices": "moreVaults",
       "Preview": "pageViews",
-      "Processing": "moreProcessing",
       "Read": "pageViews",
-      "Review": "moreReview",
       "Settings": "moreSettings",
       "Share": "moreVaults",
       "Share with someone": "moreShare",
       "Source": "pageViews",
       "Split": "pageViews",
       "Vaults": "moreVaults",
-      "Your year": "moreYear",
-      "… formatting …": "lineHints",
-      "… … to review": "moreReview"
+      "Your year": "moreYear"
+    },
+    "lib/app_mobile/incoming_screen_flow.dart": {
+      "… formatting …": "lineHints"
     },
     "lib/app_mobile/module_flow.dart": "extensionPacks",
     "lib/first_page.dart": "vaultsGroupSpace",
@@ -110,7 +109,7 @@
     "lib/widgets/calendar_tab.dart": "libraryCalendar",
     "lib/widgets/disk_space_page.dart": "maintenanceDisk",
     "lib/widgets/document_sheet.dart": "pageDocument",
-    "lib/widgets/enrich_review.dart": "moreReview",
+    "lib/widgets/enrich_review.dart": "moreIncoming",
     "lib/widgets/entity_board.dart": "entityBoard",
     "lib/widgets/entity_header.dart": {
       "Add parent": "relations",
@@ -125,6 +124,8 @@
     "lib/widgets/entity_timeline.dart": "entityTimeline",
     "lib/widgets/github_project_board.dart": "boardGitHub",
     "lib/widgets/group_sheet.dart": "vaultsGroupSpace",
+    "lib/widgets/incoming/did_by_itself.dart": "moreIncoming",
+    "lib/widgets/incoming/processing_list.dart": "moreIncoming",
     "lib/widgets/link_part_sheet.dart": "editor",
     "lib/widgets/linked_references.dart": "todayLinkedReferences",
     "lib/widgets/note_list.dart": "libraryNotes",
@@ -136,7 +137,6 @@
       "Search": "barSearch"
     },
     "lib/widgets/processing_policy_editor.dart": "settingsAi",
-    "lib/widgets/processing_screen.dart": "moreProcessing",
     "lib/widgets/reading_mode.dart": "pageViews",
     "lib/widgets/screenshot_view.dart": "libraryScreenshots",
     "lib/widgets/settings/about_page.dart": {
@@ -181,7 +181,7 @@
       "Start at login": "settingsGeneral"
     },
     "lib/widgets/settings/github_sign_in.dart": "settingsExtensions",
-    "lib/widgets/settings/repairs_page.dart": "settingsMaintenance",
+    "lib/widgets/settings/repairs_page.dart": "moreIncoming",
     "lib/widgets/settings/settings_catalog.dart": {
       "AI": "settingsAi",
       "About": "settingsAbout",
@@ -302,7 +302,7 @@
       "Tree": "tables"
     },
     "packages/anthorum_ui/lib/table/display_sheet.dart": "tables",
-    "packages/anthorum_ui/lib/widgets/proposed_entities.dart": "moreReview"
+    "packages/anthorum_ui/lib/widgets/proposed_entities.dart": "moreIncoming"
   },
   "pages": {
     "AudioNoteScreen": "libraryAudio",
@@ -320,16 +320,15 @@
     "HealthReportPage": "maintenanceHealth",
     "HelpPage": "moreHelp",
     "ImageCropPage": "editor",
+    "IncomingScreen": "moreIncoming",
     "KnowledgeScreen": "barSearch",
-    "LearnedPage": "settingsMaintenance",
     "OutsideReaderScreen": "createBook",
     "PageCheckScreen": "moreDigitisation",
     "PageVersionPage": "pageVersions",
     "PageVersionsPage": "pageVersions",
     "PdfReaderScreen": "pdfReader",
-    "ProcessingScreen": "moreProcessing",
     "RecentlyDeletedPage": "settingsSync",
-    "RepairsPage": "settingsMaintenance",
+    "RepairsPage": "moreIncoming",
     "RepoMapFlow.openRepoMap()": "todayRepoMap",
     "ScanReviewScreen": "moreDigitisation",
     "SettingsSheet": "moreSettings",
@@ -343,12 +342,11 @@
     "SyncWaitingPage": "settingsSync",
     "TableHost": "tables",
     "TaskPicturesPage": "libraryTasks",
-    "TriageMissingPagesScreen": "maintenanceProblems",
+    "TriageMissingPagesScreen": "moreIncoming",
     "Whiteboard": "whiteboard",
     "YearRecapPage": "moreYear",
-    "_DuplicatesPage": "maintenanceDuplicates",
+    "_Asks._proposals()": "moreGraph",
     "_ExtensionsPageState._open()": "settingsExtensions",
-    "_IncomingSheet._proposals()": "moreGraph",
     "_PairingScanner": "settingsSync",
     "_PickerPopover": "design system",
     "_SettingsSheetState._open()": "moreSettings",

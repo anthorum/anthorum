@@ -520,7 +520,8 @@ void main() {
     },
   );
 
-  testWidgets('incoming chip opens its sheet', (tester) async {
+  testWidgets('incoming chip opens Incoming, not the sheet', (tester) async {
+    var opened = 0;
     await tester.pumpWidget(
       MaterialApp(
         home: Scaffold(
@@ -531,14 +532,15 @@ void main() {
             onOpenPath: (_) {},
             onSetStatus: (_, _) async {},
             incomingCount: 3,
-            incomingView: const Text('inc'),
+            onIncoming: () => opened++,
           ),
         ),
       ),
     );
     expect(find.text('3'), findsOneWidget);
     await openDock(tester, 'incoming');
-    expect(find.text('inc'), findsOneWidget);
+    expect(opened, 1);
+    expect(find.byKey(const ValueKey('today-sheet-segments')), findsNothing);
   });
 
   testWidgets('typing hides the dock', (tester) async {

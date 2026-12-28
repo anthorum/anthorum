@@ -1,0 +1,166 @@
+// Surface: moreIncoming
+import 'dart:async';
+
+import 'package:anthorum_core/anthorum_core.dart'
+    show healRunLine, readHealerClaim;
+import 'package:anthorum_ui/diagnostics/app_log.dart';
+import 'package:anthorum_ui/ds/app_empty_state.dart';
+import 'package:anthorum_ui/ds/app_section.dart';
+import 'package:anthorum_ui/ds/app_tile.dart';
+import 'package:anthorum_ui/ds/loading.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../../processing_jobs.dart';
+import '../../workspace_controller.dart';
+import '../settings/repairs_page.dart';
+import 'learned_list.dart';
+import 'processing_list.dart';
+
+/// What more the app did by itself, asked each time Incoming opens. A part of
+/// the app that changes something without asking adds a callback here, such as
+/// the sync for "took the newer copy" with its Undo; its rows show with the
+/// repairs.
+List<DidByItself> didByItself(WorkspaceController workspace) => const [];
+
+// Frame: incoming_did
+/// The part "Did by itself" of Incoming: repairs with Undo, the work of the
+/// computer, and the way to switch the repairs off.
+class DidPart extends StatefulWidget {
+  const DidPart({
+    super.key,
+    required this.workspace,
+    required this.learned,
+    required this.jobs,
+    required this.job,
+    this.onOpenPath,
+  });
+
+  final WorkspaceController workspace;
+  final Learned learned;
+  final ProcessingJobs jobs;
+  final Widget Function(ProcessingJob job) job;
+  final ValueChanged<String>? onOpenPath;
+
+  @override
+  State<DidPart> createState() => _DidPartState();
+}
+
+class _DidPartState extends State<DidPart> {
+  /// Null while it is read, or when it could not be.
+  ({bool on, String? line})? _repairs;
+
+  @override
+  void initState() {
+    super.initState();
+    unawaited(_load());
+  }
+
+  Future<void> _load() async {
+    final storage = widget.workspace.vault?.storage;
+    if (storage == null) return;
+    try {
+      final claim = await readHealerClaim(storage);
+      final line = await healRunLine(storage);
+      if (mounted) {
+        setState(() => _repairs = (on: !(claim?.off ?? false), line: line));
+      }
+    } on Object catch (error, stack) {
+      unawaited(AppLog.instance?.record('repairs row', error, stack));
+    }
+  }
+
+  Future<void> _openRepairs() async {
+    await Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => RepairsPage(workspace: widget.workspace),
+      ),
+    );
+    await _load();
+  }
+
+  @override
+  Widget build(BuildContext context) => ListenableBuilder(
+    listenable: Listenable.merge([widget.learned, widget.jobs]),
+    builder: (context, _) => _part(),
+  );
+
+  Widget _part() {
+    final learned = widget.learned;
+    final jobs = widget.jobs;
+    final done = [
+      for (final row in learned.rows ?? const <LearnedRow>[])
+        if (row.group.done) row,
+    ];
+    final (failed: _, :recent, :older) = sortedJobs(jobs);
+    final hasJobs = recent.isNotEmpty || older.isNotEmpty || jobs.error != null;
+    final reading =
+        learned.rows == null &&
+            learned.error == null &&
+            (widget.workspace.index != null ||
+                widget.workspace.awaitingIndex) ||
+        jobs.loading && jobs.jobs.isEmpty;
+    final line = _repairs?.line;
+    return SliverMainAxisGroup(
+      slivers: [
+        if (learned.error != null)
+          LearnedError(learned: learned)
+        else
+          LearnedRows(
+            learned: learned,
+            rows: done,
+            onOpenPath: widget.onOpenPath,
+          ),
+        if (hasJobs) ...[
+          const SliverToBoxAdapter(
+            child: AppSectionHeader(title: 'Processing'),
+          ),
+          ProcessingList(jobs: jobs, job: widget.job),
+        ],
+        if (done.isEmpty && !hasJobs && learned.error == null)
+          SliverToBoxAdapter(
+            child: reading
+                ? const Center(child: LoadingIndicator())
+                : const AppEmptyState(
+                    icon: Icons.healing,
+                    title: 'Anthorum changed nothing by itself',
+                    hint:
+                        'Imports and transcriptions waiting for your computer '
+                        'appear here.',
+                  ),
+          ),
+        SliverToBoxAdapter(
+          child: Column(
+            children: [
+              const Divider(),
+              AppTile(
+                key: const Key('incoming-repairs'),
+                flat: true,
+                icon: Icons.healing,
+                title: 'Repair pages automatically',
+                subtitle: 'Which device fixes pages, and which checks run',
+                trailing: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    if (_repairs case final repairs?)
+                      Text(repairs.on ? 'On' : 'Off'),
+                    const Icon(Icons.chevron_right),
+                  ],
+                ),
+                onTap: widget.workspace.vault == null
+                    ? null
+                    : () => unawaited(_openRepairs()),
+              ),
+              if (line != null)
+                AppTile(
+                  flat: true,
+                  icon: Icons.history,
+                  title: 'Last repair run',
+                  subtitle: line.replaceFirst('Last repair run: ', ''),
+                ),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+}

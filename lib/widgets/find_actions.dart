@@ -5,6 +5,7 @@ import 'package:anthorum_ui/surfaces.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../play_build.dart';
+import 'incoming/incoming_screen.dart' show IncomingPart;
 
 /// Something the app can do or a setting it has, as Search and Help offer it.
 /// Every entry of [Surface] is one; a few more say a job in a person's words.
@@ -16,6 +17,7 @@ class Find {
     this.words = '',
     this.hint,
     this.devices = false,
+    this.part = IncomingPart.asks,
   });
 
   /// Where it leads.
@@ -33,6 +35,9 @@ class Find {
 
   /// Opens "Add device" rather than the place of [surface].
   final bool devices;
+
+  /// The part to show when [surface] is Incoming.
+  final IncomingPart part;
 
   bool get setting =>
       surface.place == SurfacePlace.settingsGroup ||
@@ -83,6 +88,12 @@ const _named = <Surface, Find>{
     'Share with someone',
     keys: 'share',
     words: 'trip travel send invite invitation together family',
+  ),
+  Surface.moreIncoming: Find(
+    Surface.moreIncoming,
+    'Incoming',
+    keys: 'incoming review',
+    words: 'questions suggestions answer accept reject',
   ),
   Surface.pageSharePdf: Find(
     Surface.pageSharePdf,
@@ -150,8 +161,47 @@ const _named = <Surface, Find>{
   ),
 };
 
+/// What had an entry of its own before Incoming held it: people still look for
+/// it by that name.
+const incomingFinds = <Find>[
+  Find(
+    Surface.moreIncoming,
+    'Problems',
+    words: 'broken links errors missing pages triage fix',
+  ),
+  Find(
+    Surface.moreIncoming,
+    'Duplicates',
+    words: 'same double merge pages twice',
+  ),
+  Find(
+    Surface.moreIncoming,
+    'Clean up imported pages',
+    words: 'logseq import empty',
+  ),
+  Find(
+    Surface.moreIncoming,
+    'Repairs',
+    words: 'repair healing automatic undo fixed',
+    part: IncomingPart.did,
+  ),
+  Find(
+    Surface.moreIncoming,
+    'Processing',
+    words: 'jobs queue waiting transcription import failed',
+    part: IncomingPart.did,
+  ),
+  Find(
+    Surface.moreIncoming,
+    'What Anthorum learned',
+    words: 'remembers forget names answers decisions',
+    part: IncomingPart.remembers,
+  ),
+];
+
 /// The rows that are no entry of their own.
 const _more = <Find>[
+  ...incomingFinds,
   _writeTask,
   _deleteThing,
   Find(

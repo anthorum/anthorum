@@ -7,7 +7,7 @@ who: >-
 purpose: family
 extensions: [family]
 device: {platform: android, width_dp: 360, height_dp: 780, text_scale: 1.5, theme: light}
-surface_budget: {nav_destinations: 4, library_tabs: 6, more_entries: 6}
+surface_budget: {nav_destinations: 4, library_tabs: 6, more_entries: 7}
 journeys:
   - id: write_today
     goal: Write two lines about the day and find them again tomorrow

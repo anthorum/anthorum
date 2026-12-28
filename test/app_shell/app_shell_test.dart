@@ -323,8 +323,15 @@ void main() {
 
     await tester.tap(find.text('Maintenance'));
     await tester.pumpAndSettle();
-    for (final title in ['Problems', 'Import vault']) {
-      expect(find.text(title), findsOneWidget);
+    expect(find.text('Import vault'), findsOneWidget);
+    for (final title in [
+      'Problems',
+      'Repairs',
+      'What Anthorum learned',
+      'Duplicates',
+      'Clean up imported pages',
+    ]) {
+      expect(find.text(title), findsNothing, reason: title);
     }
     // A new vault has no tools for developers (FZ.6).
     for (final title in [

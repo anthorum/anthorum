@@ -22,30 +22,9 @@
    "gap": 0,
    "c": [
     {
-     "t": "tile",
-     "lead": "warning_amber_rounded",
-     "title": "Problems"
-    },
-    {
-     "t": "tile",
-     "lead": "healing",
-     "title": "Repairs",
-     "sub": "Which device fixes pages, and which checks run"
-    },
-    {
-     "t": "tile",
-     "lead": "school_outlined",
-     "title": "What Anthorum learned",
-     "sub": "Names, answers and repairs. Forget or undo any of them"
-    },
-    {
-     "t": "tile",
-     "lead": "content_copy",
-     "title": "Duplicates"
-    },
-    {
      "t": "section",
-     "v": "Import"
+     "v": "Import",
+     "divider": false
     },
     {
      "t": "tile",

@@ -75,7 +75,7 @@ class TodayPage extends StatefulWidget {
     this.revision,
     this.indexing = false,
     this.typing = false,
-    this.incomingView,
+    this.onIncoming,
     this.incomingCount = 0,
     this.referencesView,
     this.referenceCount = 0,
@@ -101,7 +101,9 @@ class TodayPage extends StatefulWidget {
   final Future<void> Function(TaskRef task, String status) onSetStatus;
   final Future<void> Function(TaskRef, String, String)? onSetField;
   final ValueChanged<String>? onReadPath;
-  final Widget? incomingView;
+
+  /// Opens Incoming at this day.
+  final VoidCallback? onIncoming;
   final int incomingCount;
   final Widget? referencesView;
   final int referenceCount;
@@ -133,7 +135,6 @@ class _TodayPageState extends State<TodayPage> {
   VoidCallback? get onAllTasks => widget.onAllTasks;
   Map<String, NoteRef> get notes => widget.notes;
   bool get typing => widget.typing;
-  Widget? get incomingView => widget.incomingView;
   int get incomingCount => widget.incomingCount;
   Widget? get referencesView => widget.referencesView;
   int get referenceCount => widget.referenceCount;
@@ -320,7 +321,6 @@ class _TodayPageState extends State<TodayPage> {
               ),
           ],
         ),
-      if (incomingCount > 0) TodaySection.incoming: (_) => incomingView!,
       if (referenceCount > 0) TodaySection.refs: (_) => referencesView!,
     };
 
@@ -336,13 +336,15 @@ class _TodayPageState extends State<TodayPage> {
               TodaySection.refs: referenceCount,
             },
             agendaNext: agendaNext,
-            onOpen: (section) => showTodaySheet(
-              context,
-              day: shownDay,
-              initial: section,
-              changes: _changes,
-              sections: () => _sections,
-            ),
+            onOpen: (section) => section == TodaySection.incoming
+                ? widget.onIncoming?.call()
+                : showTodaySheet(
+                    context,
+                    day: shownDay,
+                    initial: section,
+                    changes: _changes,
+                    sections: () => _sections,
+                  ),
           ),
       ],
     );

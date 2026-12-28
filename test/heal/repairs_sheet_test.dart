@@ -15,7 +15,7 @@ import 'package:anthorum/widgets/enrich_review.dart';
 import 'package:anthorum_ui/ds/loading.dart';
 import 'package:anthorum_core/anthorum_core.dart';
 // ignore: unused_import
-import '../support/incoming_sheet.dart';
+import '../support/incoming_screen.dart';
 import '../support/notifications.dart';
 import '../support/settle.dart';
 
@@ -147,7 +147,6 @@ Future<(dynamic, _MemoryStorage)> _mount(
   expect(find.byType(EnrichReview), findsNothing);
   expect(find.byKey(const ValueKey('enrich-day-chip')), findsNothing);
   expect(find.text('1 line to review'), findsNothing);
-  expect(find.byKey(const ValueKey('review-lines')), findsNothing);
   expect(find.byKey(const ValueKey('format-fixes')), findsNothing);
   expect(count, findsOneWidget);
   await _openIncoming(tester);
@@ -170,23 +169,15 @@ Future<void> _pump(WidgetTester tester, [bool Function()? until]) async {
 
 /// The open Incoming sheet has its suggestions, or says why not.
 bool _incomingLoaded() =>
-    find.byKey(const ValueKey('enrich-sheet-scroll')).evaluate().isNotEmpty &&
+    find.byKey(const ValueKey('incoming-scroll-asks')).evaluate().isNotEmpty &&
     find.byType(LoadingIndicator).evaluate().isEmpty;
 
 Future<void> _reveal(WidgetTester tester, Finder finder) async {
-  // Expand to full height first: dragging the list would otherwise move the
-  // sheet before it scrolls.
-  final title = reviewTitle();
-  if (title.hitTestable().evaluate().isNotEmpty) {
-    await tester.drag(title, const Offset(0, -800));
-    await tester.pump();
-    await tester.pump(const Duration(milliseconds: 400));
-  }
   await tester.scrollUntilVisible(
     finder,
     200,
     scrollable: find.descendant(
-      of: find.byKey(const ValueKey('enrich-sheet-scroll')),
+      of: find.byKey(const ValueKey('incoming-scroll-asks')),
       matching: find.byType(Scrollable),
     ),
   );
@@ -195,7 +186,7 @@ Future<void> _reveal(WidgetTester tester, Finder finder) async {
   // so one ensureVisible can stop short of the buttons.
   for (var i = 0; i < 20 && finder.hitTestable().evaluate().isEmpty; i++) {
     await tester.drag(
-      find.byKey(const ValueKey('enrich-sheet-scroll')),
+      find.byKey(const ValueKey('incoming-scroll-asks')),
       const Offset(0, -200),
     );
     await tester.pump();
@@ -205,18 +196,7 @@ Future<void> _reveal(WidgetTester tester, Finder finder) async {
 Future<void> _openIncoming(WidgetTester tester) async {
   final dock = find.byKey(const ValueKey('today-dock-incoming'));
   await settleUntil(tester, () => dock.evaluate().isNotEmpty);
-  await tester.tap(dock);
-  await tester.pumpAndSettle();
-  final review = find.byKey(const ValueKey('review-lines'));
-  final open = find.byKey(const ValueKey('incoming-open'));
-  await settleUntil(
-    tester,
-    () => review.evaluate().isNotEmpty || open.evaluate().isNotEmpty,
-  );
-  await tester.tap(review.evaluate().isNotEmpty ? review : open);
-  // The review may show a progress spinner, which never settles.
-  await tester.pump();
-  await tester.pump(const Duration(milliseconds: 400));
+  await tapIncomingOfDay(tester);
   await _pump(tester, _incomingLoaded);
 }
 
@@ -273,12 +253,9 @@ Future<(dynamic, _MemoryStorage)> _repairFixture(
     );
   }
   if (viaMore) {
-    // More lists Review with AI helpers on; Today's Incoming always links it.
-    home.workspace.enabledExtensions.value = {'ai'};
-    await tester.pumpAndSettle();
     await tester.tap(find.text('More').last);
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Review'));
+    await tester.tap(find.text('Incoming').last);
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 400));
     await _pump(tester, _incomingLoaded);
@@ -290,12 +267,12 @@ Future<(dynamic, _MemoryStorage)> _repairFixture(
 
 void main() {
   FlutterLocalNotificationsPlatform.instance = NoNotifications();
-  // FR device pass 2026-12-03: Today links the sheet only on days with
-  // incoming items, so More > Review is the way in on a quiet day.
-  testWidgets('More > Review opens the sheet with Repairs', (tester) async {
+  // The day has the button only when something came in, so More is the way in
+  // on a quiet day, with all extensions off.
+  testWidgets('More > Incoming opens with Repairs', (tester) async {
     await _repairFixture(tester, viaMore: true);
     final scroll = find.descendant(
-      of: find.byKey(const ValueKey('enrich-sheet-scroll')),
+      of: find.byKey(const ValueKey('incoming-scroll-asks')),
       matching: find.byType(Scrollable),
     );
     for (var i = 0; i < 20 && find.text('Repairs').evaluate().isEmpty; i++) {
@@ -313,7 +290,7 @@ void main() {
       hasLength(1),
     );
     final scroll = find.descendant(
-      of: find.byKey(const ValueKey('enrich-sheet-scroll')),
+      of: find.byKey(const ValueKey('incoming-scroll-asks')),
       matching: find.byType(Scrollable),
     );
     for (var i = 0; i < 20 && find.text('Repairs').evaluate().isEmpty; i++) {
@@ -389,7 +366,7 @@ void main() {
     await tester.tap(later);
     await tester.pump();
     await tester.drag(
-      find.byKey(const ValueKey('enrich-sheet-scroll')),
+      find.byKey(const ValueKey('incoming-scroll-asks')),
       const Offset(0, 3000),
     );
     await tester.pump();
@@ -398,7 +375,7 @@ void main() {
       findsOneWidget,
     );
     Navigator.of(
-      tester.element(find.byKey(const ValueKey('enrich-sheet-scroll'))),
+      tester.element(find.byKey(const ValueKey('incoming-scroll-asks'))),
     ).pop();
     await _pump(tester);
     gate.complete();
@@ -431,17 +408,20 @@ void main() {
       body: _fixed,
       recent: record,
     );
-    await _reveal(tester, find.text('Recently auto-fixed'));
-    expect(find.text('Recently auto-fixed'), findsOneWidget);
-    final undo = find.byKey(Key('heal-undo-${record.id}'));
-    await _reveal(tester, undo);
-    await tester.tap(undo);
+    expect(find.textContaining('Recently auto-fixed'), findsNothing);
+    await tester.tap(find.byKey(const ValueKey('incoming-did')));
+    await _pump(
+      tester,
+      () => find.textContaining('Recently auto-fixed').evaluate().isNotEmpty,
+    );
+    final undo = find.byKey(Key('learned-${record.id}'));
+    await tester.tap(find.descendant(of: undo, matching: find.text('Undo')));
     await _pump(
       tester,
       () =>
           storage.healStatus == 'reverted' &&
           storage.text('notes/post.typ') == '$_postHeader$_broken' &&
-          find.byKey(Key('heal-undo-${record.id}')).evaluate().isEmpty,
+          find.byKey(Key('learned-${record.id}')).evaluate().isEmpty,
     );
     expect(await storage.readText('notes/post.typ'), '$_postHeader$_broken');
     expect(
@@ -450,7 +430,7 @@ void main() {
       ).last.status,
       'reverted',
     );
-    expect(find.byKey(Key('heal-undo-${record.id}')), findsNothing);
+    expect(find.byKey(Key('learned-${record.id}')), findsNothing);
   });
 
   testWidgets('empty Incoming has no Repairs section', (tester) async {
@@ -476,9 +456,11 @@ void main() {
     home.workspace.index = await tester.runAsync(
       () => scanVaultStorage(storage),
     );
+    // The scan here has no Typst: every page would be a problem.
+    home.workspace.index.problems.clear();
     await _pump(tester);
     await _openIncoming(tester);
-    expect(find.text('No suggestions'), findsOneWidget);
+    expect(find.text('Nothing waits for you'), findsOneWidget);
     expect(find.text('Repairs'), findsNothing);
     expect(tester.takeException(), isNull);
   });
@@ -488,7 +470,7 @@ void main() {
     final result = await home.workspace.loadHealCards();
     expect(result.refused, isNotNull);
     final scroll = find.descendant(
-      of: find.byKey(const ValueKey('enrich-sheet-scroll')),
+      of: find.byKey(const ValueKey('incoming-scroll-asks')),
       matching: find.byType(Scrollable),
     );
     for (var i = 0; i < 20; i++) {

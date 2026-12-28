@@ -170,17 +170,26 @@ extension _HomePanes on _HomeScreenState {
       String title,
       VoidCallback open, {
       String? subtitle,
-    }) => (icon: icon, title: title, subtitle: subtitle, open: open);
+      int count = 0,
+    }) => (
+      icon: icon,
+      title: title,
+      subtitle: subtitle,
+      count: count,
+      open: open,
+    );
     MoreRow act(
       IconData icon,
       String title,
       _ShellAction action, {
       String? subtitle,
+      int count = 0,
     }) => row(
       icon,
       title,
       () => unawaited(_runShellAction(action)),
       subtitle: subtitle,
+      count: count,
     );
     final extensions = [
       if (vault != null)
@@ -189,12 +198,6 @@ extension _HomePanes on _HomeScreenState {
     final shown = [
       // Surface: moreGraph
       if (showsGraph(index)) act(AppIcons.graph, 'Graph', _ShellAction.graph),
-      if (vault != null && workspace.shows(Surface.moreReview))
-        // Surface: moreReview
-        act(Icons.rate_review_outlined, 'Review', _ShellAction.review),
-      if (vault != null && workspace.shows(Surface.moreProcessing))
-        // Surface: moreProcessing
-        act(Icons.hourglass_top, 'Processing', _ShellAction.processing),
       for (final entry in extensions)
         row(
           entry.icon,
@@ -206,6 +209,15 @@ extension _HomePanes on _HomeScreenState {
         act(Icons.auto_awesome_outlined, 'Your year', _ShellAction.yearRecap),
     ];
     return [
+      if (vault != null)
+        // Surface: moreIncoming
+        act(
+          Icons.inbox_outlined,
+          'Incoming',
+          _ShellAction.incoming,
+          subtitle: 'Questions, what changed by itself, what is remembered',
+          count: _incomingScreen.waiting.value,
+        ),
       // Surface: moreShare
       act(Icons.person_add_alt, 'Share with someone', _ShellAction.share),
       // Surface: moreHelp
@@ -1524,22 +1536,8 @@ extension _HomePanes on _HomeScreenState {
     return (dailyReferences, documentContent);
   }
 
-  (int, int, Widget?, Widget?, Widget) _dailyPage(
-    DateTime currentDaily,
-    Widget documentContent, {
-    required String? current,
-    required List<String> backlinks,
-    required Widget? dailyReferences,
-    required List<PageFormatFinding> formatFixes,
-    required int reviewCount,
-    required bool isTodayDocument,
-    required bool keyboardUp,
-  }) {
-    var incomingTotal = 0;
-    var referenceTotal = 0;
-    Widget? incomingView;
-    Widget? referencesView;
-    final day = isoDay(currentDaily);
+  /// What programs, conflicts and bots put on [day], besides its own pages.
+  List<NoteRef> _dayNotes(String day) {
     final isToday = day == isoDay(DateTime.now());
     final external = _lives.incoming(day, pending: isToday);
     if (isToday) {
@@ -1560,6 +1558,28 @@ extension _HomePanes on _HomeScreenState {
         }).where((note) => !answered.contains(botItemId(note))),
       );
     }
+    return external;
+  }
+
+  void _showIncomingOf(DateTime day, String? page) =>
+      unawaited(_incomingScreen.show(day: isoDay(day), page: page));
+
+  (int, int, Widget?, Widget) _dailyPage(
+    DateTime currentDaily,
+    Widget documentContent, {
+    required String? current,
+    required List<String> backlinks,
+    required Widget? dailyReferences,
+    required List<PageFormatFinding> formatFixes,
+    required int reviewCount,
+    required bool isTodayDocument,
+    required bool keyboardUp,
+  }) {
+    var incomingTotal = 0;
+    var referenceTotal = 0;
+    Widget? referencesView;
+    final day = isoDay(currentDaily);
+    final external = _dayNotes(day);
     incomingTotal =
         incomingOnDay(index, day).length +
         external.length +
@@ -1572,76 +1592,6 @@ extension _HomePanes on _HomeScreenState {
     referenceTotal =
         (dailyReferences == null ? 0 : backlinks.length) +
         extensionLines.length;
-    if (incomingTotal > 0) {
-      incomingView = Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          if (formatFixes.isNotEmpty)
-            Builder(
-              // Surface: lineHints
-              builder: (context) => ListTile(
-                key: const ValueKey('format-fixes'),
-                dense: true,
-                minTileHeight: 48,
-                title: Text(
-                  '${formatFixes.length} formatting ${formatFixes.length == 1 ? 'fix' : 'fixes'}',
-                ),
-                trailing: const Icon(Icons.chevron_right),
-                onTap: () {
-                  Navigator.of(context).pop();
-                  _enrich.fixDayFormat(current!, formatFixes);
-                },
-              ),
-            ),
-          if (reviewCount > 0)
-            Builder(
-              // Surface: moreReview
-              builder: (context) => ListTile(
-                key: const ValueKey('review-lines'),
-                dense: true,
-                minTileHeight: 48,
-                title: Text(
-                  '$reviewCount ${reviewCount == 1 ? 'line' : 'lines'} to review',
-                ),
-                trailing: const Icon(Icons.chevron_right),
-                onTap: () {
-                  Navigator.of(context).pop();
-                  _incomingSheet.showEnrichIncoming(
-                    day: current?.startsWith('daily/') == true ? null : current,
-                  );
-                },
-              ),
-            ),
-          Builder(
-            builder: (context) => ScreenshotStrip(
-              index: index,
-              day: day,
-              onOpenPath: _openPath,
-              imageResolver: _readAsset,
-              incoming: true,
-              external: external,
-              onDecide: (note, action) {
-                // The Undo message would hide under the open sheet.
-                if (action == 'removed') Navigator.of(context).pop();
-                unawaited(_incoming.answerIncoming(note, action));
-              },
-            ),
-          ),
-          Builder(
-            // Surface: moreReview
-            builder: (context) => ListTile(
-              key: const ValueKey('incoming-open'),
-              title: const Text('Incoming suggestions'),
-              trailing: const Icon(Icons.chevron_right),
-              onTap: () {
-                Navigator.of(context).pop();
-                _incomingSheet.showEnrichIncoming();
-              },
-            ),
-          ),
-        ],
-      );
-    }
     if (referenceTotal > 0) {
       referencesView = Column(
         mainAxisSize: MainAxisSize.min,
@@ -1680,21 +1630,14 @@ extension _HomePanes on _HomeScreenState {
               TodaySection.incoming: incomingTotal,
               TodaySection.refs: referenceTotal,
             },
+            onIncoming: () => _showIncomingOf(currentDaily, current),
             sections: {
-              if (incomingTotal > 0)
-                TodaySection.incoming: (_) => incomingView!,
               if (referenceTotal > 0) TodaySection.refs: (_) => referencesView!,
             },
           ),
         ],
       );
     }
-    return (
-      incomingTotal,
-      referenceTotal,
-      incomingView,
-      referencesView,
-      documentContent,
-    );
+    return (incomingTotal, referenceTotal, referencesView, documentContent);
   }
 }

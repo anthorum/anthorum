@@ -815,11 +815,10 @@ void main() {
     }
 
     expect(await rows(), [
+      'Incoming',
       'Share with someone',
       'Help',
       'Graph',
-      'Review',
-      'Processing',
       'Digitisation',
       'News desk',
       'Channels',

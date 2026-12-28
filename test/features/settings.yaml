@@ -62,7 +62,7 @@ flows:
     verb: view
     why: "I want to know what is wrong before I touch anything"
     expect: "Problems"
-    on: [settings_maintenance]
+    on: [incoming_asks]
   - id: SET-DISK-SPACE
     verb: view
     why: "a full disk stops everything, so I must see what fills it and what can go"

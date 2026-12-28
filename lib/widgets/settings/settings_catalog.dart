@@ -70,7 +70,7 @@ const settingsSearchEntries = <SettingsSearchEntry>[
   SettingsSearchEntry(
     title: 'Maintenance',
     keywords:
-        'problems repairs healing learned forget undo duplicates import '
+        'import '
         'index relink disk space storage free trash cache size',
     path: 'Maintenance',
     routeName: '$kSettingsRoute/page',

@@ -15,7 +15,6 @@ SettingsSheet settings() => SettingsSheet(
   onManageVaults: () {},
   onEnableReminders: () async {},
   onMigrateEntityTypes: () async {},
-  onStripImportNoise: () async {},
   onImportVault: () async {},
   onInstallModule: () async {},
   screenshotsMode: 'off',

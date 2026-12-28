@@ -104,7 +104,6 @@ import 'screenshots_host.dart';
 import 'widgets/screenshot_asks.dart';
 import 'bot_vault/decisions.dart' show BotAnswers;
 import 'incoming_day.dart';
-import 'widgets/screenshot_strip.dart';
 import 'mobile_share_intake.dart';
 import 'day_events.dart';
 import 'index_views.dart';
@@ -118,7 +117,8 @@ import 'package:anthorum_core/validation.dart';
 
 import 'platform_file_actions.dart';
 import 'processing_jobs.dart';
-import 'widgets/processing_screen.dart';
+import 'widgets/incoming/incoming_screen.dart' show IncomingPart;
+import 'widgets/incoming/processing_list.dart';
 import 'pdf/paper_link.dart';
 import 'report.dart';
 import 'audio_note_writes.dart';
@@ -254,7 +254,7 @@ import 'app_mobile/enrich_ledger_flow.dart';
 import 'app_mobile/enrich_answers_flow.dart';
 import 'app_mobile/extension_lives.dart';
 import 'app_mobile/proposals_flow.dart';
-import 'app_mobile/incoming_sheet.dart';
+import 'app_mobile/incoming_screen_flow.dart';
 import 'app_mobile/enrich_flow.dart';
 import 'app_mobile/enrich_view.dart';
 
@@ -408,7 +408,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   late final _enrichLedger = EnrichLedgerFlow(_host);
   late final _enrichAnswers = EnrichAnswersFlow(_host);
   late final _proposals = ProposalsFlow(_host);
-  late final _incomingSheet = IncomingSheetFlow(_host);
+  late final _incomingScreen = IncomingScreenFlow(_host);
   late final _enrich = EnrichFlow(_host);
   late final _p2p = P2pFlow(_host);
   late final _documents = DocumentFlow(_host);
@@ -467,8 +467,12 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     return csvChipLabel(path.split('/').last, rows);
   }
 
+  /// Fires when what came in on a day changed outside the index.
+  final _dayChanges = ValueNotifier(0);
   late final _botAnswers = BotAnswers(() {
-    if (mounted) setState(() {});
+    if (!mounted) return;
+    _dayChanges.value++;
+    setState(() {});
   });
   final sourceController = TextEditingController();
   final sourceEditorKey = GlobalKey<EditorState>();
@@ -916,23 +920,8 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     unawaited(_refreshArticleJobs());
   }
 
-  Future<void> _showProcessing() async {
-    if (vault == null) return;
-    unawaited(_processingJobs.refresh(vault!.storage));
-    await Navigator.of(context).push<void>(
-      MaterialPageRoute(
-        builder: (_) => ProcessingScreen(
-          jobs: _processingJobs,
-          titleForPath: (path) => index?.notesByPath[path]?.title,
-          onQueued: (path) {
-            if (vault case final currentVault?) {
-              _processingJobWritten(currentVault, path);
-            }
-          },
-        ),
-      ),
-    );
-  }
+  Future<void> _showProcessing() =>
+      _incomingScreen.show(start: IncomingPart.did);
 
   void _showProcessingQueued() =>
       showProcessingQueued(context, () => unawaited(_showProcessing()));
@@ -1399,6 +1388,8 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     _semanticRefreshTimer?.cancel();
     _semantic?.dispose();
     _processingJobs.dispose();
+    _incomingScreen.dispose();
+    _dayChanges.dispose();
     WidgetsBinding.instance.removeObserver(this);
     kindRegistry.removeListener(_kindRegistryChanged);
     workspace
@@ -1514,6 +1505,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   }
 
   void _kindRegistryChanged() {
+    _dayChanges.value++;
     if (mounted) setState(() {});
   }
 
@@ -2890,11 +2882,18 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   /// extensions, then the vault itself. A page's own actions are in its app
   /// bar ([_pageActions]), making something new is in the Library
   /// ([LibraryView.adds]).
-  Future<void> _showMoreMenu() => showMoreSheet(
-    context,
-    changes: Listenable.merge([workspace, workspace.enabledExtensions]),
-    rows: _moreRows,
-  );
+  Future<void> _showMoreMenu() {
+    unawaited(_incomingScreen.count());
+    return showMoreSheet(
+      context,
+      changes: Listenable.merge([
+        workspace,
+        workspace.enabledExtensions,
+        _incomingScreen.waiting,
+      ]),
+      rows: _moreRows,
+    );
+  }
 
   /// The ⋮ of the open page. [favorite] and [capture] hold the two actions
   /// that have a button of their own where the app bar has room for it.
@@ -2922,7 +2921,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
         // Surface: editor
         ListAction('Redo', Icons.redo, editor!.redo),
       if (narrow && _historyInBar && _processingJobs.activeCount > 0)
-        // Surface: moreProcessing
+        // Surface: moreIncoming
         ListAction(
           'Processing · ${_processingJobs.activeCount}',
           Icons.hourglass_top,
@@ -3075,10 +3074,8 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
         await _documents.showDocument();
       case _ShellAction.settings:
         _settings.showSettings();
-      case _ShellAction.processing:
-        await _showProcessing();
-      case _ShellAction.review:
-        await _incomingSheet.showEnrichIncoming();
+      case _ShellAction.incoming:
+        await _incomingScreen.show();
     }
   }
 
@@ -3484,7 +3481,6 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     final isEntity =
         currentNote != null && !structuralNoteKinds.contains(currentNote.kind);
     Widget? dailyReferences;
-    Widget? incomingView;
     Widget? referencesView;
     var incomingTotal = 0;
     var referenceTotal = 0;
@@ -3603,7 +3599,6 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
       (
         incomingTotal,
         referenceTotal,
-        incomingView,
         referencesView,
         documentContent,
       ) = _dailyPage(
@@ -3623,7 +3618,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
             bucket: _todayStorage,
             child: TodayPage(
               typing: keyboardUp,
-              incomingView: incomingView,
+              onIncoming: () => _showIncomingOf(currentDaily, current),
               incomingCount: incomingTotal,
               referencesView: referencesView,
               referenceCount: referenceTotal,
@@ -3783,14 +3778,13 @@ enum _ShellAction {
   favorite,
   deletePage,
   namespace,
-  processing,
+  incoming,
   vaults,
   sharePdf,
   buildProject,
   graph,
   split,
   settings,
-  review,
   share,
   help,
 }

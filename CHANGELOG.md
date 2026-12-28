@@ -43,6 +43,7 @@ After the update: nothing to do. If you skipped 0.51.0, read its list "After the
 
 ### Changed
 
+- More > Incoming is the one place where Anthorum talks to you: what it asks, what it did by itself (with Undo) and what it remembers (with Forget). A number shows how much waits. Review and Processing in More are there now, and so are Problems, Repairs, What Anthorum learned, Duplicates and Clean up imported pages from Settings > Maintenance.
 - Sync: when two devices changed one page, the question is two cards (which device, when, what differs) and one tap keeps the newer copy. The other copy stays in Older versions and the message has Undo. The differences open only when you ask, in plain words instead of page code.
 - A shared vault or a share opens on its first page, not on an empty journal: the page you choose (page menu > Open this vault here), or the list of its pages.
 - Shared trip: one scan of its code connects only the trip, whatever is open on the other phone. If the trip is not there yet, the phone asks for a name and adds it. Your other pages stay yours.

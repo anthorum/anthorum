@@ -29,6 +29,8 @@ import 'package:anthorum/widgets/settings/ai_page.dart';
 import 'package:anthorum/widgets/settings/calendars_page.dart';
 import 'package:anthorum/widgets/settings/commands_page.dart';
 import 'package:anthorum/widgets/settings/general_page.dart';
+import 'package:anthorum/widgets/incoming/duplicate_cards.dart';
+import 'package:anthorum/widgets/incoming/incoming_screen.dart';
 import 'package:anthorum/widgets/settings/maintenance_page.dart';
 import 'package:anthorum/widgets/settings/repairs_page.dart';
 import 'package:anthorum/widgets/settings/sync_storage_page.dart';
@@ -101,7 +103,6 @@ SettingsSheet _settings({
   onManageVaults: onManageVaults ?? () {},
   onEnableReminders: () async {},
   onMigrateEntityTypes: () async {},
-  onStripImportNoise: () async {},
   onImportVault: () async {},
   onInstallModule: () async {},
   onTypstHelp: () {},
@@ -402,26 +403,21 @@ void main() {
           'notes/a.typ': ['daily/a.typ', 'daily/b.typ'],
         },
       );
+      final groups = DuplicateGroups(workspace);
+      final waiting = ValueNotifier(1);
+      addTearDown(groups.dispose);
+      addTearDown(waiting.dispose);
       await _pump(
         tester,
         brightness,
-        MaintenancePage(settings: _settings(workspace: workspace)),
-      );
-      await tester.tap(find.text('Duplicates'));
-      await tester.pumpAndSettle();
-      // A pushed route is in the overlay list in compareScreen.
-      final frame = frameDigest(frameSpec('duplicates', brightness));
-      final result = compareScreen(
-        tester,
-        FrameDigest(
-          texts: const [],
-          overlayTexts: frame.texts,
-          icons: frame.icons,
-          repeats: frame.repeats,
+        IncomingScreen(
+          waiting: waiting,
+          actions: (_, _) => const [],
+          part: (_, _) => DuplicateCards(duplicates: groups),
         ),
-        brightness: brightness,
       );
-      expect(result.ok, isTrue, reason: result.toString());
+      await tester.pumpAndSettle();
+      _expectFrame(tester, 'duplicates', brightness);
       expect(find.text('Keep'), findsOneWidget);
       expect(find.text('Merged, then removed'), findsOneWidget);
     });

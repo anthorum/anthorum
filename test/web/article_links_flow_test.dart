@@ -86,8 +86,8 @@ void main() {
       await storage.exists(_job('https://www.google.com/search?q=x')),
       isFalse,
     );
-    expect(find.text('Queued — see Processing'), findsOneWidget);
-    await tester.tap(find.widgetWithText(SnackBarAction, 'Processing'));
+    expect(find.text('Queued — see Incoming'), findsOneWidget);
+    await tester.tap(find.widgetWithText(SnackBarAction, 'Incoming'));
     await tester.pumpAndSettle();
     expect(find.text('Article · Queued'), findsNWidgets(2));
     await tester.pumpWidget(const SizedBox());

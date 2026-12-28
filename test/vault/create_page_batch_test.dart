@@ -13,7 +13,7 @@ import 'package:anthorum/vault_registry.dart';
 import 'package:anthorum_ui/ds/loading.dart';
 import 'package:anthorum_core/anthorum_core.dart';
 
-import '../support/incoming_sheet.dart';
+import '../support/incoming_screen.dart';
 import '../support/settle.dart';
 
 Future<void> _emptyStartup() async {}
@@ -124,24 +124,13 @@ Future<void> _pump(WidgetTester tester) async {
 Future<void> _openIncoming(WidgetTester tester) async {
   final dock = find.byKey(const ValueKey('today-dock-incoming'));
   await settleUntil(tester, () => dock.evaluate().isNotEmpty);
-  await tester.tap(dock);
-  await tester.pumpAndSettle();
-  final review = find.byKey(const ValueKey('review-lines'));
-  final open = find.byKey(const ValueKey('incoming-open'));
-  await settleUntil(
-    tester,
-    () => review.evaluate().isNotEmpty || open.evaluate().isNotEmpty,
-  );
-  await tester.tap(review.evaluate().isNotEmpty ? review : open);
-  // The review may show a progress spinner, which never settles.
-  await tester.pump();
-  await tester.pump(const Duration(milliseconds: 400));
+  await tapIncomingOfDay(tester);
   await _pump(tester);
   await settleUntil(
     tester,
     () =>
         find
-            .byKey(const ValueKey('enrich-sheet-scroll'))
+            .byKey(const ValueKey('incoming-scroll-asks'))
             .evaluate()
             .isNotEmpty &&
         find.byType(LoadingIndicator).evaluate().isEmpty,
@@ -152,7 +141,7 @@ void main() {
   testWidgets('creating a page links every mention', (tester) async {
     final (home, storage) = await _mount(tester);
     final card = find.byKey(const ValueKey('proposed-card-volte'));
-    await revealInSheet(tester, card);
+    await revealInIncoming(tester, card);
     expect(card, findsOneWidget);
     await tester.tap(find.byKey(const ValueKey('proposed-create-volte')));
     await tester.pumpAndSettle();
@@ -186,7 +175,7 @@ void main() {
   ) async {
     final (_, storage) = await _mount(tester);
     final card = find.byKey(const ValueKey('proposed-card-volte'));
-    await revealInSheet(tester, card);
+    await revealInIncoming(tester, card);
     expect(card, findsOneWidget);
     await tester.tap(find.byKey(const ValueKey('proposed-create-volte')));
     await tester.pumpAndSettle();
@@ -209,7 +198,7 @@ void main() {
     final (_, storage) = await _mount(tester);
     await storage.delete('daily/2026/10/2026-10-23.typ');
     final card = find.byKey(const ValueKey('proposed-card-volte'));
-    await revealInSheet(tester, card);
+    await revealInIncoming(tester, card);
     await tester.tap(find.byKey(const ValueKey('proposed-create-volte')));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Create').last);
