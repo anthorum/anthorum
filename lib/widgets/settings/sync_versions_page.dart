@@ -6,6 +6,7 @@ import 'package:anthorum_core/table.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../nextcloud_sync.dart' show isTextSyncPath;
+import '../../settled_pages.dart';
 import '../../sync_versions.dart';
 import 'package:anthorum_ui/table/content_list.dart';
 import '../../vault.dart';
@@ -24,9 +25,17 @@ const _shownCharacters = 20000;
 /// The copies sync kept before it replaced files, by file. A tap shows one,
 /// with Restore.
 class SyncVersionsPage extends StatefulWidget {
-  const SyncVersionsPage({super.key, required this.vault, this.onChanged});
+  const SyncVersionsPage({
+    super.key,
+    required this.vault,
+    this.onChanged,
+    this.deviceNames = const {},
+  });
 
   final Vault vault;
+
+  /// The names of the paired devices by id.
+  final Map<String, String> deviceNames;
 
   /// Told the path after a restore or its undo, to reload what shows it.
   final ValueChanged<String>? onChanged;
@@ -40,6 +49,7 @@ class _SyncVersionsPageState extends State<SyncVersionsPage> {
   bool _loading = true;
   Object? _error;
   Map<String, String> _boardTitles = const {};
+  Map<String, SettledPage> _settled = const {};
 
   @override
   void initState() {
@@ -50,10 +60,15 @@ class _SyncVersionsPageState extends State<SyncVersionsPage> {
   Future<void> _load() async {
     var versions = const <SyncVersion>[];
     var titles = const <String, String>{};
+    var settled = const <String, SettledPage>{};
     Object? failed;
     try {
       versions = await listSyncVersions(widget.vault.storage);
       titles = await _readBoardTitles(versions);
+      settled = {
+        for (final page in await listSettledPages(widget.vault.storage))
+          page.copyPath: page,
+      };
     } catch (error) {
       failed = error;
     }
@@ -61,6 +76,7 @@ class _SyncVersionsPageState extends State<SyncVersionsPage> {
     setState(() {
       _versions = versions;
       _boardTitles = titles;
+      _settled = settled;
       _error = failed;
       _loading = false;
     });
@@ -89,6 +105,18 @@ class _SyncVersionsPageState extends State<SyncVersionsPage> {
       }
     }
     return titles;
+  }
+
+  /// Why this copy is here, when sync chose without a question.
+  String _why(SyncVersion version) {
+    final page = _settled[version.copyPath];
+    if (page == null) return '';
+    final other = page.peerId == null
+        ? 'the server'
+        : widget.deviceNames[page.peerId] ?? 'the other device';
+    return page.keptHere
+        ? ' · came from $other, the copy here was kept'
+        : ' · replaced by the copy from $other';
   }
 
   static String _saved(SyncVersion version) =>
@@ -263,7 +291,8 @@ class _SyncVersionsPageState extends State<SyncVersionsPage> {
       key: ValueKey(version.copyPath),
       icon: Icons.history,
       title: _name(version),
-      subtitle: '${_saved(version)} · ${sizeInWords(version.size)}',
+      subtitle:
+          '${_saved(version)} · ${sizeInWords(version.size)}${_why(version)}',
       onTap: () => unawaited(_show(version)),
     ),
     emptyTitle: 'No older versions',

@@ -136,6 +136,7 @@ extension _SyncConflicts on NextcloudSync {
     _RemoteFile? remoteFile,
     File? capturedRemote,
     String? observedRemoteEtag,
+    String? waitsFor,
   }) => _serializeConflictWrite(
     () => _storeConflictUnlocked(
       vault,
@@ -145,6 +146,7 @@ extension _SyncConflicts on NextcloudSync {
       remoteFile: remoteFile,
       capturedRemote: capturedRemote,
       observedRemoteEtag: observedRemoteEtag,
+      waitsFor: waitsFor,
     ),
   );
 
@@ -156,6 +158,7 @@ extension _SyncConflicts on NextcloudSync {
     _RemoteFile? remoteFile,
     File? capturedRemote,
     String? observedRemoteEtag,
+    String? waitsFor,
   }) async {
     // Another program's text was found while this pass ran. That question is
     // the first: its record can hold the only copy, and the page rests until it
@@ -204,6 +207,7 @@ extension _SyncConflicts on NextcloudSync {
         'id': id,
         'path': path,
         if (config.isPeer) 'peerId': config.peerId,
+        'waitsFor': ?waitsFor,
         'createdAt': DateTime.now().toUtc().toIso8601String(),
         'localExists': localExists,
         'remoteExists': remoteExists,
@@ -255,6 +259,7 @@ extension _SyncConflicts on NextcloudSync {
         'id': conflict.id,
         'path': conflict.path,
         if (config.isPeer) 'peerId': config.peerId,
+        'waitsFor': ?conflict.waitsFor,
         'createdAt': conflict.createdAt.toUtc().toIso8601String(),
         'localExists': conflict.localExists,
         'remoteExists': true,
@@ -267,6 +272,18 @@ extension _SyncConflicts on NextcloudSync {
       }),
     );
   }
+
+  /// Turns a record that waited for a paired device into a question.
+  Future<SyncConflict> _askNow(Vault vault, SyncConflict conflict) =>
+      _serializeConflictWrite(() async {
+        final json =
+            (jsonDecode(await vault.storage.readText(conflict.recordPath))
+                    as Map)
+                .cast<String, Object?>()
+              ..remove('waitsFor');
+        await vault.storage.writeText(conflict.recordPath, jsonEncode(json));
+        return conflictFromRecordJson(json, conflict.recordPath);
+      });
 
   /// Whether a divergence about to be recorded is not really a disagreement.
   ///

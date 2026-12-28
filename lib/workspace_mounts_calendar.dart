@@ -468,6 +468,7 @@ extension _WorkspaceMountsCalendar on WorkspaceController {
                     before.path,
                     (source) =>
                         replaceNoteProperty(source, 'source_status', status),
+                    program: 'calendar',
                   );
                   if (!_owns(opened, generation)) return;
                   // Not saved, or saved and typed on since: the file knows.

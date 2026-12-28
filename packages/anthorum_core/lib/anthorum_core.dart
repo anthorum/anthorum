@@ -5,6 +5,7 @@ export 'src/file_types.dart';
 export 'src/chunked_list.dart';
 export 'src/cli_install.dart';
 export 'src/cli_typst_inspector.dart';
+export 'src/program_writes.dart';
 export 'src/terminal_render.dart';
 export 'src/article_links.dart';
 export 'src/board.dart';
