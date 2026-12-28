@@ -1923,13 +1923,13 @@ class AnthorumEditingController extends TextEditingController {
     if (endOffset <= 0 || endOffset > text.length) return 0;
     var start = endOffset;
     while (start > 0 &&
-        (_emailLocalChar(text.codeUnitAt(start - 1)) ||
+        (isEmailLocalChar(text.codeUnitAt(start - 1)) ||
             text.codeUnitAt(start - 1) == 64)) {
       start--;
     }
     final token = text.substring(start, endOffset);
     if (token.contains(_object)) return 0;
-    final match = _emailPattern.matchAsPrefix(token);
+    final match = emailPattern.matchAsPrefix(token);
     if (match == null || match.end != token.length) return 0;
     final hit = document._blockAt(start, preferPrevious: true);
     if (hit == null || document.blocks[hit.index].isProtected) return 0;
