@@ -61,14 +61,16 @@ fn parse_id(id: &str) -> Result<EndpointId, PeerError> {
         .map_err(|e| fail(PeerErrorKind::Failed, format!("Invalid node id: {e}")))
 }
 
-/// `direct`, `relay` or `offline`, from the selected path.
-fn route_of(conn: &Connection) -> &'static str {
+/// `lan`, `bluetooth`, `direct`, `relay` or `offline`, from the selected path.
+/// `bridge` is the peer's Bluetooth port, when there is one.
+fn route_of(conn: &Connection, bridge: Option<u16>) -> &'static str {
     if conn.close_reason().is_some() {
         return "offline";
     }
     let paths = conn.paths();
     let selected = paths.iter().find(|path| path.is_selected());
     match selected {
+        Some(path) if is_bridge(path.remote_addr(), bridge) => "bluetooth",
         Some(path) if path.is_relay() && !path.is_ip() => "relay",
         // Same router (LAN, cable or Wi-Fi): works with no internet at all.
         Some(path) if same_network(path.remote_addr(), path.local_addr()) => "lan",
@@ -100,13 +102,19 @@ pub(crate) fn same_network(remote: &TransportAddr, local: &LocalTransportAddr) -
         }
 }
 
+/// Whether `addr` is the end of a Bluetooth link on this device.
+fn is_bridge(addr: &TransportAddr, bridge: Option<u16>) -> bool {
+    matches!(addr, TransportAddr::Ip(socket)
+        if socket.ip().to_canonical().is_loopback() && Some(socket.port()) == bridge)
+}
+
 /// Logs the selected route whenever it changes.
-fn observe_route(conn: Connection) {
+fn observe_route(sh: Arc<Shared>, conn: Connection) {
     tokio::spawn(async move {
         let peer = conn.remote_id().fmt_short().to_string();
         let mut previous = "";
         loop {
-            let route = route_of(&conn);
+            let route = sh.route(&conn);
             if route != previous {
                 println!("ANTHORUM_P2P_ROUTE peer={peer} route={route}");
                 previous = route;
@@ -278,7 +286,12 @@ pub(crate) fn encode_code(addr: &EndpointAddr, secret: &[u8; 16]) -> String {
 }
 
 pub(crate) fn decode_code(code: &str) -> Result<(EndpointAddr, [u8; 16]), PeerError> {
-    let bad = || fail(PeerErrorKind::PairingRefused, "Not an Anthorum pairing code");
+    let bad = || {
+        fail(
+            PeerErrorKind::PairingRefused,
+            "Not an Anthorum pairing code",
+        )
+    };
     let code: String = code.chars().filter(|c| !c.is_whitespace()).collect();
     let body = code
         .get(..CODE_PREFIX.len())
@@ -351,6 +364,9 @@ struct Shared {
     pairs: Mutex<Option<Emit<PairedPeer>>>,
     conns: Mutex<HashMap<EndpointId, Slot>>,
     addrs: Mutex<HashMap<EndpointId, EndpointAddr>>,
+    /// Peers joined to this device by a Bluetooth link: a UDP port on 127.0.0.1
+    /// whose packets come out at the peer's own node.
+    bridges: Mutex<HashMap<EndpointId, u16>>,
     ports: Mutex<HashMap<EndpointId, (u16, tokio::task::JoinHandle<()>)>>,
     /// Held while a port is opened, so two callers share one listener.
     opening: tokio::sync::Mutex<()>,
@@ -364,14 +380,24 @@ impl Shared {
         self.paired.lock().unwrap().contains(id)
     }
 
+    fn bridge(&self, id: &EndpointId) -> Option<u16> {
+        self.bridges.lock().unwrap().get(id).copied()
+    }
+
+    fn route(&self, conn: &Connection) -> &'static str {
+        route_of(conn, self.bridge(&conn.remote_id()))
+    }
+
     /// Remembers where an incoming peer came from, so we can dial it back
     /// before discovery has published it.
     fn learn_addr(&self, conn: &Connection) {
+        // A Bluetooth link's port means another peer, or nobody, once it is gone.
+        let bridge = self.bridge(&conn.remote_id());
         let ips: Vec<TransportAddr> = conn
             .paths()
             .iter()
             .map(|p| p.remote_addr().clone())
-            .filter(|a| matches!(a, TransportAddr::Ip(_)))
+            .filter(|a| matches!(a, TransportAddr::Ip(_)) && !is_bridge(a, bridge))
             .collect();
         if !ips.is_empty() {
             let id = conn.remote_id();
@@ -423,6 +449,7 @@ impl Node {
             pairs: Default::default(),
             conns: Default::default(),
             addrs: Default::default(),
+            bridges: Default::default(),
             ports: Default::default(),
             opening: Default::default(),
             incoming: Default::default(),
@@ -537,7 +564,10 @@ impl Node {
             return Ok(conn.clone());
         }
         let addr = self.shared.addrs.lock().unwrap().get(&id).cloned();
-        let addr = addr.unwrap_or_else(|| EndpointAddr::new(id));
+        let mut addr = addr.unwrap_or_else(|| EndpointAddr::new(id));
+        if let Some(port) = self.shared.bridge(&id) {
+            addr = addr.with_ip_addr((std::net::Ipv4Addr::LOCALHOST, port).into());
+        }
         let dial = self.endpoint.connect(addr, DAV_ALPN);
         let dialled = match tokio::time::timeout(self.config.connect_timeout, dial).await {
             Ok(answer) => answer.map_err(|e| fail(PeerErrorKind::Unreachable, e)),
@@ -545,7 +575,7 @@ impl Node {
         };
         match dialled {
             Ok(conn) => {
-                observe_route(conn.clone());
+                observe_route(self.shared.clone(), conn.clone());
                 *guard = Pooled {
                     conn: Some(conn.clone()),
                     failed: None,
@@ -632,7 +662,7 @@ impl Node {
         let live = self.slot(id).lock().await.conn.clone();
         let live = live.filter(|c| c.close_reason().is_none());
         if let Some(conn) = live {
-            return route_of(&conn);
+            return self.shared.route(&conn);
         }
         let Ok(Ok(conn)) = tokio::time::timeout(ROUTE_TIMEOUT, self.connection(id, false)).await
         else {
@@ -641,8 +671,58 @@ impl Node {
         // A peer that has not paired us closes right after the handshake.
         tokio::select! {
             _ = conn.closed() => "offline",
-            _ = tokio::time::sleep(Duration::from_millis(300)) => route_of(&conn),
+            _ = tokio::time::sleep(Duration::from_millis(300)) => self.shared.route(&conn),
         }
+    }
+
+    fn open_connections(&self, id: EndpointId) -> Vec<Connection> {
+        let incoming = self.shared.incoming.lock().unwrap().get(&id).cloned();
+        let mut conns = incoming.unwrap_or_default();
+        conns.extend(self.slot(id).try_lock().ok().and_then(|s| s.conn.clone()));
+        conns
+    }
+
+    /// How `peer` is connected now, in either direction, without dialling it.
+    pub(crate) fn live_route(&self, peer: &str) -> &'static str {
+        let Ok(id) = parse_id(peer) else {
+            return "offline";
+        };
+        let conns = self.open_connections(id);
+        let mut routes = conns.iter().map(|conn| self.shared.route(conn));
+        routes
+            .find(|route| *route != "offline")
+            .unwrap_or("offline")
+    }
+
+    /// Joins `peer` to this node over a Bluetooth link, or ends that with
+    /// `None`. Whatever this node sends to 127.0.0.1:`port` has to come out at
+    /// the peer's node and the other way round. Returns this node's own UDP
+    /// port. The link carries the same encrypted connection as a network does,
+    /// so whoever is at its other end is still checked by node id.
+    pub(crate) fn set_bridge(&self, peer: &str, port: Option<u16>) -> Result<u16, PeerError> {
+        let id = parse_id(peer)?;
+        if port.is_some() && !self.shared.is_paired(&id) {
+            return Err(fail(PeerErrorKind::Failed, "Not paired"));
+        }
+        let old = self.shared.bridge(&id);
+        if old.is_some() && old != port {
+            // Left alone, a connection waits half a minute for the lost link,
+            // and the next link could not be used before that.
+            for conn in self.open_connections(id) {
+                if route_of(&conn, old) == "bluetooth" {
+                    conn.close(0u32.into(), b"link ended");
+                }
+            }
+        }
+        let mut bridges = self.shared.bridges.lock().unwrap();
+        match port {
+            Some(port) => bridges.insert(id, port),
+            None => bridges.remove(&id),
+        };
+        let sockets = self.endpoint.bound_sockets();
+        let own = sockets.iter().find(|socket| socket.is_ipv4());
+        own.map(|socket| socket.port())
+            .ok_or_else(|| fail(PeerErrorKind::Failed, "No local port"))
     }
 
     /// This node's address, once it has direct addresses (and, in
@@ -913,6 +993,19 @@ pub async fn peer_route(peer: String) -> String {
         .await
         .unwrap_or("offline")
         .into()
+}
+
+/// [`Node::live_route`] and [`Node::set_bridge`] for the Android app's
+/// Bluetooth code, which calls them without Dart in between.
+#[cfg(target_os = "android")]
+pub(crate) fn live_route(peer: &str) -> &'static str {
+    current().map_or("offline", |node| node.live_route(peer))
+}
+
+#[cfg(target_os = "android")]
+pub(crate) fn set_bridge(peer: &str, port: Option<u16>) -> Option<u16> {
+    let _runtime = runtime().enter();
+    current().ok()?.set_bridge(peer, port).ok()
 }
 
 pub async fn pairing_code() -> Result<String, PeerError> {

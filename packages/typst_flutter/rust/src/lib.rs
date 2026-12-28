@@ -41,3 +41,38 @@ pub extern "system" fn Java_org_anthorum_app_MainActivity_initP2p(
         true
     }) as jni::sys::jboolean
 }
+
+/// `BluetoothNode.bridge`: joins `peer` over the Bluetooth link behind `port`
+/// on 127.0.0.1, or ends that with 0. This node's own UDP port, 0 when it
+/// does not run or `peer` is not paired.
+#[cfg(all(target_os = "android", feature = "p2p"))]
+#[unsafe(no_mangle)]
+pub extern "system" fn Java_org_anthorum_app_BluetoothNode_bridge(
+    mut env: jni::JNIEnv<'_>,
+    _object: jni::objects::JObject<'_>,
+    peer: jni::objects::JString<'_>,
+    port: jni::sys::jint,
+) -> jni::sys::jint {
+    let Ok(peer) = env.get_string(&peer) else {
+        return 0;
+    };
+    let port = u16::try_from(port).ok().filter(|port| *port != 0);
+    let own = std::panic::catch_unwind(|| p2p_node::set_bridge(&String::from(peer), port));
+    own.ok().flatten().unwrap_or(0).into()
+}
+
+/// `BluetoothNode.route`: how `peer` is connected now, without calling it.
+#[cfg(all(target_os = "android", feature = "p2p"))]
+#[unsafe(no_mangle)]
+pub extern "system" fn Java_org_anthorum_app_BluetoothNode_route(
+    mut env: jni::JNIEnv<'_>,
+    _object: jni::objects::JObject<'_>,
+    peer: jni::objects::JString<'_>,
+) -> jni::sys::jstring {
+    let route = match env.get_string(&peer) {
+        Ok(peer) => p2p_node::live_route(&String::from(peer)),
+        Err(_) => "offline",
+    };
+    env.new_string(route)
+        .map_or(std::ptr::null_mut(), |route| route.into_raw())
+}
