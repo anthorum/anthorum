@@ -438,4 +438,41 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Quarter'), findsOneWidget);
   });
+
+  testWidgets('a done task of any length fits its bar at every zoom', (
+    tester,
+  ) async {
+    GanttView.debugToday = DateTime(2026, 12, 2);
+    addTearDown(() => GanttView.debugToday = null);
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: GanttView(
+            tasks: [
+              for (var days = 2; days < 16; days++)
+                task(
+                  'd$days',
+                  scheduled: '2026-12-01',
+                  due: '2026-12-${'$days'.padLeft(2, '0')}',
+                  status: 'done',
+                ),
+            ],
+            sorted: true,
+            columns: const ['todo', 'done'],
+            onOpen: (_) {},
+            onSetDates: (_) async {},
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    for (final zoom in ['Week', 'Month', 'Quarter']) {
+      await tester.tap(find.byKey(const ValueKey('gantt-zoom')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(zoom).last);
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull, reason: zoom);
+      expect(find.byKey(const ValueKey('gantt-bar-d2')), findsOneWidget);
+    }
+  });
 }

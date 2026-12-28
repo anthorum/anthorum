@@ -938,10 +938,10 @@ class _GanttViewState extends State<GanttView> {
       ),
       child: Row(
         children: [
-          if (done) ...[
+          // The bar of a day or two by quarter is too short for the tick.
+          if (done && barW >= kIconDense + 2 * kSpace8 + 2)
             Icon(Icons.check, size: kIconDense, color: fg),
-            const SizedBox(width: kSpace4),
-          ],
+          if (done && labelInside) const SizedBox(width: kSpace4),
           if (labelInside) Expanded(child: label),
         ],
       ),
