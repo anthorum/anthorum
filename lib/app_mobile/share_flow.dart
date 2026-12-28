@@ -203,7 +203,7 @@ class ShareFlow extends HomeFlow<ShareHost> {
     String mimeType,
   ) async {
     // Desktop: a save dialog, since the share sheet there has no "save to file".
-    if (isDesktopPlatform) {
+    if (isDesktopTarget()) {
       final saved = await FilePicker.saveFile(
         fileName: filename,
         bytes: bytes,

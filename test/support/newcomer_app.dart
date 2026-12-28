@@ -13,6 +13,7 @@ import 'package:file_picker_platform_interface/file_picker_platform_interface.da
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:share_plus_platform_interface/share_plus_platform_interface.dart';
 import 'package:pdfrx/pdfrx.dart';
 import 'package:path_provider_platform_interface/path_provider_platform_interface.dart';
 import 'newcomer_data.dart';
@@ -110,6 +111,8 @@ class PhoneApp extends NewcomerApp {
       give: _give,
     )..place = placeFor(job);
     FilePickerPlatform.instance = PhoneFilePicker(phone, files);
+    PhoneShare.phone = phone;
+    SharePlatform.instance = PhoneShare();
 
     await tester.runAsync(() => data(job));
     await tester.pumpWidget(

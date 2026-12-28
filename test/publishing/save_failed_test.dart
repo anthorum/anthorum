@@ -1,6 +1,5 @@
-import 'dart:typed_data';
-
 import 'package:file_picker/file_picker.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:anthorum/app_mobile.dart';
@@ -28,6 +27,8 @@ void main() {
     final original = FilePickerPlatform.instance;
     FilePickerPlatform.instance = _NoPortal();
     addTearDown(() => FilePickerPlatform.instance = original);
+    // The save dialog is a computer's way out.
+    debugDefaultTargetPlatformOverride = TargetPlatform.linux;
     await tester.pumpWidget(const MaterialApp(home: HomeScreen()));
     await tester.pump();
     final dynamic home = tester.state(find.byType(HomeScreen));
@@ -36,5 +37,6 @@ void main() {
     expect(find.textContaining('Could not save Plan.pdf.'), findsOneWidget);
     expect(find.textContaining('xdg-desktop-portal'), findsOneWidget);
     await tester.pumpWidget(const SizedBox());
+    debugDefaultTargetPlatformOverride = null;
   });
 }
