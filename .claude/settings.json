@@ -12,7 +12,7 @@
           },
           {
             "type": "command",
-            "command": "cd \"$CLAUDE_PROJECT_DIR\" && (python3 tool/main_folder.py --update; tool/explore.sh Vault) >/dev/null 2>&1 &",
+            "command": "cd \"$CLAUDE_PROJECT_DIR\" && python3 tool/main_folder.py --update >/dev/null 2>&1 &",
             "timeout": 10
           }
         ]
@@ -48,16 +48,6 @@
             "type": "command",
             "command": "python3 \"$CLAUDE_PROJECT_DIR/tool/thread_size.py\" --hook",
             "timeout": 10
-          }
-        ]
-      },
-      {
-        "matcher": "Bash|Grep|Read|Edit|Write",
-        "hooks": [
-          {
-            "type": "command",
-            "command": "python3 \"$CLAUDE_PROJECT_DIR/tool/nearby.py\" --hook",
-            "timeout": 12
           }
         ]
       }

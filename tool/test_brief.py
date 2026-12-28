@@ -2,19 +2,85 @@ import importlib.util
 import json
 from pathlib import Path
 
+import pytest
+
 spec = importlib.util.spec_from_file_location("brief", Path(__file__).with_name("brief.py"))
 brief = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(brief)
 
-ANSWER = """Memory for "board colour" in me/app:
-Decisions the user accepted (sources checked against the repo map):
-- [changed] Board cards keep one colour for each status. · fact-1-a
-  why: Colours must mean one thing.
-  changed: me/app:lib/board.dart
-- [same] A board opens in a second. · fact-2-b
-Repo map:
-- [same] not a decision · fact-3-c
-"""
+FOUND = [("- Board cards keep one colour for each status. (cited file changed since)", "Colours must mean one thing."),
+         ("- A board opens in a second.", "")]
+
+
+@pytest.fixture
+def desk(tmp_path, monkeypatch):
+    """A folder with decisions, a checkout with the file they cite, and a way to add one."""
+    memory, root = tmp_path / "memory", tmp_path / "checkout"
+    (memory / brief.FACTS).mkdir(parents=True)
+    (memory / "_system/decisions").mkdir(parents=True)
+    (root / "lib").mkdir(parents=True)
+    (root / "lib/a.dart").write_text("void a() {}\n")
+    monkeypatch.setenv("ANTHORUM_MEMORY", str(memory))
+    monkeypatch.delenv("CI", raising=False)
+
+    def add(name, decision="accepted", cite="lib/a.dart", repo=brief.REPO, **more):
+        fact = {"statement": f"Decision {name}.", "reason": "Ça va", "cites": [f"{repo}@0a1b2c3:{cite}"],
+                "cite_shas": [brief.answers.digest(root / "lib/a.dart")], "recorded_at": f"2026-12-2{name[-1]}", **more}
+        (memory / brief.FACTS / f"{name}.typ").write_text(brief.answers.note(name, name, "fact", fact))
+        with (memory / "_system/decisions/facts.jsonl").open("a") as log:
+            log.write(json.dumps({"fact": name, "decision": decision, "hash": brief.content_hash(fact)}) + "\n")
+    return memory, root, add
+
+
+def test_only_what_the_owner_accepted_as_it_stands(desk):
+    memory, root, add = desk
+    add("f1")
+    add("f2", valid_until="2026-01-01")
+    add("f3", repo="made/up")
+    add("f4")
+    add("f4", "retracted")
+    add("f5")
+    edited = memory / brief.FACTS / "f5.typ"
+    edited.write_text(edited.read_text().replace("Decision f5", "Something else"))
+    add("f6", cites=["note:n1"], cite_shas=[""])
+    assert brief.decisions(root) == [("- Decision f6.", "Ça va"), ("- Decision f1.", "Ça va")]
+
+
+def test_a_changed_or_missing_source_is_named(desk):
+    _, root, add = desk
+    add("f1")
+    add("f2", cite="lib/gone.dart")
+    (root / "lib/a.dart").write_text("void b() {}\n")
+    assert [said for said, _ in brief.decisions(root)] == [
+        "- Decision f2. (its source is gone, check it)", "- Decision f1. (cited file changed since)"]
+
+
+def test_the_hash_is_the_one_the_app_writes():
+    # From a run of `anthorum facts add` on a made-up record.
+    assert brief.content_hash({
+        "statement": 'Say "no" once — ça va', "reason": "A \\ path", "cites": ["made/up:lib/a.dart"],
+        "valid_from": "2026-01-01", "valid_until": "2027-07-01"}) == \
+        "190d1711e08f4d84a81182c27b6eabd09f792d7722a692a081063fc5d458ef4a"
+
+
+def test_never_in_ci(desk, monkeypatch):
+    desk[2]("f1")
+    monkeypatch.setenv("CI", "true")
+    assert brief.decisions(desk[1]) is None
+
+
+def test_a_proposal_waits_and_is_not_a_decision(desk):
+    memory, root, _ = desk
+    name = brief.remember('Say "no" once', "It is kept", ["lib/a.dart"], "PR 1", "me", root)
+    kept = brief.answers.read(memory / brief.FACTS / f"{name}.typ")
+    assert kept["statement"] == 'Say "no" once' and kept["cite_shas"] == [brief.answers.digest(root / "lib/a.dart")]
+    assert brief.decisions(root) == []
+    for cites, source in ([], "PR 1"), (["lib/a.dart"], ""), (["lib/none.dart"], "PR 1"), (["lib/a.dart"], "PR 2"):
+        with pytest.raises(ValueError):
+            brief.remember('Say "no" once', "", cites, source, "me", root)
+    (memory / ".anthorum").mkdir()
+    with pytest.raises(ValueError, match="is a vault"):
+        brief.remember("Another", "", ["lib/a.dart"], "PR 1", "me", root)
 
 
 def board_and_tracker():
@@ -22,26 +88,28 @@ def board_and_tracker():
 
 
 def test_only_decisions_that_share_two_words():
-    assert brief.decisions(ANSWER, "board colour") == [
+    assert brief.about(FOUND, "board colour") == [
         "- Board cards keep one colour for each status. (cited file changed since) Why: Colours must mean one thing."]
-    assert len(brief.decisions(ANSWER, "board")) == 2
+    assert len(brief.about(FOUND, "board")) == 2
 
 
 def test_nothing_when_nothing_matches():
-    text = brief.brief("zebra crossing", *board_and_tracker(), ask=lambda _: "No accepted decisions match.")
-    assert text == ""
+    assert brief.brief("zebra crossing", *board_and_tracker(), ask=lambda: FOUND) == ""
 
 
 def test_a_task_comes_with_its_decisions_and_stays_short():
-    asked = []
-    text = brief.brief("FAST.2", *board_and_tracker(), ask=lambda w: asked.append(w) or ANSWER * 40)
-    assert text.startswith("FAST.2 ") and len(text) <= brief.LIMIT
-    assert asked == ["Checks run side by side, under 15 minutes"]
+    found = [("- Checks run side by side.", "Time")] * 100
+    text = brief.brief("FAST.2", *board_and_tracker(), ask=lambda: found)
+    assert text.startswith("FAST.2 ") and "- Checks run side by side. Why: Time" in text and len(text) <= brief.LIMIT
 
 
-def test_no_words_show_the_plan_without_asking_for_decisions():
-    text = brief.brief("", *board_and_tracker(), ask=None)
-    assert "Now (" in text and "Next (" in text and "Later (" in text and len(text) <= brief.LIMIT
+def test_the_start_shows_the_plan_and_all_decisions():
+    text = brief.brief("", *board_and_tracker(), ask=lambda: FOUND)
+    assert "Now (" in text and "Next (" in text and "Later (" in text
+    assert text.endswith("\n".join([brief.DECIDED, *(said for said, _ in FOUND)]))
+    assert brief.DECIDED not in brief.brief("", *board_and_tracker(), ask=lambda: None)
+    long = brief.every([("- " + "x" * 98, "")] * 100)
+    assert len(long) < brief.LIST + 100 and long.count("xx\n") + int(long.split("\n")[-1].split()[0]) == 100
 
 
 def test_the_session_start_hook_runs_the_brief():

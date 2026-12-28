@@ -4562,7 +4562,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
 #tylog.task(
   id: "SIM.6",
   text: "The repo map keeps what search cannot do, unused code, import cycles, the tests a change needs and the...",
-  status: "todo",
+  status: "done",
   tags: ("g11",),
   properties: (column: "now"),
 )

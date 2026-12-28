@@ -1,15 +1,23 @@
 #!/usr/bin/env python3
 """A short start for a session: what we work on now and what was decided.
 
-    python3 tool/brief.py                 # the plan: Now and Next
+    python3 tool/brief.py                 # the plan (Now, Next) and all decisions
     python3 tool/brief.py FAST.12         # one task and the decisions about it
     python3 tool/brief.py "board filter"  # the decisions about these words
 
-At most 2,000 characters. The decisions come from `tool/explore.sh --recall`;
-without them (no Dart, no exported copy) the brief says so in one line.
+    python3 tool/brief.py --remember "what" --why "why" --cite PATH --source "PR 1"
+                                          # proposes a decision; the owner decides
+
+At most 2,000 characters, and 4,000 more for the list of all decisions. The decisions are the
+owner's, read from the vault on the Mac and from the exported copy in a cloud session (`answers.memory`).
+They are private: never copy them into this repository, and nothing is read in CI.
 """
+import argparse
+import datetime
+import hashlib
+import json
+import os
 import re
-import subprocess
 import sys
 from pathlib import Path
 
@@ -17,11 +25,17 @@ sys.path.insert(0, str(Path(__file__).parent))
 import answers  # noqa: E402
 import main_folder  # noqa: E402
 import roadmap  # noqa: E402
+import vault_files  # noqa: E402
 
 LIMIT = 2000
+LIST = 4000  # characters for all decisions; the oldest give way
 WEAK = set("a an and are as at by every for from has have in into is it its new no not of on one or that "
            "the this to when where which with all after before must show start".split())
 ROOT = Path(__file__).resolve().parent.parent
+REPO = "berlogabob/TypstSeq"  # the id the decisions keep since before the move of 24 Dec 2026
+FACTS = "notes/records/fact"
+DECIDED = "Decided by the owner (private, not for the repository):"
+WAITING = 20  # proposals that may wait at once, as in fact_store.dart
 
 
 def plain(text):
@@ -29,32 +43,117 @@ def plain(text):
     return {w.rstrip("s") for w in re.findall(r"[^\W_]{3,}", text.lower())} - WEAK
 
 
-def decisions(recalled, words=""):
-    """The accepted decisions in a `recall` answer: statement, label and why.
+def listed(value):
+    return [value] if isinstance(value, str) else list(value or [])
 
-    `recall` is content with one shared word. A brief wants two, when there are two.
+
+def content_hash(fact):
+    """What the owner decided about, as `contentHash` in agent_facts.dart: an edit after it takes the yes away."""
+    cites = [c for c in listed(fact.get("cites")) if c.strip()]
+    shas = dict(zip(cites, listed(fact.get("cite_shas"))))
+    dates = [fact.get("valid_from") or "", fact.get("valid_until") or ""]
+    parts = [fact.get("statement", "").strip(), fact.get("reason", "").strip(), cites,
+             [shas.get(c, "") for c in cites], *([dates] if any(dates) else [])]
+    return hashlib.sha256(json.dumps(parts, ensure_ascii=False, separators=(",", ":")).encode()).hexdigest()
+
+
+def rows(folder):
+    """The last decision of each record: id -> (decision, hash)."""
+    last = {}
+    path = folder / "_system/decisions/facts.jsonl"
+    for line in path.read_text(encoding="utf-8").splitlines() if path.is_file() else []:
+        try:
+            row = json.loads(line)
+            last[row["fact"]] = row["decision"], row["hash"]
+        except (ValueError, KeyError, TypeError):
+            continue
+    return last
+
+
+def state(fact, root=ROOT):
+    """How the cited files of this repository stand: "", or what to say after the decision."""
+    said = ""
+    shas = listed(fact.get("cite_shas"))
+    for n, cite in enumerate(listed(fact.get("cites"))):
+        if not (m := re.match(rf"{REPO}(?:@\w+)?:([^#]+)", cite, re.I)):
+            continue
+        now = answers.digest(root / m[1])
+        if now == "gone":
+            return " (its source is gone, check it)"
+        if n < len(shas) and shas[n] and shas[n] != now:
+            said = " (cited file changed since)"
+    return said
+
+
+def decisions(root=ROOT):
+    """The accepted decisions that hold today for this repository, newest first: (statement and state, reason).
+
+    None when they can't be read here.
     """
-    asked = plain(words)
-    out = []
-    for line in recalled.splitlines():
-        if re.match(r"(Decision records in|Notes:|Repo map:|No repo map|Not yet decided|\d+ earlier)", line):
-            break
-        if m := re.match(r"- \[(\w+)\] (.*?) · fact-\S+$", line):
-            note = {"changed": " (cited file changed since)", "missing": " (its source is gone, check it)"}
-            out.append(f"- {m[2]}{note.get(m[1], '')}")
-        elif out and line.startswith("  why: "):
-            out[-1] += f" Why: {line[7:]}"
-    return [line for line in out if len(asked & plain(line)) >= min(2, len(asked))]
-
-
-def recall(words):
-    """The `recall` answer for [words], or None when it can't be had."""
-    try:
-        run = subprocess.run([ROOT / "tool/explore.sh", "--recall", words], capture_output=True,
-                             text=True, timeout=120)
-    except (OSError, subprocess.TimeoutExpired):
+    folder = None if os.environ.get("CI") else answers.memory()
+    if not folder or not (folder / FACTS).is_dir():
         return None
-    return run.stdout if run.returncode == 0 else None
+    today, found = datetime.date.today().isoformat(), []
+    for name, (decision, decided) in rows(folder).items():
+        path = folder / FACTS / f"{name}.typ"
+        if decision != "accepted" or not path.is_file():
+            continue
+        fact = answers.read(path)
+        repos = {c.split(":")[0].split("@")[0].lower() for c in listed(fact.get("cites")) if not c.startswith("note:")}
+        if content_hash(fact) == decided and (not repos or REPO.lower() in repos) \
+                and (fact.get("valid_from") or today) <= today < (fact.get("valid_until") or "9999"):
+            found.append((fact.get("recorded_at", ""), f"- {fact['statement']}{state(fact, root)}", fact.get("reason", "")))
+    return [(said, why) for _, said, why in sorted(found, reverse=True)]
+
+
+def about(found, words):
+    """The decisions that share two words with [words], when there are two; the best match first."""
+    asked = plain(words)
+    lines = [said + (f" Why: {why}" if why else "") for said, why in found]
+    hits = [(len(asked & plain(line)), line) for line in lines]
+    return [line for score, line in sorted(hits, key=lambda h: -h[0]) if score and score >= min(2, len(asked))]
+
+
+def every(found, limit=LIST):
+    """All decisions as one list; the ones that do not fit are counted."""
+    lines, size = [DECIDED], len(DECIDED)
+    for said, _ in found:
+        size += len(said) + 1
+        if size > limit:
+            lines.append(f"{len(found) - len(lines) + 1} older ones: python3 tool/brief.py \"words\"")
+            break
+        lines.append(said)
+    return "\n".join(lines)
+
+
+def remember(what, why, cites, source, agent, root=ROOT):
+    """Writes a proposal into the exported copy. Returns its id; ValueError says what is missing."""
+    folder = answers.memory()
+    if not folder:
+        raise ValueError("no decisions here")
+    if (folder / ".anthorum").exists():
+        raise ValueError(f"{folder} is a vault: propose with MCP remember or anthorum facts <vault> propose")
+    given = [what, why, source, agent, *cites]
+    if not (what.strip() and source.strip() and cites) or any(re.search(r"[\x00-\x1f\x7f-\x9f]", g) for g in given):
+        raise ValueError("a proposal is one line and needs --source and at least one --cite")
+    if gone := [c for c in cites if not (root / c.split("#")[0]).is_file()]:
+        raise ValueError(f"not in this repository: {', '.join(gone)}")
+    known, decided = {p.stem: answers.read(p) for p in (folder / FACTS).glob("*.typ")}, rows(folder)
+    if len(known.keys() - decided.keys()) >= WAITING:
+        raise ValueError(f"{WAITING} proposals wait for the owner already")
+    if same := [n for n, f in known.items() if plain(f.get("statement", "")) == plain(what)]:
+        raise ValueError(f"the same decision already exists: {same[0]}")
+    now = datetime.datetime.now(datetime.timezone.utc)
+    slug = re.sub(r"[^a-z0-9]+", "-", what.lower()).strip("-")
+    name = f"fact-{now:%Y%m%d-%H%M%S}-{slug}"[:80].rstrip("-")
+    head = main_folder.git(root, "rev-parse", "HEAD")
+    what, why = what.strip(), why.strip()
+    properties = {"statement": what, **({"reason": why} if why else {}), "cites": [f"{REPO}@{head}:{c}" for c in cites],
+                  "cite_shas": [answers.digest(root / c.split("#")[0]) for c in cites], "source": source.strip(),
+                  "agent": agent, "recorded_at": f"{now:%Y-%m-%dT%H:%M:%S.%fZ}", "owner": agent}
+    title = what if len(what) <= 120 else what[:119] + "…"
+    vault_files.write_text(folder / FACTS / f"{name}.typ", answers.note(name, title, "fact", properties))
+    return name
 
 
 def fit(parts, limit=LIMIT):
@@ -69,31 +168,50 @@ def fit(parts, limit=LIMIT):
     return "\n".join(out)
 
 
-def brief(words, board, tracker, ask=recall):
+def brief(words, board, tracker, ask=decisions):
     known = {t.lower() for t in roadmap.board_tasks(board) if t}
+    found = ask()
     if not words:
         old = main_folder.problem()
-        return fit([*([old, ""] if old else []), roadmap.plan(board),
-                    "", "One task with its decisions: python3 tool/brief.py ID"])
+        start = fit([*([old, ""] if old else []), roadmap.plan(board),
+                     "", "One task with its decisions: python3 tool/brief.py ID"])
+        return "\n\n".join([start, *([every(found)] if found else [])])
     parts, asked = [], words
     if words.lower() in known or roadmap.sections(tracker, words):
         task = roadmap.show(board, tracker, words)
         # The section's intro can be long; leave room for the decisions.
         parts += [fit([task], 1100), ""]
         words = roadmap.field(roadmap.board_tasks(board).get(words, ""), "text") or task.split("\n")[0]
-    answer = ask(words)
-    if answer is None:
-        parts.append("Decisions can't be read here (tool/explore.sh --recall says why).")
-    elif found := decisions(answer, words):
-        parts += ["Decided by the owner:", *found]
+    if found is None:
+        parts.append("The owner's decisions can't be read here: no vault and no exported copy (docs/mcp.md).")
+    elif hits := about(found, words):
+        parts += [DECIDED, *hits]
     if notes := answers.near(asked):
         parts += ["", "Answered before:", *map(answers.show, notes)]
     return fit(parts).strip()
 
 
-if __name__ == "__main__":
+def main():
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("words", nargs="*")
+    ap.add_argument("--remember", metavar="WHAT")
+    ap.add_argument("--why", default="")
+    ap.add_argument("--cite", action="append", default=[], metavar="PATH[#name]")
+    ap.add_argument("--source", default="")
+    ap.add_argument("--agent", default=os.environ.get("ANTHORUM_AGENT", "claude-code"))
+    args = ap.parse_args()
+    if args.remember is not None:
+        try:
+            print(f"{remember(args.remember, args.why, args.cite, args.source, args.agent)} waits for the owner")
+        except ValueError as error:
+            sys.exit(f"brief: {error}")
+        return
     main_folder.hooks()
-    text = brief(" ".join(sys.argv[1:]), roadmap.COPY.read_text(encoding="utf-8"),
+    text = brief(" ".join(args.words), roadmap.COPY.read_text(encoding="utf-8"),
                  roadmap.TRACKER.read_text(encoding="utf-8"))
     if text:
         print(text)
+
+
+if __name__ == "__main__":
+    main()

@@ -31,7 +31,7 @@ STRING = r'"((?:[^"\\]|\\.)*)"'
 
 
 def memory():
-    """The folder that holds the owner's decisions here, or None. The same order as tool/explore.sh."""
+    """The folder that holds the owner's decisions here, or None."""
     given = os.environ.get("ANTHORUM_MEMORY")
     for folder in [Path(given)] if given else [CLOUD, app_paths.anthorum_dir() / "Vault"]:
         if (folder / "notes/records").is_dir():
@@ -70,6 +70,14 @@ def read(path):
     text = path.read_text(encoding="utf-8")
     return {m[1]: unquote(m[2]) if m[3] is None else [unquote(s[1]) for s in re.finditer(STRING, m[3])]
             for m in re.finditer(rf'"(\w+)": (?:{STRING}|\(((?:{STRING},? ?)*)\))', text)}
+
+
+def note(name, title, kind, properties):
+    """The text of a record's page."""
+    fields = ", ".join(f"{quote(k)}: " + (f"({', '.join(map(quote, v))},)" if isinstance(v, list) else quote(v))
+                       for k, v in properties.items())
+    return (f'#import "/_system/tylog.typ" as tylog\n\n#show: tylog.note.with(\n  id: {quote(name)},\n'
+            f"  title: {quote(title)},\n  kind: {quote(kind)},\n  properties: ({fields},),\n)\n")
 
 
 def kept(root=ROOT):
@@ -127,11 +135,8 @@ def save(question, answer, agent, root=ROOT):
             print(f"The answer was not kept: {(run.stderr or run.stdout).strip()[:200]}", file=sys.stderr)
             return None
         return name
-    fields = ", ".join(f"{quote(k)}: " + (f"({', '.join(map(quote, v))},)" if isinstance(v, list) else quote(v))
-                       for k, v in {**props, "owner": "worker"}.items())
     target = folder / "notes/records" / KIND / f"{name}.typ"
-    vault_files.write_text(target, f'#import "/_system/tylog.typ" as tylog\n\n#show: tylog.note.with(\n  id: {quote(name)},\n'
-                      f"  title: {quote(question[:120])},\n  kind: {quote(KIND)},\n  properties: ({fields},),\n)\n")
+    vault_files.write_text(target, note(name, question[:120], KIND, {**props, "owner": "worker"}))
     return name
 
 
