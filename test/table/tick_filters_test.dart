@@ -35,12 +35,19 @@ void main() {
   late _Source source;
   late DatabaseController controller;
 
-  Future<void> pump(WidgetTester tester) async {
-    tester.view.physicalSize = const Size(800, 1200);
+  Future<void> pump(
+    WidgetTester tester, {
+    Size size = const Size(800, 1200),
+    List<String> fields = const ['Role', 'City'],
+    double textScale = 1,
+  }) async {
+    tester.view.physicalSize = size;
     tester.view.devicePixelRatio = 1;
+    tester.platformDispatcher.textScaleFactorTestValue = textScale;
     addTearDown(tester.view.reset);
+    addTearDown(tester.platformDispatcher.clearAllTestValues);
     source = _Source();
-    controller = DatabaseController(source, chipFields: const ['Role', 'City']);
+    controller = DatabaseController(source, chipFields: fields);
     addTearDown(controller.dispose);
     await controller.load();
     await tester.pumpWidget(
@@ -124,6 +131,34 @@ void main() {
     expect(find.byKey(_clear), findsNothing);
   });
 
+  testWidgets('three ticked drop-downs fit a phone, also with large text, '
+      'and nothing scrolls sideways', (tester) async {
+    await pump(
+      tester,
+      size: const Size(360, 720),
+      fields: const ['Role', 'City', 'Name'],
+      textScale: 1.3,
+    );
+    controller
+      ..setTicks('Role', {'Engineer', 'Designer', 'Advisor'})
+      ..setTicks('City', {'Lisbon'})
+      ..setTicks('Name', {'Ana', 'Bo', 'Cal', 'Dee'});
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+    final row = find.byKey(const Key('list-chips'));
+    expect(
+      find.descendant(of: row, matching: find.byType(Scrollable)),
+      findsNothing,
+    );
+    final end = tester.getTopLeft(find.byKey(const Key('list-layout'))).dx;
+    for (final field in ['Role', 'City', 'Name']) {
+      final box = tester.getRect(tickChip(field));
+      expect(box.left, greaterThanOrEqualTo(0), reason: field);
+      expect(box.right, lessThanOrEqualTo(end), reason: field);
+      expect(box.width, greaterThan(48), reason: '$field is still readable');
+    }
+  });
+
   testWidgets('a ticked value whose last row is gone is unticked', (
     tester,
   ) async {
@@ -140,13 +175,13 @@ void main() {
     expect(await tickCounts(tester, 'Role'), {'Advisor': 1, 'Designer': 2});
   });
 
-  testWidgets('the drop-down says its title, the one value, or how many', (
+  testWidgets('the drop-down keeps its name and says how many are ticked', (
     tester,
   ) async {
     await pump(tester);
     expect(tickLabel(tester, 'Role'), 'Job');
     await toggleTick(tester, 'Role', 'Engineer');
-    expect(tickLabel(tester, 'Role'), 'Engineer');
+    expect(tickLabel(tester, 'Role'), 'Job · 1');
     await toggleTick(tester, 'Role', 'Designer');
     expect(tickLabel(tester, 'Role'), 'Job · 2');
     expect(tickLabel(tester, 'City'), 'City');

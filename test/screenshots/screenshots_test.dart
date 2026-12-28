@@ -734,7 +734,7 @@ void main() {
     await tester.enterText(find.byKey(const Key('screenshots-search')), '');
     await tester.pumpAndSettle();
     await clearTicks(tester, 'status');
-    expect(tickLabel(tester, 'status'), isNot('Inbox'));
+    expect(tickLabel(tester, 'status'), isNot(contains('·')));
     expect(find.byKey(const Key('list-clear')), findsNothing);
     expect(find.byKey(ValueKey(shot.path)), findsOneWidget);
     expect(find.text('No value · 1'), findsOneWidget);

@@ -34,6 +34,8 @@ their history is in the commit log and the GitHub release notes.
 - A shared vault says that everyone in it can edit, and a share says that others can only read it.
 - A PDF or e-book from your files, mail or a messenger can be opened with Anthorum and read at once. Keep it (in the vault you choose) or turn it into pages only if you want to.
 - Filters above a list are drop-downs where several values can be ticked; the row no longer scrolls sideways.
+- The filter row above a list also fits a phone when every drop-down is ticked and the text is large: the drop-downs shorten their words.
+- A ticked filter keeps its name and shows the number of ticks in place of the arrow, so ticking moves nothing in the row.
 - Library > New has Book or PDF in every vault; it switches Books and PDFs on by itself. A highlights file from Kindle, KOReader or Readwise goes through it too.
 - Settings > Extensions lists the everyday ones first, those for a lab or a newsroom under their own heading, and Browse and Extension packs under Get more.
 - Sharing: the page is now called Share. It shows the code, names the other device once it is connected, and says when the two were last up to date. A code stops working when its page closes, and the other phone says so.

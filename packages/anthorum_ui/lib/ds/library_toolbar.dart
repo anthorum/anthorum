@@ -102,32 +102,50 @@ class FilterChipRow extends StatelessWidget {
     required this.chips,
     this.trailing,
     this.rowKey,
+    this.fit = false,
   });
 
   final List<Widget> chips;
   final Widget? trailing;
   final Key? rowKey;
 
+  /// The chips share the width and shorten their words instead of scrolling
+  /// sideways: for a few drop-downs.
+  final bool fit;
+
   @override
   Widget build(BuildContext context) => Row(
     children: [
       Expanded(
-        // The fade says the row goes on past the edge (N-001, N-007).
-        child: EdgeFade(
-          child: SingleChildScrollView(
-            key: rowKey,
-            scrollDirection: Axis.horizontal,
-            child: Row(
-              children: [
-                for (final chip in chips)
-                  Padding(
-                    padding: const EdgeInsets.only(right: kSpace8),
-                    child: chip,
+        child: fit
+            ? Row(
+                key: rowKey,
+                children: [
+                  for (final chip in chips)
+                    Flexible(
+                      child: Padding(
+                        padding: const EdgeInsets.only(right: kSpace8),
+                        child: chip,
+                      ),
+                    ),
+                ],
+              )
+            // The fade says the row goes on past the edge (N-001, N-007).
+            : EdgeFade(
+                child: SingleChildScrollView(
+                  key: rowKey,
+                  scrollDirection: Axis.horizontal,
+                  child: Row(
+                    children: [
+                      for (final chip in chips)
+                        Padding(
+                          padding: const EdgeInsets.only(right: kSpace8),
+                          child: chip,
+                        ),
+                    ],
                   ),
-              ],
-            ),
-          ),
-        ),
+                ),
+              ),
       ),
       ?trailing,
     ],
@@ -173,8 +191,8 @@ class LibraryFilterChip extends StatelessWidget {
 }
 
 /// A filter of a list as one drop-down: "Kind ▾" opens the values, each with a
-/// tick, and several can be ticked. The chip shows the one ticked value, or
-/// "Kind · 2" for more.
+/// tick, and several can be ticked. The chip keeps its name; the number of ticks
+/// takes the arrow's place.
 class TickMenuChip extends StatelessWidget {
   const TickMenuChip({
     super.key,
@@ -217,25 +235,30 @@ class TickMenuChip extends StatelessWidget {
     builder: (context, menu, _) => ChoiceChip(
       showCheckmark: false,
       selected: ticked.isNotEmpty,
-      tooltip: label,
+      tooltip: ticked.isEmpty ? label : '$label: ${ticked.join(', ')}',
       // Narrow, so that three drop-downs and the controls fit a phone.
       labelPadding: const EdgeInsets.only(left: kSpace4),
       label: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 160),
-            child: Text(
-              switch (ticked.length) {
-                0 => label,
-                1 => ticked.single,
-                final n => '$label · $n',
-              },
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-            ),
+          // Gives way in a row that fits its chips to the width.
+          Flexible(
+            child: Text(label, maxLines: 1, overflow: TextOverflow.ellipsis),
           ),
-          const Icon(Icons.arrow_drop_down, size: kIconDense),
+          // The number of ticks stands where the arrow was: a ticked chip is
+          // as wide as an empty one, so ticking moves nothing.
+          if (ticked.isEmpty)
+            const Icon(Icons.arrow_drop_down, size: kIconDense)
+          else
+            ConstrainedBox(
+              constraints: const BoxConstraints(minWidth: kIconDense),
+              child: Text(
+                '${ticked.length}',
+                key: const ValueKey('tick-count'),
+                textAlign: TextAlign.center,
+                maxLines: 1,
+              ),
+            ),
         ],
       ),
       onSelected: (_) => menu.isOpen ? menu.close() : menu.open(),

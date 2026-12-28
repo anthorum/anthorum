@@ -198,7 +198,10 @@ each kind the same flow:
 
 - one row of controls: a drop-down per chip field (`TickMenuChip`, several values
   can be ticked), view menu (cards, table, tree where it applies), "Filter and
-  group", and + for what can be added. There is no "All" chip: nothing ticked is
+  group", and + for what can be added. A drop-down keeps its name; the number of
+  ticks takes the arrow's place, so ticking moves nothing. Up to four chips share
+  the width and shorten their words, so the row never scrolls sideways on a phone.
+  There is no "All" chip: nothing ticked is
   all, a value or a trip is taken off where it was put on, and a "Clear filters"
   button shows only for a filter of the view or a saved view;
 - the same search, filter, sort, group and saved views as every table;
