@@ -252,7 +252,7 @@ class IncomingScreenFlow extends HomeFlow<IncomingScreenHost> {
     if (!context.mounted || !identical(vault, v)) return;
     unawaited(home.processingJobs.refresh(v.storage));
     final duplicates = DuplicateGroups(workspace);
-    final learned = Learned(workspace, did: didByItself(workspace));
+    final learned = Learned(workspace, did: didByItself(workspace, remoteName));
     final asks = _Asks(home, duplicates, day: day, page: page);
     unawaited(asks.start());
     void counted() {

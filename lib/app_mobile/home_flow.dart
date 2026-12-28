@@ -1,6 +1,8 @@
 import 'package:flutter/widgets.dart';
 
 import 'package:anthorum_core/models.dart';
+import '../nextcloud_sync/conflict_choice.dart' show conflictRemoteName;
+import '../p2p/peer_entry.dart';
 import '../vault.dart';
 import '../vault_registry.dart';
 import '../workspace_controller.dart';
@@ -78,6 +80,19 @@ abstract class HomeFlow<H extends HomeHost> {
 
   @protected
   Future<bool> save({bool syncAfter = true}) => home.save(syncAfter: syncAfter);
+
+  /// What the other side of a sync is called: a paired device's name, or the
+  /// server.
+  @protected
+  String remoteName(String? peerId) => conflictRemoteName(
+    peerId: peerId,
+    cloudReady: workspace.cloud?.isReady ?? false,
+    webDav: workspace.cloud?.isWebDav ?? false,
+    peers: {
+      for (final peer in vaultRegistry?.active.peers ?? const <PeerEntry>[])
+        peer.nodeId: peer.name,
+    },
+  );
 
   /// Saves the open page before another vault opens. A folder that does not
   /// answer is not waited for: the text is kept in the app's own folder then.

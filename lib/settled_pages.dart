@@ -20,6 +20,7 @@ class SettledPage {
     required this.keptSha256,
     required this.keptHere,
     this.peerId,
+    this.undone = false,
   });
 
   final String path;
@@ -35,6 +36,9 @@ class SettledPage {
   /// The paired device on the other side; null for the server.
   final String? peerId;
 
+  /// Whether the person put the other copy back.
+  final bool undone;
+
   Map<String, Object?> toJson() => {
     'path': path,
     'at': at.toIso8601String(),
@@ -42,6 +46,7 @@ class SettledPage {
     'kept': keptSha256,
     'keptHere': keptHere,
     'peerId': ?peerId,
+    if (undone) 'undone': true,
   };
 
   static SettledPage? tryParse(Object? json) => switch (json) {
@@ -60,6 +65,7 @@ class SettledPage {
           keptSha256: kept,
           keptHere: keptHere,
           peerId: json['peerId'] as String?,
+          undone: json['undone'] == true,
         ),
         null => null,
       },
@@ -94,15 +100,40 @@ Future<List<SettledPage>> _read(VaultStorage storage) async {
 }
 
 Future<void> addSettledPage(VaultStorage storage, SettledPage page) =>
-    inWriteTurn(storage, settledPagesPath, () async {
-      final rows = [...await _read(storage), page];
-      await storage.writeText(
-        settledPagesPath,
-        jsonEncode([
-          for (final row in rows.skip(
-            rows.length > _most ? rows.length - _most : 0,
-          ))
-            row.toJson(),
-        ]),
-      );
-    });
+    _change(storage, (rows) => [...rows, page]);
+
+/// Notes that the copy sync did not take is back in [page].
+Future<void> markSettledUndone(VaultStorage storage, SettledPage page) =>
+    _change(
+      storage,
+      (rows) => [
+        for (final row in rows)
+          row.copyPath == page.copyPath
+              ? SettledPage(
+                  path: row.path,
+                  at: row.at,
+                  copyPath: row.copyPath,
+                  keptSha256: row.keptSha256,
+                  keptHere: row.keptHere,
+                  peerId: row.peerId,
+                  undone: true,
+                )
+              : row,
+      ],
+    );
+
+Future<void> _change(
+  VaultStorage storage,
+  List<SettledPage> Function(List<SettledPage> rows) change,
+) => inWriteTurn(storage, settledPagesPath, () async {
+  final rows = change(await _read(storage));
+  await storage.writeText(
+    settledPagesPath,
+    jsonEncode([
+      for (final row in rows.skip(
+        rows.length > _most ? rows.length - _most : 0,
+      ))
+        row.toJson(),
+    ]),
+  );
+});

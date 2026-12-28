@@ -2,6 +2,8 @@ import 'dart:convert';
 import 'dart:io';
 import 'dart:ui' as ui;
 
+import 'package:anthorum/settled_pages.dart';
+import 'package:anthorum/sync_versions.dart';
 import 'package:anthorum/task_scheduler.dart';
 import 'package:anthorum/vault.dart';
 import 'package:anthorum_ui/ds/constants.dart';
@@ -27,6 +29,7 @@ import 'package:anthorum_core/anthorum_core.dart'
         readFactDecisions,
         readFactRecords,
         recordFactDecision;
+import 'package:crypto/crypto.dart' show sha256;
 import 'package:flutter/rendering.dart' show RenderRepaintBoundary;
 import 'package:flutter/services.dart' show ByteData, FontLoader;
 import 'package:flutter_test/flutter_test.dart';
@@ -55,6 +58,7 @@ NoteRef _page(String id, String title, String kind, {String? path}) => NoteRef(
 Future<WorkspaceController> _vault({
   bool empty = false,
   bool job = false,
+  bool settled = false,
 }) async {
   final root = await Directory.systemTemp.createTemp('learned-frame');
   addTearDown(() => deleteTempDir(root));
@@ -131,6 +135,24 @@ Future<WorkspaceController> _vault({
       jsonEncode({'title': 'Heat pump manual', 'status': 'processing'}),
     );
   }
+  if (settled) {
+    final now = utf8.encode(await storage.readText('notes/plan.typ'));
+    await addSettledPage(
+      storage,
+      SettledPage(
+        path: 'notes/plan.typ',
+        at: DateTime.parse(_at(21)),
+        copyPath: await keepSyncVersion(
+          storage,
+          'notes/plan.typ',
+          utf8.encode('= Beds\nOne row.'),
+        ),
+        keptSha256: sha256.convert(now).toString(),
+        keptHere: false,
+        peerId: 'pixel',
+      ),
+    );
+  }
   final workspace = WorkspaceController(
     taskScheduler: TaskScheduler(),
     reconcileTasks: (_) async {},
@@ -168,6 +190,8 @@ Future<void> _until(WidgetTester tester, bool Function() done) async {
     await tester.pump(const Duration(milliseconds: 50));
   }
 }
+
+String _device(String? peerId) => peerId == 'pixel' ? 'Pixel 8' : 'Nextcloud';
 
 bool _sees(String text) => find.textContaining(text).evaluate().isNotEmpty;
 
@@ -315,12 +339,15 @@ void main() {
     });
 
     testWidgets('incoming_did ${brightness.name} frame', (tester) async {
-      final workspace = (await tester.runAsync(() => _vault(job: true)))!;
+      final workspace = (await tester.runAsync(
+        () => _vault(job: true, settled: true),
+      ))!;
       await _show(
         tester,
         workspace,
         brightness: brightness,
         part: IncomingPart.did,
+        did: didByItself(workspace, _device),
       );
       await _until(tester, () => _sees('Heat pump manual'));
       await _save(tester, 'incoming_did_${brightness.name}');
@@ -472,6 +499,45 @@ void main() {
     expect(find.text('Repairs · 1'), findsOneWidget);
     expect(find.textContaining('You said yes'), findsOneWidget);
     expect(find.text('Undo'), findsNWidgets(2));
+  });
+
+  testWidgets('Undo puts the copy back that sync did not take, once', (
+    tester,
+  ) async {
+    final workspace = (await tester.runAsync(() => _vault(settled: true)))!;
+    final storage = workspace.vault!.storage;
+    final did = didByItself(workspace, _device);
+    await _show(tester, workspace, part: IncomingPart.did, did: did);
+    expect(find.textContaining('Took the copy from Pixel 8'), findsOneWidget);
+    await tester.tap(_button('Garden plan', 'Undo'));
+    await _until(tester, () => _sees('The other copy is back'));
+    expect(
+      await tester.runAsync(() => storage.readText('notes/plan.typ')),
+      contains('One row.'),
+    );
+    expect(await tester.runAsync(did.single), isEmpty);
+    // The Sync page still knows why the copy is there.
+    final pages = await tester.runAsync(() => listSettledPages(storage));
+    expect(pages!.single.undone, isTrue);
+  });
+
+  testWidgets('a page typed on after sync chose stays as it is', (
+    tester,
+  ) async {
+    final workspace = (await tester.runAsync(() => _vault(settled: true)))!;
+    final storage = workspace.vault!.storage;
+    await tester.runAsync(
+      () => storage.writeText('notes/plan.typ', 'New text'),
+    );
+    final did = didByItself(workspace, _device);
+    await _show(tester, workspace, part: IncomingPart.did, did: did);
+    await tester.tap(_button('Garden plan', 'Undo'));
+    await _until(tester, () => _sees('The page changed since'));
+    expect(find.text('Garden plan'), findsOneWidget);
+    expect(
+      await tester.runAsync(() => storage.readText('notes/plan.typ')),
+      'New text',
+    );
   });
 
   testWidgets('another part of the app adds its rows with Undo', (

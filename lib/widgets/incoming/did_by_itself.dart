@@ -5,22 +5,70 @@ import 'package:anthorum_core/anthorum_core.dart'
     show healRunLine, readHealerClaim;
 import 'package:anthorum_ui/diagnostics/app_log.dart';
 import 'package:anthorum_ui/ds/app_empty_state.dart';
+import 'package:anthorum_ui/ds/app_icons.dart';
 import 'package:anthorum_ui/ds/app_section.dart';
 import 'package:anthorum_ui/ds/app_tile.dart';
 import 'package:anthorum_ui/ds/loading.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../nextcloud_sync/conflict_choice.dart';
 import '../../processing_jobs.dart';
+import '../../settled_pages.dart';
 import '../../workspace_controller.dart';
 import '../settings/repairs_page.dart';
 import 'learned_list.dart';
 import 'processing_list.dart';
 
 /// What more the app did by itself, asked each time Incoming opens. A part of
-/// the app that changes something without asking adds a callback here, such as
-/// the sync for "took the newer copy" with its Undo; its rows show with the
-/// repairs.
-List<DidByItself> didByItself(WorkspaceController workspace) => const [];
+/// the app that changes something without asking adds a callback here; its rows
+/// show with the repairs. [remoteName] names the other side of a sync.
+List<DidByItself> didByItself(
+  WorkspaceController workspace,
+  String Function(String? peerId) remoteName,
+) => [() => _settledBySync(workspace, remoteName)];
+
+/// The pages where sync kept one of two copies without a question.
+Future<List<LearnedRow>> _settledBySync(
+  WorkspaceController workspace,
+  String Function(String? peerId) remoteName,
+) async {
+  final vault = workspace.vault;
+  if (vault == null) return const [];
+  return [
+    for (final page in await listSettledPages(vault.storage))
+      if (!page.undone)
+        LearnedRow(
+          LearnedGroup.synced,
+          page.copyPath,
+          icon: AppIcons.sync,
+          title:
+              workspace.index?.notesByPath[page.path]?.title ??
+              conflictPageName(page.path),
+          subtitle:
+              '${page.keptHere ? 'Kept the copy on this device, not the one from' : 'Took the copy from'} '
+              '${remoteName(page.peerId)} · '
+              '${learnedDay(page.at.toIso8601String())}',
+          path: page.path,
+          undone: 'The other copy is back',
+          takeBack: () async {
+            if (!identical(workspace.vault, vault)) {
+              return 'Another vault is open now';
+            }
+            final back = await undoSettledPage(
+              vault.storage,
+              page,
+              mutate: workspace.mutateNote,
+            );
+            if (!back) {
+              return 'The page changed since, so it was left as it is. '
+                  'The other copy is in Older versions.';
+            }
+            workspace.queueCloudSync();
+            return null;
+          },
+        ),
+  ];
+}
 
 // Frame: incoming_did
 /// The part "Did by itself" of Incoming: repairs with Undo, the work of the
