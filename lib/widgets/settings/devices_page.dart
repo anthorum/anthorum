@@ -440,7 +440,7 @@ class _DevicesPageState extends State<DevicesPage> {
                     for (final peer in peers) _device(theme, peer),
                     const SizedBox(height: kSpace8),
                     if (group != null) ...[
-                      FilledButton.tonalIcon(
+                      FilledButton.icon(
                         onPressed: () => unawaited(
                           sendGroupFileSaying(
                             context,
@@ -457,17 +457,29 @@ class _DevicesPageState extends State<DevicesPage> {
                       const SizedBox(height: kSpace8),
                     ],
                     if (canScan) ...[
-                      FilledButton.icon(
-                        onPressed: _busy ? null : _scan,
-                        icon: const Icon(Icons.qr_code_scanner),
-                        label: const Text('Scan their code instead'),
-                      ),
+                      // One main button: the invitation, where there is one.
+                      group == null
+                          ? FilledButton.icon(
+                              onPressed: _busy ? null : _scan,
+                              icon: const Icon(Icons.qr_code_scanner),
+                              label: const Text('Scan their code instead'),
+                            )
+                          : TextButton.icon(
+                              onPressed: _busy ? null : _scan,
+                              icon: const Icon(Icons.qr_code_scanner),
+                              label: const Text('Scan their code instead'),
+                            ),
                       const SizedBox(height: kSpace8),
                       TextButton(
                         onPressed: _busy ? null : _type,
                         child: const Text('Type or paste a code'),
                       ),
-                    ] else
+                    ] else if (group != null)
+                      TextButton(
+                        onPressed: _busy ? null : _type,
+                        child: const Text('Type or paste a code'),
+                      )
+                    else
                       FilledButton(
                         onPressed: _busy ? null : _type,
                         child: const Text('Type or paste a code'),
