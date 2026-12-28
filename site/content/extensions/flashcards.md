@@ -9,9 +9,9 @@ description: "Learn words and facts from your own pages, spaced over days."
 
 ![A flashcard with its answer](/images/extensions/flashcards.webp)
 
-## Turn it on
+## When it appears
 
-Open More > Settings > Extensions and switch on **Flashcards**.
+By itself, once a page has the tag `flashcards`. You can switch it off, or on before that, in More > Settings > Extensions.
 
 ## How to use it
 

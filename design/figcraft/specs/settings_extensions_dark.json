@@ -22,22 +22,27 @@
    "gap": 0,
    "c": [
     {
-     "t": "section",
-     "v": "Installed",
-     "divider": false
-    },
-    {
-     "t": "tile",
-     "name": "Books and PDFs",
-     "lead": "auto_stories_outlined",
-     "title": "Books and PDFs",
-     "sub": "Turn e-books and PDFs into pages",
-     "trail": [
+     "t": "col",
+     "name": "Intro",
+     "pad": [
+      "s8",
+      "s8"
+     ],
+     "w": "fill",
+     "c": [
       {
-       "t": "switch",
-       "on": false
+       "t": "text",
+       "v": "An extension appears when you use it. Here you can switch one off.",
+       "style": "bodyMedium",
+       "color": "onSurfaceVariant",
+       "w": "fill"
       }
      ]
+    },
+    {
+     "t": "section",
+     "v": "In this vault",
+     "divider": false
     },
     {
      "t": "tile",
@@ -61,7 +66,7 @@
      "trail": [
       {
        "t": "switch",
-       "on": false
+       "on": true
       }
      ]
     },
@@ -74,7 +79,7 @@
      "trail": [
       {
        "t": "switch",
-       "on": false
+       "on": true
       }
      ]
     },
@@ -93,10 +98,20 @@
     },
     {
      "t": "tile",
-     "name": "AI helpers",
-     "lead": "auto_awesome_outlined",
-     "title": "AI helpers",
-     "sub": "Fill info, suggestions, transcription, OCR by the AI you connect",
+     "lead": "school_outlined",
+     "title": "Meu português",
+     "sub": "Version 1 · personal"
+    },
+    {
+     "t": "section",
+     "v": "Not used yet"
+    },
+    {
+     "t": "tile",
+     "name": "Books and PDFs",
+     "lead": "auto_stories_outlined",
+     "title": "Books and PDFs",
+     "sub": "Appears with a book or PDF",
      "trail": [
       {
        "t": "switch",
@@ -106,20 +121,10 @@
     },
     {
      "t": "tile",
-     "lead": "school_outlined",
-     "title": "Meu português",
-     "sub": "Version 1 · personal"
-    },
-    {
-     "t": "section",
-     "v": "For a lab or a newsroom"
-    },
-    {
-     "t": "tile",
-     "name": "OpenLabTwin",
-     "lead": "science_outlined",
-     "title": "OpenLabTwin",
-     "sub": "Lab loans, students and /loan",
+     "name": "AI helpers",
+     "lead": "auto_awesome_outlined",
+     "title": "AI helpers",
+     "sub": "Switch on to set up an AI",
      "trail": [
       {
        "t": "switch",
@@ -132,7 +137,7 @@
      "name": "News desk",
      "lead": "newspaper_outlined",
      "title": "News desk",
-     "sub": "Decide a news bot's drafts and channels",
+     "sub": "Appears with a news bot's draft",
      "trail": [
       {
        "t": "switch",
@@ -145,7 +150,24 @@
      "name": "Digitisation",
      "lead": "document_scanner_outlined",
      "title": "Digitisation",
-     "sub": "Scan paper into collections",
+     "sub": "Switch on to scan paper",
+     "trail": [
+      {
+       "t": "switch",
+       "on": false
+      }
+     ]
+    },
+    {
+     "t": "section",
+     "v": "For a lab or a developer"
+    },
+    {
+     "t": "tile",
+     "name": "OpenLabTwin",
+     "lead": "science_outlined",
+     "title": "OpenLabTwin",
+     "sub": "Lab loans, students and /loan",
      "trail": [
       {
        "t": "switch",

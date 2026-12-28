@@ -204,6 +204,9 @@ extension _WorkspaceVaultOpen on WorkspaceController {
       note = null;
       source = '';
       index = null;
+      _usedInPages = const {};
+      _extensionChoices = const {};
+      _aiSetUp = _linksWait = false;
       typstPackagesReady = false;
       typstPackageFiles = const {};
       _mountWarning = null;
@@ -254,7 +257,10 @@ extension _WorkspaceVaultOpen on WorkspaceController {
               cached.version == kVaultIndexVersion
           ? localTasks(cached)
           : [];
-      if (loaded != null) _startAutoCluster(loaded);
+      if (loaded != null) {
+        _readUse(loaded);
+        _startAutoCluster(loaded);
+      }
       // Not via _retainIndex — a new vault must not inherit the previous one's
       // index object. But the resolver still has to exist from the moment the
       // index does: this is the fast path, so the editor starts rendering

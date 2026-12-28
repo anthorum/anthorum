@@ -4,39 +4,81 @@ import 'dart:io';
 import 'package:test/test.dart';
 import 'package:anthorum_core/anthorum_core.dart';
 
-({String kind, String path, Iterable<String> properties}) _note(
+NoteRef _note(
   String kind,
-  String path, [
-  List<String> properties = const [],
-]) => (kind: kind, path: path, properties: properties);
+  String path, {
+  Map<String, Object?> properties = const {},
+  List<String> tags = const [],
+}) => NoteRef(
+  id: path,
+  path: path,
+  title: path,
+  kind: kind,
+  outgoingLinks: const [],
+  properties: properties,
+  tags: tags,
+);
 
 void main() {
-  test('infers what a vault already uses (CX.2)', () {
+  test('names what a vault already uses (CX.2, SIM.4)', () {
     expect(
-      inferExtensions(
-        notes: [
-          _note('daily', 'daily/2026/12/2026-12-15.typ'),
-          _note('article', 'articles/a.typ'),
-          _note('equipment', 'notes/records/equipment/x.typ'),
-          _note('news-item', 'notes/records/news-item/n.typ'),
-          _note('person', 'notes/anna.typ', ['parents']),
-          _note('note', 'notes/repo.typ', ['github']),
-        ],
-        hasAiSettings: true,
-      ),
-      {'research', 'olt', 'news', 'family', 'dev', 'ai'},
+      extensionsUsed([
+        _note('daily', 'daily/2026/12/2026-12-15.typ'),
+        _note('article', 'articles/a.typ'),
+        _note('equipment', 'notes/records/equipment/x.typ'),
+        _note('news-item', 'notes/records/news-item/n.typ'),
+        _note(
+          'person',
+          'notes/anna.typ',
+          properties: {'parents': '[[ana|Ana Example]]'},
+        ),
+        _note('note', 'notes/repo.typ', properties: {'github': 'owner/repo'}),
+        _note('note', 'notes/words.typ', tags: [flashcardTag]),
+      ]),
+      {'research', 'web', 'olt', 'news', 'family', 'dev', 'flashcards'},
     );
   });
 
-  test('a journal-only vault infers nothing', () {
+  test('a journal-only vault uses nothing', () {
     expect(
-      inferExtensions(
-        notes: [
-          _note('daily', 'daily/2026/12/2026-12-15.typ'),
-          _note('person', 'notes/mara.typ', ['email']),
-        ],
-      ),
+      extensionsUsed([
+        _note('daily', 'daily/2026/12/2026-12-15.typ'),
+        _note(
+          'person',
+          'notes/mara.typ',
+          properties: {'email': 'mara@example.org'},
+        ),
+      ]),
       isEmpty,
+    );
+  });
+
+  test('AI settings count once they name a server or a model', () {
+    expect(aiIsSetUp(null), isFalse);
+    expect(
+      aiIsSetUp({
+        'connections': <Object>[],
+        'tasks': {
+          'transcribe': {'quality': 'best'},
+        },
+      }),
+      isFalse,
+    );
+    expect(
+      aiIsSetUp({
+        'connections': [
+          {'id': 'home'},
+        ],
+      }),
+      isTrue,
+    );
+    expect(
+      aiIsSetUp({
+        'tasks': {
+          'transcribe': {'model': 'small'},
+        },
+      }),
+      isTrue,
     );
   });
 
@@ -60,7 +102,27 @@ void main() {
     expect(extensionOn(const {'research': true}, 'research'), isTrue);
   });
 
-  test('a new vault keeps the core only, whatever is written later', () async {
+  test('a choice by hand wins over what the vault holds', () {
+    bool on(Map<String, bool> choices, String id) =>
+        extensionOn(choices, id, used: {id});
+    expect(on(const {}, 'family'), isTrue);
+    expect(on(const {'family': false}, 'family'), isFalse);
+    // These two have a switch only.
+    expect(on(const {}, 'dev'), isFalse);
+    expect(on(const {}, 'olt'), isFalse);
+    expect(on(const {'dev': true}, 'dev'), isTrue);
+  });
+
+  test('a choice can be taken back', () async {
+    final root = await Directory.systemTemp.createTemp('ext-back');
+    addTearDown(() => root.delete(recursive: true));
+    final storage = LocalVaultStorage(root);
+    await writeExtensionChoice(storage, 'family', false);
+    await writeExtensionChoice(storage, 'family', null);
+    expect(await readExtensionChoices(storage), isEmpty);
+  });
+
+  test('marking a new vault makes no choice for it', () async {
     final root = await Directory.systemTemp.createTemp('ext-new');
     addTearDown(() => root.delete(recursive: true));
     final storage = LocalVaultStorage(root);
@@ -82,9 +144,5 @@ void main() {
     await Directory('${dir.path}/daily').delete(recursive: true);
     await File('${dir.path}/$extensionSettingsPath').writeAsString('{}');
     expect(await vaultIsFresh(storage), isFalse);
-  });
-
-  test('a page tagged flashcards needs Flashcards', () {
-    expect(inferExtensions(notes: [], hasFlashcards: true), {'flashcards'});
   });
 }

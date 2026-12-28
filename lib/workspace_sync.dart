@@ -518,7 +518,12 @@ extension _WorkspaceSync on WorkspaceController {
           if (path == WorkspaceController.calendarsSyncPath) {
             calendarsChanged = true;
           }
-          if (path == kindsSyncPath || path == helperNamePath) {
+          if (const {
+            kindsSyncPath,
+            helperNamePath,
+            extensionSettingsPath,
+            aiSettingsFile,
+          }.contains(path)) {
             kindsChanged = true;
           }
           if (path == mountsSettingsPath) mountsChanged = true;

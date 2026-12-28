@@ -1,3 +1,6 @@
+import 'package:anthorum_core/anthorum_core.dart'
+    show extensionOn, optionalBuiltInExtensions;
+
 import 'extensions.dart';
 
 /// True in the build for Google Play (`--dart-define=ANTHORUM_PLAY=true`,
@@ -17,10 +20,16 @@ bool extensionOffered(String id, {bool play = playBuild}) =>
     !(play && _notOnPlay.contains(id)) &&
     (!packagedExtensions.contains(id) || appExtensions.any((e) => e.id == id));
 
-/// The extensions a vault's [choices] switch on that this build has. A synced
+/// The extensions that are on in a vault with these [choices] and this
+/// content ([used], `extensionsUsed`), of those that this build has. A synced
 /// vault can have one on that this build leaves out; the choice itself stays.
-Set<String> extensionsOn(Map<String, bool> choices, {bool play = playBuild}) =>
-    {
-      for (final MapEntry(key: id, value: on) in choices.entries)
-        if (on && extensionOffered(id, play: play)) id,
-    };
+Set<String> extensionsOn(
+  Map<String, bool> choices, {
+  Set<String> used = const {},
+  bool play = playBuild,
+}) => {
+  for (final id in optionalBuiltInExtensions.keys)
+    if (extensionOn(choices, id, used: used) &&
+        extensionOffered(id, play: play))
+      id,
+};

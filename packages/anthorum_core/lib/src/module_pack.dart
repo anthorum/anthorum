@@ -69,7 +69,7 @@ class ModulePack {
 
   /// First-party extensions this pack needs (`requires.builtin`, decision
   /// 0057): installing the pack turns them on, removing the last pack that
-  /// needs one turns it off. The code is in the app; the pack brings data.
+  /// needs one takes that back. The code is in the app; the pack brings data.
   final List<String> requiresBuiltin;
 
   /// Lowest app version the pack needs (`requires.app`, e.g. `>=0.41.0`),
@@ -574,7 +574,8 @@ Future<ModuleInstallResult> uninstallModule(
       handedOver.addAll(needs);
     }
     for (final builtin in released.difference(handedOver)) {
-      await writeExtensionChoice(storage, builtin, false);
+      // Back to showing when the vault has something for it.
+      await writeExtensionChoice(storage, builtin, null);
     }
   }
   return ModuleInstallResult(written: written, skipped: skipped);

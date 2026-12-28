@@ -9,9 +9,9 @@ description: "Decide what a news bot publishes and which channels it follows."
 
 ![The news desk](/images/extensions/news.webp)
 
-## Turn it on
+## When it appears
 
-Open More > Settings > Extensions and switch on **News desk**. You also need a news bot that writes its drafts into your vault.
+By itself, once a news bot has written its first draft into your vault. You can switch it off, or on before that, in More > Settings > Extensions.
 
 ## How to use it
 

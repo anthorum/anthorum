@@ -154,7 +154,7 @@ void main() {
       await tester.pump();
     }
     await tester.pumpAndSettle();
-    // Packs follow the built-in switches in the one Installed list.
+    // Packs follow the built-in switches of this vault.
     await tester.ensureVisible(update);
     await tester.pumpAndSettle();
     expect(
@@ -210,7 +210,8 @@ void main() {
       await _pumpUntilText(tester, 'Meu português');
       expect(find.text('Meu português'), findsOneWidget);
       expect(find.text('Version 1 · personal'), findsOneWidget);
-      expect(find.text('Installed'), findsOneWidget);
+      expect(find.text('In this vault'), findsOneWidget);
+      expect(find.text('Not used yet'), findsOneWidget);
       // OpenLabTwin starts off; its sign-in lives on its own page.
       expect(find.text('OpenLabTwin'), findsOneWidget);
       Switch oltSwitch() => tester.widget<Switch>(

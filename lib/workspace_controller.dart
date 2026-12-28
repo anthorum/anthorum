@@ -57,8 +57,11 @@ import 'package:anthorum_core/anthorum_core.dart'
         loadShortCommands,
         readExtensionChoices,
         extensionsInferred,
-        flashcardTag,
-        inferExtensions,
+        aiIsSetUp,
+        aiSettingsFile,
+        extensionSettingsPath,
+        extensionsUsed,
+        switchedExtensions,
         applyInferredExtensions,
         mountsSettingsPath,
         writeExtensionChoice,
@@ -202,8 +205,64 @@ class WorkspaceController extends ChangeNotifier {
   /// OpenLabTwin after the update that made it optional (EXT.3).
   final Future<bool> Function(AppExtension extension)? extensionInUse;
 
-  /// The optional built-in extensions switched on in the open vault (EXT.3).
+  /// The optional built-in extensions that are on in the open vault: switched
+  /// on by hand, or without a choice and in use ([usedExtensions]).
   final enabledExtensions = ValueNotifier<Set<String>>(const {});
+
+  /// What the open vault holds something for (SIM.4), switched off or not.
+  Set<String> get usedExtensions => {
+    ..._usedInPages,
+    if (_aiSetUp) 'ai',
+    if (_linksWait) ...const {'research', 'web'},
+  };
+  Set<String> _usedInPages = const {};
+  bool _aiSetUp = false;
+  bool _linksWait = false;
+
+  /// What the open vault chose by hand, as last read.
+  Map<String, bool> _extensionChoices = const {};
+
+  /// Whether what makes the first content of [surface]'s extension is offered:
+  /// before that content the extension itself does not show. Not once a person
+  /// switched it off.
+  bool mayStart(Surface surface) => switch (surface.owner) {
+    null => true,
+    final id => _extensionChoices[id] != false && extensionOffered(id),
+  };
+
+  /// Saved links that are no article yet: they already belong to Articles.
+  set linksWait(bool value) {
+    if (_linksWait == value) return;
+    _linksWait = value;
+    unawaited(_followContent());
+  }
+
+  /// Reads what the pages of [next] are for. Called for every new index.
+  void _readUse(VaultIndex next) {
+    final used = extensionsUsed(next.notes);
+    if (setEquals(used, _usedInPages)) return;
+    _usedInPages = used;
+    // After the caller has shown the index itself.
+    scheduleMicrotask(() => unawaited(_followContent()));
+  }
+
+  /// Shows an extension with its first content, and without a restart.
+  Future<void> _followContent() async {
+    final opened = vault;
+    if (_disposed || opened == null) return;
+    if (!identical(_extensionsOf, opened)) {
+      // The choices are not read yet, or could not be: never show what may
+      // have been switched off.
+      return reloadKindRegistry();
+    }
+    _showExtensions();
+    notifyListeners();
+  }
+
+  void _showExtensions() {
+    final on = extensionsOn(_extensionChoices, used: usedExtensions);
+    if (!setEquals(on, enabledExtensions.value)) enabledExtensions.value = on;
+  }
 
   /// Whether [surface] shows in this vault: core always, an extension's
   /// entry only while that extension is on (CX.3).
@@ -236,10 +295,10 @@ class WorkspaceController extends ChangeNotifier {
   /// Vault for which the one-time "what does it already use" check ran.
   Vault? _inferredFor;
 
-  /// CX.2: a vault from before the core split turns on the extensions its
-  /// notes already use, once, so it loses nothing. Needs a non-empty index:
-  /// an empty one (a new vault, or a first scan still running) decides
-  /// nothing yet.
+  /// CX.2: a vault from before the core split keeps OpenLabTwin and Developer
+  /// when its notes use them, once: nothing else turns these two on. Needs a
+  /// non-empty index: an empty one (a new vault, or a first scan still
+  /// running) decides nothing yet.
   Future<void> _inferExtensionsOnce(VaultIndex next) async {
     final opened = vault;
     if (opened == null || identical(_inferredFor, opened)) return;
@@ -248,19 +307,10 @@ class WorkspaceController extends ChangeNotifier {
     try {
       final storage = opened.storage;
       if (await extensionsInferred(storage)) return;
-      final found = inferExtensions(
-        notes: [
-          for (final note in next.notes)
-            (
-              kind: note.kind,
-              path: note.path,
-              properties: note.properties.keys,
-            ),
-        ],
-        hasFlashcards: next.notes.any((n) => n.tags.contains(flashcardTag)),
-        hasAiSettings: await storage.exists('_system/settings/ai.json'),
-        hasMounts: await storage.exists(mountsSettingsPath),
-      );
+      final found = {
+        ...extensionsUsed(next.notes),
+        if (await storage.exists(mountsSettingsPath)) 'dev',
+      }.intersection(switchedExtensions);
       if (!identical(vault, opened)) return;
       await applyInferredExtensions(storage, found);
       if (!identical(vault, opened)) return;
@@ -272,7 +322,8 @@ class WorkspaceController extends ChangeNotifier {
     }
   }
 
-  /// Switches an optional built-in extension on or off for the whole vault.
+  /// Switches an optional built-in extension on or off by hand, for the whole
+  /// vault: from then on what the vault holds no longer matters.
   Future<void> setExtensionEnabled(String id, bool enabled) async {
     final opened = vault;
     if (opened == null) return;
@@ -1305,8 +1356,12 @@ class WorkspaceController extends ChangeNotifier {
       }
       if (!_owns(opened, generation)) return;
       if (choices != null) {
-        enabledExtensions.value = extensionsOn(choices);
+        _extensionChoices = choices;
         _extensionsOf = opened;
+        _showExtensions();
+        await _readAiSetUp(opened);
+        if (!_owns(opened, generation)) return;
+        _showExtensions();
       }
       final domains = (await loadOntology(opened.storage)).domains;
       final registry = await readKindsWithOntology(
@@ -1332,10 +1387,23 @@ class WorkspaceController extends ChangeNotifier {
       if (!_owns(opened, generation)) return;
       // Those of the vault before are not this one's.
       if (!identical(_extensionsOf, opened)) {
-        enabledExtensions.value = extensionsOn(const {});
+        _extensionChoices = const {};
+        enabledExtensions.value = const {};
       }
       status = failedLine('Could not read the kinds of pages', error);
       notifyListeners();
+    }
+  }
+
+  /// Whether the AI settings of [opened] name a server or a model.
+  Future<void> _readAiSetUp(Vault opened) async {
+    try {
+      final path = await settingsPathFor(opened.storage, aiSettingsFile);
+      final set = aiIsSetUp(await readSettingsMap(opened.storage, path));
+      if (identical(vault, opened)) _aiSetUp = set;
+    } catch (error, stack) {
+      // What was known stays.
+      unawaited(AppLog.instance?.record('read the AI settings', error, stack));
     }
   }
 

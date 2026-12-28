@@ -1322,7 +1322,7 @@ extension _HomePanes on _HomeScreenState {
                   onAddFamilyParent:
                       currentNote.kind == 'person' &&
                           headerLock == null &&
-                          workspace.shows(Surface.entityFamilyTree)
+                          workspace.mayStart(Surface.entityFamilyTree)
                       ? () => unawaited(
                           _magic.addFamilyParent(
                             currentNote,

@@ -706,9 +706,8 @@ class VaultLifecycleFlow extends HomeFlow<VaultLifecycleHost> {
     return true;
   }
 
-  /// A new vault starts with the core only and keeps it that way: a later
-  /// note never switches an extension on by itself (CX.2). Settings >
-  /// Extensions adds them when they are needed.
+  /// A new vault starts with the core only. The others appear with their first
+  /// content; OpenLabTwin and Developer never do, which this marks (CX.2).
   Future<void> _settleNewVault() async {
     final storage = workspace.vault?.storage;
     // Only a vault that was never used: an existing one keeps its extensions.

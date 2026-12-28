@@ -13,7 +13,9 @@ import 'package:anthorum_core/anthorum_core.dart'
         listInstalledModules,
         newsPublishMode,
         optionalBuiltInExtensions,
+        builtInExtensionStarts,
         builtInExtensionSummaries,
+        switchedExtensions,
         setNewsPublishMode;
 import 'package:anthorum_core/values.dart' show slugify;
 
@@ -61,8 +63,16 @@ String mountIdFor(String name, Iterable<Mount> taken) {
 
 /// The order of Settings > Extensions. Book highlights has no row of its own:
 /// its import is part of Books and PDFs.
-const _everyday = ['books', 'web', 'family', 'flashcards', 'research', 'ai'];
-const _forSpecialists = ['olt', 'news', 'scan', 'dev'];
+const _order = [
+  'books',
+  'web',
+  'family',
+  'flashcards',
+  'research',
+  'ai',
+  'news',
+  'scan',
+];
 
 // Frame: settings_extensions, extension_settings
 class ExtensionsPage extends StatefulWidget {
@@ -395,63 +405,96 @@ class _ExtensionsPageState extends State<ExtensionsPage> {
         if (widget.only case final id?) {
           return _extensionPage(id, enabled);
         }
+        // One switched off by hand stays where it was, so it is found again.
+        final used = workspace?.usedExtensions ?? const {};
+        final here = {
+          for (final id in _order)
+            if (enabled.contains(id) || used.contains(id)) id,
+        };
+        final hasHere = here.any(extensionOffered) || _modules.isNotEmpty;
         return SettingsPage(
           title: 'Extensions',
           children: [
-            // One Installed list (CX.5): first-party extensions, everyday
-            // ones first, then every pack. A row opens the extension's own
-            // page with its settings; the switch turns it on or off.
-            AppSection(
-              title: 'Installed',
-              divider: false,
-              children: [
-                for (final id in _everyday) ?_extensionRow(id, enabled),
-                if (_failed case final failed?)
-                  // Surface: settingsExtensions
-                  AppTile(
-                    key: const ValueKey('extensions-packs-failed'),
-                    icon: AppIcons.warning,
-                    title: 'Could not $failed',
-                    subtitle: 'Tap to try again',
-                    onTap: () => unawaited(_loadModules()),
-                  ),
-                // Every installed pack: from GitHub, or made on this vault
-                // (Meu português has no GitHub source; EXT.1). Its row opens
-                // the pack's short commands.
-                for (final module in _modules)
-                  AppTile(
-                    key: ValueKey('extensions-pack-${module.id}'),
-                    icon: Icons.school_outlined,
-                    title: module.name,
-                    subtitle:
-                        'Version ${module.version} · ${module.github ?? 'personal'}'
-                        '${module.updateAvailableVersion == null ? '' : ' · ${module.updateAvailableVersion} available'}',
-                    onTap: () => _open(
-                      CommandsPage(extension: module.id, title: module.name),
-                    ),
-                    // An icon, not a text button: a phone keeps the
-                    // pack's name readable.
-                    trailing:
-                        module.updateAvailableVersion != null &&
-                            widget.onUpdateModule != null
-                        ? IconButton(
-                            tooltip:
-                                'Update to ${module.updateAvailableVersion}',
-                            icon: const Icon(Icons.system_update_alt),
-                            onPressed: _busy
-                                ? null
-                                : () => _run(
-                                    () => widget.onUpdateModule!(module),
-                                  ),
-                          )
-                        : null,
-                  ),
-              ],
+            Padding(
+              padding: const EdgeInsets.all(kSpace8),
+              child: Text(
+                'An extension appears when you use it. '
+                'Here you can switch one off.',
+                style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                  color: Theme.of(context).colorScheme.onSurfaceVariant,
+                ),
+              ),
             ),
+            // What this vault has something for or switched on, then every
+            // pack (SIM.4). A row opens the extension's own page with its
+            // settings; the switch turns it on or off.
+            if (hasHere || _failed != null)
+              AppSection(
+                title: 'In this vault',
+                divider: false,
+                children: [
+                  for (final id in here) ?_extensionRow(id, enabled),
+                  if (_failed case final failed?)
+                    // Surface: settingsExtensions
+                    AppTile(
+                      key: const ValueKey('extensions-packs-failed'),
+                      icon: AppIcons.warning,
+                      title: 'Could not $failed',
+                      subtitle: 'Tap to try again',
+                      onTap: () => unawaited(_loadModules()),
+                    ),
+                  // Every installed pack: from GitHub, or made on this vault
+                  // (Meu português has no GitHub source; EXT.1). Its row opens
+                  // the pack's short commands.
+                  for (final module in _modules)
+                    AppTile(
+                      key: ValueKey('extensions-pack-${module.id}'),
+                      icon: Icons.school_outlined,
+                      title: module.name,
+                      subtitle:
+                          'Version ${module.version} · ${module.github ?? 'personal'}'
+                          '${module.updateAvailableVersion == null ? '' : ' · ${module.updateAvailableVersion} available'}',
+                      onTap: () => _open(
+                        CommandsPage(extension: module.id, title: module.name),
+                      ),
+                      // An icon, not a text button: a phone keeps the
+                      // pack's name readable.
+                      trailing:
+                          module.updateAvailableVersion != null &&
+                              widget.onUpdateModule != null
+                          ? IconButton(
+                              tooltip:
+                                  'Update to ${module.updateAvailableVersion}',
+                              icon: const Icon(Icons.system_update_alt),
+                              onPressed: _busy
+                                  ? null
+                                  : () => _run(
+                                      () => widget.onUpdateModule!(module),
+                                    ),
+                            )
+                          : null,
+                    ),
+                ],
+              ),
+            if (!_order.every(here.contains))
+              AppSection(
+                title: 'Not used yet',
+                divider: hasHere || _failed != null,
+                children: [
+                  for (final id in _order)
+                    if (!here.contains(id))
+                      ?_extensionRow(
+                        id,
+                        enabled,
+                        line: builtInExtensionStarts[id],
+                      ),
+                ],
+              ),
             AppSection(
-              title: 'For a lab or a newsroom',
+              title: 'For a lab or a developer',
               children: [
-                for (final id in _forSpecialists) ?_extensionRow(id, enabled),
+                for (final id in switchedExtensions)
+                  ?_extensionRow(id, enabled),
               ],
             ),
             const Divider(),
@@ -470,14 +513,14 @@ class _ExtensionsPageState extends State<ExtensionsPage> {
     );
   }
 
-  Widget? _extensionRow(String id, Set<String> enabled) {
+  Widget? _extensionRow(String id, Set<String> enabled, {String? line}) {
     final name = optionalBuiltInExtensions[id];
     if (name == null || !extensionOffered(id)) return null;
     return AppTile(
       key: ValueKey('extensions-$id'),
       icon: extensionIcons[id] ?? Icons.extension_outlined,
       title: name,
-      subtitle: builtInExtensionSummaries[id] ?? '',
+      subtitle: line ?? builtInExtensionSummaries[id] ?? '',
       trailing: _extensionSwitch(id, enabled),
       onTap: () => _open(
         ExtensionsPage(

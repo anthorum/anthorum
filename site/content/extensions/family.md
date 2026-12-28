@@ -6,14 +6,13 @@ description: "Draw a family tree from the people in your vault."
 ## What it adds
 
 - **Family tree** under More, and in the menu of a person's page.
-- **Add parent** in that menu.
 - **Share the family tree**, to send it to relatives.
 
 ![A family tree of made-up people](/images/extensions/family.webp)
 
-## Turn it on
+## When it appears
 
-Open More > Settings > Extensions and switch on **Family tree**.
+By itself, once a person has parents, a spouse or a partner. You can switch it off, or on before that, in More > Settings > Extensions.
 
 ## How to use it
 

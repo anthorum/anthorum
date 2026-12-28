@@ -2773,7 +2773,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
 #tylog.task(
   id: "SIM.4",
   text: "An ability shows when the vault has something for it, as Book or PDF does since NU.10",
-  status: "todo",
+  status: "done",
   tags: ("g7",),
   properties: (column: "next"),
 )
