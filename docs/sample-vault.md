@@ -5,7 +5,7 @@ People see it as **Tutorial** (owner, 24 Dec 2026: "sample vault" is unclear); f
 A small made-up vault that shows a new person what Anthorum can do. Everything in it is invented, except the four papers lesson 8 cites and Fisher's iris measurements from 1936 (the corrected copy in scikit-learn).
 
 - Files: `assets/sample_vault/`, shipped with the app. `lib/sample_vault.dart` reads them and `writeSampleVault` (`packages/anthorum_core/lib/src/sample_vault.dart`) writes them into a new vault. It takes the files as an argument, so a downloaded sample goes the same way.
-- Opened from the first start ("Start with the tutorial") and from More > Vaults ("Open the tutorial").
+- Opened from the first start ("Show me how it works") and from More > Help ("Learn it step by step") and More > Vaults ("Open the tutorial").
 - It is always a vault of its own in app storage, so the person's notes are never touched. Opening it again goes back to the same one; after deleting it, the next opening makes a fresh one.
 
 ## What is in it

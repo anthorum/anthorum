@@ -285,6 +285,7 @@ class AnthorumEditingController extends TextEditingController {
 
   @override
   void dispose() {
+    _handOverTimer?.cancel();
     for (final recognizer in _foldRecognizers.values) {
       recognizer.dispose();
     }
@@ -363,14 +364,19 @@ class AnthorumEditingController extends TextEditingController {
     notifyListeners();
   }
 
+  Timer? _handOverTimer;
+
   /// Hands over the word being composed without ending the composition.
-  void handOverComposition() {
+  /// [ifValid]: a text that can't be written yet waits for the next letter.
+  void handOverComposition({bool ifValid = false}) {
+    _handOverTimer?.cancel();
     if (!isComposing || _compositionStart == null) return;
     final String source;
     try {
       source = document.toSource();
     } catch (_) {
-      _clearComposition(); // Keeps the word or takes it back, as always.
+      // Ending it keeps the word or takes it back, as always.
+      if (!ifValid) _clearComposition();
       return;
     }
     onSourceChanged(source);
@@ -595,30 +601,20 @@ class AnthorumEditingController extends TextEditingController {
           return;
         }
       }
-      if (change.start == change.oldEnd && change.replacement.isNotEmpty) {
-        final hit = document._blockAt(change.start, preferPrevious: true);
-        if (hit != null &&
-            document.blocks[hit.index].isProtected &&
-            (change.start == hit.end || change.start == hit.start)) {
-          // Typing at the chip's edge: open a paragraph next to the protected
-          // node and put the typed text there (before the chip at its leading
-          // edge, after it at its trailing edge).
-          snapshotBefore();
-          final leading = change.start == hit.start;
-          final opened = document.insertNewline(change.start);
-          // The new paragraph may start after a widened gap, not at the caret.
-          final start = leading
-              ? document.blockRanges[hit.index].start
-              : opened;
-          document.replace(
-            start,
-            start,
-            change.replacement,
-            insertionStyle: _typingStyle,
-          );
-          _commitEdit(before!, caret: start + change.replacement.length);
-          return;
-        }
+      if (change.start == change.oldEnd &&
+          change.replacement.isNotEmpty &&
+          document._needsParagraph(change.start)) {
+        snapshotBefore();
+        final place = TextRange.collapsed(change.start);
+        final start = document._ownParagraph(place).start;
+        document.replace(
+          start,
+          start,
+          change.replacement,
+          insertionStyle: _typingStyle,
+        );
+        _commitEdit(before!, caret: start + change.replacement.length);
+        return;
       }
       if (change.start == change.oldEnd && change.replacement.isNotEmpty) {
         final hit = document._blockAt(change.start, preferPrevious: true);
@@ -717,7 +713,16 @@ class AnthorumEditingController extends TextEditingController {
         }
       }
       _lastValue = accepted;
-      if (composing) return;
+      if (composing) {
+        // The keyboard keeps the last word open for as long as nobody types on:
+        // it is saved and synced like the rest of the page after a second.
+        _handOverTimer?.cancel();
+        _handOverTimer = Timer(
+          const Duration(seconds: 1),
+          () => handOverComposition(ifValid: true),
+        );
+        return;
+      }
       // Plain notes have no protected atoms to validate against. Re-parsing
       // the entire document after every keystroke made long paragraphs scale
       // quadratically and blocked Android frames. Structural edits still go
@@ -1908,13 +1913,13 @@ class AnthorumEditingController extends TextEditingController {
     if (endOffset <= 0 || endOffset > text.length) return 0;
     var start = endOffset;
     while (start > 0 &&
-        (_emailLocalChar(text.codeUnitAt(start - 1)) ||
+        (isEmailLocalChar(text.codeUnitAt(start - 1)) ||
             text.codeUnitAt(start - 1) == 64)) {
       start--;
     }
     final token = text.substring(start, endOffset);
     if (token.contains(_object)) return 0;
-    final match = _emailPattern.matchAsPrefix(token);
+    final match = emailPattern.matchAsPrefix(token);
     if (match == null || match.end != token.length) return 0;
     final hit = document._blockAt(start, preferPrevious: true);
     if (hit == null || document.blocks[hit.index].isProtected) return 0;

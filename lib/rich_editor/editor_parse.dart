@@ -130,32 +130,10 @@ AnthorumBlock _parseBlock(ControlledBlock block, String separator, int index) {
   );
 }
 
-/// Pragmatic email matcher (not full RFC 5322): a local part, `@`, a dotted
-/// domain with a 2+ letter TLD. Shared by parse-time and type-time detection.
-final _emailPattern = RegExp(
-  r'[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,}',
-);
-
-/// A character allowed in an email local part — used to find the true start of
-/// an address so detection never begins mid-token.
-bool _emailLocalChar(int c) =>
-    (c >= 48 && c <= 57) ||
-    (c >= 65 && c <= 90) ||
-    (c >= 97 && c <= 122) ||
-    c == 46 || // .
-    c == 95 || // _
-    c == 37 || // %
-    c == 43 || // +
-    c == 45; // -
-
 /// Whether [c] ends a token such that a following `@key` is a Typst citation
 /// (start-of-line, whitespace, `[`, or `(`).
 bool _citationBreakBefore(int c) =>
     c == 32 || c == 9 || c == 10 || c == 13 || c == 91 || c == 40;
-
-/// The Typst source for a bare email rendered as a clickable mailto link chip.
-String mailtoLinkSource(String address) =>
-    '#link("mailto:$address")[${address.replaceAll('@', r'\@')}]';
 
 /// The character at [i] that must be written back as it is, and where its
 /// writing ends: an escape, the `\` that ends a line or the page, the `<` of a
@@ -378,8 +356,8 @@ List<AnthorumInline>? _parseInline(
     // local-part boundary so we grab the whole address (and never a fragment
     // of a longer token). A bare `@domain` in Typst is a dangling reference —
     // this is why unescaped emails used to split into a broken chip.
-    if (i == 0 || !_emailLocalChar(source.codeUnitAt(i - 1))) {
-      final email = _emailPattern.matchAsPrefix(source, i);
+    if (i == 0 || !isEmailLocalChar(source.codeUnitAt(i - 1))) {
+      final email = emailPattern.matchAsPrefix(source, i);
       if (email != null) {
         final address = email.group(0)!;
         flush();
@@ -536,23 +514,6 @@ String _atomBody(String source) {
       : '$body — ${source.substring(by.end, byEnd - 1)}';
 }
 
-/// A pasted URL usually arrives as its own label, so the chip ends up holding
-/// the whole address — 827 of them in this vault, the longest 258 characters.
-/// The chip is deliberately unbounded (a hand-authored `#step[...]` body must
-/// stay readable), so a raw URL wrapped into a multi-line slab 70% of the
-/// viewport wide, mid-sentence. Show what identifies the link instead: host,
-/// plus a trimmed path when there is room.
-String _shortenUrlLabel(String label) {
-  if (label.length <= 48) return label;
-  final uri = Uri.tryParse(label);
-  if (uri == null || !uri.hasAuthority) return label;
-  final host = uri.host.replaceFirst(RegExp(r'^www\.'), '');
-  final path = uri.path.replaceFirst(RegExp(r'/$'), '');
-  if (path.isEmpty || path == '/') return host;
-  final tail = path.split('/').where((s) => s.isNotEmpty).last;
-  return tail.length > 32 ? '$host/${tail.substring(0, 31)}…' : '$host/$tail';
-}
-
 /// The chip text of a passage: what was marked, not its id.
 String passageChipLabel(int? page, String quote) {
   var text = quote.replaceAll(RegExp(r'\s+'), ' ');
@@ -580,7 +541,7 @@ String _atomLabel(String source) {
     }
     final label = unescapeMarkup(content);
     // Only for links: a long label on any other atom is authored text.
-    return source.startsWith('#link(') ? _shortenUrlLabel(label) : label;
+    return source.startsWith('#link(') ? shortenUrlLabel(label) : label;
   }
   if (startsWithHelperCall(source, 'passage')) {
     // The first quoted string is the passage id; show what was marked.

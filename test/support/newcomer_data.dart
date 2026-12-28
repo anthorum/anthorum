@@ -27,9 +27,9 @@ const tripSays = [
 /// The first words of the e-book.
 const bookBegins = 'The cat had lived in the lighthouse';
 
-String _page(String id, String title, String body, {String more = ''}) =>
+String _page(String id, String title, String body, {String kind = 'note'}) =>
     '#import "/_system/anthorum.typ" as anthorum\n'
-    '#show: anthorum.note.with(id: "$id", title: "$title", kind: "note"$more)\n\n'
+    '#show: anthorum.note.with(id: "$id", title: "$title", kind: "$kind")\n\n'
     '= $title\n\n$body\n';
 
 /// The shared trip: eight pages, and with [book] a manual of 40 chapters that
@@ -80,7 +80,7 @@ Future<void> writeTrip(Directory folder, {required bool book}) async {
               'body',
               children: [
                 BookNode('h1', children: [BookNode.text('$i Section')]),
-                for (var k = 0; k < 40; k++)
+                for (var k = 0; k < 80; k++)
                   BookNode(
                     'p',
                     children: [
@@ -194,3 +194,35 @@ Uint8List boilerManual() {
   );
   return ascii.encode('$pdf');
 }
+
+/// The messy vault of the newcomer jobs: the shared trip with its page in the
+/// Library, the manual of 40 chapters and 300 pages of a life besides.
+Future<void> writeMessyVault(Directory folder) async {
+  await writeTrip(folder, book: true);
+  final vault = Vault(folder);
+  await vault.saveNote(
+    'notes/$tripPage.typ',
+    _page('bergen-trip', tripPage, 'Our trip in April.', kind: 'trip'),
+  );
+  for (final name in ['Days', 'Old town', 'Packing list']) {
+    final path = 'notes/$name.typ';
+    await vault.saveNote(
+      path,
+      (await vault.readText(path)).replaceFirst(
+        'kind: "note"',
+        'kind: "note", properties: ("part_of": ("bergen-trip",))',
+      ),
+    );
+  }
+  const subjects = ['Idea', 'Recipe', 'Meeting', 'Garden', 'Letter', 'List'];
+  for (var i = 0; i < 300; i++) {
+    final title = '${subjects[i % subjects.length]} ${i + 1}';
+    await vault.saveNote(
+      'notes/$title.typ',
+      _page('p$i', title, 'A few made-up lines about $title.'),
+    );
+  }
+}
+
+/// The page that stands for the whole trip.
+const tripPage = 'Trip to Bergen';

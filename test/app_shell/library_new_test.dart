@@ -429,7 +429,7 @@ void main() {
     await tester.tap(find.byKey(const ValueKey('outside-turn')));
     await until(() => shows(find.byKey(const ValueKey('book-import-confirm'))));
     expect(find.text('Import “The Made-up Book: a test”?'), findsOneWidget);
-    expect(find.text('2 pages in Pages with 1 picture.'), findsOneWidget);
+    expect(find.text('2 pages in “My notes” with 1 picture.'), findsOneWidget);
     // Nothing is written before the answer.
     expect(storage.files.keys.where(ofBook), isEmpty);
     expect(home.workspace.enabledExtensions.value, contains('books'));

@@ -169,6 +169,11 @@ class GatedWebDavServer {
             request.response.statusCode = HttpStatus.internalServerError;
             break;
           }
+          final match = request.headers.value(HttpHeaders.ifMatchHeader);
+          if (match != null && match != etags[path]) {
+            request.response.statusCode = HttpStatus.preconditionFailed;
+            break;
+          }
           files[path] = bytes;
           uploaded.add(path);
           etags[path] = '"etag-${DateTime.now().microsecondsSinceEpoch}"';

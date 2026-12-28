@@ -28,7 +28,7 @@ flows:
   - id: VAULT-START-SAMPLE
     verb: scope
     why: "someone who doesn't know the app yet wants to see it filled before writing"
-    expect: "Start with the tutorial"
+    expect: "Show me how it works"
     on: [start_page, start_page_desktop]
   - id: VAULT-SAMPLE
     verb: scope

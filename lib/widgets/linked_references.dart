@@ -15,8 +15,8 @@ import '../rich_editor.dart' show passageChipLabel;
 import 'package:anthorum_core/models.dart';
 import 'package:anthorum_ui/ds/constants.dart';
 
-/// Logseq-style "Linked references": every note that mentions the current page,
-/// each with the excerpt line(s) where the mention occurs. Backlink paths come
+/// "Pages that link here" (Logseq's linked references): every note that
+/// mentions the current page, each with the excerpt line(s) where the mention occurs. Backlink paths come
 /// from `VaultIndex.backlinksByTarget`; excerpts are extracted lazily from each
 /// referencing note's source. Self-bounding (collapsible header + a height-
 /// capped internal scroll) so it sits below an `Expanded` editor.
@@ -272,7 +272,7 @@ class _LinkedReferencesState extends State<LinkedReferences> {
                   const SizedBox(width: kSpace8),
                   Expanded(
                     child: Text(
-                      '${widget.title ?? 'Linked references'} (${widget.backlinks.length})',
+                      '${widget.title ?? 'Pages that link here'} (${widget.backlinks.length})',
                       style: Theme.of(context).textTheme.titleSmall,
                     ),
                   ),

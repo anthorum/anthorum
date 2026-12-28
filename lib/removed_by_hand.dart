@@ -105,8 +105,9 @@ Future<void> forgetRemoved(
 
 /// Before a sync: takes [here], the files of this vault with their hashes, out
 /// of this device's list. A file that came back by another way than Undo must
-/// not be excused when it is missing again. Gives the list's path when it
-/// changed.
+/// not be excused when it is missing again. The listing behind [here] can be
+/// minutes old, so a file deleted since then keeps its line. Gives the list's
+/// path when it changed.
 Future<String?> forgetReturned(
   VaultStorage storage,
   Map<String, String> Function() here,
@@ -132,7 +133,10 @@ Future<bool> _drop(
   final keys = _parse(before, DateTime.now());
   if (keys.isNotEmpty) {
     for (final MapEntry(key: file, value: hash) in (files ?? here!()).entries) {
-      keys.remove(removedKey(file, hash));
+      final key = removedKey(file, hash);
+      if (!keys.containsKey(key)) continue;
+      if (files == null && !await storage.exists(file)) continue;
+      keys.remove(key);
     }
   }
   final after = _text(keys);

@@ -30,6 +30,10 @@ their history is in the commit log and the GitHub release notes.
 
 ### Fixed
 
+- Typing on the empty line between two paragraphs, or right above or below a table, works: the letters were refused and nothing appeared.
+- Add to page with the cursor beside a table or another special block: a task, a table, a formula or a quote put in just before it no longer deletes it, and what you put in after it is no longer lost or refused.
+- Tasks timeline: the bar of a short done task no longer spills over its edge when you zoom out to a quarter.
+- A word you stop in the middle of is saved after a second, also while the keyboard still underlines it. A change of the same page from another device joins with it instead of asking. Opening another page, and the first words of a day, no longer drop a word that the keyboard still underlines.
 - A folder that answers late no longer puts an old sync write over newer text after you left the vault and opened it again. Saving a page in which nothing was typed no longer replaces what another program wrote there.
 - When a full folder refused a page twice, over two starts of the app, both texts come back: the second no longer takes the place of the first.
 - PDF as text: the page number and Save highlight stay on the screen of a phone with large text.
@@ -585,6 +589,9 @@ their history is in the commit log and the GitHub release notes.
 - The Vaults list says New vault, New shared vault and Open an invitation or a file someone sent.
 - Deleting a vault or shared space asks you to type `delete`, not its whole name. It says what leaves this device and what your other device keeps, and it waits in Recently deleted (Settings > Sync) for 30 days, where you can put it back.
 - The first screen's second choice also takes an invitation someone sent you.
+- The Share page says when to scan the code and when to send the invitation, and an invitation saved on a computer says that it still has to be sent.
+- A new journal has "New here? See how it works", which opens Help.
+- Plainer words: "Copy text to my pages" for a book or PDF (was Turn into pages), "Pages that link here" (was Linked references), "All pages" in the Library (was Everything), "Show me how it works" on the first screen and "Learn it step by step" in Help for the tutorial.
 - Settings > Sync is arranged by what you want to do: my other devices, other people, backup, vaults.
 - "Insert formatting" moved from About to General; "Clean up imported pages" shows only after an import.
 - The top bar shows a sync mark only when something is shared or synced or has a problem.
@@ -601,6 +608,9 @@ their history is in the commit log and the GitHub release notes.
 - A page that is open shows what your other device wrote, and the cursor stays.
 - Android: a PDF or e-book shared to Anthorum is offered again when the app closes before you keep it or close it. One that can't be opened, or is too large, can still be attached to today.
 - A vault that has another of your vaults inside its folder is not deleted: the question names the other one and says what to do first.
+- A tap on an Invitation or on Changes that someone sent opens them, also a double click on a computer. Anthorum no longer offers to attach the file to today.
+- After Undo of a deleted vault the app says that it is back.
+- Before a book or PDF becomes pages, the question names the vault they go to.
 
 ## 0.50.1+237
 

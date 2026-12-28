@@ -18,7 +18,7 @@ typedef HandOut = Future<String?> Function(String filename, Uint8List bytes);
 /// What the other person does with a file they got.
 const openOnTheOtherSide =
     'They open Anthorum, then Vaults, then "Open an invitation or a file '
-    'someone sent".';
+    'someone sent". Anthorum can\'t see when they did, so ask them.';
 
 /// Sends the Invitation or the Changes of [space] and says in plain words
 /// where it went and what happens next.
@@ -52,7 +52,10 @@ Future<void> sendGroupFileSaying(
         } else if (where.isEmpty) {
           say('${sent ?? 'Changes sent'}. $openOnTheOtherSide');
         } else {
-          say('$what saved in $where. Send it to them. $openOnTheOtherSide');
+          say(
+            '$what saved in $where. Not sent yet: send them that file by '
+            'mail or chat. $openOnTheOtherSide',
+          );
         }
         return where != null;
       },
@@ -64,7 +67,7 @@ Future<void> sendGroupFileSaying(
 
 /// A save dialog on a computer, the share sheet on a phone.
 HandOut _handOut(BuildContext context) => (name, bytes) async {
-  if (isDesktopPlatform) {
+  if (isDesktopTarget()) {
     final saved = await FilePicker.saveFile(
       fileName: name,
       bytes: bytes,
@@ -73,14 +76,13 @@ HandOut _handOut(BuildContext context) => (name, bytes) async {
       type: FileType.custom,
     );
     if (saved == null) return null;
-    // The folder and the name, not the whole line of folders.
+    // The folder and the name, not the whole line of folders and no ending.
     final parts = [
       for (final part in saved.pathSegments)
         if (part.isNotEmpty) part,
     ];
-    return parts.length < 2
-        ? name
-        : '${parts[parts.length - 2]}, as ${parts.last}';
+    final own = parts.last.replaceFirst('.anthorumsync', '');
+    return parts.length < 2 ? own : '${parts[parts.length - 2]}, as $own';
   }
   final box = context.findRenderObject() as RenderBox?;
   final result = await SharePlus.instance.share(

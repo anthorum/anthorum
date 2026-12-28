@@ -110,9 +110,13 @@ Future<void> thingDeleted(
   }
 }
 
-/// Removes the copies in [folder]. A folder that stays takes only room.
+/// Removes the copies in [folder]. The record goes first: when the rest can't
+/// be removed, or only a part of it, that takes only room, and nothing is put
+/// back from it.
 Future<void> dropThing(VaultStorage storage, String folder) async {
   try {
+    final record = '$folder/thing.json';
+    if (await storage.exists(record)) await storage.delete(record);
     if (await storage.exists(folder)) await storage.delete(folder);
   } catch (error, stack) {
     AppLog.instance?.record('remove kept copies', error, stack);

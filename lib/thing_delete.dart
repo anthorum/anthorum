@@ -131,7 +131,8 @@ class RemovedThing {
 
   /// Writes every file back, byte for byte, and returns those that could not
   /// be. A file that is there again with other content is left as it is and
-  /// is among them, unless [newerIsFine]. Once all are there, the copies go.
+  /// is among them, unless [newerIsFine]. The copy of a file that is there goes,
+  /// so another try does not bring back what was deleted in between.
   Future<List<String>> restore({
     Iterable<String>? only,
     bool newerIsFine = false,
@@ -143,6 +144,8 @@ class RemovedThing {
         await inWriteTurn(storage, path, () async {
           if (!await storage.exists(path)) {
             final copy = kept.copyOf(path);
+            // Put back by an earlier try, and deleted on purpose since.
+            if (!await storage.exists(copy)) return;
             await vault.writeRestored(path, await storage.readBytes(copy));
           } else if (!newerIsFine &&
               await storage.hash(path) != kept.files[path]) {
@@ -157,7 +160,16 @@ class RemovedThing {
     try {
       // Also those that failed: nobody wants them deleted any more.
       await forgetRemoved(storage, kept.device, kept.files);
-      if (failed.isEmpty) await dropThing(storage, kept.folder);
+      if (failed.isEmpty) {
+        await dropThing(storage, kept.folder);
+      } else {
+        // The next try is for the rest. This also makes room for it.
+        for (final path in only ?? paths) {
+          if (failed.contains(path)) continue;
+          final copy = kept.copyOf(path);
+          if (await storage.exists(copy)) await storage.delete(copy);
+        }
+      }
     } catch (error, stack) {
       AppLog.instance?.record('forget a removed file', error, stack);
     }

@@ -393,6 +393,44 @@ void main() {
     }
   });
 
+  test('a page that opens does not take a word the keyboard holds', () async {
+    final first = await vault('one');
+    await opened(first);
+    final today = controller.note!;
+    File('${first.path}/notes/a.typ')
+      ..createSync(recursive: true)
+      ..writeAsStringSync('Another page');
+    final read = await controller.readNoteSnapshot('notes/a.typ');
+    controller.flushEditor = () {
+      controller.flushEditor = null;
+      controller.edit('${controller.source}\nA held word');
+    };
+    expect(controller.adoptNoteRead('notes/a.typ', read), isFalse);
+    expect(controller.note, today);
+    expect(controller.source, contains('A held word'));
+  });
+
+  test('a save that adds the header keeps a word typed meanwhile', () async {
+    final first = await vault('one');
+    await opened(first);
+    final today = controller.note!;
+    controller
+      ..replaceNote(today, '')
+      ..edit('First words');
+    final saving = controller.save(syncAfter: false);
+    controller.flushEditor = () {
+      controller.flushEditor = null;
+      controller.edit('First words and more');
+    };
+    await saving;
+    expect(controller.source, contains('and more'));
+    expect(await controller.save(syncAfter: false), isTrue);
+    expect(
+      File('${first.path}/$today').readAsStringSync(),
+      allOf(startsWith('#import'), contains('First words and more')),
+    );
+  });
+
   test('a second vault starts with nothing of the first', () async {
     controller.autoCluster = true;
     final first = await vault('one');

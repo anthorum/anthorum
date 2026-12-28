@@ -42,6 +42,7 @@ class _HelpPageState extends State<HelpPage> {
           FindTile(find, title: question, onTap: () => _open(find)),
         FindTile(
           _tutorial,
+          title: 'Learn it step by step',
           subtitle: 'Ten short lessons in a vault of their own',
           onTap: () => _open(_tutorial),
         ),

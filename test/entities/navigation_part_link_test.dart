@@ -484,7 +484,8 @@ void main() {
         await tester.pumpAndSettle();
       }
       if (find.text('Draft note').evaluate().isNotEmpty || i == 100) break;
-      await tester.tapAt(const Offset(10, 10));
+      // The open list covers the page, so a tap beside the sheet can miss.
+      Navigator.of(tester.element(find.text('More for writing'))).pop();
       await tester.pumpAndSettle();
       await tester.runAsync(
         () => Future<void>.delayed(const Duration(milliseconds: 50)),

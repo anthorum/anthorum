@@ -12,6 +12,7 @@ Collected on 13 December 2026, corrected on 25 December. Check a fact before you
 
 - `make release` on the Mac; run `tool/setup_typst_native.sh` first when `rust/` changed. Merge the release pull request right before the tag, or other merged work rides along. When the Android job gets a 429 from Maven Central, run it once more.
 - A `release.yml` run on a branch is a full test build that publishes nothing. The Android updater (`lib/android_updater.dart`) needs the `.apk.sha256` asset or GitHub's own digest; a Google Play build leaves the updater out. Linux has none.
+- The readiness table of a release has the row **Newcomer round**: who (a role, never a name), when, and what was found, or "not run" with the reason. The round is five jobs in twenty minutes with a person who has not used the app ([testing.md](testing.md), The newcomer round).
 
 ## Work log
 
