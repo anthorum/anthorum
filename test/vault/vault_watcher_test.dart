@@ -7,6 +7,7 @@ import 'package:anthorum/database/anthorum_database.dart';
 import 'package:anthorum/nextcloud_sync.dart';
 import 'package:anthorum/task_scheduler.dart';
 import 'package:anthorum/unsaved_text.dart';
+import 'package:anthorum/vault.dart';
 import 'package:anthorum/vault_registry.dart';
 import 'package:anthorum_ui/vault_storage.dart';
 import 'package:anthorum/vault_watcher.dart';
@@ -226,6 +227,51 @@ void main() {
       await controller.applyExternalChanges({path});
       expect(controller.source, 'edited elsewhere\n');
       expect(notified, greaterThan(0));
+    });
+
+    group('the open page is deleted elsewhere:', () {
+      const path = 'notes/trip.typ';
+      late File file;
+      late List<String> left;
+
+      Future<void> openTrip() async {
+        await open();
+        file = File('${root.path}/$path');
+        await file.parent.create(recursive: true);
+        await file.writeAsString(_note('trip'));
+        controller.replaceNote(path, _note('trip'));
+        left = [];
+        controller.onPageGone = left.add;
+      }
+
+      test('it closes, so typing writes no new page there', () async {
+        await openTrip();
+        await file.delete();
+        await controller.applyExternalChanges({path});
+        expect(left, [path]);
+        expect(controller.note, isNull);
+        controller.edit('typed');
+        await controller.save(syncAfter: false);
+        expect(await file.exists(), isFalse);
+      });
+
+      test('it stays while it holds unsaved words', () async {
+        await openTrip();
+        controller.edit(_note('trip', 'just typed'));
+        await file.delete();
+        await controller.applyExternalChanges({path});
+        expect(left, isEmpty);
+        expect(controller.source, contains('just typed'));
+      });
+
+      test('it stays when the whole folder is out of reach', () async {
+        await openTrip();
+        await file.delete();
+        await File('${root.path}/${Vault.settingsPath}').delete();
+        await controller.applyExternalChanges({path});
+        expect(left, isEmpty);
+        expect(controller.note, path);
+      });
     });
 
     test('unsaved edits in the open note are kept', () async {

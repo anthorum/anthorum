@@ -5,9 +5,12 @@
 // one is deleted (thing_bin.dart); when one deletion is refused, or the app is
 // closed halfway, all that went before comes back.
 
+import 'dart:convert';
+
 import 'package:anthorum_core/models.dart';
 import 'package:anthorum_ui/diagnostics/app_log.dart';
 
+import 'nextcloud_sync/conflict_merge.dart';
 import 'removed_by_hand.dart';
 import 'thing_bin.dart';
 import 'things.dart';
@@ -130,9 +133,10 @@ class RemovedThing {
   Iterable<String> get paths => kept.files.keys;
 
   /// Writes every file back, byte for byte, and returns those that could not
-  /// be. A file that is there again with other content is left as it is and
-  /// is among them, unless [newerIsFine]. The copy of a file that is there goes,
-  /// so another try does not bring back what was deleted in between.
+  /// be. A page that was written again meanwhile keeps both texts; another file
+  /// with other content is left as it is and is among them. With [newerIsFine]
+  /// both are left as they are. The copy of a file that is there goes, so
+  /// another try does not bring back what was deleted in between.
   Future<List<String>> restore({
     Iterable<String>? only,
     bool newerIsFine = false,
@@ -149,7 +153,20 @@ class RemovedThing {
             await vault.writeRestored(path, await storage.readBytes(copy));
           } else if (!newerIsFine &&
               await storage.hash(path) != kept.files[path]) {
-            throw StateError('$path was written again meanwhile');
+            final copy = kept.copyOf(path);
+            // Joined by an earlier try.
+            if (!await storage.exists(copy)) return;
+            if (!path.endsWith('.typ')) {
+              throw StateError('$path was written again meanwhile');
+            }
+            final both = mergeConflictBlocks(
+              conflictBlocks(
+                await storage.readText(copy),
+                await storage.readText(path),
+              ),
+              remoteName: 'written after it was deleted',
+            );
+            await vault.writeRestored(path, utf8.encode(both));
           }
         });
       } catch (error, stack) {

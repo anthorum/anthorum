@@ -600,7 +600,8 @@ extension _WorkspaceSync on WorkspaceController {
         } else if (!editorChanged &&
             diskSource != sourceBeforeSync &&
             !_liveOwns(openNote, diskSource)) {
-          source = diskSource ?? emptyDailyTemplate(openNote) ?? '';
+          final text = diskSource ?? emptyDailyTemplate(openNote);
+          if (text != null || !_leaveGone(openNote)) source = text ?? '';
         }
       }
       final conflicts = await loadSyncConflicts(opened);

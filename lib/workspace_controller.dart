@@ -651,6 +651,22 @@ class WorkspaceController extends ChangeNotifier {
   /// Makes the editor hand over what it still holds back, by [edit].
   void Function()? flushEditor;
 
+  /// Leaves the open page, which another device deleted or moved. Null: it
+  /// stays, empty.
+  void Function(String path)? onPageGone;
+
+  /// Closes the open page [path] when its file is gone and nothing was typed.
+  /// An empty page in its place would be written there as a new one.
+  bool _leaveGone(String path) {
+    final leave = onPageGone;
+    if (leave == null || note != path || dirty) return false;
+    note = null;
+    source = '';
+    _followLive();
+    leave(path);
+    return true;
+  }
+
   /// Shows a change another device made to the open note.
   void Function(LiveTextChange change)? onLiveChange;
 
@@ -1852,7 +1868,18 @@ class WorkspaceController extends ChangeNotifier {
       if (!own) flushEditor?.call();
       if (own) {
         foreign = {...paths}..remove(open);
-      } else if (disk != null && note == open && !dirty) {
+      } else if (disk == null) {
+        if (emptyDailyTemplate(open) == null) {
+          // A rename of the app's own moves the page on, and a folder that is
+          // out of reach has deleted nothing.
+          await _noteWrites[open];
+          final gone =
+              !await opened.storage.exists(open) &&
+              await opened.storage.exists(Vault.settingsPath);
+          if (!_owns(opened, generation)) return;
+          if (gone) _leaveGone(open);
+        }
+      } else if (note == open && !dirty) {
         source = disk;
         _lastSavedSource = disk;
         _lastSavedPath = open;
