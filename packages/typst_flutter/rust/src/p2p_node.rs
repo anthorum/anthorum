@@ -28,6 +28,8 @@ const MAX_HEADER: usize = 64 * 1024;
 const PAIR_TTL: Duration = Duration::from_secs(600);
 const CONNECT_TIMEOUT: Duration = Duration::from_secs(30);
 const ROUTE_TIMEOUT: Duration = Duration::from_secs(10);
+/// How long the rest of an answer may take once the local side has hung up.
+const HANGUP_GRACE: Duration = Duration::from_secs(30);
 /// How long a caller may take to show its pairing code, and how many may be
 /// doing so at once: anyone who knows the node id can call.
 const PAIR_TIMEOUT: Duration = Duration::from_secs(30);
@@ -126,17 +128,24 @@ fn transport() -> iroh::endpoint::QuicTransportConfig {
 
 /// Copies both directions until each side has finished. If either side
 /// fails, both are torn down, so a dead peer never leaves a TCP client hanging.
-async fn pipe(mut send: SendStream, mut recv: RecvStream, tcp: TcpStream) {
+/// The other way round, a client that hung up waits `grace` for the peer's end:
+/// a peer that is connected but never answers would keep the socket for ever.
+async fn pipe(mut send: SendStream, mut recv: RecvStream, tcp: TcpStream, grace: Duration) {
     let _ = tcp.set_nodelay(true);
     let (mut tcp_read, mut tcp_write) = tcp.into_split();
+    let answered = tokio::sync::Notify::new();
     let result = tokio::try_join!(
         async {
             tokio::io::copy(&mut recv, &mut tcp_write).await?;
+            answered.notify_one();
             tcp_write.shutdown().await
         },
         async {
             tokio::io::copy(&mut tcp_read, &mut send).await?;
-            send.finish().map_err(std::io::Error::other)
+            send.finish().map_err(std::io::Error::other)?;
+            tokio::time::timeout(grace, answered.notified())
+                .await
+                .map_err(|_| std::io::Error::from(std::io::ErrorKind::TimedOut))
         },
     );
     if result.is_ok() {
@@ -331,6 +340,7 @@ pub(crate) struct Config {
     pub production: bool,
     /// How long one dial to a peer may take.
     pub connect_timeout: Duration,
+    pub hangup_grace: Duration,
 }
 
 struct Shared {
@@ -583,12 +593,19 @@ impl Node {
             .port();
         let node = self.clone();
         let task = tokio::spawn(async move {
-            while let Ok((tcp, _)) = listener.accept().await {
+            loop {
+                // No file handle left is one such error. It passes, and the app
+                // keeps using this port: ending here cut the peer off until
+                // the next start.
+                let Ok((tcp, _)) = listener.accept().await else {
+                    tokio::time::sleep(Duration::from_secs(1)).await;
+                    continue;
+                };
                 let node = node.clone();
                 tokio::spawn(async move {
                     // Dropping `tcp` on failure shows the client a reset.
                     if let Ok((send, recv)) = node.open_stream(id).await {
-                        pipe(send, recv, tcp).await;
+                        pipe(send, recv, tcp, node.config.hangup_grace).await;
                     }
                 });
             }
@@ -786,7 +803,7 @@ async fn serve_streams(sh: &Shared, conn: &Connection, peer: &EndpointId) {
                 return;
             }
             match TcpStream::connect(("127.0.0.1", port)).await {
-                Ok(tcp) => pipe(send, recv, tcp).await,
+                Ok(tcp) => pipe(send, recv, tcp, HANGUP_GRACE).await,
                 Err(_) => {
                     let _ = send.reset(0u32.into());
                 }
@@ -848,6 +865,7 @@ pub async fn start(secret_key: Vec<u8>, dav_port: u16, name: String) -> Result<S
     let config = Config {
         production: true,
         connect_timeout: CONNECT_TIMEOUT,
+        hangup_grace: HANGUP_GRACE,
     };
     let node = on_runtime(Node::bind(key, config, dav_port, name)).await??;
     let id = node.id();
