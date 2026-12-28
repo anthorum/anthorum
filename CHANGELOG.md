@@ -5,6 +5,12 @@ their history is in the commit log and the GitHub release notes.
 
 ## Unreleased
 
+### Added
+
+- Leave a shared vault, or delete it for everyone when it is yours: tap its name in the Library, then People and devices. The others are told; nobody's copy is deleted without asking them.
+- In a shared vault of yours you choose for each person whether they can edit or only read, with a switch beside their name. Who only reads sees that on every page, and what they change stays on their device. Everyone needs this version for it.
+- The list of people in a shared vault says who owns it, which devices each person has and when they were last seen. Joining with your second phone or a computer, tap your name and you stay one person.
+
 ### Changed
 
 - Sync: no question about a page where nobody typed one of the two copies, such as a plan that a background job keeps up to date. The typed copy stays, or the later one of two such copies; a message says where it came from, with Undo, and the other copy is in Older versions. A page that came from a paired device waits up to a day for that device instead of asking you. All your devices need this version.
@@ -40,9 +46,6 @@ After the update: nothing to do. If you skipped 0.51.0, read its list "After the
 - Sync: when two devices changed one page, the question is two cards (which device, when, what differs) and one tap keeps the newer copy. The other copy stays in Older versions and the message has Undo. The differences open only when you ask, in plain words instead of page code.
 - A shared vault or a share opens on its first page, not on an empty journal: the page you choose (page menu > Open this vault here), or the list of its pages.
 - Shared trip: one scan of its code connects only the trip, whatever is open on the other phone. If the trip is not there yet, the phone asks for a name and adds it. Your other pages stay yours.
-- Leave a shared vault, or delete it for everyone when it is yours: tap its name in the Library, then People and devices. The others are told; nobody's copy is deleted without asking them.
-- In a shared vault of yours you choose for each person whether they can edit or only read, with a switch beside their name. Who only reads sees that on every page, and what they change stays on their device. Everyone needs this version for it.
-- The list of people in a shared vault says who owns it, which devices each person has and when they were last seen. Joining with your second phone or a computer, tap your name and you stay one person.
 - A shared vault says that everyone in it can edit, and a share says that others can only read it.
 - A PDF or e-book from your files, mail or a messenger can be opened with Anthorum and read at once. Keep it (in the vault you choose) or turn it into pages only if you want to.
 - Filters above a list are drop-downs where several values can be ticked; the row no longer scrolls sideways.
