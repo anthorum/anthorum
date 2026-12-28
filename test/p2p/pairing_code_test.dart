@@ -15,6 +15,17 @@ void main() {
     expect(code.encode(), isNot(contains('=')));
   });
 
+  test('a code of a shared vault says which one', () {
+    const code = PairingCode('TYLOGx', vaultName: 'Trip', space: 'trip-1');
+    expect(PairingCode.parse(code.encode()).space, 'trip-1');
+    expect(
+      PairingCode.parse(
+        const PairingCode('TYLOGx', vaultName: 'Trip').encode(),
+      ).space,
+      isNull,
+    );
+  });
+
   test('a plain node code still pairs', () {
     final read = PairingCode.parse('  TYLOGabc123 \n');
     expect(read.node, 'TYLOGabc123');

@@ -145,7 +145,7 @@ extension _HomePanes on _HomeScreenState {
     await openShareWithSomeone(
       context,
       registry: registry,
-      showSharePage: _p2p.showDevices,
+      showSharePage: () => _p2p.showDevices(),
       switchVault: _vaults.switchVault,
       newSharedVault: _group.newGroupSpace,
     );

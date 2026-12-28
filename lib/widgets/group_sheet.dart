@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:anthorum_core/anthorum_core.dart' show GroupCopy, GroupSpace;
 
 import '../group_spaces.dart' show GroupFile;
+import 'package:anthorum_ui/ds/app_icons.dart';
 import 'package:anthorum_ui/ds/app_section.dart';
 import 'package:anthorum_ui/ds/app_sheet.dart';
 import 'package:anthorum_ui/ds/app_tile.dart';
@@ -17,6 +18,7 @@ class GroupSheet extends StatelessWidget {
     required this.pending,
     required this.copies,
     this.sentBefore = false,
+    this.connected = 0,
     required this.onSend,
     required this.onCopy,
   });
@@ -32,6 +34,9 @@ class GroupSheet extends StatelessWidget {
 
   /// Whether there are last changes to send again.
   final bool sentBefore;
+
+  /// Devices connected to this vault: their changes need no file.
+  final int connected;
   final ValueChanged<GroupFile> onSend;
   final ValueChanged<GroupCopy> onCopy;
 
@@ -45,11 +50,14 @@ class GroupSheet extends StatelessWidget {
   static String transports(List<String> list) =>
       list.map((t) => _transportNames[t] ?? t).join(', ');
 
-  static String changes(int n) => switch (n) {
-    0 => 'Nothing new to send',
-    1 => '1 change, as a file for the others',
-    _ => '$n changes, as a file for the others',
-  };
+  static String changes(int n, {bool connected = false}) {
+    final whom = connected ? 'who is not connected' : 'the others';
+    return switch (n) {
+      0 => 'Nothing new to send',
+      1 => '1 change, as a file for $whom',
+      _ => '$n changes, as a file for $whom',
+    };
+  }
 
   String _member(String id) {
     for (final m in space.members) {
@@ -67,13 +75,20 @@ class GroupSheet extends StatelessWidget {
     ].join(' · '),
     children: [
       AppTile(
+        icon: connected > 0 ? AppIcons.sync : AppIcons.edit,
+        title: 'Everyone here can edit',
+        subtitle: connected > 0
+            ? 'Connected devices update by themselves'
+            : 'Connect a device with Share, or send a file',
+      ),
+      AppTile(
         icon: Icons.upload_file_outlined,
         title: 'Send changes',
-        subtitle: changes(pending),
+        subtitle: changes(pending, connected: connected > 0),
         enabled: pending > 0,
         onTap: pending > 0 ? () => onSend(GroupFile.changes) : null,
       ),
-      if (sentBefore)
+      if (sentBefore && connected == 0)
         AppTile(
           icon: Icons.history,
           title: 'Send last changes again',

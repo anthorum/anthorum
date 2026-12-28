@@ -2,6 +2,7 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:anthorum/group_spaces.dart';
+import 'package:anthorum/p2p/pairing_code.dart';
 import 'package:anthorum/sync_versions.dart';
 import 'package:anthorum/vault_registry.dart';
 import 'package:anthorum_core/anthorum_core.dart';
@@ -36,6 +37,40 @@ void main() {
     final kept = (await listSyncVersions(storage)).single;
     expect(kept.path, 'notes/plan.typ');
     expect(await storage.readText(kept.copyPath), 'mine');
+  });
+
+  test('a code opens the vault it is for, or starts it once', () async {
+    final support = await temp('group-code-');
+    final registry = VaultRegistry(File('${support.path}/vaults.json'), [], '');
+    await registry.createAppLocal('Trip', supportDirectory: support);
+    const code = PairingCode('TYLOGx', vaultName: 'Trip', space: 'trip-1');
+    expect(
+      await vaultForCode(
+        registry,
+        code,
+        askName: (_) async => null,
+        supportDirectory: support,
+      ),
+      isNull,
+    );
+    expect(registry.entries, hasLength(1));
+    final made = await vaultForCode(
+      registry,
+      code,
+      askName: (space) async => space == 'Trip' ? 'Ana' : fail(space),
+      supportDirectory: support,
+    );
+    // A private vault of the same name is not it.
+    expect(registry.entries, hasLength(2));
+    expect((await readGroupSpace(made!.storage))!.id, 'trip-1');
+    expect(await readGroupMe(made.storage), 'ana');
+    final again = await vaultForCode(
+      registry,
+      code,
+      askName: (_) async => fail('this vault is known'),
+      supportDirectory: support,
+    );
+    expect(again!.id, made.id);
   });
 
   test('start, invite, join, and changes come back', () async {

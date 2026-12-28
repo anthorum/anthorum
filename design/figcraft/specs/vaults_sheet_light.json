@@ -145,7 +145,7 @@
           "t": "tile",
           "lead": "group_outlined",
           "title": "New shared vault",
-          "sub": "Pages you edit together with other people"
+          "sub": "Everyone in it can edit"
          },
          {
           "t": "tile",

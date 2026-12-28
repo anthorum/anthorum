@@ -7,6 +7,7 @@ import 'package:anthorum_core/anthorum_core.dart'
         GroupCopy,
         groupLastSentPath,
         GroupSpace,
+        GroupPeek,
         pendingGroupChanges;
 import 'package:flutter/services.dart' show Uint8List;
 import 'package:material_ui/material_ui.dart';
@@ -16,6 +17,7 @@ import 'package:anthorum_ui/ds/snack.dart';
 import 'package:anthorum_ui/surfaces.dart' show Surface;
 import 'package:anthorum_ui/vault_storage.dart' show VaultStorage;
 import '../group_spaces.dart';
+import '../p2p/pairing_code.dart';
 import '../vault_registry.dart';
 import '../widgets/group_sheet.dart';
 import '../widgets/primary_nav.dart' show kLibraryPlace;
@@ -27,6 +29,8 @@ abstract interface class GroupHost implements HomeHost {
   Future<String?> askText(String title, {String? initialValue});
 
   Future<void> openVault(VaultEntry entry, {String? trigger});
+
+  Future<void> switchVault(VaultEntry entry);
 
   Future<void> selectDestination(int destination, {Surface? tab});
 }
@@ -65,6 +69,32 @@ class GroupFlow extends HomeFlow<GroupHost> {
     showSnack(context, 'Started $name. Tap Share with someone to invite them');
   }
 
+  /// Opens the shared vault that [code] is for, a new one on this device when
+  /// it has none yet. False when nothing was opened.
+  Future<bool> openVaultForCode(PairingCode code) async {
+    final registry = vaultRegistry;
+    if (registry == null) return false;
+    try {
+      final entry = await vaultForCode(
+        registry,
+        code,
+        askName: (space) =>
+            home.askText('Join $space: your name, shown to the others'),
+      );
+      if (entry == null || !context.mounted) return false;
+      if (registry.activeId != entry.id) await home.switchVault(entry);
+      if (!context.mounted || workspace.entry?.id != entry.id) return false;
+      // The pages arrive in the Library; the Journal starts empty.
+      await home.selectDestination(kLibraryPlace);
+      return context.mounted;
+    } catch (error) {
+      if (context.mounted) {
+        showSnack(context, groupProblem('join the shared vault', error));
+      }
+      return false;
+    }
+  }
+
   Future<String?> _me(VaultStorage storage, GroupSpace space) => groupMeOrAsk(
     storage,
     space,
@@ -96,6 +126,7 @@ class GroupFlow extends HomeFlow<GroupHost> {
         pending: pending.length,
         copies: copies,
         sentBefore: sentBefore,
+        connected: vaultRegistry?.active.peers.length ?? 0,
         onSend: (file) {
           Navigator.pop(context);
           unawaited(_sendGroupFile(space, file));
@@ -137,7 +168,7 @@ class GroupFlow extends HomeFlow<GroupHost> {
   Future<bool> openGroupBytes(
     VaultRegistry registry,
     Uint8List bytes,
-    ({String space, String name, String from, bool invite}) peek, {
+    GroupPeek peek, {
     void Function()? later,
   }) async {
     try {
@@ -161,7 +192,11 @@ class GroupFlow extends HomeFlow<GroupHost> {
       // The new pages are in the Library; the Journal starts empty.
       if (opened.joined) await home.selectDestination(kLibraryPlace);
       if (!context.mounted) return true;
-      showSnack(context, opened.summary(space: peek.name, from: peek.from));
+      showSnack(
+        context,
+        opened.summary(space: peek.name, from: peek.from),
+        duration: opened.joined ? const Duration(seconds: 10) : null,
+      );
       return true;
     } catch (error) {
       if (!context.mounted) return false;

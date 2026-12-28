@@ -97,7 +97,7 @@ class ShareWithSheet extends StatelessWidget {
         AppTile(
           icon: Icons.qr_code_scanner,
           title: 'I have their code',
-          subtitle: 'Their pages and $open become one',
+          subtitle: 'Scan or type it to join what they share',
           onTap: () => Navigator.pop(context, ShareWith.theirCode),
         ),
       ],

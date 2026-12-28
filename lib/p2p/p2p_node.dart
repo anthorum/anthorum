@@ -107,6 +107,9 @@ class P2pNode {
   }
 
   /// A one-time pairing code; the device that uses it is paired with [owner].
+  /// Uses the [code] another device shows.
+  Future<native.PairedPeer> pair(String code) => native.p2pPair(code);
+
   Future<String> pairingCode(P2pVaultHost owner) async {
     final code = await native.p2pPairingCode();
     _codeOwners[code] = owner;

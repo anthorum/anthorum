@@ -4,7 +4,9 @@ import 'dart:typed_data';
 import 'package:anthorum_core/anthorum_core.dart';
 import 'package:flutter/foundation.dart' show debugPrint;
 
+import 'package:anthorum_ui/date_format.dart' show dayMonth;
 import 'package:anthorum_ui/error_text.dart';
+import 'p2p/pairing_code.dart';
 import 'sync_versions.dart' show keepSyncVersion;
 import 'vault_registry.dart';
 import 'package:anthorum/stay_awake.dart';
@@ -80,8 +82,43 @@ Future<VaultEntry> createGroupVault(
   return entry;
 }
 
+/// The shared vault that [code] connects: the one on this device, or a new one
+/// that is empty until the first sync, with [you] as a member. No other vault
+/// takes part. Null when no name was given.
+Future<VaultEntry?> vaultForCode(
+  VaultRegistry registry,
+  PairingCode code, {
+  required Future<String?> Function(String space) askName,
+  Directory? supportDirectory,
+}) async {
+  final id = code.space!;
+  final spaces = await groupSpaces(registry.entries);
+  for (final entry in registry.entries) {
+    if (spaces[entry.id]?.id == id) return entry;
+  }
+  final name = code.vaultName ?? 'Shared vault';
+  final you = (await askName(name))?.trim();
+  if (you == null || you.isEmpty) return null;
+  final entry = await registry.createAppLocal(
+    name,
+    supportDirectory: supportDirectory,
+  );
+  try {
+    final me = GroupMember(id: groupMemberId(you), name: you);
+    await createGroupSpace(
+      entry.storage,
+      GroupSpace(id: id, name: name, members: [me]),
+    );
+    await writeGroupMe(entry.storage, me.id);
+  } catch (_) {
+    await registry.delete(entry);
+    rethrow;
+  }
+  return entry;
+}
+
 /// This device's member id in [space], asked for when it has none: the vault
-/// came from another device. Null when no name was given.
+/// came from another device of the same person. Null when no name was given.
 Future<String?> groupMeOrAsk(
   VaultStorage storage,
   GroupSpace space, {
@@ -91,7 +128,12 @@ Future<String?> groupMeOrAsk(
   if (known != null) return known;
   final you = (await askName())?.trim();
   if (you == null || you.isEmpty) return null;
-  final id = groupMemberId(you);
+  final id =
+      space.members
+          .where((m) => groupMemberId(m.name) == groupMemberId(you))
+          .firstOrNull
+          ?.id ??
+      groupMemberId(you);
   await joinMembers(storage, GroupMember(id: id, name: you));
   return id;
 }
@@ -143,17 +185,26 @@ String groupProblem(String what, Object error) {
 
 /// What opening a `.anthorumsync` did.
 class OpenedGroupBundle {
-  const OpenedGroupBundle(this.entry, this.joined, this.result);
+  const OpenedGroupBundle(this.entry, this.joined, this.result, {this.builtAt});
   final VaultEntry entry;
 
   /// True when an invite started a new space on this device.
   final bool joined;
   final GroupApplyResult? result;
 
+  /// When the file was made.
+  final DateTime? builtAt;
+
   /// What to say about changes or an invite of [space], sent by [from].
   String summary({required String space, required String from}) {
     final result = this.result;
-    if (joined) return 'Joined $space. Send changes to say hello';
+    if (joined) {
+      final at = builtAt?.toLocal();
+      return 'Joined $space'
+          '${at == null ? '' : ', with its pages of ${dayMonth(at)}'}. '
+          'Tap Share with someone to connect, and later changes come by '
+          'themselves';
+    }
     if (result == null) return 'Opened $space';
     final n = result.applied.length;
     return [
@@ -169,7 +220,7 @@ class OpenedGroupBundle {
 Future<OpenedGroupBundle> openGroupBundle(
   VaultRegistry registry,
   List<int> bytes, {
-  required ({String space, String name, String from, bool invite}) peek,
+  required GroupPeek peek,
   required Future<String?> Function() askName,
   Directory? supportDirectory,
 }) async {
@@ -205,5 +256,5 @@ Future<OpenedGroupBundle> openGroupBundle(
     await registry.delete(entry);
     rethrow;
   }
-  return OpenedGroupBundle(entry, true, null);
+  return OpenedGroupBundle(entry, true, null, builtAt: peek.builtAt);
 }

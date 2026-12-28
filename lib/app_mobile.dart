@@ -8,6 +8,7 @@ import 'package:anthorum_core/anthorum_core.dart'
         AgentProposal,
         Board,
         Decision,
+        GroupPeek,
         GroupSpace,
         HighlightedBook,
         InstalledModule,
@@ -31,6 +32,7 @@ import 'package:anthorum_ui/ds/page_header.dart';
 import 'package:anthorum_ui/ds/guarded.dart';
 import 'review_queue.dart';
 import 'group_spaces.dart';
+import 'p2p/pairing_code.dart';
 
 import 'package:anthorum_core/helper_name.dart';
 
