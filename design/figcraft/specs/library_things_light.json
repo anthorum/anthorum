@@ -76,13 +76,14 @@
      "c": [
       {
        "t": "chip",
-       "v": "All pages",
-       "sel": true,
-       "count": 5
+       "v": "Trip",
+       "icon": "arrow_drop_down",
+       "sel": false
       },
       {
        "t": "chip",
-       "v": "Trip",
+       "v": "Type",
+       "icon": "arrow_drop_down",
        "sel": false
       }
      ]

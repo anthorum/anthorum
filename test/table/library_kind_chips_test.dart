@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:anthorum_ui/ds/constants.dart';
 import 'package:anthorum/widgets/work_surface.dart';
 import 'package:anthorum_core/models.dart';
+import '../support/tick_filter.dart';
 
 NoteRef _note(String id, String title, String kind) => NoteRef(
   id: id,
@@ -60,18 +61,21 @@ void main() {
     await tester.pumpWidget(library());
     await tester.pumpAndSettle();
 
-    final chips = tester
-        .widgetList<ChoiceChip>(find.byType(ChoiceChip))
-        .map((chip) => (chip.label as Text).data)
-        .toList();
-    expect(chips, [
-      'All pages · 6',
-      'gadget · 1',
-      'Ideas · 1',
-      'Pages · 1',
-      'Organizations · 1',
-      'People · 2',
-    ]);
+    expect(
+      [
+        for (final item in await tickItems(tester, 'kind'))
+          '${item.value} · ${item.count}',
+      ],
+      [
+        'gadget · 1',
+        'Ideas · 1',
+        'Pages · 1',
+        'Organizations · 1',
+        'People · 2',
+      ],
+    );
+    expect(visibleTitles(tester), hasLength(6));
+    expect(find.byKey(const Key('list-clear')), findsNothing);
     expect(find.text('person · 2'), findsNothing);
     expect(find.text('idea · 1'), findsNothing);
     expect(find.text('organization · 1'), findsNothing);
@@ -81,18 +85,13 @@ void main() {
     await tester.pumpWidget(library());
     await tester.pumpAndSettle();
 
-    final people = find.widgetWithText(ChoiceChip, 'People · 2');
-    await tester.ensureVisible(people);
-    await tester.tap(people);
-    await tester.pumpAndSettle();
+    await toggleTick(tester, 'kind', 'People');
     expect(visibleTitles(tester), ['Ann', 'Bea']);
-    expect(tester.widget<ChoiceChip>(people).selected, isTrue);
+    expect(tickLabel(tester, 'kind'), 'People');
 
-    await tester.ensureVisible(people);
-    await tester.tap(people);
-    await tester.pumpAndSettle();
+    await toggleTick(tester, 'kind', 'People');
     expect(visibleTitles(tester), ['Ann', 'Bea', 'Cora', 'Dax', 'Eli', 'Fay']);
-    expect(tester.widget<ChoiceChip>(people).selected, isFalse);
+    expect(tickLabel(tester, 'kind'), 'Type');
   });
 
   testWidgets('registry plural overrides the kind chip label', (tester) async {
@@ -104,7 +103,7 @@ void main() {
 
     await tester.pumpWidget(library());
     await tester.pumpAndSettle();
-    expect(find.widgetWithText(ChoiceChip, 'Gadgets · 1'), findsOneWidget);
+    expect(await tickCounts(tester, 'kind'), containsPair('Gadgets', 1));
   });
 
   testWidgets('kind table callback receives the raw kind', (tester) async {
@@ -114,10 +113,7 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    final people = find.widgetWithText(ChoiceChip, 'People · 2');
-    await tester.ensureVisible(people);
-    await tester.tap(people);
-    await tester.pumpAndSettle();
+    await toggleTick(tester, 'kind', 'People');
     await tester.tap(find.byKey(const Key('notes-kind-table')));
     expect(openedKind, 'person');
   });

@@ -76,35 +76,21 @@
      "c": [
       {
        "t": "chip",
-       "v": "All",
-       "sel": false,
-       "count": 246
-      },
-      {
-       "t": "chip",
-       "v": "Favorites",
-       "sel": false,
-       "count": 4
-      },
-      {
-       "t": "chip",
-       "v": "Recent",
-       "sel": false,
-       "count": 8
-      },
-      {
-       "t": "chip",
        "v": "People",
-       "sel": true,
-       "count": 89
+       "icon": "arrow_drop_down",
+       "sel": true
       },
       {
        "t": "chip",
-       "v": "Organizations",
-       "sel": false,
-       "count": 32
+       "v": "Shelf",
+       "icon": "arrow_drop_down",
+       "sel": false
       }
      ]
+    },
+    {
+     "t": "iconbtn",
+     "v": "filter_alt_off_outlined"
     },
     {
      "t": "iconbtn",

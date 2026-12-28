@@ -3,6 +3,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:anthorum/widgets/work_surface.dart';
 import 'package:anthorum_core/models.dart';
 
+import '../support/tick_filter.dart';
+
 NoteRef _note(String id, String path, String kind) => NoteRef(
   id: id,
   path: path,
@@ -54,11 +56,11 @@ void main() {
       .map((tile) => (tile.title as Text).data)
       .toList();
 
-  bool chipSelected(WidgetTester tester, Key key) => tester
-      .widget<ChoiceChip>(
-        find.descendant(of: find.byKey(key), matching: find.byType(ChoiceChip)),
-      )
-      .selected;
+  Future<bool> ticked(WidgetTester tester, String value) async =>
+      (await tickItems(
+        tester,
+        'shelf',
+      )).singleWhere((item) => item.value == value).ticked;
 
   testWidgets('Favorites and Recent chips filter notes, by title', (
     tester,
@@ -66,44 +68,18 @@ void main() {
     await tester.pumpWidget(surface());
     await tester.pumpAndSettle();
 
-    final favorites = find.byKey(const Key('quick-chip-shelf=Favorites'));
-    final recent = find.byKey(const Key('quick-chip-shelf=Recent'));
-    expect(favorites, findsOneWidget);
-    expect(recent, findsOneWidget);
+    expect(await tickCounts(tester, 'shelf'), {'Favorites': 2, 'Recent': 2});
     expect(
-      find.descendant(
-        of: favorites,
-        matching: find.textContaining('Favorites'),
-      ),
-      findsOneWidget,
-    );
-    expect(
-      find.descendant(of: favorites, matching: find.textContaining('2')),
-      findsOneWidget,
-    );
-    expect(
-      find.descendant(of: recent, matching: find.textContaining('Recent')),
-      findsOneWidget,
-    );
-    expect(
-      find.descendant(of: recent, matching: find.textContaining('2')),
-      findsOneWidget,
-    );
-    expect(
-      tester.getTopLeft(favorites).dx,
-      lessThan(
-        tester.getTopLeft(find.widgetWithText(ChoiceChip, 'People · 1')).dx,
-      ),
+      tester.getTopLeft(tickChip('shelf')).dx,
+      lessThan(tester.getTopLeft(tickChip('kind')).dx),
     );
 
-    await tester.tap(favorites);
-    await tester.pumpAndSettle();
+    await toggleTick(tester, 'shelf', 'Favorites');
     expect(visibleTitles(tester), ['A', 'D']);
-    await tester.tap(recent);
-    await tester.pumpAndSettle();
+    await toggleTick(tester, 'shelf', 'Favorites');
+    await toggleTick(tester, 'shelf', 'Recent');
     expect(visibleTitles(tester), ['A', 'B']);
-    await tester.tap(recent);
-    await tester.pumpAndSettle();
+    await toggleTick(tester, 'shelf', 'Recent');
     expect(visibleTitles(tester), ['A', 'B', 'D']);
   });
 
@@ -114,8 +90,8 @@ void main() {
       surface(favoriteIds: const [], recentPaths: const []),
     );
     await tester.pumpAndSettle();
-    expect(find.byKey(const Key('quick-chip-shelf=Favorites')), findsNothing);
-    expect(find.byKey(const Key('quick-chip-shelf=Recent')), findsNothing);
+    // No value in use, so no drop-down of the shelf.
+    expect(tickChip('shelf'), findsNothing);
 
     await tester.pumpWidget(
       surface(
@@ -124,11 +100,10 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const Key('quick-chip-shelf=Favorites')));
-    await tester.pumpAndSettle();
+    await toggleTick(tester, 'shelf', 'Favorites');
     expect(visibleTitles(tester), ['A']);
-    await tester.tap(find.byKey(const Key('quick-chip-shelf=Recent')));
-    await tester.pumpAndSettle();
+    await toggleTick(tester, 'shelf', 'Favorites');
+    await toggleTick(tester, 'shelf', 'Recent');
     expect(visibleTitles(tester), ['B']);
   });
 
@@ -137,21 +112,17 @@ void main() {
   ) async {
     await tester.pumpWidget(surface());
     await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const Key('quick-chip-shelf=Favorites')));
-    await tester.pumpAndSettle();
+    await toggleTick(tester, 'shelf', 'Favorites');
 
     await tester.pumpWidget(surface(favoriteIds: const []));
     await tester.pumpAndSettle();
     expect(visibleTitles(tester), ['A', 'B', 'D']);
-    expect(find.byKey(const Key('quick-chip-shelf=Favorites')), findsNothing);
+    expect(await tickCounts(tester, 'shelf'), isNot(contains('Favorites')));
+    expect(find.byKey(const Key('list-clear')), findsNothing);
 
     await tester.pumpWidget(surface());
     await tester.pumpAndSettle();
-    expect(find.byKey(const Key('quick-chip-shelf=Favorites')), findsOneWidget);
-    expect(
-      chipSelected(tester, const Key('quick-chip-shelf=Favorites')),
-      isFalse,
-    );
+    expect(await ticked(tester, 'Favorites'), isFalse);
     expect(visibleTitles(tester), ['A', 'B', 'D']);
   });
 
@@ -160,18 +131,17 @@ void main() {
   ) async {
     await tester.pumpWidget(surface());
     await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const Key('quick-chip-shelf=Recent')));
-    await tester.pumpAndSettle();
+    await toggleTick(tester, 'shelf', 'Recent');
 
     await tester.pumpWidget(surface(recentPaths: const []));
     await tester.pumpAndSettle();
     expect(visibleTitles(tester), ['A', 'B', 'D']);
-    expect(find.byKey(const Key('quick-chip-shelf=Recent')), findsNothing);
+    expect(await tickCounts(tester, 'shelf'), isNot(contains('Recent')));
+    expect(find.byKey(const Key('list-clear')), findsNothing);
 
     await tester.pumpWidget(surface());
     await tester.pumpAndSettle();
-    expect(find.byKey(const Key('quick-chip-shelf=Recent')), findsOneWidget);
-    expect(chipSelected(tester, const Key('quick-chip-shelf=Recent')), isFalse);
+    expect(await ticked(tester, 'Recent'), isFalse);
     expect(visibleTitles(tester), ['A', 'B', 'D']);
   });
 }

@@ -6,6 +6,7 @@ import 'package:anthorum/widgets/work_surface.dart';
 import 'package:anthorum_core/models.dart';
 
 import '../support/library_fixture.dart';
+import '../support/tick_filter.dart';
 
 NoteRef _note(String id, String kind) => NoteRef(
   id: id,
@@ -85,7 +86,7 @@ void main() {
     // Articles keep their own shelf; the unified list does not double them.
     expect(find.text('an-article'), findsNothing);
     expect(find.text('a-screenshot'), findsNothing);
-    expect(find.widgetWithText(ChoiceChip, 'screenshot'), findsNothing);
+    expect(await tickCounts(tester, 'kind'), isNot(contains('screenshot')));
     if (find.byKey(const Key('kind-menu')).evaluate().isNotEmpty) {
       await tester.tap(find.byKey(const Key('kind-menu')));
     }
@@ -238,30 +239,18 @@ void main() {
     await tester.pumpWidget(surface());
     await tester.pumpAndSettle();
 
-    await tester.ensureVisible(find.widgetWithText(ChoiceChip, 'People · 1'));
-    await tester.pump();
-    await tester.tap(find.widgetWithText(ChoiceChip, 'People · 1'));
-    await tester.pumpAndSettle();
+    await toggleTick(tester, 'kind', 'People');
     expect(find.text('ilya'), findsOneWidget);
     expect(find.text('plain-note'), findsNothing);
     expect(find.text('the-project'), findsNothing);
 
-    await tester.ensureVisible(find.widgetWithText(ChoiceChip, 'Ideas · 1'));
-    await tester.pump();
-    await tester.tap(find.widgetWithText(ChoiceChip, 'Ideas · 1'));
-    await tester.pumpAndSettle();
+    await toggleTick(tester, 'kind', 'People');
+    await toggleTick(tester, 'kind', 'Ideas');
     expect(find.text('an-idea'), findsOneWidget);
     expect(find.text('ilya'), findsNothing);
-    await tester.ensureVisible(find.widgetWithText(ChoiceChip, 'People · 1'));
-    await tester.pump();
-    await tester.tap(find.widgetWithText(ChoiceChip, 'People · 1'));
-    await tester.pumpAndSettle();
 
-    // Tapping again clears the filter.
-    await tester.ensureVisible(find.widgetWithText(ChoiceChip, 'People · 1'));
-    await tester.pump();
-    await tester.tap(find.widgetWithText(ChoiceChip, 'People · 1'));
-    await tester.pumpAndSettle();
+    // Unticking clears the filter.
+    await toggleTick(tester, 'kind', 'Ideas');
     expect(find.text('plain-note'), findsOneWidget);
   });
 

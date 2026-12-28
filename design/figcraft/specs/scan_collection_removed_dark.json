@@ -44,21 +44,9 @@
      "c": [
       {
        "t": "chip",
-       "v": "All",
-       "sel": true,
-       "count": 2
-      },
-      {
-       "t": "chip",
-       "v": "Waiting",
-       "sel": false,
-       "count": 1
-      },
-      {
-       "t": "chip",
-       "v": "Reviewed",
-       "sel": false,
-       "count": 1
+       "v": "Status",
+       "icon": "arrow_drop_down",
+       "sel": false
       }
      ]
     },

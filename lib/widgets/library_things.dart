@@ -57,7 +57,8 @@ class ThingChip extends StatelessWidget {
           trailingIcon: thing.id == chosen?.id
               ? const Icon(Icons.check, size: kIconSmall)
               : null,
-          onPressed: () => onChosen(thing),
+          // A second tap takes the choice away, as a tick does.
+          onPressed: () => onChosen(thing.id == chosen?.id ? null : thing),
           child: Text(thing.title),
         ),
     ],
@@ -65,6 +66,7 @@ class ThingChip extends StatelessWidget {
       key: const Key('thing-chip'),
       showCheckmark: false,
       selected: chosen != null,
+      labelPadding: const EdgeInsets.only(left: kSpace4),
       label: Row(
         mainAxisSize: MainAxisSize.min,
         children: [

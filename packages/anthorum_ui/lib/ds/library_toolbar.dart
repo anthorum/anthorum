@@ -199,14 +199,15 @@ class TickMenuChip extends StatelessWidget {
           key: ValueKey('tick-$value'),
           value: ticked.contains(value),
           closeOnActivate: false,
+          // In brackets: a bare cascade would take the value out of both.
           onChanged: (on) => onChanged(
-            on ?? false ? {...ticked, value} : {...ticked}
-              ..remove(value),
+            on ?? false ? {...ticked, value} : ({...ticked}..remove(value)),
           ),
           trailingIcon: Text('$count'),
           child: Text(value),
         ),
       if (ticked.isNotEmpty)
+        // Surface: design system
         MenuItemButton(
           key: const ValueKey('tick-clear'),
           onPressed: () => onChanged(const {}),
@@ -217,6 +218,8 @@ class TickMenuChip extends StatelessWidget {
       showCheckmark: false,
       selected: ticked.isNotEmpty,
       tooltip: label,
+      // Narrow, so that three drop-downs and the controls fit a phone.
+      labelPadding: const EdgeInsets.only(left: kSpace4),
       label: Row(
         mainAxisSize: MainAxisSize.min,
         children: [

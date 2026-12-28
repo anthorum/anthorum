@@ -72,15 +72,15 @@
    "c": [
     {
      "t": "chip",
-     "v": "Favorites",
-     "sel": false,
-     "icon": "star_border"
+     "v": "Type",
+     "icon": "arrow_drop_down",
+     "sel": false
     },
     {
      "t": "chip",
-     "v": "Recent",
-     "sel": false,
-     "icon": "history"
+     "v": "Shelf",
+     "icon": "arrow_drop_down",
+     "sel": false
     }
    ]
   }

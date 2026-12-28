@@ -997,15 +997,20 @@ class _DatabaseScreenState extends State<DatabaseScreen> {
     final list = widget.list!;
     final data = _c.data;
     final views = widget.store?.views.views ?? const <DatabaseView>[];
-    final narrowed =
+    final filtered =
         jsonEncode(_c.view.filter?.toJson()) !=
-            jsonEncode(list.home.filter?.toJson()) ||
+        jsonEncode(list.home.filter?.toJson());
+    final narrowed =
+        filtered ||
         jsonEncode([for (final s in _c.view.sort) s.toJson()]) !=
             jsonEncode([for (final s in list.home.sort) s.toJson()]) ||
         _c.view.group != list.home.group;
     final ticks = _c.chipFields.isNotEmpty;
+    // With drop-downs a changed sort or grouping narrows nothing, and
+    // "Clear filters" leaves it.
+    final leaveView = ticks ? filtered : narrowed;
     final anyOn =
-        narrowed ||
+        leaveView ||
         list.narrowed ||
         _c.quickFilter != null ||
         _c.ticks.isNotEmpty ||
@@ -1014,7 +1019,9 @@ class _DatabaseScreenState extends State<DatabaseScreen> {
       _c.clearTicks();
       // Back from the list's own chip: the view stays as it was.
       if (list.narrowed) list.onAll?.call();
-      if (!list.narrowed || ticks) _select(list.home);
+      if (ticks ? filtered || _c.view.id != 'all' : !list.narrowed) {
+        _select(list.home);
+      }
     }
 
     final chips = [
@@ -1059,7 +1066,9 @@ class _DatabaseScreenState extends State<DatabaseScreen> {
     ];
     final controls = [
       ...?list.controlsOf?.call(_c.ticks),
-      if (ticks && anyOn)
+      // Ticks and the list's own chip are taken off where they were put on;
+      // only a filter of the view or a saved view needs a way back here.
+      if (ticks && (filtered || _c.view.id != 'all'))
         IconButton(
           key: const Key('list-clear'),
           tooltip: 'Clear filters',
