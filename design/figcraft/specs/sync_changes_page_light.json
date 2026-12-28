@@ -30,26 +30,14 @@
      "c": [
       {
        "t": "chip",
-       "v": "All",
-       "count": 4,
-       "sel": true
-      },
-      {
-       "t": "chip",
-       "v": "MacBook Air",
-       "count": 2,
+       "v": "Device",
+       "icon": "arrow_drop_down",
        "sel": false
       },
       {
        "t": "chip",
-       "v": "Nextcloud",
-       "count": 1,
-       "sel": false
-      },
-      {
-       "t": "chip",
-       "v": "Pixel 8",
-       "count": 1,
+       "v": "What",
+       "icon": "arrow_drop_down",
        "sel": false
       }
      ]

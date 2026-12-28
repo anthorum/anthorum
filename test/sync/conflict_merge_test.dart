@@ -641,37 +641,52 @@ void main() {
       return () => decision;
     }
 
+    Future<void> tap(WidgetTester tester, String label) async {
+      final finder = find.text(label, findRichText: true);
+      if (finder.evaluate().isEmpty) {
+        await tester.scrollUntilVisible(
+          finder,
+          200,
+          scrollable: find
+              .descendant(
+                of: find.byType(ListView),
+                matching: find.byType(Scrollable),
+              )
+              .first,
+        );
+      }
+      await tester.ensureVisible(finder);
+      await tester.tap(finder);
+      await tester.pumpAndSettle();
+    }
+
+    /// From the two cards to the differences.
+    Future<void> look(WidgetTester tester) async {
+      await tap(
+        tester,
+        find.textContaining('Show the ').evaluate().isEmpty
+            ? 'Show the 2 differences'
+            : tester.widget<Text>(find.textContaining('Show the ')).data!,
+      );
+    }
+
     testWidgets('the title fits with large text and the field has a name', (
       tester,
     ) async {
       tester.view
-        ..physicalSize = const Size(390, 844)
+        ..physicalSize = const Size(390, 2400)
         ..devicePixelRatio = 1;
       tester.platformDispatcher.textScaleFactorTestValue = 2;
       addTearDown(tester.view.reset);
       addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
       await open(tester);
       final title = tester.renderObject<RenderParagraph>(
-        find.descendant(
-          of: find.byType(AppBar),
-          matching: find.textContaining('two versions'),
-        ),
+        find.descendant(of: find.byType(AppBar), matching: find.text('Harbor')),
       );
       expect(title.didExceedMaxLines, isFalse);
-      await tester.scrollUntilVisible(
-        find.text('Edit the text myself'),
-        200,
-        scrollable: find
-            .descendant(
-              of: find.byType(ListView),
-              matching: find.byType(Scrollable),
-            )
-            .first,
-      );
-      await tester.tap(find.text('Edit the text myself'));
-      await tester.pumpAndSettle();
+      await look(tester);
+      await tap(tester, 'Edit the text myself');
       expect(find.widgetWithText(TextField, 'Text to keep'), findsOneWidget);
-      expect(find.textContaining('untick'), findsNothing);
       expect(find.textContaining('Only the text below'), findsOneWidget);
     });
 
@@ -679,12 +694,151 @@ void main() {
       find.byWidgetPredicate((widget) => widget is FilledButton),
     );
 
-    testWidgets('Keep both saves the lines of both copies', (tester) async {
+    testWidgets('one tap keeps the other side, with no box to tick', (
+      tester,
+    ) async {
       final result = await open(tester);
-      expect(find.text('Harbor, two versions'), findsOneWidget);
+      expect(find.textContaining('changed in two places'), findsOneWidget);
       expect(find.textContaining('bytes'), findsNothing);
-      await tester.tap(find.text('Keep both'));
+      expect(find.byType(Checkbox), findsNothing);
+      expect(find.text('Nextcloud'), findsOneWidget);
+      expect(find.text('This device'), findsOneWidget);
+      expect(find.textContaining('Older versions'), findsOneWidget);
+      await tap(tester, 'Keep the one from Nextcloud');
+      expect(result(), (
+        resolution: SyncConflictResolution.keepRemote,
+        text: null,
+      ));
+    });
+
+    testWidgets('the second button keeps this device\'s', (tester) async {
+      final result = await open(tester);
+      await tap(tester, 'Keep the one on this device instead');
+      expect(result(), (
+        resolution: SyncConflictResolution.keepLocal,
+        text: null,
+      ));
+    });
+
+    testWidgets('the newer copy is the main button and says so', (
+      tester,
+    ) async {
+      ConflictDecision? decision;
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Builder(
+            builder: (context) => TextButton(
+              onPressed: () async => decision = await showDialog(
+                context: context,
+                builder: (_) => SyncConflictDialog(
+                  path: 'notes/20261220-plan.typ',
+                  title: 'Plan',
+                  localText: _local,
+                  remoteText: _remote,
+                  localBytes: 1,
+                  remoteBytes: 1,
+                  remoteExists: true,
+                  readsAsPage: (_) async => true,
+                  localTime: DateTime(2026, 12, 27, 9),
+                  remoteTime: DateTime(2026, 12, 26, 15, 21),
+                  remoteName: 'studio-mac.local',
+                ),
+              ),
+              child: const Text('open'),
+            ),
+          ),
+        ),
+      );
+      await tap(tester, 'open');
+      expect(find.text('Plan'), findsOneWidget);
+      expect(find.text('This device · newer'), findsOneWidget);
+      expect(find.text('Studio-mac'), findsOneWidget);
+      expect(find.textContaining('.local'), findsNothing);
+      expect(
+        tester
+            .widget<Text>(
+              find.descendant(
+                of: find.byType(FilledButton),
+                matching: find.byType(Text),
+              ),
+            )
+            .data,
+        'Keep the one on this device',
+      );
+      await tap(tester, 'Keep the one on this device');
+      expect(decision!.resolution, SyncConflictResolution.keepLocal);
+    });
+
+    testWidgets('three changed numbers are three rows in plain words', (
+      tester,
+    ) async {
+      String board(List<int> open) => _page(
+        ['title: "Plan",'],
+        [
+          for (final (i, count) in open.indexed) ...[
+            '#tylog.goal(',
+            '  id: "g$i",',
+            '  properties: (exit: "Goal $i is \\"done\\"; release", '
+                'open-items: "$count"),',
+            ')',
+            'Text of goal $i.',
+          ],
+        ].map((line) => '$line\n').join(),
+      );
+      final result = await open(
+        tester,
+        local: board([19, 35, 58]),
+        remote: board([16, 40, 61]),
+      );
+      expect(find.textContaining('3 places differ'), findsOneWidget);
+      await tap(tester, 'Show the 3 differences');
+      expect(find.text('3 differences'), findsOneWidget);
+      expect(
+        find.textContaining('properties:', findRichText: true),
+        findsNothing,
+      );
+      expect(find.byType(Checkbox), findsNothing);
+      expect(
+        find.text('…0 is done; release, open-items: 19 16', findRichText: true),
+        findsOneWidget,
+      );
+      expect(find.text('From Nextcloud'), findsNWidgets(3));
+      // A tap takes this device's number in that one place.
+      await tap(tester, '…1 is done; release, open-items: 35 40');
+      expect(find.text('From this device'), findsOneWidget);
+      expect(
+        find.text('…1 is done; release, open-items: 40 35', findRichText: true),
+        findsOneWidget,
+      );
+      await tap(tester, 'Save this version');
+      expect(result()!.resolution, SyncConflictResolution.merge);
+      expect(result()!.text, board([16, 35, 61]));
+    });
+
+    testWidgets('Back leaves the differences and the choice is still one tap', (
+      tester,
+    ) async {
+      final result = await open(tester);
+      await look(tester);
+      await tester.tap(find.byType(BackButton));
       await tester.pumpAndSettle();
+      expect(find.textContaining('Which one do you want?'), findsOneWidget);
+      await tap(tester, 'Keep the one from Nextcloud');
+      expect(result()!.resolution, SyncConflictResolution.keepRemote);
+    });
+
+    /// The differences, with every line of both copies kept.
+    Future<void> everything(WidgetTester tester) async {
+      await look(tester);
+      await tap(tester, 'Keep everything from both');
+    }
+
+    testWidgets('everything from both saves the lines of both copies', (
+      tester,
+    ) async {
+      final result = await open(tester);
+      await everything(tester);
+      await tap(tester, 'Save this version');
       expect(result()!.resolution, SyncConflictResolution.merge);
       final saved = _lines(result()!.text!);
       expect(saved, containsAll(_lines(_local)));
@@ -729,7 +883,7 @@ void main() {
 
     final refused = find.textContaining("can't be joined safely");
 
-    testWidgets('Keep both on two titles saves one title and a comment', (
+    testWidgets('everything from two titles saves one title and a comment', (
       tester,
     ) async {
       final asked = <(String, Completer<bool>)>[];
@@ -739,7 +893,8 @@ void main() {
         _page(['title: "Old harbor",']),
         asked,
       );
-      await tapAndCheck(tester, 'Keep both', asked);
+      await everything(tester);
+      await tapAndCheck(tester, 'Save this version', asked);
       expect(result()!.resolution, SyncConflictResolution.merge);
       final saved = result()!.text!;
       expect(_argumentNames(_header(saved)), ['title']);
@@ -755,24 +910,24 @@ void main() {
         '= Harbor\n#[two\n]\n',
         asked,
       );
-      await tapAndCheck(tester, 'Keep both', asked);
+      await everything(tester);
+      await tapAndCheck(tester, 'Save this version', asked);
       expect(refused, findsOneWidget);
       expect(find.byType(SyncConflictDialog), findsOneWidget);
       expect(result(), isNull);
       expect(button(tester).onPressed, isNull);
       // Keeping one side is still possible.
-      await tester.tap(find.text('#[two'));
+      await tester.tap(find.byType(BackButton));
       await tester.pumpAndSettle();
-      expect(refused, findsNothing);
-      await tapAndCheck(tester, 'Save this version', asked);
+      await tap(tester, 'Keep the one on this device instead');
       expect(result()!.resolution, SyncConflictResolution.keepLocal);
     });
 
     testWidgets('edited text is checked too', (tester) async {
       final asked = <(String, Completer<bool>)>[];
       final result = await openChecked(tester, _local, _remote, asked);
-      await tester.tap(find.text('Edit the text myself'));
-      await tester.pumpAndSettle();
+      await look(tester);
+      await tap(tester, 'Edit the text myself');
       await tester.enterText(
         find.byType(TextField),
         _page(['title: "A",', 'title: "B",']),
@@ -798,30 +953,29 @@ void main() {
         '= Harbor\ntwo\n',
         asked,
       );
-      await tapAndCheck(tester, 'Keep both', asked);
+      await everything(tester);
+      await tapAndCheck(tester, 'Save this version', asked);
       expect(result()!.text, '= Harbor\n#[one\ntwo\n');
     });
 
-    testWidgets('an unticked block is left out', (tester) async {
+    testWidgets('a tap on lines only one side has takes or leaves them', (
+      tester,
+    ) async {
       final result = await open(tester);
-      await tester.tap(find.text('- lunch with Mara'));
-      await tester.pumpAndSettle();
-      expect(find.text('Keep both'), findsNothing);
-      await tester.tap(find.text('Save this version'));
-      await tester.pumpAndSettle();
+      await look(tester);
+      // The other side is taken at first: its added line is in.
+      expect(find.text('Only from Nextcloud · kept'), findsOneWidget);
+      await tap(tester, '- new here');
+      expect(find.text('Only from Nextcloud · left out'), findsOneWidget);
+      await tap(tester, 'Save this version');
       expect(result()!.resolution, SyncConflictResolution.merge);
-      expect(
-        result()!.text,
-        '= Harbor\n- one\n- tea with Ines\n- last\n- new here\n',
-      );
+      expect(result()!.text, '= Harbor\n- one\n- lunch with Mara\n- last\n');
     });
 
     testWidgets('a result that is one side keeps that side', (tester) async {
       final result = await open(tester);
-      await tester.tap(find.text('- tea with Ines'));
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('Save this version'));
-      await tester.pumpAndSettle();
+      await look(tester);
+      await tap(tester, 'Save this version');
       expect(result(), (
         resolution: SyncConflictResolution.keepRemote,
         text: null,
@@ -830,26 +984,16 @@ void main() {
 
     testWidgets('closing with X decides nothing', (tester) async {
       final result = await open(tester);
-      await tester.tap(find.text('- lunch with Mara'));
-      await tester.pumpAndSettle();
       await tester.tap(find.byTooltip('Close'));
       await tester.pumpAndSettle();
       expect(find.byType(SyncConflictDialog), findsNothing);
       expect(result(), isNull);
     });
 
-    testWidgets('the same lines open on tap', (tester) async {
-      await open(tester);
-      expect(find.text('= Harbor\n- one'), findsNothing);
-      await tester.tap(find.text('2 lines the same'));
-      await tester.pumpAndSettle();
-      expect(find.text('= Harbor\n- one'), findsOneWidget);
-    });
-
     testWidgets('edited text is what gets saved', (tester) async {
       final result = await open(tester);
-      await tester.tap(find.text('Edit the text myself'));
-      await tester.pumpAndSettle();
+      await everything(tester);
+      await tap(tester, 'Edit the text myself');
       final field = tester.widget<TextField>(find.byType(TextField));
       expect(
         field.controller!.text,
@@ -868,16 +1012,18 @@ void main() {
     testWidgets('two JSON files are not joined into a broken one', (
       tester,
     ) async {
-      await open(
+      final result = await open(
         tester,
         path: '_system/boards.json',
         local: '{\n"a": 1\n}\n',
-        remote: '{\n"a": 2\n}\n',
+        remote: '{\n"a": 2,\n"b": 3\n}\n',
       );
+      await everything(tester);
       expect(button(tester).onPressed, isNull);
-      await tester.tap(find.text('"a": 2'));
+      await tester.tap(find.byType(BackButton));
       await tester.pumpAndSettle();
-      expect(button(tester).onPressed, isNotNull);
+      await tap(tester, 'Keep the one from Nextcloud');
+      expect(result()!.resolution, SyncConflictResolution.keepRemote);
     });
 
     testWidgets('a deleted side asks, with nothing chosen beforehand', (

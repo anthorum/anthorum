@@ -10,6 +10,7 @@ import 'package:anthorum/widgets/task_list.dart';
 import 'package:anthorum_core/table.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import '../support/tick_filter.dart';
 
 NoteRef _audio(String id, String name, int ms) => NoteRef(
   id: id,
@@ -81,9 +82,11 @@ void main() {
     expect(find.text('10.0'), findsOneWidget);
     expect(top(tester, 'Short'), lessThan(top(tester, 'Middle')));
     expect(top(tester, 'Middle'), lessThan(top(tester, 'Long')));
-    expect(find.textContaining('November 2026 · 1'), findsOneWidget);
-    await tester.tap(find.textContaining('October 2026 · 2'));
-    await tester.pumpAndSettle();
+    expect(await tickCounts(tester, 'month'), {
+      'November 2026': 1,
+      'October 2026': 2,
+    });
+    await toggleTick(tester, 'month', 'October 2026');
     expect(find.text('Short'), findsNothing);
     expect(find.text('Long'), findsOneWidget);
   });

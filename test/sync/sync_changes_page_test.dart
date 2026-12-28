@@ -93,7 +93,7 @@ void main() {
     expect(find.text('seeds.pdf'), findsOneWidget);
     expect(find.text('Garden plan'), findsNothing);
 
-    await tester.tap(find.byKey(const Key('database-chip-all')));
+    await tester.tap(find.byKey(const Key('list-clear')));
     await tester.pumpAndSettle();
     expect(find.text('Garden plan'), findsOneWidget);
   });

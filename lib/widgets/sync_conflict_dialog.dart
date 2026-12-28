@@ -19,12 +19,13 @@ import 'package:anthorum_ui/ds/unsaved_guard.dart';
 typedef ConflictDecision = ({SyncConflictResolution resolution, String? text});
 
 // Frame: sync_conflict_resolve, sync_conflict_resolve_peer
-// Frame: sync_conflict_deleted
+// Frame: sync_conflict_deleted, sync_conflict_differences
 /// Full-screen view of one sync conflict.
 ///
-/// Two texts are shown as one page: the lines both copies have, and between
-/// them the lines only one copy has, each kept unless it is unticked. When one
-/// side is deleted or the file is not text, the person picks a side.
+/// Two texts are two cards: which device, when, and how much differs. The
+/// newer one is the main button, so one tap answers. The differences open only
+/// when asked for, one row per place, and a tap takes the other side there.
+/// When one side is deleted or the file is not text, the person picks a side.
 ///
 /// Pops a [ConflictDecision], or null when closed without saving.
 class SyncConflictDialog extends StatefulWidget {
@@ -40,7 +41,11 @@ class SyncConflictDialog extends StatefulWidget {
     this.localTime,
     this.remoteTime,
     this.remoteName = 'Nextcloud',
+    this.title,
   });
+
+  /// The page's own title; else the file's name stands for it.
+  final String? title;
 
   final String path;
 
@@ -74,8 +79,25 @@ class _SyncConflictDialogState extends State<SyncConflictDialog> {
   late final List<ConflictBlock> _blocks = _texts
       ? conflictBlocks(widget.localText!, widget.remoteText!)
       : const [];
-  final _unticked = <int>{};
-  final _opened = <int>{};
+
+  /// The other side is the newer one, or nobody knows which is.
+  late final bool _remoteNewer =
+      widget.localTime == null ||
+      widget.remoteTime == null ||
+      !widget.localTime!.isAfter(widget.remoteTime!);
+
+  /// The blocks left out. At first all of the older side's, so the text to
+  /// save is the newer copy as it is.
+  late final _unticked = <int>{
+    for (final (index, block) in _blocks.indexed)
+      if (block.side ==
+          (_remoteNewer ? ConflictSide.local : ConflictSide.remote))
+        index,
+  };
+  late final List<ConflictPlace> _places = conflictPlaces(_blocks);
+
+  /// The differences are open.
+  bool _looking = false;
   final _edited = TextEditingController();
   bool _editing = false;
 
@@ -156,27 +178,44 @@ class _SyncConflictDialogState extends State<SyncConflictDialog> {
 
   @override
   Widget build(BuildContext context) {
-    final name = conflictPageName(widget.path);
+    final name = widget.title ?? conflictPageName(widget.path);
     final deleted = widget.localBytes == null || !widget.remoteExists;
+    final count = _places.length;
     return Dialog.fullscreen(
       child: UnsavedGuard(
         unsaved: () => _editing && _edited.text != _merged,
         child: Scaffold(
           appBar: AppBar(
             title: BarTitle(
-              deleted ? '$name, keep or delete?' : '$name, two versions',
+              deleted
+                  ? '$name, keep or delete?'
+                  : _looking
+                  ? (count == 1 ? '1 difference' : '$count differences')
+                  : _texts
+                  ? name
+                  : '$name, two versions',
             ),
-            leading: IconButton(
-              tooltip: 'Close',
-              onPressed: () => Navigator.maybePop(context),
-              icon: const Icon(AppIcons.close),
-            ),
+            leading: _looking && !_editing
+                ? BackButton(onPressed: () => setState(() => _looking = false))
+                : IconButton(
+                    tooltip: 'Close',
+                    onPressed: () => Navigator.maybePop(context),
+                    icon: const Icon(AppIcons.close),
+                  ),
           ),
-          body: _texts ? _textBody(context) : _choiceBody(context, deleted),
+          body: !_texts
+              ? _choiceBody(context, deleted)
+              : _looking
+              ? _textBody(context)
+              : _cardsBody(context),
           bottomNavigationBar: SafeArea(
             child: Padding(
               padding: const EdgeInsets.all(kSpace12),
-              child: _texts ? _textAction(context) : _choiceAction(context),
+              child: !_texts
+                  ? _choiceAction(context)
+                  : _looking
+                  ? _textAction(context)
+                  : _cardsAction(context),
             ),
           ),
         ),
@@ -186,24 +225,147 @@ class _SyncConflictDialogState extends State<SyncConflictDialog> {
 
   // Two texts.
 
+  /// The other side, as a card names it.
+  String get _other {
+    final name = widget.remoteName.endsWith('.local')
+        ? widget.remoteName.substring(0, widget.remoteName.length - 6)
+        : widget.remoteName;
+    return name.isEmpty ? name : name[0].toUpperCase() + name.substring(1);
+  }
+
+  Widget _cardsBody(BuildContext context) {
+    final theme = Theme.of(context);
+    final grey = theme.colorScheme.onSurfaceVariant;
+    final count = _places.length;
+    final differ = count == 1 ? '1 place differs' : '$count places differ';
+    final first = _places.isEmpty ? null : _places.first;
+    Widget card(bool remote) {
+      final newer = remote == _remoteNewer;
+      final marked =
+          newer && widget.localTime != null && widget.remoteTime != null;
+      // Where one text stands for the other, only what differs in it.
+      final words = first?.local != null && first?.remote != null
+          ? readableChange(_shown(first!.localText), _shown(first.remoteText))
+          : null;
+      final sample = words != null
+          ? '${words.before}${remote ? words.fresh : words.old}${words.after}'
+          : first == null
+          ? ''
+          : readableLine(_shown(remote ? first.remoteText : first.localText));
+      final details = [
+        ?_time(remote ? widget.remoteTime : widget.localTime),
+        if (newer) differ,
+      ].join(' · ');
+      return Card(
+        margin: const EdgeInsets.only(top: kSpace8),
+        child: Padding(
+          padding: const EdgeInsets.all(kSpace16),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                [
+                  remote ? _other : 'This device',
+                  if (marked) 'newer',
+                ].join(' · '),
+                style: theme.textTheme.titleMedium,
+              ),
+              if (details.isNotEmpty)
+                Text(
+                  details,
+                  style: theme.textTheme.bodySmall?.copyWith(color: grey),
+                ),
+              if (sample.isNotEmpty)
+                Padding(
+                  padding: const EdgeInsets.only(top: kSpace8),
+                  child: Text(
+                    sample,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: theme.textTheme.bodyMedium,
+                  ),
+                ),
+            ],
+          ),
+        ),
+      );
+    }
+
+    return ListView(
+      padding: const EdgeInsets.all(kSpace16),
+      children: [
+        Text(
+          count == 0
+              ? 'Both copies are the same.'
+              : 'This $_noun changed in two places. Which one do you want?',
+          style: theme.textTheme.bodyMedium,
+        ),
+        card(_remoteNewer),
+        card(!_remoteNewer),
+        if (count > 0)
+          Align(
+            alignment: Alignment.centerLeft,
+            child: TextButton(
+              onPressed: () => setState(() => _looking = true),
+              child: Text(
+                count == 1
+                    ? 'Show the difference'
+                    : 'Show the $count differences',
+              ),
+            ),
+          ),
+      ],
+    );
+  }
+
+  Widget _cardsAction(BuildContext context) {
+    void keep(bool remote) => Navigator.pop<ConflictDecision>(context, (
+      resolution: remote
+          ? SyncConflictResolution.keepRemote
+          : SyncConflictResolution.keepLocal,
+      text: null,
+    ));
+    String label(bool remote) =>
+        remote ? 'Keep the one from $_other' : 'Keep the one on this device';
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Padding(
+          padding: const EdgeInsets.only(bottom: kSpace8),
+          child: Text(
+            'Nothing is lost: the other copy stays in Older versions.',
+            textAlign: TextAlign.center,
+            style: Theme.of(context).textTheme.bodySmall,
+          ),
+        ),
+        FilledButton(
+          onPressed: () => keep(_remoteNewer),
+          child: Text(label(_remoteNewer)),
+        ),
+        TextButton(
+          onPressed: () => keep(!_remoteNewer),
+          child: Text('${label(!_remoteNewer)} instead'),
+        ),
+      ],
+    );
+  }
+
+  // The differences.
+
   Widget _textBody(BuildContext context) {
     final merged = _merged;
-    final changed = _blocks.any((block) => block.side != ConflictSide.both);
-    final intro = Padding(
-      padding: const EdgeInsets.only(bottom: kSpace8),
-      child: Text(
-        changed
-            ? 'This $_noun changed here and on ${widget.remoteName}. '
-                  '${_editing ? 'Only the text below is kept.' : 'Everything is kept unless you untick it.'}'
-            : 'Both copies are the same.',
-        style: Theme.of(context).textTheme.bodyMedium,
-      ),
-    );
     if (_editing) {
       return ListView(
         padding: const EdgeInsets.all(kSpace16),
         children: [
-          intro,
+          Padding(
+            padding: const EdgeInsets.only(bottom: kSpace8),
+            child: Text(
+              'Only the text below is kept.',
+              style: Theme.of(context).textTheme.bodyMedium,
+            ),
+          ),
           TextField(
             controller: _edited,
             minLines: 12,
@@ -222,11 +384,11 @@ class _SyncConflictDialogState extends State<SyncConflictDialog> {
           Align(
             alignment: Alignment.centerLeft,
             child: TextButton(
-              // Going back to the ticks would drop what was typed.
+              // Going back to the rows would drop what was typed.
               onPressed: _edited.text == merged
                   ? () => setState(() => _editing = false)
                   : null,
-              child: const Text('Choose lines instead'),
+              child: const Text('Choose by place instead'),
             ),
           ),
         ],
@@ -234,72 +396,116 @@ class _SyncConflictDialogState extends State<SyncConflictDialog> {
     }
     return ListView.builder(
       padding: const EdgeInsets.all(kSpace16),
-      itemCount: _blocks.length + 2,
+      itemCount: _places.length + 2,
       itemBuilder: (context, index) {
-        if (index == 0) return intro;
-        if (index <= _blocks.length) return _block(context, index - 1);
-        return Align(
-          alignment: Alignment.centerLeft,
-          child: TextButton(
-            onPressed: () => setState(() {
-              _edited.text = merged;
-              _editing = true;
-            }),
-            child: const Text('Edit the text myself'),
-          ),
+        if (index == 0) {
+          return Padding(
+            padding: const EdgeInsets.only(bottom: kSpace8),
+            child: Text(
+              'Tap a row to take the other side there.',
+              style: Theme.of(context).textTheme.bodyMedium,
+            ),
+          );
+        }
+        if (index <= _places.length) return _place(context, _places[index - 1]);
+        return Wrap(
+          children: [
+            if (_unticked.isNotEmpty)
+              TextButton(
+                onPressed: () => setState(() {
+                  _unticked.clear();
+                  _merged = _merge();
+                }),
+                child: const Text('Keep everything from both'),
+              ),
+            TextButton(
+              onPressed: () => setState(() {
+                _edited.text = merged;
+                _editing = true;
+              }),
+              child: const Text('Edit the text myself'),
+            ),
+          ],
         );
       },
     );
   }
 
-  Widget _block(BuildContext context, int index) {
+  Widget _place(BuildContext context, ConflictPlace place) {
     final theme = Theme.of(context);
     final grey = theme.colorScheme.onSurfaceVariant;
-    final greyBody = theme.textTheme.bodyMedium?.copyWith(color: grey);
-    final block = _blocks[index];
-    final text = _shown(block.text);
-    final count = block.lineCount;
-    if (block.side == ConflictSide.both) {
-      final open = _opened.contains(index);
+    final label = theme.textTheme.labelMedium?.copyWith(color: grey);
+    final local = place.local, remote = place.remote;
+    void change(void Function() how) => setState(() {
+      how();
+      _merged = _merge();
+    });
+    if (local != null && remote != null) {
+      // One of the two is in, the other out.
+      final takesRemote = !_unticked.contains(remote);
+      final words = readableChange(
+        _shown(takesRemote ? place.localText : place.remoteText),
+        _shown(takesRemote ? place.remoteText : place.localText),
+      );
       return ListTile(
         contentPadding: EdgeInsets.zero,
         title: Text(
-          count == 1 ? '1 line the same' : '$count lines the same',
-          style: greyBody,
+          takesRemote ? 'From $_other' : 'From this device',
+          style: label,
         ),
-        subtitle: open ? Text(text, style: greyBody) : null,
-        trailing: Icon(open ? AppIcons.collapse : AppIcons.expand),
-        onTap: () =>
-            setState(() => open ? _opened.remove(index) : _opened.add(index)),
+        subtitle: Text.rich(
+          TextSpan(
+            style: theme.textTheme.bodyMedium?.copyWith(
+              color: theme.colorScheme.onSurface,
+            ),
+            children: [
+              TextSpan(text: words.before),
+              if (words.old.isNotEmpty)
+                TextSpan(
+                  text: words.old,
+                  style: TextStyle(
+                    color: grey,
+                    decoration: TextDecoration.lineThrough,
+                  ),
+                ),
+              if (words.old.isNotEmpty && words.fresh.isNotEmpty)
+                const TextSpan(text: ' '),
+              TextSpan(
+                text: words.fresh,
+                style: const TextStyle(fontWeight: FontWeight.w700),
+              ),
+              TextSpan(text: words.after),
+            ],
+          ),
+        ),
+        onTap: () => change(() {
+          _unticked
+            ..remove(takesRemote ? local : remote)
+            ..add(takesRemote ? remote : local);
+        }),
       );
     }
-    final local = block.side == ConflictSide.local;
-    return CheckboxListTile(
+    final index = (local ?? remote)!;
+    final kept = !_unticked.contains(index);
+    final text = _shown(_blocks[index].text);
+    return ListTile(
       contentPadding: EdgeInsets.zero,
-      controlAffinity: ListTileControlAffinity.leading,
-      isThreeLine: true,
-      value: !_unticked.contains(index),
-      onChanged: (keep) => setState(() {
-        keep! ? _unticked.remove(index) : _unticked.add(index);
-        _merged = _merge();
-      }),
       title: Text(
         [
-          local ? 'Only on this device' : 'Only from ${widget.remoteName}',
-          ?_time(local ? widget.localTime : widget.remoteTime),
+          local != null ? 'Only on this device' : 'Only from $_other',
+          kept ? 'kept' : 'left out',
         ].join(' · '),
-        style: theme.textTheme.labelMedium?.copyWith(color: grey),
+        style: label,
       ),
       subtitle: Text(
-        text.trim().isNotEmpty
-            ? text
-            : count == 1
-            ? 'An empty line'
-            : '$count empty lines',
+        text.trim().isEmpty ? 'Empty lines' : readableLine(text),
         style: theme.textTheme.bodyMedium?.copyWith(
-          color: theme.colorScheme.onSurface,
+          color: kept ? theme.colorScheme.onSurface : grey,
+          decoration: kept ? null : TextDecoration.lineThrough,
         ),
       ),
+      onTap: () =>
+          change(() => kept ? _unticked.add(index) : _unticked.remove(index)),
     );
   }
 
@@ -344,11 +550,7 @@ class _SyncConflictDialogState extends State<SyncConflictDialog> {
               ? null
               : () => _save(resolution, text),
           icon: const Icon(AppIcons.accept),
-          label: Text(
-            _unticked.isEmpty && text == merged
-                ? 'Keep both'
-                : 'Save this version',
-          ),
+          label: const Text('Save this version'),
         ),
       ],
     );

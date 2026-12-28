@@ -82,22 +82,26 @@
      "c": [
       {
        "t": "chip",
-       "v": "All",
-       "sel": false,
-       "count": 6
+       "v": "Status",
+       "icon": "arrow_drop_down",
+       "sel": false
+      },
+      {
+       "t": "chip",
+       "v": "Category",
+       "icon": "arrow_drop_down",
+       "sel": false
       },
       {
        "t": "chip",
        "v": "By month",
        "sel": false
-      },
-      {
-       "t": "chip",
-       "v": "Inbox",
-       "sel": false,
-       "count": 3
       }
      ]
+    },
+    {
+     "t": "iconbtn",
+     "v": "filter_alt_off_outlined"
     },
     {
      "t": "iconbtn",

@@ -1530,7 +1530,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
 #tylog.task(
   id: "NU.16",
   text: "The question after two devices changed one page is answered in one tap (owner 2026-12-28, a picture of the...",
-  status: "todo",
+  status: "done",
   tags: ("g1",),
   properties: (column: "now"),
 )
@@ -1539,6 +1539,14 @@ This is the one list of planned work. Every planned task is on it, under its goa
   id: "NU.17",
   text: "No question where a person has nothing to decide (after NU.16 and PR 833, same owner's card): when the...",
   status: "todo",
+  tags: ("g1",),
+  properties: (column: "now"),
+)
+
+#tylog.task(
+  id: "NU.18",
+  text: "Filters above a list are drop-downs with ticks, no sideways scrolling (done-when: every list with chip...",
+  status: "done",
   tags: ("g1",),
   properties: (column: "now"),
 )
@@ -5751,6 +5759,15 @@ This is the one list of planned work. Every planned task is on it, under its goa
   id: "OV.8",
   text: "One file type for a vault in a file (invitation, changes, share, pack); .anthorumsync, .anthorumshare,...",
   status: "todo",
+  tags: ("later",),
+  properties: (column: "later"),
+)
+
+#tylog.task(
+  id: "SM.7",
+  text: "Try Neutrino-2 against Gemma 4 on tagging and translation",
+  status: "todo",
+  scheduled: "2027-01-05",
   tags: ("later",),
   properties: (column: "later"),
 )

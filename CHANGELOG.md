@@ -20,12 +20,14 @@ their history is in the commit log and the GitHub release notes.
 - Put in a trip says that it worked, and the Contains list of a trip can add a page.
 - The question about syncing in the background waits until the last message is gone.
 - Shared vault: two connected devices no longer ask about files you never made, and each keeps its own person. A device that does not know who you are asks for your name.
+- Sync with no internet over a phone's hotspot: connected devices now find each other there after both apps were closed and opened. Before, only a fresh Add device on the hotspot worked.
 - "Too many open files" after some hours on a computer, when a paired phone was away: calls to it piled up until the app could open no more files. Direct sync with that phone then stayed off until the next start; it no longer does.
 - Put back and Undo keep both texts when a deleted page was written again meanwhile.
 - Tasks timeline: the bar of a short done task no longer spills over its edge when you zoom out to a quarter.
 
 ### Changed
 
+- Sync: when two devices changed one page, the question is two cards (which device, when, what differs) and one tap keeps the newer copy. The other copy stays in Older versions and the message has Undo. The differences open only when you ask, in plain words instead of page code.
 - A shared vault or a share opens on its first page, not on an empty journal: the page you choose (page menu > Open this vault here), or the list of its pages.
 - Shared trip: one scan of its code connects only the trip, whatever is open on the other phone. If the trip is not there yet, the phone asks for a name and adds it. Your other pages stay yours.
 - Leave a shared vault, or delete it for everyone when it is yours: tap its name in the Library, then People and devices. The others are told; nobody's copy is deleted without asking them.
@@ -33,6 +35,9 @@ their history is in the commit log and the GitHub release notes.
 - The list of people in a shared vault says who owns it, which devices each person has and when they were last seen. Joining with your second phone or a computer, tap your name and you stay one person.
 - A shared vault says that everyone in it can edit, and a share says that others can only read it.
 - A PDF or e-book from your files, mail or a messenger can be opened with Anthorum and read at once. Keep it (in the vault you choose) or turn it into pages only if you want to.
+- Filters above a list are drop-downs where several values can be ticked; the row no longer scrolls sideways.
+- The filter row above a list also fits a phone when every drop-down is ticked and the text is large: the drop-downs shorten their words.
+- A ticked filter keeps its name and shows the number of ticks in place of the arrow, so ticking moves nothing in the row.
 - Library > New has Book or PDF in every vault; it switches Books and PDFs on by itself. A highlights file from Kindle, KOReader or Readwise goes through it too.
 - Settings > Extensions lists the everyday ones first, those for a lab or a newsroom under their own heading, and Browse and Extension packs under Get more.
 - Sharing: the page is now called Share. It shows the code, names the other device once it is connected, and says when the two were last up to date. A code stops working when its page closes, and the other phone says so.

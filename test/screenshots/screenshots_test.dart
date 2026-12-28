@@ -23,6 +23,7 @@ import 'package:anthorum/widgets/screenshot_strip.dart';
 import 'package:anthorum/widgets/screenshots_settings.dart';
 import 'package:anthorum/widgets/work_surface.dart';
 import '../support/temp_dir.dart';
+import '../support/tick_filter.dart';
 
 const shot = NoteRef(
   id: 'shot-0123456789abcdef',
@@ -575,15 +576,14 @@ void main() {
     await tester.pumpAndSettle();
     Navigator.of(tester.element(find.byType(BottomSheet))).pop();
     await tester.pumpAndSettle();
-    expect(find.text('All · 2'), findsOneWidget);
+    expect(find.byKey(const Key('list-clear')), findsNothing);
     expect(find.text('Browser · 1'), findsOneWidget);
     expect(find.text('Editor · 1'), findsOneWidget);
-    expect(find.text('Inbox · 1'), findsOneWidget);
+    expect(await tickCounts(tester, 'status'), containsPair('Inbox', 1));
     expect(find.text('Article'), findsNothing);
     expect(find.text('Import Markdown articles'), findsNothing);
     expect(find.byType(ScreenshotThumbnail), findsWidgets);
-    await tester.tap(find.text('Inbox · 1'));
-    await tester.pumpAndSettle();
+    await toggleTick(tester, 'status', 'Inbox');
     expect(find.text('Kept screen'), findsNothing);
     await tester.longPress(find.text('Saved screen'));
     await tester.pumpAndSettle();
@@ -686,8 +686,13 @@ void main() {
     await tester.pumpAndSettle();
     Navigator.of(tester.element(find.byType(BottomSheet))).pop();
     await tester.pumpAndSettle();
-    expect(find.text('music-concert · 2'), findsNWidgets(2));
-    expect(find.text('food-restaurant · 1'), findsNWidgets(2));
+    // The group headings, and the counts in the drop-down.
+    expect(find.text('music-concert · 2'), findsOneWidget);
+    expect(find.text('food-restaurant · 1'), findsOneWidget);
+    expect(await tickCounts(tester, 'category'), {
+      'music-concert': 2,
+      'food-restaurant': 1,
+    });
     expect(find.text('No value · 1'), findsOneWidget);
     final card = find.byKey(ValueKey(shot.path));
     final icon = find.descendant(
@@ -710,17 +715,13 @@ void main() {
       ),
       findsNothing,
     );
-    final chip = find.byKey(const Key('quick-chip-category=music-concert'));
-    await tester.ensureVisible(chip);
-    await tester.tap(chip);
-    await tester.pumpAndSettle();
+    await toggleTick(tester, 'category', 'music-concert');
     expect(find.byKey(ValueKey(shot.path)), findsNothing);
     expect(find.byKey(ValueKey(kept.path)), findsOneWidget);
     expect(find.text('No value · 1'), findsNothing);
-    final inbox = find.widgetWithText(ChoiceChip, 'Inbox · 3');
-    await tester.ensureVisible(inbox);
-    await tester.tap(inbox);
-    await tester.pumpAndSettle();
+    await toggleTick(tester, 'category', 'music-concert');
+    expect(await tickCounts(tester, 'status'), containsPair('Inbox', 3));
+    await toggleTick(tester, 'status', 'Inbox');
     expect(find.byKey(ValueKey(kept.path)), findsNothing);
     expect(find.text('Tag fallback'), findsOneWidget);
     await tester.enterText(
@@ -732,21 +733,9 @@ void main() {
     expect(find.text('Nothing matches'), findsOneWidget);
     await tester.enterText(find.byKey(const Key('screenshots-search')), '');
     await tester.pumpAndSettle();
-    await tester.ensureVisible(chip);
-    await tester.tap(chip);
-    await tester.pumpAndSettle();
-    // Choosing another chip replaced this one: choose it, then take it off.
-    await tester.ensureVisible(chip);
-    await tester.tap(chip);
-    await tester.pumpAndSettle();
-    expect(
-      tester
-          .widget<ChoiceChip>(
-            find.descendant(of: chip, matching: find.byType(ChoiceChip)),
-          )
-          .selected,
-      isFalse,
-    );
+    await clearTicks(tester, 'status');
+    expect(tickLabel(tester, 'status'), isNot(contains('·')));
+    expect(find.byKey(const Key('list-clear')), findsNothing);
     expect(find.byKey(ValueKey(shot.path)), findsOneWidget);
     expect(find.text('No value · 1'), findsOneWidget);
     expect(tester.takeException(), isNull);

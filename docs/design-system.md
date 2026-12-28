@@ -196,14 +196,20 @@ people, tasks, scans and whatever comes next) is a `ContentList<T>`
 (`packages/anthorum_ui/lib/table/content_list.dart`), never its own list with its own chips. It gives
 each kind the same flow:
 
-- one row of controls: view menu (cards, table, tree where it applies), filter
-  chips, "Filter and group", and + for what can be added;
+- one row of controls: a drop-down per chip field (`TickMenuChip`, several values
+  can be ticked), view menu (cards, table, tree where it applies), "Filter and
+  group", and + for what can be added. A drop-down keeps its name; the number of
+  ticks takes the arrow's place, so ticking moves nothing. Up to four chips share
+  the width and shorten their words, so the row never scrolls sideways on a phone.
+  There is no "All" chip: nothing ticked is
+  all, a value or a trip is taken off where it was put on, and a "Clear filters"
+  button shows only for a filter of the view or a saved view;
 - the same search, filter, sort, group and saved views as every table;
 - a small round picture, or the icon of its kind (`ContentPicture`);
 - hold or right click for the actions (`showListActions`).
 
 A new kind says only what differs: its fields (`ContentField`), which of them
-are chips, the view it opens with (`home`), its actions and, if needed, its own
+are filter drop-downs (`chipFields`), the view it opens with (`home`), its actions and, if needed, its own
 card. The view is kept per device under `list.<name>.view`; saved views sync in
 `_system/databases/list-<name>.views.json`. Examples: `screenshot_list.dart`,
 `audio_shelf.dart`, `task_list.dart`. A list on a page of its own puts Search in
@@ -214,8 +220,8 @@ Library shows its lists as one `KindBar` under the app bar: Pages, Tasks,
 Calendar and the other kinds that have content, the rest under More. Search puts
 the selected kind in `titleMedium` with a down arrow: `KindMenu` opens a
 content-width `MenuAnchor` with an icon for each kind and a check on the current
-one. `KindRow` holds that row within `kListMaxWidth`. Filter chips follow below;
-on a phone the list controls stand at the end of the chip row.
+one. `KindRow` holds that row within `kListMaxWidth`. The list's filter
+drop-downs follow below, with the list controls at the end of that row.
 The floating button runs the first action for the kind. Other creation actions
 live in the app bar’s ⋮ menu. Empty lists show an icon, a title and one sentence.
 
@@ -315,7 +321,8 @@ unfinished filter changes nothing.
 | `InputChip` | A value the user added and can remove (tags, aliases). |
 | `ActionChip` | Runs a one-off action. |
 | `Chip` | A read-only label. |
-| `LibraryFilterChip` | The filter row of a Library list. |
+| `TickMenuChip` | One filter of a list as a drop-down; several values can be ticked. |
+| `LibraryFilterChip` | A filter chip in a toolbar, a sheet or a plain database's row. |
 | `PropertySelectChip` | A single-value property picked from a menu (article status). |
 
 Compact layout: show content, not UI. Controls that belong to a list (Save,

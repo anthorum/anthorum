@@ -17,6 +17,7 @@ import '../nextcloud_sync/conflict_choice.dart';
 import '../nextcloud_sync/page_check.dart';
 import '../nextcloud_sync/vault_hint.dart';
 import '../p2p/peer_entry.dart';
+import '../sync_versions.dart' show keepSyncVersion;
 import '../vault.dart';
 import '../vault_registry.dart';
 import 'package:anthorum_ui/vault_storage.dart';
@@ -403,6 +404,7 @@ class SyncFlow extends HomeFlow<SyncHost> {
         localTime: conflict.localModified,
         remoteTime: conflict.remoteModified,
         remoteName: _conflictOtherSide(conflict),
+        title: index?.notesByPath[conflict.path]?.title,
       ),
     );
     if (decision != null) {
@@ -414,6 +416,15 @@ class SyncFlow extends HomeFlow<SyncHost> {
           shown: remoteBytes,
           here: (bytes: localBytes),
         );
+        if (resolved && context.mounted) {
+          await _afterConflict(
+            v,
+            conflict,
+            decision,
+            here: localBytes,
+            there: remoteBytes,
+          );
+        }
         // The card with the reason is at the top of the page, out of sight
         // from the row that was tapped.
         if (!resolved && context.mounted) {
@@ -430,6 +441,68 @@ class SyncFlow extends HomeFlow<SyncHost> {
         }
       }
     }
+  }
+
+  /// One whole side of a page was kept: the other one stays in Older versions,
+  /// and Undo puts it back as an edit of this device.
+  Future<void> _afterConflict(
+    Vault v,
+    SyncConflict conflict,
+    ConflictDecision decision, {
+    required List<int>? here,
+    required List<int>? there,
+  }) async {
+    final keptRemote = decision.resolution == SyncConflictResolution.keepRemote;
+    final kept = conflictText(keptRemote ? there : here);
+    final other = conflictText(keptRemote ? here : there);
+    if (decision.resolution == SyncConflictResolution.merge ||
+        !conflict.isText ||
+        kept == null ||
+        other == null ||
+        kept == other) {
+      return;
+    }
+    final path = conflict.path;
+    try {
+      // Keeping the other side's copy already saved this device's.
+      if (!keptRemote) {
+        await keepSyncVersion(v.storage, path, utf8.encode(other));
+      }
+    } catch (error, stack) {
+      home.failed('keep the other copy', error, stack);
+      return;
+    }
+    if (!context.mounted) return;
+    final from = keptRemote ? _conflictOtherSide(conflict) : 'this device';
+    // Only a page has a save path that knows about the open editor.
+    if (!path.endsWith('.typ')) {
+      showSnack(context, 'Kept the one from $from');
+      return;
+    }
+    showUndoSnack(context, 'Kept the one from $from', () {
+      unawaited(
+        guarded(context, 'put the other copy back', () async {
+          if (!identical(vault, v)) return null;
+          final back = await putOtherCopyBack(
+            storage: v.storage,
+            path: path,
+            kept: kept,
+            other: other,
+            mutate: workspace.mutateNote,
+          );
+          if (!context.mounted) return null;
+          showSnack(
+            context,
+            back
+                ? 'The other copy is back'
+                : 'The page changed since, so it was left as it is. '
+                      'The other copy is in Older versions.',
+          );
+          if (back) queueCloudSync();
+          return null;
+        }),
+      );
+    });
   }
 
   Future<void> _copySyncDiagnostics() =>

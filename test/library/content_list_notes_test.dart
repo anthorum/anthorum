@@ -9,6 +9,8 @@ import 'package:anthorum_core/models.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../support/tick_filter.dart';
+
 final _png = base64Decode(
   'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==',
 );
@@ -99,19 +101,12 @@ void main() {
   testWidgets('kind and shelf chips narrow the list', (tester) async {
     await tester.pumpWidget(list());
     await tester.pumpAndSettle();
-    await tester.ensureVisible(find.widgetWithText(ChoiceChip, 'People · 1'));
-    await tester.pump();
-    await tester.tap(find.widgetWithText(ChoiceChip, 'People · 1'));
-    await tester.pumpAndSettle();
+    await toggleTick(tester, 'kind', 'People');
     expect(find.text('Ana'), findsOneWidget);
     expect(find.text('Memo'), findsNothing);
 
-    await tester.ensureVisible(
-      find.widgetWithText(ChoiceChip, 'Favorites · 1'),
-    );
-    await tester.pump();
-    await tester.tap(find.widgetWithText(ChoiceChip, 'Favorites · 1'));
-    await tester.pumpAndSettle();
+    await toggleTick(tester, 'kind', 'People');
+    await toggleTick(tester, 'shelf', 'Favorites');
     expect(find.text('Memo'), findsOneWidget);
     expect(find.text('Ana'), findsNothing);
   });
@@ -123,9 +118,10 @@ void main() {
     expect(find.byType(EntityTree), findsOneWidget);
     expect(prefs[listViewPref('notes')], contains('"tree":true'));
 
-    await tester.tap(find.byKey(const Key('database-chip-all')));
-    await tester.pumpAndSettle();
+    await toggleTick(tester, 'kind', 'People');
+    await clearTicks(tester, 'kind');
     expect(find.byType(EntityTree), findsOneWidget);
+    expect(find.byKey(const Key('list-clear')), findsNothing);
 
     await tester.pumpWidget(const SizedBox());
     await tester.pumpWidget(list());
@@ -140,7 +136,7 @@ void main() {
     expect(find.byType(EntityTree), findsOneWidget);
   });
 
-  testWidgets('grouping by Kind shows headings with counts', (tester) async {
+  testWidgets('grouping by Type shows headings with counts', (tester) async {
     await tester.pumpWidget(list());
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('list-display')));
@@ -149,7 +145,7 @@ void main() {
     await tester.ensureVisible(group);
     await tester.tap(group);
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Kind').last);
+    await tester.tap(find.text('Type').last);
     await tester.pumpAndSettle();
     await tester.tapAt(const Offset(10, 10));
     await tester.pumpAndSettle();

@@ -102,32 +102,50 @@ class FilterChipRow extends StatelessWidget {
     required this.chips,
     this.trailing,
     this.rowKey,
+    this.fit = false,
   });
 
   final List<Widget> chips;
   final Widget? trailing;
   final Key? rowKey;
 
+  /// The chips share the width and shorten their words instead of scrolling
+  /// sideways: for a few drop-downs.
+  final bool fit;
+
   @override
   Widget build(BuildContext context) => Row(
     children: [
       Expanded(
-        // The fade says the row goes on past the edge (N-001, N-007).
-        child: EdgeFade(
-          child: SingleChildScrollView(
-            key: rowKey,
-            scrollDirection: Axis.horizontal,
-            child: Row(
-              children: [
-                for (final chip in chips)
-                  Padding(
-                    padding: const EdgeInsets.only(right: kSpace8),
-                    child: chip,
+        child: fit
+            ? Row(
+                key: rowKey,
+                children: [
+                  for (final chip in chips)
+                    Flexible(
+                      child: Padding(
+                        padding: const EdgeInsets.only(right: kSpace8),
+                        child: chip,
+                      ),
+                    ),
+                ],
+              )
+            // The fade says the row goes on past the edge (N-001, N-007).
+            : EdgeFade(
+                child: SingleChildScrollView(
+                  key: rowKey,
+                  scrollDirection: Axis.horizontal,
+                  child: Row(
+                    children: [
+                      for (final chip in chips)
+                        Padding(
+                          padding: const EdgeInsets.only(right: kSpace8),
+                          child: chip,
+                        ),
+                    ],
                   ),
-              ],
-            ),
-          ),
-        ),
+                ),
+              ),
       ),
       ?trailing,
     ],
@@ -169,5 +187,84 @@ class LibraryFilterChip extends StatelessWidget {
     materialTapTargetSize: MediaQuery.sizeOf(context).height < 480
         ? MaterialTapTargetSize.shrinkWrap
         : null,
+  );
+}
+
+/// A filter of a list as one drop-down: "Kind ▾" opens the values, each with a
+/// tick, and several can be ticked. The chip keeps its name; the number of ticks
+/// takes the arrow's place.
+class TickMenuChip extends StatelessWidget {
+  const TickMenuChip({
+    super.key,
+    required this.label,
+    required this.values,
+    required this.ticked,
+    required this.onChanged,
+  });
+
+  final String label;
+
+  /// Each value with the number of items that have it.
+  final List<(String, int)> values;
+  final Set<String> ticked;
+  final ValueChanged<Set<String>> onChanged;
+
+  @override
+  Widget build(BuildContext context) => MenuAnchor(
+    menuChildren: [
+      for (final (value, count) in values)
+        CheckboxMenuButton(
+          key: ValueKey('tick-$value'),
+          value: ticked.contains(value),
+          closeOnActivate: false,
+          // In brackets: a bare cascade would take the value out of both.
+          onChanged: (on) => onChanged(
+            on ?? false ? {...ticked, value} : ({...ticked}..remove(value)),
+          ),
+          trailingIcon: Text('$count'),
+          child: Text(value),
+        ),
+      if (ticked.isNotEmpty)
+        // Surface: design system
+        MenuItemButton(
+          key: const ValueKey('tick-clear'),
+          onPressed: () => onChanged(const {}),
+          child: const Text('Clear'),
+        ),
+    ],
+    builder: (context, menu, _) => ChoiceChip(
+      showCheckmark: false,
+      selected: ticked.isNotEmpty,
+      tooltip: ticked.isEmpty ? label : '$label: ${ticked.join(', ')}',
+      // Narrow, so that three drop-downs and the controls fit a phone.
+      labelPadding: const EdgeInsets.only(left: kSpace4),
+      label: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          // Gives way in a row that fits its chips to the width.
+          Flexible(
+            child: Text(label, maxLines: 1, overflow: TextOverflow.ellipsis),
+          ),
+          // The number of ticks stands where the arrow was: a ticked chip is
+          // as wide as an empty one, so ticking moves nothing.
+          if (ticked.isEmpty)
+            const Icon(Icons.arrow_drop_down, size: kIconDense)
+          else
+            ConstrainedBox(
+              constraints: const BoxConstraints(minWidth: kIconDense),
+              child: Text(
+                '${ticked.length}',
+                key: const ValueKey('tick-count'),
+                textAlign: TextAlign.center,
+                maxLines: 1,
+              ),
+            ),
+        ],
+      ),
+      onSelected: (_) => menu.isOpen ? menu.close() : menu.open(),
+      materialTapTargetSize: MediaQuery.sizeOf(context).height < 480
+          ? MaterialTapTargetSize.shrinkWrap
+          : null,
+    ),
   );
 }

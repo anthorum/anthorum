@@ -96,6 +96,33 @@ class DatabaseController extends ChangeNotifier {
     notifyListeners();
   }
 
+  Map<String, Set<String>> _ticks = const {};
+
+  /// The values ticked in a list's drop-downs, by field: a row stays when it
+  /// has one of the ticked values of every field. Never part of a view.
+  Map<String, Set<String>> get ticks => _ticks;
+
+  /// Ticks [values] of [field]; an empty set takes the field's narrowing away.
+  void setTicks(String field, Set<String> values) {
+    if (setEquals(_ticks[field] ?? const {}, values)) return;
+    _ticks = {
+      for (final entry in _ticks.entries)
+        if (entry.key != field) entry.key: entry.value,
+      if (values.isNotEmpty) field: values,
+    };
+    _ticksVersion++;
+    notifyListeners();
+  }
+
+  void clearTicks() {
+    if (_ticks.isEmpty) return;
+    _ticks = const {};
+    _ticksVersion++;
+    notifyListeners();
+  }
+
+  int _ticksVersion = 0;
+
   Future<void> load() async {
     _pendingChanges = null;
     try {
@@ -142,6 +169,17 @@ class DatabaseController extends ChangeNotifier {
       if (chipFields.isNotEmpty &&
           !quickFilters.any((f) => f.id == _quickFilter?.id)) {
         _quickFilter = null;
+      }
+      // A ticked value whose last item is gone would leave an empty list.
+      if (_ticks.isNotEmpty) {
+        final ids = {for (final f in quickFilters) f.id};
+        _ticks = {
+          for (final MapEntry(key: field, value: values) in _ticks.entries)
+            if (values.where((v) => ids.contains('$field=$v')).toSet()
+                case final left when left.isNotEmpty)
+              field: left,
+        };
+        _ticksVersion++;
       }
     } catch (error) {
       _loadError = error;
@@ -380,7 +418,7 @@ class DatabaseController extends ChangeNotifier {
   _Key get _key => (
     _dataVersion,
     _view,
-    '$_search\u0000${_quickFilter?.field}\u0000${_quickFilter?.label}\u0000$_hitsVersion',
+    '$_search\u0000${_quickFilter?.field}\u0000${_quickFilter?.label}\u0000$_hitsVersion\u0000$_ticksVersion',
   );
 
   List<int> get rows {
@@ -411,6 +449,20 @@ class DatabaseController extends ChangeNotifier {
       final quick = _quickFilter;
       if (quick != null) {
         final keep = quickFilterRows(data, quick, _clock()).toSet();
+        _rows = [
+          for (final row in _rows)
+            if (keep.contains(row)) row,
+        ];
+      }
+      for (final MapEntry(key: field, value: values) in _ticks.entries) {
+        final keep = {
+          for (final value in values)
+            ...quickFilterRows(
+              data,
+              QuickFilter.value(field, value, 0),
+              _clock(),
+            ),
+        };
         _rows = [
           for (final row in _rows)
             if (keep.contains(row)) row,
