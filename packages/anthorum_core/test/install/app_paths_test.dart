@@ -67,6 +67,9 @@ void main() {
       ..writeAsStringSync('db');
     File('${paths.machine}/keys.json').writeAsStringSync('{}');
     File('${paths.machine}/secrets.json').writeAsStringSync('{}');
+    final job = File('${paths.machine}/jobs/roadmap-sync/checkout/sync.py')
+      ..createSync(recursive: true)
+      ..writeAsStringSync('job');
     final appVault = '${paths.machine}/vaults/My-1';
     Directory(appVault).createSync(recursive: true);
     final documents = Directory('${home.path}/Documents')..createSync();
@@ -84,6 +87,7 @@ void main() {
     expect(File('${paths.support}/anthorum_v1.db').readAsStringSync(), 'db');
     expect(File(paths.keys).existsSync(), isTrue);
     expect(File('${paths.machine}/secrets.json').existsSync(), isTrue);
+    expect(job.existsSync(), isTrue);
     expect(File('${documents.path}/vaults.json').existsSync(), isFalse);
     final registry =
         jsonDecode(File('${paths.support}/vaults.json').readAsStringSync())

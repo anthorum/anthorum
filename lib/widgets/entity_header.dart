@@ -313,6 +313,7 @@ class _EntityHeaderState extends State<EntityHeader> {
           (e) =>
               e.key != 'part_of' &&
               e.key != 'github' &&
+              e.key != firstPageField &&
               e.key != picturesField &&
               e.value != null &&
               '${e.value}'.trim().isNotEmpty,

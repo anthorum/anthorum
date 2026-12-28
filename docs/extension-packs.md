@@ -66,6 +66,10 @@ sit under `vault/<vault path>`, it has no `commands`, and it is never installed
 into an existing vault. Allowed paths and `anthorum pack-vault`:
 [modules/PACK-SPEC.md](modules/PACK-SPEC.md) (Vault packs).
 
+### First page
+
+Mark the page people should see first with `properties: (first_page: true)` ([rules for authors](modules/PACK-SPEC.md#rules-for-authors)).
+
 ### Requires
 
 Optional `requires` names what the pack needs: `app` (a version range string,

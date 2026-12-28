@@ -1,2 +1,10 @@
 # Frames the saved FigCraft file lacks or has from an older spec. Written by
 # `build.py audit --queue`; emptied by `build.py all --save` on the Mac.
+group_sheet_dark.json	stale
+group_sheet_light.json	stale
+share_with_sheet_dark.json	stale
+share_with_sheet_light.json	stale
+shares_sheet_dark.json	stale
+shares_sheet_light.json	stale
+vaults_sheet_dark.json	stale
+vaults_sheet_light.json	stale

@@ -34,7 +34,7 @@
      {
       "t": "sheet",
       "title": "Shares",
-      "sub": "Send pages to people who open them in Anthorum",
+      "sub": "Others can read these pages, not edit them",
       "gap": 0,
       "c": [
        {

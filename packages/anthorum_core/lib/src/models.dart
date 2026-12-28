@@ -514,6 +514,9 @@ class TaskRef {
 ///
 /// Structural kinds are the app's own taxonomy (journal, pages, …);
 /// everything else — including any custom kind — renders as an entity page.
+/// Marks, in a page's properties, the page its vault opens on.
+const firstPageField = 'first_page';
+
 const structuralNoteKinds = {
   'daily',
   'note',

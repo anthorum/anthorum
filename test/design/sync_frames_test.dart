@@ -1,6 +1,5 @@
 import 'dart:async';
 import 'dart:convert';
-import 'dart:io';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
@@ -40,7 +39,7 @@ class _FakeP2p extends P2pService {
   _FakeP2p(this.list, [Vault? vault])
     : super(
         vaultId: 'v',
-        vault: vault ?? Vault(Directory.systemTemp),
+        vault: vault ?? Vault.withStorage(MemoryVault()),
         peers: () => list,
         savePeers: (_) async {},
         syncPeer: (_) async => true,
@@ -122,6 +121,67 @@ FilledButton _pairButton(WidgetTester tester) =>
     tester.widget(find.widgetWithText(FilledButton, 'Connect'));
 
 void main() {
+  testWidgets('a shared vault connects with itself only', (tester) async {
+    await _phone(tester);
+    final storage = MemoryVault();
+    await tester.runAsync(
+      () => createGroupSpace(
+        storage,
+        const GroupSpace(
+          id: 'trip',
+          name: 'Trip',
+          members: [GroupMember(id: 'ines', name: 'Ines')],
+        ),
+      ),
+    );
+    final service = _FakeP2p([], Vault.withStorage(storage));
+    PairingCode? other;
+    late BuildContext below;
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: anthorumTheme(Brightness.light),
+        home: Builder(
+          builder: (context) {
+            below = context;
+            return const Scaffold();
+          },
+        ),
+      ),
+    );
+    unawaited(
+      Navigator.of(below)
+          .push<PairingCode>(
+            MaterialPageRoute(
+              builder: (_) => DevicesPage(service: service, vaultName: 'Trip'),
+            ),
+          )
+          .then((code) => other = code),
+    );
+    await tester.pumpAndSettle();
+    Future<void> use(PairingCode code) async {
+      await tester.ensureVisible(find.text('Type or paste a code'));
+      await tester.tap(find.text('Type or paste a code'));
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byType(TextField), code.encode());
+      await tester.pump();
+      await tester.tap(find.text('Connect'));
+      await tester.pumpAndSettle();
+    }
+
+    await use(const PairingCode('TYLOGa', vaultName: 'My notes'));
+    expect(find.textContaining('That code is for My notes.'), findsOneWidget);
+    expect(service.pairedWith, isEmpty);
+    await tester.pump(const Duration(seconds: 11));
+    await tester.pumpAndSettle();
+
+    await use(const PairingCode('TYLOGb', vaultName: 'Renamed', space: 'trip'));
+    expect(service.pairedWith, hasLength(1));
+
+    await use(const PairingCode('TYLOGc', vaultName: 'Hike', space: 'hike'));
+    expect(service.pairedWith, hasLength(1));
+    expect(other?.space, 'hike');
+  });
+
   testWidgets('the code is there at once and an expired one offers a new one', (
     tester,
   ) async {

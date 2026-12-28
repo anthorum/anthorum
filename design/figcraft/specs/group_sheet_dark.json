@@ -49,6 +49,12 @@
         "c": [
          {
           "t": "tile",
+          "lead": "edit_outlined",
+          "title": "Everyone here can edit",
+          "sub": "Connect a device with Share, or send a file"
+         },
+         {
+          "t": "tile",
           "lead": "upload_file_outlined",
           "title": "Send changes",
           "sub": "3 changes, as a file for the others"
