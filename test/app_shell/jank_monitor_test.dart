@@ -12,10 +12,7 @@ void main() {
       startJankMonitor(force: true);
       await Future<void>.delayed(const Duration(milliseconds: 150));
       startJankMonitor(force: true);
-      expect(
-        lines.where((line) => line == 'ANTHORUM_JANK start'),
-        hasLength(1),
-      );
+      expect(lines.where((line) => line == 'ANTHORUM_JANK start'), hasLength(1));
 
       final blocking = Stopwatch()..start();
       while (blocking.elapsed < const Duration(milliseconds: 400)) {

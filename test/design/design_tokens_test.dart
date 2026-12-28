@@ -102,7 +102,10 @@ void main() {
     expect(easing.hasMatch('curve: Curves.easeOut'), isTrue);
     expect(easing.hasMatch('curve: kEasingStandard'), isFalse);
     expect(
-      offenders(elevation, where: (path) => !isFile(path, 'ds/tokens.g.dart')),
+      offenders(
+        elevation,
+        where: (path) => !isFile(path, 'ds/tokens.g.dart'),
+      ),
       isEmpty,
       reason: 'use kElevation0 … kElevation5 for the component role',
     );
@@ -232,7 +235,10 @@ void main() {
 
   test('the brand seed lives only in the token file', () {
     expect(
-      offenders(RegExp('0xFF0B2F44'), where: (path) => !isConstants(path)),
+      offenders(
+        RegExp('0xFF0B2F44'),
+        where: (path) => !isConstants(path),
+      ),
       isEmpty,
       reason:
           'use anthorumColorScheme(brightness) instead of re-seeding a scheme; '
@@ -275,8 +281,7 @@ void main() {
     expect(
       offenders(
         RegExp(r'\bshowModalBottomSheet\b'),
-        where: (path) =>
-            !isFile(path, 'packages/anthorum_ui/lib/ds/app_sheet.dart'),
+        where: (path) => !isFile(path, 'packages/anthorum_ui/lib/ds/app_sheet.dart'),
       ),
       isEmpty,
       reason:
@@ -320,8 +325,7 @@ void main() {
       'tokens.g.dart',
     };
     for (final path in sources.keys.where(
-      (p) =>
-          p.startsWith('packages/anthorum_ui/lib/ds/') && !isFile(p, 'ds.dart'),
+      (p) => p.startsWith('packages/anthorum_ui/lib/ds/') && !isFile(p, 'ds.dart'),
     )) {
       final file = path.split('/').last;
       if (helpers.contains(file)) continue;
@@ -482,8 +486,7 @@ void main() {
     expect(
       offenders(
         RegExp(r'\bCircularProgressIndicator\('),
-        where: (path) =>
-            !isFile(path, 'packages/anthorum_ui/lib/ds/loading.dart'),
+        where: (path) => !isFile(path, 'packages/anthorum_ui/lib/ds/loading.dart'),
       ),
       isEmpty,
       reason: 'use LoadingIndicator(size:, strokeWidth:) so spinners match',
@@ -494,8 +497,7 @@ void main() {
     expect(
       offenders(
         RegExp(r'\.showSnackBar\('),
-        where: (path) =>
-            !isFile(path, 'packages/anthorum_ui/lib/ds/snack.dart'),
+        where: (path) => !isFile(path, 'packages/anthorum_ui/lib/ds/snack.dart'),
       ),
       isEmpty,
       reason:
@@ -513,8 +515,7 @@ void main() {
           r'warning_amber_rounded|edit|edit_outlined|delete|delete_outline|'
           r'delete_outlined|sync|sync_outlined|folder_open|link)\b',
         ),
-        where: (path) =>
-            !isFile(path, 'packages/anthorum_ui/lib/ds/app_icons.dart'),
+        where: (path) => !isFile(path, 'packages/anthorum_ui/lib/ds/app_icons.dart'),
       ),
       isEmpty,
       reason:
@@ -525,7 +526,10 @@ void main() {
 
   test('a note kind becomes an icon in exactly one place', () {
     expect(
-      offenders(RegExp(r'Icons\.notes\b'), where: (path) => !isConstants(path)),
+      offenders(
+        RegExp(r'Icons\.notes\b'),
+        where: (path) => !isConstants(path),
+      ),
       isEmpty,
       reason:
           'route note kinds through iconForKind() — Icons.notes here and '

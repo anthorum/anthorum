@@ -6804,11 +6804,10 @@ final class $$SourcesTableReferences
   $$SourcesTableReferences(super.$_db, super.$_table, super.$_typedResult);
 
   static MultiTypedResultKey<$SourceVersionsTable, List<SourceVersionData>>
-  _sourceVersionsRefsTable(_$AnthorumDatabase db) =>
-      MultiTypedResultKey.fromTable(
-        db.sourceVersions,
-        aliasName: 'sources__id__source_versions__source_id',
-      );
+  _sourceVersionsRefsTable(_$AnthorumDatabase db) => MultiTypedResultKey.fromTable(
+    db.sourceVersions,
+    aliasName: 'sources__id__source_versions__source_id',
+  );
 
   $$SourceVersionsTableProcessedTableManager get sourceVersionsRefs {
     final manager = $$SourceVersionsTableTableManager(
@@ -7696,8 +7695,7 @@ typedef $$AnnotationsTableUpdateCompanionBuilder =
     });
 
 final class $$AnnotationsTableReferences
-    extends
-        BaseReferences<_$AnthorumDatabase, $AnnotationsTable, AnnotationData> {
+    extends BaseReferences<_$AnthorumDatabase, $AnnotationsTable, AnnotationData> {
   $$AnnotationsTableReferences(super.$_db, super.$_table, super.$_typedResult);
 
   static $SourceVersionsTable _sourceVersionIdTable(_$AnthorumDatabase db) => db
@@ -8510,11 +8508,10 @@ final class $$RevisionsTableReferences
   }
 
   static MultiTypedResultKey<$OutboxEntriesTable, List<OutboxEntry>>
-  _outboxEntriesRefsTable(_$AnthorumDatabase db) =>
-      MultiTypedResultKey.fromTable(
-        db.outboxEntries,
-        aliasName: 'revisions__id__outbox_entries__revision_id',
-      );
+  _outboxEntriesRefsTable(_$AnthorumDatabase db) => MultiTypedResultKey.fromTable(
+    db.outboxEntries,
+    aliasName: 'revisions__id__outbox_entries__revision_id',
+  );
 
   $$OutboxEntriesTableProcessedTableManager get outboxEntriesRefs {
     final manager = $$OutboxEntriesTableTableManager(
@@ -9025,8 +9022,7 @@ typedef $$OutboxEntriesTableUpdateCompanionBuilder =
     });
 
 final class $$OutboxEntriesTableReferences
-    extends
-        BaseReferences<_$AnthorumDatabase, $OutboxEntriesTable, OutboxEntry> {
+    extends BaseReferences<_$AnthorumDatabase, $OutboxEntriesTable, OutboxEntry> {
   $$OutboxEntriesTableReferences(
     super.$_db,
     super.$_table,
@@ -9593,8 +9589,7 @@ typedef $$ImportJobsTableUpdateCompanionBuilder =
     });
 
 final class $$ImportJobsTableReferences
-    extends
-        BaseReferences<_$AnthorumDatabase, $ImportJobsTable, ImportJobData> {
+    extends BaseReferences<_$AnthorumDatabase, $ImportJobsTable, ImportJobData> {
   $$ImportJobsTableReferences(super.$_db, super.$_table, super.$_typedResult);
 
   static MultiTypedResultKey<$ImportItemsTable, List<ImportItemData>>
@@ -10001,8 +9996,7 @@ typedef $$ImportItemsTableUpdateCompanionBuilder =
     });
 
 final class $$ImportItemsTableReferences
-    extends
-        BaseReferences<_$AnthorumDatabase, $ImportItemsTable, ImportItemData> {
+    extends BaseReferences<_$AnthorumDatabase, $ImportItemsTable, ImportItemData> {
   $$ImportItemsTableReferences(super.$_db, super.$_table, super.$_typedResult);
 
   static $ImportJobsTable _jobIdTable(_$AnthorumDatabase db) =>
