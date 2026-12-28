@@ -39,7 +39,8 @@ Safety rules that look like "nothing happens" but are on purpose:
 - **A page a program wrote does not ask.** A background job and Anthorum's own repairs
   note each page they write (`_system/program-writes/`). When nobody typed one of the
   two copies, the typed one stays, and of two such copies the later one. The other copy
-  goes to Older versions, and the message has Undo. When it is not certain who wrote a
+  goes to Older versions, and the message has Undo; later, More > Incoming > Did by
+  itself lists these pages with the same Undo. When it is not certain who wrote a
   text, it asks. Both devices need the version after 0.52.0.
 - **A question can wait for the paired device.** When the page here came from a paired
   device, nobody typed here and Nextcloud has another text, Anthorum asks that device
