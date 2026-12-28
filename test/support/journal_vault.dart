@@ -128,6 +128,11 @@ class MemoryVaultStorage extends VaultStorage {
   }) async {
     final prefix = path.isEmpty ? '' : '$path/';
     return [
+      for (final directory in _directories)
+        if (directory != path &&
+            directory.startsWith(prefix) &&
+            (recursive || !directory.substring(prefix.length).contains('/')))
+          VaultStorageEntry(path: directory, isDirectory: true),
       for (final entry in _files.entries)
         if (entry.key.startsWith(prefix) &&
             (recursive || !entry.key.substring(prefix.length).contains('/')))

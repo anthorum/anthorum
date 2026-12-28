@@ -254,7 +254,7 @@
       },
       {
        "t": "text",
-       "v": "Fix problems, import pages",
+       "v": "Import pages",
        "style": "bodyMedium",
        "color": "onSurfaceVariant",
        "w": "fill"

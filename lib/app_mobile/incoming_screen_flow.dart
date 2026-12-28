@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:convert';
+import 'dart:typed_data';
 
 import 'package:anthorum_core/anthorum_core.dart'
     show
@@ -8,8 +9,8 @@ import 'package:anthorum_core/anthorum_core.dart'
         ClassReadiness,
         Decision,
         EnrichArticleTag,
+        PageFormatFinding,
         HealOutcome,
-        HealRecord,
         loadDecisions,
         recordFactDecision,
         runClusterStep,
@@ -23,15 +24,18 @@ import 'package:anthorum_ui/extension.dart';
 import 'package:anthorum_ui/date_format.dart';
 import 'package:anthorum_ui/diagnostics/app_log.dart';
 import 'package:anthorum_ui/ds/app_icons.dart';
-import 'package:anthorum_ui/ds/app_sheet.dart';
+import 'package:anthorum_ui/ds/app_empty_state.dart';
 import 'package:anthorum_ui/ds/constants.dart';
+import 'package:anthorum_ui/ds/app_section.dart';
 import 'package:anthorum_ui/ds/guarded.dart';
 import 'package:anthorum_ui/ds/loading.dart';
 import 'package:anthorum_ui/ds/snack.dart';
 import '../enrich_support.dart';
 import 'package:anthorum_ui/graph.dart';
+import '../incoming_day.dart';
 import '../incoming_writes.dart';
 import 'package:anthorum_core/models.dart';
+import '../processing_jobs.dart';
 import '../review_queue.dart';
 import 'package:anthorum_ui/surfaces.dart';
 import '../vault.dart';
@@ -40,14 +44,21 @@ import '../widgets/enrich_review.dart';
 import '../widgets/fact_decision_tile.dart';
 import '../widgets/format_fix_dialog.dart';
 import '../widgets/heal_cards.dart';
+import '../widgets/incoming/did_by_itself.dart';
+import '../widgets/incoming/duplicate_cards.dart';
+import '../widgets/incoming/incoming_screen.dart';
+import '../widgets/incoming/learned_list.dart';
+import '../widgets/incoming/processing_list.dart';
+import '../widgets/screenshot_strip.dart';
+import '../widgets/settings_sheet.dart' show kSettingsRoute;
 import 'package:anthorum_ui/widgets/proposed_entities.dart';
 import '../widgets/slm_card.dart';
 import '../widgets/topic_change_tile.dart';
 import 'enrich_view.dart';
 import 'home_flow.dart';
 
-/// What [IncomingSheetFlow] needs from the home screen besides [HomeHost].
-abstract interface class IncomingSheetHost implements HomeHost {
+/// What [IncomingScreenFlow] needs from the home screen besides [HomeHost].
+abstract interface class IncomingScreenHost implements HomeHost {
   Future<bool> acceptEnrich(
     String path,
     EnrichMention mention,
@@ -64,6 +75,9 @@ abstract interface class IncomingSheetHost implements HomeHost {
   Future<void> acceptEnrichTag(String path, String tag);
 
   ActionableSidecarSummary get actionableSidecars;
+
+  /// Writes the answer to something of the day and says when it could not.
+  Future<void> answerIncoming(NoteRef note, String action);
 
   bool answersWait(Vault v);
 
@@ -159,23 +173,166 @@ abstract interface class IncomingSheetHost implements HomeHost {
   Set<String> skippedLines(String path);
 
   Future<void> writeWaitingAnswers(Vault v, String device);
+
+  /// Asks, then removes what an import left in the pages.
+  Future<void> cleanImportedPages();
+
+  /// Fires when [dayNotes] or [dayFixes] may have changed.
+  Listenable get dayChanges;
+
+  /// What programs, conflicts and bots put on [day], besides its pages.
+  List<NoteRef> dayNotes(String day);
+
+  /// The formatting fixes of the open page, when it is the page of [day].
+  List<PageFormatFinding> dayFixes(String day);
+
+  Future<void> fixDayFormat(String path, List<PageFormatFinding> findings);
+
+  /// How many rows the Problems view has.
+  int get problemCount;
+
+  Future<void> showProblems();
+
+  int get primaryDestination;
+
+  ProcessingJobs get processingJobs;
+
+  /// The job at [path] was queued again.
+  void processingJobWritten(Vault currentVault, String path);
+
+  Future<Uint8List?> readAsset(String path);
+
+  /// Shows the two versions of each page that has them, one after another.
+  Future<void> reviewSyncConflicts();
 }
 
-/// The Incoming sheet: everything that waits for a yes or no, by kind.
-class IncomingSheetFlow extends HomeFlow<IncomingSheetHost> {
-  IncomingSheetFlow(super.home);
+/// The Incoming screen: what waits for an answer, what the app did by itself
+/// and what it remembers.
+class IncomingScreenFlow extends HomeFlow<IncomingScreenHost> {
+  IncomingScreenFlow(super.home);
 
-  Future<void> showEnrichIncoming({String? day}) async {
+  /// How many questions wait in the open vault, for the row in More.
+  final waiting = ValueNotifier<int>(0);
+
+  /// The vault and index [waiting] was counted for, and when.
+  (Vault, int)? _counted;
+  DateTime? _countedAt;
+  bool _counting = false;
+
+  void dispose() => waiting.dispose();
+
+  /// Counts again when the vault changed since the last time. More does not
+  /// wait for it; a big vault is not read again within [_countAge].
+  Future<void> count({bool always = false}) async {
     final v = vault;
-    final currentIndex = index;
-    if (v == null || currentIndex == null) return;
+    if (v == null || index == null || _counting) return;
+    final now = (v, workspace.indexRevision);
+    if (!identical(_counted?.$1, v)) waiting.value = 0;
+    if (!always &&
+        identical(_counted?.$1, v) &&
+        (_counted == now ||
+            DateTime.now().difference(_countedAt!) < _countAge)) {
+      return;
+    }
+    _counting = true;
+    final duplicates = DuplicateGroups(workspace);
+    final asks = _Asks(home, duplicates, quiet: true);
+    try {
+      await duplicates.loaded;
+      await asks.start();
+      if (mounted &&
+          identical(vault, v) &&
+          asks.ready &&
+          asks.loadError == null) {
+        waiting.value = asks.count;
+        _counted = now;
+        _countedAt = DateTime.now();
+      }
+    } finally {
+      asks.dispose();
+      duplicates.dispose();
+      _counting = false;
+    }
+  }
+
+  static const _countAge = Duration(minutes: 5);
+
+  /// Opens the screen at [start]. [day] is the day whose own rows come first,
+  /// today when null, and [page] the page of that day.
+  Future<void> show({
+    IncomingPart start = IncomingPart.asks,
+    String? day,
+    String? page,
+  }) async {
+    final v = vault;
+    if (v == null) return;
     await home.loadEnrichSkipped(v);
     if (!context.mounted || !identical(vault, v)) return;
-    await _IncomingSheet(home, v, currentIndex, day).show();
+    unawaited(home.processingJobs.refresh(v.storage));
+    final duplicates = DuplicateGroups(workspace);
+    final learned = Learned(workspace, did: didByItself(workspace));
+    final asks = _Asks(home, duplicates, day: day, page: page);
+    unawaited(asks.start());
+    void counted() {
+      if (asks.ready) waiting.value = asks.count;
+    }
+
+    asks.addListener(counted);
+    await Navigator.of(context).push<void>(
+      MaterialPageRoute(
+        settings: const RouteSettings(name: kIncomingRoute),
+        builder: (_) => IncomingScreen(
+          start: start,
+          waiting: waiting,
+          // An answer in one part shows in another.
+          onShown: (part) {
+            if (part != IncomingPart.asks) unawaited(learned.load());
+          },
+          onRefresh: () => home.processingJobs.refresh(v.storage),
+          actions: (context, part) => switch (part) {
+            IncomingPart.asks => asks.actions(context),
+            IncomingPart.did => [
+              IconButton(
+                tooltip: 'Refresh processing',
+                icon: const Icon(Icons.refresh),
+                onPressed: () => home.processingJobs.refresh(v.storage),
+              ),
+            ],
+            IncomingPart.remembers => const [],
+          },
+          part: (context, part) => switch (part) {
+            IncomingPart.asks => ListenableBuilder(
+              listenable: asks,
+              builder: (context, _) => asks.build(context),
+            ),
+            IncomingPart.did => DidPart(
+              workspace: workspace,
+              learned: learned,
+              jobs: home.processingJobs,
+              job: asks.job,
+              onOpenPath: (path) => asks.leaveTo(context, path),
+            ),
+            IncomingPart.remembers => RemembersPart(
+              learned: learned,
+              onOpenPath: (path) => asks.leaveTo(context, path),
+            ),
+          },
+        ),
+      ),
+    );
+    if (asks.ready) {
+      _counted = (v, workspace.indexRevision);
+      _countedAt = DateTime.now();
+    }
+    // The screen still draws while it leaves.
+    await WidgetsBinding.instance.endOfFrame;
+    asks.dispose();
+    learned.dispose();
+    duplicates.dispose();
   }
 }
 
-/// What the sheet shows, read together.
+/// What the questions are made of, read together.
 typedef _Queue = ({
   Map<String, EnrichView> mentions,
   List<OcrReviewRow> ocr,
@@ -185,15 +342,51 @@ typedef _Queue = ({
   List<FillDraft> fills,
 });
 
-/// One opening of the Incoming sheet: what it loaded and what was answered.
-class _IncomingSheet extends HomeFlow<IncomingSheetHost> {
-  _IncomingSheet(super.home, this.v, this.currentIndex, this.day);
+/// The part "Asks you" of one opening of Incoming: what it loaded and what was
+/// answered. It lives as long as the screen, also while another part shows.
+class _Asks extends HomeFlow<IncomingScreenHost> with ChangeNotifier {
+  _Asks(super.home, this.duplicates, {this.day, this.page, this.quiet = false})
+    : v = home.workspace.vault!,
+      currentIndex =
+          home.workspace.index ??
+          VaultIndex(notesByPath: {}, backlinksByTarget: {}) {
+    if (!quiet) _around.addListener(_changedAround);
+  }
 
   final Vault v;
-  final VaultIndex currentIndex;
+  final DuplicateGroups duplicates;
+  VaultIndex currentIndex;
 
-  /// The only day to show, or null for all of them.
+  /// The day whose own rows come first, null for today.
   final String? day;
+
+  /// A page to look at besides the last days.
+  final String? page;
+
+  /// Only counts: writes nothing and says nothing.
+  final bool quiet;
+
+  bool _disposed = false;
+
+  /// What else this part shows.
+  late final _around = Listenable.merge([
+    workspace,
+    home.dayChanges,
+    home.processingJobs,
+    duplicates,
+  ]);
+
+  @override
+  void dispose() {
+    _disposed = true;
+    _around.removeListener(_changedAround);
+    super.dispose();
+  }
+
+  void _changedAround() {
+    if (!_started) unawaited(start());
+    _update();
+  }
 
   ProposalData proposalData = (
     proposals: <ProposedEntity>[],
@@ -216,37 +409,42 @@ class _IncomingSheet extends HomeFlow<IncomingSheetHost> {
   final decidedFills = <String>{};
   // Pages whose format fixes were applied; hidden until the next report.
   final fixedHealth = <String>{};
-  ({List<HealCard> cards, List<HealRecord> recent, String? refused}) healCards =
-      (cards: <HealCard>[], recent: <HealRecord>[], refused: null);
+  var healCards = <HealCard>[];
   var slmCards = <ClassReadiness>[];
   var factCards = <WaitingFact>[];
   var agentEdits = <AgentEditRow>[];
 
-  late Future<_Queue> future;
+  _Queue? data;
+  bool _loading = false;
+  bool _started = false;
+  int _asked = 0;
 
-  /// The open sheet, null before its first build.
-  BuildContext? _sheet;
-  late StateSetter _setSheet;
+  /// The questions were read once, so they can be counted.
+  bool get ready => data != null;
 
   void _update() {
-    if (_sheet?.mounted ?? false) _setSheet(() {});
+    if (!_disposed) notifyListeners();
   }
 
-  Future<void> show() async {
-    future = loadQueue(next: true);
-    if (!context.mounted) return;
-    await showAppSheet<void>(
-      context,
-      isScrollControlled: true,
-      bare: true,
-      builder: (context) => StatefulBuilder(
-        builder: (context, setSheetState) {
-          _sheet = context;
-          _setSheet = setSheetState;
-          return _build(context);
-        },
-      ),
-    );
+  /// Reads the questions once the pages are read.
+  Future<void> start() async {
+    if (_started || index == null) return;
+    _started = true;
+    await _load(next: true, refreshPath: page);
+  }
+
+  /// Reads the questions again; those on the screen stay until it is done.
+  Future<void> _load({bool next = false, String? refreshPath}) async {
+    if (_disposed || !identical(vault, v)) return;
+    final asked = ++_asked;
+    _loading = true;
+    _update();
+    currentIndex = index ?? currentIndex;
+    final loaded = await loadQueue(next: next, refreshPath: refreshPath);
+    if (_disposed || asked != _asked) return;
+    data = loaded;
+    _loading = false;
+    _update();
   }
 
   Future<bool> createProposal(ProposedEntity entity, String type) async {
@@ -303,9 +501,7 @@ class _IncomingSheet extends HomeFlow<IncomingSheetHost> {
     final indexRevision = workspace.indexRevision;
     paths ??=
         currentIndex.notesByPath.keys
-            .where(
-              (path) => day == null ? path.startsWith('daily/') : day == path,
-            )
+            .where((path) => path.startsWith('daily/'))
             .toList()
           ..sort((a, b) => b.compareTo(a));
     final page = <String>[];
@@ -335,7 +531,7 @@ class _IncomingSheet extends HomeFlow<IncomingSheetHost> {
       }
       cursor = from;
       more = cursor < paths!.length;
-      // What is on the sheet stays.
+      // What is on the screen stays.
       return {
         for (final path in views.keys.toList()..sort((a, b) => b.compareTo(a)))
           if (path != refreshPath) path: views[path]!,
@@ -355,7 +551,9 @@ class _IncomingSheet extends HomeFlow<IncomingSheetHost> {
       views.remove(path);
       final view = pageViews[path] ?? noEnrich;
       if (!identical(vault, v)) return {};
-      if (pageViews.containsKey(path)) home.pruneEnrichSkipped(v, path, view);
+      if (pageViews.containsKey(path) && !quiet) {
+        home.pruneEnrichSkipped(v, path, view);
+      }
       if (nothingFound(view)) continue;
       views[path] = view;
     }
@@ -369,7 +567,9 @@ class _IncomingSheet extends HomeFlow<IncomingSheetHost> {
   Future<_Queue> loadQueue({bool next = false, String? refreshPath}) async {
     try {
       final device = vaultRegistry?.deviceId;
-      if (device != null) await home.writeWaitingAnswers(v, device);
+      if (device != null && !quiet) {
+        await home.writeWaitingAnswers(v, device);
+      }
       final proposalsFuture = home.loadProposals(v, currentIndex);
       final mentionsFuture = load(next: next, refreshPath: refreshPath);
       final decisionsFuture = decisionSnapshot == null
@@ -381,7 +581,7 @@ class _IncomingSheet extends HomeFlow<IncomingSheetHost> {
           : Future.value(decisionSnapshot!);
       proposalData = await proposalsFuture;
       for (final entity in proposalData.proposals) {
-        if (!removedProposals.contains(entity.key)) {
+        if (!quiet && !removedProposals.contains(entity.key)) {
           await home.recordProposalShown(v, entity);
         }
       }
@@ -411,26 +611,12 @@ class _IncomingSheet extends HomeFlow<IncomingSheetHost> {
           }
         }
       } catch (_) {}
-      if (day != null) {
-        return (
-          mentions: mentions,
-          ocr: <OcrReviewRow>[],
-          audio: <AudioProposal>[],
-          health: <HealthFinding>[],
-          clusters: proposalRows,
-          fills: <FillDraft>[],
-        );
-      }
       try {
-        healCards = await workspace.loadHealCards();
+        healCards = (await workspace.loadHealCards()).cards;
       } catch (error, stack) {
         AppLog.instance?.record('load repair cards', error, stack);
         problem ??= suggestionsNotAllRead;
-        healCards = (
-          cards: <HealCard>[],
-          recent: <HealRecord>[],
-          refused: null,
-        );
+        healCards = [];
       }
       try {
         slmCards = await loadSlmCards(v.storage, currentIndex);
@@ -470,13 +656,12 @@ class _IncomingSheet extends HomeFlow<IncomingSheetHost> {
         loadHealthFindings(
           v.storage,
           onUnreadable: () {
-            if (context.mounted) {
+            if (context.mounted && !quiet) {
               showSnack(context, 'The last check of the pages can’t be read');
             }
           },
         ).then(
-          (all) =>
-              withoutRepairCards(all, healCards.cards.map((c) => c.record)),
+          (all) => withoutRepairCards(all, healCards.map((c) => c.record)),
         ),
         loadFillDrafts(
           v.storage,
@@ -542,11 +727,7 @@ class _IncomingSheet extends HomeFlow<IncomingSheetHost> {
               when !notSaved && row.device.isNotEmpty) {
             decisionSnapshot = [...?decisionSnapshot, row];
           }
-          if (_sheet?.mounted ?? false) {
-            _setSheet(() {
-              future = loadQueue(refreshPath: path);
-            });
-          }
+          unawaited(_load(refreshPath: path));
         },
       ),
     );
@@ -587,237 +768,336 @@ class _IncomingSheet extends HomeFlow<IncomingSheetHost> {
     decide(save, decision: decision);
   }
 
-  Widget _header(BuildContext context) => ListTile(
-    title: const Text('Incoming'),
-    trailing: Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        IconButton(
-          tooltip: 'Regroup',
-          icon: const Icon(Icons.hub),
-          onPressed: () async {
-            final currentIndex = index;
-            if (currentIndex == null) {
-              showSnack(context, 'Still reading your pages. Try again soon.');
-              return;
-            }
-            await guarded(context, 'regroup the topics', () async {
-              await runClusterStep(
-                v.storage,
-                currentIndex,
-                now: DateTime.now(),
-              );
-              await workspace.reloadClusterSnapshot();
-              await workspace.refreshDerived();
-              if (!context.mounted) return null;
-              _setSheet(() {
-                future = loadQueue();
-              });
-              showSnack(context, 'Topics regrouped');
-              return null;
-            });
-          },
+  /// Leaves Incoming, and what it was opened from, before a page opens.
+  void _leave(BuildContext context) {
+    // Search closes by itself, and comes back with Back.
+    final searching = home.primaryDestination == 3;
+    Navigator.of(context).popUntil((route) {
+      final name = route.settings.name ?? '';
+      return route.isFirst ||
+          searching &&
+              name != kIncomingRoute &&
+              !name.startsWith(kSettingsRoute);
+    });
+  }
+
+  void leaveTo(BuildContext context, String path) {
+    _leave(context);
+    unawaited(openPath(path));
+  }
+
+  List<Widget> actions(BuildContext context) => [
+    IconButton(
+      tooltip: 'Regroup',
+      icon: const Icon(Icons.hub),
+      onPressed: () async {
+        final currentIndex = index;
+        if (currentIndex == null) {
+          showSnack(context, 'Still reading your pages. Try again soon.');
+          return;
+        }
+        await guarded(context, 'regroup the topics', () async {
+          await runClusterStep(v.storage, currentIndex, now: DateTime.now());
+          await workspace.reloadClusterSnapshot();
+          await workspace.refreshDerived();
+          if (!context.mounted) return null;
+          unawaited(_load());
+          showSnack(context, 'Topics regrouped');
+          return null;
+        });
+      },
+    ),
+    IconButton(
+      tooltip: 'Run suggestions now',
+      icon: const Icon(Icons.refresh),
+      onPressed: () async {
+        final asked = await requestSuggestions(v.storage);
+        if (!context.mounted) return;
+        showSnack(
+          context,
+          asked
+              ? 'Suggestions will update in a few minutes'
+              : 'Could not ask for new suggestions. Try again.',
+        );
+      },
+    ),
+  ];
+
+  List<HealthFinding> get _healthRows => [
+    for (final finding in data?.health ?? const <HealthFinding>[])
+      if (finding.format == null || !fixedHealth.contains(finding.path))
+        finding,
+  ];
+
+  List<FillDraft> get _fills => [
+    for (final draft in data?.fills ?? const <FillDraft>[])
+      if (!decidedFills.contains(draft.item)) draft,
+  ];
+
+  List<NoteRef> get _bookingRows => [
+    for (final note in home.extensions.incoming(
+      isoDay(DateTime.now()),
+      pending: true,
+    ))
+      if (note.kind == 'booking') note,
+  ];
+
+  Iterable<ProposedEntity> get _openProposals =>
+      proposalData.proposals.where((p) => !removedProposals.contains(p.key));
+
+  String get _day => day ?? isoDay(DateTime.now());
+
+  List<ProcessingJob> get _failedJobs => sortedJobs(home.processingJobs).failed;
+
+  /// How many lines, tags and markers [view] of the page [path] asks about.
+  int _linesOf(String path, EnrichView view) {
+    final skipped = home.skippedLines(path);
+    final lines = enrichLineCards(
+      decisions: view.decisions,
+      loans: view.loans,
+      lines: view.source.split('\n'),
+      openLoans: const {},
+    ).where((card) => !skipped.contains(card.key)).length;
+    return lines +
+        view.tags.length +
+        view.markers.length +
+        view.articleTags.length;
+  }
+
+  /// The questions on this part. The offer to clean up imported pages is not
+  /// one: it stays after it was used.
+  int get count {
+    final notes = home.dayNotes(_day);
+    final shown = {for (final note in notes) note.path};
+    return (home.dayFixes(_day).isEmpty ? 0 : 1) +
+        incomingOnDay(index, _day).length +
+        notes.length +
+        (data?.clusters.length ?? 0) +
+        factCards.length +
+        agentEdits.length +
+        _openProposals.length +
+        views.entries.fold<int>(0, (sum, e) => sum + _linesOf(e.key, e.value)) +
+        (data?.audio.length ?? 0) +
+        _fills.length +
+        (data?.ocr.length ?? 0) +
+        _bookingRows.where((note) => !shown.contains(note.path)).length +
+        healthByPage(splitProtected(_healthRows).open).length +
+        healCards.length +
+        slmCards.length +
+        (home.problemCount > 0 ? 1 : 0) +
+        (workspace.syncConflicts.isEmpty ? 0 : 1) +
+        duplicates.groups.length +
+        _failedJobs.length;
+  }
+
+  Widget build(BuildContext context) {
+    final conflicts = workspace.syncConflicts.length;
+    final clean = hasImportedPages(index?.notes ?? const []);
+    final failed = _failedJobs;
+    final empty =
+        ready &&
+        count == 0 &&
+        views.isEmpty &&
+        _healthRows.isEmpty &&
+        loadError == null;
+    return SliverMainAxisGroup(
+      slivers: [
+        SliverList.list(
+          children: [
+            if (problem case final text?) ListTile(title: Text(text)),
+            if (home.answersWait(v))
+              const ListTile(title: Text(answerWaitsText)),
+            if (unreadLogs)
+              const ListTile(
+                title: Text(
+                  'Some earlier answers could not be read, so '
+                  'answered items may show again.',
+                ),
+              ),
+            if (empty)
+              AppEmptyState(
+                icon: Icons.check_circle_outline,
+                title: 'Nothing waits for you',
+                hint: more ? 'No suggestions in these days' : '',
+              ),
+            ..._dayRows(context),
+            for (final change
+                in data?.clusters ?? const <Map<String, dynamic>>[])
+              TopicChangeTile(
+                change: change,
+                snapshot: workspace.clusterSnapshot,
+                onAccept: () => decide(
+                  () => decideCluster(change['id'] as String, 'accepted'),
+                ),
+                onReject: () => decide(
+                  () => decideCluster(change['id'] as String, 'rejected'),
+                ),
+              ),
+            // Agent memory decisions (ADR 0009, AMS.5): the
+            // same human decision row as `anthorum facts`.
+            for (final item in factCards)
+              FactDecisionTile(
+                fact: item.fact,
+                status: item.status,
+                now: item.now,
+                onAccept: () =>
+                    decide(() => acceptWaitingFact(v.storage, item)),
+                onRetract: () => decide(() async {
+                  await recordFactDecision(v.storage, item.fact, 'retracted');
+                }),
+              ),
+            // What agents suggest to change in pages (SL.8).
+            ...agentProposalTiles(
+              agentEdits,
+              (proposal, accept) =>
+                  decide(() => home.decideAgentProposal(proposal, accept)),
+            ),
+            if (loadError != null)
+              ListTile(
+                title: const Text('Could not load suggestions'),
+                trailing: TextButton(
+                  onPressed: () {
+                    decisionSnapshot = null;
+                    loadError = null;
+                    unawaited(_load(next: _taken != null));
+                  },
+                  child: const Text('Try again'),
+                ),
+              )
+            else if (!ready)
+              _waitingForIndex(),
+            for (final type in reviewQueueTypes)
+              ...switch (type) {
+                ReviewQueueType.heal => _heal(context),
+                ReviewQueueType.health => _health(context, _healthRows),
+                ReviewQueueType.mentions => [
+                  ..._proposals(context),
+                  ..._mentions(context),
+                ],
+                ReviewQueueType.audio => _audio(
+                  context,
+                  data?.audio ?? const [],
+                ),
+                ReviewQueueType.fill => _fill(_fills),
+                ReviewQueueType.ocr => _ocr(data?.ocr ?? const []),
+                ReviewQueueType.bookings => _bookings(_bookingRows),
+                ReviewQueueType.slm => _slm(context),
+              },
+            if (ready && more)
+              TextButton(
+                onPressed: _loading ? null : () => unawaited(_load(next: true)),
+                child: const Text('Show older'),
+              ),
+            if (home.problemCount case final problems when problems > 0)
+              AskCard(
+                title: problems == 1 ? '1 problem' : '$problems problems',
+                subtitle: 'Pages and links that need a look',
+                button: 'Problems',
+                onTap: () {
+                  _leave(context);
+                  unawaited(home.showProblems());
+                },
+              ),
+            if (conflicts > 0)
+              AskCard(
+                title: conflicts == 1
+                    ? '1 page has two versions'
+                    : '$conflicts pages have two versions',
+                subtitle: 'Nothing is lost: you see both versions',
+                button: 'Review one by one',
+                onTap: () => unawaited(home.reviewSyncConflicts()),
+              ),
+          ],
         ),
-        IconButton(
-          tooltip: 'Run suggestions now',
-          icon: const Icon(Icons.refresh),
-          onPressed: () async {
-            final asked = await requestSuggestions(v.storage);
-            if (!context.mounted) return;
-            showSnack(
-              context,
-              asked
-                  ? 'Suggestions will update in a few minutes'
-                  : 'Could not ask for new suggestions. Try again.',
-            );
-          },
+        DuplicateCards(duplicates: duplicates),
+        SliverList.list(
+          children: [
+            if (clean)
+              AskCard(
+                title: 'Clean up imported pages',
+                subtitle: 'Remove empty Logseq drawers and trailing blanks',
+                button: 'Clean up',
+                onTap: () => unawaited(home.cleanImportedPages()),
+              ),
+            if (failed.isNotEmpty) ...[
+              const AppSectionHeader(title: 'Processing'),
+              for (final row in failed)
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: kSpace12),
+                  child: job(row),
+                ),
+            ],
+          ],
         ),
       ],
-    ),
-  );
+    );
+  }
 
-  Widget _build(BuildContext context) {
-    // One scroll for the whole sheet: the controller below drives both
-    // the content and the drag from 3/4 height up to the status bar.
-    return DraggableScrollableSheet(
-      expand: false,
-      initialChildSize: .75,
-      minChildSize: .5,
-      maxChildSize: 1,
-      snap: true,
-      snapSizes: const [.75, 1],
-      builder: (context, scrollController) => Material(
-        color: Theme.of(context).colorScheme.surfaceContainerLow,
-        clipBehavior: Clip.antiAlias,
-        shape: const RoundedRectangleBorder(
-          borderRadius: BorderRadius.vertical(
-            top: Radius.circular(kRadiusExtraLarge),
-          ),
-        ),
-        child: FutureBuilder<_Queue>(
-          future: future,
-          builder: (context, snapshot) {
-            final views = snapshot.data?.mentions;
-            final rows = snapshot.data?.ocr ?? <OcrReviewRow>[];
-            final audio = snapshot.data?.audio ?? <AudioProposal>[];
-            final health = [
-              for (final finding in snapshot.data?.health ?? <HealthFinding>[])
-                if (finding.format == null ||
-                    !fixedHealth.contains(finding.path))
-                  finding,
-            ];
-            final fills = (snapshot.data?.fills ?? <FillDraft>[])
-                .where((d) => !decidedFills.contains(d.item))
-                .toList();
-            final clusters =
-                snapshot.data?.clusters ?? <Map<String, dynamic>>[];
-            final bookings = day == null
-                ? home.extensions
-                      .incoming(isoDay(DateTime.now()), pending: true)
-                      .where((note) => note.kind == 'booking')
-                      .toList()
-                : <NoteRef>[];
-            return ListView(
-              key: const ValueKey('enrich-sheet-scroll'),
-              controller: scrollController,
-              padding: EdgeInsets.only(
-                bottom: MediaQuery.viewPaddingOf(context).bottom,
-              ),
-              children: [
-                Center(
-                  child: Container(
-                    key: const ValueKey('enrich-sheet-handle'),
-                    width: 32,
-                    height: 4,
-                    margin: const EdgeInsets.only(
-                      top: kSpace12,
-                      bottom: kSpace4,
-                    ),
-                    decoration: BoxDecoration(
-                      color: Theme.of(
-                        context,
-                      ).colorScheme.onSurfaceVariant.withAlpha(100),
-                      borderRadius: BorderRadius.circular(kRadiusSmall),
-                    ),
-                  ),
-                ),
-                _header(context),
-                if (problem case final text?) ListTile(title: Text(text)),
-                if (home.answersWait(v))
-                  const ListTile(title: Text(answerWaitsText)),
-                if (unreadLogs)
-                  const ListTile(
-                    title: Text(
-                      'Some earlier answers could not be read, so '
-                      'answered items may show again.',
-                    ),
-                  ),
-                for (final change in clusters)
-                  TopicChangeTile(
-                    change: change,
-                    snapshot: workspace.clusterSnapshot,
-                    onAccept: () => decide(
-                      () => decideCluster(change['id'] as String, 'accepted'),
-                    ),
-                    onReject: () => decide(
-                      () => decideCluster(change['id'] as String, 'rejected'),
-                    ),
-                  ),
-                // Agent memory decisions (ADR 0009, AMS.5): the
-                // same human decision row as `anthorum facts`.
-                for (final item in factCards)
-                  FactDecisionTile(
-                    fact: item.fact,
-                    status: item.status,
-                    now: item.now,
-                    onAccept: () =>
-                        decide(() => acceptWaitingFact(v.storage, item)),
-                    onRetract: () => decide(() async {
-                      await recordFactDecision(
-                        v.storage,
-                        item.fact,
-                        'retracted',
-                      );
-                    }),
-                  ),
-                // What agents suggest to change in pages (SL.8).
-                ...agentProposalTiles(
-                  agentEdits,
-                  (proposal, accept) =>
-                      decide(() => home.decideAgentProposal(proposal, accept)),
-                ),
-                if (loadError != null || snapshot.hasError)
-                  ListTile(
-                    title: const Text('Could not load suggestions'),
-                    trailing: TextButton(
-                      onPressed: () => _setSheet(() {
-                        decisionSnapshot = null;
-                        loadError = null;
-                        future = loadQueue(next: _taken != null);
-                      }),
-                      child: const Text('Try again'),
-                    ),
-                  )
-                else if (views == null)
-                  const Center(child: LoadingIndicator())
-                else if (views.isEmpty &&
-                    proposalData.proposals
-                        .where((p) => !removedProposals.contains(p.key))
-                        .isEmpty &&
-                    rows.isEmpty &&
-                    audio.isEmpty &&
-                    fills.isEmpty &&
-                    agentEdits.isEmpty &&
-                    health.isEmpty &&
-                    healCards.cards.isEmpty &&
-                    healCards.recent.isEmpty &&
-                    slmCards.isEmpty &&
-                    bookings.isEmpty)
-                  ListTile(
-                    title: Text(
-                      more ? 'No suggestions in these days' : 'No suggestions',
-                    ),
-                  ),
-                for (final type in reviewQueueTypes)
-                  ...switch (type) {
-                    ReviewQueueType.heal => _heal(context),
-                    ReviewQueueType.health => _health(context, health),
-                    ReviewQueueType.mentions => [
-                      ..._proposals(context),
-                      ..._mentions(context, views),
-                    ],
-                    ReviewQueueType.audio => _audio(context, audio),
-                    ReviewQueueType.fill => _fill(context, fills),
-                    ReviewQueueType.ocr => _ocr(context, rows),
-                    ReviewQueueType.bookings => _bookings(context, bookings),
-                    ReviewQueueType.slm => _slm(context),
-                  },
-                if (views != null && more)
-                  TextButton(
-                    onPressed: snapshot.connectionState == ConnectionState.done
-                        ? () => _setSheet(() {
-                            future = loadQueue(next: true);
-                          })
-                        : null,
-                    child: const Text('Show older'),
-                  ),
-              ],
-            );
-          },
-        ),
+  Widget _waitingForIndex() {
+    if (index != null || workspace.awaitingIndex) {
+      return const Center(child: LoadingIndicator());
+    }
+    if (!workspace.status.startsWith('Index refresh failed:')) {
+      return const AppEmptyState(
+        icon: Icons.hourglass_empty,
+        title: 'No index available',
+        hint: '',
+      );
+    }
+    return ListTile(
+      title: const Text('Index could not be loaded'),
+      trailing: TextButton(
+        onPressed: () => workspace.rebuildIndex(),
+        child: const Text('Retry'),
       ),
     );
   }
 
+  Widget job(ProcessingJob job) => ProcessingJobCard(
+    job: job,
+    jobs: home.processingJobs,
+    onQueued: (path) => home.processingJobWritten(v, path),
+    titleForPath: (path) => index?.notesByPath[path]?.title,
+  );
+
+  /// What came in on the day: fixes for its page, then what programs, bots and
+  /// other people put on it.
+  List<Widget> _dayRows(BuildContext context) {
+    final fixes = home.dayFixes(_day);
+    return [
+      if (fixes.isNotEmpty)
+        // Surface: lineHints
+        ListTile(
+          key: const ValueKey('format-fixes'),
+          title: Text(
+            '${fixes.length} formatting ${fixes.length == 1 ? 'fix' : 'fixes'}',
+          ),
+          trailing: const Icon(Icons.chevron_right),
+          onTap: () => unawaited(home.fixDayFormat(note!, fixes)),
+        ),
+      ScreenshotStrip(
+        index: index,
+        day: _day,
+        onOpenPath: (path) => leaveTo(context, path),
+        imageResolver: home.readAsset,
+        incoming: true,
+        external: home.dayNotes(_day),
+        onDecide: (note, action) async {
+          await home.answerIncoming(note, action);
+          _update();
+        },
+      ),
+    ];
+  }
+
   /// Repairs.
   List<Widget> _heal(BuildContext context) => [
-    if (healCards.cards.isNotEmpty || healCards.recent.isNotEmpty) ...[
+    if (healCards.isNotEmpty) ...[
       ListTile(title: Text(ReviewQueueType.heal.label)),
       HealCardsPanel(
-        cards: healCards.cards,
-        recent: healCards.recent,
+        cards: healCards,
         onOpen: (path) {
-          Navigator.of(context).pop();
+          _leave(context);
           unawaited(home.openNote(path));
         },
         titleOf: (path) =>
@@ -830,9 +1110,6 @@ class _IncomingSheet extends HomeFlow<IncomingSheetHost> {
         onDecline: (card) async =>
             decide(() => workspace.declineHealCard(card)),
         onLater: (card) async => decide(() => workspace.laterHealCard(card)),
-        onUndo: (record) async => decide(
-          () async => await workspace.undoHealFix(record) != HealOutcome.failed,
-        ),
       ),
     ],
   ];
@@ -880,12 +1157,8 @@ class _IncomingSheet extends HomeFlow<IncomingSheetHost> {
                                 ? 'Fixed $applied'
                                 : 'Fixed $applied; the rest changed since the check',
                           );
-                          _setSheet(() {
-                            if (applied != null) {
-                              fixedHealth.add(path);
-                            }
-                            future = loadQueue();
-                          });
+                          if (applied != null) fixedHealth.add(path);
+                          unawaited(_load());
                         },
                         child: Text(
                           'Fix ${fixable.length} ${fixable.length == 1 ? 'line' : 'lines'}',
@@ -893,14 +1166,14 @@ class _IncomingSheet extends HomeFlow<IncomingSheetHost> {
                       ),
                     TextButton(
                       onPressed: () async {
-                        Navigator.of(context).pop();
+                        _leave(context);
                         await home.openNote(path);
                       },
                       child: const Text('Open page'),
                     ),
                     TextButton(
                       onPressed: () async {
-                        Navigator.of(context).pop();
+                        _leave(context);
                         if (await home.openNote(path) && mounted) {
                           home.setEditorMode('source');
                         }
@@ -928,7 +1201,7 @@ class _IncomingSheet extends HomeFlow<IncomingSheetHost> {
                   children: [
                     TextButton(
                       onPressed: () async {
-                        Navigator.of(context).pop();
+                        _leave(context);
                         await home.openNote(path);
                       },
                       child: const Text('Open page'),
@@ -979,9 +1252,9 @@ class _IncomingSheet extends HomeFlow<IncomingSheetHost> {
                           currentPath: null,
                           initialSelectedPath: 'proposed:${entity.key}',
                           onOpenPath: (path) {
-                            // The page opens under the graph and this sheet.
+                            // The page opens under the graph and Incoming.
                             Navigator.of(graphContext).pop();
-                            if (context.mounted) Navigator.of(context).pop();
+                            if (context.mounted) _leave(context);
                             unawaited(openPath(path));
                           },
                           onProposedTap: (path) {
@@ -1004,9 +1277,7 @@ class _IncomingSheet extends HomeFlow<IncomingSheetHost> {
                       ),
                     ),
                   );
-                  if (context.mounted) {
-                    _setSheet(() {});
-                  }
+                  _update();
                 },
               ),
         ],
@@ -1014,11 +1285,8 @@ class _IncomingSheet extends HomeFlow<IncomingSheetHost> {
   ];
 
   /// What was found in each day.
-  List<Widget> _mentions(
-    BuildContext context,
-    Map<String, EnrichView>? views,
-  ) => [
-    if (views != null && views.isNotEmpty) ...[
+  List<Widget> _mentions(BuildContext context) => [
+    if (data?.mentions case final views? when views.isNotEmpty) ...[
       const ListTile(title: Text('Review')),
       for (final entry in views.entries)
         EnrichReview(
@@ -1036,7 +1304,10 @@ class _IncomingSheet extends HomeFlow<IncomingSheetHost> {
           onRejectArticleTag: (t) => home.rejectEnrichArticleTag(entry.key, t),
           openLoans: openLoansByEquipment(currentIndex),
           skipped: home.skippedLines(entry.key),
-          onSkipLine: (key) => home.skipLine(v, entry.key, key),
+          onSkipLine: (key) {
+            home.skipLine(v, entry.key, key);
+            _update();
+          },
           batch: (body) => home.enrichOnce(wait: true, () async {
             problem = null;
             try {
@@ -1045,11 +1316,7 @@ class _IncomingSheet extends HomeFlow<IncomingSheetHost> {
               AppLog.instance?.record('incoming', error, stack);
               problem = enrichNotSaved;
             }
-            if (context.mounted) {
-              _setSheet(() {
-                future = loadQueue(refreshPath: entry.key);
-              });
-            }
+            unawaited(_load(refreshPath: entry.key));
           }),
           onAcceptLoan: (offer) => home.acceptEnrichLoan(entry.key, offer),
           onRejectLoan: (offer) => home.rejectEnrichLoan(entry.key, offer),
@@ -1131,17 +1398,17 @@ class _IncomingSheet extends HomeFlow<IncomingSheetHost> {
         ),
       if (audio.length == 20)
         TextButton(
-          onPressed: () => _setSheet(() {
+          onPressed: () {
             audioOffset += 20;
-            future = loadQueue();
-          }),
+            unawaited(_load());
+          },
           child: const Text('Show older audio'),
         ),
     ],
   ];
 
   /// Info for pages that miss it.
-  List<Widget> _fill(BuildContext context, List<FillDraft> fills) => [
+  List<Widget> _fill(List<FillDraft> fills) => [
     if (fills.isNotEmpty) ...[
       ListTile(title: Text(ReviewQueueType.fill.label)),
       for (final draft in fills)
@@ -1175,7 +1442,7 @@ class _IncomingSheet extends HomeFlow<IncomingSheetHost> {
   ];
 
   /// Rows read from pictures.
-  List<Widget> _ocr(BuildContext context, List<OcrReviewRow> rows) => [
+  List<Widget> _ocr(List<OcrReviewRow> rows) => [
     if (rows.isNotEmpty) ...[
       ListTile(title: Text(ReviewQueueType.ocr.label)),
       for (final row in rows)
@@ -1199,17 +1466,17 @@ class _IncomingSheet extends HomeFlow<IncomingSheetHost> {
         ),
       if (rows.length == 20)
         TextButton(
-          onPressed: () => _setSheet(() {
+          onPressed: () {
             ocrOffset += 20;
-            future = loadQueue();
-          }),
+            unawaited(_load());
+          },
           child: const Text('Show older OCR'),
         ),
     ],
   ];
 
   /// OpenLabTwin bookings of today.
-  List<Widget> _bookings(BuildContext context, List<NoteRef> bookings) => [
+  List<Widget> _bookings(List<NoteRef> bookings) => [
     if (bookings.isNotEmpty) ...[
       ListTile(title: Text(ReviewQueueType.bookings.label)),
       for (final booking in bookings)

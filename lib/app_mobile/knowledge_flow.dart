@@ -287,7 +287,7 @@ class KnowledgeFlow extends HomeFlow<KnowledgeHost> {
                       savedSearches = await searchStore.remove(search);
                       queueCloudSync();
                     },
-                    problems: _knowledgeProblems(),
+                    problems: problems,
                     // Same close-and-open as a search hit, minus the reveal.
                     onOpenNote: (path) => unawaited(openFromSearch(path, null)),
                     onCaptureTimestamp: () {
@@ -392,7 +392,7 @@ class KnowledgeFlow extends HomeFlow<KnowledgeHost> {
 
   /// The Problems-screen view: everything except sync conflicts (which route to
   /// their own resolver).
-  List<PkmsProblem> _knowledgeProblems() => [
+  List<PkmsProblem> get problems => [
     ...appStateProblems(
       syncError: workspace.syncError,
       status: workspace.status,
@@ -424,10 +424,10 @@ class KnowledgeFlow extends HomeFlow<KnowledgeHost> {
         return _pickLinkTarget(toFix.first);
       case 'app-sync-failed':
         await home.showSyncDashboard();
-        return _knowledgeProblems();
+        return problems;
       case 'app-index-failed' || 'metadata-query-skipped':
         await workspace.readAgain(toFix);
-        return _knowledgeProblems();
+        return problems;
       default:
         return null;
     }
@@ -452,7 +452,7 @@ class KnowledgeFlow extends HomeFlow<KnowledgeHost> {
             path: note.path,
           ),
     ];
-    if (candidates.length < 2) return _knowledgeProblems();
+    if (candidates.length < 2) return problems;
     final id = await showAppSheet<String>(
       context,
       isScrollControlled: true,
@@ -485,7 +485,7 @@ class KnowledgeFlow extends HomeFlow<KnowledgeHost> {
     if (!context.mounted) return null;
     if (outcome != HealOutcome.done) {
       showSnack(context, 'The link has changed; open the page');
-      return _knowledgeProblems();
+      return problems;
     }
     // Undo only while the note holds exactly what the pick wrote.
     final written = applyEdits(source, record);
@@ -516,7 +516,7 @@ class KnowledgeFlow extends HomeFlow<KnowledgeHost> {
               ),
             ),
     );
-    return _knowledgeProblems();
+    return problems;
   }
 
   /// Materialises the pages behind Logseq wikilinks that never had a file.
@@ -578,14 +578,14 @@ class KnowledgeFlow extends HomeFlow<KnowledgeHost> {
     await workspace.refreshIndex(always: true);
     if (!context.mounted) return null;
     showSnack(context, 'Created $created pages');
-    return _knowledgeProblems();
+    return problems;
   }
 
   /// Counts how many of [attempted] still carry [code] after a rescan — the
   /// fix snackbars report resolved-vs-still-failing, not bytes written.
   int _stillFlagged(Iterable<PkmsProblem> attempted, String code) {
     final subjects = attempted.map((p) => p.subject).toSet();
-    return _knowledgeProblems()
+    return problems
         .where((p) => p.code == code && subjects.contains(p.subject))
         .length;
   }
@@ -617,7 +617,7 @@ class KnowledgeFlow extends HomeFlow<KnowledgeHost> {
           : 'Repaired $resolved, $remaining still failing — '
                 'see Technical details',
     );
-    return _knowledgeProblems();
+    return problems;
   }
 
   /// Upgrades legacy/fallback-parsed notes to a managed `tylog.note.with(...)`
@@ -674,7 +674,7 @@ class KnowledgeFlow extends HomeFlow<KnowledgeHost> {
           : '${parts.join('; ')}'
                 '${remaining > 0 ? ' ($remaining still unverified)' : ''}',
     );
-    return _knowledgeProblems();
+    return problems;
   }
 
   /// A duplicated id/date can only be resolved by a human merge, so list every

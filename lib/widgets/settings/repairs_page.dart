@@ -1,4 +1,4 @@
-// Surface: settingsMaintenance
+// Surface: moreIncoming
 import 'dart:async';
 
 import 'package:anthorum_core/anthorum_core.dart'
@@ -30,7 +30,7 @@ typedef _State = ({
 });
 
 // Frame: settings_repairs
-/// Settings > Maintenance > Repairs: which device repairs notes by itself, and
+/// Incoming > Did by itself > Repair pages automatically: which device repairs notes by itself, and
 /// what the answers so far did to each check (SL.6, SL.7).
 class RepairsPage extends StatefulWidget {
   const RepairsPage({

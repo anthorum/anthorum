@@ -12,8 +12,8 @@ Anthorum does two things with your notes over time. It **learns**: your yes and 
 | Part | What it does | Where you see it | Code |
 |---|---|---|---|
 | Link learning | Suggests which page a name means | Incoming, and under a note | `enrich.dart`, `enrich_signals.dart` |
-| Repair engine | Mends broken links and formatting leftovers | Settings > Maintenance > Repairs; cards in Incoming | `heal_*.dart`, `lib/workspace_heal.dart` |
-| Nightly health report | Lists what is wrong and changes nothing | Incoming; Settings > Maintenance | `page_format.dart`, `anthorum vault-health` |
+| Repair engine | Mends broken links and formatting leftovers | Incoming: cards under Asks you, repairs with Undo under Did by itself | `heal_*.dart`, `lib/workspace_heal.dart` |
+| Nightly health report | Lists what is wrong and changes nothing | Incoming; with Developer on, Settings > Maintenance | `page_format.dart`, `anthorum vault-health` |
 | Agent memory | Keeps facts an AI proposed and you accepted | Incoming | `fact_store.dart`, `agent_facts.dart` |
 | Agents only suggest | Turns an agent's edit into a suggestion | Settings > AI | `agent_edits.dart`, `anthorum proposals` |
 | Corrections | Holds back a fact when its source changed | Incoming | `corrections.dart`, `held_facts.dart`, `passages.dart`, `standing_claims.dart`, `anthorum corrections` |
@@ -43,13 +43,13 @@ A weak no forbids nothing. An ignored page only moves down the list; a link you 
 
 ## Repair
 
-**One device repairs, all devices ask.** Settings > Maintenance > Repairs says which device makes the automatic repairs, or turns them off. If you choose none, a phone may take the job; with sync set up it waits for one sync first, so that another device's claim can arrive. If the choice can't be read, repairs stay off until you choose again. The page also shows the last run, even when nothing needed fixing.
+**One device repairs, all devices ask.** Incoming > Did by itself > Repair pages automatically says which device makes the automatic repairs, or turns them off. If you choose none, a phone may take the job; with sync set up it waits for one sync first, so that another device's claim can arrive. If the choice can't be read, repairs stay off until you choose again. The page also shows the last run, even when nothing needed fixing.
 
 **What it checks.** Broken links in the whole vault, and formatting leftovers (such as Markdown headings or star bullets) on daily pages. Sure repairs are made; where Anthorum would have to guess, you get a card. A formatting problem whose card you rejected or put off stays in the list Vault health. In text from someone else every repair is a card.
 
-**Safety.** The repair is logged before the file changes; when it can't be logged, it is not made. A run that leaves more broken links than before is taken back. Each automatic repair can be undone under "Recently auto-fixed" in Incoming. When the page changed since, the undo looks for the repaired line itself; if that line changed too, it still works as long as the words of that line are the same (another repair gave a link there a new target); otherwise it says so and changes nothing.
+**Safety.** The repair is logged before the file changes; when it can't be logged, it is not made. A run that leaves more broken links than before is taken back. Each automatic repair can be undone under "Recently auto-fixed" in Incoming > Did by itself. When the page changed since, the undo looks for the repaired line itself; if that line changed too, it still works as long as the words of that line are the same (another repair gave a link there a new target); otherwise it says so and changes nothing.
 
-**It learns to stop.** If you decline the same check three times in a row, that check is switched off until you turn it on again on the Repairs page.
+**It learns to stop.** If you decline the same check three times in a row, that check is switched off until you turn it on again on the same page.
 
 **Other repairs**, each at its own moment:
 
@@ -68,7 +68,7 @@ Agents can be limited to suggestions with the switch in Settings > AI; then you 
 
 ## What Anthorum learned
 
-Settings > Maintenance > What Anthorum learned is one list in four groups: **Names** (words that stand for a page, except the page's own name), **Said no** (what you rejected, and links you took out of a page), **Decisions** (what you accepted for agents; one that they do not get now says why) and **Repairs** (of the last 30 days). A tap on a line opens its page.
+Incoming > Remembers is one list in three groups: **Names** (words that stand for a page, except the page's own name), **Said no** (what you rejected, and links you took out of a page) and **Decisions** (what you accepted for agents; one that they do not get now says why). The repairs of the last 30 days are under Did by itself: those made without asking, then those you said yes to. A tap on a line opens its page.
 
 **Forget** makes the next suggestion as if you had never answered; a forgotten decision is no longer given to agents. A name you forgot, and a link you took out of a page, no longer count as a mention in what agents read about your pages. Links already in your pages stay, and you can take the forgetting back at once. Nothing is deleted: a line is added to the log that cancels your earlier answers, so it reaches your other devices too. **Undo** puts back the text from before a repair, unless the page changed there since.
 

@@ -15,6 +15,7 @@ import 'package:anthorum/widgets/screenshot_strip.dart';
 import 'package:anthorum/widgets/work_surface.dart';
 import 'package:anthorum/widgets/journal_feed.dart';
 import 'package:anthorum/widgets/compact_date_title.dart';
+import '../support/incoming_screen.dart';
 import '../support/main_places.dart';
 import '../support/notifications.dart';
 import '../support/settle.dart';
@@ -154,12 +155,12 @@ void main() {
       home.workspace.notifyListeners();
       await tester.pumpAndSettle();
       expect(tester.getRect(editor), bounds);
-      await tester.tap(incoming);
-      await tester.pumpAndSettle();
+      // It reads the questions from the disk, so its spinner never settles.
+      await tapIncomingOfDay(tester);
       expect(find.byType(ScreenshotStrip), findsOneWidget);
       expect(find.text('Incoming (2)'), findsOneWidget);
       expect(find.text('Daily screenshot'), findsOneWidget);
-      Navigator.of(tester.element(find.byType(BottomSheet))).pop();
+      Navigator.of(tester.element(find.byType(ScreenshotStrip))).pop();
       await tester.pumpAndSettle();
       await tester.tap(refs);
       await tester.pumpAndSettle();

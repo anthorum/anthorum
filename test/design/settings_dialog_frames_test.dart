@@ -55,7 +55,6 @@ SettingsSheet _settings({VoidCallback? onNextcloud}) => SettingsSheet(
   onManageVaults: () {},
   onEnableReminders: () async {},
   onMigrateEntityTypes: () async {},
-  onStripImportNoise: () async {},
   onImportVault: () async {},
   onInstallModule: () async {},
 );

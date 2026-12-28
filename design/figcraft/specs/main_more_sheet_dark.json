@@ -1,11 +1,19 @@
 {
- "name": "More sheet · Dark",
+ "name": "More sheet \u00b7 Dark",
  "page": "Main pages",
  "mode": "dark",
- "source": "lib/app_mobile/home_panes.dart _moreRows (AI helpers and News desk are on; without extensions: Share with someone, Help, Graph, Your year, Vaults, Settings)",
+ "source": "lib/app_mobile/home_panes.dart _moreRows (News desk is on; without extensions: Incoming, Share with someone, Help, Graph, Your year, Vaults, Settings)",
  "slot": 11,
  "top": [
-  {"t": "appbar", "v": "Journal", "actions": ["calendar_month", "edit", "more_vert"]}
+  {
+   "t": "appbar",
+   "v": "Journal",
+   "actions": [
+    "calendar_month",
+    "edit",
+    "more_vert"
+   ]
+  }
  ],
  "body": [
   {
@@ -17,22 +25,49 @@
      "name": "Today heading",
      "minH": "tap",
      "cross": "center",
-     "pad": [0, 0, 0, "editorInset"],
+     "pad": [
+      0,
+      0,
+      0,
+      "editorInset"
+     ],
      "c": [
-      {"t": "text", "v": "Today · Tue 1 Dec", "style": "titleMedium", "color": "onSurface", "w": "fill"},
-      {"t": "iconbtn", "v": "more_time", "name": "Add a line with the time"}
+      {
+       "t": "text",
+       "v": "Today \u00b7 Tue 1 Dec",
+       "style": "titleMedium",
+       "color": "onSurface",
+       "w": "fill"
+      },
+      {
+       "t": "iconbtn",
+       "v": "more_time",
+       "name": "Add a line with the time"
+      }
      ]
     },
     {
      "t": "col",
      "name": "Page text",
      "minH": 96,
-     "pad": ["s4", "editorInset", "s24", "editorInset"],
+     "pad": [
+      "s4",
+      "editorInset",
+      "s24",
+      "editorInset"
+     ],
      "c": [
-      {"t": "text", "v": "Write something…", "style": "bodyLarge", "color": "onSurfaceVariant"}
+      {
+       "t": "text",
+       "v": "Write something\u2026",
+       "style": "bodyLarge",
+       "color": "onSurfaceVariant"
+      }
      ]
     },
-    {"t": "divider"}
+    {
+     "t": "divider"
+    }
    ]
   },
   {
@@ -42,29 +77,68 @@
     {
      "t": "row",
      "cross": "center",
-     "pad": [0, 0, 0, "editorInset"],
+     "pad": [
+      0,
+      0,
+      0,
+      "editorInset"
+     ],
      "c": [
       {
        "t": "col",
        "w": "fill",
-       "pad": ["s8", 0],
+       "pad": [
+        "s8",
+        0
+       ],
        "c": [
-        {"t": "text", "v": "Mon 30 Nov", "style": "titleSmall", "color": "onSurface"},
-        {"t": "text", "v": "Walk by the harbour.", "style": "bodyMedium", "color": "onSurfaceVariant", "maxLines": 1}
+        {
+         "t": "text",
+         "v": "Mon 30 Nov",
+         "style": "titleSmall",
+         "color": "onSurface"
+        },
+        {
+         "t": "text",
+         "v": "Walk by the harbour.",
+         "style": "bodyMedium",
+         "color": "onSurfaceVariant",
+         "maxLines": 1
+        }
        ]
       },
-      {"t": "iconbtn", "v": "expand_more", "name": "Show the day here"}
+      {
+       "t": "iconbtn",
+       "v": "expand_more",
+       "name": "Show the day here"
+      }
      ]
     },
-    {"t": "divider"}
+    {
+     "t": "divider"
+    }
    ]
   }
  ],
  "bottom": [
-  {"t": "bottomnav", "sel": "Journal"}
+  {
+   "t": "bottomnav",
+   "sel": "Journal"
+  }
  ],
  "overlay": [
-  {"x": 0, "y": 0, "node": {"t": "box", "bg": "scrim", "w": 360, "h": 800, "opacity": 0.32, "name": "Scrim"}},
+  {
+   "x": 0,
+   "y": 0,
+   "node": {
+    "t": "box",
+    "bg": "scrim",
+    "w": 360,
+    "h": 800,
+    "opacity": 0.32,
+    "name": "Scrim"
+   }
+  },
   {
    "x": 0,
    "y": 0,
@@ -81,18 +155,72 @@
       "title": "More",
       "gap": 0,
       "c": [
-       {"t": "tile", "lead": "person_add_alt", "title": "Share with someone", "minH": 48},
-       {"t": "tile", "lead": "help_outline", "title": "Help", "sub": "How do I… and where everything is", "minH": 48},
-       {"t": "divider"},
-       {"t": "tile", "lead": "account_tree", "title": "Graph", "minH": 48},
-       {"t": "tile", "lead": "rate_review", "title": "Review", "minH": 48},
-       {"t": "tile", "lead": "hourglass_top", "title": "Processing", "minH": 48},
-       {"t": "tile", "lead": "newspaper", "title": "News desk", "minH": 48},
-       {"t": "tile", "lead": "cell_tower", "title": "Channels", "minH": 48},
-       {"t": "tile", "lead": "auto_awesome", "title": "Your year", "minH": 48},
-       {"t": "divider"},
-       {"t": "tile", "lead": "folder", "title": "Vaults", "minH": 48},
-       {"t": "tile", "lead": "settings", "title": "Settings", "minH": 48}
+       {
+        "t": "tile",
+        "lead": "inbox",
+        "title": "Incoming",
+        "sub": "Questions, what changed by itself, what is remembered",
+        "minH": 48,
+        "trail": {
+         "t": "badge",
+         "v": "3"
+        }
+       },
+       {
+        "t": "tile",
+        "lead": "person_add_alt",
+        "title": "Share with someone",
+        "minH": 48
+       },
+       {
+        "t": "tile",
+        "lead": "help_outline",
+        "title": "Help",
+        "sub": "How do I\u2026 and where everything is",
+        "minH": 48
+       },
+       {
+        "t": "divider"
+       },
+       {
+        "t": "tile",
+        "lead": "account_tree",
+        "title": "Graph",
+        "minH": 48
+       },
+       {
+        "t": "tile",
+        "lead": "newspaper",
+        "title": "News desk",
+        "minH": 48
+       },
+       {
+        "t": "tile",
+        "lead": "cell_tower",
+        "title": "Channels",
+        "minH": 48
+       },
+       {
+        "t": "tile",
+        "lead": "auto_awesome",
+        "title": "Your year",
+        "minH": 48
+       },
+       {
+        "t": "divider"
+       },
+       {
+        "t": "tile",
+        "lead": "folder",
+        "title": "Vaults",
+        "minH": 48
+       },
+       {
+        "t": "tile",
+        "lead": "settings",
+        "title": "Settings",
+        "minH": 48
+       }
       ]
      }
     ]

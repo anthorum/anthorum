@@ -12,7 +12,7 @@ import 'package:anthorum/vault_registry.dart';
 import 'package:anthorum_ui/ds/loading.dart';
 import 'package:anthorum_core/anthorum_core.dart';
 
-import '../support/incoming_sheet.dart';
+import '../support/incoming_screen.dart';
 import '../support/settle.dart';
 
 Future<void> _emptyStartup() async {}
@@ -116,18 +116,8 @@ Future<void> _settle(WidgetTester tester, bool Function() done) async {
 }
 
 Future<void> _openIncoming(WidgetTester tester) async {
-  await tester.tap(find.byKey(const ValueKey('today-dock-incoming')));
-  await tester.pumpAndSettle();
-  final review = find.byKey(const ValueKey('review-lines'));
-  await tester.tap(
-    review.evaluate().isNotEmpty
-        ? review
-        : find.byKey(const ValueKey('incoming-open')),
-  );
-  // The review may show a progress spinner, which never settles.
-  await tester.pump();
-  await tester.pump(const Duration(milliseconds: 400));
-  final sheet = find.byKey(const ValueKey('enrich-sheet-scroll'));
+  await tapIncomingOfDay(tester);
+  final sheet = find.byKey(const ValueKey('incoming-scroll-asks'));
   await _settle(
     tester,
     () =>
@@ -145,7 +135,7 @@ void main() {
   ) async {
     final (_, storage) = await _mount(tester);
     final card = find.byKey(const ValueKey('proposed-card-stravinsky'));
-    await revealInSheet(tester, card);
+    await revealInIncoming(tester, card);
     expect(card, findsOneWidget);
     final shown = await loadEnrichShown(storage);
     expect(
@@ -188,7 +178,7 @@ void main() {
   ) async {
     final (_, storage) = await _mount(tester);
     final card = find.byKey(const ValueKey('proposed-card-stravinsky'));
-    await revealInSheet(tester, card);
+    await revealInIncoming(tester, card);
     await tester.tap(find.byKey(const ValueKey('proposed-create-stravinsky')));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Create').last);

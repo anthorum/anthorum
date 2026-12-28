@@ -35,13 +35,14 @@ enum SurfacePlace {
 const coreBudget = {
   SurfacePlace.bar: 4,
   SurfacePlace.libraryTab: 6,
-  SurfacePlace.more:
-      6, // Share with someone and Help: the doors newcomers missed (NU.13)
+  // Share with someone and Help: the doors newcomers missed (NU.13).
+  // Incoming took over Review, Processing and five rows of Maintenance (SIM.1).
+  SurfacePlace.more: 7,
   SurfacePlace.page: 8, // Older versions: text is lost on every page (RC.33)
   SurfacePlace.create: 3, // Book or PDF: an ability shows when needed (NU.10)
   SurfacePlace.settingsGroup: 6,
   SurfacePlace.settingsRow: 3,
-  SurfacePlace.maintenance: 6,
+  SurfacePlace.maintenance: 1,
   SurfacePlace.vaults: 2,
   SurfacePlace.entityAction: 5,
   SurfacePlace.boardView: 3,
@@ -67,12 +68,10 @@ enum Surface {
   libraryBoards(SurfacePlace.libraryTab, 'Boards'),
 
   // More sheet.
+  moreIncoming(SurfacePlace.more, 'Incoming'),
   moreShare(SurfacePlace.more, 'Share with someone'),
   moreHelp(SurfacePlace.more, 'Help'),
   moreGraph(SurfacePlace.more, 'Graph'),
-  // Suggestions and OCR or transcription jobs come from AI helpers.
-  moreReview(SurfacePlace.more, 'Review', 'ai'),
-  moreProcessing(SurfacePlace.more, 'Processing', 'ai'),
   moreDigitisation(SurfacePlace.more, 'Digitisation', 'scan'),
   moreNewsDesk(SurfacePlace.more, 'News desk', 'news'),
   moreChannels(SurfacePlace.more, 'Channels', 'news'),
@@ -116,12 +115,7 @@ enum Surface {
   bookHighlights(SurfacePlace.settingsRow, 'Import highlights', 'highlights'),
 
   // Settings > Maintenance. The tools below Import are for a developer.
-  maintenanceProblems(SurfacePlace.maintenance, 'Problems'),
-  maintenanceRepairs(SurfacePlace.maintenance, 'Repairs'),
-  maintenanceLearned(SurfacePlace.maintenance, 'What Anthorum learned'),
-  maintenanceDuplicates(SurfacePlace.maintenance, 'Duplicates'),
   maintenanceImport(SurfacePlace.maintenance, 'Import vault'),
-  maintenanceCleanImport(SurfacePlace.maintenance, 'Clean up imported pages'),
   maintenanceHealth(SurfacePlace.maintenance, 'Latest health report', 'dev'),
   maintenanceDisk(SurfacePlace.maintenance, 'Disk space', 'dev'),
   maintenanceIndex(SurfacePlace.maintenance, 'Rebuild index', 'dev'),

@@ -2749,9 +2749,9 @@ This is the one list of planned work. Every planned task is on it, under its goa
 #tylog.task(
   id: "SIM.1",
   text: "One place where the app talks to a person, Incoming with three parts, Asks you, Did by itself (with Undo)...",
-  status: "todo",
+  status: "done",
   tags: ("g7",),
-  properties: (column: "next"),
+  properties: (column: "now"),
 )
 
 #tylog.task(

@@ -12,12 +12,16 @@ class PastDayDock extends StatefulWidget {
     required this.counts,
     required this.sections,
     required this.typing,
+    required this.onIncoming,
     this.day,
   });
 
   final Map<TodaySection, int> counts;
   final Map<TodaySection, WidgetBuilder> sections;
   final bool typing;
+
+  /// Opens Incoming at this day.
+  final VoidCallback onIncoming;
   final DateTime? day;
 
   @override
@@ -46,13 +50,15 @@ class _PastDayDockState extends State<PastDayDock> {
       ? const SizedBox.shrink()
       : TodayDock(
           counts: widget.counts,
-          onOpen: (section) => showTodaySheet(
-            context,
-            day: widget.day,
-            initial: section,
-            changes: _changes,
-            sections: () => mounted ? widget.sections : const {},
-          ),
+          onOpen: (section) => section == TodaySection.incoming
+              ? widget.onIncoming()
+              : showTodaySheet(
+                  context,
+                  day: widget.day,
+                  initial: section,
+                  changes: _changes,
+                  sections: () => mounted ? widget.sections : const {},
+                ),
         );
 }
 
@@ -69,7 +75,7 @@ Future<void> showTodaySheet(
 }) {
   final available = TodaySection.values.where(sections().containsKey).toList();
   var selected = available.contains(initial) ? initial : available.first;
-  // Frame: today_b_sheet, today_b_reading, today_b_incoming
+  // Frame: today_b_sheet, today_b_reading
   return showAppSheet<void>(
     context,
     isScrollControlled: true,

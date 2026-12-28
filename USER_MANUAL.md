@@ -28,12 +28,12 @@ Each feature has one name, the same in the app and in this handbook. An extensio
 |---|---|---|
 | The bar with the main pages | Journal, Library, Search, More |  |
 | Library | Pages, Screenshots, Tasks, Calendar, Audio, Boards | Research: Articles |
-| More | Share with someone, Help, Graph, Your year, Vaults, Settings | AI helpers: Review, Processing; Digitisation: Digitisation; News desk: News desk, Channels; Family tree: Family tree; Flashcards: Flashcards |
+| More | Incoming, Share with someone, Help, Graph, Your year, Vaults, Settings | Digitisation: Digitisation; News desk: News desk, Channels; Family tree: Family tree; Flashcards: Flashcards |
 | The top of an open page and its ⋮ menu | Add to favorites, Linked pages, Send this page as PDF, Add a line with the time, Read or edit, Convert namespace, Older versions, Delete page… | Research: Document |
 | New in Library | New page, New person or place, Book or PDF | Research: New document |
 | Settings | General, Calendars, Sync, Extensions, Maintenance, About | AI helpers: AI |
 | Inside the groups of Settings | Other people, Typing together, Extension packs | AI helpers: Semantic search; Book highlights: Import highlights |
-| Settings > Maintenance | Problems, Repairs, What Anthorum learned, Duplicates, Import vault, Clean up imported pages | Developer: Latest health report, Disk space, Rebuild index, Relink vault, Update old kinds, Turn titles like A/B into parts of a page |
+| Settings > Maintenance | Import vault | Developer: Latest health report, Disk space, Rebuild index, Relink vault, Update old kinds, Turn titles like A/B into parts of a page |
 | More > Vaults | Open the tutorial, New shared vault |  |
 | The page of a person, place or thing | Timeline, Board, Edit details, Add to Google Calendar, Change kind icon | OpenLabTwin: Loans; AI helpers: Fill info; Family tree: Family tree |
 | Boards | Table, Gantt, Whiteboard | Developer: New GitHub project board |
@@ -103,7 +103,7 @@ Import the same file again whenever you like: only new highlights are added. A p
 
 ## Workspace
 
-Anthorum opens on the Journal: today's page is at the top, ready to write, and the older days follow below it, newest first. Tap a day's arrow to read it there, or its title to open its page. Under today's page a row of buttons opens what there is for the day: Agenda, Reading, Incoming and the pages that link to it.
+Anthorum opens on the Journal: today's page is at the top, ready to write, and the older days follow below it, newest first. Tap a day's arrow to read it there, or its title to open its page. Under today's page a row of buttons opens what there is for the day: Schedule, Reading, [Incoming](#incoming-where-anthorum-talks-to-you) and the pages that link to it.
 
 The four main places are Journal, Library, Search and More: a bar at the bottom on a phone, a rail at the side in a wide window. ⌘K (Ctrl+K on Windows and Linux) opens Search. The title of Library is the name of your vault or shared space, with the people it is shared with under it. Tap it to switch, to share, or to delete the vault. The row under it switches lists: **Pages**, **Tasks**, **Calendar** and **More**. Screenshots, Audio, Articles and Boards join More, or the row, once the vault has one. Library remembers the list when you leave and return.
 
@@ -123,13 +123,21 @@ To remove all of one, hold its row (or use its menu button) and choose **Delete 
 
 Every list works the same way. The row above it holds a view menu (Cards, Table or Board), search, quick filter chips and **Filter and group**, where you combine filters, sort, group and keep the result with **Save as view**. The chosen view is kept on this device; saved views sync. One quick chip is on at a time. Hold a card or a row for its actions, or use its menu button (in a table, a right click on a row also works).
 
-More holds **Share with someone** and **Help** first, then Graph, Review and Processing (with AI helpers on), the entries of your extensions, Your year, Vaults and Settings. Graph shows once pages link to each other, Your year in December and January. **Help** has the usual jobs (How do I…), each opening its place, a searchable list of where everything is, and the tutorial; Settings > About opens the same page. What belongs to the open page is at the top of the page: the star for favorites, and ⋮ with Linked pages, Send this page as PDF, Add a line with the time (where the bar has no button for it), Document (in a thesis project), Convert namespace (titles with `/`), Older versions and Delete page… On a narrow phone the star can be in ⋮ too.
+More holds **Incoming** first, with a number when questions wait for you, then **Share with someone** and **Help**, then Graph, the entries of your extensions, Your year, Vaults and Settings. Graph shows once pages link to each other, Your year in December and January. **Help** has the usual jobs (How do I…), each opening its place, a searchable list of where everything is, and the tutorial; Settings > About opens the same page. What belongs to the open page is at the top of the page: the star for favorites, and ⋮ with Linked pages, Send this page as PDF, Add a line with the time (where the bar has no button for it), Document (in a thesis project), Convert namespace (titles with `/`), Older versions and Delete page… On a narrow phone the star can be in ⋮ too.
 
-Search also finds what the app can do: type a word such as `share`, `calendar`, `dark`, `delete` or `book`, and up to three rows under **Do** and **Settings** stand above the pages, with a row for the rest; a tap opens the place. An entry of an extension that is off opens Settings > Extensions and names the one to switch on. Search finds pages, tasks and attachments across every shelf; the kind menu narrows results to Pages, Articles, Screenshots, Tasks or Audio, and Back returns to where you opened it. Problems opens from Settings → Maintenance. Review (suggestions) and Processing (OCR, transcription, article jobs) are in More with AI helpers on; Incoming under today's page and the Processing badge open them anyway. Graph opens from More and offers six maps: Territory, Topics, Network, Neighbourhood, Timeline and Structure. Territory packs the vault into zoomable cells — group, then tag, then page — sized by page count; zooming or tapping a cell reveals the level below, and tapping a page cell opens the page. Topics shows the 40 busiest topics. Network shows the best-connected pages and the topics that join at least two of them. Neighbourhood shows the pages around the open page. Structure shows the pages that are part of something, as a tree from the whole down to its parts. The Colour menu colours pages by Topic, Kind, Origin or Recency. The Filters sheet hides pages by origin and kind, shows or hides suggested links, and can show only unlinked pages; on Timeline it also sets the Window (7, 30, 45 or 90 days) and on Neighbourhood the Depth (1 to 3 hops). **Scope** at the top of Filters narrows every map to one Document (its folder, for example the thesis) or one mounted space, plus the pages they link with (the papers a chapter cites, the decisions that link to it); Whole vault shows everything. Map search dims what does not match and hides nothing. A view (map, colour, filters, scope, window and depth) can be saved from the views menu and applied later. The same menu exports the links of the shown pages as Mermaid or GraphML.
+Search also finds what the app can do: type a word such as `share`, `calendar`, `dark`, `delete` or `book`, and up to three rows under **Do** and **Settings** stand above the pages, with a row for the rest; a tap opens the place. An entry of an extension that is off opens Settings > Extensions and names the one to switch on. Search finds pages, tasks and attachments across every shelf; the kind menu narrows results to Pages, Articles, Screenshots, Tasks or Audio, and Back returns to where you opened it. Graph opens from More and offers six maps: Territory, Topics, Network, Neighbourhood, Timeline and Structure. Territory packs the vault into zoomable cells — group, then tag, then page — sized by page count; zooming or tapping a cell reveals the level below, and tapping a page cell opens the page. Topics shows the 40 busiest topics. Network shows the best-connected pages and the topics that join at least two of them. Neighbourhood shows the pages around the open page. Structure shows the pages that are part of something, as a tree from the whole down to its parts. The Colour menu colours pages by Topic, Kind, Origin or Recency. The Filters sheet hides pages by origin and kind, shows or hides suggested links, and can show only unlinked pages; on Timeline it also sets the Window (7, 30, 45 or 90 days) and on Neighbourhood the Depth (1 to 3 hops). **Scope** at the top of Filters narrows every map to one Document (its folder, for example the thesis) or one mounted space, plus the pages they link with (the papers a chapter cites, the decisions that link to it); Whole vault shows everything. Map search dims what does not match and hides nothing. A view (map, colour, filters, scope, window and depth) can be saved from the views menu and applied later. The same menu exports the links of the shown pages as Mermaid or GraphML.
+
+## Incoming: where Anthorum talks to you
+
+More > **Incoming** is the only place where the app asks you something and tells what it did. The number beside it says how many questions wait. **Incoming** under a page of the Journal opens the same place with what came in on that day first, and the hourglass at the top opens it at **Did by itself**. It has three parts:
+
+- **Asks you:** links, new pages, dates, repairs and drafts to accept or reject; pages with problems; pages with two versions after a sync; pages that look the same; jobs that failed, with **Retry**. After an import it also offers **Clean up imported pages**, which removes empty drawers and blank lines a Logseq import left. **Regroup** rebuilds the topics, and **Run suggestions now** asks the worker for a new pass.
+- **Did by itself:** the repairs of the last 30 days, each with **Undo**, the last repair run, and what your computer works on or has finished (imports, transcriptions, translations). **Repair pages automatically** opens the switch, the device that does it and the checks.
+- **Remembers:** the names it links by itself, what you said no to and the decisions agents use, each with **Forget**.
 
 **Missing pages and namespaces**
 
-Settings > Maintenance > Problems lists what needs attention in the vault. For links to pages that do not exist, tap **Triage**: tick the pages to create and choose their kind. Some other groups have **Fix all**. A title like `Garden/Beds` can be changed with ⋮ > Convert namespace, which makes the page `Beds` part of the page `Garden`.
+The card with problems in More > Incoming opens **Problems**, the list of what needs attention in the vault. For links to pages that do not exist, tap **Triage**: tick the pages to create and choose their kind. Some other groups have **Fix all**. A title like `Garden/Beds` can be changed with ⋮ > Convert namespace, which makes the page `Beds` part of the page `Garden`.
 
 **Rename a page**
 
@@ -137,7 +145,7 @@ Long-press a link chip for Reference actions: **Rename**, **Edit Typst** and **R
 
 **Review duplicate pages**
 
-Open **Settings → Maintenance → Duplicates**. Each card groups pages that share a name or alias. The page with the most links is selected to keep. A tie goes to the most recently changed page. Check the paths and select a different row if needed.
+Open **More > Incoming**: under **Duplicates** each card groups pages that share a name or alias. The page with the most links is selected to keep. A tie goes to the most recently changed page. Check the paths and select a different row if needed.
 
 Tap **Merge 2 pages** (the count varies) to review the page to keep, the pages to remove and all files that will change. **Cancel** leaves the files untouched. **Merge** moves the text into the selected page and removes the others one at a time. If a merge stops, earlier merges stay in place. Check the page named in the message before trying again.
 
@@ -370,9 +378,9 @@ Settings has a search box: type a word (for example "ocr") to list the matching 
 
 **Maintenance.** Settings > Maintenance has:
 
-- **Repairs:** **Repair pages automatically**, the device that does it, the last run and recent fixes with Undo.
-- **Problems**, **Duplicates**, **What Anthorum learned** and **Import vault** are described elsewhere in this handbook.
-- **Clean up imported pages:** removes empty drawers and blank lines after a Logseq import. It shows once something was imported.
+- **Import vault:** see [Import a Logseq or Obsidian vault](#import-a-logseq-or-obsidian-vault).
+
+Problems, duplicates, repairs and what Anthorum learned are in [Incoming](#incoming-where-anthorum-talks-to-you).
 
 With the Developer extension on, the page also has **Latest health report** (when there is one), **Disk space** (what fills your vault, the app's own files or, on a computer, any folder; it deletes nothing), **Rebuild index**, **Relink vault** (repair links after files were moved), **Update old kinds** and **Turn titles like A/B into parts of a page**.
 
@@ -436,9 +444,9 @@ On a computer, when you leave a day, what Anthorum is sure about is linked right
 
 Marker pages file whole lines. With `"markers": ["fixit"]` in the Links task of `_system/settings/ai.json`, the model is shown your latest lines that start with `@fixit` and suggests "fixit? …" for lines that read the same way; a tap adds `@fixit` after the dash and time, x says "not this one" and becomes a counter-example.
 
-Each decision is kept in `_system/enrich/feedback/<device>.jsonl` and teaches Anthorum: a first name you confirmed once is linked next time, and who appears with which project or place tells two people with the same name apart. What you leave alone teaches it too: an offer you saw and did not answer for a week moves down behind other candidates but stays, and a link you took out of the text is offered again instead of being made by itself. **Settings → Maintenance → What Anthorum learned** lists all of it, with the decisions agents use and the repairs of the last 30 days: Forget makes the next suggestion as if you had never answered, Undo puts a repaired page back. In a shared or group space nothing is linked or tagged without your yes. Phones show the strip and write only when you tap.
+Each decision is kept in `_system/enrich/feedback/<device>.jsonl` and teaches Anthorum: a first name you confirmed once is linked next time, and who appears with which project or place tells two people with the same name apart. What you leave alone teaches it too: an offer you saw and did not answer for a week moves down behind other candidates but stays, and a link you took out of the text is offered again instead of being made by itself. More > Incoming > **Remembers** lists all of it, with the decisions agents use: Forget makes the next suggestion as if you had never answered. **Did by itself** has the repairs of the last 30 days: Undo puts a repaired page back. In a shared or group space nothing is linked or tagged without your yes. Phones show the strip and write only when you tap.
 
-The Incoming sheet has **Regroup** (rebuild the groups) and **Run suggestions now** (ask the worker for a new pass).
+**Asks you** in Incoming has **Regroup** (rebuild the groups) and **Run suggestions now** (ask the worker for a new pass).
 
 When the vault cannot take an answer (a folder that is read-only, a full disk), the sheet says so. Anthorum keeps the answer on this device and writes it at the next chance, also after a restart. When a page was changed and only your decision could not be recorded, the card stays and the sheet says that the page was changed.
 

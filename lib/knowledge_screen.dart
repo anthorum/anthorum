@@ -1462,7 +1462,7 @@ String defaultKindForTarget(String target) {
   return capitalised ? 'person' : 'note';
 }
 
-// Surface: maintenanceProblems
+// Surface: moreIncoming
 /// Picks which missing pages to create, and as what. Writes nothing itself —
 /// it pops `target -> kind` and the caller does the batch, the same split as
 /// the duplicate-owners sheet.

@@ -13,7 +13,7 @@ import 'package:anthorum/widgets/enrich_review.dart';
 import 'package:anthorum_ui/ds/loading.dart';
 import 'package:anthorum_core/anthorum_core.dart';
 
-import '../support/incoming_sheet.dart';
+import '../support/incoming_screen.dart';
 import '../support/settle.dart';
 
 Future<void> _emptyStartup() async {}
@@ -151,7 +151,6 @@ Future<(dynamic, _MemoryStorage)> _mount(
   expect(find.byType(EnrichReview), findsNothing);
   expect(find.byKey(const ValueKey('enrich-day-chip')), findsNothing);
   expect(find.text('1 line to review'), findsNothing);
-  expect(find.byKey(const ValueKey('review-lines')), findsNothing);
   expect(find.byKey(const ValueKey('format-fixes')), findsNothing);
   expect(
     find.descendant(
@@ -171,19 +170,9 @@ Future<void> _settle(WidgetTester tester, bool Function() done) async {
 }
 
 Future<void> _openIncoming(WidgetTester tester) async {
-  await tester.tap(find.byKey(const ValueKey('today-dock-incoming')));
-  await tester.pumpAndSettle();
-  final review = find.byKey(const ValueKey('review-lines'));
-  await tester.tap(
-    review.evaluate().isNotEmpty
-        ? review
-        : find.byKey(const ValueKey('incoming-open')),
-  );
-  // The review may show a progress spinner, which never settles.
-  await tester.pump();
-  await tester.pump(const Duration(milliseconds: 400));
+  await tapIncomingOfDay(tester);
   // Every list in the sheet is there once its loading indicator is gone.
-  final sheet = find.byKey(const ValueKey('enrich-sheet-scroll'));
+  final sheet = find.byKey(const ValueKey('incoming-scroll-asks'));
   await _settle(
     tester,
     () =>
@@ -206,7 +195,7 @@ void main() {
     await _settle(
       tester,
       () =>
-          find.byKey(const ValueKey('enrich-sheet-scroll')).evaluate().isEmpty,
+          find.byKey(const ValueKey('incoming-scroll-asks')).evaluate().isEmpty,
     );
     await _openIncoming(tester);
   }
@@ -222,7 +211,7 @@ void main() {
       }),
     );
     await openIncoming(tester);
-    await revealInSheet(tester, find.text('notes/kz.typ').first);
+    await revealInIncoming(tester, find.text('notes/kz.typ'));
     expect(find.text('Open page'), findsOneWidget);
     expect(find.text('Edit source'), findsOneWidget);
     expect(find.text('Open'), findsNothing);
@@ -250,7 +239,7 @@ void main() {
         }),
       );
       await openIncoming(tester);
-      await revealInSheet(tester, find.text(path).first);
+      await revealInIncoming(tester, find.text(path));
       expect(find.text('Fix 2 lines'), findsOneWidget);
       expect(
         find.text('A Markdown heading; Typst headings start with = (\u00d72)'),

@@ -6,7 +6,7 @@ description: "Suggestions, page filling, transcription and text reading, with th
 ## What it adds
 
 - **AI** in Settings.
-- **Review** and **Processing** under More.
+- Suggestions and jobs in More > **Incoming**.
 - **Fill info** in the menu of a person, place or other such page.
 
 ![The AI page in Settings](/images/extensions/ai.webp)
@@ -21,8 +21,8 @@ Open More > Settings > Extensions and switch on **AI helpers**.
 2. Fill in the name, the server URL and the API key if it needs one. Choose **Test connection**, then **Save**.
 3. Set what you want under **Audio**, **Articles**, **Links** and **Screenshots**.
 4. On a page, open its menu and choose **Fill info**. The draft appears in Incoming after your computer has done the work.
-5. Open More > **Review** to accept or reject suggestions.
-6. Open More > **Processing** to see jobs that are waiting or failed.
+5. Open More > **Incoming** to accept or reject suggestions, or to retry a job that failed.
+6. Choose **Did by itself** there to see jobs that are waiting or done.
 
 ## What it reads or sends
 

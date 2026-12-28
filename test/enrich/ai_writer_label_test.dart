@@ -34,7 +34,6 @@ SettingsSheet _sheet(VaultStorage storage) => SettingsSheet(
   onManageVaults: () {},
   onEnableReminders: () async {},
   onMigrateEntityTypes: () async {},
-  onStripImportNoise: () async {},
   onImportVault: () async {},
   onInstallModule: () async {},
 );

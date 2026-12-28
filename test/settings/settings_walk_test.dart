@@ -23,7 +23,6 @@ void main() {
           onManageVaults: () {},
           onEnableReminders: () async {},
           onMigrateEntityTypes: () async {},
-          onStripImportNoise: () async {},
           onImportVault: () async {},
           onInstallModule: () async {},
           audioPolicyRead: () async => const AudioPolicy(),
@@ -67,12 +66,7 @@ void main() {
     ]);
     await openGroup('Calendars', ['No calendars configured']);
     await openGroup('Sync', ['Kept on this phone', 'Vaults', 'Backup']);
-    await openGroup('Maintenance', [
-      'Problems',
-      'What Anthorum learned',
-      'Duplicates',
-      'Import vault',
-    ]);
+    await openGroup('Maintenance', ['Import vault']);
     await openGroup('Extensions', ['Get more']);
     await openGroup('AI', ['Semantic search']);
     await openGroup('About', [

@@ -1,0 +1,195 @@
+// ignore_for_file: depend_on_referenced_packages
+import 'package:anthorum/knowledge_screen.dart';
+import 'package:anthorum/widgets/sync_conflict_dialog.dart';
+import 'package:flutter_local_notifications_platform_interface/flutter_local_notifications_platform_interface.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../support/incoming_screen.dart';
+import '../support/incoming_vault.dart';
+import '../support/journal_vault.dart';
+import '../support/main_places.dart';
+import '../support/notifications.dart';
+import '../support/settle.dart';
+
+/// The one place where the app asks, reports and remembers (SIM.1).
+void main() {
+  FlutterLocalNotificationsPlatform.instance = NoNotifications();
+
+  Finder count(String number) =>
+      find.descendant(of: find.byType(Badge), matching: find.text(number));
+
+  testWidgets('a waiting repair is two taps away in a new vault', (
+    tester,
+  ) async {
+    final (home, storage) = await openIncomingVault(tester);
+    expect(home.workspace.enabledExtensions.value, isEmpty);
+    await tester.tap(mainPlace('More'));
+    await playFor(tester);
+    expect(count('1'), findsOneWidget);
+    await tester.tap(find.text('Incoming').last);
+    await playFor(tester);
+    expect(find.text('Asks you 1'), findsOneWidget);
+    expect(find.text('Apply').hitTestable(), findsOneWidget);
+    await tester.tap(find.text('Apply'));
+    await settleUntil(
+      tester,
+      () => find.text('Make it a table').evaluate().isEmpty,
+      pump: const Duration(milliseconds: 50),
+    );
+    expect(find.text('Make it a table'), findsNothing);
+    expect(
+      await storage.readText(dayPath(daysAgo(1))),
+      contains('[apples], [2 euros],'),
+    );
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('with nothing to ask there is no number', (tester) async {
+    await openIncomingVault(tester, repair: false);
+    await tester.tap(mainPlace('More'));
+    await playFor(tester);
+    expect(find.text('Incoming'), findsOneWidget);
+    expect(count('0'), findsNothing);
+    await tester.tap(find.text('Incoming'));
+    await playFor(tester);
+    expect(find.text('Asks you'), findsOneWidget);
+    expect(find.text('Nothing waits for you'), findsOneWidget);
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('every place that left has its words in Incoming', (
+    tester,
+  ) async {
+    await openIncomingVault(tester, all: true);
+    await openIncomingFromMore(tester);
+    expect(find.text('Asks you 5'), findsOneWidget);
+    expect(find.byTooltip('Regroup'), findsOneWidget);
+    expect(find.byTooltip('Run suggestions now'), findsOneWidget);
+    final asks = await textsOfPart(tester, 'asks');
+    for (final (place, texts) in [
+      ('Review', ['Repairs', 'Make it a table', 'Apply', 'Reject', 'Later']),
+      ('Settings > Problems', ['2 problems', 'Problems']),
+      (
+        'Settings > Duplicates',
+        ['Ana Example', 'AnaExample', 'Keep', 'Merge', 'Not duplicates'],
+      ),
+      (
+        'Settings > Clean up imported pages',
+        [
+          'Clean up imported pages',
+          'Remove empty Logseq drawers and trailing blanks',
+        ],
+      ),
+      ('Processing, failed', ['Processing', 'Heat pump manual', 'Retry']),
+      ('Sync', ['1 page has two versions', 'Review one by one']),
+    ]) {
+      for (final text in texts) {
+        expect(
+          asks.any((shown) => shown.contains(text)),
+          isTrue,
+          reason: '$place: "$text" is not in $asks',
+        );
+      }
+    }
+    await showIncomingPart(tester, 'did');
+    expect(find.byTooltip('Refresh processing'), findsOneWidget);
+    final did = await textsOfPart(tester, 'did');
+    for (final text in [
+      // Settings > Repairs.
+      'Repair pages automatically',
+      'Last repair run',
+      // More > Processing.
+      'Boiler manual',
+      'Processing',
+    ]) {
+      expect(
+        did.any((shown) => shown.contains(text)),
+        isTrue,
+        reason: '"$text" is not in $did',
+      );
+    }
+    await showIncomingPart(tester, 'remembers');
+    expect(
+      find.byKey(const ValueKey('incoming-scroll-remembers')),
+      findsOneWidget,
+    );
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  for (final (button, leadsTo) in [
+    ('Problems', find.byType(KnowledgeScreen)),
+    ('Review one by one', find.byType(SyncConflictDialog)),
+    ('Clean up', find.byType(AlertDialog)),
+  ]) {
+    testWidgets('$button opens what it did before', (tester) async {
+      await openIncomingVault(tester, all: true);
+      await openIncomingFromMore(tester);
+      final target = find.widgetWithText(FilledButton, button);
+      await revealInIncoming(tester, target);
+      await tester.tap(target);
+      await playFor(tester);
+      expect(leadsTo, findsOneWidget);
+      await tester.pumpWidget(const SizedBox());
+    });
+  }
+
+  testWidgets('Retry sends a failed job again', (tester) async {
+    final (_, storage) = await openIncomingVault(tester, all: true);
+    await openIncomingFromMore(tester);
+    await revealInIncoming(tester, find.text('Retry'));
+    await tester.tap(find.text('Retry'));
+    await settleUntil(
+      tester,
+      () => find.text('Asks you 4').evaluate().isNotEmpty,
+      pump: const Duration(milliseconds: 50),
+    );
+    expect(find.text('Heat pump manual'), findsNothing);
+    expect(find.text('Asks you 4'), findsOneWidget);
+    expect(
+      await storage.readText('_system/jobs/articles/a.json'),
+      contains('queued'),
+    );
+    await showIncomingPart(tester, 'did');
+    expect(find.text('Heat pump manual'), findsOneWidget);
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('Settings finds the places that left by their old names', (
+    tester,
+  ) async {
+    await openIncomingVault(tester);
+    for (final (words, part) in [
+      ('duplicates', 'Asks you'),
+      ('problems', 'Asks you'),
+      ('repairs', 'Did by itself'),
+      ('processing', 'Did by itself'),
+      ('learned', 'Remembers'),
+    ]) {
+      await tester.tap(mainPlace('More'));
+      await playFor(tester);
+      await tester.tap(find.text('Settings').last);
+      await playFor(tester);
+      await tester.enterText(find.byType(TextField).last, words);
+      await playFor(tester);
+      final row = find.text('Incoming › $part');
+      expect(row, findsWidgets, reason: words);
+      await tester.tap(row.first);
+      await playFor(tester);
+      expect(incomingTitle(), findsOneWidget, reason: words);
+      expect(
+        find.descendant(
+          of: find.byType(FilledButton),
+          matching: find.textContaining(part),
+        ),
+        findsOneWidget,
+        reason: words,
+      );
+      while (find.byType(BackButton).hitTestable().evaluate().isNotEmpty) {
+        await tester.pageBack();
+        await playFor(tester);
+      }
+    }
+    await tester.pumpWidget(const SizedBox());
+  });
+}

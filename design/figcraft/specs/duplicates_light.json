@@ -1,66 +1,98 @@
 {
-  "name": "Duplicates \u00b7 Light",
-  "page": "Main pages",
-  "mode": "light",
-  "source": "lib/widgets/settings/maintenance_page.dart",
-  "slot": 900,
-  "top": [
+ "name": "Incoming, duplicates \u00b7 Light",
+ "page": "Main pages",
+ "mode": "light",
+ "source": "lib/widgets/incoming/duplicate_cards.dart",
+ "slot": 900,
+ "top": [
+  {
+   "t": "appbar",
+   "v": "Incoming",
+   "leading": "arrow_back"
+  },
+  {
+   "t": "row",
+   "name": "Parts",
+   "gap": "s8",
+   "w": "fill",
+   "pad": [
+    "s4",
+    "s16"
+   ],
+   "c": [
     {
-      "t": "appbar",
-      "v": "Duplicates",
-      "leading": "arrow_back"
-    }
-  ],
-  "body": [
+     "t": "button",
+     "v": "Asks you 1",
+     "kind": "filled"
+    },
     {
-      "t": "card",
-      "c": [
-        {
-          "t": "text",
-          "v": "Example \u00b7 2 pages",
-          "style": "titleMedium"
-        },
-        {
-          "t": "tile",
-          "title": "Example",
-          "sub": "2 pages link here \u00b7 changed 3 May\nnotes/a.typ",
-          "lead": "radio_button_checked",
-          "trail": {
-            "t": "text",
-            "v": "Keep",
-            "style": "bodySmall",
-            "w": 88
-          }
-        },
-        {
-          "t": "tile",
-          "title": "Example",
-          "sub": "0 pages link here \u00b7 changed 2 May\nnotes/b.typ",
-          "lead": "radio_button_unchecked",
-          "trail": {
-            "t": "text",
-            "v": "Merged, then removed",
-            "style": "bodySmall",
-            "w": 88
-          }
-        },
-        {
-          "t": "row",
-          "gap": 8,
-          "c": [
-            {
-              "t": "button",
-              "kind": "text",
-              "v": "Not duplicates"
-            },
-            {
-              "t": "button",
-              "kind": "filled",
-              "v": "Merge 2 pages"
-            }
-          ]
-        }
-      ]
+     "t": "button",
+     "v": "Did by itself",
+     "kind": "outlined"
+    },
+    {
+     "t": "button",
+     "v": "Remembers",
+     "kind": "outlined"
     }
-  ]
+   ]
+  }
+ ],
+ "body": [
+  {
+   "t": "section",
+   "v": "Duplicates",
+   "divider": false
+  },
+  {
+   "t": "card",
+   "c": [
+    {
+     "t": "text",
+     "v": "Example \u00b7 2 pages",
+     "style": "titleMedium"
+    },
+    {
+     "t": "tile",
+     "title": "Example",
+     "sub": "2 pages link here \u00b7 changed 3 May\nnotes/a.typ",
+     "lead": "radio_button_checked",
+     "trail": {
+      "t": "text",
+      "v": "Keep",
+      "style": "bodySmall",
+      "w": 88
+     }
+    },
+    {
+     "t": "tile",
+     "title": "Example",
+     "sub": "0 pages link here \u00b7 changed 2 May\nnotes/b.typ",
+     "lead": "radio_button_unchecked",
+     "trail": {
+      "t": "text",
+      "v": "Merged, then removed",
+      "style": "bodySmall",
+      "w": 88
+     }
+    },
+    {
+     "t": "row",
+     "gap": 8,
+     "c": [
+      {
+       "t": "button",
+       "kind": "text",
+       "v": "Not duplicates"
+      },
+      {
+       "t": "button",
+       "kind": "filled",
+       "v": "Merge 2 pages"
+      }
+     ]
+    }
+   ]
+  }
+ ]
 }

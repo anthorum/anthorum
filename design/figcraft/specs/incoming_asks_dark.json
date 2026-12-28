@@ -1,0 +1,180 @@
+{
+ "name": "Incoming, Asks you \u00b7 Dark",
+ "page": "Main pages",
+ "mode": "dark",
+ "source": "lib/app_mobile/incoming_screen_flow.dart",
+ "slot": 965,
+ "top": [
+  {
+   "t": "appbar",
+   "v": "Incoming",
+   "leading": "arrow_back",
+   "actions": [
+    "hub",
+    "refresh"
+   ]
+  },
+  {
+   "t": "row",
+   "name": "Parts",
+   "gap": "s8",
+   "w": "fill",
+   "pad": [
+    "s4",
+    "s16"
+   ],
+   "c": [
+    {
+     "t": "button",
+     "v": "Asks you 3",
+     "kind": "filled"
+    },
+    {
+     "t": "button",
+     "v": "Did by itself",
+     "kind": "outlined"
+    },
+    {
+     "t": "button",
+     "v": "Remembers",
+     "kind": "outlined"
+    }
+   ]
+  }
+ ],
+ "body": [
+  {
+   "t": "col",
+   "name": "Asks you",
+   "pad": [
+    0,
+    0
+   ],
+   "gap": 0,
+   "c": [
+    {
+     "t": "tile",
+     "title": "Repairs"
+    },
+    {
+     "t": "col",
+     "name": "Repair",
+     "pad": [
+      "s8",
+      "s16"
+     ],
+     "c": [
+      {
+       "t": "text",
+       "v": "Make it a table",
+       "style": "titleSmall"
+      },
+      {
+       "t": "text",
+       "v": "Markdown table",
+       "style": "bodySmall"
+      },
+      {
+       "t": "text",
+       "v": "in 2026-12-04",
+       "style": "bodySmall"
+      },
+      {
+       "t": "text",
+       "v": "a Markdown table shows as text",
+       "style": "bodySmall"
+      },
+      {
+       "t": "text",
+       "v": "Before: | apples | 2 euros |",
+       "style": "bodyMedium"
+      },
+      {
+       "t": "text",
+       "v": "After: [apples], [2 euros],",
+       "style": "bodyMedium"
+      },
+      {
+       "t": "row",
+       "main": "max",
+       "w": "fill",
+       "c": [
+        {
+         "t": "button",
+         "v": "Apply",
+         "kind": "text"
+        },
+        {
+         "t": "button",
+         "v": "Reject",
+         "kind": "text"
+        },
+        {
+         "t": "button",
+         "v": "Later",
+         "kind": "text"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "t": "card",
+     "c": [
+      {
+       "t": "text",
+       "v": "2 problems",
+       "style": "titleMedium"
+      },
+      {
+       "t": "text",
+       "v": "Pages and links that need a look",
+       "style": "bodySmall",
+       "color": "onSurfaceVariant"
+      },
+      {
+       "t": "row",
+       "main": "max",
+       "w": "fill",
+       "c": [
+        {
+         "t": "button",
+         "v": "Problems",
+         "kind": "tonal"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "t": "card",
+     "c": [
+      {
+       "t": "text",
+       "v": "1 page has two versions",
+       "style": "titleMedium"
+      },
+      {
+       "t": "text",
+       "v": "Nothing is lost: you see both versions",
+       "style": "bodySmall",
+       "color": "onSurfaceVariant"
+      },
+      {
+       "t": "row",
+       "main": "max",
+       "w": "fill",
+       "c": [
+        {
+         "t": "button",
+         "v": "Review one by one",
+         "kind": "tonal"
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}

@@ -89,8 +89,8 @@ Safety rules that look like "nothing happens" but are on purpose:
    the newer copy and the other one stays under Older versions, with Undo; "Show the
    differences" lets you choose place by place. For other files choose which side to keep. "Delete the page" is right when you meant to delete. The file syncs again
    afterwards.
-3. **Check Problems.** Settings → Maintenance → Problems (a number shows when there
-   are any). Since 0.33.x a sync error or a failed index refresh is listed there with
+3. **Check Problems.** More → Incoming has a card with the number of problems when there
+   are any. Since 0.33.x a sync error or a failed index refresh is listed there with
    **Open Sync** / **Re-index**.
 4. **Long first index:** leave the app open and charging. The Library fills when it
    finishes. Do not force-stop it; it resumes from checkpoints but restarts the slow part.
@@ -102,7 +102,7 @@ Safety rules that look like "nothing happens" but are on purpose:
    returning, share diagnostics. That is a bug.
 8. **Server down** (530/1033): nothing to do on the phone; sync resumes when the server
    is back. Local edits are kept.
-9. **Two pages share a name.** Open **Settings → Maintenance → Duplicates**.
+9. **Two pages share a name.** Open **More → Incoming** and look under **Duplicates**.
    Select the page to keep and tap **Merge 2 pages** to check the files before
    confirming. Choose **Not duplicates** to hide a match in this vault.
 10. **A note is gone after a sync.** Another device deleted it. Open **Settings →

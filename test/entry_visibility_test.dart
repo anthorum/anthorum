@@ -1,5 +1,5 @@
 import 'package:anthorum/entry_visibility.dart';
-import 'package:anthorum/widgets/settings/maintenance_page.dart';
+import 'package:anthorum/widgets/incoming/incoming_screen.dart';
 import 'package:anthorum_core/anthorum_core.dart' show NoteRef, VaultIndex;
 import 'package:flutter_test/flutter_test.dart';
 

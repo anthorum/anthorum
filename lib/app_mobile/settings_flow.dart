@@ -24,6 +24,7 @@ import 'package:anthorum_ui/ds/constants.dart';
 import 'package:anthorum_ui/ds/snack.dart';
 import 'package:anthorum_ui/error_text.dart' show kOpenFailed;
 import '../knowledge_screen.dart';
+import '../widgets/incoming/incoming_screen.dart' show IncomingPart;
 import '../widgets/recently_deleted_page.dart';
 import '../nextcloud_sync.dart';
 import '../scanner.dart';
@@ -101,6 +102,8 @@ abstract interface class SettingsHost implements HomeHost {
 
   Future<void> showProcessing();
 
+  Future<void> showIncoming(IncomingPart part);
+
   Future<void> showSemanticSearch();
 
   Future<void> showShares();
@@ -142,7 +145,7 @@ class SettingsFlow extends HomeFlow<SettingsHost> {
   /// strips these now, but a re-import cannot repair the notes already on disk
   /// — the wizard skips a source whose SHA is unchanged. Safe to run more than
   /// once.
-  Future<void> _stripImportNoise() => home.runBulkRewrite(
+  Future<void> cleanImportedPages() => home.runBulkRewrite(
     title: 'Clean up imported pages',
     confirmLabel: 'Clean up',
     pastTense: 'Cleaned',
@@ -221,6 +224,7 @@ class SettingsFlow extends HomeFlow<SettingsHost> {
                     unawaited(openPath(path));
                   },
                   onOpenProcessing: () => unawaited(home.showProcessing()),
+                  onIncoming: (part) => unawaited(home.showIncoming(part)),
                   storage: vault?.storage,
                   calendarSettings: () => workspace.calendarSettings,
                   onConfigureCalendars: workspace.configureCalendars,
@@ -415,10 +419,6 @@ class SettingsFlow extends HomeFlow<SettingsHost> {
                     _closeSettings(context);
                     await home.migrateNamespaces();
                   },
-                  onStripImportNoise: () async {
-                    _closeSettings(context);
-                    await _stripImportNoise();
-                  },
                   onImportVault: () async {
                     _closeSettings(context);
                     await home.importVaultFolder();
@@ -446,12 +446,6 @@ class SettingsFlow extends HomeFlow<SettingsHost> {
                       onChosen: () {
                         if (context.mounted) _closeSettings(context);
                       },
-                    );
-                  },
-                  onProblems: () {
-                    _closeSettings(context);
-                    unawaited(
-                      home.showKnowledge(initialView: KnowledgeView.problems),
                     );
                   },
                   onRebuildIndex: () {

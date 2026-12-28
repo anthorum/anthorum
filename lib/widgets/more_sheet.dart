@@ -9,6 +9,9 @@ typedef MoreRow = ({
   IconData icon,
   String title,
   String? subtitle,
+
+  /// How much waits behind it; nothing shows for 0.
+  int count,
   VoidCallback open,
 });
 
@@ -44,6 +47,13 @@ Future<void> showMoreSheet(
                 icon: row.icon,
                 title: row.title,
                 subtitle: row.subtitle,
+                trailing: row.count == 0
+                    ? null
+                    : Badge(
+                        backgroundColor: Theme.of(context).colorScheme.primary,
+                        textColor: Theme.of(context).colorScheme.onPrimary,
+                        label: Text('${row.count}'),
+                      ),
                 onTap: () => Navigator.pop(context, row.open),
               ),
         ],

@@ -880,9 +880,25 @@
       "status": "covered",
       "test": "test/design/agent_proposal_frames_test.dart"
     },
+    "incoming_asks": {
+      "status": "covered",
+      "test": "test/design/incoming_asks_frames_test.dart"
+    },
+    "incoming_day_choice": {
+      "status": "covered",
+      "test": "test/design/incoming_asks_frames_test.dart"
+    },
+    "incoming_did": {
+      "status": "covered",
+      "test": "test/design/incoming_frames_test.dart"
+    },
     "incoming_fact_decisions": {
       "status": "covered",
       "test": "test/design/incoming_fact_frames_test.dart"
+    },
+    "incoming_forgotten": {
+      "status": "covered",
+      "test": "test/design/incoming_frames_test.dart"
     },
     "incoming_held_decisions": {
       "status": "covered",
@@ -891,6 +907,10 @@
     "incoming_new_page_type": {
       "status": "covered",
       "test": "test/design/incoming_new_page_frames_test.dart"
+    },
+    "incoming_remembers": {
+      "status": "covered",
+      "test": "test/design/incoming_frames_test.dart"
     },
     "incoming_topic_changes": {
       "status": "covered",
@@ -1260,14 +1280,6 @@
       "status": "covered",
       "test": "test/design/settings_frames_test.dart"
     },
-    "settings_learned": {
-      "status": "covered",
-      "test": "test/design/learned_frames_test.dart"
-    },
-    "settings_learned_forgotten": {
-      "status": "covered",
-      "test": "test/design/learned_frames_test.dart"
-    },
     "settings_maintenance": {
       "status": "covered",
       "test": "test/design/settings_frames_test.dart"
@@ -1468,10 +1480,6 @@
       "status": "manual",
       "reason": "needs the whole app shell; compared by eye at the release pass"
     },
-    "today_b_incoming": {
-      "status": "manual",
-      "reason": "needs the whole app shell; compared by eye at the release pass"
-    },
     "today_b_reading": {
       "status": "manual",
       "reason": "needs the whole app shell; compared by eye at the release pass"
@@ -1636,8 +1644,8 @@
     }
   },
   "baseline": {
-    "covered": 233,
-    "manual": 12,
+    "covered": 236,
+    "manual": 11,
     "drift": 259,
     "hashes": {
       "ai_setup_share_sheet": "5f527037ec87b00443dc897add6d79257ea3a98c73c5389d0f7e0184a7184eba",
@@ -1684,7 +1692,7 @@
       "diagram_sequence": "b6aafb6df8bcb3802dd551b39d8ea667f2a68eef8b25b2cebc96e9c36e4df7f7",
       "disk_space": "01352b02ccd3c6ae7c88c97e7995b8bec226517dcfae2ac43e5b0767e1fda13e",
       "document_sheet": "3471b641ee38d329e06068f800ac6a6d2c05d81cd044240a7fa77a179493e921",
-      "duplicates": "4c2f4e2eddc4fb378cbe2c0c2ff4a9625f48c32facd9b23cf11ed08abedc18f5",
+      "duplicates": "3d20adca80aa88f9d165e9b852a246c8d02024e6e6ab7f2f843575f7f1d188c1",
       "extension_detail": "b5d216e2079b98c001ac923aaea0f62851d1ff19eda02527207c1e0a33db8347",
       "extension_detail_off": "ff255e2665f6e89f70c0cc5443a2db89a74b927fa1e4d43941c6889403304956",
       "extension_settings": "d8f9c87ea25a968f0f2265e38352451ea7e78441b1217ca8da4de03596722d55",
@@ -1709,9 +1717,14 @@
       "help_page": "cbe36b8b135abd1ebe5f5b763df5ee716d295d11b5794741dac55027adae33a9",
       "iade_calendar_dialog": "e853a52ded740ea5bc017b5f9bc265932f5198751bd388cd96415d764998c4eb",
       "incoming_agent_changes": "f539836f4b3c20fb2575c80cb41cb617879bc660c5cc5cecf20e0f1dcbc8db39",
+      "incoming_asks": "0d020e702c8e6035992060bcc560de63bc59d6b995e8f930ef9c512f31432c3c",
+      "incoming_day_choice": "3e48c55128890f5eae696bc76d77e407fd75c032367ab45086fb757db775434e",
+      "incoming_did": "f39b3e8c5f276f7020606d4283cedf2632b8afec439965eee20cf7926b9c60e3",
       "incoming_fact_decisions": "0b217c8c2a553af01f8ef78452712804b53b0aa4e6e8e9ab4622fff144c2eb65",
+      "incoming_forgotten": "1fa725ad08d1cbbb9f1d9156ee843aadb80697c428dcb65fcb86f9bc4c88c363",
       "incoming_held_decisions": "454295c63c12e473c1c5d4aa49d235da188645a8c1e84c9dbea7a9a66bdb05e3",
       "incoming_new_page_type": "1019b2c0b092c0f830213addc42a3ec2d72cdd4f5e85e4156113fa8f831f82d2",
+      "incoming_remembers": "e7b1a0f5f6afc9e39d97fd97aeb5535f11deba31442ec33284cb8c697ca125f7",
       "incoming_topic_changes": "0a5f548b2715f475716c3954c83c5da8059f36990eb446f9c08e39b61a33efa7",
       "kanban_board": "ce5ab36919facec2d49b71457b7e92fe6523179a28ffd391914a03c3fef61f95",
       "keep_syncing_dialog": "76eafa053c6063ea5d48a88049c50e226dc657b607780eb46c33596777279c72",
@@ -1731,7 +1744,7 @@
       "list_actions_sheet": "37b8a97c0cf06189fd2a44df42f5f2fe0a53ee7f1fdbc8ea3bfbe79019bb4b5e",
       "main_journal": "b3fa18eb5f50823e4597b186a4068f268fb1df2b85fc697586a06a7a7e4b8af6",
       "main_journal_wide": "1db9c883b958c02dbd1ce474a10f93af872ac2e87567c63ed1aa81d4edbdab52",
-      "main_more_sheet": "8c1e9ce478e19fef90223f2665baed6059a4394998f2489968256291a3af6e6f",
+      "main_more_sheet": "306204c5dfc0d7a8613995843e93572bb32b242599c9450b4f5efa877113482e",
       "new_document_sheet": "e5518ca27087cd68c78c538e6d017de2b256153a585184d240e993fc20a80366",
       "news_peek": "89aba1ca98d36fb1bd7fed6813a5ebe09a3a3cf386bc8ecf6c0c352d744ebdf0",
       "news_peek_edit": "b4b9ad4ed4815b1dbad44a493674656e0721eb66b643c1eceeb28a42e7b082a5",
@@ -1787,10 +1800,8 @@
       "settings_extensions": "cfc91ef75c123c770323d9a7ee007125e430ea992925e12d9d5bee1c1b024775",
       "settings_folder_lock": "ca56af8edd340083d1b0fb9f69c60621e5d99890659e277a85c992190b6f4213",
       "settings_general": "5d6ead36ee3c4b8dec9403f8fb229475aee094a39b14ec8f40c3c90560e97087",
-      "settings_home": "7c1bfa6a453a683bbd57f93966e389a40a0f0339bb7fc28a7a4709e8193d74ec",
-      "settings_learned": "a205df714e26e335f784273f843987d468a63b28427394def4ba3391b70a33b9",
-      "settings_learned_forgotten": "1e62c4fff50da69631ca7eee1cfab16df56d0c6d03d327cdad79b86bf85f341c",
-      "settings_maintenance": "5c81af677226332105e5a915dc178cec23ae20f1b049f1e1a2c3c538139c1c7c",
+      "settings_home": "ed069e795609120340e30c66db4332427441fb9ca6bcaffe44123e0437d6a97d",
+      "settings_maintenance": "a1c5b29ef669f764f582a37e3f25e3dddf2a04f017cdb53943c2230bf9f99c5a",
       "settings_repairs": "8eaf51e8360157f4a9454bd3903106703d3d792b4b66dccdc4ce3e2f5c94d6e2",
       "settings_sync_storage": "e7c6c35963278672f1fa0d9ce587bee59337d9a01c66ebf1649c70de4596f3ae",
       "share_device_remove_dialog": "083f8dbb00cd3a2aff59919d6ee2da1e835285bc33462b36ceff2dfb095fe9c1",

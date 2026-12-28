@@ -5,7 +5,11 @@ import 'dart:ui' as ui;
 import 'package:anthorum/task_scheduler.dart';
 import 'package:anthorum/vault.dart';
 import 'package:anthorum_ui/ds/constants.dart';
-import 'package:anthorum/widgets/settings/learned_page.dart';
+import 'package:anthorum/processing_jobs.dart';
+import 'package:anthorum/widgets/incoming/did_by_itself.dart';
+import 'package:anthorum/widgets/incoming/incoming_screen.dart';
+import 'package:anthorum/widgets/incoming/learned_list.dart';
+import 'package:anthorum/widgets/incoming/processing_list.dart';
 import 'package:anthorum/workspace_controller.dart';
 import 'package:anthorum_core/anthorum_core.dart'
     show
@@ -49,7 +53,10 @@ NoteRef _page(String id, String title, String kind, {String? path}) => NoteRef(
   outgoingLinks: const [],
 );
 
-Future<WorkspaceController> _vault({bool empty = false}) async {
+Future<WorkspaceController> _vault({
+  bool empty = false,
+  bool job = false,
+}) async {
   final root = await Directory.systemTemp.createTemp('learned-frame');
   addTearDown(() => deleteTempDir(root));
   final storage = LocalVaultStorage(root);
@@ -121,6 +128,13 @@ Future<WorkspaceController> _vault({bool empty = false}) async {
       ).copyWith(status: 'applied'),
     ]);
   }
+  if (job) {
+    await storage.createDirectory('_system/jobs/articles');
+    await storage.writeText(
+      '_system/jobs/articles/a.json',
+      jsonEncode({'title': 'Heat pump manual', 'status': 'processing'}),
+    );
+  }
   final workspace = WorkspaceController(
     taskScheduler: TaskScheduler(),
     reconcileTasks: (_) async {},
@@ -161,11 +175,74 @@ Future<void> _until(WidgetTester tester, bool Function() done) async {
 
 bool _sees(String text) => find.textContaining(text).evaluate().isNotEmpty;
 
+/// The parts "Did by itself" and "Remembers" as Incoming shows them.
+class _Incoming extends StatefulWidget {
+  const _Incoming(this.workspace, this.start, this.onOpenPath, this.did);
+  final WorkspaceController workspace;
+  final IncomingPart start;
+  final ValueChanged<String>? onOpenPath;
+  final List<DidByItself> did;
+
+  @override
+  State<_Incoming> createState() => _IncomingState();
+}
+
+class _IncomingState extends State<_Incoming> {
+  late final _learned = Learned(widget.workspace, did: widget.did);
+  final _jobs = ProcessingJobs();
+  final _waiting = ValueNotifier(0);
+
+  @override
+  void initState() {
+    super.initState();
+    _jobs.refresh(widget.workspace.vault!.storage);
+  }
+
+  @override
+  void dispose() {
+    _learned.dispose();
+    _jobs.dispose();
+    _waiting.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => IncomingScreen(
+    start: widget.start,
+    waiting: _waiting,
+    actions: (_, part) => [
+      if (part == IncomingPart.did)
+        IconButton(onPressed: () {}, icon: const Icon(Icons.refresh)),
+    ],
+    part: (_, part) => switch (part) {
+      IncomingPart.asks => const SliverToBoxAdapter(child: SizedBox.shrink()),
+      IncomingPart.did => DidPart(
+        workspace: widget.workspace,
+        learned: _learned,
+        jobs: _jobs,
+        job: (job) => ProcessingJobCard(
+          job: job,
+          jobs: _jobs,
+          onQueued: (_) {},
+          titleForPath: (_) => null,
+        ),
+        onOpenPath: widget.onOpenPath,
+      ),
+      IncomingPart.remembers => RemembersPart(
+        learned: _learned,
+        onOpenPath: widget.onOpenPath,
+      ),
+    },
+  );
+}
+
 Future<void> _show(
   WidgetTester tester,
   WorkspaceController workspace, {
   Brightness brightness = Brightness.light,
   ValueChanged<String>? onOpenPath,
+  IncomingPart part = IncomingPart.remembers,
+  List<DidByItself> did = const [],
 }) async {
   // The test font is wider than Roboto, so its rows take more lines.
   tester.view.physicalSize = Size(360, _renderDir == null ? 1600 : 1000);
@@ -177,11 +254,17 @@ Future<void> _show(
       child: MaterialApp(
         debugShowCheckedModeBanner: false,
         theme: anthorumTheme(brightness),
-        home: LearnedPage(workspace: workspace, onOpenPath: onOpenPath),
+        home: _Incoming(workspace, part, onOpenPath, did),
       ),
     ),
   );
-  await _until(tester, () => !_sees('Reading'));
+  await _until(
+    tester,
+    () => part == IncomingPart.remembers
+        ? !_sees('Reading')
+        : (_sees('On') || _sees('Off')) &&
+              (_sees('Recently auto-fixed') || _sees('changed nothing')),
+  );
 }
 
 Future<void> _save(WidgetTester tester, String name) async {
@@ -228,22 +311,33 @@ void main() {
   }
 
   for (final brightness in Brightness.values) {
-    testWidgets('settings_learned ${brightness.name} frame', (tester) async {
+    testWidgets('incoming_remembers ${brightness.name} frame', (tester) async {
       final workspace = (await tester.runAsync(_vault))!;
       await _show(tester, workspace, brightness: brightness);
-      await _save(tester, 'settings_learned_${brightness.name}');
-      expectFrame(tester, 'settings_learned', brightness);
+      await _save(tester, 'incoming_remembers_${brightness.name}');
+      expectFrame(tester, 'incoming_remembers', brightness);
     });
 
-    testWidgets('settings_learned_forgotten ${brightness.name} frame', (
-      tester,
-    ) async {
+    testWidgets('incoming_did ${brightness.name} frame', (tester) async {
+      final workspace = (await tester.runAsync(() => _vault(job: true)))!;
+      await _show(
+        tester,
+        workspace,
+        brightness: brightness,
+        part: IncomingPart.did,
+      );
+      await _until(tester, () => _sees('Heat pump manual'));
+      await _save(tester, 'incoming_did_${brightness.name}');
+      expectFrame(tester, 'incoming_did', brightness);
+    });
+
+    testWidgets('incoming_forgotten ${brightness.name} frame', (tester) async {
       final workspace = (await tester.runAsync(_vault))!;
       await _show(tester, workspace, brightness: brightness);
       await tester.tap(_button('“Kit” is Katherine Sample', 'Forget'));
       await _until(tester, () => _sees('Forgotten'));
-      await _save(tester, 'settings_learned_forgotten_${brightness.name}');
-      expectFrame(tester, 'settings_learned_forgotten', brightness);
+      await _save(tester, 'incoming_forgotten_${brightness.name}');
+      expectFrame(tester, 'incoming_forgotten', brightness);
     });
   }
 
@@ -278,6 +372,10 @@ void main() {
     final decisions = await tester.runAsync(() => readFactDecisions(storage));
     expect(decisions!.last.decision, 'retracted');
 
+    await tester.tap(find.text('Did by itself'));
+    await _until(tester, () => _sees('Fix heading in Garden plan'));
+    expect(find.textContaining('Markdown heading · Fixed by'), findsOneWidget);
+    expect(find.textContaining('# Beds -> = Beds'), findsOneWidget);
     await tester.tap(_button('Fix heading in Garden plan', 'Undo'));
     await _until(tester, () => _sees('Repair undone'));
     expect(find.text('Fix heading in Garden plan'), findsNothing);
@@ -319,7 +417,7 @@ void main() {
     await tester.runAsync(
       () => workspace.vault!.storage.writeText('notes/plan.typ', 'New text'),
     );
-    await _show(tester, workspace);
+    await _show(tester, workspace, part: IncomingPart.did);
     await tester.tap(_button('Fix heading in Garden plan', 'Undo'));
     await _until(tester, () => _sees('The page changed since'));
     expect(find.text('Fix heading in Garden plan'), findsOneWidget);
@@ -350,5 +448,75 @@ void main() {
     await _show(tester, workspace);
     expect(find.text('Nothing learned yet'), findsOneWidget);
     expect(find.byType(TextField), findsNothing);
+  });
+
+  testWidgets('a repair said yes to is not called automatic', (tester) async {
+    final workspace = (await tester.runAsync(_vault))!;
+    await tester.runAsync(
+      () => appendHealRecords(workspace.vault!.storage, 'mac-1', [
+        HealRecord.proposed(
+          detector: 'same-name',
+          tier: 2,
+          at: _at(21),
+          device: 'mac-1',
+          subject: 'notes/plan.typ',
+          edits: const [
+            HealEdit(
+              path: 'notes/plan.typ',
+              start: 8,
+              before: 'Two',
+              after: '2',
+            ),
+          ],
+        ).copyWith(status: 'accepted'),
+      ]),
+    );
+    await _show(tester, workspace, part: IncomingPart.did);
+    expect(find.text('Recently auto-fixed · 1'), findsOneWidget);
+    expect(find.text('Repairs · 1'), findsOneWidget);
+    expect(find.textContaining('You said yes'), findsOneWidget);
+    expect(find.text('Undo'), findsNWidgets(2));
+  });
+
+  testWidgets('another part of the app adds its rows with Undo', (
+    tester,
+  ) async {
+    final workspace = (await tester.runAsync(() => _vault(empty: true)))!;
+    var undone = 0;
+    await _show(
+      tester,
+      workspace,
+      part: IncomingPart.did,
+      did: [
+        () async => [
+          LearnedRow(
+            LearnedGroup.fixed,
+            'sync-1',
+            icon: Icons.sync,
+            title: 'Took the newer copy of Garden plan',
+            subtitle: 'From the computer',
+            takeBack: () async {
+              undone++;
+              return null;
+            },
+          ),
+        ],
+      ],
+    );
+    await tester.tap(_button('Took the newer copy of Garden plan', 'Undo'));
+    await tester.pumpAndSettle();
+    expect(undone, 1);
+    expect(find.text('Anthorum changed nothing by itself'), findsOneWidget);
+  });
+
+  testWidgets('nothing done says so, and the switch is still there', (
+    tester,
+  ) async {
+    final workspace = (await tester.runAsync(() => _vault(empty: true)))!;
+    await _show(tester, workspace, part: IncomingPart.did);
+    expect(find.text('Anthorum changed nothing by itself'), findsOneWidget);
+    await tester.tap(find.text('Repair pages automatically'));
+    await _until(tester, () => _sees('Only sure fixes'));
+    expect(find.text('Repairs'), findsOneWidget);
   });
 }

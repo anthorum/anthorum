@@ -372,12 +372,23 @@ class SyncFlow extends HomeFlow<SyncHost> {
     );
   }
 
-  Future<void> _resolveSyncConflict(SyncConflict conflict) async {
+  /// Each page with two versions, one after another, until one is closed
+  /// without a choice.
+  Future<void> reviewConflicts() async {
+    for (final conflict in [...workspace.syncConflicts]) {
+      if (!context.mounted) return;
+      if (!workspace.syncConflicts.any((c) => c.id == conflict.id)) continue;
+      if (!await _resolveSyncConflict(conflict)) return;
+    }
+  }
+
+  /// False when it was closed without a choice.
+  Future<bool> _resolveSyncConflict(SyncConflict conflict) async {
     final v = vault;
-    if (v == null) return;
+    if (v == null) return false;
     if (note == conflict.path && dirty && !await save(syncAfter: false)) {
       if (context.mounted) showSnack(context, 'Could not save the open page.');
-      return;
+      return false;
     }
     final localBytes = await v.storage.exists(conflict.path)
         ? await v.storage.readBytes(conflict.path)
@@ -390,7 +401,7 @@ class SyncFlow extends HomeFlow<SyncHost> {
           ? null
           : await v.storage.readBytes(conflict.remoteSnapshot!),
     );
-    if (!context.mounted) return;
+    if (!context.mounted) return false;
     final decision = await showDialog<ConflictDecision>(
       context: context,
       builder: (context) => SyncConflictDialog(
@@ -441,6 +452,7 @@ class SyncFlow extends HomeFlow<SyncHost> {
         }
       }
     }
+    return decision != null;
   }
 
   /// One whole side of a page was kept: the other one stays in Older versions,

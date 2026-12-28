@@ -21,7 +21,7 @@ A record in the present place (`_system/enrich/by-folder/`) is not seen by `enri
 
 ## Clean up a vault
 
-The app does the repairs by itself (Settings > Maintenance > Repairs, and `anthorum heal`). The older scripts that changed many notes at once (`vault_*.py`, `dead_link*.py`, `plain_names.py`) have done their work and left the repository on 25 December 2026; they only knew the old note header.
+The app does the repairs by itself (Incoming > Did by itself, and `anthorum heal`). The older scripts that changed many notes at once (`vault_*.py`, `dead_link*.py`, `plain_names.py`) have done their work and left the repository on 25 December 2026; they only knew the old note header.
 
 ## Workers and jobs
 

@@ -23,7 +23,6 @@ void main() {
     onManageVaults: () {},
     onEnableReminders: () async {},
     onMigrateEntityTypes: () async {},
-    onStripImportNoise: () async {},
     onImportVault: () async {},
     onInstallModule: () async {},
   );
@@ -289,7 +288,6 @@ void main() {
             onManageVaults: () {},
             onEnableReminders: () async {},
             onMigrateEntityTypes: () async {},
-            onStripImportNoise: () async {},
             onImportVault: () async {},
             onInstallModule: () async {},
           ),

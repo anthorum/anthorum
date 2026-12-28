@@ -67,24 +67,34 @@ flows:
     on: [main_journal]
   - id: JRN-INCOMING
     verb: view
-    why: "links arriving at your notes today are shown, with where they came from"
-    expect: "Incoming · 4"
-    on: [today_b_incoming]
+    why: "everything Anthorum asks me stands in one place, and I see how much waits"
+    expect: "Asks you 3"
+    on: [incoming_asks]
   - id: JRN-ACCEPT-LINK
     verb: act
-    why: "an incoming link can be kept so it shows up on the person page too"
-    expect: "Accept"
-    on: [today_b_incoming]
+    why: "a question is answered with one tap where it is asked"
+    expect: "Apply"
+    on: [incoming_asks]
   - id: JRN-DISMISS-LINK
     verb: remove
-    why: "a link that does not belong should leave today's list"
-    expect: "Dismiss"
-    on: [today_b_incoming]
+    why: "a question I say no to must go and not come back"
+    expect: "Reject"
+    on: [incoming_asks]
+  - id: JRN-DID-BY-ITSELF
+    verb: view
+    why: "what Anthorum changed by itself is written down, so I can take it back"
+    expect: "Undo"
+    on: [incoming_did]
+  - id: JRN-REMEMBERS
+    verb: remove
+    why: "when it remembers something wrong about me, I make it forget"
+    expect: "Forget"
+    on: [incoming_remembers]
   - id: JRN-SCREENSHOT-EVENT
     verb: act
     why: "an event seen in a screenshot is in the calendar already; that day's list shows it so a wrong one can go"
     expect: "Remove from calendar"
-    on: [today_b_incoming]
+    on: [incoming_day_choice]
   - id: JRN-ADD-TASK
     verb: add
     why: "things come up during the day and must be able to land on it straight away"

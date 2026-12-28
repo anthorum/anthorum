@@ -237,11 +237,11 @@ void main() {
         for (final t in tester.widgetList<AppTile>(find.byType(AppTile)))
           t.title,
       ];
-      // Review and Processing come with AI helpers; Problems is in
-      // Settings > Maintenance (persona audit F-020).
+      // Everything the app asks or reports is in Incoming.
       // Graph waits for a link between pages, Your year for December.
       final year = [if (showsYearRecap(entryDay())) 'Your year'];
       expect(tiles(), [
+        'Incoming',
         'Share with someone',
         'Help',
         ...year,
@@ -289,7 +289,7 @@ void main() {
       Navigator.of(tester.element(find.byType(AppSheet))).pop();
       await tester.pumpAndSettle();
 
-      // With extensions: their entries stand between Processing and Vaults.
+      // With extensions: their entries stand between Help and Vaults.
       home.workspace.enabledExtensions.value = {
         'ai',
         'scan',
@@ -302,10 +302,9 @@ void main() {
       await tester.tap(find.text('More').last);
       await tester.pumpAndSettle();
       expect(tiles(), [
+        'Incoming',
         'Share with someone',
         'Help',
-        'Review',
-        'Processing',
         'Digitisation',
         'News desk',
         'Channels',
