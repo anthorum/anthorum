@@ -2,6 +2,7 @@
 import 'dart:async';
 import 'package:drift/native.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:anthorum/entry_visibility.dart';
 import 'package:anthorum/database/note_persistence.dart';
 import 'package:anthorum/database/anthorum_database.dart';
 import 'package:anthorum/vault_registry.dart';
@@ -800,6 +801,8 @@ void main() {
   testWidgets('More has the rows of the extensions in their places (CON.9)', (
     tester,
   ) async {
+    entryDay = () => DateTime(2026, 12, 28);
+    addTearDown(() => entryDay = DateTime.now);
     final home = await mountToday(tester, const Size(400, 1400));
     await _linkPages(tester, home);
     Future<List<String>> rows() async {

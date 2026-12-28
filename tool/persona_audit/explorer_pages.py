@@ -12,7 +12,7 @@ import explorer_run as run
 
 # never pressed: they end the test or touch things outside the made-up vault
 SKIP = re.compile(r"uninstall|sign out|log ?out|disconnect|delete (this )?vault|remove vault|"
-                  r"forget (this )?device|reset app|new vault|update now|install update|download (and|update|model)|clear all data|factory|publish posts at once|^(save and )?publish\b|"
+                  r"forget (this )?device|reset app|new vault(?!\nkept)|update now|install update|download (and|update|model)|clear all data|factory|publish posts at once|^(save and )?publish\b|"
                   r"delete permanently|move to app storage|personavault\s+app storage|^quit|^exit\b|quit anthorum", re.I)
 # never pressed either: they open a browser, YouTube, a mail app, or play sound on a phone somebody is near
 # (a link in a note started a YouTube video on the owner's phone, 2026-12-22)

@@ -62,7 +62,10 @@ void main() {
               outgoingLinks: const [],
             ),
         },
-        backlinksByTarget: const {},
+        // More shows Graph once a page links to another.
+        backlinksByTarget: {
+          paths.first: [paths.last],
+        },
       );
       home.workspace.notifyListeners();
       await tester.pump();
@@ -219,4 +222,3 @@ void main() {
 }
 
 Future<void> _emptyStartup() async {}
-

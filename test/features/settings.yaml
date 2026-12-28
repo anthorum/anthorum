@@ -138,6 +138,8 @@ flows:
     on: [settings_commands]
 # missing = not on every frame it is expected on (not yet checked against code).
 known_gaps:
+  # Shows after an import; the frame is a new vault.
+  SET-CLEANUP: unframed
   # The Developer extension shows these four; the frame is a new vault.
   SET-DISK-SPACE: unframed
   SET-REBUILD: unframed

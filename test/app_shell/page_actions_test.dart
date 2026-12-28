@@ -8,6 +8,7 @@ import 'package:anthorum_ui/ds/constants.dart';
 import 'package:anthorum_ui/kind_registry.dart';
 import 'package:flutter_local_notifications_platform_interface/flutter_local_notifications_platform_interface.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:anthorum/entry_visibility.dart';
 import 'package:anthorum/app_mobile.dart';
 import 'package:anthorum/extensions.dart';
 import 'package:anthorum/main.dart';
@@ -238,16 +239,24 @@ void main() {
       ];
       // Review and Processing come with AI helpers; Problems is in
       // Settings > Maintenance (persona audit F-020).
-      expect(tiles(), ['Graph', 'Your year', 'Vaults', 'Settings']);
+      // Graph waits for a link between pages, Your year for December.
+      final year = [if (showsYearRecap(entryDay())) 'Your year'];
+      expect(tiles(), [
+        'Share with someone',
+        'Help',
+        ...year,
+        'Vaults',
+        'Settings',
+      ]);
       final divider = find.descendant(
         of: find.byType(AppSheet),
         matching: find.byType(Divider),
       );
-      expect(divider, findsOneWidget);
+      expect(divider, findsNWidgets(year.isEmpty ? 1 : 2));
       expect(
-        tester.getTopLeft(divider).dy,
+        tester.getTopLeft(divider.last).dy,
         inInclusiveRange(
-          tester.getTopLeft(find.widgetWithText(AppTile, 'Graph')).dy,
+          tester.getTopLeft(find.widgetWithText(AppTile, 'Help')).dy,
           tester.getTopLeft(find.widgetWithText(AppTile, 'Vaults')).dy,
         ),
       );
@@ -293,7 +302,8 @@ void main() {
       await tester.tap(find.text('More').last);
       await tester.pumpAndSettle();
       expect(tiles(), [
-        'Graph',
+        'Share with someone',
+        'Help',
         'Review',
         'Processing',
         'Digitisation',
@@ -301,7 +311,7 @@ void main() {
         'Channels',
         'Family tree',
         'Flashcards',
-        'Your year',
+        ...year,
         'Vaults',
         'Settings',
       ]);
@@ -314,7 +324,6 @@ void main() {
       await tester.tap(find.byTooltip('Page actions'));
       await tester.pumpAndSettle();
       expect(menu(), [
-        'Linked pages',
         'Send this page as PDF',
         'Older versions',
         'Delete page…',
@@ -338,8 +347,10 @@ void main() {
       expect(menu(), [
         'New page',
         'New person or place',
+        'Task',
         'Trip or project',
         'New document',
+        'Book or PDF',
       ]);
       await tester.tap(find.text('New person or place'));
       await tester.pumpAndSettle();
@@ -445,7 +456,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(
       tester.widgetList<AppTile>(find.byType(AppTile)).map((t) => t.title),
-      ['Graph', 'Vaults', 'Settings'],
+      ['Share with someone', 'Help', 'Vaults', 'Settings'],
     );
     await tester.pumpWidget(const SizedBox());
   });

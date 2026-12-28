@@ -13,7 +13,7 @@
       ],
       "guides": [
         "USER_MANUAL.md#Workspace",
-        "USER_MANUAL.md#Agenda"
+        "USER_MANUAL.md#Schedule"
       ],
       "files": [
         "lib/widgets/idea_hub.dart",
@@ -23,7 +23,7 @@
       ]
     },
     "agenda": {
-      "name": "Agenda, events and month calendar",
+      "name": "Schedule, events and month calendar",
       "group": "core",
       "where": "Journal, Library > Calendar",
       "surfaces": [
@@ -32,7 +32,7 @@
         "entityGoogleCalendar"
       ],
       "guides": [
-        "USER_MANUAL.md#Agenda"
+        "USER_MANUAL.md#Schedule"
       ],
       "files": [
         "lib/app_mobile/due_offer_flow.dart",
@@ -319,7 +319,8 @@
       "group": "core",
       "where": "Search tab, Cmd/Ctrl+K",
       "surfaces": [
-        "barSearch"
+        "barSearch",
+        "moreHelp"
       ],
       "guides": [
         "USER_MANUAL.md#Backup and troubleshooting"
@@ -699,6 +700,7 @@
       "group": "core",
       "where": "Settings > Sync",
       "surfaces": [
+        "moreShare",
         "settingsSync"
       ],
       "guides": [

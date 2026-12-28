@@ -2,6 +2,7 @@
 import 'dart:async';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:anthorum_core/models.dart';
 import 'package:flutter_local_notifications_platform_interface/flutter_local_notifications_platform_interface.dart';
 import 'package:anthorum/app_mobile.dart';
 import 'package:anthorum/knowledge_screen.dart';
@@ -100,6 +101,18 @@ void main() {
     tester,
   ) async {
     final home = await mountToday(tester, const Size(400, 800));
+    // More shows Graph once a page links to another.
+    final path = home.workspace.note as String;
+    home.workspace.index = VaultIndex(
+      notesByPath: {
+        path: NoteRef(id: 'o', path: path, title: 'Open', outgoingLinks: []),
+      },
+      backlinksByTarget: {
+        path: ['notes/ana.typ'],
+      },
+    );
+    home.workspace.notifyListeners();
+    await tester.pump();
     Future<void> openGraph() async {
       await tester.tap(inSearch(mainPlace('More')));
       await tester.pumpAndSettle();

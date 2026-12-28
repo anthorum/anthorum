@@ -2,7 +2,8 @@ import 'dart:math' as math;
 import 'dart:convert';
 import 'dart:io';
 
-import 'package:anthorum_core/anthorum_core.dart' show corruptCopyOf, writeFileAtomic;
+import 'package:anthorum_core/anthorum_core.dart'
+    show corruptCopyOf, writeFileAtomic;
 import 'package:crypto/crypto.dart';
 import 'package:drift/drift.dart';
 import 'package:drift/native.dart';

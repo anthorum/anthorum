@@ -121,13 +121,16 @@ Future<bool> askDeleteVault(
               ],
             ),
           ),
-          TextField(
-            key: const ValueKey('delete-vault-word'),
-            controller: typed,
-            autofocus: true,
-            autocorrect: false,
-            enableSuggestions: false,
-            decoration: const InputDecoration(border: OutlineInputBorder()),
+          Semantics(
+            label: 'Type delete to confirm',
+            child: TextField(
+              key: const ValueKey('delete-vault-word'),
+              controller: typed,
+              autofocus: true,
+              autocorrect: false,
+              enableSuggestions: false,
+              decoration: const InputDecoration(border: kFieldBorder),
+            ),
           ),
         ],
       ),

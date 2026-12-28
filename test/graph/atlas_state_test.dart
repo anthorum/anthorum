@@ -544,10 +544,10 @@ void main() {
         ),
       );
       // The test font is wider than Roboto: check the room, not the glyphs.
-      // "Neighbourhood" in Roboto 14 needs about 140 dp with its arrow.
+      // "Nearby" is the shortest name.
       expect(
         tester.getSize(find.byTooltip('Graph view')).width,
-        greaterThanOrEqualTo(150),
+        greaterThanOrEqualTo(120),
         reason: map,
       );
       expect(tester.getSize(find.byTooltip('Colour by')).width, 48);

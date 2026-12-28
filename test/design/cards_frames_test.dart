@@ -164,7 +164,10 @@ void main() {
           'db_papers_cards' => _papers(),
           _ => _storage(),
         };
-        final controller = DatabaseController(DataSource(data), clock: () => _now);
+        final controller = DatabaseController(
+          DataSource(data),
+          clock: () => _now,
+        );
         await controller.load();
         addTearDown(controller.dispose);
         final store = frame == 'db_papers_cards'

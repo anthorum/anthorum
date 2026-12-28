@@ -186,7 +186,7 @@ extension _HomePanes on _HomeScreenState {
           entry.surface.label,
           () => vault == null ? null : unawaited(entry.open(_host)),
         ),
-      if (vault != null && showsYearRecap(DateTime.now()))
+      if (vault != null && showsYearRecap(entryDay()))
         act(Icons.auto_awesome_outlined, 'Your year', _ShellAction.yearRecap),
     ];
     return [

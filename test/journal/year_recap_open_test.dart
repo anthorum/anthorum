@@ -1,4 +1,5 @@
 // More > Your year in the whole app: the notes of the open vault are counted.
+import 'package:anthorum/entry_visibility.dart';
 import 'package:anthorum_ui/ds/constants.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -8,6 +9,8 @@ import '../support/main_places.dart';
 
 void main() {
   testWidgets('More > Your year counts the open vault', (tester) async {
+    entryDay = () => DateTime(2026, 12, 28);
+    addTearDown(() => entryDay = DateTime.now);
     final now = DateTime.now();
     // In January the recap is about last year: take its last day.
     final ago = now.month == 1 ? now.day : 1;

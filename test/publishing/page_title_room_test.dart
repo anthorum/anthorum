@@ -29,7 +29,6 @@ void main() {
     expect(
       openMenuLabels(tester),
       containsAll([
-        'Linked pages',
         'Send this page as PDF',
         'Add to favorites',
         'Add a line with the time',

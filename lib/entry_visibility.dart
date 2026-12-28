@@ -13,6 +13,9 @@ bool showsGraph(VaultIndex? index) =>
           entry.value.any((from) => from != entry.key),
     );
 
+/// Today, as the entries see it; a test sets a day of its own.
+DateTime Function() entryDay = DateTime.now;
+
 /// Your year: in December and January.
 bool showsYearRecap(DateTime now) =>
     now.month == DateTime.december || now.month == DateTime.january;

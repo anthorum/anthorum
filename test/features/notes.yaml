@@ -137,6 +137,8 @@ flows:
     on: [main_note_page]
 # missing = not on every frame it is expected on (not yet checked against code).
 known_gaps:
+  # Shows once the page has a link; the frame is a page without one.
+  NOTES-LINKED-PAGES: unframed
   NOTES-ADD-BLANK: missing
   NOTES-ACT-OPEN-EDIT: missing
   NOTES-MORE: unframed
