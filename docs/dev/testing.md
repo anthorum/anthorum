@@ -32,6 +32,31 @@ Run them by hand, with made-up data or a copy, never on a live vault. Without th
 | `packages/anthorum_core/test/table/typst_table_vault_copy_test.dart` | `ANTHORUM_TABLES_VAULT=<vault copy>` | every table read and edited |
 | `test/family/` board and views | `RENDER_DIR=<folder>` | saves pictures beside the checks |
 
+## Newcomer jobs
+
+`flutter test test/newcomer` plays ten jobs of a person who has read nothing, each from start to end on a made-up phone, in a vault with a trip, a book of 40 chapters, 300 pages and a second person. CI runs the folder with the rest of `test/`. The rules of a job (`test/support/newcomer_job.dart`):
+
+- It finds its way by visible words and by icons with a tooltip, never by a widget key.
+- It has a limit of taps, and it may not need Settings.
+- Every text on its way is read for our own words (extension, kind, pairing, sync file, .typ, .anthorumsync, entity). "vault" is printed with each job but allowed.
+- A press that changes nothing and says nothing is a failure.
+
+What still fails is listed in the job's `known`, each line with the task that repairs it. A new failure fails the run, and so does a listed one that is gone: the list only gets shorter. A screen that changes its words changes the job in the same pull request. The same folder is not the place for a test of one feature.
+
+The made-up phone (chat, files, "Open with") is `test/support/newcomer_phone.dart` with `newcomer_app.dart`; the second phone and the stand-ins for the network are `newcomer_network.dart`. It is Android as far as the manifest goes; the start page, the camera and the PDF engine are not played. `test/reading/platform_file_types_test.dart` checks that each platform offers the book and PDF types for a tap.
+
+## The newcomer round (a real person)
+
+Made-up people do not get stuck like people. Before each release one person who has not used Anthorum, and was not told about it, gets five jobs and twenty minutes, on the test app with made-up data. No tutorial, no explanation, no hints: who watches says nothing but the job. The screen is recorded; the recording and any notes stay private, never in this repository.
+
+1. You have just installed this. Write something down, add something you have to do, and find this month's calendar.
+2. A friend sent you a PDF in a chat. Read it and keep it.
+3. Add this book. Then find your trip again.
+4. Share the trip with this second phone, and check that a change made there reaches yours.
+5. Delete the trip. Then you changed your mind: get it back.
+
+For each job write down: done or not, where the person stopped or turned back, and their words. What they found goes to the section NU of the tracker (`docs/plans/activity-plan.md`) the same day, and the release's readiness table gets the row [facts.md](facts.md) describes.
+
 ## Random sync runs
 
 `test/sync/random_devices_test.dart` lets three made-up devices type, rename and delete at random, stops the app at a write and lets the server fail. At the end all devices must be the same and no typed line may be gone. CI makes 6 runs, the nightly job 150 with new numbers. A failure prints its number and a diary: repeat it with `ANTHORUM_SEED=<number> ANTHORUM_RUNS=1`.
