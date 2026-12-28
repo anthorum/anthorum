@@ -4610,7 +4610,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
 #tylog.task(
   id: "FAST.71",
   text: "A release does not wait for GitHub's Macs: our own Mac builds and tests the Mac files before the tag, a...",
-  status: "todo",
+  status: "done",
   tags: ("g11",),
   properties: (column: "later"),
 )
