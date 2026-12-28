@@ -10,6 +10,63 @@ their history is in the commit log and the GitHub release notes.
 - Library: a trip, a project or a book is one row with its number of pages. Its chip shows only what belongs to it, and New > Trip or project makes one.
 - Library: delete a whole trip, project or book after one question, and one Undo puts every file back. It stays in Settings > Sync > Recently deleted for 30 days, and when the app closes halfway, all of it is back at the next start. Devices that share the vault delete it too.
 - Library: a row Pages, Tasks, Calendar and More replaces the list menu, and the title is the name of your vault or shared space, with Share and Delete behind it.
+
+### Fixed
+
+- "Too many open files" after some hours on a computer, when a paired phone was away: calls to it piled up until the app could open no more files. Direct sync with that phone then stayed off until the next start; it no longer does.
+- Put back and Undo keep both texts when a deleted page was written again meanwhile.
+- Tasks timeline: the bar of a short done task no longer spills over its edge when you zoom out to a quarter.
+
+### Changed
+
+- A PDF or e-book from your files, mail or a messenger can be opened with Anthorum and read at once. Keep it (in the vault you choose) or turn it into pages only if you want to.
+- Library > New has Book or PDF in every vault; it switches Books and PDFs on by itself. A highlights file from Kindle, KOReader or Readwise goes through it too.
+- Settings > Extensions lists the everyday ones first, those for a lab or a newsroom under their own heading, and Browse and Extension packs under Get more.
+- Sharing: the page is now called Share. It shows the code, names the other device once it is connected, and says when the two were last up to date. A code stops working when its page closes, and the other phone says so.
+- A shared vault's Share page sends the invitation and says in plain words that it was sent, or where it was saved, and what the other person does next. The files are called Invitation and Changes.
+- The Vaults list says New vault, New shared vault and Open an invitation or a file someone sent.
+- Deleting a vault or shared space asks you to type `delete`, not its whole name. It says what leaves this device and what your other device keeps, and it waits in Recently deleted (Settings > Sync) for 30 days, where you can put it back.
+- The first screen's second choice also takes an invitation someone sent you.
+- The Share page says when to scan the code and when to send the invitation, and an invitation saved on a computer says that it still has to be sent.
+- Share with someone asks what to share also when your vault is already on another device of yours.
+- After you open an invitation you land in the Library of the shared vault, and the question for your name says which one it is.
+- After an invitation is given to another app, Anthorum says so and no longer claims that it was sent.
+- "Keep Anthorum syncing" waits until no other question or page is open.
+- Deleting a trip whose page was open leaves you in the Library, where Undo shows it again.
+- Add to page: "Put in a trip" (was Part of…).
+- A new journal has "New here? See how it works", which opens Help.
+- Plainer words: "Copy text to my pages" for a book or PDF (was Turn into pages), "Pages that link here" (was Linked references), "All pages" in the Library (was Everything), "Show me how it works" on the first screen and "Learn it step by step" in Help for the tutorial.
+- Settings > Sync is arranged by what you want to do: my other devices, other people, backup, vaults.
+- "Insert formatting" moved from About to General; "Clean up imported pages" shows only after an import.
+- The top bar shows a sync mark only when something is shared or synced or has a problem.
+- Plainer words: Schedule (was Agenda), Nearby (was Neighbourhood), and no more "paper page" questions.
+- More has Help: the usual jobs, each opening its place, and a searchable list of where everything is. Search finds actions and settings too: try share, calendar, dark or delete.
+- A task has a box to tick: New in the Library has Task, the empty Tasks list offers New task, and while you write a line, Make this a task turns it into one.
+- A shared file ends in Saved to today's page or an error, and the same file added twice stays one file.
+- Send this page as PDF says afterwards that only one page was sent, with Share with someone beside it.
+- Add to page shows Photo, File, Task, Link to a page, Table, Heading and List first; the rest are under More for writing, each with a line on what it does.
+- On a phone the menus of a page and of an item open from the bottom.
+- Share: a code that was used no longer says it expired.
+- Share: when the other device does not answer, you hear it in 10 seconds with what to do, and a code that failed no longer stays in the field.
+- A first sync no longer asks which day page to keep: what was typed on both devices stays. A choice that waits on the other device says so and opens nothing here.
+- A page that is open shows what your other device wrote, and the cursor stays.
+- Android: a PDF or e-book shared to Anthorum is offered again when the app closes before you keep it or close it. One that can't be opened, or is too large, can still be attached to today.
+- A tap on an Invitation or on Changes that someone sent opens them, also a double click on a computer. Anthorum no longer offers to attach the file to today.
+- After Undo of a deleted vault the app says that it is back.
+- Before a book or PDF becomes pages, the question names the vault they go to.
+
+## 0.51.0+238
+
+In short: your text is safer. Sync joins changes on long pages, a page has older versions you can go back to, encrypted backups keep every file and can be restored in the app, and text is kept when the disk is full or the app is closed. Search is faster, and a page that is too heavy to draw no longer closes the app.
+
+After the update:
+
+- Make a new encrypted backup. Backups made by 0.50.1 or earlier can have cut names, or miss files, when a page has a long name.
+- On a Mac with background workers, install them once more.
+- On phones and PCs, enter the key of each AI server once more.
+
+### Added
+
 - Older versions of a page: ⋮ > Older versions lists them by day, shows what changed since, and brings back a whole version or only the lines you tick. The page as it was stays in the list, and Undo takes it back.
 - Settings > Maintenance > What Anthorum learned: one list of the names it links for you, what you said no to, the decisions agents use, and the repairs of the last 30 days. Each has Forget or Undo. A forgotten name or answer no longer counts on any of your devices once they all have this version; links already in your pages stay.
 - Settings > Maintenance > Repairs: choose the device that repairs notes by itself, or turn automatic repairs off. No command line is needed any more. When nobody was chosen, a phone takes the job and does the checks that read one note at a time.
@@ -30,12 +87,11 @@ their history is in the commit log and the GitHub release notes.
 
 ### Fixed
 
-- "Too many open files" after some hours on a computer, when a paired phone was away: calls to it piled up until the app could open no more files. Direct sync with that phone then stayed off until the next start; it no longer does.
-- A page deleted on another device while it is open here closes with a message. It stayed as an empty page, and words typed there became a new page of the same name. Put back and Undo now keep both texts when a page was written again meanwhile.
+- A vault that has another of your vaults inside its folder is not deleted: the app names the other one and says what to do first. Before, both were deleted.
+- A page deleted on another device while it is open here closes with a message. It stayed as an empty page, and words typed there became a new page of the same name. Going to another page while a sync ends no longer puts the first page's text there.
 - Android: a tap on a page or on the day log opens the keyboard again. Before, only "Add a line with the time" opened it.
 - Typing on the empty line between two paragraphs, or right above or below a table, works: the letters were refused and nothing appeared.
 - Add to page with the cursor beside a table or another special block: a task, a table, a formula or a quote put in just before it no longer deletes it, and what you put in after it is no longer lost or refused.
-- Tasks timeline: the bar of a short done task no longer spills over its edge when you zoom out to a quarter.
 - A word you stop in the middle of is saved after a second, also while the keyboard still underlines it. A change of the same page from another device joins with it instead of asking. Opening another page, and the first words of a day, no longer drop a word that the keyboard still underlines.
 - A folder that answers late no longer puts an old sync write over newer text after you left the vault and opened it again. Saving a page in which nothing was typed no longer replaces what another program wrote there.
 - When a full folder refused a page twice, over two starts of the app, both texts come back: the second no longer takes the place of the first.
@@ -584,42 +640,6 @@ their history is in the commit log and the GitHub release notes.
 - A new Nextcloud connection offers the folder "Anthorum". Connections you have keep their folder.
 - Dates are in English like the rest of the app, also on a phone in another language.
 - The repo map finds more unused code: scripts that nothing runs, or only a test runs. It follows calls in Python and Rust, so a name that is also used elsewhere no longer hides an unused function. Data tables and test fixtures no longer count as unused code. Update a map to see this.
-- A PDF or e-book from your files, mail or a messenger can be opened with Anthorum and read at once. Keep it (in the vault you choose) or turn it into pages only if you want to.
-- Library > New has Book or PDF in every vault; it switches Books and PDFs on by itself. A highlights file from Kindle, KOReader or Readwise goes through it too.
-- Settings > Extensions lists the everyday ones first, those for a lab or a newsroom under their own heading, and Browse and Extension packs under Get more.
-- Sharing: the page is now called Share. It shows the code, names the other device once it is connected, and says when the two were last up to date. A code stops working when its page closes, and the other phone says so.
-- A shared vault's Share page sends the invitation and says in plain words that it was sent, or where it was saved, and what the other person does next. The files are called Invitation and Changes.
-- The Vaults list says New vault, New shared vault and Open an invitation or a file someone sent.
-- Deleting a vault or shared space asks you to type `delete`, not its whole name. It says what leaves this device and what your other device keeps, and it waits in Recently deleted (Settings > Sync) for 30 days, where you can put it back.
-- The first screen's second choice also takes an invitation someone sent you.
-- The Share page says when to scan the code and when to send the invitation, and an invitation saved on a computer says that it still has to be sent.
-- Share with someone asks what to share also when your vault is already on another device of yours.
-- After you open an invitation you land in the Library of the shared vault, and the question for your name says which one it is.
-- After an invitation is given to another app, Anthorum says so and no longer claims that it was sent.
-- "Keep Anthorum syncing" waits until no other question or page is open.
-- Deleting a trip whose page was open leaves you in the Library, where Undo shows it again.
-- Add to page: "Put in a trip" (was Part of…).
-- A new journal has "New here? See how it works", which opens Help.
-- Plainer words: "Copy text to my pages" for a book or PDF (was Turn into pages), "Pages that link here" (was Linked references), "All pages" in the Library (was Everything), "Show me how it works" on the first screen and "Learn it step by step" in Help for the tutorial.
-- Settings > Sync is arranged by what you want to do: my other devices, other people, backup, vaults.
-- "Insert formatting" moved from About to General; "Clean up imported pages" shows only after an import.
-- The top bar shows a sync mark only when something is shared or synced or has a problem.
-- Plainer words: Schedule (was Agenda), Nearby (was Neighbourhood), and no more "paper page" questions.
-- More has Help: the usual jobs, each opening its place, and a searchable list of where everything is. Search finds actions and settings too: try share, calendar, dark or delete.
-- A task has a box to tick: New in the Library has Task, the empty Tasks list offers New task, and while you write a line, Make this a task turns it into one.
-- A shared file ends in Saved to today's page or an error, and the same file added twice stays one file.
-- Send this page as PDF says afterwards that only one page was sent, with Share with someone beside it.
-- Add to page shows Photo, File, Task, Link to a page, Table, Heading and List first; the rest are under More for writing, each with a line on what it does.
-- On a phone the menus of a page and of an item open from the bottom.
-- Share: a code that was used no longer says it expired.
-- Share: when the other device does not answer, you hear it in 10 seconds with what to do, and a code that failed no longer stays in the field.
-- A first sync no longer asks which day page to keep: what was typed on both devices stays. A choice that waits on the other device says so and opens nothing here.
-- A page that is open shows what your other device wrote, and the cursor stays.
-- Android: a PDF or e-book shared to Anthorum is offered again when the app closes before you keep it or close it. One that can't be opened, or is too large, can still be attached to today.
-- A vault that has another of your vaults inside its folder is not deleted: the question names the other one and says what to do first.
-- A tap on an Invitation or on Changes that someone sent opens them, also a double click on a computer. Anthorum no longer offers to attach the file to today.
-- After Undo of a deleted vault the app says that it is back.
-- Before a book or PDF becomes pages, the question names the vault they go to.
 
 ## 0.50.1+237
 
