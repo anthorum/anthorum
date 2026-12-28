@@ -16,6 +16,80 @@ def test_every_test_file_is_in_exactly_one_part():
         assert all(ci_shard.parts(ROOT / folder, count))
 
 
+def test_picked_files_are_shared_out_and_none_is_lost():
+    files = [p.as_posix() for p in sorted((ROOT / "test/sync").glob("*_test.dart"))]
+    shares = ci_shard.parts("test", 3, " ".join(files))
+    assert sorted(f for part in shares for f in part) == files and all(shares)
+
+
+APP = {
+    "packages/core/lib/core.dart": "export 'src/model.dart';\nexport 'src/other.dart' show other;\n",
+    "packages/core/lib/src/model.dart": "part 'model_part.dart';\nclass Model {}\n",
+    "packages/core/lib/src/model_part.dart": "part of 'model.dart';\nint _own() => 1;\n",
+    "packages/core/lib/src/other.dart": "import 'web.dart' if (dart.library.io) 'disk.dart';\nint other() => 1;\n",
+    "packages/core/lib/src/disk.dart": "",
+    "packages/core/lib/src/more.dart": "import 'other.dart';\nextension More on int {\n  int twice() => other();\n}\n",
+    "packages/core/bin/cli.dart": "import 'package:core/core.dart';\nfinal m = Model();\n",
+    "packages/core/test/support/cli.dart": "const file = 'bin/cli.dart';\n",
+    "packages/core/test/cli_test.dart": "import 'support/cli.dart';\n",
+    "packages/core/test/lib_test.dart": "final all = Directory('lib');\n",
+    "lib/view.dart": "import 'package:core/core.dart';\nfinal Model model = Model();\nfinal text = load('docs/HELP.md');\nconst folder = 'design/';\n",
+    "test/view_test.dart": "import 'package:anthorum/view.dart';\n",
+    "test/other_test.dart": "import 'package:core/core.dart';\nfinal x = other();\n",
+    "test/scan_test.dart": "final lib = Directory('lib');\n",
+    "test/word_test.dart": "const id = 'lib'; // reads 'design/screens.json'\n",
+    "test/frame_test.dart": "import 'support/frame.dart';\n",
+    "test/support/frame.dart": "String spec(n) => File('design/specs/${n}_dark.json').readAsStringSync();\n",
+    "test/plan_test.dart": "final run = Process.run('python3', ['$root/tool/plan.py']);\n",
+    "tool/plan.py": "import board\n",
+    "tool/board.py": "FILE = 'docs/board.md'\n",
+}
+
+
+def reached(*changed):
+    why, tests = ci_scope.pick(list(changed), APP)
+    assert why is None
+    return [t.replace("packages/core/test/", "core/").replace("test/", "").removesuffix("_test.dart") for t in tests]
+
+
+def test_a_change_picks_the_tests_that_reach_it():
+    # Parts, a file of exports, the command line and a test that lists its own `lib`.
+    assert reached("packages/core/lib/src/model_part.dart") == ["core/cli", "core/lib", "view"]
+    # Through the exports only who says a name of it; a conditional import counts.
+    assert reached("packages/core/lib/src/disk.dart") == ["core/lib", "other"]
+    assert reached("lib/view.dart") == ["scan", "view"]
+    # A file of exports changes nothing by itself: the analysis reads all of it.
+    assert reached("packages/core/lib/core.dart") == ["core/lib"]
+    assert reached("test/word_test.dart") == ["word"]
+    # Also a file that is gone.
+    assert reached("lib/gone.dart") == ["scan"]
+
+
+def test_a_change_picks_the_tests_that_name_it():
+    assert reached("design/specs/a_dark.json") == ["frame"]
+    assert reached("design/screens.json") == []
+    assert reached("docs/HELP.md") == ["view"], "an asset of the app"
+    assert reached("docs/board.md") == ["plan"], "read by a script that a script imports"
+    assert reached("docs/plans/a.md", "CHANGELOG.md") == []
+
+
+def test_a_file_that_anything_can_depend_on_picks_every_test():
+    for path in ("pubspec.yaml", "pubspec.lock", "typst/lib.typ", "packages/anthorum_engine/src/main.rs", "tool/ci_scope.py",
+                 ".github/workflows/ci.yml", ".github/actions/flutter/action.yml", "test/flutter_test_config.dart", "new/thing.x"):
+        assert path in ci_scope.pick(["lib/a.dart", path], APP)[0]
+    assert ci_scope.pick([], APP)[0]
+
+
+def test_the_lines_for_ci():
+    def lines(*changed):
+        return dict(line.split("=", 1) for line in ci_scope.outputs(list(changed)))
+
+    assert lines() == {"code": "true", "app": "all", "app_parts": "[0, 1, 2, 3, 4]", "core": "all", "core_parts": "[0, 1]"}
+    assert lines("docs/plans/a.md") == {"code": "false", "app": "", "app_parts": "[]", "core": "", "core_parts": "[]"}
+    one = lines("packages/anthorum_core/test/graph/voronoi_test.dart")
+    assert "test/graph/voronoi_test.dart" in one["core"].split() and one["core_parts"] == "[0]" and one["app_parts"] == "[0]"
+
+
 def test_only_plain_text_skips_the_tests():
     assert not ci_scope.needs_code_tests(["docs/plans/a.md", "AGENTS.md", "site/hugo.toml"])
     assert ci_scope.needs_code_tests(["docs/plans/a.md", "lib/main.dart"])

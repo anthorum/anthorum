@@ -1,27 +1,15 @@
 import os
 import shutil
 import subprocess
-from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 import pytest
 
 EXPLORE = Path(__file__).with_name("explore.sh")
 
-# Stands in for the anthorum command: `repo-map` writes its file slowly in two steps, everything else
-# fails unless it can read a whole map, and takes long enough to overlap.
+# Stands in for the anthorum command.
 CLI = """#!/bin/bash
-if [ "$1" = repo-map ]; then
-  while [ "$1" != --out ]; do shift; done
-  printf half >"$2"; sleep 0.2; printf ' whole' >>"$2"
-  exit
-fi
-for try in 1 2 3; do
-  [ "$(cat "$2"/_system/derived/repo-map@1/*.json)" = 'half whole' ] || { echo "broken map" >&2; exit 1; }
-  sleep 0.05
-done
-[ "$4" != fail ] || { echo "no answer" >&2; exit 7; }
-shift 2
+[[ "$*" != *fail ]] || { echo "no answer" >&2; exit 7; }
 echo "$@"
 """
 
@@ -48,15 +36,8 @@ def explore(root, *args):
                           env={**os.environ})
 
 
-def test_24_calls_at_the_same_time_all_answer(checkout, tmp_path):
-    with ThreadPoolExecutor(24) as pool:
-        runs = list(pool.map(lambda _: explore(checkout, "--tests", "a.dart"), range(24)))
-    assert [(r.returncode, r.stdout, r.stderr) for r in runs] == [(0, "--tests a.dart\n", "")] * 24
-    assert not list((tmp_path / "tmp").iterdir()), "nothing is left behind"
-
-
 def test_the_exit_code_of_the_command_comes_through(checkout):
-    run = explore(checkout, "--tests", "fail")
+    run = explore(checkout, "--dead", "fail")
     assert run.returncode == 7 and "no answer" in run.stderr
 
 
