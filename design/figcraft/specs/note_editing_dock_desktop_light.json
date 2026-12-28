@@ -1,5 +1,5 @@
 {
- "name": "Note editing dock desktop \u00b7 Light",
+ "name": "Note editing dock desktop · Light",
  "page": "Notes",
  "mode": "light",
  "source": "lib/rich_editor/editor_widgets.dart",
@@ -37,8 +37,10 @@
    "bg": "surface",
    "c": [
     {
-     "t": "iconbtn",
-     "v": "add_circle_outline"
+     "t": "button",
+     "v": "Add",
+     "icon": "add_circle_outline",
+     "kind": "text"
     },
     {
      "t": "row",

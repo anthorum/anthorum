@@ -85,7 +85,7 @@ enum Surface {
   // App bar of the open page: the star and the ⋮ menu.
   pageFavorite(SurfacePlace.page, 'Add to favorites'),
   pageLinkedPages(SurfacePlace.page, 'Linked pages'),
-  pageSharePdf(SurfacePlace.page, 'Share as PDF'),
+  pageSharePdf(SurfacePlace.page, 'Send this page as PDF'),
   pageDocument(SurfacePlace.page, 'Document', 'research'),
   pageAddTime(SurfacePlace.page, 'Add a line with the time'),
   pageViews(SurfacePlace.page, 'Read or edit'),

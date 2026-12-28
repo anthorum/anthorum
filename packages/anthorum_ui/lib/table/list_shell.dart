@@ -155,21 +155,40 @@ class ListActionsButton extends StatelessWidget {
     this.tooltip = 'More',
     this.icon = const Icon(AppIcons.overflow, size: kIcon),
     this.style,
+    this.title,
   });
 
   final List<ListAction> Function() actions;
   final String tooltip;
+
+  /// The heading of the sheet a phone shows; the tooltip when not given.
+  final String? title;
   final Widget icon;
   final ButtonStyle? style;
 
   @override
-  Widget build(BuildContext context) => PopupMenuButton<ListAction>(
-    tooltip: tooltip,
-    icon: icon,
-    style: style,
-    onSelected: (action) => action.onSelected(),
-    itemBuilder: (context) => listActionItems(context, actions()),
-  );
+  Widget build(BuildContext context) {
+    // A phone opens them from below, where one thumb reaches (NU.14).
+    if (MediaQuery.sizeOf(context).width < kSheetMaxWidth) {
+      return IconButton(
+        tooltip: tooltip,
+        icon: icon,
+        style: style,
+        onPressed: () => showListActions(
+          context,
+          title: title ?? tooltip,
+          actions: actions(),
+        ),
+      );
+    }
+    return PopupMenuButton<ListAction>(
+      tooltip: tooltip,
+      icon: icon,
+      style: style,
+      onSelected: (action) => action.onSelected(),
+      itemBuilder: (context) => listActionItems(context, actions()),
+    );
+  }
 }
 
 /// The same actions as a sheet, for a long press.
@@ -208,6 +227,7 @@ class ListActionsSheet extends StatelessWidget {
           ListTile(
             leading: Icon(action.icon),
             title: Text(action.label),
+            subtitle: action.subtitle == null ? null : Text(action.subtitle!),
             selected: action.selected,
             trailing: action.selected ? const Icon(Icons.check) : null,
             textColor: action.destructive ? error : null,
@@ -253,7 +273,9 @@ class ContentCard extends StatelessWidget {
               ?details,
             ],
           ),
-    trailing: actions == null ? null : ListActionsButton(actions: actions!),
+    trailing: actions == null
+        ? null
+        : ListActionsButton(title: title, actions: actions!),
     onTap: onOpen,
     onLongPress: actions == null
         ? null

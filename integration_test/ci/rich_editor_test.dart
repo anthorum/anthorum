@@ -164,6 +164,8 @@ MagicRequest _requestFor(MagicAction action) => switch (action) {
     action: MagicAction.tag,
     value: 'android',
   ),
+  MagicAction.photo => _requestFor(MagicAction.attachment),
+  MagicAction.list => const MagicRequest(action: MagicAction.list),
   MagicAction.task => const MagicRequest(
     action: MagicAction.task,
     id: 'native-task',
@@ -236,6 +238,8 @@ String _sourceMarker(MagicAction action) => switch (action) {
   MagicAction.noteLink || MagicAction.project => '#tylog.ref-note(',
   // Same shape as noteLink now — the '@'-prefixed body was retired.
   MagicAction.mention => '#tylog.ref-note("native-person")[Ada]',
+  MagicAction.photo => '#tylog.attachment(',
+  MagicAction.list => '- ',
   MagicAction.tag => '#tylog.tag(',
   MagicAction.task => '#tylog.task(',
   MagicAction.time => '09:07',

@@ -268,30 +268,32 @@ void main() {
     final menu = find.byType(AddToNoteSheet);
     expect(menu, findsOneWidget);
     expect(find.text('Add to page'), findsOneWidget);
-    expect(find.text('Insert'), findsOneWidget);
+    await tester.tap(
+      find.descendant(of: menu, matching: find.text('More for writing')),
+    );
+    await tester.pumpAndSettle();
     for (final label in const [
-      'Insert',
-      'Page link',
-      'Mention',
+      'Photo',
+      'File',
+      'Task',
+      'Link to a page',
+      'Table',
+      'Heading',
+      'List',
+      'Person or place',
       'Tag',
       'Date',
       'Time',
-      'Citation',
-      'Attachment',
-      'Audio',
-      'Equation',
-      'Text style',
+      'Source',
+      'Recording',
+      'Formula',
       'Bold',
       'Italic',
       'Underline',
-      'Strikethrough',
+      'Cross out',
       'Highlight',
-      'Monospace',
-      'Structure',
-      'Task',
+      'Code letters',
       'Part of…',
-      'Heading',
-      'Table',
       'Report',
     ]) {
       final item = find.descendant(of: menu, matching: find.text(label));
@@ -367,13 +369,13 @@ void main() {
     await tester.tap(editor);
     await tester.pump();
 
-    await openMagicAction(tester, 'Equation');
+    await openMagicAction(tester, 'Formula');
     expect(find.byType(AlertDialog), findsOneWidget);
     await tester.tap(find.widgetWithText(TextButton, 'Cancel'));
     await tester.pumpAndSettle();
     expect(tester.widget<TextField>(editor).focusNode!.hasFocus, isTrue);
 
-    await openMagicAction(tester, 'Equation');
+    await openMagicAction(tester, 'Formula');
     await tester.enterText(
       find.descendant(
         of: find.byType(AlertDialog),
@@ -412,6 +414,13 @@ Future<void> openMagicAction(WidgetTester tester, String label) async {
   await tester.pumpAndSettle();
   await tester.tap(find.byTooltip('Add to page'));
   await tester.pumpAndSettle();
+  if (find.text(label).evaluate().isEmpty &&
+      find.text('More for writing').evaluate().isNotEmpty) {
+    await tester.ensureVisible(find.text('More for writing'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('More for writing'));
+    await tester.pumpAndSettle();
+  }
   await tester.scrollUntilVisible(
     find.text(label),
     100,

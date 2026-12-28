@@ -517,7 +517,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   int _searchRevealGeneration = 0;
 
   /// Test seam for the asynchronous export path; the production entry point is
-  /// the Share as PDF item in the page's ⋮ menu.
+  /// the Send this page as PDF item in the page's ⋮ menu.
   @visibleForTesting
   Future<void> sharePdfForTesting() => _share.sharePdf();
   @visibleForTesting
@@ -2958,7 +2958,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
           AppIcons.link,
           () => unawaited(_showLinkedPages(linksPanel)),
         ),
-      item(_ShellAction.sharePdf, Icons.ios_share, 'Share as PDF'),
+      item(_ShellAction.sharePdf, Icons.ios_share, 'Send this page as PDF'),
       if (favorite && current != null)
         item(
           _ShellAction.favorite,

@@ -1,4 +1,3 @@
-
 import 'package:flutter/foundation.dart'
     show debugDefaultTargetPlatformOverride;
 import 'package:flutter_test/flutter_test.dart';
@@ -85,6 +84,8 @@ void main() {
           tester,
           frameDigest(frameSpec('note_editing_dock_desktop', brightness)),
           brightness: brightness,
+          // The word beside the plus sits a little lower than H1.
+          unordered: const {'Add'},
         );
         expect(result.ok, isTrue, reason: result.toString());
         expect(_dockTooltips(tester), [

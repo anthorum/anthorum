@@ -162,7 +162,7 @@
   },
   {
    "x": 72,
-   "y": 360,
+   "y": 288,
    "node": {
     "t": "col",
     "name": "New menu",
@@ -225,6 +225,48 @@
         "style": "labelLarge",
         "color": "onSurface",
         "w": "fill"
+       }
+      ]
+     },
+     {
+      "t": "row",
+      "name": "Menu item",
+      "h": 72,
+      "w": "fill",
+      "cross": "center",
+      "gap": "s12",
+      "pad": [
+       0,
+       "s12"
+      ],
+      "c": [
+       {
+        "t": "icon",
+        "v": "check_box_outlined",
+        "size": "base",
+        "color": "onSurfaceVariant"
+       },
+       {
+        "t": "col",
+        "name": "Text",
+        "w": "fill",
+        "gap": 0,
+        "c": [
+         {
+          "t": "text",
+          "v": "Task",
+          "style": "labelLarge",
+          "color": "onSurface",
+          "w": "fill"
+         },
+         {
+          "t": "text",
+          "v": "Something to do, with a box to tick",
+          "style": "bodySmall",
+          "color": "onSurfaceVariant",
+          "w": "fill"
+         }
+        ]
        }
       ]
      },

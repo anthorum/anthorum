@@ -20,6 +20,7 @@ class _Host extends FlowHost implements AddToNoteHost {
     Future<void> work, {
     void Function()? retry,
     String? vaultId,
+    String? done,
   }) {}
 }
 
@@ -42,6 +43,23 @@ void main() {
         flow.attachFile(file('b')),
       ]);
       expect(paths.toSet(), hasLength(2));
+    });
+  });
+
+  testWidgets('the same file attached twice stays one file', (tester) async {
+    final workspace = StillWorkspace(MemoryVault());
+    addTearDown(workspace.dispose);
+    final host = _Host((await flowHost(tester, workspace)).context, workspace);
+    await tester.runAsync(() async {
+      final dir = await Directory.systemTemp.createTemp('attach-');
+      addTearDown(() => deleteTempDir(dir));
+      final file = File('${dir.path}/manual.txt')..writeAsStringSync('boiler');
+      final flow = AddToNoteFlow(host);
+      final first = await flow.attachFile(file);
+      await host.pendingAttach.remove(first)!.readAsBytes();
+      await workspace.vault!.storage.writeText(first!, 'boiler');
+      expect(await flow.attachFile(file), first);
+      expect(host.pendingAttach, isEmpty);
     });
   });
 }

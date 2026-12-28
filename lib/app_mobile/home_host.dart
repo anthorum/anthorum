@@ -503,7 +503,8 @@ class _HomeHost
   );
 
   @override
-  Future<void> insertAttachment() => _s._addToNote.insertAttachment();
+  Future<void> insertAttachment({bool photo = false}) =>
+      _s._addToNote.insertAttachment(photo: photo);
 
   @override
   Future<void> insertAudio() => _s._audio.insertAudio();
@@ -523,6 +524,9 @@ class _HomeHost
 
   @override
   TextEditingController get sourceController => _s.sourceController;
+
+  @override
+  Future<void> shareWithSomeone() => _s._sharePlace();
 
   @override
   Future<void>? get assetLoadFuture => _s._assetLoadFuture;
@@ -561,9 +565,17 @@ class _HomeHost
     String label,
     String path,
     Future<void> work, {
-    void Function()? retry,
+    VoidCallback? retry,
     String? vaultId,
-  }) => _s._audio.trackSave(label, path, work, retry: retry, vaultId: vaultId);
+    String? done,
+  }) => _s._audio.trackSave(
+    label,
+    path,
+    work,
+    retry: retry,
+    vaultId: vaultId,
+    done: done,
+  );
 
   @override
   Map<String, Uint8List> typstFiles() => _s._typstFiles();

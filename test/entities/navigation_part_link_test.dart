@@ -209,7 +209,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.byTooltip('Add to page'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Page link'));
+    await tester.tap(find.text('Link to a page'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('paper').last);
     await settleUntil(
@@ -306,7 +306,11 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.byTooltip('Add to page'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Citation'));
+    await tester.tap(find.text('More for writing'));
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text('Source'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Source'));
     await settleUntil(
       tester,
       () => find.text('Working memory in children').evaluate().isNotEmpty,
@@ -380,9 +384,9 @@ void main() {
       await settle();
       await tester.tap(find.byTooltip('Page actions'));
       await tester.pumpAndSettle();
-      expect(find.text('Share as PDF'), findsOneWidget);
+      expect(find.text('Send this page as PDF'), findsOneWidget);
       expect(find.text('Document'), findsNothing);
-      Navigator.of(tester.element(find.text('Share as PDF'))).pop();
+      Navigator.of(tester.element(find.text('Send this page as PDF'))).pop();
       await tester.pumpAndSettle();
 
       await _open(
@@ -397,7 +401,7 @@ void main() {
         await tester.tap(find.byTooltip('Page actions'));
         await tester.pumpAndSettle();
         if (find.text('Document').evaluate().isNotEmpty || i == 100) break;
-        Navigator.of(tester.element(find.text('Share as PDF'))).pop();
+        Navigator.of(tester.element(find.text('Send this page as PDF'))).pop();
         await tester.pumpAndSettle();
         await tester.runAsync(
           () => Future<void>.delayed(const Duration(milliseconds: 50)),
@@ -475,6 +479,10 @@ void main() {
     for (var i = 0; ; i++) {
       await tester.tap(find.byTooltip('Add to page'));
       await tester.pumpAndSettle();
+      if (find.text('More for writing').evaluate().isNotEmpty) {
+        await tester.tap(find.text('More for writing'));
+        await tester.pumpAndSettle();
+      }
       if (find.text('Draft note').evaluate().isNotEmpty || i == 100) break;
       await tester.tapAt(const Offset(10, 10));
       await tester.pumpAndSettle();
@@ -482,6 +490,8 @@ void main() {
         () => Future<void>.delayed(const Duration(milliseconds: 50)),
       );
     }
+    await tester.ensureVisible(find.text('Draft note'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Draft note'));
     await tester.pumpAndSettle();
     await tester.enterText(find.byType(TextField).last, 'check the sample');

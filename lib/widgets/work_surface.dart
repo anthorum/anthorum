@@ -582,6 +582,13 @@ class LibraryView extends StatelessWidget {
         }
       }),
       ListAction('New person or place', Icons.person_add_alt, onCreateEntity),
+      if (onNewTask case final add?)
+        ListAction(
+          'Task',
+          Icons.check_box_outlined,
+          add,
+          subtitle: 'Something to do, with a box to tick',
+        ),
       if (onNewThing case final add?)
         ListAction('Trip or project', Icons.luggage_outlined, add),
       if (onCreateDocument case final create?)
@@ -747,6 +754,7 @@ class LibraryView extends StatelessWidget {
       onOpenPath: onOpenPath,
       onSetStatus: onSetTaskStatus,
       onSetField: onSetTaskField,
+      onNewTask: onNewTask,
       imageResolver: imageResolver,
       storage: boardStorage,
       prefs: shelfPrefs,

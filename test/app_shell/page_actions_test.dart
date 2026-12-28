@@ -21,10 +21,10 @@ import 'package:anthorum_ui/vault_storage.dart';
 import 'package:anthorum/widgets/work_surface.dart';
 import 'package:anthorum_ui/ds/app_sheet.dart';
 import 'package:anthorum/favorites.dart';
-import 'package:anthorum_ui/table/list_shell.dart' show ListAction;
 import 'package:anthorum_ui/ds/app_tile.dart';
 import 'package:anthorum/widgets/idea_hub.dart';
 import '../support/memory_vault.dart';
+import '../support/open_menu.dart';
 import '../support/notifications.dart';
 import '../support/settle.dart';
 import 'support/home.dart';
@@ -258,7 +258,7 @@ void main() {
         'Add to favorites',
         'Linked pages',
         'Context',
-        'Share as PDF',
+        'Send this page as PDF',
         'Delete page…',
         'Audio',
         'Maintenance',
@@ -308,19 +308,14 @@ void main() {
       Navigator.of(tester.element(find.byType(AppSheet))).pop();
       await tester.pumpAndSettle();
 
-      List<String> menu() => [
-        for (final item in tester.widgetList<PopupMenuItem<ListAction>>(
-          find.byType(PopupMenuItem<ListAction>),
-        ))
-          item.value!.label,
-      ];
+      List<String> menu() => openMenuLabels(tester);
       // The page: a star in its app bar, the rest in the ⋮ next to it.
       expect(find.byTooltip('Add to favorites'), findsOneWidget);
       await tester.tap(find.byTooltip('Page actions'));
       await tester.pumpAndSettle();
       expect(menu(), [
         'Linked pages',
-        'Share as PDF',
+        'Send this page as PDF',
         'Older versions',
         'Delete page…',
       ]);
@@ -340,7 +335,12 @@ void main() {
       await tester.tap(find.byKey(const ValueKey('library-new')));
       await tester.pumpAndSettle();
 
-      expect(menu(), ['New page', 'New person or place', 'Trip or project', 'New document']);
+      expect(menu(), [
+        'New page',
+        'New person or place',
+        'Trip or project',
+        'New document',
+      ]);
       await tester.tap(find.text('New person or place'));
       await tester.pumpAndSettle();
       expect(

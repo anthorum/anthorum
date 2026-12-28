@@ -7,62 +7,54 @@ import '../controlled_editor.dart' show MagicAction, kHighlightNone;
 /// reused by both the Magic bottom-sheet menu (`app_mobile.dart`) and the
 /// inline "/" command palette.
 const Map<MagicAction, (IconData, String)> kMagicActionDisplay = {
-  MagicAction.noteLink: (AppIcons.link, 'Page link'),
-  MagicAction.mention: (Icons.alternate_email, 'Mention'),
-  MagicAction.tag: (Icons.tag, 'Tag'),
+  MagicAction.photo: (Icons.image_outlined, 'Photo'),
+  MagicAction.attachment: (Icons.attach_file, 'File'),
   MagicAction.task: (Icons.task_alt, 'Task'),
+  MagicAction.noteLink: (AppIcons.link, 'Link to a page'),
+  MagicAction.table: (Icons.table_chart, 'Table'),
+  MagicAction.heading: (Icons.title, 'Heading'),
+  MagicAction.list: (Icons.format_list_bulleted, 'List'),
+  MagicAction.mention: (Icons.alternate_email, 'Person or place'),
+  MagicAction.tag: (Icons.tag, 'Tag'),
   MagicAction.date: (AppIcons.calendarDate, 'Date'),
   MagicAction.time: (AppIcons.schedule, 'Time'),
   MagicAction.project: (Icons.work_outline, 'Part of…'),
-  MagicAction.citation: (Icons.format_quote, 'Citation'),
-  MagicAction.attachment: (Icons.attach_file, 'Attachment'),
-  MagicAction.audio: (Icons.graphic_eq, 'Audio'),
-  MagicAction.heading: (Icons.title, 'Heading'),
+  MagicAction.audio: (Icons.graphic_eq, 'Recording'),
   MagicAction.bold: (Icons.format_bold, 'Bold'),
   MagicAction.italic: (Icons.format_italic, 'Italic'),
-  MagicAction.strike: (Icons.format_strikethrough, 'Strikethrough'),
   MagicAction.underline: (Icons.format_underline, 'Underline'),
-  MagicAction.mono: (Icons.code, 'Monospace'),
+  MagicAction.strike: (Icons.format_strikethrough, 'Cross out'),
   MagicAction.highlight: (Icons.border_color, 'Highlight'),
-  MagicAction.table: (Icons.table_chart, 'Table'),
-  MagicAction.equation: (Icons.functions, 'Equation'),
+  MagicAction.mono: (Icons.code, 'Code letters'),
+  MagicAction.citation: (Icons.format_quote, 'Source'),
+  MagicAction.equation: (Icons.functions, 'Formula'),
   MagicAction.block: (Icons.dashboard_customize_outlined, 'Blocks'),
   MagicAction.report: (Icons.picture_as_pdf, 'Report'),
   MagicAction.articles: (Icons.article_outlined, 'Save links as articles'),
   MagicAction.draft: (Icons.edit_note, 'Draft note'),
 };
 
-const Map<String, List<MagicAction>> kMagicActionGroups = {
-  'Insert': [
-    MagicAction.noteLink,
-    MagicAction.mention,
-    MagicAction.tag,
-    MagicAction.date,
-    MagicAction.time,
-    MagicAction.citation,
-    MagicAction.attachment,
-    MagicAction.audio,
-    MagicAction.equation,
-    MagicAction.block,
-    MagicAction.draft,
-  ],
-  'Text style': [
-    MagicAction.bold,
-    MagicAction.italic,
-    MagicAction.underline,
-    MagicAction.strike,
-    MagicAction.highlight,
-    MagicAction.mono,
-  ],
-  'Structure': [
-    MagicAction.task,
-    MagicAction.project,
-    MagicAction.heading,
-    MagicAction.table,
-    MagicAction.report,
-    MagicAction.articles,
-  ],
+const _olderNames = {
+  MagicAction.noteLink: ['page link'],
+  MagicAction.mention: ['mention'],
+  MagicAction.citation: ['citation', 'cite'],
+  MagicAction.strike: ['strikethrough'],
+  MagicAction.mono: ['monospace'],
+  MagicAction.equation: ['equation', 'math'],
 };
+
+bool magicActionMatches(MagicAction action, String query) {
+  final terms = [
+    kMagicActionDisplay[action]?.$2 ?? action.name,
+    ...switch (action) {
+      MagicAction.time => ['now', 'current time'],
+      MagicAction.photo => ['image', 'picture'],
+      // The names the menu had before still find them.
+      _ => _olderNames[action] ?? const <String>[],
+    },
+  ];
+  return terms.any((term) => term.toLowerCase().contains(query.toLowerCase()));
+}
 
 /// Verbatim Typst fill expressions for the four toolbar palette swatches.
 /// `#highlight[...]` with no `fill:` argument (stored as `''`) renders with
