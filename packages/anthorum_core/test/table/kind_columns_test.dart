@@ -34,6 +34,14 @@ Ontology get gadgetOntology => Ontology([
 ]);
 
 void main() {
+  test('the mark of a first page is no column', () {
+    final names = columnsForKind(gadgetOntology, 'gadget', [
+      note({firstPageField: true, 'colour': 'red'}),
+    ]).map((c) => c.name);
+    expect(names, contains('colour'));
+    expect(names, isNot(contains(firstPageField)));
+  });
+
   test(
     'a column without a slot label gets a readable title, name unchanged',
     () {

@@ -14,6 +14,7 @@ import 'package:anthorum_ui/diagnostics/app_log.dart';
 import '../sync_paths.dart' show isSyncInternalPath;
 import '../nfc.dart' show nfcPath;
 import '../sync_versions.dart' show keepDeletedCopy;
+import '../vault.dart' show Vault;
 import '../write_turns.dart';
 import 'partial_files.dart';
 import 'sync_history.dart';
@@ -170,6 +171,11 @@ class VaultDavServer {
   static const uploadPath = '/anthorum-upload/';
   static const uploadLengthHeader = 'x-anthorum-upload-length';
   static const uploadHeader = 'x-anthorum-upload';
+
+  /// On HEAD of a page: the hashes of two texts of it. The answer carries the header
+  /// when this device had the first text after the second one, so that its copy
+  /// now is the later one. Older versions answer without it.
+  static const hadHeader = 'x-anthorum-had';
 
   /// The share ids a live-share recipient may fetch, or null for a device
   /// paired with the vault. A recipient reaches nothing else: not the vault,
@@ -656,7 +662,18 @@ class VaultDavServer {
     }
     final body = rest ? Uint8List.sublistView(bytes, start) : bytes;
     response.contentLength = body.length;
-    if (request.method == 'HEAD') return;
+    if (request.method == 'HEAD') {
+      final asked = request.headers.value(hadHeader)?.split(' ');
+      if (asked case [final hash, final before]
+          when _sha256.hasMatch(hash) &&
+              _sha256.hasMatch(before) &&
+              await Vault.withStorage(
+                storage,
+              ).hadLocalRevisionAfter(path, hash, before)) {
+        response.headers.set(hadHeader, '1');
+      }
+      return;
+    }
     await _moving(request, () async {
       response.add(body);
       if (body.length >= PartialFiles.minBytes) await response.flush();

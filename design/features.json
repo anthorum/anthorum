@@ -796,6 +796,7 @@
       ],
       "files": [
         "lib/app_mobile/group_flow.dart",
+        "lib/first_page.dart",
         "lib/group_spaces.dart",
         "lib/widgets/group_sheet.dart",
         "lib/widgets/send_group_file.dart",

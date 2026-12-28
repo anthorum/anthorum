@@ -27,7 +27,7 @@ flows:
   - id: SH-VIEW-PURPOSE
     verb: view
     why: "the page should say what sharing means here and who can open it, since the receiver is not in your contacts"
-    expect: "Send pages to people who open them in Anthorum"
+    expect: "Others can read these pages, not edit them"
     on: [shares_sheet]
   - id: SH-VIEW-SUMMARY
     verb: view

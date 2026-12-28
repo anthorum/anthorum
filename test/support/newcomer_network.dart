@@ -64,6 +64,15 @@ class StandInNode implements P2pNode {
   }
 
   @override
+  Future<PairedPeer> pair(String code) async {
+    final owner = other!._codeOwner;
+    if (owner == null) throw StateError('that code is gone');
+    other!._codeOwner = null;
+    await owner.paired(PairedPeer(nodeId: id, name: name, code: code));
+    return PairedPeer(nodeId: other!.id, name: other!.name, code: code);
+  }
+
+  @override
   void retireCode(String code) => _codeOwner = null;
 
   @override
@@ -94,15 +103,6 @@ class SecondPhone {
         return true;
       },
       node: node,
-      pairNative: (code) async {
-        final owner = first._codeOwner;
-        if (owner == null) throw StateError('that code is gone');
-        first._codeOwner = null;
-        await owner.paired(
-          PairedPeer(nodeId: node.id, name: node.name, code: code),
-        );
-        return PairedPeer(nodeId: first.id, name: first.name, code: code);
-      },
     );
   }
 
@@ -121,6 +121,13 @@ class SecondPhone {
     await vault.ensureCreated();
     await service.start();
     await service.pair('code-of-${first.id}');
+  }
+
+  /// The code this phone shows for its vault.
+  Future<String> showCode() async {
+    await vault.ensureCreated();
+    await service.start();
+    return service.pairingCode();
   }
 
   Future<void> sync() => service.syncAll();

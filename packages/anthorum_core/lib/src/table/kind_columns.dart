@@ -41,7 +41,8 @@ List<TableColumn> columnsForKind(
   Iterable<NoteRef> notes,
 ) {
   final columns = <TableColumn>[];
-  bool allowed(String key) => key != 'part_of' && !looksSecretKey(key);
+  bool allowed(String key) =>
+      key != 'part_of' && key != firstPageField && !looksSecretKey(key);
 
   for (final key in ontology.fieldsFor(kind).where(allowed)) {
     final slot = ontology.slotFor(kind, key);

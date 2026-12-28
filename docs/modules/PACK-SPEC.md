@@ -53,6 +53,7 @@ bytes; dotfiles and links are left out.
   so the lesson shows in the agenda and calendar. Packs carry offsets, never dates.
 
 ## Rules for authors
+- Choose the first page. Mark the page people should see first: `properties: (first_page: true)` in its header. A trip: the plan with the dates, where you stay and a link to each day. A course: "Start here", with what the course is, lesson 1 and how to hand in work. Without it people see the list of pages. A vault pack opens on it each time; after the install of a course pack the message offers **Open**, and the vault it went into opens where it did before.
 - Notes must be self-contained: the in-app Typst compile has only
   `_system/anthorum.typ` (and `_system/tylog.typ`, its old name), so no custom `#import` or layout macros.
 - Audio: `#anthorum.attachment("<path>", kind: "audio")[label]`.

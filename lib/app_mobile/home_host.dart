@@ -912,6 +912,10 @@ class _HomeHost
   Future<void> saveLeftTakes() => _s._audio.saveLeftTakes();
 
   @override
+  Future<bool> openVaultForCode(PairingCode code) =>
+      _s._group.openVaultForCode(code);
+
+  @override
   Future<void> showDevices() => _s._p2p.showDevices();
 
   @override
@@ -944,7 +948,7 @@ class _HomeHost
   Future<bool> openGroupBytes(
     VaultRegistry registry,
     Uint8List bytes,
-    ({String from, bool invite, String name, String space}) peek, {
+    GroupPeek peek, {
     VoidCallback? later,
   }) => _s._group.openGroupBytes(registry, bytes, peek, later: later);
 

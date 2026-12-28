@@ -1,0 +1,65 @@
+// Surface: vaultsGroupSpace
+// The page a vault opens on. The maker marks one page in its own header, so
+// the mark travels with every way of sharing and older versions keep it.
+import 'package:anthorum_core/anthorum_core.dart';
+import 'package:anthorum_ui/table/list_shell.dart' show ListAction;
+import 'package:material_ui/material_ui.dart' show Icons;
+
+/// The page [path] says that its vault opens on it.
+bool isFirstPage(NoteRef note) =>
+    '${note.properties[firstPageField]}' == 'true';
+
+/// The marked page; with two marks the first by path, the same on every device.
+/// Pages of the [packs] installed into a vault don't choose for it.
+String? markedFirstPage(
+  Iterable<NoteRef> notes, {
+  Iterable<String> packs = const [],
+}) {
+  final marked = [
+    for (final note in notes)
+      if (isFirstPage(note) &&
+          !packs.any((id) => note.path.startsWith('projects/$id/')))
+        note.path,
+  ]..sort();
+  return marked.firstOrNull;
+}
+
+/// The page a shared vault opens on: the marked one, or the one its maker's app
+/// named ([shareOpen]). Null: the Library, whose list says what is in it. A
+/// trip's own page is not taken by itself: it can be empty.
+String? sharedFirstPage(VaultIndex index, {String? shareOpen}) =>
+    markedFirstPage(index.notes) ??
+    (index.notesByPath.containsKey(shareOpen) ? shareOpen : null);
+
+/// Marks [page] in the vault, or takes its mark off. Only one page has it.
+/// False when a write was refused.
+Future<bool> markFirstPage(
+  VaultIndex index,
+  NoteRef page,
+  Future<bool> Function(NoteRef note, String Function(String source)) write,
+) async {
+  final on = !isFirstPage(page);
+  for (final note in index.notes) {
+    if (note.path == page.path || !isFirstPage(note)) continue;
+    if (!await write(note, _unmarked)) return false;
+  }
+  return write(
+    page,
+    on
+        ? (source) => replaceNoteProperty(source, firstPageField, true)
+        : _unmarked,
+  );
+}
+
+String _unmarked(String source) => removeNoteProperty(source, firstPageField);
+
+/// The page menu's line for [page].
+ListAction firstPageAction(NoteRef page, void Function() onTap) => ListAction(
+  isFirstPage(page) ? 'Stop opening this vault here' : 'Open this vault here',
+  Icons.flag_outlined,
+  onTap,
+);
+
+/// Whether several people edit the vault in [storage].
+Future<bool> isGroupVault(VaultStorage storage) =>
+    storage.exists(groupSpacePath);

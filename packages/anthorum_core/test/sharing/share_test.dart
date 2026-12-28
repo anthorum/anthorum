@@ -216,6 +216,21 @@ void main() {
     expect(package.warnings, isEmpty);
   });
 
+  test(
+    'a package opens on the page its maker marked, before its board',
+    () async {
+      final (storage, _) = await _vault();
+      const page = 'notes/records/person/family-cousin.typ';
+      await storage.writeText(
+        page,
+        replaceNoteProperty(await storage.readText(page), firstPageField, true),
+      );
+      final package = await _build(storage, await scanVaultStorage(storage));
+      final manifest = jsonDecode(_texts(package.zip)['manifest.json']!) as Map;
+      expect(manifest['open'], page);
+    },
+  );
+
   test('equal input gives equal bytes', () async {
     final (storage, index) = await _vault();
     final a = await _build(storage, index);
