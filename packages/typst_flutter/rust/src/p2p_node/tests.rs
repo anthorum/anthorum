@@ -366,3 +366,89 @@ fn a_caller_that_hung_up_frees_its_socket() {
         let _ = closed.await.expect("the tunnel kept the socket");
     });
 }
+
+const OWN_NETWORK: &str = "ANTHORUM_TEST_OWN_NETWORK";
+
+/// Runs this test again in a network of its own: one cable with an address
+/// and no way to anywhere else, as the phones that joined a hotspot are for
+/// the phone that shares it. False where that cannot be made.
+fn in_own_network(test: &str) -> bool {
+    if !cfg!(target_os = "linux") {
+        return false;
+    }
+    let script = format!(
+        "ip link set lo up && ip link add hot0 type veth peer name hot1 && \
+         ip addr add 192.168.43.1/24 dev hot0 && ip link set hot0 up && \
+         ip link set hot1 up && {OWN_NETWORK}=1 exec \"$0\" \"$@\""
+    );
+    let exe = std::env::current_exe().unwrap();
+    let args = ["-n", "sh", "-c", &script];
+    let rest = ["--exact", test, "--nocapture"];
+    for sudo in [false, true] {
+        let mut command = if sudo {
+            let mut command = std::process::Command::new("sudo");
+            command.args(["-n", "unshare"]);
+            command
+        } else {
+            std::process::Command::new("unshare")
+        };
+        let ran = command.args(args).arg(&exe).args(rest).output();
+        let Ok(ran) = ran else { continue };
+        let said = String::from_utf8_lossy(&ran.stdout).to_string()
+            + &String::from_utf8_lossy(&ran.stderr);
+        if said.contains("test result:") {
+            assert!(ran.status.success(), "{said}");
+            return true;
+        }
+    }
+    false
+}
+
+/// Two paired devices, both started anew, on a network that is not the way to
+/// the internet (a hotspot for the phone that shares it): they find each
+/// other there. The published mDNS crate spoke only on the main network.
+#[test]
+fn paired_devices_meet_off_the_main_network() {
+    if std::env::var_os(OWN_NETWORK).is_none() {
+        let name = "p2p_node::tests::paired_devices_meet_off_the_main_network";
+        let ran = in_own_network(name);
+        // Left out on a Mac or Windows, and on a developer's Linux without
+        // `unshare` or the right to use it; CI on Linux must run it.
+        let must = cfg!(target_os = "linux") && std::env::var_os("CI").is_some();
+        assert!(ran || !must, "no network of its own");
+        return;
+    }
+    let runtime = tokio::runtime::Builder::new_multi_thread()
+        .worker_threads(2)
+        .enable_all()
+        .build()
+        .unwrap();
+    runtime.block_on(async {
+        let config = Config {
+            production: true,
+            connect_timeout: CONNECT_TIMEOUT,
+            hangup_grace: HANGUP_GRACE,
+        };
+        let mut nodes = Vec::new();
+        for name in ["a", "b"] {
+            let port = echo_server().await;
+            let key = SecretKey::generate();
+            let node = Node::bind(key, config, port, name.into()).await.unwrap();
+            nodes.push(Arc::new(node));
+        }
+        let (a, b) = (&nodes[0], &nodes[1]);
+        a.set_paired_peers(vec![b.id()]).unwrap();
+        b.set_paired_peers(vec![a.id()]).unwrap();
+        // Nobody told `a` where `b` is: only discovery can.
+        let port = a.open_peer_port(&b.id()).await.unwrap();
+        let started = Instant::now();
+        loop {
+            let (back, _) = round_trip_result(port, b"hello").await;
+            if back == b"hello" {
+                break;
+            }
+            assert!(started.elapsed() < Duration::from_secs(40), "not found");
+            tokio::time::sleep(Duration::from_secs(1)).await;
+        }
+    });
+}
