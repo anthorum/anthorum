@@ -1687,6 +1687,10 @@ Future<Uint8List?> _mergeBothChanged({
 Uint8List? _mergeSides(
   ({List<int> local, List<int> remote, String path, List<int>? base}) sides,
 ) =>
+    // Before the lines: two lists joined by line are no JSON any more.
+    (sides.path == groupSpacePath
+        ? mergeGroupRecords(sides.local, sides.remote)
+        : null) ??
     mergeAddedLines(
       local: sides.local,
       remote: sides.remote,

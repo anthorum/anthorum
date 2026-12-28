@@ -285,17 +285,43 @@ void main() {
       await job.tap('Library');
       await job.tap('Days', first: true);
       await job.expectWords('We leave at noon');
-      // The friend deletes the page that is open here.
+      // The friend renames the page that is open here: it stays open.
       await job.tester.runAsync(() async {
         await friend.sync();
+        final storage = friend.vault.storage;
+        final days = await storage.readText('notes/Days.typ');
+        await friend.vault.saveNote(
+          'notes/All days.typ',
+          days.replaceFirst('title: "Days"', 'title: "All days"'),
+        );
         await friend.vault.deleteNote('notes/Days.typ');
         await friend.sync();
       });
-      await job.expectWords('“Days” was deleted or moved somewhere else');
+      await job.expectWords('“Days” is now called “All days”');
+      await job.expectWords('We leave at noon');
+      // The friend deletes the page that is open here.
+      await job.tester.runAsync(() async {
+        await friend.sync();
+        await friend.vault.deleteNote('notes/All days.typ');
+        await friend.sync();
+      });
+      await job.expectWords('“All days” was deleted or moved somewhere else');
       expect(find.text('Start writing…'), findsNothing);
     } finally {
       await job.tester.runAsync(friend.close);
     }
+  });
+
+  _job('put a page in the trip from its Contains list', taps: 10, (job) async {
+    await job.tap('Library');
+    await job.tap(tripPage, first: true);
+    await job.tap(RegExp('^Contains'));
+    await job.tap('Add a page');
+    await job.expectWords('Filter pages');
+    await job.tester.enterText(find.byType(TextField).last, 'Budg');
+    await job.tap('Budget');
+    await job.expectWords('“Budget” is now in “$tripPage”');
+    await job.expectWords('Contains · 4');
   });
 
   _job(

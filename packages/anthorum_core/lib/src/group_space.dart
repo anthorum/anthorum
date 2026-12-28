@@ -607,6 +607,35 @@ Future<GroupApplyResult> _applyBundle(
   return GroupApplyResult(applied: written, skipped: skipped, kept: kept);
 }
 
+/// Two copies of a group space's record as one with the members of both, or
+/// null when one can't be read or they are different spaces.
+Uint8List? mergeGroupRecords(List<int> mine, List<int> theirs) {
+  GroupSpace? read(List<int> bytes) {
+    try {
+      return GroupSpace.fromJson(jsonDecode(utf8.decode(bytes)));
+    } on FormatException {
+      return null;
+    }
+  }
+
+  final ours = read(mine), other = read(theirs);
+  if (ours == null || other == null || ours.id != other.id) return null;
+  final merged = _everyoneOf(ours, other);
+  return utf8.encode(
+    '${const JsonEncoder.withIndent('  ').convert(merged.toJson())}\n',
+  );
+}
+
+GroupSpace _everyoneOf(GroupSpace ours, GroupSpace other) => GroupSpace(
+  id: ours.id,
+  name: ours.name,
+  members: [
+    ...other.members,
+    for (final m in ours.members)
+      if (other.member(m.id) == null) m,
+  ],
+);
+
 /// Two people who joined from the same invite each send a list with only
 /// themselves added: the list here gets everyone of both. The bytes [theirs]
 /// are the agreed state afterwards, so what they lack goes out with the next
@@ -620,15 +649,7 @@ Future<bool> _mergeMembers(VaultStorage storage, List<int> theirs) async {
     return false;
   }
   if (ours == null || other == null || ours.id != other.id) return false;
-  final merged = GroupSpace(
-    id: ours.id,
-    name: ours.name,
-    members: [
-      ...other.members,
-      for (final m in ours.members)
-        if (other.member(m.id) == null) m,
-    ],
-  );
+  final merged = _everyoneOf(ours, other);
   if (merged.members.length == other.members.length &&
       merged.name == other.name) {
     await storage.writeBytes(groupSpacePath, theirs);
@@ -807,6 +828,25 @@ Future<String?> readGroupMe(VaultStorage storage) async {
   final id = (await _readJson(storage, groupMePath))['id'];
   return id is String && _id.hasMatch(id) ? id : null;
 }
+
+/// Makes [me] this device's member and adds them to the list if it lacks them.
+Future<void> joinMembers(VaultStorage storage, GroupMember me) =>
+    inWriteTurn(storage, groupSpacePath, () async {
+      final space = await readGroupSpace(storage);
+      if (space == null) throw StateError('Not a group space');
+      if (space.member(me.id) == null) {
+        await _writeJson(
+          storage,
+          groupSpacePath,
+          GroupSpace(
+            id: space.id,
+            name: space.name,
+            members: [...space.members, me],
+          ).toJson(),
+        );
+      }
+      await writeGroupMe(storage, me.id);
+    });
 
 Future<void> writeGroupMe(VaultStorage storage, String id) =>
     storage.writeText(groupMePath, '${jsonEncode({'id': id})}\n');

@@ -2,6 +2,7 @@ import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:anthorum/app_mobile.dart';
+import 'package:anthorum/group_spaces.dart' show groupMeOrAsk;
 import 'package:anthorum/vault.dart';
 import 'package:anthorum_ui/vault_storage.dart';
 import 'package:anthorum/widgets/group_sheet.dart';
@@ -12,6 +13,7 @@ import 'package:anthorum_core/anthorum_core.dart'
         VaultIndex,
         createGroupSpace,
         groupConflictsPath,
+        readGroupSpace,
         writeGroupMe;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -70,6 +72,37 @@ class _Memory extends VaultStorage {
 
 void main() {
   const mine = 'notes/plan.typ', theirs = 'notes/plan (from Oskar).typ';
+
+  testWidgets('a device that does not know who you are asks once', (
+    tester,
+  ) async {
+    final storage = _Memory();
+    await createGroupSpace(
+      storage,
+      const GroupSpace(
+        id: 'reading',
+        name: 'Reading group',
+        members: [GroupMember(id: 'oskar', name: 'Oskar')],
+      ),
+    );
+    final space = (await readGroupSpace(storage))!;
+    expect(
+      await groupMeOrAsk(storage, space, askName: () async => null),
+      isNull,
+    );
+    expect(
+      await groupMeOrAsk(storage, space, askName: () async => 'Ines'),
+      'ines',
+    );
+    expect(
+      await groupMeOrAsk(storage, space, askName: () async => fail('known')),
+      'ines',
+    );
+    expect((await readGroupSpace(storage))!.members.map((m) => m.id), [
+      'oskar',
+      'ines',
+    ]);
+  });
 
   testWidgets('a kept copy is settled, and a failure is told', (tester) async {
     tester.view.physicalSize = const Size(400, 1600);

@@ -2333,7 +2333,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
 #tylog.task(
   id: "LV.7",
   text: "Two devices paired on one group space share the space's private bookkeeping (_system/group/: who I am,...",
-  status: "todo",
+  status: "done",
   tags: ("g5",),
   properties: (column: "backlog"),
 )

@@ -9,6 +9,15 @@ import 'package:anthorum/p2p/vault_dav_server.dart';
 import 'package:anthorum/sync_versions.dart';
 import 'package:anthorum/vault_registry.dart';
 import 'package:anthorum/vault.dart';
+import 'package:anthorum_core/anthorum_core.dart'
+    show
+        GroupMember,
+        GroupSpace,
+        createGroupSpace,
+        joinMembers,
+        readGroupMe,
+        readGroupSpace,
+        writeGroupMe;
 import '../support/temp_dir.dart';
 
 /// A paired peer is synced by the ordinary engine against the peer's vault
@@ -97,6 +106,82 @@ void main() {
     await NextcloudSync(config).sync(b);
     expect(written, isEmpty);
     expect(notified, 0);
+  });
+
+  test('two members of a shared vault each stay who they are', () async {
+    final root = await Directory.systemTemp.createTemp('p2p-group-');
+    addTearDown(() => deleteTempDir(root));
+    Future<Vault> member(String id, String name) async {
+      final vault = Vault(await Directory('${root.path}/$id').create());
+      await vault.ensureCreated();
+      await createGroupSpace(
+        vault.storage,
+        GroupSpace(
+          id: 'trip',
+          name: 'Trip',
+          members: [
+            const GroupMember(id: 'teo', name: 'Teo'),
+            if (id != 'teo') GroupMember(id: id, name: name),
+          ],
+        ),
+      );
+      await writeGroupMe(vault.storage, id);
+      return vault;
+    }
+
+    final teo = await member('teo', 'Teo');
+    final ana = await member('ana', 'Ana');
+    // Somebody else joined at Teo's meanwhile, so both lists changed.
+    await joinMembers(teo.storage, const GroupMember(id: 'rui', name: 'Rui'));
+    await writeGroupMe(teo.storage, 'teo');
+    await teo.saveNote('notes/plan.typ', 'Leave at noon');
+    await teo.storage.writeText('_system/group/conflicts.json', '{}');
+    final server = VaultDavServer(storage: teo.storage, password: 'secret');
+    final port = await server.start();
+    addTearDown(server.close);
+    const peerId = 'a1b2c3d4e5f6a7b8c9d0e1f2a3b4c5d6';
+    final config = NextcloudConfig(
+      serverUrl: 'http://127.0.0.1:$port${VaultDavServer.rootPath}',
+      username: 'peer',
+      password: 'secret',
+      kind: 'peer',
+      peerId: peerId,
+    );
+
+    Future<void> check() async {
+      expect(await loadSyncConflicts(ana), isEmpty);
+      expect(await readGroupMe(teo.storage), 'teo');
+      expect(await readGroupMe(ana.storage), 'ana');
+      for (final vault in [teo, ana]) {
+        expect(
+          (await readGroupSpace(vault.storage))!.members.map((m) => m.id),
+          unorderedEquals(['teo', 'ana', 'rui']),
+        );
+      }
+      expect(await teo.storage.exists('_system/group/conflicts.json'), isTrue);
+      expect(await ana.storage.exists('_system/group/conflicts.json'), isFalse);
+    }
+
+    await NextcloudSync(config).sync(ana);
+    expect(await ana.storage.readText('notes/plan.typ'), 'Leave at noon');
+    await check();
+
+    // Version 0.51.0 had synced these files: its memory of them deletes none.
+    final state = File(
+      '${root.path}/ana/.anthorum/sync_state.peer-${peerId.substring(0, 16)}'
+      '.json',
+    );
+    final json = jsonDecode(await state.readAsString()) as Map<String, dynamic>;
+    final holder =
+        json.values.firstWhere(
+              (value) => value is Map && value.containsKey('notes/plan.typ'),
+            )
+            as Map<String, dynamic>;
+    holder['_system/group/me.json'] = holder['notes/plan.typ'];
+    await state.writeAsString(jsonEncode(json));
+    await NextcloudSync(config).sync(ana);
+    await check();
+    expect(await state.readAsString(), isNot(contains('group/me.json')));
   });
 
   test("an agent's record never asks between paired devices", () async {
