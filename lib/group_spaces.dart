@@ -243,6 +243,8 @@ class OpenedGroupBundle {
     return [
       '$n ${n == 1 ? 'change' : 'changes'} from $from',
       if (result.kept.isNotEmpty) '${result.kept.length} kept both',
+      if (result.refused.isNotEmpty)
+        '${result.refused.length} not taken: $from can only read',
     ].join(' · ');
   }
 }

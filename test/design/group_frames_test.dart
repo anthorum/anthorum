@@ -12,7 +12,7 @@ import 'package:anthorum/widgets/group_sheet.dart';
 import 'package:anthorum/widgets/join_sheet.dart';
 import 'package:anthorum/widgets/share_with_sheet.dart';
 import 'package:anthorum_core/anthorum_core.dart'
-    show GroupCopy, GroupMember, GroupSpace;
+    show GroupCopy, GroupMember, GroupRole, GroupSpace;
 
 import 'support/frame_digest.dart';
 import 'support/screen_compare.dart';
@@ -24,9 +24,24 @@ void main() {
     id: 'ux-group-project',
     name: 'UX group project',
     members: [
-      GroupMember(id: 'teo', name: 'Teo', devices: {'t': 'Pixel 8'}),
-      GroupMember(id: 'ana', name: 'Ana'),
-      GroupMember(id: 'rui', name: 'Rui', devices: {'r1': 'P30', 'r2': 'Mac'}),
+      GroupMember(
+        id: 'teo',
+        name: 'Teo',
+        devices: {'t': 'Pixel 8'},
+        knowsRoles: true,
+      ),
+      GroupMember(
+        id: 'ana',
+        name: 'Ana',
+        role: GroupRole.read,
+        knowsRoles: true,
+      ),
+      GroupMember(
+        id: 'rui',
+        name: 'Rui',
+        devices: {'r1': 'P30', 'r2': 'Mac'},
+        knowsRoles: true,
+      ),
     ],
   );
   const GroupCopy copy = (
@@ -54,6 +69,7 @@ void main() {
       );
       final sent = <GroupFile>[];
       GroupCopy? opened;
+      final roles = <(String, GroupRole)>[];
       unawaited(
         showAppSheet<void>(
           page,
@@ -71,6 +87,7 @@ void main() {
             onSend: sent.add,
             onCopy: (c) => opened = c,
             onEnd: () {},
+            onRole: (person, role) => roles.add((person.id, role)),
           ),
         ),
       );
@@ -96,6 +113,9 @@ void main() {
       await tester.tap(find.text('02-research.typ'));
       expect(sent, [GroupFile.changes, GroupFile.lastChanges]);
       expect(opened?.of, 'notes/02-research.typ');
+      await tester.tap(find.byType(Switch).first);
+      await tester.tap(find.byType(Switch).last);
+      expect(roles, [('ana', GroupRole.edit), ('rui', GroupRole.read)]);
     });
   }
 
@@ -276,7 +296,7 @@ void main() {
           body: SingleChildScrollView(
             child: GroupSheet(
               space: space,
-              me: 'ana',
+              me: 'rui',
               pending: 0,
               copies: const [],
               onSend: (_) => fail('sent with nothing to send'),
@@ -288,7 +308,7 @@ void main() {
       ),
     );
     expect(find.text('Nothing new to send'), findsOneWidget);
-    expect(find.text('Ana (you)'), findsOneWidget);
+    expect(find.text('Rui (you)'), findsOneWidget);
     expect(find.text('Owner · Pixel 8 · not seen yet'), findsOneWidget);
     expect(find.text('Kept both'), findsNothing);
     await tester.tap(find.text('Send changes'));

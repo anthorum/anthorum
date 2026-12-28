@@ -162,6 +162,24 @@ void main() {
     expect((await readGroupSpace(owner))!.roleOf('ana'), GroupRole.read);
   });
 
+  test('a file of changes from a reader changes no page', () async {
+    final owner = await vault(withAna(GroupRole.read), 'teo');
+    final reader = await vault(withAna(GroupRole.read), 'ana');
+    await reader.writeText('notes/a.typ', 'From Ana');
+    final sent = await buildGroupBundle(reader, memberId: 'ana', now: now);
+    final result = await applyGroupBundle(owner, sent.zip, now: now);
+    expect(result.refused, ['notes/a.typ']);
+    expect(await owner.exists('notes/a.typ'), isFalse);
+    // The same file counts once she may edit.
+    await setGroupRole(owner, 'ana', GroupRole.edit, now: now);
+    await applyGroupBundle(owner, sent.zip, now: now);
+    expect(await owner.readText('notes/a.typ'), 'From Ana');
+    await expectLater(
+      setGroupRole(reader, 'teo', GroupRole.read, now: now),
+      throwsStateError,
+    );
+  });
+
   test('fields of a newer app stay, and the owner stays the owner', () {
     final newer = edited(trip, (json) {
       json['later'] = 1;

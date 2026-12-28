@@ -2435,7 +2435,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
 #tylog.task(
   id: "OV.4",
   text: "A change that arrives over pairing from a device of a person who only reads is refused and that device is...",
-  status: "todo",
+  status: "done",
   tags: ("g5",),
   properties: (column: "next"),
 )

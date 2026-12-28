@@ -240,6 +240,14 @@ class GroupSpace {
   /// Whether the roles count: not while someone's app does not know them.
   bool get rolesOn => people.isNotEmpty && people.every((m) => m.knowsRoles);
 
+  /// Whether member [id] only reads: what they change is not taken by others.
+  bool readsOnly(String? id) =>
+      id != null && rolesOn && roleOf(id) == GroupRole.read;
+
+  /// Whose device [id] ([groupDeviceId]) is.
+  GroupMember? personOf(String id) =>
+      members.where((m) => m.devices.containsKey(id)).firstOrNull;
+
   GroupSpace _with({List<GroupMember>? members, int? rolesAt, int? endedAt}) =>
       GroupSpace(
         id: id,
@@ -697,6 +705,7 @@ class GroupApplyResult {
     required this.applied,
     required this.skipped,
     required this.kept,
+    this.refused = const [],
   });
 
   /// Paths written or deleted.
@@ -707,6 +716,9 @@ class GroupApplyResult {
 
   /// Keep-both copies written beside files that changed on both sides.
   final List<String> kept;
+
+  /// Paths left as they are: the sender only reads this space.
+  final List<String> refused;
 }
 
 /// Applies a `.anthorumsync` to the group space [storage]. Throws
@@ -778,7 +790,13 @@ Future<GroupApplyResult> _applyBundle(
   final applied = await _appliedIds(storage);
   final conflicts = await _readJson(storage, groupConflictsPath);
   final written = <String>[], skipped = <String>[], kept = <String>[];
+  final refused = <String>[];
   for (final c in changes) {
+    // Not marked as seen: it counts once its author may edit.
+    if (c.path != groupSpacePath && space.readsOnly(c.author)) {
+      refused.add(c.path);
+      continue;
+    }
     if (!applied.add(c.id)) {
       skipped.add(c.id);
       continue;
@@ -850,7 +868,12 @@ Future<GroupApplyResult> _applyBundle(
       });
     }
   }
-  return GroupApplyResult(applied: written, skipped: skipped, kept: kept);
+  return GroupApplyResult(
+    applied: written,
+    skipped: skipped,
+    kept: kept,
+    refused: refused,
+  );
 }
 
 /// When the last file of changes that came from each member was made.
@@ -866,6 +889,25 @@ Future<Map<String, DateTime>> groupSeen(VaultStorage storage) async => {
 /// again, not to reach it.
 String groupDeviceId(String nodeId) =>
     _digest(utf8.encode(nodeId)).substring(0, 16);
+
+/// Who only reads, of this device and a connected one.
+enum GroupSide { both, mineReads, theirsReads, neither }
+
+/// Whose changes count between this device and the one with network id [nodeId]
+/// in the vault [storage]. Two devices of one person share everything.
+Future<GroupSide> groupSideOf(VaultStorage storage, String nodeId) async {
+  final space = await readGroupSpace(storage);
+  if (space == null || !space.rolesOn) return GroupSide.both;
+  final me = await readGroupMe(storage);
+  final other = space.personOf(groupDeviceId(nodeId))?.id;
+  if (me == other) return GroupSide.both;
+  return switch ((space.readsOnly(me), space.readsOnly(other))) {
+    (false, false) => GroupSide.both,
+    (true, false) => GroupSide.mineReads,
+    (false, true) => GroupSide.theirsReads,
+    (true, true) => GroupSide.neither,
+  };
+}
 
 /// The people an invite lists; none when [bytes] is no invite.
 List<GroupMember> groupBundlePeople(List<int> bytes) {
@@ -1219,6 +1261,25 @@ Future<void> endGroupSpace(
       throw StateError('Only the owner can end ${space.name}');
     }
     return space.ended ? space : space._with(endedAt: _after(0, now));
+  });
+}
+
+/// Lets member [id] edit the space or only read it. Only for its owner: throws
+/// [StateError] for anyone else.
+Future<void> setGroupRole(
+  VaultStorage storage,
+  String id,
+  GroupRole role, {
+  required DateTime now,
+}) async {
+  final me = await readGroupMe(storage);
+  await _change(storage, (space) {
+    if (me == null || space.ownerId != me) {
+      throw StateError('Only the owner of ${space.name} chooses who edits');
+    }
+    return space.roleOf(id) == role
+        ? space
+        : space.withRole(id, role, now: now);
   });
 }
 

@@ -7,7 +7,10 @@ import 'package:crypto/crypto.dart';
 import 'package:flutter/foundation.dart';
 import 'package:anthorum_core/anthorum_core.dart'
     show
+        GroupSide,
         groupDeviceId,
+        groupSideOf,
+        groupSpacePath,
         listShareRecords,
         readDropResults,
         saveDrop,
@@ -297,6 +300,9 @@ class P2pService extends ChangeNotifier implements P2pVaultHost {
         }
         return ok;
       },
+      mayWrite: (user, path) async =>
+          path == groupSpacePath ||
+          await groupSideOf(vault.storage, user) != GroupSide.theirsReads,
       onWritten: (path) {
         vault.restoreWriteMarkers(path, stale: true, pendingSync: true);
         onPeerWrote?.call(path);

@@ -3547,7 +3547,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
         );
       }
     }
-    if (workspace.extensionName case final name?) {
+    if (workspace.readOnlyLine case final line?) {
       documentContent = Column(
         children: [
           Align(
@@ -3557,10 +3557,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                 horizontal: kSpace16,
                 vertical: kSpace4,
               ),
-              child: Text(
-                'extension · $name',
-                style: Theme.of(context).textTheme.labelSmall,
-              ),
+              child: Text(line, style: Theme.of(context).textTheme.labelSmall),
             ),
           ),
           Expanded(child: documentContent),

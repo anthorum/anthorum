@@ -93,6 +93,7 @@ extension _WorkspaceVaultOpen on WorkspaceController {
     projectBibsUnread = false;
     // Not earlier: a page of one is still saved through it.
     mounts = const [];
+    groupReadOnly = false;
     _mountPaths = const {};
     _autoClusterStarted = false;
     _clusterSnapshot = null;

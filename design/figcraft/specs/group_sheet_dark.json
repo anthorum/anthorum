@@ -50,7 +50,7 @@
          {
           "t": "tile",
           "lead": "edit_outlined",
-          "title": "Everyone here can edit",
+          "title": "2 can edit, 1 can only read",
           "sub": "Connect a device with Share, or send a file"
          },
          {
@@ -79,19 +79,21 @@
           "t": "tile",
           "lead": "person_outline",
           "title": "Teo (you)",
-          "sub": "Owner · Pixel 8"
+          "sub": "Owner \u00b7 Pixel 8"
          },
          {
-          "t": "tile",
+          "t": "switchrow",
           "lead": "person_outline",
           "title": "Ana",
-          "sub": "seen 2 h ago"
+          "sub": "Can only read \u00b7 seen 2 h ago",
+          "on": false
          },
          {
-          "t": "tile",
+          "t": "switchrow",
           "lead": "person_outline",
           "title": "Rui",
-          "sub": "2 devices · seen 5 min ago"
+          "sub": "2 devices \u00b7 seen 5 min ago",
+          "on": true
          },
          {
           "t": "section",
@@ -106,7 +108,7 @@
          {
           "t": "tile",
           "lead": "delete_outline",
-          "title": "Delete for everyone…"
+          "title": "Delete for everyone\u2026"
          }
         ]
        }

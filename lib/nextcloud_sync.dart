@@ -8,7 +8,7 @@ import 'dart:math' as math;
 import 'dart:typed_data';
 
 import 'package:anthorum_core/anthorum_core.dart'
-    show groupSpacePath, mergeGroupRecords;
+    show GroupSide, groupSideOf, groupSpacePath, mergeGroupRecords;
 import 'package:anthorum_core/image_identity.dart';
 import 'package:anthorum_core/safe_file_name.dart';
 import 'package:anthorum_core/scanner.dart' show recoverStrandedWrites;
@@ -418,6 +418,13 @@ class NextcloudSync {
   @visibleForTesting
   static int readBackLimit = 20;
   bool _localContentChanged = false;
+
+  /// Who of a shared vault's two devices only reads, for this run.
+  GroupSide _groupSide = GroupSide.both;
+  bool get _mineOnlyReads =>
+      _groupSide == GroupSide.mineReads || _groupSide == GroupSide.neither;
+  bool get _theirsOnlyReads =>
+      _groupSide == GroupSide.theirsReads || _groupSide == GroupSide.neither;
   var _listedFolders = 0;
   var _listedEntries = 0;
   // Where PROPFIND time goes (connect, server wait, body, parse), summed per

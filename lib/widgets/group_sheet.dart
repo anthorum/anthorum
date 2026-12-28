@@ -1,7 +1,7 @@
 // Surface: vaultsGroupSpace
 import 'package:material_ui/material_ui.dart';
 import 'package:anthorum_core/anthorum_core.dart'
-    show GroupCopy, GroupMember, GroupSpace;
+    show GroupCopy, GroupMember, GroupRole, GroupSpace;
 
 import 'package:anthorum_ui/date_format.dart' show syncAgo;
 import '../group_spaces.dart' show GroupFile;
@@ -28,6 +28,7 @@ class GroupSheet extends StatelessWidget {
     required this.onSend,
     required this.onCopy,
     required this.onEnd,
+    this.onRole,
   });
 
   final GroupSpace space;
@@ -59,6 +60,37 @@ class GroupSheet extends StatelessWidget {
   /// Leaves the vault, or ends it for everyone when it is this person's own.
   final VoidCallback onEnd;
 
+  /// The owner lets a person edit or only read.
+  final void Function(GroupMember person, GroupRole role)? onRole;
+
+  bool get _mine => me != null && me == space.ownerId;
+
+  /// Who may edit, and what that means for this person.
+  (String, String) get _editors {
+    final connect = connected > 0
+        ? 'Connected devices update by themselves'
+        : 'Connect a device with Share, or send a file';
+    if (space.readsOnly(me)) {
+      return (
+        'You can read this vault',
+        'What you change stays on this device',
+      );
+    }
+    final readers = space.people.where((m) => space.readsOnly(m.id)).length;
+    if (readers > 0) {
+      return (
+        '${space.people.length - readers} can edit, $readers can only read',
+        connect,
+      );
+    }
+    return (
+      'Everyone here can edit',
+      _mine && space.people.length > 1 && !space.rolesOn
+          ? 'You can choose who edits once everyone has the newest app'
+          : connect,
+    );
+  }
+
   /// What the line under [person] says: owner, their devices, and when this
   /// device last had changes from them.
   String about(GroupMember person) {
@@ -70,6 +102,7 @@ class GroupSheet extends StatelessWidget {
     ]..sort();
     return [
       if (person.id == space.ownerId) 'Owner',
+      if (space.readsOnly(person.id)) 'Can only read',
       if (names.length > 1)
         '${names.length} devices'
       else if (names.length == 1)
@@ -113,12 +146,10 @@ class GroupSheet extends StatelessWidget {
       children: [
         AppTile(
           icon: connected > 0 ? AppIcons.sync : AppIcons.edit,
-          title: 'Everyone here can edit',
-          subtitle: connected > 0
-              ? 'Connected devices update by themselves'
-              : 'Connect a device with Share, or send a file',
+          title: _editors.$1,
+          subtitle: _editors.$2,
         ),
-        if (_byFile)
+        if (_byFile && !space.readsOnly(me))
           AppTile(
             icon: Icons.upload_file_outlined,
             title: 'Send changes',
@@ -126,7 +157,7 @@ class GroupSheet extends StatelessWidget {
             enabled: pending > 0,
             onTap: pending > 0 ? () => onSend(GroupFile.changes) : null,
           ),
-        if (sentBefore && _byFile)
+        if (sentBefore && _byFile && !space.readsOnly(me))
           AppTile(
             icon: Icons.history,
             title: 'Send last changes again',
@@ -153,6 +184,18 @@ class GroupSheet extends StatelessWidget {
                   '' => null,
                   final line => line,
                 },
+                trailing: _mine && space.rolesOn && !m.left && m.id != me
+                    ? Semantics(
+                        label: '${m.name} can edit',
+                        child: Switch(
+                          value: !space.readsOnly(m.id),
+                          onChanged: (edits) => onRole?.call(
+                            m,
+                            edits ? GroupRole.edit : GroupRole.read,
+                          ),
+                        ),
+                      )
+                    : null,
               ),
           ],
         ),

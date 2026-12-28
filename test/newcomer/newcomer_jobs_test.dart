@@ -18,7 +18,7 @@ import 'package:anthorum/vault.dart';
 import 'package:anthorum/vault_registry.dart';
 import 'package:anthorum/widgets/outside_reader.dart';
 import 'package:anthorum_core/anthorum_core.dart'
-    show endGroupSpace, readGroupMe, readGroupSpace;
+    show GroupRole, endGroupSpace, readGroupMe, readGroupSpace, setGroupRole;
 
 import '../support/newcomer_app.dart';
 import '../support/newcomer_data.dart';
@@ -447,6 +447,34 @@ void main() {
       }
     },
   );
+
+  _job('a trip that this person may only read', taps: 9, begin: Start.empty, (
+    job,
+  ) async {
+    final friend = SecondPhone(
+      Directory('${job.app.box.path}/second'),
+      P2pNode.instance as StandInNode,
+    );
+    try {
+      await _joinByCode(job, friend);
+      await job.back();
+      await job.tester.runAsync(() async {
+        await friend.sync();
+        final trip = (await readGroupSpace(friend.vault.storage))!;
+        await setGroupRole(
+          friend.vault.storage,
+          trip.people.last.id,
+          GroupRole.read,
+          now: DateTime.now(),
+        );
+        await friend.sync();
+      });
+      await job.tap('Days', first: true);
+      await job.expectWords('You can read this vault');
+    } finally {
+      await job.tester.runAsync(friend.close);
+    }
+  });
 
   _job('choose what the trip opens on', taps: 9, (job) async {
     await job.tap('Days', first: true);

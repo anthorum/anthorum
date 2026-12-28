@@ -9,6 +9,7 @@ import 'package:anthorum_core/anthorum_core.dart'
         groupLastSentPath,
         GroupMember,
         groupSeen,
+        setGroupRole,
         GroupSpace,
         GroupPeek,
         endGroupSpace,
@@ -117,7 +118,7 @@ class GroupFlow extends HomeFlow<GroupHost> {
     final v = vault;
     if (v == null) return;
     final me = await _me(v.storage, space);
-    final settled = await settledGroupSpace(v.storage) ?? space;
+    var settled = await settledGroupSpace(v.storage) ?? space;
     final pending = me == null
         ? const <GroupChange>[]
         : await pendingGroupChanges(
@@ -133,30 +134,47 @@ class GroupFlow extends HomeFlow<GroupHost> {
     await showAppSheet<void>(
       context,
       isScrollControlled: true,
-      builder: (context) => GroupSheet(
-        space: settled,
-        me: me,
-        pending: pending.length,
-        copies: copies,
-        sentBefore: sentBefore,
-        connectedDevices: {for (final p in peers) groupDeviceId(p.nodeId)},
-        seen: seen,
-        deviceSeen: {
-          for (final peer in peers)
-            groupDeviceId(peer.nodeId): ?peer.lastSyncAt,
-        },
-        onSend: (file) {
-          Navigator.pop(context);
-          unawaited(_sendGroupFile(space, file));
-        },
-        onCopy: (copy) {
-          Navigator.pop(context);
-          unawaited(_settleGroupCopy(copy));
-        },
-        onEnd: () {
-          Navigator.pop(context);
-          unawaited(_end(settled, me!));
-        },
+      builder: (context) => StatefulBuilder(
+        builder: (context, rebuildSheet) => GroupSheet(
+          space: settled,
+          me: me,
+          pending: pending.length,
+          copies: copies,
+          sentBefore: sentBefore,
+          connectedDevices: {for (final p in peers) groupDeviceId(p.nodeId)},
+          seen: seen,
+          deviceSeen: {
+            for (final peer in peers)
+              groupDeviceId(peer.nodeId): ?peer.lastSyncAt,
+          },
+          onSend: (file) {
+            Navigator.pop(context);
+            unawaited(_sendGroupFile(space, file));
+          },
+          onCopy: (copy) {
+            Navigator.pop(context);
+            unawaited(_settleGroupCopy(copy));
+          },
+          onEnd: () {
+            Navigator.pop(context);
+            unawaited(_end(settled, me!));
+          },
+          onRole: (person, role) =>
+              guarded(context, 'choose who edits', () async {
+                await setGroupRole(
+                  v.storage,
+                  person.id,
+                  role,
+                  now: DateTime.now(),
+                );
+                final next = await readGroupSpace(v.storage);
+                if (next != null && context.mounted) {
+                  rebuildSheet(() => settled = next);
+                }
+                home.queueCloudSync();
+                return null;
+              }),
+        ),
       ),
     );
   }
@@ -223,8 +241,10 @@ class GroupFlow extends HomeFlow<GroupHost> {
   /// another device, and offers to remove the copy here. Once while it is open.
   Future<void> lookGroupEnded() async {
     final v = vault, entry = workspace.entry;
-    if (v == null || entry == null || identical(_toldEnded, v)) return;
+    if (v == null || entry == null) return;
     try {
+      await workspace.reloadGroupRole();
+      if (identical(_toldEnded, v)) return;
       final space = await readGroupSpace(v.storage);
       if (space == null) return;
       final me = await readGroupMe(v.storage);
