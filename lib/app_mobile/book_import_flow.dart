@@ -455,11 +455,14 @@ class BookImportFlow extends HomeFlow<BookImportHost> {
           ? ''
           : ' ${counted(pages.left, 'picture')} of a kind the app can\'t '
                 'show ${pages.left == 1 ? 'is' : 'are'} left out.';
+      // The question names where the pages go (NU.5, NU.12).
+      final place = vaultRegistry?.active.name;
       final confirmed = await showConfirmDialog(
         context,
         title: '$verb “$title”?',
         message:
-            '${counted(pages.chapters.length, 'page')} in Pages'
+            '${counted(pages.chapters.length, 'page')} in '
+            '${place == null ? 'Pages' : '“$place”'}'
             '${pages.pictures.isEmpty ? '' : ' with ${counted(pages.pictures.length, 'picture')}'}'
             '${page == null ? '' : ', listed on “${page.title}”'}.'
             '$left${check == null ? '' : ' $check'}',
