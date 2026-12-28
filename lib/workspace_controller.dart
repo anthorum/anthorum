@@ -1892,9 +1892,15 @@ class WorkspaceController extends ChangeNotifier {
     var foreign = paths;
     final open = note;
     if (open != null && paths.contains(open)) {
-      final disk = await opened.storage.exists(open)
-          ? await opened.storage.readText(open)
-          : null;
+      String? disk;
+      if (await opened.storage.exists(open)) {
+        try {
+          disk = await opened.storage.readText(open);
+        } on FileSystemException {
+          // Deleted between the look and the reading.
+          if (await opened.storage.exists(open)) rethrow;
+        }
+      }
       if (!_owns(opened, generation)) return;
       final own =
           disk == source ||
