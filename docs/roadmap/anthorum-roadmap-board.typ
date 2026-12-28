@@ -5762,3 +5762,12 @@ This is the one list of planned work. Every planned task is on it, under its goa
   tags: ("later",),
   properties: (column: "later"),
 )
+
+#tylog.task(
+  id: "SM.7",
+  text: "Try Neutrino-2 against Gemma 4 on tagging and translation",
+  status: "todo",
+  scheduled: "2027-01-05",
+  tags: ("later",),
+  properties: (column: "later"),
+)
