@@ -2,6 +2,9 @@
   "schema": 1,
   "about": "Every screen, sheet and dialog class in lib/ (found by test/design/screen_inventory_test.dart) is listed here once: framed (its FigCraft frames), parts (not a screen of its own) or unframed (shipped before this check, no frame yet). unframed may only shrink: a new screen needs a frame in design/figcraft/specs and a screen test before it lands. \"dialogs\" lists, under the same three names, the dialogs and sheets that a function builds without a class of their own, as \"function: title\" or the class that is shown; its unframed list may only shrink too.",
   "framed": {
+    "HelpPage": [
+      "help_page"
+    ],
     "OutsideReaderScreen": [
       "outside_reader"
     ],
@@ -388,7 +391,7 @@
       "_getMore: Get more": [
         "extensions_get_more"
       ],
-      "_showMoreMenu: More": [
+      "showMoreSheet: More": [
         "main_more_sheet"
       ],
       "showConflictDialog": [
@@ -460,7 +463,7 @@
       "_entityPage (2)": "lib/app_mobile/home_panes.dart",
       "_EntityRelationshipsState.build: Contains": "lib/widgets/entity_relationships.dart",
       "_EntityRelationshipsState.build: Remove from Part of": "lib/widgets/entity_relationships.dart",
-      "_handlePendingShares: Share": "lib/app_mobile.dart",
+      "askShareIntake: Share": "lib/app_mobile.dart",
       "_pickAndImportVault: namespaceImportDialog()": "lib/app_mobile/vault_import_flow.dart",
       "insertAudio: Audio": "lib/app_mobile/audio_flow.dart",
       "_installModulePack: … is installed": "lib/app_mobile/module_flow.dart",
@@ -473,7 +476,7 @@
       "_open: ………": "lib/widgets/screenshot_strip.dart",
       "openAttachment: Choose the page for this PDF": "lib/app_mobile/attachment_flow.dart",
       "openAttachment: Make a page for this PDF?": "lib/app_mobile/attachment_flow.dart",
-      "_openCitedPaper: No paper page for …": "lib/app_mobile/navigation_flow.dart",
+      "_openCitedPaper: No page for …": "lib/app_mobile/navigation_flow.dart",
       "_openDuplicateOwners: Duplicate owners": "lib/app_mobile/knowledge_flow.dart",
       "_openIncoming: … · …": "lib/widgets/entity_relationships.dart",
       "_passageActions: Passage saved": "lib/pdf/pdf_reader_screen.dart",
@@ -493,7 +496,7 @@
       "showModules: Extension packs": "lib/app_mobile/module_flow.dart",
       "_showNextcloudSetupError: Nextcloud not connected": "lib/app_mobile/sync_flow.dart",
       "_showRatingSheet: Rate this article": "lib/widgets/reading_mode.dart",
-      "_showSemanticSearch: Semantic search": "lib/app_mobile.dart",
+      "showSemanticSheet: Semantic search": "lib/widgets/semantic_search_sheet.dart",
       "showTypstHelp: Insert formatting": "lib/app_mobile/settings_flow.dart",
       "_showVaultImportReport": "lib/app_mobile/vault_import_flow.dart",
       "add: Add task card": "lib/widgets/whiteboard.dart",

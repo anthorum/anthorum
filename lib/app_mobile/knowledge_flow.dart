@@ -25,6 +25,7 @@ import '../retrieval/semantic_search_controller.dart';
 import '../saved_searches.dart';
 import '../scanner.dart';
 import 'package:anthorum_ui/surfaces.dart';
+import '../widgets/find_actions.dart';
 import '../widgets/heal_cards.dart';
 import '../widgets/pick_link_target_sheet.dart';
 import '../widgets/primary_nav.dart';
@@ -104,6 +105,9 @@ abstract interface class KnowledgeHost implements HomeHost {
   Future<void> setTaskStatus(TaskRef task, String nextStatus);
 
   Future<void> showMoreMenu();
+
+  /// Takes the person to what a row of Search names.
+  Future<void> doFind(Find find);
 
   Future<void> showSyncDashboard();
 
@@ -205,6 +209,16 @@ class KnowledgeFlow extends HomeFlow<KnowledgeHost> {
 
                   return KnowledgeScreen(
                     onNavigate: navigate,
+                    enabled: workspace.enabledExtensions.value,
+                    onFind: (find) {
+                      // Search makes way, then the place itself opens.
+                      ++home.destinationGeneration;
+                      rebuild(
+                        () => home.primaryDestination = previousDestination,
+                      );
+                      if (route.isActive) navigator.removeRoute(route);
+                      unawaited(home.doFind(find));
+                    },
                     readSource: v.readText,
                     repairLine: () => healRunLine(v.storage),
                     recentPaths: home.recentPaths(),

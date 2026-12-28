@@ -2,7 +2,7 @@
  "name": "More sheet · Dark",
  "page": "Main pages",
  "mode": "dark",
- "source": "lib/app_mobile.dart _showMoreMenu (AI helpers and News desk are on; without extensions: Graph, Your year, Vaults, Settings)",
+ "source": "lib/app_mobile/home_panes.dart _moreRows (AI helpers and News desk are on; without extensions: Share with someone, Help, Graph, Your year, Vaults, Settings)",
  "slot": 11,
  "top": [
   {"t": "appbar", "v": "Journal", "actions": ["calendar_month", "edit", "more_vert"]}
@@ -81,6 +81,9 @@
       "title": "More",
       "gap": 0,
       "c": [
+       {"t": "tile", "lead": "person_add_alt", "title": "Share with someone", "minH": 48},
+       {"t": "tile", "lead": "help_outline", "title": "Help", "sub": "How do I… and where everything is", "minH": 48},
+       {"t": "divider"},
        {"t": "tile", "lead": "account_tree", "title": "Graph", "minH": 48},
        {"t": "tile", "lead": "rate_review", "title": "Review", "minH": 48},
        {"t": "tile", "lead": "hourglass_top", "title": "Processing", "minH": 48},

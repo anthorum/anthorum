@@ -159,26 +159,27 @@ extension _HomePanes on _HomeScreenState {
       VoidCallback open, {
       String? subtitle,
     }) => (icon: icon, title: title, subtitle: subtitle, open: open);
-    void run(_ShellAction action) => unawaited(_runShellAction(action));
+    MoreRow act(
+      IconData icon,
+      String title,
+      _ShellAction action, {
+      String? subtitle,
+    }) => row(
+      icon,
+      title,
+      () => unawaited(_runShellAction(action)),
+      subtitle: subtitle,
+    );
     final extensions = [
       if (vault != null)
         for (final entry in _extensions.expand((e) => e.more)) entry,
     ]..sort((a, b) => a.surface.index.compareTo(b.surface.index));
     final shown = [
-      if (showsGraph(index))
-        row(AppIcons.graph, 'Graph', () => run(_ShellAction.graph)),
+      if (showsGraph(index)) act(AppIcons.graph, 'Graph', _ShellAction.graph),
       if (vault != null && workspace.shows(Surface.moreReview))
-        row(
-          Icons.rate_review_outlined,
-          'Review',
-          () => run(_ShellAction.review),
-        ),
+        act(Icons.rate_review_outlined, 'Review', _ShellAction.review),
       if (vault != null && workspace.shows(Surface.moreProcessing))
-        row(
-          Icons.hourglass_top,
-          'Processing',
-          () => run(_ShellAction.processing),
-        ),
+        act(Icons.hourglass_top, 'Processing', _ShellAction.processing),
       for (final entry in extensions)
         row(
           entry.icon,
@@ -186,22 +187,20 @@ extension _HomePanes on _HomeScreenState {
           () => vault == null ? null : unawaited(entry.open(_host)),
         ),
       if (vault != null && showsYearRecap(DateTime.now()))
-        row(
-          Icons.auto_awesome_outlined,
-          'Your year',
-          () => run(_ShellAction.yearRecap),
-        ),
+        act(Icons.auto_awesome_outlined, 'Your year', _ShellAction.yearRecap),
     ];
     return [
-      row(
-        Icons.person_add_alt,
-        'Share with someone',
-        () => unawaited(guarded(context, 'share', _sharePlace)),
+      act(Icons.person_add_alt, 'Share with someone', _ShellAction.share),
+      act(
+        Icons.help_outline,
+        'Help',
+        _ShellAction.help,
+        subtitle: 'How do I… and where everything is',
       ),
       if (shown.isNotEmpty) ...[null, ...shown],
       null,
-      row(AppIcons.folder, 'Vaults', () => run(_ShellAction.vaults)),
-      row(AppIcons.settings, 'Settings', () => run(_ShellAction.settings)),
+      act(AppIcons.folder, 'Vaults', _ShellAction.vaults),
+      act(AppIcons.settings, 'Settings', _ShellAction.settings),
     ];
   }
 

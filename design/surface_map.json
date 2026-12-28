@@ -4,29 +4,27 @@
   "entries": {
     "lib/app_mobile.dart": {
       "Add a line with the time": "pageAddTime",
-      "Add to today": "shareSheet",
-      "Attach to today": "shareSheet",
       "Convert namespace": "pageNamespace",
       "Older versions": "pageVersions",
       "Delete page…": "pageDelete",
       "Document": "pageDocument",
-      "Graph": "moreGraph",
       "Linked pages": "pageLinkedPages",
-      "Processing": "moreProcessing",
       "Processing · …": "moreProcessing",
       "Redo": "editor",
-      "Review": "moreReview",
-      "Save as article": "webPages",
-      "Save as recording": "shareSheet",
-      "Settings": "moreSettings",
       "Share as PDF": "pageSharePdf",
-      "Vaults": "moreVaults",
-      "Your year": "moreYear",
       "_ShellAction.favorite": "pageFavorite"
     },
     "lib/app_mobile/audio_flow.dart": "editor",
     "lib/app_mobile/document_flow.dart": "pageDocument",
     "lib/app_mobile/home_panes.dart": {
+      "Share with someone": "moreShare",
+      "Help": "moreHelp",
+      "Graph": "moreGraph",
+      "Review": "moreReview",
+      "Processing": "moreProcessing",
+      "Your year": "moreYear",
+      "Vaults": "moreVaults",
+      "Settings": "moreSettings",
       "Edit": "pageViews",
       "Incoming suggestions": "moreReview",
       "Preview": "pageViews",
@@ -114,6 +112,7 @@
     "lib/table/to_table_sheet.dart": "tables",
     "lib/widgets/ai_connections_settings.dart": "settingsAi",
     "lib/widgets/article_list.dart": "libraryArticles",
+    "lib/widgets/action_results.dart": "barSearch",
     "lib/widgets/atlas_bar.dart": "moreGraph",
     "lib/widgets/audio_note_screen.dart": "libraryAudio",
     "lib/widgets/audio_shelf.dart": "libraryAudio",
@@ -227,6 +226,12 @@
       "Vaults": "moreVaults"
     },
     "lib/widgets/share_from_sheet.dart": "shareSheet",
+    "lib/widgets/share_intake_sheet.dart": {
+      "Add link to today": "shareSheet",
+      "Attach to today": "shareSheet",
+      "Save as article": "webPages",
+      "Save as recording": "shareSheet"
+    },
     "lib/widgets/share_sheets.dart": "shares",
     "lib/widgets/share_with_sheet.dart": "shares",
     "lib/widgets/start_page.dart": {
@@ -296,6 +301,7 @@
     }
   },
   "pages": {
+    "HelpPage": "moreHelp",
     "AudioNoteScreen": "libraryAudio",
     "CaptureScreen": "moreDigitisation",
     "CollectionScreen": "moreDigitisation",

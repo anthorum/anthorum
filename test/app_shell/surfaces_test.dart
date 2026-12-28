@@ -38,23 +38,6 @@ const _doors = [
 ];
 
 /// What the handbook calls each place.
-const _placeNames = {
-  SurfacePlace.bar: 'The bar with the main pages',
-  SurfacePlace.libraryTab: 'Library',
-  SurfacePlace.more: 'More',
-  SurfacePlace.page: 'The top of an open page and its ⋮ menu',
-  SurfacePlace.create: 'New in Library',
-  SurfacePlace.settingsGroup: 'Settings',
-  SurfacePlace.settingsRow: 'Inside the groups of Settings',
-  SurfacePlace.maintenance: 'Settings > Maintenance',
-  SurfacePlace.vaults: 'More > Vaults',
-  SurfacePlace.entityAction: 'The page of a person, place or thing',
-  SurfacePlace.boardView: 'Boards',
-  SurfacePlace.inPage: 'In a page',
-  SurfacePlace.today: 'Journal, on today',
-  SurfacePlace.outside: 'From outside the app',
-};
-
 /// The handbook's list of names, made from `packages/anthorum_ui/lib/surfaces.dart`.
 String _whereEverythingIs() {
   final rows = StringBuffer('| Where | Always there | With an extension |\n')
@@ -72,7 +55,7 @@ String _whereEverythingIs() {
       for (final MapEntry(key: name, value: labels) in byOwner.entries)
         '$name: ${labels.join(', ')}',
     ].join('; ');
-    rows.write('| ${_placeNames[place]} | $core | $extra |\n');
+    rows.write('| ${place.title} | $core | $extra |\n');
   }
   return '$rows';
 }

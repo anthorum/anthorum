@@ -1168,6 +1168,14 @@
         "daily": "screen: the Kind chips are sorted by count (daily, article, audio) while the frame lists article, audio, daily."
       }
     },
+    "help_page": {
+      "status": "covered",
+      "test": "test/design/help_frames_test.dart"
+    },
+    "search_actions": {
+      "status": "covered",
+      "test": "test/design/help_frames_test.dart"
+    },
     "library_search_elsewhere": {
       "status": "covered",
       "test": "test/design/library_search_frames_test.dart"
@@ -1620,7 +1628,7 @@
     }
   },
   "baseline": {
-    "covered": 229,
+    "covered": 231,
     "manual": 12,
     "drift": 259,
     "hashes": {
@@ -1650,7 +1658,7 @@
       "db_typst_refused_dialog": "b3b35bcd71eeda04b7ae3aed07ed73cbb6091e8833116416b0b81eb7e97a6fef",
       "db_typst_rich_cell": "a6f8a3111fbdb66cf663c6ceed5e52ea61ae7e49a1d8d50eb624943579fc59cf",
       "main_journal": "b3fa18eb5f50823e4597b186a4068f268fb1df2b85fc697586a06a7a7e4b8af6",
-      "main_more_sheet": "b977fc5de26b8d80d9cc426cb7249c730896a10e9f797665cd74ad3fe0904ede",
+      "main_more_sheet": "8c1e9ce478e19fef90223f2665baed6059a4394998f2489968256291a3af6e6f",
       "graph_structure": "8c47a12bb9942380ed9d77400a51e01c467023cd75fdaa894c5a96dad9ea636e",
       "graph_timeline_window": "4a848f840649178609831f875cfa1a2ee56180a235ce59e678fbdad9c419de0d",
       "graph_local_depth": "7ab960a45c239ecb35dc3c29a4bad8fa17dbe32fb4ad12b474a74919b83359f9",
@@ -1745,6 +1753,8 @@
       "sync_overview_page": "cc355e1fc995220223b2d70f359cc9c242f6def590039065c00dc982f1ae302e",
       "graph_views_menu": "73677553122b12de7d20610a2db24164fd27e06399481cd9a60bf732a9aac771",
       "graph_scope": "d051c260ce99c6cb8a94685a90edbc92067389f25444cc16ef10a92cc9697740",
+      "help_page": "7f9c21e8e389e5cdca0d620e24af320e663525ef8ccb6d8b5b5202f76b6c38f8",
+      "search_actions": "953f0e381fc913bebd50a696246a9a91e4b3781c115e3d8c3592164580421ce7",
       "library_search_elsewhere": "7386a1d345456c56c80d6f836930dc0a3199d483435b6c0f9d3db24a42f08503",
       "settings_folder_lock": "ca56af8edd340083d1b0fb9f69c60621e5d99890659e277a85c992190b6f4213",
       "anthorum_password_unlock": "414a1364e54dc1088da7f286b96834a590038773d01f70c674bf15e006aea0e3",

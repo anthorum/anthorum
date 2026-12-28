@@ -322,7 +322,11 @@
         "USER_MANUAL.md#Backup and troubleshooting"
       ],
       "files": [
+        "lib/app_mobile/do_flow.dart",
         "lib/app_mobile/knowledge_flow.dart",
+        "lib/widgets/action_results.dart",
+        "lib/widgets/find_actions.dart",
+        "lib/widgets/help_page.dart",
         "lib/knowledge_screen.dart",
         "lib/saved_searches.dart",
         "lib/search_match_label.dart",
@@ -1770,6 +1774,7 @@
         "semanticSearch"
       ],
       "files": [
+        "lib/widgets/semantic_search_sheet.dart",
         "lib/retrieval/",
         "packages/typst_flutter/rust/src/api/embedding.rs"
       ]
