@@ -418,9 +418,11 @@ class _DevicesPageState extends State<DevicesPage> {
                     ),
                   if (service.running) ...[
                     Text(
-                      'On the other phone, open Anthorum, tap Share with '
-                      'someone and scan this'
-                      '${group == null ? '.' : ', or send the invitation.'}',
+                      '${group == null ? 'On' : 'Are they with you? On'} the '
+                      'other phone, open Anthorum, tap Share with someone and '
+                      'scan this.'
+                      '${group == null ? '' : ' If they are somewhere else, '
+                                'tap Send invitation.'}',
                       textAlign: TextAlign.center,
                       style: theme.textTheme.bodyMedium,
                     ),

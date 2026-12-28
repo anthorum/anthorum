@@ -67,7 +67,7 @@ Future<void> sendGroupFileSaying(
 
 /// A save dialog on a computer, the share sheet on a phone.
 HandOut _handOut(BuildContext context) => (name, bytes) async {
-  if (isDesktopPlatform) {
+  if (isDesktopTarget()) {
     final saved = await FilePicker.saveFile(
       fileName: name,
       bytes: bytes,
@@ -76,14 +76,13 @@ HandOut _handOut(BuildContext context) => (name, bytes) async {
       type: FileType.custom,
     );
     if (saved == null) return null;
-    // The folder and the name, not the whole line of folders.
+    // The folder and the name, not the whole line of folders and no ending.
     final parts = [
       for (final part in saved.pathSegments)
         if (part.isNotEmpty) part,
     ];
-    return parts.length < 2
-        ? name
-        : '${parts[parts.length - 2]}, as ${parts.last}';
+    final own = parts.last.replaceFirst('.anthorumsync', '');
+    return parts.length < 2 ? own : '${parts[parts.length - 2]}, as $own';
   }
   final box = context.findRenderObject() as RenderBox?;
   final result = await SharePlus.instance.share(

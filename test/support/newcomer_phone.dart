@@ -6,9 +6,9 @@ import 'dart:async';
 import 'dart:io';
 import 'dart:typed_data';
 
-import 'package:cross_file/cross_file.dart';
 import 'package:file_picker_platform_interface/file_picker_platform_interface.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:share_plus_platform_interface/share_plus_platform_interface.dart';
 
 /// The file types (`application/pdf`) for which Android offers the app when a
 /// file is tapped ([action] VIEW) or shared (SEND).
@@ -442,4 +442,18 @@ class NewcomerPhoneView extends StatelessWidget {
 
 extension on String {
   String ifEmpty(String other) => isEmpty ? other : this;
+}
+
+/// The phone's share sheet, for every file the app gives to another app.
+class PhoneShare extends SharePlatform {
+  /// The phone of the test that runs now: the app keeps the first [PhoneShare].
+  static late NewcomerPhone phone;
+
+  @override
+  Future<ShareResult> share(ShareParams params) async =>
+      await phone.send(
+        params.fileNameOverrides?.first ?? params.files!.first.name,
+      )
+      ? const ShareResult('phone', ShareResultStatus.success)
+      : const ShareResult('', ShareResultStatus.dismissed);
 }
