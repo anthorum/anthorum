@@ -30,6 +30,7 @@ their history is in the commit log and the GitHub release notes.
 
 ### Fixed
 
+- A word you stop in the middle of is saved after a second, also while the keyboard still underlines it. A change of the same page from another device joins with it instead of asking. Opening another page, and the first words of a day, no longer drop a word that the keyboard still underlines.
 - A folder that answers late no longer puts an old sync write over newer text after you left the vault and opened it again. Saving a page in which nothing was typed no longer replaces what another program wrote there.
 - When a full folder refused a page twice, over two starts of the app, both texts come back: the second no longer takes the place of the first.
 - PDF as text: the page number and Save highlight stay on the screen of a phone with large text.

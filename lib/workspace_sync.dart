@@ -340,7 +340,9 @@ extension _WorkspaceSync on WorkspaceController {
         (!await _liveSettled(config.peerId) || !_owns(opened, generation))) {
       return false;
     }
-    // Local edits must reach storage before any sync ownership gate.
+    // Local edits must reach storage before any sync ownership gate. Handed
+    // over later, the last word would only be kept beside a downloaded change.
+    flushEditor?.call();
     if (dirty) {
       final saved = await save(syncAfter: false);
       if (!_owns(opened, generation)) return false;
