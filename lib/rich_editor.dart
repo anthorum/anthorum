@@ -48,6 +48,7 @@ import 'rich_editor/divider_spec.dart';
 import 'rich_editor/clipboard_items.dart';
 import 'rich_editor/drag_scroll.dart';
 import 'rich_editor/editor_choices.dart';
+import 'rich_editor/editor_focus.dart';
 import 'rich_editor/list_lines.dart';
 import 'rich_editor/math_syntax.dart';
 import 'rich_editor/math_view.dart';

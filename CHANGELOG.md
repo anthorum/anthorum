@@ -37,6 +37,7 @@ After the update:
 
 ### Fixed
 
+- Android: a tap on a page or on the day log opens the keyboard again. Before, only "Add a line with the time" opened it.
 - Typing on the empty line between two paragraphs, or right above or below a table, works: the letters were refused and nothing appeared.
 - Add to page with the cursor beside a table or another special block: a task, a table, a formula or a quote put in just before it no longer deletes it, and what you put in after it is no longer lost or refused.
 - A word you stop in the middle of is saved after a second, also while the keyboard still underlines it. A change of the same page from another device joins with it instead of asking. Opening another page, and the first words of a day, no longer drop a word that the keyboard still underlines.

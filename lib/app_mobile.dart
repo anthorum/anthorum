@@ -126,6 +126,7 @@ import 'retrieval/semantic_search_controller.dart';
 import 'retrieval/vault_pages.dart';
 import 'preview_tree.dart';
 import 'rich_editor.dart';
+import 'rich_editor/editor_focus.dart';
 import 'rich_editor/divider_spec.dart';
 import 'rich_editor/block_write.dart';
 import 'image_crop.dart';
@@ -852,7 +853,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
 
   final _statusPillBounds = GlobalKey();
   final _taskClockBounds = GlobalKey();
-  final _captureFocus = FocusNode();
+  final _captureFocus = EditorFocusNode();
   final _todayStorage = PageStorageBucket();
   final _journalScroll = _JournalScroll();
   String? _timestampCapturePath;
