@@ -28,6 +28,8 @@ const MAX_HEADER: usize = 64 * 1024;
 const PAIR_TTL: Duration = Duration::from_secs(600);
 const CONNECT_TIMEOUT: Duration = Duration::from_secs(30);
 const ROUTE_TIMEOUT: Duration = Duration::from_secs(10);
+/// How long the rest of an answer may take once the local side has hung up.
+const HANGUP_GRACE: Duration = Duration::from_secs(30);
 /// How long a caller may take to show its pairing code, and how many may be
 /// doing so at once: anyone who knows the node id can call.
 const PAIR_TIMEOUT: Duration = Duration::from_secs(30);
@@ -40,7 +42,14 @@ const ST_OK: u8 = 0;
 const ST_FAILED: u8 = 3;
 
 type Emit<T> = Arc<dyn Fn(T) -> bool + Send + Sync>;
-type Slot = Arc<tokio::sync::Mutex<Option<Connection>>>;
+type Slot = Arc<tokio::sync::Mutex<Pooled>>;
+
+/// The one tunnel connection to a peer, and how the last dial for it failed.
+#[derive(Default)]
+struct Pooled {
+    conn: Option<Connection>,
+    failed: Option<(Instant, PeerError)>,
+}
 
 fn fail(kind: PeerErrorKind, message: impl std::fmt::Display) -> PeerError {
     PeerError::new(kind, message.to_string())
@@ -119,17 +128,24 @@ fn transport() -> iroh::endpoint::QuicTransportConfig {
 
 /// Copies both directions until each side has finished. If either side
 /// fails, both are torn down, so a dead peer never leaves a TCP client hanging.
-async fn pipe(mut send: SendStream, mut recv: RecvStream, tcp: TcpStream) {
+/// The other way round, a client that hung up waits `grace` for the peer's end:
+/// a peer that is connected but never answers would keep the socket for ever.
+async fn pipe(mut send: SendStream, mut recv: RecvStream, tcp: TcpStream, grace: Duration) {
     let _ = tcp.set_nodelay(true);
     let (mut tcp_read, mut tcp_write) = tcp.into_split();
+    let answered = tokio::sync::Notify::new();
     let result = tokio::try_join!(
         async {
             tokio::io::copy(&mut recv, &mut tcp_write).await?;
+            answered.notify_one();
             tcp_write.shutdown().await
         },
         async {
             tokio::io::copy(&mut tcp_read, &mut send).await?;
-            send.finish().map_err(std::io::Error::other)
+            send.finish().map_err(std::io::Error::other)?;
+            tokio::time::timeout(grace, answered.notified())
+                .await
+                .map_err(|_| std::io::Error::from(std::io::ErrorKind::TimedOut))
         },
     );
     if result.is_ok() {
@@ -322,6 +338,9 @@ pub(crate) struct Config {
     /// N0 relays and DNS plus mDNS, and wait for the relay before showing a
     /// pairing code. Off in tests, which stay on loopback.
     pub production: bool,
+    /// How long one dial to a peer may take.
+    pub connect_timeout: Duration,
+    pub hangup_grace: Duration,
 }
 
 struct Shared {
@@ -475,7 +494,7 @@ impl Node {
     fn cut_off(&self, id: &EndpointId) {
         let mut conns = self.shared.incoming.lock().unwrap().remove(id);
         let slot = self.shared.conns.lock().unwrap().remove(id);
-        if let Some(conn) = slot.and_then(|slot| slot.try_lock().ok()?.take()) {
+        if let Some(conn) = slot.and_then(|slot| slot.try_lock().ok()?.conn.take()) {
             conns.get_or_insert_default().push(conn);
         }
         for conn in conns.unwrap_or_default() {
@@ -498,11 +517,20 @@ impl Node {
     }
 
     /// The pooled tunnel connection to `id`, dialled if missing, closed or
-    /// `fresh` is asked for.
+    /// `fresh` is asked for. One dial at a time: whoever waited for a dial that
+    /// failed gets that failure. Each dialling again in its turn, the calls to
+    /// a device that is away came in faster than they ended, and every one held
+    /// a socket until the app had no file handles left.
     async fn connection(&self, id: EndpointId, fresh: bool) -> Result<Connection, PeerError> {
         let slot = self.slot(id);
+        let asked = Instant::now();
         let mut guard = slot.lock().await;
-        if let Some(conn) = guard.as_ref()
+        if let Some((at, error)) = &guard.failed
+            && *at >= asked
+        {
+            return Err(error.clone());
+        }
+        if let Some(conn) = guard.conn.as_ref()
             && conn.close_reason().is_none()
             && !fresh
         {
@@ -510,13 +538,25 @@ impl Node {
         }
         let addr = self.shared.addrs.lock().unwrap().get(&id).cloned();
         let addr = addr.unwrap_or_else(|| EndpointAddr::new(id));
-        let conn = tokio::time::timeout(CONNECT_TIMEOUT, self.endpoint.connect(addr, DAV_ALPN))
-            .await
-            .map_err(|_| fail(PeerErrorKind::Timeout, "Peer did not answer"))?
-            .map_err(|e| fail(PeerErrorKind::Unreachable, e))?;
-        observe_route(conn.clone());
-        *guard = Some(conn.clone());
-        Ok(conn)
+        let dial = self.endpoint.connect(addr, DAV_ALPN);
+        let dialled = match tokio::time::timeout(self.config.connect_timeout, dial).await {
+            Ok(answer) => answer.map_err(|e| fail(PeerErrorKind::Unreachable, e)),
+            Err(_) => Err(fail(PeerErrorKind::Timeout, "Peer did not answer")),
+        };
+        match dialled {
+            Ok(conn) => {
+                observe_route(conn.clone());
+                *guard = Pooled {
+                    conn: Some(conn.clone()),
+                    failed: None,
+                };
+                Ok(conn)
+            }
+            Err(error) => {
+                guard.failed = Some((Instant::now(), error.clone()));
+                Err(error)
+            }
+        }
     }
 
     /// Opens a tunnel stream to `id`, redialling once if the pooled
@@ -553,12 +593,19 @@ impl Node {
             .port();
         let node = self.clone();
         let task = tokio::spawn(async move {
-            while let Ok((tcp, _)) = listener.accept().await {
+            loop {
+                // No file handle left is one such error. It passes, and the app
+                // keeps using this port: ending here cut the peer off until
+                // the next start.
+                let Ok((tcp, _)) = listener.accept().await else {
+                    tokio::time::sleep(Duration::from_secs(1)).await;
+                    continue;
+                };
                 let node = node.clone();
                 tokio::spawn(async move {
                     // Dropping `tcp` on failure shows the client a reset.
                     if let Ok((send, recv)) = node.open_stream(id).await {
-                        pipe(send, recv, tcp).await;
+                        pipe(send, recv, tcp, node.config.hangup_grace).await;
                     }
                 });
             }
@@ -582,7 +629,7 @@ impl Node {
         let Ok(id) = parse_id(peer) else {
             return "offline";
         };
-        let live = self.slot(id).lock().await.clone();
+        let live = self.slot(id).lock().await.conn.clone();
         let live = live.filter(|c| c.close_reason().is_none());
         if let Some(conn) = live {
             return route_of(&conn);
@@ -756,7 +803,7 @@ async fn serve_streams(sh: &Shared, conn: &Connection, peer: &EndpointId) {
                 return;
             }
             match TcpStream::connect(("127.0.0.1", port)).await {
-                Ok(tcp) => pipe(send, recv, tcp).await,
+                Ok(tcp) => pipe(send, recv, tcp, HANGUP_GRACE).await,
                 Err(_) => {
                     let _ = send.reset(0u32.into());
                 }
@@ -815,7 +862,11 @@ pub async fn start(secret_key: Vec<u8>, dav_port: u16, name: String) -> Result<S
         on_runtime(async move { old.close().await }).await?;
     }
     let key = SecretKey::from_bytes(&key);
-    let config = Config { production: true };
+    let config = Config {
+        production: true,
+        connect_timeout: CONNECT_TIMEOUT,
+        hangup_grace: HANGUP_GRACE,
+    };
     let node = on_runtime(Node::bind(key, config, dav_port, name)).await??;
     let id = node.id();
     *NODE.lock().unwrap() = Some(Arc::new(node));

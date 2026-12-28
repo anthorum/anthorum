@@ -2364,6 +2364,38 @@ This is the one list of planned work. Every planned task is on it, under its goa
   properties: (column: "backlog"),
 )
 
+#tylog.task(
+  id: "OV.1",
+  text: "A shared vault's record gives each person a role: owner, can edit or reads",
+  status: "todo",
+  tags: ("g5",),
+  properties: (column: "backlog"),
+)
+
+#tylog.task(
+  id: "OV.2",
+  text: "A person is one hidden id, not the typed name, and their devices are listed under them with the last time...",
+  status: "todo",
+  tags: ("g5",),
+  properties: (column: "backlog"),
+)
+
+#tylog.task(
+  id: "OV.3",
+  text: "Two ways to end a shared vault: Leave (it goes from my devices into Recently deleted and the others see...",
+  status: "todo",
+  tags: ("g5",),
+  properties: (column: "backlog"),
+)
+
+#tylog.task(
+  id: "OV.4",
+  text: "A change that arrives over pairing from a device of a person who only reads is refused and that device is...",
+  status: "todo",
+  tags: ("g5",),
+  properties: (column: "backlog"),
+)
+
 == G6 Paper archive results
 
 #tylog.task(
@@ -5583,5 +5615,37 @@ This is the one list of planned work. Every planned task is on it, under its goa
   priority: "high",
   scheduled: "2027-01-22",
   tags: ("g5",),
+  properties: (column: "backlog"),
+)
+
+#tylog.task(
+  id: "OV.5",
+  text: "Changes that travel as a file are signed with a key each person's app keeps, so a role also holds for...",
+  status: "todo",
+  tags: ("later",),
+  properties: (column: "backlog"),
+)
+
+#tylog.task(
+  id: "OV.6",
+  text: "A read-only share is made and opened as a shared vault whose people read",
+  status: "todo",
+  tags: ("later",),
+  properties: (column: "backlog"),
+)
+
+#tylog.task(
+  id: "OV.7",
+  text: "Packs and mounted folders are connected read-only vaults",
+  status: "todo",
+  tags: ("later",),
+  properties: (column: "backlog"),
+)
+
+#tylog.task(
+  id: "OV.8",
+  text: "One file type for a vault in a file (invitation, changes, share, pack); .anthorumsync, .anthorumshare,...",
+  status: "todo",
+  tags: ("later",),
   properties: (column: "backlog"),
 )
