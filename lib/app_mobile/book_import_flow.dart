@@ -129,6 +129,7 @@ class BookImportFlow extends HomeFlow<BookImportHost> {
     if (!context.mounted) return (taken: false, why: null);
     final read = Completer<String?>();
     VoidCallback? release;
+    Future<bool>? keeping;
     var over = false;
     void end() {
       over = true;
@@ -143,12 +144,15 @@ class BookImportFlow extends HomeFlow<BookImportHost> {
         if (!read.isCompleted) read.complete(problem);
       },
       onKept: end,
+      onKeeping: (work) => keeping = work,
     );
     unawaited(
-      navigator.push<void>(route).then((_) {
+      navigator.push<void>(route).then((_) async {
         // Closed by the person, perhaps while it was still opening.
         if (!read.isCompleted) read.complete(null);
-        end();
+        // Or while it was still being kept: when that fails, the phone has it
+        // again at the next start.
+        if (await (keeping ?? Future.value(true))) end();
       }),
     );
     // Until then the phone has the share as one without an answer.
@@ -182,9 +186,12 @@ class BookImportFlow extends HomeFlow<BookImportHost> {
     OutsideFile file, {
     void Function(String? problem)? onRead,
     VoidCallback? onKept,
+    void Function(Future<bool>? keeping)? onKeeping,
   }) {
     Future<bool> told(Future<bool> keeping) async {
+      onKeeping?.call(keeping);
       final kept = await keeping;
+      onKeeping?.call(null);
       if (kept) onKept?.call();
       return kept;
     }
@@ -199,7 +206,13 @@ class BookImportFlow extends HomeFlow<BookImportHost> {
         place: vaultRegistry?.activeId,
         onRead: onRead,
         onKeep: (id) => told(_keep(file, id)),
-        onTurnIntoPages: (id, close) => told(_turnIntoPages(file, id, close)),
+        onTurnIntoPages: (id, close) => told(
+          _turnIntoPages(file, id, () {
+            // The reader makes room for the pages, which are there.
+            onKept?.call();
+            close();
+          }),
+        ),
       ),
     );
   }
