@@ -32,6 +32,29 @@ Future<void> _pumpPropertyField(
 }
 
 void main() {
+  testWidgets('a message counts as shown until it is gone', (tester) async {
+    late BuildContext page;
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: Builder(
+            builder: (context) {
+              page = context;
+              return const SizedBox();
+            },
+          ),
+        ),
+      ),
+    );
+    expect(snackShowing(page), isFalse);
+    showSnack(page, 'Joined the trip');
+    await tester.pumpAndSettle();
+    expect(snackShowing(page), isTrue);
+    await tester.pump(const Duration(seconds: 11));
+    await tester.pumpAndSettle();
+    expect(snackShowing(page), isFalse);
+  });
+
   group('PageHeader', () {
     Future<void> pumpHeader(WidgetTester tester, PageHeader header) async {
       await tester.pumpWidget(

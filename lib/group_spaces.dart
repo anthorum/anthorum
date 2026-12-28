@@ -80,6 +80,22 @@ Future<VaultEntry> createGroupVault(
   return entry;
 }
 
+/// This device's member id in [space], asked for when it has none: the vault
+/// came from another device. Null when no name was given.
+Future<String?> groupMeOrAsk(
+  VaultStorage storage,
+  GroupSpace space, {
+  required Future<String?> Function() askName,
+}) async {
+  final known = await readGroupMe(storage);
+  if (known != null) return known;
+  final you = (await askName())?.trim();
+  if (you == null || you.isEmpty) return null;
+  final id = groupMemberId(you);
+  await joinMembers(storage, GroupMember(id: id, name: you));
+  return id;
+}
+
 /// The files a member sends to the group: the pending changes, the last ones
 /// again, or the whole space for a new member.
 enum GroupFile { changes, lastChanges, invite }

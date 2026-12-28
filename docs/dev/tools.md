@@ -31,6 +31,17 @@ The app does the repairs by itself (Settings > Maintenance > Repairs, and `antho
 | Jobs that macOS starts | `tool/launchd/install.sh [cluster enrich indexer lab roadmap-sync transcribe]`, then the `launchctl bootstrap` line it names | Writes the job files, does not start them. `tool/install_worker.sh` starts enrich and transcribe |
 | Mac copy of the workers | `tool/install_worker.sh` | Run it again after every change to a worker: the jobs run the installed copy |
 
+## Questions about the code
+
+| Question | Command |
+|---|---|
+| Where is a name or a text, who uses it? | `git grep -n` |
+| Which code does nobody use? | `tool/explore.sh --dead [PATH...]` |
+| Which files import each other in a circle? | `tool/explore.sh --cycles` |
+| Which tests does this change need? | `tool/explore.sh --tests [FILE...]` |
+| What has an audit read, and what not? | `tool/explore.sh --audit` ([audit.md](audit.md)) |
+| What did the owner decide? | `python3 tool/brief.py ["words"]`; the decisions are private and come from the vault or its exported copy ([../mcp.md](../mcp.md)) |
+
 ## Before a push
 
 `tool/hooks/pre-push` runs the checks of CI that need seconds (import cycles, bad habits, words, the roadmap, private data, the design queue) and stops the push when one fails. `tool/brief.py` and `tool/cloud_setup.sh` turn it on for every work tree of the checkout, unless the checkout has its own `core.hooksPath`. The changelog and guide lines are only a reminder there, because the reason may stand in the pull request. Skip it once with `git push --no-verify`.

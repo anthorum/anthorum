@@ -658,8 +658,9 @@ extension _NavigationFlow on _HomeScreenState {
   }
 
   /// Another device deleted or moved the open page: says so and shows the
-  /// Library, unless the person is somewhere else in the app.
-  void _pageGone(String path) {
+  /// Library, unless the person is somewhere else in the app. A page that was
+  /// only renamed, to [movedTo], stays open.
+  void _pageGone(String path, String? movedTo) {
     if (!mounted) return;
     final title = index?.notesByPath[path]?.title;
     const page = {'normal', 'read', 'preview', 'source', 'split'};
@@ -669,6 +670,16 @@ extension _NavigationFlow on _HomeScreenState {
           view.note == path || (view.note == null && page.contains(view.mode)),
     );
     if (!page.contains(mode)) {
+      return;
+    }
+    if (movedTo != null) {
+      unawaited(_openNote(movedTo, rememberView: false));
+      final name = movedTo.split('/').last;
+      showSnack(
+        context,
+        '${title == null ? 'This page' : '“$title”'} is now called '
+        '“${name.substring(0, name.length - '.typ'.length)}”',
+      );
       return;
     }
     mode = 'normal';

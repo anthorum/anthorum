@@ -1410,6 +1410,7 @@ extension _HomePanes on _HomeScreenState {
                     index: index,
                     indexRevision: workspace.indexRevision,
                     onAdd: _magic.addParent,
+                    onAddChild: () => unawaited(_magic.addChild()),
                     onRemove: (id) => _magic.updatePartOf(id, remove: true),
                     onOpen: _openPath,
                     onOpenMentions: references == null || !referencesInSheet

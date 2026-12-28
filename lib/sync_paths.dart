@@ -17,6 +17,12 @@ bool isSyncInternalPath(String path) =>
     path.endsWith('.tmp') ||
     isSafBackupPath(path);
 
+/// What each member of a group space keeps for themselves: who they are, what
+/// was agreed and which changes were seen (docs/sharing.md, Group spaces).
+/// Two paired devices are two people as a rule, so it stays on each of them;
+/// devices of one person on one server share it.
+bool isGroupMemberPath(String path) => path.startsWith('_system/group/');
+
 bool isMachineRevisionPath(String path) =>
     path.startsWith('_system/revisions/') && path.endsWith('.json');
 
@@ -58,6 +64,7 @@ bool isDeviceScopedVaultPath(String path) =>
     path.startsWith('_system/workers/') ||
     // Rewritten by every healer run.
     path == '_system/heal/last-run.json' ||
+    isGroupMemberPath(path) ||
     path.startsWith('${Vault.indexDonorsPath}/');
 
 bool isSyncableVaultPath(String path) => sync_paths.isSyncableVaultPath(path);
