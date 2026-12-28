@@ -57,7 +57,7 @@ class P2pService extends ChangeNotifier implements P2pVaultHost {
     P2pNode? node,
     Future<native.PairedPeer> Function(String code)? pairNative,
   }) : node = node ?? P2pNode.instance,
-       _pairNative = pairNative ?? native.p2pPair;
+       _pairNative = pairNative ?? (node ?? P2pNode.instance).pair;
 
   final Future<native.PairedPeer> Function(String code) _pairNative;
 

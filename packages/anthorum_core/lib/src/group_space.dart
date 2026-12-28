@@ -745,11 +745,19 @@ Future<GroupBundle> buildGroupInvite(
   );
 }
 
+/// What the manifest of a `.anthorumsync` says: its space, who sent it and
+/// from when its pages are.
+typedef GroupPeek = ({
+  String space,
+  String name,
+  String from,
+  bool invite,
+  DateTime? builtAt,
+});
+
 /// The space a `.anthorumsync` belongs to, read from its manifest without
 /// applying it; null when [bytes] is not one.
-({String space, String name, String from, bool invite})? peekGroupBundle(
-  List<int> bytes,
-) {
+GroupPeek? peekGroupBundle(List<int> bytes) {
   try {
     final archive = ZipDecoder().decodeBytes(bytes);
     final file = archive.findFile('manifest.json');
@@ -766,6 +774,7 @@ Future<GroupBundle> buildGroupInvite(
       name: name is String && name.isNotEmpty ? name : space,
       from: from,
       invite: manifest['invite'] == true,
+      builtAt: DateTime.tryParse('${manifest['builtAt']}'),
     );
   } catch (_) {
     return null;

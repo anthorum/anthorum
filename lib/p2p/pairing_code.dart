@@ -9,7 +9,7 @@ import 'dart:convert';
 /// native pairing and the pair's secret, so a code without the vault part
 /// (an older app, a live-share invite) still pairs.
 class PairingCode {
-  const PairingCode(this.node, {this.vaultName, this.noteCount});
+  const PairingCode(this.node, {this.vaultName, this.noteCount, this.space});
 
   /// The code the native node checks (starts with `TYLOG`).
   final String node;
@@ -20,12 +20,17 @@ class PairingCode {
   /// How many notes that vault had when the code was shown.
   final int? noteCount;
 
+  /// The id of the shared vault (`GroupSpace.id`) this code connects, and
+  /// nothing else: null for a vault that is not shared that way, and from
+  /// versions up to 0.51.0. Names can be equal, ids are not.
+  final String? space;
+
   static const _separator = '~';
 
   String encode() {
     final name = vaultName;
     if (name == null) return node;
-    final about = <String, Object>{'v': name, 'n': ?noteCount};
+    final about = <String, Object>{'v': name, 'n': ?noteCount, 's': ?space};
     final packed = base64Url.encode(utf8.encode(jsonEncode(about)));
     return '$node$_separator${packed.replaceAll('=', '')}';
   }
@@ -43,10 +48,12 @@ class PairingCode {
       if (about is! Map) return PairingCode(node);
       final name = about['v'];
       final count = about['n'];
+      final space = about['s'];
       return PairingCode(
         node,
         vaultName: name is String && name.trim().isNotEmpty ? name : null,
         noteCount: count is int && count >= 0 ? count : null,
+        space: space is String && space.isNotEmpty ? space : null,
       );
     } on FormatException {
       return PairingCode(node);

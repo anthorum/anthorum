@@ -135,6 +135,8 @@ The graph draws `part_of` as the Structure map; the map reads these values and n
 = Chapter One
 ```
 
+The property `first_page: true` marks the page its vault opens on ([sharing](sharing.md#what-people-see-first)).
+
 ### Links, tags, dates, and attachments
 
 Use the package helpers so links and attachments remain machine-readable:

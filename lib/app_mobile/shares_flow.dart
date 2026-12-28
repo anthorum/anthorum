@@ -8,6 +8,7 @@ import 'package:anthorum_core/anthorum_core.dart'
         Board,
         buildReviewPackage,
         ensureShareOwnerId,
+        GroupPeek,
         GroupSpace,
         installReview,
         listShareRecords,
@@ -56,7 +57,7 @@ abstract interface class SharesHost implements HomeHost {
   Future<bool> openGroupBytes(
     VaultRegistry registry,
     Uint8List bytes,
-    ({String from, bool invite, String name, String space}) peek, {
+    GroupPeek peek, {
     VoidCallback? later,
   });
 

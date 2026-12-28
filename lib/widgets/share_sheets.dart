@@ -155,7 +155,7 @@ class SharesSheet extends StatelessWidget {
 
   Widget _owner(BuildContext context) => AppSheet(
     title: 'Shares',
-    subtitle: 'Send pages to people who open them in Anthorum',
+    subtitle: 'Others can read these pages, not edit them',
     children: [
       for (final share in shares)
         AppTile(

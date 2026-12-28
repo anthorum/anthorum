@@ -10,11 +10,15 @@ import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:anthorum/group_spaces.dart';
+import 'package:anthorum/nextcloud_sync.dart' show loadSyncConflicts;
 import 'package:anthorum/p2p/p2p_node.dart';
+import 'package:anthorum/p2p/pairing_code.dart';
 import 'package:anthorum/p2p/partial_files.dart';
 import 'package:anthorum/vault.dart';
 import 'package:anthorum/vault_registry.dart';
 import 'package:anthorum/widgets/outside_reader.dart';
+import 'package:anthorum_core/anthorum_core.dart'
+    show readGroupMe, readGroupSpace;
 
 import '../support/newcomer_app.dart';
 import '../support/newcomer_data.dart';
@@ -180,7 +184,6 @@ void main() {
   });
 
   _job('add an e-book and read it', taps: 6, (job) async {
-    await job.tap('Library');
     await job.tap('New');
     await job.tap('Book or PDF');
     await job.tap('The Lighthouse Cat.epub');
@@ -190,7 +193,6 @@ void main() {
   });
 
   _job('find the trip after adding a book', taps: 8, (job) async {
-    await job.tap('Library');
     await job.tap('New');
     await job.tap('Book or PDF');
     await job.tap('The Lighthouse Cat.epub');
@@ -207,7 +209,6 @@ void main() {
   });
 
   _job('take the book out again', taps: 4, (job) async {
-    await job.tap('Library');
     await job.hold('Heat pump manual');
     await job.tap('Delete book');
     await job.tap('Delete');
@@ -217,7 +218,6 @@ void main() {
   });
 
   _job('take out a book that was open, and put it back', taps: 7, (job) async {
-    await job.tap('Library');
     await job.tap('Heat pump manual');
     await job.tap('Library');
     await job.hold('Heat pump manual');
@@ -231,7 +231,6 @@ void main() {
   });
 
   _job('delete a space and put it back', taps: 6, (job) async {
-    await job.tap('Library');
     await job.tap(tripName);
     await job.tap(RegExp('^Delete'));
     await job.type('delete');
@@ -242,7 +241,6 @@ void main() {
   });
 
   _job('write a task and tick it', taps: 6, (job) async {
-    await job.tap('Library');
     await job.tap('New');
     await job.tap('Task');
     await job.type('Call the dentist');
@@ -313,7 +311,6 @@ void main() {
   });
 
   _job('put a page in the trip from its Contains list', taps: 10, (job) async {
-    await job.tap('Library');
     await job.tap(tripPage, first: true);
     await job.tap(RegExp('^Contains'));
     await job.tap('Add a page');
@@ -322,6 +319,74 @@ void main() {
     await job.tap('Budget');
     await job.expectWords('“Budget” is now in “$tripPage”');
     await job.expectWords('Contains · 4');
+  });
+
+  _job(
+    'scan the code of a trip from my own pages',
+    taps: 8,
+    begin: Start.empty,
+    (job) async {
+      final folder = Directory('${job.app.box.path}/second');
+      final friend = SecondPhone(folder, P2pNode.instance as StandInNode);
+      try {
+        late String code;
+        await job.tester.runAsync(() async {
+          await writeTrip(folder, book: false);
+          await Vault(job.app.notes).saveNote('notes/Secret.typ', 'Only mine.');
+          code = PairingCode(
+            await friend.showCode(),
+            vaultName: tripName,
+            space: 'bergen',
+          ).encode();
+        });
+        await job.tap('More');
+        await job.tap('Share with someone');
+        await job.tap('I have their code');
+        await job.tap('Type or paste a code');
+        await job.type(code);
+        await job.tap('Connect');
+        await job.expectWords('Join $tripName: your name');
+        await job.type('Rosa');
+        await job.tap('Apply');
+        await job.expectWords('Share $tripName');
+        await job.expectWords('Galaxy of Oskar');
+        await job.tester.runAsync(friend.sync);
+        await job.back();
+        await job.expectWords(tripName);
+        await job.expectWords('Packing list');
+        await job.tester.runAsync(() async {
+          await friend.sync();
+          final names = [
+            for (final file in folder.listSync(recursive: true)) file.path,
+          ].join('\n');
+          expect(names, isNot(contains('Secret')));
+          final trip = await readGroupSpace(friend.vault.storage);
+          expect(
+            trip!.members.map((m) => m.name),
+            unorderedEquals(['Me', 'Rosa']),
+          );
+          expect(await readGroupMe(friend.vault.storage), 'me');
+          expect(await loadSyncConflicts(friend.vault), isEmpty);
+        });
+      } finally {
+        await job.tester.runAsync(friend.close);
+      }
+    },
+  );
+
+  _job('choose what the trip opens on', taps: 9, (job) async {
+    await job.tap('Days', first: true);
+    await job.tap('Page actions');
+    await job.tap('Open this vault here');
+    await job.expectWords('$tripName now opens on “Days”');
+    await job.back();
+    await job.tap(tripName);
+    await job.tap('My notes');
+    await job.expectWords('Write something…');
+    await job.tap('Library');
+    await job.tap('My notes');
+    await job.tap(tripName);
+    await job.expectWords('breakfast at eight');
   });
 
   _job(

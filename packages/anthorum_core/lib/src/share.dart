@@ -675,6 +675,13 @@ Future<SharePackage> buildSharePackage(
     hasAiSettings: false,
     hasMounts: false,
   ).toList()..sort();
+  final firstPage =
+      (plan.notes
+              .where((n) => '${n.properties[firstPageField]}' == 'true')
+              .map((n) => n.path)
+              .toList()
+            ..sort())
+          .firstOrNull;
   final manifest = <String, Object?>{
     'schema': 2,
     'kind': 'share',
@@ -685,8 +692,11 @@ Future<SharePackage> buildSharePackage(
     'ownerId': ownerId,
     'mode': 'read-only',
     'builtAt': when,
-    // A share of one note opens on it, not on an empty journal.
-    if (plan.boardPaths.isNotEmpty)
+    // It opens on the page the maker chose, or on its only one, not on an
+    // empty journal.
+    if (firstPage != null)
+      'open': firstPage
+    else if (plan.boardPaths.isNotEmpty)
       'open': plan.boardPaths.first
     else if (plan.notes.length == 1)
       'open': plan.notes.single.path,
