@@ -497,6 +497,12 @@ class P2pService extends ChangeNotifier implements P2pVaultHost {
     final secretBefore = before == null
         ? null
         : await PairSecrets.read(_secretKey(peer.nodeId));
+    // What both have in common is forgotten for a new pairing; a refused one
+    // must leave it, or deleted pages come back and edits ask as conflicts.
+    final record = _peerConfig(peer.nodeId).syncStatePath;
+    final recordBefore = before != null && await vault.storage.exists(record)
+        ? await vault.storage.readBytes(record)
+        : null;
     final entry = await _addPeer(peer.nodeId, peer.name, _secretFor(node));
     // Its side saves at the same time, so a first "no" means little. No
     // answer at all is no "no": the next sync asks again.
@@ -509,6 +515,9 @@ class P2pService extends ChangeNotifier implements P2pVaultHost {
         await savePeers([
           for (final p in peers()) p.nodeId == peer.nodeId ? before : p,
         ]);
+        if (recordBefore != null) {
+          await vault.storage.writeBytes(record, recordBefore);
+        }
         notifyListeners();
       }
       throw const native.PeerError(

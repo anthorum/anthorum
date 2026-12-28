@@ -208,10 +208,13 @@ void main() {
   test('a stale code leaves an older pairing as it was', () async {
     peers = [peer('b')];
     await P2pService.saveSecret('v1', 'b', 'secret-b');
+    const record = '.anthorum/sync_state.peer-b.json';
+    await vault.storage.writeText(record, '{"kept": true}');
     await other((_) => false);
     final scanner = await scanning();
     await expectLater(scanner.pair('code'), throwsA(isA<PeerError>()));
     expect(peers.single.pairedAt, DateTime.utc(2026));
+    expect(await vault.storage.readText(record), '{"kept": true}');
     expect(
       await const FlutterSecureStorage().read(key: 'p2p-dav-v1-b'),
       'secret-b',
