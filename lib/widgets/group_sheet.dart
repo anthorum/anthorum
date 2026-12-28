@@ -22,11 +22,12 @@ class GroupSheet extends StatelessWidget {
     required this.pending,
     required this.copies,
     this.sentBefore = false,
-    this.connected = 0,
+    this.connectedDevices = const {},
     this.seen = const {},
     this.deviceSeen = const {},
     required this.onSend,
     required this.onCopy,
+    required this.onEnd,
   });
 
   final GroupSpace space;
@@ -41,8 +42,11 @@ class GroupSheet extends StatelessWidget {
   /// Whether there are last changes to send again.
   final bool sentBefore;
 
-  /// Devices connected to this vault: their changes need no file.
-  final int connected;
+  /// The devices connected to this vault, by [groupDeviceId]: their changes
+  /// need no file.
+  final Set<String> connectedDevices;
+
+  int get connected => connectedDevices.length;
 
   /// When the last file from each member was made, by member id.
   final Map<String, DateTime> seen;
@@ -52,9 +56,13 @@ class GroupSheet extends StatelessWidget {
   final ValueChanged<GroupFile> onSend;
   final ValueChanged<GroupCopy> onCopy;
 
+  /// Leaves the vault, or ends it for everyone when it is this person's own.
+  final VoidCallback onEnd;
+
   /// What the line under [person] says: owner, their devices, and when this
   /// device last had changes from them.
   String about(GroupMember person) {
+    if (person.left) return 'Left';
     final names = person.devices.values.toList();
     final times = [
       ?seen[person.id],
@@ -80,6 +88,13 @@ class GroupSheet extends StatelessWidget {
     };
   }
 
+  /// Someone gets the changes as a file: no device of theirs is connected here.
+  bool get _byFile =>
+      connected == 0 ||
+      space.people.any(
+        (m) => m.id != me && !m.devices.keys.any(connectedDevices.contains),
+      );
+
   String _member(String id) {
     for (final m in space.members) {
       if (m.id == id) return m.name;
@@ -92,9 +107,7 @@ class GroupSheet extends StatelessWidget {
     return AppSheet(
       title: space.name,
       subtitle: [
-        space.members.length == 1
-            ? '1 person'
-            : '${space.members.length} people',
+        space.people.length == 1 ? '1 person' : '${space.people.length} people',
         'shared vault',
       ].join(' · '),
       children: [
@@ -105,14 +118,15 @@ class GroupSheet extends StatelessWidget {
               ? 'Connected devices update by themselves'
               : 'Connect a device with Share, or send a file',
         ),
-        AppTile(
-          icon: Icons.upload_file_outlined,
-          title: 'Send changes',
-          subtitle: changes(pending, connected: connected > 0),
-          enabled: pending > 0,
-          onTap: pending > 0 ? () => onSend(GroupFile.changes) : null,
-        ),
-        if (sentBefore && connected == 0)
+        if (_byFile)
+          AppTile(
+            icon: Icons.upload_file_outlined,
+            title: 'Send changes',
+            subtitle: changes(pending, connected: connected > 0),
+            enabled: pending > 0,
+            onTap: pending > 0 ? () => onSend(GroupFile.changes) : null,
+          ),
+        if (sentBefore && _byFile)
           AppTile(
             icon: Icons.history,
             title: 'Send last changes again',
@@ -128,7 +142,10 @@ class GroupSheet extends StatelessWidget {
         AppSection(
           title: 'People',
           children: [
-            for (final m in space.members)
+            for (final m in [
+              ...space.people,
+              ...space.members.where((m) => m.left),
+            ])
               AppTile(
                 icon: Icons.person_outline,
                 title: m.id == me ? '${m.name} (you)' : m.name,
@@ -152,6 +169,14 @@ class GroupSheet extends StatelessWidget {
                 ),
             ],
           ),
+        if (me == space.ownerId)
+          AppTile(
+            icon: AppIcons.delete,
+            title: 'Delete for everyone…',
+            onTap: onEnd,
+          )
+        else if (me != null)
+          AppTile(icon: Icons.logout, title: 'Leave…', onTap: onEnd),
       ],
     );
   }
@@ -179,3 +204,98 @@ Future<bool?> askGroupCopy(BuildContext context, GroupCopy copy) =>
         ],
       ),
     );
+
+/// What a person answers when a shared vault is over for them.
+enum GroupEndAnswer { remove, joinAgain }
+
+Future<GroupEndAnswer?> askGroupEnd(
+  BuildContext context,
+  GroupEndDialog question,
+) =>
+    // Frame: group_end_dialog
+    showDialog<GroupEndAnswer>(context: context, builder: (_) => question);
+
+// Frame: group_end_dialog
+/// A shared vault is over on this device: before leaving it or deleting it for
+/// everyone, and when it is opened after that. Pops a [GroupEndAnswer], or null
+/// to keep it as it is.
+class GroupEndDialog extends StatelessWidget {
+  const GroupEndDialog({
+    super.key,
+    required this.title,
+    required this.text,
+    required this.remove,
+    this.keep = 'Keep it',
+    this.joinAgain = false,
+  });
+
+  /// Before [space] ends: this person leaves, or [forEveryone] deletes it.
+  factory GroupEndDialog.before(
+    GroupSpace space, {
+    required bool forEveryone,
+  }) => forEveryone
+      ? GroupEndDialog(
+          title: 'Delete “${space.name}” for everyone?',
+          text:
+              'The others are told that it has ended and can remove their '
+              'copy. Yours stays in Recently deleted for 30 days.',
+          remove: 'Delete for everyone',
+        )
+      : GroupEndDialog(
+          title: 'Leave “${space.name}”?',
+          text:
+              'The others see that you left and keep the vault. Your copy '
+              'stays in Recently deleted for 30 days.',
+          remove: 'Leave',
+        );
+
+  /// When [space] is opened after it ended or after [me] left. [waiting] names
+  /// the devices that have not heard yet that the owner ended it.
+  factory GroupEndDialog.after(
+    GroupSpace space, {
+    required String? me,
+    List<String> waiting = const [],
+  }) {
+    if (!space.ended) {
+      return GroupEndDialog(
+        title: 'You left “${space.name}”',
+        text: 'Changes the others make may not reach you.',
+        remove: 'Remove from this device',
+        joinAgain: true,
+      );
+    }
+    final owner = space.member(space.ownerId ?? '');
+    return GroupEndDialog(
+      title: '“${space.name}” has ended',
+      text: owner?.id != me
+          ? '${owner?.name ?? 'Its owner'} deleted it for everyone. You can '
+                'keep your copy or remove it.'
+          : waiting.isEmpty
+          ? 'Everyone has heard it. You can remove your copy.'
+          : 'You deleted it for everyone. ${waiting.join(' and ')} '
+                '${waiting.length == 1 ? 'has' : 'have'} not heard it yet: '
+                'keep your copy until then.',
+      remove: 'Remove from this device',
+    );
+  }
+
+  final String title, text, remove, keep;
+  final bool joinAgain;
+
+  @override
+  Widget build(BuildContext context) => AlertDialog(
+    title: Text(title),
+    content: SingleChildScrollView(child: Text(text)),
+    actions: [
+      TextButton(
+        onPressed: () =>
+            Navigator.pop(context, joinAgain ? GroupEndAnswer.joinAgain : null),
+        child: Text(joinAgain ? 'Join again' : keep),
+      ),
+      FilledButton(
+        onPressed: () => Navigator.pop(context, GroupEndAnswer.remove),
+        child: Text(remove),
+      ),
+    ],
+  );
+}

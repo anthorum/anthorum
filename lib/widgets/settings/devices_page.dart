@@ -222,7 +222,7 @@ class _DevicesPageState extends State<DevicesPage> {
         noteCount: widget.noteCount,
         space: space?.id,
         people: [
-          for (final m in space?.members ?? const <GroupMember>[])
+          for (final m in space?.people ?? const <GroupMember>[])
             (id: m.id, name: m.name),
         ],
       ).encode();

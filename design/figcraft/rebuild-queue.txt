@@ -1,5 +1,7 @@
 # Frames the saved FigCraft file lacks or has from an older spec. Written by
 # `build.py audit --queue`; emptied by `build.py all --save` on the Mac.
+group_end_dialog_dark.json	missing
+group_end_dialog_light.json	missing
 group_sheet_dark.json	stale
 group_sheet_light.json	stale
 join_sheet_dark.json	missing

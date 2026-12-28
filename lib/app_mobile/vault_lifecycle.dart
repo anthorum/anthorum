@@ -90,6 +90,8 @@ abstract interface class VaultLifecycleHost implements HomeHost {
 
   Future<bool> showSyncSettings();
 
+  Future<void> lookGroupEnded();
+
   Future<void> startP2p({bool force, bool shown});
 
   Future<void> syncClosedP2p();
@@ -496,6 +498,7 @@ class VaultLifecycleFlow extends HomeFlow<VaultLifecycleHost> {
         }
       });
     }
+    if (groupVault) unawaited(home.lookGroupEnded());
   }
 
   /// Several people edit the open vault, so one of them chooses where it opens.
@@ -1053,7 +1056,16 @@ class VaultLifecycleFlow extends HomeFlow<VaultLifecycleHost> {
         !context.mounted) {
       return;
     }
+    await removeVault(entry);
+  }
 
+  /// Deletes [entry] without asking, into Recently deleted where it can be.
+  /// [onBack] runs after Undo.
+  Future<void> removeVault(
+    VaultEntry entry, {
+    Future<void> Function()? onBack,
+  }) async {
+    final registry = vaultRegistry!;
     if (entry.id == registry.activeId &&
         dirty &&
         !await save(syncAfter: false)) {
@@ -1085,7 +1097,9 @@ class VaultLifecycleFlow extends HomeFlow<VaultLifecycleHost> {
       await home.dropVaultDatabase(entry);
       if (context.mounted) {
         rebuild(() => workspace.status = 'Deleted ${entry.name}');
-        if (gone != null) offerUndoDelete(context, registry, gone);
+        if (gone != null) {
+          offerUndoDelete(context, registry, gone, onBack: onBack);
+        }
       }
     } catch (e) {
       if (context.mounted) {

@@ -174,4 +174,42 @@ void main() {
       throwsArgumentError,
     );
   });
+
+  test('who left stays away until they come back', () async {
+    final storage = await vault(withAna(), 'ana');
+    final before = (await readGroupSpace(storage))!;
+    // A clock that runs a day behind for coming back.
+    await markGroupLeft(storage, 'ana', now: now);
+    final gone = (await readGroupSpace(storage))!;
+    expect(gone.people.map((m) => m.id), ['teo']);
+    expect(gone.rolesOn, isTrue);
+    for (final both in [merged(before, gone), merged(gone, before)]) {
+      expect(both.member('ana')!.left, isTrue);
+    }
+    await write(storage, before);
+    expect((await settleGroupRoles(storage))!.member('ana')!.left, isTrue);
+    await markGroupLeft(
+      storage,
+      'ana',
+      now: now.subtract(const Duration(days: 1)),
+      back: true,
+    );
+    final back = (await readGroupSpace(storage))!;
+    expect(back.member('ana')!.left, isFalse);
+    expect(merged(gone, back).member('ana')!.left, isFalse);
+  });
+
+  test('only the owner ends it, and no older list brings it back', () async {
+    final ana = await vault(withAna(), 'ana');
+    await expectLater(endGroupSpace(ana, now: now), throwsStateError);
+    expect((await readGroupSpace(ana))!.ended, isFalse);
+    final teo = await vault(withAna(), 'teo');
+    await endGroupSpace(teo, now: now);
+    final over = (await readGroupSpace(teo))!;
+    expect(over.ended, isTrue);
+    expect(merged(withAna(), over).ended, isTrue);
+    expect(merged(over, withAna()).ended, isTrue);
+    await write(teo, withAna());
+    expect((await settleGroupRoles(teo))!.ended, isTrue);
+  });
 }

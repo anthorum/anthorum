@@ -91,8 +91,8 @@ Future<String> sharedWith(VaultEntry entry) async {
     final shared = (await sharedSpaces(one))[entry.id];
     if (shared != null) return sharedSpaceSubtitle(shared);
     final group = (await groupSpaces(one))[entry.id];
-    if (group != null && group.members.length > 1) {
-      final others = group.members.length - 1;
+    if (group != null && group.people.length > 1) {
+      final others = group.people.length - 1;
       return 'Shared with $others ${others == 1 ? 'person' : 'people'}';
     }
   } catch (error, stack) {

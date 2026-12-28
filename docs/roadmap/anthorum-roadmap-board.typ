@@ -2427,7 +2427,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
 #tylog.task(
   id: "OV.3",
   text: "Two ways to end a shared vault: Leave (it goes from my devices into Recently deleted and the others see...",
-  status: "todo",
+  status: "done",
   tags: ("g5",),
   properties: (column: "next"),
 )

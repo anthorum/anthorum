@@ -13,6 +13,7 @@ their history is in the commit log and the GitHub release notes.
 
 ### Fixed
 
+- Undo after deleting a vault works also when its search list was still being written.
 - Sync: a page you did not change on the phone no longer keeps asking when it came from your computer and there is a later version on the computer or on Nextcloud. The phone asks the computer which text is later and takes it. Both need this version.
 - On a Mac, the app's start no longer moves the files of a background job, such as the roadmap sync, out of its folder. The job stopped after an update.
 - A page that another device renames while it is open here stays open under its new name.
@@ -27,6 +28,7 @@ their history is in the commit log and the GitHub release notes.
 
 - A shared vault or a share opens on its first page, not on an empty journal: the page you choose (page menu > Open this vault here), or the list of its pages.
 - Shared trip: one scan of its code connects only the trip, whatever is open on the other phone. If the trip is not there yet, the phone asks for a name and adds it. Your other pages stay yours.
+- Leave a shared vault, or delete it for everyone when it is yours: tap its name in the Library, then People and devices. The others are told; nobody's copy is deleted without asking them.
 - The list of people in a shared vault says who owns it, which devices each person has and when they were last seen. Joining with your second phone or a computer, tap your name and you stay one person.
 - A shared vault says that everyone in it can edit, and a share says that others can only read it.
 - A PDF or e-book from your files, mail or a messenger can be opened with Anthorum and read at once. Keep it (in the vault you choose) or turn it into pages only if you want to.

@@ -102,6 +102,11 @@
           "lead": "call_split",
           "title": "02-research.typ",
           "sub": "Also changed by Ana"
+         },
+         {
+          "t": "tile",
+          "lead": "delete_outline",
+          "title": "Delete for everyone…"
          }
         ]
        }

@@ -70,6 +70,7 @@ void main() {
             },
             onSend: sent.add,
             onCopy: (c) => opened = c,
+            onEnd: () {},
           ),
         ),
       );
@@ -201,6 +202,71 @@ void main() {
     });
   }
 
+  const trip = GroupSpace(
+    id: 'trip',
+    name: 'Trip to Bergen',
+    members: [
+      GroupMember(id: 'teo', name: 'Teo'),
+      GroupMember(id: 'ana', name: 'Ana', leftAt: 5),
+    ],
+    endedAt: 7,
+  );
+
+  for (final brightness in Brightness.values) {
+    testWidgets('group_end_dialog ${brightness.name} frame', (tester) async {
+      tester.view.physicalSize = const Size(360, 800);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      late BuildContext page;
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: anthorumTheme(brightness),
+          home: Builder(
+            builder: (context) {
+              page = context;
+              return const Scaffold();
+            },
+          ),
+        ),
+      );
+      final answer = askGroupEnd(
+        page,
+        GroupEndDialog.before(trip, forEveryone: false),
+      );
+      await tester.pumpAndSettle();
+      final spec =
+          (jsonDecode(
+                    File(
+                      'design/figcraft/specs/group_end_dialog_${brightness.name}.json',
+                    ).readAsStringSync(),
+                  )
+                  as Map)
+              .cast<String, Object?>();
+      final result = compareScreen(
+        tester,
+        frameDigest(spec),
+        brightness: brightness,
+        unordered: const {'Keep it'},
+      );
+      expect(result.ok, isTrue, reason: result.toString());
+      await tester.tap(find.text('Leave'));
+      await tester.pumpAndSettle();
+      expect(await answer, GroupEndAnswer.remove);
+    });
+  }
+
+  test('an ended vault says who ended it and who has not heard it', () {
+    expect(
+      GroupEndDialog.after(trip, me: 'ana').text,
+      'Teo deleted it for everyone. You can keep your copy or remove it.',
+    );
+    expect(
+      GroupEndDialog.after(trip, me: 'teo', waiting: const ['P30', 'Mac']).text,
+      'You deleted it for everyone. P30 and Mac have not heard it yet: keep '
+      'your copy until then.',
+    );
+  });
+
   testWidgets('nothing to send leaves Send changes off, no kept section', (
     tester,
   ) async {
@@ -215,6 +281,7 @@ void main() {
               copies: const [],
               onSend: (_) => fail('sent with nothing to send'),
               onCopy: (_) {},
+              onEnd: () {},
             ),
           ),
         ),
