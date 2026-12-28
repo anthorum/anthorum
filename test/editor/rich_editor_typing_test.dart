@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:anthorum/widgets/add_to_note_sheet.dart';
 import 'package:anthorum/controlled_editor.dart';
 import 'package:anthorum/rich_editor.dart';
 import 'support/rich_editor_samples.dart';
@@ -27,12 +28,12 @@ void main() {
     controller.applyMagic(request);
     expect(controller.text, 'a09:07b');
     expect(controller.selection.baseOffset, 6);
-    expect(kMagicActionGroups['Insert'], contains(MagicAction.time));
+    expect(kMoreForWriting.keys, contains(MagicAction.time));
     for (final alias in ['time', 'now', 'current time']) {
       expect(magicActionMatches(MagicAction.time, alias), isTrue);
     }
     for (final alias in ['image', 'photo', 'picture']) {
-      expect(magicActionMatches(MagicAction.attachment, alias), isTrue);
+      expect(magicActionMatches(MagicAction.photo, alias), isTrue);
     }
   });
 

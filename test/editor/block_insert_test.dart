@@ -1,5 +1,6 @@
 import 'package:flutter/services.dart' show TextSelection;
 import 'package:flutter_test/flutter_test.dart';
+import 'package:anthorum/widgets/add_to_note_sheet.dart';
 import 'package:anthorum/controlled_editor.dart';
 import 'package:anthorum/rich_editor.dart';
 
@@ -47,7 +48,7 @@ void main() {
   });
 
   test('Blocks is listed in the Insert menu', () {
-    expect(kMagicActionGroups['Insert'], contains(MagicAction.block));
+    expect(kMoreForWriting.keys, contains(MagicAction.block));
     expect(kMagicActionDisplay[MagicAction.block]!.$2, 'Blocks');
   });
 }

@@ -18,7 +18,7 @@
   "overlay": [
     {
       "x": 240,
-      "y": 330,
+      "y": 40,
       "node": {
         "t": "col",
         "name": "Add to page popover",
@@ -35,7 +35,7 @@
           },
           {
             "t": "searchfield",
-            "hint": "Search all 22",
+            "hint": "Search all 24",
             "w": "fill"
           },
           {
@@ -51,9 +51,78 @@
                 "c": [
                   {
                     "t": "text",
-                    "v": "Insert",
+                    "v": "Add",
                     "style": "labelMedium",
                     "color": "onSurfaceVariant"
+                  },
+                  {
+                    "t": "row",
+                    "name": "Choice",
+                    "h": "tap",
+                    "w": "fill",
+                    "gap": "s12",
+                    "cross": "center",
+                    "c": [
+                      {
+                        "t": "icon",
+                        "v": "image_outlined",
+                        "size": "base",
+                        "color": "onSurfaceVariant"
+                      },
+                      {
+                        "t": "text",
+                        "v": "Photo",
+                        "style": "bodyMedium",
+                        "color": "onSurface",
+                        "w": "fill"
+                      }
+                    ]
+                  },
+                  {
+                    "t": "row",
+                    "name": "Choice",
+                    "h": "tap",
+                    "w": "fill",
+                    "gap": "s12",
+                    "cross": "center",
+                    "c": [
+                      {
+                        "t": "icon",
+                        "v": "attach_file",
+                        "size": "base",
+                        "color": "onSurfaceVariant"
+                      },
+                      {
+                        "t": "text",
+                        "v": "File",
+                        "style": "bodyMedium",
+                        "color": "onSurface",
+                        "w": "fill"
+                      }
+                    ]
+                  },
+                  {
+                    "t": "row",
+                    "name": "Choice",
+                    "h": "tap",
+                    "w": "fill",
+                    "gap": "s12",
+                    "cross": "center",
+                    "c": [
+                      {
+                        "t": "icon",
+                        "v": "task_alt",
+                        "size": "base",
+                        "color": "onSurfaceVariant"
+                      },
+                      {
+                        "t": "text",
+                        "v": "Task",
+                        "style": "bodyMedium",
+                        "color": "onSurface",
+                        "w": "fill"
+                      }
+                    ]
                   },
                   {
                     "t": "row",
@@ -71,11 +140,94 @@
                       },
                       {
                         "t": "text",
-                        "v": "Page link",
+                        "v": "Link to a page",
                         "style": "bodyMedium",
+                        "color": "onSurface",
                         "w": "fill"
                       }
                     ]
+                  },
+                  {
+                    "t": "row",
+                    "name": "Choice",
+                    "h": "tap",
+                    "w": "fill",
+                    "gap": "s12",
+                    "cross": "center",
+                    "c": [
+                      {
+                        "t": "icon",
+                        "v": "table_chart",
+                        "size": "base",
+                        "color": "onSurfaceVariant"
+                      },
+                      {
+                        "t": "text",
+                        "v": "Table",
+                        "style": "bodyMedium",
+                        "color": "onSurface",
+                        "w": "fill"
+                      }
+                    ]
+                  },
+                  {
+                    "t": "row",
+                    "name": "Choice",
+                    "h": "tap",
+                    "w": "fill",
+                    "gap": "s12",
+                    "cross": "center",
+                    "c": [
+                      {
+                        "t": "text",
+                        "v": "H1",
+                        "style": "titleMedium",
+                        "color": "onSurface"
+                      },
+                      {
+                        "t": "text",
+                        "v": "Heading",
+                        "style": "bodyMedium",
+                        "color": "onSurface",
+                        "w": "fill"
+                      }
+                    ]
+                  },
+                  {
+                    "t": "row",
+                    "name": "Choice",
+                    "h": "tap",
+                    "w": "fill",
+                    "gap": "s12",
+                    "cross": "center",
+                    "c": [
+                      {
+                        "t": "icon",
+                        "v": "format_list_bulleted",
+                        "size": "base",
+                        "color": "onSurfaceVariant"
+                      },
+                      {
+                        "t": "text",
+                        "v": "List",
+                        "style": "bodyMedium",
+                        "color": "onSurface",
+                        "w": "fill"
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "t": "col",
+                "w": "fill",
+                "gap": 0,
+                "c": [
+                  {
+                    "t": "text",
+                    "v": "More for writing",
+                    "style": "labelMedium",
+                    "color": "onSurfaceVariant"
                   },
                   {
                     "t": "row",
@@ -92,10 +244,26 @@
                         "color": "onSurfaceVariant"
                       },
                       {
-                        "t": "text",
-                        "v": "Mention",
-                        "style": "bodyMedium",
-                        "w": "fill"
+                        "t": "col",
+                        "name": "Text",
+                        "w": "fill",
+                        "gap": 0,
+                        "c": [
+                          {
+                            "t": "text",
+                            "v": "Person or place",
+                            "style": "bodyMedium",
+                            "color": "onSurface",
+                            "w": "fill"
+                          },
+                          {
+                            "t": "text",
+                            "v": "Name someone or somewhere in a line",
+                            "style": "bodySmall",
+                            "color": "onSurfaceVariant",
+                            "w": "fill"
+                          }
+                        ]
                       }
                     ]
                   },
@@ -114,10 +282,26 @@
                         "color": "onSurfaceVariant"
                       },
                       {
-                        "t": "text",
-                        "v": "Tag",
-                        "style": "bodyMedium",
-                        "w": "fill"
+                        "t": "col",
+                        "name": "Text",
+                        "w": "fill",
+                        "gap": 0,
+                        "c": [
+                          {
+                            "t": "text",
+                            "v": "Tag",
+                            "style": "bodyMedium",
+                            "color": "onSurface",
+                            "w": "fill"
+                          },
+                          {
+                            "t": "text",
+                            "v": "A word to find this page by",
+                            "style": "bodySmall",
+                            "color": "onSurfaceVariant",
+                            "w": "fill"
+                          }
+                        ]
                       }
                     ]
                   },
@@ -136,10 +320,26 @@
                         "color": "onSurfaceVariant"
                       },
                       {
-                        "t": "text",
-                        "v": "Date",
-                        "style": "bodyMedium",
-                        "w": "fill"
+                        "t": "col",
+                        "name": "Text",
+                        "w": "fill",
+                        "gap": 0,
+                        "c": [
+                          {
+                            "t": "text",
+                            "v": "Date",
+                            "style": "bodyMedium",
+                            "color": "onSurface",
+                            "w": "fill"
+                          },
+                          {
+                            "t": "text",
+                            "v": "A day, linked to your calendar",
+                            "style": "bodySmall",
+                            "color": "onSurfaceVariant",
+                            "w": "fill"
+                          }
+                        ]
                       }
                     ]
                   },
@@ -158,10 +358,216 @@
                         "color": "onSurfaceVariant"
                       },
                       {
-                        "t": "text",
-                        "v": "Time",
-                        "style": "bodyMedium",
-                        "w": "fill"
+                        "t": "col",
+                        "name": "Text",
+                        "w": "fill",
+                        "gap": 0,
+                        "c": [
+                          {
+                            "t": "text",
+                            "v": "Time",
+                            "style": "bodyMedium",
+                            "color": "onSurface",
+                            "w": "fill"
+                          },
+                          {
+                            "t": "text",
+                            "v": "The time it is now",
+                            "style": "bodySmall",
+                            "color": "onSurfaceVariant",
+                            "w": "fill"
+                          }
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "t": "row",
+                    "name": "Choice",
+                    "h": "tap",
+                    "w": "fill",
+                    "gap": "s12",
+                    "cross": "center",
+                    "c": [
+                      {
+                        "t": "icon",
+                        "v": "work_outline",
+                        "size": "base",
+                        "color": "onSurfaceVariant"
+                      },
+                      {
+                        "t": "col",
+                        "name": "Text",
+                        "w": "fill",
+                        "gap": 0,
+                        "c": [
+                          {
+                            "t": "text",
+                            "v": "Part of…",
+                            "style": "bodyMedium",
+                            "color": "onSurface",
+                            "w": "fill"
+                          },
+                          {
+                            "t": "text",
+                            "v": "Put this page in a trip or project",
+                            "style": "bodySmall",
+                            "color": "onSurfaceVariant",
+                            "w": "fill"
+                          }
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "t": "row",
+                    "name": "Choice",
+                    "h": "tap",
+                    "w": "fill",
+                    "gap": "s12",
+                    "cross": "center",
+                    "c": [
+                      {
+                        "t": "icon",
+                        "v": "graphic_eq",
+                        "size": "base",
+                        "color": "onSurfaceVariant"
+                      },
+                      {
+                        "t": "col",
+                        "name": "Text",
+                        "w": "fill",
+                        "gap": 0,
+                        "c": [
+                          {
+                            "t": "text",
+                            "v": "Recording",
+                            "style": "bodyMedium",
+                            "color": "onSurface",
+                            "w": "fill"
+                          },
+                          {
+                            "t": "text",
+                            "v": "Record your voice or add a sound file",
+                            "style": "bodySmall",
+                            "color": "onSurfaceVariant",
+                            "w": "fill"
+                          }
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "t": "row",
+                    "name": "Choice",
+                    "h": "tap",
+                    "w": "fill",
+                    "gap": "s12",
+                    "cross": "center",
+                    "c": [
+                      {
+                        "t": "icon",
+                        "v": "format_bold",
+                        "size": "base",
+                        "color": "onSurfaceVariant"
+                      },
+                      {
+                        "t": "col",
+                        "name": "Text",
+                        "w": "fill",
+                        "gap": 0,
+                        "c": [
+                          {
+                            "t": "text",
+                            "v": "Bold",
+                            "style": "bodyMedium",
+                            "color": "onSurface",
+                            "w": "fill"
+                          },
+                          {
+                            "t": "text",
+                            "v": "Thicker letters",
+                            "style": "bodySmall",
+                            "color": "onSurfaceVariant",
+                            "w": "fill"
+                          }
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "t": "row",
+                    "name": "Choice",
+                    "h": "tap",
+                    "w": "fill",
+                    "gap": "s12",
+                    "cross": "center",
+                    "c": [
+                      {
+                        "t": "icon",
+                        "v": "format_italic",
+                        "size": "base",
+                        "color": "onSurfaceVariant"
+                      },
+                      {
+                        "t": "col",
+                        "name": "Text",
+                        "w": "fill",
+                        "gap": 0,
+                        "c": [
+                          {
+                            "t": "text",
+                            "v": "Italic",
+                            "style": "bodyMedium",
+                            "color": "onSurface",
+                            "w": "fill"
+                          },
+                          {
+                            "t": "text",
+                            "v": "Slanted letters",
+                            "style": "bodySmall",
+                            "color": "onSurfaceVariant",
+                            "w": "fill"
+                          }
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "t": "row",
+                    "name": "Choice",
+                    "h": "tap",
+                    "w": "fill",
+                    "gap": "s12",
+                    "cross": "center",
+                    "c": [
+                      {
+                        "t": "icon",
+                        "v": "format_underline",
+                        "size": "base",
+                        "color": "onSurfaceVariant"
+                      },
+                      {
+                        "t": "col",
+                        "name": "Text",
+                        "w": "fill",
+                        "gap": 0,
+                        "c": [
+                          {
+                            "t": "text",
+                            "v": "Underline",
+                            "style": "bodyMedium",
+                            "color": "onSurface",
+                            "w": "fill"
+                          },
+                          {
+                            "t": "text",
+                            "v": "A line under the words",
+                            "style": "bodySmall",
+                            "color": "onSurfaceVariant",
+                            "w": "fill"
+                          }
+                        ]
                       }
                     ]
                   }
@@ -186,204 +592,31 @@
                     "c": [
                       {
                         "t": "icon",
-                        "v": "format_quote",
-                        "size": "base",
-                        "color": "onSurfaceVariant"
-                      },
-                      {
-                        "t": "text",
-                        "v": "Citation",
-                        "style": "bodyMedium",
-                        "w": "fill"
-                      }
-                    ]
-                  },
-                  {
-                    "t": "row",
-                    "name": "Choice",
-                    "h": "tap",
-                    "w": "fill",
-                    "gap": "s12",
-                    "cross": "center",
-                    "c": [
-                      {
-                        "t": "icon",
-                        "v": "attach_file",
-                        "size": "base",
-                        "color": "onSurfaceVariant"
-                      },
-                      {
-                        "t": "text",
-                        "v": "Attachment",
-                        "style": "bodyMedium",
-                        "w": "fill"
-                      }
-                    ]
-                  },
-                  {
-                    "t": "row",
-                    "name": "Choice",
-                    "h": "tap",
-                    "w": "fill",
-                    "gap": "s12",
-                    "cross": "center",
-                    "c": [
-                      {
-                        "t": "icon",
-                        "v": "graphic_eq",
-                        "size": "base",
-                        "color": "onSurfaceVariant"
-                      },
-                      {
-                        "t": "text",
-                        "v": "Audio",
-                        "style": "bodyMedium",
-                        "w": "fill"
-                      }
-                    ]
-                  },
-                  {
-                    "t": "row",
-                    "name": "Choice",
-                    "h": "tap",
-                    "w": "fill",
-                    "gap": "s12",
-                    "cross": "center",
-                    "c": [
-                      {
-                        "t": "icon",
-                        "v": "functions",
-                        "size": "base",
-                        "color": "onSurfaceVariant"
-                      },
-                      {
-                        "t": "text",
-                        "v": "Equation",
-                        "style": "bodyMedium",
-                        "w": "fill"
-                      }
-                    ]
-                  },
-                  {
-                    "t": "row",
-                    "name": "Choice",
-                    "h": "tap",
-                    "w": "fill",
-                    "gap": "s12",
-                    "cross": "center",
-                    "c": [
-                      {
-                        "t": "icon",
-                        "v": "dashboard_customize",
-                        "size": "base",
-                        "color": "onSurfaceVariant"
-                      },
-                      {
-                        "t": "text",
-                        "v": "Blocks",
-                        "style": "bodyMedium",
-                        "w": "fill"
-                      }
-                    ]
-                  }
-                ]
-              },
-              {
-                "t": "col",
-                "w": "fill",
-                "gap": 0,
-                "c": [
-                  {
-                    "t": "text",
-                    "v": "Text style",
-                    "style": "labelMedium",
-                    "color": "onSurfaceVariant"
-                  },
-                  {
-                    "t": "row",
-                    "name": "Choice",
-                    "h": "tap",
-                    "w": "fill",
-                    "gap": "s12",
-                    "cross": "center",
-                    "c": [
-                      {
-                        "t": "icon",
-                        "v": "format_bold",
-                        "size": "base",
-                        "color": "onSurfaceVariant"
-                      },
-                      {
-                        "t": "text",
-                        "v": "Bold",
-                        "style": "bodyMedium",
-                        "w": "fill"
-                      }
-                    ]
-                  },
-                  {
-                    "t": "row",
-                    "name": "Choice",
-                    "h": "tap",
-                    "w": "fill",
-                    "gap": "s12",
-                    "cross": "center",
-                    "c": [
-                      {
-                        "t": "icon",
-                        "v": "format_italic",
-                        "size": "base",
-                        "color": "onSurfaceVariant"
-                      },
-                      {
-                        "t": "text",
-                        "v": "Italic",
-                        "style": "bodyMedium",
-                        "w": "fill"
-                      }
-                    ]
-                  },
-                  {
-                    "t": "row",
-                    "name": "Choice",
-                    "h": "tap",
-                    "w": "fill",
-                    "gap": "s12",
-                    "cross": "center",
-                    "c": [
-                      {
-                        "t": "icon",
-                        "v": "format_underline",
-                        "size": "base",
-                        "color": "onSurfaceVariant"
-                      },
-                      {
-                        "t": "text",
-                        "v": "Underline",
-                        "style": "bodyMedium",
-                        "w": "fill"
-                      }
-                    ]
-                  },
-                  {
-                    "t": "row",
-                    "name": "Choice",
-                    "h": "tap",
-                    "w": "fill",
-                    "gap": "s12",
-                    "cross": "center",
-                    "c": [
-                      {
-                        "t": "icon",
                         "v": "format_strikethrough",
                         "size": "base",
                         "color": "onSurfaceVariant"
                       },
                       {
-                        "t": "text",
-                        "v": "Strikethrough",
-                        "style": "bodyMedium",
-                        "w": "fill"
+                        "t": "col",
+                        "name": "Text",
+                        "w": "fill",
+                        "gap": 0,
+                        "c": [
+                          {
+                            "t": "text",
+                            "v": "Cross out",
+                            "style": "bodyMedium",
+                            "color": "onSurface",
+                            "w": "fill"
+                          },
+                          {
+                            "t": "text",
+                            "v": "A line through the words",
+                            "style": "bodySmall",
+                            "color": "onSurfaceVariant",
+                            "w": "fill"
+                          }
+                        ]
                       }
                     ]
                   },
@@ -402,10 +635,26 @@
                         "color": "onSurfaceVariant"
                       },
                       {
-                        "t": "text",
-                        "v": "Highlight",
-                        "style": "bodyMedium",
-                        "w": "fill"
+                        "t": "col",
+                        "name": "Text",
+                        "w": "fill",
+                        "gap": 0,
+                        "c": [
+                          {
+                            "t": "text",
+                            "v": "Highlight",
+                            "style": "bodyMedium",
+                            "color": "onSurface",
+                            "w": "fill"
+                          },
+                          {
+                            "t": "text",
+                            "v": "Mark words with a colour",
+                            "style": "bodySmall",
+                            "color": "onSurfaceVariant",
+                            "w": "fill"
+                          }
+                        ]
                       }
                     ]
                   },
@@ -424,45 +673,26 @@
                         "color": "onSurfaceVariant"
                       },
                       {
-                        "t": "text",
-                        "v": "Monospace",
-                        "style": "bodyMedium",
-                        "w": "fill"
-                      }
-                    ]
-                  }
-                ]
-              },
-              {
-                "t": "col",
-                "w": "fill",
-                "gap": 0,
-                "c": [
-                  {
-                    "t": "text",
-                    "v": "Structure",
-                    "style": "labelMedium",
-                    "color": "onSurfaceVariant"
-                  },
-                  {
-                    "t": "row",
-                    "name": "Choice",
-                    "h": "tap",
-                    "w": "fill",
-                    "gap": "s12",
-                    "cross": "center",
-                    "c": [
-                      {
-                        "t": "icon",
-                        "v": "task_alt",
-                        "size": "base",
-                        "color": "onSurfaceVariant"
-                      },
-                      {
-                        "t": "text",
-                        "v": "Task",
-                        "style": "bodyMedium",
-                        "w": "fill"
+                        "t": "col",
+                        "name": "Text",
+                        "w": "fill",
+                        "gap": 0,
+                        "c": [
+                          {
+                            "t": "text",
+                            "v": "Code letters",
+                            "style": "bodyMedium",
+                            "color": "onSurface",
+                            "w": "fill"
+                          },
+                          {
+                            "t": "text",
+                            "v": "Every letter the same width",
+                            "style": "bodySmall",
+                            "color": "onSurfaceVariant",
+                            "w": "fill"
+                          }
+                        ]
                       }
                     ]
                   },
@@ -476,36 +706,31 @@
                     "c": [
                       {
                         "t": "icon",
-                        "v": "work_outline",
+                        "v": "format_quote",
                         "size": "base",
                         "color": "onSurfaceVariant"
                       },
                       {
-                        "t": "text",
-                        "v": "Part of…",
-                        "style": "bodyMedium",
-                        "w": "fill"
-                      }
-                    ]
-                  },
-                  {
-                    "t": "row",
-                    "name": "Choice",
-                    "h": "tap",
-                    "w": "fill",
-                    "gap": "s12",
-                    "cross": "center",
-                    "c": [
-                      {
-                        "t": "text",
-                        "v": "H1",
-                        "style": "titleMedium"
-                      },
-                      {
-                        "t": "text",
-                        "v": "Heading",
-                        "style": "bodyMedium",
-                        "w": "fill"
+                        "t": "col",
+                        "name": "Text",
+                        "w": "fill",
+                        "gap": 0,
+                        "c": [
+                          {
+                            "t": "text",
+                            "v": "Source",
+                            "style": "bodyMedium",
+                            "color": "onSurface",
+                            "w": "fill"
+                          },
+                          {
+                            "t": "text",
+                            "v": "The book or paper it comes from",
+                            "style": "bodySmall",
+                            "color": "onSurfaceVariant",
+                            "w": "fill"
+                          }
+                        ]
                       }
                     ]
                   },
@@ -519,15 +744,69 @@
                     "c": [
                       {
                         "t": "icon",
-                        "v": "table_chart",
+                        "v": "functions",
                         "size": "base",
                         "color": "onSurfaceVariant"
                       },
                       {
-                        "t": "text",
-                        "v": "Table",
-                        "style": "bodyMedium",
-                        "w": "fill"
+                        "t": "col",
+                        "name": "Text",
+                        "w": "fill",
+                        "gap": 0,
+                        "c": [
+                          {
+                            "t": "text",
+                            "v": "Formula",
+                            "style": "bodyMedium",
+                            "color": "onSurface",
+                            "w": "fill"
+                          },
+                          {
+                            "t": "text",
+                            "v": "Write maths",
+                            "style": "bodySmall",
+                            "color": "onSurfaceVariant",
+                            "w": "fill"
+                          }
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "t": "row",
+                    "name": "Choice",
+                    "h": "tap",
+                    "w": "fill",
+                    "gap": "s12",
+                    "cross": "center",
+                    "c": [
+                      {
+                        "t": "icon",
+                        "v": "dashboard_customize_outlined",
+                        "size": "base",
+                        "color": "onSurfaceVariant"
+                      },
+                      {
+                        "t": "col",
+                        "name": "Text",
+                        "w": "fill",
+                        "gap": 0,
+                        "c": [
+                          {
+                            "t": "text",
+                            "v": "Blocks",
+                            "style": "bodyMedium",
+                            "color": "onSurface",
+                            "w": "fill"
+                          },
+                          {
+                            "t": "text",
+                            "v": "Boxes, code and other ready parts",
+                            "style": "bodySmall",
+                            "color": "onSurfaceVariant",
+                            "w": "fill"
+                          }
+                        ]
                       }
                     ]
                   },
@@ -546,10 +825,26 @@
                         "color": "onSurfaceVariant"
                       },
                       {
-                        "t": "text",
-                        "v": "Report",
-                        "style": "bodyMedium",
-                        "w": "fill"
+                        "t": "col",
+                        "name": "Text",
+                        "w": "fill",
+                        "gap": 0,
+                        "c": [
+                          {
+                            "t": "text",
+                            "v": "Report",
+                            "style": "bodyMedium",
+                            "color": "onSurface",
+                            "w": "fill"
+                          },
+                          {
+                            "t": "text",
+                            "v": "A PDF made from your pages",
+                            "style": "bodySmall",
+                            "color": "onSurfaceVariant",
+                            "w": "fill"
+                          }
+                        ]
                       }
                     ]
                   },
@@ -563,15 +858,31 @@
                     "c": [
                       {
                         "t": "icon",
-                        "v": "article",
+                        "v": "article_outlined",
                         "size": "base",
                         "color": "onSurfaceVariant"
                       },
                       {
-                        "t": "text",
-                        "v": "Save links as articles",
-                        "style": "bodyMedium",
-                        "w": "fill"
+                        "t": "col",
+                        "name": "Text",
+                        "w": "fill",
+                        "gap": 0,
+                        "c": [
+                          {
+                            "t": "text",
+                            "v": "Save links as articles",
+                            "style": "bodyMedium",
+                            "color": "onSurface",
+                            "w": "fill"
+                          },
+                          {
+                            "t": "text",
+                            "v": "Keep the pages behind your links to read",
+                            "style": "bodySmall",
+                            "color": "onSurfaceVariant",
+                            "w": "fill"
+                          }
+                        ]
                       }
                     ]
                   }

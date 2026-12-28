@@ -7,6 +7,39 @@ import 'package:anthorum_ui/ds/ds.dart';
 /// Width of "Add to note" next to its button on a large window: four columns.
 const kAddToNoteWidth = 680.0;
 
+/// What "Add to page" shows at once, in this order.
+const kEverydayActions = [
+  MagicAction.photo,
+  MagicAction.attachment,
+  MagicAction.task,
+  MagicAction.noteLink,
+  MagicAction.table,
+  MagicAction.heading,
+  MagicAction.list,
+];
+
+/// The rest, each with a line that says what it does.
+const Map<MagicAction, String> kMoreForWriting = {
+  MagicAction.mention: 'Name someone or somewhere in a line',
+  MagicAction.tag: 'A word to find this page by',
+  MagicAction.date: 'A day, linked to your calendar',
+  MagicAction.time: 'The time it is now',
+  MagicAction.project: 'Put this page in a trip or project',
+  MagicAction.audio: 'Record your voice or add a sound file',
+  MagicAction.bold: 'Thicker letters',
+  MagicAction.italic: 'Slanted letters',
+  MagicAction.underline: 'A line under the words',
+  MagicAction.strike: 'A line through the words',
+  MagicAction.highlight: 'Mark words with a colour',
+  MagicAction.mono: 'Every letter the same width',
+  MagicAction.citation: 'The book or paper it comes from',
+  MagicAction.equation: 'Write maths',
+  MagicAction.block: 'Boxes, code and other ready parts',
+  MagicAction.report: 'A PDF made from your pages',
+  MagicAction.articles: 'Keep the pages behind your links to read',
+  MagicAction.draft: 'Words for you that are not printed',
+};
+
 /// "Add to note": everything that can go into a note, all in sight at once.
 /// A phone gets small tiles, four in a row; a large window gets a list in four
 /// columns with a search field. Pops the chosen [MagicAction].
@@ -22,23 +55,17 @@ class AddToNoteSheet extends StatefulWidget {
 
 class _AddToNoteSheetState extends State<AddToNoteSheet> {
   String _query = '';
+  bool _more = false;
 
-  Map<String, List<MagicAction>> get _groups => {
-    for (final MapEntry(:key, :value) in kMagicActionGroups.entries)
-      key: [
-        for (final action in value)
-          if (action != MagicAction.draft || widget.canDraft) action,
-      ],
-  };
+  List<MagicAction> get _moreActions => [
+    for (final action in kMoreForWriting.keys)
+      if (action != MagicAction.draft || widget.canDraft) action,
+  ];
 
-  List<MagicAction> get _matches {
-    final query = _query.trim().toLowerCase();
-    return [
-      for (final action in _groups.values.expand((actions) => actions))
-        if (kMagicActionDisplay[action]!.$2.toLowerCase().contains(query))
-          action,
-    ];
-  }
+  List<MagicAction> get _matches => [
+    for (final action in [...kEverydayActions, ..._moreActions])
+      if (magicActionMatches(action, _query.trim())) action,
+  ];
 
   void _pick(MagicAction action) => Navigator.pop(context, action);
 
@@ -48,10 +75,16 @@ class _AddToNoteSheetState extends State<AddToNoteSheet> {
       : AppSheet(
           title: 'Add to page',
           children: [
-            for (final MapEntry(:key, :value) in _groups.entries) ...[
-              _heading(context, key),
-              _tiles(context, value),
-            ],
+            _tiles(context, kEverydayActions),
+            ListTile(
+              key: const Key('add-to-page-more'),
+              contentPadding: EdgeInsets.zero,
+              minTileHeight: kMinTapTarget,
+              title: const Text('More for writing'),
+              trailing: Icon(_more ? Icons.expand_less : Icons.expand_more),
+              onTap: () => setState(() => _more = !_more),
+            ),
+            if (_more) _list(context, _moreActions),
           ],
         );
 
@@ -117,16 +150,15 @@ class _AddToNoteSheetState extends State<AddToNoteSheet> {
       style.fontSize! * (style.height ?? 1.4);
 
   Widget _columns(BuildContext context) {
-    final groups = _groups;
-    final insert = groups['Insert']!;
-    final half = (insert.length / 2).ceil();
     final searching = _query.trim().isNotEmpty;
     final matches = searching ? _matches : const <MagicAction>[];
+    final more = _moreActions;
+    final half = (more.length / 2).ceil();
     return AppSheet(
       title: 'Add to page',
       children: [
         AppSearchField(
-          hintText: 'Search all ${groups.values.expand((g) => g).length}',
+          hintText: 'Search all ${kEverydayActions.length + more.length}',
           autofocus: true,
           onChanged: (text) => setState(() => _query = text),
           onSubmitted: (_) {
@@ -148,13 +180,13 @@ class _AddToNoteSheetState extends State<AddToNoteSheet> {
             crossAxisAlignment: CrossAxisAlignment.start,
             spacing: kSpace8,
             children: [
-              for (final (title, actions) in [
-                ('Insert', insert.take(half).toList()),
-                ('', insert.skip(half).toList()),
-                for (final MapEntry(:key, :value) in groups.entries)
-                  if (key != 'Insert') (key, value),
+              for (final (flex, title, actions) in [
+                (2, 'Add', kEverydayActions),
+                (3, 'More for writing', more.take(half).toList()),
+                (3, '', more.skip(half).toList()),
               ])
                 Expanded(
+                  flex: flex,
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
@@ -174,7 +206,10 @@ class _AddToNoteSheetState extends State<AddToNoteSheet> {
     children: [
       for (final action in actions)
         _Choice(
-          label: kMagicActionDisplay[action]!.$2,
+          label: [
+            kMagicActionDisplay[action]!.$2,
+            ?kMoreForWriting[action],
+          ].join(', '),
           onTap: () => _pick(action),
           child: ConstrainedBox(
             constraints: const BoxConstraints(minHeight: kMinTapTarget),
@@ -186,9 +221,25 @@ class _AddToNoteSheetState extends State<AddToNoteSheet> {
                   child: Center(child: _icon(context, action)),
                 ),
                 Expanded(
-                  child: Text(
-                    kMagicActionDisplay[action]!.$2,
-                    style: Theme.of(context).textTheme.bodyMedium,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text(
+                        kMagicActionDisplay[action]!.$2,
+                        style: Theme.of(context).textTheme.bodyMedium,
+                      ),
+                      if (kMoreForWriting[action] case final line?)
+                        Text(
+                          line,
+                          style: Theme.of(context).textTheme.bodySmall
+                              ?.copyWith(
+                                color: Theme.of(
+                                  context,
+                                ).colorScheme.onSurfaceVariant,
+                              ),
+                        ),
+                    ],
                   ),
                 ),
               ],

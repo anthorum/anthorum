@@ -23,7 +23,9 @@ void main() {
   setUp(PopoverAnchor.install);
   final columns = {
     'H1',
-    ...kMagicActionGroups.keys,
+    'Add',
+    'More for writing',
+    ...kMoreForWriting.values,
     for (final (_, label) in kMagicActionDisplay.values) label,
   };
 
@@ -138,8 +140,7 @@ void main() {
   ]) {
     testWidgets('every choice is in sight at ${window.width}', (tester) async {
       await press(tester, window, Alignment.bottomLeft, addToNote);
-      for (final action in kMagicActionGroups.values.expand((a) => a)) {
-        if (action == MagicAction.draft) continue;
+      for (final action in kEverydayActions) {
         final rect = tester.getRect(find.text(kMagicActionDisplay[action]!.$2));
         expect(rect.bottom, lessThanOrEqualTo(window.height));
         expect(rect.top, greaterThanOrEqualTo(0));
@@ -165,7 +166,7 @@ void main() {
     expect(find.text('Nothing with that name'), findsOneWidget);
     await tester.enterText(find.byType(TextField), 'tab');
     await tester.pump();
-    expect(find.text('Page link'), findsNothing);
+    expect(find.text('Link to a page'), findsNothing);
     await tester.testTextInput.receiveAction(TextInputAction.search);
     await tester.pumpAndSettle();
     expect(picked, MagicAction.table);

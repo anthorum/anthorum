@@ -435,6 +435,8 @@ enum MagicAction {
   articles,
   draft,
   block,
+  photo,
+  list,
 }
 
 /// Plain words for an error that Typst help can't explain, or null for a
@@ -579,8 +581,9 @@ SourceEdit applyMagicEdit(
     // Spaces inside the dollars: a formula on its own line, in display size.
     MagicAction.equation =>
       '\$ ${(selected.isEmpty ? value ?? '' : selected).trim()} \$',
-    MagicAction.report => '',
-    MagicAction.articles => '',
+    MagicAction.list => '- ${_shown(selected)}',
+    // A photo is added as an attachment.
+    MagicAction.photo || MagicAction.report || MagicAction.articles => '',
     MagicAction.block => value ?? selected,
   };
   if (request.action == MagicAction.attachment &&
@@ -617,6 +620,7 @@ SourceEdit applyMagicEdit(
     MagicAction.table,
     MagicAction.equation,
     MagicAction.heading,
+    MagicAction.list,
   }.contains(request.action)) {
     final before = source.substring(0, start);
     final after = source.substring(end).replaceFirst(RegExp(r'^\n+'), '');
