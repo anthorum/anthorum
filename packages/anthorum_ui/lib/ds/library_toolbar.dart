@@ -191,8 +191,8 @@ class LibraryFilterChip extends StatelessWidget {
 }
 
 /// A filter of a list as one drop-down: "Kind ▾" opens the values, each with a
-/// tick, and several can be ticked. The chip shows the one ticked value, or
-/// "Kind · 2" for more.
+/// tick, and several can be ticked. The chip keeps its name; the number of ticks
+/// takes the arrow's place.
 class TickMenuChip extends StatelessWidget {
   const TickMenuChip({
     super.key,
@@ -235,7 +235,7 @@ class TickMenuChip extends StatelessWidget {
     builder: (context, menu, _) => ChoiceChip(
       showCheckmark: false,
       selected: ticked.isNotEmpty,
-      tooltip: label,
+      tooltip: ticked.isEmpty ? label : '$label: ${ticked.join(', ')}',
       // Narrow, so that three drop-downs and the controls fit a phone.
       labelPadding: const EdgeInsets.only(left: kSpace4),
       label: Row(
@@ -243,20 +243,22 @@ class TickMenuChip extends StatelessWidget {
         children: [
           // Gives way in a row that fits its chips to the width.
           Flexible(
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 160),
+            child: Text(label, maxLines: 1, overflow: TextOverflow.ellipsis),
+          ),
+          // The number of ticks stands where the arrow was: a ticked chip is
+          // as wide as an empty one, so ticking moves nothing.
+          if (ticked.isEmpty)
+            const Icon(Icons.arrow_drop_down, size: kIconDense)
+          else
+            ConstrainedBox(
+              constraints: const BoxConstraints(minWidth: kIconDense),
               child: Text(
-                switch (ticked.length) {
-                  0 => label,
-                  1 => ticked.single,
-                  final n => '$label · $n',
-                },
+                '${ticked.length}',
+                key: const ValueKey('tick-count'),
+                textAlign: TextAlign.center,
                 maxLines: 1,
-                overflow: TextOverflow.ellipsis,
               ),
             ),
-          ),
-          const Icon(Icons.arrow_drop_down, size: kIconDense),
         ],
       ),
       onSelected: (_) => menu.isOpen ? menu.close() : menu.open(),

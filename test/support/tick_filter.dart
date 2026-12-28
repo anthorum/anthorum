@@ -59,9 +59,11 @@ Future<List<({String value, int count, bool ticked})>> tickItems(
 Future<Map<String, int>> tickCounts(WidgetTester tester, String field) async =>
     {for (final item in await tickItems(tester, field)) item.value: item.count};
 
-/// What the drop-down of [field] says while it is closed.
-String tickLabel(WidgetTester tester, String field) => tester
-    .widget<Text>(
-      find.descendant(of: tickChip(field), matching: find.byType(Text)),
-    )
-    .data!;
+/// What the drop-down of [field] says while it is closed: its name, and
+/// "Name · 2" with two ticks.
+String tickLabel(WidgetTester tester, String field) => [
+  for (final text in tester.widgetList<Text>(
+    find.descendant(of: tickChip(field), matching: find.byType(Text)),
+  ))
+    text.data!,
+].join(' · ');
