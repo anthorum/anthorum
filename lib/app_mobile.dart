@@ -173,6 +173,8 @@ import 'widgets/editor_panel.dart';
 import 'widgets/journal_feed.dart';
 import 'widgets/links_panel.dart';
 import 'widgets/more_sheet.dart';
+import 'widgets/find_actions.dart';
+import 'widgets/semantic_search_sheet.dart';
 import 'widgets/share_intake_sheet.dart';
 import 'widgets/share_with_sheet.dart';
 import 'entry_visibility.dart';
@@ -238,6 +240,7 @@ import 'app_mobile/settings_flow.dart';
 
 import 'app_mobile/magic_flow.dart';
 
+import 'app_mobile/do_flow.dart';
 import 'app_mobile/document_flow.dart';
 import 'app_mobile/add_to_note_flow.dart';
 import 'app_mobile/share_flow.dart';
@@ -406,6 +409,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   late final _share = ShareFlow(_host);
   late final _magic = MagicFlow(_host);
   late final _search = SearchFlow(_host);
+  late final _do = DoFlow(_host);
   late final _attachments = AttachmentFlow(_host);
   late final _settings = SettingsFlow(_host);
   late final _sync = SyncFlow(_host);
@@ -559,6 +563,9 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
 
   @visibleForTesting
   Future<NoteRef?> createEntityForTesting() => _magic.createEntity();
+
+  @visibleForTesting
+  Future<void> openFindForTesting(Find find) => _do.open(find);
 
   @visibleForTesting
   void resetGraphForTesting() {
@@ -3027,56 +3034,15 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     await _ensureSemanticController();
     final controller = _semantic;
     if (!mounted || controller == null) return;
-    await showAppSheet<void>(
-      context,
-      builder: (context) => AnimatedBuilder(
-        animation: controller,
-        builder: (context, _) {
-          final state = controller.state;
-          final installed = state is SemanticReady || state is SemanticIndexing;
-          return AppSheet(
-            title: 'Semantic search',
-            children: [
-              Text(switch (state) {
-                SemanticNotInstalled() => 'Not installed',
-                SemanticDownloading(:final progress) =>
-                  'Downloading ${(progress * 100).round()}%',
-                SemanticIndexing(:final done, :final pending) =>
-                  'Indexing: $done done, $pending pending',
-                SemanticReady(:final skipped) =>
-                  skipped == 0 ? 'Ready' : 'Ready, without $skipped passages',
-                SemanticError(:final message) => message,
-              }),
-              const SizedBox(height: kSpace12),
-              if (state case SemanticDownloading(:final progress)) ...[
-                LinearProgressIndicator(value: progress),
-                TextButton(
-                  onPressed: controller.cancel,
-                  child: const Text('Cancel'),
-                ),
-              ] else if (!installed)
-                FilledButton(
-                  onPressed: () async {
-                    final ok = await showConfirmDialog(
-                      context,
-                      title: 'Download semantic model?',
-                      message:
-                          'It downloads once from Hugging Face and works offline afterwards.',
-                      confirmLabel: 'Download',
-                    );
-                    if (ok) unawaited(controller.download());
-                  },
-                  child: const Text('Download model (252 MB)'),
-                ),
-            ],
-          );
-        },
-      ),
-    );
+    await showSemanticSheet(context, controller);
   }
 
   Future<void> _runShellAction(_ShellAction action) async {
     switch (action) {
+      case _ShellAction.share:
+        await guarded(context, 'share', _sharePlace);
+      case _ShellAction.help:
+        await _do.help();
       case _ShellAction.vaults:
         _showVaults();
       case _ShellAction.yearRecap:
@@ -3843,4 +3809,6 @@ enum _ShellAction {
   split,
   settings,
   review,
+  share,
+  help,
 }

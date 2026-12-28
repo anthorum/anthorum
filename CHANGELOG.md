@@ -587,6 +587,7 @@ their history is in the commit log and the GitHub release notes.
 - "Insert formatting" moved from About to General; "Clean up imported pages" shows only after an import.
 - The top bar shows a sync mark only when something is shared or synced or has a problem.
 - Plainer words: Schedule (was Agenda), Nearby (was Neighbourhood), and no more "paper page" questions.
+- More has Help: the usual jobs, each opening its place, and a searchable list of where everything is. Search finds actions and settings too: try share, calendar, dark or delete.
 
 ## 0.50.1+237
 

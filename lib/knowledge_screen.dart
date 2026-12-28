@@ -5,7 +5,10 @@ import 'package:material_ui/material_ui.dart';
 import 'package:anthorum_ui/ds/app_icons.dart';
 import 'package:anthorum_ui/ds/loading.dart';
 import 'widgets/primary_nav.dart';
+import 'widgets/action_results.dart';
 import 'widgets/entity_tree.dart';
+import 'widgets/find_actions.dart';
+import 'package:anthorum_ui/surfaces.dart';
 import 'package:anthorum_core/models.dart';
 import 'saved_searches.dart';
 import 'retrieval/cosine_search.dart';
@@ -62,7 +65,15 @@ class KnowledgeScreen extends StatefulWidget {
     this.initialKind,
     this.readSource,
     this.repairLine,
+    this.onFind,
+    this.enabled = const {},
   });
+
+  /// Opens an action or a setting that Search found; null shows none.
+  final ValueChanged<Find>? onFind;
+
+  /// The extensions the open vault has on.
+  final Set<String> enabled;
 
   final ValueChanged<int>? onNavigate;
 
@@ -197,6 +208,9 @@ class _KnowledgeScreenState extends State<KnowledgeScreen> {
       query.isEmpty && selectedTag != null ? '#$selectedTag' : query;
   String? selectedStatus;
   String? _activePreset;
+
+  /// Every found action shows, not only the first three.
+  bool _allActions = false;
   final _searchController = TextEditingController();
 
   /// Results now arrive asynchronously, so they need somewhere to live.
@@ -772,6 +786,10 @@ class _KnowledgeScreenState extends State<KnowledgeScreen> {
 
   Widget _search(double endInset) {
     final shown = _shown;
+    final actions =
+        widget.onFind == null || selectedTag != null || selectedStatus != null
+        ? const <Find>[]
+        : findActions(query);
     final tagCounts = _tagCountsOf(widget.index);
     final tagSuggestions = query.isEmpty
         ? const <String>[]
@@ -921,7 +939,10 @@ class _KnowledgeScreenState extends State<KnowledgeScreen> {
                         autofocus: true,
                         hintText: 'Search pages, tasks, and attachments',
                         onChanged: (value) {
-                          setState(() => query = value);
+                          setState(() {
+                            query = value;
+                            _allActions = false;
+                          });
                           _runSearch();
                         },
                       ),
@@ -944,6 +965,17 @@ class _KnowledgeScreenState extends State<KnowledgeScreen> {
                   padding: EdgeInsets.only(top: kSpace4),
                   child: LinearProgressIndicator(minHeight: 2),
                 ),
+              if (actions.isNotEmpty)
+                ActionResults(
+                  matches: actions,
+                  enabled: widget.enabled,
+                  expanded: _allActions,
+                  onMore: () => setState(() => _allActions = true),
+                  onOpen: widget.onFind!,
+                ),
+              if (actions.isNotEmpty &&
+                  (results.isNotEmpty || citations.isNotEmpty || hasTree))
+                const GroupHeading('Pages'),
             ],
           );
         }
@@ -1027,7 +1059,11 @@ class _KnowledgeScreenState extends State<KnowledgeScreen> {
               onTap: () => setState(() => _kind = null),
             );
           }
-          return ListTile(
+          // What the app can do was found: nothing to apologise for.
+          if (actions.isNotEmpty && _isSearchReady) {
+            return const SizedBox.shrink();
+          }
+          final none = ListTile(
             leading: Icon(
               _isSearchReady ? Icons.search_off : Icons.hourglass_top,
             ),
@@ -1042,6 +1078,19 @@ class _KnowledgeScreenState extends State<KnowledgeScreen> {
                     'New changes are still being read. More may show soon.',
                   )
                 : null,
+          );
+          final find = widget.onFind;
+          if (find == null || query.trim().isEmpty) return none;
+          const help = Find(Surface.moreHelp, 'Help');
+          return Column(
+            children: [
+              none,
+              FindTile(
+                help,
+                subtitle: 'How do I… and where everything is',
+                onTap: () => find(help),
+              ),
+            ],
           );
         }
         final result = results[resultIndex];

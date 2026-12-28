@@ -39,7 +39,8 @@ class _HomeHost
         EnrichLedgerHost,
         EnrichAnswersHost,
         ProposalsHost,
-        IncomingSheetHost {
+        IncomingSheetHost,
+        DoHost {
   _HomeHost(this._s) : context = _s.context;
 
   final _HomeScreenState _s;
@@ -683,6 +684,45 @@ class _HomeHost
 
   @override
   Future<void> newPage({String kind = 'note'}) => _s._newPage(kind: kind);
+
+  @override
+  Future<void> doFind(Find find) => _s._do.open(find);
+
+  @override
+  Future<void> showHelp() => _s._do.help();
+
+  @override
+  void showSettingsPage([String? title]) =>
+      _s._settings.showSettings(open: title);
+
+  @override
+  Future<void> showAddDevice() => _s._p2p.showDevices();
+
+  @override
+  Future<void> newEntry(Surface surface) => switch (surface) {
+    .createEntity => _s._magic.createEntity(),
+    .createDocument => _s._documents.newDocument(),
+    .vaultsGroupSpace => _s._group.newGroupSpace(),
+    _ => _s._vaults.openSampleVault(),
+  };
+
+  @override
+  Future<void> runEntry(Surface surface) =>
+      _s._runShellAction(switch (surface) {
+        .moreShare => _ShellAction.share,
+        .moreGraph => _ShellAction.graph,
+        .moreReview => _ShellAction.review,
+        .moreProcessing => _ShellAction.processing,
+        .moreYear => _ShellAction.yearRecap,
+        .moreVaults => _ShellAction.vaults,
+        .pageFavorite => _ShellAction.favorite,
+        .pageSharePdf => _ShellAction.sharePdf,
+        .pageDocument => _ShellAction.buildProject,
+        .pageNamespace => _ShellAction.namespace,
+        .pageVersions => _ShellAction.versions,
+        .pageDelete => _ShellAction.deletePage,
+        _ => _ShellAction.settings,
+      });
 
   @override
   Future<bool> openDay(DateTime day) => _s._openDay(day);

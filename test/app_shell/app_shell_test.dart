@@ -601,6 +601,22 @@ void main() {
   testWidgets('graph remains available from overflow', (tester) async {
     await tester.pumpWidget(const AnthorumApp());
     await tester.pump();
+    // Graph shows once pages link to each other.
+    final dynamic home = tester.state(find.byType(HomeScreen));
+    home.workspace.index = const VaultIndex(
+      notesByPath: {
+        'notes/ana.typ': NoteRef(
+          id: 'ana',
+          path: 'notes/ana.typ',
+          title: 'Ana',
+          outgoingLinks: [],
+        ),
+      },
+      backlinksByTarget: {
+        'notes/ana.typ': ['notes/bo.typ'],
+      },
+    );
+    home.workspace.notifyListeners();
 
     expect(find.byTooltip('Graph'), findsNothing);
     await tester.tap(find.byType(NavigationDestination).last);

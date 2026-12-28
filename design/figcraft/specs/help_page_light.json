@@ -1,0 +1,107 @@
+{
+ "name": "Help · Light",
+ "page": "Main pages",
+ "mode": "light",
+ "source": "lib/widgets/help_page.dart (NU.13)",
+ "slot": 960,
+ "top": [
+  {
+   "t": "appbar",
+   "v": "Help",
+   "leading": "arrow_back"
+  }
+ ],
+ "body": [
+  {
+   "t": "col",
+   "name": "List",
+   "pad": [
+    "s8",
+    "s8"
+   ],
+   "gap": 0,
+   "c": [
+    {
+     "t": "row",
+     "pad": [
+      "s12",
+      "s8",
+      "s4",
+      "s8"
+     ],
+     "c": [
+      {
+       "t": "text",
+       "v": "How do I…",
+       "style": "titleSmall",
+       "color": "onSurface",
+       "w": "fill"
+      }
+     ]
+    },
+    {
+     "t": "tile",
+     "lead": "add",
+     "title": "Open a PDF or a book"
+    },
+    {
+     "t": "tile",
+     "lead": "arrow_forward",
+     "title": "Share a trip"
+    },
+    {
+     "t": "tile",
+     "lead": "folder_open",
+     "title": "Delete a trip"
+    },
+    {
+     "t": "tile",
+     "lead": "folder_open",
+     "title": "Write a task"
+    },
+    {
+     "t": "tile",
+     "lead": "folder_open",
+     "title": "Find the calendar"
+    },
+    {
+     "t": "tile",
+     "lead": "settings_outlined",
+     "title": "Connect a second phone"
+    },
+    {
+     "t": "tile",
+     "lead": "arrow_forward",
+     "title": "Open the tutorial",
+     "sub": "Ten short lessons in a vault of their own"
+    },
+    {
+     "t": "divider"
+    },
+    {
+     "t": "row",
+     "pad": [
+      "s12",
+      "s8",
+      "s4",
+      "s8"
+     ],
+     "c": [
+      {
+       "t": "text",
+       "v": "Where everything is",
+       "style": "titleSmall",
+       "color": "onSurface",
+       "w": "fill"
+      }
+     ]
+    },
+    {
+     "t": "searchfield",
+     "hint": "Search this list",
+     "w": "fill"
+    }
+   ]
+  }
+ ]
+}

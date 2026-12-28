@@ -70,7 +70,10 @@ Future<dynamic> _open(WidgetTester tester, Size size, Brightness mode) async {
       _list.path: _list,
       _mara.path: _mara,
     },
-    backlinksByTarget: const {},
+    // A link, so that Graph and Linked pages have something to show.
+    backlinksByTarget: {
+      _list.path: [_mara.path],
+    },
   );
   home.workspace.enabledExtensions.value = {'ai', 'news', 'research'};
   home.workspace.notifyListeners();

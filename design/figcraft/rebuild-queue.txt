@@ -18,6 +18,8 @@ graph_views_menu_dark.json	stale
 graph_views_menu_light.json	stale
 group_sheet_dark.json	stale
 group_sheet_light.json	stale
+help_page_dark.json	missing
+help_page_light.json	missing
 library_audio_dark.json	stale
 library_audio_light.json	stale
 library_empty_dark.json	missing
@@ -64,6 +66,8 @@ pair_confirm_sheet_dark.json	stale
 pair_confirm_sheet_light.json	stale
 recently_deleted_dark.json	missing
 recently_deleted_light.json	missing
+search_actions_dark.json	missing
+search_actions_light.json	missing
 settings_about_dark.json	stale
 settings_about_light.json	stale
 settings_extensions_dark.json	stale

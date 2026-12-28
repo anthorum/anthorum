@@ -523,6 +523,8 @@ void main() {
         nav.onDestinationSelected!(barIndex(origin));
         await tester.pumpAndSettle();
       }
+      // Graph shows once pages link to each other.
+      await _linkPages(tester, home);
       final originalMode = home.mode;
       nav.onDestinationSelected!(3);
       await tester.pumpAndSettle();
@@ -627,6 +629,7 @@ void main() {
     tester,
   ) async {
     final home = await mountToday(tester, const Size(400, 800));
+    await _linkPages(tester, home);
     await tester.tap(find.byTooltip('Page actions'));
     await tester.pumpAndSettle();
     // The Journal's day is kept: no Delete here.
@@ -798,6 +801,7 @@ void main() {
     tester,
   ) async {
     final home = await mountToday(tester, const Size(400, 1400));
+    await _linkPages(tester, home);
     Future<List<String>> rows() async {
       await tester.tap(mainPlace('More'));
       await tester.pumpAndSettle();
@@ -808,6 +812,8 @@ void main() {
     }
 
     expect(await rows(), [
+      'Share with someone',
+      'Help',
       'Graph',
       'Review',
       'Processing',
@@ -836,6 +842,21 @@ void main() {
       allOf(contains('Flashcards'), isNot(contains('News desk'))),
     );
   });
+}
+
+/// A link to the open page, so that Graph and Linked pages have something.
+Future<void> _linkPages(WidgetTester tester, dynamic home) async {
+  final path = home.workspace.note as String;
+  home.workspace.index = VaultIndex(
+    notesByPath: {
+      path: NoteRef(id: 'open', path: path, title: 'Open', outgoingLinks: []),
+    },
+    backlinksByTarget: {
+      path: ['notes/ana.typ'],
+    },
+  );
+  home.workspace.notifyListeners();
+  await tester.pumpAndSettle();
 }
 
 Future<dynamic> _mountEntityDatabase(WidgetTester tester) async {

@@ -1,0 +1,163 @@
+{
+ "name": "Search, what the app can do · Light",
+ "page": "Main pages",
+ "mode": "light",
+ "source": "lib/knowledge_screen.dart, lib/widgets/action_results.dart (NU.13)",
+ "slot": 961,
+ "top": [
+  {
+   "t": "appbar",
+   "v": "Search",
+   "actions": [
+    "more_time"
+   ],
+   "leading": "arrow_back"
+  },
+  {
+   "t": "row",
+   "name": "Library kind",
+   "h": "tap",
+   "cross": "center",
+   "pad": [
+    0,
+    0,
+    0,
+    "s16"
+   ],
+   "gap": "s4",
+   "c": [
+    {
+     "t": "text",
+     "v": "All",
+     "style": "titleMedium",
+     "w": "hug"
+    },
+    {
+     "t": "icon",
+     "v": "arrow_drop_down"
+    },
+    {
+     "t": "box",
+     "bg": "none",
+     "w": "fill",
+     "h": 1
+    },
+    {
+     "t": "iconbtn",
+     "v": "view_list",
+     "name": "List view, switch to Tree"
+    }
+   ]
+  },
+  {
+   "t": "row",
+   "pad": [
+    "s8",
+    "s16",
+    "s8",
+    "s16"
+   ],
+   "c": [
+    {
+     "t": "searchfield",
+     "v": "share",
+     "w": "fill"
+    }
+   ],
+   "cross": "center",
+   "gap": "s8"
+  }
+ ],
+ "body": [
+  {
+   "t": "col",
+   "pad": [
+    "s4",
+    "s16"
+   ],
+   "gap": 0,
+   "c": [
+    {
+     "t": "row",
+     "pad": [
+      "s12",
+      "s8",
+      "s4",
+      "s8"
+     ],
+     "c": [
+      {
+       "t": "text",
+       "v": "Do",
+       "style": "titleSmall",
+       "color": "onSurface",
+       "w": "fill"
+      }
+     ]
+    },
+    {
+     "t": "tile",
+     "lead": "arrow_forward",
+     "title": "Share with someone"
+    },
+    {
+     "t": "tile",
+     "lead": "arrow_forward",
+     "title": "Share this page as PDF"
+    },
+    {
+     "t": "row",
+     "pad": [
+      "s12",
+      "s8",
+      "s4",
+      "s8"
+     ],
+     "c": [
+      {
+       "t": "text",
+       "v": "Settings",
+       "style": "titleSmall",
+       "color": "onSurface",
+       "w": "fill"
+      }
+     ]
+    },
+    {
+     "t": "tile",
+     "lead": "settings_outlined",
+     "title": "Sync › Other people"
+    },
+    {
+     "t": "tile",
+     "lead": "expand_more",
+     "title": "2 more to do or set"
+    },
+    {
+     "t": "row",
+     "pad": [
+      "s12",
+      "s8",
+      "s4",
+      "s8"
+     ],
+     "c": [
+      {
+       "t": "text",
+       "v": "Pages",
+       "style": "titleSmall",
+       "color": "onSurface",
+       "w": "fill"
+      }
+     ]
+    },
+    {
+     "t": "tile",
+     "lead": "description_outlined",
+     "title": "Things to share with Mum",
+     "sub": "Page"
+    }
+   ]
+  }
+ ]
+}

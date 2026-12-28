@@ -97,6 +97,8 @@ abstract interface class SettingsHost implements HomeHost {
 
   Future<void> showModules({void Function()? onChosen});
 
+  Future<void> showHelp();
+
   Future<void> showProcessing();
 
   Future<void> showSemanticSearch();
@@ -161,7 +163,8 @@ class SettingsFlow extends HomeFlow<SettingsHost> {
     (route) => !(route.settings.name?.startsWith(kSettingsRoute) ?? false),
   );
 
-  void showSettings() {
+  /// [open] is the title of the page to show at once, such as `Sync`.
+  void showSettings({String? open}) {
     final initialStorageHealth = vault == null
         ? false
         : workspace.storageHealthy;
@@ -210,6 +213,7 @@ class SettingsFlow extends HomeFlow<SettingsHost> {
                       );
                 return SettingsSheet(
                   entries: settingsSearchEntries,
+                  openPage: open,
                   workspace: workspace,
                   onOpenPath: (path) {
                     // Open the note in front, not behind the Settings pages.
@@ -470,6 +474,10 @@ class SettingsFlow extends HomeFlow<SettingsHost> {
                   onTypstHelp: () {
                     _closeSettings(context);
                     unawaited(showTypstHelp());
+                  },
+                  onHelp: () {
+                    _closeSettings(context);
+                    unawaited(home.showHelp());
                   },
                   onCheckForUpdates:
                       Platform.isMacOS ||
