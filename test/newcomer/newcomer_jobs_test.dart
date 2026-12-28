@@ -296,7 +296,6 @@ void main() {
       await job.type('Rosa');
       await job.tap('Apply');
       await job.expectWords('Joined $tripName');
-      await job.tap('Library');
       await job.expectWords(tripName);
       await job.expectWords('Packing list');
     },

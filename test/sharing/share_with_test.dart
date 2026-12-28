@@ -1,5 +1,6 @@
 import 'dart:io';
 
+import 'package:anthorum/p2p/peer_entry.dart';
 import 'package:anthorum/vault_registry.dart';
 import 'package:anthorum/widgets/share_with_sheet.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -11,7 +12,7 @@ import '../support/temp_dir.dart';
 void main() {
   Future<(VaultRegistry, List<String>)> open(
     WidgetTester tester, {
-    bool create = true,
+    bool paired = false,
   }) async {
     late VaultRegistry registry;
     await tester.runAsync(() async {
@@ -23,6 +24,11 @@ void main() {
         supportDirectory: dir,
       );
       await registry.select(mine);
+      if (paired) {
+        await registry.setPeers(mine.id, [
+          PeerEntry(nodeId: 'n', name: 'Phone', pairedAt: DateTime.utc(2026)),
+        ]);
+      }
     });
     final did = <String>[];
     late BuildContext page;
@@ -56,6 +62,14 @@ void main() {
     await tester.tap(find.text('Everything in My notes'));
     await tester.pumpAndSettle();
     expect(did, ['share page']);
+  });
+
+  testWidgets('a paired vault of your own asks too', (tester) async {
+    final (_, did) = await open(tester, paired: true);
+    expect(did, isEmpty);
+    await tester.tap(find.text('A new shared vault'));
+    await tester.pumpAndSettle();
+    expect(did, ['new']);
   });
 
   testWidgets('a new shared vault that was not made shares nothing', (

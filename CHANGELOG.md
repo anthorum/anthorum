@@ -588,6 +588,12 @@ their history is in the commit log and the GitHub release notes.
 - Deleting a vault or shared space asks you to type `delete`, not its whole name. It says what leaves this device and what your other device keeps, and it waits in Recently deleted (Settings > Sync) for 30 days, where you can put it back.
 - The first screen's second choice also takes an invitation someone sent you.
 - The Share page says when to scan the code and when to send the invitation, and an invitation saved on a computer says that it still has to be sent.
+- Share with someone asks what to share also when your vault is already on another device of yours.
+- After you open an invitation you land in the Library of the shared vault, and the question for your name says which one it is.
+- After an invitation is given to another app, Anthorum says so and no longer claims that it was sent.
+- "Keep Anthorum syncing" waits until no other question or page is open.
+- Deleting a trip whose page was open leaves you in the Library, where Undo shows it again.
+- Add to page: "Put in a trip" (was Part of…).
 - A new journal has "New here? See how it works", which opens Help.
 - Plainer words: "Copy text to my pages" for a book or PDF (was Turn into pages), "Pages that link here" (was Linked references), "All pages" in the Library (was Everything), "Show me how it works" on the first screen and "Learn it step by step" in Help for the tutorial.
 - Settings > Sync is arranged by what you want to do: my other devices, other people, backup, vaults.

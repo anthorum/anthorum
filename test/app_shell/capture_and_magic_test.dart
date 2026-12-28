@@ -293,7 +293,7 @@ void main() {
       'Cross out',
       'Highlight',
       'Code letters',
-      'Part of…',
+      'Put in a trip',
       'Report',
     ]) {
       final item = find.descendant(of: menu, matching: find.text(label));

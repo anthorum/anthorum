@@ -6,7 +6,8 @@ import '../group_spaces.dart';
 import '../vault_registry.dart';
 
 /// "Share with someone", the one door to sharing: a shared vault goes straight
-/// to its Share page; otherwise the person first chooses what to share.
+/// to its Share page; otherwise the person first chooses what to share, also in
+/// a vault of their own that another device has.
 ///
 /// [showSharePage] shows the Share page of the open vault, [newSharedVault]
 /// starts a shared vault and opens it.
@@ -21,7 +22,7 @@ Future<void> openShareWithSomeone(
   final groups = await groupSpaces(registry.entries);
   bool shared(VaultEntry entry) =>
       groups.containsKey(entry.id) || entry.peers.isNotEmpty;
-  if (shared(open)) return showSharePage();
+  if (groups.containsKey(open.id)) return showSharePage();
   if (!context.mounted) return;
   final choice = await showAppSheet<Object>(
     context,
@@ -83,7 +84,7 @@ class ShareWithSheet extends StatelessWidget {
       AppTile(
         icon: Icons.group_add_outlined,
         title: 'A new shared vault',
-        subtitle: 'Starts empty. Only what you put there is shared',
+        subtitle: 'For a trip or a family. Only what you put there is shared',
         onTap: () => Navigator.pop(context, ShareWith.newVault),
       ),
       if (!readOnly) ...[

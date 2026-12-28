@@ -316,7 +316,10 @@ void main() {
 
     await send();
     expect(names, ['Trip together Invitation.anthorumsync']);
-    expect(find.text('Invitation sent. $openOnTheOtherSide'), findsOneWidget);
+    expect(
+      find.text('Invitation given to the app you chose. $openOnTheOtherSide'),
+      findsOneWidget,
+    );
     where = 'Downloads, as Trip together Invitation.anthorumsync';
     await tester.pump(const Duration(seconds: 11));
     await tester.pumpAndSettle();
