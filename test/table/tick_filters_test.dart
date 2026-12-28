@@ -175,13 +175,13 @@ void main() {
     expect(await tickCounts(tester, 'Role'), {'Advisor': 1, 'Designer': 2});
   });
 
-  testWidgets('the drop-down says its title, the one value, or how many', (
+  testWidgets('the drop-down keeps its name and says how many are ticked', (
     tester,
   ) async {
     await pump(tester);
     expect(tickLabel(tester, 'Role'), 'Job');
     await toggleTick(tester, 'Role', 'Engineer');
-    expect(tickLabel(tester, 'Role'), 'Engineer');
+    expect(tickLabel(tester, 'Role'), 'Job · 1');
     await toggleTick(tester, 'Role', 'Designer');
     expect(tickLabel(tester, 'Role'), 'Job · 2');
     expect(tickLabel(tester, 'City'), 'City');

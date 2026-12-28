@@ -80,7 +80,9 @@ class ThingChip extends StatelessWidget {
               ),
             ),
           ),
-          const Icon(Icons.arrow_drop_down, size: kIconDense),
+          // The chosen name needs the arrow's room in a narrow row.
+          if (chosen == null)
+            const Icon(Icons.arrow_drop_down, size: kIconDense),
         ],
       ),
       onSelected: (_) => menu.isOpen ? menu.close() : menu.open(),

@@ -87,7 +87,7 @@ void main() {
 
     await toggleTick(tester, 'kind', 'People');
     expect(visibleTitles(tester), ['Ann', 'Bea']);
-    expect(tickLabel(tester, 'kind'), 'People');
+    expect(tickLabel(tester, 'kind'), 'Type · 1');
 
     await toggleTick(tester, 'kind', 'People');
     expect(visibleTitles(tester), ['Ann', 'Bea', 'Cora', 'Dax', 'Eli', 'Fay']);
