@@ -1017,11 +1017,11 @@ class P2pFlow extends HomeFlow<P2pHost> {
     final status = await backgroundSyncStatus();
     if (status == null || status.ignoring || !context.mounted) return;
     // After the vault's first frame, not over the opening screen, and not over
-    // another question or page.
+    // another question, page or a message still to be read.
     do {
       await Future<void>.delayed(const Duration(seconds: 3));
       if (!context.mounted || registry.keepSyncingAsked) return;
-    } while (Navigator.of(context).canPop());
+    } while (Navigator.of(context).canPop() || snackShowing(context));
     registry.keepSyncingAsked = true;
     await registry.save();
     if (!context.mounted) return;

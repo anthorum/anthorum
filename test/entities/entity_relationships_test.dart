@@ -80,6 +80,30 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets('an empty Contains list offers to add a page', (tester) async {
+    var added = 0;
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: EntityRelationships(
+            note: person,
+            index: index,
+            onAdd: () {},
+            onAddChild: () => added++,
+            onRemove: (_) {},
+            onOpen: (_) {},
+          ),
+        ),
+      ),
+    );
+    await tester.tap(find.textContaining('Contains ·'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Add a page'));
+    await tester.pumpAndSettle();
+    expect(added, 1);
+    expect(find.text('Add a page'), findsNothing);
+  });
+
   testWidgets('Contains groups kinds and lists a child under each parent', (
     tester,
   ) async {
@@ -164,7 +188,7 @@ void main() {
     expect(removed, parent.id);
     await tester.tap(find.text('Contains · 0'));
     await tester.pumpAndSettle();
-    expect(find.text('No children'), findsOneWidget);
+    expect(find.text('Nothing in it yet'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 

@@ -25,7 +25,8 @@ ScaffoldFeatureController<SnackBar, SnackBarClosedReason> showSnack(
   // Floats the snack this far above the bottom edge, clear of a button there.
   double? bottomInset,
 }) {
-  return ScaffoldMessenger.of(context).showSnackBar(
+  final messenger = ScaffoldMessenger.of(context);
+  final shown = messenger.showSnackBar(
     _snackBar(
       message,
       content: content,
@@ -35,7 +36,21 @@ ScaffoldFeatureController<SnackBar, SnackBarClosedReason> showSnack(
       bottomInset: bottomInset,
     ),
   );
+  _showing[messenger] = (_showing[messenger] ?? 0) + 1;
+  unawaited(
+    shown.closed.whenComplete(
+      () => _showing[messenger] = _showing[messenger]! - 1,
+    ),
+  );
+  return shown;
 }
+
+final _showing = Expando<int>();
+
+/// Whether a message of [showSnack] is still to be read. A question put over
+/// it would hide it.
+bool snackShowing(BuildContext context) =>
+    (_showing[ScaffoldMessenger.of(context)] ?? 0) > 0;
 
 /// [showSnack] for work that may outlive its page: take [messenger] with
 /// `ScaffoldMessenger.of(context)` before the work starts.

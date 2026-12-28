@@ -241,7 +241,10 @@ void main() {
         await file.writeAsString(_note('trip'));
         controller.replaceNote(path, _note('trip'));
         left = [];
-        controller.onPageGone = left.add;
+        controller.onPageGone = (path, movedTo) {
+          left.add(path);
+          if (movedTo != null) left.add(movedTo);
+        };
       }
 
       test('it closes, so typing writes no new page there', () async {
@@ -253,6 +256,16 @@ void main() {
         controller.edit('typed');
         await controller.save(syncAfter: false);
         expect(await file.exists(), isFalse);
+      });
+
+      test('renamed there, it opens under its new name', () async {
+        await openTrip();
+        await file.rename('${root.path}/notes/Bergen.typ');
+        await File(
+          '${root.path}/notes/new.typ',
+        ).writeAsString(_note('another'));
+        await controller.applyExternalChanges({path});
+        expect(left, [path, 'notes/Bergen.typ']);
       });
 
       test('it stays while it holds unsaved words', () async {
