@@ -30,8 +30,10 @@ case "${1:-}" in
   *) echo "explore: no such job: $1. For a name or a text use search: git grep -n '$1'. The owner's decisions: python3 tool/brief.py" >&2; exit 2 ;;
 esac
 
-# Reads the source files only, so it needs neither Dart nor the map.
+# These two read the source files only, so they need neither Dart nor the map.
 [ "$1" != --cycles ] || { shift; exec python3 "$root/tool/cycles.py" "$@"; }
+# The same answer as in CI.
+[ "$1" != --tests ] || { shift; exec python3 "$root/tool/ci_scope.py" --tests "$@"; }
 
 # The Dart SDK and core's packages: the offline cache first, then the network.
 need_dart() {
@@ -114,25 +116,3 @@ if [ "$1" = --audit ]; then
   "${cli[@]}" audit "$root" "$audits" "$@"
   exit
 fi
-
-# --tests: a map of the files as they are now, in a folder of its own, so calls at the same time never meet.
-work=$(mktemp -d)
-mkdir -p "$work/.anthorum" "$work/_system/derived/repo-map@1"
-printf '{"version":5}' >"$work/.anthorum/settings.json"
-head=$(git -C "$root" rev-parse HEAD 2>/dev/null || echo unknown)
-"${cli[@]}" repo-map "$root" --repo local/checkout --commit "$head" \
-  --out "$work/_system/derived/repo-map@1/local__checkout.json" >/dev/null 2>&1 ||
-  { echo "explore: repo map build failed" >&2; exit 1; }
-
-# Paths given from another folder are made absolute before the cd.
-args=()
-shift
-for f in "$@"; do
-  case "$f" in
-    /*) ;;
-    *) [ ! -e "$f" ] || f="$(cd "$(dirname "$f")" && pwd)/$(basename "$f")" ;;
-  esac
-  args+=("$f")
-done
-cd "$root"
-"${cli[@]}" explore "$work" --tests ${args[@]+"${args[@]}"}
