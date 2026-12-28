@@ -5,6 +5,16 @@ their history is in the commit log and the GitHub release notes.
 
 ## Unreleased
 
+### Changed
+
+- Sync: no question about a page where nobody typed one of the two copies, such as a plan that a background job keeps up to date. The typed copy stays, or the later one of two such copies; a message says where it came from, with Undo, and the other copy is in Older versions. A page that came from a paired device waits up to a day for that device instead of asking you. All your devices need this version.
+
+## 0.52.0+239
+
+In short: Anthorum is easier to start with. The first screen, sharing, the Library and Help use plain words and fewer steps, a trip, project or book is one row, filters are drop-downs with ticks, and a question about two versions of a page needs one tap. A computer left open for days no longer runs into "Too many open files".
+
+After the update: nothing to do. If you skipped 0.51.0, read its list "After the update" below.
+
 ### Added
 
 - Library: a trip, a project or a book is one row with its number of pages. Its chip shows only what belongs to it, and New > Trip or project makes one.
@@ -21,7 +31,7 @@ their history is in the commit log and the GitHub release notes.
 - The question about syncing in the background waits until the last message is gone.
 - Shared vault: two connected devices no longer ask about files you never made, and each keeps its own person. A device that does not know who you are asks for your name.
 - Sync with no internet over a phone's hotspot: connected devices now find each other there after both apps were closed and opened. Before, only a fresh Add device on the hotspot worked.
-- "Too many open files" after some hours on a computer, when a paired phone was away: calls to it piled up until the app could open no more files. Direct sync with that phone then stayed off until the next start; it no longer does.
+- "Too many open files" on a computer left open for a day or two, when a paired phone was away: calls to it piled up until the app could open no more files. Direct sync with that phone then stayed off until the next start; it no longer does.
 - Put back and Undo keep both texts when a deleted page was written again meanwhile.
 - Tasks timeline: the bar of a short done task no longer spills over its edge when you zoom out to a quarter.
 

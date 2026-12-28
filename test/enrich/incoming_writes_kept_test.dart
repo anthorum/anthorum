@@ -28,7 +28,11 @@ class _Workspace extends WorkspaceController {
   bool breaks = false;
 
   @override
-  Future<bool> mutateNote(String path, String Function(String) transform) {
+  Future<bool> mutateNote(
+    String path,
+    String Function(String) transform, {
+    String? program,
+  }) {
     if (!refuse(path)) return super.mutateNote(path, transform);
     if (breaks) return Future.error(StateError('disk'));
     return Future.value(false);

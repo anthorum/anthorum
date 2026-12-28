@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:anthorum_ui/ds/guarded.dart';
+import 'package:crypto/crypto.dart' show sha256;
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -17,6 +18,8 @@ import '../nextcloud_sync/conflict_choice.dart';
 import '../nextcloud_sync/page_check.dart';
 import '../nextcloud_sync/vault_hint.dart';
 import '../p2p/peer_entry.dart';
+import '../settled_pages.dart';
+import '../sync_notices.dart' show syncErrorNotice;
 import '../sync_versions.dart' show keepSyncVersion;
 import '../vault.dart';
 import '../vault_registry.dart';
@@ -54,6 +57,93 @@ class SyncFlow extends HomeFlow<SyncHost> {
   ({String vaultId, DateTime at, NextcloudHint? hint})? _cloudHintCache;
 
   final _syncTrace = VaultTraceReader();
+
+  // What was said already: polling notifies again and again while nothing
+  // changed.
+  String? _saidError;
+  int _saidConflicts = 0;
+  List<SettledPage> _saidSettled = const [];
+
+  /// Says a new sync failure, a new conflict, and what sync settled by itself.
+  void sayNews() {
+    final settled = workspace.settledPages;
+    if (settled.isNotEmpty && !identical(settled, _saidSettled)) {
+      _saySettled(settled);
+    }
+    _saidSettled = settled;
+    final error = workspace.syncError;
+    if (error != null && error != _saidError) {
+      showSnack(context, syncErrorNotice(error));
+    }
+    _saidError = error;
+    final conflicts = workspace.syncConflicts.length;
+    if (conflicts > _saidConflicts) {
+      showSnack(
+        context,
+        conflicts == 1
+            ? 'Sync conflict needs attention'
+            : '$conflicts sync conflicts need attention',
+      );
+    }
+    _saidConflicts = conflicts;
+  }
+
+  void _saySettled(List<SettledPage> settled) {
+    final v = vault;
+    if (v == null) return;
+    if (settled.length > 1) {
+      showSnack(
+        context,
+        '${settled.length} pages had two versions that nobody typed twice. '
+        'The other copies are in Older versions.',
+      );
+      return;
+    }
+    final page = settled.single;
+    final name =
+        index?.notesByPath[page.path]?.title ?? conflictPageName(page.path);
+    final other = _conflictRemoteName(page.peerId);
+    showUndoSnack(
+      context,
+      page.keptHere
+          ? '$name: kept the copy on this device, not the one from $other'
+          : '$name: took the copy from $other',
+      () => unawaited(_undoSettled(v, page)),
+    );
+  }
+
+  Future<void> _undoSettled(Vault v, SettledPage page) =>
+      guarded(context, 'put the other copy back', () async {
+        if (!identical(vault, v)) return null;
+        final now = await v.storage.readBytes(page.path);
+        final kept = conflictText(now);
+        final other = conflictText(await v.storage.readBytes(page.copyPath));
+        final back =
+            kept != null &&
+            other != null &&
+            sha256.convert(now).toString() == page.keptSha256 &&
+            await putOtherCopyBack(
+              storage: v.storage,
+              path: page.path,
+              kept: kept,
+              other: other,
+              mutate: workspace.mutateNote,
+            );
+        if (!context.mounted) return null;
+        _sayPutBack(back);
+        return null;
+      });
+
+  void _sayPutBack(bool back) {
+    showSnack(
+      context,
+      back
+          ? 'The other copy is back'
+          : 'The page changed since, so it was left as it is. '
+                'The other copy is in Older versions.',
+    );
+    if (back) queueCloudSync();
+  }
 
   Future<void> syncNow({String trigger = 'manual', bool prompt = true}) async {
     try {
@@ -491,14 +581,7 @@ class SyncFlow extends HomeFlow<SyncHost> {
             mutate: workspace.mutateNote,
           );
           if (!context.mounted) return null;
-          showSnack(
-            context,
-            back
-                ? 'The other copy is back'
-                : 'The page changed since, so it was left as it is. '
-                      'The other copy is in Older versions.',
-          );
-          if (back) queueCloudSync();
+          _sayPutBack(back);
           return null;
         }),
       );

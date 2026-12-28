@@ -681,6 +681,7 @@ extension _WorkspaceSync on WorkspaceController {
         _firstTransientFailureAt = null;
       }
       syncConflicts = conflicts;
+      settledPages = result.settled;
       final changed =
           result.uploaded +
           result.downloaded +

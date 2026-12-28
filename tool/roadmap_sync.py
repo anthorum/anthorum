@@ -18,7 +18,9 @@ tasks, other fields and new text around the tasks stay there.
 """
 import argparse
 import contextlib
+import datetime
 import fcntl
+import hashlib
 import json
 import os
 import re
@@ -26,6 +28,7 @@ import subprocess
 import sys
 import threading
 import time
+import unicodedata
 from pathlib import Path
 
 import helper_name
@@ -386,7 +389,29 @@ def write_vault(note, before, after):
         old.unlink()
     if read(note) != before:
         raise Stop("the note changed during the pass; next time")
+    # First the mark: one about a text that was never written harms nobody.
+    mark_program_write(note, before, after)
     save(note, after)
+
+
+def mark_program_write(note, before, after):
+    """Tells the app that no person wrote this text, so its sync asks nobody about it
+    (program_writes.dart). Without the mark it asks, so a failure stops nothing."""
+    vault = vault_files.vault_of(note)
+    if not vault:
+        return
+    now = datetime.datetime.now(datetime.timezone.utc)
+    row = {"at": now.isoformat(timespec="milliseconds").replace("+00:00", "Z"),
+           "path": unicodedata.normalize("NFC", note.resolve().relative_to(Path(vault).resolve()).as_posix()),
+           "from": hashlib.sha256(before.encode()).hexdigest(),
+           "to": hashlib.sha256(after.encode()).hexdigest(), "by": "roadmap-sync"}
+    file = Path(vault) / "_system" / "program-writes" / f"{now:%Y-%m}.jsonl"
+    try:
+        file.parent.mkdir(parents=True, exist_ok=True)
+        with open(file, "a", encoding="utf-8") as out:
+            out.write(json.dumps(row, ensure_ascii=False) + "\n")
+    except OSError as error:
+        print(f"no mark for the app's sync: {error}", file=sys.stderr)
 
 
 def merge_when_green(number):

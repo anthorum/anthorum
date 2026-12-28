@@ -452,7 +452,7 @@ class Vault {
     final directory = _historyPath(path);
     var stamp = DateTime.now().microsecondsSinceEpoch;
     for (final receipt in await storage.list(path: directory)) {
-      if (receipt.path == _basePath(path)) continue;
+      if (_isNoReceipt(receipt)) continue;
       final previous = _receiptOrder(receipt);
       if (previous >= stamp) stamp = previous + 1;
     }
@@ -487,6 +487,50 @@ class Vault {
     await storage.writeBytes(_basePath(path), bytes);
   }
 
+  String _receivedPath(String path) => '${_historyPath(path)}/received';
+
+  /// Writes down that a paired device ([peerId]) gave this one the text of
+  /// [path] with the sha256 [hash].
+  Future<void> rememberReceived(String path, String hash, String peerId) =>
+      storage.writeText(
+        _receivedPath(path),
+        jsonEncode({'sha256': hash, 'peerId': peerId}),
+      );
+
+  /// The paired device that gave this one the text [hash] of [path]; null when
+  /// it came another way, was typed here, or was put back here later.
+  Future<String?> receivedFrom(String path, String hash) async {
+    if (!path.endsWith('.typ') || !await storage.exists(_receivedPath(path))) {
+      return null;
+    }
+    try {
+      final row = jsonDecode(await storage.readText(_receivedPath(path)));
+      if (row case {
+        'sha256': final String received,
+        'peerId': final String peerId,
+      } when received == hash && !await hasLocalRevision(path, hash)) {
+        return peerId;
+      }
+    } on FormatException {
+      // Not known: the person is asked, as before.
+    }
+    return null;
+  }
+
+  /// The hashes of the texts of [path] that were replaced or sent here after
+  /// [time]. Each was on this device since then.
+  Future<Set<String>> localRevisionsSince(String path, DateTime time) async => {
+    for (final entry in await storage.list(path: _historyPath(path)))
+      if (!entry.isDirectory &&
+          !_isNoReceipt(entry) &&
+          _receiptOrder(entry) >= time.microsecondsSinceEpoch)
+        entry.path.split('/').last.split('-').first,
+  };
+
+  /// The base and the received mark stand beside the receipts.
+  static bool _isNoReceipt(VaultStorageEntry entry) =>
+      entry.path.endsWith('/base') || entry.path.endsWith('/received');
+
   /// The text of [path] whose sha256 is [hash], when a receipt of this
   /// device or [rememberSyncedText] kept it; null otherwise.
   Future<List<int>?> localRevisionBytes(String path, String hash) async {
@@ -511,9 +555,7 @@ class Vault {
   Future<void> _pruneReceiptDirectory(String directory) async {
     final receipts =
         (await storage.list(path: directory))
-            .where(
-              (entry) => !entry.isDirectory && !entry.path.endsWith('/base'),
-            )
+            .where((entry) => !entry.isDirectory && !_isNoReceipt(entry))
             .toList()
           ..sort((a, b) {
             final compared = _receiptOrder(b).compareTo(_receiptOrder(a));

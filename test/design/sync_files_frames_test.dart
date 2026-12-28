@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:anthorum/settled_pages.dart';
 import 'package:anthorum/p2p/sync_history.dart';
 import 'package:anthorum/vault.dart';
 import 'package:anthorum_ui/ds/constants.dart';
@@ -137,6 +138,19 @@ Future<Vault> _versionsVault() async {
       text,
     );
   }
+  final settled = DateTime(2025, 12, 20, 9, 14);
+  await addSettledPage(
+    vault.storage,
+    SettledPage(
+      path: 'notes/garden.typ',
+      at: settled.toUtc(),
+      copyPath:
+          '.anthorum/undo/sync-${settled.microsecondsSinceEpoch}/notes/garden.typ',
+      keptSha256: '',
+      keptHere: false,
+      peerId: 'pixel',
+    ),
+  );
   return vault;
 }
 
@@ -196,7 +210,11 @@ void main() {
 
     testWidgets('sync_versions_page ${brightness.name} frame', (tester) async {
       final vault = (await tester.runAsync(_versionsVault))!;
-      await _pump(tester, brightness, SyncVersionsPage(vault: vault));
+      await _pump(
+        tester,
+        brightness,
+        SyncVersionsPage(vault: vault, deviceNames: _devices),
+      );
       await _pumpUntil(tester, find.text('map.png'));
       _check(tester, 'sync_versions_page', brightness);
 

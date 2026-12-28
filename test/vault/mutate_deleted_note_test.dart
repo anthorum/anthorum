@@ -1,10 +1,13 @@
 import 'dart:async';
+import 'dart:convert';
 
+import 'package:crypto/crypto.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:anthorum/task_scheduler.dart';
 import 'package:anthorum/vault_registry.dart';
 import 'package:anthorum/workspace_controller.dart';
-import 'package:anthorum_core/anthorum_core.dart' show emptyDailyTemplate;
+import 'package:anthorum_core/anthorum_core.dart'
+    show emptyDailyTemplate, loadProgramTexts, programWritesDir;
 
 import 'package:anthorum/write_turns.dart';
 
@@ -99,6 +102,52 @@ void main() {
         () => !controller.index!.notesByPath.containsKey(_closedPath),
       );
       expect(controller.index!.notesByPath, contains(_openPath));
+    },
+  );
+
+  test(
+    'only a page that something else than a person wrote is marked for sync, '
+    'and never the open one',
+    () async {
+      final storage = MemoryVault();
+      final controller = await _openFixture(storage);
+      final before = await storage.readText(_closedPath);
+      await controller.mutateNote(_closedPath, (source) => '$source typed');
+      expect(await storage.exists(programWritesDir), isFalse);
+
+      final typed = await storage.readText(_closedPath);
+      await controller.mutateNote(
+        _closedPath,
+        (source) => '$source repaired',
+        program: 'repair',
+      );
+      final after = await storage.readText(_closedPath);
+      String sha(String text) => sha256.convert(utf8.encode(text)).toString();
+      Future<DateTime?> marked(String from) async => (await loadProgramTexts(
+        storage,
+        _closedPath,
+        base: sha(from),
+        since: DateTime.now().subtract(const Duration(days: 1)),
+      )).writtenAt(sha(after));
+      expect(await marked(typed), isNotNull);
+      // What was typed before it is not the program's.
+      expect(await marked(before), isNull);
+
+      final open = await storage.readText(_openPath);
+      await controller.mutateNote(
+        _openPath,
+        (source) => '$source repaired',
+        program: 'repair',
+      );
+      expect(
+        (await loadProgramTexts(
+          storage,
+          _openPath,
+          base: sha(open),
+          since: DateTime.now().subtract(const Duration(days: 1)),
+        )).writtenAt(sha(await storage.readText(_openPath))),
+        isNull,
+      );
     },
   );
 

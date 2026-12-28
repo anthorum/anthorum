@@ -8,7 +8,7 @@ So: no session copies the board by hand any more. Change the plan in the reposit
 
 1. Waits when the note was edited in the last 5 minutes.
 2. Compares each field of each task in three texts: the vault, main, and main as it was when both last agreed.
-3. Writes what changed on main into the vault note, after a backup.
+3. Writes what changed on main into the vault note, after a backup, and marks that a program wrote it (`docs/vault-format.md`, What a program wrote), so the app's sync does not ask about it.
 4. Puts what changed in the vault into one pull request (branch `roadmap/vault-sync`) and turns auto-merge on: GitHub merges it when the checks pass, else a later pass does.
 
 5. Gives the app's board of the note (`boards/<id>.board.json`) the columns Todo, Now, Next, Later and Done, once and after a backup. Todo is for a task just added in the app: it stays there until it has a tracker id. Columns of the owner's own stay.

@@ -360,6 +360,7 @@ moves a damaged file to `<name>.corrupt-<time>` beside it.
 | `_system/corrections/<device>.jsonl` | What the user corrected that something rests on. |
 | `notes/records/fact/<id>.typ` | A decision. Its property `cites` lists its sources. For a cited note, `cite_shas` holds the fingerprint of the cited paragraph and `cite_places` the fingerprints of the paragraphs before and after it (`-` where there is none), with a space between, both in the order of `cites` and empty for other sources. |
 | `_system/decisions/facts-copied.txt` | Date of the exported copy of facts, written into that copy. |
+| `_system/program-writes/<year>-<month>.jsonl` | Which texts a program wrote with no person taking part, one row per write: `at` (UTC), `path`, `from` and `to` (sha256 of the whole page before and after), `by`. Append only; sync joins the rows of two devices. See [What a program wrote](#what-a-program-wrote). |
 | `_system/reading/<deviceId>.json` | One device's recently read pages and reading progress. |
 | `_system/tag-synonyms.json` | Shared tag normalization data. |
 | `_system/revisions/<envelope-id>.json` | Immutable entity revision envelope files. |
@@ -379,6 +380,24 @@ moves a damaged file to `<name>.corrupt-<time>` beside it.
 There may be additional app- or feature-specific files under `_system/`.
 Unknown files must be preserved. Do not copy a cache or private settings file
 from another vault as if it were canonical content.
+
+## What a program wrote
+
+When two devices changed the same lines of a page, sync asks the person. It does
+not ask when a copy holds nothing that a person typed, and `_system/program-writes/`
+is how it knows. From the last text both sides had, every step to that copy must
+have a row whose `from` is the text before it. So a program that writes over
+something typed says nothing about the typing, and a row that is missing,
+damaged or older than that common text means: ask.
+
+- One copy is only a program's: the typed copy is kept, whichever is newer.
+- Both are: the one with the later `at` is kept.
+- The other copy goes to Older versions first. When that fails, sync asks.
+
+A job that writes pages with nobody there adds its row just before it writes the
+page; a row about a text that was never written does no harm. A tool that acts
+for a person, such as an assistant that writes down what it was told, adds none.
+Older versions of the app ignore these files and go on asking.
 
 ## `.anthorum/vault.lock`
 

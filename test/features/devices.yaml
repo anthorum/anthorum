@@ -70,6 +70,11 @@ flows:
     why: sync replaced a file and I want the old text back
     expect: Older versions
     on: [sync_vault_page, sync_versions_page]
+  - id: DEV-SETTLED
+    verb: view
+    why: sync chose a copy without asking, and I want to know what replaced mine
+    expect: replaced by the copy from Pixel 8
+    on: [sync_versions_page]
   - id: DEV-REMOVE
     verb: remove
     why: wherever a device is opened, it can be removed there
