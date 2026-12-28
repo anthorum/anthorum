@@ -7,9 +7,23 @@ The Play build is the release code with one switch on, `ANTHORUM_PLAY` (`lib/pla
 | Our own updater, `REQUEST_INSTALL_PACKAGES` | Play forbids apps that update themselves; Play updates this one | `androidSelfUpdatable()` |
 | "Send new screenshots" in a shared space, photo access | Play allows broad photo access only when the system picker is not enough for a core function. Picking pictures by hand still works | `ScreenshotsSource.available` |
 | The sync service and its notification, `FOREGROUND_SERVICE*` | Play wants a declaration with a video first, also for internal testing. Sync runs with the app open; a long first sync needs the app to stay on screen | `SyncForeground` |
+| Location, and with it Bluetooth sync on Android 10 and 11 | From 27 January 2027 Play wants a declaration from every app that asks for precise location. Android 12 and later find Bluetooth phones without it, so there sync over Bluetooth works in the Play app too | `BluetoothBridge.supported` |
 | The extensions OpenLabTwin and Book highlights, also in a vault that has them on | OpenLabTwin has a staff sign-in with a one-time code, and Google's reviewers must reach every function. Book highlights waits until the first testers are done | `extensionOffered()` |
 
 `android/app/src/play/AndroidManifest.xml` removes the permissions, also when a library asks for them.
+
+## Bluetooth: what Play asks
+
+Checked in Google's help on 28 December 2026.
+
+- `BLUETOOTH_SCAN` (with `neverForLocation`), `BLUETOOTH_CONNECT` and `BLUETOOTH_ADVERTISE` are asked for when the person turns the switch on. We found no declaration for them in the [permission policy](https://support.google.com/googleplay/android-developer/answer/16558241).
+- `BLUETOOTH` and `BLUETOOTH_ADMIN` count up to Android 11 only and ask nobody anything. Bluetooth is not required (`uses-feature`), so no phone is shut out.
+- [Data safety](https://support.google.com/googleplay/android-developer/answer/10787469): no new answer. Notes go encrypted from one phone of the person to another, and nobody in between, us included, can read them.
+- With the app closed it would need a foreground service of the type `connectedDevice`, use case "Continuous Data Transfer to an External Device": [a text, what happens when it is interrupted, and a video](https://support.google.com/googleplay/android-developer/answer/13392821) that shows pairing in the app. The Play build has no such service, so Bluetooth sync runs with the app open.
+
+Text for the store page: "Two Android phones next to each other keep your notes in step over Bluetooth, with no internet."
+
+Text for the first review, if Google asks what Bluetooth is for: "The user pairs two of their own phones in the app with a code. When there is no internet, the phones find each other over Bluetooth and exchange the user's notes, end-to-end encrypted. It is off by default (Settings > Devices > Bluetooth). The app does not derive location from Bluetooth."
 
 ## Build
 

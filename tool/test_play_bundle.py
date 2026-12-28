@@ -33,7 +33,7 @@ def test_a_clean_bundle_passes():
 
 
 def test_permissions_play_refuses_or_asks_about():
-    for name in ("REQUEST_INSTALL_PACKAGES", "READ_MEDIA_IMAGES", "FOREGROUND_SERVICE_DATA_SYNC"):
+    for name in ("REQUEST_INSTALL_PACKAGES", "READ_MEDIA_IMAGES", "FOREGROUND_SERVICE_DATA_SYNC", "ACCESS_FINE_LOCATION"):
         assert len(check(permission=name)) == 1
 
 

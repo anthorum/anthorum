@@ -29,8 +29,15 @@ internal class BluetoothBridge(
     private var faster: Pair<String, MethodChannel.Result>? = null
 
     /// Channels without pairing the phones in Android first came with Android 10.
-    private val supported = Build.VERSION.SDK_INT >= 29 && adapter != null &&
-        activity.packageManager.hasSystemFeature(PackageManager.FEATURE_BLUETOOTH_LE)
+    /// Android 10 and 11 want location for it, which the Google Play build does
+    /// not ask for (docs/google-play.md): there it starts with Android 12.
+    private val supported by lazy {
+        Build.VERSION.SDK_INT >= 29 && adapter != null &&
+            activity.packageManager.hasSystemFeature(PackageManager.FEATURE_BLUETOOTH_LE) &&
+            (Build.VERSION.SDK_INT >= 31 || Manifest.permission.ACCESS_FINE_LOCATION in
+                activity.packageManager.getPackageInfo(activity.packageName, PackageManager.GET_PERMISSIONS)
+                    .requestedPermissions.orEmpty())
+    }
 
     private val permissions =
         if (Build.VERSION.SDK_INT >= 31) arrayOf(
