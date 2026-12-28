@@ -69,6 +69,22 @@
     },
     {
      "t": "section",
+     "v": "Two versions, one kept \u00b7 1",
+     "divider": false
+    },
+    {
+     "t": "tile",
+     "lead": "sync",
+     "title": "Garden plan",
+     "sub": "Took the copy from Pixel 8 \u00b7 21 Dec",
+     "trail": {
+      "t": "button",
+      "v": "Undo",
+      "kind": "text"
+     }
+    },
+    {
+     "t": "section",
      "v": "Processing",
      "divider": false
     },

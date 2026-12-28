@@ -3,7 +3,6 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:anthorum_ui/ds/guarded.dart';
-import 'package:crypto/crypto.dart' show sha256;
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -17,7 +16,6 @@ import '../nextcloud_sync.dart';
 import '../nextcloud_sync/conflict_choice.dart';
 import '../nextcloud_sync/page_check.dart';
 import '../nextcloud_sync/vault_hint.dart';
-import '../p2p/peer_entry.dart';
 import '../settled_pages.dart';
 import '../sync_notices.dart' show syncErrorNotice;
 import '../sync_versions.dart' show keepSyncVersion;
@@ -102,7 +100,7 @@ class SyncFlow extends HomeFlow<SyncHost> {
     final page = settled.single;
     final name =
         index?.notesByPath[page.path]?.title ?? conflictPageName(page.path);
-    final other = _conflictRemoteName(page.peerId);
+    final other = remoteName(page.peerId);
     showUndoSnack(
       context,
       page.keptHere
@@ -115,20 +113,11 @@ class SyncFlow extends HomeFlow<SyncHost> {
   Future<void> _undoSettled(Vault v, SettledPage page) =>
       guarded(context, 'put the other copy back', () async {
         if (!identical(vault, v)) return null;
-        final now = await v.storage.readBytes(page.path);
-        final kept = conflictText(now);
-        final other = conflictText(await v.storage.readBytes(page.copyPath));
-        final back =
-            kept != null &&
-            other != null &&
-            sha256.convert(now).toString() == page.keptSha256 &&
-            await putOtherCopyBack(
-              storage: v.storage,
-              path: page.path,
-              kept: kept,
-              other: other,
-              mutate: workspace.mutateNote,
-            );
+        final back = await undoSettledPage(
+          v.storage,
+          page,
+          mutate: workspace.mutateNote,
+        );
         if (!context.mounted) return null;
         _sayPutBack(back);
         return null;
@@ -412,21 +401,11 @@ class SyncFlow extends HomeFlow<SyncHost> {
   }
 
   /// Nextcloud, or the paired device a conflict came from.
-  String _conflictRemoteName(String? peerId) => conflictRemoteName(
-    peerId: peerId,
-    cloudReady: workspace.cloud?.isReady ?? false,
-    webDav: workspace.cloud?.isWebDav ?? false,
-    peers: {
-      for (final peer in vaultRegistry?.active.peers ?? const <PeerEntry>[])
-        peer.nodeId: peer.name,
-    },
-  );
-
   String _conflictOtherSide(SyncConflict conflict) => conflict.unsaved
       ? 'your unsaved copy'
       : conflict.local
       ? 'another app or device'
-      : _conflictRemoteName(conflict.peerId);
+      : remoteName(conflict.peerId);
 
   Future<void> _resolveAllSyncConflicts(
     SyncConflictResolution resolution,
