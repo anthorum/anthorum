@@ -13,6 +13,7 @@ their history is in the commit log and the GitHub release notes.
 
 ### Fixed
 
+- "Too many open files" after some hours on a computer, when a paired phone was away: calls to it piled up until the app could open no more files. Direct sync with that phone then stayed off until the next start; it no longer does.
 - Put back and Undo keep both texts when a deleted page was written again meanwhile.
 - Tasks timeline: the bar of a short done task no longer spills over its edge when you zoom out to a quarter.
 

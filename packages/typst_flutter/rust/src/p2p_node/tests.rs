@@ -26,11 +26,18 @@ struct Peer {
 }
 
 async fn peer(name: &str) -> Peer {
+    peer_that_waits(name, CONNECT_TIMEOUT).await
+}
+
+async fn peer_that_waits(name: &str, connect_timeout: Duration) -> Peer {
     let port = echo_server().await;
     let key = SecretKey::generate();
-    let node = Node::bind(key, Config { production: false }, port, name.into())
-        .await
-        .unwrap();
+    let config = Config {
+        production: false,
+        connect_timeout,
+        hangup_grace: Duration::from_secs(1),
+    };
+    let node = Node::bind(key, config, port, name.into()).await.unwrap();
     let paired: Arc<Mutex<Vec<PairedPeer>>> = Default::default();
     let events = paired.clone();
     node.set_pairs(Arc::new(move |p| {
@@ -304,4 +311,58 @@ fn lan_addresses_count_as_this_network() {
     assert!(on("85.240.1.2:7000", Some("85.240.1.2")));
     assert!(!on("85.240.1.2:7000", Some("85.240.1.3")));
     assert!(!on("85.240.1.2:7000", Some("192.168.1.42")));
+}
+
+/// A paired phone that is out of the house: each sync round calls it again
+/// before the dial of an earlier round has given up.
+#[test]
+fn calls_to_a_device_that_is_away_do_not_pile_up() {
+    run(async {
+        let patience = Duration::from_secs(2);
+        let a = peer_that_waits("Ay", patience).await;
+        // Takes the packets and never answers.
+        let silent = tokio::net::UdpSocket::bind(("127.0.0.1", 0)).await.unwrap();
+        let away = SecretKey::generate().public();
+        let addr = EndpointAddr::new(away).with_ip_addr(silent.local_addr().unwrap());
+        a.node.shared.addrs.lock().unwrap().insert(away, addr);
+        let port = a.node.open_peer_port(&away.to_string()).await.unwrap();
+
+        let started = Instant::now();
+        let calls: Vec<_> = (0..8)
+            .map(|_| tokio::spawn(round_trip(port, b"OPTIONS")))
+            .collect();
+        for call in calls {
+            assert!(call.await.unwrap().is_empty());
+        }
+        // One after another they took eight times the patience.
+        let took = started.elapsed();
+        assert!(took < patience * 3, "the last socket closed after {took:?}");
+
+        // The failure is not kept: the next call dials again.
+        let again = Instant::now();
+        assert!(round_trip(port, b"OPTIONS").await.is_empty());
+        assert!(again.elapsed() >= patience / 2, "did not dial again");
+    });
+}
+
+/// The peer is connected, but its app never answers the call.
+#[test]
+fn a_caller_that_hung_up_frees_its_socket() {
+    run(async {
+        let (a, b) = (peer("Ay").await, peer("Bee").await);
+        let id = introduce(&a, &b).await;
+        b.node.set_paired_peers(vec![a.node.id()]).unwrap();
+        // Accepted by the system, never read or answered by a program.
+        let mute = TcpListener::bind(("127.0.0.1", 0)).await.unwrap();
+        b.node
+            .configure(mute.local_addr().unwrap().port(), "Bee".into());
+        let port = a.node.open_peer_port(&id).await.unwrap();
+        let mut tcp = TcpStream::connect(("127.0.0.1", port)).await.unwrap();
+        tcp.write_all(b"OPTIONS").await.unwrap();
+        // Hangs up, and keeps this end to see the tunnel's end close.
+        tcp.shutdown().await.unwrap();
+        let mut rest = Vec::new();
+        let closed = tokio::time::timeout(Duration::from_secs(10), tcp.read_to_end(&mut rest));
+        let _ = closed.await.expect("the tunnel kept the socket");
+    });
 }
