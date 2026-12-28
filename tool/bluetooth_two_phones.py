@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# Feature: p2p
 """Two paired emulators sync over Bluetooth with every network off.
 
     python3 tool/bluetooth_two_phones.py <debug.apk> <serial> <serial>

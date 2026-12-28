@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# Feature: p2p
 # Two Android 14 emulators, ready to use as emulator-5554 and emulator-5556,
 # for CI (.github/workflows/bluetooth.yml; needs Linux with KVM and ANDROID_HOME).
 set -euo pipefail
