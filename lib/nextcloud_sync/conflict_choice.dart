@@ -1,6 +1,9 @@
 import 'dart:convert';
 
 import '../nextcloud_sync.dart';
+import '../sync_versions.dart' show keepSyncVersion;
+import 'package:anthorum_ui/vault_storage.dart';
+import 'conflict_merge.dart';
 
 /// The remote bytes a dialog may show, given what the record says exists.
 ///
@@ -86,4 +89,155 @@ String conflictRemoteName({
     return webDav ? 'the server' : 'Nextcloud';
   }
   return peers[id] ?? 'the other device';
+}
+
+/// One place where two copies differ: a block of each side that stand for each
+/// other ([local] and [remote] both set), or lines only one side has.
+class ConflictPlace {
+  const ConflictPlace({
+    this.local,
+    this.remote,
+    this.localText = '',
+    this.remoteText = '',
+  });
+
+  /// Index of each side's block in the list the places were made from.
+  final int? local;
+  final int? remote;
+  final String localText;
+  final String remoteText;
+}
+
+/// The places where [blocks] differ, in the page's order. A run with exactly
+/// one block of each side is one place, where one text stands for the other;
+/// any other run gives a place per block.
+List<ConflictPlace> conflictPlaces(List<ConflictBlock> blocks) {
+  final out = <ConflictPlace>[];
+  var at = 0;
+  while (at < blocks.length) {
+    if (blocks[at].side == ConflictSide.both) {
+      at++;
+      continue;
+    }
+    var end = at;
+    while (end < blocks.length && blocks[end].side != ConflictSide.both) {
+      end++;
+    }
+    final run = [for (var i = at; i < end; i++) i];
+    final sides = {for (final i in run) blocks[i].side};
+    if (run.length == 2 && sides.length == 2) {
+      final local = run.firstWhere((i) => blocks[i].side == ConflictSide.local);
+      final remote = run.firstWhere((i) => i != local);
+      out.add(
+        ConflictPlace(
+          local: local,
+          remote: remote,
+          localText: blocks[local].text,
+          remoteText: blocks[remote].text,
+        ),
+      );
+    } else {
+      for (final i in run) {
+        final here = blocks[i].side == ConflictSide.local;
+        out.add(
+          ConflictPlace(
+            local: here ? i : null,
+            remote: here ? null : i,
+            localText: here ? blocks[i].text : '',
+            remoteText: here ? '' : blocks[i].text,
+          ),
+        );
+      }
+    }
+    at = end;
+  }
+  return out;
+}
+
+/// A line of page code as a person reads it: without quotes, escapes and the
+/// brackets of a call, and with single spaces.
+String readableLine(String text) => text
+    .replaceAll(RegExp(r'[\\"#]'), '')
+    .replaceAll(RegExp(r'\s+'), ' ')
+    .replaceAll(RegExp(r'[(),]+\s*$'), '')
+    .trim();
+
+/// What changed from [old] to [fresh] in words: the changed part of each, and
+/// a little of the same text around it. Texts with little in common come back
+/// whole.
+({String before, String old, String fresh, String after}) readableChange(
+  String old,
+  String fresh,
+) {
+  bool inWord(String text, int at) =>
+      at > 0 &&
+      at < text.length &&
+      RegExp(r'\w').hasMatch(text[at - 1]) &&
+      RegExp(r'\w').hasMatch(text[at]);
+  final most = old.length < fresh.length ? old.length : fresh.length;
+  var start = 0;
+  while (start < most && old[start] == fresh[start]) {
+    start++;
+  }
+  while (inWord(old, start) || inWord(fresh, start)) {
+    start--;
+  }
+  var tail = 0;
+  while (tail < most - start &&
+      old[old.length - 1 - tail] == fresh[fresh.length - 1 - tail]) {
+    tail++;
+  }
+  while (inWord(old, old.length - tail) || inWord(fresh, fresh.length - tail)) {
+    tail--;
+  }
+  final same = start + tail;
+  if (old.contains('\n') || fresh.contains('\n') || same * 2 < most) {
+    return (
+      before: '',
+      old: readableLine(old),
+      fresh: readableLine(fresh),
+      after: '',
+    );
+  }
+  var before = readableLine(old.substring(0, start));
+  if (before.length > 32) {
+    final cut = before.indexOf(' ', before.length - 32);
+    before = '…${before.substring(cut < 0 ? before.length - 32 : cut + 1)}';
+  }
+  var after = readableLine(old.substring(old.length - tail));
+  if (after.length > 24) after = '${after.substring(0, 24)}…';
+  String changed(String text) => text
+      .substring(start, text.length - tail)
+      .replaceAll(RegExp(r'[\\"#]'), '');
+  return (
+    before: before.isEmpty ? '' : '$before ',
+    old: changed(old),
+    fresh: changed(fresh),
+    after: after.isEmpty ? '' : ' $after',
+  );
+}
+
+/// Takes back the answer to a conflict that kept one whole side: the page gets
+/// the [other] text again, as an edit of this device, and the [kept] one stays
+/// as a copy. False, and the page is left alone, when it is no longer [kept]:
+/// someone wrote in it since. [mutate] is the page's own save path, which knows
+/// about an open editor.
+Future<bool> putOtherCopyBack({
+  required VaultStorage storage,
+  required String path,
+  required String kept,
+  required String other,
+  required Future<bool> Function(
+    String path,
+    String Function(String current) transform,
+  )
+  mutate,
+}) async {
+  var changed = false;
+  await keepSyncVersion(storage, path, utf8.encode(kept));
+  final saved = await mutate(path, (current) {
+    changed = current != kept;
+    return changed ? current : other;
+  });
+  return saved && !changed;
 }

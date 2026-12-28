@@ -34,12 +34,14 @@ void main() {
     }
 
     await tap(find.text('open'));
+    await tap(find.text('Show the difference'));
     await tap(find.text('Edit the text myself'));
     // Nothing typed yet: closes at once.
     await tap(find.byTooltip('Close'));
     expect(find.byType(SyncConflictDialog), findsNothing);
 
     await tap(find.text('open'));
+    await tap(find.text('Show the difference'));
     await tap(find.text('Edit the text myself'));
     await tester.enterText(find.byType(TextField), 'my own words');
     await tap(find.byTooltip('Close'));
@@ -78,6 +80,10 @@ void main() {
       ),
     );
     await tester.tap(find.text('open'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Show the difference'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Keep everything from both'));
     await tester.pumpAndSettle();
     await tester.tap(find.byType(FilledButton).last);
     await tester.pumpAndSettle();

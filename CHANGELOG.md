@@ -26,6 +26,7 @@ their history is in the commit log and the GitHub release notes.
 
 ### Changed
 
+- Sync: when two devices changed one page, the question is two cards (which device, when, what differs) and one tap keeps the newer copy. The other copy stays in Older versions and the message has Undo. The differences open only when you ask, in plain words instead of page code.
 - A shared vault or a share opens on its first page, not on an empty journal: the page you choose (page menu > Open this vault here), or the list of its pages.
 - Shared trip: one scan of its code connects only the trip, whatever is open on the other phone. If the trip is not there yet, the phone asks for a name and adds it. Your other pages stay yours.
 - A shared vault says that everyone in it can edit, and a share says that others can only read it.

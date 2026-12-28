@@ -245,7 +245,8 @@
     "SyncConflictDialog": [
       "sync_conflict_resolve",
       "sync_conflict_resolve_peer",
-      "sync_conflict_deleted"
+      "sync_conflict_deleted",
+      "sync_conflict_differences"
     ],
     "SyncDashboardScreen": [
       "sync_dashboard_page",

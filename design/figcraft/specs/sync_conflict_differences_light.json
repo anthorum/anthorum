@@ -1,0 +1,64 @@
+{
+ "name": "Sync conflict differences · Light",
+ "page": "Sheets & Dialogs",
+ "mode": "light",
+ "source": "lib/widgets/sync_conflict_dialog.dart",
+ "slot": 960,
+ "top": [
+  {
+   "t": "appbar",
+   "v": "1 difference",
+   "leading": "arrow_back"
+  }
+ ],
+ "body": [
+  {
+   "t": "col",
+   "pad": "s16",
+   "gap": 0,
+   "c": [
+    {
+     "t": "text",
+     "v": "Tap a row to take the other side there.",
+     "style": "bodyMedium",
+     "w": "fill"
+    },
+    {
+     "t": "tile",
+     "title": "From Nextcloud",
+     "sub": "- 09:40 Call with Ines - 10:05 Lunch with Mara at Harbor"
+    },
+    {
+     "t": "row",
+     "c": [
+      {
+       "t": "button",
+       "v": "Keep everything from both",
+       "kind": "text"
+      },
+      {
+       "t": "button",
+       "v": "Edit the text myself",
+       "kind": "text"
+      }
+     ]
+    }
+   ]
+  }
+ ],
+ "bottom": [
+  {
+   "t": "row",
+   "pad": "s12",
+   "c": [
+    {
+     "t": "button",
+     "v": "Save this version",
+     "kind": "filled",
+     "icon": "check",
+     "w": "fill"
+    }
+   ]
+  }
+ ]
+}

@@ -85,9 +85,9 @@ Safety rules that look like "nothing happens" but are on purpose:
 ## Recovery steps
 
 1. **Open the app and tap Sync now** on the Sync screen. Most "late" notes arrive here.
-2. **Resolve conflicts first.** Sync screen → Resolve. For a page, "Keep both"
-   saves the lines of both sides; untick what you don't want. For other files choose which
-   side to keep. "Delete the page" is right when you meant to delete. The file syncs again
+2. **Resolve conflicts first.** Sync screen → Resolve. For a page, one tap keeps
+   the newer copy and the other one stays under Older versions, with Undo; "Show the
+   differences" lets you choose place by place. For other files choose which side to keep. "Delete the page" is right when you meant to delete. The file syncs again
    afterwards.
 3. **Check Problems.** Settings → Maintenance → Problems (a number shows when there
    are any). Since 0.33.x a sync error or a failed index refresh is listed there with

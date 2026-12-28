@@ -5,7 +5,11 @@
  "source": "lib/widgets/sync_conflict_dialog.dart",
  "slot": 32,
  "top": [
-  {"t": "appbar", "v": "2026-12-10, two versions", "leading": "close"}
+  {
+   "t": "appbar",
+   "v": "2026-12-10",
+   "leading": "close"
+  }
  ],
  "body": [
   {
@@ -15,48 +19,87 @@
    "c": [
     {
      "t": "text",
-     "v": "This page changed here and on Pixel 8. Everything is kept unless you untick it.",
+     "v": "This page changed in two places. Which one do you want?",
      "style": "bodyMedium",
      "w": "fill"
     },
     {
-     "t": "row",
-     "name": "Same lines",
-     "minH": 56,
-     "cross": "center",
+     "t": "card",
+     "pad": "s16",
+     "gap": 0,
      "c": [
-      {"t": "text", "v": "3 lines the same", "style": "bodyMedium", "color": "onSurfaceVariant", "w": "fill"},
-      {"t": "icon", "v": "unfold_more", "color": "onSurfaceVariant"}
+      {
+       "t": "text",
+       "v": "Pixel 8",
+       "style": "titleMedium",
+       "w": "fill"
+      },
+      {
+       "t": "text",
+       "v": "10 Dec 11:21 · 1 place differs",
+       "style": "bodySmall",
+       "color": "onSurfaceVariant",
+       "w": "fill"
+      },
+      {
+       "t": "text",
+       "v": "- 11:20 Notes from the review",
+       "style": "bodyMedium",
+       "w": "fill"
+      }
+     ]
+    },
+    {
+     "t": "card",
+     "pad": "s16",
+     "gap": 0,
+     "c": [
+      {
+       "t": "text",
+       "v": "This device",
+       "style": "titleMedium",
+       "w": "fill"
+      }
      ]
     },
     {
      "t": "row",
-     "name": "Changed lines",
-     "gap": "s16",
-     "pad": ["s8", 0],
      "c": [
-      {"t": "checkbox", "on": true},
       {
-       "t": "col",
-       "w": "fill",
-       "gap": 0,
-       "c": [
-        {"t": "text", "v": "Only from Pixel 8 · 10 Dec 11:21", "style": "labelMedium", "color": "onSurfaceVariant", "w": "fill"},
-        {"t": "text", "v": "- 11:20 Notes from the review", "style": "bodyMedium", "color": "onSurface", "w": "fill"}
-       ]
+       "t": "button",
+       "v": "Show the difference",
+       "kind": "text"
       }
      ]
-    },
-    {"t": "row", "c": [{"t": "button", "v": "Edit the text myself", "kind": "text"}]}
+    }
    ]
   }
  ],
  "bottom": [
   {
-   "t": "row",
+   "t": "col",
    "pad": "s12",
+   "gap": "s8",
    "c": [
-    {"t": "button", "v": "Keep both", "kind": "filled", "icon": "check", "w": "fill"}
+    {
+     "t": "text",
+     "v": "Nothing is lost: the other copy stays in Older versions.",
+     "style": "bodySmall",
+     "align": "center",
+     "w": "fill"
+    },
+    {
+     "t": "button",
+     "v": "Keep the one from Pixel 8",
+     "kind": "filled",
+     "w": "fill"
+    },
+    {
+     "t": "button",
+     "v": "Keep the one on this device instead",
+     "kind": "text",
+     "w": "fill"
+    }
    ]
   }
  ]
