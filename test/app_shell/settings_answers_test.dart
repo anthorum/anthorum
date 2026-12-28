@@ -14,6 +14,9 @@ import 'package:material_ui/material_ui.dart';
 /// Files in memory. A path in [removed] is in the list and gone when read, as
 /// when a sync takes it away in between.
 class _Files extends Fake implements VaultStorage {
+  @override
+  Object get syncIdentity => this;
+
   final files = <String, String>{};
   final removed = <String>{};
 

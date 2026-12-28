@@ -9,8 +9,9 @@ abstract interface class SameVaultStorage {
   VaultStorage get inner;
 }
 
-/// Per opened vault: a write that hangs in a closed one holds up nothing.
-final _turns = Expando<Map<String, Future<void>>>();
+/// Per folder, not per opening: a write that hung when the vault was left
+/// would otherwise land on what the next opening wrote.
+final _turns = <Object, Map<String, Future<void>>>{};
 
 /// Runs [body] while no other turn on the same file runs. Who compares a file
 /// with what they know and then writes it takes a turn around both: an editor
@@ -28,7 +29,8 @@ Future<T> inWriteTurn<T>(
   while (vault is SameVaultStorage) {
     vault = (vault as SameVaultStorage).inner;
   }
-  final turns = _turns[vault] ??= {};
+  final folder = vault.syncIdentity;
+  final turns = _turns[folder] ??= {};
   final key = nfcPath(path);
   final before = turns[key];
   final done = Completer<void>();
@@ -38,6 +40,9 @@ Future<T> inWriteTurn<T>(
     return await body();
   } finally {
     if (identical(turns[key], mine)) turns.remove(key);
+    if (turns.isEmpty && identical(_turns[folder], turns)) {
+      _turns.remove(folder);
+    }
     done.complete();
   }
 }

@@ -3,6 +3,9 @@ import 'package:flutter_test/flutter_test.dart';
 
 /// Files in memory, for a widget that reads and writes a few by name.
 class MemStorage extends Fake implements VaultStorage {
+  @override
+  Object get syncIdentity => this;
+
   final files = <String, String>{};
   @override
   Future<bool> exists(String path) async => files.containsKey(path);

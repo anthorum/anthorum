@@ -30,6 +30,9 @@ class _Source extends LoadOnlySource {
 }
 
 class _Storage extends Fake implements VaultStorage {
+  @override
+  Object get syncIdentity => this;
+
   String? text;
   int writes = 0;
 

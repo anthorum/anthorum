@@ -758,6 +758,9 @@ void main() {
 }
 
 class _JournalStorage implements VaultStorage {
+  @override
+  Object get syncIdentity => this;
+
   _JournalStorage(this.source);
   final String source;
   @override
