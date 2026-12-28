@@ -136,7 +136,7 @@ def test_a_public_task_made_private_stops():
         sync.compare(board(A.replace('("g1",)', '("g1", "private")'), B), COPY, TRACKER, COPY)
 
 
-def test_the_lists_go_both_ways_and_an_eleventh_next_stops():
+def test_the_lists_go_both_ways_and_an_eleventh_next_only_gets_a_hint():
     old = COPY.replace('column: "later"', 'column: "backlog"')
     main = board(A.replace('"later"', '"next"'), B)
     r = sync.compare(old, main, TRACKER, old)
@@ -145,8 +145,10 @@ def test_the_lists_go_both_ways_and_an_eleventh_next_stops():
     assert field(r.copy, "AA.2", "properties.column") == '"now"'
     many = [task(f"BB.{n}", f"Task {n}", properties='(column: "next")') for n in range(11)]
     tracker = TRACKER + "".join(f"- [ ] `G1` BB.{n} Task {n}\n" for n in range(11))
-    with pytest.raises(sync.Stop, match="Next has 11 tasks"):
-        sync.compare(board(A, B, *many), board(A, B, *many), tracker, board(A, B, *many))
+    ten = board(A, B, *many).replace('"next"', '"later"', 1)
+    r = sync.compare(board(A, B, *many), ten, tracker, ten)
+    assert field(r.copy, "BB.0", "properties.column") == '"next"'
+    assert "Next has 11, at most 10: move 1 to Later" in r.notes
 
 
 def test_the_board_file_gets_the_lists_once_and_keeps_the_rest(tmp_path, monkeypatch):

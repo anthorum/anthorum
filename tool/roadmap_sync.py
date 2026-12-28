@@ -33,7 +33,7 @@ import roadmap
 import vault_files
 
 REPO = "anthorum/anthorum"
-BRANCH = "roadmap/vault-sync"
+BRANCH = roadmap.VAULT_BRANCH
 TRACKER = "docs/plans/activity-plan.md"
 COPY = "docs/roadmap/anthorum-roadmap-board.typ"
 JOB = Path(os.environ.get("ANTHORUM_ROADMAP_JOB")
@@ -284,8 +284,8 @@ def compare(vault, copy, tracker, base=None, proposed=None, keep=None):
         vault = vault[:at].rstrip("\n") + "\n\n" + block + ("\n" + vault[at:] if vault[at:] else "")
     vault, tracker, unknown = roadmap.merge(vault, tracker)
     notes += [f"needs a tracker id, stays in the vault until then: {text} ({tid})" for tid, text in unknown]
-    if full := roadmap.too_many(vault):
-        raise Stop(full)
+    if hint := roadmap.too_many(vault):
+        notes.append(hint)
 
     result, extra = with_text_of(roadmap.public(vault, tracker), copy)
     for tid, block in blocks(result, "new copy").items():

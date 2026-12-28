@@ -8,7 +8,7 @@ copy of the board (the website reads it).
 
     python3 tool/roadmap.py sync                 # repo only
     python3 tool/roadmap.py sync BOARD_NOTE.typ  # with the vault note, rewritten in place
-    python3 tool/roadmap.py check                # CI: is there anything left to sync?
+    python3 tool/roadmap.py check [--base REF]   # CI: anything left to sync? Did this change put an eleventh task in Next?
     python3 tool/roadmap.py next [BOARD_NOTE.typ]                 # the plan: Now, Next, how many in Later
     python3 tool/roadmap.py status [BOARD_NOTE.typ]               # the same as a table for the owner
     python3 tool/roadmap.py later [GOAL] [BOARD_NOTE.typ]         # every task in Later, by goal
@@ -25,7 +25,8 @@ so somebody gives it one, unless it is tagged `private`.
 
 Every open task is in one of three lists, its `column` on the board. Now is
 what is being built, Next holds at most ten tasks, Later is everything else and
-is read only when Now is empty. A new task starts in Later. A task whose status
+is read only when Now is empty. The owner may put an eleventh in Next on the
+board: that syncs, with a hint. A pull request of a session may not. A new task starts in Later. A task whose status
 is `doing` is in Now. Goals (G1..) are a tag, they choose nothing.
 
 What the owner raises without asking for it now is an idea: tag `idea`, in
@@ -35,6 +36,7 @@ Later. Nobody works on it until somebody moves it to Next or Now.
 wait for a check on a device. Read `show ID`, then close the task or say in its
 line what is left.
 """
+import os
 import re
 import subprocess
 import sys
@@ -54,6 +56,7 @@ MILESTONES = {"campus", "msc"}
 PARKED = {"later": "later", "idea": "ideas"}  # tag -> heading
 LISTS = ("now", "next", "later")  # the board column of an open task
 MOST_NEXT = 10
+VAULT_BRANCH = "roadmap/vault-sync"  # the owner's own changes, sent by roadmap_sync.py
 PARKED_TITLES = {"later": "Parked", "idea": "Ideas"}
 ENDED = ("done", "cancelled")
 # The sync carries tasks, not the words around them, so both boards get these from here.
@@ -141,9 +144,15 @@ def too_many(board):
     """What to say when Next is over its limit, else None."""
     ids = in_lists(board)["next"]
     if len(ids) > MOST_NEXT:
-        return (f"Next has {len(ids)} tasks and holds at most {MOST_NEXT}. Move {len(ids) - MOST_NEXT} to Later: "
-                f"{', '.join(ids)}")
+        return f"Next has {len(ids)}, at most {MOST_NEXT}: move {len(ids) - MOST_NEXT} to Later"
     return None
+
+
+def over_limit(base, board, branch=""):
+    """The hint when this change, not the owner's board, made Next too long."""
+    if branch == VAULT_BRANCH or len(in_lists(board)["next"]) <= len(in_lists(base)["next"]):
+        return None
+    return too_many(board)
 
 
 def tracker_items(text):
@@ -332,6 +341,8 @@ def plan(board):
     out = []
     for name in ("now", "next"):
         out += [f"{name.capitalize()} ({len(lists[name])})", *(f"  {line_of(blocks, t)}" for t in lists[name])]
+    if hint := too_many(board):
+        out.append(hint)
     out.append(f"Later ({len(lists['later'])}): python3 tool/roadmap.py later")
     return "\n".join(out)
 
@@ -350,6 +361,8 @@ def status_table(board):
         titles = "; ".join(brief_title(field(blocks[t], "text")) for t in lists[name])
         out.append(f"| **{name.capitalize()}** | {len(lists[name])} | {titles or 'Nothing'} |")
     out.append(f"| **Later** | {len(lists['later'])} | Everything else |")
+    if hint := too_many(board):
+        out += ["", hint]
     return "\n".join(out)
 
 
@@ -513,27 +526,34 @@ def main(argv):
         return read(argv)
     if argv and argv[0] == "move" and len(argv) == 3:
         board = move(COPY.read_text(encoding="utf-8"), argv[1], argv[2].lower())
-        if full := too_many(board):
+        if argv[2].lower() == "next" and (full := too_many(board)):
             sys.exit(full)
         vault_files.write_text(COPY, board)
         return print(plan(board))
     if not argv or argv[0] not in ("sync", "check"):
         sys.exit(__doc__)
+    base = argv[2] if argv[:2] == ["check", "--base"] and len(argv) == 3 else None
     tracker, copy = TRACKER.read_text(encoding="utf-8"), COPY.read_text(encoding="utf-8")
     bad = problems(tracker)
     if bad:
         sys.exit("Fix docs/plans/activity-plan.md first:\n" + "\n".join(bad))
-    vault = Path(argv[1]) if len(argv) > 1 else None
+    vault = Path(argv[1]) if len(argv) > 1 and not base else None
     page = vault.read_text(encoding="utf-8") if vault else copy
     board = helper_name.old_names(page)
     new_board, new_tracker, unknown = merge(board, tracker)
     new_copy = public(new_board, new_tracker)
-    if full := too_many(new_copy):
-        sys.exit(full)
+    if hint := too_many(new_copy):
+        print(hint)
     if argv[0] == "check":
         # Not the stored counts: they may be behind, see below.
         if (new_copy, new_tracker) != (count_open(copy), tracker):
             sys.exit("The roadmap board and the tracker differ. Run: python3 tool/roadmap.py sync")
+        if base:
+            old = subprocess.run(["git", "show", f"{base}:{COPY.relative_to(ROOT).as_posix()}"], cwd=ROOT, check=True,
+                                 capture_output=True, encoding="utf-8").stdout
+            if over_limit(old, copy, os.environ.get("GITHUB_HEAD_REF", "")):
+                sys.exit("This change puts more tasks in Next than it holds. "
+                         "Move one: python3 tool/roadmap.py move ID later")
         return
     if not vault:
         # A pull request leaves the counts alone: every one that closes a task

@@ -175,12 +175,21 @@ def test_move_changes_one_task_and_next_holds_ten(tmp_path, monkeypatch, capsys)
     copy.write_text(roadmap.public(ten, notes.read_text()))
     roadmap.main(["check"])
     before = copy.read_text()
-    with pytest.raises(SystemExit, match="Next has 11 tasks"):
+    with pytest.raises(SystemExit, match="Next has 11, at most 10"):
         roadmap.main(["move", "A.10", "next"])
     assert copy.read_text() == before
     copy.write_text(roadmap.move(before, "A.10", "next"))
-    with pytest.raises(SystemExit, match="Next has 11 tasks"):
-        roadmap.main(["check"])
+    eleven = copy.read_text()
+    roadmap.main(["check"])
+    hint = "Next has 11, at most 10: move 1 to Later"
+    assert capsys.readouterr().out == hint + "\n"
+    assert hint in roadmap.plan(eleven) and roadmap.status_table(eleven).endswith("\n\n" + hint)
+    # A session's change fails; the owner's board and a change that adds nothing do not.
+    assert roadmap.over_limit(before, eleven, "claude/x") == hint
+    assert roadmap.over_limit(before, eleven, "roadmap/vault-sync") is None
+    assert roadmap.over_limit(eleven, eleven, "claude/x") is None
+    roadmap.main(["move", "A.3", "later"])
+    capsys.readouterr()
     copy.write_text(before)
     roadmap.main(["move", "A.10", "now"])
     roadmap.main(["check"])

@@ -23,7 +23,7 @@ Owner, 2026-12-28: the plan fits one screen. Every open task is in exactly one l
 | List | What is in it |
 |---|---|
 | **Now** | What is being built. A task moves here when its work starts. |
-| **Next** | At most ten tasks. CI fails on an eleventh. |
+| **Next** | At most ten tasks. A pull request that adds an eleventh fails; one that the owner adds on the board goes through, and the lists say to move one to Later. |
 | **Later** | Everything else, ideas and parked tasks too. Read only when Now is empty. A new task starts here. |
 
 - `python3 tool/roadmap.py next` prints Now and Next and counts Later; `later [goal]` prints every task in Later under its goal.
