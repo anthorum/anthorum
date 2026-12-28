@@ -1071,6 +1071,7 @@ class ButtonWalk {
         }),
       );
     }
+    await _uncover(target);
     var result = '';
     switch (how) {
       case Press.tap:
@@ -1082,6 +1083,33 @@ class ButtonWalk {
     }
     await settle();
     return result;
+  }
+
+  /// By its name: Material comes from another package in each app.
+  static final _messages = find.byElementPredicate(
+    (element) => '${element.widget.runtimeType}' == 'SnackBar',
+  );
+
+  /// Waits until no message lies over [target]. It goes by itself after four
+  /// seconds, but messages wait in line. A message's own button is pressed.
+  Future<void> _uncover(WalkTarget target) async {
+    bool covered() => _messages.evaluate().any((bar) {
+      final box = bar.renderObject! as RenderBox;
+      final rect = box.localToGlobal(Offset.zero) & box.size;
+      if (!rect.contains(target.point)) return false;
+      final own = find.descendant(
+        of: find.byElementPredicate((e) => identical(e, bar)),
+        matching: find.byType(Text),
+      );
+      return !own.evaluate().any((e) {
+        final text = (e.widget as Text).data ?? '';
+        return text.isNotEmpty && target.label.contains(text);
+      });
+    });
+    for (var i = 0; i < 24 && covered(); i++) {
+      await tester.pump(const Duration(milliseconds: 500));
+      await settle();
+    }
   }
 
   EditableTextState? _focused() {
@@ -1299,6 +1327,13 @@ class ButtonWalk {
         .firstOrNull;
   }
 
+  /// A calendar that turns month by month through a hundred years: looking
+  /// for a button there took minutes and passed for an app that hung.
+  bool _endless(ScrollPosition position) =>
+      position is PageMetrics &&
+      position.maxScrollExtent - position.minScrollExtent >
+          100 * position.viewportDimension;
+
   Future<void> _toTop() async {
     for (final element in find.byType(Scrollable).hitTestable().evaluate()) {
       if (element.findAncestorWidgetOfExactType<EditableText>() != null) {
@@ -1306,7 +1341,9 @@ class ButtonWalk {
       }
       final position =
           ((element as StatefulElement).state as ScrollableState).position;
-      if (position.hasContentDimensions && position.hasPixels) {
+      if (position.hasContentDimensions &&
+          position.hasPixels &&
+          !_endless(position)) {
         position.jumpTo(position.minScrollExtent);
       }
     }
@@ -1323,6 +1360,7 @@ class ButtonWalk {
         continue;
       }
       if (position.pixels >= position.maxScrollExtent - 1) continue;
+      if (_endless(position)) continue;
       position.jumpTo(
         (position.pixels + 0.8 * position.viewportDimension).clamp(
           position.minScrollExtent,

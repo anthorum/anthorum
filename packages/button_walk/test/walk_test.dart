@@ -200,6 +200,72 @@ class _Folding extends _Small {
 String _letters(int i) => String.fromCharCodes([97 + i ~/ 10, 97 + i % 10]);
 
 /// Forty different buttons, a few on screen at once, that each open a dialog.
+/// A calendar: one page a month, for more than a hundred years.
+class _Months extends _Small {
+  _Months(super.pressed);
+
+  @override
+  Future<void> start(WidgetController tester) =>
+      (tester as WidgetTester).pumpWidget(
+        MaterialApp(
+          key: UniqueKey(),
+          home: Material(
+            child: PageView.builder(
+              controller: PageController(initialPage: 1500),
+              itemCount: 3000,
+              itemBuilder: (_, month) {
+                if ((month - 1500).abs() > 1) pressed.add('far month');
+                return Center(
+                  child: TextButton(
+                    onPressed: () => pressed.add('day'),
+                    child: const Text('Day'),
+                  ),
+                );
+              },
+            ),
+          ),
+        ),
+      );
+}
+
+/// A message covers the last row and the field for four seconds.
+class _Told extends _Small {
+  _Told(super.pressed);
+
+  @override
+  Future<void> start(WidgetController tester) =>
+      (tester as WidgetTester).pumpWidget(
+        MaterialApp(
+          key: UniqueKey(),
+          home: Scaffold(
+            body: Builder(
+              builder: (context) => Column(
+                children: [
+                  TextButton(
+                    onPressed: () => ScaffoldMessenger.of(context).showSnackBar(
+                      const SnackBar(
+                        content: SizedBox(height: 60, child: Text('Resumed')),
+                      ),
+                    ),
+                    child: const Text('Resume'),
+                  ),
+                  const Spacer(),
+                  TextButton(
+                    onPressed: () => pressed.add('last row'),
+                    child: const Text('Last row'),
+                  ),
+                  TextField(
+                    decoration: const InputDecoration(labelText: 'New tag'),
+                    onChanged: (_) => pressed.add('typed'),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      );
+}
+
 class _Wide extends _Small {
   _Wide(super.pressed);
 
@@ -1095,6 +1161,22 @@ void main() {
     final (report, pressed, _) = await walk(tester, app: _BrokenCheck.new);
     expect(pressed, {'tap', 'long', 'typed', 'far down'});
     expect(report['problems'], [contains('broken check')]);
+  });
+
+  testWidgets('does not turn a calendar through a hundred years', (
+    tester,
+  ) async {
+    final (report, pressed, _) = await walk(tester, app: _Months.new);
+    expect(pressed, {'day'});
+    expect(report['finished'], isTrue);
+  });
+
+  testWidgets('waits until the message over a button or field has gone', (
+    tester,
+  ) async {
+    final (report, pressed, _) = await walk(tester, app: _Told.new);
+    expect(pressed, {'last row', 'typed'});
+    expect(report['problems'], isEmpty);
   });
 
   testWidgets('an overflow names the row that is too narrow', (tester) async {
