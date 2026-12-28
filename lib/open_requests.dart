@@ -125,15 +125,18 @@ String? windowsOpenInbox([Map<String, String>? environment]) {
   return '$local\\Anthorum\\open-inbox${instance.isEmpty ? '' : '-$instance'}';
 }
 
-/// The per-user registry file that makes a double-clicked `.anthorumshare` open
-/// in Anthorum through [launcher], and offers Anthorum for PDFs and e-books
-/// (no admin rights, HKCU only).
+/// What a double click opens in Anthorum: shares, invitations and changes.
+const _ownExtensions = [...shareFileExtensions, 'anthorumsync'];
+
+/// The per-user registry file that makes a double-clicked file of
+/// [_ownExtensions] open in Anthorum through [launcher], and offers Anthorum
+/// for PDFs and e-books (no admin rights, HKCU only).
 String windowsShareTypeRegistry(String launcher) {
   final exe = launcher.replaceAll(r'\', r'\\').replaceAll('"', r'\"');
   return [
     'Windows Registry Editor Version 5.00',
     '',
-    for (final extension in shareFileExtensions) ...[
+    for (final extension in _ownExtensions) ...[
       '[HKEY_CURRENT_USER\\Software\\Classes\\.$extension]',
       '@="Anthorum"',
       '',
@@ -162,7 +165,7 @@ String windowsShareTypeRegistry(String launcher) {
   ].join('\r\n');
 }
 
-/// Registers the `.anthorumshare` type for this user when it does not point at
+/// Registers Anthorum's own file types for this user when it does not point at
 /// [launcher] yet (the launcher moves when the user moves the exe).
 Future<void> registerWindowsShareType(String launcher) async {
   try {
@@ -174,7 +177,7 @@ Future<void> registerWindowsShareType(String launcher) async {
     // An install from before the new extension has the command but not the type.
     final type = await Process.run('reg', [
       'query',
-      'HKCU\\Software\\Classes\\.${shareFileExtensions.first}',
+      'HKCU\\Software\\Classes\\.${_ownExtensions.last}',
       '/ve',
     ]);
     final reading = await Process.run('reg', [

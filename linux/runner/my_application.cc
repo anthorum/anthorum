@@ -269,12 +269,12 @@ static void my_application_activate(GApplication* application) {
   gtk_widget_grab_focus(GTK_WIDGET(view));
 }
 
-// A share file, or a book or PDF (lib/import/readable_files.dart).
+// A share file, an invitation, or a book or PDF (lib/import/readable_files.dart).
 static gboolean is_opened_file(const gchar* path) {
-  static const gchar* endings[] = {".anthorumshare", ".tylogshare", ".pdf",
-                                   ".epub",          ".fb2",        ".fb2.zip",
-                                   ".mobi",          ".azw",        ".azw3",
-                                   ".prc"};
+  static const gchar* endings[] = {
+      ".anthorumshare", ".tylogshare", ".anthorumsync", ".pdf",
+      ".epub",          ".fb2",        ".fb2.zip",      ".mobi",
+      ".azw",           ".azw3",       ".prc"};
   g_autofree gchar* lower = g_ascii_strdown(path, -1);
   for (const gchar* ending : endings) {
     if (g_str_has_suffix(lower, ending)) return TRUE;

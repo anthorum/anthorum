@@ -65,6 +65,7 @@
 				<array>
 					<string>anthorumshare</string>
 					<string>tylogshare</string>
+					<string>anthorumsync</string>
 				</array>
 			</dict>
 		</dict>

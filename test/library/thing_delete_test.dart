@@ -106,6 +106,28 @@ class _Refusing extends LocalVaultStorage {
       : super.delete(path);
 }
 
+class _NoRoom extends LocalVaultStorage {
+  _NoRoom(super.root, this.path);
+
+  final String path;
+
+  @override
+  Future<void> writeBytes(String path, List<int> bytes) => path == this.path
+      ? throw const FileSystemException('No space left on device')
+      : super.writeBytes(path, bytes);
+}
+
+/// Another program has a file of the kept copies open.
+class _CopiesStay extends LocalVaultStorage {
+  _CopiesStay(super.root);
+
+  @override
+  Future<void> delete(String path) =>
+      RegExp(r'^\.anthorum/undo/thing-\d+$').hasMatch(path)
+      ? throw const FileSystemException('in use')
+      : super.delete(path);
+}
+
 Future<bool> _delete(Vault vault, String path, String seen) async {
   if (await vault.readText(path) != seen) return false;
   await vault.deleteNote(path);
@@ -353,6 +375,21 @@ void main() {
     });
   }
 
+  test('a listing from before the deletion takes no line away', () async {
+    final storage = LocalVaultStorage(root);
+    await storage.writeText('notes/a.txt', 'a');
+    final listed = {'notes/a.txt': await storage.hash('notes/a.txt')};
+    // Deleted while a sync that had listed the vault was sending files.
+    await recordRemoved(storage, 'phone', listed);
+    await storage.delete('notes/a.txt');
+    expect(await forgetReturned(storage, () => listed), isNull);
+    expect(await readRemoved(storage), hasLength(1));
+
+    await storage.writeText('notes/a.txt', 'a');
+    expect(await forgetReturned(storage, () => listed), isNotNull);
+    expect(await readRemoved(storage), isEmpty);
+  });
+
   test('a line about a removed file counts for 60 days', () async {
     final storage = LocalVaultStorage(root);
     final at = DateTime.utc(2027, 1, 1);
@@ -401,6 +438,48 @@ void main() {
     expect(await _snapshot(again), before);
     expect(await readRemoved(again.storage), isEmpty);
     expect(await keptThings(again.storage), isEmpty);
+  });
+
+  /// A vault whose trip was half deleted when the app closed.
+  Future<Vault> halfDeleted(VaultStorage Function(Directory) storage) async {
+    final (vault, notes, trip) = await _open(root);
+    final plan = await planThingDelete(vault, notes, trip);
+    final kept = await keepThing(
+      vault.storage,
+      title: 'trip',
+      device: 'phone',
+      paths: [...plan.pages, ...plan.files],
+    );
+    for (final path in kept.files.keys) {
+      await vault.deleteNote(path);
+    }
+    return Vault.withStorage(
+      storage(Directory('${restarted().storage.syncIdentity}')),
+    );
+  }
+
+  test('what came back and was deleted again stays deleted, when the copies '
+      'could not be removed', () async {
+    final again = await halfDeleted(_CopiesStay.new);
+    expect(await settleThings(again), ['trip']);
+    await again.deleteNote('notes/days.typ');
+    expect(await settleThings(again), isEmpty);
+    expect(await again.storage.exists('notes/days.typ'), isFalse);
+  });
+
+  test('a file that could not be put back is tried again, the others are '
+      'not', () async {
+    final again = await halfDeleted(
+      (folder) => _NoRoom(folder, 'notes/trip.typ'),
+    );
+    expect(await settleThings(again), isEmpty);
+    expect(await again.storage.exists('notes/days.typ'), isTrue);
+    await again.deleteNote('notes/days.typ');
+
+    final later = Vault(Directory('${again.storage.syncIdentity}'));
+    expect(await settleThings(later), ['trip']);
+    expect(await later.storage.exists('notes/trip.typ'), isTrue);
+    expect(await later.storage.exists('notes/days.typ'), isFalse);
   });
 
   test('a deleted thing can be put back for 30 days', () async {

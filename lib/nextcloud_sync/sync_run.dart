@@ -713,8 +713,9 @@ class _SyncRun {
       final list = await forgetReturned(
         vault.storage,
         () => {
-          for (final path in localEntries.keys)
-            path: ?syncState[path]?.localSha256,
+          // As the disk spells it: it is looked up there.
+          for (final MapEntry(key: path, value: entry) in localEntries.entries)
+            entry.path: ?syncState[path]?.localSha256,
         },
       );
       final entry = list == null ? null : await vault.storage.stat(list);
