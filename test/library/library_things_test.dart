@@ -138,7 +138,10 @@ void main() {
       expect(find.text('Manual'), findsOneWidget);
       expect(find.text('Aaa garden'), findsNothing);
 
-      await tester.tap(find.byKey(const Key('database-chip-all')));
+      await tester.tap(find.byKey(const Key('thing-chip')));
+      await tester.pumpAndSettle();
+      // A second tap on the chosen trip takes the choice away.
+      await tester.tap(find.byKey(const ValueKey('thing-notes/Trip.typ')));
       await tester.pumpAndSettle();
       expect(told, isNull);
       expect(find.text('Aaa garden'), findsOneWidget);
@@ -276,7 +279,10 @@ void main() {
     await tester.tap(mainPlace('Library'));
     await tester.pumpAndSettle();
     expect(find.text('Trip · 1 page'), findsNothing, reason: 'inside the trip');
-    await tester.tap(find.byKey(const Key('database-chip-all')));
+    await tester.tap(find.byKey(const Key('thing-chip')));
+    await tester.pumpAndSettle();
+    // A second tap on the chosen trip takes the choice away.
+    await tester.tap(find.byKey(const ValueKey('thing-notes/Coast.typ')));
     await tester.pumpAndSettle();
     expect(find.text('Trip · 1 page'), findsOneWidget);
 

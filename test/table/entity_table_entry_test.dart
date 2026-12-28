@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:anthorum/widgets/entity_relationships.dart';
 import 'package:anthorum/widgets/work_surface.dart';
 import 'package:anthorum_core/models.dart';
+import '../support/tick_filter.dart';
 
 NoteRef _note(String id, String kind, {List<String> partOf = const []}) =>
     NoteRef(
@@ -59,8 +60,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.byKey(const Key('notes-kind-table')), findsNothing);
-    await tester.tap(find.widgetWithText(ChoiceChip, 'People · 2'));
-    await tester.pumpAndSettle();
+    await toggleTick(tester, 'kind', 'People');
     final tableButton = find.byKey(const Key('notes-kind-table'));
     expect(tableButton, findsOneWidget);
     expect(tester.widget<IconButton>(tableButton).tooltip, 'Open database');
@@ -77,8 +77,7 @@ void main() {
     final labelTop = tester.getTopLeft(find.byKey(const Key('list-layout'))).dy;
     final listTop = tester.getTopLeft(find.byType(ListView).first).dy;
 
-    await tester.tap(find.widgetWithText(ChoiceChip, 'People · 2'));
-    await tester.pumpAndSettle();
+    await toggleTick(tester, 'kind', 'People');
 
     expect(
       tester.getTopLeft(find.byKey(const Key('list-layout'))).dy,
@@ -90,8 +89,7 @@ void main() {
   testWidgets('kind table button is hidden without a callback', (tester) async {
     await tester.pumpWidget(library());
     await tester.pumpAndSettle();
-    await tester.tap(find.widgetWithText(ChoiceChip, 'People · 2'));
-    await tester.pumpAndSettle();
+    await toggleTick(tester, 'kind', 'People');
     expect(find.byKey(const Key('notes-kind-table')), findsNothing);
   });
 

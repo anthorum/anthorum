@@ -18,12 +18,14 @@ flows:
   - id: LIB-VIEW-RECENT
     verb: view
     why: "most days a person wants the last few things they touched, not the whole pile"
-    expect: "Recent"
+    # Recent is ticked in the Shelf drop-down.
+    expect: "Shelf"
     on: [main_library_sections]
   - id: LIB-VIEW-FAVORITES
     verb: view
     why: "things kept on purpose should be reachable without hunting for them again"
-    expect: "Favorites"
+    # Favorites is ticked in the Shelf drop-down.
+    expect: "Shelf"
     on: [main_library_sections]
   - id: LIB-ITEM-META
     verb: view

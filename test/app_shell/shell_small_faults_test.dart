@@ -25,6 +25,7 @@ import '../support/journal_vault.dart';
 import '../support/main_places.dart';
 import '../support/settle.dart';
 import '../support/temp_dir.dart';
+import '../support/tick_filter.dart';
 
 NoteRef _page(
   String id,
@@ -95,11 +96,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Mara Voss'), findsOneWidget);
     expect(find.text('Harbour plan'), findsNothing);
-    final chip = find.widgetWithText(ChoiceChip, 'People · 1');
-    await tester.ensureVisible(chip);
-    await tester.pumpAndSettle();
-    await tester.tap(chip);
-    await tester.pumpAndSettle();
+    await toggleTick(tester, 'kind', 'People');
     // The chip's own save is still in the queue, on the test's clock.
     var switched = false;
     unawaited(registry.select(garden).then((_) => switched = true));
@@ -110,6 +107,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Seed list'), findsOneWidget);
     expect(find.text('Nothing matches'), findsNothing);
+    expect(tickLabel(tester, 'kind'), 'Type');
     expect(
       registry.shelfPrefs[listViewPref('notes')],
       isNot(contains('filter')),

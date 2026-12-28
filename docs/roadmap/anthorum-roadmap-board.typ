@@ -1543,6 +1543,14 @@ This is the one list of planned work. Every planned task is on it, under its goa
   properties: (column: "now"),
 )
 
+#tylog.task(
+  id: "NU.18",
+  text: "Filters above a list are drop-downs with ticks, no sideways scrolling (done-when: every list with chip...",
+  status: "done",
+  tags: ("g1",),
+  properties: (column: "now"),
+)
+
 == G2 Plan in the app
 
 #tylog.task(

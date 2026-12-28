@@ -13,6 +13,7 @@ import 'package:anthorum_ui/ds/app_section.dart';
 import 'package:anthorum/widgets/work_surface.dart';
 
 import '../support/filter_editor.dart';
+import '../support/tick_filter.dart';
 
 void main() {
   group('articleStatusStage', () {
@@ -161,13 +162,12 @@ void main() {
 
     // 5-stage pipeline chips with counts from the three articles:
     // processed→Unread, reading→Read, summarized→Extracted.
-    expect(find.text('All · 3'), findsOneWidget);
-    expect(find.text('Unread · 1'), findsOneWidget);
-    // A status nobody has gets no chip.
-    expect(find.textContaining('Skimmed ·'), findsNothing);
-    expect(find.text('Read · 1'), findsOneWidget);
-    expect(find.text('Extracted · 1'), findsOneWidget);
-    expect(find.textContaining('Cited ·'), findsNothing);
+    expect(find.byKey(const Key('list-clear')), findsNothing);
+    expect(await tickCounts(tester, 'status'), {
+      'Unread': 1,
+      'Read': 1,
+      'Extracted': 1,
+    });
     // Per-row pickers show the stage label, never the raw stored status value.
     expect(find.text('processed'), findsNothing);
     expect(find.text('summarized'), findsNothing);
@@ -190,8 +190,7 @@ void main() {
     expect(continueTile.chevron, isFalse);
 
     // Unread filter hides everything but the unread article.
-    await tester.tap(find.text('Unread · 1'));
-    await tester.pumpAndSettle();
+    await toggleTick(tester, 'status', 'Unread');
     expect(find.text('Fresh'), findsOneWidget);
     expect(find.text('Done'), findsNothing);
   });

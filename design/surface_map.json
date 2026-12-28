@@ -284,6 +284,9 @@
     "packages/anthorum_digitisation/lib/src/scan_screens.dart": "moreDigitisation",
     "packages/anthorum_family_tree/lib/src/family_drawing.dart": "whiteboard",
     "packages/anthorum_news/lib/src/news_desk_actions.dart": "moreNewsDesk",
+    "packages/anthorum_ui/lib/ds/library_toolbar.dart": {
+      "Clear": "design system"
+    },
     "packages/anthorum_ui/lib/ds/note_picker_sheet.dart": "design system",
     "packages/anthorum_ui/lib/ds/property_field.dart": "design system",
     "packages/anthorum_ui/lib/table/add_field_dialog.dart": "tables",

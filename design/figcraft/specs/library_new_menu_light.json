@@ -76,12 +76,8 @@
      "c": [
       {
        "t": "chip",
-       "v": "All pages",
-       "sel": true
-      },
-      {
-       "t": "chip",
-       "v": "People",
+       "v": "Type",
+       "icon": "arrow_drop_down",
        "sel": false
       }
      ]
