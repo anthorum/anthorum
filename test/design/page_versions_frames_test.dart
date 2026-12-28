@@ -16,11 +16,15 @@ import 'support/screen_compare.dart';
 
 /// The frame with its days moved to the ones that the test's versions have.
 Map<String, Object?> _spec(String frame, Brightness brightness) {
+  final days = {
+    'Mon 21 Dec': compactHumanDate(versionDay(5)),
+    'Sat 19 Dec': compactHumanDate(versionDay(7)),
+    '21 Dec': dayMonth(versionDay(5)),
+  };
+  // In one pass: on 28 December seven days ago is 21 December itself.
   final text = File('design/figcraft/specs/${frame}_${brightness.name}.json')
       .readAsStringSync()
-      .replaceAll('Mon 21 Dec', compactHumanDate(versionDay(5)))
-      .replaceAll('Sat 19 Dec', compactHumanDate(versionDay(7)))
-      .replaceAll('21 Dec', dayMonth(versionDay(5)));
+      .replaceAllMapped(RegExp(days.keys.join('|')), (day) => days[day[0]]!);
   return (jsonDecode(text) as Map).cast<String, Object?>();
 }
 

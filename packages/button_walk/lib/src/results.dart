@@ -296,33 +296,44 @@ class RunResult {
   final places = <String, Set<String>>{};
 
   /// What became of the buttons of [before], after a page was built anew. The
-  /// words on a button are what says that it is the same one.
+  /// words on a button are what says that it is the same one. [words]: see
+  /// [wordsIn], those of the code then and now; when given, only the app's own
+  /// controls count, not the user's things in a list.
   ({
     List<String> moved,
     List<String> gone,
     List<String> unpressed,
     List<String> added,
   })
-  changedSince(RunResult before) {
-    String on(Set<String> pages) => (pages.toList()..sort()).join(', ');
+  changedSince(RunResult before, {Set<String> words = const {}}) {
+    bool counts(String name) =>
+        words.isEmpty || isOwn(name.split('|')[1], words);
+    // A dialog or menu over a page has another name on a computer.
+    Set<String> bare(Set<String> pages) => {
+      for (final page in pages) page.split(' (').first.split('>').last,
+    };
+    String on(Set<String> pages) => (bare(pages).toList()..sort()).join(', ');
     return (
       moved: [
         for (final MapEntry(key: name, value: old) in before.places.entries)
-          if (places[name] case final now? when now.intersection(old).isEmpty)
+          if (places[name] case final now?
+              when counts(name) && bare(now).intersection(bare(old)).isEmpty)
             '$name: ${on(old)} -> ${on(now)}',
       ],
       gone: [
         for (final MapEntry(key: name, value: old) in before.places.entries)
-          if (!places.containsKey(name) && !seen.contains(name))
+          if (counts(name) && !places.containsKey(name) && !seen.contains(name))
             '$name: ${on(old)}',
       ],
       unpressed: [
         for (final name in before.pressed.difference(pressed))
-          if (seen.contains(name)) name,
+          if (counts(name) && seen.contains(name)) name,
       ],
       added: [
         for (final MapEntry(key: name, value: now) in places.entries)
-          if (!before.places.containsKey(name) && !before.seen.contains(name))
+          if (counts(name) &&
+              !before.places.containsKey(name) &&
+              !before.seen.contains(name))
             '$name: ${on(now)}',
       ],
     );
@@ -417,7 +428,12 @@ class RunResult {
   /// [before]: an earlier run, to say what is new. [allPages]: the page classes
   /// in the app's code, to say which the walk never came to: a walk that ends
   /// is not proof that it saw everything.
-  String report({RunResult? before, Set<String> allPages = const {}}) {
+  /// [words]: see [changedSince].
+  String report({
+    RunResult? before,
+    Set<String> allPages = const {},
+    Set<String> words = const {},
+  }) {
     final out = StringBuffer(
       '${ended ? 'Finished' : 'NOT finished'}: ${pressed.length} of '
       '${seen.length} different buttons and fields pressed, $presses presses '
@@ -461,7 +477,7 @@ class RunResult {
       ]);
       list('Pages seen before, not now', before.classes.difference(classes));
       if (before.places.isNotEmpty) {
-        final change = changedSince(before);
+        final change = changedSince(before, words: words);
         list('Same button, on another page now', change.moved);
         list('No longer there', change.gone);
         list('Still there, pressed before, not now', change.unpressed);
