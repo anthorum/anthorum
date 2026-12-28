@@ -92,6 +92,9 @@ extension _WorkspaceNoteIo on WorkspaceController {
       _lastSavedSource = value;
       _lastSavedPath = path;
       _dropUnsaved(path, revision);
+      // The saved text is shown below when it got a header: not over a word
+      // that the keyboard holds by now.
+      if (path == note && value != source) flushEditor?.call();
       if (revision == editRevision && path == note) {
         source = value;
         savedRevision = revision;
