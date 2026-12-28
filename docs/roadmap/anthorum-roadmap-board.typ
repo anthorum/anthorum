@@ -2419,7 +2419,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
 #tylog.task(
   id: "OV.1",
   text: "A shared vault's record gives each person a role: owner, can edit or reads",
-  status: "todo",
+  status: "done",
   tags: ("g5",),
   properties: (column: "next"),
 )
@@ -2427,7 +2427,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
 #tylog.task(
   id: "OV.2",
   text: "A person is one hidden id, not the typed name, and their devices are listed under them with the last time...",
-  status: "todo",
+  status: "done",
   tags: ("g5",),
   properties: (column: "next"),
 )
@@ -2435,7 +2435,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
 #tylog.task(
   id: "OV.3",
   text: "Two ways to end a shared vault: Leave (it goes from my devices into Recently deleted and the others see...",
-  status: "todo",
+  status: "done",
   tags: ("g5",),
   properties: (column: "next"),
 )
@@ -2443,7 +2443,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
 #tylog.task(
   id: "OV.4",
   text: "A change that arrives over pairing from a device of a person who only reads is refused and that device is...",
-  status: "todo",
+  status: "done",
   tags: ("g5",),
   properties: (column: "next"),
 )

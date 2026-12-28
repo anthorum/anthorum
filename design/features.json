@@ -803,7 +803,8 @@
         "lib/group_spaces.dart",
         "lib/widgets/group_sheet.dart",
         "lib/widgets/send_group_file.dart",
-        "packages/anthorum_core/lib/src/group_space.dart"
+        "packages/anthorum_core/lib/src/group_space.dart",
+        "lib/widgets/join_sheet.dart"
       ]
     },
     "review_pkg": {

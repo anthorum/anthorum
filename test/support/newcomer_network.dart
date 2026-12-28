@@ -41,9 +41,13 @@ class StandInNode implements P2pNode {
         InternetAddress.loopbackIPv4,
         0,
       );
-      front.listen(
-        (request) => unawaited(this.host!.davServer!.handle(request)),
-      );
+      front.listen((request) {
+        final server = this.host?.davServer;
+        if (server != null) return unawaited(server.handle(request));
+        // The vault is gone from this phone.
+        request.response.statusCode = HttpStatus.serviceUnavailable;
+        unawaited(request.response.close());
+      });
     }
     return id;
   }
@@ -103,6 +107,7 @@ class SecondPhone {
         return true;
       },
       node: node,
+      onPeerAsked: (id) => unawaited(service.syncWith(id)),
     );
   }
 

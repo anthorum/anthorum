@@ -5,6 +5,12 @@ their history is in the commit log and the GitHub release notes.
 
 ## Unreleased
 
+### Added
+
+- Leave a shared vault, or delete it for everyone when it is yours: tap its name in the Library, then People and devices. The others are told; nobody's copy is deleted without asking them.
+- In a shared vault of yours you choose for each person whether they can edit or only read, with a switch beside their name. Who only reads sees that on every page, and what they change stays on their device. Everyone needs this version for it.
+- The list of people in a shared vault says who owns it, which devices each person has and when they were last seen. Joining with your second phone or a computer, tap your name and you stay one person.
+
 ### Changed
 
 - Sync: no question about a page where nobody typed one of the two copies, such as a plan that a background job keeps up to date. The typed copy stays, or the later one of two such copies; a message says where it came from, with Undo, and the other copy is in Older versions. A page that came from a paired device waits up to a day for that device instead of asking you. All your devices need this version.

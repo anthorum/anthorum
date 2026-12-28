@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:io';
 
+import 'package:anthorum_core/anthorum_core.dart' show groupSpacePath;
 import 'package:material_ui/material_ui.dart';
 import 'package:typst_flutter/typst_flutter.dart';
 
@@ -48,6 +49,8 @@ import 'home_flow.dart';
 
 /// What [P2pFlow] needs from the home screen besides [HomeHost].
 abstract interface class P2pHost implements HomeHost {
+  Future<void> lookGroupEnded();
+
   int get controllerRevision;
 
   set controllerRevision(int value);
@@ -188,9 +191,18 @@ class P2pFlow extends HomeFlow<P2pHost> {
       registry,
       entry,
       opened,
-      syncPeer: (config) =>
-          workspace.syncNow(trigger: 'peer', configOverride: config),
-      onPeerWrote: _peerWrites.add,
+      syncPeer: (config) async {
+        final done = await workspace.syncNow(
+          trigger: 'peer',
+          configOverride: config,
+        );
+        if (done) unawaited(home.lookGroupEnded());
+        return done;
+      },
+      onPeerWrote: (path) {
+        _peerWrites.add(path);
+        if (path == groupSpacePath) unawaited(home.lookGroupEnded());
+      },
       onPeerAsked: (id) => unawaited(service.syncWith(id)),
       onOffer: _receiveVaultOffer,
       onUnpaired: _peerUnpaired,
@@ -215,6 +227,27 @@ class P2pFlow extends HomeFlow<P2pHost> {
       if (workspace.live != null) unawaited(service.liveConnect());
     });
     unawaited(service.syncAll());
+  }
+
+  /// Syncs with every connected device and waits at most [limit] for them.
+  /// Returns the names of those that did not sync since [at].
+  Future<List<String>> tellPeers(
+    DateTime at, {
+    Duration limit = const Duration(seconds: 12),
+  }) async {
+    final service = p2pService;
+    if (service == null) return const [];
+    List<String> waiting() => [
+      for (final peer in service.peers())
+        if (!(peer.lastSyncAt?.isAfter(at) ?? false)) peer.name,
+    ];
+    final end = DateTime.now().add(limit);
+    await service.syncAll().timeout(limit, onTimeout: () {});
+    // A device that leads the sync fetches by itself once it was asked.
+    while (waiting().isNotEmpty && DateTime.now().isBefore(end)) {
+      await Future<void>.delayed(const Duration(milliseconds: 300));
+    }
+    return waiting();
   }
 
   /// Typing together runs while it is turned on on this device, P2P runs and

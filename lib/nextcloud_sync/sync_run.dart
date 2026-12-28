@@ -239,6 +239,7 @@ class _SyncRun {
             !loadedState.legacy);
     cursors = keepCursors ? loadedState.cursors : <String, SyncCursor>{};
     if (sync.config.isPeer) {
+      sync._groupSide = await groupSideOf(vault.storage, sync.config.peerId!);
       // Versions up to 0.51.0 sent these too: no longer listed is not deleted.
       final kept = {
         for (final MapEntry(:key, :value) in cursors!.entries)
@@ -295,10 +296,18 @@ class _SyncRun {
     return pushOnly && !pushRaced ? finishPush() : null;
   }
 
+  /// The paired device takes no change of this person, who only reads the vault
+  /// and may not have heard it yet.
+  bool _refused(Object error) =>
+      sync.config.isPeer &&
+      error is WebDavStatusException &&
+      error.statusCode == VaultDavServer.refusedStatus;
+
   /// Until the server has answered once, a push that hangs means no server.
   var answered = false;
 
   Future<void> pushOne(String path) async {
+    if (sync._mineOnlyReads && path != groupSpacePath) return;
     final previous = syncState[nfcPath(path)];
     if (previous != null && previous.remoteEtag == null) return;
     // The receipt certifies the bytes as of the read, not the PUT's end:
@@ -369,6 +378,12 @@ class _SyncRun {
         answered = true;
         pushRaced = true;
         return; // Re-list and let the existing conflict path decide.
+      } on WebDavStatusException catch (error) {
+        // The full pass brings the list that says so.
+        if (!_refused(error)) rethrow;
+        answered = true;
+        pushRaced = true;
+        return;
       }
     }
     // A save of this same path may have landed during the PUT.
@@ -743,8 +758,10 @@ class _SyncRun {
       for (final conflict in await loadSyncConflicts(vault))
         nfcPath(conflict.path),
     };
-    await matchCapitals(conflicted);
-    renameDetection = deferredLocalPaths.isNotEmpty
+    // Who only reads renames nothing for the others.
+    final oneWay = sync._groupSide != GroupSide.both;
+    if (!oneWay) await matchCapitals(conflicted);
+    renameDetection = oneWay || deferredLocalPaths.isNotEmpty
         ? const _RenameDetection(
             decisions: [],
             protectedLocalDeletions: <String>{},
@@ -935,7 +952,10 @@ class _SyncRun {
         );
         await checkpoint();
       } catch (error, stack) {
-        if (_stopsWholeRun(error) ||
+        if (_refused(error)) {
+          skip++;
+          completed++;
+        } else if (_stopsWholeRun(error) ||
             failedPaths.length + 1 >= maxFailedPathsPerRun) {
           firstError ??= error;
           firstStack ??= stack;

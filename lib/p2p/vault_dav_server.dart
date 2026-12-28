@@ -40,6 +40,7 @@ class VaultDavServer {
     this.password,
     this.authorize,
     this.generation,
+    this.mayWrite,
     this.onWritten,
     this.onServed,
     this.onExchanged,
@@ -88,6 +89,14 @@ class VaultDavServer {
   /// name and the secret both sides derived at pairing as the password.
   final bool Function(String user, String password)? authorize;
   final int Function(String path)? generation;
+
+  /// Whether the paired device [user] may change [path]; everyone may without
+  /// it. In a shared vault some people only read.
+  final Future<bool> Function(String user, String path)? mayWrite;
+
+  /// What a device that may not change a file is told: this file is refused,
+  /// the others of the same sync go on.
+  static const refusedStatus = HttpStatus.methodNotAllowed;
 
   /// A peer wrote or deleted [path]: refresh the index and mark it pending for
   /// the other remotes.
@@ -326,6 +335,12 @@ class VaultDavServer {
       if (path == null) {
         await request.drain<void>();
         response.statusCode = HttpStatus.notFound;
+        return;
+      }
+      if (const {'PUT', 'DELETE', 'MOVE'}.contains(request.method) &&
+          !await _mayChange(request, path)) {
+        await request.drain<void>();
+        response.statusCode = refusedStatus;
         return;
       }
       switch (request.method) {
@@ -892,6 +907,17 @@ class VaultDavServer {
     }
     await storage.createDirectory(folder);
     response.statusCode = HttpStatus.created;
+  }
+
+  /// Whether the caller may change [path], and where it moves it to.
+  Future<bool> _mayChange(HttpRequest request, String path) async {
+    final may = mayWrite;
+    if (may == null) return true;
+    final user = _user(request) ?? '';
+    if (!await may(user, path)) return false;
+    final to = request.headers.value('Destination');
+    final moved = to == null ? null : _vaultPath(Uri.parse(to).path);
+    return moved == null || await may(user, moved);
   }
 
   Future<void> _move(HttpRequest request, String path) async {

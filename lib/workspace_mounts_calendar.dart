@@ -145,6 +145,7 @@ extension _WorkspaceMountsCalendar on WorkspaceController {
     final storage = opened.storage as CompositeVaultStorage;
     final loadGeneration = ++_mountLoadGeneration;
     shareSpace = await readShareSpace(storage);
+    await reloadGroupRole();
     try {
       final path = await settingsPathFor(storage, mountsSettingsPath);
       final loaded = await readMounts(storage, path);

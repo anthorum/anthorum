@@ -963,6 +963,18 @@ class _HomeHost
   Future<void> showGroup(GroupSpace space) => _s._group.showGroup(space);
 
   @override
+  Future<void> lookGroupEnded() => _s._group.lookGroupEnded();
+
+  @override
+  Future<void> removeVault(
+    VaultEntry entry, {
+    Future<void> Function()? onBack,
+  }) => _s._vaults.removeVault(entry, onBack: onBack);
+
+  @override
+  Future<List<String>> tellPeers(DateTime at) => _s._p2p.tellPeers(at);
+
+  @override
   Future<void> stopP2p() => _s._p2p.stopP2p();
 
   @override

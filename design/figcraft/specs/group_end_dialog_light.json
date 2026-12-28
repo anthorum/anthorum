@@ -1,0 +1,56 @@
+{
+ "name": "Group end dialog · Light",
+ "page": "Sheets & Dialogs",
+ "mode": "light",
+ "source": "lib/widgets/group_sheet.dart",
+ "slot": 963,
+ "top": [],
+ "body": [],
+ "overlay": [
+  {
+   "x": 0,
+   "y": 0,
+   "node": {
+    "t": "box",
+    "bg": "scrim",
+    "w": 360,
+    "h": 800,
+    "opacity": 0.32,
+    "name": "Scrim"
+   }
+  },
+  {
+   "x": 0,
+   "y": 0,
+   "node": {
+    "t": "col",
+    "name": "Modal layer",
+    "w": 360,
+    "h": 800,
+    "bg": "none",
+    "main": "center",
+    "cross": "center",
+    "pad": [
+     0,
+     "s24"
+    ],
+    "c": [
+     {
+      "t": "dialog",
+      "title": "Leave “Trip to Bergen”?",
+      "action": "Leave",
+      "c": [
+       {
+        "t": "text",
+        "v": "The others see that you left and keep the vault. Your copy stays in Recently deleted for 30 days.",
+        "style": "bodyMedium",
+        "w": "fill"
+       }
+      ],
+      "cancel": "Keep it"
+     }
+    ]
+   }
+  }
+ ]
+}

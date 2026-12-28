@@ -19,6 +19,8 @@ import 'package:anthorum_core/anthorum_core.dart'
         runClusterStep,
         ClusterSnapshot,
         exportIcsCalendarNow,
+        readGroupMe,
+        readGroupSpace,
         loadTagSynonyms;
 import 'package:anthorum_core/enrich.dart' show selfHealAutoEntities;
 import 'package:anthorum_core/safe_file_name.dart';
@@ -483,8 +485,29 @@ class WorkspaceController extends ChangeNotifier {
   /// a file in a shared space that came from its owner.
   bool get noteIsExtension =>
       ((note?.startsWith('ext/') ?? false) && _pushMountFor(note!) == null) ||
-      noteIsShared;
+      noteIsShared ||
+      (note != null && groupReadOnly);
+
+  /// The owner of the open shared vault lets this person only read it.
+  bool groupReadOnly = false;
+
+  /// Reads who may edit the open vault, after its list of people changed.
+  Future<void> reloadGroupRole() async {
+    final opened = vault;
+    if (opened == null) return;
+    final space = await readGroupSpace(opened.storage);
+    final reads =
+        space != null && space.readsOnly(await readGroupMe(opened.storage));
+    if (reads == groupReadOnly || !identical(vault, opened)) return;
+    // Words typed until now are saved while the page still takes them.
+    if (reads && dirty) await save();
+    if (!identical(vault, opened)) return;
+    groupReadOnly = reads;
+    notifyListeners();
+  }
+
   String? get extensionName {
+    if (groupReadOnly && note != null) return null;
     if (noteIsShared) {
       final owner = shareSpace!.owner;
       return owner.isEmpty
@@ -495,6 +518,17 @@ class WorkspaceController extends ChangeNotifier {
     final id = note!.split('/')[1];
     return mounts.where((mount) => mount.id == id).firstOrNull?.name ?? id;
   }
+
+  /// Why the open page takes no typing; null when it does.
+  String? get readOnlyLine {
+    if (groupReadOnly && note != null) return readsOnlyLine;
+    final name = extensionName;
+    return name == null ? null : 'extension · $name';
+  }
+
+  /// What someone who only reads a shared vault is told on its pages.
+  static const readsOnlyLine =
+      'You can read this vault. What you change stays on this device.';
 
   String source = '';
   String status = 'Opening vault...';

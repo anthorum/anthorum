@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 import 'dart:typed_data';
 
@@ -5,6 +6,7 @@ import 'package:anthorum_core/anthorum_core.dart';
 import 'package:flutter/foundation.dart' show debugPrint;
 
 import 'package:anthorum_ui/date_format.dart' show dayMonth;
+import 'package:anthorum_ui/diagnostics/app_log.dart';
 import 'package:anthorum_ui/error_text.dart';
 import 'p2p/pairing_code.dart';
 import 'sync_versions.dart' show keepSyncVersion;
@@ -23,6 +25,33 @@ Future<Map<String, GroupSpace>> groupSpaces(List<VaultEntry> entries) async {
   return spaces;
 }
 
+/// Asks who joins [space]: one of its [people] with another device, or someone
+/// new. Null when the question was left.
+typedef AskWho =
+    Future<GroupMember?> Function(String space, List<GroupMember> people);
+
+/// The person who typed [name]: the one of [people] with that name, or a new
+/// one. Null when nothing was typed.
+GroupMember? groupMemberNamed(String? name, List<GroupMember> people) {
+  final typed = name?.trim() ?? '';
+  if (typed.isEmpty) return null;
+  final id = groupMemberId(typed);
+  return people.where((m) => groupMemberId(m.name) == id).firstOrNull ??
+      GroupMember(id: id, name: typed);
+}
+
+/// The record of the shared vault [storage] with its roles put right
+/// ([settleGroupRoles]). A disk with no room for that is no reason not to show
+/// the vault: the record stays as it is.
+Future<GroupSpace?> settledGroupSpace(VaultStorage storage) async {
+  try {
+    return await settleGroupRoles(storage);
+  } catch (error, stack) {
+    unawaited(AppLog.instance?.record('put the roles right', error, stack));
+    return readGroupSpace(storage);
+  }
+}
+
 /// Settles a keep-both copy. The file that "Take theirs" replaces is kept in
 /// Older versions first.
 Future<void> settleGroupCopy(
@@ -39,7 +68,7 @@ Future<void> settleGroupCopy(
 /// The Vaults sheet line under a group space's name.
 String groupSpaceSubtitle(GroupSpace space) => [
   'Shared vault',
-  space.members.length == 1 ? '1 person' : '${space.members.length} people',
+  space.people.length == 1 ? '1 person' : '${space.people.length} people',
 ].join(' · ');
 
 /// Starts a group space in a new app-storage vault with [you] as its first
@@ -50,36 +79,26 @@ Future<VaultEntry> createGroupVault(
   required String you,
   Directory? supportDirectory,
 }) async {
-  final entry = await registry.createAppLocal(
-    name,
-    supportDirectory: supportDirectory,
-  );
-  final me = GroupMember(
-    id: groupMemberId(you),
-    name: you,
-    transports: const ['file'],
-  );
+  final me = GroupMember(id: groupMemberId(you), name: you);
+  final now = DateTime.now();
   final id =
-      '${groupMemberId(name)}-${DateTime.now().millisecondsSinceEpoch.toRadixString(36)}';
-  try {
+      '${groupMemberId(name)}-${now.millisecondsSinceEpoch.toRadixString(36)}';
+  return _newVault(registry, name, supportDirectory, (storage) async {
     await createGroupSpace(
-      entry.storage,
-      GroupSpace(
+      storage,
+      GroupSpace.ownedBy(
+        me,
         // The cut may land on a dash, which an id can't start with.
         id: (id.length > 41 ? id.substring(id.length - 41) : id).replaceFirst(
           RegExp('^-+'),
           '',
         ),
         name: name,
-        members: [me],
+        now: now,
       ),
     );
-    await writeGroupMe(entry.storage, me.id);
-  } catch (error) {
-    await registry.delete(entry);
-    rethrow;
-  }
-  return entry;
+    await writeGroupMe(storage, me.id);
+  });
 }
 
 /// The shared vault that [code] connects: the one on this device, or a new one
@@ -88,7 +107,7 @@ Future<VaultEntry> createGroupVault(
 Future<VaultEntry?> vaultForCode(
   VaultRegistry registry,
   PairingCode code, {
-  required Future<String?> Function(String space) askName,
+  required AskWho askWho,
   Directory? supportDirectory,
 }) async {
   final id = code.space!;
@@ -97,13 +116,20 @@ Future<VaultEntry?> vaultForCode(
     if (spaces[entry.id]?.id == id) return entry;
   }
   final name = code.vaultName ?? 'Shared vault';
-  final you = (await askName(name))?.trim();
-  if (you == null || you.isEmpty) return null;
+  final you = await askWho(name, [
+    for (final p in code.people) GroupMember(id: p.id, name: p.name),
+  ]);
+  if (you == null) return null;
   return _newVault(registry, name, supportDirectory, (storage) async {
-    final me = GroupMember(id: groupMemberId(you), name: you);
+    final me = you.copyWith(role: GroupRole.edit, knowsRoles: true);
     await createGroupSpace(
       storage,
-      GroupSpace(id: id, name: name, members: [me]),
+      GroupSpace(
+        id: id,
+        name: name,
+        members: [me],
+        rolesAt: GroupSpace.rolesUnknown,
+      ),
     );
     await writeGroupMe(storage, me.id);
   });
@@ -135,20 +161,14 @@ Future<VaultEntry> _newVault(
 Future<String?> groupMeOrAsk(
   VaultStorage storage,
   GroupSpace space, {
-  required Future<String?> Function() askName,
+  required AskWho askWho,
 }) async {
   final known = await readGroupMe(storage);
   if (known != null) return known;
-  final you = (await askName())?.trim();
-  if (you == null || you.isEmpty) return null;
-  final id =
-      space.members
-          .where((m) => groupMemberId(m.name) == groupMemberId(you))
-          .firstOrNull
-          ?.id ??
-      groupMemberId(you);
-  await joinMembers(storage, GroupMember(id: id, name: you));
-  return id;
+  final you = await askWho(space.name, space.members);
+  if (you == null) return null;
+  await joinMembers(storage, you);
+  return you.id;
 }
 
 /// The files a member sends to the group: the pending changes, the last ones
@@ -223,6 +243,8 @@ class OpenedGroupBundle {
     return [
       '$n ${n == 1 ? 'change' : 'changes'} from $from',
       if (result.kept.isNotEmpty) '${result.kept.length} kept both',
+      if (result.refused.isNotEmpty)
+        '${result.refused.length} not taken: $from can only read',
     ].join(' · ');
   }
 }
@@ -234,7 +256,7 @@ Future<OpenedGroupBundle> openGroupBundle(
   VaultRegistry registry,
   List<int> bytes, {
   required GroupPeek peek,
-  required Future<String?> Function() askName,
+  required AskWho askWho,
   Directory? supportDirectory,
 }) async {
   final spaces = await groupSpaces(registry.entries);
@@ -252,18 +274,13 @@ Future<OpenedGroupBundle> openGroupBundle(
       'These are changes for ${peek.name}; ask for an Invitation first',
     );
   }
-  final you = (await askName())?.trim();
-  if (you == null || you.isEmpty) throw StateError('No name given');
+  final you = await askWho(peek.name, groupBundlePeople(bytes));
+  if (you == null) throw StateError('No name given');
   final entry = await _newVault(
     registry,
     peek.name,
     supportDirectory,
-    (storage) => joinGroupSpace(
-      storage,
-      bytes,
-      me: GroupMember(id: groupMemberId(you), name: you),
-      now: DateTime.now(),
-    ),
+    (storage) => joinGroupSpace(storage, bytes, me: you, now: DateTime.now()),
   );
   return OpenedGroupBundle(entry, true, null, builtAt: peek.builtAt);
 }

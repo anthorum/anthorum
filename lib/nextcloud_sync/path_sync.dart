@@ -329,6 +329,24 @@ extension _PathSync on NextcloudSync {
                   ? NextcloudSync._normEtag(remoteFile.etag) !=
                         NextcloudSync._normEtag(previous.remoteEtag)
                   : _isChanged(remoteTime, previous.remoteMillis));
+    // In a shared vault only editors change files for the others. The file here
+    // and the reader's own stay as they are; the group's list goes both ways.
+    if (path != groupSpacePath &&
+        (_mineOnlyReads && localChanged || _theirsOnlyReads && remoteChanged) &&
+        !(localExists && remoteExists && remoteFile.sha256 == localHash)) {
+      return _PathResult(
+        decision: SyncDecision(
+          path: path,
+          action: SyncAction.skip,
+          reason: 'reads-only',
+          localMillis: localStat?.modified?.millisecondsSinceEpoch,
+          remoteMillis: remoteTime?.millisecondsSinceEpoch,
+        ),
+        updateCursor: false,
+        cursor: null,
+        skipped: 1,
+      );
+    }
     final listingConfirmsUpload =
         previous?.remoteEtag != null &&
         remoteFile?.etag != null &&

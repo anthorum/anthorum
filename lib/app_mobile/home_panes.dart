@@ -130,6 +130,15 @@ extension _HomePanes on _HomeScreenState {
         Icons.person_add_alt,
         () => unawaited(guarded(context, 'share', _sharePlace)),
       ),
+      if (_vaults.groupVault)
+        // Surface: moreVaults
+        ListAction(
+          'People and devices',
+          Icons.people_outline,
+          () => unawaited(
+            guarded(context, 'show who is in it', _group.showPeople),
+          ),
+        ),
       // Surface: moreVaults
       ListAction(
         'Delete "${active.name}"…',

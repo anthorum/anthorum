@@ -13,11 +13,17 @@ import 'package:anthorum/vault.dart';
 import 'package:anthorum_core/anthorum_core.dart'
     show
         GroupMember,
+        GroupRole,
+        GroupSide,
         GroupSpace,
         createGroupSpace,
+        groupDeviceId,
+        groupSideOf,
+        groupSpacePath,
         joinMembers,
         readGroupMe,
         readGroupSpace,
+        setGroupRole,
         writeGroupMe;
 import '../support/temp_dir.dart';
 
@@ -108,6 +114,108 @@ void main() {
     expect(written, isEmpty);
     expect(notified, 0);
   });
+
+  for (final readerLeads in [true, false]) {
+    test('what a reader changes stays on the reader: '
+        '${readerLeads ? 'their' : "the owner's"} device syncs', () async {
+      final root = await Directory.systemTemp.createTemp('p2p-reader-');
+      addTearDown(() => deleteTempDir(root));
+      final ids = {'teo': 'a' * 64, 'ana': 'b' * 64};
+      Future<Vault> phone(String me) async {
+        final vault = Vault(await Directory('${root.path}/$me').create());
+        await vault.ensureCreated();
+        await createGroupSpace(
+          vault.storage,
+          GroupSpace(
+            id: 'trip',
+            name: 'Trip',
+            members: [
+              for (final MapEntry(key: id, value: node) in ids.entries)
+                GroupMember(
+                  id: id,
+                  name: id,
+                  knowsRoles: true,
+                  devices: {groupDeviceId(node): 'Phone of $id'},
+                ),
+            ],
+          ),
+        );
+        await writeGroupMe(vault.storage, me);
+        return vault;
+      }
+
+      final teo = await phone('teo'), ana = await phone('ana');
+      await teo.saveNote('notes/plan.typ', 'Leave at noon');
+      await teo.saveNote('notes/old.typ', 'Not needed');
+      final (here, there) = readerLeads ? (ana, teo) : (teo, ana);
+      final (hereId, thereId) = readerLeads
+          ? (ids['ana']!, ids['teo']!)
+          : (ids['teo']!, ids['ana']!);
+      final server = VaultDavServer(
+        storage: there.storage,
+        authorize: (user, password) => password == 'secret',
+        mayWrite: (user, path) async =>
+            path == groupSpacePath ||
+            await groupSideOf(there.storage, user) != GroupSide.theirsReads,
+      );
+      final port = await server.start();
+      addTearDown(server.close);
+      final config = NextcloudConfig(
+        serverUrl: 'http://127.0.0.1:$port${VaultDavServer.rootPath}',
+        username: hereId,
+        password: 'secret',
+        kind: 'peer',
+        peerId: thereId,
+      );
+      Future<void> sync() => NextcloudSync(config).sync(here);
+      Future<String> text(Vault vault, String path) =>
+          vault.storage.readText(path);
+
+      await sync();
+      expect(await text(ana, 'notes/plan.typ'), 'Leave at noon');
+      // While Ana may edit, her change arrives.
+      await ana.saveNote('notes/plan.typ', 'Leave at one');
+      await sync();
+      expect(await text(teo, 'notes/plan.typ'), 'Leave at one');
+
+      await setGroupRole(
+        teo.storage,
+        'ana',
+        GroupRole.read,
+        now: DateTime.now(),
+      );
+      // Ana writes before her phone has heard it.
+      await ana.saveNote('notes/plan.typ', 'Leave at two');
+      await ana.storage.delete('notes/old.typ');
+      await sync();
+      await ana.saveNote('notes/mine.typ', 'A page of Ana');
+      await sync();
+      expect((await readGroupSpace(ana.storage))!.readsOnly('ana'), isTrue);
+      expect(await text(teo, 'notes/plan.typ'), 'Leave at one');
+      expect(await teo.storage.exists('notes/mine.typ'), isFalse);
+      expect(await teo.storage.exists('notes/old.typ'), isTrue);
+      expect(await text(ana, 'notes/plan.typ'), 'Leave at two');
+      expect(await text(ana, 'notes/mine.typ'), 'A page of Ana');
+      expect(await loadSyncConflicts(here), isEmpty);
+
+      // The owner's pages go on arriving.
+      await teo.saveNote('notes/new.typ', 'Bring a coat');
+      await sync();
+      expect(await text(ana, 'notes/new.typ'), 'Bring a coat');
+
+      // Once she may edit again, her pages count.
+      await setGroupRole(
+        teo.storage,
+        'ana',
+        GroupRole.edit,
+        now: DateTime.now(),
+      );
+      await sync();
+      await sync();
+      expect(await text(teo, 'notes/plan.typ'), 'Leave at two');
+      expect(await text(teo, 'notes/mine.typ'), 'A page of Ana');
+    });
+  }
 
   test('two members of a shared vault each stay who they are', () async {
     final root = await Directory.systemTemp.createTemp('p2p-group-');
