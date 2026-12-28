@@ -1,4 +1,5 @@
 import 'package:anthorum/rich_editor.dart';
+import 'package:anthorum/rich_editor/editor_focus.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -13,7 +14,7 @@ void main() {
       onError: (error) => fail('$error'),
       onProtectedTap: (_) {},
     );
-    final focus = FocusNode();
+    final focus = EditorFocusNode();
     addTearDown(controller.dispose);
     addTearDown(focus.dispose);
     for (final page in ['first', 'second']) {

@@ -56,7 +56,7 @@ class AnthorumRichEditor extends StatefulWidget {
   /// result with the same query reveals again.
   final int revealGeneration;
   final AnthorumEditingController controller;
-  final FocusNode? focusNode;
+  final EditorFocusNode? focusNode;
   final Future<void> Function() onInsert;
 
   final Future<void> Function()? onMakeTask;
@@ -263,7 +263,7 @@ const _autocompleteMaxVisible = 6;
 
 class _AnthorumRichEditorState extends State<AnthorumRichEditor>
     with WidgetsBindingObserver {
-  late final FocusNode focusNode;
+  late final EditorFocusNode focusNode;
   final GlobalKey _editorKey = GlobalKey();
 
   /// The visible part of a page that scrolls past the note.
@@ -316,7 +316,7 @@ class _AnthorumRichEditorState extends State<AnthorumRichEditor>
       view: () => _pageKey.currentContext ?? _editorKey.currentContext,
       scroll: () => _inPage ? widget.pageScroll : _taskScroll,
     );
-    focusNode = widget.focusNode ?? FocusNode();
+    focusNode = widget.focusNode ?? EditorFocusNode();
     focusNode.onKeyEvent = _handleKey;
     _dateFocus.onKeyEvent = _handleKey;
     focusNode.addListener(_focusChanged);
@@ -370,21 +370,16 @@ class _AnthorumRichEditorState extends State<AnthorumRichEditor>
 
   void _focusChanged() {
     if (!focusNode.hasFocus && _taskField == null) _cancelAutocomplete();
-    if (!focusNode.hasFocus) _selectOnly = false;
+    if (!focusNode.hasFocus) focusNode.selectOnly = false;
     setState(() {});
   }
-
-  /// True while a touch that started on the unfocused editor may turn into
-  /// a long-press selection: the field then takes focus with no soft
-  /// keyboard, so selecting text to copy does not pop the keyboard up and
-  /// scroll the page away from the selection (phone bug 2026-12-15). A tap
-  /// to type clears it and shows the keyboard ([_editorTapped]).
-  bool _selectOnly = false;
 
   bool get _touchPlatform =>
       defaultTargetPlatform == TargetPlatform.android ||
       defaultTargetPlatform == TargetPlatform.iOS;
 
+  /// A touch on the unfocused editor may turn into a long press that selects
+  /// text: it opens no keyboard (phone bug 2026-12-15), a tap does.
   void _editorPointerDown(PointerDownEvent event) {
     if (!_touchPlatform ||
         widget.readOnly ||
@@ -392,32 +387,20 @@ class _AnthorumRichEditorState extends State<AnthorumRichEditor>
         event.kind != PointerDeviceKind.touch) {
       return;
     }
-    setState(() => _selectOnly = true);
+    focusNode.selectOnly = true;
   }
 
   void _editorPointerUp(PointerEvent event) {
-    if (!_selectOnly) return;
-    // A tap focuses the field during this pointer up; a scroll or a
-    // cancelled touch does not. Drop the flag then, so a later focus from
-    // code (timestamp, new note) still brings the keyboard.
+    // A scroll or a cancelled touch takes no focus. Drop the flag then, so a
+    // later focus from code (timestamp, new note) still brings the keyboard.
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted && _selectOnly && !focusNode.hasFocus) {
-        setState(() => _selectOnly = false);
-      }
+      if (mounted && !focusNode.hasFocus) focusNode.selectOnly = false;
     });
+    WidgetsBinding.instance.ensureVisualUpdate();
   }
 
   void _editorTapped() {
-    if (_selectOnly) {
-      setState(() => _selectOnly = false);
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (mounted && focusNode.hasFocus) {
-          unawaited(
-            SystemChannels.textInput.invokeMethod<void>('TextInput.show'),
-          );
-        }
-      });
-    }
+    focusNode.selectOnly = false;
     widget.controller.handleEditorTap(tasks: !widget.readOnly);
   }
 
@@ -861,9 +844,7 @@ class _AnthorumRichEditorState extends State<AnthorumRichEditor>
           label: 'Page text',
           child: TextField(
             readOnly: widget.readOnly,
-            keyboardType: _selectOnly
-                ? TextInputType.none
-                : TextInputType.multiline,
+            keyboardType: TextInputType.multiline,
             // On a table the caret would sit mid-height at its edge: hide it there.
             cursorColor: hideCaret ? const Color(0x00000000) : null,
             key: const Key('rich-journal-editor'),
