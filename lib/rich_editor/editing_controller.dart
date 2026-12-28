@@ -285,6 +285,7 @@ class AnthorumEditingController extends TextEditingController {
 
   @override
   void dispose() {
+    _handOverTimer?.cancel();
     for (final recognizer in _foldRecognizers.values) {
       recognizer.dispose();
     }
@@ -363,8 +364,11 @@ class AnthorumEditingController extends TextEditingController {
     notifyListeners();
   }
 
+  Timer? _handOverTimer;
+
   /// Hands over the word being composed without ending the composition.
   void handOverComposition() {
+    _handOverTimer?.cancel();
     if (!isComposing || _compositionStart == null) return;
     final String source;
     try {
@@ -717,7 +721,13 @@ class AnthorumEditingController extends TextEditingController {
         }
       }
       _lastValue = accepted;
-      if (composing) return;
+      if (composing) {
+        // The keyboard keeps the last word open for as long as nobody types on:
+        // it is saved and synced like the rest of the page after a second.
+        _handOverTimer?.cancel();
+        _handOverTimer = Timer(const Duration(seconds: 1), handOverComposition);
+        return;
+      }
       // Plain notes have no protected atoms to validate against. Re-parsing
       // the entire document after every keystroke made long paragraphs scale
       // quadratically and blocked Android frames. Structural edits still go

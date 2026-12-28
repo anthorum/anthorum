@@ -220,6 +220,38 @@ void main() {
     },
   );
 
+  testWidgets('a word left open by the keyboard is handed over once', (
+    tester,
+  ) async {
+    final saved = <String>[];
+    final controller = AnthorumEditingController(
+      source: 'Buy ',
+      onSourceChanged: saved.add,
+      onError: (error) => fail('$error'),
+      onProtectedTap: (_) {},
+    );
+    addTearDown(controller.dispose);
+    controller.value = const TextEditingValue(
+      text: 'Buy milk',
+      selection: TextSelection.collapsed(offset: 8),
+      composing: TextRange(start: 4, end: 8),
+    );
+    await tester.pump(const Duration(milliseconds: 900));
+    expect(saved, isEmpty);
+    await tester.pump(const Duration(milliseconds: 200));
+    expect(saved, ['Buy milk']);
+    expect(controller.value.composing, const TextRange(start: 4, end: 8));
+    // The keyboard goes on with the word, and Undo takes it back whole.
+    controller.value = const TextEditingValue(
+      text: 'Buy milkshake',
+      selection: TextSelection.collapsed(offset: 13),
+    );
+    expect(saved.last, 'Buy milkshake');
+    controller.undo();
+    expect(controller.text, 'Buy ');
+    await tester.pump(const Duration(seconds: 2));
+  });
+
   test('Gboard suggestion replacement does not leave ghost characters', () {
     final saved = <String>[];
     final controller = AnthorumEditingController(

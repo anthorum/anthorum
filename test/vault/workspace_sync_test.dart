@@ -1055,6 +1055,46 @@ void main() {
     },
   );
 
+  test('a word the keyboard holds and a change on the server join', () async {
+    final previousOverrides = HttpOverrides.current;
+    HttpOverrides.global = null;
+    addTearDown(() => HttpOverrides.global = previousOverrides);
+    final server = await GatedWebDavServer.start();
+    addTearDown(() => server.server.close(force: true));
+    final storage = MemoryVault();
+    final controller = WorkspaceController(
+      taskScheduler: TaskScheduler(),
+      inspector: ScanInspector(),
+      reconcileTasks: (_) async {},
+    );
+    addTearDown(controller.dispose);
+    await controller.openVault(
+      const VaultEntry(id: 'local', name: 'Local vault', path: '/not-used'),
+      storage: storage,
+    );
+    await waitUntil(() => controller.index != null);
+    const path = 'notes/a.typ';
+    const text = 'first line\n\nsecond line\n\nthird line\n';
+    await storage.writeText(path, text);
+    controller.replaceNote(path, text);
+    controller.cloud = server.config;
+    expect(await controller.syncNow(trigger: 'manual'), isTrue);
+    expect(utf8.decode(server.files[path]!), text);
+
+    server.files[path] = utf8.encode(text.replaceFirst('third', 'other third'));
+    server.etags[path] = '"changed"';
+    controller.flushEditor = () {
+      controller.flushEditor = null;
+      controller.edit(text.replaceFirst('first line', 'first line typed'));
+    };
+    expect(await controller.syncNow(trigger: 'manual'), isTrue);
+    expect(controller.syncConflicts, isEmpty);
+    expect(
+      await storage.readText(path),
+      allOf(contains('first line typed'), contains('other third')),
+    );
+  });
+
   test('poll backoff grows to five minutes and resets after success', () async {
     final previousOverrides = HttpOverrides.current;
     HttpOverrides.global = null;
