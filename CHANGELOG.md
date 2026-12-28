@@ -5,6 +5,16 @@ their history is in the commit log and the GitHub release notes.
 
 ## Unreleased
 
+## 0.51.0+238
+
+In short: your text is safer. Sync joins changes on long pages, a page has older versions you can go back to, encrypted backups keep every file and can be restored in the app, and text is kept when the disk is full or the app is closed. Search is faster, and a page that is too heavy to draw no longer closes the app.
+
+After the update:
+
+- Make a new encrypted backup. Backups made by 0.50.1 or earlier can have cut names, or miss files, when a page has a long name.
+- On a Mac with background workers, install them once more.
+- On phones and PCs, enter the key of each AI server once more.
+
 ### Added
 
 - Older versions of a page: ⋮ > Older versions lists them by day, shows what changed since, and brings back a whole version or only the lines you tick. The page as it was stays in the list, and Undo takes it back.
