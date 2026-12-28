@@ -199,4 +199,5 @@ The vault's folder is renamed into a hidden folder `.anthorum-deleted` beside it
 `deleted.json` beside `vaults.json` records it. After 30 days it is removed;
 nothing is removed when the clock went backwards or that record is damaged. An
 Android folder picked through the system cannot be renamed and is deleted at
-once. Code: `lib/vault_bin.dart`.
+once. A vault whose folder holds another listed vault is not deleted: the
+question says which one to delete or move first. Code: `lib/vault_bin.dart`.

@@ -75,6 +75,34 @@ class VaultBin {
   /// deleted at once, as it always was.
   static bool canHold(VaultEntry entry) => entry.storageKind != 'android-tree';
 
+  /// The first other vault of [registry] that lies inside [entry]'s folder: it
+  /// would go too.
+  static Future<VaultEntry?> inside(
+    VaultRegistry registry,
+    VaultEntry entry,
+  ) async {
+    if (!canHold(entry)) {
+      // The address of a picked folder begins with that of the one around it.
+      final tree = entry.treeUri ?? '';
+      if (tree.isEmpty) return null;
+      final below = tree.endsWith('%3A') ? tree : '$tree%2F';
+      return registry.entries
+          .where(
+            (other) =>
+                other.id != entry.id && (other.treeUri ?? '').startsWith(below),
+          )
+          .firstOrNull;
+    }
+    final folder = await _real(entry.path);
+    if (folder == null) return null;
+    for (final other in registry.entries) {
+      if (other.id == entry.id || !canHold(other)) continue;
+      final there = await _real(other.path);
+      if (there != null && _within(there, folder)) return other;
+    }
+    return null;
+  }
+
   /// What can still be put back, the newest first.
   Future<List<DeletedVault>> list() async {
     final read = await _read();
@@ -88,7 +116,12 @@ class VaultBin {
 
   /// Deletes [entry]: into the bin where it can be, returning what Undo needs.
   /// Null means it is gone for good (or its folder was not there).
+  /// Throws a [StateError] with a text for the person when another vault lies
+  /// inside it.
   Future<DeletedVault?> remove(VaultRegistry registry, VaultEntry entry) async {
+    if (await inside(registry, entry) case final other?) {
+      throw StateError(holdsAnother(entry, other));
+    }
     if (!canHold(entry)) {
       await registry.delete(entry);
       return null;
@@ -216,14 +249,9 @@ class VaultBin {
       final due =
           now.difference(item.deletedAt) >=
           const Duration(days: deletedKeptDays);
-      // Only a folder of the bin, and none that was opened as a vault since.
-      if (!due ||
-          !_inBin(item.to) ||
-          registry.entries.any(
-            (entry) =>
-                entry.storageKind != 'android-tree' &&
-                _within(entry.path, item.to),
-          )) {
+      // Only a folder of the bin, and none that holds a listed vault: opened
+      // from there since, or one that went along.
+      if (!due || !_inBin(item.to) || await _holdsListed(registry, item)) {
         kept.add(item);
         continue;
       }
@@ -252,6 +280,23 @@ class VaultBin {
     await _write((seenAt: now, items: kept));
     return removed;
   });
+
+  Future<bool> _holdsListed(VaultRegistry registry, DeletedVault item) async {
+    final held = await _real(item.to) ?? item.to;
+    for (final entry in registry.entries) {
+      if (!canHold(entry)) continue;
+      if (_within(await _real(entry.path) ?? entry.path, held)) return true;
+      if (_within(entry.path, item.from) &&
+          entry.path != item.from &&
+          !await Directory(entry.path).exists() &&
+          await Directory(
+            '${item.to}${entry.path.substring(item.from.length)}',
+          ).exists()) {
+        return true;
+      }
+    }
+    return false;
+  }
 
   /// [path], or the next free name beside it when a vault deleted from there
   /// is in the bin: a new vault there would stand in the way of its Undo.
@@ -342,6 +387,21 @@ class VaultBin {
 }
 
 final _iosContainer = RegExp(r'^.*/Containers/Data/Application/[^/]+');
+
+/// Why [entry] stays, and what to do.
+String holdsAnother(VaultEntry entry, VaultEntry other) =>
+    '“${other.name}” is kept inside the folder of “${entry.name}” and would be '
+    'deleted with it. Delete “${other.name}” first, or move its folder to '
+    'another place. Nothing was deleted.';
+
+/// Where [path] really is, links followed; null when it is not there.
+Future<String?> _real(String path) async {
+  try {
+    return path.isEmpty ? null : await Directory(path).resolveSymbolicLinks();
+  } on FileSystemException {
+    return null;
+  }
+}
 
 bool _within(String path, String folder) =>
     path == folder ||

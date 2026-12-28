@@ -147,6 +147,52 @@ void main() {
     expect(gone!.to, startsWith('${root.path}/$deletedFolderName/'));
   });
 
+  test('a vault with another one inside is not deleted', () async {
+    final inner = Directory('${folder.path}/inner')..createSync();
+    final link = Link('${root.path}/linked')..createSync(inner.path);
+    for (final path in [inner.path, link.path]) {
+      final other = VaultEntry(id: 'inner', name: 'Recipes', path: path);
+      registry.entries.add(other);
+      await expectLater(
+        timed().remove(registry, trip),
+        throwsA(
+          isA<StateError>().having(
+            (e) => e.message,
+            'said',
+            contains('Delete “Recipes” first'),
+          ),
+        ),
+      );
+      expect(folder.existsSync(), isTrue);
+      registry.entries.remove(other);
+    }
+    const tree = 'content://x/tree/primary%3ANotes';
+    VaultEntry picked(String id, String uri) => VaultEntry(
+      id: id,
+      name: id,
+      path: '',
+      storageKind: 'android-tree',
+      treeUri: uri,
+    );
+    final outer = picked('outer', tree);
+    registry.entries.addAll([outer, picked('beside', '${tree}2')]);
+    expect(await VaultBin.inside(registry, outer), isNull);
+    registry.entries.add(picked('below', '$tree%2Fbelow'));
+    expect((await VaultBin.inside(registry, outer))?.id, 'below');
+  });
+
+  test('a deleted vault that took a listed one along is kept', () async {
+    final gone = await timed().remove(registry, trip);
+    Directory('${gone!.to}/inner').createSync();
+    // As an earlier version left it.
+    registry.entries.add(
+      VaultEntry(id: 'inner', name: 'In', path: '${folder.path}/inner'),
+    );
+    now = now.add(const Duration(days: 31));
+    expect(await timed().purge(registry), 0);
+    expect(Directory('${gone.to}/inner').existsSync(), isTrue);
+  });
+
   test('it is found again after an iPhone update moved the app', () async {
     final apps = '${root.path}/Containers/Data/Application';
     Directory('$apps/OLD/Documents').createSync(recursive: true);

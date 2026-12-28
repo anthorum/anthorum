@@ -60,8 +60,33 @@ List<String> deleteVaultLines(
   ];
 }
 
-/// Asks to type the word; true only for "Delete".
-Future<bool> askDeleteVault(BuildContext context, VaultEntry entry) async {
+/// Asks to type the word; true only for "Delete". A vault that holds another
+/// one of [registry] is not deleted: it says why and what to do.
+Future<bool> askDeleteVault(
+  BuildContext context,
+  VaultEntry entry, {
+  VaultRegistry? registry,
+}) async {
+  final other = registry == null
+      ? null
+      : await VaultBin.inside(registry, entry);
+  if (!context.mounted) return false;
+  if (other != null) {
+    await showDialog<void>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text('“${entry.name}” can\'t be deleted yet'),
+        content: SingleChildScrollView(child: Text(holdsAnother(entry, other))),
+        actions: [
+          FilledButton(
+            onPressed: () => Navigator.pop(context),
+            child: const Text('Close'),
+          ),
+        ],
+      ),
+    );
+    return false;
+  }
   final desktop = isDesktopTarget(Theme.of(context).platform);
   final pages = await _countPages(entry);
   if (!context.mounted) return false;

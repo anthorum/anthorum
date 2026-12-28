@@ -924,9 +924,12 @@ class VaultLifecycleFlow extends HomeFlow<VaultLifecycleHost> {
   }
 
   Future<void> deleteVault(VaultEntry entry) async {
-    if (!await askDeleteVault(context, entry) || !context.mounted) return;
-
     final registry = vaultRegistry!;
+    if (!await askDeleteVault(context, entry, registry: registry) ||
+        !context.mounted) {
+      return;
+    }
+
     if (entry.id == registry.activeId &&
         dirty &&
         !await save(syncAfter: false)) {
