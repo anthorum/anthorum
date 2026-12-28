@@ -601,6 +601,7 @@ const machineOnly = {
   'secrets.json',
   'cli-device-id',
   'workers',
+  'jobs',
   'typst',
   'dev',
 };
