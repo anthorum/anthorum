@@ -63,6 +63,7 @@ void main() {
   late List<String> synced;
   late P2pService service;
   late List<bool> bigFiles;
+  Future<void> Function()? onSavePeers;
 
   PeerEntry peer(String id) =>
       PeerEntry(nodeId: id, name: 'Device $id', pairedAt: DateTime.utc(2026));
@@ -80,6 +81,7 @@ void main() {
     recipients = [];
     synced = [];
     bigFiles = [];
+    onSavePeers = null;
     service = P2pService(
       vaultId: 'v1',
       vault: vault,
@@ -168,7 +170,10 @@ void main() {
       vaultId: 'v1',
       vault: vault,
       peers: () => peers,
-      savePeers: (next) async => peers = next,
+      savePeers: (next) async {
+        await onSavePeers?.call();
+        peers = next;
+      },
       syncPeer: (config) async {
         synced.add(config.peerId!);
         return true;
@@ -212,7 +217,12 @@ void main() {
     await vault.storage.writeText(record, '{"kept": true}');
     await other((_) => false);
     final scanner = await scanning();
+    // A sync may start as soon as the pairing works again.
+    final recordThere = <bool>[];
+    onSavePeers = () async =>
+        recordThere.add(await vault.storage.exists(record));
     await expectLater(scanner.pair('code'), throwsA(isA<PeerError>()));
+    expect(recordThere, [false, true]);
     expect(peers.single.pairedAt, DateTime.utc(2026));
     expect(await vault.storage.readText(record), '{"kept": true}');
     expect(

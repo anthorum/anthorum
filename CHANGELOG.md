@@ -601,6 +601,9 @@ their history is in the commit log and the GitHub release notes.
 - A page that is open shows what your other device wrote, and the cursor stays.
 - Android: a PDF or e-book shared to Anthorum is offered again when the app closes before you keep it or close it. One that can't be opened, or is too large, can still be attached to today.
 - A vault that has another of your vaults inside its folder is not deleted: the question names the other one and says what to do first.
+- A tap on an Invitation or on Changes that someone sent opens them, also a double click on a computer. Anthorum no longer offers to attach the file to today.
+- After Undo of a deleted vault the app says that it is back.
+- Before a book or PDF becomes pages, the question names the vault they go to.
 
 ## 0.50.1+237
 

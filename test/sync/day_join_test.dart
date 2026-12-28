@@ -41,6 +41,27 @@ void main() {
     );
   });
 
+  test('two copies of one page are not put below each other', () {
+    // Paired again, or a sync record that was lost: the last line was changed
+    // on one device, and both added one.
+    expect(
+      join(
+        '${start}Slept well\n\nBuy milk and eggs\n',
+        '${start}Slept well\n\nBuy milk today\n',
+      ),
+      isNull,
+    );
+  });
+
+  test('two tasks may share the lines of their call', () {
+    String task(String id) =>
+        '#tylog.task(\n  id: "$id",\n  status: "todo",\n)[Do $id]\n';
+    expect(
+      join('$start${task('t1')}', '$start${task('t2')}'),
+      '$head\n\n${task('t1')}\n${task('t2')}',
+    );
+  });
+
   test('the first sync of two day pages asks nothing', () async {
     final server = Dav();
     await server.start();

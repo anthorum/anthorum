@@ -1449,7 +1449,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
 #tylog.task(
   id: "NU.1",
   text: "Deleting a vault asks for the word delete instead of the vault's full name: the word is shown as code or...",
-  status: "todo",
+  status: "done",
   priority: "high",
   dependencies: ("AUD.46",),
   tags: ("g1",),
@@ -1472,42 +1472,42 @@ This is the one list of planned work. Every planned task is on it, under its goa
 #tylog.task(
   id: "NU.5",
   text: "A converted book or PDF shows as one item in the Library, with its chapters inside it, and a trip or...",
-  status: "todo",
+  status: "done",
   tags: ("g1",),
 )
 
 #tylog.task(
   id: "NU.8",
   text: "The Library shows things that hold pages on top, a trip, a project and a book each as one row with its...",
-  status: "todo",
+  status: "done",
   tags: ("g1",),
 )
 
 #tylog.task(
   id: "NU.11",
   text: "A deleted vault or space stays in \"Recently deleted\" for 30 days with Undo, and the question says what...",
-  status: "todo",
+  status: "done",
   tags: ("g1",),
 )
 
 #tylog.task(
   id: "NU.12",
   text: "The place is named: the Library's title is the open vault's or space's name with who it is shared with, a...",
-  status: "todo",
+  status: "done",
   tags: ("g1",),
 )
 
 #tylog.task(
   id: "NU.13",
   text: "Search also finds what the app can do: actions and settings beside pages, also those that are hidden until...",
-  status: "todo",
+  status: "done",
   tags: ("g1",),
 )
 
 #tylog.task(
   id: "NU.14",
   text: "Plain words and order in the menus a newcomer meets, texts and order only (owner's card 2026-12-27",
-  status: "todo",
+  status: "done",
   tags: ("g1",),
 )
 
@@ -2649,7 +2649,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
 #tylog.task(
   id: "NU.10",
   text: "An ability appears when it is needed: \"Book or PDF\" is in New of the Library in every vault and switches...",
-  status: "todo",
+  status: "done",
   tags: ("g7",),
   properties: (column: "backlog"),
 )
@@ -4436,14 +4436,14 @@ This is the one list of planned work. Every planned task is on it, under its goa
 #tylog.task(
   id: "NU.6",
   text: "Newcomer jobs as tests: about ten jobs in a person's words run from start to end in a vault that holds a...",
-  status: "todo",
+  status: "done",
   tags: ("g11",),
 )
 
 #tylog.task(
   id: "NU.7",
   text: "One real person before each release: five newcomer jobs, twenty minutes, no hints, the screen recorded",
-  status: "todo",
+  status: "done",
   tags: ("g11",),
 )
 

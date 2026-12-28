@@ -98,7 +98,13 @@ void main() {
 
   // The phone keeps the share until it has an answer, so that it is there
   // again when Android closes the app over the reader.
-  for (final end in ['Keep', 'closing', 'a damaged file']) {
+  for (final end in [
+    'Keep',
+    'closing',
+    'a damaged file',
+    'closing while it is kept',
+    'closing while it can not be kept',
+  ]) {
     testWidgets('a shared PDF stays with the phone until: $end', (
       tester,
     ) async {
@@ -168,10 +174,22 @@ void main() {
         await tester.pump(const Duration(seconds: 1));
         expect(calls, ['keepShare share-0']);
         expect(find.text('Not saved yet'), findsOneWidget);
-        if (end == 'Keep') {
+        final fails = end == 'closing while it can not be kept';
+        (home.workspace.vault.storage as GatedStorage).failWrites = fails;
+        if (end != 'closing') {
           await tester.tap(find.text('Keep in My notes'));
-        } else {
+        }
+        if (end != 'Keep') {
           tester.state<NavigatorState>(find.byType(Navigator).first).pop();
+        }
+        if (fails) {
+          await until(() => find.byType(SnackBar).evaluate().isNotEmpty);
+          expect(find.textContaining('keep manual.pdf'), findsWidgets);
+          await tester.pump(const Duration(seconds: 1));
+          // Not in the vault: the phone still has it.
+          expect(calls, ['keepShare share-0']);
+          await tester.pumpWidget(const SizedBox());
+          return;
         }
         await until(() => calls.length > 1);
         expect(calls, ['keepShare share-0', 'shareSaved share-0']);

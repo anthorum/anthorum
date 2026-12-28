@@ -39,7 +39,8 @@ abstract interface class P2pVaultHost {
 class P2pNode {
   P2pNode._();
 
-  static final instance = P2pNode._();
+  /// A test puts its stand-in here.
+  static P2pNode instance = P2pNode._();
 
   static const _nodeKeyName = 'p2p-node-key';
 
