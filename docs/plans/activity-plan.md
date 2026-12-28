@@ -4751,6 +4751,21 @@ On an Android 16 emulator, the same day (current main, the test app, made-up dat
 | First sync of two new vaults: "Sync conflict needs attention" on today's page; "Keep both" joins the lines. The other phone says "1 thing needs you", "Choose what to keep on …", and the page behind it has nothing to choose | NU.4, LV.7 |
 | A page that is open does not show the other phone's edit (waited a minute, twice); closing and opening it does | NU.4 |
 
+Fourth round, 2026-12-28, after the repairs of PR 802 (Help in More, Share with someone, Book or PDF, a file from another app opens for reading, a trip as one row): all 21 kinds once on seven jobs, 147 runs. A PDF or book that opens for reading counts as reached, and so does the Help page.
+
+| Job | Before (rounds 2 and 3) | After PR 802 | Who still fails, and where |
+|---|---|---|---|
+| PDF from a chat | 15 of 21 | 20 of 21 | one_handed: the file sits at the top of the test phone's chat, not in the app |
+| Book | 2 of 21 | 19 of 21 | teen: types the title into Search and gets only the own words back; one_handed: the test phone's file list |
+| Find the trip | 19 of 21 | 19 of 21 | easy_read: the list is long and nothing says "trip"; distracted: stops on the trip's row list without opening a page |
+| Share the trip | 9 of 21 | 20 of 21 | distracted: takes "New person or place" for the way to add the other person |
+| Delete the trip | 0 of 3 (round 1) | 21 of 21 | |
+| Task | 14 of 21 | 21 of 21 | |
+| Help | 1 of 21 | 19 of 21 | beginner: never opens "More", the first page names no help; impatient: Library, New, a title is asked |
+| All | 60 of 126 | 139 of 147 | |
+
+What is left after it: the invitation is sent, but its text ("saved in phone, as sent-file … Send it to them") is not understood and nothing says that the other person has it, so six players were unsure and two of them called it a failure; "Turn into pages" under a file opened for reading is the least understood text (about one run in seven); "vault", "Journal", "Library", "Everything · 9", "epub", "Linked references" and "Schedule" follow. Help is found only through "More".
+
 Owner's choice, 2026-12-27: tests for newcomer jobs first after the audit, then NU.1 to NU.5, and six rules for a person who knows nothing about the app as the first goal after the freeze. The rules: a tap opens it (NU.3); one thing is one row (NU.5, NU.8); sharing is one act (NU.4, NU.9); abilities appear when needed (NU.10); a dangerous step is plain and can be taken back (NU.1, NU.11); the place is named (NU.12). Added the same day, for people who read nothing before they start: the menus in plain words (NU.14) and Search as the list of everything the app can do (NU.13).
 
 - [x] `G11` NU.6 Newcomer jobs as tests: about ten jobs in a person's words run from start to end in a vault that holds a trip, a book, 300 pages and a shared space (open a PDF someone sent; share a trip with a second phone and see a change arrive; find the trip after adding a book; take the book out again; join from an invitation; delete a space; move to a new phone). A job fails when it needs Settings, shows a concept word (vault, extension, kind, pairing, sync file) in a text, dialog, error or file name on its way, has a press that changes nothing and says nothing, or takes more taps than its limit; jobs that fail today are a list that may only shrink (test tooling, first after AUD.46 and before NU.1, so that each repair turns a job green); done-when: `flutter test test/newcomer` runs the jobs, CI fails on a job that newly fails or on a fixed one that is still listed, a test reads each platform's own file and fails when a file kind the app reads is not offered for a tap, and the list of today's failures names NU.1 to NU.5 beside each (files: test/newcomer, test/support, tool/persona_audit/make_vault.py, docs/dev/testing.md, .github/workflows/ci.yml) (done 2026-12-28: ten jobs in test/newcomer; moving to a new phone is not among them)

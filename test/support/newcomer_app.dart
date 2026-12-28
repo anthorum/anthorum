@@ -5,6 +5,8 @@ import 'dart:io';
 import 'package:anthorum/app_mobile.dart';
 import 'package:anthorum/month_calendar.dart';
 import 'package:anthorum/vault_registry.dart';
+import 'package:anthorum/widgets/help_page.dart';
+import 'package:anthorum/widgets/outside_reader.dart';
 import 'package:anthorum/widgets/settings/devices_page.dart';
 import 'package:button_walk/button_walk.dart';
 import 'package:file_picker_platform_interface/file_picker_platform_interface.dart';
@@ -167,14 +169,20 @@ class PhoneApp extends NewcomerApp {
   bool _shown(Type page) => find.byType(page).evaluate().isNotEmpty;
 
   var _devices = false;
+  var _help = false;
+  var _manualOpen = false;
 
   @override
   Future<bool> reached(String job, Iterable<String> seen) async {
     bool says(String text) => seen.any((words) => words.contains(text));
     _devices |= _shown(DevicesPage);
+    _help |= _shown(HelpPage);
+    // A file from another app opens for reading and is kept only when asked.
+    _manualOpen |= job == 'pdf' && _shown(OutsideReaderScreen);
     switch (job) {
       case 'pdf':
-        return _in(notes).any((f) => f.path.endsWith('Boiler manual.pdf'));
+        return _manualOpen ||
+            _in(notes).any((f) => f.path.endsWith('Boiler manual.pdf'));
       case 'book':
         return says(bookBegins);
       case 'trip':
@@ -200,7 +208,8 @@ class PhoneApp extends NewcomerApp {
       case 'calendar':
         return _shown(MonthCalendar);
       case 'help':
-        return '${homeState?.workspace.entry?.name}'.contains('utorial');
+        return _help ||
+            '${homeState?.workspace.entry?.name}'.contains('utorial');
     }
     throw ArgumentError.value(job, 'job');
   }
