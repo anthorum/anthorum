@@ -145,6 +145,12 @@ In the app (GW.1b): Vaults → **New shared vault** (name, your name) makes an a
 
 CLI: `anthorum group-sync-build <space-dir> <member-id> <out.anthorumsync>`, `anthorum group-sync-open <file.anthorumsync> <space-dir>`. Code: `packages/anthorum_core/lib/src/group_space.dart`.
 
+### What people see first
+
+A shared vault or a share never opens on the empty Journal. It opens on the marked page, else on the page its maker's app named (`open`, shares only), else on the Library with the list of its pages (`lib/first_page.dart`). With two marks the first by path counts, on every device.
+
+Choose the first page. Open the page people should see first, then its menu > **Open this vault here**. A trip: the plan with the dates, where you stay and a link to each day. A course: "Start here", with what the course is, lesson 1 and how to hand in work. Without it people see the list of pages. In a page made by hand it is `properties: (first_page: true)` in the header.
+
 ## Typing together
 
 Two paired devices that sync the same vault and have the same note open show each other's typing at once (LV.1 to LV.3). It is off by default and turned on per device (below). No account and no server: it uses the link P2P sync already has, also on one router with the internet off.

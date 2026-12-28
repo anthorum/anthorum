@@ -6,6 +6,9 @@ import 'package:anthorum_core/anthorum_core.dart'
     show
         adoptLegacyVaultState,
         applyInferredExtensions,
+        InstalledModule,
+        listInstalledModules,
+        NoteRef,
         vaultIsFresh,
         writeSampleVault;
 import 'package:file_picker/file_picker.dart';
@@ -20,6 +23,7 @@ import 'package:anthorum_ui/ds/dialogs.dart';
 import 'package:anthorum_ui/ds/snack.dart';
 import 'package:anthorum_ui/error_text.dart';
 import 'package:anthorum_ui/folder_secrets.dart';
+import '../first_page.dart';
 import '../module_pack_io.dart';
 import '../nextcloud_sync.dart';
 import '../p2p/p2p_node.dart';
@@ -30,9 +34,11 @@ import '../thing_delete.dart' show settleThings;
 import '../vault.dart';
 import '../vault_bin.dart';
 import '../vault_registry.dart';
+import 'package:anthorum_ui/table/list_shell.dart' show ListAction;
 import 'package:anthorum_ui/vault_storage.dart';
 import '../widgets/anthorum_password_dialog.dart';
 import '../widgets/delete_vault_dialog.dart';
+import '../widgets/primary_nav.dart' show kJournalPlace, kLibraryPlace;
 import '../widgets/start_page.dart';
 import '../widgets/vaults_sheet.dart';
 import 'back_view.dart';
@@ -49,6 +55,11 @@ abstract interface class VaultLifecycleHost implements HomeHost {
   VaultEntry? get activeRegistryEntry;
 
   Future<void> askKeepSyncingOnce();
+
+  Future<bool> mutateNoteHeader(
+    NoteRef note,
+    String Function(String) transform,
+  );
 
   List<BackView> get backViews;
 
@@ -466,17 +477,101 @@ class VaultLifecycleFlow extends HomeFlow<VaultLifecycleHost> {
           ),
     );
     unawaited(home.askKeepSyncingOnce());
+    final opened = vault;
+    groupVault = opened != null && await _isGroup(opened);
+    if (vault != opened) return;
+    // A shared vault's journal is empty for who joined it.
+    final shared = groupVault || workspace.shareSpace != null;
     if (mounted) {
       rebuild(() {
         selectedTag = null;
         home.backViews.clear();
         // Who went to another place while it opened stays there.
         if (destination == home.destinationGeneration) {
-          home.primaryDestination = 0;
-          home.mode = 'normal';
+          home.primaryDestination = shared ? kLibraryPlace : kJournalPlace;
+          home.mode = shared ? 'library' : 'normal';
+          if (opened != null) unawaited(_openFirstPage(opened, shared: shared));
         }
       });
     }
+  }
+
+  /// Several people edit the open vault, so one of them chooses where it opens.
+  bool groupVault = false;
+
+  Future<bool> _isGroup(Vault opened) async {
+    try {
+      return await isGroupVault(opened.storage);
+    } catch (error, stack) {
+      unawaited(AppLog.instance?.record('look who shares it', error, stack));
+      return false;
+    }
+  }
+
+  /// Opens the vault's first page once its pages are known, unless the person
+  /// went somewhere meanwhile.
+  Future<void> _openFirstPage(Vault opened, {required bool shared}) async {
+    final generation = home.destinationGeneration;
+    final mode = home.mode, note = workspace.note;
+    try {
+      final packs = shared
+          ? const <InstalledModule>[]
+          : await listInstalledModules(opened.storage);
+      if (!await _pagesKnown(opened)) return;
+      if (!mounted ||
+          vault != opened ||
+          generation != home.destinationGeneration ||
+          home.mode != mode ||
+          workspace.note != note ||
+          workspace.dirty) {
+        return;
+      }
+      final pages = index!;
+      final page = shared
+          ? sharedFirstPage(pages, shareOpen: workspace.shareSpace?.open)
+          : markedFirstPage(pages.notes, packs: [for (final p in packs) p.id]);
+      if (page != null) await openPath(page);
+    } catch (error, stack) {
+      unawaited(AppLog.instance?.record('open the first page', error, stack));
+    }
+  }
+
+  /// Waits for the first index of [opened]; false when it closed before that.
+  Future<bool> _pagesKnown(Vault opened) {
+    final known = Completer<bool>();
+    void look() {
+      if (known.isCompleted) return;
+      if (!mounted || vault != opened) return known.complete(false);
+      if (index != null && !workspace.indexing) known.complete(true);
+    }
+
+    workspace.addListener(look);
+    look();
+    return known.future.whenComplete(() {
+      if (mounted) workspace.removeListener(look);
+    });
+  }
+
+  /// "Open this vault here" for [page]; null where nobody chooses.
+  ListAction? firstPageItem(NoteRef? page) =>
+      page == null || !groupVault || workspace.noteIsExtension
+      ? null
+      : firstPageAction(page, () => unawaited(_markFirstPage(page)));
+
+  Future<void> _markFirstPage(NoteRef page) async {
+    final pages = index;
+    if (pages == null) return;
+    final on = !isFirstPage(page);
+    if (!await markFirstPage(pages, page, home.mutateNoteHeader)) return;
+    await workspace.refreshIndex(updateStatus: false, always: true);
+    if (!context.mounted) return;
+    final name = workspace.entry?.name ?? 'This vault';
+    showSnack(
+      context,
+      on
+          ? '$name now opens on “${page.title}”'
+          : '$name no longer opens on “${page.title}”',
+    );
   }
 
   /// A trip or book whose deletion a stop of the app cut off is whole again.

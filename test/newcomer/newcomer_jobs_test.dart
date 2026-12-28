@@ -184,7 +184,6 @@ void main() {
   });
 
   _job('add an e-book and read it', taps: 6, (job) async {
-    await job.tap('Library');
     await job.tap('New');
     await job.tap('Book or PDF');
     await job.tap('The Lighthouse Cat.epub');
@@ -194,7 +193,6 @@ void main() {
   });
 
   _job('find the trip after adding a book', taps: 8, (job) async {
-    await job.tap('Library');
     await job.tap('New');
     await job.tap('Book or PDF');
     await job.tap('The Lighthouse Cat.epub');
@@ -211,7 +209,6 @@ void main() {
   });
 
   _job('take the book out again', taps: 4, (job) async {
-    await job.tap('Library');
     await job.hold('Heat pump manual');
     await job.tap('Delete book');
     await job.tap('Delete');
@@ -221,7 +218,6 @@ void main() {
   });
 
   _job('take out a book that was open, and put it back', taps: 7, (job) async {
-    await job.tap('Library');
     await job.tap('Heat pump manual');
     await job.tap('Library');
     await job.hold('Heat pump manual');
@@ -235,7 +231,6 @@ void main() {
   });
 
   _job('delete a space and put it back', taps: 6, (job) async {
-    await job.tap('Library');
     await job.tap(tripName);
     await job.tap(RegExp('^Delete'));
     await job.type('delete');
@@ -246,7 +241,6 @@ void main() {
   });
 
   _job('write a task and tick it', taps: 6, (job) async {
-    await job.tap('Library');
     await job.tap('New');
     await job.tap('Task');
     await job.type('Call the dentist');
@@ -317,7 +311,6 @@ void main() {
   });
 
   _job('put a page in the trip from its Contains list', taps: 10, (job) async {
-    await job.tap('Library');
     await job.tap(tripPage, first: true);
     await job.tap(RegExp('^Contains'));
     await job.tap('Add a page');
@@ -380,6 +373,21 @@ void main() {
       }
     },
   );
+
+  _job('choose what the trip opens on', taps: 9, (job) async {
+    await job.tap('Days', first: true);
+    await job.tap('Page actions');
+    await job.tap('Open this vault here');
+    await job.expectWords('$tripName now opens on “Days”');
+    await job.back();
+    await job.tap(tripName);
+    await job.tap('My notes');
+    await job.expectWords('Write something…');
+    await job.tap('Library');
+    await job.tap('My notes');
+    await job.tap(tripName);
+    await job.expectWords('breakfast at eight');
+  });
 
   _job(
     'join from an invitation',

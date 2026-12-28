@@ -11,7 +11,8 @@ import 'package:anthorum_core/anthorum_core.dart'
         moduleProgress,
         ModuleProgress,
         RegistryEntry,
-        rescheduleModule;
+        rescheduleModule,
+        scanNote;
 import 'package:file_picker/file_picker.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -23,6 +24,7 @@ import 'package:anthorum_ui/ds/constants.dart';
 import 'package:anthorum_ui/ds/dialogs.dart';
 import 'package:anthorum_ui/ds/progress_dialog.dart';
 import 'package:anthorum_ui/ds/snack.dart';
+import '../first_page.dart';
 import '../github/module_updates.dart';
 import '../module_pack_io.dart';
 import '../widgets/settings/extensions_page.dart';
@@ -400,6 +402,7 @@ class ModuleFlow extends HomeFlow<ModuleHost> {
           );
     if (start == null || !context.mounted) return;
     String message;
+    String? first;
     try {
       final result = await _withModuleProgress(
         'Installing extension',
@@ -411,13 +414,32 @@ class ModuleFlow extends HomeFlow<ModuleHost> {
           : 'Installed ${pack.name}: ${result.written.length} '
                 '${result.written.length == 1 ? 'file' : 'files'}'
                 '${result.skipped.isEmpty ? '' : ', ${result.skipped.length} kept (edited)'}';
+      if (!installed) {
+        first = markedFirstPage([
+          for (final path in result.written)
+            if (path.endsWith('.typ'))
+              scanNote(path, await v.storage.readText(path)),
+        ]);
+      }
     } catch (error, stack) {
       if (context.mounted) {
         showExtensionError(context, 'install ${pack.name}', error, stack);
       }
       return;
     }
-    if (context.mounted) showSnack(context, message);
+    if (!context.mounted) return;
+    showSnack(
+      context,
+      message,
+      action: first == null
+          ? null
+          : SnackBarAction(
+              label: 'Open',
+              onPressed: () {
+                if (vault == v) unawaited(openPath(first!));
+              },
+            ),
+    );
   }
 
   Future<String?> _moduleRepoDialog(String title, {String? initial}) async {

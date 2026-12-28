@@ -14,13 +14,11 @@ import 'package:material_ui/material_ui.dart';
 
 import 'package:anthorum_ui/ds/app_sheet.dart';
 import 'package:anthorum_ui/ds/snack.dart';
-import 'package:anthorum_ui/surfaces.dart' show Surface;
 import 'package:anthorum_ui/vault_storage.dart' show VaultStorage;
 import '../group_spaces.dart';
 import '../p2p/pairing_code.dart';
 import '../vault_registry.dart';
 import '../widgets/group_sheet.dart';
-import '../widgets/primary_nav.dart' show kLibraryPlace;
 import '../widgets/send_group_file.dart';
 import 'home_flow.dart';
 
@@ -31,8 +29,6 @@ abstract interface class GroupHost implements HomeHost {
   Future<void> openVault(VaultEntry entry, {String? trigger});
 
   Future<void> switchVault(VaultEntry entry);
-
-  Future<void> selectDestination(int destination, {Surface? tab});
 }
 
 /// Group spaces in the app (GW.1b, docs/sharing.md → Group spaces): start
@@ -84,9 +80,7 @@ class GroupFlow extends HomeFlow<GroupHost> {
       if (entry == null || !context.mounted) return false;
       if (registry.activeId != entry.id) await home.switchVault(entry);
       if (!context.mounted || workspace.entry?.id != entry.id) return false;
-      // The pages arrive in the Library; the Journal starts empty.
-      await home.selectDestination(kLibraryPlace);
-      return context.mounted;
+      return true;
     } catch (error) {
       if (context.mounted) {
         showSnack(context, groupProblem('join the shared vault', error));
@@ -189,9 +183,6 @@ class GroupFlow extends HomeFlow<GroupHost> {
       if (!context.mounted || workspace.entry?.id != opened.entry.id) {
         return true;
       }
-      // The new pages are in the Library; the Journal starts empty.
-      if (opened.joined) await home.selectDestination(kLibraryPlace);
-      if (!context.mounted) return true;
       showSnack(
         context,
         opened.summary(space: peek.name, from: peek.from),

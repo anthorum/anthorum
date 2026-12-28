@@ -2977,6 +2977,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
         ),
       if (note != null && !workspace.noteIsExtension)
         item(_ShellAction.versions, Icons.history, 'Older versions'),
+      ?_vaults.firstPageItem(current),
       // Pages had no delete on the phone, only articles and screenshots did
       // (AU.4). Daily pages are kept.
       if (current != null && canDeletePage(current.path))
