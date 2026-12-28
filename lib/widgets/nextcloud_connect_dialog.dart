@@ -9,6 +9,7 @@ import '../nextcloud_sync.dart';
 import '../nextcloud_sync/login_flow.dart';
 import 'package:anthorum_ui/ds/constants.dart';
 
+// Frame: nextcloud_connect
 class NextcloudConnectDialog extends StatefulWidget {
   const NextcloudConnectDialog({
     super.key,

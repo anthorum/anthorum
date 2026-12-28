@@ -424,6 +424,7 @@ class BookImportFlow extends HomeFlow<BookImportHost> {
     void wait() {
       waiting = true;
       unawaited(
+        // No frame: progress only: it closes by itself when the work ends
         showDialog<void>(
           context: context,
           barrierDismissible: false,

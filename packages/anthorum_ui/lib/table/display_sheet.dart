@@ -1,3 +1,4 @@
+// Surface: tables
 import 'dart:convert';
 
 import 'package:material_ui/material_ui.dart';
@@ -86,6 +87,7 @@ Future<String?> askViewName(BuildContext context, {required String initial}) =>
       builder: (_) => _NameDialog(initial: initial),
     );
 
+// Frame: view_name_dialog
 class _NameDialog extends StatefulWidget {
   const _NameDialog({required this.initial});
   final String initial;
@@ -655,6 +657,7 @@ class _FilterEditorState extends State<_FilterEditor> {
   }
 }
 
+// Frame: db_display_sheet, board_filter_sheet, filter_editor
 class _DisplayBody extends StatefulWidget {
   const _DisplayBody({
     required this.controller,

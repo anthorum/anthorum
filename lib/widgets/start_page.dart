@@ -121,6 +121,7 @@ class _StartPageState extends State<StartPage> {
   }
 }
 
+// Frame: start_existing_sheet
 /// Where the notes of someone who already uses Anthorum come from, or what
 /// someone sent them.
 class StartExistingSheet extends StatelessWidget {
@@ -138,12 +139,14 @@ class StartExistingSheet extends StatelessWidget {
     title: 'Where are your pages?',
     children: [
       for (final (way, icon, title, subtitle) in [
+        // Surface: firstStart
         (
           StartWay.device,
           Icons.devices_outlined,
           'On my other device',
           'Connect the two with a code',
         ),
+        // Surface: firstStart
         (
           StartWay.nextcloud,
           Icons.cloud_outlined,
@@ -151,6 +154,7 @@ class StartExistingSheet extends StatelessWidget {
           'Sign in and download them',
         ),
         if (canOpenFolder)
+          // Surface: firstStart
           (
             StartWay.folder,
             AppIcons.folderOpen,
@@ -158,6 +162,7 @@ class StartExistingSheet extends StatelessWidget {
             'For example a copy or a backup',
           ),
         if (canOpenInvitation)
+          // Surface: firstStart
           (
             StartWay.invitation,
             Icons.mail_outline,
@@ -227,6 +232,7 @@ Future<bool> askErrorReports(BuildContext context) async =>
 // of the empty app behind it.
 Future<T?> _ask<T>(BuildContext context, Widget page) =>
     Navigator.of(context, rootNavigator: true).push<T>(
+      // Surface: firstStart
       PageRouteBuilder<T>(
         pageBuilder: (_, _, _) => page,
         transitionDuration: Duration.zero,
@@ -234,6 +240,7 @@ Future<T?> _ask<T>(BuildContext context, Widget page) =>
       ),
     );
 
+// Frame: start_page, start_page_desktop, start_error_reports
 /// Picture, title and one sentence in the middle, the choices at the bottom
 /// within reach of a thumb; on a large window all of it sits together.
 class _StartFrame extends StatelessWidget {

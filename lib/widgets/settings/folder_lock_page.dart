@@ -1,3 +1,4 @@
+// Surface: settingsSync
 import 'dart:io';
 import 'dart:isolate';
 
@@ -18,6 +19,7 @@ import 'package:anthorum_ui/ds/app_tile.dart';
 import 'package:anthorum_ui/ds/snack.dart';
 import 'settings_page.dart';
 
+// Frame: settings_folder_lock
 /// Settings › Sync › Lock and backup (docs/app-folders.md →
 /// Passwords): the Anthorum password that locks saved passwords inside the
 /// Anthorum folder (level 1), and one encrypted file of the whole folder
@@ -33,6 +35,7 @@ class _FolderLockPageState extends State<FolderLockPage> {
   var _busy = false;
 
   Future<String?> _ask(AnthorumPasswordDialog dialog) =>
+      // No frame: shows AnthorumPasswordDialog, which is under "framed"
       showDialog<String>(context: context, builder: (_) => dialog);
 
   /// The result of [work], with the page busy meanwhile; null once its error

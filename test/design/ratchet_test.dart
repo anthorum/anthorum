@@ -183,7 +183,7 @@ void main() {
       expect(
         result,
         contains(
-          'frame a changed since its screen last matched: rerun its test, then dart run tool/design_ratchet.dart --update',
+          'frame a changed since its screen last matched: rerun its test, then dart run tool/screen_lists.dart',
         ),
       );
     });

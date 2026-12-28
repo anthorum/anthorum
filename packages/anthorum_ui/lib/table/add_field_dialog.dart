@@ -1,3 +1,4 @@
+// Surface: tables
 import 'package:material_ui/material_ui.dart';
 import 'package:anthorum_core/table.dart' show ColumnType;
 import 'package:anthorum_core/anthorum_core.dart'
@@ -60,6 +61,7 @@ Future<void> showAddFieldDialog(
       _AddFieldDialog(host: context, kinds: kinds, types: types, onAdd: onAdd),
 );
 
+// Frame: db_add_field
 class _AddFieldDialog extends StatefulWidget {
   const _AddFieldDialog({
     required this.host,

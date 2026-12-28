@@ -159,6 +159,7 @@ Future<String> saveImageCrop(
   return original.startsWith('/') ? '/$path' : path;
 }
 
+// Surface: editor
 class ImageCropPage extends StatefulWidget {
   const ImageCropPage({
     super.key,

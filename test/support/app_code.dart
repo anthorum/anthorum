@@ -1,7 +1,15 @@
-/// Reads the app's sources as code (not as text) for the two lists that must know what a
-/// person can meet in the app: `test/app_shell/surfaces_test.dart` (menu entries and
-/// pages, FAST.45) and `test/design/screen_inventory_test.dart` (dialogs and
-/// sheets built in a function, FAST.46).
+/// Reads the app's sources as code (not as text) for the lists that must know what a
+/// person can meet in the app: menu entries and pages (FAST.45), dialogs and
+/// sheets built in a function (FAST.46). `tool/screen_lists.dart` writes them.
+///
+/// What the code cannot say by itself stands in a comment on the line above:
+///
+///     // Surface: moreShare          the feature a menu entry or page belongs to
+///     // Frame: share_editor         the FigCraft frames of a screen or dialog
+///     // No frame: progress only     why a screen or dialog needs none
+///
+/// A `Surface` comment above a list holds for all its entries, one before the
+/// first directive of a file for the whole file.
 library;
 
 import 'dart:io';
@@ -13,10 +21,17 @@ import 'package:analyzer/source/line_info.dart';
 
 /// A row, menu item or bottom bar place with a fixed name, or a block of a
 /// note that is drawn as a whole.
-typedef MenuEntry = ({String file, String label});
+typedef MenuEntry = ({String file, int line, String label, String? surface});
 
 /// A page pushed on a route, named after its widget class.
-typedef PageEntry = ({String file, String name});
+/// [surface] is the comment above the push, for a page without a class.
+typedef PageEntry = ({String file, int line, String name, String? surface});
+
+/// What the comments above a class or a call say.
+typedef Marks = ({String? surface, List<String> frames, String? noFrame});
+
+/// A class of the app, with the comments above it.
+typedef ClassEntry = ({String file, Marks marks});
 
 /// A call that puts up a dialog, sheet or menu, with what its builder makes.
 typedef DialogCall = ({
@@ -25,6 +40,7 @@ typedef DialogCall = ({
   String function,
   String? title,
   Set<String> classes,
+  Marks marks,
 });
 
 /// Classes that only frame what a function puts in them.
@@ -55,19 +71,22 @@ class AppCode {
   final List<MenuEntry> entries;
   final List<PageEntry> pages;
   final List<DialogCall> dialogs;
+  final classes = <String, ClassEntry>{};
+
+  /// The files that belong to one surface as a whole.
+  final fileSurfaces = <String, String>{};
 
   /// The dialogs and sheets that no class of [listed] stands for, with their
   /// file and line. The key is the widget class that is shown, or the function
   /// that builds it with the title: `_askTableSize: Table size`. A key does not
   /// name the file, so moving a function to another file changes nothing.
-  Map<String, String> functionDialogs(Set<String> listed) {
-    final found = <String, String>{};
+  Map<String, DialogCall> functionDialogs(Set<String> listed) {
+    final found = <String, DialogCall>{};
     for (final d in dialogs) {
       if (d.classes.any(listed.contains)) continue;
-      final where = '${d.file}:${d.line}';
       final own = d.classes.difference(_shells).firstOrNull;
       if (own != null && !own.endsWith('()')) {
-        found.putIfAbsent(own, () => where);
+        found.putIfAbsent(own, () => d);
         continue;
       }
       final title = own ?? d.title;
@@ -76,7 +95,7 @@ class AppCode {
       for (var n = 2; found.containsKey(key); n++) {
         key = '$name ($n)';
       }
-      found[key] = where;
+      found[key] = d;
     }
     return found;
   }
@@ -92,8 +111,76 @@ class AppCode {
 
   void add(String file, String source) {
     final parsed = parseString(content: source, throwIfDiagnostics: false);
-    parsed.unit.accept(_Reader(this, file, parsed.lineInfo));
+    final marks = _MarkReader(source, parsed.lineInfo);
+    if (marks.ofFile() case final surface?) fileSurfaces[file] = surface;
+    parsed.unit.accept(_Reader(this, file, parsed.lineInfo, marks));
   }
+}
+
+/// Reads the comments that say what the code cannot.
+class _MarkReader {
+  _MarkReader(String source, this.info)
+    : lines = [for (final line in source.split('\n')) line.trim()];
+
+  final List<String> lines;
+  final LineInfo info;
+
+  static final _mark = RegExp(r'^// (Surface|Frame|No frame): (.+)$');
+
+  Marks _read(Iterable<String> comments) {
+    String? surface, noFrame;
+    final frames = <String>[];
+    for (final match in comments.map(_mark.firstMatch).nonNulls) {
+      final value = match[2]!.trim();
+      switch (match[1]) {
+        case 'Surface':
+          surface = value;
+        case 'Frame':
+          frames.addAll(value.split(',').map((f) => f.trim()));
+        default:
+          noFrame = value;
+      }
+    }
+    return (surface: surface, frames: frames, noFrame: noFrame);
+  }
+
+  /// The comments right above the line that has [offset].
+  Marks above(int offset) {
+    final line = info.getLocation(offset).lineNumber - 1;
+    var first = line;
+    while (first > 0 && lines[first - 1].startsWith(RegExp('//|@'))) {
+      first--;
+    }
+    return _read(lines.sublist(first, line));
+  }
+
+  String? ofFile() => _read(
+    lines.takeWhile((line) => line.isEmpty || line.startsWith('//')),
+  ).surface;
+
+  /// The nearest comment for [node]: above its own line or above what holds it
+  /// (an argument, a list, a statement), inside the same function.
+  T? around<T>(AstNode node, T? Function(Marks marks) read) {
+    for (AstNode? n = node; n != null; n = n.parent) {
+      if (n is MethodDeclaration ||
+          n is FunctionDeclaration ||
+          n is CompilationUnitMember && n is! TopLevelVariableDeclaration) {
+        return null;
+      }
+      final start = n is AnnotatedNode
+          ? n.firstTokenAfterCommentAndMetadata.offset
+          : n.offset;
+      if (read(above(start)) case final found?) return found;
+    }
+    return null;
+  }
+
+  Marks dialog(AstNode node) =>
+      around(
+        node,
+        (m) => m.frames.isEmpty && m.noFrame == null ? null : m,
+      ) ??
+      (surface: null, frames: const [], noFrame: null);
 }
 
 /// Widgets and data classes that are one entry with a name.
@@ -194,11 +281,20 @@ Expression? _named(ArgumentList arguments, String name) => arguments.arguments
     ?.argumentExpression;
 
 class _Reader extends RecursiveAstVisitor<void> {
-  _Reader(this.code, this.file, this.lines);
+  _Reader(this.code, this.file, this.lines, this.marks);
 
   final AppCode code;
   final String file;
   final LineInfo lines;
+  final _MarkReader marks;
+
+  @override
+  void visitClassDeclaration(ClassDeclaration node) {
+    final start = node.firstTokenAfterCommentAndMetadata;
+    final name = RegExp(r'class (\w+)').firstMatch(node.toSource())![1]!;
+    code.classes[name] = (file: file, marks: marks.above(start.offset));
+    super.visitClassDeclaration(node);
+  }
 
   @override
   void visitInstanceCreationExpression(InstanceCreationExpression node) {
@@ -225,6 +321,7 @@ class _Reader extends RecursiveAstVisitor<void> {
       // `('read', 'Read', icon)`: the value comes first, the name has a capital.
       final texts = values.map(_text).nonNulls;
       _addEntry(
+        node,
         _text(named?.fieldExpression) ??
             texts.where((t) => t.startsWith(RegExp('[A-Z]'))).firstOrNull ??
             texts.firstOrNull,
@@ -233,27 +330,40 @@ class _Reader extends RecursiveAstVisitor<void> {
     super.visitRecordLiteral(node);
   }
 
-  void _addEntry(String? label) {
+  void _addEntry(AstNode node, String? label) {
     if (label == null || !label.contains(RegExp('[A-Za-z]'))) return;
-    code.entries.add((file: file, label: label));
+    code.entries.add((
+      file: file,
+      line: lines.getLocation(node.offset).lineNumber,
+      label: label,
+      surface: marks.around(node, (m) => m.surface),
+    ));
   }
 
   void _visitCall(Expression node) {
     final (name, arguments) = _call(node);
     if (name == null) return;
     if (_route.hasMatch(name)) {
-      code.pages.add((file: file, name: _pageName(node, arguments!)));
+      code.pages.add((
+        file: file,
+        line: lines.getLocation(node.offset).lineNumber,
+        name: _pageName(node, arguments!),
+        surface: marks.around(node, (m) => m.surface),
+      ));
     } else if (_dialogCall.hasMatch(name)) {
       _visitDialog(node, arguments!);
     } else if (name == 'ExtensionEntry' || name == 'ExtensionLine') {
       // Its name is the one of its surface.
-      _addEntry(arguments!.arguments.first.argumentExpression.toSource());
+      _addEntry(
+        node,
+        arguments!.arguments.first.argumentExpression.toSource(),
+      );
     } else if (_entryCalls.contains(name)) {
       if (_tapOnly.contains(name)) {
         final tap = _named(arguments!, 'onTap');
         if (tap == null || tap is NullLiteral) return;
       }
-      _addEntry(_entryLabel(arguments!));
+      _addEntry(node, _entryLabel(arguments!));
     } else if (arguments!.arguments.any(
           (a) => a.argumentExpression.toSource().startsWith('_ShellAction.'),
         ) &&
@@ -262,6 +372,7 @@ class _Reader extends RecursiveAstVisitor<void> {
       // a row without a fixed name goes by its action.
       final values = arguments.arguments.map((a) => a.argumentExpression);
       _addEntry(
+        node,
         values.map(_text).nonNulls.firstOrNull ??
             values
                 .map((v) => v.toSource())
@@ -271,10 +382,10 @@ class _Reader extends RecursiveAstVisitor<void> {
       final block = _named(arguments, 'protectedLabel');
       if (block is SwitchExpression) {
         for (final c in block.cases) {
-          _addEntry(_text(c.expression));
+          _addEntry(c, _text(c.expression));
         }
       } else {
-        _addEntry(_text(block));
+        _addEntry(node, _text(block));
       }
     }
   }
@@ -328,6 +439,7 @@ class _Reader extends RecursiveAstVisitor<void> {
       function: _functionOf(node),
       title: title.found,
       classes: classes,
+      marks: marks.dialog(node),
     ));
   }
 

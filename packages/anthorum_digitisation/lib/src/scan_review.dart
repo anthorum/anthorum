@@ -1,3 +1,4 @@
+// Surface: moreDigitisation
 import 'dart:async';
 import 'dart:isolate';
 import 'dart:math' as math;
@@ -20,6 +21,7 @@ import 'package:anthorum_ui/ds/unsaved_guard.dart';
 import 'scan_keep.dart';
 import 'scan_words.dart';
 
+// Frame: scan_review, scan_review_desktop, scan_review_desktop_stacked
 /// The reader's fields beside the page: fix them, then mark the scan
 /// reviewed or skip it (DS.8). On a wide window the page sits on the left at
 /// full height and the fields on the right, like a screenshot (DS.16).

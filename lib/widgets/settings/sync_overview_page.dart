@@ -1,3 +1,4 @@
+// Surface: settingsSync
 import 'dart:async';
 
 import 'package:flutter/foundation.dart';
@@ -25,6 +26,8 @@ export 'sync_waiting_page.dart';
 /// Width from which the dashboard shows devices and vaults side by side.
 const syncDashboardWideWidth = 840.0;
 
+// Frame: sync_overview_page, sync_overview_tag, sync_overview_vaults
+// Frame: sync_overview_wide, sync_overview_needs
 /// Settings > Devices: every vault and every paired device, Syncthing style.
 /// Phones list one card per row with a Devices / Vaults switch; wide screens
 /// show both as card grids side by side. A card opens its own page. The

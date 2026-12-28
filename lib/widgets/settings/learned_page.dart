@@ -65,6 +65,8 @@ class _Row {
   final String? path;
 }
 
+// Surface: settingsMaintenance
+// Frame: settings_learned, settings_learned_forgotten
 /// Settings > Maintenance > What Anthorum learned (SL.10): the names it links
 /// by itself, what the owner said no to, the decisions agents use and the
 /// recent repairs, each with Forget or Undo.

@@ -34,6 +34,8 @@ TableColumn _select(String name, String label, Iterable<String> options) =>
       options: {...options}.toList()..sort(),
     );
 
+// Surface: settingsSync
+// Frame: sync_waiting_page
 /// The files waiting for a device, as this device knows them.
 class SyncWaitingPage extends StatelessWidget {
   const SyncWaitingPage({
@@ -83,6 +85,8 @@ class SyncWaitingPage extends StatelessWidget {
   );
 }
 
+// Surface: settingsSync
+// Frame: sync_skipped_page
 /// The files sync leaves out because this device cannot keep their names.
 class SyncSkippedPage extends StatelessWidget {
   const SyncSkippedPage({super.key, required this.paths});

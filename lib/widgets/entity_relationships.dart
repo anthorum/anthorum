@@ -1,3 +1,4 @@
+// Surface: relations
 import 'package:material_ui/material_ui.dart';
 import 'package:anthorum_core/table.dart' show fieldTitle;
 import 'package:anthorum_core/anthorum_core.dart'
@@ -10,6 +11,7 @@ import 'package:anthorum_ui/ds/app_sheet.dart';
 import 'package:anthorum_ui/ds/app_tile.dart';
 import 'package:anthorum_ui/ds/property_pill.dart';
 
+// Frame: main_entity_page, main_entity_page_reverse
 /// Parent chips and the reverse, grouped view of an entity's children.
 class EntityRelationships extends StatefulWidget {
   const EntityRelationships({

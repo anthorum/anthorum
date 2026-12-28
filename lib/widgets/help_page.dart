@@ -6,6 +6,8 @@ import 'package:material_ui/material_ui.dart';
 import 'action_results.dart';
 import 'find_actions.dart';
 
+// Surface: moreHelp
+// Frame: help_page
 /// Help: the jobs in a person's words, each opening its place; then where
 /// everything is, made from the app's own list of entries. Pops the [Find]
 /// that was tapped.

@@ -42,7 +42,7 @@ To make one more extension a package:
 1. Move its screens to `packages/anthorum_<name>/lib/src/`, and what they share with the app to `anthorum_ui`.
 2. Write `lib/anthorum_<name>.dart` with a class that extends `AppExtension`.
 3. Add its line to the list and its id to `packagedExtensions` in `lib/extensions.dart`, and the package to `pubspec.yaml` twice: under `workspace` and under `dependencies`.
-4. Give the package its place in `design/features.json`.
+4. Give the package its place in `design/features.json`: its folder in `files` of one feature (a folder is the one entry written by hand).
 
 A build without some of them: `python3 tool/leave_out.py scan news`, `flutter pub get`, then build as always. Settings and Browse then don't list them. `flutter test $(python3 tool/leave_out.py --tests)` runs the tests that are left. A test that can compile without an extension but needs it to be there has the tag `extension`, or a `skip` for such a build. A vault that has one switched on keeps that choice for its other devices. CI builds the app without all of them on every pull request that changes code, and every night it runs the tests that are left: add `--exclude-tags extension`.
 

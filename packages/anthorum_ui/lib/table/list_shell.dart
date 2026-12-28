@@ -206,6 +206,7 @@ Future<void> showListActions(
   chosen?.onSelected();
 }
 
+// Frame: list_actions_sheet
 /// Returns the chosen action.
 class ListActionsSheet extends StatelessWidget {
   const ListActionsSheet({

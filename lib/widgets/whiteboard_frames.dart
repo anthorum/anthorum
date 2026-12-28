@@ -1,3 +1,4 @@
+// Surface: whiteboard
 /// Frames as groups (WB.7): which cards are in a frame, and a frame's menu,
 /// title and resize handle.
 library;

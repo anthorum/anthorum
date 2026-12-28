@@ -1,3 +1,4 @@
+// Surface: design system
 import 'dart:math' as math;
 
 import 'package:material_ui/material_ui.dart';
@@ -10,6 +11,7 @@ import 'app_search_field.dart';
 import 'field_type_icons.dart';
 import 'property_pill.dart';
 
+// No frame: design-system component (lib/ds), opens a picker dialog
 /// A typed editor row for displaying and editing one table property.
 class PropertyField extends StatefulWidget {
   const PropertyField({
@@ -134,6 +136,7 @@ Future<String?> _askNewValue(BuildContext context) {
 
 Future<String?> _findValue(BuildContext context, List<String> options) {
   var find = '';
+  // No frame: the list of a choice in PropertyField, a design-system component
   return showDialog<String>(
     context: context,
     builder: (context) => StatefulBuilder(

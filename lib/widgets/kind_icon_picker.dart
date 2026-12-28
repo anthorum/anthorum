@@ -42,6 +42,7 @@ class KindIconPicker extends StatelessWidget {
 }
 
 Future<String?> showKindIconPicker(BuildContext context, String? selected) =>
+    // No frame: the dialog around KindIconPicker, which is under "unframed"
     showDialog<String>(
       context: context,
       builder: (context) => AlertDialog(

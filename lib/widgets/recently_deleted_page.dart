@@ -58,6 +58,8 @@ typedef _Row = ({
   Future<void> Function() putBack,
 });
 
+// Surface: settingsSync
+// Frame: recently_deleted
 class RecentlyDeletedPage extends StatefulWidget {
   const RecentlyDeletedPage({
     super.key,

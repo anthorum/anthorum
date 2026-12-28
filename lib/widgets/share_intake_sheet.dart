@@ -28,12 +28,14 @@ Future<ShareIntake?> askShareIntake(
           subtitle: why == null ? null : Text(why),
         ),
         if (isRecording)
+          // Surface: shareSheet
           ListTile(
             leading: const Icon(Icons.audiotrack),
             title: const Text('Save as recording'),
             onTap: () => pick(ShareIntake.audio),
           ),
         if (isFile)
+          // Surface: shareSheet
           ListTile(
             leading: Icon(
               mime.startsWith('image/')
@@ -46,6 +48,7 @@ Future<ShareIntake?> askShareIntake(
             onTap: () => pick(ShareIntake.attach),
           ),
         if (!isFile && isArticle)
+          // Surface: webPages
           ListTile(
             leading: const Icon(Icons.article_outlined),
             title: const Text('Save as article'),
@@ -53,6 +56,7 @@ Future<ShareIntake?> askShareIntake(
             onTap: () => pick(ShareIntake.article),
           ),
         if (!isFile)
+          // Surface: shareSheet
           ListTile(
             leading: const Icon(AppIcons.today),
             title: Text(isArticle ? 'Add link to today' : 'Add to today'),

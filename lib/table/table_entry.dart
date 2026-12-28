@@ -140,6 +140,8 @@ Future<bool> openNoteTable(
 /// Owns the controller of a file table and keeps the version 1 sidecar in step
 /// with the view. [storage] is set for a CSV, the only table saved as a copy.
 @visibleForTesting
+// Surface: tables
+// No frame: controller host around DatabaseScreen, draws nothing of its own
 class TableHost extends StatefulWidget {
   const TableHost({required this.source, required this.desktop, this.storage});
 

@@ -33,6 +33,8 @@ class FamilyTableSource implements TableSource {
 bool familyTableSliced(DatabaseController table) =>
     table.rows.length < (table.data?.rows.length ?? 0);
 
+// Surface: moreFamilyTree
+// Frame: w64_family_table
 /// The people of a family tree as a table, cards or a board by group, with
 /// the search, filters, sorting and saved views of every other table. What it
 /// leaves out fades in the tree ([FamilyView.only]).

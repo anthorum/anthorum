@@ -39,6 +39,8 @@ typedef PictureSharer =
 
 final _number = NumberFormat.decimalPattern('en');
 
+// Surface: moreYear
+// Frame: year_recap
 /// More > Your year: the year in numbers, counted on this device when the page
 /// opens, and one picture of them to share. Nothing is sent anywhere.
 class YearRecapPage extends StatefulWidget {

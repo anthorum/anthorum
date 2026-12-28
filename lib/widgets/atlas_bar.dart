@@ -1,3 +1,4 @@
+// Surface: moreGraph
 import 'package:material_ui/material_ui.dart';
 import 'package:anthorum_core/graph.dart' show NoteOrigin;
 
@@ -16,6 +17,8 @@ const _originLabels = {
   NoteOrigin.imported: 'Imported',
 };
 
+// Frame: graph_structure, graph_timeline_window, graph_local_depth, graph_scope
+// Frame: graph_views_menu
 /// One bar for every map: which map, what colour means, and what is included.
 class AtlasBar extends StatefulWidget {
   const AtlasBar({
@@ -257,6 +260,7 @@ class _AtlasBarState extends State<AtlasBar> {
     );
   }
 
+  // Frame: graph_timeline_window
   Future<void> _openFilters(BuildContext context) => showAppSheet<void>(
     context,
     isScrollControlled: true,

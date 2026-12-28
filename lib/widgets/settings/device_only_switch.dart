@@ -1,3 +1,4 @@
+// Surface: design system
 import 'package:material_ui/material_ui.dart';
 import 'package:anthorum_core/storage.dart';
 
@@ -5,6 +6,7 @@ import 'package:anthorum_ui/settings_path.dart';
 import 'package:anthorum_ui/ds/guarded.dart';
 import 'package:anthorum_ui/ds/dialogs.dart';
 
+// No frame: a row inside a settings page; it asks with the shared question (askYesOrNo)
 class DeviceOnlySwitch extends StatefulWidget {
   const DeviceOnlySwitch({
     super.key,

@@ -17,6 +17,8 @@ import 'package:anthorum_ui/surfaces.dart';
 /// Route name prefix of Settings and its pages ([_closeSettings] in the app).
 const kSettingsRoute = 'settings';
 
+// Surface: moreSettings
+// Frame: settings_home
 class SettingsSheet extends StatefulWidget {
   const SettingsSheet({
     super.key,
@@ -349,6 +351,7 @@ class _SettingsSheetState extends State<SettingsSheet> {
     }
     await Navigator.push<void>(
       context,
+      // Surface: moreSettings
       MaterialPageRoute(
         settings: RouteSettings(name: entry.routeName),
         builder: (_) => entry.builder(

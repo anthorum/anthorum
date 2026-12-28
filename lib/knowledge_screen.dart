@@ -1,3 +1,4 @@
+// Surface: barSearch
 import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
@@ -32,6 +33,7 @@ import 'search_match_label.dart';
 
 enum KnowledgeView { search, problems }
 
+// Frame: main_library_search, library_search_elsewhere
 class KnowledgeScreen extends StatefulWidget {
   const KnowledgeScreen({
     super.key,
@@ -1460,6 +1462,7 @@ String defaultKindForTarget(String target) {
   return capitalised ? 'person' : 'note';
 }
 
+// Surface: maintenanceProblems
 /// Picks which missing pages to create, and as what. Writes nothing itself —
 /// it pops `target -> kind` and the caller does the batch, the same split as
 /// the duplicate-owners sheet.

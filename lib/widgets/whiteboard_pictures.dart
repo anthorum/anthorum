@@ -679,6 +679,7 @@ List<BoardSelectionAction> boardPictureActions(
   ];
 }
 
+// Frame: w64_whiteboard_crop
 /// Chooses the part of a picture to show: how much across and how much down.
 /// Closes with that part, as fractions of the picture.
 class PictureCropSheet extends StatefulWidget {

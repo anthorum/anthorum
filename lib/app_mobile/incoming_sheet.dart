@@ -969,6 +969,7 @@ class _IncomingSheet extends HomeFlow<IncomingSheetHost> {
                     proposed: proposalData.proposals,
                   );
                   await Navigator.of(context).push(
+                    // Surface: moreGraph
                     MaterialPageRoute<void>(
                       builder: (graphContext) => Scaffold(
                         appBar: AppBar(title: const Text('Graph')),

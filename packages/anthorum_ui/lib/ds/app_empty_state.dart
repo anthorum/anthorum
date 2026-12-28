@@ -4,6 +4,7 @@ import 'app_icons.dart';
 import 'constants.dart';
 import 'loading.dart';
 
+// No frame: design-system component (lib/ds), drawn on the Components page
 /// What a whole surface shows when it has nothing to list: icon, title, a
 /// one-line [hint] that says what would fill it, and up to two actions.
 ///
@@ -120,6 +121,7 @@ class AppEmptyState extends StatelessWidget {
       (details == null
           ? null
           : TextButton(
+              // No frame: the Details button of AppEmptyState, shows the error text
               onPressed: () => showDialog<void>(
                 context: context,
                 builder: (context) => AlertDialog(

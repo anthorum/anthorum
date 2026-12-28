@@ -22,6 +22,7 @@ const aiSetupTaskNames = {
   'phrases': 'Phrases',
 };
 
+// Frame: ai_setup_share_sheet
 /// Settings > AI > Share as setup: picks the servers and tasks that go into
 /// an AI setup pack (decision 0059). Keys never go: the note under the title
 /// says so.

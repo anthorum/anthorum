@@ -19,6 +19,7 @@ import 'package:anthorum_ui/ds/loading.dart';
 import 'package:anthorum_ui/ds/constants.dart';
 import 'package:anthorum_ui/ds/app_empty_state.dart';
 
+// Frame: gantt_board, gantt_board_desktop
 class UnifiedBoard extends StatefulWidget {
   const UnifiedBoard({
     super.key,
@@ -383,9 +384,13 @@ class _UnifiedBoardState extends State<UnifiedBoard> {
   }
 
   static const _views = [
+    // Surface: entityBoard
     (layout: 'columns', name: 'Kanban', icon: Icons.view_kanban_outlined),
+    // Surface: boardGantt
     (layout: 'gantt', name: 'Gantt', icon: Icons.view_timeline_outlined),
+    // Surface: boardTable
     (layout: 'table', name: 'Table', icon: Icons.table_chart_outlined),
+    // Surface: whiteboard
     (layout: 'free', name: 'Whiteboard', icon: Icons.gesture),
   ];
 

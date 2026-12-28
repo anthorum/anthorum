@@ -99,7 +99,8 @@ class FeatureList {
     final out = <String>[
       for (final path in code)
         if (of(path) == null)
-          '$path is in no feature: add it to "files" of one in $list',
+          '$path is in no feature: write "Feature: <id>" in a comment at its top '
+              'and run dart run tool/screen_lists.dart',
       for (final e in _places.entries)
         if (e.value.length > 1) '${e.key} is in ${e.value.join(' and ')}',
     ];

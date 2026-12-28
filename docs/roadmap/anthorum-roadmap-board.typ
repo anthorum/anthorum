@@ -4570,7 +4570,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
 #tylog.task(
   id: "SIM.7",
   text: "The lists of screens and features are made from the code, design/screens.json,...",
-  status: "todo",
+  status: "done",
   tags: ("g11",),
   properties: (column: "now"),
 )

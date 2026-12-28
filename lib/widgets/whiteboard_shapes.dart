@@ -1,3 +1,4 @@
+// Surface: whiteboard
 /// Shapes of a whiteboard (WB.6): rectangle, ellipse, triangle and diamond
 /// with text inside. A shape is a text card with `shape` in its extra, so it
 /// moves, links, copies and undoes like any card. Its outline is `stroke`
@@ -49,6 +50,7 @@ Future<BoardCard?> pickBoardShape(
   );
 }
 
+// Frame: whiteboard_shapes
 class BoardShapeSheet extends StatelessWidget {
   const BoardShapeSheet({super.key});
 
