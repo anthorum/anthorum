@@ -4607,6 +4607,22 @@ This is the one list of planned work. Every planned task is on it, under its goa
   properties: (column: "now"),
 )
 
+#tylog.task(
+  id: "FAST.71",
+  text: "A release does not wait for GitHub's Macs: our own Mac builds and tests the Mac files before the tag, a...",
+  status: "done",
+  tags: ("g11",),
+  properties: (column: "later"),
+)
+
+#tylog.task(
+  id: "FAST.72",
+  text: "The Linux and Windows files of a release can come from our own computers in the same way (a draft that...",
+  status: "todo",
+  tags: ("g11",),
+  properties: (column: "later"),
+)
+
 == Later: parked, no date
 
 === Diagrams

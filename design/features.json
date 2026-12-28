@@ -1921,7 +1921,10 @@
         "tool/mutants.py",
         "tool/ratchet.py",
         "tool/requirements-transcribe.txt",
-        "tool/setup_typst_native.sh"
+        "tool/setup_typst_native.sh",
+        "tool/mac_build.sh",
+        "tool/mac_integration.sh",
+        "tool/mac_release.py"
       ]
     },
     "agent_tools": {

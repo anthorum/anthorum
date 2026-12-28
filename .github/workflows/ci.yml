@@ -10,6 +10,11 @@ on:
   pull_request:
   workflow_dispatch:
   workflow_call:
+    inputs:
+      goldens-passed:
+        description: The golden pictures passed already on this commit (release.yml)
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -198,7 +203,7 @@ jobs:
   # requests and main get them from pictures.yml, which blocks nothing.
   goldens:
     timeout-minutes: 25
-    if: github.workflow == 'Release'
+    if: github.workflow == 'Release' && !inputs.goldens-passed
     runs-on: macos-15
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
@@ -224,7 +229,7 @@ jobs:
       - name: Every part passed
         env:
           RESULTS: ${{ toJSON(needs) }}
-          WORKFLOW: ${{ github.workflow }}
+          NEEDS_GOLDENS: ${{ github.workflow == 'Release' && !inputs.goldens-passed }}
         run: |
           echo "$RESULTS" | jq -e '
             .scope.outputs as $picked
@@ -233,7 +238,7 @@ jobs:
               and (.static == "success" or (.static == "skipped" and $picked.code == "false"))
               and (.core == "success" or (.core == "skipped" and $picked.core_parts == "[]"))
               and (.app == "success" or (.app == "skipped" and $picked.app_parts == "[]"))
-              and (.goldens == "success" or (.goldens == "skipped" and env.WORKFLOW != "Release"))'
+              and (.goldens == "success" or (.goldens == "skipped" and env.NEEDS_GOLDENS == "false"))'
       - if: github.workflow == 'Nightly'
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
       - if: github.workflow == 'Nightly'

@@ -60,20 +60,8 @@ jobs:
         with:
           name: goldens
           path: test/golden/goldens
-      # The one core test that needs a Mac: the name a repair is signed with.
-      - if: ${{ !inputs.update_goldens }}
-        run: dart test test/heal/heal_host_test.dart
-        working-directory: packages/anthorum_core
+      # tool/mac_release.py looks for this step's name: a release does not run
+      # again what passed on the same commit.
       - name: Integration tests
         if: ${{ !inputs.update_goldens }}
-        run: |
-          status=0
-          for t in integration_test/ci/*_test.dart; do
-            echo "::group::$t"
-            # One hung test must not eat the whole job (10 min each).
-            if ! perl -e 'alarm shift; exec @ARGV' 600 flutter test "$t" -d macos -r expanded; then
-              echo "::error::$t failed"; status=1
-            fi
-            echo "::endgroup::"
-          done
-          exit $status
+        run: ./tool/mac_integration.sh

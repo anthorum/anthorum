@@ -73,8 +73,9 @@ def test_a_platform_without_a_sum_is_refused(fetch):
 
 def test_every_released_build_gets_it_first():
     """`flutter build` takes the file it finds, else it downloads one without a check."""
-    workflows = "".join((ROOT / ".github" / f).read_text() for f in (
-        "workflows/release.yml", "workflows/linux.yml", "actions/android-app/action.yml"))
+    workflows = "".join((ROOT / f).read_text() for f in (
+        ".github/workflows/release.yml", ".github/workflows/linux.yml", ".github/actions/android-app/action.yml",
+        "tool/mac_build.sh"))
     for target in ("android arm64", "win x64", "linux x64", "mac arm64", "mac x64"):
         assert f"prefetch_pdfium.sh {target}" in workflows, target
         assert re.search(rf"^chromium_\d+ {target.replace(' ', '-')} \w{{64}} \w{{64}}$", SCRIPT.read_text(), re.M), target
@@ -83,3 +84,5 @@ def test_every_released_build_gets_it_first():
         for build in re.finditer(r"flutter build (macos|windows|linux) --release", text):
             job = text[text.rfind("runs-on:", 0, build.start()):build.start()]
             assert "prefetch_pdfium.sh" in job or "stock_app" in job, build[0]
+    mac = (ROOT / "tool/mac_build.sh").read_text()
+    assert mac.index("prefetch_pdfium.sh mac x64") < mac.index("flutter build macos --release")

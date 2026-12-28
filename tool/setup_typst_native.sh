@@ -119,6 +119,7 @@ case "$(uname -s)" in
     -output "$prebuilt/macos/libtypst_flutter.a"
   mark_source_built macos
 
+  if [ -z "${ANTHORUM_SKIP_IOS:-}" ]; then
   for target in aarch64-apple-ios aarch64-apple-ios-sim x86_64-apple-ios; do
     echo "Building typst_flutter for iOS 14.0 ($target)..."
     CARGO_TARGET_DIR="$package/.native-build-$toolchain-rustup" \
@@ -148,6 +149,7 @@ case "$(uname -s)" in
   done
   rm -rf "$ios_staging"
   mark_source_built ios
+  fi
   ;;
   *)
   if [ -n "${ANTHORUM_SKIP_HOST:-}" ]; then
