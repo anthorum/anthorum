@@ -53,7 +53,7 @@ List<String> deleteVaultLines(
     if (devices == 1) 'The other device keeps its copy.',
     if (devices > 1) 'The other devices keep their copies.',
     if (devices == 0 && entry.cloud == null && !nextcloudFolder)
-      'Anthorum knows of no other copy.',
+      'There is no copy on another device or server that Anthorum knows of.',
     VaultBin.canHold(entry)
         ? 'It stays in Recently deleted for $deletedKeptDays days.'
         : 'It cannot be put back.',

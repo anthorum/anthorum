@@ -18,7 +18,7 @@ typedef HandOut = Future<String?> Function(String filename, Uint8List bytes);
 /// What the other person does with a file they got.
 const openOnTheOtherSide =
     'They open Anthorum, then Vaults, then "Open an invitation or a file '
-    'someone sent".';
+    'someone sent". Anthorum can\'t see when they did, so ask them.';
 
 /// Sends the Invitation or the Changes of [space] and says in plain words
 /// where it went and what happens next.
@@ -52,7 +52,10 @@ Future<void> sendGroupFileSaying(
         } else if (where.isEmpty) {
           say('${sent ?? 'Changes sent'}. $openOnTheOtherSide');
         } else {
-          say('$what saved in $where. Send it to them. $openOnTheOtherSide');
+          say(
+            '$what saved in $where. Not sent yet: send them that file by '
+            'mail or chat. $openOnTheOtherSide',
+          );
         }
         return where != null;
       },

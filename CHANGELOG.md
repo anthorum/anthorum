@@ -585,6 +585,8 @@ their history is in the commit log and the GitHub release notes.
 - The Vaults list says New vault, New shared vault and Open an invitation or a file someone sent.
 - Deleting a vault or shared space asks you to type `delete`, not its whole name. It says what leaves this device and what your other device keeps, and it waits in Recently deleted (Settings > Sync) for 30 days, where you can put it back.
 - The first screen's second choice also takes an invitation someone sent you.
+- A new journal has "New here? See how it works", which opens Help.
+- Plainer words: "Copy text to my pages" for a book or PDF (was Turn into pages), "Pages that link here" (was Linked references), "All pages" in the Library (was Everything), "Show me how it works" on the first screen and "Learn it step by step" in Help for the tutorial.
 - Settings > Sync is arranged by what you want to do: my other devices, other people, backup, vaults.
 - "Insert formatting" moved from About to General; "Clean up imported pages" shows only after an import.
 - The top bar shows a sync mark only when something is shared or synced or has a problem.

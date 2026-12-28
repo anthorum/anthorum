@@ -77,7 +77,7 @@ void main() {
     );
     await until(tester, () => find.text('Not saved yet').evaluate().isNotEmpty);
     expect(find.text('Keep in My notes'), findsOneWidget);
-    expect(find.text('Turn into pages'), findsOneWidget);
+    expect(find.text('Copy text to my pages'), findsOneWidget);
     expect(find.byType(BookView), findsOneWidget);
     expect(find.byType(RichText), findsWidgets);
     expect(
@@ -152,7 +152,7 @@ void main() {
       await tester.tap(find.widgetWithText(FloatingActionButton, 'New'));
       await tester.pumpAndSettle();
       expect(
-        find.text('Read it, keep it, or turn it into pages'),
+        find.text('Read it, keep it, or copy its text to pages'),
         findsOneWidget,
       );
       await tester.tap(find.text('Book or PDF'));

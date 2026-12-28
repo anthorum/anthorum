@@ -581,7 +581,12 @@ class LibraryView extends StatelessWidget {
           onCreateNote(addTarget?.noteKind ?? 'note');
         }
       }),
-      ListAction('New person or place', Icons.person_add_alt, onCreateEntity),
+      ListAction(
+        'New person or place',
+        Icons.person_add_alt,
+        onCreateEntity,
+        subtitle: 'A page about them. To share with them, open More',
+      ),
       if (onNewTask case final add?)
         ListAction(
           'Task',
@@ -598,7 +603,7 @@ class LibraryView extends StatelessWidget {
           Surface.createBook.label,
           AppIcons.books,
           import,
-          subtitle: 'Read it, keep it, or turn it into pages',
+          subtitle: 'Read it, keep it, or copy its text to pages',
         ),
     ],
     Surface.libraryArticles => [

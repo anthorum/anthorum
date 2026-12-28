@@ -188,8 +188,9 @@ class PhoneFilePicker extends FilePickerPlatform {
     WindowsOptions windowsOptions = const WindowsOptions(),
     LinuxOptions linuxOptions = const LinuxOptions(),
     WebOptions webOptions = const WebOptions(),
-  }) async =>
-      await phone.send(fileName) ? folder.uri.resolve('sent-file') : null;
+  }) async => await phone.send(fileName)
+      ? folder.uri.resolve(Uri.encodeComponent(fileName))
+      : null;
 
   @override
   Future<String?> getDirectoryPath({

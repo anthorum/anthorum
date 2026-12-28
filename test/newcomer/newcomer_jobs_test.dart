@@ -194,7 +194,7 @@ void main() {
     await job.tap('New');
     await job.tap('Book or PDF');
     await job.tap('The Lighthouse Cat.epub');
-    await job.tap('Turn into pages');
+    await job.tap('Copy text to my pages');
     await job.expectWords('6 pages in “$tripName”');
     await job.tap('Import');
     await job.expectWords('Contains · 6');

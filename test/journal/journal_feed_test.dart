@@ -188,6 +188,26 @@ void main() {
   LiveTestWidgetsFlutterBinding.ensureInitialized();
   FlutterLocalNotificationsPlatform.instance = NoNotifications();
 
+  testWidgets('a journal without earlier days offers Help', (tester) async {
+    final root = await Directory.systemTemp.createTemp('journal_new_');
+    addTearDown(() => deleteTempDir(root));
+    var help = 0;
+    await tester.pumpWidget(
+      MaterialApp(
+        home: journal(
+          JournalFeed(
+            vault: Vault(root),
+            index: _CountingIndex({}),
+            onOpenPath: (_) {},
+            onHelp: () => help++,
+          ),
+        ),
+      ),
+    );
+    await tester.tap(find.text('New here? See how it works'));
+    expect(help, 1);
+  });
+
   testWidgets('journal reuses sorted days until the index changes', (
     tester,
   ) async {

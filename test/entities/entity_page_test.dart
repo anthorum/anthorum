@@ -510,7 +510,7 @@ void main() {
     );
     await tester.pump(); // resolve the source future
     await tester.pump();
-    expect(find.text('Linked references (1)'), findsOneWidget);
+    expect(find.text('Pages that link here (1)'), findsOneWidget);
     expect(find.text('2026-07-21'), findsOneWidget);
     expect(find.text('met Fabricio about the launch'), findsOneWidget);
     await tester.tap(find.text('2026-07-21'));

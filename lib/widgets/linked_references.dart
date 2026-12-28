@@ -272,7 +272,7 @@ class _LinkedReferencesState extends State<LinkedReferences> {
                   const SizedBox(width: kSpace8),
                   Expanded(
                     child: Text(
-                      '${widget.title ?? 'Linked references'} (${widget.backlinks.length})',
+                      '${widget.title ?? 'Pages that link here'} (${widget.backlinks.length})',
                       style: Theme.of(context).textTheme.titleSmall,
                     ),
                   ),

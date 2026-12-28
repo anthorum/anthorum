@@ -135,7 +135,7 @@ class _Shelf {
 
 class _NoteListState extends State<NoteList> {
   static const _name = 'notes';
-  static const _home = DatabaseView(id: 'all', name: 'Everything');
+  static const _home = DatabaseView(id: 'all', name: 'All pages');
 
   /// The id of the trip or project whose pages are shown.
   late String? _thing = widget.thing;

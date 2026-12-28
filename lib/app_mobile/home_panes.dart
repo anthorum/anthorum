@@ -444,6 +444,7 @@ extension _HomePanes on _HomeScreenState {
     const SliverToBoxAdapter(child: Divider(height: 1)),
     JournalFeed(
       before: day,
+      onHelp: () => unawaited(_do.help()),
       processingJobs: _processingJobs,
       onSetStatus: _setTaskStatus,
       onSetField: _setTaskField,
