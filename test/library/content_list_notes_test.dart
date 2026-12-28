@@ -106,7 +106,9 @@ void main() {
     expect(find.text('Ana'), findsOneWidget);
     expect(find.text('Memo'), findsNothing);
 
-    await tester.ensureVisible(find.widgetWithText(ChoiceChip, 'Favorites · 1'));
+    await tester.ensureVisible(
+      find.widgetWithText(ChoiceChip, 'Favorites · 1'),
+    );
     await tester.pump();
     await tester.tap(find.widgetWithText(ChoiceChip, 'Favorites · 1'));
     await tester.pumpAndSettle();

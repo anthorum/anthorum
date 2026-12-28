@@ -118,9 +118,7 @@ void main() {
     expect(find.text('Add a person'), findsOneWidget);
   });
 
-  testWidgets('the kinds row is there before the list arrives', (
-    tester,
-  ) async {
+  testWidgets('the kinds row is there before the list arrives', (tester) async {
     await tester.pumpWidget(surface());
     expect(find.byType(LoadingIndicator), findsOneWidget);
     expect(find.byKey(const ValueKey('library-kind-Tasks')), findsOneWidget);

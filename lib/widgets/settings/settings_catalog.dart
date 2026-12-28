@@ -26,7 +26,8 @@ Widget _general(
 const settingsSearchEntries = <SettingsSearchEntry>[
   SettingsSearchEntry(
     title: 'General',
-    keywords: 'appearance dark theme formatting paper size reminders pdf battery power saver',
+    keywords:
+        'appearance dark theme formatting paper size reminders pdf battery power saver',
     path: 'General',
     routeName: '$kSettingsRoute/page',
     builder: _general,
