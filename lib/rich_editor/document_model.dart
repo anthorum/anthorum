@@ -393,6 +393,9 @@ class AnthorumDocument {
       throw RangeError.range(end, start, visibleText.length);
     }
     replacement = replacement.replaceAll(_object, '');
+    // Nothing for nothing: rebuilding the blocks around a place just before a
+    // table would leave the table out.
+    if (start == end && replacement.isEmpty) return;
     if (blocks.isEmpty) {
       if (replacement.isEmpty) return;
       blocks = [_newParagraph(replacement, 0, separator: '')];
@@ -840,12 +843,25 @@ class AnthorumDocument {
     }
   }
 
+  /// A protected block (a table, a formula) takes nothing in. What is put at
+  /// its edge gets a paragraph of its own there, as typing does.
+  TextRange _besideProtected(TextRange selection) {
+    final hit = _blockAt(selection.start, preferPrevious: true);
+    if (hit == null || !blocks[hit.index].isProtected) return selection;
+    if (selection.isCollapsed && selection.start <= hit.start) {
+      insertNewline(hit.start);
+      return TextRange.collapsed(_ranges[hit.index].start);
+    }
+    return TextRange.collapsed(insertNewline(hit.end));
+  }
+
   int insertSource(
     TextRange selection,
     String source, {
     required String label,
   }) {
     if (blocks.isEmpty) blocks = [_newParagraph('', 0, separator: '')];
+    selection = _besideProtected(selection);
     var insertion = selection;
     if (selection.start == selection.end) {
       final hit = _blockAt(selection.start, preferPrevious: true);
@@ -885,6 +901,7 @@ class AnthorumDocument {
   }
 
   int insertImage(TextRange selection, String source) {
+    if (selection.isCollapsed) selection = _besideProtected(selection);
     final hit = _blockAt(selection.start, preferPrevious: true);
     if (hit != null &&
         blocks[hit.index].style != AnthorumBlockStyle.paragraph) {
@@ -1079,6 +1096,7 @@ class AnthorumDocument {
       blocks = [...replacements, _newParagraph('', count, separator: '')];
       return isTask ? _ranges[count - 1].end : 3;
     }
+    if (selection.isCollapsed) selection = _besideProtected(selection);
     replace(selection.start, selection.end, '');
     final hit = _blockAt(selection.start, preferPrevious: true);
     if (hit == null) {
