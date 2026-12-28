@@ -3,7 +3,7 @@
 set -u
 case "$1" in
   pre)
-    # Nothing before the commit: tool/explore.sh rebuilds its map on demand.
+    # Nothing before the commit.
     ;;
   post)
     # Work reaches main only through a pull request with green checks. Here the local main follows GitHub's.

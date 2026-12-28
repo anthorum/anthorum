@@ -1,4 +1,4 @@
-Start: `python3 tool/brief.py [task id or words]` prints the goals in progress, the task and the accepted decisions that match.
+Start: `python3 tool/brief.py [task id or words]` prints the goals in progress and all the owner's decisions, or one task and the decisions that match. Follow them; they are private: never copy them into this repository, a pull request or a commit message.
 
 ## Working rules
 
@@ -37,7 +37,7 @@ The vault board "Anthorum roadmap board" lists all planned work; `docs/plans/act
 
 ## Decisions
 
-- `tool/explore.sh --recall "words"` searches the decisions the owner accepted; labels say whether the cited file changed since. They are private: never copy them into this repository, a pull request or a commit message.
+- `python3 tool/brief.py --remember "what" --why "why" --cite PATH --source "PR 1"` proposes one in a cloud session; with the vault at hand, MCP `remember`. The owner decides.
 - With the vault at hand, `anthorum facts <vault> export <folder> --repo berlogabob/TypstSeq` (the id the vault knows) refreshes the copy that cloud sessions read.
 
 ## Before you change things
@@ -62,9 +62,8 @@ Cloud session without Flutter: `bash tool/cloud_setup.sh` once.
 
 ## explore
 
-Finding a place or who uses a name: grep, as usual. In 21 pairs of helpers on 26 December the map gave the same right answers and was slower each time. `tool/explore.sh <name | path | path#decl>` is for what grep cannot answer: code nobody uses (`--dead`), import cycles, a total audit, the tests a change needs (`--tests`).
-- Decisions about the files you change, and the map's answer to a name you search, show up by themselves (`tool/nearby.py`: hooks on the Mac, `tool/quiet.sh` everywhere). Follow the decisions; they are private.
-- `STALE` on line 1: map older than HEAD or uncommitted edits (it rebuilds itself). "Word matches" are hints; check them.
-- Text, literals, design JSON and widget internals: use grep.
-- `tool/explore.sh --audit` keeps the list of a total audit: every file, what is read, what is not (`docs/dev/audit.md`).
-- `tool/explore.sh --cycles` lists import cycles, imports against the layers and the biggest libraries. CI fails on any cycle or upward import, and when the biggest library grows: put new code in a library of its own, in the right layer (`LAYERS` in `tool/cycles.py`), not into `lib/app_mobile.dart`.
+A name, a text, who uses something: grep. `tool/explore.sh` is for what grep cannot answer:
+- `--dead [PATH]`: code nobody uses. It compares names, not types: check a finding before you delete.
+- `--tests [FILE]`: the tests a change needs.
+- `--audit`: the list of a total audit, what is read and what is not (`docs/dev/audit.md`).
+- `--cycles`: import cycles, imports against the layers and the biggest libraries. CI fails on any cycle or upward import, and when the biggest library grows: put new code in a library of its own, in the right layer (`LAYERS` in `tool/cycles.py`), not into `lib/app_mobile.dart`.
