@@ -7,9 +7,10 @@ a development build on that iPad. Each release therefore ships
 
 ## How it is built
 
-- The `apple` job in `.github/workflows/release.yml` builds iOS with
+- The `ios` job in `.github/workflows/release.yml` builds iOS with
   Xcode 16.4 (`DEVELOPER_DIR`), which GitHub's `macos-15` runner keeps
-  installed. Nothing extra is installed on the Mac.
+  installed. Nothing extra is installed on the Mac. The release does not wait
+  for this job: the job `ios-files` adds the file when it is ready.
 - `tool/package_ios_legacy.py` wraps `Runner.app` into an `.ipa`, sets the
   bundle id `org.anthorum.app.legacy` and the name "Anthorum 15", and fails the
   release if `Info.plist` or any binary needs an iOS newer than 15.0.
