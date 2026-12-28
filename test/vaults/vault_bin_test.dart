@@ -120,6 +120,18 @@ void main() {
     expect(other.existsSync(), isTrue);
   });
 
+  test('an index that was still being written does not stop Undo', () async {
+    final gone = await timed().remove(registry, trip);
+    for (final late in ['_index/index.json', '_system/index/a.json']) {
+      File('${folder.path}/$late')
+        ..createSync(recursive: true)
+        ..writeAsStringSync('late');
+    }
+    await timed().putBack(registry, gone!);
+    expect(content('${folder.path}/notes/Plan.typ'), 'plan');
+    expect(File('${folder.path}/_index/index.json').existsSync(), isFalse);
+  });
+
   test('it is not put back over a folder that is there now', () async {
     final gone = await timed().remove(registry, trip);
     File('${folder.path}/new.typ')
