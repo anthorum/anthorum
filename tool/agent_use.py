@@ -14,14 +14,14 @@ import re
 from collections import Counter
 from pathlib import Path
 
-# The first pattern that fits a command names it. Order matters: `explore.sh --recall` is not the map.
+# The first pattern that fits a command names it. Order matters: `explore.sh --tests` is not the map.
 # Every pattern starts where the command starts: a text that only names a tool is no use of it.
 RUN = r"^\s*(?:\w+=\S*\s+)*(?:time\s+)?(?:(?:python3?|bash|sh)\s+)?['\"]?(?:\S*/)?"
 VAULT = r"^mcp__\w*(anthorum|tylog)\w*__"
 TOOLS = [
     ("tests for a change", RUN + r"explore\.sh['\"]? --tests"),
-    ("decisions: recall", RUN + rf"(explore\.sh['\"]? --recall|anthorum recall)|{VAULT}recall"),
-    ("decisions: remember", RUN + rf"(explore\.sh['\"]? --remember|anthorum facts \S+ propose)|{VAULT}remember"),
+    ("decisions: recall", RUN + rf"anthorum recall|{VAULT}recall"),
+    ("decisions: remember", RUN + rf"(brief\.py['\"]? --remember|anthorum facts \S+ propose)|{VAULT}remember"),
     ("repo map", RUN + rf"(explore\.sh|anthorum explore)|{VAULT}explore"),
     ("brief", RUN + r"brief\.py"),
     ("roadmap next/show", RUN + r"roadmap\.py['\"]? (next|show)"),
