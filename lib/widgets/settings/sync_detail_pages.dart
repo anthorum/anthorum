@@ -18,12 +18,14 @@ import 'package:anthorum_ui/ds/app_section.dart';
 import 'package:anthorum_ui/ds/app_tile.dart';
 import 'package:anthorum_ui/ds/snack.dart';
 import 'sync_waiting_page.dart';
+import 'bluetooth_tiles.dart';
 import 'sync_parts.dart';
 
 String _routeWords(String? route) => switch (route) {
   'lan' => 'On this network',
   'direct' => 'Direct',
   'relay' => 'Via relay',
+  'bluetooth' => 'Over Bluetooth',
   'offline' => 'Not reachable',
   'online' => 'Online',
   _ => 'Not checked',
@@ -421,6 +423,10 @@ class _SyncDevicePageState extends State<SyncDevicePage> {
                   title: 'Connection at the last sync',
                   subtitle: _routeWords(lastRoute),
                 ),
+              BluetoothSpeedTiles(
+                bluetooth: actions.bluetooth,
+                nodeId: device.nodeId,
+              ),
               AppTile(
                 icon: Icons.visibility_outlined,
                 title: 'Last seen',

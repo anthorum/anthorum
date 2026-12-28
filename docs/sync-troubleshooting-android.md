@@ -17,6 +17,7 @@ paired devices. Much of this page is about the server route.
 | You keep typing in one note | Throttled save sync | at most every 2 min |
 | App in the background | Android WorkManager job | every 15 min (Android's minimum), first after 1 min |
 | "Sync now" on the Sync screen | Full sync | immediate |
+| No network, Bluetooth on in Settings > Devices | A paired phone near you is found and synced, with both apps open | about half a minute, then as fast as Bluetooth allows |
 
 Android decides when background work really runs. Battery savers (Huawei, Samsung)
 can delay or skip the 15-minute job, so "near-realtime" holds only while the app
@@ -50,6 +51,8 @@ Safety rules that look like "nothing happens" but are on purpose:
   shows it first and asks again. If Nextcloud doesn't have the page, your choice is
   uploaded. Without Nextcloud, turn the other device on.
   After "keep this device's version" the other device may ask once more when it is back.
+- **Large files wait over Bluetooth.** Files over 512 KB (20 MB with faster Bluetooth) stay
+  where they are until the phones meet on a network. Text goes first. Nothing is lost.
 - **Deletions need proof.** A file missing on one side is deleted on the other only
   when the sync history proves it existed and was removed there. Otherwise it is
   restored.

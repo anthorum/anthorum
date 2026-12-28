@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
+import 'dart:isolate';
 import 'dart:typed_data';
 
 import 'package:flutter/foundation.dart' show visibleForTesting;
@@ -79,6 +80,11 @@ class VaultDavServer {
   /// URL path prefix. Not `/`: the engine treats a href ending in its root
   /// path as the root collection, and every href ends in ''.
   static const rootPath = '/tylog-vault-dav/';
+
+  /// Set by a device on a slow line: the version of the listing it still has,
+  /// or nothing. The answer is packed and names its version here, or is 304
+  /// when that listing still holds. Older versions leave it out.
+  static const listingHeader = 'x-anthorum-listing';
 
   final VaultStorage storage;
 
@@ -627,7 +633,18 @@ class VaultDavServer {
       }
     }
     body.write('</d:multistatus>');
-    final bytes = utf8.encode(body.toString());
+    var bytes = utf8.encode(body.toString());
+    if (request.headers.value(listingHeader) case final known?) {
+      final version = await sha256Of(bytes);
+      if (known == version) {
+        response.statusCode = HttpStatus.notModified;
+        return;
+      }
+      bytes = await _packed(bytes);
+      response.headers
+        ..set(listingHeader, version)
+        ..set(HttpHeaders.contentEncodingHeader, 'gzip');
+    }
     response.statusCode = 207;
     response.headers.contentType = ContentType(
       'application',
@@ -637,6 +654,10 @@ class VaultDavServer {
     response.contentLength = bytes.length;
     response.add(bytes);
   }
+
+  static Future<Uint8List> _packed(Uint8List bytes) => bytes.length < 32 * 1024
+      ? Future.value(Uint8List.fromList(gzip.encode(bytes)))
+      : Isolate.run(() => Uint8List.fromList(gzip.encode(bytes)));
 
   Future<VaultStorageEntry?> _file(String path) async {
     if (!_visibleFile(path)) return null;

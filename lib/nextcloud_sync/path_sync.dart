@@ -1,5 +1,8 @@
 part of '../nextcloud_sync.dart';
 
+/// Why a file is left alone on a slow line.
+const _waitsForFastLine = 'waits-for-fast-line';
+
 extension _PathSync on NextcloudSync {
   bool _shouldUseArchive({
     required InitialSyncMode? initialMode,
@@ -250,6 +253,10 @@ extension _PathSync on NextcloudSync {
     return true;
   }
 
+  /// Whether a file of [size] bytes waits for a faster line than this one.
+  bool _tooLarge(int? size) =>
+      config.largestFile != null && (size ?? 0) > config.largestFile!;
+
   Future<_PathResult> _syncPath({
     required Vault vault,
     required String path,
@@ -329,6 +336,28 @@ extension _PathSync on NextcloudSync {
                   ? NextcloudSync._normEtag(remoteFile.etag) !=
                         NextcloudSync._normEtag(previous.remoteEtag)
                   : _isChanged(remoteTime, previous.remoteMillis));
+    if (_tooLarge(localStat?.size) &&
+            localChanged &&
+            !(remoteExists && remoteFile.sha256 == localHash) ||
+        _tooLarge(remoteFile?.length) &&
+            remoteChanged &&
+            !(localExists && remoteFile?.sha256 == localHash) ||
+        // Gone there: perhaps only renamed, which the faster line will show
+        // without sending the file.
+        _tooLarge(localStat?.size) && previous != null && !remoteExists) {
+      return _PathResult(
+        decision: SyncDecision(
+          path: path,
+          action: SyncAction.skip,
+          reason: _waitsForFastLine,
+          localMillis: localStat?.modified?.millisecondsSinceEpoch,
+          remoteMillis: remoteTime?.millisecondsSinceEpoch,
+        ),
+        updateCursor: false,
+        cursor: null,
+        skipped: 1,
+      );
+    }
     // In a shared vault only editors change files for the others. The file here
     // and the reader's own stay as they are; the group's list goes both ways.
     if (path != groupSpacePath &&
@@ -1646,6 +1675,9 @@ extension _PathSync on NextcloudSync {
               old.value.localSize == entry.value.length,
         );
         if (!possible) continue;
+        if (entry.value.sha256 == null && _tooLarge(entry.value.length)) {
+          continue;
+        }
         if (entry.value.sha256 != null) {
           captured[entry.key] = (hash: entry.value.sha256!, file: null);
         } else {

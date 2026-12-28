@@ -186,6 +186,20 @@
     {
      "t": "tile",
      "name": "Detail",
+     "lead": "bluetooth",
+     "title": "Speed over Bluetooth",
+     "sub": "62 KB/s · measured 09:14"
+    },
+    {
+     "t": "tile",
+     "name": "Detail",
+     "lead": "speed",
+     "title": "Use faster Bluetooth",
+     "sub": "Once for two phones: this one can be seen for 2 minutes"
+    },
+    {
+     "t": "tile",
+     "name": "Detail",
      "lead": "visibility_outlined",
      "title": "Last seen",
      "sub": "09:14"

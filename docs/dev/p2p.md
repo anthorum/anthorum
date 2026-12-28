@@ -10,6 +10,7 @@ Two paired devices sync without a server in between. One device serves its vault
 | One vault: who syncs, when, with whom | `lib/p2p/p2p_service.dart` |
 | The served vault | `lib/p2p/vault_dav_server.dart` |
 | Big files that are only partly here | `lib/p2p/partial_files.dart` |
+| Bluetooth between phones (Android) | `BluetoothSync.kt` (when), `BluetoothRadio.kt` (Android's radio), `BluetoothLink.kt` (pieces, port), `lib/p2p/bluetooth_sync.dart`, `lib/widgets/settings/bluetooth_tiles.dart` |
 | Pair code, status and history on screen | `lib/p2p/pairing_code.dart`, `pair_hello.dart`, `sync_overview.dart`, `sync_attention.dart`, `sync_history.dart` |
 
 ## Names that must not change
@@ -47,8 +48,24 @@ The device that serves sees only requests. While a big file is under way, and fo
 
 ## Connection
 
-Devices on one network find each other there. Otherwise iroh tries a direct route and then a relay, and the status shows which one is used (`lan`, `direct`, `relay`, `offline`). A connection attempt ends after 30 seconds. On Android `initP2p` has to run before the node starts.
+Devices on one network find each other there. Otherwise iroh tries a direct route and then a relay, and the status shows which one is used (`lan`, `direct`, `relay`, `bluetooth`, `offline`). A connection attempt ends after 30 seconds. On Android `initP2p` has to run before the node starts.
+
+## Bluetooth
+
+Two paired Android phones that no network connects sync over Bluetooth while both have the app open. It is off until the switch in Settings > Devices is on, on both phones. Android 10 or later; the Google Play build from Android 12 ([google-play.md](../google-play.md)).
+
+- **The tunnel is the same.** For each paired phone the app opens a port on 127.0.0.1 (`BluetoothPeer`), and the tunnel takes it for one more address of that phone (`set_bridge` in `p2p_node.rs`). What it sends there is already encrypted and goes over Bluetooth in pieces. Who may connect, the sync and its conflict rules are therefore those of any other connection, and a device that is not paired gets no port.
+- **Finding each other.** The phone with the smaller node id looks and connects, the other one calls out over Low Energy: our service id and a mark (`BluetoothTag`) made of its node id and the time, new every 15 minutes. Only a paired device can tell whose mark it is. Android's own pairing is not used.
+- **Two kinds.** Low Energy (an L2CAP channel) finds the phone and carries text. Classic Bluetooth (RFCOMM) is faster, but Android hides the address it needs: "Use faster Bluetooth" on the device's page makes one phone visible for two minutes, the other one finds it by its name and remembers the address. From then on every Low Energy link changes to classic by itself. The port stays, so a transfer goes on.
+- **When.** A link starts when no other route reached the phone for 25 seconds (3 without internet) and ends a minute after another route is in use. When both phones have internet and the tunnel still uses Bluetooth, the link rests for a minute, at most once in ten, so that the tunnel tries the network.
+- **A slow line.** `NextcloudConfig.largestFile`: over Low Energy files up to 512 KB go, over classic up to 20 MB. Larger ones are left alone on both sides, count as not sent, and wait for a network. The list of files is packed, and is not sent again when nothing changed (`x-anthorum-listing`; an earlier version ignores the header). Android takes a megabyte into its buffers at once, so a sender waits for the other side to say what arrived.
+- **Speed** is measured while bytes go and stands on the device's page. Between two emulators it says nothing about real phones.
+
+Not there yet: with the app closed, passing changes on through a third person's phone other than by syncing with it, iPhone and computers.
 
 ## Testing
+
+`BluetoothLinkTest.kt` plays two phones without a radio; `a_bluetooth_link_carries_the_tunnel_with_no_network` in the Rust tests gives each device a network of its own with nothing in it. Two emulators on one computer hear each other over Bluetooth, both kinds: `.github/workflows/bluetooth.yml` pairs two of them, turns every network off and checks text, a phone that goes away, one page changed on both and a large file (`tool/bluetooth_two_phones.py`).
+
 
 `test/p2p/` and `test/p2p_*` run without a network. The Rust side is tested with `cargo test` in `packages/typst_flutter/rust`.

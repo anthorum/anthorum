@@ -3,13 +3,13 @@ title: Privacy
 description: "What the Anthorum app does with your notes, and which services it can talk to."
 ---
 
-Last changed: 24 December 2026. This page covers the Anthorum app on every platform. Anthorum is published by **Sounding Doubts, Unipessoal, Lda**. Questions and requests about your data: [info@anthorum.org](mailto:info@anthorum.org).
+Last changed: 28 December 2026. This page covers the Anthorum app on every platform. Anthorum is published by **Sounding Doubts, Unipessoal, Lda**. Questions and requests about your data: [info@anthorum.org](mailto:info@anthorum.org).
 
 **Your notes stay on your own devices.** You need no account, there is no advertising, and we have no server that receives your notes. We can't read them. The app sends us no usage statistics and no crash reports. Numbers the app shows you about your own writing, such as words in a year, are counted on your device.
 
 ## When data leaves your device
 
-- **Sync between your devices:** notes travel encrypted from one device to the other. When the two can't reach each other directly, servers of the iroh network help them connect or pass the encrypted data on. They see technical data such as IP addresses, not your notes.
+- **Sync between your devices:** notes travel encrypted from one device to the other. When the two can't reach each other directly, servers of the iroh network help them connect or pass the encrypted data on. They see technical data such as IP addresses, not your notes. If you turn on Bluetooth sync, two of your Android phones near each other can do this with no internet at all.
 - **Nextcloud or another WebDAV server:** notes go to the server you sign in to.
 - **Sharing:** what you share goes to the people, devices or apps you choose.
 - **Calendar link:** if you switch on the secret link for Google and Outlook, a file with the titles, dates and places of your events and tasks goes to your own Nextcloud. Anyone who has the link can read it, and so can the calendar services you give it to. Switching it off ends the link and deletes the file.
@@ -26,6 +26,8 @@ Apart from the update check and the technical data from ML Kit described below, 
 - **Camera:** scanning a pairing code and photographing pages. Pairing codes are read on the phone with Google's ML Kit. [ML Kit sends Google technical data](https://developers.google.com/ml-kit/android-data-disclosure), such as the phone model, app version, identifiers and speed.
 - **Microphone:** recording audio notes, when you start a recording.
 - **Notifications:** reminders you set, and sync.
+- **Nearby devices (Bluetooth):** finding your own paired phones and syncing with them without internet, only if you turn that on. While it is on and the app is open, the phone sends out a mark that changes every 15 minutes and that only your paired devices can recognise.
+- **Location:** only on Android 10 and 11, only for Bluetooth sync, and never in the version from Google Play. These versions of Android ask for it before an app may look for Bluetooth devices. The app does not work out or keep where you are.
 - **Photos:** the version from our website or GitHub can send new screenshots to a shared space, only if you turn that on. The version from Google Play has no such function and no access to your photo library; you pick single pictures yourself.
 
 ## Deleting your data

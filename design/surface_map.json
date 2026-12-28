@@ -151,6 +151,7 @@
       "Screenshots": "settingsAi",
       "Share as setup": "settingsAi"
     },
+    "lib/widgets/settings/bluetooth_tiles.dart": "settingsSync",
     "lib/widgets/settings/calendars_page.dart": {
       "Copy link": "settingsCalendars",
       "Google Calendar": "settingsCalendars",

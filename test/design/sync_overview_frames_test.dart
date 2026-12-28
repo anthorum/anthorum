@@ -5,6 +5,7 @@ import 'dart:io';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:anthorum/p2p/bluetooth_sync.dart';
 import 'package:anthorum/p2p/peer_entry.dart';
 import 'package:anthorum/p2p/sync_attention.dart';
 import 'package:anthorum/p2p/sync_overview.dart';
@@ -16,6 +17,7 @@ import 'package:anthorum_ui/ds/app_sheet.dart';
 import 'package:anthorum_ui/ds/remove_asks.dart';
 import 'package:anthorum/widgets/settings/sync_overview_page.dart';
 
+import '../support/fake_bluetooth.dart';
 import 'support/frame_digest.dart';
 import 'support/frame_spec.dart';
 import 'support/screen_compare.dart';
@@ -101,10 +103,27 @@ SyncOverview overview({
 /// Mac via relay, Mama's phone on the same router, Pixel offline.
 const _routes = {'mac': 'relay', 'mama': 'lan', 'pixel': 'offline'};
 
+/// Mama's phone is near and Bluetooth is on.
+Future<BluetoothSync> _bluetooth() async {
+  final phone = FakeBluetooth()
+    ..chosen = true
+    ..links = [
+      {'peer': 'mama', 'kind': 'le', 'speed': 61200},
+    ]
+    ..speeds = {
+      'mama': {'kind': 'le', 'speed': 61200, 'at': 0},
+    };
+  final bluetooth = phone.sync();
+  await bluetooth.follow('self', ['mama']);
+  return bluetooth;
+}
+
 SyncActions _actions({
+  BluetoothSync? bluetooth,
   List<(String, List<String>)>? given,
   List<String>? log,
 }) => SyncActions(
+  bluetooth: bluetooth,
   setTags: (id, tags) async => log?.add('tags $id ${tags.join(',')}'),
   addDevice: () async => log?.add('add'),
   syncNow: (_) async => true,
@@ -316,7 +335,12 @@ void main() {
   for (final brightness in Brightness.values) {
     testWidgets('sync_overview_page ${brightness.name} frame', (tester) async {
       await _phone(tester);
-      await tester.pumpWidget(_dashboard(brightness));
+      await tester.pumpWidget(
+        _dashboard(
+          brightness,
+          actions: _actions(bluetooth: await _bluetooth()),
+        ),
+      );
       await tester.pumpAndSettle();
       _check(tester, 'sync_overview_page', brightness);
 
@@ -437,7 +461,7 @@ void main() {
           home: SyncDevicePage(
             device: data.devices[1],
             data: data,
-            actions: _actions(log: log),
+            actions: _actions(log: log, bluetooth: await _bluetooth()),
             route: 'lan',
             knownTags: const ['family', 'lab'],
           ),

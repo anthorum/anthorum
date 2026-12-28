@@ -369,18 +369,18 @@ fn a_caller_that_hung_up_frees_its_socket() {
 
 const OWN_NETWORK: &str = "ANTHORUM_TEST_OWN_NETWORK";
 
-/// Runs this test again in a network of its own: one cable with an address
-/// and no way to anywhere else, as the phones that joined a hotspot are for
-/// the phone that shares it. False where that cannot be made.
-fn in_own_network(test: &str) -> bool {
+/// One cable with an address and no way to anywhere else, as the phones that
+/// joined a hotspot are for the phone that shares it.
+const HOTSPOT: &str = "ip link set lo up && ip link add hot0 type veth peer name hot1 && \
+    ip addr add 192.168.43.1/24 dev hot0 && ip link set hot0 up && ip link set hot1 up";
+
+/// Runs this test again in a network of its own, made by the commands in
+/// `network`. False where that cannot be made.
+fn in_own_network(test: &str, network: &str) -> bool {
     if !cfg!(target_os = "linux") {
         return false;
     }
-    let script = format!(
-        "ip link set lo up && ip link add hot0 type veth peer name hot1 && \
-         ip addr add 192.168.43.1/24 dev hot0 && ip link set hot0 up && \
-         ip link set hot1 up && {OWN_NETWORK}=1 exec \"$0\" \"$@\""
-    );
+    let script = format!("{network} && {OWN_NETWORK}=1 exec \"$0\" \"$@\"");
     let exe = std::env::current_exe().unwrap();
     let args = ["-n", "sh", "-c", &script];
     let rest = ["--exact", test, "--nocapture"];
@@ -411,7 +411,7 @@ fn in_own_network(test: &str) -> bool {
 fn paired_devices_meet_off_the_main_network() {
     if std::env::var_os(OWN_NETWORK).is_none() {
         let name = "p2p_node::tests::paired_devices_meet_off_the_main_network";
-        let ran = in_own_network(name);
+        let ran = in_own_network(name, HOTSPOT);
         // Left out on a Mac or Windows, and on a developer's Linux without
         // `unshare` or the right to use it; CI on Linux must run it.
         let must = cfg!(target_os = "linux") && std::env::var_os("CI").is_some();
@@ -450,5 +450,160 @@ fn paired_devices_meet_off_the_main_network() {
             assert!(started.elapsed() < Duration::from_secs(40), "not found");
             tokio::time::sleep(Duration::from_secs(1)).await;
         }
+    });
+}
+
+type Phone<'a> = (&'a Arc<Node>, &'a tokio::runtime::Handle);
+
+/// Stands in for a Bluetooth link between two nodes, as the app builds it: a
+/// UDP port beside each node, and in between a line that carries `rate` bytes a
+/// second and drops what does not fit into its short queue.
+async fn radio(a: Phone<'_>, b: Phone<'_>, rate: usize) -> Vec<tokio::task::JoinHandle<()>> {
+    let mut tasks = Vec::new();
+    let (to_b, from_a) = tokio::sync::mpsc::channel::<Vec<u8>>(24);
+    let (to_a, from_b) = tokio::sync::mpsc::channel::<Vec<u8>>(24);
+    for ((node, runtime), peer, out, mut heard) in
+        [(a, b.0.id(), to_b, from_b), (b, a.0.id(), to_a, from_a)]
+    {
+        let node = node.clone();
+        let (ready, is_ready) = tokio::sync::oneshot::channel();
+        tasks.push(runtime.spawn(async move {
+            let socket = tokio::net::UdpSocket::bind("127.0.0.1:0").await.unwrap();
+            let port = socket.local_addr().unwrap().port();
+            let own = node.set_bridge(&peer, Some(port)).unwrap();
+            ready.send(()).unwrap();
+            let sends = async {
+                let mut packet = vec![0u8; 2048];
+                loop {
+                    let (size, sender) = socket.recv_from(&mut packet).await.unwrap();
+                    if sender.port() == own {
+                        let _ = out.try_send(packet[..size].to_vec());
+                    }
+                }
+            };
+            let gets = async {
+                while let Some(packet) = heard.recv().await {
+                    let time = Duration::from_secs_f64(packet.len() as f64 / rate as f64);
+                    tokio::time::sleep(time).await;
+                    let _ = socket.send_to(&packet, ("127.0.0.1", own)).await;
+                }
+            };
+            tokio::join!(sends, gets);
+        }));
+        is_ready.await.unwrap();
+    }
+    tasks
+}
+
+/// A node on a phone of its own: its threads have a network that ends at the
+/// phone itself, as with flight mode on. Needs the rights of `in_own_network`.
+#[cfg(target_os = "linux")]
+fn phone_with_no_network() -> (tokio::runtime::Runtime, Arc<Node>) {
+    unsafe extern "C" {
+        fn unshare(flags: std::ffi::c_int) -> std::ffi::c_int;
+    }
+    const CLONE_NEWNET: std::ffi::c_int = 0x4000_0000;
+    std::thread::spawn(|| {
+        assert_eq!(unsafe { unshare(CLONE_NEWNET) }, 0, "no network of its own");
+        let mut up = std::process::Command::new("ip");
+        assert!(
+            up.args(["link", "set", "lo", "up"])
+                .status()
+                .unwrap()
+                .success()
+        );
+        let runtime = tokio::runtime::Builder::new_multi_thread()
+            .worker_threads(2)
+            .enable_all()
+            .build()
+            .unwrap();
+        let node = runtime.block_on(async {
+            let config = Config {
+                production: true,
+                connect_timeout: CONNECT_TIMEOUT,
+                hangup_grace: HANGUP_GRACE,
+            };
+            let port = echo_server().await;
+            Node::bind(SecretKey::generate(), config, port, "phone".into())
+                .await
+                .unwrap()
+        });
+        (runtime, Arc::new(node))
+    })
+    .join()
+    .unwrap()
+}
+
+#[cfg(target_os = "linux")]
+#[test]
+fn a_bluetooth_link_carries_the_tunnel_with_no_network() {
+    if std::env::var_os(OWN_NETWORK).is_none() {
+        let name = "p2p_node::tests::a_bluetooth_link_carries_the_tunnel_with_no_network";
+        let ran = in_own_network(name, "true");
+        assert!(
+            ran || std::env::var_os("CI").is_none(),
+            "no network of its own"
+        );
+        return;
+    }
+    let (phone_a, a) = phone_with_no_network();
+    let (phone_b, b) = phone_with_no_network();
+    a.set_paired_peers(vec![b.id()]).unwrap();
+    b.set_paired_peers(vec![a.id()]).unwrap();
+    let (on_a, on_b) = (phone_a.handle().clone(), phone_b.handle().clone());
+    run(async move {
+        let node = a.clone();
+        let id = b.id();
+        let port = on_a.spawn(async move { node.open_peer_port(&id).await });
+        let port = port.await.unwrap().unwrap();
+        let call = |data: Vec<u8>| {
+            let there = on_a.spawn(async move { round_trip_result(port, &data).await });
+            async move { there.await.unwrap() }
+        };
+
+        // The speed of a poor Low Energy link.
+        let link = radio((&a, &on_a), (&b, &on_b), 40_000).await;
+        let page: Vec<u8> = (0..60_000u32).map(|i| (i * 31 % 251) as u8).collect();
+        let started = Instant::now();
+        let (back, error) = call(page.clone()).await;
+        println!("60 kB there and back in {:?}", started.elapsed());
+        assert!(back == page, "{} bytes back, {error:?}", back.len());
+        assert_eq!(a.live_route(&b.id()), "bluetooth");
+        assert_eq!(b.live_route(&a.id()), "bluetooth");
+        assert!(
+            b.shared.addrs.lock().unwrap().is_empty(),
+            "the port was kept"
+        );
+
+        // The link breaks, and a new one with new ports works at once.
+        for task in link {
+            task.abort();
+        }
+        a.set_bridge(&b.id(), None).unwrap();
+        b.set_bridge(&a.id(), None).unwrap();
+        assert_eq!(a.live_route(&b.id()), "offline");
+        let _link = radio((&a, &on_a), (&b, &on_b), 40_000).await;
+        let started = Instant::now();
+        assert_eq!(call(b"again".to_vec()).await.0, b"again");
+        println!("back after a break in {:?}", started.elapsed());
+        assert!(started.elapsed() < Duration::from_secs(5));
+    });
+}
+
+#[test]
+fn only_a_paired_device_gets_a_bluetooth_link() {
+    run(async {
+        let (a, b) = (peer("Ay").await, peer("Bee").await);
+        assert!(a.node.set_bridge(&b.node.id(), Some(1)).is_err());
+        assert_eq!(a.node.live_route(&b.node.id()), "offline");
+
+        // The other side has removed this one: the link gives nothing.
+        a.node.set_paired_peers(vec![b.node.id()]).unwrap();
+        b.node.set_paired_peers(vec![a.node.id()]).unwrap();
+        let here = tokio::runtime::Handle::current();
+        let _link = radio((&a.node, &here), (&b.node, &here), 1_000_000).await;
+        b.node.set_paired_peers(vec![]).unwrap();
+        let port = a.node.open_peer_port(&b.node.id()).await.unwrap();
+        assert!(round_trip(port, b"secret").await.is_empty());
     });
 }

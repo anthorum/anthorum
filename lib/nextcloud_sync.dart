@@ -77,6 +77,7 @@ class NextcloudConfig {
     this.kind = 'nextcloud',
     this.peerId,
     this.inFile = false,
+    this.largestFile,
   });
 
   /// The folder a new setup offers.
@@ -99,6 +100,23 @@ class NextcloudConfig {
   /// changes every run, so its sync state is keyed by [peerId] instead).
   final String kind;
   final String? peerId;
+
+  /// On a slow line (Bluetooth) the largest file, in bytes, that goes over it.
+  /// Larger ones stay as they are on both sides and wait for a faster line.
+  /// Null: the line is fast.
+  final int? largestFile;
+  bool get slowLine => largestFile != null;
+
+  NextcloudConfig overSlowLine(int largestFile) => NextcloudConfig(
+    serverUrl: serverUrl,
+    username: username,
+    password: password,
+    remoteFolder: remoteFolder,
+    kind: kind,
+    peerId: peerId,
+    inFile: inFile,
+    largestFile: largestFile,
+  );
 
   bool get isPeer => kind == 'peer' && (peerId?.isNotEmpty ?? false);
   bool get isWebDav => kind == 'webdav' || kind == 'peer';
@@ -463,6 +481,12 @@ class NextcloudSync {
   static Duration checkpointInterval = const Duration(seconds: 5);
 
   static Duration propfindBodyTimeout = const Duration(seconds: 60);
+
+  /// How long an answer may take: over a slow line a note waits its turn
+  /// behind others.
+  static const _answerWait = Duration(seconds: 60);
+  static const _slowAnswerWait = Duration(minutes: 5);
+  Duration get _wait => config.slowLine ? _slowAnswerWait : _answerWait;
   static List<Duration> connectionRetryDelays = const [
     Duration(seconds: 1),
     Duration(seconds: 3),

@@ -315,6 +315,7 @@ class _SyncRun {
     final readAt = DateTime.now().millisecondsSinceEpoch;
     final stat = await vault.storage.stat(path);
     if (stat == null) return; // Deletions need the normal sync guards.
+    if (sync._tooLarge(stat.size)) return; // The full pass holds it back.
     final large =
         (stat.size ?? 0) >=
         (sync.config.isPeer ? PartialFiles.minBytes : 10 * 1024 * 1024 + 1);
@@ -888,7 +889,14 @@ class _SyncRun {
     // buys overlap on network latency. Archive bootstrap stays serial.
     await Future.wait(
       List.generate(
-        math.min(archiveSnapshot == null ? 8 : 1, allPaths.length),
+        math.min(
+          archiveSnapshot != null
+              ? 1
+              : sync.config.slowLine
+              ? 2
+              : 8,
+          allPaths.length,
+        ),
         (_) => worker(allPaths.length),
       ),
     );
@@ -972,6 +980,10 @@ class _SyncRun {
 
   /// Adds what happened to [path] to the cursors, the counts and the history.
   void record(String path, _PathResult result) {
+    if (result.decision.reason == _waitsForFastLine) {
+      // Still to be sent: it must not count as covered by this run.
+      coveredWrites.removeWhere((covered) => nfcPath(covered) == path);
+    }
     if (result.updateCursor) {
       if (result.cursor == null) {
         if (syncState.remove(path) != null) cursorsDirty = true;

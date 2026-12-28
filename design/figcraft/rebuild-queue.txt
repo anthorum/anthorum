@@ -62,6 +62,10 @@ sync_conflict_resolve_dark.json	stale
 sync_conflict_resolve_light.json	stale
 sync_conflict_resolve_peer_dark.json	stale
 sync_conflict_resolve_peer_light.json	stale
+sync_device_page_dark.json	stale
+sync_device_page_light.json	stale
+sync_overview_page_dark.json	stale
+sync_overview_page_light.json	stale
 sync_versions_page_dark.json	stale
 sync_versions_page_light.json	stale
 vaults_sheet_dark.json	stale

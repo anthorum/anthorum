@@ -4,7 +4,7 @@
     python3 tool/play_bundle.py <file.aab>
 
 Play refuses, or asks a declaration for, what this looks for: the app's own
-updater, photo access, foreground services, and native libraries that a phone
+updater, photo access, foreground services, location, and native libraries that a phone
 with 16 KB memory pages cannot load (docs/google-play.md).
 """
 import re
@@ -21,6 +21,9 @@ FORBIDDEN = (
     "READ_EXTERNAL_STORAGE",
     "MANAGE_EXTERNAL_STORAGE",
     "FOREGROUND_SERVICE",
+    "ACCESS_FINE_LOCATION",
+    "ACCESS_COARSE_LOCATION",
+    "ACCESS_BACKGROUND_LOCATION",
 )
 PT_LOAD = 1
 

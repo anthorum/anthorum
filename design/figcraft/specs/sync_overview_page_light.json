@@ -250,6 +250,21 @@
        ]
       }
      ]
+    },
+    {
+     "t": "card",
+     "name": "Bluetooth",
+     "pad": 0,
+     "w": "fill",
+     "c": [
+      {
+       "t": "switchrow",
+       "lead": "bluetooth",
+       "title": "Bluetooth",
+       "sub": "Connected to Mama's phone (62 KB/s). Large files wait for a network.",
+       "on": true
+      }
+     ]
     }
    ]
   }

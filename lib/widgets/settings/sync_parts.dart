@@ -8,6 +8,7 @@ import 'dart:async';
 import 'package:material_ui/material_ui.dart';
 
 import 'package:anthorum_ui/date_format.dart';
+import '../../p2p/bluetooth_sync.dart';
 import '../../p2p/peer_entry.dart';
 import '../../p2p/sync_attention.dart';
 import '../../p2p/sync_overview.dart';
@@ -26,7 +27,7 @@ const suggestedDeviceTags = ['family'];
 
 /// What the dashboard and its pages can do. Null hides the action.
 class SyncActions {
-  const SyncActions({
+  SyncActions({
     required this.setTags,
     this.addDevice,
     this.syncNow,
@@ -45,7 +46,8 @@ class SyncActions {
     this.openFolder,
     this.vaultSize,
     this.skippedNames,
-  });
+    BluetoothSync? bluetooth,
+  }) : bluetooth = bluetooth ?? BluetoothSync.instance;
 
   final Future<void> Function(String nodeId, List<String> tags) setTags;
 
@@ -95,6 +97,9 @@ class SyncActions {
 
   /// The files of a vault skipped here for their names.
   final List<String> Function(String vaultId)? skippedNames;
+
+  /// Sync over Bluetooth with paired phones nearby.
+  final BluetoothSync bluetooth;
 }
 
 /// How a status line reads: fine, working or failed.
@@ -331,6 +336,7 @@ String routeSuffix(String? route) => switch (route) {
   'lan' => ' · on this network',
   'direct' => ' · direct',
   'relay' => ' · via relay',
+  'bluetooth' => ' · over Bluetooth',
   _ => '',
 };
 
