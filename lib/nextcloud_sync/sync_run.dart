@@ -641,14 +641,14 @@ class _SyncRun {
 
   /// How many of the files that are [gone] were deleted by hand, with the
   /// content both sides last had.
-  int _excused(Set<String> removed, bool Function(String path) gone) => syncState
-      .entries
-      .where(
-        (e) =>
-            gone(e.key) &&
-            removed.contains(removedKey(e.key, e.value.localSha256 ?? '')),
-      )
-      .length;
+  int _excused(Set<String> removed, bool Function(String path) gone) =>
+      syncState.entries
+          .where(
+            (e) =>
+                gone(e.key) &&
+                removed.contains(removedKey(e.key, e.value.localSha256 ?? '')),
+          )
+          .length;
 
   Future<void> scanLocal() async {
     // The shortcut above already walked the tree; on a pass where it found a
@@ -709,6 +709,17 @@ class _SyncRun {
       );
     }
     checkCancellation();
+    if (!skippedLocalScan) {
+      final list = await forgetReturned(
+        vault.storage,
+        () => {
+          for (final path in localEntries.keys)
+            path: ?syncState[path]?.localSha256,
+        },
+      );
+      final entry = list == null ? null : await vault.storage.stat(list);
+      if (entry != null) localEntries[nfcPath(list!)] = entry;
+    }
     if (syncState.isNotEmpty && remote.isNotEmpty && localEntries.isEmpty) {
       throw StateError(
         'Local vault listed no syncable files; refusing to propagate deletions.',

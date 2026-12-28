@@ -8,6 +8,7 @@ import 'dart:convert';
 
 import 'package:anthorum_core/models.dart';
 import 'package:anthorum_ui/diagnostics/app_log.dart';
+import 'package:crypto/crypto.dart';
 
 import 'removed_by_hand.dart';
 import 'things.dart';
@@ -156,7 +157,7 @@ class RemovedThing {
       }
     }
     try {
-      await forgetRemoved(vault.storage, device, back);
+      await forgetRemoved(vault.storage, device, _hashes(back));
     } catch (error, stack) {
       // A file that is here again is not deleted by any list.
       AppLog.instance?.record('forget a removed file', error, stack);
@@ -164,6 +165,11 @@ class RemovedThing {
     return failed;
   }
 }
+
+Map<String, String> _hashes(Map<String, List<int>> files) => {
+  for (final MapEntry(key: path, value: bytes) in files.entries)
+    path: '${sha256.convert(bytes)}',
+};
 
 /// Deletes what [plan] says. [deletePage] deletes one page that still reads
 /// [seen]; false or a throw means it did not.
@@ -177,11 +183,12 @@ Future<RemovedThing> deleteThingFiles(
     for (final path in [...plan.pages, ...plan.files])
       path: await vault.storage.readBytes(path),
   };
-  await recordRemoved(vault.storage, device, files);
   final removed = RemovedThing._(vault, device, files);
   final gone = <String>[];
   var at = '';
+  final busy = removingIn.add(vault.storage.syncIdentity);
   try {
+    await recordRemoved(vault.storage, device, _hashes(files));
     for (final path in plan.pages) {
       at = path;
       if (!await deletePage(path, utf8.decode(files[path]!))) {
@@ -198,15 +205,20 @@ Future<RemovedThing> deleteThingFiles(
     // The refused one too: it may be half gone.
     var there = true;
     try {
-      there = await vault.storage.exists(at);
+      there = at.isEmpty || await vault.storage.exists(at);
     } catch (error, stack) {
       AppLog.instance?.record('look for a file not deleted', error, stack);
     }
-    throw ThingNotDeleted(
-      error,
-      removed,
-      await removed.restore([...gone, if (!there) at]),
-    );
+    final lost = await removed.restore([...gone, if (!there) at]);
+    // Nothing was deleted in the end: no line may excuse a loss later.
+    try {
+      await forgetRemoved(vault.storage, device, _hashes(files));
+    } catch (error, stack) {
+      AppLog.instance?.record('forget a removed file', error, stack);
+    }
+    throw ThingNotDeleted(error, removed, lost);
+  } finally {
+    if (busy) removingIn.remove(vault.storage.syncIdentity);
   }
   return removed;
 }

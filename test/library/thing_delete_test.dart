@@ -258,4 +258,107 @@ void main() {
       }
     },
   );
+
+  // A list of removed files lets a big deletion pass; it must not let a later
+  // loss of the same files pass that nobody asked for.
+  for (final (name, before)
+      in <(String, Future<void> Function(Vault, Future<void> Function()))>[
+        (
+          'after a refused deletion',
+          (vault, _) async {
+            final index = await scanVaultStorage(vault.storage);
+            final plan = await planThingDelete(
+              vault,
+              index.notes,
+              index.notesByPath['notes/trip.typ']!,
+            );
+            await expectLater(
+              deleteThingFiles(
+                vault,
+                plan,
+                device: 'b',
+                deletePage: (_, _) async => false,
+              ),
+              throwsA(isA<ThingNotDeleted>()),
+            );
+            expect(await readRemoved(vault.storage), isEmpty);
+          },
+        ),
+        (
+          'when they came back by another way than Undo',
+          (vault, sync) async {
+            final index = await scanVaultStorage(vault.storage);
+            final plan = await planThingDelete(
+              vault,
+              index.notes,
+              index.notesByPath['notes/trip.typ']!,
+            );
+            final copies = {
+              for (final path in [...plan.pages, ...plan.files])
+                path: await vault.storage.readBytes(path),
+            };
+            await deleteThingFiles(
+              vault,
+              plan,
+              device: 'b',
+              deletePage: (path, seen) => _delete(vault, path, seen),
+            );
+            await sync();
+            for (final MapEntry(key: path, value: bytes) in copies.entries) {
+              await vault.storage.writeBytes(path, bytes);
+            }
+            await sync();
+            await sync();
+            expect(await readRemoved(vault.storage), isEmpty);
+          },
+        ),
+      ]) {
+    test('files lost later stay on the other device, $name', () async {
+      final a = Vault(await Directory('${root.path}/a').create());
+      await _fill(a, chapters: 40);
+      final server = VaultDavServer(
+        storage: a.storage,
+        password: 'secret',
+        generation: a.writeGeneration,
+        onWritten: (_) {},
+        onNotify: () {},
+      );
+      final config = NextcloudConfig(
+        serverUrl:
+            'http://127.0.0.1:${await server.start()}${VaultDavServer.rootPath}',
+        username: 'peer',
+        password: 'secret',
+        kind: 'peer',
+        peerId: 'a1b2c3d4e5f6a7b8c9d0e1f2a3b4c5d6',
+      );
+      addTearDown(server.close);
+      final folder = await Directory('${root.path}/b').create();
+      final b = Vault(folder);
+      await b.ensureCreated();
+      Future<void> sync() => NextcloudSync(config).sync(Vault(folder));
+      await sync();
+      await sync();
+      await before(b, sync);
+      await sync();
+
+      for (var i = 0; i < 40; i++) {
+        await File('${folder.path}/notes/c$i.typ').delete();
+        await File('${folder.path}/assets/books/manual/$i.png').delete();
+      }
+      await expectLater(sync(), throwsStateError);
+      expect(await a.storage.exists('notes/c39.typ'), isTrue);
+    });
+  }
+
+  test('a line about a removed file counts for 60 days', () async {
+    final storage = LocalVaultStorage(root);
+    final at = DateTime.utc(2027, 1, 1);
+    await recordRemoved(storage, 'phone', {'notes/a.typ': 'ab'}, now: at);
+    Future<int> after(int days) async =>
+        (await readRemoved(storage, now: at.add(Duration(days: days)))).length;
+    expect(await after(59), 1);
+    expect(await after(61), 0);
+    // A clock that was ahead when it was written.
+    expect(await after(-3), 0);
+  });
 }
