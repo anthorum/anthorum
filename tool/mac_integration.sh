@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# Feature: ci
 # The integration tests that need a Mac, on GitHub's (integration.yml) and on
 # our own (tool/mac_release.py). Every file runs, also after a failure.
 set -uo pipefail

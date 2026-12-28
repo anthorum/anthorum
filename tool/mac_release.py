@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# Feature: ci
 """The Mac part of a release on our own Mac, so that it does not wait for one of GitHub's.
 
     python3 tool/mac_release.py build COMMIT      # on the Mac, before the tag; about an hour

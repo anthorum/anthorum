@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# Feature: ci
 # The Mac files of a release, the same on GitHub's Mac (release.yml) and on our
 # own (tool/mac_release.py): the app, its debug symbols and the command line.
 #
