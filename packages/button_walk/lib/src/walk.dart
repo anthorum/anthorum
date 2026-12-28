@@ -1098,10 +1098,12 @@ class ButtonWalk {
     await tester.tapAt(target.point);
     await settle();
     var field = _focused();
-    if (field == null) {
-      // An open list of suggestions lay over it, and the tap closed that; or
-      // the phone's keyboard moved it between looking and tapping.
-      await tester.pump(const Duration(milliseconds: 500));
+    // An open list of suggestions lay over it, and the tap closed that; or the
+    // phone's keyboard moved it between looking and tapping; or a message
+    // covers it, which goes by itself after four seconds.
+    for (final wait in const [500, 5000]) {
+      if (field != null) break;
+      await tester.pump(Duration(milliseconds: wait));
       await settle();
       final again = _look().targets
           .where((t) => t.field && t.key == target.key)
@@ -1111,7 +1113,7 @@ class ButtonWalk {
       await settle();
       field = _focused();
     }
-    if (field == null) return 'PROBLEM: no focus after two taps';
+    if (field == null) return 'PROBLEM: no focus after three taps';
     final old = field.widget.controller.text;
     final number =
         field.widget.keyboardType.index == TextInputType.number.index;
@@ -1299,6 +1301,13 @@ class ButtonWalk {
         .firstOrNull;
   }
 
+  /// A calendar that turns month by month through a hundred years: looking
+  /// for a button there took minutes and passed for an app that hung.
+  bool _endless(ScrollPosition position) =>
+      position is PageMetrics &&
+      position.maxScrollExtent - position.minScrollExtent >
+          100 * position.viewportDimension;
+
   Future<void> _toTop() async {
     for (final element in find.byType(Scrollable).hitTestable().evaluate()) {
       if (element.findAncestorWidgetOfExactType<EditableText>() != null) {
@@ -1306,7 +1315,9 @@ class ButtonWalk {
       }
       final position =
           ((element as StatefulElement).state as ScrollableState).position;
-      if (position.hasContentDimensions && position.hasPixels) {
+      if (position.hasContentDimensions &&
+          position.hasPixels &&
+          !_endless(position)) {
         position.jumpTo(position.minScrollExtent);
       }
     }
@@ -1323,6 +1334,7 @@ class ButtonWalk {
         continue;
       }
       if (position.pixels >= position.maxScrollExtent - 1) continue;
+      if (_endless(position)) continue;
       position.jumpTo(
         (position.pixels + 0.8 * position.viewportDimension).clamp(
           position.minScrollExtent,
