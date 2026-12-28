@@ -997,43 +997,84 @@ class _DatabaseScreenState extends State<DatabaseScreen> {
     final list = widget.list!;
     final data = _c.data;
     final views = widget.store?.views.views ?? const <DatabaseView>[];
-    final narrowed =
+    final filtered =
         jsonEncode(_c.view.filter?.toJson()) !=
-            jsonEncode(list.home.filter?.toJson()) ||
+        jsonEncode(list.home.filter?.toJson());
+    final narrowed =
+        filtered ||
         jsonEncode([for (final s in _c.view.sort) s.toJson()]) !=
             jsonEncode([for (final s in list.home.sort) s.toJson()]) ||
         _c.view.group != list.home.group;
-    final allOn =
-        !narrowed &&
-        !list.narrowed &&
-        _c.quickFilter == null &&
-        _c.view.id == 'all';
+    final ticks = _c.chipFields.isNotEmpty;
+    // With drop-downs a changed sort or grouping narrows nothing, and
+    // "Clear filters" leaves it.
+    final leaveView = ticks ? filtered : narrowed;
+    final anyOn =
+        leaveView ||
+        list.narrowed ||
+        _c.quickFilter != null ||
+        _c.ticks.isNotEmpty ||
+        _c.view.id != 'all';
+    void all() {
+      _c.clearTicks();
+      // Back from the list's own chip: the view stays as it was.
+      if (list.narrowed) list.onAll?.call();
+      if (ticks ? filtered || _c.view.id != 'all' : !list.narrowed) {
+        _select(list.home);
+      }
+    }
+
     final chips = [
-      LibraryFilterChip(
-        key: const Key('database-chip-all'),
-        showCheck: false,
-        label: list.home.name,
-        // While a chip of the list narrows it, the number is that chip's.
-        count: list.narrowed ? null : _recordCount,
-        selected: allOn,
-        onSelected: (_) {
-          // Back from the list's own chip: the view stays as it was.
-          if (list.narrowed) {
-            list.onAll?.call();
-          } else {
-            _select(list.home);
-          }
-        },
-      ),
+      // A list with drop-downs has no "All": nothing ticked is all, and
+      // "Clear filters" ends the row while something narrows it.
+      if (!ticks)
+        LibraryFilterChip(
+          key: const Key('database-chip-all'),
+          showCheck: false,
+          label: list.home.name,
+          // While a chip of the list narrows it, the number is that chip's.
+          count: list.narrowed ? null : _recordCount,
+          selected: !anyOn,
+          onSelected: (_) => all(),
+        ),
       ...list.chips,
+      if (ticks)
+        for (final field in _c.chipFields)
+          if ([
+                for (final f in _visibleQuick)
+                  if (f.field == field) (f.value!, f.count),
+              ]
+              case final values when values.isNotEmpty)
+            TickMenuChip(
+              key: Key('tick-chip-$field'),
+              label:
+                  data?.columns
+                      .where((c) => c.name == field)
+                      .firstOrNull
+                      ?.title ??
+                  field,
+              values: values,
+              ticked: _c.ticks[field] ?? const {},
+              onChanged: (values) => _c.setTicks(field, values),
+            ),
       if (narrowed && data != null)
         ...activeFilterChips(_c, data, words: false),
       for (final v in views)
         if (v.id != 'all') _viewChip(v, gap: false),
-      for (final f in _visibleQuick) _quickChip(f),
+      if (!ticks)
+        for (final f in _visibleQuick) _quickChip(f),
     ];
     final controls = [
-      ...?list.controlsOf?.call(_c.quickFilter),
+      ...?list.controlsOf?.call(_c.ticks),
+      // Ticks and the list's own chip are taken off where they were put on;
+      // only a filter of the view or a saved view needs a way back here.
+      if (ticks && (filtered || _c.view.id != 'all'))
+        IconButton(
+          key: const Key('list-clear'),
+          tooltip: 'Clear filters',
+          icon: const Icon(Icons.filter_alt_off_outlined, size: kIcon),
+          onPressed: all,
+        ),
       PopupMenuButton<ViewLayout?>(
         key: const Key('list-layout'),
         tooltip: 'View: ${_tree ? 'Tree' : layoutNames[_layout]!.$1}',
@@ -1395,6 +1436,7 @@ class _DatabaseScreenState extends State<DatabaseScreen> {
                               narrowed:
                                   _c.view.filter != null ||
                                   _c.quickFilter != null ||
+                                  _c.ticks.isNotEmpty ||
                                   _search.text.trim().isNotEmpty,
                             ),
                           )

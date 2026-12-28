@@ -13,7 +13,6 @@ import 'package:anthorum_digitisation/src/scan_review.dart';
 import 'package:anthorum_digitisation/src/scan_screens.dart';
 import 'package:anthorum_digitisation/src/scan_words.dart';
 import 'package:anthorum_ui/ds/unsaved_guard.dart';
-import 'package:anthorum_ui/ds/library_toolbar.dart';
 import 'package:anthorum_ui/widgets/picture_split.dart';
 import 'package:anthorum_core/anthorum_core.dart';
 import 'package:anthorum_scan/anthorum_scan.dart'
@@ -22,6 +21,7 @@ import 'package:anthorum_scan/anthorum_scan.dart'
 import '../support/settle.dart';
 import '../support/journal_vault.dart' show MemoryVaultStorage;
 import '../support/temp_dir.dart';
+import '../support/tick_filter.dart';
 
 /// Files wait in the queue behind a sync that does not end; only the reads
 /// for a waiting person get through, as on Android.
@@ -452,9 +452,6 @@ void main() {
   testWidgets('Check next walks the scans to check, black and white stays on', (
     tester,
   ) async {
-    Key chip(String stage) => Key('quick-chip-status=$stage');
-    int? count(String stage) =>
-        tester.widget<LibraryFilterChip>(find.byKey(chip(stage))).count;
     late Directory root;
     late ScanArchive archive;
     late ScanCollection forms;
@@ -493,12 +490,8 @@ void main() {
         home: CollectionScreen(archive: archive, collection: forms),
       ),
     );
-    await settleUntil(
-      tester,
-      () => find.byKey(chip('To check')).evaluate().isNotEmpty,
-    );
-    expect(count('Waiting'), 1);
-    expect(count('To check'), 2);
+    await settleUntil(tester, () => tickChip('status').evaluate().isNotEmpty);
+    expect(await tickCounts(tester, 'status'), {'Waiting': 1, 'To check': 2});
     await tester.pump(const Duration(seconds: 1)); // the FAB scales in
     await tester.tap(find.text('Check next'));
     await settleUntil(
@@ -547,11 +540,12 @@ void main() {
     await tester.tap(find.byTooltip('Mark reviewed'));
     await settleUntil(
       tester,
-      () => find.byKey(chip('Reviewed')).evaluate().isNotEmpty,
+      () =>
+          find.widgetWithText(AppBar, 'second.jpg').evaluate().isEmpty &&
+          tickChip('status').evaluate().isNotEmpty,
     );
-    expect(count('Waiting'), 1);
-    expect(count('Reviewed'), 2);
-    expect(find.byKey(chip('To check')), findsNothing);
+    await tester.pump(const Duration(seconds: 1));
+    expect(await tickCounts(tester, 'status'), {'Waiting': 1, 'Reviewed': 2});
     expect(
       find.text('Reader right on 0% of fields (2 checked) · 2 with no fix'),
       findsNothing,
@@ -628,12 +622,10 @@ void main() {
 
     await open();
     expect(find.text('waiting.jpg'), findsOneWidget);
-    await tester.tap(find.byKey(const Key('quick-chip-status=Reviewed')));
-    await tester.pumpAndSettle();
+    await toggleTick(tester, 'status', 'Reviewed');
     expect(find.text('waiting.jpg'), findsNothing);
     expect(find.text('Ana Example'), findsOneWidget);
-    await tester.tap(find.byKey(const Key('database-chip-all')));
-    await tester.pumpAndSettle();
+    await clearTicks(tester, 'status');
 
     await tester.tap(find.byTooltip('Search'));
     await tester.pumpAndSettle();
