@@ -1530,7 +1530,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
 #tylog.task(
   id: "NU.16",
   text: "The question after two devices changed one page is answered in one tap (owner 2026-12-28, a picture of the...",
-  status: "todo",
+  status: "done",
   tags: ("g1",),
   properties: (column: "now"),
 )
