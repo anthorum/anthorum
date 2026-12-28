@@ -13,6 +13,7 @@ their history is in the commit log and the GitHub release notes.
 
 ### Fixed
 
+- On a Mac, the app's start no longer moves the files of a background job, such as the roadmap sync, out of its folder. The job stopped after an update.
 - A page that another device renames while it is open here stays open under its new name.
 - Put in a trip says that it worked, and the Contains list of a trip can add a page.
 - The question about syncing in the background waits until the last message is gone.
