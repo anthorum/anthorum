@@ -35,13 +35,14 @@ extension _WebDavClient on NextcloudSync {
         'oc:checksums',
       ],
       onOpen: () => lap('open'),
+      known: _knownListing(folder, depth),
     );
     lap('wait');
     if (allowMissing && response.statusCode == HttpStatus.notFound) {
       _discard(response);
       return null;
     }
-    final body = await _multistatus(response);
+    final body = await _listingBody(response, folder, depth);
     lap('body');
     // Parsing a Depth:infinity response for ~2000 entries blocks the calling
     // isolate for ~250-300 ms on a phone — the last blocking sync stage — so
@@ -286,18 +287,61 @@ extension _WebDavClient on NextcloudSync {
     }
   }
 
-  /// Asks for [properties] of [uri] and, by [depth], of what is in it.
+  /// The last whole listing of a paired device, so that an unchanged one does
+  /// not go over a slow line again. By device and password: one more vault of
+  /// the same device has its own password.
+  static final _listings = <String, ({String version, String body})>{};
+  String get _listingKey => '${config.peerId} ${config.password}';
+
+  /// The version of the whole listing this device still has; empty without one,
+  /// null where the other side is not to be asked in this way.
+  String? _knownListing(String folder, String depth) {
+    if (!config.isPeer || !config.slowLine) return null;
+    if (folder.isNotEmpty || depth != 'infinity') return '';
+    return _listings[_listingKey]?.version ?? '';
+  }
+
+  Future<String> _listingBody(
+    HttpClientResponse response,
+    String folder,
+    String depth,
+  ) async {
+    final whole = config.isPeer && folder.isEmpty && depth == 'infinity';
+    if (whole && response.statusCode == HttpStatus.notModified) {
+      _discard(response);
+      final known = _listings[_listingKey];
+      if (known != null) return known.body;
+      throw const HttpException('PROPFIND unchanged, but nothing is known');
+    }
+    final version = response.headers.value(VaultDavServer.listingHeader);
+    final body = await _multistatus(response);
+    if (whole && config.slowLine) {
+      if (version == null) {
+        _listings.remove(_listingKey);
+      } else {
+        _listings[_listingKey] = (version: version, body: body);
+      }
+    }
+    return body;
+  }
+
+  /// Asks for [properties] of [uri] and, by [depth], of what is in it. [known]
+  /// (see [_knownListing]) lets a paired device answer short.
   Future<HttpClientResponse> _propfind(
     Uri uri,
     String depth,
     List<String> properties, {
     void Function()? onOpen,
+    String? known,
   }) async {
     final request = await _open('PROPFIND', uri);
     onOpen?.call();
+    if (known != null) {
+      request.headers.set(VaultDavServer.listingHeader, known);
+    }
     request.headers.set('Depth', depth);
     request.write(propfindBody(properties));
-    return request.close().timeout(const Duration(seconds: 60));
+    return request.close().timeout(_wait);
   }
 
   /// The first entry of a multistatus [body] whose decoded href [fits].
@@ -322,7 +366,7 @@ extension _WebDavClient on NextcloudSync {
     final body = await response
         .transform(utf8.decoder)
         .join()
-        .timeout(NextcloudSync.propfindBodyTimeout);
+        .timeout(config.slowLine ? _wait : NextcloudSync.propfindBodyTimeout);
     if (!isWholeMultistatus(body)) {
       throw const HttpException('PROPFIND invalid multistatus response');
     }
@@ -391,7 +435,7 @@ extension _WebDavClient on NextcloudSync {
     }
     final request = await _open('HEAD', _remoteUri(path));
     request.headers.set(VaultDavServer.hadHeader, '$hash $before');
-    final response = await request.close().timeout(const Duration(seconds: 60));
+    final response = await request.close().timeout(_wait);
     _discard(response);
     return response.statusCode == HttpStatus.ok &&
         response.headers.value(VaultDavServer.hadHeader) == '1' &&
@@ -476,7 +520,7 @@ extension _WebDavClient on NextcloudSync {
       request.headers.set(HttpHeaders.ifNoneMatchHeader, '*');
     }
     await sendBody(request, Stream.value(bytes));
-    final response = await request.close().timeout(const Duration(seconds: 60));
+    final response = await request.close().timeout(_wait);
     if (response.statusCode == HttpStatus.preconditionFailed) {
       _discard(response);
       throw const _RemoteChanged();
@@ -613,7 +657,7 @@ extension _WebDavClient on NextcloudSync {
     request.contentLength = length - there;
     request.headers.set(lengthHeader, '$there');
     await sendBody(request, snapshot.openRead(there));
-    final response = await request.close().timeout(const Duration(seconds: 60));
+    final response = await request.close().timeout(_wait);
     await _requireStatus(response, 'PUT part');
     _discard(response);
     return true;
@@ -689,7 +733,7 @@ extension _WebDavClient on NextcloudSync {
         ..set(HttpHeaders.rangeHeader, 'bytes=$start-')
         ..set(HttpHeaders.ifRangeHeader, resumeEtag!);
     }
-    final response = await request.close().timeout(const Duration(seconds: 60));
+    final response = await request.close().timeout(_wait);
     await _requireStatus(response, 'GET $path');
     final goesOn =
         start > 0 && response.statusCode == HttpStatus.partialContent;
@@ -966,7 +1010,7 @@ extension _WebDavClient on NextcloudSync {
     if (source.etag != null) {
       request.headers.set(HttpHeaders.ifMatchHeader, _ifMatch(source.etag!));
     }
-    final response = await request.close().timeout(const Duration(seconds: 60));
+    final response = await request.close().timeout(_wait);
     final etag =
         response.headers.value('oc-etag') ??
         response.headers.value(HttpHeaders.etagHeader) ??
@@ -993,7 +1037,7 @@ extension _WebDavClient on NextcloudSync {
     if (etag != null) {
       request.headers.set(HttpHeaders.ifMatchHeader, _ifMatch(etag));
     }
-    final response = await request.close().timeout(const Duration(seconds: 60));
+    final response = await request.close().timeout(_wait);
     if (response.statusCode == HttpStatus.preconditionFailed) {
       _discard(response);
       throw const _RemoteChanged();
