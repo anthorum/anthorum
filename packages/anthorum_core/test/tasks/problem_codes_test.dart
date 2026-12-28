@@ -32,10 +32,4 @@ void main() {
     expect(emitted.length, greaterThan(25));
     expect(emitted.difference(problemTitles.keys.toSet()), isEmpty);
   });
-
-  test('titles are plain words; unknown codes pass through', () {
-    expect(problemTitle('broken-link'), contains('does not exist'));
-    expect(problemTitle('invalid-task-something'), contains('task line'));
-    expect(problemTitle('brand-new-code'), 'brand-new-code');
-  });
 }

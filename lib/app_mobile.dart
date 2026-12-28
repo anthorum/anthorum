@@ -165,8 +165,6 @@ import 'github/send_issue.dart';
 import 'widgets/kind_icon_picker.dart';
 import 'widgets/enrich_review.dart';
 
-import 'package:anthorum_core/page_format.dart';
-
 import 'widgets/linked_references.dart';
 import 'widgets/entity_timeline.dart';
 import 'widgets/entity_relationships.dart';
@@ -2379,24 +2377,6 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     }
   }
 
-  /// The fixes the last check offers for the open page [path], worked out
-  /// again only when its text or the findings changed.
-  List<PageFormatFinding> _formatFixesOf(String path) {
-    final key = (path, workspace.source, _enrich.healthFindings);
-    if (_formatFixesKey == key) return _formatFixesMemo;
-    _formatFixesKey = key;
-    return _formatFixesMemo = [
-      for (final finding in _enrich.healthFindings)
-        if (finding.path == path &&
-            finding.format?.fix != null &&
-            applyPageFix(workspace.source, finding.format!) != null)
-          finding.format!,
-    ];
-  }
-
-  Object? _formatFixesKey;
-  List<PageFormatFinding> _formatFixesMemo = const [];
-
   List<EnrichLineCard> _enrichCardsOf(EnrichView view) {
     if (identical(_enrichCardsView, view)) return _enrichCardsMemo;
     _enrichCardsView = view;
@@ -3539,9 +3519,6 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     final enrichView = mode == 'normal' && enrichDay?.$1 == current
         ? enrichDay?.$2
         : null;
-    final formatFixes = mode == 'normal' && current != null
-        ? _formatFixesOf(current)
-        : const <PageFormatFinding>[];
     final reviewCount = enrichView == null
         ? 0
         : _enrichCardsOf(enrichView)
@@ -3607,7 +3584,6 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
         current: current,
         backlinks: backlinks,
         dailyReferences: dailyReferences,
-        formatFixes: formatFixes,
         reviewCount: reviewCount,
         isTodayDocument: isTodayDocument,
         keyboardUp: keyboardUp,

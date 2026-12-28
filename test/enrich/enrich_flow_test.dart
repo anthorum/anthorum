@@ -54,13 +54,25 @@ NoteRef _note(
   outgoingLinks: const [],
 );
 
+/// The repair card that the healer's look at the pages wrote for kz.
+Future<void> _headerCard(_MemoryStorage storage) async {
+  const path = 'notes/kz.typ';
+  await appendHealRecords(storage, 'mac', [
+    pageCard(
+      check: 'missing-note-header',
+      path: path,
+      source: storage.text(path),
+      now: DateTime.now(),
+      device: 'mac',
+    ),
+  ]);
+}
+
 Future<(dynamic, _MemoryStorage)> _mount(
   WidgetTester tester, {
   String dayPath = _dayPath,
-  String shown = '',
   String? feedback,
   bool groupSpace = false,
-  String? health,
   String? vaultId,
 }) async {
   final storage = _MemoryStorage();
@@ -78,10 +90,6 @@ Future<(dynamic, _MemoryStorage)> _mount(
     '_system/settings/extensions.json',
     '{"enabled": {"dev": true, "ai": true, "research": true}, "inferred": 1}',
   );
-  await storage.writeText('$enrichShownDir/dev1.jsonl', shown);
-  if (health != null) {
-    await storage.writeText('_system/health/2026-11-04.json', health);
-  }
   await storage.writeText(dayPath, _day);
   await storage.writeText(
     'notes/kz.typ',
@@ -173,7 +181,7 @@ Future<(dynamic, _MemoryStorage)> _mount(
   home.workspace.notifyListeners();
   final count = find.descendant(
     of: find.byKey(const ValueKey('today-dock-incoming')),
-    matching: find.text(health == null ? '1' : '2'),
+    matching: find.text('1'),
   );
   await _pump(tester, () => count.evaluate().isNotEmpty);
   expect(find.byType(EnrichReview), findsNothing);
@@ -373,19 +381,12 @@ void main() {
       'ext/forms/rows.jsonl',
       '{"source_photo_hash":"abc","review":true,"fields":{"name":{"value":"A very long imported value that must wrap on a phone screen"}}}\n',
     );
-    await storage.writeText(
-      '_system/health/2026-11-04.json',
-      jsonEncode({
-        'issues': [
-          {'path': 'notes/kz.typ', 'code': 'missing-note-header'},
-        ],
-      }),
-    );
+    await _headerCard(storage);
     Navigator.of(tester.element(find.byType(EnrichReview).first)).pop();
     await _pump(tester);
     await _openIncoming(tester);
 
-    for (final heading in ['OCR rows', 'Vault health']) {
+    for (final heading in ['OCR rows', 'Repairs']) {
       final finder = find.text(heading);
       await revealInIncoming(tester, finder);
       expect(finder, findsOneWidget);
@@ -404,40 +405,30 @@ void main() {
     await tester.pumpWidget(const SizedBox());
   });
 
-  testWidgets(
-    'Incoming error state can retry once the health reports can be read',
-    (tester) async {
-      final (_, storage) = await _mount(tester);
-      await storage.writeText('_system/health/2026-11-04.json', '{broken');
-      storage.unlisted = '_system/health';
-      Navigator.of(tester.element(find.byType(EnrichReview).first)).pop();
-      await _pump(tester);
-      await _openIncoming(tester);
-      expect(find.text('Could not load suggestions'), findsOneWidget);
-      expect(find.text('Try again'), findsOneWidget);
-      storage.unlisted = null;
-      await storage.writeText(
-        '_system/health/2026-11-04.json',
-        jsonEncode({
-          'issues': [
-            {'path': 'notes/kz.typ', 'code': 'missing-note-header'},
-          ],
-        }),
-      );
-      await tester.tap(find.text('Try again'));
-      // The day's mentions come with the health findings, in one answer.
-      await _pump(
-        tester,
-        () => find.byType(EnrichReview).evaluate().isNotEmpty,
-      );
-      await revealInIncoming(
-        tester,
-        find.text('No Anthorum header, so the app cannot read this page'),
-      );
-      expect(find.text('Could not load suggestions'), findsNothing);
-      await tester.pumpWidget(const SizedBox());
-    },
-  );
+  testWidgets('Incoming error state can retry once the answers can be read', (
+    tester,
+  ) async {
+    final (home, storage) = await _mount(tester);
+    await _headerCard(storage);
+    await storage.createDirectory(enrichFeedbackDir);
+    storage.unlisted = enrichFeedbackDir;
+    // The pages changed, so the suggestions are read again.
+    home.workspace.indexRevision++;
+    Navigator.of(tester.element(find.byType(EnrichReview).first)).pop();
+    await _pump(tester);
+    await _openIncoming(tester);
+    expect(find.text('Could not load suggestions'), findsOneWidget);
+    storage.unlisted = null;
+    await tester.tap(find.text('Try again'));
+    // The day's mentions come with the repair cards, in one answer.
+    await _pump(tester, () => find.byType(EnrichReview).evaluate().isNotEmpty);
+    await revealInIncoming(
+      tester,
+      find.text('No Anthorum header, so the app cannot read this page'),
+    );
+    expect(find.text('Could not load suggestions'), findsNothing);
+    await tester.pumpWidget(const SizedBox());
+  });
 
   testWidgets('Incoming explains when there are no suggestions', (
     tester,
@@ -472,185 +463,37 @@ void main() {
     await tester.pumpWidget(const SizedBox());
   });
 
-  testWidgets('the day page offers its own formatting fixes', (tester) async {
-    final (home, storage) = await _mount(
-      tester,
-      health: jsonEncode({
-        'issues': [
-          {
-            'path': _dayPath,
-            'code': 'markdown-inline',
-            'line': 7,
-            'original': 'Катя приехала, обсудили IADE.',
-            'fix': 'Катя приехала, обсудили *IADE*.',
-            'message':
-                'Markdown link, bold, break or [[link]] shows as raw text',
-          },
-          {
-            'path': 'daily/2026/10/2026-10-21.typ',
-            'code': 'markdown-heading',
-            'line': 1,
-            'original': '## Other day',
-            'fix': '== Other day',
-            'message': 'A Markdown heading; Typst headings start with =',
-          },
-        ],
-      }),
-    );
-    Navigator.of(tester.element(find.byType(EnrichReview).first)).pop();
-    final chip = find.byKey(const ValueKey('today-dock-incoming'));
-    Finder count(String n) => find.descendant(of: chip, matching: find.text(n));
-    await _pump(tester, () => count('2').evaluate().isNotEmpty);
-    expect(count('2'), findsOneWidget);
-    await _openIncoming(tester);
-    final fixes = find.byKey(const ValueKey('format-fixes'));
-    expect(
-      tester.getTopLeft(fixes).dy,
-      lessThan(tester.getTopLeft(find.byType(EnrichReview).first).dy),
-    );
-    // Skip line lives in the card's ⋮ menu (W68.12).
-    await tester.tap(find.byKey(const ValueKey('enrich-more-7')));
-    await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const ValueKey('enrich-skip-7')));
-    await _pump(
-      tester,
-      () => find.byKey(const ValueKey('enrich-more-7')).evaluate().isEmpty,
-    );
-    Navigator.of(tester.element(find.byType(EnrichReview).first)).pop();
-    await _pump(tester, () => count('1').evaluate().isNotEmpty);
-    expect(count('1'), findsOneWidget);
-    await tester.tap(chip);
-    await tester.pumpAndSettle();
-    final row = find.text('1 formatting fix');
-    expect(row, findsOneWidget);
-    await tester.tap(row);
-    final fixed = find.text('Катя приехала, обсудили *IADE*.');
-    await _pump(tester, () => fixed.evaluate().isNotEmpty);
-    expect(fixed, findsOneWidget);
-    await tester.tap(find.text('Fix all'));
-    await _pump(
-      tester,
-      () =>
-          storage.text(_dayPath).contains('Катя приехала, обсудили *IADE*.') &&
-          find.text('Fix all').evaluate().isEmpty &&
-          count('1').evaluate().isEmpty,
-    );
-    expect(
-      await storage.readText(_dayPath),
-      contains('Катя приехала, обсудили *IADE*.'),
-    );
-    if (chip.evaluate().isNotEmpty) {
-      await tester.tap(chip);
-      await tester.pumpAndSettle();
-    }
-    expect(find.text('1 formatting fix'), findsNothing);
-    expect(home.workspace.note, _dayPath);
-    await tester.pumpWidget(const SizedBox());
-  });
-
-  testWidgets('Incoming fixes a daily format finding after review', (
+  testWidgets('a page only a person can mend is a repair card (SIM.2)', (
     tester,
   ) async {
     final (home, storage) = await _mount(tester);
-    const path = 'daily/2026/10/2026-10-21.typ';
-    const header =
-        '#import "/_system/tylog.typ" as tylog\n\n'
-        '#show: tylog.note.with(id: "2026-10-21", title: "2026-10-21", kind: "daily")\n\n';
-    await storage.writeText(path, '$header## Plan\n- DONE call\n');
-    await storage.writeText(
-      '_system/health/2026-11-04.json',
-      jsonEncode({
-        'issues': [
-          {
-            'path': path,
-            'code': 'markdown-heading',
-            'line': 5,
-            'original': '## Plan',
-            'fix': '== Plan',
-            'message': 'A Markdown heading; Typst headings start with =',
-          },
-          {
-            'path': path,
-            'code': 'markdown-task',
-            'line': 6,
-            'original': '- DONE call',
-            'fix': '- #tylog.task(id: "x-l3", text: "call", status: "done")',
-            'message':
-                'A Logseq or Markdown task shows as text; make it a task',
-          },
-        ],
-      }),
-    );
+    await _headerCard(storage);
+    // A report of an earlier version stays in the vault and shows nowhere.
+    const old = '_system/health/2026-11-04.json';
+    const report =
+        '{"issues":[{"path":"notes/x.typ","code":"typst-compile-error"}]}';
+    await storage.writeText(old, report);
     Navigator.of(tester.element(find.byType(EnrichReview).first)).pop();
     await _pump(tester);
-    // Indexed, so that the task gets its repair card.
-    home.workspace.index = await tester.runAsync(
-      () => scanVaultStorage(storage),
-    );
     await _openIncoming(tester);
-    final fix = find.text('Fix 1 line');
-    await revealInIncoming(tester, fix);
-    await tester.ensureVisible(fix);
-    await tester.pump();
-    await tester.tap(fix);
-    await _pump(tester, () => find.text('== Plan').evaluate().isNotEmpty);
-    expect(find.text('== Plan'), findsOneWidget);
-    await tester.tap(find.text('Fix all'));
-    await _pump(
-      tester,
-      () => storage.text(path).contains('== Plan') && fix.evaluate().isEmpty,
+    final what = find.text(
+      'No Anthorum header, so the app cannot read this page',
     );
-    expect(
-      await storage.readText(path),
-      // The task is a repair card's question, not part of this button.
-      '$header== Plan\n- DONE call\n',
-    );
-    final log = [
-      for (final file in await storage.list(path: '_system/heal'))
-        if (file.path.endsWith('.jsonl')) await storage.readText(file.path),
-    ].join();
-    expect(log, contains('"detector":"markdown-heading"'));
-    expect(log, contains('"status":"accepted"'));
-    expect(find.text('Fix 1 line'), findsNothing);
+    await revealInIncoming(tester, what);
+    expect(what, findsOneWidget);
+    expect(find.text('Vault health'), findsNothing);
+    expect(find.text('Typst cannot compile this page'), findsNothing);
+    // Nothing to apply or compare: the card opens the page.
+    expect(find.text('Apply'), findsNothing);
+    expect(find.textContaining('Before:'), findsNothing);
+    final page = find.text('in katiazhuravlinova');
+    await revealInIncoming(tester, page);
+    await tester.tap(page);
+    await _pump(tester, () => home.workspace.note == 'notes/kz.typ');
+    expect(home.workspace.note, 'notes/kz.typ');
+    expect(storage.text(old), report);
     await tester.pumpWidget(const SizedBox());
   });
-
-  for (final sourceMode in [false, true]) {
-    testWidgets(
-      'Incoming opens a health finding ${sourceMode ? 'in source mode' : 'as a note'}',
-      (tester) async {
-        final (home, storage) = await _mount(tester);
-        await storage.writeText(
-          '_system/health/2026-11-04.json',
-          jsonEncode({
-            'issues': [
-              {'path': 'notes/kz.typ', 'code': 'missing-note-header'},
-            ],
-          }),
-        );
-        Navigator.of(tester.element(find.byType(EnrichReview).first)).pop();
-        await _pump(tester);
-        await _openIncoming(tester);
-        await revealInIncoming(tester, find.text('Vault health'));
-        expect(
-          find.text('No Anthorum header, so the app cannot read this page'),
-          findsOneWidget,
-        );
-        final action = find.text(sourceMode ? 'Edit source' : 'Open page');
-        await revealInIncoming(tester, action);
-        await tester.tap(action);
-        await _pump(
-          tester,
-          () =>
-              home.workspace.note == 'notes/kz.typ' &&
-              home.mode == (sourceMode ? 'source' : 'normal'),
-        );
-        expect(home.workspace.note, 'notes/kz.typ');
-        expect(home.mode, sourceMode ? 'source' : 'normal');
-        await tester.pumpWidget(const SizedBox());
-      },
-    );
-  }
 
   testWidgets('an agent change waits in Incoming and is written on accept', (
     tester,
@@ -782,46 +625,6 @@ void main() {
     await _pump(tester);
     expect(await storage.readText(_dayPath), _day);
     expect(await storage.exists('$enrichFeedbackDir/dev1.jsonl'), isFalse);
-    // The offers say whose text they came from.
-    final shown = EnrichFeedback.parseLedger(
-      await storage.readText('$enrichShownDir/dev1.jsonl'),
-    );
-    expect(shown, isNotEmpty);
-    expect(shown.every((e) => e.origin == shareOrigin), isTrue);
-    await tester.pumpWidget(const SizedBox());
-  }, variant: TargetPlatformVariant.only(TargetPlatform.macOS));
-
-  testWidgets('an offer left alone for a week is written down as ignored', (
-    tester,
-  ) async {
-    EnrichFeedback row(String surface, String entity, String at, bool shown) =>
-        EnrichFeedback(
-          surface: surface,
-          entity: entity,
-          accepted: false,
-          shown: shown,
-          onScreen: shown,
-          note: _dayPath,
-          at: at,
-        );
-    final (_, storage) = await _mount(
-      tester,
-      shown: '${jsonEncode(row('Катя', 'kz', '2026-10-22T10:00:00Z', true))}\n',
-      feedback:
-          '${jsonEncode(row('Zed', 'x', '2026-10-24T10:00:00Z', false))}\n',
-    );
-    await _pump(
-      tester,
-      () => storage
-          .text('$enrichFeedbackDir/dev1.jsonl')
-          .contains('"decision":"ignored"'),
-    );
-    final signals = EnrichFeedback.parseLedger(
-      await storage.readText('$enrichFeedbackDir/dev1.jsonl'),
-    ).where((e) => e.signal != null);
-    expect(signals.single.surface, 'Катя');
-    // Still offered: silence is no reject.
-    expect(find.byKey(const ValueKey('enrich-row-7-Катя')), findsOneWidget);
     await tester.pumpWidget(const SizedBox());
   }, variant: TargetPlatformVariant.only(TargetPlatform.macOS));
 
@@ -1054,6 +857,8 @@ void main() {
       await storage.readText('$enrichFeedbackDir/dev1.jsonl'),
     );
     expect(events.single.entity, 'mention:ignore');
+    // What was only looked at is written nowhere (SIM.2).
+    expect(await storage.exists('_system/enrich/shown'), isFalse);
     expect(events.single.accepted, isFalse);
     expect(
       stripAutoEntities(home.workspace.source as String).trim(),
@@ -1062,57 +867,6 @@ void main() {
     expect(find.byKey(const ValueKey('enrich-row-7-Катя')), findsNothing);
     await tester.pumpWidget(const SizedBox());
   }, variant: phone);
-
-  testWidgets('offers are shown once across refreshes and ledger reloads', (
-    tester,
-  ) async {
-    final (_, storage) = await _mount(tester);
-    Future<List<EnrichFeedback>> shown() async => EnrichFeedback.parseLedger(
-      await storage.readText('$enrichShownDir/dev1.jsonl'),
-    );
-    final events = await shown();
-    expect(
-      events.map((e) => (e.surface, e.entity)),
-      unorderedEquals([
-        ('Катя', 'kz'),
-        // A confident row is on screen and can be accepted too.
-        ('IADE', 'iade'),
-        ('Рома', ''),
-        ('Катя приехала, обсудили IADE.', 'marker:fx'),
-      ]),
-    );
-    expect(events.every((e) => e.note == _dayPath && e.shown), isTrue);
-    expect(await storage.exists('$enrichFeedbackDir/dev1.jsonl'), isFalse);
-    // A tap recomputes the view without re-logging the remaining offers.
-    await _openChooser(tester, 'Катя');
-    await tester.tap(find.widgetWithText(ListTile, 'katiazhuravlinova'));
-    await _pump(
-      tester,
-      () =>
-          storage
-              .text('$enrichFeedbackDir/dev1.jsonl')
-              .contains('"decision":"accept"') &&
-          find.byKey(const ValueKey('enrich-row-7-Катя')).evaluate().isEmpty,
-    );
-    expect(await shown(), hasLength(4));
-    final feedback = await storage.readText('$enrichFeedbackDir/dev1.jsonl');
-    expect(jsonDecode(feedback.trim()), containsPair('decision', 'accept'));
-    expect(feedback, isNot(contains('"decision":"shown"')));
-    final ledger = events.map((e) => jsonEncode(e)).join('\n');
-    await tester.pumpWidget(const SizedBox());
-    await _mount(tester, shown: ledger);
-    // A fixed wait: no offer must be logged again.
-    await _pump(tester);
-    // This is a fresh session whose note still contains all the offers.
-    final dynamic fresh = tester.state(
-      find.byType(HomeScreen, skipOffstage: false),
-    );
-    final freshLedger = await (fresh.workspace.vault as Vault).storage.readText(
-      '$enrichShownDir/dev1.jsonl',
-    );
-    expect(EnrichFeedback.parseLedger(freshLedger), hasLength(4));
-    await tester.pumpWidget(const SizedBox());
-  }, variant: desktop);
 
   testWidgets('a confident suggestion can be linked inline', (tester) async {
     final (home, _) = await _mount(tester);

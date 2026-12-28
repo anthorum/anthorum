@@ -42,14 +42,8 @@ NoteRef _note(
 Future<(dynamic, _MemoryStorage)> _mount(
   WidgetTester tester, {
   String dayPath = _dayPath,
-  String shown = '',
-  String? health,
 }) async {
   final storage = _MemoryStorage();
-  await storage.writeText('$enrichShownDir/dev1.jsonl', shown);
-  if (health != null) {
-    await storage.writeText('_system/health/2026-11-04.json', health);
-  }
   await storage.writeText(dayPath, _day);
   const secondPath = 'daily/2026/10/2026-10-23.typ';
   const second =
@@ -137,11 +131,8 @@ void main() {
     final card = find.byKey(const ValueKey('proposed-card-stravinsky'));
     await revealInIncoming(tester, card);
     expect(card, findsOneWidget);
-    final shown = await loadEnrichShown(storage);
-    expect(
-      shown.where((row) => row.entity == 'proposed:stravinsky'),
-      hasLength(1),
-    );
+    // Seeing it is not an answer, so nothing is written (SIM.2).
+    expect(await storage.exists('_system/enrich/shown'), isFalse);
     expect(
       find.descendant(
         of: card,

@@ -323,8 +323,7 @@ Future<bool> retargetMentions(
 /// What supports the link from the note at [notePath] to [entityId]: the
 /// mentions of its mentions file whose `entity` is [entityId] or whose surface
 /// (compared with [enrichKey]) is the surface of a decision on this note and
-/// entity, and every non-shown feedback row for this note and entity, in file
-/// order.
+/// entity, and every answer about this note and entity, in file order.
 class LinkEvidence {
   const LinkEvidence(this.mentions, this.decisions);
   final List<EnrichMention> mentions;
@@ -412,13 +411,6 @@ class EnrichMemory {
   final _accepted = <String, Map<String, int>>{};
   final _rejected = <String>{};
 
-  /// surface + entity whose accepted link was taken out: asked about again,
-  /// never linked without asking, until the user accepts it once more.
-  final _removed = <String>{};
-
-  /// surface + entity -> offers left unanswered for a week.
-  final _ignored = <String, int>{};
-
   /// entity id -> feature -> notes having both; and notes per entity.
   final _context = <String, Map<String, int>>{};
   final _seen = <String, int>{};
@@ -502,25 +494,13 @@ class EnrichMemory {
 
   /// Applies one newly persisted decision without rebuilding vault-wide priors.
   void addFeedback(EnrichFeedback event) {
-    if (event.shown ||
-        event.signal == enrichForgotten ||
-        event.signal == enrichRecalled) {
-      return;
-    }
+    if (event.signal != null) return;
     final surface = enrichKey(event.surface);
     final key = '$surface\n${event.entity}';
-    if (event.signal == enrichIgnored) {
-      _ignored[key] = (_ignored[key] ?? 0) + 1;
-    } else if (event.signal == enrichRemoved) {
-      _removed.add(key);
-      final counts = _accepted[surface];
-      final count = counts?[event.entity] ?? 0;
-      if (count > 0) counts![event.entity] = count - 1;
-    } else if (event.accepted) {
+    if (event.accepted) {
       final counts = _accepted.putIfAbsent(surface, () => {});
       counts[event.entity] = (counts[event.entity] ?? 0) + 1;
       _rejected.remove(key);
-      _removed.remove(key);
       _observe(event.entity, event.context.toSet());
     } else {
       _rejected.add(key);
@@ -598,18 +578,6 @@ class EnrichMemory {
 
   int acceptedCount(String surface, String entity) =>
       _accepted[enrichKey(surface)]?[entity] ?? 0;
-
-  /// Whether the user took out a link from [surface] to [entity] since they
-  /// last accepted one.
-  bool wasRemoved(String surface, String entity) =>
-      _removed.contains('${enrichKey(surface)}\n$entity');
-
-  /// How far ignored offers move a candidate down the list, at most log 2.
-  /// Only the order: silence never decides which page is linked.
-  double ignoredPenalty(String surface, String entity) =>
-      math.min(_ignored['${enrichKey(surface)}\n$entity'] ?? 0, 3) *
-      math.ln2 /
-      3;
 
   /// log P(surface -> entity) from accepts, plus, per context feature,
   /// log P(feature | entity) from co-occurrence. Laplace-smoothed, so an
@@ -915,15 +883,11 @@ EnrichDecision _decide(
             entity.id,
             context.difference({'e:${entity.id}'}),
           ),
-          strong:
-              !memory.wasRemoved(mention.surface, entity.id) &&
-              (exact || memory.acceptedCount(mention.surface, entity.id) > 0),
+          strong: exact || memory.acceptedCount(mention.surface, entity.id) > 0,
           lastSeenDay: memory._lastSeenDay[entity.id],
         ),
   ];
-  double order(EnrichCandidate c) =>
-      c.score - memory.ignoredPenalty(mention.surface, c.note.id);
-  ranked.sort((a, b) => order(b).compareTo(order(a)));
+  ranked.sort((a, b) => b.score.compareTo(a.score));
   if (ranked.isEmpty) {
     return EnrichDecision(mention, EnrichStatus.propose, const []);
   }

@@ -367,13 +367,14 @@ moves a damaged file to `<name>.corrupt-<time>` beside it.
 | `_system/decisions/<device>.jsonl` | Append-only user decision ledger, partitioned by device. |
 | `_system/flashcards/<device>.jsonl` | Append-only flashcard answers, one file per device ([Flashcards](#flashcards)). |
 | `_system/enrich/by-folder/<note folder>/mentions.json` | Derived mention and keyword suggestions, one file per note folder (note file name -> record). The old `_system/enrich/mentions/<note-path-without-.typ>.json` files are still read and are moved into these bundles. |
-| `_system/enrich/feedback/*.jsonl`, `_system/enrich/shown/*.jsonl` | Enrichment feedback and shown-item records. In feedback, a row with `decision: forgotten` cancels every earlier answer on the same `surface` and `entity`, from any device; `recalled` takes that back. Nothing is deleted. Older apps skip both. |
+| `_system/enrich/feedback/*.jsonl` | Enrichment feedback. A row with `decision: forgotten` cancels every earlier answer on the same `surface` and `entity`, from any device; `recalled` takes that back. Nothing is deleted. Older apps skip both. |
+| `_system/enrich/shown/*.jsonl` | Written by 0.52.0 and older: which suggestions were shown. Kept, no longer read or written. |
 | `_system/derived/repo-map@1/<owner>__<name>.json` | Derived map of one GitHub repository at a pinned commit (areas, files, declarations, imports; `rules` = extraction rules revision, rebuilt on Update when older; `change` = files and areas added, removed and changed since the previous pinned commit); written by Repo map, read by the app and MCP `repo_map`. A computer with the Developer extension on and GitHub signed in updates an existing map when the default branch moves, checking at most every 6 hours; it never makes the first one. |
-| `_system/health/YYYY-MM-DD.json` | Dated vault-health report. |
-| `_system/health/typst-cursor.json` | Resumable cursor for bounded Typst compile checks. |
+| `_system/health/` | Dated health reports written by 0.52.0 and older. Kept, no longer read or written. |
 | `_system/heal/healer.json` | The device the owner chose to repair by itself: `host` (a computer's host name, a phone's device id), `name`, `claimed_at`, and `off: true` when automatic repairs are off. Sync keeps the newer choice. |
 | `_system/heal/auto-healer.json` | A phone's own claim, same fields, used only without a `healer.json`. The phone waits 10 minutes before it repairs; another phone takes over after 7 days without a finished run. |
 | `_system/heal/<device>.jsonl` | Append-only ledger of repairs: a line only when something is proposed, applied or decided. `evidence.lines` holds, for each edit, the sha1 of the repaired line and where in it the edit starts, so that an undo finds it on a page that changed. Formatting fixes are in it too; they never touch raw text, math, comments, code or addresses. Three `rejected` rows of one `detector` in a row stop its cards; a row in `_system/decisions/` with `source: heal-check` and the detector as `item` turns it on again. |
+| `_system/heal/typst-cursor.json` | Which page Typst compiles next, and when the pages were last looked at. |
 | `_system/heal/last-run.json` | The latest healer run, replaced each time: `at`, `host`, `found`, `applied`, `undone`, `refused` (reason or null), `completed_at` (last run that was not refused). Sync keeps the newer copy. |
 | `_index/` | Rebuildable scanner, search, and graph caches; never authoritative note data. |
 
@@ -443,8 +444,8 @@ every 5 minutes; an app-storage vault changes only through the app's own sync.
 
 Settings → Maintenance has Import vault. Problems, Duplicates, Repair pages
 automatically and Clean up imported pages are in More → Incoming. With the Developer
-extension on, Maintenance also has Disk space, Rebuild index, Relink vault, Update old kinds, Turn titles like
-A/B into parts of a page, and Latest health report when a report exists. Some of them can rewrite many notes in one pass.
+extension on, Maintenance also has Disk space, Rebuild index, Relink vault, Update old kinds and Turn titles like
+A/B into parts of a page. Some of them can rewrite many notes in one pass.
 
 Update old kinds and Clean up imported pages show how many notes will
 change, then copy each of those notes to `.anthorum/undo/<stamp>/` first; if the
@@ -559,15 +560,13 @@ The hash is SHA-256 of the complete source after trailing whitespace is
 normalized to one final newline. Stale sidecars must not be applied after note
 content changes.
 
-Feedback and shown-item logs under `_system/enrich/feedback/` and
-`_system/enrich/shown/` are newline-delimited records. Their exact event
+Feedback logs under `_system/enrich/feedback/` are newline-delimited records. Their exact event
 properties are feature-owned; preserve rows and append through the app's
-existing writer. In a feedback row `decision` is `accept`, `reject`, `ignored`
-(on the screen for seven days without an answer, while something else was
-answered) or `removed` (an accepted link that is gone while the words are still
-there). The last two are noticed by the app, not said by the user: a reader
-that only wants decisions skips them. `linked` marks an accept that wrote its
-link, `on_screen` a shown row that was really seen, and `origin` says where the
+existing writer. In a feedback row `decision` is `accept`, `reject`,
+`forgotten` or `recalled`. Vaults from 0.52.0 and older also hold `ignored` and
+`removed` rows, which the app noticed and nobody said: they stay in the file and
+every reader skips them. `linked` marks an accept that wrote its
+link, and `origin` says where the
 suggestion came from: `device`, `paired`, `share`, `pack`, `feed` or `agent`.
 Rows in `_system/decisions/` carry the same `origin`. Only `device` and
 `paired` may be accepted automatically. A mentions record has `host`, the
@@ -624,18 +623,17 @@ Anthorum.
 
 Sync skips any path segment `.git`, `.rag` or `build` vault-wide.
 
-## Vault-health report
+## Cards that open a page
 
-The read-only `anthorum vault-health <vault>` check writes
-`_system/health/YYYY-MM-DD.json`. It does not repair notes. A report contains
-`date`, `scanned`, `typstCompile`, `lastRepairRun` (one line of text, when
-there is one), and `issues`. `typstCompile` reports the
-bounded batch's `checked` count and `batchSize`; `issues` is a sorted list of
-findings, each with a vault-relative `path` and a `code` such as
-`unreadable`, `missing-note-header`, `auto-entities`, or
-`typst-compile-error`. The compile cursor is operational state, not a finding.
-Reports are dated snapshots; the latest filename is not a replacement for
-the individual source notes.
+Once a day `anthorum heal --apply`, and each time `anthorum vault-health <vault>`,
+reads every page for what only a person can mend. Each finding is a row in
+`_system/heal/<device>.jsonl` with `status: proposed`, no `edits`, the page as
+`subject`, and in `evidence` a `problem` code such as `unreadable`,
+`missing-note-header`, `auto-entities`, `plaintext-secret` (only the lines, never
+the text) or `typst-compile-error`, with `line` and `message` when known.
+`sha_before` ties it to the text it was found in: when the page changed, the card
+waits for the next look. A finding that is gone gets a row `outdated`. A card can
+be rejected or put off like every repair.
 
 ## Boards
 
@@ -693,7 +691,7 @@ twice. A board without a palette needs no `palette` key.
 | `.typ` note source and referenced asset bytes | Yes | Create valid files; make surgical edits and preserve unknown source. |
 | Revision envelopes | Yes, immutable history | Read and preserve; publish through a revision-aware writer. |
 | Decision JSONL | Yes, append-only | Append one valid row per decision. |
-| Enrichment sidecars and health reports | Derived snapshots | Read as hints/evidence; preserve unknown data; do not use as note authority. |
+| Enrichment sidecars and old health reports | Derived snapshots | Read as hints/evidence; preserve unknown data; do not use as note authority. |
 | `_index/` caches | No | Ignore or rebuild; never author them. |
 | `.anthorum/` local operational state | Usually device-local | Leave untouched unless implementing the owning app feature. |
 

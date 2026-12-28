@@ -314,7 +314,7 @@ void main() {
       }),
     );
     await storage.writeText(
-      '$enrichShownDir/device.jsonl',
+      '_system/enrich/shown/device.jsonl',
       jsonEncode({
         'at': 'before',
         'decision': 'shown',
@@ -325,7 +325,7 @@ void main() {
     );
 
     final rows = await loadDecisions(storage);
-    expect(rows.map((row) => row.action), ['scheduled', 'accepted', 'seen']);
+    expect(rows.map((row) => row.action), ['scheduled', 'accepted']);
     expect(rows[1].toJson(), {
       'at': 'then',
       'device': '',
@@ -335,7 +335,6 @@ void main() {
       'target': 'ana',
       'context': 'Ana',
     });
-    expect(rows[2].action, 'seen');
   });
 
   test(
@@ -358,7 +357,7 @@ void main() {
         '{"at":"then","decision":"accept","surface":"Ana","entity":"ana","note":"daily/day.typ"}',
       );
       await storage.writeText(
-        '$enrichShownDir/device.jsonl',
+        '_system/enrich/shown/device.jsonl',
         '{"at":"before","decision":"shown","surface":"Bob","entity":"bob","note":"daily/day.typ"}',
       );
 

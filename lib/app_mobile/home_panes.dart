@@ -1570,7 +1570,6 @@ extension _HomePanes on _HomeScreenState {
     required String? current,
     required List<String> backlinks,
     required Widget? dailyReferences,
-    required List<PageFormatFinding> formatFixes,
     required int reviewCount,
     required bool isTodayDocument,
     required bool keyboardUp,
@@ -1581,10 +1580,7 @@ extension _HomePanes on _HomeScreenState {
     final day = isoDay(currentDaily);
     final external = _dayNotes(day);
     incomingTotal =
-        incomingOnDay(index, day).length +
-        external.length +
-        reviewCount +
-        formatFixes.length;
+        incomingOnDay(index, day).length + external.length + reviewCount;
     final extensionLines = [
       if (index case final index?)
         for (final extension in _extensions) ...extension.dayLines(index),

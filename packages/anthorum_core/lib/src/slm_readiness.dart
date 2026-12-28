@@ -77,7 +77,7 @@ List<ClassReadiness> classReadiness(
   final entities = <String, Set<String>>{};
   for (final event in feedback) {
     final kind = kindById[event.entity];
-    if (kind == null || event.shown) continue;
+    if (kind == null) continue;
     final counts = event.accepted ? accepts : rejects;
     counts[kind] = (counts[kind] ?? 0) + 1;
     (entities[kind] ??= {}).add(event.entity);
@@ -136,7 +136,12 @@ const kSlmGuardMargin = 0.02;
 
 /// One model's result on the held-out ledger decisions of a class: true/false positives and negatives of "propose this link".
 class HeldOutScore {
-  const HeldOutScore({required this.tp, required this.fp, required this.fn, required this.tn});
+  const HeldOutScore({
+    required this.tp,
+    required this.fp,
+    required this.fn,
+    required this.tn,
+  });
   final int tp, fp, fn, tn;
   int get cases => tp + fp + fn + tn;
   double get precision => tp + fp == 0 ? 0 : tp / (tp + fp);
@@ -149,18 +154,36 @@ class SlmGuardResult {
   final String reason;
 }
 
-SlmGuardResult slmGuard({required HeldOutScore llm, required HeldOutScore slm}) {
+SlmGuardResult slmGuard({
+  required HeldOutScore llm,
+  required HeldOutScore slm,
+}) {
   if (llm.cases != slm.cases) {
-    return const SlmGuardResult(keep: false, reason: 'models were scored on different cases');
+    return const SlmGuardResult(
+      keep: false,
+      reason: 'models were scored on different cases',
+    );
   }
   if (slm.cases < kSlmGuardMinCases) {
-    return SlmGuardResult(keep: false, reason: 'too few held-out cases (${slm.cases} of $kSlmGuardMinCases)');
+    return SlmGuardResult(
+      keep: false,
+      reason: 'too few held-out cases (${slm.cases} of $kSlmGuardMinCases)',
+    );
   }
   if (!(slm.precision >= llm.precision - kSlmGuardMargin)) {
-    return const SlmGuardResult(keep: false, reason: 'precision below the general model');
+    return const SlmGuardResult(
+      keep: false,
+      reason: 'precision below the general model',
+    );
   }
   if (!(slm.recall >= llm.recall - kSlmGuardMargin)) {
-    return const SlmGuardResult(keep: false, reason: 'recall below the general model');
+    return const SlmGuardResult(
+      keep: false,
+      reason: 'recall below the general model',
+    );
   }
-  return SlmGuardResult(keep: true, reason: 'matches the general model on ${slm.cases} held-out cases');
+  return SlmGuardResult(
+    keep: true,
+    reason: 'matches the general model on ${slm.cases} held-out cases',
+  );
 }

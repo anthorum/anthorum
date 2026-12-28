@@ -161,19 +161,6 @@ Future<List<Decision>> loadDecisions(
         ),
       );
     }
-    for (final feedback in await loadEnrichShown(storage)) {
-      decisions.add(
-        Decision(
-          at: feedback.at,
-          device: '',
-          item: feedback.note,
-          source: 'enrich',
-          action: 'seen',
-          target: feedback.entity,
-          context: feedback.surface,
-        ),
-      );
-    }
   }
   return decisions;
 }

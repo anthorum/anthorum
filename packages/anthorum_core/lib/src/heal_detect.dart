@@ -346,7 +346,7 @@ Future<List<HealRecord>> detectHeal(
   return result;
 }
 
-/// Daily pages only, like the health report: imported and typed Markdown
+/// Daily pages only: imported and typed Markdown
 /// collects there, other notes may show it on purpose.
 Future<List<HealRecord>> _detectFormat(
   HealContext context,

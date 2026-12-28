@@ -143,7 +143,7 @@ class NoteLinks {
     } else {
       // A claim names a note by id: an id two notes share cannot say which,
       // so their claims are left out rather than given to the wrong note
-      // (the health report lists shared ids).
+      // (`vault-health` lists shared ids).
       final pathOf = <String, String?>{};
       for (final note in index.notes) {
         final id = note.id.isEmpty ? note.path : note.id;

@@ -127,7 +127,7 @@ VaultIndex _withoutLedgerLinks(
 ) {
   final accepted = <String, Set<String>>{};
   for (final event in ledger) {
-    if (event.accepted && !event.shown) {
+    if (event.accepted) {
       accepted.putIfAbsent(event.note, () => {}).add(event.entity);
     }
   }

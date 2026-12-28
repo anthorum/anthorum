@@ -33,7 +33,7 @@ Each feature has one name, the same in the app and in this handbook. An extensio
 | New in Library | New page, New person or place, Book or PDF | Research: New document |
 | Settings | General, Calendars, Sync, Extensions, Maintenance, About | AI helpers: AI |
 | Inside the groups of Settings | Other people, Typing together, Extension packs | AI helpers: Semantic search; Book highlights: Import highlights |
-| Settings > Maintenance | Import vault | Developer: Latest health report, Disk space, Rebuild index, Relink vault, Update old kinds, Turn titles like A/B into parts of a page |
+| Settings > Maintenance | Import vault | Developer: Disk space, Rebuild index, Relink vault, Update old kinds, Turn titles like A/B into parts of a page |
 | More > Vaults | Open the tutorial, New shared vault |  |
 | The page of a person, place or thing | Timeline, Board, Edit details, Add to Google Calendar, Change kind icon | OpenLabTwin: Loans; AI helpers: Fill info; Family tree: Family tree |
 | Boards | Table, Gantt, Whiteboard | Developer: New GitHub project board |
@@ -131,7 +131,7 @@ Search also finds what the app can do: type a word such as `share`, `calendar`, 
 
 More > **Incoming** is the only place where the app asks you something and tells what it did. The number beside it says how many questions wait. **Incoming** under a page of the Journal opens the same place with what came in on that day first, and the hourglass at the top opens it at **Did by itself**. It has three parts:
 
-- **Asks you:** links, new pages, dates, repairs and drafts to accept or reject; pages with problems; pages with two versions after a sync; pages that look the same; jobs that failed, with **Retry**. After an import it also offers **Clean up imported pages**, which removes empty drawers and blank lines a Logseq import left. **Regroup** rebuilds the topics, and **Run suggestions now** asks the worker for a new pass.
+- **Asks you:** links, new pages, dates, repairs and drafts to accept or reject; what only you can mend, such as a password written in a page or a page without a header (the card opens the page); pages with problems; pages with two versions after a sync; pages that look the same; jobs that failed, with **Retry**. After an import it also offers **Clean up imported pages**, which removes empty drawers and blank lines a Logseq import left. **Regroup** rebuilds the topics, and **Run suggestions now** asks the worker for a new pass.
 - **Did by itself:** the repairs of the last 30 days, each with **Undo**, the last repair run, and what your computer works on or has finished (imports, transcriptions, translations). **Repair pages automatically** opens the switch, the device that does it and the checks.
 - **Remembers:** the names it links by itself, what you said no to and the decisions agents use, each with **Forget**.
 
@@ -382,7 +382,7 @@ Settings has a search box: type a word (for example "ocr") to list the matching 
 
 Problems, duplicates, repairs and what Anthorum learned are in [Incoming](#incoming-where-anthorum-talks-to-you).
 
-With the Developer extension on, the page also has **Latest health report** (when there is one), **Disk space** (what fills your vault, the app's own files or, on a computer, any folder; it deletes nothing), **Rebuild index**, **Relink vault** (repair links after files were moved), **Update old kinds** and **Turn titles like A/B into parts of a page**.
+With the Developer extension on, the page also has **Disk space** (what fills your vault, the app's own files or, on a computer, any folder; it deletes nothing), **Rebuild index**, **Relink vault** (repair links after files were moved), **Update old kinds** and **Turn titles like A/B into parts of a page**.
 
 **Extension packs.** Settings > Extensions > Extension packs has **Install from GitHub**, **Check for updates** and **Install from file…**.
 
@@ -444,7 +444,7 @@ On a computer, when you leave a day, what Anthorum is sure about is linked right
 
 Marker pages file whole lines. With `"markers": ["fixit"]` in the Links task of `_system/settings/ai.json`, the model is shown your latest lines that start with `@fixit` and suggests "fixit? …" for lines that read the same way; a tap adds `@fixit` after the dash and time, x says "not this one" and becomes a counter-example.
 
-Each decision is kept in `_system/enrich/feedback/<device>.jsonl` and teaches Anthorum: a first name you confirmed once is linked next time, and who appears with which project or place tells two people with the same name apart. What you leave alone teaches it too: an offer you saw and did not answer for a week moves down behind other candidates but stays, and a link you took out of the text is offered again instead of being made by itself. More > Incoming > **Remembers** lists all of it, with the decisions agents use: Forget makes the next suggestion as if you had never answered. **Did by itself** has the repairs of the last 30 days: Undo puts a repaired page back. In a shared or group space nothing is linked or tagged without your yes. Phones show the strip and write only when you tap.
+Each decision is kept in `_system/enrich/feedback/<device>.jsonl` and teaches Anthorum: a first name you confirmed once is linked next time, and who appears with which project or place tells two people with the same name apart. A no is never offered again. What you leave alone teaches nothing, and a link you only delete from the text can be made again; answer no to stop it. More > Incoming > **Remembers** lists all of it, with the decisions agents use: Forget makes the next suggestion as if you had never answered. **Did by itself** has the repairs of the last 30 days: Undo puts a repaired page back. In a shared or group space nothing is linked or tagged without your yes. Phones show the strip and write only when you tap.
 
 **Asks you** in Incoming has **Regroup** (rebuild the groups) and **Run suggestions now** (ask the worker for a new pass).
 

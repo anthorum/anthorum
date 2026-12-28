@@ -140,7 +140,6 @@ Future<ProposalInputs> readProposalInputs(VaultStorage storage) async {
     enrichBundlesDir,
     enrichMentionsDir,
     enrichFeedbackDir,
-    enrichShownDir,
   ]) {
     if (!await storage.exists(dir)) continue;
     for (final file in await storage.list(path: dir, recursive: true)) {
@@ -165,7 +164,6 @@ Future<ProposalInputs> readProposalInputs(VaultStorage storage) async {
     ledger: [
       for (final row in await loadEnrichLessons(storage))
         if (row.signal == null) row,
-      ...await loadEnrichShown(storage),
     ],
   );
   _proposalInputs[storage] = unread ? null : (state, inputs);
@@ -183,33 +181,6 @@ Future<String> mentionOrigin(
   madeOn: mentions?.host,
   host: mentions?.host == null ? null : healHost(),
 );
-
-final _signalsAt = Expando<DateTime>();
-
-/// Once a day for each open vault: what the user said without answering, for
-/// the feedback ledger. Nothing when it is not due or the vault can't be read.
-Future<List<EnrichFeedback>> dueEnrichSignals(
-  Vault vault,
-  VaultIndex index,
-  String device,
-) async {
-  final now = DateTime.now();
-  final last = _signalsAt[vault];
-  if (last != null && now.difference(last) < const Duration(days: 1)) return [];
-  _signalsAt[vault] = now;
-  try {
-    return await findEnrichSignals(
-      vault.storage,
-      index,
-      device: device,
-      now: now,
-    );
-  } catch (error, stack) {
-    // Advisory, like the suggestions: it never stops opening a note.
-    AppLog.instance?.record('look for ignored suggestions', error, stack);
-    return [];
-  }
-}
 
 /// Asks the worker for new suggestions; false when the request was not saved.
 Future<bool> requestSuggestions(VaultStorage storage) async {

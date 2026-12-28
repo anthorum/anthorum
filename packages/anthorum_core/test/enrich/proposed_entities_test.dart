@@ -32,7 +32,6 @@ EnrichFeedback proposalFeedback(
   String key, {
   required bool accepted,
   required String at,
-  bool shown = false,
   List<String> context = const [],
 }) => EnrichFeedback(
   surface: key,
@@ -40,7 +39,6 @@ EnrichFeedback proposalFeedback(
   accepted: accepted,
   note: '',
   at: at,
-  shown: shown,
   context: context,
 );
 
@@ -51,8 +49,6 @@ VaultIndex indexOf([List<NoteRef> notes = const []]) => VaultIndex(
 
 void main() {
   group('weekly proposals', () {
-    final now = DateTime.utc(2026, 12, 7);
-
     test('never returns a rejected key', () {
       final rejected = proposal('rejected');
       final result = weeklyProposals(
@@ -64,7 +60,6 @@ void main() {
             at: '2026-12-06T12:00:00Z',
           ),
         ],
-        now,
       );
 
       expect(result.map((entity) => entity.key), isNot(contains('rejected')));
@@ -77,8 +72,8 @@ void main() {
         proposal('middle', notes: {'a', 'b', 'c', 'd'}),
       ];
 
-      final first = weeklyProposals(candidates, const [], now);
-      final second = weeklyProposals(candidates, const [], now);
+      final first = weeklyProposals(candidates, const []);
+      final second = weeklyProposals(candidates, const []);
 
       expect(first.map((entity) => entity.key), ['middle', 'alpha', 'zeta']);
       expect(second.map((entity) => entity.key), first.map((e) => e.key));
@@ -98,7 +93,6 @@ void main() {
             context: ['type:person', 'src:screenshots'],
           ),
         ],
-        now,
       );
 
       expect(result.first.key, screenshotPerson.key);
@@ -118,39 +112,17 @@ void main() {
             context: ['type:place', 'src:screenshots'],
           ),
         ],
-        now,
       );
 
       expect(result.first.key, dailyPerson.key);
     });
 
     test('returns at most ten candidates', () {
-      final result = weeklyProposals(
-        [for (var i = 0; i < 12; i++) proposal('candidate-$i')],
-        const [],
-        now,
-      );
+      final result = weeklyProposals([
+        for (var i = 0; i < 12; i++) proposal('candidate-$i'),
+      ], const []);
 
       expect(result, hasLength(10));
-    });
-
-    test('a group shown three times returns after 30 days', () {
-      final candidate = proposal('shown-often');
-      final ledger = [
-        for (var i = 1; i <= 3; i++)
-          proposalFeedback(
-            candidate.key,
-            accepted: false,
-            shown: true,
-            at: '2026-12-0${i}T12:00:00Z',
-          ),
-      ];
-
-      expect(weeklyProposals([candidate], ledger, now), isEmpty);
-      expect(
-        weeklyProposals([candidate], ledger, DateTime.utc(2027, 1, 3)),
-        hasLength(1),
-      );
     });
   });
 
@@ -189,7 +161,7 @@ void main() {
       expect(
         weeklyProposals(all, [
           proposalFeedback(key, accepted: false, at: '2026-12-01T10:00:00Z'),
-        ], DateTime.utc(2026, 12, 7)),
+        ]),
         isEmpty,
       );
     }

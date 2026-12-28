@@ -10,7 +10,9 @@ extension _WorkspaceHeal on WorkspaceController {
     final clock = now ?? DateTime.now();
     final ledger = await loadHealLedger(opened.storage, now: clock);
     final recent = recentHeals(ledger, clock);
-    List<HealRecord> records;
+    final device = deviceId ?? 'unknown';
+    var records = <HealRecord>[];
+    String? refused;
     try {
       records = await askForOutsideText(
         opened.storage,
@@ -19,13 +21,22 @@ extension _WorkspaceHeal on WorkspaceController {
           opened.readText,
           ledger,
           now: clock,
-          device: deviceId ?? 'unknown',
+          device: device,
           redirects: await loadRedirects(opened.storage),
         ),
       );
     } on HealRefused catch (error) {
-      return (cards: <HealCard>[], recent: recent, refused: error.reason);
+      refused = error.reason;
     }
+    records = [
+      ...records,
+      ...await openPageCards(
+        opened.storage,
+        ledger,
+        now: clock,
+        device: device,
+      ),
+    ];
     final checks = healChecks(
       ledger,
       await loadDecisions(opened.storage, includeEnrichment: false),
@@ -51,7 +62,7 @@ extension _WorkspaceHeal on WorkspaceController {
       final preview = healPreview(source, record);
       cards.add(HealCard(record, preview.before, preview.after));
     }
-    return (cards: cards, recent: recent, refused: null);
+    return (cards: cards, recent: recent, refused: refused);
   }
 
   Future<HealOutcome> _acceptHealCard(HealCard card, DateTime? now) async {
@@ -134,68 +145,6 @@ extension _WorkspaceHeal on WorkspaceController {
       AppLog.instance?.record('repair log', error, stack);
       rethrow;
     }
-  }
-
-  /// The formatting fixes the owner chose on one page, as repair records:
-  /// logged first, so each can be undone. Null when the page was not saved,
-  /// else how many still fitted.
-  Future<int?> _applyFormatFixes(
-    String path,
-    List<PageFormatFinding> findings,
-    DateTime? now,
-  ) async {
-    final opened = vault;
-    if (opened == null) return null;
-    final at = (now ?? DateTime.now()).toIso8601String();
-    final source = await readNote(path);
-    final fits = [
-      for (final f in findings)
-        if (formatEdit(path, source, f) != null) f,
-    ];
-    if (fits.isEmpty) return 0;
-    final after = healSha(applyPageFixes(source, fits).$1);
-    final rows = [
-      for (final f in fits)
-        HealRecord.proposed(
-          detector: formatDetectorOf(f),
-          tier: formatDetectorTier[formatDetectorOf(f)] ?? 2,
-          at: at,
-          device: deviceId ?? 'unknown',
-          subject: path,
-          edits: [formatEdit(path, source, f)!],
-          evidence: {'problem': f.code, 'by': 'heal/1'},
-        ).copyWith(
-          status: 'accepted',
-          shaBefore: {path: healSha(source)},
-          shaAfter: {path: after},
-        ),
-    ];
-    try {
-      await _appendHeal(opened, rows);
-    } on Object {
-      return null; // Not written down, so it could not be undone.
-    }
-    var stale = const <PageFormatFinding>[];
-    final saved = await mutateNote(path, (current) {
-      stale = [
-        for (final f in fits)
-          if (applyPageFix(current, f) == null) f,
-      ];
-      return applyPageFixes(current, fits).$1;
-    });
-    // Written down before the page changed: take back what did not happen.
-    final notDone = [
-      for (final (i, row) in rows.indexed)
-        if (!saved || stale.contains(fits[i]))
-          row.copyWith(
-            status: 'reverted',
-            evidence: {...row.evidence, 'reason': 'write-failed'},
-          ),
-    ];
-    if (notDone.isNotEmpty) {
-      await _appendHeal(opened, notDone).onError((_, _) {});
-    }
-    return saved ? fits.length - stale.length : null;
   }
 
   Future<int> _healTier1IfDue(DateTime? now, String? host, bool? phone) async {

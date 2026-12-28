@@ -143,7 +143,7 @@ void main() {
     expect((await lessons()).single.entity, 'lab-a');
   });
 
-  test('a link taken out, a tag and a page that was declined', () async {
+  test('a tag and a page that was declined', () async {
     await answers([
       row('accept', 'Zuzu', 'ekaterina', 1, by: 'auto'),
       row('removed', 'Zuzu', 'ekaterina', 2),
@@ -157,27 +157,9 @@ void main() {
       [
         (LessonKind.declined, 'proposed:roma'),
         (LessonKind.declined, 'tag:travel'),
-        (LessonKind.takenOut, 'ekaterina'),
+        // Taken out of the text, which is no answer (SIM.2).
+        (LessonKind.name, 'ekaterina'),
       ],
     );
-  });
-
-  test('a forgotten accept is not reported as a removed link', () async {
-    await storage.createDirectory('daily');
-    await storage.writeText(day.path, 'Met Zuzu today');
-    await answers([
-      '{"decision":"accept","surface":"Zuzu","entity":"ekaterina",'
-          '"note":"${day.path}","linked":true,'
-          '"at":"2026-01-05T10:00:00.000Z"}',
-    ]);
-    Future<int> signals() async => (await findEnrichSignals(
-      storage,
-      index,
-      device: 'mac',
-      now: DateTime.utc(2026, 1, 20),
-    )).length;
-    expect(await signals(), 1);
-    await forget((await lessons()).single, 1);
-    expect(await signals(), 0);
   });
 }

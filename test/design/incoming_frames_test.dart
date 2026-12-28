@@ -21,7 +21,6 @@ import 'package:anthorum_core/anthorum_core.dart'
         VaultIndex,
         appendHealRecords,
         enrichFeedbackDir,
-        enrichRemoved,
         loadEnrichLessons,
         loadHealLedger,
         passageSha,
@@ -67,12 +66,10 @@ Future<WorkspaceController> _vault({
       int day, {
       bool accepted = true,
       String by = 'llm',
-      String? signal,
     }) => EnrichFeedback(
       surface: surface,
       entity: entity,
       accepted: accepted,
-      signal: signal,
       note: 'daily/a.typ',
       at: _at(day),
       proposedBy: by,
@@ -86,8 +83,7 @@ Future<WorkspaceController> _vault({
         row('the shed', 'workshop', 18, by: 'auto'),
         row('Rose', 'rose', 19, accepted: false),
         row('travel', 'tag:travel', 17, accepted: false),
-        row('Max', 'max', 12),
-        row('Max', 'max', 16, accepted: false, signal: enrichRemoved),
+        row('Max', 'max', 16, accepted: false),
       ].map((row) => '${jsonEncode(row)}\n').join(),
     );
     await storage.createDirectory('notes/records/fact');

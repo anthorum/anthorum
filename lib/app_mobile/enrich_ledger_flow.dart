@@ -15,7 +15,7 @@ abstract interface class EnrichLedgerHost implements HomeHost {
   void forgetEnrichMemory({bool pages});
 }
 
-/// Writes answers and what was on the screen to the enrich ledger, in order.
+/// Writes answers to the enrich ledger, in order.
 class EnrichLedgerFlow extends HomeFlow<EnrichLedgerHost> {
   EnrichLedgerFlow(super.home);
 
@@ -75,9 +75,6 @@ class EnrichLedgerFlow extends HomeFlow<EnrichLedgerHost> {
   );
 
   /// Answers that an earlier try, or an earlier start, could not write.
-  Future<void> writeWaitingAnswers(Vault v, String device) async {
-    for (final directory in [enrichFeedbackDir, enrichShownDir]) {
-      await appendEnrichLedger(v, directory, device, const []);
-    }
-  }
+  Future<void> writeWaitingAnswers(Vault v, String device) =>
+      appendEnrichLedger(v, enrichFeedbackDir, device, const []);
 }

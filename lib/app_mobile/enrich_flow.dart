@@ -3,18 +3,14 @@ import 'dart:async';
 import 'package:anthorum_core/anthorum_core.dart'
     show EnrichSkipped, loadEnrichLessons, loadOntology, mayAcceptAutomatically;
 import 'package:anthorum_core/enrich.dart';
-import 'package:anthorum_core/page_format.dart';
 import 'package:flutter/foundation.dart'
     show TargetPlatform, compute, defaultTargetPlatform;
 
 import 'package:anthorum_ui/diagnostics/app_log.dart';
-import 'package:anthorum_ui/ds/snack.dart';
 import '../enrich_support.dart';
 import 'package:anthorum_core/models.dart';
-import '../review_queue.dart';
 import '../scanner.dart';
 import '../vault.dart';
-import '../widgets/format_fix_dialog.dart';
 import 'enrich_view.dart';
 import 'home_flow.dart';
 
@@ -57,15 +53,6 @@ class EnrichFlow extends HomeFlow<EnrichHost> {
   final _enrichMemo = <String, (Object, EnrichView)>{};
 
   (String, EnrichView)? enrichDecisions;
-
-  /// The latest health report, loaded at most every 10 minutes per vault.
-  List<HealthFinding> healthFindings = const [];
-
-  Object? _healthFindingsVault;
-
-  DateTime? _healthFindingsAt;
-
-  final _enrichShown = <(Vault, String, String, String)>{};
 
   EnrichSkipped enrichSkipped = EnrichSkipped();
 
@@ -269,8 +256,9 @@ class EnrichFlow extends HomeFlow<EnrichHost> {
     if (v == null || currentIndex == null) return;
     await loadEnrichSkipped(v);
     if (!mounted || !identical(vault, v)) return;
-    unawaited(_refreshHealthFindings(v));
-    unawaited(_recordEnrichSignals(v, currentIndex));
+    if (vaultRegistry?.deviceId case final device?) {
+      unawaited(home.writeWaitingAnswers(v, device));
+    }
     final path = note;
     if (path == null) {
       if (enrichDecisions != null) rebuild(() => enrichDecisions = null);
@@ -307,57 +295,6 @@ class EnrichFlow extends HomeFlow<EnrichHost> {
     }
   }
 
-  Future<void> _recordEnrichSignals(Vault v, VaultIndex currentIndex) async {
-    final device = vaultRegistry?.deviceId;
-    if (device == null) return;
-    await home.writeWaitingAnswers(v, device);
-    final signals = await dueEnrichSignals(v, currentIndex, device);
-    if (signals.isEmpty || !mounted || !identical(vault, v)) return;
-    await home.appendEnrichLedger(v, enrichFeedbackDir, device, signals);
-    _enrichMemoryCache = null;
-    _enrichMemo.clear();
-  }
-
-  Future<void> _refreshHealthFindings(Vault v) async {
-    final at = _healthFindingsAt;
-    if (identical(_healthFindingsVault, v) &&
-        at != null &&
-        DateTime.now().difference(at) < const Duration(minutes: 10)) {
-      return;
-    }
-    _healthFindingsVault = v;
-    _healthFindingsAt = DateTime.now();
-    try {
-      final findings = await loadHealthFindings(v.storage);
-      if (!mounted || !identical(vault, v)) return;
-      rebuild(() => healthFindings = findings);
-    } catch (error) {
-      // Advisory, like enrichment: a broken report never blocks a note.
-      _enrichTrace('health report error ${error.runtimeType}');
-    }
-  }
-
-  Future<void> fixDayFormat(
-    String path,
-    List<PageFormatFinding> findings,
-  ) async {
-    if (!await confirmFormatFixes(context, path, findings) ||
-        !context.mounted) {
-      return;
-    }
-    final applied = await workspace.applyFormatFixes(path, findings);
-    if (!context.mounted) return;
-    showSnack(
-      context,
-      applied == null
-          ? 'Could not fix $path'
-          : applied == findings.length
-          ? 'Fixed $applied'
-          : 'Fixed $applied; the rest changed since the check',
-    );
-    rebuild(() {});
-  }
-
   /// Logcat is the only way to see on a phone what enrichment did. Counts,
   /// times and error types only: paths and error texts name pages and people.
   void _enrichTrace(String message) {
@@ -383,11 +320,6 @@ class EnrichFlow extends HomeFlow<EnrichHost> {
       return cached.$4;
     }
     final events = await loadEnrichLessons(v.storage);
-    _enrichShown.addAll(
-      (await loadEnrichShown(
-        v.storage,
-      )).where((e) => e.onScreen).map((e) => (v, e.note, e.surface, e.entity)),
-    );
     final memory = await compute(buildEnrichMemory, (
       currentIndex,
       events,
@@ -532,35 +464,6 @@ class EnrichFlow extends HomeFlow<EnrichHost> {
       cache.$4.addFeedback(event);
       _enrichMemo.clear();
     }
-  }
-
-  Future<void> recordEnrichShown(
-    Vault v,
-    String path,
-    String surface,
-    String entity,
-  ) async {
-    final device = vaultRegistry?.deviceId;
-    final currentIndex = index;
-    if (device == null || currentIndex == null) return;
-    final memory = await enrichMemory(v, currentIndex);
-    final ref = currentIndex.notesByPath[path];
-    if (!_enrichShown.add((v, path, surface, entity))) return;
-    await home.appendEnrichLedger(v, enrichShownDir, device, [
-      EnrichFeedback(
-        surface: surface,
-        entity: entity,
-        accepted: false,
-        shown: true,
-        onScreen: true,
-        origin: await mentionOrigin(v, path, await readMentions(v, path)),
-        note: path,
-        at: DateTime.now().toUtc().toIso8601String(),
-        context: ref == null
-            ? const []
-            : enrichFeatures(ref, memory.entityIdByTarget).toList(),
-      ),
-    ]);
   }
 
   Future<void> refreshEnrichDay(String path) async {

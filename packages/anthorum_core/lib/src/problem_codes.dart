@@ -1,5 +1,5 @@
 /// One catalogue of problem codes (LSP.15b), shared by `anthorum doctor`,
-/// `vault-health`, the app's Problems and health screens and `anthorum lsp`, so a
+/// `vault-health`, the app's Problems and repair cards and `anthorum lsp`, so a
 /// problem has the same name everywhere. Every `PkmsProblem` code in the
 /// sources must be listed here (`problem_codes_test.dart` fails otherwise).
 const problemTitles = <String, String>{
@@ -46,7 +46,7 @@ const problemTitles = <String, String>{
   'typst-engine-unavailable':
       'Typst is not available, pages are read without it',
   'typst-engine-stopped': 'Typst stopped while reading pages',
-  // Health report only (`vault-health`).
+  // Repair cards that open a page (`heal_report.dart`).
   'plaintext-secret': 'Looks like a password is written in this page',
   'missing-note-header': 'No Anthorum header, so the app cannot read this page',
   'auto-entities':
@@ -58,10 +58,3 @@ const problemTitles = <String, String>{
   'unreadable': 'File cannot be read (bad encoding or permissions)',
   'typst-compile-error': 'Typst cannot compile this page',
 };
-
-/// Plain words for a problem code; an unknown code is returned as is.
-String problemTitle(String code) =>
-    problemTitles[code] ??
-    (code.startsWith('invalid-task-')
-        ? problemTitles['invalid-task-date']!
-        : code);

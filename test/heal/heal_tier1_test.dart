@@ -332,32 +332,6 @@ void main() {
     expect(await f.storage.readText(page), endsWith('== Plan'));
   });
 
-  test('formatting fixes chosen by the owner are logged', () async {
-    const page = 'daily/2026-11-30.typ';
-    final f = await _fixture({page: '## Plan\nx\n- [ ] call'});
-    addTearDown(f.close);
-    final source = await f.storage.readText(page);
-    final findings = pageFormatFindings(source, stem: 'd');
-    expect(await f.controller.applyFormatFixes(page, findings, now: now), 2);
-    expect(await f.storage.readText(page), contains('== Plan'));
-    final rows = [
-      for (final line in await _ledger(f)) HealRecord.fromJson(line)!,
-    ];
-    expect(rows.map((r) => (r.detector, r.status)), [
-      ('markdown-heading', 'accepted'),
-      ('markdown-task', 'accepted'),
-    ]);
-    expect(
-      await f.controller.undoHealFix(rows.first, now: now),
-      HealOutcome.done,
-    );
-    expect(await f.storage.readText(page), contains('\n## Plan\n'));
-    expect(
-      await f.controller.applyFormatFixes(page, [findings.last], now: now),
-      0,
-    );
-  });
-
   test(
     'three rejected cards stop the check, turning it on brings it back',
     () async {

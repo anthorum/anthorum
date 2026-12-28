@@ -49,9 +49,6 @@ class ProposalsFlow extends HomeFlow<ProposalsHost> {
   /// The proposals of one vault at one index revision, null after an answer.
   (Vault, int, Future<ProposalData>)? _proposalCache;
 
-  /// The proposals the ledger already knows as shown, since the app started.
-  final _proposalShown = <(Vault, String)>{};
-
   Future<ProposalData> loadProposals(Vault v, VaultIndex currentIndex) {
     final revision = workspace.indexRevision;
     final cached = _proposalCache;
@@ -61,10 +58,10 @@ class ProposalsFlow extends HomeFlow<ProposalsHost> {
     final future = () async {
       final (:mentions, :ledger) = await readProposalInputs(v.storage);
       final all = proposedEntities(mentions, currentIndex, ledger);
-      final proposals = weeklyProposals(all, ledger, DateTime.now());
+      final proposals = weeklyProposals(all, ledger);
       final rejected = {
         for (final row in ledger)
-          if (!row.shown && !row.accepted) row.entity,
+          if (!row.accepted) row.entity,
       };
       final candidates = [
         for (final entity in all)
@@ -107,41 +104,28 @@ class ProposalsFlow extends HomeFlow<ProposalsHost> {
   /// Whether a proposal was answered since the last [loadProposals].
   bool get proposalAnswered => _proposalCache == null;
 
-  /// Writes to the ledger that [entity] was on the screen, once.
-  Future<void> recordProposalShown(Vault v, ProposedEntity entity) async {
-    if (!_proposalShown.add((v, entity.key))) return;
-    await _recordProposal(v, entity, accepted: false, shown: true);
-  }
-
   Future<void> _recordProposal(
     Vault v,
     ProposedEntity entity, {
     required bool accepted,
-    bool shown = false,
     String? type,
   }) async {
     final device = vaultRegistry?.deviceId;
     if (device == null) return;
-    await home.appendEnrichLedger(
-      v,
-      shown ? enrichShownDir : enrichFeedbackDir,
-      device,
-      [
-        EnrichFeedback(
-          surface: entity.name,
-          entity: 'proposed:${entity.key}',
-          accepted: accepted,
-          shown: shown,
-          note: entity.notes.first,
-          at: DateTime.now().toUtc().toIso8601String(),
-          context: [
-            if (type != null) 'type:$type',
-            if (type != null)
-              for (final source in entity.sources) 'src:$source',
-          ],
-        ),
-      ],
-    );
+    await home.appendEnrichLedger(v, enrichFeedbackDir, device, [
+      EnrichFeedback(
+        surface: entity.name,
+        entity: 'proposed:${entity.key}',
+        accepted: accepted,
+        note: entity.notes.first,
+        at: DateTime.now().toUtc().toIso8601String(),
+        context: [
+          if (type != null) 'type:$type',
+          if (type != null)
+            for (final source in entity.sources) 'src:$source',
+        ],
+      ),
+    ]);
   }
 
   Future<bool> createProposedPage(

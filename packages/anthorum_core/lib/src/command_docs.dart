@@ -405,8 +405,7 @@ const cliCommandGroups = <String, List<CliCommand>>{
       ['anthorum learn-report <vault> [--json] [--weeks N]'],
       [
         'Reads weekly learning and repair counts, answers per repair check and '
-            'dismissals in Incoming per source. Asks to check a sample again '
-            'when nearly every answer was a yes.',
+            'dismissals in Incoming per source.',
       ],
     ),
     CliCommand(
@@ -417,7 +416,11 @@ const cliCommandGroups = <String, List<CliCommand>>{
     CliCommand(
       'vault-health',
       ['anthorum vault-health <vault>'],
-      ['Scans the vault and saves a dated report in `_system/health/`.'],
+      [
+        'One look of the repair engine (`heal`): lists the automatic repairs '
+            'that wait and the cards. Pages stay as they are; what only a '
+            'person can mend becomes a card in Incoming.',
+      ],
     ),
     CliCommand(
       'heal',

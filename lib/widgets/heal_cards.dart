@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
-import 'package:anthorum_core/anthorum_core.dart' show HealRecord;
+import 'package:anthorum_core/anthorum_core.dart'
+    show HealRecord, articlesOffPath, isHealProtectedPath, problemTitles;
 
 import '../heal_card.dart';
 import 'package:anthorum_ui/ds/constants.dart';
@@ -32,6 +33,14 @@ String healDetectorLabel(String detector) => switch (detector) {
   'wiki-link' => 'Double brackets',
   'dangling-link' => 'Link to a missing page',
   'model-fix' => 'Typst error',
+  'missing-note-header' => 'Page header',
+  'plaintext-secret' => 'Written password',
+  'auto-entities' => 'Old generated block',
+  'merge-residue' => 'Old merge',
+  'unreadable' => 'Unreadable page',
+  'duplicate-note-id' => 'Shared page id',
+  'typst-compile-error' => 'Typst error',
+  'articles-off' => 'Articles',
   _ => detector,
 };
 
@@ -44,6 +53,23 @@ String healDetectorLabel(String detector) => switch (detector) {
   final where = record.edits.length > 1
       ? 'in $noteTitle, ${record.edits.length} places'
       : 'in $noteTitle';
+  // Only a person can mend it: the card opens the page (`openPageCards`).
+  final title = problemTitles[record.detector];
+  final message = record.evidence['message'] as String?;
+  if (record.edits.isEmpty && (title != null || message != null)) {
+    final line = record.evidence['line'];
+    return (
+      what: title ?? message!,
+      where: record.subject == articlesOffPath
+          ? ''
+          : 'in $noteTitle${line == null ? '' : ', line $line'}',
+      why: [
+        if (title != null) ?message,
+        if (isHealProtectedPath(record.subject))
+          'Change it in the app that owns this folder',
+      ].join('. '),
+    );
+  }
   return switch (record.detector) {
     'create-page' => (
       what: "Create page '$target'",
@@ -251,24 +277,25 @@ class _HealCardsPanelState extends State<HealCardsPanel> {
                       healDetectorLabel(card.record.detector),
                       style: text.bodySmall,
                     ),
-                    InkWell(
-                      onTap: onOpen == null
-                          ? null
-                          : () => onOpen(card.record.subject),
-                      child: ConstrainedBox(
-                        constraints: const BoxConstraints(
-                          minHeight: kMinTapTarget,
-                        ),
-                        child: Align(
-                          alignment: Alignment.centerLeft,
-                          child: Text(s.where, style: text.bodySmall),
+                    if (s.where.isNotEmpty)
+                      InkWell(
+                        onTap: onOpen == null
+                            ? null
+                            : () => onOpen(card.record.subject),
+                        child: ConstrainedBox(
+                          constraints: const BoxConstraints(
+                            minHeight: kMinTapTarget,
+                          ),
+                          child: Align(
+                            alignment: Alignment.centerLeft,
+                            child: Text(s.where, style: text.bodySmall),
+                          ),
                         ),
                       ),
-                    ),
-                    Text(s.why, style: text.bodySmall),
+                    if (s.why.isNotEmpty) Text(s.why, style: text.bodySmall),
                     if (card.record.detector == 'create-page')
                       Text('New page starts with: ${card.after}')
-                    else ...[
+                    else if (card.record.edits.isNotEmpty) ...[
                       Text('Before: ${card.before}'),
                       Text('After: ${card.after}'),
                     ],

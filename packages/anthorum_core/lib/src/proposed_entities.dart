@@ -192,7 +192,6 @@ List<ProposedEntity> proposedEntities(
 List<ProposedEntity> weeklyProposals(
   List<ProposedEntity> all,
   List<EnrichFeedback> ledger,
-  DateTime now,
 ) {
   final byKey = <String, List<EnrichFeedback>>{};
   for (final row in ledger) {
@@ -204,7 +203,7 @@ List<ProposedEntity> weeklyProposals(
   // (type, source) pairs of proposals the user accepted earlier.
   final accepted = <String>{
     for (final row in ledger)
-      if (row.accepted && !row.shown && row.entity.startsWith('proposed:'))
+      if (row.accepted && row.entity.startsWith('proposed:'))
         for (final type in row.context.where((f) => f.startsWith('type:')))
           for (final src in row.context.where((f) => f.startsWith('src:')))
             '${type.substring(5)}|${src.substring(4)}',
@@ -212,25 +211,7 @@ List<ProposedEntity> weeklyProposals(
   final ranked = <(ProposedEntity, double)>[];
   for (final entity in all) {
     final rows = [for (final key in entity.keys) ...?byKey[key]];
-    if (rows.any((row) => !row.shown && !row.accepted)) continue;
-
-    final decisions = rows.where((row) => !row.shown).toList();
-    if (decisions.isEmpty) {
-      final showings = rows.where((row) => row.shown).toList();
-      if (showings.length >= 3) {
-        DateTime? lastShown;
-        for (final row in showings) {
-          final at = DateTime.tryParse(row.at);
-          if (at != null && (lastShown == null || at.isAfter(lastShown))) {
-            lastShown = at;
-          }
-        }
-        if (lastShown != null &&
-            now.isBefore(lastShown.add(const Duration(days: 30)))) {
-          continue;
-        }
-      }
-    }
+    if (rows.any((row) => !row.accepted)) continue;
 
     final base =
         entity.notes.length *

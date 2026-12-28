@@ -72,7 +72,7 @@ GUIDES = {
         "packages/anthorum_engine/src/thumbnail.rs",
     ),
     "docs/learning-and-repair.md": (
-        CORE + "enrich_signals.dart",
+        CORE + "enrich_feedback.dart",
         CORE + "proposal_origin.dart",
         CORE + "learn_report.dart",
         CORE + "heal_*.dart",

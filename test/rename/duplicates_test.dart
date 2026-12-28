@@ -2,8 +2,6 @@ import 'package:material_ui/material_ui.dart';
 import 'dart:typed_data';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:anthorum/widgets/incoming/duplicate_cards.dart';
-import 'package:anthorum/widgets/settings/maintenance_page.dart';
-import 'package:anthorum/widgets/settings/settings_catalog.dart';
 import 'package:anthorum/vault.dart' show Vault;
 import 'package:anthorum/workspace_controller.dart';
 import 'package:anthorum/task_scheduler.dart';
@@ -235,74 +233,6 @@ void main() {
     expect(await workspace.storage.exists('notes/a.typ'), isTrue);
     expect(await workspace.storage.exists('notes/b.typ'), isTrue);
   });
-
-  testWidgets(
-    'latest health report opens as a readable page from Maintenance at 360 dp',
-    (tester) async {
-      final storage = _TestStorage();
-      final opened = <String>[];
-      await storage.writeText('_system/health/not-a-date.json', '{}');
-      await storage.writeText(
-        '_system/health/2026-11-04.json',
-        '{"date":"2026-11-04","scanned":12,"issues":['
-            '{"path":"notes/a.typ","code":"typst-compile-error","line":3,"message":"unknown variable"},'
-            '{"path":"notes/b.typ","code":"missing-note-header"},'
-            '{"path":"notes/c.typ","code":"missing-note-header"}]}',
-      );
-      await storage.writeText(
-        '_system/health/2026-11-03.json',
-        '{"issues":[]}',
-      );
-      final settings = SettingsSheet(
-        entries: settingsSearchEntries,
-        storage: storage,
-        onOpenPath: opened.add,
-        workspace: WorkspaceController(
-          taskScheduler: TaskScheduler(),
-          reconcileTasks: (_) async {},
-        ),
-        vaultPath: '/vault',
-        syncStatusSubtitle: '',
-        onNextcloud: () {},
-        vaultCount: 1,
-        themeMode: ThemeMode.system,
-        onThemeModeChanged: (_) {},
-        onManageVaults: () {},
-        onEnableReminders: () async {},
-        onMigrateEntityTypes: () async {},
-        onImportVault: () async {},
-        onInstallModule: () async {},
-      );
-      // The report is a tool for developers.
-      settings.workspace!.enabledExtensions.value = {'dev'};
-      addTearDown(settings.workspace!.dispose);
-      tester.view.physicalSize = const Size(360, 640);
-      tester.view.devicePixelRatio = 1;
-      addTearDown(tester.view.resetPhysicalSize);
-      addTearDown(tester.view.resetDevicePixelRatio);
-      await tester.pumpWidget(
-        MaterialApp(home: MaintenancePage(settings: settings)),
-      );
-      await tester.pumpAndSettle();
-      expect(find.text('Latest health report'), findsOneWidget);
-      expect(find.text('2026-11-04'), findsOneWidget);
-      await tester.ensureVisible(find.text('Latest health report'));
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('Latest health report'));
-      await tester.pumpAndSettle();
-      // AU.2: the raw JSON is not opened in the editor.
-      expect(opened, isEmpty);
-      expect(find.text('3 findings'), findsOneWidget);
-      expect(find.text('12 pages scanned'), findsOneWidget);
-      expect(find.text(problemTitle('missing-note-header')), findsOneWidget);
-      await tester.tap(find.text(problemTitle('typst-compile-error')));
-      await tester.pumpAndSettle();
-      expect(find.text('line 3: unknown variable'), findsOneWidget);
-      await tester.tap(find.text('notes/a.typ'));
-      expect(opened, ['notes/a.typ']);
-      expect(tester.takeException(), isNull);
-    },
-  );
 }
 
 /// The cards as "Asks you" of Incoming holds them.

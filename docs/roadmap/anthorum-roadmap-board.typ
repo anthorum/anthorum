@@ -2757,7 +2757,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
 #tylog.task(
   id: "SIM.2",
   text: "Learning keeps what a person can feel, a no is never offered again and a name stands for its page",
-  status: "todo",
+  status: "done",
   tags: ("g7",),
   properties: (column: "next"),
 )

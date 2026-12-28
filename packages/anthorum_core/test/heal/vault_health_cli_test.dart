@@ -2,342 +2,241 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:anthorum_core/anthorum_core.dart';
+import 'package:anthorum_core/src/heal_report.dart';
 import 'package:test/test.dart';
 
 import '../support/cli.dart';
 
+/// `anthorum vault-health` is one look of the repair engine (SIM.2): what it
+/// finds are repairs and cards, and no page changes.
 void main() {
-  test('reports suspicious notes and markers without changing notes', () async {
-    final vault = await Directory.systemTemp.createTemp('anthorum_health_');
-    addTearDown(() => vault.delete(recursive: true));
-    final settings = File('${vault.path}/.anthorum/settings.json');
-    await settings.parent.create(recursive: true);
-    await settings.writeAsString('{"version":5}');
-    final notes = Directory('${vault.path}/notes');
-    await notes.create();
-    const good =
-        '#show: tylog.note.with(id: "a", title: "A")\n= A\n// tylog:auto-entities\n';
-    await File('${notes.path}/a.typ').writeAsString(good);
-    await File('${notes.path}/bad.typ').writeAsString('{"revision": 1}');
-    await File('${notes.path}/empty.typ').writeAsString('');
+  late Directory vault;
+  late LocalVaultStorage storage;
+  Future<void> write(String path, String text) async {
+    final file = File('${vault.path}/$path');
+    await file.parent.create(recursive: true);
+    await file.writeAsString(text);
+  }
+
+  setUp(() async {
+    vault = await Directory.systemTemp.createTemp('anthorum_health_');
+    storage = LocalVaultStorage(vault);
+    await write('.anthorum/settings.json', '{"version":5}');
+  });
+  tearDown(() => vault.delete(recursive: true));
+
+  Future<void> buildIndex() =>
+      VaultMaintenance(storage, publishDonor: false).buildIndex();
+
+  String header(String id) =>
+      '#metadata((id: "$id", title: "$id")) <tylog-note>\n';
+
+  Future<List<Map>> look() async =>
+      ((await healReport(vault))['issues'] as List).cast<Map>();
+
+  Future<List<HealRecord>> cards() async => openPageCards(
+    storage,
+    await loadHealLedger(storage),
+    now: DateTime.now(),
+    device: 'phone',
+  );
+
+  test('the command makes cards, changes no page and writes no report', () async {
+    final good = '${header('a')}= A\n// tylog:auto-entities\n';
+    await write('notes/a.typ', good);
+    await write('notes/bad.typ', '{"revision": 1}');
+    await write('notes/empty.typ', '');
     // W71.6: thesis chapters carry only an inline metadata header (no import).
-    await File('${notes.path}/chapter.typ').writeAsString(
+    await write(
+      'notes/chapter.typ',
       '#metadata((id: "thesis-ch01-x", title: "X", kind: "chapter")) <tylog-note>\n= X\n',
     );
+    // A report that 0.51.0 left behind stays as it is.
+    await write('_system/health/2026-12-20.json', '{"issues":[]}');
     final result = await Process.run(Platform.resolvedExecutable, [
       cliFile,
       'vault-health',
       vault.path,
     ]);
     expect(result.exitCode, 0, reason: '${result.stderr}');
-    final files = await Directory(
-      '${vault.path}/_system/health',
-    ).list().toList();
-    final reports = files.where(
-      (file) => RegExp(r'\d{4}-\d{2}-\d{2}\.json$').hasMatch(file.path),
-    );
-    expect(reports, hasLength(1));
-    final report =
-        jsonDecode(await File(reports.single.path).readAsString()) as Map;
-    final issues = (report['issues'] as List).cast<Map>();
+    final lines = '${result.stdout}'.trim().split('\n');
     expect(
-      issues,
+      lines.first,
+      'Scanned 4 notes; 0 automatic repairs wait for `heal --apply`, 3 cards',
+    );
+    expect(lines, contains(startsWith('links and formatting not checked: ')));
+    expect(
+      lines,
       containsAll([
-        {'path': 'notes/a.typ', 'code': 'auto-entities'},
-        {'path': 'notes/bad.typ', 'code': 'missing-note-header'},
-        {'path': 'notes/empty.typ', 'code': 'missing-note-header'},
+        'auto-entities: notes/a.typ',
+        'missing-note-header: notes/bad.typ',
+        'missing-note-header: notes/empty.typ',
       ]),
     );
+    expect(await cards(), hasLength(3));
+    expect(await storage.readText('notes/a.typ'), good);
+    expect(await storage.readText('notes/bad.typ'), '{"revision": 1}');
     expect(
-      issues.where((issue) => issue['path'] == 'notes/chapter.typ'),
-      isEmpty,
+      [for (final f in await storage.list(path: '_system/health')) f.path],
+      ['_system/health/2026-12-20.json'],
     );
-    expect(await File('${notes.path}/a.typ').readAsString(), good);
     expect(
-      await File('${notes.path}/bad.typ').readAsString(),
-      '{"revision": 1}',
+      await storage.readText('_system/health/2026-12-20.json'),
+      '{"issues":[]}',
     );
   });
 
-  test('flags plaintext credentials without including their text', () async {
-    final vault = await Directory.systemTemp.createTemp(
-      'anthorum_health_secret_',
+  test('a written password is one card that never holds its text', () async {
+    await write(
+      'notes/secret.typ',
+      '${header('secret')}\n'
+          'pswrd:: abc123\n'
+          'Remember to request a password reset.\n'
+          'Пароль: abc123\n'
+          'Попросить новый пароль завтра.\n',
     );
-    addTearDown(() => vault.delete(recursive: true));
-    File('${vault.path}/.anthorum/settings.json')
-      ..parent.createSync(recursive: true)
-      ..writeAsStringSync('{"version":5}');
-    final notes = Directory('${vault.path}/notes')..createSync();
-    File('${notes.path}/secret.typ').writeAsStringSync(
-      '#show: tylog.note.with(id: "secret", title: "Secret")\n'
-      '\n'
-      'pswrd:: abc123\n'
-      'Remember to request a password reset.\n'
-      'Пароль: abc123\n'
-      'Попросить новый пароль завтра.\n',
+    // Nothing repairs this folder, but a password in it is still said.
+    await write('projects/thesis/t.typ', '${header('t')}password: abc123\n');
+    final issues = [
+      for (final issue in await look())
+        if (issue['code'] == 'plaintext-secret') issue,
+    ];
+    expect(issues, [
+      {
+        'path': 'notes/secret.typ',
+        'code': 'plaintext-secret',
+        'automatic': false,
+        'line': 3,
+        'message': 'Lines 3, 5',
+      },
+      {
+        'path': 'projects/thesis/t.typ',
+        'code': 'plaintext-secret',
+        'automatic': false,
+        'line': 2,
+      },
+    ]);
+    expect(
+      await storage.readText('$healDir/${healHost()}.jsonl'),
+      isNot(contains('abc123')),
     );
-    final result = await Process.run(Platform.resolvedExecutable, [
-      cliFile,
-      'vault-health',
-      vault.path,
-    ]);
-    expect(result.exitCode, 0, reason: '${result.stderr}');
-    final report = await Directory('${vault.path}/_system/health')
-        .listSync()
-        .whereType<File>()
-        .singleWhere(
-          (file) => RegExp(r'\d{4}-\d{2}-\d{2}\.json$').hasMatch(file.path),
-        )
-        .readAsString();
-    final issues = ((jsonDecode(report) as Map)['issues'] as List).cast<Map>();
-    expect(issues.where((issue) => issue['code'] == 'plaintext-secret'), [
-      for (final line in [3, 5])
-        {
-          'path': 'notes/secret.typ',
-          'code': 'plaintext-secret',
-          'line': line,
-          'message': 'Looks like a password is written in this page',
-        },
-    ]);
-    expect(report, isNot(contains('abc123')));
   });
 
   test('reports auto-entities only on standalone non-list lines', () async {
-    final vault = await Directory.systemTemp.createTemp(
-      'anthorum_health_marker_',
+    const ocr =
+        'Screenshot text: // tylog:auto-entities\n'
+        '- // tylog:auto-entities\n'
+        '1. // tylog:auto-entities\n';
+    await write('screenshots/ocr.typ', '${header('ocr')}$ocr');
+    await write(
+      'screenshots/marker.typ',
+      '${header('marker')}  // tylog:auto-entities\n',
     );
-    addTearDown(() => vault.delete(recursive: true));
-    final settings = File('${vault.path}/.anthorum/settings.json');
-    await settings.parent.create(recursive: true);
-    await settings.writeAsString('{"version":5}');
-    final notes = Directory('${vault.path}/screenshots');
-    await notes.create();
-    await File('${notes.path}/ocr.typ').writeAsString('''
-#show: tylog.note.with(id: "ocr", title: "OCR")
-= OCR
-Screenshot text: // tylog:auto-entities
-- // tylog:auto-entities
-1. // tylog:auto-entities
-''');
-    await File('${notes.path}/marker.typ').writeAsString('''
-#show: tylog.note.with(id: "marker", title: "Marker")
-= Marker
-  // tylog:auto-entities
-''');
-
-    final result = await Process.run(Platform.resolvedExecutable, [
-      cliFile,
-      'vault-health',
-      vault.path,
-    ]);
-    expect(result.exitCode, 0, reason: '${result.stderr}');
-    final date = DateTime.now();
-    final report = File(
-      '${vault.path}/_system/health/${date.year.toString().padLeft(4, '0')}-${date.month.toString().padLeft(2, '0')}-${date.day.toString().padLeft(2, '0')}.json',
+    Future<List<Object?>> found() async => [
+      for (final issue in await look())
+        if (issue['code'] == 'auto-entities') issue['path'],
+    ];
+    expect(await found(), ['screenshots/marker.typ']);
+    await write(
+      'screenshots/ocr.typ',
+      '${header('ocr')}$ocr\n// tylog:auto-entities\n',
     );
-    final data = jsonDecode(await report.readAsString()) as Map;
-    final issues = (data['issues'] as List).cast<Map>();
-    expect(
-      issues.any(
-        (issue) =>
-            issue['path'] == 'screenshots/marker.typ' &&
-            issue['code'] == 'auto-entities',
-      ),
-      isTrue,
-    );
-
-    final content = await File('${notes.path}/ocr.typ').readAsString();
-    await File(
-      '${notes.path}/ocr.typ',
-    ).writeAsString('$content\n// tylog:auto-entities\n');
-    final second = await Process.run(Platform.resolvedExecutable, [
-      cliFile,
-      'vault-health',
-      vault.path,
-    ]);
-    expect(second.exitCode, 0, reason: '${second.stderr}');
-    final updated = jsonDecode(await report.readAsString()) as Map;
-    expect(
-      (updated['issues'] as List)
-          .where((issue) => issue['code'] == 'auto-entities')
-          .length,
-      2,
-    );
+    expect(await found(), ['screenshots/marker.typ', 'screenshots/ocr.typ']);
   });
 
   test('compiles a bounded batch and resumes at the next note', () async {
-    final vault = await Directory.systemTemp.createTemp(
-      'anthorum_health_batch_',
-    );
-    addTearDown(() => vault.delete(recursive: true));
-    final settings = File('${vault.path}/.anthorum/settings.json');
-    await settings.parent.create(recursive: true);
-    await settings.writeAsString('{"version":5}');
-    final notes = Directory('${vault.path}/notes');
-    await notes.create();
+    String name(int i) => 'notes/note_${i.toString().padLeft(2, '0')}.typ';
     for (var i = 0; i < 21; i++) {
-      final name = 'note_${i.toString().padLeft(2, '0')}.typ';
-      await File('${notes.path}/$name').writeAsString(
-        '#show: tylog.note.with(id: "$i", title: "$name")\n= $name\n',
-      );
+      await write(name(i), header('$i'));
     }
-    final bin = Directory('${vault.path}/fake-bin');
-    await bin.create();
-    final typst = File('${bin.path}/typst');
-    await typst.writeAsString(r'''#!/bin/sh
+    final typst = File('${vault.path}/fake-bin/typst');
+    await write('fake-bin/typst', r'''#!/bin/sh
 for arg in "$@"; do
   case "$arg" in
-    */note_20.typ) exit 1 ;;
+    */note_20.typ) [ -e "$(dirname "$arg")/fixed" ] || exit 1 ;;
+    */note_05.typ) grep -q broken "$arg" && exit 1 ;;
   esac
 done
 exit 0
 ''');
     await Process.run('chmod', ['+x', typst.path]);
-
-    Future<Map> runReport() async {
+    Future<List<String>> failing() async {
       final result = await Process.run(
         Platform.resolvedExecutable,
         [cliFile, 'vault-health', vault.path],
         environment: {
           ...Platform.environment,
-          'PATH': '${bin.path}:${Platform.environment['PATH'] ?? ''}',
+          'PATH': '${typst.parent.path}:${Platform.environment['PATH'] ?? ''}',
         },
       );
       expect(result.exitCode, 0, reason: '${result.stderr}');
-      final report = File(
-        '${vault.path}/_system/health/${DateTime.now().year.toString().padLeft(4, '0')}-${DateTime.now().month.toString().padLeft(2, '0')}-${DateTime.now().day.toString().padLeft(2, '0')}.json',
-      );
-      return jsonDecode(await report.readAsString()) as Map;
+      return [
+        for (final card in await cards())
+          if (card.detector == 'typst-compile-error') card.subject,
+      ];
     }
 
-    final first = await runReport();
-    expect(first['typstCompile']['checked'], 20);
-    expect(
-      first['issues'],
-      isNot(
-        contains({'path': 'notes/note_20.typ', 'code': 'typst-compile-error'}),
-      ),
-    );
-    final second = await runReport();
-    expect(second['typstCompile']['checked'], 1);
-    expect(second['typstCompile']['recent'], 0);
-    expect(
-      second['issues'],
-      contains(
-        predicate<Map>(
-          (issue) =>
-              issue['path'] == 'notes/note_20.typ' &&
-              issue['code'] == 'typst-compile-error',
-        ),
-      ),
-    );
+    expect(await failing(), isEmpty, reason: 'the 21st page waits');
+    expect(await failing(), [name(20)]);
     // A page changed after the last run is compiled on the next one, even
-    // when the rotating batch is elsewhere.
-    final changed = File('${vault.path}/notes/note_05.typ');
-    await changed.setLastModified(
-      DateTime.now().add(const Duration(minutes: 1)),
-    );
-    final third = await runReport();
-    expect(third['typstCompile']['recent'], 1);
-  });
+    // when the rotating batch is elsewhere; a card outside it stays.
+    await write(name(5), '${header('5')}broken\n');
+    await File(
+      '${vault.path}/${name(5)}',
+    ).setLastModified(DateTime.now().add(const Duration(minutes: 1)));
+    expect(await failing(), [name(5), name(20)]);
+    // Mended somewhere else: the card ends when the page compiles again.
+    await write('notes/fixed', '');
+    expect(await failing(), [name(5)]);
+  }, timeout: const Timeout(Duration(minutes: 3)));
 
-  test('reports daily formatting mistakes with a fix', () async {
-    final vault = await Directory.systemTemp.createTemp('anthorum_health_fmt_');
-    addTearDown(() => vault.delete(recursive: true));
-    File('${vault.path}/.anthorum/settings.json')
-      ..parent.createSync(recursive: true)
-      ..writeAsStringSync('{"version":5}');
-    final day = File('${vault.path}/daily/2026/11/2026-11-28.typ')
-      ..createSync(recursive: true);
-    const source =
-        '#show: tylog.note.with(id: "2026-11-28", title: "2026-11-28")\n'
-        '## Plan\n'
-        '- DONE call\n';
-    day.writeAsStringSync(source);
+  test('formatting is a repair or a card, never a second list', () async {
+    const path = 'daily/2026/11/2026-11-28.typ';
+    final source = '${header('2026-11-28')}## Plan\n- DONE call\n';
+    await write(path, source);
     // Notes outside daily/ are not format-checked.
-    File('${vault.path}/notes/n.typ')
-      ..createSync(recursive: true)
-      ..writeAsStringSync(
-        '#show: tylog.note.with(id: "n", title: "N")\n## Heading\n',
-      );
-    final result = await Process.run(Platform.resolvedExecutable, [
-      cliFile,
-      'vault-health',
-      vault.path,
-    ]);
-    expect(result.exitCode, 0, reason: '${result.stderr}');
-    final report =
-        jsonDecode(
-              await Directory('${vault.path}/_system/health')
-                  .listSync()
-                  .whereType<File>()
-                  .singleWhere(
-                    (f) =>
-                        f.path.endsWith('.json') && !f.path.contains('cursor'),
-                  )
-                  .readAsString(),
-            )
-            as Map;
-    final issues = (report['issues'] as List).cast<Map>();
-    expect(
-      issues.where(
-        (i) => i['path'] == 'notes/n.typ' && i['code'] == 'markdown-heading',
-      ),
-      isEmpty,
-    );
-    final heading = issues.singleWhere((i) => i['code'] == 'markdown-heading');
-    expect(heading, {
-      'path': 'daily/2026/11/2026-11-28.typ',
+    await write('notes/n.typ', '${header('n')}## Heading\n');
+    await buildIndex();
+    final issues = [
+      for (final issue in await look())
+        if (issue['code'] != 'typst-compile-error') issue,
+    ];
+    expect(issues.where((i) => i['path'] == 'notes/n.typ'), isEmpty);
+    expect(issues.singleWhere((i) => i['code'] == 'markdown-heading'), {
+      'path': path,
       'code': 'markdown-heading',
+      'automatic': true,
       'line': 2,
       'original': '## Plan',
       'fix': '== Plan',
-      'message': 'A Markdown heading; Typst headings start with =',
+      'places': 1,
     });
     final task = issues.singleWhere((i) => i['code'] == 'markdown-task');
+    expect(task['automatic'], isFalse);
     expect(task['fix'], contains('id: "2026-11-28-l3"'));
-    expect(day.readAsStringSync(), source, reason: 'health never edits notes');
+    expect(await storage.readText(path), source);
+    expect(
+      (await cards()).map((card) => card.detector),
+      everyElement('typst-compile-error'),
+      reason: 'the engine makes the formatting cards',
+    );
   });
 
   test('lists notes that share an id (GF.3c)', () async {
-    final vault = await Directory.systemTemp.createTemp('anthorum_health_');
-    addTearDown(() => vault.delete(recursive: true));
-    final settings = File('${vault.path}/.anthorum/settings.json');
-    await settings.parent.create(recursive: true);
-    await settings.writeAsString('{"version":5}');
-    const note = '#show: tylog.note.with(id: "x", title: "X")\n= X\n';
-    await Directory('${vault.path}/notes').create();
-    await File('${vault.path}/notes/x.typ').writeAsString(note);
-    await File('${vault.path}/notes/x copy.typ').writeAsString(note);
+    await write('notes/x.typ', '${header('x')}= X\n');
+    await write('notes/x copy.typ', '${header('x')}= X\n');
     // A group keep-both copy keeps its id, so the clash stays to report.
-    final conflicts = File('${vault.path}/_system/group/conflicts.json');
-    await conflicts.parent.create(recursive: true);
-    await conflicts.writeAsString(
+    await write(
+      '_system/group/conflicts.json',
       jsonEncode({
         'notes/x copy.typ': {'of': 'notes/x.typ', 'from': 'ana'},
       }),
     );
-    await VaultMaintenance(
-      LocalVaultStorage(vault),
-      publishDonor: false,
-    ).buildIndex();
-    final result = await Process.run(Platform.resolvedExecutable, [
-      cliFile,
-      'vault-health',
-      vault.path,
-    ]);
-    expect(result.exitCode, 0, reason: '${result.stderr}');
-    final report = await Directory('${vault.path}/_system/health')
-        .list()
-        .firstWhere(
-          // Not typst-cursor.json, which sits in the same folder when Typst runs.
-          (f) => RegExp(r'\d{4}-\d{2}-\d{2}\.json$').hasMatch(f.path),
-        );
-    final issues =
-        ((jsonDecode(await File(report.path).readAsString()) as Map)['issues']
-                as List)
-            .cast<Map>()
-            .where((i) => i['code'] == 'duplicate-note-id');
+    await buildIndex();
+    final issues = [
+      for (final issue in await look())
+        if (issue['code'] == 'duplicate-note-id') issue,
+    ];
     expect(issues.map((i) => i['path']), ['notes/x copy.typ', 'notes/x.typ']);
     expect(issues.first['message'], 'Shares the id x with notes/x.typ');
   });
