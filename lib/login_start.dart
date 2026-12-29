@@ -152,10 +152,26 @@ Future<void> setWindowsLoginStart(
   // But a question that fails too says that only when the list can be read.
   if (!on &&
       !await windowsLoginStartOn(run: run) &&
-      (await run('reg', ['query', windowsRunKey])).exitCode == 0) {
+      await _windowsRunListKnown(run)) {
     return;
   }
   throw ProcessException('reg', const [], '${result.stderr}');
+}
+
+/// The list of programs can be read, or a new Windows user has none yet.
+Future<bool> _windowsRunListKnown(RunProgram run) async {
+  if ((await run('reg', ['query', windowsRunKey])).exitCode == 0) return true;
+  final name = windowsRunKey.substring(windowsRunKey.lastIndexOf(r'\'));
+  final parent = await run('reg', [
+    'query',
+    windowsRunKey.substring(0, windowsRunKey.length - name.length),
+  ]);
+  return parent.exitCode == 0 &&
+      !'${parent.stdout}'
+          .split('\n')
+          .any(
+            (line) => line.trim().toLowerCase().endsWith(name.toLowerCase()),
+          );
 }
 
 const hiddenStartFlag = '--hidden';

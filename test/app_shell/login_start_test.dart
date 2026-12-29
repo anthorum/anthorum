@@ -59,6 +59,21 @@ void main() {
     expect(there, isFalse);
   });
 
+  test('Windows without a list of programs has nothing to remove', () async {
+    var folders = r'HKEY_CURRENT_USER\Software\...\CurrentVersion\RunOnce';
+    Future<ProcessResult> reg(String program, List<String> arguments) async =>
+        arguments.length == 2 && !arguments.last.endsWith('Run')
+        ? ProcessResult(1, 0, '$folders\r\n', '')
+        : ProcessResult(1, 1, '', 'unable to find the key');
+    await setWindowsLoginStart(false, 'a.exe', run: reg);
+    // The list is there and can't be read: nobody knows.
+    folders = r'HKEY_CURRENT_USER\Software\...\CurrentVersion\Run';
+    await expectLater(
+      setWindowsLoginStart(false, 'a.exe', run: reg),
+      throwsA(isA<ProcessException>()),
+    );
+  });
+
   test('Windows keeps and removes the value', () async {
     // A name of its own: the entry of a real app stays as it is.
     Future<ProcessResult> reg(String program, List<String> arguments) =>

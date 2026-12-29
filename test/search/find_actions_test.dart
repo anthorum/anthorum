@@ -26,7 +26,7 @@ void main() {
         reason: '${surface.name} is not found as "${surface.label}"',
       );
     }
-  });
+  }, tags: 'extension');
 
   test('the words people use find the action or the setting', () {
     void leads(String query, Surface surface) => expect(
@@ -101,7 +101,7 @@ void main() {
     expect(find.widgetWithText(AppBar, 'Extensions'), findsOneWidget);
     expect(find.text('Switch on Flashcards to use it.'), findsOneWidget);
     await tester.pumpWidget(const SizedBox());
-  });
+  }, tags: 'extension');
 
   testWidgets('More has Help, and its rows open the places', (tester) async {
     final (home, _) = await openJournal(tester, days: {});
