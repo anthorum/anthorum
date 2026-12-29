@@ -11,6 +11,7 @@ import 'package:anthorum_core/anthorum_core.dart'
         NoteRef,
         vaultIsFresh,
         writeSampleVault;
+import 'package:anthorum_core/project_vault.dart' show projectVaultPage;
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
@@ -486,9 +487,12 @@ class VaultLifecycleFlow extends HomeFlow<VaultLifecycleHost> {
     unawaited(home.askKeepSyncingOnce());
     final opened = vault;
     groupVault = opened != null && await _isGroup(opened);
+    final project = opened == null ? null : await _projectPage(opened);
     if (vault != opened) return;
-    // A shared vault's journal is empty for who joined it.
-    final shared = groupVault || workspace.shareSpace != null;
+    // A shared vault's journal is empty for who joined it, and so is the one
+    // of a project that was moved to its own vault.
+    final shared =
+        groupVault || workspace.shareSpace != null || project != null;
     if (mounted) {
       rebuild(() {
         selectedTag = null;
@@ -497,7 +501,9 @@ class VaultLifecycleFlow extends HomeFlow<VaultLifecycleHost> {
         if (destination == home.destinationGeneration) {
           home.primaryDestination = shared ? kLibraryPlace : kJournalPlace;
           home.mode = shared ? 'library' : 'normal';
-          if (opened != null) unawaited(_openFirstPage(opened, shared: shared));
+          if (opened != null) {
+            unawaited(_openFirstPage(opened, shared: shared, project: project));
+          }
         }
       });
     }
@@ -518,9 +524,22 @@ class VaultLifecycleFlow extends HomeFlow<VaultLifecycleHost> {
     }
   }
 
+  Future<String?> _projectPage(Vault opened) async {
+    try {
+      return await projectVaultPage(opened.storage);
+    } catch (error, stack) {
+      unawaited(AppLog.instance?.record('look for its project', error, stack));
+      return null;
+    }
+  }
+
   /// Opens the vault's first page once its pages are known, unless the person
   /// went somewhere meanwhile.
-  Future<void> _openFirstPage(Vault opened, {required bool shared}) async {
+  Future<void> _openFirstPage(
+    Vault opened, {
+    required bool shared,
+    String? project,
+  }) async {
     final generation = home.destinationGeneration;
     final mode = home.mode, note = workspace.note;
     try {
@@ -538,7 +557,10 @@ class VaultLifecycleFlow extends HomeFlow<VaultLifecycleHost> {
       }
       final pages = index!;
       final page = shared
-          ? sharedFirstPage(pages, shareOpen: workspace.shareSpace?.open)
+          ? sharedFirstPage(
+              pages,
+              shareOpen: workspace.shareSpace?.open ?? project,
+            )
           : markedFirstPage(pages.notes, packs: [for (final p in packs) p.id]);
       if (page != null) await openPath(page);
     } catch (error, stack) {

@@ -16,7 +16,7 @@ On a computer the new vault is a folder beside the folder of the vault you left.
 
 ## After it
 
-The project's page stays as a short page that says where the project is, with **Open vault** above it. To change the project, open its vault. Your main vault only reads it: search and links find the pages, but you cannot type in them there.
+The project's page stays as a short page that says where the project is, with **Open vault** above it. To change the project, open its vault: it opens on the project's page. Your main vault only reads it: search and links find the pages, but you cannot type in them there.
 
 Sharing works as in any vault ([sharing](sharing.md)): invite people to the project's vault and they see nothing of your main vault.
 
