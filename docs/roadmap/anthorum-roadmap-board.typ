@@ -381,7 +381,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
 #tylog.task(
   id: "SIM.8",
   text: "The first screen says that something waits in Incoming: in the newcomer round of 2026-12-28 the beginner...",
-  status: "todo",
+  status: "done",
   tags: ("idea",),
   properties: (column: "later"),
 )
@@ -389,7 +389,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
 #tylog.task(
   id: "SIM.9",
   text: "A repair card says in plain words what will change, without page code under Before and After: the careful...",
-  status: "todo",
+  status: "done",
   tags: ("idea",),
   properties: (column: "later"),
 )

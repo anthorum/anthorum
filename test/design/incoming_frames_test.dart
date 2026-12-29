@@ -396,12 +396,12 @@ void main() {
     expect(decisions!.last.decision, 'retracted');
 
     await tester.tap(find.text('Did by itself'));
-    await _until(tester, () => _sees('Fix heading in Garden plan'));
+    await _until(tester, () => _sees('Make it a heading in Garden plan'));
     expect(find.textContaining('Markdown heading · Fixed by'), findsOneWidget);
     expect(find.textContaining('# Beds -> = Beds'), findsOneWidget);
-    await tester.tap(_button('Fix heading in Garden plan', 'Undo'));
+    await tester.tap(_button('Make it a heading in Garden plan', 'Undo'));
     await _until(tester, () => _sees('Repair undone'));
-    expect(find.text('Fix heading in Garden plan'), findsNothing);
+    expect(find.text('Make it a heading in Garden plan'), findsNothing);
     expect(
       await tester.runAsync(() => storage.readText('notes/plan.typ')),
       startsWith('# Beds'),
@@ -441,9 +441,9 @@ void main() {
       () => workspace.vault!.storage.writeText('notes/plan.typ', 'New text'),
     );
     await _show(tester, workspace, part: IncomingPart.did);
-    await tester.tap(_button('Fix heading in Garden plan', 'Undo'));
+    await tester.tap(_button('Make it a heading in Garden plan', 'Undo'));
     await _until(tester, () => _sees('The page changed since'));
-    expect(find.text('Fix heading in Garden plan'), findsOneWidget);
+    expect(find.text('Make it a heading in Garden plan'), findsOneWidget);
     expect(find.textContaining('The page changed since'), findsOneWidget);
   });
 

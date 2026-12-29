@@ -54,9 +54,6 @@ void main() {
         size: const Size(360, 1200),
       );
       await openIncomingFromMore(tester);
-      String line(String start) =>
-          tester.widgetList<Text>(find.textContaining(start)).first.data!;
-      expect(line('Before: '), contains('| apples | 2 euros |'));
       expectFrame(
         tester,
         'incoming_asks',
@@ -64,13 +61,6 @@ void main() {
         madeUp: {
           'in 2026-12-04': 'in ${dayPath(daysAgo(1)).split('/').last}'
               .replaceAll('.typ', ''),
-          // The frame shows the changed line only.
-          'Before: | apples | 2 euros |': jsonEncode(
-            line('Before: '),
-          ).replaceAll(RegExp(r'^"|"$'), ''),
-          'After: [apples], [2 euros],': jsonEncode(
-            line('After: '),
-          ).replaceAll(RegExp(r'^"|"$'), ''),
         },
       );
       await tester.pumpWidget(const SizedBox());

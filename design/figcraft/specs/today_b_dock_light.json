@@ -34,7 +34,7 @@
      "c": [
       {
        "t": "text",
-       "v": "Today · Tue 1 Dec",
+       "v": "Today \u00b7 Tue 1 Dec",
        "style": "titleMedium",
        "color": "onSurface",
        "w": "fill"
@@ -168,6 +168,27 @@
    "c": [
     {
      "t": "row",
+     "name": "Counter/4 questions in Incoming",
+     "h": 32,
+     "radius": "small",
+     "pad": [
+      0,
+      "s8"
+     ],
+     "cross": "center",
+     "c": [
+      {
+       "t": "text",
+       "v": "4 questions in Incoming",
+       "style": "labelMedium",
+       "color": "onPrimaryContainer",
+       "w": "hug"
+      }
+     ],
+     "bg": "primaryContainer"
+    },
+    {
+     "t": "row",
      "name": "Counter/Agenda 5",
      "h": 32,
      "radius": "small",
@@ -202,27 +223,6 @@
       {
        "t": "text",
        "v": "Reading 2",
-       "style": "labelMedium",
-       "color": "onSurfaceVariant",
-       "w": "hug"
-      }
-     ]
-    },
-    {
-     "t": "row",
-     "name": "Counter/Incoming 4",
-     "h": 32,
-     "radius": "small",
-     "border": "outlineVariant",
-     "pad": [
-      0,
-      "s8"
-     ],
-     "cross": "center",
-     "c": [
-      {
-       "t": "text",
-       "v": "Incoming 4",
        "style": "labelMedium",
        "color": "onSurfaceVariant",
        "w": "hug"

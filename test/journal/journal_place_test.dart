@@ -147,8 +147,9 @@ void main() {
     await tester.pumpWidget(const SizedBox());
   });
 
+  // Nor does the count of questions read each day of a big vault.
   testWidgets('older days load as the Journal scrolls', (tester) async {
-    final (_, storage) = await _journal(tester, older: 200);
+    final (_, storage) = await _journal(tester, older: 1100);
     final before = storage.dailyReads.length;
     expect(before, lessThan(40));
     for (var i = 0; i < 6; i++) {
