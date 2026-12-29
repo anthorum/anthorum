@@ -23,6 +23,7 @@ extension _WorkspaceHeal on WorkspaceController {
           now: clock,
           device: device,
           redirects: await loadRedirects(opened.storage),
+          looks: _healLooks[opened] ??= HealLooks(),
         ),
       );
     } on HealRefused catch (error) {
@@ -204,6 +205,7 @@ extension _WorkspaceHeal on WorkspaceController {
           now: clock,
           device: deviceId ?? 'unknown',
           redirects: await loadRedirects(opened.storage),
+          looks: _healLooks[opened] ??= HealLooks(),
           // The other checks walk the whole vault: too heavy for a phone.
           levels: onPhone ? const {HealLevel.source} : null,
         ),

@@ -78,8 +78,9 @@ class MemoryVaultStorage extends VaultStorage {
   /// Days read so far, without today.
   final dailyReads = <String>{};
 
-  /// Holds back the reads of those days.
+  /// Holds back the reads of those days, or only of the day [gatedDay].
   Future<void>? readGate;
+  String? gatedDay;
 
   @override
   Future<void> writeBytes(String path, List<int> bytes) async =>
@@ -89,7 +90,7 @@ class MemoryVaultStorage extends VaultStorage {
   Future<Uint8List> readBytes(String path) async {
     if (path.startsWith('daily/') && path != dayPath(daysAgo(0))) {
       dailyReads.add(path);
-      if (readGate != null) await readGate;
+      if (gatedDay == null || gatedDay == path) await readGate;
     }
     return _files[path] ??
         (throw FileSystemException('No such file in the test vault', path));

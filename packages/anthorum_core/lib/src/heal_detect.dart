@@ -88,7 +88,9 @@ class HealContext {
     required this.now,
     required this.device,
     this.redirects = const {},
-  });
+    HealLooks? looks,
+  }) : _looks = looks ?? HealLooks();
+  final HealLooks _looks;
   final VaultIndex index;
   final Future<String> Function(String path) read;
   final List<HealProblem> problems;
@@ -114,19 +116,64 @@ class HealContext {
   late final FormatLinks _formatLinks = formatLinks(notes);
   final Map<(String, bool), Future<List<PageFormatFinding>>> _formats = {};
 
+  final Map<String, Future<HealLook>> _looked = {};
+
+  Future<HealLook> look(String path) =>
+      _looked[path] ??= _looks.of(index.notesByPath[path], path, () async {
+        final source = await text(path);
+        return HealLook(
+          path,
+          source,
+          _stem(path),
+          rawRefs:
+              hasHelperCall(source, 'ref-note') &&
+              rawRefNoteCalls(source).isNotEmpty,
+        );
+      });
+
+  static String _stem(String path) =>
+      path.split('/').last.replaceFirst(RegExp(r'\.typ$'), '');
+
+  /// Whether the formatting check [detector] can repair something in
+  /// the page at [path].
+  Future<bool> mayFind(String path, String detector) async =>
+      (await _lookOrNull(path))?.mayFind(detector, _formatLinks) ?? false;
+
+  /// Null for a page that can't be looked at: it must not end the run.
+  Future<HealLook?> _lookOrNull(String path) async {
+    try {
+      return await look(path);
+    } on Object {
+      return null; // The page went away since the index was made.
+    }
+  }
+
+  /// Looks at the pages the checks go through, a few side by side.
+  Future<void> lookAhead({required bool formats, required bool rawRefs}) async {
+    final pages = [
+      for (final note in notes)
+        if (!isHealProtectedPath(note.path) &&
+            (formats && note.path.startsWith('daily/') ||
+                rawRefs && _imported(note)))
+          note.path,
+    ].iterator;
+    Future<void> worker() async {
+      while (pages.moveNext()) {
+        await _lookOrNull(pages.current);
+      }
+    }
+
+    await Future.wait([for (var i = 0; i < 4; i++) worker()]);
+  }
+
   /// Formatting mistakes of [path]; [linked] also looks pages up.
   Future<List<PageFormatFinding>> format(String path, {bool linked = false}) =>
       _formats.putIfAbsent((path, linked), () async {
         final source = await text(path);
-        final stem = path.split('/').last.replaceFirst(RegExp(r'\.typ$'), '');
+        final stem = _stem(path);
         if (!linked) return cachedFormatFindings(path, source, stem);
         if (!mayNeedLinks(source, _formatLinks)) return format(path);
-        return pageFormatFindings(
-          source,
-          stem: stem,
-          linkResolves: _formatLinks.resolves,
-          suggestTarget: _formatLinks.suggest,
-        );
+        return (await look(path)).findLinked(source, stem, _formatLinks);
       });
 }
 
@@ -195,6 +242,7 @@ HealContext healContextFor(
   String device = '',
   Map<String, String> redirects = const {},
   bool ownTextOnly = false,
+  HealLooks? looks,
 }) {
   if (index.problems.any((p) => p.code == 'index-publish-held')) {
     throw const HealRefused('index publish held');
@@ -234,6 +282,7 @@ HealContext healContextFor(
     now: now ?? DateTime.now(),
     device: device,
     redirects: redirects,
+    looks: looks,
   );
 }
 
@@ -286,6 +335,8 @@ const healDetectors = <String, HealDetector>{
   'dangling-link': _detectDanglingLink,
 };
 
+/// [looks] keeps between runs what was seen in each page, so that the next run
+/// reads only the pages that changed.
 Future<List<HealRecord>> detectHeal(
   VaultIndex index,
   Future<String> Function(String path) read,
@@ -296,6 +347,7 @@ Future<List<HealRecord>> detectHeal(
   Map<String, String> redirects = const {},
   Map<String, HealDetector>? detectors,
   Set<HealLevel>? levels,
+  HealLooks? looks,
 }) async {
   final context = healContextFor(
     index,
@@ -305,7 +357,12 @@ Future<List<HealRecord>> detectHeal(
     device: device,
     redirects: redirects,
     ownTextOnly: levels != null && levels.every((l) => l == HealLevel.source),
+    looks: looks,
   );
+  bool runs(String name) =>
+      (only == null || only.contains(name)) &&
+      (levels == null ||
+          levels.contains(detectorLevel[name] ?? HealLevel.compile));
   final result = <HealRecord>[];
   final occupied = <String, List<HealEdit>>{};
   // By range: a formatting fix covers whole lines, a link repair a few words.
@@ -321,12 +378,14 @@ Future<List<HealRecord>> detectHeal(
     }
   }
 
+  if (detectors == null) {
+    await context.lookAhead(
+      formats: formatDetectorTier.keys.any(runs),
+      rawRefs: runs('raw-ref'),
+    );
+  }
   for (final entry in (detectors ?? healDetectors).entries) {
-    if (only != null && !only.contains(entry.key)) continue;
-    if (levels != null &&
-        !levels.contains(detectorLevel[entry.key] ?? HealLevel.compile)) {
-      continue;
-    }
+    if (!runs(entry.key)) continue;
     final records = [...await entry.value(context)];
     records.sort((a, b) => a.subject.compareTo(b.subject));
     final alternatives = <HealEdit>[];
@@ -357,6 +416,7 @@ Future<List<HealRecord>> _detectFormat(
     if (!note.path.startsWith('daily/') || isHealProtectedPath(note.path)) {
       continue;
     }
+    if (!await context.mayFind(note.path, detector)) continue;
     final String source;
     final List<PageFormatFinding> findings;
     try {
@@ -368,8 +428,8 @@ Future<List<HealRecord>> _detectFormat(
         ))
           if (formatDetectorOf(finding) == detector) finding,
       ];
-    } on Object {
-      continue; // The page went away since the index was made.
+    } on Exception {
+      continue; // The page went away since it was looked at.
     }
     if (findings.isEmpty) continue;
     records.addAll(
@@ -868,15 +928,17 @@ Future<List<HealRecord>> detectRedirect(HealContext context) async {
   return records;
 }
 
+bool _imported(NoteRef note) => switch (note.properties['import_format']) {
+  final String format => format.isNotEmpty,
+  _ => false,
+};
+
 Future<List<HealRecord>> detectRawRef(HealContext context) async {
   final records = <HealRecord>[];
   for (final note in context.notes) {
-    final format = note.properties['import_format'];
-    if (format is! String || format.isEmpty || isHealProtectedPath(note.path)) {
-      continue;
-    }
+    if (!_imported(note) || isHealProtectedPath(note.path)) continue;
+    if (!(await context.look(note.path)).rawRefs) continue;
     final source = await context.text(note.path);
-    if (!hasHelperCall(source, 'ref-note')) continue;
     final groups = <String, (String, List<HealEdit>)>{};
     for (final call in rawRefNoteCalls(source)) {
       if (call.args.trim().isNotEmpty ||

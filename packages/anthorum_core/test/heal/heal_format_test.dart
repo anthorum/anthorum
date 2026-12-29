@@ -2,7 +2,7 @@ import 'package:test/test.dart';
 import 'package:anthorum_core/src/heal_actions.dart';
 import 'package:anthorum_core/src/heal_apply.dart';
 import 'package:anthorum_core/src/heal_detect.dart';
-import 'package:anthorum_core/src/heal_format.dart' show formatPagesChecked;
+import 'package:anthorum_core/src/heal_format.dart' show HealLooks, formatPagesChecked;
 import 'package:anthorum_core/src/heal_record.dart';
 import 'package:anthorum_core/src/models.dart';
 
@@ -196,5 +196,65 @@ void main() {
     );
     await detectHeal(again.index, again.read, HealLedger(const []));
     expect(formatPagesChecked, checked);
+  });
+
+  test('a page is read again only after it changed', () async {
+    final files = {
+      'daily/a.typ': 'Quiet.\n',
+      'daily/b.typ': 'See #tylog.ref-note("Boat")[Boat].\n',
+      'notes/imported.typ': 'Words.\n',
+    };
+    final marks = {for (final path in files.keys) path: '1:1'};
+    final boats = <NoteRef>[];
+    final looks = HealLooks();
+    Future<(Set<String> read, Set<String> found)> run() async {
+      final read = <String>{};
+      final notes = [
+        for (final path in files.keys)
+          NoteRef(
+            id: path,
+            path: path,
+            title: path,
+            outgoingLinks: const [],
+            properties: {if (path.startsWith('notes/')) 'import_format': 'md'},
+            fingerprint: marks[path],
+          ),
+        ...boats,
+      ];
+      final records = await detectHeal(
+        VaultIndex(
+          notesByPath: {for (final note in notes) note.path: note},
+          backlinksByTarget: const {},
+        ),
+        (path) async {
+          read.add(path);
+          return files[path]!;
+        },
+        HealLedger(const []),
+        now: _now,
+        looks: looks,
+      );
+      return (read, {for (final r in records) '${r.detector} ${r.subject}'});
+    }
+
+    var (read, found) = await run();
+    expect(read, files.keys.toSet());
+    expect(found, isEmpty);
+
+    (read, found) = await run();
+    expect(read, isEmpty);
+
+    // Changed: that page alone.
+    files['daily/a.typ'] = '## Plan\n';
+    marks['daily/a.typ'] = '2:1';
+    (read, found) = await run();
+    expect(read, {'daily/a.typ'});
+    expect(found, {'markdown-heading daily/a.typ'});
+
+    // A page came that an old link may mean: the page with the link again.
+    boats.add(healNote('boat-id', 'notes/boat.typ', 'boat'));
+    (read, found) = await run();
+    expect(read, contains('daily/b.typ'));
+    expect(found, contains('dangling-link daily/b.typ'));
   });
 }

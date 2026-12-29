@@ -1,6 +1,10 @@
 // ignore_for_file: depend_on_referenced_packages
+import 'dart:async';
+import 'dart:convert';
+
 import 'package:anthorum/knowledge_screen.dart';
 import 'package:anthorum/widgets/sync_conflict_dialog.dart';
+import 'package:anthorum_core/models.dart';
 import 'package:flutter_local_notifications_platform_interface/flutter_local_notifications_platform_interface.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -42,6 +46,65 @@ void main() {
       await storage.readText(dayPath(daysAgo(1))),
       contains('[apples], [2 euros],'),
     );
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('a question shows while the days are still looked through', (
+    tester,
+  ) async {
+    final (home, storage) = await openIncomingVault(tester);
+    // A day that only the search for repairs reads.
+    final old = dayPath(daysAgo(40));
+    await storage.writeText(old, 'Long ago.');
+    final index = home.workspace.index as VaultIndex;
+    home.workspace.index = VaultIndex(
+      notesByPath: {
+        for (var i = 2; i < 12; i++)
+          dayPath(daysAgo(i)): NoteRef(
+            id: 'day-$i',
+            path: dayPath(daysAgo(i)),
+            title: 'Day $i',
+            outgoingLinks: const [],
+          ),
+        ...index.notesByPath,
+        old: NoteRef(
+          id: 'old-day',
+          path: old,
+          title: 'Old day',
+          outgoingLinks: const [],
+        ),
+      },
+      backlinksByTarget: const {},
+    );
+    await storage.writeText(
+      '_system/enrich/fill/harbour.json',
+      jsonEncode({
+        'note': 'notes/abc.typ',
+        'title': 'Harbour',
+        'generated_at': '2026-12-01T10:00:00Z',
+        'properties': {'city': 'Lisbon'},
+      }),
+    );
+    final gate = Completer<void>();
+    storage
+      ..gatedDay = old
+      ..readGate = gate.future;
+    await tester.tap(mainPlace('More'));
+    await playFor(tester);
+    await tester.tap(find.text('Incoming').last);
+    await playFor(tester);
+    expect(find.text('Info for Harbour'), findsOneWidget);
+    expect(find.text('Make it a table'), findsNothing);
+    expect(find.byType(CircularProgressIndicator), findsOneWidget);
+    expect(find.text('Nothing waits for you'), findsNothing);
+    final top = tester.getTopLeft(find.text('Info for Harbour'));
+
+    gate.complete();
+    await playFor(tester);
+    expect(find.text('Make it a table'), findsOneWidget);
+    expect(find.byType(CircularProgressIndicator), findsNothing);
+    // What was there did not move away under a finger.
+    expect(tester.getTopLeft(find.text('Info for Harbour')), top);
     await tester.pumpWidget(const SizedBox());
   });
 

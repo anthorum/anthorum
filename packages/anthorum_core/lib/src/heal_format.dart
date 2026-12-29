@@ -75,9 +75,102 @@ List<PageFormatFinding> cachedFormatFindings(
 /// Whether [source] has a `[[name]]` or a link to a missing page.
 bool mayNeedLinks(String source, FormatLinks links) =>
     source.contains('[[') ||
-    _refTarget
-        .allMatches(source)
-        .any((m) => !links.resolves(unescapeTypstString(m[1]!)));
+    _linkTargets(source).any((target) => !links.resolves(target));
+
+Iterable<String> _linkTargets(String source) => _refTarget
+    .allMatches(source)
+    .map((match) => unescapeTypstString(match[1]!));
+
+/// What the repair checks need to know of a page to pass over it.
+class HealLook {
+  HealLook(String path, String source, String stem, {required this.rawRefs})
+    : _codes = _fixable(cachedFormatFindings(path, source, stem)),
+      _wiki = source.contains('[['),
+      _targets = _linkTargets(source).toSet();
+
+  static Set<String> _fixable(List<PageFormatFinding> findings) => {
+    for (final finding in findings)
+      if (finding.fix != null) formatDetectorOf(finding),
+  };
+
+  /// The formatting checks that can repair something without looking a page up.
+  final Set<String> _codes;
+
+  /// It has links that an import left as they were.
+  final bool rawRefs;
+  final bool _wiki;
+  final Set<String> _targets;
+
+  /// What the checks that look pages up asked last time, with the answers, and
+  /// which of them can repair something.
+  ({Map<String, bool> resolved, Map<String, String?> named, Set<String> codes})?
+  _linked;
+
+  /// Whether the formatting check [detector] can repair something in the page,
+  /// with the pages there are now.
+  bool mayFind(String detector, FormatLinks links) {
+    if (_codes.contains(detector)) return true;
+    if (!linkedFormatDetectors.contains(detector)) return false;
+    if (!_wiki && _targets.every(links.resolves)) return false;
+    final last = _linked;
+    if (last == null ||
+        last.resolved.entries.any((e) => links.resolves(e.key) != e.value) ||
+        last.named.entries.any((e) => links.suggest(e.key) != e.value)) {
+      return true;
+    }
+    return last.codes.contains(detector);
+  }
+
+  /// [pageFormatFindings] with lookups; remembers what it asked.
+  List<PageFormatFinding> findLinked(
+    String source,
+    String stem,
+    FormatLinks links,
+  ) {
+    final resolved = <String, bool>{};
+    final named = <String, String?>{};
+    final findings = pageFormatFindings(
+      source,
+      stem: stem,
+      linkResolves: (target) => resolved[target] ??= links.resolves(target),
+      suggestTarget: (name) =>
+          named.putIfAbsent(name, () => links.suggest(name)),
+    );
+    _linked = (resolved: resolved, named: named, codes: _fixable(findings));
+    return findings;
+  }
+}
+
+/// The looks at the pages of one vault, kept between runs: a page is read
+/// again only when the index has another fingerprint for it. Reading every
+/// day of some years took a phone many seconds each time Incoming opened.
+class HealLooks {
+  final _pages = <String, (String, Future<HealLook>)>{};
+
+  /// The look at the page at [path], [note] in the index, made by [look] when
+  /// the page changed. Two runs at the same time share it.
+  Future<HealLook> of(
+    NoteRef? note,
+    String path,
+    Future<HealLook> Function() look,
+  ) {
+    final now = note?.fingerprint;
+    if (now == null) return look();
+    if (_pages[path] case (final at, final kept) when at == now) {
+      return kept;
+    }
+    final made = look();
+    final entry = _pages[path] = (now, made);
+    // A page that could not be read is tried again.
+    made.then<void>(
+      (_) {},
+      onError: (Object _) {
+        if (_pages[path] == entry) _pages.remove(path);
+      },
+    );
+    return made;
+  }
+}
 
 final _refTarget = RegExp(
   r'#(?:tylog|anthorum)\.ref-note\(\s*"((?:\\.|[^"\\])*)"',
