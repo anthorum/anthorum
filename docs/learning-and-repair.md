@@ -42,7 +42,7 @@ A card in Incoming, when Anthorum would have to guess:
 
 **Reject** means never ask this again. **Later** asks again after a week. When you reject the same check three times in a row, Anthorum stops asking until you turn it on again under Repair pages automatically.
 
-The cards that open a page are found once a day by the computer that runs `anthorum heal --apply`, or when you run `anthorum vault-health` or an agent calls `health_report` with `refresh`. Those two only look: they make no repair. A card goes away when the page is mended. There is no separate health report any more; reports of older versions stay in `_system/health/`, and nothing reads them.
+The cards that open a page are found once a day by the computer that runs `anthorum heal --apply`, or when you run `anthorum vault-health` or an agent calls `health_report` with `refresh`. That call stops after a minute; the next one goes on from there, and the daily look stays due. Those two only look: they make no repair. A card goes away when the page is mended. There is no separate health report any more; reports of older versions stay in `_system/health/`, and nothing reads them.
 
 ## 4. Corrections reach every agent
 
