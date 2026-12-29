@@ -137,6 +137,7 @@ void main() {
                     entity: entity,
                     mentions: const [],
                     onCreate: (_) {},
+                    onAddToPage: () {},
                     onReject: () => rejected = true,
                   ),
                 ),

@@ -796,7 +796,8 @@ void main() {
     expect(find.byKey(const ValueKey('enrich-row-7-Рома')), findsOneWidget);
     expect(find.byKey(const ValueKey('enrich-row-7-IADE')), findsOneWidget);
 
-    expect(find.byKey(const ValueKey('enrich-tag-design')), findsOneWidget);
+    // A found tag is no question.
+    expect(find.textContaining('design'), findsNothing);
     await _openChooser(tester, 'Катя');
     await tester.tap(find.widgetWithText(ListTile, 'katiazhuravlinova'));
     await _pump(
@@ -886,31 +887,6 @@ void main() {
     await tester.pumpWidget(const SizedBox());
   }, variant: desktop);
 
-  testWidgets('removing a tag chip records the rejection', (tester) async {
-    final (home, storage) = await _mount(tester);
-    expect(home.workspace.source, _day);
-    await tester.tap(
-      find.descendant(
-        of: find.byKey(const ValueKey('enrich-tag-design')),
-        matching: find.byIcon(Icons.close),
-      ),
-    );
-    await _pump(
-      tester,
-      () =>
-          storage
-              .text('$enrichFeedbackDir/dev1.jsonl')
-              .contains('tag:design') &&
-          find.byKey(const ValueKey('enrich-tag-design')).evaluate().isEmpty,
-    );
-    expect(home.workspace.source, isNot(contains('#tylog.tag("design")')));
-    expect(home.workspace.source, isNot(contains('"design"')));
-    final ledger = await storage.readText('$enrichFeedbackDir/dev1.jsonl');
-    expect(jsonDecode(ledger.trim()), containsPair('entity', 'tag:design'));
-    expect(find.byKey(const ValueKey('enrich-tag-design')), findsNothing);
-    await tester.pumpWidget(const SizedBox());
-  }, variant: desktop);
-
   testWidgets('a phone leaves confident mentions for review', (tester) async {
     final (home, storage) = await _mount(tester);
     expect(home.workspace.source, _day);
@@ -981,61 +957,6 @@ void main() {
     await tester.pumpWidget(const SizedBox());
   }, variant: desktop);
 
-  testWidgets('tapping the tag word offers removal too', (tester) async {
-    final (home, storage) = await _mount(tester);
-    await tester.tap(find.byKey(const ValueKey('enrich-tag-design')));
-    await _pump(
-      tester,
-      () =>
-          find.byKey(const ValueKey('enrich-tag-remove')).evaluate().isNotEmpty,
-    );
-    await tester.tap(find.byKey(const ValueKey('enrich-tag-remove')));
-    await _pump(
-      tester,
-      () =>
-          storage.text('$enrichFeedbackDir/dev1.jsonl').contains('tag:design'),
-    );
-    expect(home.workspace.source, isNot(contains('#tylog.tag("design")')));
-    expect(
-      await storage.readText('$enrichFeedbackDir/dev1.jsonl'),
-      contains('tag:design'),
-    );
-    await tester.pumpWidget(const SizedBox());
-  }, variant: desktop);
-
-  testWidgets('a suggested tag can be added to the day', (tester) async {
-    final (home, storage) = await _mount(tester);
-    expect(home.workspace.source, isNot(contains('"design"')));
-    await tester.tap(find.byKey(const ValueKey('enrich-tag-design')));
-    await _pump(
-      tester,
-      () => find.byKey(const ValueKey('enrich-tag-add')).evaluate().isNotEmpty,
-    );
-    await tester.tap(find.byKey(const ValueKey('enrich-tag-add')));
-    await _pump(
-      tester,
-      () =>
-          (home.workspace.source as String).contains('"design"') &&
-          storage
-              .text('$enrichFeedbackDir/dev1.jsonl')
-              .contains('"decision":"accept"'),
-    );
-    await _stamped(tester, storage, home);
-    expect(home.workspace.source, contains('"design"'));
-    // A tag is an answer, not new text: the mentions file is re-stamped so
-    // the day's other suggestions are not treated as stale.
-    final mentions = (await readEnrichRecord(storage, _dayPath))!;
-    expect(
-      mentions['content_sha'],
-      enrichContentSha(await storage.readText(_dayPath)),
-    );
-    final ledger = await storage.readText('$enrichFeedbackDir/dev1.jsonl');
-    final row = jsonDecode(ledger.trim().split('\n').last) as Map;
-    expect(row['entity'], 'tag:design');
-    expect(row['decision'], 'accept');
-    await tester.pumpWidget(const SizedBox());
-  }, variant: desktop);
-
   testWidgets('one decision at a time: a double tap records one accept', (
     tester,
   ) async {
@@ -1062,7 +983,7 @@ void main() {
     tester,
   ) async {
     final (_, storage) = await _mount(tester);
-    expect(find.text('Asks you 3'), findsOneWidget);
+    expect(find.text('Asks you 2'), findsOneWidget);
     // Skip line lives in the card's ⋮ menu (W68.12).
     await tester.tap(find.byKey(const ValueKey('enrich-more-7')));
     await tester.pumpAndSettle();
@@ -1075,10 +996,10 @@ void main() {
     Navigator.of(tester.element(find.byType(EnrichReview).first)).pop();
     await _pump(
       tester,
-      () => find.text('2 questions in Incoming').evaluate().isNotEmpty,
+      () => find.text('1 question in Incoming').evaluate().isNotEmpty,
     );
-    // The two that wait are the tag and the marker of the same day.
-    expect(find.text('2 questions in Incoming'), findsOneWidget);
+    // The one that waits is the marker of the same day; its tag is not asked.
+    expect(find.text('1 question in Incoming'), findsOneWidget);
     expect(find.byKey(const ValueKey('enrich-row-7-Катя')), findsNothing);
     await tester.pumpWidget(const SizedBox());
   }, variant: desktop);
@@ -1205,7 +1126,7 @@ void main() {
     variant: desktop,
   );
 
-  testWidgets('a title and tags heard in a recording have their own buttons', (
+  testWidgets('a title heard in a recording is asked, its tags are not', (
     tester,
   ) async {
     final (home, storage) = await _mount(tester);
@@ -1234,10 +1155,9 @@ void main() {
     Navigator.of(tester.element(find.byType(EnrichReview).first)).pop();
     await _pump(tester);
     await _openIncoming(tester);
-    for (final label in ['Set title', 'Add tags']) {
-      await revealInIncoming(tester, find.text(label));
-      expect(find.text(label), findsOneWidget);
-    }
+    await revealInIncoming(tester, find.text('Set title'));
+    expect(find.text('Set title'), findsOneWidget);
+    expect(find.text('garden'), findsNothing);
     expect(find.text('Add task'), findsNothing);
     await tester.pumpWidget(const SizedBox());
   });

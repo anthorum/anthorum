@@ -48,7 +48,6 @@ class EnrichReview extends StatefulWidget {
     required this.decisions,
     this.pages = const [],
     this.source = '',
-    this.tags = const [],
     this.markers = const [],
     this.loans = const [],
     this.openLoans = const {},
@@ -60,26 +59,18 @@ class EnrichReview extends StatefulWidget {
     required this.onReject,
     required this.onCreate,
     required this.onIgnore,
-    this.onRejectTag,
-    this.onAcceptTag,
-    this.appliedTags = const {},
     this.dayLabel,
     this.skipped = const {},
     this.onSkipLine,
     this.batch = _runDirect,
-    this.articleTags = const [],
-    this.onAcceptArticleTag,
-    this.onRejectArticleTag,
   });
 
   final List<EnrichDecision> decisions;
   final List<NoteRef> pages;
   final String source;
-  final List<String> tags;
   final List<EnrichMarkerOffer> markers;
   final List<EnrichLoanOffer> loans;
   final Map<String, List<TaskRef>> openLoans;
-  final Set<String> appliedTags;
   final FutureOr<void> Function(EnrichMention, NoteRef) onAccept;
   final FutureOr<void> Function(EnrichMention, NoteRef) onReject;
   final FutureOr<void> Function(EnrichMention) onCreate;
@@ -88,18 +79,12 @@ class EnrichReview extends StatefulWidget {
   final FutureOr<void> Function(EnrichLoanOffer)? onRejectLoan;
   final FutureOr<void> Function(EnrichMarkerOffer)? onAcceptMarker;
   final FutureOr<void> Function(EnrichMarkerOffer)? onRejectMarker;
-  final FutureOr<void> Function(String)? onRejectTag;
-  final FutureOr<void> Function(String)? onAcceptTag;
   final String? dayLabel;
   final Set<String> skipped;
   final ValueChanged<String>? onSkipLine;
 
   /// Runs one answer. It waits while another day's answer is being written.
   final Future<void> Function(Future<void> Function()) batch;
-
-  final List<EnrichArticleTag> articleTags;
-  final FutureOr<void> Function(EnrichArticleTag)? onAcceptArticleTag;
-  final FutureOr<void> Function(EnrichArticleTag)? onRejectArticleTag;
 
   @override
   State<EnrichReview> createState() => _EnrichReviewState();
@@ -119,7 +104,6 @@ class _EnrichReviewState extends State<EnrichReview> {
   String? _busyCardKey;
   final Set<String> _skipped = {};
   final Set<EnrichDecision> _hidden = {};
-  final Set<String> _hiddenArticleTags = {};
   final Set<String> _accepted = {};
   final Map<int, NoteRef> _loanSelection = {};
 
@@ -599,15 +583,7 @@ class _EnrichReviewState extends State<EnrichReview> {
     final count = visible.length;
     final header =
         '${widget.dayLabel == null ? '' : '${widget.dayLabel!} · '}$count ${count == 1 ? 'line' : 'lines'} to review';
-    final shownArticleTags = [
-      for (final t in widget.articleTags)
-        if (!_hiddenArticleTags.contains('${t.article.id}:${t.tag}')) t,
-    ];
-    final empty =
-        visible.isEmpty &&
-        widget.tags.isEmpty &&
-        widget.markers.isEmpty &&
-        shownArticleTags.isEmpty;
+    final empty = visible.isEmpty && widget.markers.isEmpty;
     return AnimatedSize(
       duration: kMotionStatus,
       alignment: Alignment.topCenter,
@@ -624,8 +600,7 @@ class _EnrichReviewState extends State<EnrichReview> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   if (visible.isNotEmpty ||
-                      ((widget.tags.isNotEmpty || widget.markers.isNotEmpty) &&
-                          widget.dayLabel != null))
+                      (widget.markers.isNotEmpty && widget.dayLabel != null))
                     Row(
                       children: [
                         Expanded(
@@ -672,12 +647,11 @@ class _EnrichReviewState extends State<EnrichReview> {
                               Icons.bookmark_add_outlined,
                               size: kIconInline,
                             ),
-                            label: ConstrainedBox(
-                              constraints: const BoxConstraints(maxWidth: 240),
-                              child: Text(
-                                'Tap to link as ${offer.marker.title}: ${offer.text}',
-                                overflow: TextOverflow.ellipsis,
-                              ),
+                            // The whole line, or nobody can say yes or no.
+                            label: Text(
+                              'Tap to link as ${offer.marker.title}: ${offer.text}',
+                              maxLines: 4,
+                              overflow: TextOverflow.ellipsis,
                             ),
                             tooltip:
                                 'Tap to file this line under ${offer.marker.title}',
@@ -706,148 +680,10 @@ class _EnrichReviewState extends State<EnrichReview> {
                           ),
                       ],
                     ),
-                  if (shownArticleTags.isNotEmpty)
-                    Row(
-                      key: const ValueKey('enrich-article-tags'),
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        const Text('Article tags'),
-                        const SizedBox(width: kSpace8),
-                        Expanded(
-                          child: Wrap(
-                            spacing: kSpace8,
-                            runSpacing: kSpace4,
-                            children: [
-                              for (final t in shownArticleTags)
-                                InputChip(
-                                  key: ValueKey(
-                                    'enrich-article-tag-${t.article.id}-${t.tag}',
-                                  ),
-                                  avatar: Icon(Icons.tag, size: kIconInline),
-                                  label: Text(t.tag),
-                                  tooltip: 'Add to "${t.article.title}"',
-                                  onPressed:
-                                      _busy || widget.onAcceptArticleTag == null
-                                      ? null
-                                      : () async => await _batch(
-                                          () async =>
-                                              await widget.onAcceptArticleTag!(
-                                                t,
-                                              ),
-                                        ),
-                                  deleteIcon: const Icon(
-                                    AppIcons.close,
-                                    size: kIconInline,
-                                  ),
-                                  onDeleted:
-                                      _busy || widget.onRejectArticleTag == null
-                                      ? null
-                                      : () async {
-                                          setState(
-                                            () => _hiddenArticleTags.add(
-                                              '${t.article.id}:${t.tag}',
-                                            ),
-                                          );
-                                          await _batch(
-                                            () async => await widget
-                                                .onRejectArticleTag!(t),
-                                          );
-                                        },
-                                ),
-                            ],
-                          ),
-                        ),
-                      ],
-                    ),
-                  if (widget.tags.isNotEmpty)
-                    Row(
-                      key: const ValueKey('enrich-tags'),
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        const Text('Tags'),
-                        const SizedBox(width: kSpace8),
-                        Expanded(
-                          child: Wrap(
-                            spacing: kSpace8,
-                            runSpacing: kSpace4,
-                            children: [
-                              for (final tag in widget.tags)
-                                InputChip(
-                                  key: ValueKey('enrich-tag-$tag'),
-                                  avatar: Icon(
-                                    widget.appliedTags.contains(tag)
-                                        ? Icons.check
-                                        : Icons.tag,
-                                    size: kIconInline,
-                                  ),
-                                  label: Text(tag),
-                                  tooltip: widget.appliedTags.contains(tag)
-                                      ? 'Tag added to this day'
-                                      : 'Suggested tag: tap to add or remove',
-                                  onPressed:
-                                      _busy ||
-                                          widget.onRejectTag == null &&
-                                              widget.onAcceptTag == null
-                                      ? null
-                                      : () async => await _confirmRemoveTag(
-                                          context,
-                                          tag,
-                                        ),
-                                  deleteIcon: const Icon(
-                                    AppIcons.close,
-                                    size: kIconInline,
-                                  ),
-                                  onDeleted: _busy || widget.onRejectTag == null
-                                      ? null
-                                      : () async {
-                                          await _batch(
-                                            () async =>
-                                                await widget.onRejectTag!(tag),
-                                          );
-                                        },
-                                ),
-                            ],
-                          ),
-                        ),
-                      ],
-                    ),
                 ],
               ),
             ),
     );
-  }
-
-  Future<void> _confirmRemoveTag(BuildContext context, String tag) async {
-    final add = !widget.appliedTags.contains(tag) && widget.onAcceptTag != null;
-    final choice = await showAppSheet<bool>(
-      context,
-      builder: (context) => AppSheet(
-        title: '#$tag',
-        children: [
-          if (add)
-            ListTile(
-              key: const ValueKey('enrich-tag-add'),
-              leading: const Icon(Icons.add),
-              title: const Text('Add to this day'),
-              onTap: () => Navigator.pop(context, true),
-            ),
-          if (widget.onRejectTag != null)
-            ListTile(
-              key: const ValueKey('enrich-tag-remove'),
-              leading: const Icon(AppIcons.delete),
-              title: const Text('Remove tag'),
-              subtitle: const Text('It will not be added from your days again'),
-              onTap: () => Navigator.pop(context, false),
-            ),
-        ],
-      ),
-    );
-    if (choice == true) {
-      await _batch(() async => await widget.onAcceptTag!(tag));
-    }
-    if (choice == false) {
-      await _batch(() async => await widget.onRejectTag!(tag));
-    }
   }
 
   Future<void> _choose(

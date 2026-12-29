@@ -468,7 +468,6 @@
       "_chooseTemplate: Choose template": "lib/app_mobile/navigation_flow.dart",
       "_chooseVaultDialect: What kind of vault is this?": "lib/app_mobile/vault_import_flow.dart",
       "_configureRepo: GitHub repository": "lib/widgets/entity_board.dart",
-      "_confirmRemoveTag: #…": "lib/widgets/enrich_review.dart",
       "_createFromLink: Create page?": "lib/app_mobile/navigation_flow.dart",
       "_editDivider: Divider": "lib/app_mobile/navigation_flow.dart",
       "_editPassageComment: Comment on passage": "lib/pdf/pdf_reader_screen.dart",

@@ -269,6 +269,18 @@ def load_markers(vault, task, index):
              "not": [text[:200] for text in rejected[id][-4:]]} for id in ids]
 
 
+# Page code that a model gives back as a name. A plain hashtag and
+# "anthorum.org" are names. `enrichIsCode` in the app must say the same.
+_CODE = re.compile(
+    r"#[\w.-]+[(\[]|#(?:tylog|anthorum)\.\w"
+    r"|(?:tylog|anthorum)\.(?:typ|note|ref-note|tag|date-ref|attachment|passage|task|document)(?![\w-])",
+    re.ASCII)
+
+
+def is_code(surface):
+    return _CODE.match(surface.strip()) is not None
+
+
 def parse_reply(reply, lines, markers=(), domain_types=()):
     """Validate mentions, loans and markers against the journal lines."""
     reply = reply.strip()
@@ -284,7 +296,7 @@ def parse_reply(reply, lines, markers=(), domain_types=()):
         if not isinstance(item, dict):
             continue
         surface, line = item.get("surface"), item.get("line")
-        if not isinstance(surface, str) or not surface.strip() or not isinstance(line, int):
+        if not isinstance(surface, str) or not surface.strip() or not isinstance(line, int) or is_code(surface):
             continue
         pattern = r"(?<![^\W_])" + re.escape(_fold(surface.strip())) + r"(?![^\W_])"
         if line not in by_number or not re.search(pattern, _fold(by_number[line])):

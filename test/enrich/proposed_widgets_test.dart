@@ -28,6 +28,7 @@ void main() {
             entity: entity,
             exampleLine: 'Walking through Lisbon today.',
             onCreate: () => created++,
+            onAddToPage: () {},
             onReject: () => rejected++,
             onChangeType: () {},
             onOpenInGraph: () {},
@@ -71,6 +72,7 @@ void main() {
           entity: entity,
           exampleLine: 'Lisbon is sunny.',
           onCreate: () {},
+          onAddToPage: () {},
           onReject: () {},
           onChangeType: () {},
           onOpenInGraph: onOpenInGraph,
@@ -146,6 +148,7 @@ void main() {
             entity: entity,
             mentions: mentions,
             onCreate: (type) => createdType = type,
+            onAddToPage: () {},
             onReject: () => rejected++,
           ),
         ),
@@ -167,8 +170,9 @@ void main() {
     );
     await tester.tap(find.byKey(const ValueKey('proposed-sheet-create')));
     expect(createdType, 'place');
-    await tester.ensureVisible(
+    await tester.scrollUntilVisible(
       find.byKey(const ValueKey('proposed-sheet-reject')),
+      100,
     );
     await tester.tap(find.byKey(const ValueKey('proposed-sheet-reject')));
     expect(rejected, 1);
@@ -184,6 +188,7 @@ void main() {
             entity: entity,
             mentions: mentions,
             onCreate: (_) {},
+            onAddToPage: () {},
             onReject: () {},
           ),
         ),

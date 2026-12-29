@@ -2819,6 +2819,14 @@ This is the one list of planned work. Every planned task is on it, under its goa
   properties: (column: "next"),
 )
 
+#tylog.task(
+  id: "SIM.12",
+  text: "A repair card shows before and after as the lines look on the page, and the same repair in many pages is...",
+  status: "todo",
+  tags: ("g7",),
+  properties: (column: "now"),
+)
+
 == G8 Public test
 
 #tylog.task(

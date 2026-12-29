@@ -116,6 +116,11 @@
     },
     {
      "t": "button",
+     "v": "Add to page",
+     "kind": "text"
+    },
+    {
+     "t": "button",
      "v": "Not an entity",
      "kind": "text"
     }

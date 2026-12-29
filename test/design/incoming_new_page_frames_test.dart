@@ -53,6 +53,7 @@ void main() {
                 ),
               ],
               onCreate: (type) => created = type,
+              onAddToPage: () {},
               onReject: () {},
             ),
           ),

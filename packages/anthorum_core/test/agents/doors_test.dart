@@ -205,7 +205,6 @@ final List<Feature> features = [
       'enrich_day.dart',
       'enrich_mentions.dart',
       'enrich_alias.dart',
-      'enrich_article_tags.dart',
       'enrich_cards.dart',
       'enrich_skipped.dart',
       'lessons.dart',

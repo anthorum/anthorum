@@ -35,6 +35,7 @@ enum LearnedGroup {
   fixed('Recently auto-fixed'),
   repairs('Repairs'),
   synced('Two versions, one kept'),
+  tagged('Tags added'),
   names('Names'),
   saidNo('Said no'),
   decisions('Decisions');
@@ -43,7 +44,8 @@ enum LearnedGroup {
   final String label;
 
   /// Done to pages, so it is undone. The others are remembered and forgotten.
-  bool get done => this == fixed || this == repairs || this == synced;
+  bool get done =>
+      this == fixed || this == repairs || this == synced || this == tagged;
 }
 
 /// One row: what was done or learned, and how to take it back.

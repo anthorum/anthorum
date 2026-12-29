@@ -216,6 +216,7 @@ final Map<String, OpenPage> notePages = {
             ),
             exampleLine: 'Oskar brings seeds',
             onCreate: () {},
+            onAddToPage: () {},
             onReject: () {},
             onChangeType: () {},
           ),
@@ -229,7 +230,6 @@ final Map<String, OpenPage> notePages = {
                 [EnrichCandidate(_ines, 1, strong: false)],
               ),
             ],
-            tags: const ['garden'],
             loans: const [
               EnrichLoanOffer(
                 line: 2,
@@ -259,14 +259,7 @@ final Map<String, OpenPage> notePages = {
             onReject: (_, _) async {},
             onCreate: (_) async {},
             onIgnore: (_) async {},
-            onAcceptTag: (_) async {},
-            onRejectTag: (_) async {},
             onSkipLine: (_) {},
-            articleTags: const [
-              EnrichArticleTag(line: 4, article: _article, tag: 'compost'),
-            ],
-            onAcceptArticleTag: (_) async {},
-            onRejectArticleTag: (_) async {},
           ),
         ],
       ),

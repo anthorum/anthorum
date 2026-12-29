@@ -2,7 +2,7 @@
 import 'dart:async';
 
 import 'package:anthorum_core/anthorum_core.dart'
-    show healRunLine, readHealerClaim;
+    show enrichTagEntity, healRunLine, loadEnrichLessons, readHealerClaim;
 import 'package:anthorum_ui/diagnostics/app_log.dart';
 import 'package:anthorum_ui/ds/app_empty_state.dart';
 import 'package:anthorum_ui/ds/app_icons.dart';
@@ -11,6 +11,7 @@ import 'package:anthorum_ui/ds/app_tile.dart';
 import 'package:anthorum_ui/ds/loading.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../enrich_support.dart' show enrichDayLabel;
 import '../../nextcloud_sync/conflict_choice.dart';
 import '../../processing_jobs.dart';
 import '../../settled_pages.dart';
@@ -21,11 +22,73 @@ import 'processing_list.dart';
 
 /// What more the app did by itself, asked each time Incoming opens. A part of
 /// the app that changes something without asking adds a callback here; its rows
-/// show with the repairs. [remoteName] names the other side of a sync.
+/// show with the repairs. [remoteName] names the other side of a sync,
+/// [rejectTag] takes a tag off a page for good.
 List<DidByItself> didByItself(
   WorkspaceController workspace,
   String Function(String? peerId) remoteName,
-) => [() => _settledBySync(workspace, remoteName)];
+  Future<bool> Function(String path, String tag) rejectTag,
+) => [
+  () => _settledBySync(workspace, remoteName),
+  () => _tagged(workspace, rejectTag),
+];
+
+/// The tags put on pages without a question in the last 30 days, a row for
+/// each tag.
+Future<List<LearnedRow>> _tagged(
+  WorkspaceController workspace,
+  Future<bool> Function(String path, String tag) rejectTag,
+) async {
+  final vault = workspace.vault;
+  final index = workspace.index;
+  if (vault == null || index == null) return const [];
+  final from = DateTime.now().subtract(const Duration(days: 30));
+  final prefix = enrichTagEntity('');
+  final pages = <String, Set<String>>{};
+  final last = <String, String>{};
+  for (final row in await loadEnrichLessons(vault.storage)) {
+    if (!row.accepted ||
+        row.proposedBy != 'auto' ||
+        !row.entity.startsWith(prefix) ||
+        !(DateTime.tryParse(row.at)?.isAfter(from) ?? false)) {
+      continue;
+    }
+    final tag = row.entity.substring(prefix.length);
+    // Taken off since, by hand or here.
+    if (!(index.notesByPath[row.note]?.tags.contains(tag) ?? false)) continue;
+    (pages[tag] ??= {}).add(row.note);
+    if (row.at.compareTo(last[tag] ?? '') > 0) last[tag] = row.at;
+  }
+  return [
+    for (final tag
+        in pages.keys.toList()..sort((a, b) => last[b]!.compareTo(last[a]!)))
+      LearnedRow(
+        LearnedGroup.tagged,
+        'tag-$tag',
+        icon: Icons.tag,
+        title: 'Tag “$tag”',
+        subtitle:
+            'Added to ${pages[tag]!.length == 1 ? enrichDayLabel(pages[tag]!.single) : '${pages[tag]!.length} pages'}'
+            ' · ${learnedDay(last[tag]!)}',
+        path: pages[tag]!.length == 1 ? pages[tag]!.single : null,
+        undone: 'Tag removed. It will not be added by itself again',
+        takeBack: () async {
+          if (!identical(workspace.vault, vault)) {
+            return 'Another vault is open now';
+          }
+          var left = 0;
+          for (final path in pages[tag]!) {
+            if (!await rejectTag(path, tag)) left++;
+          }
+          unawaited(workspace.refreshIndex(always: true));
+          return left == 0
+              ? null
+              : 'Could not take it off $left ${left == 1 ? 'page' : 'pages'}. '
+                    'Try again';
+        },
+      ),
+  ];
+}
 
 /// The pages where sync kept one of two copies without a question.
 Future<List<LearnedRow>> _settledBySync(

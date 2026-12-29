@@ -347,7 +347,7 @@ void main() {
         workspace,
         brightness: brightness,
         part: IncomingPart.did,
-        did: didByItself(workspace, _device),
+        did: didByItself(workspace, _device, (_, _) async => true),
       );
       await _until(tester, () => _sees('Heat pump manual'));
       await _save(tester, 'incoming_did_${brightness.name}');
@@ -506,7 +506,7 @@ void main() {
   ) async {
     final workspace = (await tester.runAsync(() => _vault(settled: true)))!;
     final storage = workspace.vault!.storage;
-    final did = didByItself(workspace, _device);
+    final did = didByItself(workspace, _device, (_, _) async => true);
     await _show(tester, workspace, part: IncomingPart.did, did: did);
     expect(find.textContaining('Took the copy from Pixel 8'), findsOneWidget);
     await tester.tap(_button('Garden plan', 'Undo'));
@@ -515,7 +515,7 @@ void main() {
       await tester.runAsync(() => storage.readText('notes/plan.typ')),
       contains('One row.'),
     );
-    expect(await tester.runAsync(did.single), isEmpty);
+    expect(await tester.runAsync(did.first), isEmpty);
     // The Sync page still knows why the copy is there.
     final pages = await tester.runAsync(() => listSettledPages(storage));
     expect(pages!.single.undone, isTrue);
@@ -529,7 +529,7 @@ void main() {
     await tester.runAsync(
       () => storage.writeText('notes/plan.typ', 'New text'),
     );
-    final did = didByItself(workspace, _device);
+    final did = didByItself(workspace, _device, (_, _) async => true);
     await _show(tester, workspace, part: IncomingPart.did, did: did);
     await tester.tap(_button('Garden plan', 'Undo'));
     await _until(tester, () => _sees('The page changed since'));

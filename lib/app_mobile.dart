@@ -2,7 +2,6 @@ import 'package:anthorum_core/anthorum_core.dart'
     show
         GitHubRepoRef,
         RepoFileMention,
-        EnrichArticleTag,
         AddFieldStatus,
         addOntologyField,
         AgentProposal,

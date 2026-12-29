@@ -124,7 +124,7 @@ Future<bool> writeAudioProposal(
   }
   // Written through the guarded writer; the title and the file name are never
   // touched.
-  final names = proposal.kind == 'alias' || proposal.kind == 'tags';
+  final names = proposal.kind == 'alias';
   return _written(
     () => workspace.mutateNote(
       proposal.note,
@@ -243,15 +243,9 @@ String withProposedTask(
   return '$before$separator${taskSnippet(id: id, text: proposal.text, due: proposal.date, assignee: sender)}\n${source.substring(offset)}';
 }
 
-/// [source] with the accepted tags or the accepted other name of [proposal]
-/// in its header. A page that has another name already keeps it.
+/// [source] with the accepted other name of [proposal] in its header. A page
+/// that has another name already keeps it.
 String withProposedNames(String source, AudioProposal proposal) {
-  if (proposal.kind == 'tags') {
-    return addEnrichHeaderTags(source, proposal.note, [
-      for (final tag in proposal.text.split(','))
-        if (tag.trim().isNotEmpty) tag.trim(),
-    ]);
-  }
   final m = scanNote(proposal.note, source);
   if (m.aliases.isNotEmpty) return source;
   return replaceNoteHeader(
@@ -265,6 +259,33 @@ String withProposedNames(String source, AudioProposal proposal) {
       tags: m.tags,
       aliases: [proposal.text.trim()],
       properties: m.properties,
+    ),
+  );
+}
+
+/// [source], the page at [path], with [names] as other names in its header;
+/// the names it has already are not added.
+String withOtherNames(String source, String path, Iterable<String> names) {
+  final page = scanNote(path, source);
+  final known = {
+    for (final name in [page.title, page.id, ...page.aliases]) enrichKey(name),
+  };
+  final added = [
+    for (final name in names)
+      if (known.add(enrichKey(name))) name,
+  ];
+  if (added.isEmpty) return source;
+  return replaceNoteHeader(
+    source,
+    NoteMetadataDraft(
+      id: page.id,
+      title: page.title,
+      kind: page.kind,
+      project: page.project,
+      date: page.date,
+      tags: page.tags,
+      aliases: [...page.aliases, ...added],
+      properties: page.properties,
     ),
   );
 }

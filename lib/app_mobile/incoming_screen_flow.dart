@@ -8,7 +8,6 @@ import 'package:anthorum_core/anthorum_core.dart'
         AgentProposal,
         ClassReadiness,
         Decision,
-        EnrichArticleTag,
         HealOutcome,
         loadDecisions,
         recordFactDecision,
@@ -64,13 +63,9 @@ abstract interface class IncomingScreenHost implements HomeHost {
     bool refresh,
   });
 
-  Future<void> acceptEnrichArticleTag(String dayPath, EnrichArticleTag t);
-
   Future<bool> acceptEnrichLoan(String path, EnrichLoanOffer offer);
 
   Future<void> acceptEnrichMarker(String path, EnrichMarkerOffer offer);
-
-  Future<void> acceptEnrichTag(String path, String tag);
 
   ActionableSidecarSummary get actionableSidecars;
 
@@ -89,6 +84,13 @@ abstract interface class IncomingScreenHost implements HomeHost {
   );
 
   Future<void> createFromEnrich(String path, EnrichMention mention);
+
+  Future<bool> addProposalToPage(
+    Vault v,
+    ProposalData proposalData,
+    ProposedEntity entity,
+    BuildContext context,
+  );
 
   Future<bool> createProposedPage(
     Vault v,
@@ -137,13 +139,11 @@ abstract interface class IncomingScreenHost implements HomeHost {
 
   Future<void> rejectEnrich(String path, EnrichMention mention, NoteRef target);
 
-  Future<void> rejectEnrichArticleTag(String dayPath, EnrichArticleTag t);
-
   Future<void> rejectEnrichLoan(String path, EnrichLoanOffer offer);
 
   Future<void> rejectEnrichMarker(String path, EnrichMarkerOffer offer);
 
-  Future<void> rejectEnrichTag(String path, String tag);
+  Future<bool> rejectEnrichTag(String path, String tag);
 
   Future<void> rejectProposedPage(Vault v, ProposedEntity entity);
 
@@ -287,7 +287,10 @@ class IncomingScreenFlow extends HomeFlow<IncomingScreenHost> {
     if (!context.mounted || !identical(vault, v)) return;
     unawaited(home.processingJobs.refresh(v.storage));
     final duplicates = DuplicateGroups(workspace);
-    final learned = Learned(workspace, did: didByItself(workspace, remoteName));
+    final learned = Learned(
+      workspace,
+      did: didByItself(workspace, remoteName, home.rejectEnrichTag),
+    );
     final asks = _Asks(home, duplicates, day: day, page: page);
     unawaited(asks.start());
     void counted() {
@@ -513,6 +516,18 @@ class _Asks extends HomeFlow<IncomingScreenHost> with ChangeNotifier {
         removedProposals.remove(entity.key);
         _update();
       }
+    }
+  }
+
+  /// Makes the name another name of a page that the person chooses.
+  Future<void> addToPage(ProposedEntity entity, BuildContext context) async {
+    try {
+      if (await home.addProposalToPage(v, proposalData, entity, context)) {
+        removedProposals.add(entity.key);
+      }
+    } on DecisionNotRecorded {
+      removedProposals.add(entity.key); // the page has the name
+      rethrow;
     }
   }
 
@@ -870,7 +885,7 @@ class _Asks extends HomeFlow<IncomingScreenHost> with ChangeNotifier {
 
   List<ProcessingJob> get _failedJobs => sortedJobs(home.processingJobs).failed;
 
-  /// How many lines, tags and markers [view] of the page [path] asks about.
+  /// How many lines and markers [view] of the page [path] asks about.
   int _linesOf(String path, EnrichView view) {
     final skipped = home.skippedLines(path);
     final lines = enrichLineCards(
@@ -879,10 +894,7 @@ class _Asks extends HomeFlow<IncomingScreenHost> with ChangeNotifier {
       lines: view.source.split('\n'),
       openLoans: const {},
     ).where((card) => !skipped.contains(card.key)).length;
-    return lines +
-        view.tags.length +
-        view.markers.length +
-        view.articleTags.length;
+    return lines + view.markers.length;
   }
 
   /// The questions on this part. The offer to clean up imported pages is not
@@ -1141,6 +1153,8 @@ class _Asks extends HomeFlow<IncomingScreenHost> with ChangeNotifier {
                 onCreate: () => unawaited(
                   answerProposal(() => createProposal(entity, entity.type)),
                 ),
+                onAddToPage: () =>
+                    unawaited(answerProposal(() => addToPage(entity, context))),
                 onReject: () =>
                     unawaited(answerProposal(() => rejectProposal(entity))),
                 onChangeType: () => unawaited(
@@ -1206,12 +1220,8 @@ class _Asks extends HomeFlow<IncomingScreenHost> with ChangeNotifier {
           decisions: entry.value.decisions,
           source: entry.value.source,
           pages: currentIndex.notesByPath.values.toList(),
-          tags: entry.value.tags,
           markers: entry.value.markers,
           loans: entry.value.loans,
-          articleTags: entry.value.articleTags,
-          onAcceptArticleTag: (t) => home.acceptEnrichArticleTag(entry.key, t),
-          onRejectArticleTag: (t) => home.rejectEnrichArticleTag(entry.key, t),
           openLoans: openLoansByEquipment(currentIndex),
           skipped: home.skippedLines(entry.key),
           onSkipLine: (key) {
@@ -1232,10 +1242,6 @@ class _Asks extends HomeFlow<IncomingScreenHost> with ChangeNotifier {
           onRejectLoan: (offer) => home.rejectEnrichLoan(entry.key, offer),
           onAcceptMarker: (offer) => home.acceptEnrichMarker(entry.key, offer),
           onRejectMarker: (offer) => home.rejectEnrichMarker(entry.key, offer),
-          onRejectTag: (tag) => home.rejectEnrichTag(entry.key, tag),
-          onAcceptTag: (tag) => home.acceptEnrichTag(entry.key, tag),
-          appliedTags:
-              currentIndex.notesByPath[entry.key]?.tags.toSet() ?? const {},
           onAccept: (mention, target) =>
               home.acceptEnrich(entry.key, mention, target),
           onReject: (mention, target) =>
@@ -1272,8 +1278,6 @@ class _Asks extends HomeFlow<IncomingScreenHost> with ChangeNotifier {
                           ? 'Add to agenda'
                           : proposal.kind == 'alias'
                           ? 'Set title'
-                          : proposal.kind == 'tags'
-                          ? 'Add tags'
                           : 'Add task',
                     ),
                     onPressed: () => decide(

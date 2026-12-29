@@ -82,6 +82,14 @@ def test_parse_reply_requires_whole_surface():
     assert [m["surface"] for m in mentions] == ["ANGELA"]
 
 
+def test_parse_reply_drops_page_code():
+    line = '#anthorum.ref-note("a")[A] #Blender tylog.typ anthorum.org'
+    names = ["#anthorum.ref-note", "#Blender", "tylog.typ", "anthorum.org"]
+    reply = json.dumps({"mentions": [{"surface": n, "type": "project", "line": 1} for n in names]})
+    mentions, _, _, _ = enrich.parse_reply(reply, [(1, line)])
+    assert [m["surface"] for m in mentions] == ["#Blender", "anthorum.org"]
+
+
 def test_run_once_writes_mentions_and_is_idempotent(tmp_path):
     vault, note = vault_with(tmp_path)
     calls = []
