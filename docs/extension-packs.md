@@ -253,6 +253,10 @@ branch or tag. GitHub mounts are read-only when `push` is false. Only GitHub
 mounts may enable push. The GitHub token is held by the app's credential
 store, not in the mount JSON or vault.
 
+A `folder` mount with `projectVault: true` in its `source` belongs to a project
+that has [its own vault](project-vaults.md). It is not listed as an extension,
+and each device finds the folder by itself instead of using `path`.
+
 ## Write boundaries
 
 - Module packs can create only listed note and asset files at their mapped
