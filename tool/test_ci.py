@@ -61,6 +61,11 @@ def test_a_change_picks_the_tests_that_reach_it():
     # A file of exports changes nothing by itself: the analysis reads all of it.
     assert reached("packages/core/lib/core.dart") == ["core/lib"]
     assert reached("test/word_test.dart") == ["word"]
+    # An extension counts by its members, not by what they call.
+    app = {**APP, "packages/core/lib/core.dart": "export 'src/more.dart';\n",
+           "test/twice_test.dart": "import 'package:core/core.dart';\nfinal four = 2.twice();\n"}
+    assert "test/twice_test.dart" in ci_scope.pick(["packages/core/lib/src/more.dart"], app)[1]
+    assert "test/other_test.dart" not in ci_scope.pick(["packages/core/lib/src/more.dart"], app)[1]
     # Also a file that is gone.
     assert reached("lib/gone.dart") == ["scan"]
 

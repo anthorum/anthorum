@@ -60,6 +60,9 @@ EVERY = re.compile(r"(^|/)flutter_test_config\.dart$")
 
 FOLDERS = {"app": "test", "core": "packages/anthorum_core/test"}
 MOST = {"app": 5, "core": 2}  # machines for all tests; fewer tests get fewer
+# A small choice on one full machine takes as long as all tests on five (measured 28 Dec 2026),
+# so it gets half as much for each: then the analysis is the longest part.
+SPEED = {"app": 2, "core": 1}
 
 READER = re.compile(r".+\.dart|tool/.+\.(py|sh)")
 COMMENT = re.compile(r"(^|\s)(//|#(?!!)).*")
@@ -100,8 +103,9 @@ DECLARED = re.compile(r"^(?=[\w(])(?:(?:abstract|base|final|sealed|interface|mix
                       r"(?:(?:class|mixin|enum|typedef|extension type(?: const)?|extension) (\w+)"
                       r"|(?:[^=;(]*? )?(?:get|set) (\w+)"
                       r"|[\w<>?,.()\[\]{} ]*?\b(\w+)(?:<[^=;]*>)?\s*(?:=|\(|;|=>|\{))", re.M)
-GETTER = re.compile(r"\b(?:get|set) (\w+)")
-MEMBER = re.compile(r"\b(\w+)(?:<[^()]*>)?\(")
+EXTENSION = re.compile(r"^extension\b.*?^}", re.M | re.S)
+# The formatter puts a member two spaces in, and what a member does deeper.
+MEMBER = re.compile(r"^  (?=[\w(])(?:[^=;\n]*?\b(?:get|set|operator) |[^=;\n]*?)\b(\w+)(?:<[^()\n]*>)?\s*(?:\(|=>|\{|=|;)", re.M)
 WORD = re.compile(r"\w+")
 
 
@@ -112,9 +116,10 @@ def declared(text):
     extension's member can stand alone.
     """
     found = {name for names in DECLARED.findall(text) for name in names}
-    if re.search(r"^extension\b", text, re.M):
-        found |= {*GETTER.findall(text), *MEMBER.findall(text)}
-    return {name for name in found if name and name[0] != "_"} - {"Function"}
+    for block in EXTENSION.findall(text):
+        # An operator is used without a name: every importer counts, all say `import`.
+        found |= {"import"} if " operator " in block else set(MEMBER.findall(block))
+    return {name for name in found if name and name[0] != "_"} - {"Function", "library"}
 
 
 def is_barrel(text):
@@ -231,8 +236,7 @@ def outputs(changed):
         every = [p for p in (ROOT / folder).rglob("*_test.dart")]
         mine = every if why else [ROOT / t for t in tests if t.startswith(folder + "/")]
         share = sum(map(ci_shard.weight, every)) / MOST[name]
-        # Two hundredths of slack: all tests are never one machine more than MOST.
-        count = math.ceil(sum(map(ci_shard.weight, mine)) / share - 0.02)
+        count = math.ceil(SPEED[name] * sum(map(ci_shard.weight, mine)) / share)
         count = min(max(count, 1), len(mine), MOST[name])
         out.append(f"{name}={'all' if why else ' '.join(p.relative_to(ROOT / base).as_posix() for p in mine)}")
         out.append(f"{name}_parts={json.dumps(list(range(count)))}")
