@@ -416,6 +416,16 @@ Future<MovedProject> moveProject({
         throw StateError('The kept copy of $path is not the same');
       }
     }
+    // A copy has no id: nothing here knows of it.
+    await target.writeText(
+      projectVaultMarkerPath,
+      jsonEncode({
+        'schema': 1,
+        'id': ?id,
+        'title': project.title,
+        'page': project.path,
+      }),
+    );
   } catch (error) {
     if (undo != null) await _dropFolder(main, undo);
     throw ProjectNotMoved(error);
@@ -447,10 +457,6 @@ Future<MovedProject> moveProject({
   };
   final first = removingIn.add(main.syncIdentity);
   try {
-    await target.writeText(
-      projectVaultMarkerPath,
-      jsonEncode({'schema': 1, 'id': id, 'title': project.title}),
-    );
     await main.writeText('$undo/record.json', jsonEncode(record));
     // There until the move is over: a stop in between is undone.
     await main.writeText('$undo/working', '');
@@ -728,13 +734,20 @@ Future<Map<String, String>> settleProjectMoves(
 }
 
 /// The id in the marker of a project's own vault, or null for another vault.
-Future<String?> projectVaultId(VaultStorage storage) async {
+Future<String?> projectVaultId(VaultStorage storage) => _marked(storage, 'id');
+
+/// The project's page in its own vault, or null for another vault. A project's
+/// vault opens there: its journal starts empty.
+Future<String?> projectVaultPage(VaultStorage storage) =>
+    _marked(storage, 'page');
+
+Future<String?> _marked(VaultStorage storage, String key) async {
   try {
     if (!await storage.existsNow(projectVaultMarkerPath)) return null;
     final json = jsonDecode(
       utf8.decode(await storage.readBytesNow(projectVaultMarkerPath)),
     );
-    return json is Map && json['id'] is String ? json['id'] as String : null;
+    return json is Map && json[key] is String ? json[key] as String : null;
   } on FormatException {
     return null;
   }

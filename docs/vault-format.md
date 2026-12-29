@@ -386,7 +386,7 @@ moves a damaged file to `<name>.corrupt-<time>` beside it.
 - The project's page with the same id, title, kind and aliases, and the property `own_vault: <id>`. The app opens such a page read-only.
 - A `folder` mount `<id>` in `_system/settings/mounts.json` with `projectVault: true` in its `source`. Its `path` is only right on the device that made it: every device looks for the vault with the marker below. A page of `ext/<id>/` with the path of a page in the main vault is left out, and so are its journal days.
 
-The project's own vault has the marker `_system/settings/moved-project.json` with the `id` of that record.
+The project's own vault has the marker `_system/settings/moved-project.json` with the `id` of that record and the `page` of the project, where the app opens this vault.
 
 There may be additional app- or feature-specific files under `_system/`.
 Unknown files must be preserved. Do not copy a cache or private settings file

@@ -286,6 +286,7 @@ void main() {
     expect(await _all(main), before);
     expect(await main.exists('.anthorum/undo'), isFalse);
     expect(await projectVaultId(own), isNull);
+    expect(await projectVaultPage(own), 'notes/kitchen.typ');
     expect(
       await own.readText('notes/kitchen.typ'),
       await main.readText('notes/kitchen.typ'),
