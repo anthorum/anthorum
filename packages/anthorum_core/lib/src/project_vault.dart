@@ -836,7 +836,12 @@ Future<void> putProjectBack({
 
   for (final (at, (path, expected)) in writes.indexed) {
     onProgress?.call(at, writes.length);
-    final bytes = await from.readBytes(path);
+    var bytes = await from.readBytes(path);
+    // A device that has the short page knows this text as the one before it,
+    // and would send its short page over it as the newer one.
+    if (path == page && _hash(bytes) == (record['files'] as Map)[page]) {
+      bytes = utf8.encode('${utf8.decode(bytes)}\n');
+    }
     await inWriteTurn(main, path, () async {
       final now = await main.exists(path)
           ? _hash(await main.readBytes(path))

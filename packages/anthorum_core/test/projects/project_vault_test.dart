@@ -106,6 +106,16 @@ Future<Map<String, String>> _all(VaultStorage storage) async => {
       entry.path: await storage.hash(entry.path),
 };
 
+/// The project's page is back with its text and one empty line more: with the
+/// very same text, a device that typed on the short page would win over it.
+Future<void> _pageIsBack(VaultStorage main, Map<String, String> before) async {
+  const page = 'notes/kitchen.typ';
+  final text = await main.readText(page);
+  expect(await main.hash(page), isNot(before[page]));
+  expect(text, endsWith('\n\n'));
+  await main.writeText(page, text.substring(0, text.length - 1));
+}
+
 /// Refuses or spoils what a test says.
 class _Trouble extends LocalVaultStorage {
   _Trouble(super.root, {this.spoil = '', this.refuse = -1});
@@ -245,6 +255,7 @@ void main() {
     expect(await readRemoved(main), hasLength(moved.moved.length - 1));
 
     await back();
+    await _pageIsBack(main, before);
     expect(await _all(main), before);
     expect(await main.exists(movedProjectsDir), isFalse);
     expect(await readRemoved(main), isEmpty);
@@ -415,6 +426,7 @@ void main() {
       id: 'title-kitchen-2',
       device: 'here',
     );
+    await _pageIsBack(main, before);
     expect(await _all(main), before);
   });
 }
