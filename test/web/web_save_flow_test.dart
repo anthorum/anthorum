@@ -80,7 +80,10 @@ void main() {
           () => Future<void>.delayed(const Duration(milliseconds: 10)),
         );
         await tester.pump();
-        if (on ? kept.evaluate().isNotEmpty : file.existsSync() && i > 20) {
+        // Switched off, nothing is fetched: the last thing to come is Articles.
+        if (on
+            ? kept.evaluate().isNotEmpty
+            : i > 20 && home.workspace.enabledExtensions.value.isNotEmpty) {
           break;
         }
       }
