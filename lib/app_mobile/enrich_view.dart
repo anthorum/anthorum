@@ -35,7 +35,9 @@ typedef ProposalData = ({
   List<ProposedEntity> proposals,
   List<ProposedEntity> candidates,
   Map<String, EnrichMentions> mentions,
-  Map<String, List<ProposedMention>> lines,
+
+  /// A line that names each of [proposals], by its key.
+  Map<String, String> examples,
 });
 
 const suggestionsNotAllRead = 'Some suggestions could not be read. Try again.';

@@ -48,6 +48,14 @@ VaultIndex indexOf([List<NoteRef> notes = const []]) => VaultIndex(
 );
 
 void main() {
+  test('a plain name has the key that the full folding gives', () {
+    for (final name in ['Ana Example', 'IADE-2 (Lab)', "O'Neil", ' x9 ', '']) {
+      // A letter outside ASCII takes the long way.
+      expect('${enrichKey(name)}é'.replaceAll('é', 'e'), enrichKey('${name}é'));
+    }
+    expect(enrichKey('Kátia Z.'), 'katiaz');
+  });
+
   group('weekly proposals', () {
     test('never returns a rejected key', () {
       final rejected = proposal('rejected');

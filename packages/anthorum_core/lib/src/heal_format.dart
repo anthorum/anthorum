@@ -81,10 +81,13 @@ Iterable<String> _linkTargets(String source) => _refTarget
     .allMatches(source)
     .map((match) => unescapeTypstString(match[1]!));
 
-/// What the repair checks need to know of a page to pass over it.
+/// What the repair checks need to know of a page to pass over it. The
+/// formatting checks go through the days only.
 class HealLook {
   HealLook(String path, String source, String stem, {required this.rawRefs})
-    : _codes = _fixable(cachedFormatFindings(path, source, stem)),
+    : _codes = path.startsWith('daily/')
+          ? _fixable(cachedFormatFindings(path, source, stem))
+          : const {},
       _wiki = source.contains('[['),
       _targets = _linkTargets(source).toSet();
 

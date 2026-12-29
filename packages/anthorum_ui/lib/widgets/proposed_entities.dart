@@ -26,13 +26,15 @@ typedef ProposedMention = ({
   String line,
 });
 
-/// The lines of the pages that name [entity]; [read] gives a page's text.
+/// The lines of the pages that name [entity], the first [limit] when given;
+/// [read] gives a page's text.
 Future<List<ProposedMention>> proposedLines(
   ProposedEntity entity,
   Map<String, EnrichMentions> mentions,
   VaultIndex index,
-  Future<String> Function(String path) read,
-) async {
+  Future<String> Function(String path) read, {
+  int? limit,
+}) async {
   final variants = entity.surfaces.map(enrichKey).toSet();
   final result = <ProposedMention>[];
   for (final path in entity.notes) {
@@ -52,6 +54,7 @@ Future<List<ProposedMention>> proposedLines(
           subtitle: path.split('/').first,
           line: proposalPlainLine(sourceLines[mention.line - 1]),
         ));
+        if (result.length == limit) return result;
       }
     } on Exception catch (_) {
       // A missing note must not prevent other proposals from loading.

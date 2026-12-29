@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:typed_data';
 
 import 'package:anthorum/app_mobile/enrich_flow.dart';
 import 'package:anthorum/app_mobile/enrich_view.dart';
@@ -6,6 +7,7 @@ import 'package:anthorum/app_mobile/graph_flow.dart';
 import 'package:anthorum/app_mobile/incoming_flow.dart';
 import 'package:anthorum/app_mobile/proposals_flow.dart';
 import 'package:anthorum/incoming_writes.dart';
+import 'package:anthorum/vault.dart';
 import 'package:anthorum_core/anthorum_core.dart';
 import 'package:anthorum_ui/graph.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -22,6 +24,17 @@ NoteRef _note(String path, String title, String kind) => NoteRef(
   outgoingLinks: const [],
   properties: const {'proposal': 'p1'},
 );
+
+class _PageReads extends ReadOnlyVaultStorage {
+  _PageReads(super.inner);
+  var pages = 0;
+
+  @override
+  Future<Uint8List> readBytes(String path) {
+    if (path.endsWith('.typ')) pages++;
+    return super.readBytes(path);
+  }
+}
 
 void main() {
   late MemoryVault storage;
@@ -146,8 +159,38 @@ void main() {
             ],
           })!,
       },
-      lines: const {},
+      examples: const {},
     );
+
+    testWidgets('is looked for without reading the pages of every name', (
+      tester,
+    ) async {
+      final pages = [for (var i = 0; i < 60; i++) 'notes/p$i.typ'];
+      for (final path in pages) {
+        await storage.writeText(path, 'With them');
+        await writeEnrichRecord(storage, path, {
+          'schema': 1,
+          'note': path,
+          'content_sha': 'x',
+          'mentions': [
+            for (var name = 0; name < 40; name++)
+              {'surface': 'Person $name', 'type': 'person', 'line': 1},
+          ],
+        });
+      }
+      final flow = ProposalsFlow(await flowHost(tester, workspace));
+      final counting = _PageReads(storage);
+      final data = await flow.loadProposals(
+        Vault.withStorage(counting),
+        VaultIndex(notesByPath: {}, backlinksByTarget: {}),
+      );
+      expect(data.candidates, hasLength(40));
+      expect(data.proposals, isNotEmpty);
+      expect(data.examples.values.toSet(), {'With them'});
+      expect(data.examples, hasLength(data.proposals.length));
+      // One page for each name that is offered; it was 2,400.
+      expect(counting.pages, data.proposals.length);
+    });
 
     testWidgets('is made although one page could not be linked', (
       tester,

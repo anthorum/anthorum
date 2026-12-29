@@ -22,10 +22,9 @@ const _latToCyr = [
 String _cyrillicToLatin(String text) {
   final out = StringBuffer();
   final lower = text.toLowerCase();
-  final letter = RegExp(r'\p{L}', unicode: true);
   for (var i = 0; i < lower.length; i++) {
     final ch = lower[i];
-    final atWordEnd = i + 1 >= lower.length || !letter.hasMatch(lower[i + 1]);
+    final atWordEnd = i + 1 >= lower.length || !_letter.hasMatch(lower[i + 1]);
     if (ch == 'й' && i > 0 && lower[i - 1] == 'и' && atWordEnd) {
       // "ий" at word end is "y": drop the "i" already written.
       final written = out.toString();
@@ -40,9 +39,10 @@ String _cyrillicToLatin(String text) {
   return out.toString();
 }
 
+final _letter = RegExp(r'\p{L}', unicode: true);
+
 String _latinToCyrillic(String text) {
   final lower = text.toLowerCase();
-  final letter = RegExp(r'\p{L}', unicode: true);
   final out = StringBuffer();
   var i = 0;
   while (i < lower.length) {
@@ -51,7 +51,7 @@ String _latinToCyrillic(String text) {
       if (!lower.startsWith(lat, i)) continue;
       final atWordEnd =
           i + lat.length >= lower.length ||
-          !letter.hasMatch(lower[i + lat.length]);
+          !_letter.hasMatch(lower[i + lat.length]);
       out.write(lat == 'y' && atWordEnd ? 'ий' : cyr);
       i += lat.length;
       matched = true;

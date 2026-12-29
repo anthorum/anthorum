@@ -21,7 +21,7 @@ their history is in the commit log and the GitHub release notes.
 
 ### Fixed
 
-- Incoming opens much faster in a vault with years of days: the questions show first, and the search for repairs reads only the pages that changed since the last time.
+- Incoming opens much faster in a vault with years of days: the questions show first, and the search for repairs reads only the pages that changed since the last time. Names that could become pages no longer make it read every page that has them.
 - Windows: switching off "Start at login" no longer shows an error for a new Windows user who has no such programs yet.
 
 ## 0.52.0+239

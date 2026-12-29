@@ -63,6 +63,15 @@ bool _firstWordResolved(
   return false;
 }
 
+final _mentionKeys = Expando<Set<String>>();
+
+/// The keys of what [mention] says, in both scripts. Kept with the mention:
+/// the search for new names goes through all of them after each index pass.
+Set<String> _keysOf(EnrichMention mention) => _mentionKeys[mention] ??= {
+  for (final variant in transliterationVariants(mention.surface))
+    enrichKey(variant),
+};
+
 List<ProposedEntity> proposedEntities(
   Map<String, EnrichMentions> mentionsByNote,
   VaultIndex index,
@@ -111,16 +120,13 @@ List<ProposedEntity> proposedEntities(
     // a full title or alias of a page.
     final fullyNamed = <String>{};
     for (final mention in entry.value.mentions) {
-      for (final variant in transliterationVariants(mention.surface)) {
-        final ids = fullKeyPages[enrichKey(variant)];
+      for (final key in _keysOf(mention)) {
+        final ids = fullKeyPages[key];
         if (ids != null) fullyNamed.addAll(ids);
       }
     }
     for (final mention in entry.value.mentions) {
-      final variants = {
-        for (final variant in transliterationVariants(mention.surface))
-          enrichKey(variant),
-      };
+      final variants = _keysOf(mention);
       if (variants.any(existing.contains)) continue;
       // A first-word mention is resolved when the same note fully names the
       // page that the first word belongs to.
