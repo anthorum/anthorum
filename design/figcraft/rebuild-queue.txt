@@ -70,5 +70,7 @@ sync_overview_page_dark.json	stale
 sync_overview_page_light.json	stale
 sync_versions_page_dark.json	stale
 sync_versions_page_light.json	stale
+today_b_dock_dark.json	stale
+today_b_dock_light.json	stale
 vaults_sheet_dark.json	stale
 vaults_sheet_light.json	stale

@@ -181,7 +181,7 @@ Future<(dynamic, _MemoryStorage)> _mount(
   home.workspace.notifyListeners();
   final count = find.descendant(
     of: find.byKey(const ValueKey('today-dock-incoming')),
-    matching: find.text('1'),
+    matching: find.textContaining(RegExp(r'^\d+ questions? in Incoming$')),
   );
   await _pump(tester, () => count.evaluate().isNotEmpty);
   expect(find.byType(EnrichReview), findsNothing);
@@ -1058,10 +1058,11 @@ void main() {
     await tester.pumpWidget(const SizedBox());
   }, variant: desktop);
 
-  testWidgets('skipping a line hides the daily count without feedback', (
+  testWidgets('skipping a line lowers the count without feedback', (
     tester,
   ) async {
     final (_, storage) = await _mount(tester);
+    expect(find.text('Asks you 3'), findsOneWidget);
     // Skip line lives in the card's ⋮ menu (W68.12).
     await tester.tap(find.byKey(const ValueKey('enrich-more-7')));
     await tester.pumpAndSettle();
@@ -1074,11 +1075,10 @@ void main() {
     Navigator.of(tester.element(find.byType(EnrichReview).first)).pop();
     await _pump(
       tester,
-      () =>
-          find.byKey(const ValueKey('today-dock-incoming')).evaluate().isEmpty,
+      () => find.text('2 questions in Incoming').evaluate().isNotEmpty,
     );
-    // The skipped line was the last count, so the dock is gone with it.
-    expect(find.byKey(const ValueKey('today-dock-incoming')), findsNothing);
+    // The two that wait are the tag and the marker of the same day.
+    expect(find.text('2 questions in Incoming'), findsOneWidget);
     expect(find.byKey(const ValueKey('enrich-row-7-Катя')), findsNothing);
     await tester.pumpWidget(const SizedBox());
   }, variant: desktop);

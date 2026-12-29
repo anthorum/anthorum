@@ -131,9 +131,7 @@ void main() {
     expect(find.byType(ListTile), findsNothing);
   });
 
-  testWidgets('cards show labels, context and accessible actions', (
-    tester,
-  ) async {
+  testWidgets('cards show no page code and accessible actions', (tester) async {
     final first = HealCard(
       _record('journal-date'),
       'see #tylog.ref-note("2023-01-12")[Thu]',
@@ -149,16 +147,9 @@ void main() {
     for (final card in [first, second]) {
       final id = card.record.id;
       expect(find.byKey(Key('heal-card-$id')), findsOneWidget);
-      expect(
-        find.text(healDetectorLabel(card.record.detector)),
-        findsOneWidget,
-      );
-      // Once, with its label: the bare text under it said the same again.
-      expect(find.textContaining(card.after), findsOneWidget);
-      expect(
-        find.textContaining(card.before),
-        card.record.detector == 'create-page' ? findsNothing : findsOneWidget,
-      );
+      // SIM.9: no page code, a careful newcomer did not dare to press Apply.
+      expect(find.textContaining(card.after), findsNothing);
+      expect(find.textContaining(card.before), findsNothing);
       for (final action in ['accept', 'decline', 'later']) {
         final key = find.byKey(Key('heal-$action-$id'));
         expect(key, findsOneWidget);

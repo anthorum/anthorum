@@ -477,7 +477,7 @@ Four places, so each action has one home:
 |---|---|---|
 | Belongs to the whole vault | More: Incoming with the number of questions that wait, Share with someone, Help, a divider, Graph, the entries of extensions, Your year, a divider, Vaults, Settings. At most 640 wide | `main_more_sheet` |
 | Belongs to the open page | The page's app bar: a star for favorites, then ⋮ (`AppIcons.overflowVertical`, "Page actions") with Linked pages, Send this page as PDF and the rest, Delete page… last | `note_page_menu` |
-| Asks the person something, or tells what the app did by itself or remembers | Incoming, in one of its three parts: Asks you, Did by itself, Remembers. Never a menu entry or a settings page of its own; what is done without asking adds its rows with `didByItself` | `incoming_asks`, `incoming_did`, `incoming_remembers` |
+| Asks the person something, or tells what the app did by itself or remembers | Incoming, in one of its three parts: Asks you, Did by itself, Remembers. Never a menu entry or a settings page of its own; the Journal's dock says first, in words, how many questions wait (`TodayDock.incomingFirst`); a question says in plain words what will change and shows no page code; what is done without asking adds its rows with `didByItself` | `incoming_asks`, `incoming_did`, `incoming_remembers` |
 | Makes something new | New in the Library: New page, New person or place, New document | `library_new_menu` |
 
 Under 600 dp the title comes first: "Add a line with the time" and favorites

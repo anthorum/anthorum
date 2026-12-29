@@ -137,7 +137,10 @@ void main() {
       final incoming = find.byKey(const ValueKey('today-dock-incoming'));
       final refs = find.byKey(const ValueKey('today-dock-refs'));
       expect(
-        find.descendant(of: incoming, matching: find.text('2')),
+        find.descendant(
+          of: incoming,
+          matching: find.text('2 questions in Incoming'),
+        ),
         findsOneWidget,
       );
       expect(
@@ -162,6 +165,8 @@ void main() {
       expect(find.text('Daily screenshot'), findsOneWidget);
       Navigator.of(tester.element(find.byType(ScreenshotStrip))).pop();
       await tester.pumpAndSettle();
+      // The letters of a test are wide: the row scrolls to it.
+      await tester.ensureVisible(refs);
       await tester.tap(refs);
       await tester.pumpAndSettle();
       expect(find.byType(LinkedReferences), findsOneWidget);
@@ -223,7 +228,10 @@ void main() {
     final incoming = find.byKey(const ValueKey('today-dock-incoming'));
     await settleUntil(tester, () => incoming.evaluate().isNotEmpty);
     expect(
-      find.descendant(of: incoming, matching: find.text('1')),
+      find.descendant(
+        of: incoming,
+        matching: find.text('1 question in Incoming'),
+      ),
       findsOneWidget,
     );
     await tester.pumpWidget(const SizedBox());

@@ -1568,6 +1568,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     // Embedding notes is the heaviest background work; it waits for the end
     // of battery mode, which queues it again.
     if (_batterySaving) return;
+    _incomingScreen.countSoon();
     _semanticRefreshTimer = Timer(const Duration(milliseconds: 300), () {
       unawaited(_ensureSemanticController(refresh: true));
     });
@@ -3596,6 +3597,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
               typing: keyboardUp,
               onIncoming: () => _showIncomingOf(currentDaily, current),
               incomingCount: incomingTotal,
+              questions: _incomingScreen.waiting,
               referencesView: referencesView,
               referenceCount: referenceTotal,
               indexing: workspace.awaitingIndex,

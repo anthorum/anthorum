@@ -193,7 +193,8 @@ abstract interface class IncomingScreenHost implements HomeHost {
 class IncomingScreenFlow extends HomeFlow<IncomingScreenHost> {
   IncomingScreenFlow(super.home);
 
-  /// How many questions wait in the open vault, for the row in More.
+  /// How many questions wait in the open vault, for the first screen and the
+  /// row in More.
   final waiting = ValueNotifier<int>(0);
 
   /// The vault and index [waiting] was counted for, and when.
@@ -201,24 +202,56 @@ class IncomingScreenFlow extends HomeFlow<IncomingScreenHost> {
   DateTime? _countedAt;
   bool _counting = false;
 
-  void dispose() => waiting.dispose();
+  Timer? _soon;
+
+  /// The big vault that was counted without its repairs.
+  Vault? _part;
+
+  /// In a bigger vault looking for repairs reads too many pages for a number
+  /// that nobody asked for.
+  static const _smallVault = 1000;
+
+  void dispose() {
+    _soon?.cancel();
+    waiting.dispose();
+  }
+
+  /// Counts for the first screen once the pages have been quiet for a moment:
+  /// a small vault at most twice an hour, a bigger one once and without its
+  /// repairs, until More or Incoming opens.
+  void countSoon() {
+    _soon?.cancel();
+    if (workspace.awaitingIndex) return;
+    _soon = Timer(const Duration(seconds: 2), () {
+      final notes = index?.notesByPath.length;
+      if (notes == null) return;
+      if (notes <= _smallVault) {
+        unawaited(count(age: const Duration(minutes: 30)));
+      } else if (!identical(_part, vault) && !identical(_counted?.$1, vault)) {
+        unawaited(count(repairs: false));
+      }
+    });
+  }
 
   /// Counts again when the vault changed since the last time. More does not
-  /// wait for it; a big vault is not read again within [_countAge].
-  Future<void> count({bool always = false}) async {
+  /// wait for it; a vault is not read again within [age].
+  Future<void> count({
+    Duration age = const Duration(minutes: 5),
+    bool repairs = true,
+  }) async {
     final v = vault;
     if (v == null || index == null || _counting) return;
     final now = (v, workspace.indexRevision);
-    if (!identical(_counted?.$1, v)) waiting.value = 0;
-    if (!always &&
-        identical(_counted?.$1, v) &&
-        (_counted == now ||
-            DateTime.now().difference(_countedAt!) < _countAge)) {
-      return;
+    if (identical(_counted?.$1, v)) {
+      if (_counted == now || DateTime.now().difference(_countedAt!) < age) {
+        return;
+      }
+    } else if (!identical(_part, v)) {
+      waiting.value = 0;
     }
     _counting = true;
     final duplicates = DuplicateGroups(workspace);
-    final asks = _Asks(home, duplicates, quiet: true);
+    final asks = _Asks(home, duplicates, quiet: true, repairs: repairs);
     try {
       await duplicates.loaded;
       await asks.start();
@@ -227,8 +260,12 @@ class IncomingScreenFlow extends HomeFlow<IncomingScreenHost> {
           asks.ready &&
           asks.loadError == null) {
         waiting.value = asks.count;
-        _counted = now;
-        _countedAt = DateTime.now();
+        if (repairs) {
+          _counted = now;
+          _countedAt = DateTime.now();
+        } else {
+          _part = v;
+        }
       }
     } finally {
       asks.dispose();
@@ -236,8 +273,6 @@ class IncomingScreenFlow extends HomeFlow<IncomingScreenHost> {
       _counting = false;
     }
   }
-
-  static const _countAge = Duration(minutes: 5);
 
   /// Opens the screen at [start]. [day] is the day whose own rows come first,
   /// today when null, and [page] the page of that day.
@@ -303,6 +338,7 @@ class IncomingScreenFlow extends HomeFlow<IncomingScreenHost> {
       ),
     );
     if (asks.ready) {
+      if (mounted && identical(vault, v)) waiting.value = asks.count;
       _counted = (v, workspace.indexRevision);
       _countedAt = DateTime.now();
     }
@@ -326,11 +362,17 @@ typedef _Queue = ({
 /// The part "Asks you" of one opening of Incoming: what it loaded and what was
 /// answered. It lives as long as the screen, also while another part shows.
 class _Asks extends HomeFlow<IncomingScreenHost> with ChangeNotifier {
-  _Asks(super.home, this.duplicates, {this.day, this.page, this.quiet = false})
-    : v = home.workspace.vault!,
-      currentIndex =
-          home.workspace.index ??
-          VaultIndex(notesByPath: {}, backlinksByTarget: {}) {
+  _Asks(
+    super.home,
+    this.duplicates, {
+    this.repairs = true,
+    this.day,
+    this.page,
+    this.quiet = false,
+  }) : v = home.workspace.vault!,
+       currentIndex =
+           home.workspace.index ??
+           VaultIndex(notesByPath: {}, backlinksByTarget: {}) {
     if (!quiet) _around.addListener(_changedAround);
   }
 
@@ -343,6 +385,9 @@ class _Asks extends HomeFlow<IncomingScreenHost> with ChangeNotifier {
 
   /// A page to look at besides the last days.
   final String? page;
+
+  /// Whether it looks for repairs.
+  final bool repairs;
 
   /// Only counts: writes nothing and says nothing.
   final bool quiet;
@@ -429,12 +474,12 @@ class _Asks extends HomeFlow<IncomingScreenHost> with ChangeNotifier {
     final reading = quiet
         ? read()
         : runZoned(read, zoneValues: {urgentStorage: true});
-    final repairs = _loadRepairs();
+    final cardsRead = _loadRepairs();
     final loaded = await reading;
     if (_disposed || asked != _asked) return;
     data = loaded;
     _update();
-    final (cards, failed) = await repairs;
+    final (cards, failed) = await cardsRead;
     if (_disposed || asked != _asked) return;
     healCards = cards;
     if (failed) problem ??= suggestionsNotAllRead;
@@ -444,6 +489,7 @@ class _Asks extends HomeFlow<IncomingScreenHost> with ChangeNotifier {
   }
 
   Future<(List<HealCard>, bool failed)> _loadRepairs() async {
+    if (!repairs) return (<HealCard>[], false);
     try {
       return ((await workspace.loadHealCards()).cards, false);
     } catch (error, stack) {
@@ -1064,6 +1110,12 @@ class _Asks extends HomeFlow<IncomingScreenHost> with ChangeNotifier {
         titleOf: (path) =>
             currentIndex.notesByPath[path]?.title ??
             path.split('/').last.replaceFirst('.typ', ''),
+        titleOfTarget: (target) {
+          for (final note in currentIndex.notes) {
+            if (note.id == target || note.path == target) return note.title;
+          }
+          return null;
+        },
         onAccept: (card) async => decide(
           () async =>
               await workspace.acceptHealCard(card) != HealOutcome.failed,

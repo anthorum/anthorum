@@ -71,28 +71,18 @@
       },
       {
        "t": "text",
-       "v": "Markdown table",
-       "style": "bodySmall"
-      },
-      {
-       "t": "text",
        "v": "in 2026-12-04",
        "style": "bodySmall"
       },
       {
        "t": "text",
-       "v": "a Markdown table shows as text",
+       "v": "\u201capples, 2 euros; pears, 3 euros\u201d will show as a table with rows and columns. Only the look changes, your words stay.",
+       "style": "bodyMedium"
+      },
+      {
+       "t": "text",
+       "v": "You can undo it later under Did by itself.",
        "style": "bodySmall"
-      },
-      {
-       "t": "text",
-       "v": "Before: | apples | 2 euros |",
-       "style": "bodyMedium"
-      },
-      {
-       "t": "text",
-       "v": "After: [apples], [2 euros],",
-       "style": "bodyMedium"
       },
       {
        "t": "row",

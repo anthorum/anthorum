@@ -580,12 +580,11 @@ void main() {
   // The three jobs of Incoming: what it asks, did and remembers (SIM.1).
   _job(
     'answer what Anthorum asks',
-    taps: 3,
+    taps: 2,
     begin: Start.empty,
     write: writeQuestion,
     (job) async {
-      await job.tap('More');
-      await job.tap('Incoming');
+      await job.tap('2 questions in Incoming');
       await job.expectWords('Make it a table');
       await job.tap('Apply');
       await _reached(job, 'question');
