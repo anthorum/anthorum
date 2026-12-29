@@ -2819,6 +2819,14 @@ This is the one list of planned work. Every planned task is on it, under its goa
   properties: (column: "next"),
 )
 
+#tylog.task(
+  id: "SIM.11",
+  text: "A detail is typed on the page as name:: value and shows in Details wherever the line stands, not only at...",
+  status: "todo",
+  tags: ("g7",),
+  properties: (column: "next"),
+)
+
 == G8 Public test
 
 #tylog.task(
