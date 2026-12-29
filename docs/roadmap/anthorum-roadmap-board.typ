@@ -394,6 +394,22 @@ This is the one list of planned work. Every planned task is on it, under its goa
   properties: (column: "later"),
 )
 
+#tylog.task(
+  id: "ID.59",
+  text: "Architecture picture on the Repo map page: the areas of a repository as boxes with their links, drawn from...",
+  status: "todo",
+  tags: ("idea",),
+  properties: (column: "later"),
+)
+
+#tylog.task(
+  id: "ID.60",
+  text: "Picture of what a pull request changes: the same architecture picture with the touched areas marked as...",
+  status: "todo",
+  tags: ("idea",),
+  properties: (column: "later"),
+)
+
 == Goals
 
 #tylog.task(
