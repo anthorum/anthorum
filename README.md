@@ -111,6 +111,7 @@ Anthorum is free and open source under the [GNU AGPL-3.0](LICENSE). The Typst pa
 - [Typst package](typst/anthorum/README.md)
 - [Anthorum in your editor (`anthorum lsp`)](docs/editors.md)
 - [Where Anthorum keeps files outside the vault](docs/app-folders.md)
+- [A project in its own vault](docs/project-vaults.md)
 - [CLI vs Tinymist: comparison and plan](docs/research/2026-12-15-tinymist-comparison.md)
 - [Name and logo (brand note)](docs/brand/name-and-logo.md)
 - [Comparison with InkyCap, Logseq, Obsidian, Zettlr and article drafts](docs/research/2026-12-15-pkm-comparison.md)

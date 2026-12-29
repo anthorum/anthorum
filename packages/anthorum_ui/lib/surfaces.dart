@@ -138,6 +138,7 @@ enum Surface {
   entityKindIcon(SurfacePlace.entityAction, 'Change kind icon'),
   entityLoans(SurfacePlace.entityAction, 'Loans', 'olt'),
   entityFillInfo(SurfacePlace.entityAction, 'Fill info', 'ai'),
+  entityOwnVault(SurfacePlace.entityAction, 'Move to its own vault'),
   entityFamilyTree(SurfacePlace.entityAction, 'Family tree', 'family'),
 
   // The views of a board.

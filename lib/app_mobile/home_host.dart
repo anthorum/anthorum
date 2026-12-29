@@ -40,6 +40,7 @@ class _HomeHost
         EnrichAnswersHost,
         ProposalsHost,
         IncomingScreenHost,
+        ProjectVaultHost,
         DoHost {
   _HomeHost(this._s) : context = _s.context;
 
@@ -975,7 +976,18 @@ class _HomeHost
   Future<void> removeVault(
     VaultEntry entry, {
     Future<void> Function()? onBack,
-  }) => _s._vaults.removeVault(entry, onBack: onBack);
+    bool quiet = false,
+  }) => _s._vaults.removeVault(entry, onBack: onBack, quiet: quiet);
+
+  @override
+  Future<bool> leavePages(Set<String> pages) => _s._leavePages(pages);
+
+  @override
+  Future<int> giveVault(String vaultId, List<String> nodeIds) =>
+      _s._p2p.giveVault(vaultId, nodeIds);
+
+  @override
+  Future<void> settleProjectMoves() => _s._projectVaults.settle();
 
   @override
   Future<List<String>> tellPeers(DateTime at) => _s._p2p.tellPeers(at);

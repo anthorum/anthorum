@@ -439,7 +439,7 @@ class P2pFlow extends HomeFlow<P2pHost> {
             skippedNames: (vaultId) => vaultId == registry.activeId
                 ? workspace.lastSync?.skippedPaths ?? const []
                 : const [],
-            giveVault: _giveVault,
+            giveVault: giveVault,
             answerOffer: _answerVaultOffer,
             remove: _removeDevice,
             rename: registry.renameDevice,
@@ -956,7 +956,7 @@ class P2pFlow extends HomeFlow<P2pHost> {
   /// Gives [vaultId] to [nodeIds] (a tag's devices, SO.2): a new pair secret
   /// per device, offered through a vault it already syncs. Returns how many
   /// devices took the offer in.
-  Future<int> _giveVault(String vaultId, List<String> nodeIds) async {
+  Future<int> giveVault(String vaultId, List<String> nodeIds) async {
     final registry = vaultRegistry;
     if (registry == null) return 0;
     final entry = registry.entries.where((e) => e.id == vaultId).firstOrNull;

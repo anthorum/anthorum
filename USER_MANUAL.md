@@ -440,6 +440,7 @@ Small models need a large context window (32k or more) to call the tool.
 ## Folders, add-ons and other tools
 
 - **Bot vaults and folders.** A computer can connect another folder read-only: **Add bot vault** on the News desk page and **Add folder** on the Developer page in Settings > Extensions.
+- **A project in its own vault.** On the page of a project or trip, **More > Move to its own vault** shows what goes and moves it; your main vault still finds it, and **Put back from its own vault** undoes it. See [a project in its own vault](docs/project-vaults.md).
 - **Sensor readings.** A script on a home computer keeps one page per small board (ESP32, ESP8266) in a vault of its own. See [readings](docs/modules/workers/readings.md).
 - **Contact book.** A script turns a Telegram group's introductions into people pages. See [contact book](docs/modules/workers/contact-book.md).
 - **External editors and the command line.** `anthorum lsp` helps your editor with links in the vault. See [editors](docs/editors.md).

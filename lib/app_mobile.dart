@@ -229,6 +229,10 @@ import 'app_mobile/highlights_flow.dart';
 import 'app_mobile/book_import_flow.dart';
 
 import 'app_mobile/module_flow.dart';
+import 'app_mobile/project_vault_flow.dart';
+import 'widgets/project_vault_sheet.dart';
+import 'things.dart';
+import 'package:anthorum_core/project_vault.dart' show mayLeaveWithProject;
 
 import 'app_mobile/vault_import_flow.dart';
 
@@ -420,6 +424,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   late final _sync = SyncFlow(_host);
   late final _vaultImport = VaultImportFlow(_host);
   late final _modules = ModuleFlow(_host);
+  late final _projectVaults = ProjectVaultFlow(_host);
   late final _bookImport = BookImportFlow(_host);
   late final _highlights = HighlightsFlow(_host);
   late final _dueOffer = DueOfferFlow(_host);
@@ -1309,7 +1314,8 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
       ..flushEditor = _p2p.flushForLive
       ..onPageGone = _pageGone
       ..onLiveChange = _p2p.showLiveChange
-      ..onLiveStopped = _p2p.showLiveStopped;
+      ..onLiveStopped = _p2p.showLiveStopped
+      ..projectVaultFolder = _projectVaults.folderOf;
     workspace.thisDevice = () =>
         (name: P2pNode.instance.deviceName, nodeId: P2pNode.instance.nodeId);
     workspace.enabledExtensions
@@ -3497,6 +3503,19 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
           ],
         );
       }
+    }
+    if (workspace.ownVault case final own?) {
+      documentContent = Column(
+        children: [
+          OwnVaultLine(
+            name: own.name,
+            onOpen: own.here
+                ? () => unawaited(_projectVaults.openOwn(own.id))
+                : null,
+          ),
+          Expanded(child: documentContent),
+        ],
+      );
     }
     if (workspace.readOnlyLine case final line?) {
       documentContent = Column(

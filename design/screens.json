@@ -1116,6 +1116,14 @@
       "status": "covered",
       "test": "test/design/pick_link_target_frames_test.dart"
     },
+    "project_put_back_dialog": {
+      "status": "covered",
+      "test": "test/design/remove_asks_frames_test.dart"
+    },
+    "project_vault_sheet": {
+      "status": "covered",
+      "test": "test/design/project_vault_frames_test.dart"
+    },
     "quit_unsaved_dialog": {
       "status": "covered",
       "test": "test/design/remove_asks_frames_test.dart"
@@ -1652,7 +1660,7 @@
     }
   },
   "baseline": {
-    "covered": 238,
+    "covered": 240,
     "manual": 11,
     "drift": 259,
     "hashes": {
@@ -1777,6 +1785,8 @@
       "page_versions_desktop": "c49a1ad5afd50b09cac6bee251843739370f5f8b60cbce0564daa820d592843c",
       "pair_confirm_sheet": "4e565a1c8ae0c0141bb8f4c8107d070a5ab9a89d017e21008714afadd9b4b5e8",
       "pick_link_target_sheet": "830360d14fb2582c868d895c556556e1a3d0b9a08b6b86152a0ec14ae18b4455",
+      "project_put_back_dialog": "3ee3f146a9c50a47d0b38a9c65ad7a20e7ff2587e60fd0e89a048bdc4dd3b8db",
+      "project_vault_sheet": "200cb8663df2b8f70c25d0dac5f7f267896df2768a50ee441a4435d276199398",
       "quit_unsaved_dialog": "b80dfbaac0bd8b111de809774fa502a51db5d80d802e35038d072f17eae89550",
       "reading_review": "70a28ff2abc1781e06630adc06e632556cb2873e6abfaa3759f9128832ed91ba",
       "recently_deleted": "2402460a37f30bb7594c0b21856f406dfcdb663111b8b342f3aece20afc0db8b",

@@ -154,7 +154,12 @@ extension _WorkspaceMountsCalendar on WorkspaceController {
       for (final mount in loaded) {
         try {
           final String? root;
-          if (mount.source.kind == 'folder') {
+          if (isProjectVault(mount)) {
+            // Each device has it somewhere else, or not at all.
+            final folder = await projectVaultFolder?.call(mount.id);
+            if (folder != null) paths[mount.id] = folder;
+            continue;
+          } else if (mount.source.kind == 'folder') {
             root = mount.source.path;
           } else if (mount.source.kind == 'github') {
             root = '${(await mountCache).path}/${mountCacheName(mount)}';

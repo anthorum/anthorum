@@ -1,0 +1,882 @@
+// Moving a project (or trip) out of the main vault into a vault of its own,
+// and putting it back (docs/project-vaults.md).
+//
+// The order is what keeps it safe: every file is copied aside and into the new
+// vault, every copy is read again and compared, and only then does the first
+// one leave the main vault. A small page with the project's id stays there, so
+// that links to the project keep working on every device.
+
+import 'dart:async';
+import 'dart:convert';
+
+import 'package:crypto/crypto.dart';
+
+import '../sync_paths.dart' show isSyncableVaultPath;
+import 'annotations.dart' show reviewNotePaths;
+import 'board.dart';
+import 'daily_note.dart';
+import 'models.dart';
+import 'mounts.dart';
+import 'ontology.dart' show ontologyDir;
+import 'pictures.dart';
+import 'removed_by_hand.dart';
+import 'scanner.dart';
+import 'settings_file.dart';
+import 'storage.dart';
+import 'unnamed_files.dart';
+import 'values.dart' show escapeMarkup, slugify;
+import 'write_turns.dart';
+
+/// In the main vault: one record for each project that was moved out.
+const movedProjectsDir = '_system/moved-projects';
+
+/// In the project's own vault: which record of the main vault is about it.
+const projectVaultMarkerPath = '_system/settings/moved-project.json';
+
+/// On the page that stays in the main vault: the id of the record.
+const ownVaultField = 'own_vault';
+
+const _undoRoot = '.anthorum/undo';
+const _undoPrefix = 'moved-';
+const _bibliographyPath = '_system/bibliography.yml';
+
+/// How long the copies of a finished move are kept.
+const _undoKept = Duration(days: 30);
+
+String _recordPath(String id) => '$movedProjectsDir/$id.json';
+String _undoDir(String id) => '$_undoRoot/$_undoPrefix$id';
+String _hash(List<int> bytes) => sha256.convert(bytes).toString();
+
+/// The record id on the page that a moved project left behind; null for any
+/// other page.
+String? ownVaultOf(NoteRef note) {
+  final id = note.properties[ownVaultField];
+  return id is String && id.isNotEmpty && !note.path.startsWith(mountPrefix)
+      ? id
+      : null;
+}
+
+/// Pages with a place of their own, which never leave with a project.
+bool mayLeaveWithProject(String path) =>
+    path.endsWith('.typ') &&
+    !path.startsWith('daily/') &&
+    !path.startsWith('_system/') &&
+    !path.startsWith(mountPrefix) &&
+    !path.startsWith('projects/thesis/');
+
+/// A page or board that could go.
+class ProjectPart {
+  const ProjectPart(
+    this.path,
+    this.title, {
+    required this.goes,
+    this.why = '',
+    this.files = const {},
+  });
+
+  final String path, title;
+
+  /// Goes unless the person says otherwise.
+  final bool goes;
+
+  /// Why it is listed though it does not go by itself.
+  final String why;
+
+  /// The pictures and other files it uses.
+  final Set<String> files;
+}
+
+/// What the owner sees before a move. Nothing was changed to make it.
+class ProjectChoice {
+  const ProjectChoice(this.project, this.pages, this.boards, this.stayingTasks);
+
+  final NoteRef project;
+
+  /// The project's own page first.
+  final List<ProjectPart> pages;
+  final List<ProjectPart> boards;
+
+  /// Tasks that name the project on pages that stay, such as the journal.
+  final int stayingTasks;
+
+  Iterable<ProjectPart> get parts => pages.followedBy(boards);
+
+  Set<String> get chosen => {
+    for (final part in parts)
+      if (part.goes) part.path,
+  };
+
+  /// The files that [paths] use.
+  Set<String> filesOf(Set<String> paths) => {
+    for (final part in parts)
+      if (paths.contains(part.path)) ...part.files,
+  };
+}
+
+final _assetText = RegExp(r'"(?:\.\./|/)*(assets/[^"\n]+)"');
+
+Set<String> _filesNamed(String text, [NoteRef? note, List<TaskRef>? tasks]) => {
+  for (final match in _assetText.allMatches(text))
+    if (isSafeVaultPath(match[1]!)) match[1]!,
+  if (note != null) ...{
+    for (final attachment in note.attachments)
+      if (attachment.path.replaceFirst(RegExp('^/+'), '') case final path
+          when isSafeVaultPath(path) &&
+              isSyncableVaultPath(path) &&
+              !path.startsWith('_system/') &&
+              !path.endsWith('.typ'))
+        path,
+    ...picturePaths(note.properties[picturesField]),
+  },
+  for (final task in tasks ?? const <TaskRef>[]) ...taskPictures(task),
+};
+
+/// Lists what belongs to [project]: the pages in it and those whose `project`
+/// it is go by themselves; a page that is also in something else, or is only
+/// linked with it, is offered.
+Future<ProjectChoice> chooseProject(
+  VaultStorage storage,
+  VaultIndex index,
+  NoteRef project,
+) async {
+  final notes = [
+    for (final note in index.notes)
+      if (!note.path.startsWith(mountPrefix)) note,
+  ];
+  final byId = {for (final note in notes) note.id: note};
+  final byPath = {for (final note in notes) note.path: note};
+  final children = childrenByParent(notes);
+  final parents = <String, Set<String>>{};
+  for (final MapEntry(key: parent, value: list) in children.entries) {
+    for (final child in list) {
+      (parents[child.id] ??= {}).add(parent);
+    }
+  }
+  final names = {
+    project.id,
+    project.title.toLowerCase(),
+    for (final alias in project.aliases) alias.toLowerCase(),
+  };
+  bool named(String? value) =>
+      value != null &&
+      (value == project.id || names.contains(value.toLowerCase()));
+
+  // Everything in the project, and in what is in it.
+  final inside = <String>{project.id};
+  final next = [
+    project.id,
+    for (final note in notes)
+      if (named(note.project) && inside.add(note.id)) note.id,
+  ];
+  while (next.isNotEmpty) {
+    for (final child in children[next.removeLast()] ?? const <NoteRef>[]) {
+      if (inside.add(child.id)) next.add(child.id);
+    }
+  }
+  inside.removeWhere((id) => !mayLeaveWithProject(byId[id]!.path));
+  // A page that is also in something that stays, stays with all below it.
+  final goes = {...inside};
+  for (var before = -1; before != goes.length;) {
+    before = goes.length;
+    goes.removeWhere(
+      (id) =>
+          id != project.id &&
+          !goes.containsAll(parents[id] ?? const <String>{}),
+    );
+  }
+
+  final why = <String, String>{};
+  for (final id in inside.difference(goes)) {
+    final other = (parents[id] ?? const <String>{})
+        .where((parent) => !goes.contains(parent))
+        .map((parent) => byId[parent]?.title)
+        .nonNulls
+        .firstOrNull;
+    why[id] = other == null ? 'also somewhere else' : 'also in $other';
+  }
+  void offer(NoteRef? note, String reason) {
+    if (note == null ||
+        inside.contains(note.id) ||
+        !mayLeaveWithProject(note.path) ||
+        note.path.startsWith('notes/reviews/') ||
+        const {'person', 'place', 'organization'}.contains(note.kind)) {
+      return;
+    }
+    why.putIfAbsent(note.id, () => reason);
+  }
+
+  for (final path in index.backlinksByTarget[project.path] ?? const []) {
+    offer(byPath[path], 'links to it');
+  }
+  for (final link in project.outgoingLinks) {
+    offer(byId[link] ?? byPath[link], 'linked from its page');
+  }
+  var stayingTasks = 0;
+  final tasksOn = <String, List<TaskRef>>{};
+  for (final task in index.tasks) {
+    (tasksOn[task.notePath] ??= []).add(task);
+    if (!named(task.project)) continue;
+    final page = byPath[task.notePath];
+    if (page != null && goes.contains(page.id)) continue;
+    if (!task.notePath.startsWith(mountPrefix)) stayingTasks++;
+    offer(page, 'has a task of it');
+  }
+
+  Future<ProjectPart> page(String id) async {
+    final note = byId[id]!;
+    return ProjectPart(
+      note.path,
+      note.title,
+      goes: goes.contains(id),
+      why: why[id] ?? '',
+      files: _filesNamed(
+        await storage.readText(note.path),
+        note,
+        tasksOn[note.path],
+      ),
+    );
+  }
+
+  int byTitle(ProjectPart a, ProjectPart b) =>
+      a.title.toLowerCase().compareTo(b.title.toLowerCase());
+  final own = await page(project.id);
+  final going = [
+    for (final id in goes)
+      if (id != project.id) await page(id),
+  ]..sort(byTitle);
+  final offered = [
+    for (final id in why.keys)
+      if (!goes.contains(id)) await page(id),
+  ]..sort(byTitle);
+
+  final boards = <ProjectPart>[];
+  final going_ = {
+    for (final id in goes) ...[id, byId[id]!.path],
+  };
+  for (final entry in await storage.list(path: 'boards')) {
+    if (entry.isDirectory || !entry.path.endsWith('.board.json')) continue;
+    final String text;
+    final Board board;
+    try {
+      text = await storage.readText(entry.path);
+      board = parseBoard(text);
+    } on FormatException {
+      continue; // A damaged board stays where it can be repaired.
+    }
+    final scoped = board.scopeEntity == project.id;
+    final cards = [
+      for (final card in board.cards) ?byId[card.ref] ?? byPath[card.ref],
+    ];
+    final here = cards.where((note) => going_.contains(note.id)).length;
+    if (!scoped && here == 0) continue;
+    final all = scoped || here == cards.length;
+    boards.add(
+      ProjectPart(
+        entry.path,
+        board.title,
+        goes: all,
+        why: all ? '' : 'also shows other pages',
+        files: _filesNamed(text),
+      ),
+    );
+  }
+  boards.sort(byTitle);
+  return ProjectChoice(
+    project,
+    [own, ...going, ...offered],
+    boards,
+    stayingTasks,
+  );
+}
+
+/// What a move did.
+class MovedProject {
+  const MovedProject({
+    required this.id,
+    required this.moved,
+    required this.shared,
+  });
+
+  /// Null when the project was only copied.
+  final String? id;
+
+  /// The files that left, by path with their hash.
+  final Map<String, String> moved;
+
+  /// Files that are in both vaults, because pages that stay use them too.
+  final Map<String, String> shared;
+}
+
+/// A move or a way back that did not happen. The main vault is as it was,
+/// unless [lost] names files that could not be written back; the next start
+/// tries those again.
+class ProjectNotMoved implements Exception {
+  const ProjectNotMoved(this.cause, [this.lost = const []]);
+
+  final Object cause;
+  final List<String> lost;
+
+  @override
+  String toString() => '$cause';
+}
+
+/// Moves the pages and boards [paths] of [index], with the files they use, from
+/// [main] into [target], an empty vault. [folder] is where [target] is on this
+/// device; the main vault shows its pages from there, read-only.
+///
+/// With [keep] they are only copied and [main] is not changed at all.
+/// Whoever made [target] removes it when this throws [ProjectNotMoved].
+Future<MovedProject> moveProject({
+  required VaultStorage main,
+  required VaultStorage target,
+  required VaultIndex index,
+  required NoteRef project,
+  required Set<String> paths,
+  required String name,
+  required String device,
+  String? folder,
+  bool keep = false,
+  DateTime? now,
+  void Function(int done, int total)? onProgress,
+}) async {
+  if (ownVaultOf(project) != null) {
+    throw StateError('${project.title} is in its own vault already');
+  }
+  final leaving = {...paths, project.path};
+  for (final path in leaving) {
+    if (!mayLeaveWithProject(path) && !path.startsWith('boards/')) {
+      throw ArgumentError.value(path, 'paths', 'cannot leave the vault');
+    }
+  }
+  // The marks a reader made on a page go with it.
+  for (final path in [...leaving]) {
+    if (!path.endsWith('.typ')) continue;
+    for (final id in {path, index.notesByPath[path]?.id ?? path}) {
+      for (final marks in reviewNotePaths(id)) {
+        if (await main.exists(marks)) leaving.add(marks);
+      }
+    }
+  }
+  final tasksOn = <String, List<TaskRef>>{};
+  for (final task in index.tasks) {
+    (tasksOn[task.notePath] ??= []).add(task);
+  }
+  final files = <String>{};
+  final cited = <String>{};
+  for (final path in leaving) {
+    final note = index.notesByPath[path];
+    files.addAll(_filesNamed(await main.readText(path), note, tasksOn[path]));
+    cited.addAll(note?.citations ?? const []);
+  }
+  files.removeAll(leaving);
+  final here = <String>[
+    for (final file in files.toList()..sort())
+      if (await main.exists(file)) file,
+  ];
+  final alone = keep
+      ? const <String>{}
+      : (await unnamedFiles(main, here.toSet(), except: leaving)).toSet();
+
+  final moved = <String, String>{};
+  final shared = <String, String>{};
+  final all = [...leaving, ...here];
+  final id = keep ? null : await _freeId(main, project);
+  final undo = id == null ? null : _undoDir(id);
+  try {
+    for (final (at, path) in all.indexed) {
+      onProgress?.call(at, all.length);
+      final bytes = await main.readBytes(path);
+      final hash = _hash(bytes);
+      final goes = leaving.contains(path) || alone.contains(path);
+      if (await target.exists(path)) {
+        throw StateError('$path is in the new vault already');
+      }
+      await target.writeBytes(path, bytes);
+      if (goes && undo != null) {
+        await main.writeBytes('$undo/files/$path', bytes);
+      }
+      (goes ? moved : shared)[path] = hash;
+    }
+    await _copySettings(main, target, cited);
+    // Read again from both sides, after everything was written.
+    for (final MapEntry(key: path, value: hash) in {
+      ...moved,
+      ...shared,
+    }.entries) {
+      if (_hash(await target.readBytes(path)) != hash) {
+        throw StateError('The copy of $path is not the same');
+      }
+      if (undo != null &&
+          moved.containsKey(path) &&
+          _hash(await main.readBytes('$undo/files/$path')) != hash) {
+        throw StateError('The kept copy of $path is not the same');
+      }
+    }
+  } catch (error) {
+    if (undo != null) await _dropFolder(main, undo);
+    throw ProjectNotMoved(error);
+  }
+  if (id == null) {
+    return MovedProject(
+      id: null,
+      moved: const {},
+      shared: {...moved, ...shared},
+    );
+  }
+
+  // From here the main vault changes.
+  final stub = _stubSource(project, name, id);
+  final mountsBefore = await main.exists(mountsSettingsPath)
+      ? await main.readText(mountsSettingsPath)
+      : null;
+  final record = <String, Object?>{
+    'schema': 1,
+    'id': id,
+    'title': project.title,
+    'vault': name,
+    'page': project.path,
+    'stub': _bodyHash(stub),
+    'movedAt': (now ?? DateTime.now()).toUtc().toIso8601String(),
+    'files': moved,
+    'shared': shared,
+    'mounts': ?mountsBefore,
+  };
+  final first = removingIn.add(main.syncIdentity);
+  try {
+    await target.writeText(
+      projectVaultMarkerPath,
+      jsonEncode({'schema': 1, 'id': id, 'title': project.title}),
+    );
+    await main.writeText('$undo/record.json', jsonEncode(record));
+    // There until the move is over: a stop in between is undone.
+    await main.writeText('$undo/working', '');
+    await recordRemoved(main, device, _withoutPage(moved, project.path));
+    await main.writeText(
+      _recordPath(id),
+      const JsonEncoder.withIndent('  ').convert(record),
+    );
+    await _mount(main, id, name, folder);
+    for (final MapEntry(key: path, value: hash) in moved.entries) {
+      await inWriteTurn(main, path, () async {
+        if (_hash(await main.readBytes(path)) != hash) {
+          throw StateError('$path changed meanwhile');
+        }
+        if (path == project.path) {
+          await main.writeText(path, stub);
+        } else {
+          await main.delete(path);
+        }
+      });
+    }
+    await main.delete('$undo/working');
+  } catch (error) {
+    throw ProjectNotMoved(error, await _undoMove(main, record, device));
+  } finally {
+    if (first) removingIn.remove(main.syncIdentity);
+  }
+  return MovedProject(id: id, moved: moved, shared: shared);
+}
+
+Map<String, String> _withoutPage(Map<String, String> files, String page) =>
+    {...files}..remove(page);
+
+Future<String> _freeId(VaultStorage main, NoteRef project) async {
+  final slug = slugify(
+    project.title,
+  ).replaceAll(RegExp('[^a-z0-9-]'), '').replaceAll(RegExp('^-+'), '');
+  final base = slug.isEmpty
+      ? 'project'
+      : slug.substring(0, slug.length > 32 ? 32 : slug.length);
+  final taken = {for (final mount in await _readMounts(main)) mount.id};
+  for (var n = 1; ; n++) {
+    final id = n == 1 ? base : '$base-$n';
+    if (!taken.contains(id) &&
+        !await main.exists(_recordPath(id)) &&
+        !await main.exists(_undoDir(id))) {
+      return id;
+    }
+  }
+}
+
+Future<List<Mount>> _readMounts(VaultStorage main) async =>
+    await main.exists(mountsSettingsPath) ? await readMounts(main) : const [];
+
+/// The main vault reads the project's vault from [folder], as any connected
+/// folder: it finds its pages and never writes to them.
+Future<void> _mount(
+  VaultStorage main,
+  String id,
+  String name,
+  String? folder,
+) => inWriteTurn(main, mountsSettingsPath, () async {
+  final mounts = await readMounts(main);
+  await main.writeText(
+    mountsSettingsPath,
+    encodeMounts([
+      ...mounts,
+      Mount(
+        id: id,
+        name: name,
+        source: MountSource(
+          kind: 'folder',
+          path: folder,
+          extra: const {'projectVault': true},
+        ),
+        push: false,
+      ),
+    ]),
+  );
+});
+
+/// Takes the connection out again. [before] is the file as it was before the
+/// move, used when nothing else was connected since.
+Future<void> _unmount(VaultStorage main, String id, String? before) =>
+    inWriteTurn(main, mountsSettingsPath, () async {
+      if (!await main.exists(mountsSettingsPath)) return;
+      final mounts = await readMounts(main);
+      final left = [
+        for (final mount in mounts)
+          if (mount.id != id) mount,
+      ];
+      if (left.length == mounts.length) return;
+      if (before == null && left.isEmpty) {
+        await main.delete(mountsSettingsPath);
+      } else {
+        final text = encodeMounts(left);
+        await main.writeText(
+          mountsSettingsPath,
+          before != null && encodeMounts(parseMounts(before)) == text
+              ? before
+              : text,
+        );
+      }
+    });
+
+String _stubSource(
+  NoteRef project,
+  String name,
+  String id,
+) => replaceNoteHeader(
+  '${starterNoteSource(id: project.id, title: project.title, kind: project.kind).trimRight()}\n\n'
+  'This ${project.kind == 'trip' ? 'trip' : 'project'} is in its own '
+  'vault, *${escapeMarkup(name)}*. Open that vault to read and change it.\n',
+  NoteMetadataDraft(
+    id: project.id,
+    title: project.title,
+    kind: project.kind,
+    aliases: project.aliases,
+    properties: {ownVaultField: id},
+  ),
+);
+
+/// The definitions the pages need to look the same: kinds and their fields, the
+/// helper's name, the theme, and the references they cite and no others.
+Future<void> _copySettings(
+  VaultStorage from,
+  VaultStorage to,
+  Set<String> cited,
+) async {
+  for (final path in [
+    vaultFormatPath,
+    '_system/settings/helper.json',
+    '_system/settings/kinds.json',
+    '_system/theme.typ',
+    for (final entry in await from.list(path: ontologyDir))
+      if (!entry.isDirectory && entry.path.endsWith('.json')) entry.path,
+  ]) {
+    if (await from.exists(path)) {
+      await to.writeBytes(path, await from.readBytes(path));
+    }
+  }
+  await _addReferences(from, to, only: cited);
+}
+
+/// The entries of a bibliography, each with its lines, by key.
+Map<String, String> _references(String yaml) {
+  final entries = <String, StringBuffer>{};
+  StringBuffer? open;
+  for (final line in const LineSplitter().convert(yaml)) {
+    final key = RegExp(r'^([^\s#{}\-][^:]*):(?:\s.*)?$').firstMatch(line)?[1];
+    if (key != null) {
+      open = entries[key.replaceAll(RegExp('^["\']|["\']\$'), '')] =
+          StringBuffer();
+    }
+    open?.writeln(line);
+  }
+  return {for (final e in entries.entries) e.key: '${e.value}'};
+}
+
+/// Adds to the bibliography of [to] what is missing there, or [only] some of it.
+Future<void> _addReferences(
+  VaultStorage from,
+  VaultStorage to, {
+  Set<String>? only,
+}) async {
+  if (!await from.exists(_bibliographyPath)) return;
+  final there = await to.exists(_bibliographyPath)
+      ? await to.readText(_bibliographyPath)
+      : '';
+  final known = _references(there);
+  final add = [
+    for (final MapEntry(:key, :value) in _references(
+      await from.readText(_bibliographyPath),
+    ).entries)
+      if (!known.containsKey(key) && (only == null || only.contains(key)))
+        value,
+  ];
+  if (add.isEmpty) return;
+  final head = known.isEmpty ? '' : '${there.trimRight()}\n';
+  await to.writeText(_bibliographyPath, '$head${add.join()}');
+}
+
+Future<void> _dropFolder(VaultStorage storage, String folder) async {
+  if (await storage.exists(folder)) await storage.delete(folder);
+}
+
+/// Everything of an unfinished move back to where it was. Returns what could
+/// not be written.
+Future<List<String>> _undoMove(
+  VaultStorage main,
+  Map<String, Object?> record,
+  String device,
+) async {
+  final id = record['id'] as String;
+  final page = record['page'] as String;
+  final files = (record['files'] as Map).cast<String, String>();
+  final undo = _undoDir(id);
+  final lost = <String>[];
+  for (final path in files.keys) {
+    try {
+      await inWriteTurn(main, path, () async {
+        // A page that was written again meanwhile is newer: it stays.
+        if (await main.exists(path) &&
+            (path != page || !_isStub(await main.readText(path), record))) {
+          return;
+        }
+        await main.writeBytes(path, await main.readBytes('$undo/files/$path'));
+      });
+    } catch (_) {
+      lost.add(path);
+    }
+  }
+  if (lost.isNotEmpty) return lost;
+  try {
+    await _forgetMove(main, record, device);
+    await _dropFolder(main, undo);
+  } catch (_) {
+    // `working` is still there: the next start does this again.
+  }
+  return lost;
+}
+
+Future<void> _forgetMove(
+  VaultStorage main,
+  Map<String, Object?> record,
+  String device,
+) async {
+  final id = record['id'] as String;
+  await _unmount(main, id, record['mounts'] as String?);
+  await forgetRemoved(
+    main,
+    device,
+    (record['files'] as Map).cast<String, String>(),
+  );
+  if (await main.exists(_recordPath(id))) await main.delete(_recordPath(id));
+  if (await main.exists(movedProjectsDir)) {
+    await main.deleteEmptyDirectory(movedProjectsDir);
+  }
+}
+
+/// When a vault opens: undoes the moves that a stop cut off, and gives the ids
+/// and titles of those; drops the copies of moves older than 30 days.
+Future<Map<String, String>> settleProjectMoves(
+  VaultStorage main, {
+  required String device,
+  DateTime? now,
+}) async {
+  final undone = <String, String>{};
+  // While a move runs, its folder is not an unfinished one.
+  if (removingIn.contains(main.syncIdentity)) return undone;
+  for (final entry in await main.listNow(path: _undoRoot)) {
+    final name = entry.path.split('/').last;
+    if (!entry.isDirectory || !name.startsWith(_undoPrefix)) continue;
+    final path = '${entry.path}/record.json';
+    // Closed while it was still copying: nothing had left.
+    final record = await main.exists(path)
+        ? await readSettingsMap(main, path)
+        : null;
+    if (record == null) {
+      await _dropFolder(main, entry.path);
+      continue;
+    }
+    if (await main.exists('${entry.path}/working')) {
+      if ((await _undoMove(main, record, device)).isEmpty) {
+        undone[record['id'] as String] = '${record['title']}';
+      }
+      continue;
+    }
+    final at = DateTime.tryParse('${record['movedAt']}');
+    if (at == null || (now ?? DateTime.now()).difference(at) > _undoKept) {
+      await _dropFolder(main, entry.path);
+    }
+  }
+  return undone;
+}
+
+/// The id in the marker of a project's own vault, or null for another vault.
+Future<String?> projectVaultId(VaultStorage storage) async {
+  try {
+    if (!await storage.existsNow(projectVaultMarkerPath)) return null;
+    final json = jsonDecode(
+      utf8.decode(await storage.readBytesNow(projectVaultMarkerPath)),
+    );
+    return json is Map && json['id'] is String ? json['id'] as String : null;
+  } on FormatException {
+    return null;
+  }
+}
+
+/// The records of the projects that were moved out of [main], by id.
+Future<Map<String, Map<String, Object?>>> movedProjects(
+  VaultStorage main,
+) async {
+  final found = <String, Map<String, Object?>>{};
+  for (final entry in await main.list(path: movedProjectsDir)) {
+    if (entry.isDirectory || !entry.path.endsWith('.json')) continue;
+    final record = await readSettingsMap(main, entry.path, schema: 1);
+    if (record case {'id': final String id}) found[id] = record;
+  }
+  return found;
+}
+
+/// Files that were changed in both vaults since the move. Nothing was written.
+class ProjectClash implements Exception {
+  const ProjectClash(this.paths);
+
+  final List<String> paths;
+
+  @override
+  String toString() =>
+      'Changed in both vaults since the move: ${paths.join(', ')}. Make them '
+      'the same, or remove one of the two, then put it back again.';
+}
+
+/// What a journal page holds below its header and its date.
+String _dayText(String source) => source
+    .substring(noteHeaderEnd(source) ?? 0)
+    .replaceFirst(RegExp(r'^\s*=\s+\d{4}-\d{2}-\d{2}[ \t]*(?:\n|$)'), '')
+    .trim();
+
+/// Puts the project [id] back from its own vault [from], with all that was
+/// changed and written there since. [from] itself is only read: whoever calls
+/// this removes that vault afterwards, or keeps it.
+///
+/// A journal page of [from] is added below the one of the same day. Throws
+/// [ProjectClash], before anything is written, for a file changed in both.
+Future<void> putProjectBack({
+  required VaultStorage main,
+  required VaultStorage from,
+  required String id,
+  required String device,
+  void Function(int done, int total)? onProgress,
+}) async {
+  final record = await readSettingsMap(main, _recordPath(id), schema: 1);
+  if (record == null) throw StateError('No project $id was moved from here');
+  if (await projectVaultId(from) != id) {
+    throw StateError('That vault is not the one of ${record['title']}');
+  }
+  final page = record['page'] as String;
+  final shared = (record['shared'] as Map).cast<String, String>();
+  // What to write, with the hash expected here now; null for a file that must
+  // not be there.
+  final writes = <(String, String?)>[];
+  final days = <String, String>{};
+  final clashes = <String>[];
+  final entries = [
+    for (final entry in await from.list(recursive: true))
+      if (!entry.isDirectory &&
+          isSyncableVaultPath(entry.path) &&
+          !entry.path.startsWith('_system/'))
+        entry.path,
+  ]..sort();
+  for (final path in entries) {
+    final there = _hash(await from.readBytes(path));
+    if (path.startsWith('daily/') && path.endsWith('.typ')) {
+      final text = await from.readText(path);
+      if (isPristineStarterNote(path, text) || _dayText(text).isEmpty) continue;
+      if (await main.exists(path)) {
+        if (!(await main.readText(path)).contains(_dayText(text))) {
+          days[path] = _dayText(text);
+        }
+        continue;
+      }
+    }
+    if (!await main.exists(path)) {
+      writes.add((path, null));
+      continue;
+    }
+    final here = _hash(await main.readBytes(path));
+    if (here == there) continue;
+    if (path == page && _isStub(await main.readText(path), record)) {
+      writes.add((path, here));
+    } else if (!shared.containsKey(path)) {
+      // Made anew in the main vault, or in both.
+      clashes.add(path);
+    } else if (here == shared[path]) {
+      writes.add((path, here));
+    } else if (there != shared[path]) {
+      clashes.add(path);
+    }
+  }
+  if (clashes.isNotEmpty) throw ProjectClash(clashes);
+
+  for (final (at, (path, expected)) in writes.indexed) {
+    onProgress?.call(at, writes.length);
+    final bytes = await from.readBytes(path);
+    await inWriteTurn(main, path, () async {
+      final now = await main.exists(path)
+          ? _hash(await main.readBytes(path))
+          : null;
+      if (now != expected) throw StateError('$path changed meanwhile');
+      await main.writeBytes(path, bytes);
+      if (_hash(await main.readBytes(path)) != _hash(bytes)) {
+        throw StateError('The copy of $path is not the same');
+      }
+    });
+  }
+  for (final MapEntry(key: path, value: text) in days.entries) {
+    await inWriteTurn(main, path, () async {
+      final here = await main.readText(path);
+      await main.writeText(
+        path,
+        '${here.trimRight()}\n\n== ${escapeMarkup('${record['title']}')}\n\n'
+        '$text\n',
+      );
+    });
+  }
+  // The project's own page was removed in its vault: the page here has nothing
+  // to point at any more.
+  if (!entries.contains(page) &&
+      await main.exists(page) &&
+      _isStub(await main.readText(page), record)) {
+    await main.delete(page);
+  }
+  await _addReferences(from, main);
+  for (final entry in await from.list(path: ontologyDir)) {
+    if (!entry.isDirectory && !await main.exists(entry.path)) {
+      await main.writeBytes(entry.path, await from.readBytes(entry.path));
+    }
+  }
+  // Last: until here a second try finds everything it needs.
+  await _forgetMove(main, record, device);
+  await _dropFolder(main, _undoDir(id));
+}
+
+/// The page's text without its header, which background work may change.
+String _bodyHash(String source) =>
+    _hash(utf8.encode(source.substring(noteHeaderEnd(source) ?? 0).trim()));
+
+/// Whether [source] is the page the move left and nobody wrote on it.
+bool _isStub(String source, Map<String, Object?> record) =>
+    scanNote('notes/x.typ', source).properties[ownVaultField] == record['id'] &&
+    _bodyHash(source) == record['stub'];

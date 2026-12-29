@@ -57,6 +57,24 @@ const cliCommandGroups = <String, List<CliCommand>>{
       ],
     ),
     CliCommand(
+      'project-move',
+      [
+        'anthorum project-move <vault> <project> <own-vault> [--also PATH]… '
+            '[--without PATH]… [--copy | --back] [--write]',
+      ],
+      [
+        'Moves a project or trip (its id, path or title) with its pages, '
+            'boards and files into a new vault, or with `--copy` leaves the '
+            'original too. Without `--write` it only lists what goes, what '
+            'stays and why.',
+        '`--also` and `--without` add or leave out one page or board. '
+            '`--back` puts everything back, with what was changed since; the '
+            'other vault stays for you to delete.',
+        'Quit the app first. How it works: '
+            '[A project in its own vault](project-vaults.md).',
+      ],
+    ),
+    CliCommand(
       'clean-legacy',
       ['anthorum clean-legacy [--apply]'],
       [

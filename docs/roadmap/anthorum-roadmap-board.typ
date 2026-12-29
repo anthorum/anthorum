@@ -5742,7 +5742,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
 #tylog.task(
   id: "PV.1",
   text: "Core",
-  status: "todo",
+  status: "done",
   tags: ("later",),
   properties: (column: "later"),
 )
@@ -5750,7 +5750,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
 #tylog.task(
   id: "PV.2",
   text: "Project page",
-  status: "todo",
+  status: "done",
   tags: ("later",),
   properties: (column: "later"),
 )

@@ -10,6 +10,7 @@ import 'package:anthorum_core/helper_name.dart';
 import 'package:anthorum_core/anthorum_core.dart'
     show
         Mount,
+        isProjectVault,
         encodeMounts,
         readMounts,
         UnreadableSettings,
@@ -26,6 +27,7 @@ import 'package:anthorum_core/enrich.dart' show selfHealAutoEntities;
 import 'package:anthorum_core/safe_file_name.dart';
 
 import 'package:anthorum_core/graph.dart';
+import 'package:anthorum_core/project_vault.dart' show ownVaultOf;
 import 'package:anthorum_core/anthorum_core.dart'
     show
         Decision,
@@ -533,7 +535,37 @@ class WorkspaceController extends ChangeNotifier {
   bool get noteIsExtension =>
       ((note?.startsWith('ext/') ?? false) && _pushMountFor(note!) == null) ||
       noteIsShared ||
+      ownVault != null ||
       (note != null && groupReadOnly);
+
+  /// Where the vault of a project that was moved out of the open one is on this
+  /// device; null when it is not here.
+  Future<String?> Function(String id)? projectVaultFolder;
+
+  /// The open page stands for, or lies in, a project with a vault of its own:
+  /// that vault's id and name, whether it is on this device and whether this
+  /// is the project's own page.
+  ({String id, String name, bool here, bool own})? get ownVault {
+    final path = note;
+    if (path == null) return null;
+    final ref = index?.notesByPath[path];
+    final id = path.startsWith('ext/')
+        ? path.split('/')[1]
+        : ref == null
+        ? null
+        : ownVaultOf(ref);
+    if (id == null) return null;
+    final mount = mounts
+        .where((mount) => mount.id == id && isProjectVault(mount))
+        .firstOrNull;
+    if (mount == null && path.startsWith('ext/')) return null;
+    return (
+      id: id,
+      name: mount?.name ?? ref!.title,
+      here: _mountPaths.containsKey(id),
+      own: !path.startsWith('ext/'),
+    );
+  }
 
   /// The owner of the open shared vault lets this person only read it.
   bool groupReadOnly = false;
@@ -568,6 +600,8 @@ class WorkspaceController extends ChangeNotifier {
 
   /// Why the open page takes no typing; null when it does.
   String? get readOnlyLine {
+    // Said with a button of its own.
+    if (ownVault != null) return null;
     if (groupReadOnly && note != null) return readsOnlyLine;
     final name = extensionName;
     return name == null ? null : 'extension · $name';

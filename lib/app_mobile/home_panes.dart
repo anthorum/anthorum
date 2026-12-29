@@ -255,15 +255,19 @@ extension _HomePanes on _HomeScreenState {
       thing,
       place: _placeName,
       device: vaultRegistry?.deviceId ?? 'unknown',
-      leave: (doomed) async {
-        _backViews.removeWhere((view) => doomed.contains(view.note));
-        if (!doomed.contains(note)) return true;
-        if (!await _openToday()) return false;
-        // Stay here, where Undo shows it again.
-        await _selectDestination(kLibraryPlace);
-        return true;
-      },
+      leave: _leavePages,
     );
+  }
+
+  /// Moves the editor off [pages], which are about to go; false when the open
+  /// one could not be saved.
+  Future<bool> _leavePages(Set<String> pages) async {
+    _backViews.removeWhere((view) => pages.contains(view.note));
+    if (!pages.contains(note)) return true;
+    if (!await _openToday()) return false;
+    // Stay here, where Undo shows it again.
+    await _selectDestination(kLibraryPlace);
+    return true;
   }
 
   /// Opens a page out of [board]. Back shows the board again, over the place
@@ -1467,6 +1471,18 @@ extension _HomePanes on _HomeScreenState {
                       : null,
                   imageResolver: _readAsset,
                   onOpenUrl: _openUrl,
+                  onMoveOut:
+                      const {
+                            tripKind,
+                            projectKind,
+                          }.contains(currentNote.kind) &&
+                          mayLeaveWithProject(currentNote.path) &&
+                          !workspace.noteIsExtension
+                      ? () => unawaited(_projectVaults.moveOut(currentNote))
+                      : null,
+                  onPutBack: workspace.ownVault?.own ?? false
+                      ? () => unawaited(_projectVaults.putBack(currentNote))
+                      : null,
                   onChangeKindIcon: () async {
                     final entry = kindRegistry.value[currentNote.kind];
                     final icon = await showKindIconPicker(

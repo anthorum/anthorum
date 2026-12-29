@@ -100,6 +100,24 @@ void main() {
     expect(File('$other/_system/anthorum.typ').existsSync(), true);
   });
 
+  test('project-move lists first, then moves and puts back', () async {
+    final own = '${temp.path}/Garden';
+    await note('notes/garden.typ', 'garden', 'Beds and paths.');
+    final list = await ok(['project-move', vault, 'garden', own]);
+    expect(list, contains('goes  notes/garden.typ'));
+    expect(list, contains('Nothing was changed'));
+    expect(Directory(own).existsSync(), isFalse);
+    final page = File('$vault/notes/garden.typ');
+    final before = page.readAsStringSync();
+    await ok(['project-move', vault, 'garden', own, '--write']);
+    expect(page.readAsStringSync(), isNot(contains('Beds and paths')));
+    expect(File('$own/notes/garden.typ').readAsStringSync(), before);
+    await ok(['project-move', vault, 'garden', own, '--back', '--write']);
+    expect(page.readAsStringSync(), before);
+    final twice = await cli(['project-move', vault, 'garden', vault]);
+    expect(twice.exitCode, isNot(0));
+  });
+
   test('review and group files say what is wrong', () async {
     final bad = File('${temp.path}/bad.zip')..writeAsStringSync('no zip');
     for (final args in [
