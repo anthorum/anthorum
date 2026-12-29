@@ -19,6 +19,10 @@ their history is in the commit log and the GitHub release notes.
 - Extensions appear by themselves when you use them: Flashcards with the first page tagged `flashcards`, Family tree with a person's parents, Articles with the first link you save, and so on. Settings > Extensions is there to switch one off, and what you switched off stays off. Developer and OpenLabTwin still need their switch.
 - Sync: no question about a page where nobody typed one of the two copies, such as a plan that a background job keeps up to date. The typed copy stays, or the later one of two such copies; a message and More > Incoming > Did by itself say where it came from, with Undo, and the other copy is in Older versions. A page that came from a paired device waits up to a day for that device instead of asking you. All your devices need this version.
 
+### Fixed
+
+- Windows: switching off "Start at login" no longer shows an error for a new Windows user who has no such programs yet.
+
 ## 0.52.0+239
 
 In short: Anthorum is easier to start with. The first screen, sharing, the Library and Help use plain words and fewer steps, a trip, project or book is one row, filters are drop-downs with ticks, and a question about two versions of a page needs one tap. A computer left open for days no longer runs into "Too many open files".
