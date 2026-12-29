@@ -410,6 +410,15 @@ This is the one list of planned work. Every planned task is on it, under its goa
   properties: (column: "later"),
 )
 
+#tylog.task(
+  id: "ID.61",
+  text: "Freenet for public things without a server: pages, the extension market",
+  status: "todo",
+  priority: "low",
+  tags: ("idea",),
+  properties: (column: "later"),
+)
+
 == Goals
 
 #tylog.task(
