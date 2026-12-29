@@ -44,7 +44,8 @@ const coreBudget = {
   SurfacePlace.settingsRow: 3,
   SurfacePlace.maintenance: 1,
   SurfacePlace.vaults: 2,
-  SurfacePlace.entityAction: 5,
+  // Move to its own vault: only on a project or trip, asked for there (PV.2).
+  SurfacePlace.entityAction: 6,
   SurfacePlace.boardView: 3,
   SurfacePlace.inPage: 5,
   SurfacePlace.today: 2,

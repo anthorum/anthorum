@@ -48,7 +48,7 @@ Each feature has one name, the same in the app and in this handbook. An extensio
 | Inside the groups of Settings | Other people, Typing together, Extension packs | AI helpers: Semantic search; Book highlights: Import highlights |
 | Settings > Maintenance | Import vault | Developer: Disk space, Rebuild index, Relink vault, Update old kinds, Turn titles like A/B into parts of a page |
 | More > Vaults | Open the tutorial, New shared vault |  |
-| The page of a person, place or thing | Timeline, Board, Edit details, Add to Google Calendar, Change kind icon | OpenLabTwin: Loans; AI helpers: Fill info; Family tree: Family tree |
+| The page of a person, place or thing | Timeline, Board, Edit details, Add to Google Calendar, Change kind icon, Move to its own vault | OpenLabTwin: Loans; AI helpers: Fill info; Family tree: Family tree |
 | Boards | Table, Gantt, Whiteboard | Developer: New GitHub project board |
 | In a page | Lines above a page, Tables, Diagram, Habits, PDF reader |  |
 | Journal, on today | Schedule, Pages that link here | Research: Continue reading, Idea hub; OpenLabTwin: Out now, Lab refusals; Developer: Repo map strip, Fact decisions |
