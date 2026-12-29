@@ -194,7 +194,7 @@ void main() {
     await settleUntil(tester, () => home.workspace.enabledExtensions.value.contains('family'));
     await _flush(tester, s);
     await tester.pumpWidget(const SizedBox());
-  });
+  }, tags: 'extension');
 
   testWidgets('header parent add preserves existing spelling in default mode', (tester) async {
     final storage = await _vault();
@@ -302,7 +302,7 @@ void main() {
     expect('${saved.properties['parents']}',
         allOf(contains('[[Anna]]'), contains('b|Second'), contains('c|Third')));
     await tester.pumpWidget(const SizedBox());
-  });
+  }, tags: 'extension');
 
   testWidgets('header parent add keeps a bare id bare in default mode', (tester) async {
     final storage = await _vault();

@@ -159,12 +159,12 @@ def remember(what, why, cites, source, agent, root=ROOT):
 
 
 def red_night():
-    """What a session must know first: the last nightly run failed. "" when it is good or can't be asked."""
+    """What a session must know first: a test failed last night. "" when none did (GitHub had no free Mac) or nobody can say."""
     if os.environ.get("CI"):
         return ""
     try:
         run = subprocess.run(["gh", "api", "repos/anthorum/anthorum/issues?state=open&creator=github-actions%5Bbot%5D", "--jq",
-                              f'.[] | select(.title == "{NIGHT}") | .html_url'],
+                              f'.[] | select(.title == "{NIGHT}" and (.body | contains("\\"failure\\""))) | .html_url'],
                              capture_output=True, text=True, timeout=5)
     except (OSError, subprocess.TimeoutExpired):
         return ""
