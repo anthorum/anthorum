@@ -5,6 +5,12 @@ their history is in the commit log and the GitHub release notes.
 
 ## Unreleased
 
+## 0.53.0+240
+
+In short: two phones side by side sync over Bluetooth with no internet. A shared vault has roles, and you can leave it or end it for everyone. A project or trip can move to a vault of its own. Incoming in More is the one place for questions, what Anthorum did by itself and what it remembers, and it opens fast. Extensions appear when you use them.
+
+After the update: nothing to do. Update every device: roles in a shared vault, Bluetooth and fewer sync questions need this version on both sides.
+
 ### Added
 
 - Move a project or trip to its own vault, for example to share it: on its page, More > Move to its own vault. A list shows which pages, boards and files go, and you can tick more or fewer, or keep the original too. Links to it keep working, your vault still finds its pages, and Put back from its own vault brings everything back, with what changed since. Also in the terminal: `anthorum project-move`.
