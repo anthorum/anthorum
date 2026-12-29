@@ -4836,6 +4836,7 @@ Owner, 2026-12-28: it still sounds complicated; make it clear and transparent, f
 - [x] `G11` SIM.7 The lists of screens and features are made from the code, `design/screens.json`, `design/screen_inventory.json`, `design/surface_map.json` and the `files` of `design/features.json` come from one command that CI runs and compares, so a change to a screen edits the screen, its frame and its test and nothing else; a session rule that a check already holds leaves AGENTS.md; done-when: a new dialog in a test branch passes CI after that one command with no list edited by hand, and the four checks that read the lists still find their planted faults (files: tool/design_ratchet.dart, tool/pr_notes.py, test/design, test/surfaces_test.dart, AGENTS.md)
 - [ ] `idea` SIM.8 The first screen says that something waits in Incoming: in the newcomer round of 2026-12-28 the beginner never opened More and so never saw the number (Bear shows conflicted notes on top of its list)
 - [ ] `idea` SIM.9 A repair card says in plain words what will change, without page code under Before and After: the careful newcomer did not dare to press Apply (2026-12-28)
+- [x] `G7` SIM.10 Incoming opens at once in a vault with years of days (owner, 2026-12-29): the questions show while the repairs are still looked for, and that search reads only the pages that changed; done-when: with 1,500 made-up days the second opening reads no old day; files: lib/app_mobile/incoming_screen_flow.dart, packages/anthorum_core/lib/src/heal_format.dart
 
 ## STU. Studio PC health (2026-12-22)
 

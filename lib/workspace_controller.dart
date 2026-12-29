@@ -30,6 +30,7 @@ import 'package:anthorum_core/anthorum_core.dart'
     show
         Decision,
         HealLevel,
+        HealLooks,
         HealOutcome,
         readSettingsMap,
         askForOutsideText,
@@ -1747,6 +1748,7 @@ class WorkspaceController extends ChangeNotifier {
       _healTier1IfDue(now, host, phone);
 
   DateTime? _lastHealRunAt;
+  final _healLooks = Expando<HealLooks>();
 
   /// Reads a note without returning bytes made stale by an overlapping
   /// metadata mutation.

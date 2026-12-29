@@ -37,6 +37,7 @@ import 'package:anthorum_core/models.dart';
 import '../processing_jobs.dart';
 import '../review_queue.dart';
 import 'package:anthorum_ui/surfaces.dart';
+import 'package:anthorum_ui/vault_storage.dart' show urgentStorage;
 import '../vault.dart';
 import '../widgets/agent_proposal_tile.dart';
 import '../widgets/enrich_review.dart';
@@ -398,8 +399,11 @@ class _Asks extends HomeFlow<IncomingScreenHost> with ChangeNotifier {
   bool _started = false;
   int _asked = 0;
 
+  /// The repairs were looked for once.
+  bool _repairsRead = false;
+
   /// The questions were read once, so they can be counted.
-  bool get ready => data != null;
+  bool get ready => data != null && _repairsRead;
 
   void _update() {
     if (!_disposed) notifyListeners();
@@ -413,17 +417,40 @@ class _Asks extends HomeFlow<IncomingScreenHost> with ChangeNotifier {
   }
 
   /// Reads the questions again; those on the screen stay until it is done.
+  /// Looking for repairs goes through every day, so it holds nothing back.
   Future<void> _load({bool next = false, String? refreshPath}) async {
     if (_disposed || !identical(vault, v)) return;
     final asked = ++_asked;
     _loading = true;
     _update();
     currentIndex = index ?? currentIndex;
-    final loaded = await loadQueue(next: next, refreshPath: refreshPath);
+    // What the person waits for goes before the reads of an index pass or a
+    // sync. The count for More can wait.
+    Future<_Queue> read() => loadQueue(next: next, refreshPath: refreshPath);
+    final reading = quiet
+        ? read()
+        : runZoned(read, zoneValues: {urgentStorage: true});
+    final repairs = _loadRepairs();
+    final loaded = await reading;
     if (_disposed || asked != _asked) return;
     data = loaded;
+    _update();
+    final (cards, failed) = await repairs;
+    if (_disposed || asked != _asked) return;
+    healCards = cards;
+    if (failed) problem ??= suggestionsNotAllRead;
+    _repairsRead = true;
     _loading = false;
     _update();
+  }
+
+  Future<(List<HealCard>, bool failed)> _loadRepairs() async {
+    try {
+      return ((await workspace.loadHealCards()).cards, false);
+    } catch (error, stack) {
+      AppLog.instance?.record('load repair cards', error, stack);
+      return (<HealCard>[], true);
+    }
   }
 
   Future<bool> createProposal(ProposedEntity entity, String type) async {
@@ -586,13 +613,6 @@ class _Asks extends HomeFlow<IncomingScreenHost> with ChangeNotifier {
         }
       } catch (_) {}
       try {
-        healCards = (await workspace.loadHealCards()).cards;
-      } catch (error, stack) {
-        AppLog.instance?.record('load repair cards', error, stack);
-        problem ??= suggestionsNotAllRead;
-        healCards = [];
-      }
-      try {
         slmCards = await loadSlmCards(v.storage, currentIndex);
       } catch (error, stack) {
         AppLog.instance?.record('load model cards', error, stack);
@@ -602,7 +622,7 @@ class _Asks extends HomeFlow<IncomingScreenHost> with ChangeNotifier {
       try {
         factCards = !workspace.shows(Surface.todayFactDecisions)
             ? []
-            : await waitingFacts(v.storage);
+            : await waitingFacts(v.storage, scanned: currentIndex);
       } catch (error, stack) {
         AppLog.instance?.record('load decisions', error, stack);
         problem ??= suggestionsNotAllRead;
@@ -913,11 +933,15 @@ class _Asks extends HomeFlow<IncomingScreenHost> with ChangeNotifier {
                   child: const Text('Try again'),
                 ),
               )
-            else if (!ready)
+            else if (data == null)
               _waitingForIndex(),
             for (final type in reviewQueueTypes)
               ...switch (type) {
-                ReviewQueueType.heal => _heal(context),
+                ReviewQueueType.heal => [
+                  ..._heal(context),
+                  if (data != null && !_repairsRead && loadError == null)
+                    const Center(child: LoadingIndicator()),
+                ],
                 ReviewQueueType.mentions => [
                   ..._proposals(context),
                   ..._mentions(context),
@@ -929,7 +953,8 @@ class _Asks extends HomeFlow<IncomingScreenHost> with ChangeNotifier {
                 ReviewQueueType.fill => _fill(_fills),
                 ReviewQueueType.ocr => _ocr(data?.ocr ?? const []),
                 ReviewQueueType.bookings => _bookings(_bookingRows),
-                ReviewQueueType.slm => _slm(context),
+                // Below the repairs: it would move away under a finger.
+                ReviewQueueType.slm => _repairsRead ? _slm(context) : const [],
               },
             if (ready && more)
               TextButton(

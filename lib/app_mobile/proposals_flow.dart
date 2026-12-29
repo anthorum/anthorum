@@ -68,16 +68,28 @@ class ProposalsFlow extends HomeFlow<ProposalsHost> {
           if (!entity.keys.any((key) => rejected.contains('proposed:$key')))
             entity,
       ];
-      final lines = <String, List<ProposedMention>>{};
-      for (final entity in candidates) {
-        lines[entity.key] = await proposedLines(
-          entity,
-          mentions,
-          currentIndex,
-          (path) async =>
-              path == note ? workspace.source : await v.storage.readText(path),
-        );
+      // Many names stand on the same pages: each page is read once.
+      final texts = <String, Future<String>>{};
+      Future<String> read(String path) => texts[path] ??= path == note
+          ? Future.value(workspace.source)
+          : v.storage.readText(path);
+      final lines = <String, List<ProposedMention>>{
+        for (final entity in candidates) entity.key: const [],
+      };
+      final left = candidates.iterator;
+      Future<void> worker() async {
+        while (left.moveNext()) {
+          final entity = left.current;
+          lines[entity.key] = await proposedLines(
+            entity,
+            mentions,
+            currentIndex,
+            read,
+          );
+        }
       }
+
+      await Future.wait([for (var i = 0; i < 4; i++) worker()]);
       return (
         proposals: proposals,
         candidates: candidates,
