@@ -14,6 +14,8 @@ incoming_did_dark.json	missing
 incoming_did_light.json	missing
 incoming_forgotten_dark.json	missing
 incoming_forgotten_light.json	missing
+incoming_new_page_type_dark.json	stale
+incoming_new_page_type_light.json	stale
 incoming_remembers_dark.json	missing
 incoming_remembers_light.json	missing
 join_sheet_dark.json	missing

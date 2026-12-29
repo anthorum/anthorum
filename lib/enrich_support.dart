@@ -81,21 +81,19 @@ List<EnrichDayResolution> resolveEnrichPage(
     resolveEnrichDay(work.mentions, work.ref, input.$2, input.$3, work.source),
 ];
 
-/// What a page shows: the worker's [found], and the loans typed in [source].
+/// What a page asks: the worker's [found] without its tags, which nobody has to
+/// answer, and the loans typed in [source].
 /// Without [found] (nothing read, or the text changed since) only the loans.
 ({
   List<EnrichDecision> decisions,
-  List<String> tags,
   List<EnrichMarkerOffer> markers,
   List<EnrichLoanOffer> loans,
-  List<EnrichArticleTag> articleTags,
   String source,
 })
 enrichView(
   NoteRef ref,
   String source,
   EnrichDayResolution? found,
-  EnrichMemory memory,
   VaultIndex index,
 ) {
   final typed = typedLoanOffers(
@@ -110,16 +108,12 @@ enrichView(
       for (final d in found?.decisions ?? const <EnrichDecision>[])
         if (!isTyped(d.mention.line)) d,
     ],
-    tags: found?.tags ?? const [],
     markers: found?.markers ?? const [],
     loans: [
       for (final offer in found?.loans ?? const <EnrichLoanOffer>[])
         if (!isTyped(offer.line)) offer,
       ...typed,
     ],
-    articleTags: found == null
-        ? const []
-        : enrichArticleTags(source.split('\n'), index, memory: memory),
     source: source,
   );
 }

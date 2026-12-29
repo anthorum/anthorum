@@ -37,7 +37,10 @@ Future<List<ProposedMention>> proposedLines(
 }) async {
   final variants = entity.surfaces.map(enrichKey).toSet();
   final result = <ProposedMention>[];
+  var unnamed = 0;
   for (final path in entity.notes) {
+    // Incoming waits for one line: a few pages that lost the name are enough.
+    if (limit != null && unnamed == 3) break;
     final matching =
         mentions[path]?.mentions
             .where((m) => variants.contains(enrichKey(m.surface)))
@@ -46,16 +49,30 @@ Future<List<ProposedMention>> proposedLines(
     if (matching.isEmpty) continue;
     try {
       final sourceLines = (await read(path)).split('\n');
+      final shown = <int>{};
       for (final mention in matching) {
-        if (mention.line < 1 || mention.line > sourceLines.length) continue;
+        // The page may have changed since it was read: the line that has the
+        // name now, not the one that had it.
+        bool names(int line) =>
+            line >= 1 &&
+            line <= sourceLines.length &&
+            enrichSurfaceIndex(sourceLines[line - 1], mention.surface) >= 0;
+        final line = names(mention.line)
+            ? mention.line
+            : [
+                for (var n = 1; n <= sourceLines.length; n++)
+                  if (names(n)) n,
+              ].firstOrNull;
+        if (line == null || !shown.add(line)) continue;
         result.add((
           path: path,
           title: index.notesByPath[path]?.title ?? path,
           subtitle: path.split('/').first,
-          line: proposalPlainLine(sourceLines[mention.line - 1]),
+          line: proposalPlainLine(sourceLines[line - 1]),
         ));
         if (result.length == limit) return result;
       }
+      if (shown.isEmpty) unnamed++;
     } on Exception catch (_) {
       // A missing note must not prevent other proposals from loading.
     }
@@ -69,6 +86,7 @@ class ProposedEntityCard extends StatelessWidget {
     required this.entity,
     required this.exampleLine,
     required this.onCreate,
+    required this.onAddToPage,
     required this.onReject,
     required this.onChangeType,
     this.onOpenInGraph,
@@ -77,6 +95,9 @@ class ProposedEntityCard extends StatelessWidget {
   final ProposedEntity entity;
   final String exampleLine;
   final VoidCallback onCreate;
+
+  /// The name belongs to a page that is there.
+  final VoidCallback onAddToPage;
   final VoidCallback onReject;
   final VoidCallback onChangeType;
   final VoidCallback? onOpenInGraph;
@@ -99,16 +120,29 @@ class ProposedEntityCard extends StatelessWidget {
               style: theme.textTheme.bodySmall,
             ),
             const SizedBox(height: kSpace8),
-            _mentionLine(exampleLine, entity.name, theme.textTheme.bodySmall),
-            const SizedBox(height: kSpace8),
+            if (exampleLine.isNotEmpty) ...[
+              _mentionLine(exampleLine, entity.name, theme.textTheme.bodySmall),
+              const SizedBox(height: kSpace8),
+            ],
             Row(
               children: [
-                FilledButton.tonal(
-                  key: ValueKey('proposed-create-${entity.key}'),
-                  onPressed: onCreate,
-                  child: const Text('Create page'),
+                Expanded(
+                  child: Wrap(
+                    spacing: kSpace4,
+                    children: [
+                      FilledButton.tonal(
+                        key: ValueKey('proposed-create-${entity.key}'),
+                        onPressed: onCreate,
+                        child: const Text('Create page'),
+                      ),
+                      TextButton(
+                        key: ValueKey('proposed-add-${entity.key}'),
+                        onPressed: onAddToPage,
+                        child: const Text('Add to page'),
+                      ),
+                    ],
+                  ),
                 ),
-                const Spacer(),
                 PopupMenuButton<VoidCallback>(
                   key: ValueKey('proposed-more-${entity.key}'),
                   tooltip: 'More options',
@@ -148,12 +182,14 @@ class ProposedEntitySheet extends StatefulWidget {
     required this.entity,
     required this.mentions,
     required this.onCreate,
+    required this.onAddToPage,
     required this.onReject,
   });
 
   final ProposedEntity entity;
   final List<ProposedMention> mentions;
   final void Function(String type) onCreate;
+  final VoidCallback onAddToPage;
   final VoidCallback onReject;
 
   @override
@@ -237,6 +273,11 @@ class _ProposedEntitySheetState extends State<ProposedEntitySheet> {
           style: theme.textTheme.bodySmall,
         ),
         const SizedBox(height: kSpace8),
+        TextButton(
+          key: const ValueKey('proposed-sheet-add'),
+          onPressed: widget.onAddToPage,
+          child: const Text('Add to page'),
+        ),
         TextButton(
           key: const ValueKey('proposed-sheet-reject'),
           onPressed: widget.onReject,

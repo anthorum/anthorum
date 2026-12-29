@@ -5,10 +5,14 @@ import 'package:material_ui/material_ui.dart';
 
 import 'package:anthorum_ui/diagnostics/app_log.dart';
 import 'package:anthorum_ui/ds/app_sheet.dart';
+import 'package:anthorum_ui/ds/constants.dart' show kindOntology;
+import 'package:anthorum_ui/ds/note_picker_sheet.dart';
 import 'package:anthorum_ui/ds/snack.dart';
 import '../enrich_support.dart';
-import '../incoming_writes.dart' show DecisionNotRecorded, afterPageWrite;
+import '../incoming_writes.dart'
+    show DecisionNotRecorded, afterPageWrite, withOtherNames;
 import 'package:anthorum_core/models.dart';
+import '../scanner.dart';
 import '../vault.dart';
 import '../widgets/enrich_review.dart';
 import 'package:anthorum_ui/widgets/proposed_entities.dart';
@@ -40,6 +44,34 @@ abstract interface class ProposalsHost implements HomeHost {
   void forgetEnrichMemory({bool pages});
 
   Future<void> refreshEnrichDay(String path);
+}
+
+/// The pages that [entity] can be another name of: those with a name like it
+/// first, then those of its type.
+List<NoteRef> pagesForName(ProposedEntity entity, Iterable<NoteRef> notes) {
+  final wanted = {for (final surface in entity.surfaces) enrichKey(surface)};
+  int rank(NoteRef page) {
+    for (final name in [page.title, ...page.aliases]) {
+      final key = enrichKey(name);
+      if (key.length > 2 &&
+          wanted.any((w) => w.contains(key) || key.contains(w))) {
+        return 0;
+      }
+    }
+    return page.kind == entity.type ? 1 : 2;
+  }
+
+  final ranked = [
+    for (final page in notes)
+      if (isEnrichTarget(page, kindOntology)) (rank(page), page),
+  ];
+  ranked.sort((a, b) {
+    final byRank = a.$1.compareTo(b.$1);
+    return byRank != 0
+        ? byRank
+        : a.$2.title.toLowerCase().compareTo(b.$2.title.toLowerCase());
+  });
+  return [for (final (_, page) in ranked) page];
 }
 
 /// New pages the enrich worker proposes: loads them, makes or drops them.
@@ -159,6 +191,79 @@ class ProposalsFlow extends HomeFlow<ProposalsHost> {
       initialKind: type,
     );
     if (created == null || !identical(vault, v)) return false;
+    final (:pages, :notLinked) = await _link(v, proposalData, entity, created);
+    if (notLinked > 0 && context.mounted) {
+      showSnack(
+        context,
+        'Could not link ${entity.name} in $notLinked '
+        '${notLinked == 1 ? 'page' : 'pages'}',
+      );
+    }
+    _proposalCache = null;
+    await afterPageWrite(
+      _recordProposal(v, entity, accepted: true, type: type),
+    );
+    return true;
+  }
+
+  /// Makes [entity] another name of a page that the person chooses, and links
+  /// it where it was found. False when they chose none.
+  Future<bool> addProposalToPage(
+    Vault v,
+    ProposalData proposalData,
+    ProposedEntity entity,
+    BuildContext context,
+  ) async {
+    final chosen = await showAppSheet<Object>(
+      context,
+      isScrollControlled: true,
+      builder: (context) => Padding(
+        padding: EdgeInsets.only(
+          bottom: MediaQuery.viewInsetsOf(context).bottom,
+        ),
+        child: SizedBox(
+          height: MediaQuery.sizeOf(context).height * .7,
+          child: NotePickerSheet(
+            heading: 'Which page is “${entity.name}”?',
+            notes: pagesForName(entity, index?.notes ?? const []),
+            showDismissHint: false,
+            subtitleFor: (page) => page.kind == 'note' ? 'page' : page.kind,
+          ),
+        ),
+      ),
+    );
+    if (chosen is! NoteRef || !identical(vault, v)) return false;
+    var page = chosen;
+    final named = await workspace.mutateNote(chosen.path, (source) {
+      final updated = withOtherNames(source, chosen.path, entity.surfaces);
+      page = scanNote(chosen.path, updated);
+      return updated;
+    });
+    if (!named) throw StateError('${chosen.path} was not written');
+    final (:pages, :notLinked) = await _link(v, proposalData, entity, page);
+    if (this.context.mounted) {
+      final linked = pages - notLinked;
+      showSnack(
+        this.context,
+        '${entity.name} is now another name of ${page.title}. '
+        '${notLinked == 0 ? 'Linked in $linked ${linked == 1 ? 'page' : 'pages'}' : 'Linked in $linked of $pages pages'}',
+      );
+    }
+    _proposalCache = null;
+    await afterPageWrite(
+      _recordProposal(v, entity, accepted: true, type: page.kind),
+    );
+    unawaited(workspace.refreshIndex(updateStatus: false, always: true));
+    return true;
+  }
+
+  /// Links [target] in the pages that name [entity].
+  Future<({int pages, int notLinked})> _link(
+    Vault v,
+    ProposalData proposalData,
+    ProposedEntity entity,
+    NoteRef target,
+  ) async {
     final variants = entity.surfaces.map(enrichKey).toSet();
     final paths = entity.notes
         .where(
@@ -194,13 +299,14 @@ class ProposalsFlow extends HomeFlow<ProposalsHost> {
                   !await home.acceptEnrich(
                     path,
                     mention,
-                    created,
+                    target,
                     refresh: false,
                   )) {
                 all = false;
               }
             }
-            if (!all) notLinked++;
+            // The page changed since it was read, so its lines are others now.
+            if (!all && !await _linkByText(path, entity, target)) notLinked++;
           } catch (error, stack) {
             // The page is made: link the rest. A note deleted since the
             // proposal was built is no fault.
@@ -217,18 +323,37 @@ class ProposalsFlow extends HomeFlow<ProposalsHost> {
       progress?.close();
       linking.dispose();
     }
-    if (notLinked > 0 && context.mounted) {
-      showSnack(
-        context,
-        'Could not link ${entity.name} in $notLinked '
-        '${notLinked == 1 ? 'page' : 'pages'}',
-      );
-    }
-    _proposalCache = null;
-    await afterPageWrite(
-      _recordProposal(v, entity, accepted: true, type: type),
-    );
-    return true;
+    return (pages: paths.length, notLinked: notLinked);
+  }
+
+  /// Links the first place in the page at [path] that names [entity]. True
+  /// when the page links [target] in the end.
+  Future<bool> _linkByText(
+    String path,
+    ProposedEntity entity,
+    NoteRef target,
+  ) async {
+    var linked = false;
+    final saved = await workspace.mutateNote(path, (source) {
+      linked = scanNote(path, source).outgoingLinks.contains(target.id);
+      if (linked) return source;
+      final lines = source.split('\n').length;
+      for (final surface in entity.surfaces) {
+        for (var line = 1; line <= lines; line++) {
+          final updated = linkMentionInline(
+            source,
+            EnrichMention(surface: surface, type: entity.type, line: line),
+            target,
+          );
+          if (updated != source) {
+            linked = true;
+            return updated;
+          }
+        }
+      }
+      return source;
+    });
+    return saved && linked;
   }
 
   Future<void> rejectProposedPage(Vault v, ProposedEntity entity) async {
@@ -287,6 +412,11 @@ class ProposalsFlow extends HomeFlow<ProposalsHost> {
               () =>
                   createProposal?.call(entity, type) ??
                   createProposedPage(v, proposalData, entity, type),
+            ),
+          ),
+          onAddToPage: () => unawaited(
+            answer(
+              () => addProposalToPage(v, proposalData, entity, sheetContext),
             ),
           ),
           onReject: () => unawaited(

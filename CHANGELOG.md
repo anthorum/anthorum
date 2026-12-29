@@ -5,6 +5,20 @@ their history is in the commit log and the GitHub release notes.
 
 ## Unreleased
 
+### Added
+
+- A name that Incoming wants to make a page of can go to a page you have: Add to page, beside Create page. The likely page is on top of the list. The name becomes another name of that page and is linked where it was found, also in pages that changed since.
+
+### Changed
+
+- Incoming asks only what you can answer. Tags found in your days, articles and recordings are no longer listed there and not counted. Tags that your computer adds to a day are under Did by itself, one line for each tag, with Undo.
+- A line that Anthorum wants to file under a page such as "fixit" is shown whole, not cut after a few words.
+
+### Fixed
+
+- Page code such as `#anthorum.ref-note` is no longer offered as a new page.
+- The example under a new name is the line that has the name now. After an edit it could be any other line, or a lone dash.
+
 ## 0.53.0+240
 
 In short: two phones side by side sync over Bluetooth with no internet. A shared vault has roles, and you can leave it or end it for everyone. A project or trip can move to a vault of its own. Incoming in More is the one place for questions, what Anthorum did by itself and what it remembers, and it opens fast. Extensions appear when you use them.

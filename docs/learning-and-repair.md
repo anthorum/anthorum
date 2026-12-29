@@ -16,7 +16,7 @@ It counts, it does not train: no model is trained on your pages, and nothing it 
 - **A yes.** The name stands for that page from now on. "Ana" can be two people; after a few answers Anthorum also knows which one goes with which project or place, and puts that page first.
 - **A no.** That name and that page are never offered together again.
 
-Only an answer counts. A suggestion you leave alone teaches nothing, and neither does a link you delete from the text: the name can be linked again by itself. To stop that, answer no. A tag you took off with its button does not come back.
+Only an answer counts. A suggestion you leave alone teaches nothing, and neither does a link you delete from the text: the name can be linked again by itself. To stop that, answer no. A tag you took off under Did by itself does not come back.
 
 Incoming > **Remembers** is one list in three groups: **Names**, **Said no** and **Decisions** (what you accepted for agents; one that they do not get now says why). A tap on a line opens its page. **Forget** makes the next suggestion as if you had never answered; links already in your pages stay. Nothing is deleted, a line in the log cancels the earlier answers, and you can take that back.
 
@@ -34,9 +34,11 @@ Some small repairs belong to other moments: a damaged page header is mended when
 
 ## 3. What it asks
 
+Tags found in your text are never asked. On a computer they are added to a day when you leave it; Did by itself lists each tag of the last 30 days, and Undo takes it off all those pages for good.
+
 A card in Incoming, when Anthorum would have to guess:
 
-- which page a name means, and whether to make a new page;
+- which page a name means, and whether to make a new page. **Add to page** makes the name another name of a page you have, and links it where it was found;
 - a repair with more than one possible fix, and every repair in text from someone else;
 - something only you can mend. Such a card has no fix, it opens the page: a page without a header, a password written in a page, an id that two pages share, leftovers of an old merge, a page that can't be read or that Typst can't compile, formatting without a sure fix. When the Mac worker found a fix for a page that doesn't compile, the card offers it.
 

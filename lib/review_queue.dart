@@ -299,13 +299,15 @@ List<AudioProposal> _parseAudio(
         if (item is Map &&
             item['id'] is String &&
             item['text'] is String &&
+            // Found tags are no question.
+            item['kind'] != 'tags' &&
             (item['text'] as String).trim().isNotEmpty)
           AudioProposal(
             item['id'] as String,
             note,
             item['text'] as String,
-            item['kind'] == 'alias' || item['kind'] == 'tags'
-                ? item['kind'] as String
+            item['kind'] == 'alias'
+                ? 'alias'
                 : item['kind'] == 'agenda' && item['date'] is String
                 ? 'agenda'
                 : 'task',

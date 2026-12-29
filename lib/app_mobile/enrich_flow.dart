@@ -277,7 +277,7 @@ class EnrichFlow extends HomeFlow<EnrichHost> {
       );
       _enrichTrace(
         'decisions=${view.decisions.length} '
-        'tags=${view.tags.length} markers=${view.markers.length} '
+        'markers=${view.markers.length} '
         'memoryMs=$memoryMs '
         'ms=${clock.elapsedMilliseconds}',
       );
@@ -373,7 +373,7 @@ class EnrichFlow extends HomeFlow<EnrichHost> {
         // Suggestions only for the text the worker read, not a changed one.
         if (mentions == null ||
             enrichContentSha(source) != mentions.contentSha) {
-          results[path] = enrichView(ref, source, null, memory, currentIndex);
+          results[path] = enrichView(ref, source, null, currentIndex);
           continue;
         }
         // Index revisions arrive every sync poll; most change nothing here.
@@ -417,7 +417,6 @@ class EnrichFlow extends HomeFlow<EnrichHost> {
         work.ref,
         work.source,
         resolutions[i],
-        memory,
         currentIndex,
       );
       _enrichMemo[work.path] = (key, view);

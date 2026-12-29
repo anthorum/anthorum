@@ -56,6 +56,37 @@ void main() {
     expect(enrichKey('Kátia Z.'), 'katiaz');
   });
 
+  test('page code that a model gave as a name is no name', () {
+    for (final code in [
+      '#tylog.ref-note',
+      'tylog.ref-note',
+      '#anthorum.task(id: "x"',
+      'tylog.typ',
+      '#link("https://example.org")',
+    ]) {
+      expect(enrichIsCode(code), isTrue, reason: code);
+    }
+    for (final name in [
+      '#Blender',
+      'anthorum.org',
+      'flowgroove.app',
+      'Anthorum',
+      'tylog.tagger',
+    ]) {
+      expect(enrichIsCode(name), isFalse, reason: name);
+    }
+    final read = EnrichMentions.tryParse({
+      'schema': 1,
+      'note': 'daily/a.typ',
+      'content_sha': 'x',
+      'mentions': [
+        {'surface': '#tylog.ref-note', 'type': 'project', 'line': 1},
+        {'surface': '#Blender', 'type': 'software', 'line': 1},
+      ],
+    })!;
+    expect(read.mentions.single.surface, '#Blender');
+  });
+
   group('weekly proposals', () {
     test('never returns a rejected key', () {
       final rejected = proposal('rejected');

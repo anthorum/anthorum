@@ -1,6 +1,8 @@
 import 'dart:async';
+import 'dart:convert';
 import 'dart:typed_data';
 
+import 'package:anthorum/app_mobile/enrich_answers_flow.dart';
 import 'package:anthorum/app_mobile/enrich_flow.dart';
 import 'package:anthorum/app_mobile/enrich_view.dart';
 import 'package:anthorum/app_mobile/graph_flow.dart';
@@ -8,8 +10,11 @@ import 'package:anthorum/app_mobile/incoming_flow.dart';
 import 'package:anthorum/app_mobile/proposals_flow.dart';
 import 'package:anthorum/incoming_writes.dart';
 import 'package:anthorum/vault.dart';
+import 'package:anthorum/widgets/incoming/did_by_itself.dart';
+import 'package:anthorum/workspace_controller.dart';
 import 'package:anthorum_core/anthorum_core.dart';
 import 'package:anthorum_ui/graph.dart';
+import 'package:anthorum_ui/widgets/proposed_entities.dart' show proposedLines;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -34,6 +39,31 @@ class _PageReads extends ReadOnlyVaultStorage {
     if (path.endsWith('.typ')) pages++;
     return super.readBytes(path);
   }
+}
+
+class _AnswersHost implements EnrichAnswersHost {
+  _AnswersHost(this.inner);
+  final FlowHost inner;
+  final answers = <(String, String, bool)>[];
+
+  @override
+  BuildContext get context => inner.context;
+  @override
+  WorkspaceController get workspace => inner.workspace;
+  @override
+  Future<EnrichMentions?> readMentions(Vault v, String path) async => null;
+  @override
+  Future<void> refreshEnrichDay(String path) async {}
+  @override
+  Future<void> recordEnrichFeedback(
+    EnrichMention mention,
+    String entity, {
+    required String path,
+    required bool accepted,
+    bool linked = false,
+  }) async => answers.add((mention.surface, entity, accepted));
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
 
 void main() {
@@ -85,25 +115,67 @@ void main() {
     });
   });
 
-  test('a day with article tags alone is not empty', () {
-    expect(nothingFound(noEnrich), isTrue);
-    expect(
-      nothingFound((
-        decisions: const [],
-        tags: const [],
-        markers: const [],
-        loans: const [],
-        articleTags: [
-          EnrichArticleTag(
-            line: 1,
-            article: _note('articles/a.typ', 'A', 'article'),
-            tag: 'boards',
-          ),
-        ],
-        source: '',
-      )),
-      isFalse,
+  testWidgets('a tag added by itself is listed once and can be taken back', (
+    tester,
+  ) async {
+    const days = ['daily/a.typ', 'daily/b.typ', 'daily/c.typ'];
+    final at = DateTime.now().toUtc().toIso8601String();
+    final log = [
+      for (final (path, tag) in [
+        for (final day in days) (day, 'design'),
+        (days.first, 'gone'),
+      ])
+        EnrichFeedback(
+          surface: tag,
+          entity: enrichTagEntity(tag),
+          accepted: true,
+          note: path,
+          at: at,
+          proposedBy: 'auto',
+        ),
+    ];
+    await storage.writeText(
+      '$enrichFeedbackDir/dev1.jsonl',
+      [for (final row in log) '${jsonEncode(row.toJson())}\n'].join(),
     );
+    workspace.index = VaultIndex(
+      notesByPath: {
+        for (final day in days)
+          day: NoteRef(
+            id: day,
+            path: day,
+            title: day,
+            outgoingLinks: const [],
+            // Taken off the third day by hand.
+            tags: [if (day != days.last) 'design'],
+          ),
+      },
+      backlinksByTarget: const {},
+    );
+    final removed = <(String, String)>[];
+    final rows = await didByItself(workspace, (_) => '', (path, tag) async {
+      removed.add((path, tag));
+      return path != days.first;
+    }).last();
+    expect(rows.single.title, 'Tag “design”');
+    expect(rows.single.subtitle, startsWith('Added to 2 pages'));
+    // A page that could not be written is said.
+    expect(await rows.single.takeBack(), contains('1 page'));
+    expect(removed, [(days[0], 'design'), (days[1], 'design')]);
+  });
+
+  testWidgets('taking a tag back keeps it off', (tester) async {
+    await storage.writeText(
+      'daily/a.typ',
+      '#show: anthorum.note.with(id: "a", title: "a", tags: ("design",))\n',
+    );
+    final host = _AnswersHost(await flowHost(tester, workspace));
+    expect(
+      await EnrichAnswersFlow(host).rejectEnrichTag('daily/a.typ', 'design'),
+      isTrue,
+    );
+    expect(await storage.readText('daily/a.typ'), isNot(contains('"design"')));
+    expect(host.answers, [('design', 'tag:design', false)]);
   });
 
   testWidgets('a skipped line stays skipped while its line is there', (
@@ -114,10 +186,8 @@ void main() {
     await enrich.loadEnrichSkipped(workspace.vault!);
     EnrichView view(String source) => (
       decisions: const [],
-      tags: const [],
       markers: const [],
       loans: const [],
-      articleTags: const [],
       source: source,
     );
     const key = 'Tea with Ana|willLink:Ana:ana|false';
@@ -165,9 +235,10 @@ void main() {
     testWidgets('is looked for without reading the pages of every name', (
       tester,
     ) async {
+      final everyone = [for (var i = 0; i < 40; i++) 'Person $i'].join(', ');
       final pages = [for (var i = 0; i < 60; i++) 'notes/p$i.typ'];
       for (final path in pages) {
-        await storage.writeText(path, 'With them');
+        await storage.writeText(path, everyone);
         await writeEnrichRecord(storage, path, {
           'schema': 1,
           'note': path,
@@ -186,7 +257,7 @@ void main() {
       );
       expect(data.candidates, hasLength(40));
       expect(data.proposals, isNotEmpty);
-      expect(data.examples.values.toSet(), {'With them'});
+      expect(data.examples.values.toSet(), {everyone});
       expect(data.examples, hasLength(data.proposals.length));
       // One page for each name that is offered; it was 2,400.
       expect(counting.pages, data.proposals.length);
@@ -212,7 +283,7 @@ void main() {
 
     testWidgets('says once how many pages got no link', (tester) async {
       final host = await flowHost(tester, workspace);
-      await storage.writeText('daily/a.typ', 'Ana');
+      await storage.writeText('daily/a.typ', 'Nobody');
       host
         ..made = _note('entities/ana.typ', 'Ana', 'person')
         ..unlinked.add('daily/a.typ');
@@ -255,6 +326,142 @@ void main() {
         await tester.pumpAndSettle(const Duration(seconds: 5));
       });
     }
+
+    testWidgets('shows the line that has the name now, or none', (
+      tester,
+    ) async {
+      for (final (text, line) in [
+        ('-\nCoffee with Ana', 'Coffee with Ana'),
+        ('-\nCoffee', null),
+      ]) {
+        await storage.writeText('daily/a.typ', text);
+        final lines = await proposedLines(
+          entity,
+          data.mentions,
+          VaultIndex(notesByPath: {}, backlinksByTarget: {}),
+          storage.readText,
+          limit: 1,
+        );
+        expect(lines.firstOrNull?.line, line);
+      }
+    });
+
+    testWidgets('becomes another name of a page, and links to it', (
+      tester,
+    ) async {
+      const header =
+          '#import "/_system/anthorum.typ" as anthorum\n\n'
+          '#show: anthorum.note.with(id: "fg", title: "FlowGroove", '
+          'kind: "project")\n\n';
+      final host = await flowHost(tester, workspace);
+      await storage.writeText('notes/fg.typ', header);
+      const page = NoteRef(
+        id: 'fg',
+        path: 'notes/fg.typ',
+        title: 'FlowGroove',
+        kind: 'project',
+        outgoingLinks: [],
+      );
+      workspace.index = VaultIndex(
+        notesByPath: {
+          for (final other in ['Aardvark', 'Zebra'])
+            'notes/$other.typ': _note('notes/$other.typ', other, 'project'),
+          page.path: page,
+        },
+        backlinksByTarget: const {},
+      );
+      const found = ProposedEntity(
+        key: 'flowgrooveapp',
+        name: 'flowgroove.app',
+        type: 'project',
+        typeVotes: {'project': 2},
+        notes: {'daily/a.typ', 'daily/b.typ', 'daily/c.typ'},
+        sources: {'daily'},
+        days: {},
+        surfaces: ['flowgroove.app'],
+        score: 1,
+      );
+      // The first two changed since they were read, the third lost the name.
+      await storage.writeText(
+        'daily/a.typ',
+        'New line\nOpened flowgroove.app\n',
+      );
+      await storage.writeText('daily/b.typ', 'See flowgroove.app today');
+      await storage.writeText('daily/c.typ', 'Nothing');
+      host.unlinked.addAll(found.notes);
+      final data = (
+        proposals: const [found],
+        candidates: const [found],
+        mentions: {
+          for (final path in found.notes)
+            path: EnrichMentions(
+              note: path,
+              contentSha: 'old',
+              mentions: const [
+                EnrichMention(
+                  surface: 'flowgroove.app',
+                  type: 'project',
+                  line: 1,
+                ),
+              ],
+            ),
+        },
+        examples: const <String, String>{},
+      );
+      final answer = ProposalsFlow(
+        host,
+      ).addProposalToPage(workspace.vault!, data, found, host.context);
+      await tester.pumpAndSettle();
+      // The likely page is the first one.
+      expect(
+        tester.widget<ListTile>(find.byType(ListTile).first).title,
+        isA<Text>().having((text) => text.data, 'title', 'FlowGroove'),
+      );
+      await tester.tap(find.text('FlowGroove'));
+      await tester.pumpAndSettle();
+      expect(await answer, isTrue);
+      final written = scanNote(page.path, await storage.readText(page.path));
+      expect(written.aliases, ['flowgroove.app']);
+      const link = '#tylog.ref-note("fg")[flowgroove.app]';
+      expect(
+        await storage.readText('daily/a.typ'),
+        endsWith('New line\nOpened $link\n'),
+      );
+      expect(
+        await storage.readText('daily/b.typ'),
+        endsWith('See $link today'),
+      );
+      expect(
+        find.text(
+          'flowgroove.app is now another name of FlowGroove. '
+          'Linked in 2 of 3 pages',
+        ),
+        findsOneWidget,
+      );
+      // With that name the page is known, so it is not proposed again.
+      expect(
+        proposedEntities(
+          data.mentions,
+          VaultIndex(
+            notesByPath: {page.path: written},
+            backlinksByTarget: const {},
+          ),
+          const [],
+        ),
+        isEmpty,
+      );
+    });
+
+    testWidgets('stays when no page is chosen', (tester) async {
+      final host = await flowHost(tester, workspace);
+      final answer = ProposalsFlow(
+        host,
+      ).addProposalToPage(workspace.vault!, data, entity, host.context);
+      await tester.pumpAndSettle();
+      Navigator.of(host.context).pop();
+      await tester.pumpAndSettle();
+      expect(await answer, isFalse);
+    });
 
     testWidgets('says when only the answer is missing', (tester) async {
       final host = await flowHost(tester, workspace);

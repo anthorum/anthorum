@@ -1,4 +1,3 @@
-import 'package:anthorum_core/anthorum_core.dart' show EnrichArticleTag;
 import 'package:anthorum_core/enrich.dart';
 
 import '../widgets/enrich_review.dart';
@@ -6,29 +5,16 @@ import '../widgets/enrich_review.dart';
 /// What the Mentions strip shows for one day.
 typedef EnrichView = ({
   List<EnrichDecision> decisions,
-  List<String> tags,
   List<EnrichMarkerOffer> markers,
   List<EnrichLoanOffer> loans,
-  List<EnrichArticleTag> articleTags,
   String source,
 });
 
 /// Whether [view] has no suggestion of any kind.
 bool nothingFound(EnrichView view) =>
-    view.decisions.isEmpty &&
-    view.tags.isEmpty &&
-    view.markers.isEmpty &&
-    view.loans.isEmpty &&
-    view.articleTags.isEmpty;
+    view.decisions.isEmpty && view.markers.isEmpty && view.loans.isEmpty;
 
-const EnrichView noEnrich = (
-  decisions: [],
-  tags: [],
-  markers: [],
-  loans: [],
-  articleTags: [],
-  source: '',
-);
+const EnrichView noEnrich = (decisions: [], markers: [], loans: [], source: '');
 
 /// What the enrich worker proposes as new pages, with the lines it saw.
 typedef ProposalData = ({

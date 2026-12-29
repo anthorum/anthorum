@@ -45,7 +45,6 @@ export 'src/daily_note.dart';
 export 'src/date_words.dart';
 export 'src/enrich.dart';
 export 'src/enrich_day.dart';
-export 'src/enrich_article_tags.dart';
 export 'src/enrich_cards.dart';
 export 'src/enrich_skipped.dart';
 export 'src/lessons.dart';

@@ -118,6 +118,16 @@ class EnrichLoanHint {
   final String? topic;
 }
 
+/// Whether a model gave page code as a name: `#anthorum.ref-note`, `#link(`,
+/// `tylog.typ`. A plain hashtag (`#Blender`) and `anthorum.org` are names.
+/// `is_code` in `tool/enrich_worker.py` must say the same.
+bool enrichIsCode(String surface) => _code.hasMatch(surface.trim());
+
+final _code = RegExp(
+  r'^(?:#[\w.-]+[(\[]|#(?:tylog|anthorum)\.\w'
+  r'|(?:tylog|anthorum)\.(?:typ|note|ref-note|tag|date-ref|attachment|passage|task|document)(?![\w-]))',
+);
+
 class EnrichMentions {
   const EnrichMentions({
     required this.note,
@@ -160,7 +170,10 @@ class EnrichMentions {
         requestSha: json['request_sha'] as String?,
         mentions: [
           for (final item in json['mentions'] as List? ?? const [])
-            if (item is Map) EnrichMention.fromJson(item.cast()),
+            if (item is Map)
+              if (EnrichMention.fromJson(item.cast()) case final mention
+                  when !enrichIsCode(mention.surface))
+                mention,
         ],
         keywords: stringList(json['keywords']),
         markers: [

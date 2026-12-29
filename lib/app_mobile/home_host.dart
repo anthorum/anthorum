@@ -1038,14 +1038,6 @@ class _HomeHost
       _s._enrich.refreshEnrichDay(path);
 
   @override
-  Future<void> acceptEnrichArticleTag(String dayPath, EnrichArticleTag t) =>
-      _s._enrichAnswers.acceptEnrichArticleTag(dayPath, t);
-
-  @override
-  Future<void> rejectEnrichArticleTag(String dayPath, EnrichArticleTag t) =>
-      _s._enrichAnswers.rejectEnrichArticleTag(dayPath, t);
-
-  @override
   Future<bool> acceptEnrichLoan(String path, EnrichLoanOffer offer) =>
       _s._enrichAnswers.acceptEnrichLoan(path, offer);
 
@@ -1062,12 +1054,8 @@ class _HomeHost
       _s._enrichAnswers.rejectEnrichMarker(path, offer);
 
   @override
-  Future<void> rejectEnrichTag(String path, String tag) =>
+  Future<bool> rejectEnrichTag(String path, String tag) =>
       _s._enrichAnswers.rejectEnrichTag(path, tag);
-
-  @override
-  Future<void> acceptEnrichTag(String path, String tag) =>
-      _s._enrichAnswers.acceptEnrichTag(path, tag);
 
   @override
   Future<void> ignoreEnrich(String path, EnrichMention mention) =>
@@ -1084,6 +1072,14 @@ class _HomeHost
     ProposedEntity entity,
     String type,
   ) => _s._proposals.createProposedPage(v, proposalData, entity, type);
+
+  @override
+  Future<bool> addProposalToPage(
+    Vault v,
+    ProposalData proposalData,
+    ProposedEntity entity,
+    BuildContext context,
+  ) => _s._proposals.addProposalToPage(v, proposalData, entity, context);
 
   @override
   Future<void> rejectProposedPage(Vault v, ProposedEntity entity) =>

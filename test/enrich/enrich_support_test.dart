@@ -99,11 +99,6 @@ void main() {
     ]);
     final named = page(', aliases: ("Annie",)');
     expect(withProposedNames(named, name), named);
-    const tags = AudioProposal('p', 'notes/a.typ', 'tea, , milk', 'tags', null);
-    expect(
-      scanNote('notes/a.typ', withProposedNames(page(''), tags)).tags,
-      containsAll(['tea', 'milk']),
-    );
   });
 
   test('only the first stages wait for the server', () {

@@ -870,8 +870,7 @@
         "lib/widgets/article_list.dart",
         "lib/widgets/failed_article_row.dart",
         "lib/widgets/triage_list.dart",
-        "packages/anthorum_core/lib/src/article_links.dart",
-        "packages/anthorum_core/lib/src/enrich_article_tags.dart"
+        "packages/anthorum_core/lib/src/article_links.dart"
       ]
     },
     "web_save": {

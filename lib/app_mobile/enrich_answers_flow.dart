@@ -1,13 +1,13 @@
 import 'dart:async';
 
-import 'package:anthorum_core/anthorum_core.dart'
-    show acceptLoan, EnrichArticleTag;
+import 'package:anthorum_core/anthorum_core.dart' show acceptLoan;
 import 'package:anthorum_core/enrich.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'package:anthorum_ui/ds/dialogs.dart';
 import 'package:anthorum_ui/ds/snack.dart';
 import '../enrich_support.dart';
+import '../incoming_writes.dart' show withOtherNames;
 import 'package:anthorum_core/models.dart';
 import '../scanner.dart';
 import '../vault.dart';
@@ -137,24 +137,10 @@ class EnrichAnswersFlow extends HomeFlow<EnrichAnswersHost> {
         enrichKey(name),
     };
     if (target.path != note && !names.contains(enrichKey(mention.surface))) {
-      await workspace.mutateNote(target.path, (source) {
-        final current = NoteMetadataDraft.fromNote(
-          scanNote(target.path, source),
-        );
-        return replaceNoteHeader(
-          source,
-          NoteMetadataDraft(
-            id: current.id,
-            title: current.title,
-            kind: current.kind,
-            project: current.project,
-            date: current.date,
-            tags: current.tags,
-            aliases: [...current.aliases, mention.surface],
-            properties: current.properties,
-          ),
-        );
-      });
+      await workspace.mutateNote(
+        target.path,
+        (source) => withOtherNames(source, target.path, [mention.surface]),
+      );
     }
     if (refresh) {
       await home.refreshEnrichDay(path);
@@ -187,91 +173,48 @@ class EnrichAnswersFlow extends HomeFlow<EnrichAnswersHost> {
     await home.refreshEnrichDay(path);
   }
 
-  Future<void> acceptEnrichTag(String path, String tag) async {
-    await home.recordEnrichFeedback(
-      EnrichMention(surface: tag, type: 'topic', line: 0),
-      enrichTagEntity(tag),
-      path: path,
-      accepted: true,
-    );
-    await _editTagsKeepingMentions(
-      path,
-      (source) => updateNoteTags(source, add: [tag]),
-    );
-    await home.refreshEnrichDay(path);
-    unawaited(workspace.refreshIndex(always: true));
-  }
-
-  Future<void> acceptEnrichArticleTag(
-    String dayPath,
-    EnrichArticleTag t,
-  ) async {
-    await home.recordEnrichFeedback(
-      EnrichMention(surface: t.tag, type: 'topic', line: t.line),
-      enrichTagEntity(t.tag),
-      path: dayPath,
-      accepted: true,
-    );
-    await workspace.mutateNote(
-      t.article.path,
-      (current) => addEnrichHeaderTags(current, t.article.path, [t.tag]),
-    );
-    await home.refreshEnrichDay(dayPath);
-    unawaited(workspace.refreshIndex(always: true));
-  }
-
-  Future<void> rejectEnrichArticleTag(
-    String dayPath,
-    EnrichArticleTag t,
-  ) async {
-    await home.recordEnrichFeedback(
-      EnrichMention(surface: t.tag, type: 'topic', line: t.line),
-      enrichTagEntity(t.tag),
-      path: dayPath,
-      accepted: false,
-    );
-    await home.refreshEnrichDay(dayPath);
-  }
-
   /// A header tag edit is the user's own answer, not new text: re-stamp the
   /// mentions file so the day's other suggestions stay instead of waiting for
   /// the worker to re-read an "edited" day.
-  Future<void> _editTagsKeepingMentions(
+  Future<bool> _editTagsKeepingMentions(
     String path,
     String Function(String source) edit,
   ) async {
     final v = vault;
-    if (v == null) return;
+    if (v == null) return false;
     final before = path == note
         ? workspace.source
         : await v.storage.readText(path);
     final mentions = await home.readMentions(v, path);
     final after = edit(before);
-    if (after == before ||
-        !await workspace.mutateNote(
-          path,
-          (current) => current == before ? after : edit(current),
-        )) {
-      return;
+    if (after == before) return true;
+    if (!await workspace.mutateNote(
+      path,
+      (current) => current == before ? after : edit(current),
+    )) {
+      return false;
     }
-    if (mentions == null || enrichContentSha(before) != mentions.contentSha) {
-      return;
+    if (mentions != null && enrichContentSha(before) == mentions.contentSha) {
+      await retargetMentions(v.storage, path, after);
     }
-    await retargetMentions(v.storage, path, after);
+    return true;
   }
 
-  Future<void> rejectEnrichTag(String path, String tag) async {
+  /// Takes [tag] off the page and never adds it by itself again. False when
+  /// the page was not written.
+  Future<bool> rejectEnrichTag(String path, String tag) async {
     await home.recordEnrichFeedback(
       EnrichMention(surface: tag, type: 'topic', line: 0),
       enrichTagEntity(tag),
       path: path,
       accepted: false,
     );
-    await _editTagsKeepingMentions(
+    final done = await _editTagsKeepingMentions(
       path,
       (source) => updateNoteTags(source, remove: tag),
     );
     await home.refreshEnrichDay(path);
+    return done;
   }
 
   /// Files the line under the marker page (the user's own convention, e.g.
