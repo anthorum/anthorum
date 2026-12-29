@@ -31,6 +31,7 @@ import 'package:anthorum_core/project_vault.dart' show ownVaultOf;
 import 'package:anthorum_core/anthorum_core.dart'
     show
         Decision,
+        HealEdit,
         HealLevel,
         HealLooks,
         HealOutcome,
@@ -50,6 +51,7 @@ import 'package:anthorum_core/anthorum_core.dart'
         detectHeal,
         healHost,
         readHealer,
+        healExamples,
         healPreview,
         loadHealLedger,
         loadRedirects,
@@ -1753,11 +1755,16 @@ class WorkspaceController extends ChangeNotifier {
   Future<({List<HealCard> cards, List<HealRecord> recent, String? refused})>
   loadHealCards({DateTime? now}) => _loadHealCards(now);
   Future<HealOutcome> acceptHealCard(HealCard card, {DateTime? now}) =>
-      _acceptHealCard(card, now);
-  Future<void> declineHealCard(HealCard card, {DateTime? now}) =>
-      _declineHealCard(card, 'rejected', now);
-  Future<void> laterHealCard(HealCard card, {DateTime? now}) =>
-      _declineHealCard(card, 'ignored', now);
+      _acceptHealCards([card], now);
+
+  /// One yes to the same repair in many places. Not done when one of them
+  /// could not be made; the others stay.
+  Future<HealOutcome> acceptHealCards(List<HealCard> cards, {DateTime? now}) =>
+      _acceptHealCards(cards, now);
+  Future<void> declineHealCards(List<HealCard> cards, {DateTime? now}) =>
+      _declineHealCards(cards, 'rejected', now);
+  Future<void> laterHealCards(List<HealCard> cards, {DateTime? now}) =>
+      _declineHealCards(cards, 'ignored', now);
 
   /// Something learned was forgotten or put back: every suggestion that was
   /// worked out for the current index is worked out again.

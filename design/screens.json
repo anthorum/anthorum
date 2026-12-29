@@ -916,6 +916,10 @@
       "status": "covered",
       "test": "test/design/incoming_frames_test.dart"
     },
+    "incoming_repairs": {
+      "status": "covered",
+      "test": "test/design/incoming_repairs_frames_test.dart"
+    },
     "incoming_topic_changes": {
       "status": "covered",
       "test": "test/design/incoming_topic_frames_test.dart"
@@ -1660,7 +1664,7 @@
     }
   },
   "baseline": {
-    "covered": 240,
+    "covered": 241,
     "manual": 11,
     "drift": 259,
     "hashes": {
@@ -1734,7 +1738,7 @@
       "help_page": "cbe36b8b135abd1ebe5f5b763df5ee716d295d11b5794741dac55027adae33a9",
       "iade_calendar_dialog": "e853a52ded740ea5bc017b5f9bc265932f5198751bd388cd96415d764998c4eb",
       "incoming_agent_changes": "f539836f4b3c20fb2575c80cb41cb617879bc660c5cc5cecf20e0f1dcbc8db39",
-      "incoming_asks": "cbf83153a15822ef7120219cb817d1e4fa59af1ffef7ba2f3030df8918578ad1",
+      "incoming_asks": "a65ef2b718e5fae02b3c6883a68f69b4fa0a6d8a6e78aa9e632e46a2933a8da1",
       "incoming_day_choice": "3e48c55128890f5eae696bc76d77e407fd75c032367ab45086fb757db775434e",
       "incoming_did": "23cc473b7953db48f0d023e9ad2ad5b21006d87cf852ed01cb4e4117402438ec",
       "incoming_fact_decisions": "0b217c8c2a553af01f8ef78452712804b53b0aa4e6e8e9ab4622fff144c2eb65",
@@ -1742,6 +1746,7 @@
       "incoming_held_decisions": "454295c63c12e473c1c5d4aa49d235da188645a8c1e84c9dbea7a9a66bdb05e3",
       "incoming_new_page_type": "ab10f16ae9f83480e34dde8c05473e73652e9c4039ad8c44eef5b1d3e436af48",
       "incoming_remembers": "38394d05f1558f108293298997332c9da5b777b2cb04be387d78cbb477eb2d0d",
+      "incoming_repairs": "fa4847576a08fd9811bc8dd7deb34921b26ffa4e718b541e3f7f6f430188395a",
       "incoming_topic_changes": "0a5f548b2715f475716c3954c83c5da8059f36990eb446f9c08e39b61a33efa7",
       "join_sheet": "7962eb536842eeb382ccdf75e8c456b09f55c91c7f2c9ed2deb7c7d2f9164517",
       "kanban_board": "ce5ab36919facec2d49b71457b7e92fe6523179a28ffd391914a03c3fef61f95",

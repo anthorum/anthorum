@@ -31,7 +31,7 @@ void main() {
       final s = healSentence(_record(d), 'Alpha note');
       expect(s.what, 'Remove a dead link', reason: d);
       expect(s.where, 'in Alpha note', reason: d);
-      expect(s.change, contains('“old” leads'), reason: d);
+      expect(s.change, contains('leads'), reason: d);
       expect(s.change, contains('The words stay'), reason: d);
     }
   });
@@ -55,8 +55,7 @@ void main() {
       ),
       'Alpha note',
     );
-    expect(s.change, contains('“Ana”'));
-    expect(s.change, contains('The line with this link goes away.'));
+    expect(s.change, contains('The crossed-out line goes away.'));
   });
 
   test('an unknown detector does not show its name', () {

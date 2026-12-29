@@ -107,6 +107,7 @@ class HealRecord {
     Map<String, String>? shaBefore,
     Map<String, String>? shaAfter,
     Map<String, Object?>? evidence,
+    List<HealEdit>? edits,
   }) => HealRecord(
     id: id,
     detector: detector,
@@ -115,7 +116,7 @@ class HealRecord {
     at: at ?? this.at,
     device: device ?? this.device,
     subject: subject,
-    edits: edits,
+    edits: edits ?? this.edits,
     shaBefore: shaBefore ?? this.shaBefore,
     shaAfter: shaAfter ?? this.shaAfter,
     evidence: evidence ?? this.evidence,

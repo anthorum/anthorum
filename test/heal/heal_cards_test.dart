@@ -24,9 +24,9 @@ HealRecord _record(String detector, {bool edits = true}) => HealRecord.proposed(
 Future<void> _pumpPanel(
   WidgetTester tester, {
   List<HealCard> cards = const [],
-  Future<void> Function(HealCard)? onAccept,
-  Future<void> Function(HealCard)? onDecline,
-  Future<void> Function(HealCard)? onLater,
+  Future<void> Function(List<HealCard>)? onAccept,
+  Future<void> Function(List<HealCard>)? onDecline,
+  Future<void> Function(List<HealCard>)? onLater,
 }) async {
   tester.view.physicalSize = const Size(360, 800);
   tester.view.devicePixelRatio = 1;
@@ -84,7 +84,7 @@ void main() {
               HealEdit(
                 path: 'notes/n$i.typ',
                 start: i,
-                before: 'a',
+                before: 'a$i',
                 after: 'b',
               ),
             ],
@@ -171,13 +171,13 @@ void main() {
       tester,
       cards: [card],
       onAccept: (value) async {
-        accepted.add(value);
+        accepted.addAll(value);
       },
       onDecline: (value) async {
-        declined.add(value);
+        declined.addAll(value);
       },
       onLater: (value) async {
-        deferred.add(value);
+        deferred.addAll(value);
       },
     );
     for (final action in ['accept', 'decline', 'later']) {

@@ -310,3 +310,63 @@ String? revertEdits(String current, HealRecord r) {
     after: '$prefix${cut(edit.after)}'.replaceAll('\n', ' '),
   );
 }
+
+/// One place that a repair changes: its whole lines now and after it, and the
+/// lines [above] and [below] when the repair takes the lines away.
+class HealExample {
+  const HealExample(
+    this.before,
+    this.after, {
+    this.above = '',
+    this.below = '',
+  });
+  final String before, after, above, below;
+}
+
+/// The first [limit] places that [r] changes in [source], as whole lines. A
+/// place that is not there any more shows its edit alone.
+List<HealExample> healExamples(String source, HealRecord r, {int limit = 2}) {
+  final edits = [...r.edits]..sort((a, b) => a.start.compareTo(b.start));
+  final examples = <HealExample>[];
+  for (var i = 0; i < edits.length && examples.length < limit; i++) {
+    final edit = edits[i];
+    if (edit.before.isEmpty ||
+        edit.start < 0 ||
+        edit.start > source.length ||
+        !source.startsWith(edit.before, edit.start)) {
+      examples.add(HealExample(edit.before, edit.after));
+      continue;
+    }
+    // A removed line is given with its line break.
+    var last = edit.start + edit.before.length;
+    if (edit.before.endsWith('\n')) last--;
+    final start = _lineStart(source, edit.start);
+    var end = _lineEnd(source, last);
+    final here = [edit];
+    while (i + 1 < edits.length && edits[i + 1].start < end) {
+      final next = edits[++i];
+      here.add(next);
+      end = max(end, _lineEnd(source, next.start + next.before.length));
+    }
+    var after = source.substring(start, min(end + 1, source.length));
+    for (final e in here.reversed) {
+      final at = e.start - start;
+      if (!after.startsWith(e.before, at)) continue;
+      after = after.replaceRange(at, at + e.before.length, e.after);
+    }
+    final gone = after.trim().isEmpty;
+    examples.add(
+      HealExample(
+        source.substring(start, end),
+        after.trimRight(),
+        above: gone && start > 0
+            ? source.substring(_lineStart(source, start - 1), start - 1)
+            : '',
+        below: gone && end < source.length
+            ? source.substring(end + 1, _lineEnd(source, end + 1))
+            : '',
+      ),
+    );
+  }
+  return examples;
+}
