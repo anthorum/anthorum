@@ -137,7 +137,16 @@ class HealContext {
   /// Whether the formatting check [detector] can repair something in
   /// the page at [path].
   Future<bool> mayFind(String path, String detector) async =>
-      (await look(path)).mayFind(detector, _formatLinks);
+      (await _lookOrNull(path))?.mayFind(detector, _formatLinks) ?? false;
+
+  /// Null for a page that can't be looked at: it must not end the run.
+  Future<HealLook?> _lookOrNull(String path) async {
+    try {
+      return await look(path);
+    } on Object {
+      return null; // The page went away since the index was made.
+    }
+  }
 
   /// Looks at the pages the checks go through, a few side by side.
   Future<void> lookAhead({required bool formats, required bool rawRefs}) async {
@@ -150,11 +159,7 @@ class HealContext {
     ].iterator;
     Future<void> worker() async {
       while (pages.moveNext()) {
-        try {
-          await look(pages.current);
-        } on Object {
-          // The check that needs the page meets this again.
-        }
+        await _lookOrNull(pages.current);
       }
     }
 
@@ -411,10 +416,10 @@ Future<List<HealRecord>> _detectFormat(
     if (!note.path.startsWith('daily/') || isHealProtectedPath(note.path)) {
       continue;
     }
+    if (!await context.mayFind(note.path, detector)) continue;
     final String source;
     final List<PageFormatFinding> findings;
     try {
-      if (!await context.mayFind(note.path, detector)) continue;
       source = await context.text(note.path);
       findings = [
         for (final finding in await context.format(
@@ -423,8 +428,8 @@ Future<List<HealRecord>> _detectFormat(
         ))
           if (formatDetectorOf(finding) == detector) finding,
       ];
-    } on Object {
-      continue; // The page went away since the index was made.
+    } on Exception {
+      continue; // The page went away since it was looked at.
     }
     if (findings.isEmpty) continue;
     records.addAll(
