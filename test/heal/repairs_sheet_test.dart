@@ -135,7 +135,7 @@ Future<(dynamic, _MemoryStorage)> _mount(
   home.workspace.notifyListeners();
   final count = find.descendant(
     of: find.byKey(const ValueKey('today-dock-incoming')),
-    matching: find.text('1'),
+    matching: find.textContaining(RegExp(r'^\d+ questions? in Incoming$')),
   );
   await _pump(tester, () => count.evaluate().isNotEmpty);
   expect(find.byType(EnrichReview), findsNothing);
@@ -294,10 +294,10 @@ void main() {
     expect(find.text('Repairs'), findsOneWidget);
     await _reveal(tester, find.text('Repairs'));
     expect(find.text('Repairs'), findsOneWidget);
-    await _reveal(tester, find.text('Dead link'));
-    expect(find.text('Dead link'), findsOneWidget);
+    await _reveal(tester, find.text('Remove a dead link'));
+    expect(find.text('Remove a dead link'), findsOneWidget);
     final repair = find.ancestor(
-      of: find.text('Dead link'),
+      of: find.text('Remove a dead link'),
       matching: find.byKey(
         Key(
           'heal-card-${cards.cards.firstWhere((card) => card.record.detector == 'drop-link').record.id}',
@@ -305,7 +305,10 @@ void main() {
       ),
     );
     expect(
-      find.descendant(of: repair, matching: find.text("Unlink 'abc-2'")),
+      find.descendant(
+        of: repair,
+        matching: find.textContaining('“the post” leads'),
+      ),
       findsOneWidget,
     );
   });

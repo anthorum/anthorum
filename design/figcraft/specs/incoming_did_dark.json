@@ -59,7 +59,7 @@
     {
      "t": "tile",
      "lead": "healing",
-     "title": "Fix heading in Garden plan",
+     "title": "Make it a heading in Garden plan",
      "sub": "Markdown heading \u00b7 Fixed by itself \u00b7 20 Dec\n# Beds -> = Beds",
      "trail": {
       "t": "button",

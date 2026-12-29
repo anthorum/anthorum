@@ -69,6 +69,45 @@ void main() {
     }
   });
 
+  // SIM.8: a newcomer never opened More, where the number was.
+  testWidgets('the first screen says in words how many questions wait', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(360, 800);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    Future<void> pump(int waiting, {double letters = 1}) => tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: MediaQuery.withClampedTextScaling(
+            minScaleFactor: letters,
+            child: TodayDock(
+              incomingFirst: true,
+              counts: {
+                TodaySection.agenda: 5,
+                TodaySection.reading: 2,
+                TodaySection.incoming: waiting,
+                TodaySection.refs: 3,
+              },
+              onOpen: (_) {},
+            ),
+          ),
+        ),
+      ),
+    );
+    await pump(1);
+    expect(find.text('1 question in Incoming'), findsOneWidget);
+    await pump(12, letters: 2);
+    expect(find.text('12 questions in Incoming'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+    expect(
+      tester.getTopLeft(chip(TodaySection.incoming)).dx,
+      lessThan(tester.getTopLeft(chip(TodaySection.agenda)).dx),
+    );
+    await pump(0);
+    expect(chip(TodaySection.incoming), findsNothing);
+  });
+
   testWidgets('hides zero and missing section counts', (tester) async {
     await pumpDock(
       tester,

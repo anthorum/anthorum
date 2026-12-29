@@ -1,6 +1,7 @@
 import 'package:anthorum_ui/diagnostics/app_log.dart';
 import 'package:anthorum_ui/github_client.dart';
 import 'dart:async';
+import 'dart:math' show max;
 import 'package:anthorum_core/anthorum_core.dart' show VaultStorage, Board;
 import 'boards_tab.dart';
 import 'dart:typed_data';
@@ -11,6 +12,7 @@ import 'audio_shelf.dart' show ListHost;
 import 'package:anthorum_ui/ds/app_icons.dart';
 import 'note_list.dart';
 
+import 'package:flutter/foundation.dart' show ValueListenable;
 import 'package:material_ui/material_ui.dart';
 
 import '../index_views.dart';
@@ -77,6 +79,7 @@ class TodayPage extends StatefulWidget {
     this.typing = false,
     this.onIncoming,
     this.incomingCount = 0,
+    this.questions = const AlwaysStoppedAnimation(0),
     this.referencesView,
     this.referenceCount = 0,
   });
@@ -104,7 +107,11 @@ class TodayPage extends StatefulWidget {
 
   /// Opens Incoming at this day.
   final VoidCallback? onIncoming;
+
+  /// What of this day waits in Incoming, and what waits there in all. The
+  /// second is counted later, so the larger one shows.
   final int incomingCount;
+  final ValueListenable<int> questions;
   final Widget? referencesView;
   final int referenceCount;
 
@@ -328,23 +335,27 @@ class _TodayPageState extends State<TodayPage> {
       children: [
         Expanded(key: const ValueKey('today-editor'), child: editor),
         if (!typing)
-          TodayDock(
-            counts: {
-              TodaySection.agenda: agendaCount,
-              TodaySection.reading: recent.length,
-              TodaySection.incoming: incomingCount,
-              TodaySection.refs: referenceCount,
-            },
-            agendaNext: agendaNext,
-            onOpen: (section) => section == TodaySection.incoming
-                ? widget.onIncoming?.call()
-                : showTodaySheet(
-                    context,
-                    day: shownDay,
-                    initial: section,
-                    changes: _changes,
-                    sections: () => _sections,
-                  ),
+          ValueListenableBuilder(
+            valueListenable: widget.questions,
+            builder: (context, questions, _) => TodayDock(
+              incomingFirst: true,
+              counts: {
+                TodaySection.agenda: agendaCount,
+                TodaySection.reading: recent.length,
+                TodaySection.incoming: max(incomingCount, questions),
+                TodaySection.refs: referenceCount,
+              },
+              agendaNext: agendaNext,
+              onOpen: (section) => section == TodaySection.incoming
+                  ? widget.onIncoming?.call()
+                  : showTodaySheet(
+                      context,
+                      day: shownDay,
+                      initial: section,
+                      changes: _changes,
+                      sections: () => _sections,
+                    ),
+            ),
           ),
       ],
     );

@@ -522,6 +522,8 @@ void main() {
 
   testWidgets('incoming chip opens Incoming, not the sheet', (tester) async {
     var opened = 0;
+    final questions = ValueNotifier(0);
+    addTearDown(questions.dispose);
     await tester.pumpWidget(
       MaterialApp(
         home: Scaffold(
@@ -532,12 +534,17 @@ void main() {
             onOpenPath: (_) {},
             onSetStatus: (_, _) async {},
             incomingCount: 3,
+            questions: questions,
             onIncoming: () => opened++,
           ),
         ),
       ),
     );
-    expect(find.text('3'), findsOneWidget);
+    expect(find.text('3 questions in Incoming'), findsOneWidget);
+    // The rest of the vault is counted later.
+    questions.value = 5;
+    await tester.pump();
+    expect(find.text('5 questions in Incoming'), findsOneWidget);
     await openDock(tester, 'incoming');
     expect(opened, 1);
     expect(find.byKey(const ValueKey('today-sheet-segments')), findsNothing);

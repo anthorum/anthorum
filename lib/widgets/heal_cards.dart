@@ -44,11 +44,62 @@ String healDetectorLabel(String detector) => switch (detector) {
   _ => detector,
 };
 
-/// What, where and why for a repair, in words ([noteTitle] = title of the note named by `record.subject`).
-({String what, String where, String why}) healSentence(
+/// [markup] as a person reads it on the page, in one line and cut when long.
+String healWords(String markup) {
+  final rows = [
+    for (final line in markup.split('\n'))
+      // The line under the head of a Markdown table has no words.
+      if (!RegExp(r'^\s*\|[\s:|-]+\|?\s*$').hasMatch(line))
+        line.trim().startsWith('|')
+            ? line
+                  .split('|')
+                  .map((cell) => cell.trim())
+                  .where((cell) => cell.isNotEmpty)
+                  .join(', ')
+            : line,
+  ];
+  final words = rows
+      .join('\n')
+      .replaceAllMapped(
+        RegExp(
+          r'#(?:tylog|anthorum)\.[\w-]+\((?:"(?:\\.|[^"\\])*"|[^")])*\)'
+          r'(?:\[((?:\\.|[^\]\\])*)\])?',
+        ),
+        (m) => m[1] ?? '',
+      )
+      .replaceAllMapped(RegExp(r'\[\[(?:[^\]|]*\|)?([^\]]*)\]\]'), (m) => m[1]!)
+      // A Markdown or Typst link keeps its label.
+      .replaceAllMapped(RegExp(r'\[([^\]]+)\]\([^)\s]*\)'), (m) => m[1]!)
+      .replaceAllMapped(RegExp(r'#link\("[^"]*"\)\[([^\]]*)\]'), (m) => m[1]!)
+      .replaceAll(
+        RegExp(
+          r'^\s*(?:(?:\\?[-+*]|#+|=+)\s+)?(?:\[[ xX]\]\s+)?',
+          multiLine: true,
+        ),
+        '',
+      )
+      .replaceAll(RegExp(r'\*\*|__'), '')
+      .replaceAllMapped(RegExp(r'\\([^\w\s])'), (m) => m[1]!)
+      .replaceAll(RegExp(r'\\(?=\s|$)'), '')
+      .trim()
+      .replaceAll(RegExp(r'\s*\n\s*'), '; ')
+      .replaceAll(RegExp(r'\s+'), ' ');
+  return words.length > 60 ? '${words.substring(0, 60).trimRight()}…' : words;
+}
+
+/// The page or day that the link in [markup] opens.
+String? _linkTarget(String markup) => RegExp(
+  r'\.(?:ref-note|date-ref)\(\s*"((?:\\.|[^"\\])*)"',
+).firstMatch(markup)?[1]?.replaceAllMapped(RegExp(r'\\(.)'), (m) => m[1]!);
+
+/// A repair in plain words: what to do, where, and what will change on the
+/// page ([noteTitle] = title of the note named by `record.subject`).
+/// [titleOfTarget] names the page a repaired link opens.
+({String what, String where, String change}) healSentence(
   HealRecord record,
-  String noteTitle,
-) {
+  String noteTitle, {
+  String? Function(String target)? titleOfTarget,
+}) {
   final target = record.evidence['target'] as String? ?? '';
   final where = record.edits.length > 1
       ? 'in $noteTitle, ${record.edits.length} places'
@@ -63,133 +114,131 @@ String healDetectorLabel(String detector) => switch (detector) {
       where: record.subject == articlesOffPath
           ? ''
           : 'in $noteTitle${line == null ? '' : ', line $line'}',
-      why: [
+      change: [
         if (title != null) ?message,
         if (isHealProtectedPath(record.subject))
           'Change it in the app that owns this folder',
       ].join('. '),
     );
   }
+  final edit = record.edits.firstOrNull;
+  final words = healWords(edit?.before ?? '');
+  final named = words.isEmpty ? 'The text' : '“$words”';
+  final link = words.isEmpty ? 'The link' : '“$words”';
+  final to = _linkTarget(edit?.after ?? '');
+  final page = to == null ? null : titleOfTarget?.call(to);
+  final opens = page == null
+      ? '$link will open the right page again.'
+      : '$link will open the page “$page”.';
+  const same = 'Only the look changes, your words stay.';
   return switch (record.detector) {
     'create-page' => (
-      what: "Create page '$target'",
+      what: 'Make a page called “$target”',
       where: 'linked from $noteTitle',
-      why: 'the link points to a page that does not exist',
+      change:
+          'A link leads to this page, but there is no such page yet. '
+          'You get an empty page with this name.',
     ),
     'drop-link' || 'deleted-target' => (
-      what: "Unlink '$target'",
-      where: 'in $noteTitle',
-      why: 'the page was deleted',
+      what: 'Remove a dead link',
+      where: where,
+      change: (edit?.after ?? '').isEmpty
+          ? '$link leads to a page that is gone. The line with this link '
+                'goes away.'
+          : '$link leads to a page that is gone. The words stay, only the '
+                'link goes.',
     ),
     'empty-target' => (
-      what: 'Remove empty link',
-      where: 'in $noteTitle',
-      why: 'the link has no target',
+      what: 'Remove a dead link',
+      where: where,
+      change: '$link leads nowhere. The words stay, only the link goes.',
     ),
     'journal-date' => (
-      what: 'Fix date link',
-      where: 'in $noteTitle',
-      why: 'the date link does not match a daily page',
+      what: 'Repair a link to a day',
+      where: where,
+      change: '$link will open the day ${to ?? 'it names'}.',
     ),
     'literal-code' => (
-      what: 'Show text literally',
-      where: 'in $noteTitle',
-      why: 'the text was read as code',
-    ),
-    'case-only' => (
-      what: 'Fix capitalisation of link',
-      where: 'in $noteTitle',
-      why: 'the link differs from the page name only in capitals',
-    ),
-    'md-path' => (
-      what: 'Fix Markdown path link',
-      where: 'in $noteTitle',
-      why: 'the link uses a Markdown path',
-    ),
-    'anchor' => (
-      what: 'Fix heading link',
-      where: 'in $noteTitle',
-      why: 'the heading the link points to changed',
-    ),
-    'redirect' => (
-      what: 'Point link to moved page',
-      where: 'in $noteTitle',
-      why: 'the page was renamed or moved',
+      what: 'Show it as text',
+      where: where,
+      change: '$named is no link. It will show as you typed it.',
     ),
     'raw-ref' => (
-      what: 'Fix link inside code',
-      where: 'in $noteTitle',
-      why: 'the link sits inside code',
+      what: 'Repair a link',
+      where: where,
+      change: '$link shows as code now. It will be a link you can tap.',
     ),
-    'same-name' => (
-      what: 'Link to the page of the same name',
-      where: 'in $noteTitle',
-      why: 'a page with this name exists',
+    'case-only' ||
+    'md-path' ||
+    'redirect' ||
+    'same-name' ||
+    'dangling-link' => (
+      what: 'Repair a link',
+      where: where,
+      change: '$link leads nowhere now. $opens',
+    ),
+    'anchor' => (
+      what: 'Repair a link',
+      where: where,
+      change:
+          'The heading behind this link has another name now. '
+          '$opens',
     ),
     'needs-import' => (
-      what: 'Page needs import',
-      where: 'in $noteTitle',
-      why: 'the page lacks the Anthorum import line',
+      what: 'Something on this page can’t show',
+      where: where,
+      change:
+          'The page uses a part of an older app that Anthorum does not '
+          'have. Anthorum can’t repair it by itself.',
     ),
     'markdown-heading' => (
-      what: 'Fix heading',
+      what: 'Make it a heading',
       where: where,
-      why: 'a Markdown heading shows as text',
+      change: '$named will show as a heading. $same',
     ),
-    'star-bullet' => (
-      what: 'Fix bullet',
+    'star-bullet' || 'escaped-bullet' || 'plus-bullet' => (
+      what: 'Make it a list',
       where: where,
-      why: 'a * at the start of a line opens bold text',
+      change: '$named will show as a point in a list. $same',
     ),
     'markdown-inline' => (
-      what: 'Fix Markdown text',
+      what: 'Tidy up signs in the text',
       where: where,
-      why: 'bold, a link or a line break shows as raw text',
+      change:
+          '$named will show properly, without signs such as ** or [ ]. '
+          '$same',
     ),
     'glued-link' => (
       what: 'Add a missing space',
       where: where,
-      why: 'a web address runs into the next item',
-    ),
-    'escaped-bullet' => (
-      what: 'Make it a bullet',
-      where: where,
-      why: 'an escaped dash shows as text',
-    ),
-    'plus-bullet' => (
-      what: 'Make them bullets',
-      where: where,
-      why: 'imported + bullets show as numbers',
+      change: 'A space after the web address, so that the address opens.',
     ),
     'markdown-task' => (
       what: 'Make it a task',
       where: where,
-      why: 'an imported task shows as text',
+      change: '$named will be a task you can tick off. Your words stay.',
     ),
     'markdown-table' => (
       what: 'Make it a table',
       where: where,
-      why: 'a Markdown table shows as text',
+      change: '$named will show as a table with rows and columns. $same',
     ),
     'wiki-link' => (
-      what: 'Link the page',
+      what: 'Make it a link',
       where: where,
-      why: '[[name]] shows as raw text and a page has this name',
-    ),
-    'dangling-link' => (
-      what: 'Link to the page that exists',
-      where: where,
-      why: 'the link points to a missing page',
+      change: opens.replaceFirst(' again', ''),
     ),
     'model-fix' => (
-      what: 'Fix a Typst error',
+      what: 'Repair a page that can’t show',
       where: where,
-      why: 'the page did not compile',
+      change:
+          'A mistake in its code stops this page. An AI model suggests a '
+          'repair; it can be wrong.',
     ),
     _ => (
-      what: record.detector,
-      where: 'in $noteTitle',
-      why: 'the repair was detected automatically',
+      what: 'Repair this page',
+      where: where,
+      change: 'Anthorum found something here that it can repair.',
     ),
   };
 }
@@ -207,6 +256,7 @@ class HealCardsPanel extends StatefulWidget {
     required this.onLater,
     this.onOpen,
     this.titleOf,
+    this.titleOfTarget,
   });
   final List<HealCard> cards;
   final Future<void> Function(HealCard) onAccept, onDecline, onLater;
@@ -216,6 +266,9 @@ class HealCardsPanel extends StatefulWidget {
 
   /// Title lookup by path.
   final String Function(String path)? titleOf;
+
+  /// Title lookup by what a link names: an id or a path.
+  final String? Function(String target)? titleOfTarget;
 
   @override
   State<HealCardsPanel> createState() => _HealCardsPanelState();
@@ -233,6 +286,7 @@ class _HealCardsPanelState extends State<HealCardsPanel> {
       :onLater,
       :onOpen,
       :titleOf,
+      :titleOfTarget,
     ) = widget;
     final text = Theme.of(context).textTheme;
     final left = cards.length - _shown;
@@ -262,6 +316,7 @@ class _HealCardsPanelState extends State<HealCardsPanel> {
               final s = healSentence(
                 card.record,
                 titleOf?.call(card.record.subject) ?? card.record.subject,
+                titleOfTarget: titleOfTarget,
               );
               return Padding(
                 key: Key('heal-card-${card.record.id}'),
@@ -273,10 +328,6 @@ class _HealCardsPanelState extends State<HealCardsPanel> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(s.what, style: text.titleSmall),
-                    Text(
-                      healDetectorLabel(card.record.detector),
-                      style: text.bodySmall,
-                    ),
                     if (s.where.isNotEmpty)
                       InkWell(
                         onTap: onOpen == null
@@ -292,13 +343,24 @@ class _HealCardsPanelState extends State<HealCardsPanel> {
                           ),
                         ),
                       ),
-                    if (s.why.isNotEmpty) Text(s.why, style: text.bodySmall),
-                    if (card.record.detector == 'create-page')
-                      Text('New page starts with: ${card.after}')
-                    else if (card.record.edits.isNotEmpty) ...[
-                      Text('Before: ${card.before}'),
-                      Text('After: ${card.after}'),
-                    ],
+                    if (s.change.isNotEmpty) Text(s.change),
+                    if (card.record.edits.isNotEmpty)
+                      Text(
+                        'You can undo it later under Did by itself.',
+                        style: text.bodySmall,
+                      ),
+                    // Nobody can judge a model's repair without seeing it.
+                    if (card.record.detector == 'model-fix')
+                      ExpansionTile(
+                        key: Key('heal-code-${card.record.id}'),
+                        tilePadding: EdgeInsets.zero,
+                        title: Text('Show the code', style: text.bodyMedium),
+                        expandedCrossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text('Before: ${card.before}'),
+                          Text('After: ${card.after}'),
+                        ],
+                      ),
                     Row(
                       mainAxisAlignment: MainAxisAlignment.end,
                       children: [

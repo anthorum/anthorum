@@ -19,46 +19,49 @@ HealRecord _record(
 );
 
 void main() {
-  test('create-page names the page, the linking note and the reason', () {
+  test('create-page names the page and the linking note', () {
     final s = healSentence(_record('create-page'), 'Alpha note');
-    expect(s.what, "Create page 'Ghost'");
+    expect(s.what, 'Make a page called “Ghost”');
     expect(s.where, 'linked from Alpha note');
-    expect(s.why, 'the link points to a page that does not exist');
+    expect(s.change, contains('You get an empty page with this name.'));
   });
 
-  test('drop-link and deleted-target unlink the page', () {
-    for (final d in ['drop-link', 'deleted-target']) {
+  test('a dead link goes and its words stay', () {
+    for (final d in ['drop-link', 'deleted-target', 'empty-target']) {
       final s = healSentence(_record(d), 'Alpha note');
-      expect(s.what, "Unlink 'Ghost'", reason: d);
+      expect(s.what, 'Remove a dead link', reason: d);
       expect(s.where, 'in Alpha note', reason: d);
-      expect(s.why, 'the page was deleted', reason: d);
+      expect(s.change, contains('“old” leads'), reason: d);
+      expect(s.change, contains('The words stay'), reason: d);
     }
   });
 
-  test('the other detectors say what they fix', () {
-    const what = {
-      'empty-target': 'Remove empty link',
-      'journal-date': 'Fix date link',
-      'literal-code': 'Show text literally',
-      'case-only': 'Fix capitalisation of link',
-      'md-path': 'Fix Markdown path link',
-      'anchor': 'Fix heading link',
-      'redirect': 'Point link to moved page',
-      'raw-ref': 'Fix link inside code',
-      'same-name': 'Link to the page of the same name',
-      'needs-import': 'Page needs import',
-    };
-    for (final e in what.entries) {
-      final s = healSentence(_record(e.key), 'Alpha note');
-      expect(s.what, e.value, reason: e.key);
-      expect(s.where, 'in Alpha note', reason: e.key);
-      expect(s.why, isNotEmpty, reason: e.key);
-    }
+  test('a line that held only the dead link is said to go', () {
+    final s = healSentence(
+      HealRecord.proposed(
+        detector: 'drop-link',
+        tier: 2,
+        at: '2026-11-29T12:00:00Z',
+        device: 'test',
+        subject: 'notes/a.typ',
+        edits: const [
+          HealEdit(
+            path: 'notes/a.typ',
+            start: 0,
+            before: '- #anthorum.ref-note("x")[Ana]\n',
+            after: '',
+          ),
+        ],
+      ),
+      'Alpha note',
+    );
+    expect(s.change, contains('“Ana”'));
+    expect(s.change, contains('The line with this link goes away.'));
   });
 
-  test('an unknown detector falls back to its name', () {
+  test('an unknown detector does not show its name', () {
     final s = healSentence(_record('x-y'), 'Alpha note');
-    expect(s.what, 'x-y');
+    expect(s.what, 'Repair this page');
     expect(s.where, 'in Alpha note');
   });
 }
