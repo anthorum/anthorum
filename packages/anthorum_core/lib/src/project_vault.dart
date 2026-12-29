@@ -314,10 +314,14 @@ class ProjectNotMoved implements Exception {
   const ProjectNotMoved(this.cause, [this.lost = const []]);
 
   final Object cause;
+
+  /// Each with the reason.
   final List<String> lost;
 
   @override
-  String toString() => '$cause';
+  String toString() => lost.isEmpty
+      ? '$cause'
+      : '$cause. Not back yet: ${lost.join(', ')}. The next start tries again';
 }
 
 /// Moves the pages and boards [paths] of [index], with the files they use, from
@@ -655,15 +659,15 @@ Future<List<String>> _undoMove(
         }
         await main.writeBytes(path, await main.readBytes('$undo/files/$path'));
       });
-    } catch (_) {
-      lost.add(path);
+    } catch (error) {
+      lost.add('$path ($error)');
     }
   }
   if (lost.isNotEmpty) return lost;
   try {
     await _forgetMove(main, record, device);
     await _dropFolder(main, undo);
-  } catch (_) {
+  } on Exception catch (_) {
     // `working` is still there: the next start does this again.
   }
   return lost;

@@ -69,7 +69,7 @@ Future<Set<String>?> leftUnnamed(
     final String text;
     try {
       text = await storage.readText(entry.path);
-    } catch (_) {
+    } on Exception catch (_) {
       if (!await storage.exists(entry.path)) continue;
       return null;
     }

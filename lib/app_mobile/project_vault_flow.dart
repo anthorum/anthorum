@@ -158,7 +158,7 @@ class ProjectVaultFlow extends HomeFlow<ProjectVaultHost> {
       showError(
         messenger,
         'move ${project.title}',
-        error is ProjectNotMoved ? error.cause : error,
+        error is ProjectNotMoved && !lost ? error.cause : error,
         stack: stack,
       );
     }
