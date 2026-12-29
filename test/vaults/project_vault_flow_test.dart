@@ -1,0 +1,262 @@
+// A project's page: "Move to its own vault" and "Put back", on real folders.
+
+import 'dart:io';
+
+import 'package:anthorum/app_mobile/project_vault_flow.dart';
+import 'package:anthorum/task_scheduler.dart';
+import 'package:anthorum/things.dart';
+import 'package:anthorum/vault.dart';
+import 'package:anthorum/vault_registry.dart';
+import 'package:anthorum/workspace_controller.dart';
+import 'package:anthorum_core/models.dart';
+import 'package:anthorum_core/project_vault.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../support/scan_inspector.dart';
+import '../support/temp_dir.dart';
+
+String _page(String id, String title, {String more = '', String body = ''}) =>
+    '#import "/_system/anthorum.typ" as anthorum\n\n'
+    '#show: anthorum.note.with(id: "$id", title: "$title"$more)\n\n'
+    '= $title\n\n$body\n';
+
+const _shed = 'notes/shed.typ', _roof = 'notes/roof.typ';
+
+/// The home screen as this flow sees it.
+class _Host implements ProjectVaultHost {
+  _Host(this.context, this.workspace, this.vaultRegistry);
+
+  @override
+  final BuildContext context;
+  @override
+  final WorkspaceController workspace;
+  @override
+  final VaultRegistry vaultRegistry;
+
+  final switched = <String>[], removed = <String>[], opened = <String>[];
+  var mayLeave = true;
+
+  @override
+  bool get mounted => context.mounted;
+  @override
+  bool get dirty => false;
+  @override
+  Future<bool> save({bool syncAfter = true}) async => true;
+  @override
+  Future<void> openPath(String path) async => opened.add(path);
+  @override
+  Future<void> switchVault(VaultEntry entry) async => switched.add(entry.name);
+  @override
+  Future<bool> leavePages(Set<String> pages) async => mayLeave;
+  @override
+  Future<int> giveVault(String vaultId, List<String> nodeIds) async => 0;
+  @override
+  Future<void> removeVault(
+    VaultEntry entry, {
+    Future<void> Function()? onBack,
+    bool quiet = false,
+  }) async => removed.add(entry.name);
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
+
+void main() {
+  late Directory folder;
+  late WorkspaceController workspace;
+  late VaultRegistry registry;
+  late _Host host;
+  late ProjectVaultFlow flow;
+
+  File inMain(String path) => File('${folder.path}/Main/$path');
+  NoteRef page(String path) => workspace.index!.notesByPath[path]!;
+
+  /// Lets the disk and the screen take turns until [done].
+  Future<void> until(WidgetTester tester, bool Function() done) async {
+    for (var i = 0; i < 500; i++) {
+      if (done()) return;
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 10)),
+      );
+      await tester.pump(const Duration(milliseconds: 50));
+    }
+    fail('it did not happen');
+  }
+
+  Future<void> start(WidgetTester tester) async {
+    late BuildContext inside;
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: Builder(
+            builder: (context) {
+              inside = context;
+              return const SizedBox();
+            },
+          ),
+        ),
+      ),
+    );
+    await tester.runAsync(() async {
+      folder = await Directory.systemTemp.createTemp('project_flow_');
+      final main = Vault(Directory('${folder.path}/Main'));
+      await main.ensureCreated();
+      await main.storage.writeText(
+        _shed,
+        _page('shed', 'Garden shed', more: ', kind: "project"'),
+      );
+      await main.storage.writeText(
+        _roof,
+        _page(
+          'roof',
+          'Roof ideas',
+          more: ', properties: ("part_of": ("[[shed|Garden shed]]",))',
+        ),
+      );
+      await main.storage.writeText('notes/tea.typ', _page('tea', 'Tea'));
+      registry = VaultRegistry(
+        File('${folder.path}/vaults.json'),
+        [],
+        '',
+        deviceId: 'dev1',
+      );
+      final entry = await registry.add('${folder.path}/Main');
+      registry.activeId = entry.id;
+      workspace = WorkspaceController(
+        taskScheduler: TaskScheduler(),
+        inspector: ScanInspector(),
+        reconcileTasks: (_) async {},
+        databaseForVault: (_) async => null,
+        useForegroundService: false,
+      );
+      host = _Host(inside, workspace, registry);
+      flow = ProjectVaultFlow(host);
+      workspace.projectVaultFolder = flow.folderOf;
+      await workspace.openVault(entry, storage: main.storage);
+      await workspace.refreshIndex(always: true);
+    });
+    addTearDown(() async {
+      await tester.runAsync(() async {
+        workspace.dispose();
+        await deleteTempDir(folder);
+      });
+    });
+  }
+
+  /// Starts [work] on the real clock; the answer says whether it has ended.
+  Future<bool Function()> begin(
+    WidgetTester tester,
+    Future<void> Function() work,
+  ) async {
+    var ended = false;
+    await tester.runAsync(() async {
+      work().whenComplete(() => ended = true).ignore();
+    });
+    return () => ended;
+  }
+
+  Future<void> move(WidgetTester tester, {bool keep = false}) async {
+    final done = await begin(tester, () => flow.moveOut(page(_shed)));
+    final go = find.byKey(const Key('project-vault-go'));
+    await until(tester, () => go.evaluate().isNotEmpty);
+    await tester.pumpAndSettle();
+    if (keep) {
+      final box = find.byKey(const Key('project-vault-keep'));
+      await tester.ensureVisible(box);
+      await tester.tap(box);
+      await tester.pumpAndSettle();
+    }
+    await tester.ensureVisible(go);
+    await tester.pumpAndSettle();
+    await tester.tap(go);
+    await until(tester, done);
+    await tester.runAsync(() => workspace.refreshIndex(always: true));
+    await tester.pump();
+  }
+
+  testWidgets('a project moves out, is found from here, and comes back', (
+    tester,
+  ) async {
+    await start(tester);
+    final before = inMain(_roof).readAsStringSync();
+    await move(tester);
+
+    expect(find.textContaining('is in the vault Garden shed now'), findsOne);
+    expect(inMain(_roof).existsSync(), isFalse);
+    expect(
+      File('${folder.path}/Garden shed/$_roof').readAsStringSync(),
+      before,
+    );
+    expect(registry.entries.map((e) => e.name), ['Main', 'Garden shed']);
+
+    final stub = page(_shed), id = ownVaultOf(stub)!;
+    final notes = workspace.index!.notesByPath;
+    expect(notes['ext/$id/$_roof']?.title, 'Roof ideas');
+    final things = Things(notes.values);
+    expect(things.holds(stub), 'Project · in its own vault');
+
+    workspace.replaceNote(_shed, inMain(_shed).readAsStringSync());
+    expect(workspace.ownVault?.here, isTrue);
+    expect(workspace.ownVault?.own, isTrue);
+    expect(workspace.noteIsExtension, isTrue);
+    await tester.runAsync(() => flow.openOwn(id));
+    expect(host.switched, ['Garden shed']);
+
+    // Written in its own vault, it comes back too.
+    File(
+      '${folder.path}/Garden shed/$_roof',
+    ).writeAsStringSync('$before\nSlate.\n');
+    final done = await begin(tester, () => flow.putBack(stub));
+    await until(
+      tester,
+      () => find.text('Put Garden shed back?').evaluate().isNotEmpty,
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Put back'));
+    await until(tester, done);
+    expect(inMain(_roof).readAsStringSync(), '$before\nSlate.\n');
+    expect(host.removed, ['Garden shed']);
+    await tester.runAsync(() => workspace.refreshIndex(always: true));
+    expect(ownVaultOf(page(_shed)), isNull);
+    expect(workspace.mounts, isEmpty);
+    await tester.pumpAndSettle();
+  });
+
+  testWidgets('a copy leaves the pages here', (tester) async {
+    await start(tester);
+    await move(tester, keep: true);
+    expect(find.textContaining('is copied to the vault'), findsOne);
+    expect(inMain(_roof).existsSync(), isTrue);
+    expect(File('${folder.path}/Garden shed/$_roof').existsSync(), isTrue);
+    expect(ownVaultOf(page(_shed)), isNull);
+    await tester.pumpAndSettle();
+  });
+
+  testWidgets('a page that could not be saved stops the move', (tester) async {
+    await start(tester);
+    host.mayLeave = false;
+    await move(tester);
+    expect(find.text('Could not save the open page.'), findsOne);
+    expect(registry.entries, hasLength(1));
+    expect(inMain(_roof).existsSync(), isTrue);
+    await tester.pumpAndSettle();
+  });
+
+  testWidgets('without its vault on this device nothing is put back', (
+    tester,
+  ) async {
+    await start(tester);
+    await move(tester);
+    registry.entries.removeWhere((entry) => entry.name == 'Garden shed');
+    await tester.runAsync(() => workspace.reloadMounts());
+    workspace.replaceNote(_shed, inMain(_shed).readAsStringSync());
+    expect(workspace.ownVault?.here, isFalse);
+    ScaffoldMessenger.of(host.context).removeCurrentSnackBar();
+    final done = await begin(tester, () => flow.putBack(page(_shed)));
+    await until(tester, done);
+    await tester.pump();
+    expect(find.textContaining('is not on this device'), findsOne);
+    expect(host.removed, isEmpty);
+    await tester.pumpAndSettle();
+  });
+}

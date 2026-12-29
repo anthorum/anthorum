@@ -7,6 +7,7 @@ their history is in the commit log and the GitHub release notes.
 
 ### Added
 
+- Move a project or trip to its own vault, for example to share it: on its page, More > Move to its own vault. A list shows which pages, boards and files go, and you can tick more or fewer, or keep the original too. Links to it keep working, your vault still finds its pages, and Put back from its own vault brings everything back, with what changed since. Also in the terminal: `anthorum project-move`.
 - Sync over Bluetooth: two paired Android phones next to each other keep your notes in step with no internet and no router, while Anthorum is open on both. Turn on Bluetooth in Settings > Devices on both phones. Files over 512 KB wait for a network; "Use faster Bluetooth" on the device's page raises that to 20 MB. The page also shows the measured speed. Both phones need this version; from Google Play it takes Android 12 or later, else Android 10.
 - Leave a shared vault, or delete it for everyone when it is yours: tap its name in the Library, then People and devices. The others are told when a device of theirs is connected; nobody's copy is deleted without asking them.
 - In a shared vault of yours you choose for each person whether they can edit or only read, with a switch beside their name. Who only reads sees that on every page, and what they change stays on their device. Everyone needs this version for it.

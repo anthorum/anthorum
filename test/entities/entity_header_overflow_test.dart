@@ -1,4 +1,3 @@
-
 import 'package:anthorum_ui/extension.dart';
 import 'package:anthorum_ui/surfaces.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -100,6 +99,46 @@ void main() {
       expect(edits, 1);
     },
   );
+
+  testWidgets('a project offers its own vault, and the way back', (
+    tester,
+  ) async {
+    final pressed = <String>[];
+    for (final (key, label) in [
+      ('entity-move-out', 'Move to its own vault'),
+      ('entity-put-back', 'Put back from its own vault'),
+    ]) {
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: EntityHeader(
+              key: ValueKey(key),
+              note: const NoteRef(
+                id: 'shed',
+                path: 'notes/shed.typ',
+                title: 'Garden shed',
+                kind: 'project',
+                outgoingLinks: [],
+              ),
+              onOpenUrl: (_) {},
+              onOpenTimeline: () {},
+              onMoveOut: key == 'entity-move-out'
+                  ? () => pressed.add('out')
+                  : null,
+              onPutBack: key == 'entity-put-back'
+                  ? () => pressed.add('back')
+                  : null,
+            ),
+          ),
+        ),
+      );
+      await tester.tap(find.byKey(const Key('entity-more')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(label));
+      await tester.pumpAndSettle();
+    }
+    expect(pressed, ['out', 'back']);
+  });
 
   testWidgets('event calendar opens its URL from overflow', (tester) async {
     final opened = <String>[];

@@ -47,7 +47,15 @@ class EntityHeader extends StatefulWidget {
     this.pickRelation,
     this.onAddParent,
     this.onAddFamilyParent,
+    this.onMoveOut,
+    this.onPutBack,
   });
+
+  /// Moves a project or trip into a vault of its own.
+  final VoidCallback? onMoveOut;
+
+  /// Brings a project back from its own vault.
+  final VoidCallback? onPutBack;
 
   /// Adds a "Part of" parent. On a phone it is a More entry, because the
   /// relationship row's own "+ add" was cut off (persona night N-006).
@@ -202,6 +210,20 @@ class _EntityHeaderState extends State<EntityHeader> {
           key: const Key('entity-edit-details'),
           value: onEditDetails!,
           child: const Text('Edit details'),
+        ),
+      if (widget.onMoveOut != null)
+        // Surface: entityOwnVault
+        PopupMenuItem(
+          key: const Key('entity-move-out'),
+          value: widget.onMoveOut!,
+          child: const Text('Move to its own vault'),
+        ),
+      if (widget.onPutBack != null)
+        // Surface: entityOwnVault
+        PopupMenuItem(
+          key: const Key('entity-put-back'),
+          value: widget.onPutBack!,
+          child: const Text('Put back from its own vault'),
         ),
       if (calendarUrl != null)
         // Surface: entityGoogleCalendar

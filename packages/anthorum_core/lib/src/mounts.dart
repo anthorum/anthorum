@@ -80,6 +80,9 @@ class Mount {
   };
 }
 
+/// A project in its own vault (project_vault.dart), not an extension.
+bool isProjectVault(Mount mount) => mount.source.extra['projectVault'] == true;
+
 List<Mount> parseMounts(String json) => (jsonDecode(json) as List)
     .map((item) => Mount.fromJson(item as Map<String, dynamic>))
     .toList();

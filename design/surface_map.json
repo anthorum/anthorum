@@ -115,7 +115,9 @@
       "Board": "entityBoard",
       "Change kind icon": "entityKindIcon",
       "Edit details": "entityEditDetails",
-      "Fill info": "entityFillInfo"
+      "Fill info": "entityFillInfo",
+      "Move to its own vault": "entityOwnVault",
+      "Put back from its own vault": "entityOwnVault"
     },
     "lib/widgets/entity_relationships.dart": "relations",
     "lib/widgets/entity_timeline.dart": "entityTimeline",
@@ -134,6 +136,7 @@
       "Search": "barSearch"
     },
     "lib/widgets/processing_policy_editor.dart": "settingsAi",
+    "lib/widgets/project_vault_sheet.dart": "entityOwnVault",
     "lib/widgets/reading_mode.dart": "pageViews",
     "lib/widgets/screenshot_view.dart": "libraryScreenshots",
     "lib/widgets/settings/about_page.dart": {

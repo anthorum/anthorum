@@ -7,6 +7,7 @@ import 'package:anthorum_core/anthorum_core.dart'
     show
         ShortCommand,
         Mount,
+        isProjectVault,
         MountSource,
         RegistryEntry,
         InstalledModule,
@@ -581,7 +582,10 @@ class _ExtensionsPageState extends State<ExtensionsPage> {
   /// here only.
   Widget _extensionPage(String id, Set<String> enabled) {
     final workspace = widget.workspace;
-    final mounts = workspace?.mounts ?? const <Mount>[];
+    final mounts = [
+      for (final mount in workspace?.mounts ?? const <Mount>[])
+        if (!isProjectVault(mount)) mount,
+    ];
     bool isBot(Mount m) => m.source.extra['botVault'] == true;
     final desktop = isDesktopPlatform;
     // Settings show while the extension is on, or while it still has

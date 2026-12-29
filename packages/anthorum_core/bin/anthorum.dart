@@ -7,6 +7,7 @@ import 'dart:typed_data';
 import 'package:archive/archive.dart';
 import 'package:crypto/crypto.dart';
 
+import 'package:anthorum_core/removed_by_hand.dart';
 import 'package:anthorum_core/anthorum_core.dart';
 import 'package:anthorum_core/src/table/table_query.dart' show rowsToTsv;
 import 'package:anthorum_core/src/add_note.dart';
@@ -68,6 +69,7 @@ Future<int> runAnthorum(List<String> arguments) async {
     'index' => _index(args),
     'clean-legacy' => _cleanLegacy(args),
     'rename-helper' => _renameHelper(args),
+    'project-move' => _projectMove(args),
     'cluster' => _cluster(args),
     'eval-links' => _evalLinks(args),
     'cluster-diff' => _clusterDiff(args),
@@ -2384,6 +2386,130 @@ Future<int> _renameHelper(List<String> args) async {
     stdout.writeln('skipped, ${entry.value}: ${entry.key}');
   }
   return result.skipped.isEmpty ? 0 : 1;
+}
+
+/// Moves a project into a vault of its own, or back. Without --write it only
+/// says what would go.
+Future<int> _projectMove(List<String> args) async {
+  const usage =
+      'project-move <vault> <project> <own-vault> [--also PATH]… '
+      '[--without PATH]… [--copy | --back] [--write]';
+  final given = <String>[];
+  final also = <String>{}, without = <String>{};
+  var copy = false, back = false, write = false;
+  for (var i = 0; i < args.length; i++) {
+    switch (args[i]) {
+      case '--also' when i + 1 < args.length:
+        also.add(args[++i]);
+      case '--without' when i + 1 < args.length:
+        without.add(args[++i]);
+      case '--copy':
+        copy = true;
+      case '--back':
+        back = true;
+      case '--write':
+        write = true;
+      case final value when !value.startsWith('--'):
+        given.add(value);
+      default:
+        throw _UsageException(usage);
+    }
+  }
+  if (given.length != 3 || copy && back) throw _UsageException(usage);
+  final root = Directory(given[0]).absolute, own = Directory(given[2]).absolute;
+  final main = LocalVaultStorage(root), target = LocalVaultStorage(own);
+  if ((await inspectVaultStorage(main)).kind != VaultStorageKind.validVault) {
+    throw _UsageException('${root.path} is not an Anthorum vault');
+  }
+  final index = await scanVaultStorage(
+    main,
+    previous: await loadVaultIndex(main),
+  );
+  final project = index.notes
+      .where((n) => n.id == given[1] || n.path == given[1])
+      .firstOrNull;
+  final found =
+      project ??
+      index.notes.where((n) => n.title == given[1]).singleOrNull ??
+      (throw _UsageException('No page, or more than one, is "${given[1]}"'));
+  final device = await removedByHandDevice(main) ?? 'command-line';
+  if (back) {
+    final id =
+        ownVaultOf(found) ??
+        (throw StateError('${found.title} is not in a vault of its own'));
+    if (await projectVaultId(target) != id) {
+      throw StateError('${own.path} is not the vault of ${found.title}');
+    }
+    if (!write) {
+      stdout.writeln('${found.title} would go back; add --write to do it');
+      return 0;
+    }
+    await putProjectBack(main: main, from: target, id: id, device: device);
+    stdout.writeln(
+      '${found.title} is back. ${own.path} is not needed any more; delete it '
+      'when you have looked.',
+    );
+    return 0;
+  }
+  if (await FileSystemEntity.type(own.path) != FileSystemEntityType.notFound) {
+    throw _UsageException('${own.path} is there already');
+  }
+  if ('${own.path}/'.startsWith('${root.path}/')) {
+    throw _UsageException('The new vault must be outside the old one');
+  }
+  final choice = await chooseProject(main, index, found);
+  final listed = {for (final part in choice.parts) part.path};
+  final paths = {
+    ...choice.chosen,
+    for (final path in also)
+      listed.contains(path) || index.notesByPath.containsKey(path)
+          ? path
+          : throw _UsageException('No page or board $path'),
+  }.difference(without);
+  for (final part in choice.parts) {
+    final goes = paths.contains(part.path);
+    stdout.writeln(
+      '${goes ? 'goes ' : 'stays'} ${part.path}'
+      '${part.why.isEmpty ? '' : ' (${part.why})'}',
+    );
+  }
+  for (final path in paths.difference(listed)) {
+    stdout.writeln('goes  $path');
+  }
+  for (final file in choice.filesOf(paths).toList()..sort()) {
+    stdout.writeln('file  $file');
+  }
+  if (choice.stayingTasks > 0) {
+    stdout.writeln('${choice.stayingTasks} tasks of it are on pages that stay');
+  }
+  if (!write) {
+    stdout.writeln('Nothing was changed; add --write to do it');
+    return 0;
+  }
+  await _init([own.path]);
+  try {
+    final moved = await moveProject(
+      main: main,
+      target: target,
+      index: index,
+      project: found,
+      paths: paths,
+      name: own.uri.pathSegments.lastWhere((part) => part.isNotEmpty),
+      folder: own.path,
+      device: device,
+      keep: copy,
+    );
+    stdout.writeln(
+      copy
+          ? 'Copied ${moved.shared.length} files to ${own.path}'
+          : 'Moved ${moved.moved.length} files to ${own.path}',
+    );
+  } on ProjectNotMoved catch (error) {
+    // This run made the folder. It stays when it holds the only good copies.
+    if (error.lost.isEmpty) await own.delete(recursive: true);
+    rethrow;
+  }
+  return 0;
 }
 
 /// Lists (default) or moves the old TyLog files outside the vault into the

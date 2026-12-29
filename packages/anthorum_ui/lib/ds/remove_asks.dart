@@ -168,3 +168,18 @@ Future<bool> confirmQuitUnsaved(BuildContext context) => showConfirmDialog(
       'this device, and Anthorum writes them the next time it opens.',
   confirmLabel: 'Quit',
 );
+
+/// A project from its own vault back to the vault it left: that vault goes.
+Future<bool> confirmPutProjectBack(
+  BuildContext context,
+  String title, {
+  required String vault,
+  required String place,
+}) => showConfirmDialog(
+  context,
+  title: 'Put $title back?',
+  message:
+      'Everything in the vault $vault, also what you changed there, goes back '
+      'to $place. The vault $vault then goes to Recently deleted.',
+  confirmLabel: 'Put back',
+);
