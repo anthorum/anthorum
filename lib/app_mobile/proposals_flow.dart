@@ -68,33 +68,26 @@ class ProposalsFlow extends HomeFlow<ProposalsHost> {
           if (!entity.keys.any((key) => rejected.contains('proposed:$key')))
             entity,
       ];
-      // Many names stand on the same pages: each page is read once.
-      final texts = <String, Future<String>>{};
-      Future<String> read(String path) => texts[path] ??= path == note
-          ? Future.value(workspace.source)
-          : v.storage.readText(path);
-      final lines = <String, List<ProposedMention>>{
-        for (final entity in candidates) entity.key: const [],
-      };
-      final left = candidates.iterator;
-      Future<void> worker() async {
-        while (left.moveNext()) {
-          final entity = left.current;
-          lines[entity.key] = await proposedLines(
-            entity,
-            mentions,
-            currentIndex,
-            read,
-          );
+      // One line of each name that is offered: a vault can have thousands of
+      // candidates on thousands of pages, and Incoming waits for this.
+      final examples = <String, String>{};
+      for (final entity in proposals) {
+        final lines = await _readLines(
+          v,
+          entity,
+          mentions,
+          currentIndex,
+          limit: 1,
+        );
+        if (lines.firstOrNull case final first?) {
+          examples[entity.key] = first.line;
         }
       }
-
-      await Future.wait([for (var i = 0; i < 4; i++) worker()]);
       return (
         proposals: proposals,
         candidates: candidates,
         mentions: mentions,
-        lines: lines,
+        examples: examples,
       );
     }();
     _proposalCache = (v, revision, future);
@@ -112,6 +105,21 @@ class ProposalsFlow extends HomeFlow<ProposalsHost> {
     );
     return future;
   }
+
+  Future<List<ProposedMention>> _readLines(
+    Vault v,
+    ProposedEntity entity,
+    Map<String, EnrichMentions> mentions,
+    VaultIndex currentIndex, {
+    int? limit,
+  }) => proposedLines(
+    entity,
+    mentions,
+    currentIndex,
+    (path) async =>
+        path == note ? workspace.source : await v.storage.readText(path),
+    limit: limit,
+  );
 
   /// Whether a proposal was answered since the last [loadProposals].
   bool get proposalAnswered => _proposalCache == null;
@@ -237,6 +245,13 @@ class ProposalsFlow extends HomeFlow<ProposalsHost> {
     BuildContext context, [
     Future<bool> Function(ProposedEntity, String)? createProposal,
   ]) async {
+    final lines = await _readLines(
+      v,
+      entity,
+      proposalData.mentions,
+      index ?? VaultIndex(notesByPath: {}, backlinksByTarget: {}),
+    );
+    if (!context.mounted) return;
     (Object, StackTrace)? fault;
     var closed = false;
     void tell(Object error, StackTrace stack) {
@@ -266,7 +281,7 @@ class ProposalsFlow extends HomeFlow<ProposalsHost> {
 
         return ProposedEntitySheet(
           entity: entity,
-          mentions: proposalData.lines[entity.key] ?? const [],
+          mentions: lines,
           onCreate: (type) => unawaited(
             answer(
               () =>

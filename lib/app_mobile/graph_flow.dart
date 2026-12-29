@@ -75,19 +75,7 @@ abstract interface class GraphHost implements HomeHost {
 
   Future<void> importMarkdownArticles();
 
-  Future<
-    ({
-      List<ProposedEntity> candidates,
-      Map<
-        String,
-        List<({String line, String path, String subtitle, String title})>
-      >
-      lines,
-      Map<String, EnrichMentions> mentions,
-      List<ProposedEntity> proposals,
-    })
-  >
-  loadProposals(Vault v, VaultIndex currentIndex);
+  Future<ProposalData> loadProposals(Vault v, VaultIndex currentIndex);
 
   List<RecentNote> mergedRecent();
 
@@ -121,17 +109,7 @@ abstract interface class GraphHost implements HomeHost {
 
   Future<void> showProposalSheet(
     Vault v,
-    ({
-      List<ProposedEntity> candidates,
-      Map<
-        String,
-        List<({String line, String path, String subtitle, String title})>
-      >
-      lines,
-      Map<String, EnrichMentions> mentions,
-      List<ProposedEntity> proposals,
-    })
-    proposalData,
+    ProposalData proposalData,
     ProposedEntity entity,
     BuildContext context, [
     Future<bool> Function(ProposedEntity, String)? createProposal,

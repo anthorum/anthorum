@@ -1,17 +1,41 @@
 /// What a day's record says is mentioned, and how names and lines are read.
 library;
 
+import 'dart:typed_data';
+
 import 'package:unorm_dart/unorm_dart.dart' as unorm;
 
 import 'scanner.dart';
 import 'values.dart';
 
 /// Lowercase, no accents, letters and digits only: "Kátia Z." -> "katiaz".
-String enrichKey(String s) => unorm
-    .nfd(s)
-    .replaceAll(RegExp(r'\p{M}', unicode: true), '')
-    .toLowerCase()
-    .replaceAll(RegExp(r'[^\p{L}\p{N}]', unicode: true), '');
+String enrichKey(String s) =>
+    _asciiKey(s) ??
+    unorm
+        .nfd(s)
+        .replaceAll(_marks, '')
+        .toLowerCase()
+        .replaceAll(_notLetters, '');
+
+final _marks = RegExp(r'\p{M}', unicode: true);
+final _notLetters = RegExp(r'[^\p{L}\p{N}]', unicode: true);
+
+/// The key of a plain ASCII name, null for any other: most names are, and a
+/// look for new names makes tens of thousands of keys.
+String? _asciiKey(String s) {
+  final out = Uint8List(s.length);
+  var length = 0;
+  for (var i = 0; i < s.length; i++) {
+    final c = s.codeUnitAt(i);
+    if (c > 0x7f) return null;
+    if (c >= 0x41 && c <= 0x5a) {
+      out[length++] = c + 0x20;
+    } else if (c >= 0x61 && c <= 0x7a || c >= 0x30 && c <= 0x39) {
+      out[length++] = c;
+    }
+  }
+  return String.fromCharCodes(out, 0, length);
+}
 
 /// Normalizes equipment names while ignoring unit-number markers.
 String enrichEquipmentKey(String s) {

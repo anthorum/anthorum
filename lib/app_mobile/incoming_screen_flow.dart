@@ -50,7 +50,6 @@ import '../widgets/incoming/learned_list.dart';
 import '../widgets/incoming/processing_list.dart';
 import '../widgets/screenshot_strip.dart';
 import '../widgets/settings_sheet.dart' show kSettingsRoute;
-import 'package:anthorum_ui/widgets/proposed_entities.dart';
 import '../widgets/slm_card.dart';
 import '../widgets/topic_change_tile.dart';
 import 'enrich_view.dart';
@@ -374,7 +373,7 @@ class _Asks extends HomeFlow<IncomingScreenHost> with ChangeNotifier {
     proposals: <ProposedEntity>[],
     candidates: <ProposedEntity>[],
     mentions: <String, EnrichMentions>{},
-    lines: <String, List<ProposedMention>>{},
+    examples: <String, String>{},
   );
   final removedProposals = <String>{};
   List<String>? paths;
@@ -1086,8 +1085,7 @@ class _Asks extends HomeFlow<IncomingScreenHost> with ChangeNotifier {
             if (!removedProposals.contains(entity.key))
               ProposedEntityCard(
                 entity: entity,
-                exampleLine:
-                    proposalData.lines[entity.key]?.firstOrNull?.line ?? '',
+                exampleLine: proposalData.examples[entity.key] ?? '',
                 onCreate: () => unawaited(
                   answerProposal(() => createProposal(entity, entity.type)),
                 ),

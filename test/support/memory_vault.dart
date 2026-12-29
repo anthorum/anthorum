@@ -81,7 +81,8 @@ class MemoryVault extends VaultStorage {
   @override
   Future<Uint8List> readBytes(String path) async {
     readBytesCalls++;
-    return files[path]!;
+    return files[path] ??
+        (throw FileSystemException('No such file in the test vault', path));
   }
 
   @override
