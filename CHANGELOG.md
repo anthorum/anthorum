@@ -25,6 +25,9 @@ their history is in the commit log and the GitHub release notes.
 
 - Incoming opens much faster in a vault with years of days: the questions show first, and the search for repairs reads only the pages that changed since the last time. Names that could become pages no longer make it read every page that has them.
 - Windows: switching off "Start at login" no longer shows an error for a new Windows user who has no such programs yet.
+- Two versions of a page: after "Keep everything from both" a row no longer shows one of the texts struck through, and the button says "Keep the one from the server" without a capital in the middle.
+- A first start that was closed while Anthorum made the vault no longer ends in "This folder contains other files": the next start finishes it.
+- Incoming: merging two duplicates no longer refuses a page whose header has an empty `properties: (:)`.
 
 ## 0.52.0+239
 
@@ -40,7 +43,6 @@ After the update: nothing to do. If you skipped 0.51.0, read its list "After the
 
 ### Fixed
 
-- Two versions of a page: after "Keep everything from both" a row no longer shows one of the texts struck through, and the button says "Keep the one from the server" without a capital in the middle.
 - Undo after deleting a vault works also when its search list was still being written.
 - Sync: a page you did not change on the phone no longer keeps asking when it came from your computer and there is a later version on the computer or on Nextcloud. The phone asks the computer which text is later and takes it. Both need this version.
 - On a Mac, the app's start no longer moves the files of a background job, such as the roadmap sync, out of its folder. The job stopped after an update.

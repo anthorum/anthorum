@@ -33,7 +33,9 @@ void main() {
       ).writeAsString(jsonEncode({'name': 'TyLogVault', 'version': 5}));
       await File('${other.path}/photo.jpg').writeAsBytes([1, 2, 3]);
       await Directory('${broken.path}/.anthorum').create();
-      await File('${broken.path}/.anthorum/settings.json').writeAsString('{bad');
+      await File(
+        '${broken.path}/.anthorum/settings.json',
+      ).writeAsString('{bad');
 
       expect(
         (await inspectVaultStorage(LocalVaultStorage(empty))).kind,
@@ -65,4 +67,31 @@ void main() {
       expect(await Directory('${other.path}/daily').exists(), isFalse);
     },
   );
+
+  test('a vault whose making was cut off is made again', () async {
+    final root = await Directory.systemTemp.createTemp('anthorum_cut_off_');
+    addTearDown(() => root.delete(recursive: true));
+    final storage = LocalVaultStorage(root);
+    // The app was closed after the folders and before the marker.
+    for (final path in AnthorumVaultPaths.directories) {
+      await storage.createDirectory(path);
+    }
+    expect((await inspectVaultStorage(storage)).kind, VaultStorageKind.empty);
+
+    // One file of a person, and it is not ours to fill.
+    final note = File('${root.path}/notes/mine.txt');
+    await note.writeAsString('mine');
+    expect(
+      (await inspectVaultStorage(storage)).kind,
+      VaultStorageKind.nonVault,
+    );
+    await note.delete();
+    final other = await Directory('${root.path}/Holiday').create();
+    expect(
+      (await inspectVaultStorage(storage)).kind,
+      VaultStorageKind.nonVault,
+    );
+    await other.delete();
+    expect((await inspectVaultStorage(storage)).kind, VaultStorageKind.empty);
+  });
 }

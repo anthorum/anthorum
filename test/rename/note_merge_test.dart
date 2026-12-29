@@ -493,7 +493,11 @@ void main() {
     String short(String extra, String body) =>
         '#import "/_system/tylog.typ" as tylog\n\n#show: tylog.note.with(\n'
         '  id: "b",\n  title: "B",\n  kind: "note",\n  tags: (),\n$extra)\n\n$body';
-    await storage.writeText('notes/b.typ', short('', '= B\n\nFrom B.\n'));
+    // An empty property list says nothing that a merge could lose.
+    await storage.writeText(
+      'notes/b.typ',
+      short('  properties: (:),\n', '= B\n\nFrom B.\n'),
+    );
     await storage.writeText(
       'daily/d.typ',
       replaceNoteHeader(

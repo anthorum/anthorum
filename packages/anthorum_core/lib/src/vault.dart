@@ -184,7 +184,9 @@ Future<VaultStorageInspection> inspectVaultStorage(VaultStorage storage) async {
       .toList();
   if (!await storage.exists(AnthorumVaultPaths.settings)) {
     return VaultStorageInspection(
-      entries.isEmpty ? VaultStorageKind.empty : VaultStorageKind.nonVault,
+      await _onlyStartedVault(storage, entries)
+          ? VaultStorageKind.empty
+          : VaultStorageKind.nonVault,
       entryCount: entries.length,
     );
   }
@@ -205,6 +207,29 @@ Future<VaultStorageInspection> inspectVaultStorage(VaultStorage storage) async {
     VaultStorageKind.incompatibleVault,
     entryCount: entries.length,
   );
+}
+
+/// Whether [entries] hold no file of anybody: nothing at all, or only the
+/// folders of a new vault whose making was cut off (the app was closed) before
+/// the marker was written. That one is made again instead of refused.
+Future<bool> _onlyStartedVault(
+  VaultStorage storage,
+  List<VaultStorageEntry> entries,
+) async {
+  if (entries.any(
+    (entry) =>
+        !entry.isDirectory ||
+        !AnthorumVaultPaths.directories.contains(entry.path),
+  )) {
+    return false;
+  }
+  for (final entry in entries) {
+    // The app's own state: a half-written marker can be here.
+    if (entry.path == vaultStateDir) continue;
+    final inside = await storage.list(path: entry.path, recursive: true);
+    if (inside.any((entry) => !entry.isDirectory)) return false;
+  }
+  return true;
 }
 
 /// Writes the marker again when a vault lost it (a copy without hidden
