@@ -762,22 +762,30 @@ class _SyncRun {
     // Who only reads renames nothing for the others.
     final oneWay = sync._groupSide != GroupSide.both;
     if (!oneWay) await matchCapitals(conflicted);
-    renameDetection = oneWay || deferredLocalPaths.isNotEmpty
-        ? const _RenameDetection(
-            decisions: [],
-            protectedLocalDeletions: <String>{},
-          )
-        : await sync._detectRenames(
-            vault,
-            localEntries,
-            remote,
-            syncState,
-            progress,
-            rootEtag: freshRootEtag,
-            conflicted: conflicted,
-            onRenamed: (path, {required incoming}) =>
-                moved(path, SyncChangeKind.renamed, incoming: incoming),
-          );
+    var found = const _RenameDetection(
+      decisions: [],
+      protectedLocalDeletions: <String>{},
+    );
+    if (!oneWay && deferredLocalPaths.isEmpty) {
+      try {
+        found = await sync._detectRenames(
+          vault,
+          localEntries,
+          remote,
+          syncState,
+          progress,
+          rootEtag: freshRootEtag,
+          conflicted: conflicted,
+          onRenamed: (path, {required incoming}) =>
+              moved(path, SyncChangeKind.renamed, incoming: incoming),
+        );
+      } on WebDavStatusException catch (error) {
+        // This run brings the list that says who only reads; without it every
+        // later run would stop at the same rename.
+        if (!_refused(error)) rethrow;
+      }
+    }
+    renameDetection = found;
     renamed += renameDetection.decisions.length;
     decisions.addAll(renameDetection.decisions);
     // ponytail: proportional guard against a flaky DocumentsProvider dropping

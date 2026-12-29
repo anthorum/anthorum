@@ -345,16 +345,18 @@ Future<_Compiled> _checkTypstBatch(
   final saved = await _readCursor(root);
   final lastPath = saved['lastPath'] as String?;
   final lastRun = DateTime.tryParse('${saved['checkedAt']}');
-  Future<void> remember(String? next, DateTime? since) => writeFileAtomic(
-    File('${root.path}/$_cursorPath'),
-    utf8.encode(
-      jsonEncode({
-        'lastPath': ?next,
-        'checkedAt': ?since?.toIso8601String(),
-        'ranAt': now.toIso8601String(),
-      }),
-    ),
-  );
+  Future<void> remember(String? next, DateTime? since, {bool whole = true}) =>
+      writeFileAtomic(
+        File('${root.path}/$_cursorPath'),
+        utf8.encode(
+          jsonEncode({
+            'lastPath': ?next,
+            'checkedAt': ?since?.toIso8601String(),
+            // A part of the round leaves the whole one due.
+            'ranAt': ?whole ? now.toIso8601String() : saved['ranAt'],
+          }),
+        ),
+      );
   var start = lastPath == null
       ? 0
       : paths.indexWhere((path) => path.compareTo(lastPath) > 0);
@@ -374,16 +376,19 @@ Future<_Compiled> _checkTypstBatch(
     changed.sort((a, b) => b.$2.compareTo(a.$2));
     recent.addAll(changed.take(_typstRecentLimit).map((e) => e.$1));
   }
+  final todo = [
+    ...recent,
+    for (final path in batch)
+      if (!recent.contains(path)) path,
+  ];
   final output = await Directory.systemTemp.createTemp('anthorum-heal-typst-');
   var checked = 0, unfinished = 0;
   try {
-    final todo = [
-      ...recent,
-      for (final path in batch)
-        if (!recent.contains(path)) path,
-    ];
     for (var i = 0; i < todo.length; i++) {
-      if (budget != null && DateTime.now().difference(startedAt) > budget) {
+      // One page at least, or a slow vault would never get on.
+      if (i > 0 &&
+          budget != null &&
+          DateTime.now().difference(startedAt) > budget) {
         unfinished = todo.length - i;
         break;
       }
@@ -418,10 +423,15 @@ Future<_Compiled> _checkTypstBatch(
   } finally {
     await output.delete(recursive: true);
   }
-  // Stopped early: the same pages are due again next time.
-  final next = unfinished > 0 ? lastPath : batch.last;
-  final since = unfinished > 0 ? lastRun : startedAt;
-  await remember(next, since);
+  // Stopped early: the next run goes on where this one stopped.
+  final seen = todo.length - unfinished;
+  final next = unfinished == 0
+      ? batch.last
+      : seen > recent.length
+      ? todo[seen - 1]
+      : lastPath;
+  final since = seen < recent.length ? lastRun : startedAt;
+  await remember(next, since, whole: unfinished == 0);
   return result({
     'checked': checked,
     'recent': recent.length,

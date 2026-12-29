@@ -127,6 +127,27 @@ void main() {
     );
   });
 
+  test('a look that ran out of time goes on and leaves the day due', () async {
+    for (final name in ['b', 'c']) {
+      await storage.writeText('notes/$name.typ', '${header}Hi');
+    }
+    // Without Typst no page is compiled, and there is nothing to go on from.
+    if (!await _typstRuns()) return markTestSkipped('no typst here');
+    Future<Object?> last() async =>
+        (jsonDecode(await storage.readText('$healDir/typst-cursor.json'))
+            as Map)['lastPath'];
+    Future<void> short() =>
+        checkVaultPages(root, index: null, now: now, budget: Duration.zero);
+    await short();
+    expect(await last(), 'notes/a.typ');
+    expect(await pageChecksDue(root, now: now), isTrue);
+    await short();
+    expect(await last(), 'notes/b.typ');
+    await short();
+    expect(await last(), 'notes/c.typ');
+    expect(await pageChecksDue(root, now: now), isFalse);
+  });
+
   test('a compile error takes the fix a worker proposed', () async {
     const source = 'first\nsecond\n- broken\n';
     await storage.writeText(path, source);
@@ -160,4 +181,12 @@ void main() {
     await answer(card, 'rejected');
     expect((await open()).single.detector, 'typst-compile-error');
   });
+}
+
+Future<bool> _typstRuns() async {
+  try {
+    return (await Process.run('typst', ['--version'])).exitCode == 0;
+  } on ProcessException {
+    return false;
+  }
 }

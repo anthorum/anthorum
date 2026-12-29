@@ -280,6 +280,9 @@ extension _WorkspaceNoteIo on WorkspaceController {
     String? program,
   ) async {
     if (!_owns(opened, generation)) return false;
+    // Sync sends no page of someone who only reads the shared vault, and one
+    // changed here would never take the others' text again.
+    if (groupReadOnly && !path.startsWith('ext/')) return false;
     // The open page can hold typing too: nothing is said about its text.
     if (note == path) {
       if (noteIsExtension) return false;

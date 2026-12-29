@@ -94,6 +94,52 @@ void main() {
     expect(lines.single['device'], 'devA');
   });
 
+  test('who only reads a shared vault changes no page of it', () async {
+    final f = await _fixture({'notes/a.typ': 'x #tylog.ref-note("")[kept] y'});
+    addTearDown(f.close);
+    await _claim(f, 'mac-1');
+    final before = await f.storage.readText('notes/a.typ');
+    await createGroupSpace(
+      f.storage,
+      const GroupSpace(
+        id: 'trip-1',
+        name: 'Trip',
+        rolesAt: 1,
+        members: [
+          GroupMember(
+            id: 'teo',
+            name: 'Teo',
+            role: GroupRole.owner,
+            knowsRoles: true,
+          ),
+          GroupMember(
+            id: 'ana',
+            name: 'Ana',
+            role: GroupRole.read,
+            knowsRoles: true,
+          ),
+        ],
+      ),
+    );
+    await writeGroupMe(f.storage, 'ana');
+    // The last words are still in the editor when the role arrives.
+    f.controller
+      ..note = 'notes/b.typ'
+      ..source = ''
+      ..flushEditor = () {
+        if (!f.controller.noteIsExtension) f.controller.edit('last words');
+      };
+    await f.controller.reloadGroupRole();
+    expect(f.controller.groupReadOnly, isTrue);
+    expect(await f.storage.readText('notes/b.typ'), contains('last words'));
+    expect(await f.controller.healTier1IfDue(now: now, host: 'mac-1'), 0);
+    expect(
+      await f.controller.mutateNote('notes/a.typ', (text) => '$text more'),
+      isFalse,
+    );
+    expect(await f.storage.readText('notes/a.typ'), before);
+  });
+
   test('throttles for 15 minutes, then runs again', () async {
     final f = await _fixture({'notes/a.typ': 'x #tylog.ref-note("")[kept] y'});
     addTearDown(f.close);

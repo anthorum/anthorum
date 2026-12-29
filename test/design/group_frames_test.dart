@@ -272,6 +272,21 @@ void main() {
       await tester.tap(find.text('Leave'));
       await tester.pumpAndSettle();
       expect(await answer, GroupEndAnswer.remove);
+      for (final forEveryone in [true, false]) {
+        final alone = askGroupEnd(
+          page,
+          GroupEndDialog.before(
+            trip,
+            forEveryone: forEveryone,
+            connected: false,
+          ),
+        );
+        await tester.pumpAndSettle();
+        expect(find.textContaining('tell the others yourself'), findsOneWidget);
+        await tester.tap(find.text('Keep it'));
+        await tester.pumpAndSettle();
+        expect(await alone, isNull);
+      }
     });
   }
 

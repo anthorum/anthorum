@@ -164,12 +164,14 @@ class GroupSheet extends StatelessWidget {
             subtitle: 'The same file, for someone who did not get it',
             onTap: () => onSend(GroupFile.lastChanges),
           ),
-        AppTile(
-          icon: Icons.person_add_alt,
-          title: 'Send invitation',
-          subtitle: 'Everything here, as a file for a new person',
-          onTap: () => onSend(GroupFile.invite),
-        ),
+        // The new person's app takes no page from someone who only reads.
+        if (!space.readsOnly(me))
+          AppTile(
+            icon: Icons.person_add_alt,
+            title: 'Send invitation',
+            subtitle: 'Everything here, as a file for a new person',
+            onTap: () => onSend(GroupFile.invite),
+          ),
         AppSection(
           title: 'People',
           children: [
@@ -273,22 +275,29 @@ class GroupEndDialog extends StatelessWidget {
   });
 
   /// Before [space] ends: this person leaves, or [forEveryone] deletes it.
+  /// Without a [connected] device there is nobody the app can tell.
   factory GroupEndDialog.before(
     GroupSpace space, {
     required bool forEveryone,
+    bool connected = true,
   }) => forEveryone
       ? GroupEndDialog(
           title: 'Delete “${space.name}” for everyone?',
-          text:
-              'The others are told that it has ended and can remove their '
-              'copy. Yours stays in Recently deleted for 30 days.',
+          text: connected
+              ? 'The others are told that it has ended and can remove their '
+                    'copy. Yours stays in Recently deleted for 30 days.'
+              : 'No other device is connected, so tell the others yourself: '
+                    'they keep their copy. Yours stays in Recently deleted '
+                    'for 30 days.',
           remove: 'Delete for everyone',
         )
       : GroupEndDialog(
           title: 'Leave “${space.name}”?',
-          text:
-              'The others see that you left and keep the vault. Your copy '
-              'stays in Recently deleted for 30 days.',
+          text: connected
+              ? 'The others see that you left and keep the vault. Your copy '
+                    'stays in Recently deleted for 30 days.'
+              : 'No other device is connected, so tell the others yourself. '
+                    'Your copy stays in Recently deleted for 30 days.',
           remove: 'Leave',
         );
 

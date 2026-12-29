@@ -91,9 +91,10 @@ internal class BluetoothSync(
     /// longer named are let go.
     fun run(self: String, peers: List<String>) = post {
         this.self = self
-        for (id in known.keys - peers.toSet()) known.remove(id)?.peer?.close()
+        val gone = (known.keys - peers.toSet()).mapNotNull { known.remove(it) }
         for (id in peers) if (id != self) known.getOrPut(id) { Known(BluetoothPeer(id, node, this)) }
         links = known.mapValues { it.value.peer }
+        for (one in gone) one.peer.close()
         tick()
     }
 
@@ -102,9 +103,9 @@ internal class BluetoothSync(
         post {
             ended = true
             radio.stop()
+            links = emptyMap()
             for (one in known.values) one.peer.close()
             known.clear()
-            links = emptyMap()
         }
         loop.shutdown()
         dialer.shutdown()
@@ -200,6 +201,15 @@ internal class BluetoothSync(
         }
     }
 
+    /// Gives [peer] its [link]. False when the tunnel refuses it, or when the
+    /// device was let go while the two were still connecting.
+    private fun join(peer: BluetoothPeer, link: BluetoothLink): Boolean {
+        if (!peer.attach(link)) return false
+        if (links[peer.id] === peer) return true
+        peer.close()
+        return false
+    }
+
     private fun dialClassic(one: Known, address: String) =
         dial(one, { radio.dialClassic(address) }) {
             one.classicFailures++
@@ -219,7 +229,7 @@ internal class BluetoothSync(
                 }
                 val slot = BluetoothTag.slot(System.currentTimeMillis())
                 if (BluetoothTag.owner(there, listOf(one.id), slot) == null ||
-                    !one.peer.attach(link)) throw java.io.IOException("Not the paired device")
+                    !join(one.peer, link)) throw java.io.IOException("Not the paired device")
                 post {
                     dialing = false
                     one.failures = 0
@@ -238,18 +248,19 @@ internal class BluetoothSync(
     /// Whoever connected says who it is within seconds, or is turned away.
     override fun arrived(socket: BluetoothSocket, kind: String) {
         kotlin.concurrent.thread(name = "bluetooth-hello", isDaemon = true) {
-            val link = radio.link(socket, kind)
+            var link: BluetoothLink? = null
             try {
+                link = radio.link(socket, kind)
                 val tag = radio.within(link) { link.readHello() }
                 val now = System.currentTimeMillis()
                 val id = BluetoothTag.owner(tag, links.keys, BluetoothTag.slot(now))
                 val peer = links[id] ?: throw java.io.IOException("Not a paired device")
                 radio.within(link) { link.hello(BluetoothTag.of(self, BluetoothTag.slot(now))) }
-                if (!peer.attach(link)) throw java.io.IOException("The device tunnel does not run")
+                if (!join(peer, link)) throw java.io.IOException("The device tunnel does not run")
                 if (kind == BluetoothLink.CLASSIC) remember(peer.id, socket.remoteDevice.address)
             } catch (e: Exception) {
                 Log.i(TAG, "Turned away: ${e.message}")
-                link.close()
+                link?.close() ?: runCatching { socket.close() }
             }
         }
     }
@@ -264,8 +275,14 @@ internal class BluetoothSync(
         fault = null
         events.linked(peer.id)
         events.changed()
-        // At once also after a change to the faster link.
-        post { known[peer.id]?.onlineThere = false }
+        post {
+            known[peer.id]?.let {
+                // At once also after a change to the faster link.
+                it.onlineThere = false
+                // Close to each other again: the faster kind gets new tries.
+                it.classicFailures = 0
+            }
+        }
     }
 
     override fun ended(peer: BluetoothPeer) {

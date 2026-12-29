@@ -188,7 +188,11 @@ class GroupFlow extends HomeFlow<GroupHost> {
     final forEveryone = space.ownerId == me;
     final answer = await askGroupEnd(
       context,
-      GroupEndDialog.before(space, forEveryone: forEveryone),
+      GroupEndDialog.before(
+        space,
+        forEveryone: forEveryone,
+        connected: entry.peers.isNotEmpty,
+      ),
     );
     if (answer == null || !context.mounted || vault != v) return;
     if (!await saveToLeave() || !context.mounted) return;
