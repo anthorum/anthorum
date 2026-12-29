@@ -44,7 +44,8 @@ const coreBudget = {
   SurfacePlace.settingsRow: 3,
   SurfacePlace.maintenance: 1,
   SurfacePlace.vaults: 2,
-  SurfacePlace.entityAction: 5,
+  // Move to its own vault: only on a project or trip, asked for there (PV.2).
+  SurfacePlace.entityAction: 6,
   SurfacePlace.boardView: 3,
   SurfacePlace.inPage: 5,
   SurfacePlace.today: 2,
@@ -138,6 +139,7 @@ enum Surface {
   entityKindIcon(SurfacePlace.entityAction, 'Change kind icon'),
   entityLoans(SurfacePlace.entityAction, 'Loans', 'olt'),
   entityFillInfo(SurfacePlace.entityAction, 'Fill info', 'ai'),
+  entityOwnVault(SurfacePlace.entityAction, 'Move to its own vault'),
   entityFamilyTree(SurfacePlace.entityAction, 'Family tree', 'family'),
 
   // The views of a board.

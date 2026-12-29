@@ -2,7 +2,7 @@ import 'dart:async';
 
 import 'package:anthorum_core/storage.dart';
 import 'package:anthorum_core/anthorum_core.dart'
-    show InstalledModule, RegistryEntry;
+    show isProjectVault, InstalledModule, RegistryEntry;
 
 import 'package:material_ui/material_ui.dart';
 import '../battery_mode.dart';
@@ -352,7 +352,9 @@ class _SettingsSheetState extends State<SettingsSheet> {
   /// a Developer matter and shows only with Developer on.
   String _extensionsSummary(bool signedIn) {
     final on = widget.workspace?.enabledExtensions.value ?? const <String>{};
-    final count = on.length + (widget.workspace?.mounts.length ?? 0);
+    final count =
+        on.length +
+        (widget.workspace?.mounts.where((m) => !isProjectVault(m)).length ?? 0);
     final summary = count == 0 ? 'None' : '$count on';
     return on.contains('dev')
         ? '$summary · ${signedIn ? 'signed in' : 'not signed in'}'

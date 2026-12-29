@@ -92,6 +92,9 @@ abstract interface class VaultLifecycleHost implements HomeHost {
 
   Future<void> lookGroupEnded();
 
+  /// Undoes a project's move that a stop of the app cut off.
+  Future<void> settleProjectMoves();
+
   Future<void> startP2p({bool force, bool shown});
 
   Future<void> syncClosedP2p();
@@ -585,6 +588,8 @@ class VaultLifecycleFlow extends HomeFlow<VaultLifecycleHost> {
   Future<void> _settleThings() async {
     final opened = vault;
     if (opened == null) return;
+    await home.settleProjectMoves();
+    if (vault != opened) return;
     try {
       final back = await settleThings(opened);
       if (back.isEmpty || vault != opened) return;
@@ -1059,10 +1064,11 @@ class VaultLifecycleFlow extends HomeFlow<VaultLifecycleHost> {
   }
 
   /// Deletes [entry] without asking, into Recently deleted where it can be.
-  /// [onBack] runs after Undo.
+  /// [onBack] runs after Undo; [quiet] leaves the message to the caller.
   Future<void> removeVault(
     VaultEntry entry, {
     Future<void> Function()? onBack,
+    bool quiet = false,
   }) async {
     final registry = vaultRegistry!;
     if (entry.id == registry.activeId &&
@@ -1096,7 +1102,7 @@ class VaultLifecycleFlow extends HomeFlow<VaultLifecycleHost> {
       await home.dropVaultDatabase(entry);
       if (context.mounted) {
         rebuild(() => workspace.status = 'Deleted ${entry.name}');
-        if (gone != null) {
+        if (gone != null && !quiet) {
           offerUndoDelete(context, registry, gone, onBack: onBack);
         }
       }

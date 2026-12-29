@@ -190,6 +190,7 @@ class DoFlow extends HomeFlow<DoHost> {
           .entityKindIcon ||
           .entityLoans ||
           .entityFillInfo ||
+          .entityOwnVault ||
           .entityFamilyTree:
         await _library(
           .libraryNotes,

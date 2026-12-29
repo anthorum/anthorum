@@ -523,12 +523,19 @@ Future<VaultIndex> scanVaultStorage(
   final recoveryMs = stageTimer.elapsedMilliseconds;
   stageMillis?['recover-writes'] = recoveryMs;
   final files = <VaultStorageEntry>[];
+  final ownVaults = {
+    for (final entry in listing) ?_movedProject.firstMatch(entry.path)?[1],
+  };
+  final listed = ownVaults.isEmpty
+      ? const <String>{}
+      : {for (final entry in listing) entry.path};
   for (final entity in [...listing, ...recovered]) {
     if (entity.isDirectory || !entity.path.endsWith('.typ')) continue;
     final relative = entity.path;
     if (!_noteRoots.any(relative.startsWith)) {
       continue;
     }
+    if (_heldHere(relative, listed, ownVaults)) continue;
     files.add(entity);
   }
   files.sort((a, b) => a.path.compareTo(b.path));
@@ -1116,6 +1123,20 @@ Future<VaultIndex> scanVaultStorage(
   stageMillis?['scan-finalize'] = stageTimer.elapsedMilliseconds;
   await pageReads?.written;
   return index;
+}
+
+/// The record of a project in its own vault (project_vault.dart).
+final _movedProject = RegExp(r'^_system/moved-projects/([a-z0-9-]+)\.json$');
+
+/// Whether the page [path] of a connected project vault has its counterpart in
+/// the main vault: the page that stands for the project here has the same id,
+/// and so has a day of the journal.
+bool _heldHere(String path, Set<String> listed, Set<String> ownVaults) {
+  if (ownVaults.isEmpty || !path.startsWith('ext/')) return false;
+  final slash = path.indexOf('/', 4);
+  if (slash < 0 || !ownVaults.contains(path.substring(4, slash))) return false;
+  final own = path.substring(slash + 1);
+  return own.startsWith('daily/') || listed.contains(own);
 }
 
 const _noteRoots = [

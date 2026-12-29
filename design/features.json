@@ -221,6 +221,8 @@
       "files": [
         "lib/image_crop.dart",
         "lib/unused_pictures.dart",
+        "packages/anthorum_core/lib/unnamed_files.dart",
+        "packages/anthorum_core/lib/src/unnamed_files.dart",
         "packages/anthorum_ui/lib/ds/kept_picture.dart",
         "packages/anthorum_ui/lib/widgets/picture_split.dart",
         "packages/anthorum_ui/lib/widgets/picture_viewer.dart",
@@ -620,6 +622,8 @@
       ],
       "files": [
         "lib/removed_by_hand.dart",
+        "packages/anthorum_core/lib/removed_by_hand.dart",
+        "packages/anthorum_core/lib/src/removed_by_hand.dart",
         "lib/nextcloud_sync.dart",
         "lib/nextcloud_sync/",
         "lib/nfc.dart",
@@ -1493,16 +1497,23 @@
       "where": "first start; More > Vaults",
       "surfaces": [
         "moreVaults",
-        "firstStart"
+        "firstStart",
+        "entityOwnVault"
       ],
       "guides": [
         "USER_MANUAL.md#Vault format",
-        "docs/app-folders.md"
+        "docs/app-folders.md",
+        "docs/project-vaults.md"
       ],
       "files": [
         "lib/anthorum_assets.dart",
         "lib/app_mobile/vault_lifecycle.dart",
+        "lib/app_mobile/project_vault_flow.dart",
         "lib/legacy_data.dart",
+        "lib/project_vaults.dart",
+        "lib/widgets/project_vault_sheet.dart",
+        "packages/anthorum_core/lib/project_vault.dart",
+        "packages/anthorum_core/lib/src/project_vault.dart",
         "packages/anthorum_ui/lib/settings_path.dart",
         "lib/vault.dart",
         "lib/vault_bin.dart",

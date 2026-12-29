@@ -205,6 +205,9 @@
     "PictureCropSheet": [
       "w64_whiteboard_crop"
     ],
+    "ProjectVaultSheet": [
+      "project_vault_sheet"
+    ],
     "ReadingMode": [
       "reading_review"
     ],

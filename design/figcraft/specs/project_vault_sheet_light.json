@@ -1,0 +1,258 @@
+{
+ "name": "Move a project to its own vault · Light",
+ "page": "Sheets & Dialogs",
+ "mode": "light",
+ "source": "lib/widgets/project_vault_sheet.dart",
+ "slot": 980,
+ "top": [],
+ "body": [],
+ "overlay": [
+  {
+   "x": 0,
+   "y": 0,
+   "node": {
+    "t": "box",
+    "bg": "scrim",
+    "w": 360,
+    "h": 800,
+    "opacity": 0.32,
+    "name": "Scrim"
+   }
+  },
+  {
+   "x": 0,
+   "y": 0,
+   "node": {
+    "t": "col",
+    "name": "Modal layer",
+    "w": 360,
+    "h": 800,
+    "bg": "none",
+    "main": "max",
+    "pad": 0,
+    "c": [
+     {
+      "t": "sheet",
+      "title": "Move to its own vault",
+      "sub": "You open that vault to work on it. A page here keeps the links to it working, and you can put it back.",
+      "gap": 0,
+      "c": [
+       {
+        "t": "col",
+        "pad": [
+         0,
+         "s16",
+         "s16",
+         "s16"
+        ],
+        "gap": "s8",
+        "c": [
+         {
+          "t": "input",
+          "label": "Name of the vault",
+          "v": "Garden shed"
+         },
+         {
+          "t": "text",
+          "v": "Goes with it",
+          "style": "titleSmall",
+          "color": "onSurface",
+          "w": "fill"
+         },
+         {
+          "t": "row",
+          "name": "Checkbox row",
+          "minH": 48,
+          "gap": "s16",
+          "cross": "center",
+          "c": [
+           {
+            "t": "checkbox",
+            "on": true
+           },
+           {
+            "t": "col",
+            "name": "Text",
+            "w": "fill",
+            "gap": 0,
+            "c": [
+             {
+              "t": "text",
+              "v": "Garden shed",
+              "style": "bodyLarge",
+              "color": "onSurface",
+              "w": "fill"
+             }
+            ]
+           }
+          ]
+         },
+         {
+          "t": "row",
+          "name": "Checkbox row",
+          "minH": 48,
+          "gap": "s16",
+          "cross": "center",
+          "c": [
+           {
+            "t": "checkbox",
+            "on": true
+           },
+           {
+            "t": "col",
+            "name": "Text",
+            "w": "fill",
+            "gap": 0,
+            "c": [
+             {
+              "t": "text",
+              "v": "Roof ideas",
+              "style": "bodyLarge",
+              "color": "onSurface",
+              "w": "fill"
+             }
+            ]
+           }
+          ]
+         },
+         {
+          "t": "text",
+          "v": "Tick what should go too",
+          "style": "titleSmall",
+          "color": "onSurface",
+          "w": "fill"
+         },
+         {
+          "t": "row",
+          "name": "Checkbox row",
+          "minH": 56,
+          "gap": "s16",
+          "cross": "center",
+          "c": [
+           {
+            "t": "checkbox",
+            "on": false
+           },
+           {
+            "t": "col",
+            "name": "Text",
+            "w": "fill",
+            "gap": 0,
+            "c": [
+             {
+              "t": "text",
+              "v": "Ada Lovelace",
+              "style": "bodyLarge",
+              "color": "onSurface",
+              "w": "fill"
+             },
+             {
+              "t": "text",
+              "v": "linked from its page",
+              "style": "bodyMedium",
+              "color": "onSurfaceVariant",
+              "w": "fill"
+             }
+            ]
+           }
+          ]
+         },
+         {
+          "t": "text",
+          "v": "The 3 pictures and files on them go too.",
+          "style": "bodyMedium",
+          "color": "onSurface",
+          "w": "fill"
+         },
+         {
+          "t": "text",
+          "v": "2 tasks on pages that stay, such as your journal, stay there.",
+          "style": "bodyMedium",
+          "color": "onSurface",
+          "w": "fill"
+         },
+         {
+          "t": "row",
+          "name": "Switch row",
+          "minH": 56,
+          "gap": "s16",
+          "cross": "center",
+          "c": [
+           {
+            "t": "col",
+            "name": "Text",
+            "w": "fill",
+            "gap": 0,
+            "c": [
+             {
+              "t": "text",
+              "v": "Keep the original here too",
+              "style": "bodyLarge",
+              "color": "onSurface",
+              "w": "fill"
+             },
+             {
+              "t": "text",
+              "v": "Then a change in one does not reach the other",
+              "style": "bodyMedium",
+              "color": "onSurfaceVariant",
+              "w": "fill"
+             }
+            ]
+           },
+           {
+            "t": "switch",
+            "on": false
+           }
+          ]
+         },
+         {
+          "t": "row",
+          "name": "Switch row",
+          "minH": 56,
+          "gap": "s16",
+          "cross": "center",
+          "c": [
+           {
+            "t": "col",
+            "name": "Text",
+            "w": "fill",
+            "gap": 0,
+            "c": [
+             {
+              "t": "text",
+              "v": "Offer it to my other devices",
+              "style": "bodyLarge",
+              "color": "onSurface",
+              "w": "fill"
+             },
+             {
+              "t": "text",
+              "v": "Pixel 8",
+              "style": "bodyMedium",
+              "color": "onSurfaceVariant",
+              "w": "fill"
+             }
+            ]
+           },
+           {
+            "t": "switch",
+            "on": true
+           }
+          ]
+         },
+         {
+          "t": "button",
+          "v": "Move 2 pages",
+          "kind": "filled",
+          "w": "fill"
+         }
+        ]
+       }
+      ]
+     }
+    ]
+   }
+  }
+ ]
+}

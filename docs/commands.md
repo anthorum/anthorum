@@ -52,6 +52,18 @@ Counts the notes that call the Typst helper by its old name `tylog`, or with `--
 
 Quit the app first. Every device needs 0.49.1 or later: older ones cannot read the renamed notes. The vault's [format number](vault-format.md#format-number) becomes 2.
 
+### project-move
+
+```text
+anthorum project-move <vault> <project> <own-vault> [--also PATH]… [--without PATH]… [--copy | --back] [--write]
+```
+
+Moves a project or trip (its id, path or title) with its pages, boards and files into a new vault, or with `--copy` leaves the original too. Without `--write` it only lists what goes, what stays and why.
+
+`--also` and `--without` add or leave out one page or board. `--back` puts everything back, with what was changed since; the other vault stays for you to delete.
+
+Quit the app first. How it works: [A project in its own vault](project-vaults.md).
+
 ### clean-legacy
 
 ```text

@@ -36,6 +36,10 @@ main_library_sections_dark.json	stale
 main_library_sections_light.json	stale
 main_more_sheet_dark.json	stale
 main_more_sheet_light.json	stale
+project_put_back_dialog_dark.json	missing
+project_put_back_dialog_light.json	missing
+project_vault_sheet_dark.json	missing
+project_vault_sheet_light.json	missing
 scan_collection_dark.json	stale
 scan_collection_light.json	stale
 scan_collection_menu_dark.json	stale

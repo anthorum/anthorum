@@ -5,6 +5,7 @@
 import 'package:anthorum_core/book_import.dart' show chapterKind;
 import 'package:anthorum_core/anthorum_core.dart' show bookKind;
 import 'package:anthorum_core/models.dart';
+import 'package:anthorum_core/project_vault.dart' show ownVaultOf;
 
 const tripKind = 'trip';
 const projectKind = 'project';
@@ -16,6 +17,18 @@ class Things {
       byId[note.id] = note;
     }
     children = childrenByParent(notes);
+    final own = {for (final note in notes) ?ownVaultOf(note)};
+    if (own.isNotEmpty) {
+      // A project in its own vault is one row here; a search finds its pages.
+      for (final note in notes) {
+        final parts = note.path.split('/');
+        if (parts.length > 2 &&
+            parts.first == 'ext' &&
+            own.contains(parts[1])) {
+          _inside.add(note.id);
+        }
+      }
+    }
     for (final note in notes) {
       if (note.kind == tripKind ||
           note.kind == projectKind ||
@@ -76,6 +89,7 @@ class Things {
   /// "Trip · 8 pages", "Book · 40 chapters"; '' for a page that holds nothing.
   String holds(NoteRef note) {
     if (!isThing(note)) return '';
+    if (ownVaultOf(note) != null) return '${word(note)} · in its own vault';
     final book = isBook(note);
     final count = members(
       note,

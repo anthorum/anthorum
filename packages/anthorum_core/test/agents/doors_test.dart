@@ -525,6 +525,12 @@ final List<Feature> features = [
     noMcp: 'no agent needs it: it takes the password',
   ),
   _feature(
+    'a project in its own vault',
+    files: ['project_vault.dart'],
+    cli: 'project-move',
+    noMcp: 'a person confirms the list; it moves many pages at once',
+  ),
+  _feature(
     'vaults',
     files: ['app_paths.dart', 'rename_vault.dart', 'sample_vault.dart'],
     maps: ['vaults'],
@@ -605,6 +611,8 @@ const helpers = <String, String>{
   'tree_layout.dart': 'shared tree layout',
   'typst_engine.dart': 'Typst compiler interface',
   'values.dart': 'shared value parsing',
+  'removed_by_hand.dart': 'tells sync that a person deleted many files',
+  'unnamed_files.dart': 'files that no page names, for a delete or a move',
   'vault.dart': 'vault paths and setup',
   'program_writes.dart': 'which page texts a program wrote, for sync',
   'write_turns.dart': 'one writer at a time for each file',

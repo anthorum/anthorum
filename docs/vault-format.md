@@ -378,6 +378,16 @@ moves a damaged file to `<name>.corrupt-<time>` beside it.
 | `_system/heal/last-run.json` | The latest healer run, replaced each time: `at`, `host`, `found`, `applied`, `undone`, `refused` (reason or null), `completed_at` (last run that was not refused). Sync keeps the newer copy. |
 | `_index/` | Rebuildable scanner, search, and graph caches; never authoritative note data. |
 
+### A project in its own vault
+
+[Moving a project out](project-vaults.md) leaves this in the main vault:
+
+- `_system/moved-projects/<id>.json`: the record of the move. It is deleted when the project is put back.
+- The project's page with the same id, title, kind and aliases, and the property `own_vault: <id>`. The app opens such a page read-only.
+- A `folder` mount `<id>` in `_system/settings/mounts.json` with `projectVault: true` in its `source`. Its `path` is only right on the device that made it: every device looks for the vault with the marker below. A page of `ext/<id>/` with the path of a page in the main vault is left out, and so are its journal days.
+
+The project's own vault has the marker `_system/settings/moved-project.json` with the `id` of that record.
+
 There may be additional app- or feature-specific files under `_system/`.
 Unknown files must be preserved. Do not copy a cache or private settings file
 from another vault as if it were canonical content.

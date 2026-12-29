@@ -1,6 +1,7 @@
 // frames: server_delete_dialog, page_delete_dialog,
 // share_remove_dialog, share_device_remove_dialog, library_delete_dialog, thing_delete_dialog, quit_unsaved_dialog,
-// recording_discard_dialog, row_edits_discard_dialog
+// recording_discard_dialog, row_edits_discard_dialog,
+// project_put_back_dialog
 import 'dart:convert';
 import 'dart:io';
 
@@ -32,6 +33,12 @@ void main() {
       pages: 8,
       pictures: 3,
       linking: 1,
+    ),
+    'project_put_back_dialog': (c) => confirmPutProjectBack(
+      c,
+      'Garden shed',
+      vault: 'Garden shed',
+      place: 'My notes',
     ),
     'library_delete_dialog': (c) =>
         confirmDeleteLibraryItem(c, 'Rain on the Tagus', screenshot: false),
