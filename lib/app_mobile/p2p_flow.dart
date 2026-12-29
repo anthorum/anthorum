@@ -236,7 +236,10 @@ class P2pFlow extends HomeFlow<P2pHost> {
     Duration limit = const Duration(seconds: 12),
   }) async {
     final service = p2pService;
-    if (service == null) return const [];
+    // Direct sync is off or did not start: none of them hears it now.
+    if (service == null) {
+      return [for (final p in vaultRegistry?.active.peers ?? const []) p.name];
+    }
     List<String> waiting() => [
       for (final peer in service.peers())
         if (!(peer.lastSyncAt?.isAfter(at) ?? false)) peer.name,

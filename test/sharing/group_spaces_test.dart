@@ -66,6 +66,11 @@ void main() {
     expect(registry.entries, hasLength(2));
     expect((await readGroupSpace(made!.storage))!.id, 'trip-1');
     expect(await readGroupMe(made.storage), 'ana');
+    // The first sync may bring the news that this person left once: joining
+    // is later.
+    final me = (await readGroupSpace(made.storage))!.member('ana')!;
+    expect(me.backAt, greaterThan(0));
+    expect(me.copyWith(leftAt: me.backAt - 1).left, isFalse);
     final again = await vaultForCode(
       registry,
       code,

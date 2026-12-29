@@ -27,6 +27,7 @@ import 'package:anthorum_ui/ds/snack.dart';
 import 'package:anthorum_ui/vault_storage.dart' show VaultStorage;
 import '../group_spaces.dart';
 import '../p2p/pairing_code.dart';
+import '../p2p/peer_entry.dart';
 import '../vault.dart' show Vault;
 import '../vault_registry.dart';
 import '../widgets/group_sheet.dart';
@@ -130,7 +131,7 @@ class GroupFlow extends HomeFlow<GroupHost> {
     final sentBefore = await v.storage.exists(groupLastSentPath);
     final seen = await groupSeen(v.storage);
     if (!context.mounted) return;
-    final peers = vaultRegistry?.active.peers ?? const [];
+    final peers = _peers;
     await showAppSheet<void>(
       context,
       isScrollControlled: true,
@@ -179,6 +180,9 @@ class GroupFlow extends HomeFlow<GroupHost> {
     );
   }
 
+  /// The devices connected to the open vault, also one paired since it opened.
+  List<PeerEntry> get _peers => vaultRegistry?.active.peers ?? const [];
+
   /// Leaves [space], or ends it for everyone when [me] owns it, tells the
   /// devices that can be reached and removes the copy here. An ended vault
   /// stays until all of them have heard it: nobody else can tell them.
@@ -188,7 +192,11 @@ class GroupFlow extends HomeFlow<GroupHost> {
     final forEveryone = space.ownerId == me;
     final answer = await askGroupEnd(
       context,
-      GroupEndDialog.before(space, forEveryone: forEveryone),
+      GroupEndDialog.before(
+        space,
+        forEveryone: forEveryone,
+        connected: _peers.isNotEmpty,
+      ),
     );
     if (answer == null || !context.mounted || vault != v) return;
     if (!await saveToLeave() || !context.mounted) return;
@@ -258,7 +266,7 @@ class GroupFlow extends HomeFlow<GroupHost> {
           space,
           me: me,
           waiting: [
-            for (final peer in entry.peers)
+            for (final peer in _peers)
               if ((peer.lastSyncAt?.millisecondsSinceEpoch ?? 0) <
                   space.endedAt)
                 peer.name,

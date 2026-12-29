@@ -160,6 +160,8 @@ extension _WorkspaceHeal on WorkspaceController {
     if (last != null && clock.difference(last) < const Duration(minutes: 15)) {
       return 0;
     }
+    // Who only reads the shared vault changes none of its pages.
+    if (groupReadOnly) return 0;
     // One healer per vault, so no two devices fix the same thing.
     final mine = onPhone
         ? await phoneMayHeal(

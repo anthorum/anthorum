@@ -579,7 +579,10 @@ class WorkspaceController extends ChangeNotifier {
         space != null && space.readsOnly(await readGroupMe(opened.storage));
     if (reads == groupReadOnly || !identical(vault, opened)) return;
     // Words typed until now are saved while the page still takes them.
-    if (reads && dirty) await save();
+    if (reads) {
+      flushEditor?.call();
+      if (dirty) await save();
+    }
     if (!identical(vault, opened)) return;
     groupReadOnly = reads;
     notifyListeners();

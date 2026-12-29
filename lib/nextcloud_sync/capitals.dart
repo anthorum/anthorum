@@ -71,7 +71,7 @@ extension _Capitals on _SyncRun {
       return _keepBothSpellings(from, to);
     } on WebDavStatusException catch (error) {
       // A server on such a disk may call it a move onto itself.
-      if (error.statusCode != HttpStatus.forbidden) rethrow;
+      if (error.statusCode != HttpStatus.forbidden && !_refused(error)) rethrow;
       return _keepBothSpellings(from, to);
     }
     // The answer names the file as it is now. When it had changed there since

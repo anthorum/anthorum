@@ -121,7 +121,13 @@ Future<VaultEntry?> vaultForCode(
   ]);
   if (you == null) return null;
   return _newVault(registry, name, supportDirectory, (storage) async {
-    final me = you.copyWith(role: GroupRole.edit, knowsRoles: true);
+    // Someone who left before is back: without this the first sync brings the
+    // old news that they are gone.
+    final me = you.copyWith(
+      role: GroupRole.edit,
+      knowsRoles: true,
+      backAt: DateTime.now().millisecondsSinceEpoch,
+    );
     await createGroupSpace(
       storage,
       GroupSpace(

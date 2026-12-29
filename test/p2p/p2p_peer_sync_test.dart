@@ -147,6 +147,7 @@ void main() {
       final teo = await phone('teo'), ana = await phone('ana');
       await teo.saveNote('notes/plan.typ', 'Leave at noon');
       await teo.saveNote('notes/old.typ', 'Not needed');
+      await teo.saveNote('notes/trip.typ', 'Where we go');
       final (here, there) = readerLeads ? (ana, teo) : (teo, ana);
       final (hereId, thereId) = readerLeads
           ? (ids['ana']!, ids['teo']!)
@@ -187,6 +188,11 @@ void main() {
       // Ana writes before her phone has heard it.
       await ana.saveNote('notes/plan.typ', 'Leave at two');
       await ana.storage.delete('notes/old.typ');
+      await ana.storage.writeText(
+        'notes/journey.typ',
+        await text(ana, 'notes/trip.typ'),
+      );
+      await ana.storage.delete('notes/trip.typ');
       await sync();
       await ana.saveNote('notes/mine.typ', 'A page of Ana');
       await sync();
@@ -194,6 +200,9 @@ void main() {
       expect(await text(teo, 'notes/plan.typ'), 'Leave at one');
       expect(await teo.storage.exists('notes/mine.typ'), isFalse);
       expect(await teo.storage.exists('notes/old.typ'), isTrue);
+      expect(await teo.storage.exists('notes/trip.typ'), isTrue);
+      expect(await teo.storage.exists('notes/journey.typ'), isFalse);
+      expect(await text(ana, 'notes/journey.typ'), 'Where we go');
       expect(await text(ana, 'notes/plan.typ'), 'Leave at two');
       expect(await text(ana, 'notes/mine.typ'), 'A page of Ana');
       expect(await loadSyncConflicts(here), isEmpty);
