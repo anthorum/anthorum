@@ -37,8 +37,10 @@ String? _withCanonicalHeader(String path, String text) {
     r'^\s*([a-z_]+)\s*:',
     multiLine: true,
   ).allMatches(header).map((m) => m[1]).toSet();
-  if (!const {'id', 'title', 'kind', 'tags'}.containsAll(keys) ||
-      (keys.contains('tags') && !RegExp(r'tags:\s*\(\s*\)').hasMatch(header))) {
+  if (!const {'id', 'title', 'kind', 'tags', 'properties'}.containsAll(keys) ||
+      (keys.contains('tags') && !RegExp(r'tags:\s*\(\s*\)').hasMatch(header)) ||
+      (keys.contains('properties') &&
+          !RegExp(r'properties:\s*\(\s*:?\s*\)').hasMatch(header))) {
     return null;
   }
   return rewritten;
