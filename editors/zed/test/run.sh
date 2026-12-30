@@ -30,10 +30,11 @@ S
 echo '{}' > "$home/vault/.anthorum/settings.json"
 echo 'A link to #anthorum.ref-note("ship")[Ship].' > "$home/vault/notes/Trip.typ"
 log=$XDG_DATA_HOME/zed/logs/Zed.log
-ZED_ALLOW_EMULATED_GPU=1 xvfb-run -a "$zed" --foreground "$home/vault" "$home/vault/notes/Trip.typ" > "$home/out.txt" 2>&1 &
+ZED_ALLOW_EMULATED_GPU=1 xvfb-run -a "$zed" "$home/vault" "$home/vault/notes/Trip.typ" > "$home/out.txt" 2>&1 &
 trap 'pkill -P $! 2>/dev/null || true; kill $! 2>/dev/null || true' EXIT
 for _ in $(seq 90); do
   sleep 2
+  kill -0 $! 2> /dev/null || break  # Zed ended
   # The engine is a child of the server, started once the server has read the vault.
   if pgrep -f "anthorum lsp" > /dev/null && pgrep -f anthorum-engine > /dev/null; then
     echo "Zed runs: $(pgrep -af 'anthorum lsp')"
