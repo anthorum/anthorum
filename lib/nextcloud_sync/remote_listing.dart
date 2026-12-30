@@ -360,7 +360,11 @@ class _PathResult {
     this.deletedRemote = 0,
     this.deletedLocal = 0,
     this.sameContent = false,
+    this.observedEtag,
   });
+
+  /// The etag of the server's copy that was compared or fetched.
+  final String? observedEtag;
 
   /// The download brought the bytes that were here already: a device that
   /// restarted lists new etags for files nobody changed.
