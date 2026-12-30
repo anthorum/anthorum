@@ -419,6 +419,14 @@ This is the one list of planned work. Every planned task is on it, under its goa
   properties: (column: "later"),
 )
 
+#tylog.task(
+  id: "ID.62",
+  text: "Rename or join pages from the command line, links and id kept",
+  status: "todo",
+  tags: ("idea",),
+  properties: (column: "later"),
+)
+
 == Goals
 
 #tylog.task(
@@ -1598,6 +1606,14 @@ This is the one list of planned work. Every planned task is on it, under its goa
   status: "done",
   tags: ("g1",),
   properties: (column: "now"),
+)
+
+#tylog.task(
+  id: "RC.91",
+  text: "Quitting the Mac app does not hang when a folder can't be listed",
+  status: "todo",
+  tags: ("g1",),
+  properties: (column: "later"),
 )
 
 == G2 Plan in the app
