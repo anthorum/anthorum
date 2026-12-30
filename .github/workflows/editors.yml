@@ -26,7 +26,7 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  editors:
+  server:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -39,39 +39,67 @@ jobs:
           path: |
             ~/.cargo/registry
             packages/anthorum_engine/target
-            editors/zed/target
-          key: editors-${{ hashFiles('packages/anthorum_engine/Cargo.lock', 'editors/zed/Cargo.lock') }}
-      - name: The server
-        run: tool/build_cli.sh "$RUNNER_TEMP/cli"
+          key: editors-server-${{ hashFiles('packages/anthorum_engine/Cargo.lock') }}
+      - run: tool/build_cli.sh "$RUNNER_TEMP/cli"
+      # An artifact forgets which files are programs; a tar does not.
+      - run: tar -czf cli.tar.gz -C "$RUNNER_TEMP" cli
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: server
+          path: cli.tar.gz
+          retention-days: 1
 
-      - name: VS Code, without the editor
+  vscode:
+    needs: server
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
         working-directory: editors/vscode
-        run: |
-          npm ci --no-audit --no-fund
-          npm test
-          npm run package
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - run: npm ci --no-audit --no-fund
+      - run: npm test
+      - run: npm run package
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: anthorum-vscode
           path: editors/vscode/anthorum-vscode.vsix
-      - name: VS Code
-        working-directory: editors/vscode
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          name: server
+          path: ${{ runner.temp }}
+      - run: tar -xzf "$RUNNER_TEMP/cli.tar.gz" -C "$RUNNER_TEMP"
+      - name: In the real VS Code
         env:
           ANTHORUM: ${{ runner.temp }}/cli/anthorum
         run: xvfb-run -a npm run test:editor
 
-      - name: Zed, built
+  # Two servers: this commit's on the PATH, and the last release that the
+  # extension downloads itself. The second one needs no build, so it runs first.
+  zed:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - name: Build
         working-directory: editors/zed
         run: |
           rustup target add wasm32-wasip2
           cargo fmt --check
           cargo build --release --locked --target wasm32-wasip2
-      - name: Zed
+      - name: Get Zed
         run: |
           sudo apt-get install -y -q mesa-vulkan-drivers libxkbcommon-x11-0 > /dev/null
           mkdir "$RUNNER_TEMP/zed"
           curl -fsSL --retry 3 https://github.com/zed-industries/zed/releases/latest/download/zed-linux-x86_64.tar.gz | tar -xz -C "$RUNNER_TEMP/zed"
-          editors/zed/test/run.sh "$RUNNER_TEMP"/zed/zed.app/libexec/zed-editor "$RUNNER_TEMP/cli"
-      - name: Zed, with the server it downloads itself
-        if: ${{ !cancelled() }}
+      - name: In the real Zed, with the server it downloads itself
         run: editors/zed/test/run.sh "$RUNNER_TEMP"/zed/zed.app/libexec/zed-editor
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          name: server
+          path: ${{ runner.temp }}
+      - name: In the real Zed, with this commit's server
+        run: |
+          tar -xzf "$RUNNER_TEMP/cli.tar.gz" -C "$RUNNER_TEMP"
+          editors/zed/test/run.sh "$RUNNER_TEMP"/zed/zed.app/libexec/zed-editor "$RUNNER_TEMP/cli"

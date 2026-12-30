@@ -41,5 +41,9 @@ for _ in $(seq 90); do
   fi
 done
 echo "Zed did not start the server"
-tail -60 "$log" "$home/out.txt" || true
+for file in "$log" "$home/out.txt"; do
+  echo "== $file"
+  tail -n 60 "$file" || true
+done
+ps -eo args | grep -i -e zed -e anthorum || true
 exit 1

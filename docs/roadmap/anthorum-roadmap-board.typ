@@ -517,7 +517,23 @@ This is the one list of planned work. Every planned task is on it, under its goa
 
 #tylog.task(
   id: "ID.74",
-  text: "Tasks, formatting, folding and preview images in Zed: Zed shows no server commands in its palette, so our...",
+  text: "Support for Zotero and Mendeley",
+  status: "todo",
+  tags: ("idea",),
+  properties: (column: "later"),
+)
+
+#tylog.task(
+  id: "ID.75",
+  text: "Speech to text on the phone itself, without internet (tinyasr)",
+  status: "todo",
+  tags: ("idea",),
+  properties: (column: "later"),
+)
+
+#tylog.task(
+  id: "ID.76",
+  text: "Preview and PDF export from the menu in Zed: Zed shows no server commands in its palette, so our preview...",
   status: "todo",
   tags: ("idea",),
   properties: (column: "later"),
@@ -5404,7 +5420,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
 
 #tylog.task(
   id: "PC.7",
-  text: "Zotero bridge and PDF/A export",
+  text: "PDF/A export and a shared metadata convention",
   status: "todo",
   tags: ("later",),
   properties: (column: "later"),
