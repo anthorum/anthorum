@@ -5,7 +5,7 @@ their history is in the commit log and the GitHub release notes.
 
 ## Unreleased
 
-## 0.54.0+242
+## 0.54.0+243
 
 In short: a page shows all its details, also the ones you typed anywhere on it, and a book remembers its chapter and the place in it. Each vault is one row, with one page for its people, devices and backup. Incoming asks less, and a repair shows your lines before and after. Paired devices that also use Nextcloud no longer swap two texts of a note, and what you put back stays. On a phone, selecting text no longer opens the keyboard; on a Mac, quitting no longer hangs.
 
@@ -29,6 +29,7 @@ After the update: nothing to do. Update every device: the sync repairs need this
 
 ### Fixed
 
+- Undo after you leave or delete a shared vault always puts it back. Now and then it said that there was already a folder in its place.
 - A detail with several values that have a comma, such as two addresses, keeps each value whole when you add or take one away.
 - "Take off this list" on a vault's page asks with the same words. The question said "Disconnect this vault?".
 - Enter adds a new value to a detail with several values; before, only the button Add did.

@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
@@ -5,6 +6,9 @@ import 'package:anthorum/p2p/peer_entry.dart';
 import 'package:anthorum/vault_bin.dart';
 import 'package:anthorum/vault_registry.dart';
 import 'package:anthorum/widgets/delete_vault_dialog.dart';
+import 'package:anthorum_core/anthorum_core.dart'
+    show groupRolesPath, groupSpacePath;
+import 'package:anthorum_core/write_turns.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../support/temp_dir.dart';
@@ -130,6 +134,29 @@ void main() {
     await timed().putBack(registry, gone!);
     expect(content('${folder.path}/notes/Plan.typ'), 'plan');
     expect(File('${folder.path}/_index/index.json').existsSync(), isFalse);
+  });
+
+  test('a list of people that was being written does not stop Undo', () async {
+    final roles = File('${folder.path}/$groupRolesPath');
+    final read = Completer<void>();
+    final goOn = Completer<void>();
+    final writing = inWriteTurn(trip.storage, groupSpacePath, () async {
+      expect(folder.existsSync(), isTrue);
+      read.complete();
+      await goOn.future;
+      await roles.create(recursive: true);
+    });
+    await read.future;
+    final removing = timed().remove(registry, trip);
+    await Future<void>.delayed(const Duration(milliseconds: 200));
+    goOn.complete();
+    await writing;
+    final gone = await removing;
+
+    expect(folder.existsSync(), isFalse);
+    await timed().putBack(registry, gone!);
+    expect(content('${folder.path}/notes/Plan.typ'), 'plan');
+    expect(roles.existsSync(), isTrue);
   });
 
   test('it is not put back over a folder that is there now', () async {
