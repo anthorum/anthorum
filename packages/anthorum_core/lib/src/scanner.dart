@@ -2303,7 +2303,15 @@ List<String> _commaNames(String value) => [
 
 /// [source] without the parents that [gone] names in its `part of::` lines, the
 /// ones [_detailLines] reads; a line left without a parent goes.
-String removeBodyPartOf(String source, bool Function(String parent) gone) {
+String removeBodyPartOf(String source, bool Function(String parent) gone) =>
+    _removeBodyNames(source, const {'part_of'}, gone);
+
+/// [source] without the names that [gone] picks in its lines called [keys].
+String _removeBodyNames(
+  String source,
+  Set<String> keys,
+  bool Function(String name) gone,
+) {
   final header = _noteHeader(source);
   final start = header?.end ?? 0;
   final lines = source.substring(start).split('\n');
@@ -2314,7 +2322,7 @@ String removeBodyPartOf(String source, bool Function(String parent) gone) {
     topOnly: topOnly,
   ).toList().reversed) {
     final line = lines[i];
-    if (parsed.key != 'part_of') continue;
+    if (!keys.contains(parsed.key)) continue;
     final names = _commaNames(_wikiTitle(unescapeMarkup(parsed.value).trim()));
     if (!names.any(gone)) continue;
     if (names.every(gone)) {

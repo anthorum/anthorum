@@ -540,6 +540,87 @@ String removeNoteProperty(String source, String key) {
   return source.replaceRange(call.start, call.end, updated);
 }
 
+/// [source] with its detail [key] set to [value] (null takes it away) where the
+/// page has it: in the `name:: value` lines of the text, else in the header.
+/// Never in both: the header wins when the page is read, so the line on the
+/// page would say something else than Details.
+String replaceDetail(String source, String key, Object? value) {
+  if (replaceBodyDetail(source, key, value) case final changed?) {
+    return _noteHeader(changed) == null
+        ? changed
+        : removeNoteProperty(changed, key);
+  }
+  return value == null
+      ? removeNoteProperty(source, key)
+      : replaceNoteProperty(source, key, value);
+}
+
+/// [source] with its lines `key:: …` changed to say [value], a text or several
+/// (null takes them away). A line whose value stays is not touched. Null when
+/// the page has no such line, or a line can't hold the value.
+String? replaceBodyDetail(String source, String key, Object? value) {
+  final header = _noteHeader(source);
+  final start = header?.end ?? 0;
+  final lines = source.substring(start).split('\n');
+  String read(String value) => _wikiTitle(unescapeMarkup(value).trim());
+  final all = [
+    for (final (i, parsed) in _detailLines(
+      lines,
+      topOnly: _detailsAtTopOnly('', header?.source),
+    ))
+      if (parsed.key == key) (i, read(parsed.value)),
+  ];
+  if (all.isEmpty) return null;
+  // Of a detail with one text only the first line counts.
+  final held = value != null && _oneTextDetails.contains(key)
+      ? all.take(1).toList()
+      : all;
+  final wanted = <String>[];
+  for (final item in value is List ? value : [?value]) {
+    if (item is! String) return null;
+    final back = parsePropertyLine('$key:: ${_detailText(item)}');
+    if (item.contains('\n') ||
+        back == null ||
+        back.value.isEmpty ||
+        read(back.value) != read(item)) {
+      return null;
+    }
+    wanted.add(item);
+  }
+  final changed = <int>[];
+  for (final (i, now) in held) {
+    final same = wanted.indexWhere((item) => read(item) == now);
+    same < 0 ? changed.add(i) : wanted.removeAt(same);
+  }
+  String line(String like, String value) =>
+      '${like.substring(0, like.indexOf('::'))}:: ${_detailText(value)}';
+  // New values go into the lines that lost theirs, the rest below the last one.
+  final gone = <int>[];
+  for (final i in changed) {
+    if (wanted.isEmpty) {
+      gone.add(i);
+    } else {
+      lines[i] = line(lines[i], wanted.removeAt(0));
+    }
+  }
+  final last = held.last.$1;
+  lines.insertAll(last + 1, [
+    for (final item in wanted) line(lines[last], item),
+  ]);
+  for (final i in gone.reversed) {
+    lines.removeAt(i);
+  }
+  return source.substring(0, start) + lines.join('\n');
+}
+
+/// [value] as a detail line of a page's text has it; a link stays a link.
+String _detailText(String value) =>
+    _wikiLinkValue.hasMatch(value) ? value : escapeMarkup(value);
+
+/// [source] without [names] in its `alias::` lines; a line left empty goes.
+String removeBodyAliases(String source, Set<String> names) =>
+    _removeBodyNames(source, const {'alias', 'aliases'}, names.contains);
+
 /// [dict], or an empty dictionary when nothing but comments is left in it:
 /// `()` is an empty array in Typst.
 String _dictWithEntries(String dict) {
