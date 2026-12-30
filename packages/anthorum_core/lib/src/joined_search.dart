@@ -1,93 +1,76 @@
-/// One search out of several: words, meaning and links.
+/// One search out of several: every word, some of the words, and meaning.
 library;
-
-import 'dart:math' as math;
-
-import 'graph.dart';
 
 /// How sure a joined search is that a page fits the question.
 enum SearchSure {
-  /// All words, or words and meaning agree.
+  /// Every word is on the page, and it is close in meaning too.
   sure,
 
-  /// One way of searching found it.
+  /// Every word, or most of them on a page that is close in meaning.
   maybe,
 
-  /// Only a weak likeness, or only a link to a page that was found.
+  /// Only a part of the words, or only close in meaning.
   weak,
 }
 
-typedef JoinedHit = ({String path, double score, SearchSure sure, bool linked});
+/// What one wording of a question found, each list best first: the pages with
+/// every word, those with some of the words (`share` of them, 0 to 1), and
+/// those close in meaning.
+typedef FoundPages = ({
+  List<String> words,
+  List<({String path, double share})> someWords,
+  List<String> meaning,
+});
 
-/// Joins what [words] (pages with every word, best first), [someWords] (pages
-/// with a part of the words) and [meaning] (pages close in meaning, `score` a
-/// cosine) found, and adds the pages linked with the best five of them.
+typedef JoinedHit = ({String path, SearchSure sure});
+
+/// Joins what the wordings of one question found into one list, best first.
 ///
 /// Places are compared, never scores (reciprocal rank fusion): the scores of
-/// the lists have nothing in common.
-List<JoinedHit> joinSearch({
-  List<String> words = const [],
-  List<({String path, double share})> someWords = const [],
-  List<({String path, double score})> meaning = const [],
-  NoteLinks? links,
-  double linkWeight = 0.5,
-  double closeMeaning = 0.86,
-  double mostWords = 0.6,
-  int limit = 50,
-}) {
-  const constant = 60;
+/// the lists have nothing in common, and meaning gives a page that does not
+/// fit nearly the score of one that does.
+///
+/// Pages linked with the best ones are left out on purpose: measured with 30
+/// real questions they pushed right pages down and brought none into the first
+/// five (docs/dev/search-index.md, Search quality).
+List<JoinedHit> joinSearch(Iterable<FoundPages> wordings, {int? limit}) {
   final scores = <String, double>{};
-  void add(Iterable<String> paths, double weight) {
+  final sure = <String, SearchSure>{};
+  void add(Iterable<String> paths) {
     var rank = 0;
     for (final path in {...paths}) {
-      scores[path] = (scores[path] ?? 0) + weight / (constant + ++rank);
+      scores[path] = (scores[path] ?? 0) + 1 / (60 + ++rank);
     }
   }
 
-  final all = words.toSet();
-  add([...words, for (final hit in someWords) hit.path], 1);
-  add([for (final hit in meaning) hit.path], 1);
-  final found = _best(scores);
-  final linked = <String>{};
-  if (links != null) {
-    final near = <String, double>{};
-    for (final (place, path) in found.take(5).indexed) {
-      final around = {...?links.outgoing[path], ...?links.backlinks[path]};
-      // A page that everything links with says little about any one of them.
-      final share = 1 / (place + 1) / math.log(math.e + around.length);
-      for (final other in around) {
-        near[other] = (near[other] ?? 0) + share;
-      }
+  for (final (:words, :someWords, :meaning) in wordings) {
+    add([...words, for (final hit in someWords) hit.path]);
+    add(meaning);
+    final every = words.toSet();
+    final most = {
+      for (final hit in someWords)
+        if (hit.share >= 0.6) hit.path,
+    };
+    final close = meaning.take(10).toSet();
+    for (final path in {...every, ...most, ...close}) {
+      final here = every.contains(path)
+          ? close.contains(path)
+                ? SearchSure.sure
+                : SearchSure.maybe
+          : most.contains(path) && close.contains(path)
+          ? SearchSure.maybe
+          : SearchSure.weak;
+      final known = sure[path];
+      if (known == null || here.index < known.index) sure[path] = here;
     }
-    linked.addAll([
-      for (final path in near.keys)
-        if (!scores.containsKey(path)) path,
-    ]);
-    add(_best(near).take(20), linkWeight);
   }
-  final shares = {for (final hit in someWords) hit.path: hit.share};
-  final close = {for (final hit in meaning) hit.path: hit.score};
-  return [
-    for (final path in _best(scores).take(limit))
-      (
-        path: path,
-        score: scores[path]!,
-        linked: linked.contains(path),
-        sure: switch ((
-          all.contains(path) || (shares[path] ?? 0) >= mostWords,
-          (close[path] ?? 0) >= closeMeaning,
-        )) {
-          (true, true) => SearchSure.sure,
-          (true, false) when all.contains(path) => SearchSure.sure,
-          (true, false) || (false, true) => SearchSure.maybe,
-          (false, false) => SearchSure.weak,
-        },
-      ),
-  ];
-}
-
-List<String> _best(Map<String, double> scores) =>
-    scores.keys.toList()..sort((a, b) {
+  final paths = scores.keys.toList()
+    ..sort((a, b) {
       final score = scores[b]!.compareTo(scores[a]!);
       return score != 0 ? score : a.compareTo(b);
     });
+  return [
+    for (final path in paths.take(limit ?? paths.length))
+      (path: path, sure: sure[path] ?? SearchSure.weak),
+  ];
+}

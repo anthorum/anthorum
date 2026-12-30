@@ -1,8 +1,7 @@
 // How often search finds the right page, on questions and a vault of your own.
 // Skipped without ANTHORUM_QUALITY_DIR, a folder outside the repository with
-// questions.json, a copy of the app's database (tylog.db) and, for the output,
-// room for result.json. It prints counts only, never a question or a page.
-// docs/dev/testing.md, Search quality.
+// questions.json and a copy of the app's database (tylog.db). It prints counts
+// only, never a question or a page. docs/dev/search-index.md, Search quality.
 import 'dart:convert';
 import 'dart:io';
 
@@ -31,6 +30,8 @@ void main() {
                 as List)
           (
             text: q['q'] as String,
+            // The same question in other words or languages, as an agent asks.
+            others: ((q['others'] as List?) ?? const []).cast<String>(),
             kind: q['kind'] as String,
             pages: (q['pages'] as List).cast<String>().toSet(),
           ),
@@ -49,7 +50,6 @@ void main() {
           AnthorumVaultPaths.searchIndex,
         ),
       );
-      final links = NoteLinks(vault);
       await RustLib.init(
         externalLibrary: ExternalLibrary.open(_env['ANTHORUM_BENCH_DYLIB']!),
       );
@@ -63,27 +63,32 @@ void main() {
       expect(semantic.searchable, isTrue);
 
       final places = <String, List<(String, int)>>{};
-      final details = <Object>[];
-      for (final (number, q) in questions.indexed) {
+      final sureness = <String, Map<String, int>>{};
+      for (final q in questions) {
+        Future<FoundPages> ask(String text) async => (
+          words: {
+            for (final hit in words.search(text, limit: 1000))
+              if (vault.notesByPath.containsKey(hit.path)) hit.path,
+          }.toList(),
+          someWords: [
+            for (final hit in words.searchAnyWord(text))
+              if (vault.notesByPath.containsKey(hit.path)) hit,
+          ],
+          meaning: [
+            for (final hit in await semantic.searchNotes(text, limit: 50))
+              if (vault.notesByPath.containsKey(hit.id)) hit.id,
+          ],
+        );
+        FoundPages noMeaning(FoundPages found) =>
+            (words: found.words, someWords: found.someWords, meaning: const []);
+        final own = await ask(q.text);
+        final others = [for (final text in q.others) await ask(text)];
         final strict = words.search(q.text, limit: 1000);
-        final all = {
-          for (final hit in strict)
-            if (vault.notesByPath.containsKey(hit.path)) hit.path,
-        }.toList();
-        final some = [
-          for (final hit in words.searchAnyWord(q.text, limit: 50))
-            if (vault.notesByPath.containsKey(hit.path)) hit,
-        ];
-        final meaning = [
-          for (final hit in await semantic.searchNotes(q.text, limit: 50))
-            if (vault.notesByPath.containsKey(hit.id))
-              (path: hit.id, score: hit.score),
-        ];
         final today = mergeHybridSearchResults(
           keywordResults: strict.take(50),
           vectorHits: [
-            for (final hit in meaning.take(20))
-              VectorHit(id: hit.path, score: hit.score),
+            for (final path in own.meaning.take(20))
+              VectorHit(id: path, score: 0),
           ],
           resolveMissing: (path) => PkmsSearchResult(
             id: path,
@@ -96,35 +101,40 @@ void main() {
           limit: 50,
           query: q.text,
         );
+        final joined = joinSearch([own]);
+        final asked = joinSearch([own, ...others]);
+        final askedWords = joinSearch([own, ...others].map(noMeaning));
         final variants = <String, List<String>>{
-          'agents today (all words)': all,
-          'app today (words+meaning)': [
+          'agents before (every word)': own.words,
+          'app before (every word, meaning)': [
             ...{for (final hit in today) hit.path},
           ],
-          'some words': [
-            ...{...all, for (final hit in some) hit.path},
-          ],
-          'meaning': [for (final hit in meaning) hit.path],
-          for (final weight in [0.0, 0.25, 0.5, 1.0]) ...{
-            'words+some, links $weight': _paths(
-              joinSearch(
-                words: all,
-                someWords: some,
-                links: weight == 0 ? null : links,
-                linkWeight: weight,
-              ),
-            ),
-            'words+some+meaning, links $weight': _paths(
-              joinSearch(
-                words: all,
-                someWords: some,
-                meaning: meaning,
-                links: weight == 0 ? null : links,
-                linkWeight: weight,
-              ),
-            ),
-          },
+          'some words': _paths(joinSearch([noMeaning(own)])),
+          'some words, meaning': _paths(joined),
+          'some words, asked in other words too': _paths(askedWords),
+          'some words, meaning, asked in other words too': _paths(asked),
         };
+        for (final (name, hits) in [
+          ('some words, meaning', joined),
+          ('the same, asked in other words too', asked),
+          ('no meaning, asked in other words too', askedWords),
+        ]) {
+          final top = hits.take(5).toList();
+          final best = top.isEmpty
+              ? 'nothing'
+              : SearchSure
+                    .values[top
+                        .map((hit) => hit.sure.index)
+                        .reduce((a, b) => a < b ? a : b)]
+                    .name;
+          final row = q.pages.isEmpty
+              ? 'no answer exists'
+              : top.any((hit) => q.pages.contains(hit.path))
+              ? 'right page in 5'
+              : 'right page missed';
+          final counts = sureness[name] ??= {};
+          counts['$row: $best'] = (counts['$row: $best'] ?? 0) + 1;
+        }
         if (q.kind != 'none') {
           variants.forEach((name, paths) {
             (places[name] ??= []).add((
@@ -133,27 +143,7 @@ void main() {
             ));
           });
         }
-        details.add({
-          'n': number,
-          'kind': q.kind,
-          'allWords': all.length,
-          'share': [for (final hit in some.take(5)) hit.share],
-          'meaning': [for (final hit in meaning) hit.score],
-          'rightMeaning': [
-            for (final hit in meaning)
-              if (q.pages.contains(hit.path)) hit.score,
-          ],
-          'rightShare': [
-            for (final hit in some)
-              if (q.pages.contains(hit.path)) hit.share,
-          ],
-          'places': {
-            for (final MapEntry(:key, :value) in variants.entries)
-              key: value.indexWhere(q.pages.contains),
-          },
-        });
       }
-      File('$dir/result.json').writeAsStringSync(jsonEncode(details));
       final kinds = {
         for (final q in questions)
           if (q.kind != 'none') q.kind,
@@ -175,20 +165,13 @@ void main() {
           '${[for (final kind in kinds) within(5, kind)].join(', ')} |',
         );
       });
-      // Numbers only, to choose from which likeness a page counts as found.
-      for (final row in details.cast<Map<String, Object?>>()) {
-        List<String> few(String key, int n) => [
-          for (final v in (row[key]! as List).cast<double>().take(n))
-            v.toStringAsFixed(3),
-        ];
-        final meaning = row['meaning']! as List;
-        out.writeln(
-          '#${row['n']} ${row['kind']} all=${row['allWords']} '
-          'share=${few('share', 3)} meaning=${few('meaning', 3)} '
-          'last=${meaning.isEmpty ? '-' : (meaning.last as double).toStringAsFixed(3)} '
-          'right: ${few('rightMeaning', 1)} ${few('rightShare', 1)}',
-        );
-      }
+      out.writeln('\nThe surest of the first five:');
+      sureness.forEach((name, counts) {
+        out.writeln('$name:');
+        for (final row in counts.keys.toList()..sort()) {
+          out.writeln('  $row ${counts[row]}');
+        }
+      });
       // ignore: avoid_print
       print(out);
       semantic.dispose();
