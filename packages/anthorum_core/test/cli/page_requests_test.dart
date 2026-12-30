@@ -4,6 +4,7 @@ import 'dart:io';
 import 'package:anthorum_core/anthorum_core.dart';
 import 'package:test/test.dart';
 
+import '../../bin/mcp.dart' show callMcpTool;
 import 'cli_runner.dart';
 
 void main() {
@@ -149,5 +150,52 @@ void main() {
         expect('${result.stderr}', contains('notes/twin.typ'));
       }
     }
+  });
+
+  group('the tool rename_page', () {
+    Future<(String, bool)> rename(Map<String, Object?> args) async {
+      final result =
+          await callMcpTool(vault, {'name': 'rename_page', 'arguments': args})
+              as Map;
+      return (
+        ((result['content'] as List).single as Map)['text'] as String,
+        result['isError'] == true,
+      );
+    }
+
+    test('asks the app, gives the new path and logs it', () async {
+      final asked = app((ok: true, message: 'Renamed', path: 'notes/New.typ'));
+      final (text, failed) = await rename({'id': 'id-a', 'title': 'New'});
+      expect(failed, false, reason: text);
+      expect(jsonDecode(text), {'path': 'notes/New.typ', 'id': 'id-a'});
+      final request = await asked;
+      expect((request.id, request.title), ('id-a', 'New'));
+      expect(
+        File('${vault.path}/_system/decisions/mcp.jsonl').readAsStringSync(),
+        contains('renamed-page'),
+      );
+    });
+
+    test('passes on a refusal, and knows no titles', () async {
+      final asked = app((ok: false, message: 'No such luck', path: null));
+      final (text, failed) = await rename({'id': 'id-a', 'title': 'New'});
+      expect(failed, true);
+      expect(text, contains('No such luck'));
+      await asked;
+      final (_, unknown) = await rename({'id': 'Alpha', 'title': 'New'});
+      expect(unknown, true);
+      expect(requests(), isEmpty);
+    });
+
+    test('asks for nothing where agents only propose', () async {
+      await writeAgentWrites(
+        LocalVaultStorage(vault),
+        const AgentWrites(propose: true),
+      );
+      final (text, failed) = await rename({'id': 'id-a', 'title': 'New'});
+      expect(failed, true);
+      expect(text, contains('Ask the user'));
+      expect(requests(), isEmpty);
+    });
   });
 }

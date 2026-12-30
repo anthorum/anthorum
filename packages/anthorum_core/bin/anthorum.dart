@@ -4093,7 +4093,9 @@ Future<int> _tasks(List<String> args) async {
     }
   }
   if (vault == null) throw _UsageException('tasks requires <vault>');
-  if (!json) call['columns'] ??= ['id', 'text', 'status', 'scheduled', 'due'];
+  if (!json) {
+    call['columns'] ??= ['id', 'text', 'status', 'left', 'scheduled', 'due'];
+  }
   final result = await _vaultTool(vault, 'tasks', 'list_tasks', {
     ...call,
     if (words.isNotEmpty) 'query': words.join(' '),
@@ -4128,7 +4130,15 @@ Future<int> _task(List<String> args) async {
   if (args.length < 2 || args[0].startsWith('--') || args[1].startsWith('--')) {
     throw _UsageException('task requires <vault> <task id>');
   }
-  const texts = {'note', 'status', 'priority', 'scheduled', 'due', 'parent'};
+  const texts = {
+    'note',
+    'status',
+    'left',
+    'priority',
+    'scheduled',
+    'due',
+    'parent',
+  };
   final call = <String, Object?>{'id': args[1]};
   final people = <String>[];
   final fields = <String, String>{};

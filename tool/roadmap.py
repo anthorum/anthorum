@@ -35,7 +35,8 @@ Later. Nobody works on it until somebody moves it to Next or Now.
 A task that is built, but waits for a check, says so at the end of its line in
 the tracker: `(2026-12-30: built in PR 1; left: a try on a phone)`, or `partly
 built in PR 1; left: ...`. `next`, `later`, `status` and `show` then say it too,
-so nobody builds it twice. `check --base` stops a change whose commit titles
+so nobody builds it twice, and `sync` writes it into the task's own field `left`
+on the board, where agents see it with every open task. `check --base` stops a change whose commit titles
 name an open task and leave its line as it was. `pr_notes.py` asks the same of
 a change that names no task but touches half of the files an open task lists.
 
@@ -190,6 +191,34 @@ def built_note(state):
     return f"  [{'BUILT' if state[0] else 'partly built'}, left: {textwrap.shorten(state[1], 90, placeholder='...')}]" if state else ""
 
 
+LEFT = re.compile(r'(?<=[(,])\s*left: "(?:[^"\\]|\\.)*",?')
+
+
+def with_left(block, words):
+    """The task with its own field `left`, which agents see with every open task; without it when `words` is None."""
+    at = block.find("\n  properties: (")
+    head, own = (block[:at], block[at:]) if at >= 0 else (block, "")
+    old = LEFT.search(own)
+    if words is None:
+        if old:
+            own = LEFT.sub("", own, count=1)
+            own = re.sub(r"^\n  properties: \(\s*\),?(?=\n)", "", own)
+            own = re.sub(r"^(\n  properties: \()\s+(?=\S)", r"\1", own)
+        return head + own
+    value = f'left: "{quote(words)}"'
+    if old:
+        return head + own[:old.start()] + re.match(r"\s*", old[0])[0] + value + ("," if old[0].endswith(",") else "") + own[old.end():]
+    if own:
+        return head + own.replace("\n  properties: (", f"\n  properties: ({value}, ", 1)
+    block = re.sub(r"^  properties: \(:\),?\n", "", block, flags=re.M)
+    return block.replace("\n)", f"\n  properties: ({value}),\n)", 1)
+
+
+def left_words(state):
+    """What the board says of `built`: the tracker's own words."""
+    return f"{'built' if state[0] else 'partly built'}; left: {state[1]}" if state else None
+
+
 def problems(text):
     """What stops the tracker from being matched with the board."""
     out, seen = [], {}
@@ -253,7 +282,7 @@ def merge(board, tracker):
 
     board = cut_titles(board.replace(OLD_INTRO, INTRO), opened)
     blocks = {field(m[0], "id"): m[0] for m in TASK.finditer(board)}
-    unknown = []
+    unknown, done_part = [], built(tracker)
     for tid, block in blocks.items():
         # A task without a tracker id stays where the owner put it, until it gets one.
         known = tid in opened or is_goal(tid) or "private" in tags(block)
@@ -262,6 +291,15 @@ def merge(board, tracker):
             board = board.replace(block, moved, 1)
             block = moved
         ended = status_of(block) in ("done", "cancelled")
+        # The tracker's words win. Without them an agent's own `left` stays on the vault board.
+        if tid in done_part and not ended:
+            said = with_left(block, left_words(done_part[tid]))
+            board = board.replace(block, said, 1)
+            block = said
+        elif ended or tid in closed:
+            said = with_left(block, None)
+            board = board.replace(block, said, 1)
+            block = said
         if tid in closed and not ended:
             board = board.replace(block, with_status(block, "done"), 1)
         elif tid in opened:
@@ -279,7 +317,7 @@ def merge(board, tracker):
     for tid, (goal, words) in opened.items():
         if tid not in blocks:
             at = section_end(board, goal)
-            block = new_task(tid, goal, short(words))
+            block = with_left(new_task(tid, goal, short(words)), left_words(done_part.get(tid)))
             board = board[:at].rstrip("\n") + "\n\n" + block + ("\n" + board[at:] if board[at:] else "")
     return count_open(board), "\n".join(lines), unknown
 
@@ -315,11 +353,14 @@ def count_open(board):
 def public(board, tracker):
     """The board without the tasks that the public tracker does not name."""
     known = {i[0] for i in tracker_items(tracker).values()}
+    done_part = built(tracker)
 
     def keep(m):
         tid = field(m[0], "id")
-        ok = (is_goal(tid) or tid in known) and "private" not in tags(m[0])
-        return m[0] if ok else ""
+        if not (is_goal(tid) or tid in known) or "private" in tags(m[0]):
+            return ""
+        # Only what the public tracker says: an agent's own words stay in the vault.
+        return with_left(m[0], left_words(done_part.get(tid)) if status_of(m[0]) not in ENDED else None)
 
     text = re.sub(r"\n{3,}", "\n\n", TASK.sub(keep, board)).rstrip("\n") + "\n"
     # A heading that held only such tasks goes too.

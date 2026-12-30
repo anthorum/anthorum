@@ -312,3 +312,16 @@ def test_a_change_to_the_files_of_an_open_task_is_noticed():
     assert roadmap.beside(plan, plan, ["test/a_test.dart"]) == []
     assert roadmap.beside(plan, plan.replace("Quick boards", "Quick boards, half done"), ["lib/a.dart"]) == []
     assert roadmap.beside("", plan, ["lib/a.dart"]) == []  # planned in this change
+
+
+def test_what_is_left_is_a_field_that_comes_and_goes():
+    plain = roadmap.new_task("B.1", "g1", "A title")
+    assert roadmap.with_left(plain, None) == plain
+    block = roadmap.with_left(plain, 'a "try", then (more)')
+    assert roadmap.prop(block, "left") == 'a "try", then (more)' and roadmap.column_of(block) == "later"
+    assert roadmap.prop(roadmap.with_left(block, "b"), "left") == "b"
+    assert roadmap.with_left(block, None) == plain
+    bare = plain.replace('  properties: (column: "later"),\n', "")
+    assert roadmap.with_left(roadmap.with_left(bare, "x"), None) == bare
+    last = plain.replace('column: "later"', 'column: "later", left: "x"')
+    assert roadmap.prop(roadmap.with_left(last, None), "left") is None

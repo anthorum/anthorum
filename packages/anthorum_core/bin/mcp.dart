@@ -12,6 +12,8 @@ import 'package:anthorum_core/src/learn_report.dart';
 import 'package:anthorum_core/src/record_write.dart';
 import 'package:anthorum_core/safe_file_name.dart' show safeNoteFileName;
 
+import 'page_commands.dart';
+
 const _cursorArg = {'type': 'string', 'description': 'From a previous page'};
 const _limitArg = {'type': 'integer', 'minimum': 1, 'maximum': 100};
 
@@ -38,6 +40,12 @@ const _taskArgs = {
     'description': 'Start day, YYYY-MM-DD; empty clears it',
   },
   'due': {'type': 'string', 'description': 'YYYY-MM-DD; empty clears it'},
+  'left': {
+    'type': 'string',
+    'description':
+        'What remains when the rest is built, for example "built; left: a try '
+        'on a phone"; empty clears it, done too',
+  },
   'parent': {'type': 'string', 'description': 'Task ID; empty for none'},
   'people': {
     'type': 'array',
@@ -119,7 +127,7 @@ const _tools = [
   {
     'name': 'edit_note',
     'description':
-        'Edit an existing note by its ID: append text at the end, or replace the body of one section (found by its heading; added at the end when missing). text is Markdown. The note header is never changed.',
+        'Edit an existing note by its ID: append text at the end, or replace the body of one section (found by its heading; added at the end when missing). text is Markdown; a line `name:: value` (email:: …, born:: 1990-02-01) is a detail of the page. The note header is never changed.',
     'inputSchema': {
       'type': 'object',
       'properties': {
@@ -135,6 +143,21 @@ const _tools = [
         },
       },
       'required': ['id', 'mode', 'text'],
+    },
+  },
+  {
+    'name': 'rename_page',
+    'description':
+        'Give a page a new title; its file and the links to it follow. Only '
+        'when the user asks. Anthorum must be open on this vault: it makes the '
+        'change.',
+    'inputSchema': {
+      'type': 'object',
+      'properties': {
+        'id': {'type': 'string', 'minLength': 1},
+        'title': {'type': 'string', 'minLength': 1},
+      },
+      'required': ['id', 'title'],
     },
   },
   {
@@ -256,7 +279,8 @@ const _tools = [
     'name': 'list_tasks',
     'description':
         'List tasks, 25 a page, with the filters of the app\'s boards. Give '
-        'columns for a short answer.',
+        'columns for a short answer. left on an open task: it is built already, '
+        'only this remains; do not build it again.',
     'inputSchema': {
       'type': 'object',
       'properties': {
@@ -274,7 +298,7 @@ const _tools = [
           'type': 'array',
           'description':
               'Conditions that must all hold. field: status, parent, priority, '
-              'scheduled, due, tags, assignees, text or an own field',
+              'scheduled, due, tags, assignees, text, left or an own field',
           'items': {
             'type': 'object',
             'properties': {
@@ -500,6 +524,8 @@ const mcpInstructions = '''Anthorum is the user's journal and notes.
 Work log: when you finish a piece of work (a change, fix, decision, or opened or merged pull request), call save_conversation once with mode "summary", unasked, before the session ends. title: a few words. summary: at most 6 short lines (what, why, decision, link). Also prs, date (YYYY-MM-DD), project (project note ID, found with search), agent and model. Never write personal or family names or other private details.
 
 Memory: before working on a repository, call recall with the task and the repository. A decision marked changed or missing must be checked against the code before you rely on it. One held back rests on text the user changed: read the note as it is now. remember only proposes a decision; the user accepts it. To see what a note, file or function connects to, call explore.
+
+Tasks: when you built a task and only a check or a part of it remains, don't mark it done: set left with update_task, so the next agent does not build it again.
 
 Long results come in pages; call again with the cursor given.''';
 
@@ -1051,6 +1077,57 @@ Future<Object> callMcpTool(
       return reply(jsonEncode({'path': path, 'id': id}));
     } catch (error) {
       return reply('Unable to edit note: $error', error: true);
+    }
+  }
+  if (name == 'rename_page') {
+    final id = args['id'], title = args['title'];
+    if (id is! String ||
+        id.trim().isEmpty ||
+        id.startsWith('--') ||
+        title is! String ||
+        title.trim().isEmpty ||
+        title.trim() == '--later' ||
+        RegExp(r'[\x00-\x1f\x7f]').hasMatch(title)) {
+      return reply('Invalid arguments', error: true);
+    }
+    if (writes.propose) {
+      return reply(
+        'Not renamed: in this vault agents only propose changes, and a rename '
+        'can\'t wait in Incoming. Ask the user to rename the page.',
+        error: true,
+      );
+    }
+    try {
+      // The command also takes a title; a tool changes only what an ID names.
+      final (:path, source: _) = await notes.single(id);
+      await checkAgentLog(root);
+      final said = <Object>[], failed = <Object>[];
+      final code = await runPageCommand(
+        'rename-page',
+        [root.path, path, title.trim()],
+        environment: {
+          'ANTHORUM_PAGE_ANSWER_MS': '60000',
+          ...Platform.environment,
+        },
+        say: said.add,
+        complain: failed.add,
+      );
+      if (code != 0) {
+        return reply(
+          failed.isEmpty ? 'Invalid arguments' : failed.join('\n'),
+          error: true,
+        );
+      }
+      await logAgentWrite(
+        LocalVaultStorage(root),
+        item: id,
+        action: 'renamed-page',
+        target: path,
+        context: title.trim(),
+      );
+      return reply(jsonEncode({'path': said.join('\n'), 'id': id}));
+    } catch (error) {
+      return reply('Unable to rename page: $error', error: true);
     }
   }
   if (name == 'add_task') {
@@ -1658,6 +1735,7 @@ const _noteTools = {
   'add_task',
   'update_task',
   'edit_note',
+  'rename_page',
   'daily_append',
   'save_conversation',
 };
