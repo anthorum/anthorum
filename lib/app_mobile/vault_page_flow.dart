@@ -151,6 +151,7 @@ class VaultPageFlow extends HomeFlow<VaultPageHost> {
       [entry],
       activeId: vaultRegistry!.activeId,
       pausedVaults: vaultRegistry!.pausedVaults,
+      cloudSyncAt: workspace.cloudSyncedAt,
     );
     return (
       facts: facts,

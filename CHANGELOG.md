@@ -29,6 +29,9 @@ their history is in the commit log and the GitHub release notes.
 - Page code such as `#anthorum.ref-note` is no longer offered as a new page.
 - Mac: Anthorum no longer hangs when you quit it while a folder doesn't answer, for example while macOS asks for permission. It ends within a few seconds, and what you typed is kept.
 - The example under a new name is the line that has the name now. After an edit it could be any other line, or a lone dash.
+- A text you put back by hand after it was synced stays put back. A paired device could bring the later text again. Update both devices.
+- `anthorum join-pages` takes a page whose header stands right below the import line.
+- The page of a vault that syncs only with Nextcloud says when it last synced. It said "not synced yet".
 
 ## 0.53.0+240
 

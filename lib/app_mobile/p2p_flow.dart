@@ -426,6 +426,7 @@ class P2pFlow extends HomeFlow<P2pHost> {
           offers: registry.vaultOffers,
           pausedDevices: registry.pausedDevices,
           pausedVaults: registry.pausedVaults,
+          cloudSyncAt: workspace.cloudSyncedAt,
         );
       },
       actions: SyncActions(

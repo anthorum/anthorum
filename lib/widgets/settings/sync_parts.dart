@@ -353,7 +353,12 @@ String vaultStatus(
   if (failed != null) return 'Last try failed: $failed';
   if (vault.onlyHere) return 'Only on this device';
   final seen = data.lastSyncOf(vault.id);
-  final state = seen == null ? 'Not synced yet' : 'Synced ${syncAgo(seen)}';
+  final state = switch (seen) {
+    final at? => 'Synced ${syncAgo(at)}',
+    // A closed vault does not know when Nextcloud last had it.
+    null when vault.cloud && !vault.active => 'On Nextcloud',
+    null => 'Not synced yet',
+  };
   return vault.active ? 'Open · ${_lower(state)}' : state;
 }
 

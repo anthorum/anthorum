@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:anthorum/nextcloud_sync.dart' show NextcloudConfig;
 import 'package:anthorum/p2p/peer_entry.dart';
 import 'package:anthorum/p2p/sync_attention.dart';
 import 'package:anthorum/p2p/sync_overview.dart';
@@ -30,6 +31,28 @@ SyncOverview _overview() {
     const VaultEntry(id: 'v1', name: 'Allotment', path: '/v/allotment'),
     VaultEntry(id: 'v2', name: 'Shed', path: '/v/shed', peers: [studio]),
   ], activeId: 'v1');
+}
+
+/// The line of a vault that syncs with Nextcloud and with no device.
+String _nextcloudLine({required bool open, DateTime? at}) {
+  final data = SyncOverview.build(
+    const [
+      VaultEntry(
+        id: 'v1',
+        name: 'Allotment',
+        path: '/v/allotment',
+        cloud: NextcloudConfig(
+          serverUrl: 'https://cloud.example.org',
+          username: 'ana',
+          password: '',
+          remoteFolder: 'Notes',
+        ),
+      ),
+    ],
+    activeId: open ? 'v1' : 'v2',
+    cloudSyncAt: at,
+  );
+  return vaultStatus(data.vaults.single, data, null);
 }
 
 const _waiting = [
@@ -288,6 +311,16 @@ void main() {
 
     await _tap(tester, '1 file skipped for its name');
     expect(find.text('notes/a:b.typ'), findsOneWidget);
+  });
+
+  test('a vault without devices says when Nextcloud last had it', () {
+    expect(
+      _nextcloudLine(open: true, at: DateTime.now()),
+      'Open · synced just now',
+    );
+    expect(_nextcloudLine(open: true), 'Open · not synced yet');
+    // Nothing is known about a closed one: it does not say "not synced".
+    expect(_nextcloudLine(open: false), 'On Nextcloud');
   });
 
   test('the size comes from the saved sync record', () async {
