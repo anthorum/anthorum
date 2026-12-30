@@ -100,7 +100,7 @@ Linux is built and published on release tags, like the other platforms.
 
 ## License
 
-Anthorum is free and open source under the [GNU AGPL-3.0](LICENSE). The Typst packages (`typst/anthorum`, `typst/tylog`, `typst/packages/anthorum-diagram`) are under the MIT License, and `packages/typst_flutter` keeps its own Apache-2.0 licence. The Arduino library (`arduino/AnthorumLog`) is MIT.
+Anthorum is free and open source under the [GNU AGPL-3.0](LICENSE). The Typst packages (`typst/anthorum`, `typst/tylog`, `typst/packages/anthorum-diagram`) are under the MIT License, and `packages/typst_flutter` keeps its own Apache-2.0 licence. The Arduino library (`arduino/AnthorumLog`) and the editor extensions (`editors/`) are MIT.
 
 ## Documentation
 

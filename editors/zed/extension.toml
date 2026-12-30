@@ -1,0 +1,12 @@
+id = "anthorum-lsp"
+name = "Anthorum"
+description = "Typst as you type, and links between the notes of an Anthorum vault."
+version = "0.1.0"
+schema_version = 1
+authors = ["Anthorum"]
+repository = "https://github.com/anthorum/anthorum"
+
+[language_servers.anthorum]
+name = "Anthorum"
+# The language, its colours and its outline come from the extension "Typst".
+languages = ["Typst"]

@@ -1,0 +1,578 @@
+{
+  "$schema": "https://raw.githubusercontent.com/martinring/tmlanguage/master/tmlanguage.json",
+  "name": "Typst",
+  "scopeName": "source.typst",
+  "patterns": [
+    {
+      "include": "#markup"
+    }
+  ],
+  "repository": {
+    "comments": {
+      "patterns": [
+        {
+          "include": "#block-comment"
+        },
+        {
+          "match": "(?<!:)//.*$",
+          "name": "comment.line.double-slash.typst"
+        }
+      ]
+    },
+    "block-comment": {
+      "begin": "/\\*",
+      "end": "\\*/",
+      "patterns": [
+        {
+          "include": "#block-comment"
+        }
+      ],
+      "name": "comment.block.typst",
+      "beginCaptures": {
+        "0": {
+          "name": "punctuation.definition.comment.typst"
+        }
+      },
+      "endCaptures": {
+        "0": {
+          "name": "punctuation.definition.comment.typst"
+        }
+      }
+    },
+    "raw": {
+      "patterns": [
+        {
+          "begin": "(`{3,})([\\w+-]*)",
+          "end": "\\1",
+          "patterns": [],
+          "name": "markup.fenced_code.block.typst",
+          "beginCaptures": {
+            "1": {
+              "name": "punctuation.definition.raw.typst"
+            },
+            "2": {
+              "name": "fenced_code.block.language.typst"
+            }
+          },
+          "endCaptures": {
+            "0": {
+              "name": "punctuation.definition.raw.typst"
+            }
+          }
+        },
+        {
+          "begin": "`",
+          "end": "`",
+          "patterns": [],
+          "name": "markup.inline.raw.typst",
+          "beginCaptures": {
+            "0": {
+              "name": "punctuation.definition.raw.typst"
+            }
+          },
+          "endCaptures": {
+            "0": {
+              "name": "punctuation.definition.raw.typst"
+            }
+          }
+        }
+      ]
+    },
+    "string": {
+      "begin": "\"",
+      "end": "\"",
+      "patterns": [
+        {
+          "match": "\\\\(?:u\\{[0-9a-fA-F]+\\}|.)",
+          "name": "constant.character.escape.typst"
+        }
+      ],
+      "name": "string.quoted.double.typst",
+      "beginCaptures": {
+        "0": {
+          "name": "punctuation.definition.string.begin.typst"
+        }
+      },
+      "endCaptures": {
+        "0": {
+          "name": "punctuation.definition.string.end.typst"
+        }
+      }
+    },
+    "math": {
+      "begin": "\\$",
+      "end": "\\$",
+      "patterns": [
+        {
+          "include": "#comments"
+        },
+        {
+          "match": "\\\\.",
+          "name": "constant.character.escape.typst"
+        },
+        {
+          "include": "#string"
+        },
+        {
+          "include": "#hash"
+        },
+        {
+          "match": "\\p{L}[\\p{L}\\p{N}]+(?=\\()",
+          "name": "entity.name.function.math.typst"
+        },
+        {
+          "match": "\\p{L}[\\p{L}\\p{N}]+(?:\\.\\p{L}+)*",
+          "name": "variable.other.math.typst"
+        },
+        {
+          "match": "\\d+(?:\\.\\d+)?",
+          "name": "constant.numeric.typst"
+        },
+        {
+          "match": "[_^&/=<>+*|-]",
+          "name": "keyword.operator.math.typst"
+        }
+      ],
+      "name": "markup.math.typst",
+      "beginCaptures": {
+        "0": {
+          "name": "punctuation.definition.math.typst"
+        }
+      },
+      "endCaptures": {
+        "0": {
+          "name": "punctuation.definition.math.typst"
+        }
+      }
+    },
+    "markup": {
+      "patterns": [
+        {
+          "include": "#comments"
+        },
+        {
+          "match": "\\\\(?:u\\{[0-9a-fA-F]+\\}|\\S|$)",
+          "name": "constant.character.escape.typst"
+        },
+        {
+          "include": "#raw"
+        },
+        {
+          "include": "#math"
+        },
+        {
+          "include": "#hash"
+        },
+        {
+          "begin": "^\\s*(=+)\\s+",
+          "end": "$|(?=\\]|<[\\p{L}_][\\p{L}\\p{N}_-]*>)",
+          "patterns": [
+            {
+              "include": "#inline"
+            }
+          ],
+          "name": "markup.heading.typst",
+          "beginCaptures": {
+            "1": {
+              "name": "punctuation.definition.heading.typst"
+            }
+          }
+        },
+        {
+          "match": "^\\s*([-+]|\\d+\\.)\\s+",
+          "captures": {
+            "1": {
+              "name": "punctuation.definition.list.typst"
+            }
+          }
+        },
+        {
+          "match": "^\\s*(/)\\s+([^:]*)(:)",
+          "captures": {
+            "1": {
+              "name": "punctuation.definition.list.typst"
+            },
+            "2": {
+              "name": "markup.bold.term.typst"
+            },
+            "3": {
+              "name": "punctuation.definition.list.typst"
+            }
+          }
+        },
+        {
+          "include": "#inline"
+        },
+        {
+          "include": "#content"
+        }
+      ]
+    },
+    "inline": {
+      "patterns": [
+        {
+          "include": "#comments"
+        },
+        {
+          "include": "#raw"
+        },
+        {
+          "include": "#math"
+        },
+        {
+          "include": "#hash"
+        },
+        {
+          "match": "https?://[\\w/%#?&=.,;:@!~*'()+$-]*[\\w/%#&=+$~-]",
+          "name": "markup.underline.link.typst"
+        },
+        {
+          "begin": "(?<![\\p{L}\\p{N}])\\*",
+          "end": "\\*|^\\s*$|(?=\\])",
+          "patterns": [
+            {
+              "include": "#inline-bold"
+            }
+          ],
+          "name": "markup.bold.typst",
+          "beginCaptures": {
+            "0": {
+              "name": "punctuation.definition.bold.typst"
+            }
+          },
+          "endCaptures": {
+            "0": {
+              "name": "punctuation.definition.bold.typst"
+            }
+          }
+        },
+        {
+          "begin": "(?<![\\p{L}\\p{N}])_",
+          "end": "_(?![\\p{L}\\p{N}])|^\\s*$|(?=\\])",
+          "patterns": [
+            {
+              "include": "#inline-italic"
+            }
+          ],
+          "name": "markup.italic.typst",
+          "beginCaptures": {
+            "0": {
+              "name": "punctuation.definition.italic.typst"
+            }
+          },
+          "endCaptures": {
+            "0": {
+              "name": "punctuation.definition.italic.typst"
+            }
+          }
+        },
+        {
+          "match": "<[\\p{L}\\p{N}_:.-]+>",
+          "name": "entity.other.label.typst"
+        },
+        {
+          "match": "(?<![\\p{L}\\p{N}])@[\\p{L}\\p{N}_](?:[\\p{L}\\p{N}_:.-]*[\\p{L}\\p{N}_])?",
+          "name": "entity.other.reference.typst"
+        }
+      ]
+    },
+    "inline-bold": {
+      "patterns": [
+        {
+          "include": "#comments"
+        },
+        {
+          "include": "#raw"
+        },
+        {
+          "include": "#math"
+        },
+        {
+          "include": "#hash"
+        },
+        {
+          "begin": "(?<![\\p{L}\\p{N}])_",
+          "end": "_(?![\\p{L}\\p{N}])|(?=\\*|\\])",
+          "patterns": [
+            {
+              "include": "#raw"
+            },
+            {
+              "include": "#hash"
+            }
+          ],
+          "name": "markup.italic.typst",
+          "beginCaptures": {
+            "0": {
+              "name": "punctuation.definition.italic.typst"
+            }
+          },
+          "endCaptures": {
+            "0": {
+              "name": "punctuation.definition.italic.typst"
+            }
+          }
+        }
+      ]
+    },
+    "inline-italic": {
+      "patterns": [
+        {
+          "include": "#comments"
+        },
+        {
+          "include": "#raw"
+        },
+        {
+          "include": "#math"
+        },
+        {
+          "include": "#hash"
+        },
+        {
+          "begin": "(?<![\\p{L}\\p{N}])\\*",
+          "end": "\\*|(?=\\]|_)",
+          "patterns": [
+            {
+              "include": "#raw"
+            },
+            {
+              "include": "#hash"
+            }
+          ],
+          "name": "markup.bold.typst",
+          "beginCaptures": {
+            "0": {
+              "name": "punctuation.definition.bold.typst"
+            }
+          },
+          "endCaptures": {
+            "0": {
+              "name": "punctuation.definition.bold.typst"
+            }
+          }
+        }
+      ]
+    },
+    "content": {
+      "begin": "\\[",
+      "end": "\\]",
+      "patterns": [
+        {
+          "include": "#markup"
+        }
+      ],
+      "name": "meta.content.typst",
+      "beginCaptures": {
+        "0": {
+          "name": "punctuation.section.brackets.begin.typst"
+        }
+      },
+      "endCaptures": {
+        "0": {
+          "name": "punctuation.section.brackets.end.typst"
+        }
+      }
+    },
+    "parens": {
+      "begin": "\\(",
+      "end": "\\)",
+      "patterns": [
+        {
+          "include": "#code"
+        }
+      ],
+      "name": "meta.group.typst",
+      "beginCaptures": {
+        "0": {
+          "name": "punctuation.section.parens.begin.typst"
+        }
+      },
+      "endCaptures": {
+        "0": {
+          "name": "punctuation.section.parens.end.typst"
+        }
+      }
+    },
+    "block": {
+      "begin": "\\{",
+      "end": "\\}",
+      "patterns": [
+        {
+          "include": "#code"
+        }
+      ],
+      "name": "meta.block.typst",
+      "beginCaptures": {
+        "0": {
+          "name": "punctuation.section.block.begin.typst"
+        }
+      },
+      "endCaptures": {
+        "0": {
+          "name": "punctuation.section.block.end.typst"
+        }
+      }
+    },
+    "hash": {
+      "patterns": [
+        {
+          "begin": "(#)(?=(?:let|set|show|import|include|context|if|for|while|return|break|continue)\\b(?!-))",
+          "end": "$|(?=[\\]}])|;",
+          "patterns": [
+            {
+              "include": "#code"
+            }
+          ],
+          "beginCaptures": {
+            "1": {
+              "name": "keyword.control.hash.typst"
+            }
+          }
+        },
+        {
+          "begin": "(#)(?=[\\p{L}_])",
+          "end": "(?<=[\\p{L}\\p{N}_)\\]-])(?![\\p{L}\\p{N}_(\\[-]|\\.[\\p{L}_])",
+          "patterns": [
+            {
+              "include": "#call"
+            },
+            {
+              "match": "\\.",
+              "name": "punctuation.accessor.typst"
+            },
+            {
+              "include": "#parens"
+            },
+            {
+              "include": "#content"
+            }
+          ],
+          "beginCaptures": {
+            "1": {
+              "name": "keyword.control.hash.typst"
+            }
+          }
+        },
+        {
+          "begin": "(#)(?=[({\\[])",
+          "end": "(?<=[)}\\]])",
+          "patterns": [
+            {
+              "include": "#parens"
+            },
+            {
+              "include": "#block"
+            },
+            {
+              "include": "#content"
+            }
+          ],
+          "beginCaptures": {
+            "1": {
+              "name": "keyword.control.hash.typst"
+            }
+          }
+        },
+        {
+          "begin": "(#)(?=[\"$\\d])",
+          "end": "(?![\"$\\d])",
+          "patterns": [
+            {
+              "include": "#string"
+            },
+            {
+              "include": "#math"
+            },
+            {
+              "include": "#number"
+            }
+          ],
+          "beginCaptures": {
+            "1": {
+              "name": "keyword.control.hash.typst"
+            }
+          }
+        }
+      ]
+    },
+    "number": {
+      "match": "\\b(?:0x[0-9a-fA-F]+|0o[0-7]+|0b[01]+|\\d+(?:\\.\\d+)?(?:e[+-]?\\d+)?(?:pt|mm|cm|in|em|fr|deg|rad)?)\\b%?",
+      "name": "constant.numeric.typst"
+    },
+    "call": {
+      "patterns": [
+        {
+          "match": "\\b(?:none|auto|true|false)\\b(?!-)",
+          "name": "constant.language.typst"
+        },
+        {
+          "match": "[\\p{L}_][\\p{L}\\p{N}_-]*(?=[(\\[])",
+          "name": "entity.name.function.typst"
+        },
+        {
+          "match": "[\\p{L}_][\\p{L}\\p{N}_-]*",
+          "name": "variable.other.typst"
+        }
+      ]
+    },
+    "code": {
+      "patterns": [
+        {
+          "include": "#comments"
+        },
+        {
+          "include": "#raw"
+        },
+        {
+          "include": "#math"
+        },
+        {
+          "include": "#string"
+        },
+        {
+          "include": "#number"
+        },
+        {
+          "match": "\\b(let)\\s+([\\p{L}_][\\p{L}\\p{N}_-]*)(?=\\()",
+          "captures": {
+            "1": {
+              "name": "keyword.control.typst"
+            },
+            "2": {
+              "name": "entity.name.function.typst"
+            }
+          }
+        },
+        {
+          "match": "(?<![\\p{L}\\p{N}_.-])(?:let|set|show|context|if|else|for|while|in|not|and|or|break|continue|return|import|include|as)(?![\\p{L}\\p{N}_-])",
+          "name": "keyword.control.typst"
+        },
+        {
+          "match": "[\\p{L}_][\\p{L}\\p{N}_-]*(?=\\s*:(?!:))",
+          "name": "variable.parameter.typst"
+        },
+        {
+          "include": "#call"
+        },
+        {
+          "match": "<[\\p{L}\\p{N}_:.-]+>",
+          "name": "entity.other.label.typst"
+        },
+        {
+          "match": "=>|\\.\\.|[=!<>+*/-]=|[=<>+*/-]",
+          "name": "keyword.operator.typst"
+        },
+        {
+          "include": "#parens"
+        },
+        {
+          "include": "#block"
+        },
+        {
+          "include": "#content"
+        }
+      ]
+    }
+  }
+}

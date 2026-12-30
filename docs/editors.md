@@ -44,8 +44,57 @@ cp packages/anthorum_engine/target/release/anthorum-engine "$(dirname "$(command
 Why we build our own and what comes next:
 [research/2026-12-15-tinymist-comparison.md](research/2026-12-15-tinymist-comparison.md).
 
-Install the CLI first (download from the release, see [mcp.md](mcp.md)) and
-check that `anthorum` is on your `PATH`.
+For VS Code and Zed there is an extension that also downloads the server. For
+the other editors install the CLI first (download from the release, see
+[mcp.md](mcp.md)) and check that `anthorum` is on your `PATH`.
+
+## VS Code
+
+The extension (`editors/vscode`) works in VS Code and in the editors made from
+it (Cursor, VSCodium, Windsurf). Until it is in their stores: download
+`anthorum-vscode.vsix` from [the last release](https://github.com/anthorum/anthorum/releases)
+(from the one after 0.54.0 on) and open it with Extensions > `...` > Install from VSIX.
+
+Open a `.typ` file. The extension takes the first server it finds: the setting
+`anthorum.server.path`, the `anthorum` on your `PATH`, the app's command in
+`~/.local/bin`. Without one it offers to download the last release from GitHub,
+checks its SHA-256 sum, and looks once a day for a newer one.
+
+The commands below are in the command palette under **Anthorum**, and Live
+Preview is a button at the top right of the page. Today's Page, New Note and
+Repair Dead Links show only in a vault. Settings:
+`anthorum.server.syntaxOnly` and `anthorum.server.offline` are `--syntax-only`
+and `--offline`.
+
+Another Typst extension, such as Tinymist, shows every error and completion a
+second time: switch one of the two off for the folder.
+
+## Zed
+
+The extension (`editors/zed`) adds the server to the language of the extension
+**Typst**, so install that one too. Until ours is in Zed's list: `zed:
+extensions` > Install Dev Extension > the folder `editors/zed` (needs Rust from
+rustup). It uses the `anthorum` on your `PATH` or downloads the last release.
+
+The Typst extension starts another server as well. To use only ours, in
+`settings.json`:
+
+```json
+{
+  "languages": { "Typst": { "language_servers": ["anthorum", "!tinymist"] } },
+  "lsp": { "anthorum": { "binary": { "path": "/path/to/anthorum", "arguments": ["lsp", "--offline"] } } }
+}
+```
+
+The `lsp` part is only for a server of your own or for other flags. Zed has no
+palette entries for a server's commands. For the preview add a task (`zed: open
+tasks`) and run it with `task: spawn`:
+
+```json
+[{ "label": "Typst preview", "command": "anthorum", "args": ["preview", "$ZED_FILE"] }]
+```
+
+This needs `anthorum` on your `PATH`.
 
 ## Live preview
 
@@ -58,7 +107,8 @@ its place in the source (`path:line:column`). `--port N` picks the port,
 When Typst stops, or gives no answer for two minutes, the last good pages stay
 and a red bar says so.
 
-From the editor, run the `anthorum.preview` command: the preview follows what
+From the editor, run the `anthorum.preview` command (VS Code: the button at the
+top right): the preview follows what
 you type (no save needed) and a click on a page moves the editor's cursor to
 that place in the source.
 
@@ -70,7 +120,8 @@ Both need `anthorum-engine`.
 
 ## Commands
 
-Run them the same way as `anthorum.preview` (Helix `:lsp-workspace-command`,
+In VS Code they are in the command palette. Elsewhere run them the same way as
+`anthorum.preview` (Helix `:lsp-workspace-command`,
 Neovim `vim.lsp.buf.execute_command`, Emacs `lsp-execute-command`). They have
 the same names as the app's short commands.
 
@@ -147,8 +198,3 @@ vim.lsp.enable('anthorum')
                     :add-on? t
                     :server-id 'anthorum)))
 ```
-
-## VS Code and Zed
-
-Both need a small extension to start a second server for Typst files. It is
-planned (LSP.11 in the tracker). Until then use Helix, Neovim or Emacs.

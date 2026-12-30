@@ -49,7 +49,7 @@ TEXT = (
 
 # Where a test can reach a file only by an import or by its name. Anything else picks every test.
 SAFE = re.compile(
-    r"(docs|design|skills|registry|browser|arduino|android|ios|macos|linux|windows|integration_test|lib|test)/.+"
+    r"(docs|design|skills|registry|browser|editors|arduino|android|ios|macos|linux|windows|integration_test|lib|test)/.+"
     r"|tool/(?!ci_).+"
     r"|packages/[^/]+/((lib|bin|test)/.+\.dart|test/.+|[^/]+\.md)"
     # Rust that no Dart test loads: cargo tests it (`make test-rust`).

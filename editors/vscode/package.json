@@ -1,0 +1,87 @@
+{
+  "name": "anthorum",
+  "displayName": "Anthorum: Typst and linked notes",
+  "description": "Typst as you type: errors, completion, live preview and PDF. In an Anthorum vault also links between notes, backlinks and repairs of dead links.",
+  "version": "0.1.0",
+  "publisher": "anthorum",
+  "license": "MIT",
+  "homepage": "https://anthorum.org",
+  "repository": { "type": "git", "url": "https://github.com/anthorum/anthorum.git", "directory": "editors/vscode" },
+  "bugs": { "url": "https://github.com/anthorum/anthorum/issues" },
+  "icon": "icon.png",
+  "categories": ["Programming Languages"],
+  "keywords": ["typst", "notes", "markup", "preview", "pdf"],
+  "engines": { "vscode": "^1.91.0" },
+  "main": "./extension.js",
+  "activationEvents": ["workspaceContains:.anthorum/settings.json", "workspaceContains:_system/anthorum.typ"],
+  "extensionKind": ["workspace"],
+  "capabilities": {
+    "virtualWorkspaces": false,
+    "untrustedWorkspaces": {
+      "supported": "limited",
+      "description": "The path of the server is not read from a folder you do not trust.",
+      "restrictedConfigurations": ["anthorum.server.path"]
+    }
+  },
+  "contributes": {
+    "languages": [
+      {
+        "id": "typst",
+        "aliases": ["Typst"],
+        "extensions": [".typ"],
+        "configuration": "./language-configuration.json"
+      }
+    ],
+    "grammars": [
+      { "language": "typst", "scopeName": "source.typst", "path": "./syntaxes/typst.tmLanguage.json" }
+    ],
+    "commands": [
+      { "command": "anthorum.preview", "title": "Live Preview", "category": "Anthorum", "icon": "$(open-preview)" },
+      { "command": "anthorum.export", "title": "Export PDF", "category": "Anthorum" },
+      { "command": "anthorum.today", "title": "Open Today's Page", "category": "Anthorum" },
+      { "command": "anthorum.newNote", "title": "New Note", "category": "Anthorum" },
+      { "command": "anthorum.heal", "title": "Repair Dead Links in This Note", "category": "Anthorum" },
+      { "command": "anthorum.restart", "title": "Restart Server", "category": "Anthorum" }
+    ],
+    "menus": {
+      "commandPalette": [
+        { "command": "anthorum.preview", "when": "editorLangId == typst" },
+        { "command": "anthorum.export", "when": "editorLangId == typst" },
+        { "command": "anthorum.today", "when": "anthorum.vault" },
+        { "command": "anthorum.newNote", "when": "anthorum.vault" },
+        { "command": "anthorum.heal", "when": "anthorum.vault && editorLangId == typst" }
+      ],
+      "editor/title": [
+        { "command": "anthorum.preview", "when": "editorLangId == typst", "group": "navigation" }
+      ]
+    },
+    "configuration": {
+      "title": "Anthorum",
+      "properties": {
+        "anthorum.server.path": {
+          "type": "string",
+          "default": "",
+          "scope": "machine-overridable",
+          "markdownDescription": "The `anthorum` command to use. Empty: the one on your `PATH`, then the one of the Anthorum app (`~/.local/bin`), then the downloaded one."
+        },
+        "anthorum.server.syntaxOnly": {
+          "type": "boolean",
+          "default": false,
+          "description": "Links between notes only, no Typst errors, completion or preview. Saves memory and battery."
+        },
+        "anthorum.server.offline": {
+          "type": "boolean",
+          "default": false,
+          "description": "Never download Typst packages."
+        }
+      }
+    }
+  },
+  "scripts": {
+    "package": "vsce package --out anthorum-vscode.vsix",
+    "test": "node --test test/unit.test.js",
+    "test:editor": "node test/run.js"
+  },
+  "dependencies": { "vscode-languageclient": "^9.0.1" },
+  "devDependencies": { "@vscode/test-electron": "^3.0.0", "@vscode/vsce": "^4.0.0", "vscode-oniguruma": "^2.0.1", "vscode-textmate": "^9.0.0" }
+}

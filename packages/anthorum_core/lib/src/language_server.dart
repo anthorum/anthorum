@@ -595,7 +595,9 @@ class AnthorumLanguageServer {
     final replaceFrom = refOpen != null
         ? offset - typed.length
         : lineStart + wiki!.start;
-    final range = _range(source, replaceFrom, offset);
+    // An editor that closes brackets itself has put `]]` behind the cursor.
+    final closed = refOpen == null && source.startsWith(']]', offset) ? 2 : 0;
+    final range = _range(source, replaceFrom, offset + closed);
     final items = <Map<String, Object?>>[];
     for (final note in _notes.values) {
       if (note.path == path) continue;

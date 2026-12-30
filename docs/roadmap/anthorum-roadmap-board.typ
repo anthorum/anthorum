@@ -539,6 +539,14 @@ This is the one list of planned work. Every planned task is on it, under its goa
   properties: (column: "later"),
 )
 
+#tylog.task(
+  id: "ID.77",
+  text: "Preview and PDF export from the menu in Zed: Zed shows no server commands in its palette, so our preview...",
+  status: "todo",
+  tags: ("idea",),
+  properties: (column: "later"),
+)
+
 == Goals
 
 #tylog.task(
@@ -3097,7 +3105,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
 #tylog.task(
   id: "LSP.11",
   text: "VS Code and Zed extensions",
-  status: "todo",
+  status: "done",
   tags: ("g8",),
   properties: (column: "later"),
 )
@@ -3732,6 +3740,14 @@ This is the one list of planned work. Every planned task is on it, under its goa
 #tylog.task(
   id: "SL.14",
   text: "Pages that Typst can't compile are looked for while Anthorum is open too: that look runs only in anthorum...",
+  status: "todo",
+  tags: ("g8",),
+  properties: (column: "later"),
+)
+
+#tylog.task(
+  id: "LSP.21",
+  text: "The extensions for VS Code and Zed are in the stores: VS Code Marketplace, Open VSX (Cursor, VSCodium) and...",
   status: "todo",
   tags: ("g8",),
   properties: (column: "later"),
