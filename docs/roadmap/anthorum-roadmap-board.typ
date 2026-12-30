@@ -499,6 +499,22 @@ This is the one list of planned work. Every planned task is on it, under its goa
   properties: (column: "later"),
 )
 
+#tylog.task(
+  id: "ID.72",
+  text: "Search asks the question in several ways and joins the results",
+  status: "todo",
+  tags: ("idea",),
+  properties: (column: "later"),
+)
+
+#tylog.task(
+  id: "ID.73",
+  text: "An AI answer is checked against the passages found",
+  status: "todo",
+  tags: ("idea",),
+  properties: (column: "later"),
+)
+
 == Goals
 
 #tylog.task(
