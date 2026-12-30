@@ -81,6 +81,11 @@ the same neighbourhood, `anthorum graph export "$VAULT" --about checkClaims
 | Open tasks | `list_tasks '{"status":"todo","columns":["text","due"]}'` |
 | Tasks under a goal, on a board | `anthorum tasks "$VAULT" --parent <id> --board <id> --where due:withinDays:14` |
 | New in Incoming | `incoming_list` |
+| What the user corrected that a decision or file still rests on | `corrections` |
+| What is broken in the vault (repairs nothing) | `health_report` |
+| What Anthorum learned and repaired, by week | `learn_report '{"weeks":4}'` |
+| A mapped GitHub repository: areas, main files | `repo_map '{"repo":"owner/name"}'` |
+| Short commands the extensions offer, with the text each writes | `short_commands` |
 | A note in the terminal | `anthorum show <id or title> --vault "$VAULT" --plain` |
 
 Lists come 25 items a page and notes 8000 characters a page. When there is
@@ -95,7 +100,16 @@ To change a task: `anthorum task "$VAULT" <task id> --status done --due YYYY-MM-
 running clock is not touched; add `--clock` to status `doing` only when the user
 asks to track time on the task.
 
-Writing notes (`edit_note`, `add_task`, `update_task`, `daily_append`) changes the user's
+To rename a page: `rename_page '{"id":"<id>","title":"New title"}'`, never by editing
+its title or moving the file. Anthorum must be open; it changes the links too.
+There is no tool that joins two pages: ask the user to do it.
+
+A page your script keeps up to date (a sensor, a contact) is a record:
+`upsert_record '{"kind":"...","id":"...","title":"...","properties":{},"owner":"<your name>"}'`.
+A name in a day page that may deserve a page: `propose_mention
+'{"id":"<day page id>","surface":"<name>","type":"person","line":12}'` asks the user in Incoming.
+
+Writing notes (`edit_note`, `add_task`, `update_task`, `upsert_record`, `rename_page`, `daily_append`) changes the user's
 journal: do it only when the user asked for it. In some vaults they only suggest
 the change: the answer then says it waits in Incoming. Tell the user so, don't
 send it again, and don't edit the file yourself instead.

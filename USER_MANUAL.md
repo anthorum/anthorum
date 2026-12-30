@@ -142,37 +142,13 @@ More holds **Incoming** first, with a number when questions wait for you, then *
 
 Search also finds what the app can do: type a word such as `share`, `calendar`, `dark`, `delete` or `book`, and up to three rows under **Do** and **Settings** stand above the pages, with a row for the rest; a tap opens the place. An entry of an extension that is off opens Settings > Extensions and names the one to switch on. Search finds pages, tasks and attachments across every shelf; the kind menu narrows results to Pages, Articles, Screenshots, Tasks or Audio, and Back returns to where you opened it. Graph opens from More and offers six maps: Territory, Topics, Network, Neighbourhood, Timeline and Structure. Territory packs the vault into zoomable cells — group, then tag, then page — sized by page count; zooming or tapping a cell reveals the level below, and tapping a page cell opens the page. Topics shows the 40 busiest topics. Network shows the best-connected pages and the topics that join at least two of them. Neighbourhood shows the pages around the open page. Structure shows the pages that are part of something, as a tree from the whole down to its parts. The Colour menu colours pages by Topic, Kind, Origin or Recency. The Filters sheet hides pages by origin and kind, shows or hides suggested links, and can show only unlinked pages; on Timeline it also sets the Window (7, 30, 45 or 90 days) and on Neighbourhood the Depth (1 to 3 hops). **Scope** at the top of Filters narrows every map to one Document (its folder, for example the thesis) or one mounted space, plus the pages they link with (the papers a chapter cites, the decisions that link to it); Whole vault shows everything. Map search dims what does not match and hides nothing. A view (map, colour, filters, scope, window and depth) can be saved from the views menu and applied later. The same menu exports the links of the shown pages as Mermaid or GraphML.
 
-## Incoming: where Anthorum talks to you
-
-More > **Incoming** is the only place where the app asks you something and tells what it did. The number beside it says how many questions wait. **Incoming** under a page of the Journal opens the same place with what came in on that day first, and the hourglass at the top opens it at **Did by itself**. It has three parts:
-
-- **Asks you:** links, new pages, dates, repairs and drafts to accept or reject; what only you can mend, such as a password written in a page or a page without a header (the card opens the page); pages with problems; pages with two versions after a sync; pages that look the same; jobs that failed, with **Retry**. After an import it also offers **Clean up imported pages**, which removes empty drawers and blank lines a Logseq import left. **Regroup** rebuilds the topics, and **Run suggestions now** asks the worker for a new pass.
-- **Did by itself:** the repairs of the last 30 days and the pages where sync kept one of two versions without asking, each with **Undo**, the last repair run, and what your computer works on or has finished (imports, transcriptions, translations). **Repair pages automatically** opens the switch, the device that does it and the checks.
-- **Remembers:** the names it links by itself, what you said no to and the decisions agents use, each with **Forget**.
-
-**Missing pages and namespaces**
-
-The card with problems in More > Incoming opens **Problems**, the list of what needs attention in the vault. For links to pages that do not exist, tap **Triage**: tick the pages to create and choose their kind. Some other groups have **Fix all**. A title like `Garden/Beds` can be changed with ⋮ > Convert namespace, which makes the page `Beds` part of the page `Garden`.
-
-**Rename a page**
-
-Long-press a link chip for Reference actions: **Rename**, **Edit Typst** and **Remove**.
-
-**Review duplicate pages**
-
-Open **More > Incoming**: under **Duplicates** each card groups pages that share a name or alias. The page with the most links is selected to keep. A tie goes to the most recently changed page. Check the paths and select a different row if needed.
-
-Tap **Merge 2 pages** (the count varies) to review the page to keep, the pages to remove and all files that will change. **Cancel** leaves the files untouched. **Merge** moves the text into the selected page and removes the others one at a time. If a merge stops, earlier merges stay in place. Check the page named in the message before trying again.
-
-Choose **Not duplicates** to hide just that set in this vault.
-
 Android, macOS, Windows and Linux are the release platforms. Each release also carries unsigned iOS builds that you sign yourself ([iPad build](docs/ios-legacy.md)). The included iOS host supports development checks on iPad. A physical iPad run requires selecting an Apple development team in `ios/Runner.xcworkspace`, allowing Xcode to register and provision the device, and trusting the development certificate on the iPad. An iPad simulator does not require signing.
 
 Below today, the Journal lists existing journal pages only. A day with events has one collapsed Schedule line; expand it to see the events. Events alone do not add empty days or a Coming up card.
 
 The calendar button at the top of the Journal picks another day. On an opened day the title shows its date; tap it for the calendar. A back arrow returns to where you were.
 
-Journal and opened pages show clean, styled blocks that you type into directly. Tap a chip, table, code block or formula to open its source. Edits save automatically. The **Read or edit** button at the top chooses Edit, Read, Preview, Source, or Split for source and output together.
+Journal and opened pages show clean, styled blocks that you type into directly. Tap a chip, table, code block or formula to open its source. Edits save automatically. On a phone, selecting text does not open the keyboard; a tap does. The **Read or edit** button at the top chooses Edit, Read, Preview, Source, or Split for source and output together.
 
 ### Lists
 
@@ -221,6 +197,32 @@ New table: In this page or Data table (creates a CSV file).
 To table: select two or more lines that share a separator (`|`, Tab, `;`, `:` or `,`), then right-click › Make table (phone: selection menu or Add to page › Table). Pick the separator, turn on "First line is header" if needed, and Insert; the table replaces the selected lines.
 Tables in folders such as articles and course packs are read-only.
 Tables with a header row or bold text can be edited. A table that uses Typst code the table view cannot read opens read-only, with the reason; edit its source to change it.
+
+## Incoming: where Anthorum talks to you
+
+More > **Incoming** is the only place where the app asks you something and tells what it did. The number beside it says how many questions wait. **Incoming** under a page of the Journal opens the same place with what came in on that day first, and the hourglass at the top opens it at **Did by itself**. It has three parts:
+
+- **Asks you:** links, new pages, dates, repairs and drafts to accept or reject; what only you can mend, such as a password written in a page or a page without a header (the card opens the page); pages with problems; pages with two versions after a sync; pages that look the same; jobs that failed, with **Retry**. After an import it also offers **Clean up imported pages**, which removes empty drawers and blank lines a Logseq import left. **Regroup** rebuilds the topics, and **Run suggestions now** asks the worker for a new pass. A repair card shows the lines of your page now and after the repair: a line that goes away is crossed out, and a repaired link says which page it opens. The same repair in many places is one question; **Show all** lists the places, each with its own **Apply** and **Reject**. For a new name choose **Create page**, or **Add to page** when you have that page under another name: the likely page is on top, and the name becomes one of its other names and is linked where it was found.
+- **Did by itself:** the tags your computer added to your pages, one line for each tag with **Undo**; the repairs of the last 30 days and the pages where sync kept one of two versions without asking, also with **Undo**, the last repair run, and what your computer works on or has finished (imports, transcriptions, translations). **Repair pages automatically** opens the switch, the device that does it and the checks.
+- **Remembers:** the names it links by itself, what you said no to and the decisions agents use, each with **Forget**.
+
+**Missing pages and namespaces**
+
+The card with problems in More > Incoming opens **Problems**, the list of what needs attention in the vault. For links to pages that do not exist, tap **Triage**: tick the pages to create and choose their kind. Some other groups have **Fix all**. A title like `Garden/Beds` can be changed with ⋮ > Convert namespace, which makes the page `Beds` part of the page `Garden`.
+
+**Rename a page**
+
+Long-press a link chip for Reference actions: **Rename**, **Edit Typst** and **Remove**.
+
+On a computer with the command line, `anthorum rename-page <vault> <page> <new title>` does the same, and `anthorum join-pages <vault> <page to keep> <page to remove>` makes one page of two. Anthorum has to be open: it makes the change, so links and what you are typing are kept. Before a join both pages are copied to the app's backup folder. An AI agent can rename a page when you ask it to, but not join two.
+
+**Review duplicate pages**
+
+Open **More > Incoming**: under **Duplicates** each card groups pages that share a name or alias. The page with the most links is selected to keep. A tie goes to the most recently changed page. Check the paths and select a different row if needed.
+
+Tap **Merge 2 pages** (the count varies) to review the page to keep, the pages to remove and all files that will change. **Cancel** leaves the files untouched. **Merge** moves the text into the selected page and removes the others one at a time. If a merge stops, earlier merges stay in place. Check the page named in the message before trying again.
+
+Choose **Not duplicates** to hide just that set in this vault.
 
 ## Details of a page
 
@@ -330,6 +332,8 @@ The **Add to page** button and the `/` palette can insert or transform. The ever
 - bold, italic, underline, cross out, highlight, code letters
 - source (a citation), formula, and Blocks (dividers, page breaks, columns, callouts, references)
 - report, save links as articles and draft note
+
+After a word at the start of a line, `::` offers the detail names you already use ([Details of a page](#details-of-a-page)).
 
 While you write a line on a page, **Make this a task** above the toolbar turns it into a task. A file added twice to a vault stays one file.
 
@@ -457,11 +461,11 @@ Small models need a large context window (32k or more) to call the tool.
 
 Settings > AI > Links lets a model read your day pages and find the people, places, projects and topics you mention; Anthorum then decides which of your pages each one means. Choose the server, model and when it runs: off, a few minutes after you stop writing, or every night at 03:00. A second server can take over when the first is down. It needs the worker on your Mac (`tool/launchd/org.anthorum.enrich.plist.template (render with tool/launchd/install.sh)`); days older than 90 are only read when you ask.
 
-On a computer, when you leave a day, what Anthorum is sure about is linked right in your sentence, and tags you already use are added to the day's header. Only your own text is handled this way. Everything else waits under the day page and in Incoming; on a phone nothing is written until you tap. Under the day page a Mentions strip shows:
+On a computer, when you leave a day, what Anthorum is sure about is linked right in your sentence, and tags you already use are added to the day's header. Only your own text is handled this way. Tags are never a question: Incoming lists them under **Did by itself**, with Undo. Everything else waits under the day page and in Incoming; on a phone nothing is written until you tap. Under the day page a Mentions strip shows:
 
 - a link chip for each linked page; remove it to unlink, and that name is never linked to that page again;
 - "Katia → katia-example?" when a name could be someone you know: tap to link it (the name in your text becomes a link and is added to the page's aliases), or remove it to see the next match;
-- "+ Рома" for someone new: tap to create the page;
+- "+ Рома" for someone new: tap to create the page (in Incoming, **Add to page** gives the name to a page you have);
 - tag chips; removing one stops that tag from being added.
 
 Marker pages file whole lines. With `"markers": ["fixit"]` in the Links task of `_system/settings/ai.json`, the model is shown your latest lines that start with `@fixit` and suggests "fixit? …" for lines that read the same way; a tap adds `@fixit` after the dash and time, x says "not this one" and becomes a counter-example.

@@ -157,6 +157,8 @@ def build(commit):
     url = f"https://github.com/{REPO}.git"
     # Branches only: refs/pull/* would hold code of strangers.
     subprocess.run(["git", "fetch", "-q", "--prune", url, "+refs/heads/*:refs/mac-release/*"], cwd=root, check=True)
+    # The last version, for release_check.py. No --prune here: it would remove tags that only this Mac has.
+    subprocess.run(["git", "fetch", "-q", url, "refs/tags/v*:refs/tags/v*"], cwd=root, check=False)
     sha = out("git", "rev-parse", "--verify", f"{commit}^{{commit}}", cwd=root).strip()
     if not out("git", "for-each-ref", f"--contains={sha}", "refs/mac-release", cwd=root).strip():
         sys.exit(f"{sha} is on no branch of {REPO}.")
@@ -178,6 +180,8 @@ def build(commit):
 
     try:
         out("git", "worktree", "add", "-q", "--detach", str(copy), sha, cwd=root)
+        # What fell behind is found here, before the tag, not after it.
+        run(sys.executable, "tool/release_check.py", "--release")
         run("./tool/mac_build.sh", str(files))
         write_sums(files)
         forget_app(copy)
