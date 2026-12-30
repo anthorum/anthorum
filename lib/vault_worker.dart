@@ -119,12 +119,14 @@ class SearchCommand extends VaultWorkerCommand {
     this.tag,
     this.status,
     this.limit = 50,
+    this.someWords = false,
   });
 
   final String query;
   final String? tag;
   final String? status;
   final int limit;
+  final bool someWords;
   final SendPort replyTo;
 }
 
@@ -517,6 +519,7 @@ class _VaultWorker {
           tag: command.tag,
           status: command.status,
           limit: command.limit,
+          someWords: command.someWords,
         ),
       );
       _restartSearchIdleTimer();
@@ -876,6 +879,7 @@ class VaultWorkerClient {
     String? tag,
     String? status,
     int limit = 50,
+    bool someWords = false,
   }) async {
     if (_disposeFuture != null) return const [];
     if (stopped) throw const VaultWorkerStopped();
@@ -887,6 +891,7 @@ class VaultWorkerClient {
           tag: tag,
           status: status,
           limit: limit,
+          someWords: someWords,
           replyTo: replyTo,
         ),
       );

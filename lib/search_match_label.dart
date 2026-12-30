@@ -10,6 +10,8 @@ String searchMatchLabel(String kindLabel, PkmsSearchResult result) {
       result.matchedAlias == null ? 'alias' : 'alias “${result.matchedAlias}”',
     SearchMatch.id => 'id',
     SearchMatch.tag => 'tag',
+    SearchMatch.someWords => 'some of the words',
+    SearchMatch.meaning => 'similar meaning',
     SearchMatch.text =>
       'text, ${result.textHits} ${result.textHits == 1 ? 'hit' : 'hits'}',
   };

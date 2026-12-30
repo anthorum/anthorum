@@ -37,6 +37,47 @@ void main() {
     });
   }
 
+  List<(String, SearchMatch?)> some(String query) => [
+    for (final hit in index.search(query, someWords: true))
+      (hit.path, hit.matchedIn),
+  ];
+
+  test('a whole question finds the page with most of its words', () {
+    const question = 'who did we meet at the harbour, was it Maria?';
+    expect(index.search(question), isEmpty);
+    expect(some(question).first, ('notes/person.typ', SearchMatch.someWords));
+  });
+
+  test('a word with another ending finds its page', () {
+    expect(index.search('пробежку района'), isEmpty);
+    expect(some('пробежку района').first.$1, 'notes/run.typ');
+  });
+
+  test('pages with every word come first, one entry for each page', () {
+    final hits = some('sync test');
+    final every = index.search('sync test').length;
+    expect(hits.first.$1, 'notes/sync-test.typ');
+    expect(
+      hits.indexWhere((hit) => hit.$2 == SearchMatch.someWords),
+      anyOf(-1, every),
+    );
+    expect({for (final hit in hits) hit.$1}, hasLength(hits.length));
+  });
+
+  test('one word that is found brings no page with only its beginning', () {
+    expect(some('lighting'), hasLength(index.search('lighting').length));
+  });
+
+  test('some of the words keep to the chosen tag', () {
+    final hits = index.search(
+      'which soup has pumpkin and walrus',
+      tag: 'recipe',
+      someWords: true,
+    );
+    expect(hits.map((hit) => hit.path), ['notes/recipe.typ']);
+    expect(some('walrus xylophone'), isEmpty);
+  });
+
   test('the first folder and the file ending are no words of a page', () {
     expect(index.search('daily typ'), isEmpty);
     expect(index.search('greenhouse'), hasLength(1));

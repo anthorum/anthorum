@@ -246,12 +246,14 @@ class NoteLookup {
 
   PkmsSearchIndex? _words;
 
-  /// The pages that match [query], in the order the app gives them, and the
+  /// The pages that match [query], in the order the app gives them: [pages]
+  /// with every word, then [someWords], pages with a part of the words. And the
   /// pages that could not be read. The app's search file is the start; what
   /// changed since is added in memory, and nothing is written.
-  Future<({List<NoteRef> pages, List<String> unreadable})> search(
-    String query,
-  ) async {
+  Future<
+    ({List<NoteRef> pages, List<NoteRef> someWords, List<String> unreadable})
+  >
+  search(String query) async {
     final storage = ReadOnlyVaultStorage(LocalVaultStorage(root));
     final vault = await index();
     final words = _words = await PkmsSearchIndex.buildStorage(
@@ -260,12 +262,17 @@ class NoteLookup {
       previous: _words ?? await _savedWords(storage),
     );
     // A task or a file that matches stands for its page.
-    final paths = {
-      for (final hit in words.search(query, limit: vault.notes.length * 2 + 50))
-        hit.path,
-    };
+    final every = <String>{}, some = <String>{};
+    for (final hit in words.search(
+      query,
+      limit: vault.notes.length * 2 + 50,
+      someWords: true,
+    )) {
+      (hit.matchedIn == SearchMatch.someWords ? some : every).add(hit.path);
+    }
     return (
-      pages: [for (final path in paths) ?vault.notesByPath[path]],
+      pages: [for (final path in every) ?vault.notesByPath[path]],
+      someWords: [for (final path in some) ?vault.notesByPath[path]],
       unreadable: words.missingPages(vault),
     );
   }

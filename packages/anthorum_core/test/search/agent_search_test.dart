@@ -54,7 +54,7 @@ void main() {
       final found = await search(question, lookup: lookup);
       expect(found.first, first, reason: question);
       expect(found, {
-        for (final hit in app.search(question)) hit.path,
+        for (final hit in app.search(question, someWords: true)) hit.path,
       }, reason: question);
     }
     expect(await files(), before);
@@ -80,6 +80,26 @@ void main() {
     expect(await search('walrus'), ['notes/new.typ']);
     expect((await files()).keys, before.keys);
   });
+
+  test(
+    'a page with only some of the words says so, after the others',
+    () async {
+      await write('notes/one.typ', 'The walrus sleeps on the ice.');
+      await write('notes/two.typ', 'The walrus sleeps.');
+      final result =
+          await callMcpTool(vault, {
+                'name': 'search',
+                'arguments': {'query': 'walrus sleeps ice'},
+              })
+              as Map;
+      final rows =
+          jsonDecode((result['content'] as List).first['text']) as List;
+      expect(
+        [for (final row in rows) (row['path'], row['some_words'])],
+        [('notes/one.typ', null), ('notes/two.typ', true)],
+      );
+    },
+  );
 
   test('quotes and a question without a result search the files', () async {
     await write('notes/b.typ', '#let total(a, b) = a + b\nwalrus ice');
