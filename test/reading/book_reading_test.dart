@@ -114,4 +114,115 @@ void main() {
     );
     await tester.pumpWidget(const SizedBox());
   });
+
+  testWidgets('Next chapter keeps each long chapter at its own place', (
+    tester,
+  ) async {
+    late Directory dir;
+    late LocalVaultStorage storage;
+    late VaultIndex index;
+    final text = List.filled(120, 'A line of a long chapter.').join('\n\n');
+    await tester.runAsync(() async {
+      dir = await Directory.systemTemp.createTemp('book-long');
+      storage = LocalVaultStorage(dir);
+      await storage.writeText('notes/book.typ', _note('Manual', 'book', 'A'));
+      for (final n in [1, 2, 3]) {
+        await storage.writeText(
+          'notes/books/0$n Part.typ',
+          _note('Part $n', 'chapter', text, of: 'Manual'),
+        );
+      }
+      index = await scanVaultStorage(storage);
+    });
+    addTearDown(() => deleteTempDir(dir));
+    await tester.pumpWidget(
+      const MaterialApp(home: HomeScreen(startup: _noStartup)),
+    );
+    await tester.pumpAndSettle();
+    final dynamic home = tester.state(find.byType(HomeScreen));
+    final workspace = home.workspace;
+    final registry = VaultRegistry(
+      File('${dir.path}/vaults.json'),
+      [const VaultEntry(id: 'mine', name: 'My notes', path: '/nowhere')],
+      'mine',
+    );
+    home.vaultRegistry = registry;
+    workspace.vault = Vault.withStorage(storage);
+    workspace.index = index;
+
+    Future<void> settle() async {
+      for (var i = 0; i < 30; i++) {
+        await tester.runAsync(
+          () => Future<void>.delayed(const Duration(milliseconds: 10)),
+        );
+        await tester.pump(const Duration(milliseconds: 20));
+      }
+    }
+
+    ScrollPosition position() => tester
+        .widget<SingleChildScrollView>(find.byKey(const Key('reading-scroll')))
+        .controller!
+        .position;
+    double place() => position().pixels / position().maxScrollExtent;
+    Future<void> scrollTo(double fraction) async {
+      expect(position().maxScrollExtent, greaterThan(600));
+      position().jumpTo(position().maxScrollExtent * fraction);
+      await settle();
+    }
+
+    String chapter(int n) => 'notes/books/0$n Part.typ';
+    RecentNote? kept(int n) => registry.entries.single.recent
+        .where((r) => r.path == chapter(n))
+        .firstOrNull;
+    Future<void> tap(Finder finder) async {
+      await tester.tap(finder);
+      await settle();
+    }
+
+    final next = find.byKey(const Key('reading-next'));
+
+    home.primaryDestination = 2;
+    workspace.note = 'notes/book.typ';
+    home.mode = 'normal';
+    workspace.notifyListeners();
+    await settle();
+    await tap(find.text('Start reading'));
+    expect(next, findsNothing);
+    await scrollTo(1);
+    await tap(next);
+    expect(find.text('Chapter 2 of 3'), findsOneWidget);
+    expect(position().pixels, 0);
+    expect(kept(1)!.progress, 1);
+    expect(kept(1)!.finished, isTrue);
+    expect(kept(2)!.finished, isFalse);
+
+    await scrollTo(.5);
+    await tap(find.byType(BackButton));
+    expect(kept(2)!.progress, closeTo(.5, .01));
+    expect(kept(2)!.finished, isFalse);
+    expect(kept(3), isNull);
+
+    await tap(find.text('Continue'));
+    expect(find.text('Chapter 2 of 3'), findsOneWidget);
+    expect(place(), closeTo(.5, .01));
+
+    // The next chapter has a place already.
+    workspace.mergedReading = [
+      RecentNote(path: chapter(3), openedAt: DateTime(2026), progress: .3),
+    ];
+    await scrollTo(1);
+    await tap(next);
+    expect(find.text('Chapter 3 of 3'), findsOneWidget);
+    expect(place(), closeTo(.3, .01));
+    expect(kept(2)!.finished, isTrue);
+    expect(kept(3)!.finished, isFalse);
+
+    await tap(find.byType(BackButton));
+    expect(kept(3)!.progress, closeTo(.3, .01));
+    expect(kept(3)!.finished, isFalse);
+    await tap(find.text('Continue'));
+    expect(find.text('Chapter 3 of 3'), findsOneWidget);
+    expect(place(), closeTo(.3, .01));
+    await tester.pumpWidget(const SizedBox());
+  });
 }
