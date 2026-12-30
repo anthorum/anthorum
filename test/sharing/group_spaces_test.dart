@@ -154,7 +154,7 @@ void main() {
       supportDirectory: mySupport,
     );
     final space = (await groupSpaces(mine.entries))[entry.id]!;
-    expect(groupSpaceSubtitle(space), 'Shared vault · 1 person');
+    expect(space.people.length, 1);
     await entry.storage.writeText('notes/plan.typ', '= Plan\n');
     final invite = await buildGroupInvite(
       entry.storage,

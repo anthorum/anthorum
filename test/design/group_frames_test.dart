@@ -7,10 +7,13 @@ import 'package:material_ui/material_ui.dart';
 import 'package:anthorum_ui/ds/constants.dart';
 import 'package:anthorum_ui/ds/app_sheet.dart';
 import 'package:anthorum/group_spaces.dart' show GroupFile;
+import 'package:anthorum/p2p/peer_entry.dart';
+import 'package:anthorum/vault_facts.dart';
 import 'package:anthorum/vault_registry.dart';
 import 'package:anthorum/widgets/group_sheet.dart';
 import 'package:anthorum/widgets/join_sheet.dart';
 import 'package:anthorum/widgets/share_with_sheet.dart';
+import 'package:anthorum/widgets/vault_page.dart';
 import 'package:anthorum_core/anthorum_core.dart'
     show GroupCopy, GroupMember, GroupRole, GroupSpace;
 
@@ -50,52 +53,28 @@ void main() {
     from: 'ana',
   );
 
+  const entry = VaultEntry(
+    id: 'ux-group-project',
+    name: 'UX group project',
+    path: '/ux',
+    storageKind: 'app-local',
+  );
+
+  void nop() {}
+
   for (final brightness in Brightness.values) {
-    testWidgets('group_sheet ${brightness.name} frame', (tester) async {
-      tester.view.physicalSize = const Size(360, 800);
+    Future<void> frame(WidgetTester tester, String name, Widget page) async {
+      tester.view.physicalSize = const Size(360, 1600);
       tester.view.devicePixelRatio = 1;
       addTearDown(tester.view.reset);
-      late BuildContext page;
       await tester.pumpWidget(
-        MaterialApp(
-          theme: anthorumTheme(brightness),
-          home: Builder(
-            builder: (context) {
-              page = context;
-              return const Scaffold();
-            },
-          ),
-        ),
-      );
-      final sent = <GroupFile>[];
-      GroupCopy? opened;
-      final roles = <(String, GroupRole)>[];
-      unawaited(
-        showAppSheet<void>(
-          page,
-          builder: (_) => GroupSheet(
-            space: space,
-            me: 'teo',
-            pending: 3,
-            copies: const [copy],
-            sentBefore: true,
-            seen: {'ana': DateTime.now().subtract(const Duration(hours: 2))},
-            deviceSeen: {
-              'r1': DateTime.now().subtract(const Duration(days: 3)),
-              'r2': DateTime.now().subtract(const Duration(minutes: 5)),
-            },
-            onSend: sent.add,
-            onCopy: (c) => opened = c,
-            onEnd: () {},
-            onRole: (person, role) => roles.add((person.id, role)),
-          ),
-        ),
+        MaterialApp(theme: anthorumTheme(brightness), home: page),
       );
       await tester.pumpAndSettle();
       final spec =
           (jsonDecode(
                     File(
-                      'design/figcraft/specs/group_sheet_${brightness.name}.json',
+                      'design/figcraft/specs/${name}_${brightness.name}.json',
                     ).readAsStringSync(),
                   )
                   as Map)
@@ -106,10 +85,85 @@ void main() {
         brightness: brightness,
       );
       expect(result.ok, isTrue, reason: result.toString());
+    }
+
+    PeerEntry peer(String id, String name, Duration ago) => PeerEntry(
+      nodeId: id,
+      name: name,
+      pairedAt: DateTime.utc(2026),
+      lastSyncAt: DateTime.now().toUtc().subtract(ago),
+    );
+
+    testWidgets('vault_page ${brightness.name} frame', (tester) async {
+      await frame(
+        tester,
+        'vault_page',
+        VaultPage(
+          facts: VaultFacts(
+            VaultEntry(
+              id: 'journal',
+              name: 'Journal',
+              path: '/journal',
+              storageKind: 'app-local',
+              peers: [peer('mac', 'MacBook Air', const Duration(minutes: 2))],
+            ),
+          ),
+          isOpen: true,
+          device: 'phone',
+          status: 'Open · synced 2 min ago',
+          backupLine: 'Nextcloud · synced 2 min ago',
+          actions: VaultPageActions(
+            open: nop,
+            share: nop,
+            sendPages: nop,
+            addDevice: nop,
+            openDevice: (_) {},
+            backup: nop,
+            syncDetails: nop,
+            disconnect: nop,
+            remove: nop,
+          ),
+        ),
+      );
+    });
+
+    testWidgets('vault_page_shared ${brightness.name} frame', (tester) async {
+      final sent = <GroupFile>[];
+      GroupCopy? opened;
+      final roles = <(String, GroupRole)>[];
+      await frame(
+        tester,
+        'vault_page_shared',
+        VaultPage(
+          facts: const VaultFacts(entry, group: space, me: 'teo'),
+          isOpen: false,
+          device: 'phone',
+          status: 'Synced 5 min ago',
+          backupLine: 'No copy on a server yet',
+          seen: {
+            'ana': DateTime.now().subtract(const Duration(hours: 2)),
+            'rui': DateTime.now().subtract(const Duration(minutes: 5)),
+          },
+          pending: 3,
+          copies: const [copy],
+          sentBefore: true,
+          actions: VaultPageActions(
+            open: nop,
+            share: nop,
+            sendPages: nop,
+            addDevice: nop,
+            backup: nop,
+            syncDetails: nop,
+            disconnect: nop,
+            remove: nop,
+            sendFile: sent.add,
+            settleCopy: (c) => opened = c,
+            setRole: (person, role) => roles.add((person.id, role)),
+          ),
+        ),
+      );
       await tester.tap(find.text('Send changes'));
       await tester.tap(find.text('Send last changes again'));
-      await tester.ensureVisible(find.text('02-research.typ'));
-      await tester.pumpAndSettle();
       await tester.tap(find.text('02-research.typ'));
       expect(sent, [GroupFile.changes, GroupFile.lastChanges]);
       expect(opened?.of, 'notes/02-research.typ');
@@ -305,27 +359,26 @@ void main() {
   testWidgets('nothing to send leaves Send changes off, no kept section', (
     tester,
   ) async {
+    tester.view.physicalSize = const Size(360, 1600);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
     await tester.pumpWidget(
       MaterialApp(
-        home: Scaffold(
-          body: SingleChildScrollView(
-            child: GroupSheet(
-              space: space,
-              me: 'rui',
-              pending: 0,
-              copies: const [],
-              onSend: (_) => fail('sent with nothing to send'),
-              onCopy: (_) {},
-              onEnd: () {},
-            ),
+        home: VaultPage(
+          facts: const VaultFacts(entry, group: space, me: 'rui'),
+          isOpen: true,
+          device: 'phone',
+          status: '',
+          backupLine: '',
+          actions: VaultPageActions(
+            sendFile: (_) => fail('sent with nothing to send'),
           ),
         ),
       ),
     );
-    expect(find.text('Nothing new to send'), findsOneWidget);
+    expect(find.text('Send changes'), findsNothing);
     expect(find.text('Rui (you)'), findsOneWidget);
     expect(find.text('Owner · Pixel 8 · not seen yet'), findsOneWidget);
     expect(find.text('Kept both'), findsNothing);
-    await tester.tap(find.text('Send changes'));
   });
 }

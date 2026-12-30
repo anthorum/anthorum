@@ -755,6 +755,16 @@ void main() {
       expect(find.byType(NavigationRail), findsNothing);
       expect(tester.widget<AppBar>(find.byType(AppBar)).toolbarHeight, 56);
       expect(find.byType(IdeaHubStrip), findsOneWidget);
+      // Nothing above the text goes when the keyboard comes: it would jump.
+      final text = find.byKey(const Key('rich-journal-editor'));
+      final top = tester.getTopLeft(text).dy;
+      tester.view.viewInsets = const FakeViewPadding(bottom: 300);
+      addTearDown(tester.view.resetViewInsets);
+      await tester.pumpAndSettle();
+      expect(find.byType(IdeaHubStrip), findsOneWidget);
+      expect(tester.getTopLeft(text).dy, top);
+      tester.view.resetViewInsets();
+      await tester.pumpAndSettle();
       expect(find.byType(ScreenshotStrip), findsNothing);
       expect(find.byKey(const ValueKey('today-dock-agenda')), findsNothing);
       expect(find.text('All tasks →'), findsNothing);

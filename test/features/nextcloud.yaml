@@ -34,7 +34,7 @@ flows:
     verb: view
     why: "each connection says when it last synced"
     expect: "Nextcloud · synced 2 min ago"
-    on: [settings_sync_storage]
+    on: [vault_page]
   - id: NC-VIEW-NOT-SETUP
     verb: view
     why: "the dashboard must say the account is not connected, not just show nothing"

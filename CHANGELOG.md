@@ -14,6 +14,7 @@ their history is in the commit log and the GitHub release notes.
 
 ### Changed
 
+- The list of vaults says for each one on which of your devices it is and with whom. A tap opens the page of that vault with everything about it: its people and who may edit, your devices and when each was last seen, its backup, and Leave or Delete. Open on that page switches to it. Settings > Sync no longer has rows of its own for other people and backup.
 - Incoming asks only what you can answer. Tags found in your days, articles and recordings are no longer listed there and not counted. Tags that your computer adds to a day are under Did by itself, one line for each tag, with Undo.
 - A line that Anthorum wants to file under a page such as "fixit" is shown whole, not cut after a few words.
 - A repair card shows the lines of your page now and after the repair, as the page shows them. A line that goes away is crossed out, and a repaired link says which page it opens. The same repair in many places is one question with one answer; Show all lists the places, each with its own Apply and Reject.
@@ -21,6 +22,8 @@ their history is in the commit log and the GitHub release notes.
 ### Fixed
 
 - A page renamed or joined in the app while a sync ran came back as a sync question about its old name, and answering it could leave the page twice.
+- Phone: selecting text in a note no longer opens the keyboard. It came up when you moved a selection handle, and with a long press after Back had closed it, and the page jumped away from the selection. A tap still opens it. Very long pages of plain text do the same.
+- Phone: the idea hub above today's text stays when the keyboard opens, so the text does not jump up under your finger.
 - Two paired devices that also both use Nextcloud no longer swap two texts of one note back and forth, and a page deleted there does not come back. Update both devices.
 - The place where you stopped reading is kept when the phone closes the app, and for every chapter of a long book. Before, only the last 30 pages you opened kept their place.
 - Page code such as `#anthorum.ref-note` is no longer offered as a new page.

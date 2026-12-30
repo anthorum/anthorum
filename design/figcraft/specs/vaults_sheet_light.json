@@ -46,27 +46,15 @@
     },
     {
      "t": "tile",
+     "lead": "folder_outlined",
+     "title": "Vaults",
+     "sub": "Devices, people and backup of each"
+    },
+    {
+     "t": "tile",
      "lead": "devices_outlined",
      "title": "My other devices",
      "sub": "Connect them with a code"
-    },
-    {
-     "t": "tile",
-     "lead": "share_outlined",
-     "title": "Other people",
-     "sub": "Send pages to family or a class"
-    },
-    {
-     "t": "tile",
-     "lead": "sync_outlined",
-     "title": "Backup",
-     "sub": "A copy on your Nextcloud server \u00b7 Nextcloud \u00b7 synced 2 min ago"
-    },
-    {
-     "t": "tile",
-     "lead": "folder_outlined",
-     "title": "Vaults",
-     "sub": "2 vaults \u00b7 manage and switch"
     }
    ]
   }
@@ -113,26 +101,27 @@
         "c": [
          {
           "t": "tile",
-          "lead": "radio_button_checked",
+          "lead": "folder_outlined",
           "title": "Journal",
-          "sub": "Open now \u00b7 Internal storage/Documents/Journal",
-          "trail": "more_vert",
-          "name": "Vault"
+          "sub": "Open now \u00b7 Only on this phone",
+          "trail": "chevron_right",
+          "name": "Vault",
+          "selected": true
          },
          {
           "t": "tile",
-          "lead": "radio_button_off",
+          "lead": "folder_outlined",
           "title": "Thesis",
-          "sub": "Kept on this phone",
-          "trail": "more_vert",
+          "sub": "Only on this phone",
+          "trail": "chevron_right",
           "name": "Vault"
          },
          {
           "t": "tile",
-          "lead": "radio_button_off",
+          "lead": "folder_shared_outlined",
           "title": "Family tree",
-          "sub": "Shared by Ana \u00b7 read-only \u00b7 version 3",
-          "trail": "more_vert",
+          "sub": "From Ana \u00b7 you can only read it",
+          "trail": "chevron_right",
           "name": "Vault"
          },
          {

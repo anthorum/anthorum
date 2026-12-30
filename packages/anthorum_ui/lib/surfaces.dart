@@ -41,9 +41,10 @@ const coreBudget = {
   SurfacePlace.page: 8, // Older versions: text is lost on every page (RC.33)
   SurfacePlace.create: 3, // Book or PDF: an ability shows when needed (NU.10)
   SurfacePlace.settingsGroup: 6,
-  SurfacePlace.settingsRow: 3,
+  SurfacePlace.settingsRow: 2,
   SurfacePlace.maintenance: 1,
-  SurfacePlace.vaults: 2,
+  // Send some pages came here from Settings > Sync (SIM.3).
+  SurfacePlace.vaults: 3,
   // Move to its own vault: only on a project or trip, asked for there (PV.2).
   SurfacePlace.entityAction: 6,
   SurfacePlace.boardView: 3,
@@ -109,7 +110,6 @@ enum Surface {
   settingsAbout(SurfacePlace.settingsGroup, 'About'),
 
   // Rows inside a settings group that are a feature of their own.
-  shares(SurfacePlace.settingsRow, 'Other people'),
   typingTogether(SurfacePlace.settingsRow, 'Typing together'),
   extensionPacks(SurfacePlace.settingsRow, 'Extension packs'),
   semanticSearch(SurfacePlace.settingsRow, 'Semantic search', 'ai'),
@@ -130,6 +130,7 @@ enum Surface {
   // More > Vaults.
   vaultsTutorial(SurfacePlace.vaults, 'Open the tutorial'),
   vaultsGroupSpace(SurfacePlace.vaults, 'New shared vault'),
+  shares(SurfacePlace.vaults, 'Send some pages'),
 
   // Entity page header actions.
   entityTimeline(SurfacePlace.entityAction, 'Timeline'),

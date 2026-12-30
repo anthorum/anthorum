@@ -1,0 +1,139 @@
+{
+ "name": "Vault page shared \u00b7 Light",
+ "page": "Main pages",
+ "mode": "light",
+ "source": "lib/widgets/vault_page.dart",
+ "slot": 970,
+ "top": [
+  {
+   "t": "appbar",
+   "v": "UX group project",
+   "leading": "arrow_back"
+  }
+ ],
+ "body": [
+  {
+   "t": "col",
+   "name": "List",
+   "pad": "s8",
+   "gap": 0,
+   "c": [
+    {
+     "t": "row",
+     "name": "Status",
+     "pad": "s8",
+     "gap": "s12",
+     "c": [
+      {
+       "t": "text",
+       "v": "Synced 5 min ago",
+       "style": "bodyLarge",
+       "w": "fill"
+      },
+      {
+       "t": "button",
+       "v": "Open",
+       "kind": "filled"
+      }
+     ]
+    },
+    {
+     "t": "section",
+     "v": "People",
+     "divider": false
+    },
+    {
+     "t": "tile",
+     "lead": "person_outline",
+     "title": "Teo (you)",
+     "sub": "Owner"
+    },
+    {
+     "t": "switchrow",
+     "lead": "person_outline",
+     "title": "Ana",
+     "sub": "Can only read \u00b7 seen 2 h ago",
+     "on": false
+    },
+    {
+     "t": "switchrow",
+     "lead": "person_outline",
+     "title": "Rui",
+     "sub": "Can edit \u00b7 2 devices \u00b7 seen 5 min ago",
+     "on": true
+    },
+    {
+     "t": "tile",
+     "lead": "person_add_alt",
+     "title": "Share with someone"
+    },
+    {
+     "t": "tile",
+     "lead": "upload_file_outlined",
+     "title": "Send changes",
+     "sub": "3 changes, as a file for who is not connected"
+    },
+    {
+     "t": "tile",
+     "lead": "history",
+     "title": "Send last changes again",
+     "sub": "The same file, for someone who did not get it"
+    },
+    {
+     "t": "section",
+     "v": "Kept both"
+    },
+    {
+     "t": "tile",
+     "lead": "call_split",
+     "title": "02-research.typ",
+     "sub": "Also changed by Ana"
+    },
+    {
+     "t": "section",
+     "v": "My devices"
+    },
+    {
+     "t": "tile",
+     "lead": "devices_outlined",
+     "title": "This phone",
+     "sub": "Kept here"
+    },
+    {
+     "t": "tile",
+     "lead": "add",
+     "title": "Add a device"
+    },
+    {
+     "t": "section",
+     "v": "This vault"
+    },
+    {
+     "t": "tile",
+     "lead": "backup_outlined",
+     "title": "Backup",
+     "sub": "No copy on a server yet",
+     "trail": "chevron_right"
+    },
+    {
+     "t": "tile",
+     "lead": "autorenew",
+     "title": "Files and sync",
+     "sub": "Sync now, pause, older versions",
+     "trail": "chevron_right"
+    },
+    {
+     "t": "tile",
+     "lead": "link_off",
+     "title": "Take off this list",
+     "sub": "The files stay on this phone"
+    },
+    {
+     "t": "tile",
+     "lead": "delete_outline",
+     "title": "Delete for everyone\u2026"
+    }
+   ]
+  }
+ ]
+}

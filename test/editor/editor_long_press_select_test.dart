@@ -9,6 +9,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:anthorum/rich_editor.dart';
+import 'package:anthorum/rich_editor/drag_scroll.dart';
 
 Future<AnthorumEditingController> _pump(WidgetTester tester) async {
   final controller = AnthorumEditingController(
@@ -110,4 +111,103 @@ void main() {
     await tester.pumpAndSettle();
     expect(keyboard.shown, isTrue);
   }, variant: phones);
+
+  testWidgets('dragging a handle after a long press opens no keyboard', (
+    tester,
+  ) async {
+    final keyboard = _AndroidKeyboard(tester);
+    final controller = await _pump(tester);
+    await tester.longPressAt(tester.getTopLeft(_field) + const Offset(40, 20));
+    await tester.pumpAndSettle();
+    final before = controller.selection;
+
+    final editable = editableIn(tester.element(_field))!;
+    final end = editable.localToGlobal(
+      editable.getEndpointsForSelection(before).last.point,
+    );
+    final finger = await tester.startGesture(end + const Offset(6, 8));
+    for (var i = 0; i < 6; i++) {
+      await finger.moveBy(const Offset(20, 0));
+      await tester.pump(const Duration(milliseconds: 50));
+    }
+    expect(controller.selection.end, greaterThan(before.end));
+    await finger.up();
+    await tester.pumpAndSettle();
+    expect(controller.selection.end, greaterThan(before.end));
+    expect(keyboard.shown, isFalse);
+  }, variant: phones);
+
+  testWidgets('a long press after Back closed the keyboard keeps it closed', (
+    tester,
+  ) async {
+    final keyboard = _AndroidKeyboard(tester);
+    final controller = await _pump(tester);
+    await _tap(tester, 40);
+    expect(keyboard.shown, isTrue);
+
+    // Back hides the keyboard; the field keeps the focus.
+    addTearDown(tester.view.resetViewInsets);
+    tester.view.viewInsets = const FakeViewPadding(bottom: 600);
+    await tester.pumpAndSettle();
+    keyboard.shown = false;
+    tester.view.viewInsets = FakeViewPadding.zero;
+    await tester.pumpAndSettle();
+    expect(tester.widget<TextField>(_field).focusNode!.hasFocus, isTrue);
+    final finger = await tester.startGesture(
+      tester.getTopLeft(_field) + const Offset(40, 20),
+    );
+    // Frames pass while the finger rests on the glass.
+    await tester.pump(const Duration(milliseconds: 100));
+    await tester.pump(const Duration(milliseconds: 600));
+    await finger.up();
+    await tester.pumpAndSettle();
+    expect(controller.selection.isCollapsed, isFalse);
+    expect(keyboard.shown, isFalse);
+
+    await _tap(tester, 60);
+    expect(keyboard.shown, isTrue);
+  }, variant: phones);
+
+  testWidgets('a quick double tap selects a word and opens the keyboard', (
+    tester,
+  ) async {
+    final keyboard = _AndroidKeyboard(tester);
+    final controller = await _pump(tester);
+    final word = tester.getTopLeft(_field) + const Offset(40, 20);
+    // A busy phone hands over both taps at once, before the focus moved.
+    final pointer = TestPointer(7);
+    for (final ms in [0, 40, 120, 160]) {
+      final time = Duration(milliseconds: ms);
+      tester.binding.handlePointerEvent(
+        ms % 120 == 0
+            ? pointer.down(word, timeStamp: time)
+            : pointer.up(timeStamp: time),
+      );
+    }
+    await tester.pumpAndSettle(const Duration(milliseconds: 500));
+    expect(controller.selection.isCollapsed, isFalse);
+    expect(keyboard.shown, isTrue);
+  }, variant: TargetPlatformVariant.only(TargetPlatform.android));
+
+  testWidgets('a double tap opens it after another field had the keyboard', (
+    tester,
+  ) async {
+    final keyboard = _AndroidKeyboard(tester);
+    final controller = await _pump(tester);
+    // The search field had it, and it closed again.
+    addTearDown(tester.view.resetViewInsets);
+    tester.view.viewInsets = const FakeViewPadding(bottom: 600);
+    await tester.pumpAndSettle();
+    tester.view.viewInsets = FakeViewPadding.zero;
+    await tester.pumpAndSettle();
+
+    // The second tap comes before the keyboard is on the screen.
+    final word = tester.getTopLeft(_field) + const Offset(40, 20);
+    await tester.tapAt(word);
+    await tester.pump(const Duration(milliseconds: 100));
+    await tester.tapAt(word);
+    await tester.pumpAndSettle(const Duration(milliseconds: 500));
+    expect(controller.selection.isCollapsed, isFalse);
+    expect(keyboard.shown, isTrue);
+  }, variant: TargetPlatformVariant.only(TargetPlatform.android));
 }

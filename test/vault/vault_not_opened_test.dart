@@ -108,11 +108,17 @@ void main() {
     return home;
   }
 
-  Future<void> disconnect(WidgetTester tester, Finder actions) async {
-    await tester.tap(actions);
+  /// The page of the vault [name], from its row in the sheet.
+  Future<void> openPage(WidgetTester tester, String name) async {
+    await tester.tap(find.text(name).last);
     await turn(tester);
+    await settle(tester, find.text('My devices'));
     await turn(tester);
-    await tester.tap(find.text('Disconnect (keep files)'));
+  }
+
+  Future<void> disconnect(WidgetTester tester, String name) async {
+    await openPage(tester, name);
+    await tester.tap(find.text('Take off this list'));
     await turn(tester);
     await turn(tester);
   }
@@ -134,19 +140,22 @@ void main() {
       ..createSync(recursive: true)
       ..writeAsStringSync('Their words');
     Future<List<String>> listed() async => [
-      for (final entry
-          in (await tester.runAsync(VaultRegistry.load))!.entries)
+      for (final entry in (await tester.runAsync(VaultRegistry.load))!.entries)
         entry.name,
     ];
 
     await showVaults(tester);
-    await disconnect(tester, find.byTooltip('Vault actions').last);
+    await disconnect(tester, 'Theirs');
     await tester.tap(find.text('Cancel'));
     await turn(tester);
     expect(await listed(), ['Mine', 'Theirs']);
 
-    if (find.text('Theirs').evaluate().isEmpty) await showVaults(tester);
-    await disconnect(tester, find.byTooltip('Vault actions').last);
+    // Cancel leaves the page open.
+    await settle(tester, find.text('Take off this list'));
+    await turn(tester);
+    await tester.tap(find.text('Take off this list'));
+    await turn(tester);
+    await turn(tester);
     await tester.tap(find.text('Disconnect'));
     await settle(tester, find.text('no such text'));
     expect(await listed(), ['Mine']);
@@ -165,9 +174,10 @@ void main() {
 
       await showVaults(tester);
       if (way == 'switching to it') {
-        await tester.tap(find.text('Theirs'));
+        await openPage(tester, 'Theirs');
+        await tester.tap(find.text('Open'));
       } else {
-        await disconnect(tester, find.byTooltip('Vault actions').first);
+        await disconnect(tester, 'Mine');
         await tester.tap(find.text('Disconnect'));
       }
       await settle(tester, find.text('Theirs did not open'));

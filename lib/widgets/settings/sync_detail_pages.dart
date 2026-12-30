@@ -463,8 +463,11 @@ class SyncVaultPage extends StatefulWidget {
     this.activity,
     this.latest,
     this.onChanged,
+    this.showDevices = true,
   });
 
+  /// False where the page it was opened from lists the devices itself.
+  final bool showDevices;
   final OverviewVault vault;
   final SyncOverview data;
   final SyncActions actions;
@@ -698,33 +701,34 @@ class _SyncVaultPageState extends State<SyncVaultPage> {
               ),
             ),
           ),
-          AppSection(
-            title: 'Devices',
-            divider: false,
-            children: [
-              for (final (device, link) in devices)
-                AppTile(
-                  icon: AppIcons.syncManaged,
-                  title: device.name,
-                  subtitle: device.paused
-                      ? 'Paused'
-                      : _SyncDevicePageState.linkState(link),
-                  chevron: true,
-                  onTap: () => unawaited(_openDevice(device)),
-                ),
-              if (actions.addDevice != null)
-                AppTile(
-                  icon: Icons.add,
-                  title: 'Add device',
-                  subtitle: canAdd
-                      ? 'Show or scan a pairing code'
-                      : 'Open ${vault.name} first, or give it from a '
-                            "device's page",
-                  enabled: canAdd,
-                  onTap: () => unawaited(actions.addDevice!()),
-                ),
-            ],
-          ),
+          if (widget.showDevices)
+            AppSection(
+              title: 'Devices',
+              divider: false,
+              children: [
+                for (final (device, link) in devices)
+                  AppTile(
+                    icon: AppIcons.syncManaged,
+                    title: device.name,
+                    subtitle: device.paused
+                        ? 'Paused'
+                        : _SyncDevicePageState.linkState(link),
+                    chevron: true,
+                    onTap: () => unawaited(_openDevice(device)),
+                  ),
+                if (actions.addDevice != null)
+                  AppTile(
+                    icon: Icons.add,
+                    title: 'Add device',
+                    subtitle: canAdd
+                        ? 'Show or scan a pairing code'
+                        : 'Open ${vault.name} first, or give it from a '
+                              "device's page",
+                    enabled: canAdd,
+                    onTap: () => unawaited(actions.addDevice!()),
+                  ),
+              ],
+            ),
           if (waitingFor.isNotEmpty)
             AppSection(
               title: 'Waiting',

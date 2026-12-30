@@ -7,7 +7,10 @@ import 'package:anthorum_core/anthorum_core.dart'
         AgentProposal,
         Board,
         Decision,
+        GroupCopy,
+        GroupMember,
         GroupPeek,
+        GroupRole,
         GroupSpace,
         HighlightedBook,
         InstalledModule,
@@ -280,6 +283,9 @@ import 'app_mobile/vault_lifecycle.dart';
 import 'app_mobile/shares_flow.dart';
 
 import 'app_mobile/group_flow.dart';
+import 'app_mobile/vault_page_flow.dart';
+import 'widgets/settings/sync_overview_page.dart';
+import 'p2p/sync_overview.dart' show SyncOverview;
 
 export 'app_mobile/note_text.dart';
 export 'app_version.dart';
@@ -405,6 +411,7 @@ class HomeScreen extends StatefulWidget {
 class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   late final _host = _HomeHost(this);
   late final _group = GroupFlow(_host);
+  late final _vaultPage = VaultPageFlow(_host);
   late final _shares = SharesFlow(_host);
   late final _vaults = VaultLifecycleFlow(_host);
   late final _webSave = WebSaveFlow(_host);
@@ -2512,36 +2519,21 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   Future<void> _showVaultsAsync({VoidCallback? onAction}) async {
     final registry = vaultRegistry;
     void act() => onAction?.call();
-    final shared = await sharedSpaces(registry?.entries ?? const []);
-    final groups = await groupSpaces(registry?.entries ?? const []);
+    final vaults = await _vaultPage.allFacts();
     if (!mounted) return;
     await showAppSheet<void>(
       context,
       builder: (context) => VaultsSheet(
-        vaults: registry?.entries ?? const [],
+        vaults: vaults,
         activeVaultId: registry?.activeId,
         onAddVault: () {
           act();
           if (vaultRegistry != null) unawaited(_vaults.pickVault());
         },
-        onSwitchVault: (entry) {
+        onVault: (entry) {
           act();
-          unawaited(_vaults.switchVault(entry));
+          unawaited(_vaultPage.showVaultPage(entry));
         },
-        onForgetVault: (entry) {
-          act();
-          unawaited(_vaults.forgetVault(entry));
-        },
-        onDeleteVault: (entry) {
-          act();
-          unawaited(_vaults.deleteVault(entry));
-        },
-        onMoveToAppStorage: Platform.isAndroid
-            ? (entry) {
-                act();
-                unawaited(_vaults.moveVaultToAppStorage(entry));
-              }
-            : null,
         onOpenSharedFile: () {
           act();
           unawaited(_shares.openSharedFile());
@@ -2559,10 +2551,6 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                 act();
                 unawaited(_vaults.openSampleVault());
               },
-        sharedSubtitles: {
-          for (final e in shared.entries) e.key: sharedSpaceSubtitle(e.value),
-          for (final e in groups.entries) e.key: groupSpaceSubtitle(e.value),
-        },
       ),
     );
   }
@@ -3279,10 +3267,9 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
         ? null
         : _journalAbove(
             currentDaily!,
-            ideaHub:
-                !keyboardUp &&
-                !compactHeight &&
-                workspace.shows(Surface.todayIdeaHub),
+            // It scrolls with the text and stays while typing: without it the
+            // text would jump up under the finger that tapped it.
+            ideaHub: !compactHeight && workspace.shows(Surface.todayIdeaHub),
           );
     final below = journal ? _journalBelow(v, _dailyDateOf(current)!) : null;
     final content = switch (mode) {

@@ -65,12 +65,6 @@ Future<void> settleGroupCopy(
   replacing: (path, mine) => keepSyncVersion(storage, path, mine),
 );
 
-/// The Vaults sheet line under a group space's name.
-String groupSpaceSubtitle(GroupSpace space) => [
-  'Shared vault',
-  space.people.length == 1 ? '1 person' : '${space.people.length} people',
-].join(' · ');
-
 /// Starts a group space in a new app-storage vault with [you] as its first
 /// member.
 Future<VaultEntry> createGroupVault(

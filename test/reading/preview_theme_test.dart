@@ -70,8 +70,6 @@ void main() {
             entries: settingsSearchEntries,
             vaultPath: '/vault',
             syncStatusSubtitle: 'Offline',
-            onNextcloud: () {},
-            vaultCount: 1,
             themeMode: ThemeMode.system,
             onThemeModeChanged: (_) {},
             onManageVaults: () {},

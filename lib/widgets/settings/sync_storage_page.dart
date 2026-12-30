@@ -52,6 +52,13 @@ class _SyncStoragePageState extends State<SyncStoragePage> {
             ],
           ),
         ),
+        // Surface: moreVaults
+        AppTile(
+          icon: AppIcons.folder,
+          title: 'Vaults',
+          subtitle: 'Devices, people and backup of each',
+          onTap: settings.onManageVaults,
+        ),
         if (settings.onDevices != null)
           // Surface: settingsSync
           AppTile(
@@ -60,30 +67,6 @@ class _SyncStoragePageState extends State<SyncStoragePage> {
             subtitle: 'Connect them with a code',
             onTap: settings.onDevices,
           ),
-        if (settings.onShares != null)
-          // Surface: shares
-          AppTile(
-            icon: Icons.share_outlined,
-            title: 'Other people',
-            subtitle: 'Send pages to family or a class',
-            onTap: settings.onShares,
-          ),
-        // Surface: settingsSync
-        AppTile(
-          icon: AppIcons.sync,
-          title: 'Backup',
-          subtitle:
-              'A copy on your Nextcloud server · ${settings.syncStatusSubtitle}',
-          onTap: settings.onNextcloud,
-        ),
-        // Surface: moreVaults
-        AppTile(
-          icon: AppIcons.folder,
-          title: 'Vaults',
-          subtitle:
-              '${settings.vaultCount} ${settings.vaultCount == 1 ? 'vault' : 'vaults'} · manage and switch',
-          onTap: settings.onManageVaults,
-        ),
         if (settings.folderLock)
           // Surface: settingsSync
           AppTile(
