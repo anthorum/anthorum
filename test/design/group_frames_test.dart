@@ -57,6 +57,7 @@ void main() {
     id: 'ux-group-project',
     name: 'UX group project',
     path: '/ux',
+    storageKind: 'app-local',
   );
 
   void nop() {}
@@ -103,6 +104,7 @@ void main() {
               id: 'journal',
               name: 'Journal',
               path: '/journal',
+              storageKind: 'app-local',
               peers: [peer('mac', 'MacBook Air', const Duration(minutes: 2))],
             ),
           ),

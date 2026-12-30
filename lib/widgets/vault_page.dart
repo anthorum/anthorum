@@ -12,6 +12,7 @@ import 'package:material_ui/material_ui.dart';
 import '../group_spaces.dart' show GroupFile;
 import '../p2p/peer_entry.dart';
 import '../vault_facts.dart';
+import 'vaults_sheet.dart' show friendlyVaultPath;
 
 /// What a person can do on a vault's page. Null hides the row.
 class VaultPageActions {
@@ -253,7 +254,12 @@ class VaultPage extends StatelessWidget {
               AppTile(
                 icon: AppIcons.syncManaged,
                 title: 'This $device',
-                subtitle: 'Kept here',
+                // Two vaults can have one name: the folder tells them apart.
+                subtitle: facts.entry.storageKind == 'app-local'
+                    ? 'Kept here'
+                    : friendlyVaultPath(
+                        facts.entry.treeUri ?? facts.entry.path,
+                      ),
               ),
               for (final peer in facts.myDevices)
                 AppTile(

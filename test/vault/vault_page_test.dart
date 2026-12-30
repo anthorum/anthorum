@@ -110,6 +110,7 @@ void main() {
       'People',
       'Only you',
       'My devices',
+      '${base.path}/theirs',
       'Add a device',
       'Backup',
       'Files and sync',
