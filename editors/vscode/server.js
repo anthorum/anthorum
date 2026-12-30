@@ -7,7 +7,8 @@ const path = require('node:path');
 const { execFile } = require('node:child_process');
 const { promisify } = require('node:util');
 
-const LATEST = 'https://api.github.com/repos/anthorum/anthorum/releases/latest';
+// Not api.github.com: it answers 60 questions an hour for a whole office or VPN.
+const LATEST = 'https://github.com/anthorum/anthorum/releases/latest/download';
 const exe = process.platform === 'win32' ? 'anthorum.exe' : 'anthorum';
 
 /** The file of a release for this computer; undefined when there is none. */
@@ -29,12 +30,12 @@ function isFile(file) {
   }
 }
 
-/** The downloaded command: `<storage>/<tag>/anthorum`, named by `<storage>/current`. */
+/** The downloaded command: `<storage>/<id>/anthorum`, named by `<storage>/current`; the id is from its sum. */
 function downloaded(storage) {
   try {
-    const tag = fs.readFileSync(path.join(storage, 'current'), 'utf8').trim();
-    const file = path.join(storage, tag, exe);
-    return isFile(file) ? { file, tag } : undefined;
+    const id = fs.readFileSync(path.join(storage, 'current'), 'utf8').trim();
+    const file = path.join(storage, id, exe);
+    return isFile(file) ? { file, id } : undefined;
   } catch {
     return undefined;
   }
@@ -58,19 +59,18 @@ async function get(url, options) {
 /** Downloads the last release unless it is here already. Returns its command. */
 async function download(storage, { asset = assetName(), latest = LATEST } = {}) {
   if (!asset) throw new Error(`There is no download for ${process.platform} ${process.arch}`);
-  const release = await (await get(latest, { signal: AbortSignal.timeout(30_000) })).json();
-  const tag = release.tag_name;
+  const text = await (await get(`${latest}/${asset}.sha256`, { signal: AbortSignal.timeout(30_000) })).text();
+  const sum = /^[0-9a-f]{64}\b/.exec(text)?.[0];
+  if (!sum) throw new Error(`The last release has no sum for ${asset}`);
+  const id = sum.slice(0, 16);
   const here = downloaded(storage);
-  if (here?.tag === tag) return here.file;
-  const found = release.assets.find((a) => a.name === asset);
-  if (!found || !/^[\w.+-]+$/.test(tag)) throw new Error(`Release ${tag} has no ${asset}`);
+  if (here?.id === id) return here.file;
 
   fs.mkdirSync(storage, { recursive: true });
   const work = fs.mkdtempSync(path.join(storage, 'new-'));
   try {
-    const bytes = Buffer.from(await (await get(found.browser_download_url)).arrayBuffer());
-    const sum = `sha256:${crypto.createHash('sha256').update(bytes).digest('hex')}`;
-    if (sum !== found.digest) throw new Error(`${asset} did not arrive whole`);
+    const bytes = Buffer.from(await (await get(`${latest}/${asset}`)).arrayBuffer());
+    if (crypto.createHash('sha256').update(bytes).digest('hex') !== sum) throw new Error(`${asset} did not arrive whole`);
     const archive = path.join(work, asset);
     fs.writeFileSync(archive, bytes);
     const out = path.join(work, 'out');
@@ -79,10 +79,10 @@ async function download(storage, { asset = assetName(), latest = LATEST } = {}) 
     const tar = process.platform === 'win32' ? path.join(process.env.SystemRoot, 'System32', 'tar.exe') : 'tar';
     await promisify(execFile)(tar, ['-xf', archive, '-C', out]);
     if (!isFile(path.join(out, exe))) throw new Error(`${asset} has no ${exe}`);
-    const place = path.join(storage, tag);
+    const place = path.join(storage, id);
     fs.rmSync(place, { recursive: true, force: true });
     fs.renameSync(out, place);
-    fs.writeFileSync(path.join(storage, 'current'), tag);
+    fs.writeFileSync(path.join(storage, 'current'), id);
     return path.join(place, exe);
   } finally {
     fs.rmSync(work, { recursive: true, force: true });
@@ -91,10 +91,10 @@ async function download(storage, { asset = assetName(), latest = LATEST } = {}) 
 
 /** Removes downloaded versions other than the current one. One in use stays for the next time. */
 function tidy(storage) {
-  const tag = downloaded(storage)?.tag;
-  if (!tag) return;
+  const id = downloaded(storage)?.id;
+  if (!id) return;
   for (const name of fs.readdirSync(storage)) {
-    if (name === tag || name === 'current') continue;
+    if (name === id || name === 'current') continue;
     try {
       fs.rmSync(path.join(storage, name), { recursive: true, force: true });
     } catch {

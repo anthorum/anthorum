@@ -47,40 +47,38 @@ test('downloads, refuses a broken file, keeps the version that works', async (t)
   put(path.join(from, 'anthorum-engine'), 'engine');
   const archive = path.join(temp(t), 'cli.tar.gz');
   execFileSync('tar', ['-czf', archive, '-C', from, '.']);
-  const bytes = fs.readFileSync(archive);
-  const release = {
-    tag_name: 'v1.0.0+1',
-    assets: [{ name: 'cli.tar.gz', digest: `sha256:${crypto.createHash('sha256').update(bytes).digest('hex')}` }],
-  };
-  let downloads = 0;
-  const web = http.createServer((ask, answer) => {
-    if (ask.url === '/latest') return answer.end(JSON.stringify(release));
-    downloads++;
-    answer.end(bytes);
+  const web = { bytes: fs.readFileSync(archive), downloads: 0 };
+  const sum = () => crypto.createHash('sha256').update(web.bytes).digest('hex');
+  web.sum = sum();
+  const site = http.createServer((ask, answer) => {
+    if (ask.url === '/cli.tar.gz.sha256') return answer.end(`${web.sum}  cli.tar.gz\n`);
+    web.downloads++;
+    answer.end(web.bytes);
   });
-  await new Promise((done) => web.listen(0, '127.0.0.1', done));
-  t.after(() => web.close());
-  const latest = `http://127.0.0.1:${web.address().port}/latest`;
-  release.assets[0].browser_download_url = latest.replace('latest', 'file');
-  const run = () => server.download(storage, { asset: 'cli.tar.gz', latest });
+  await new Promise((done) => site.listen(0, '127.0.0.1', done));
+  t.after(() => site.close());
+  const run = () => server.download(storage, { asset: 'cli.tar.gz', latest: `http://127.0.0.1:${site.address().port}` });
 
   const file = await run();
   assert.equal(fs.readFileSync(file, 'utf8'), 'one');
   assert.ok(fs.existsSync(path.join(path.dirname(file), 'anthorum-engine')));
   await run();
-  assert.equal(downloads, 1, 'the same version is not downloaded twice');
+  assert.equal(web.downloads, 1, 'the same version is not downloaded twice');
 
-  release.tag_name = 'v1.0.1+2';
-  const right = release.assets[0].digest;
-  release.assets[0].digest = 'sha256:00';
+  web.sum = '0'.repeat(64);
   await assert.rejects(run, /did not arrive whole/);
+  web.sum = 'Not Found';
+  await assert.rejects(run, /has no sum/);
   assert.equal(server.downloaded(storage).file, file);
 
-  release.assets[0].digest = right;
+  put(path.join(from, exe), 'two');
+  execFileSync('tar', ['-czf', archive, '-C', from, '.']);
+  web.bytes = fs.readFileSync(archive);
+  web.sum = sum();
   const newer = await run();
-  assert.notEqual(newer, file);
+  assert.equal(fs.readFileSync(newer, 'utf8'), 'two');
   server.tidy(storage);
-  assert.deepEqual(fs.readdirSync(storage).sort(), ['current', 'v1.0.1+2']);
+  assert.deepEqual(fs.readdirSync(storage).sort(), [web.sum.slice(0, 16), 'current'].sort());
 });
 
 test('colours', async () => {
