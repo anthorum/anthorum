@@ -435,6 +435,14 @@ This is the one list of planned work. Every planned task is on it, under its goa
   properties: (column: "later"),
 )
 
+#tylog.task(
+  id: "ID.64",
+  text: "A page that is deleted, renamed or joined while a sync is sending it makes that sync end with an error...",
+  status: "todo",
+  tags: ("idea",),
+  properties: (column: "later"),
+)
+
 == Goals
 
 #tylog.task(

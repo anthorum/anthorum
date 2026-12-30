@@ -20,6 +20,7 @@ their history is in the commit log and the GitHub release notes.
 
 ### Fixed
 
+- A page renamed or joined in the app while a sync ran came back as a sync question about its old name, and answering it could leave the page twice.
 - Two paired devices that also both use Nextcloud no longer swap two texts of one note back and forth, and a page deleted there does not come back. Update both devices.
 - The place where you stopped reading is kept when the phone closes the app, and for every chapter of a long book. Before, only the last 30 pages you opened kept their place.
 - Page code such as `#anthorum.ref-note` is no longer offered as a new page.

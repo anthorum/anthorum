@@ -28,50 +28,83 @@ void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   HttpOverrides.global = null;
 
-  for (final joins in [false, true]) {
-    test('sync takes a page ${joins ? 'joined' : 'renamed'} in the app without '
-        'a question', () async {
-      final remote = <String, RemoteFile>{};
-      final server = await webDavServer(remote);
-      final dir = await Directory.systemTemp.createTemp('rename-sync-');
-      final vault = Vault(dir);
-      final workspace = _Workspace()..vault = vault;
-      addTearDown(() async {
-        workspace.dispose();
-        await server.close(force: true);
-        await deleteTempDir(dir);
-      });
-      await vault.ensureCreated();
-      await vault.storage.writeText('notes/Old.typ', _page('p1', 'Old', 'One'));
-      await vault.storage.writeText('notes/Two.typ', _page('p2', 'Two', 'Two'));
-      await NextcloudSync(nextcloudConfig(server)).sync(vault);
-      workspace
-        ..index = await scanVaultStorage(vault.storage)
-        ..linkResolver = LinkResolver(workspace.index!.notes);
-      if (joins) {
-        await workspace.mergeDuplicate(
-          await workspace.previewDuplicateMerge(
-            'notes/Two.typ',
-            'notes/Old.typ',
-          ),
+  for (final during in [false, true]) {
+    for (final joins in [false, true]) {
+      test('a page ${joins ? 'joined and renamed' : 'renamed'} in the app '
+          '${during ? 'while a sync runs' : 'before a sync'} leaves no old page '
+          'and no question', () async {
+        final remote = <String, RemoteFile>{};
+        Future<void> Function()? atListing;
+        final server = await webDavServer(
+          remote,
+          intercept: (request, path) async {
+            if (request.method == 'PROPFIND') {
+              final change = atListing;
+              atListing = null;
+              await change?.call();
+            }
+            return false;
+          },
         );
-      }
-      final from = joins ? 'notes/Two.typ' : 'notes/Old.typ';
-      if (joins) {
-        workspace
-          ..index = await scanVaultStorage(vault.storage)
-          ..linkResolver = LinkResolver(workspace.index!.notes);
-      }
-      final renamed = await workspace.renameNote(from, 'New');
-      expect(renamed.succeeded, isTrue, reason: renamed.message);
-      final result = await NextcloudSync(nextcloudConfig(server)).sync(vault);
-      expect(result.conflicts, 0);
-      expect(await loadSyncConflicts(vault), isEmpty);
-      expect(remote, isNot(contains('notes/Old.typ')));
-      expect(
-        utf8.decode(remote['notes/New.typ']!.bytes),
-        contains(joins ? 'p2' : 'p1'),
-      );
-    });
+        final dir = await Directory.systemTemp.createTemp('rename-sync-');
+        final vault = Vault(dir);
+        final storage = vault.storage;
+        final workspace = _Workspace()..vault = vault;
+        addTearDown(() async {
+          workspace.dispose();
+          await server.close(force: true);
+          await deleteTempDir(dir);
+        });
+        Future<void> index() async {
+          workspace
+            ..index = await scanVaultStorage(storage)
+            ..linkResolver = LinkResolver(workspace.index!.notes);
+        }
+
+        Future<SyncResult> sync() =>
+            NextcloudSync(nextcloudConfig(server)).sync(vault);
+
+        await vault.ensureCreated();
+        await storage.writeText('notes/Old.typ', _page('p1', 'Old', 'One'));
+        await storage.writeText('notes/Two.typ', _page('p2', 'Two', 'Second'));
+        await sync();
+        await index();
+
+        Future<void> change() async {
+          if (joins) {
+            await workspace.mergeDuplicate(
+              await workspace.previewDuplicateMerge(
+                'notes/Two.typ',
+                'notes/Old.typ',
+              ),
+            );
+            await index();
+          }
+          final renamed = await workspace.renameNote(
+            joins ? 'notes/Two.typ' : 'notes/Old.typ',
+            'New',
+          );
+          expect(renamed.succeeded, isTrue, reason: renamed.message);
+        }
+
+        if (during) {
+          atListing = change;
+        } else {
+          await change();
+        }
+        expect((await sync()).conflicts, 0);
+        expect(atListing, isNull);
+        expect((await sync()).conflicts, 0);
+        expect(await loadSyncConflicts(vault), isEmpty);
+        expect(
+          remote.keys.where((path) => path.startsWith('notes/')),
+          unorderedEquals(['notes/New.typ', if (!joins) 'notes/Two.typ']),
+        );
+        final text = utf8.decode(remote['notes/New.typ']!.bytes);
+        expect(scanNote('notes/New.typ', text).id, joins ? 'p2' : 'p1');
+        expect(text, contains('One'));
+        if (joins) expect(text, contains('Second'));
+      });
+    }
   }
 }

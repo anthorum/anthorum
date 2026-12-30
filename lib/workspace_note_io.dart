@@ -732,7 +732,7 @@ extension _WorkspaceNoteIo on WorkspaceController {
     }
     if (db == null) {
       if (value == null) {
-        await opened.storage.delete(path);
+        await opened.deleteNote(path);
       } else {
         await opened.saveNote(path, value);
       }

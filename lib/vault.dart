@@ -708,6 +708,9 @@ class Vault {
   }
 
   Future<void> deleteNote(String path) async {
+    // Before too: a sync that lists the folder right after must know that the
+    // app did this.
+    _notePendingWrite(path);
     await storage.delete(path);
     _staleNotes.add(path);
     _notePendingWrite(path);
