@@ -89,10 +89,15 @@ final List<Feature> features = [
     noMcp: 'by design: a client sends text; edit_note adds it to a page',
   ),
   _feature(
-    'page rename and join',
+    'page rename',
     files: ['page_requests.dart'],
     cli: 'rename-page',
-    noMcp: 'no agent needs it: a person asks for it, with the app open',
+    mcp: 'rename_page',
+  ),
+  _feature(
+    'page join',
+    cli: 'join-pages',
+    noMcp: 'by design: it removes a page, so a person does it',
   ),
   _feature(
     'daily page',
@@ -643,6 +648,49 @@ const List<({String function, String cli, String? mcp})> doors = [
   (function: 'exportClaims', cli: 'graph export', mcp: 'explore'),
 ];
 
+/// Commands that are no feature's door above. A new command is not added here
+/// without its tool or the reason why agents have none.
+const otherCommands = {
+  'cluster-diff': 'compares two saved runs of cluster',
+  'rename-helper': 'a one-off change of the whole vault',
+  'clean-legacy': 'a one-off change of the whole vault',
+  'export': 'writes files outside the vault',
+  'share-open': 'takes a password',
+  'review-open': 'opens a file from outside the vault',
+  'group-sync-open': 'takes a password',
+  'pack-vault': 'packs a vault for the maker of an extension',
+  'doctor': 'health_report',
+  'dedupe': 'removes files, so a person does it',
+  'slm-readiness': 'measures the local model',
+  'mcp': 'starts the server',
+  'call': 'runs any tool',
+  'preview': 'serves a person\'s editor',
+};
+
+/// Features that may say "no agent needs it". The words are easy to write and
+/// nobody reads them again: page rename had them on the day it got its
+/// command, and the owner found the gap at the release (30 Dec 2026). A new
+/// feature gets its tool, names the task that adds it, or is `by design`,
+/// `device only` or `private`.
+const _settled = {
+  'domain export',
+  'index',
+  'sync merge repair',
+  'link model checks',
+  'tests that reach a file',
+  'dead code',
+  'total audit of a checkout',
+  'screenshot drops',
+  'AI setup',
+  'password and folder lock',
+  'vaults',
+  'editors',
+  'updates',
+  'sync conflicts',
+  'device sync',
+  'Nextcloud sync',
+};
+
 final _reason = RegExp(r'^missing: [A-Z]+\.\d+[a-z]?$');
 
 void main() {
@@ -705,6 +753,28 @@ void main() {
     final named = {for (final feature in features) ...feature.maps};
     expect(maps.difference(named), isEmpty, reason: 'name it in a feature');
     expect(named.difference(maps), isEmpty, reason: 'no such map');
+  });
+
+  test('every command is a door or says what agents have instead', () {
+    final named = {
+      for (final feature in features) ?feature.cli?.split(' ').first,
+      for (final door in doors) door.cli.split(' ').first,
+    };
+    expect(
+      {
+        for (final group in cliCommandGroups.values)
+          for (final command in group) command.name,
+      }.difference(named),
+      otherCommands.keys.toSet(),
+      reason: 'give the command a feature of its own in this test',
+    );
+  });
+
+  test('"no agent needs it" is not said of a new feature', () {
+    expect({
+      for (final feature in features)
+        if (feature.noMcp?.startsWith('no agent') ?? false) feature.name,
+    }, _settled);
   });
 
   for (final feature in features) {

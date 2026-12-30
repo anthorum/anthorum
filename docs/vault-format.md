@@ -254,6 +254,9 @@ require a date-time. `properties` can carry extension data, including clock
 tracking. The app's parsed task index is derived from note source; do not edit
 an index copy to change a task.
 
+A task that is built, but waits for a check or a last part, says so in its property
+`left` (`"built; left: a try on a phone"`). Agents see it with every open task.
+
 Two properties tie a task to the work it asks for. `done-when` is one line that
 says what is true when the task is done. `files` is the repository files it
 touches, comma-separated, each optionally with `#declaration`. The repository is

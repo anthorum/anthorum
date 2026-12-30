@@ -326,3 +326,29 @@ def test_the_vault_note_is_marked_as_written_by_a_program(tmp_path, monkeypatch)
     assert (row["path"], row["by"]) == ("projects/board.typ", "roadmap-sync")
     assert row["from"] == hashlib.sha256(b"open: 1\n").hexdigest()
     assert row["to"] == hashlib.sha256(note.read_bytes()).hexdigest()
+
+
+def test_the_trackers_words_about_what_is_left_reach_both_boards():
+    said = TRACKER.replace("in detail", "in detail (2026-12-30: built in PR 1; left: a \"try\" on a phone (P30))")
+    want = json.dumps('built; left: a "try" on a phone (P30)')
+    r = sync.compare(COPY, COPY, said, COPY)
+    assert field(r.vault, "AA.1", "properties.left") == field(r.copy, "AA.1", "properties.left") == want
+    assert field(r.copy, "AA.1", "properties.column") == '"later"'
+    again = sync.compare(r.vault, r.copy, said, r.copy)
+    assert (again.vault, again.copy, again.tracker, again.notes) == (r.vault, r.copy, said, [])
+    # Other words, then none: main's copy has them already, the vault follows without a conflict.
+    other = said.replace("a \"try\"", "a round")
+    main = roadmap.public(r.copy, other)
+    r2 = sync.compare(r.vault, main, other, r.copy)
+    assert "a round" in field(r2.vault, "AA.1", "properties.left") and r2.copy == main
+    r3 = sync.compare(r2.vault, roadmap.public(main, TRACKER), TRACKER, main)
+    assert field(r3.vault, "AA.1", "properties.left") is None is field(r3.copy, "AA.1", "properties.left")
+    # A task that ends has nothing left.
+    r4 = sync.compare(r.vault, r.copy, said.replace("- [ ] `G1` AA.1", "- [x] `G1` AA.1"), r.copy)
+    assert field(r4.vault, "AA.1", "properties.left") is None is field(r4.copy, "AA.1", "properties.left")
+
+
+def test_an_agents_own_words_about_what_is_left_stay_in_the_vault():
+    mine = COPY.replace(B, roadmap.with_left(B, "ask Mira"))
+    r = sync.compare(mine, COPY, TRACKER, COPY)
+    assert r.vault == mine and r.copy == COPY and "Mira" not in r.copy + r.tracker

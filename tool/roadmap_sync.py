@@ -48,8 +48,9 @@ MOST = 300  # seconds for one command: a hung one would keep the lock, and no la
 MANY = 5  # more missing tasks than this is a damaged note, not a clean-up
 
 FIELDS = ("id", "text", "status", "tags", "priority", "scheduled", "due", "dependencies")
-PROPERTIES = ("column", "parent", "exit", "open-items", "done-when", "files")
+PROPERTIES = ("column", "parent", "exit", "open-items", "done-when", "files", "left")
 COUNTED = "properties.open-items"  # made by roadmap.py, private tasks count in the vault only
+LEFT = "properties.left"  # made by roadmap.py from the tracker; an agent's own words stay in the vault
 
 
 class Stop(Exception):
@@ -249,6 +250,11 @@ def compare(vault, copy, tracker, base=None, proposed=None, keep=None):
         new = dict(full)
         for name in {**b, **c, **v}:
             if name == COUNTED:
+                continue
+            if name == LEFT:
+                # The tracker no longer says it: what came from there goes, an agent's own words stay.
+                if b.get(name) and name not in c and v.get(name) == b[name]:
+                    new.pop(name, None)
                 continue
             if name == "status":
                 was, now, own, ours = status(b) if b else None, status(c), status(v), status(p) if p else None

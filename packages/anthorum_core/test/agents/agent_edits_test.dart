@@ -105,6 +105,7 @@ About 120.
       'heading': 'Costs',
       'text': 'About 140.',
     },
+    'rename_page': {'id': 'garden', 'title': 'Orchard'},
     'daily_append': {'date': '2026-12-24', 'text': 'A line'},
     'save_conversation': {
       'title': 'Log',
@@ -166,7 +167,11 @@ About 120.
     final before = notes();
     for (final entry in calls.entries) {
       final (text, failed) = await call(entry.key, entry.value);
-      expect(failed, entry.key == 'save_conversation', reason: text);
+      expect(
+        failed,
+        const {'save_conversation', 'rename_page'}.contains(entry.key),
+        reason: text,
+      );
     }
     final after = notes();
     for (final path in before.keys) {

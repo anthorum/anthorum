@@ -7,12 +7,16 @@ import 'dart:io';
 import 'package:anthorum_core/anthorum_core.dart';
 
 /// The exit code, or null when [arguments] are not those of [command].
-/// [environment] can shorten the two waits, for tests.
+/// [environment] can shorten the two waits. [say] and [complain] get the lines;
+/// for the MCP server, whose stdout is the protocol.
 Future<int?> runPageCommand(
   String command,
   List<String> arguments, {
   Map<String, String>? environment,
+  void Function(Object line)? say,
+  void Function(Object line)? complain,
 }) async {
+  final tell = say ?? stdout.writeln, fail = complain ?? stderr.writeln;
   final args = [...arguments];
   final later = args.remove('--later');
   final join = command == 'join-pages';
@@ -42,20 +46,18 @@ Future<int?> runPageCommand(
       found = pages.where((p) => p.note.title.toLowerCase() == title).toList();
     }
     if (found.length != 1) {
-      stderr.writeln(
+      fail(
         found.isEmpty
             ? '$command: no page "$name"'
             : '$command: ${found.length} pages are "$name":',
       );
       for (final page in found) {
-        stderr.writeln('  ${page.note.path}');
+        fail('  ${page.note.path}');
       }
       return null;
     }
     if (found.single.note.path.startsWith('ext/')) {
-      stderr.writeln(
-        '$command: ${found.single.note.path} belongs to an extension',
-      );
+      fail('$command: ${found.single.note.path} belongs to an extension');
       return null;
     }
     return found.single;
@@ -68,14 +70,14 @@ Future<int?> runPageCommand(
     final other = find(args[2]);
     if (other == null) return 1;
     if (other.note.path == page.note.path) {
-      stderr.writeln('$command: a page cannot be joined with itself');
+      fail('$command: a page cannot be joined with itself');
       return 1;
     }
     final backup = NoteBackup(command);
     for (final each in [page, other]) {
       await backup.keep(each.note.path, each.source);
     }
-    stdout.writeln('Backup: ${backup.folder.path}');
+    tell('Backup: ${backup.folder.path}');
     request = PageRequest.join(
       id: page.note.id,
       path: page.note.path,
@@ -116,7 +118,7 @@ Future<int?> runPageCommand(
     () async => !await file.exists(),
   )) {
     if (later) {
-      stdout.writeln(
+      tell(
         'Anthorum is not open on this vault. It does this when it next opens '
         'the vault.',
       );
@@ -124,9 +126,7 @@ Future<int?> runPageCommand(
     }
     try {
       await file.delete();
-      stderr.writeln(
-        '$command: Anthorum is not open on this vault; nothing changed',
-      );
+      fail('$command: Anthorum is not open on this vault; nothing changed');
       return 1;
     } on PathNotFoundException {
       // Claimed just now.
@@ -136,15 +136,15 @@ Future<int?> runPageCommand(
     wait('ANTHORUM_PAGE_ANSWER_MS', const Duration(minutes: 10)),
     answer.exists,
   )) {
-    stderr.writeln('$command: Anthorum is still working on it');
+    fail('$command: Anthorum is still working on it');
     return 1;
   }
   final said = parsePageAnswer(await answer.readAsString());
   await answer.delete();
   if (!said.ok) {
-    stderr.writeln('$command: ${said.message}');
+    fail('$command: ${said.message}');
     return 1;
   }
-  stdout.writeln(said.path ?? said.message);
+  tell(said.path ?? said.message);
   return 0;
 }

@@ -28,6 +28,18 @@ const _tableColumns = {
   TaskField.assignees,
 };
 
+/// The own field that says what remains of a task that is built already
+/// (ID.64). Agents see it with every open task, whatever columns they ask for.
+const taskLeftField = 'left';
+
+String? _leftOf(TaskRef task) =>
+    task.status == 'done' || task.status == 'cancelled'
+    ? null
+    : switch (task.properties[taskLeftField]) {
+        null || '' => null,
+        final value => '$value',
+      };
+
 /// Every board file of the vault; an unreadable one is left out.
 Future<List<Board>> readBoards(VaultStorage storage) async {
   if (!await storage.exists('boards')) return const [];
@@ -118,6 +130,7 @@ List<Map<String, Object?>> listTasks(
   for (final MapEntry(:key, :value) in undeclared.entries) {
     fields[key] = TableColumn(key, detectColumnType(value));
   }
+  fields[taskLeftField] ??= const TableColumn(taskLeftField, ColumnType.text);
   void known(String name, {bool plain = false}) {
     if (_tableColumns.contains(name) ||
         fields.containsKey(name) ||
@@ -186,16 +199,22 @@ List<Map<String, Object?>> listTasks(
               parents[i]?.id == parent ||
               _same(parents[i]?.text, parent)))
         if (columns == null)
-          tasks[i].toJson()
+          {
+            ...tasks[i].toJson(),
+            taskLeftField: _leftOf(tasks[i]),
+            'properties': {...tasks[i].properties}..remove(taskLeftField),
+          }
         else
           {
             'id': tasks[i].id,
+            taskLeftField: ?_leftOf(tasks[i]),
             for (final column in columns)
               column: switch (column) {
                 'id' => tasks[i].id,
                 'note' => tasks[i].notePath,
                 TaskField.status => taskColumn(tasks[i]),
                 TaskField.parent => parents[i]?.id,
+                taskLeftField => _leftOf(tasks[i]),
                 _ when fields.containsKey(column) => _orNull(
                   taskFieldValue(tasks[i], fields[column]!),
                 ),
@@ -320,6 +339,7 @@ class TaskChange {
   /// Reads the change in [args]: `status` (or a board column), `clock` (true
   /// starts the task's clock with status `doing`), `priority`,
   /// `scheduled` and `due` (null or '' clears), `parent` ('' for none),
+  /// `left` (what remains of a built task, '' for nothing),
   /// `people` (ids of person notes, replacing the old ones) and `fields`
   /// (own fields, null or '' removes one). [task] is the task it is for, null
   /// for a new one.
@@ -378,6 +398,11 @@ class TaskChange {
         }
       }
     }
+    final left = args[taskLeftField];
+    if (left != null &&
+        (left is! String || left.contains(RegExp(r'[\x00-\x1f\x7f]')))) {
+      throw const FormatException('left is one line of text, or empty');
+    }
     List<String>? people;
     if (args.containsKey('people')) {
       final value = args['people'];
@@ -422,12 +447,19 @@ class TaskChange {
     'scheduled',
     'due',
     'parent',
+    taskLeftField,
     'people',
     'fields',
   };
 
   final Map<Object?, Object?> _args;
   final List<String>? _people;
+
+  String? get _left => switch (_args[taskLeftField]) {
+    final String text when text.trim().isNotEmpty => text.trim(),
+    _ => null,
+  };
+
   final bool _running;
 
   bool get isEmpty =>
@@ -460,6 +492,11 @@ class TaskChange {
     }
     if (_args['parent'] case final String parent) {
       next = setTaskParent(next, id, parent);
+    }
+    final ends = const {'done', 'cancelled'}.contains(_args['status']);
+    if (_args.containsKey(taskLeftField) || ends) {
+      // Nothing remains of a task that ends, or of the round that did.
+      next = setTaskProperty(next, id, taskLeftField, ends ? null : _left);
     }
     if (_people case final people?) {
       next = setTaskAssignees(next, id, people);

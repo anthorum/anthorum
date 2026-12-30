@@ -87,6 +87,9 @@ Lists come 25 items a page and notes 8000 characters a page. When there is
 more, the last line says so and gives a cursor: pass it back as
 `"cursor":"<value>"` to read on. Read further only when you need it.
 
+A task with `left` is built already and only that remains: don't build it again.
+When you built a task and a check remains, set it: `--left "built; left: a try on a phone"`.
+
 To change a task: `anthorum task "$VAULT" <task id> --status done --due YYYY-MM-DD`
 (`anthorum --help` has every option; MCP: `update_task`). The user's
 running clock is not touched; add `--clock` to status `doing` only when the user
