@@ -31,3 +31,9 @@ def test_the_downloads_are_files_of_a_release():
 def test_zed_says_one_version():
     versions = {re.search(r'^version = "(.*)"', read(f"editors/zed/{f}"), re.M)[1] for f in ("extension.toml", "Cargo.toml")}
     assert len(versions) == 1
+
+
+def test_the_marketplace_finds_the_workflow_it_trusts():
+    """Trusted Publishing is bound to the file's name; the Marketplace refuses any other."""
+    job = read(".github/workflows/stores.yml")
+    assert "--oidc" in job and "id-token: write" in job and "refs/heads/main" in job
