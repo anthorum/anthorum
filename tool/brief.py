@@ -189,7 +189,7 @@ def brief(words, board, tracker, ask=decisions):
     found = ask()
     if not words:
         old = main_folder.problem()
-        start = fit([*([old, ""] if old else []), roadmap.plan(board),
+        start = fit([*([old, ""] if old else []), roadmap.plan(board, tracker),
                      "", "One task with its decisions: python3 tool/brief.py ID"])
         return "\n\n".join([start, *([every(found)] if found else [])])
     parts, asked = [], words
