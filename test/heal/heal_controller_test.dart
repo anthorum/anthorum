@@ -188,7 +188,7 @@ void main() {
     });
     addTearDown(rejected.close);
     final card = await _oneCard(rejected, now: now);
-    await rejected.controller.declineHealCard(card, now: now);
+    await rejected.controller.declineHealCards([card], now: now);
     expect(
       parseHealLog(
         await rejected.storage.readText('_system/heal/devA.jsonl'),
@@ -207,7 +207,7 @@ void main() {
     });
     addTearDown(ignored.close);
     final laterCard = await _oneCard(ignored, now: now);
-    await ignored.controller.laterHealCard(laterCard, now: now);
+    await ignored.controller.laterHealCards([laterCard], now: now);
     expect(
       parseHealLog(
         await ignored.storage.readText('_system/heal/devA.jsonl'),

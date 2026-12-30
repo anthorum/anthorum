@@ -913,7 +913,7 @@ class _Asks extends HomeFlow<IncomingScreenHost> with ChangeNotifier {
         _fills.length +
         (data?.ocr.length ?? 0) +
         _bookingRows.where((note) => !shown.contains(note.path)).length +
-        healCards.length +
+        healGroups(healCards).length +
         slmCards.length +
         (home.problemCount > 0 ? 1 : 0) +
         (workspace.syncConflicts.isEmpty ? 0 : 1) +
@@ -1128,13 +1128,13 @@ class _Asks extends HomeFlow<IncomingScreenHost> with ChangeNotifier {
           }
           return null;
         },
-        onAccept: (card) async => decide(
+        onAccept: (cards) async => decide(
           () async =>
-              await workspace.acceptHealCard(card) != HealOutcome.failed,
+              await workspace.acceptHealCards(cards) != HealOutcome.failed,
         ),
-        onDecline: (card) async =>
-            decide(() => workspace.declineHealCard(card)),
-        onLater: (card) async => decide(() => workspace.laterHealCard(card)),
+        onDecline: (cards) async =>
+            decide(() => workspace.declineHealCards(cards)),
+        onLater: (cards) async => decide(() => workspace.laterHealCards(cards)),
       ),
     ],
   ];

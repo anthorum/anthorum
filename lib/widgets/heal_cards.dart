@@ -1,8 +1,15 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:anthorum_core/anthorum_core.dart'
-    show HealRecord, articlesOffPath, isHealProtectedPath, problemTitles;
+    show
+        HealExample,
+        HealRecord,
+        articlesOffPath,
+        formatDetectorTier,
+        isHealProtectedPath,
+        problemTitles;
 
 import '../heal_card.dart';
+import 'heal_look.dart';
 import 'package:anthorum_ui/ds/constants.dart';
 
 export '../heal_card.dart';
@@ -44,62 +51,24 @@ String healDetectorLabel(String detector) => switch (detector) {
   _ => detector,
 };
 
-/// [markup] as a person reads it on the page, in one line and cut when long.
-String healWords(String markup) {
-  final rows = [
-    for (final line in markup.split('\n'))
-      // The line under the head of a Markdown table has no words.
-      if (!RegExp(r'^\s*\|[\s:|-]+\|?\s*$').hasMatch(line))
-        line.trim().startsWith('|')
-            ? line
-                  .split('|')
-                  .map((cell) => cell.trim())
-                  .where((cell) => cell.isNotEmpty)
-                  .join(', ')
-            : line,
-  ];
-  final words = rows
-      .join('\n')
-      .replaceAllMapped(
-        RegExp(
-          r'#(?:tylog|anthorum)\.[\w-]+\((?:"(?:\\.|[^"\\])*"|[^")])*\)'
-          r'(?:\[((?:\\.|[^\]\\])*)\])?',
-        ),
-        (m) => m[1] ?? '',
-      )
-      .replaceAllMapped(RegExp(r'\[\[(?:[^\]|]*\|)?([^\]]*)\]\]'), (m) => m[1]!)
-      // A Markdown or Typst link keeps its label.
-      .replaceAllMapped(RegExp(r'\[([^\]]+)\]\([^)\s]*\)'), (m) => m[1]!)
-      .replaceAllMapped(RegExp(r'#link\("[^"]*"\)\[([^\]]*)\]'), (m) => m[1]!)
-      .replaceAll(
-        RegExp(
-          r'^\s*(?:(?:\\?[-+*]|#+|=+)\s+)?(?:\[[ xX]\]\s+)?',
-          multiLine: true,
-        ),
-        '',
-      )
-      .replaceAll(RegExp(r'\*\*|__'), '')
-      .replaceAllMapped(RegExp(r'\\([^\w\s])'), (m) => m[1]!)
-      .replaceAll(RegExp(r'\\(?=\s|$)'), '')
-      .trim()
-      .replaceAll(RegExp(r'\s*\n\s*'), '; ')
-      .replaceAll(RegExp(r'\s+'), ' ');
-  return words.length > 60 ? '${words.substring(0, 60).trimRight()}…' : words;
-}
-
 /// The page or day that the link in [markup] opens.
 String? _linkTarget(String markup) => RegExp(
   r'\.(?:ref-note|date-ref)\(\s*"((?:\\.|[^"\\])*)"',
 ).firstMatch(markup)?[1]?.replaceAllMapped(RegExp(r'\\(.)'), (m) => m[1]!);
 
+/// Whether [record] takes whole lines away: a line that is only a dead link.
+bool healTakesLines(HealRecord record) =>
+    record.edits.isNotEmpty &&
+    record.edits.first.before.isNotEmpty &&
+    record.edits.first.after.isEmpty;
+
 /// A repair in plain words: what to do, where, and what will change on the
-/// page ([noteTitle] = title of the note named by `record.subject`).
-/// [titleOfTarget] names the page a repaired link opens.
+/// page ([noteTitle] = title of the note named by `record.subject`). The words
+/// themselves are in the card's examples.
 ({String what, String where, String change}) healSentence(
   HealRecord record,
-  String noteTitle, {
-  String? Function(String target)? titleOfTarget,
-}) {
+  String noteTitle,
+) {
   final target = record.evidence['target'] as String? ?? '';
   final where = record.edits.length > 1
       ? 'in $noteTitle, ${record.edits.length} places'
@@ -121,16 +90,8 @@ String? _linkTarget(String markup) => RegExp(
       ].join('. '),
     );
   }
-  final edit = record.edits.firstOrNull;
-  final words = healWords(edit?.before ?? '');
-  final named = words.isEmpty ? 'The text' : '“$words”';
-  final link = words.isEmpty ? 'The link' : '“$words”';
-  final to = _linkTarget(edit?.after ?? '');
-  final page = to == null ? null : titleOfTarget?.call(to);
-  final opens = page == null
-      ? '$link will open the right page again.'
-      : '$link will open the page “$page”.';
-  const same = 'Only the look changes, your words stay.';
+  const gone = 'The link leads to a page that is gone.';
+  const stay = 'Your words stay.';
   return switch (record.detector) {
     'create-page' => (
       what: 'Make a page called “$target”',
@@ -142,31 +103,29 @@ String? _linkTarget(String markup) => RegExp(
     'drop-link' || 'deleted-target' => (
       what: 'Remove a dead link',
       where: where,
-      change: (edit?.after ?? '').isEmpty
-          ? '$link leads to a page that is gone. The line with this link '
-                'goes away.'
-          : '$link leads to a page that is gone. The words stay, only the '
-                'link goes.',
+      change: healTakesLines(record)
+          ? '$gone The crossed-out line goes away.'
+          : '$gone The words stay, only the link goes.',
     ),
     'empty-target' => (
       what: 'Remove a dead link',
       where: where,
-      change: '$link leads nowhere. The words stay, only the link goes.',
+      change: 'The link leads nowhere. The words stay, only the link goes.',
     ),
     'journal-date' => (
       what: 'Repair a link to a day',
       where: where,
-      change: '$link will open the day ${to ?? 'it names'}.',
+      change: 'The link will open the day it names.',
     ),
     'literal-code' => (
       what: 'Show it as text',
       where: where,
-      change: '$named is no link. It will show as you typed it.',
+      change: 'This is no link. It will show as you typed it.',
     ),
     'raw-ref' => (
       what: 'Repair a link',
       where: where,
-      change: '$link shows as code now. It will be a link you can tap.',
+      change: 'The link shows as code now. It will be a link you can tap.',
     ),
     'case-only' ||
     'md-path' ||
@@ -175,14 +134,14 @@ String? _linkTarget(String markup) => RegExp(
     'dangling-link' => (
       what: 'Repair a link',
       where: where,
-      change: '$link leads nowhere now. $opens',
+      change: 'The link will open the right page again.',
     ),
     'anchor' => (
       what: 'Repair a link',
       where: where,
       change:
           'The heading behind this link has another name now. '
-          '$opens',
+          'The link will open it again.',
     ),
     'needs-import' => (
       what: 'Something on this page can’t show',
@@ -194,19 +153,19 @@ String? _linkTarget(String markup) => RegExp(
     'markdown-heading' => (
       what: 'Make it a heading',
       where: where,
-      change: '$named will show as a heading. $same',
+      change: 'The line will show as a heading. $stay',
     ),
     'star-bullet' || 'escaped-bullet' || 'plus-bullet' => (
       what: 'Make it a list',
       where: where,
-      change: '$named will show as a point in a list. $same',
+      change: 'Each line will show as a point in a list. $stay',
     ),
     'markdown-inline' => (
       what: 'Tidy up signs in the text',
       where: where,
       change:
-          '$named will show properly, without signs such as ** or [ ]. '
-          '$same',
+          'The text will show properly, without signs such as ** or [ ]. '
+          '$stay',
     ),
     'glued-link' => (
       what: 'Add a missing space',
@@ -216,17 +175,17 @@ String? _linkTarget(String markup) => RegExp(
     'markdown-task' => (
       what: 'Make it a task',
       where: where,
-      change: '$named will be a task you can tick off. Your words stay.',
+      change: 'The line will be a task you can tick off. $stay',
     ),
     'markdown-table' => (
       what: 'Make it a table',
       where: where,
-      change: '$named will show as a table with rows and columns. $same',
+      change: 'The lines will show as a table with rows and columns. $stay',
     ),
     'wiki-link' => (
       what: 'Make it a link',
       where: where,
-      change: opens.replaceFirst(' again', ''),
+      change: 'The name in brackets will be a link you can tap.',
     ),
     'model-fix' => (
       what: 'Repair a page that can’t show',
@@ -243,10 +202,40 @@ String? _linkTarget(String markup) => RegExp(
   };
 }
 
+/// Cards that ask the same question: the first one stands for all of them.
+/// Looks and dead links have one right repair each, so one answer does for
+/// all; where Anthorum guesses the page of a link, only the same link counts.
+List<List<HealCard>> healGroups(List<HealCard> cards) {
+  final groups = <String, List<HealCard>>{};
+  for (final card in cards) {
+    final record = card.record;
+    final what = healSentence(record, '').what;
+    final edit = record.edits.firstOrNull;
+    final key = switch (record.detector) {
+      _ when edit == null => record.id,
+      'create-page' || 'model-fix' => record.id,
+      'drop-link' ||
+      'deleted-target' ||
+      'empty-target' => '$what ${healTakesLines(record)}',
+      'same-name' ||
+      'wiki-link' ||
+      'dangling-link' => '$what\n${edit.before}\n${edit.after}',
+      final d when formatDetectorTier.containsKey(d) => what,
+      'journal-date' || 'raw-ref' || 'literal-code' => what,
+      'case-only' || 'md-path' || 'redirect' || 'anchor' => '$what, sure',
+      _ => record.id,
+    };
+    (groups[key] ??= []).add(card);
+  }
+  return groups.values.toList();
+}
+
 /// Cards shown at first and added per "Show more": a vault with thousands of
 /// broken links built every card at once (FR recheck on the P30).
 const kHealCardsPage = 20;
 
+/// The repairs that need an answer. The same repair in many places is one
+/// card; "Show all" lists its places, each with its own answer.
 class HealCardsPanel extends StatefulWidget {
   const HealCardsPanel({
     super.key,
@@ -259,7 +248,7 @@ class HealCardsPanel extends StatefulWidget {
     this.titleOfTarget,
   });
   final List<HealCard> cards;
-  final Future<void> Function(HealCard) onAccept, onDecline, onLater;
+  final Future<void> Function(List<HealCard>) onAccept, onDecline, onLater;
 
   /// Tap on the note title opens its path.
   final ValueChanged<String>? onOpen;
@@ -277,25 +266,154 @@ class HealCardsPanel extends StatefulWidget {
 class _HealCardsPanelState extends State<HealCardsPanel> {
   var _shown = kHealCardsPage;
 
+  /// The open groups, by the first card, with how many places they show.
+  final _open = <String, int>{};
+
+  String _title(HealCard card) =>
+      widget.titleOf?.call(card.record.subject) ?? card.record.subject;
+
   @override
   Widget build(BuildContext context) {
-    final HealCardsPanel(
-      :cards,
-      :onAccept,
-      :onDecline,
-      :onLater,
-      :onOpen,
-      :titleOf,
-      :titleOfTarget,
-    ) = widget;
+    final groups = healGroups(widget.cards);
+    final left = groups.length - _shown;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        for (final group in groups.take(_shown)) _group(context, group),
+        if (left > 0)
+          _more(
+            const Key('heal-more'),
+            'Show more ($left left)',
+            () => setState(() => _shown += kHealCardsPage),
+          ),
+      ],
+    );
+  }
+
+  Widget _more(Key key, String label, VoidCallback onPressed) => Padding(
+    padding: const EdgeInsets.symmetric(horizontal: kSpace8),
+    child: TextButton(key: key, onPressed: onPressed, child: Text(label)),
+  );
+
+  Widget _group(BuildContext context, List<HealCard> group) {
     final text = Theme.of(context).textTheme;
-    final left = cards.length - _shown;
+    final first = group.first;
+    final id = first.record.id;
+    final s = healSentence(first.record, _title(first));
+    final open = _open[id];
+    final pages = {for (final card in group) card.record.subject}.length;
+    final places = group.fold(0, (n, card) => n + card.record.edits.length);
+    return Padding(
+      key: Key('heal-card-$id'),
+      padding: const EdgeInsets.symmetric(vertical: kSpace8),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: kSpace16),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(s.what, style: text.titleSmall),
+                if (group.length > 1)
+                  Text(
+                    pages == 1
+                        ? '$places places in ${_title(first)}'
+                        : '$places places on $pages pages',
+                    style: text.bodySmall,
+                  )
+                else if (s.where.isNotEmpty)
+                  _where(context, first, s.where),
+                if (s.change.isNotEmpty) Text(s.change),
+                // One example; the open list shows it with the others.
+                if (open == null)
+                  _examples(
+                    context,
+                    first,
+                    limit: group.length > 1 ? 1 : 2,
+                    where: group.length > 1,
+                  ),
+                // Nobody can judge a model's repair without seeing it.
+                if (first.record.detector == 'model-fix')
+                  ExpansionTile(
+                    key: Key('heal-code-$id'),
+                    tilePadding: EdgeInsets.zero,
+                    title: Text('Show the code', style: text.bodyMedium),
+                    expandedCrossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text('Before: ${first.before}'),
+                      Text('After: ${first.after}'),
+                    ],
+                  ),
+                if (first.record.edits.isNotEmpty)
+                  Text(
+                    'You can undo it later under Did by itself.',
+                    style: text.bodySmall,
+                  ),
+                _answers(group),
+              ],
+            ),
+          ),
+          if (group.length > 1) ...[
+            _more(
+              Key('heal-all-$id'),
+              open == null ? 'Show all ${group.length}' : 'Show less',
+              () => setState(
+                () => open == null
+                    ? _open[id] = kHealCardsPage
+                    : _open.remove(id),
+              ),
+            ),
+            for (final card in group.take(open ?? 0))
+              Padding(
+                key: Key('heal-place-${card.record.id}'),
+                padding: const EdgeInsetsDirectional.only(
+                  start: kSpace24,
+                  end: kSpace16,
+                  bottom: kSpace8,
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    _examples(context, card, where: true),
+                    _answers([card], place: true),
+                  ],
+                ),
+              ),
+            if (open != null && group.length > open)
+              _more(
+                Key('heal-all-more-$id'),
+                'Show more (${group.length - open} left)',
+                () => setState(() => _open[id] = open + kHealCardsPage),
+              ),
+          ],
+        ],
+      ),
+    );
+  }
+
+  Widget _where(BuildContext context, HealCard card, String where) => InkWell(
+    onTap: widget.onOpen == null
+        ? null
+        : () => widget.onOpen!(card.record.subject),
+    child: ConstrainedBox(
+      constraints: const BoxConstraints(minHeight: kMinTapTarget),
+      child: Align(
+        alignment: Alignment.centerLeft,
+        child: Text(where, style: Theme.of(context).textTheme.bodySmall),
+      ),
+    ),
+  );
+
+  /// The answers to [cards]; of one [place] of a group when it is open.
+  Widget _answers(List<HealCard> cards, {bool place = false}) {
+    final id = '${place ? 'place-' : ''}${cards.first.record.id}';
+    final all = cards.length > 1 ? ' all' : '';
     Widget action(
       String name,
-      String id,
       String tip,
       String label,
-      VoidCallback onTap,
+      Future<void> Function(List<HealCard>) onTap,
     ) => Tooltip(
       message: tip,
       child: TextButton(
@@ -303,106 +421,118 @@ class _HealCardsPanelState extends State<HealCardsPanel> {
         style: TextButton.styleFrom(
           minimumSize: const Size(kMinTapTarget, kMinTapTarget),
         ),
-        onPressed: onTap,
+        onPressed: () => onTap(cards),
         child: Text(label),
       ),
     );
+    return Align(
+      alignment: Alignment.centerRight,
+      child: Wrap(
+        alignment: WrapAlignment.end,
+        children: [
+          if (cards.first.record.edits.isNotEmpty)
+            action('accept', 'Accept', 'Apply$all', widget.onAccept),
+          action('decline', 'Decline', 'Reject$all', widget.onDecline),
+          action('later', 'Later', 'Later', widget.onLater),
+        ],
+      ),
+    );
+  }
+
+  /// The lines now and after, as the page shows them.
+  Widget _examples(
+    BuildContext context,
+    HealCard card, {
+    int limit = 2,
+    bool where = false,
+  }) {
+    final record = card.record;
+    // A new page has no lines yet, and a model's repair is code.
+    if (record.edits.isEmpty ||
+        const {'create-page', 'model-fix'}.contains(record.detector)) {
+      return const SizedBox.shrink();
+    }
+    final examples = card.examples.isEmpty
+        ? [HealExample(record.edits.first.before, record.edits.first.after)]
+        : card.examples;
+    final text = Theme.of(context).textTheme;
+    final more = record.edits.length - limit;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        for (final card in cards.take(_shown))
-          Builder(
-            builder: (context) {
-              final s = healSentence(
-                card.record,
-                titleOf?.call(card.record.subject) ?? card.record.subject,
-                titleOfTarget: titleOfTarget,
-              );
-              return Padding(
-                key: Key('heal-card-${card.record.id}'),
-                padding: const EdgeInsets.symmetric(
-                  horizontal: kSpace16,
-                  vertical: kSpace8,
-                ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(s.what, style: text.titleSmall),
-                    if (s.where.isNotEmpty)
-                      InkWell(
-                        onTap: onOpen == null
-                            ? null
-                            : () => onOpen(card.record.subject),
-                        child: ConstrainedBox(
-                          constraints: const BoxConstraints(
-                            minHeight: kMinTapTarget,
-                          ),
-                          child: Align(
-                            alignment: Alignment.centerLeft,
-                            child: Text(s.where, style: text.bodySmall),
-                          ),
-                        ),
-                      ),
-                    if (s.change.isNotEmpty) Text(s.change),
-                    if (card.record.edits.isNotEmpty)
-                      Text(
-                        'You can undo it later under Did by itself.',
-                        style: text.bodySmall,
-                      ),
-                    // Nobody can judge a model's repair without seeing it.
-                    if (card.record.detector == 'model-fix')
-                      ExpansionTile(
-                        key: Key('heal-code-${card.record.id}'),
-                        tilePadding: EdgeInsets.zero,
-                        title: Text('Show the code', style: text.bodyMedium),
-                        expandedCrossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text('Before: ${card.before}'),
-                          Text('After: ${card.after}'),
-                        ],
-                      ),
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.end,
-                      children: [
-                        if (card.record.edits.isNotEmpty)
-                          action(
-                            'accept',
-                            card.record.id,
-                            'Accept',
-                            'Apply',
-                            () => onAccept(card),
-                          ),
-                        action(
-                          'decline',
-                          card.record.id,
-                          'Decline',
-                          'Reject',
-                          () => onDecline(card),
-                        ),
-                        action(
-                          'later',
-                          card.record.id,
-                          'Later',
-                          'Later',
-                          () => onLater(card),
-                        ),
-                      ],
-                    ),
-                  ],
-                ),
-              );
-            },
-          ),
-        if (left > 0)
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: kSpace8),
-            child: TextButton(
-              key: const Key('heal-more'),
-              onPressed: () => setState(() => _shown += kHealCardsPage),
-              child: Text('Show more ($left left)'),
-            ),
+        if (where) _where(context, card, 'in ${_title(card)}'),
+        for (final example in examples.take(limit))
+          _example(context, card, example),
+        if (more > 0)
+          Text(
+            more == 1
+                ? 'and 1 more place on this page'
+                : 'and $more more places on this page',
+            style: text.bodySmall,
           ),
       ],
+    );
+  }
+
+  Widget _example(BuildContext context, HealCard card, HealExample example) {
+    final theme = Theme.of(context);
+    final small = theme.textTheme.bodySmall;
+    final detector = card.record.detector;
+    final gone = example.after.trim().isEmpty;
+    final target = _linkTarget(card.record.edits.first.after);
+    final page = target == null ? null : widget.titleOfTarget?.call(target);
+    // The words of a repaired link stay the same: say what it opens.
+    final (String? opensNow, String? opensAfter) = switch (detector) {
+      'drop-link' ||
+      'deleted-target' ||
+      'empty-target' => ('The link opens nothing', gone ? null : 'No link'),
+      'raw-ref' => ('Shows as code', null),
+      'case-only' ||
+      'md-path' ||
+      'redirect' ||
+      'same-name' ||
+      'dangling-link' => (
+        'The link opens nothing',
+        page == null ? 'The link opens the page' : 'The link opens “$page”',
+      ),
+      'journal-date' => (
+        'The link opens nothing',
+        'The link opens the day${target == null ? '' : ' $target'}',
+      ),
+      'wiki-link' => (null, page == null ? null : 'The link opens “$page”'),
+      _ => (null, null),
+    };
+    Widget side(String label, String? opens, {required bool after}) => Padding(
+      padding: const EdgeInsets.all(kSpace8),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        spacing: kSpace4,
+        children: [
+          Text(label, style: theme.textTheme.labelMedium),
+          if (example.above.isNotEmpty) HealLook(example.above, quiet: true),
+          HealLook(
+            after && !gone ? example.after : example.before,
+            gone: after && gone,
+          ),
+          if (example.below.isNotEmpty) HealLook(example.below, quiet: true),
+          if (opens != null) Text(opens, style: small),
+        ],
+      ),
+    );
+    return Container(
+      margin: const EdgeInsets.symmetric(vertical: kSpace8),
+      decoration: BoxDecoration(
+        border: Border.all(color: theme.colorScheme.outlineVariant),
+        borderRadius: BorderRadius.circular(kRadiusMedium),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          side('Now', opensNow, after: false),
+          Divider(height: 1, color: theme.colorScheme.outlineVariant),
+          side('After', opensAfter, after: true),
+        ],
+      ),
     );
   }
 }

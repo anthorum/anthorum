@@ -67,12 +67,12 @@ void main() {
     expect(find.text('Repair a link'), findsOneWidget);
     expect(find.text('in Alpha note'), findsOneWidget);
     expect(
-      find.text(
-        '“the harbour” leads nowhere now. '
-        '“the harbour” will open the page “Harbour”.',
-      ),
+      find.text('The link will open the right page again.'),
       findsOneWidget,
     );
+    expect(find.text('The link opens nothing'), findsOneWidget);
+    expect(find.text('The link opens “Harbour”'), findsOneWidget);
+    expect(find.text('the harbour'), findsNWidgets(2));
     expect(
       find.text('You can undo it later under Did by itself.'),
       findsOneWidget,
@@ -113,24 +113,6 @@ void main() {
         expect(text, isNot(matches(r'ref-note|a-1|Typst|Markdown|detector')));
       }
     }
-  });
-
-  test('healWords reads as the page does', () {
-    for (final (markup, words) in [
-      ('| a | 2 |\n|---|:-:|\n| b | 3 |', 'a, 2; b, 3'),
-      ('#anthorum.ref-note("x (1)", heading: "H")[Ana]', 'Ana'),
-      ('see [[id-1|Ana]] and [[Bo]]', 'see Ana and Bo'),
-      ('## Plan', 'Plan'),
-      (r'\- milk', 'milk'),
-      ('- [ ] call **Bo**', 'call Bo'),
-      ('[the site](https://example.org)', 'the site'),
-      (r'costs 2\$ \', r'costs 2$'),
-      ('2026 was fine', '2026 was fine'),
-      ('', ''),
-    ]) {
-      expect(healWords(markup), words, reason: markup);
-    }
-    expect(healWords('x' * 200), '${'x' * 60}…');
   });
 
   testWidgets(

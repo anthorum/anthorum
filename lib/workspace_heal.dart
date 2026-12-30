@@ -61,26 +61,68 @@ extension _WorkspaceHeal on WorkspaceController {
         }
       }
       final preview = healPreview(source, record);
-      cards.add(HealCard(record, preview.before, preview.after));
+      cards.add(
+        HealCard(
+          record,
+          preview.before,
+          preview.after,
+          examples: healExamples(source, record),
+        ),
+      );
     }
     return (cards: cards, recent: recent, refused: refused);
   }
 
-  Future<HealOutcome> _acceptHealCard(HealCard card, DateTime? now) async {
+  Future<HealOutcome> _acceptHealCards(
+    List<HealCard> cards,
+    DateTime? now,
+  ) async {
     final opened = vault;
     if (opened == null) return HealOutcome.failed;
-    final outcome = await applyHealRecord(
-      card.record,
-      read: (path) async =>
-          await opened.storage.exists(path) ? opened.readText(path) : null,
-      write: (path, transform) => _healWrite(opened, path, transform),
-      append: (rows) => _appendHeal(opened, rows),
-      status: 'accepted',
-      device: deviceId ?? 'unknown',
-      now: now ?? DateTime.now(),
-    );
-    if (outcome == HealOutcome.done) await refreshIndex(always: true);
-    return outcome;
+    var result = HealOutcome.done;
+    var changed = false;
+    // Two repairs of one page were found in the same text: what the first
+    // moved, the second must know.
+    final moved = <String, List<(int, int)>>{};
+    for (final card in cards) {
+      final record = card.record.copyWith(
+        edits: [
+          for (final edit in card.record.edits)
+            HealEdit(
+              path: edit.path,
+              start: (moved[edit.path] ?? const []).fold(
+                edit.start,
+                (at, move) => move.$1 < edit.start ? at + move.$2 : at,
+              ),
+              before: edit.before,
+              after: edit.after,
+            ),
+        ],
+      );
+      final outcome = await applyHealRecord(
+        record,
+        read: (path) async =>
+            await opened.storage.exists(path) ? opened.readText(path) : null,
+        write: (path, transform) => _healWrite(opened, path, transform),
+        append: (rows) => _appendHeal(opened, rows),
+        status: 'accepted',
+        device: deviceId ?? 'unknown',
+        now: now ?? DateTime.now(),
+      );
+      if (outcome == HealOutcome.done) {
+        changed = true;
+        for (final edit in card.record.edits) {
+          (moved[edit.path] ??= []).add((
+            edit.start,
+            edit.after.length - edit.before.length,
+          ));
+        }
+      } else if (result != HealOutcome.failed) {
+        result = outcome;
+      }
+    }
+    if (changed) await refreshIndex(always: true);
+    return result;
   }
 
   Future<HealOutcome> _undoHealFix(HealRecord record, DateTime? now) async {
@@ -99,16 +141,24 @@ extension _WorkspaceHeal on WorkspaceController {
     return outcome;
   }
 
-  Future<void> _declineHealCard(HealCard card, String status, DateTime? now) {
+  Future<void> _declineHealCards(
+    List<HealCard> cards,
+    String status,
+    DateTime? now,
+  ) async {
     final opened = vault;
-    if (opened == null) return Future<void>.value();
-    return declineHealRecord(
-      card.record,
-      (rows) => _appendHeal(opened, rows),
-      status: status,
-      device: deviceId ?? 'unknown',
-      now: now ?? DateTime.now(),
-    );
+    if (opened == null) return;
+    // One answer, one time (`healChecks` counts it once).
+    final at = now ?? DateTime.now();
+    for (final card in cards) {
+      await declineHealRecord(
+        card.record,
+        (rows) => _appendHeal(opened, rows),
+        status: status,
+        device: deviceId ?? 'unknown',
+        now: at,
+      );
+    }
   }
 
   /// A create record writes a new file and never overwrites; everything else goes through [mutateNote].

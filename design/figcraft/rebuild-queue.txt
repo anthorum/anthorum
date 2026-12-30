@@ -18,6 +18,8 @@ incoming_new_page_type_dark.json	stale
 incoming_new_page_type_light.json	stale
 incoming_remembers_dark.json	missing
 incoming_remembers_light.json	missing
+incoming_repairs_dark.json	missing
+incoming_repairs_light.json	missing
 join_sheet_dark.json	missing
 join_sheet_light.json	missing
 library_audio_dark.json	stale

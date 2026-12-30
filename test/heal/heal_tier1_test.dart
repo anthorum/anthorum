@@ -5,6 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:anthorum/task_scheduler.dart';
 import 'package:anthorum/vault.dart';
 import 'package:anthorum/workspace_controller.dart';
+import 'package:anthorum/heal_card.dart';
 import 'package:anthorum_core/anthorum_core.dart';
 
 import '../support/temp_dir.dart';
@@ -387,8 +388,10 @@ void main() {
       addTearDown(f.close);
       var cards = (await f.controller.loadHealCards(now: now)).cards;
       expect(cards, hasLength(5));
-      for (final card in cards.take(3)) {
-        await f.controller.declineHealCard(card, now: now);
+      for (final (i, card) in cards.take(3).indexed) {
+        await f.controller.declineHealCards([
+          card,
+        ], now: now.add(Duration(seconds: i)));
       }
       expect((await f.controller.loadHealCards(now: now)).cards, isEmpty);
       await resumeHealCheck(
@@ -401,4 +404,32 @@ void main() {
       expect(cards, hasLength(2));
     },
   );
+
+  test('one yes repairs all places, one no is one answer (SIM.12)', () async {
+    const day = 'daily/2026-11-0';
+    // Two repairs of one page: the first one moves the second.
+    final f = await _fixture({
+      '${day}1.typ': '#let p = ("import_format": "logseq")\n\\- a\n+ b\n\\- c',
+      for (var i = 2; i <= 5; i++) '$day$i.typ': '- [ ] call $i',
+    });
+    addTearDown(f.close);
+    var cards = (await f.controller.loadHealCards(now: now)).cards;
+    List<HealCard> of(String what) => [
+      for (final card in cards)
+        if (card.record.detector.endsWith(what)) card,
+    ];
+    expect(of('bullet'), hasLength(2));
+    expect(
+      await f.controller.acceptHealCards(of('bullet'), now: now),
+      HealOutcome.done,
+    );
+    expect(
+      await f.storage.readText('${day}1.typ'),
+      endsWith('\n- a\n- b\n- c'),
+    );
+    // Not the third no in a row, so the check goes on.
+    await f.controller.declineHealCards(of('task').take(3).toList(), now: now);
+    cards = (await f.controller.loadHealCards(now: now)).cards;
+    expect(of('task'), hasLength(1));
+  });
 }

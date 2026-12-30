@@ -13,6 +13,7 @@ their history is in the commit log and the GitHub release notes.
 
 - Incoming asks only what you can answer. Tags found in your days, articles and recordings are no longer listed there and not counted. Tags that your computer adds to a day are under Did by itself, one line for each tag, with Undo.
 - A line that Anthorum wants to file under a page such as "fixit" is shown whole, not cut after a few words.
+- A repair card shows the lines of your page now and after the repair, as the page shows them. A line that goes away is crossed out, and a repaired link says which page it opens. The same repair in many places is one question with one answer; Show all lists the places, each with its own Apply and Reject.
 
 ### Fixed
 

@@ -1,0 +1,425 @@
+{
+ "name": "Incoming, repair cards \u00b7 Light",
+ "page": "Main pages",
+ "mode": "light",
+ "source": "lib/widgets/heal_cards.dart",
+ "top": [
+  {
+   "t": "appbar",
+   "v": "Incoming",
+   "actions": []
+  },
+  {
+   "t": "row",
+   "name": "Parts",
+   "gap": "s8",
+   "w": "fill",
+   "pad": [
+    "s4",
+    "s16"
+   ],
+   "c": [
+    {
+     "t": "button",
+     "v": "Asks you 2",
+     "kind": "filled"
+    },
+    {
+     "t": "button",
+     "v": "Did by itself",
+     "kind": "outlined"
+    },
+    {
+     "t": "button",
+     "v": "Remembers",
+     "kind": "outlined"
+    }
+   ]
+  }
+ ],
+ "body": [
+  {
+   "t": "col",
+   "name": "Asks you",
+   "pad": [
+    0,
+    0
+   ],
+   "gap": 0,
+   "c": [
+    {
+     "t": "col",
+     "name": "Repair",
+     "pad": [
+      "s8",
+      "s16"
+     ],
+     "c": [
+      {
+       "t": "text",
+       "v": "Remove a dead link",
+       "style": "titleSmall"
+      },
+      {
+       "t": "text",
+       "v": "2 places on 2 pages",
+       "style": "bodySmall"
+      },
+      {
+       "t": "text",
+       "v": "The link leads to a page that is gone. The crossed-out line goes away.",
+       "style": "bodyMedium"
+      },
+      {
+       "t": "text",
+       "v": "in Small boats, long trips",
+       "style": "bodySmall"
+      },
+      {
+       "t": "col",
+       "name": "Now and after",
+       "w": "fill",
+       "gap": 0,
+       "radius": "medium",
+       "border": "outlineVariant",
+       "c": [
+        {
+         "t": "col",
+         "name": "Now",
+         "pad": [
+          "s8",
+          "s8"
+         ],
+         "gap": "s4",
+         "w": "fill",
+         "c": [
+          {
+           "t": "text",
+           "v": "Now",
+           "style": "labelMedium"
+          },
+          {
+           "t": "row",
+           "gap": "s8",
+           "c": [
+            {
+             "t": "text",
+             "v": "\u2022",
+             "style": "bodyMedium",
+             "color": "onSurfaceVariant"
+            },
+            {
+             "t": "text",
+             "v": "Why the wind turns",
+             "style": "bodyMedium",
+             "color": "onSurfaceVariant"
+            }
+           ]
+          },
+          {
+           "t": "row",
+           "gap": "s8",
+           "c": [
+            {
+             "t": "text",
+             "v": "\u2022",
+             "style": "bodyMedium"
+            },
+            {
+             "t": "text",
+             "v": "Ten boats that crossed the ocean",
+             "style": "bodyMedium",
+             "color": "primary"
+            }
+           ]
+          },
+          {
+           "t": "row",
+           "gap": "s8",
+           "c": [
+            {
+             "t": "text",
+             "v": "\u2022",
+             "style": "bodyMedium",
+             "color": "onSurfaceVariant"
+            },
+            {
+             "t": "text",
+             "v": "The old harbour",
+             "style": "bodyMedium",
+             "color": "onSurfaceVariant"
+            }
+           ]
+          },
+          {
+           "t": "text",
+           "v": "The link opens nothing",
+           "style": "bodySmall"
+          }
+         ]
+        },
+        {
+         "t": "divider"
+        },
+        {
+         "t": "col",
+         "name": "After",
+         "pad": [
+          "s8",
+          "s8"
+         ],
+         "gap": "s4",
+         "w": "fill",
+         "c": [
+          {
+           "t": "text",
+           "v": "After",
+           "style": "labelMedium"
+          },
+          {
+           "t": "row",
+           "gap": "s8",
+           "c": [
+            {
+             "t": "text",
+             "v": "\u2022",
+             "style": "bodyMedium",
+             "color": "onSurfaceVariant"
+            },
+            {
+             "t": "text",
+             "v": "Why the wind turns",
+             "style": "bodyMedium",
+             "color": "onSurfaceVariant"
+            }
+           ]
+          },
+          {
+           "t": "row",
+           "gap": "s8",
+           "c": [
+            {
+             "t": "text",
+             "v": "\u2022",
+             "style": "bodyMedium",
+             "color": "onSurfaceVariant"
+            },
+            {
+             "t": "text",
+             "v": "Ten boats that crossed the ocean",
+             "style": "bodyMedium",
+             "color": "onSurfaceVariant"
+            }
+           ]
+          },
+          {
+           "t": "row",
+           "gap": "s8",
+           "c": [
+            {
+             "t": "text",
+             "v": "\u2022",
+             "style": "bodyMedium",
+             "color": "onSurfaceVariant"
+            },
+            {
+             "t": "text",
+             "v": "The old harbour",
+             "style": "bodyMedium",
+             "color": "onSurfaceVariant"
+            }
+           ]
+          }
+         ]
+        }
+       ]
+      },
+      {
+       "t": "text",
+       "v": "You can undo it later under Did by itself.",
+       "style": "bodySmall"
+      },
+      {
+       "t": "row",
+       "main": "max",
+       "w": "fill",
+       "c": [
+        {
+         "t": "button",
+         "v": "Apply all",
+         "kind": "text"
+        },
+        {
+         "t": "button",
+         "v": "Reject all",
+         "kind": "text"
+        },
+        {
+         "t": "button",
+         "v": "Later",
+         "kind": "text"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "t": "button",
+     "v": "Show all 2",
+     "kind": "text"
+    },
+    {
+     "t": "col",
+     "name": "Repair",
+     "pad": [
+      "s8",
+      "s16"
+     ],
+     "c": [
+      {
+       "t": "text",
+       "v": "Make it a list",
+       "style": "titleSmall"
+      },
+      {
+       "t": "text",
+       "v": "3 places on 3 pages",
+       "style": "bodySmall"
+      },
+      {
+       "t": "text",
+       "v": "Each line will show as a point in a list. Your words stay.",
+       "style": "bodyMedium"
+      },
+      {
+       "t": "text",
+       "v": "in 2026-12-02",
+       "style": "bodySmall"
+      },
+      {
+       "t": "col",
+       "name": "Now and after",
+       "w": "fill",
+       "gap": 0,
+       "radius": "medium",
+       "border": "outlineVariant",
+       "c": [
+        {
+         "t": "col",
+         "name": "Now",
+         "pad": [
+          "s8",
+          "s8"
+         ],
+         "gap": "s4",
+         "w": "fill",
+         "c": [
+          {
+           "t": "text",
+           "v": "Now",
+           "style": "labelMedium"
+          },
+          {
+           "t": "text",
+           "v": "- buy rope",
+           "style": "bodyMedium"
+          },
+          {
+           "t": "text",
+           "v": "- call the harbour",
+           "style": "bodyMedium"
+          }
+         ]
+        },
+        {
+         "t": "divider"
+        },
+        {
+         "t": "col",
+         "name": "After",
+         "pad": [
+          "s8",
+          "s8"
+         ],
+         "gap": "s4",
+         "w": "fill",
+         "c": [
+          {
+           "t": "text",
+           "v": "After",
+           "style": "labelMedium"
+          },
+          {
+           "t": "row",
+           "gap": "s8",
+           "c": [
+            {
+             "t": "text",
+             "v": "\u2022",
+             "style": "bodyMedium"
+            },
+            {
+             "t": "text",
+             "v": "buy rope",
+             "style": "bodyMedium"
+            }
+           ]
+          },
+          {
+           "t": "row",
+           "gap": "s8",
+           "c": [
+            {
+             "t": "text",
+             "v": "\u2022",
+             "style": "bodyMedium"
+            },
+            {
+             "t": "text",
+             "v": "call the harbour",
+             "style": "bodyMedium"
+            }
+           ]
+          }
+         ]
+        }
+       ]
+      },
+      {
+       "t": "text",
+       "v": "You can undo it later under Did by itself.",
+       "style": "bodySmall"
+      },
+      {
+       "t": "row",
+       "main": "max",
+       "w": "fill",
+       "c": [
+        {
+         "t": "button",
+         "v": "Apply all",
+         "kind": "text"
+        },
+        {
+         "t": "button",
+         "v": "Reject all",
+         "kind": "text"
+        },
+        {
+         "t": "button",
+         "v": "Later",
+         "kind": "text"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "t": "button",
+     "v": "Show all 3",
+     "kind": "text"
+    }
+   ]
+  }
+ ]
+}

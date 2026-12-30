@@ -43,6 +43,8 @@ Map<String, HealCheck> healChecks(
       if (DateTime.tryParse(row.at) case final at?) (at, row),
   ]..sort((a, b) => a.$1.compareTo(b.$1));
   final checks = <String, HealCheck>{};
+  // One answer to the same repair in many places has one time: it is one no.
+  final lastNo = <String, DateTime>{};
   for (final (at, row) in rows) {
     HealCheck check() => checks.putIfAbsent(row.detector, HealCheck.new);
     switch (row.status) {
@@ -57,7 +59,9 @@ Map<String, HealCheck> healChecks(
       case 'rejected':
         check().declined++;
         final on = turnedOn[row.detector];
-        if (on == null || at.isAfter(on)) check().inARow++;
+        final sameAnswer = lastNo[row.detector] == at;
+        lastNo[row.detector] = at;
+        if (!sameAnswer && (on == null || at.isAfter(on))) check().inARow++;
     }
   }
   return checks;

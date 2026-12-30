@@ -307,7 +307,7 @@ void main() {
     expect(
       find.descendant(
         of: repair,
-        matching: find.textContaining('“the post” leads'),
+        matching: find.textContaining('The link leads to'),
       ),
       findsOneWidget,
     );
