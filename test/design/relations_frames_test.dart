@@ -286,6 +286,7 @@ void main() {
                 EntityHeader(
                   note: northwind,
                   onOpenUrl: (_) {},
+                  onEditDetails: () {},
                   relationships: Padding(
                     padding: const EdgeInsets.symmetric(horizontal: kSpace12),
                     child: EntityRelationships(

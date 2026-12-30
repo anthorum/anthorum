@@ -455,7 +455,9 @@ void main() {
     },
   );
 
-  testWidgets('columns null preserves legacy property rows', (tester) async {
+  testWidgets('a header given no columns shows the page\'s own details', (
+    tester,
+  ) async {
     await tester.pumpWidget(
       MaterialApp(
         home: Scaffold(
@@ -473,8 +475,8 @@ void main() {
     );
     await tester.tap(find.text('Details (1)'));
     await tester.pump();
-    expect(find.byType(RecordProperties), findsNothing);
     expect(find.text('ada@example.com'), findsOneWidget);
+    expect(find.text('+ add'), findsNothing);
   });
 
   testWidgets('LinkedReferences shows the referencing note + mention excerpt', (

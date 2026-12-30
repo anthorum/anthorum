@@ -120,6 +120,8 @@ extension _EditorPopup on _AnthorumRichEditorState {
       if (state.highlighted < state.mentionItems.length) {
         _selectMention(state.mentionItems[state.highlighted]);
       }
+    } else if (state.trigger.kind == AutocompleteTriggerKind.detail) {
+      _selectDetailName(state.taskItems[state.highlighted]);
     } else {
       if (state.highlighted < state.taskItems.length) {
         _selectTaskCommand(state.taskItems[state.highlighted]);
@@ -205,6 +207,24 @@ extension _EditorPopup on _AnthorumRichEditorState {
         ),
       );
     }
+  }
+
+  /// Writes [name] in place of the word before `::`.
+  void _selectDetailName(String name) {
+    final trigger = _autocomplete.value?.trigger;
+    if (trigger == null) return;
+    final c = widget.controller;
+    final caret = c.selection.baseOffset;
+    _cancelAutocomplete();
+    final written = '$name:: ';
+    c.value = c.value.copyWith(
+      text: c.text.replaceRange(trigger.start, caret, written),
+      selection: TextSelection.collapsed(
+        offset: trigger.start + written.length,
+      ),
+      composing: TextRange.empty,
+    );
+    focusNode.requestFocus();
   }
 
   Future<void> _selectCommand(MagicAction action) async {
@@ -601,6 +621,18 @@ extension _EditorPopup on _AnthorumRichEditorState {
       shrinkWrap: true,
       itemCount: state.taskItems.length + state.commandItems.length,
       itemBuilder: (context, index) {
+        if (state.trigger.kind == AutocompleteTriggerKind.detail) {
+          final name = state.taskItems[index];
+          return ListTile(
+            key: Key('autocomplete-detail-$name'),
+            minTileHeight: 48,
+            dense: true,
+            selected: state.highlighted == index,
+            leading: const Icon(Icons.label_outline),
+            title: Text(name),
+            onTap: () => _selectDetailName(name),
+          );
+        }
         if (index < state.taskItems.length) {
           final command = state.taskItems[index];
           return ListTile(

@@ -7,16 +7,33 @@ import 'package:anthorum_ui/table/record_peek.dart' show PickRelation;
 import 'package:material_ui/material_ui.dart';
 import 'package:anthorum_core/table.dart';
 import 'package:anthorum_core/anthorum_core.dart'
-    show notePicture, picturePaths, picturesField, parseGitHubRepo;
+    show
+        Ontology,
+        kCoreOntology,
+        notePicture,
+        picturePaths,
+        picturesField,
+        parseGitHubRepo;
 
 import 'package:anthorum_ui/ds/app_icons.dart';
 import '../calendar_feeds.dart' show googleCalendarTemplateUrl;
 import 'package:anthorum_core/models.dart';
 import 'package:anthorum_ui/ds/constants.dart';
+import 'package:anthorum_ui/ds/guarded.dart';
 import 'package:anthorum_ui/extension.dart';
 import 'package:anthorum_ui/ds/property_pill.dart';
 import 'package:anthorum_ui/ds/record_properties.dart';
 import 'task_pictures.dart';
+
+/// The line under an entity page's title: its kind, then its other names.
+String entitySubtitle(NoteRef note) {
+  final label = labelForKind(note.kind);
+  final names = note.aliases.where((name) => name != note.title);
+  return [
+    label == kUnnamedKind ? note.kind : label,
+    if (names.isNotEmpty) 'also ${names.join(', ')}',
+  ].join(' · ');
+}
 
 /// A Logseq-style info card for an entity note (person/place/org…): avatar,
 /// title + kind, aliases, and its `properties` (email tappable), shown above the
@@ -330,24 +347,32 @@ class _EntityHeaderState extends State<EntityHeader> {
         ? googleCalendarTemplateUrl(note)
         : null;
     final tags = note.tags.where((tag) => tag != note.kind).toList();
-    final properties = note.properties.entries
-        .where(
-          (e) =>
-              e.key != 'part_of' &&
-              e.key != 'github' &&
-              e.key != firstPageField &&
-              e.key != picturesField &&
-              e.value != null &&
-              '${e.value}'.trim().isNotEmpty,
-        )
-        .toList();
-    final detailCount =
-        note.aliases.length +
-        tags.length +
-        properties.length +
-        (note.kind == 'project' && onGithubChanged != null ? 1 : 0);
-    final columns = widget.columns;
-    final showDetails = detailCount > 0 || (columns?.length ?? 0) > 1;
+    final columns =
+        widget.columns ??
+        [
+          const TableColumn('Title', ColumnType.text, readOnly: true),
+          ...columnsForKind(Ontology([kCoreOntology]), note.kind, [note]),
+        ];
+    // Title first, then each column as the note stores it.
+    final values = [
+      note.title,
+      for (final column in columns.skip(1))
+        cellText(
+          note.properties[column.name],
+          column,
+          resolve: widget.resolveLink,
+        ),
+    ];
+    final githubField = note.kind == 'project' && onGithubChanged != null;
+    // Pictures show as the avatar; a project's repository has its own field.
+    final hidden = {picturesField, if (githubField) 'github'};
+    var detailCount = note.aliases.length + tags.length + (githubField ? 1 : 0);
+    for (var i = 1; i < columns.length; i++) {
+      if (!hidden.contains(columns[i].name) && values[i].trim().isNotEmpty) {
+        detailCount++;
+      }
+    }
+    final showDetails = detailCount > 0 || columns.length > 1;
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
@@ -377,19 +402,23 @@ class _EntityHeaderState extends State<EntityHeader> {
                   value: note.properties['github'] as String? ?? '',
                   onChanged: onGithubChanged!,
                 ),
-              if (expanded && columns != null)
+              if (expanded)
                 RecordProperties(
+                  details: true,
+                  hidden: hidden,
                   columns: columns,
-                  // Title first, then each column as the note stores it.
-                  values: [
-                    note.title,
-                    for (final column in columns.skip(1))
-                      cellText(
-                        note.properties[column.name],
-                        column,
-                        resolve: widget.resolveLink,
-                      ),
-                  ],
+                  values: values,
+                  lines: (index) {
+                    final stored = note.properties[columns[index].name];
+                    return stored is List &&
+                            columns[index].type != ColumnType.entity
+                        ? [for (final item in stored) '$item']
+                        : null;
+                  },
+                  // A header given no columns can only show them.
+                  readOnly:
+                      widget.columns == null &&
+                      widget.onPropertyChanged == null,
                   onPickLink: widget.pickRelation == null
                       ? null
                       : (index) async {
@@ -421,14 +450,15 @@ class _EntityHeaderState extends State<EntityHeader> {
                           before,
                           after,
                         ),
-                )
-              else if (expanded)
-                for (final entry in properties)
-                  _PropertyRow(
-                    name: entry.key,
-                    value: '${entry.value}',
-                    onOpenUrl: onOpenUrl,
-                  ),
+                ),
+              if (expanded &&
+                  onEditDetails != null &&
+                  widget.lockedReason == null)
+                TextButton(
+                  key: const Key('entity-add-detail'),
+                  onPressed: onEditDetails,
+                  child: const Text('+ Add detail'),
+                ),
             ],
           ),
         ),
@@ -498,6 +528,15 @@ class _GithubFieldState extends State<_GithubField> {
       decoration: InputDecoration(
         labelText: 'GitHub address, for example name/project',
         errorText: _problem,
+        suffixIcon: widget.value.isEmpty
+            ? null
+            : IconButton(
+                key: const Key('property-copy-github'),
+                tooltip: 'Copy',
+                iconSize: kIconSmall,
+                icon: const Icon(Icons.content_copy),
+                onPressed: () => copyText(context, widget.value),
+              ),
       ),
       onSubmitted: (_) => _save(),
     ),
@@ -571,68 +610,4 @@ class _Chips extends StatelessWidget {
     runSpacing: kSpace4,
     children: [for (final label in labels) PropertyPill(label)],
   );
-}
-
-class _PropertyRow extends StatelessWidget {
-  const _PropertyRow({
-    required this.name,
-    required this.value,
-    required this.onOpenUrl,
-  });
-
-  final String name;
-  final String value;
-  final void Function(String url) onOpenUrl;
-
-  bool get _isEmail =>
-      name.toLowerCase() == 'email' ||
-      RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$').hasMatch(value);
-  bool get _isUrl => RegExp(r'^https?://').hasMatch(value);
-
-  @override
-  Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    final tappable = _isEmail || _isUrl;
-    final valueWidget = Text(
-      value,
-      style: TextStyle(color: tappable ? scheme.primary : null),
-    );
-    return Padding(
-      padding: const EdgeInsets.only(top: kSpace8),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Icon(
-            _isEmail
-                ? Icons.alternate_email
-                : _isUrl
-                ? AppIcons.link
-                : Icons.label_outline,
-            size: kIconInline,
-            color: scheme.onSurfaceVariant,
-          ),
-          const SizedBox(width: kSpace8),
-          SizedBox(
-            width: 84,
-            child: Text(
-              name,
-              style: Theme.of(
-                context,
-              ).textTheme.labelMedium?.copyWith(color: scheme.onSurfaceVariant),
-            ),
-          ),
-          Expanded(
-            child: tappable
-                ? InkWell(
-                    onTap: () => onOpenUrl(
-                      _isEmail && !_isUrl ? 'mailto:$value' : value,
-                    ),
-                    child: valueWidget,
-                  )
-                : valueWidget,
-          ),
-        ],
-      ),
-    );
-  }
 }

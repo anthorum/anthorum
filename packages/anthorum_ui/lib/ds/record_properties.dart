@@ -22,7 +22,16 @@ class RecordProperties extends StatelessWidget {
     this.fixedLinks,
     this.onEditRich,
     this.hidden = const {},
+    this.details = false,
+    this.lines,
   });
+
+  /// The details of a page: only fields with a value, as
+  /// [PropertyField.detail] rows.
+  final bool details;
+
+  /// The separate values of a column that holds several, else null.
+  final List<String>? Function(int column)? lines;
 
   final List<TableColumn> columns;
   final List<String> values;
@@ -59,6 +68,8 @@ class RecordProperties extends StatelessWidget {
       for (var index = includeFirst ? 0 : 1; index < columns.length; index++)
         // An empty link field stays when it can be filled through the picker.
         if (!hidden.contains(columns[index].name) &&
+            (!details ||
+                (index < values.length && values[index].trim().isNotEmpty)) &&
             (!hidesEmptyField(
                   columns[index],
                   index < values.length ? values[index] : '',
@@ -73,6 +84,16 @@ class RecordProperties extends StatelessWidget {
                         columns[index].readOnly ||
                         lockedReason != null))))
           PropertyField(
+            key: ValueKey(columns[index].name),
+            detail: details,
+            lines: lines?.call(index),
+            onOpenValue: onOpenUrl == null
+                ? null
+                : (value) => onOpenUrl!(
+                    columns[index].type == ColumnType.email
+                        ? 'mailto:$value'
+                        : value,
+                  ),
             column: columns[index],
             columnValues: columnValues?.call(index),
             // A rich cell is never typed over as plain text: a tap opens its source.
