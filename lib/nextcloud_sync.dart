@@ -38,6 +38,7 @@ import 'nfc.dart';
 import 'p2p/partial_files.dart';
 import 'p2p/sync_history.dart';
 import 'p2p/vault_dav_server.dart' show VaultDavServer;
+import 'server_steps.dart';
 import 'sync_paths.dart';
 import 'sync_versions.dart' show keepSyncVersion, keptOnDelete;
 import 'vault.dart';

@@ -12,6 +12,7 @@ import 'package:anthorum_core/anthorum_core.dart'
 import 'package:anthorum_core/sync_paths.dart';
 
 import 'package:anthorum_ui/diagnostics/app_log.dart';
+import '../server_steps.dart';
 import '../sync_paths.dart' show isSyncInternalPath;
 import '../nfc.dart' show nfcPath;
 import '../sync_versions.dart' show keepDeletedCopy;
@@ -191,6 +192,12 @@ class VaultDavServer {
   /// when this device had the first text after the second one, so that its copy
   /// now is the later one. Older versions answer without it.
   static const hadHeader = 'x-anthorum-had';
+
+  /// On HEAD of a file, between devices that also use a server: the asker's
+  /// server version of it as `etag hash`, or `-`. The answer, also for a
+  /// missing file, is `1` or `0` (this device replaced that version on the
+  /// server), then the version this device stands at, or `-`.
+  static const serverStepHeader = 'x-anthorum-server-step';
 
   /// The share ids a live-share recipient may fetch, or null for a device
   /// paired with the vault. A recipient reaches nothing else: not the vault,
@@ -669,6 +676,9 @@ class VaultDavServer {
     await request.drain<void>();
     final response = request.response;
     final entry = await _file(path);
+    if (request.method == 'HEAD' && _visibleFile(path)) {
+      await _answerServerStep(request, path);
+    }
     if (entry == null) {
       response.statusCode = HttpStatus.notFound;
       return;
@@ -721,6 +731,22 @@ class VaultDavServer {
       entry.modified,
       fetched: true,
     );
+  }
+
+  Future<void> _answerServerStep(HttpRequest request, String path) async {
+    final asked = request.headers.value(serverStepHeader)?.split(' ').first;
+    if (asked == null) return;
+    final steps = await loadServerSteps(storage);
+    final mine = standing(steps, path);
+    // Another text than the server's was typed or put here since.
+    final current =
+        mine?.to != null &&
+            await storage.exists(path) &&
+            await storage.hash(path) == mine!.hash
+        ? mine.to
+        : '-';
+    final left = asked != '-' && replaced(steps, path, asked);
+    request.response.headers.set(serverStepHeader, '${left ? 1 : 0} $current');
   }
 
   /// Null when the request's If-Match / If-None-Match allow the write.
