@@ -3,7 +3,7 @@ import 'package:anthorum_core/anthorum_core.dart';
 
 void main() {
   test('index and query versions match the current cache semantics', () {
-    expect(kVaultIndexVersion, 29);
+    expect(kVaultIndexVersion, 30);
     expect(kVaultQueryVersion, 1);
   });
 

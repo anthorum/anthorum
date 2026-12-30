@@ -208,23 +208,31 @@
     {
      "t": "field",
      "style": "notion",
-     "label": "Website",
-     "kind": "url",
-     "v": "northwind.example.org"
+     "label": "Founded",
+     "kind": "date",
+     "v": "4 Sep 2014",
+     "copy": true
     },
     {
      "t": "field",
      "style": "notion",
      "label": "Industry",
      "kind": "select",
-     "v": "Software"
+     "v": "Software",
+     "copy": true
     },
     {
      "t": "field",
      "style": "notion",
-     "label": "Founded",
-     "kind": "date",
-     "v": "4 Sep 2014"
+     "label": "Website",
+     "kind": "url",
+     "v": "northwind.example.org",
+     "copy": true
+    },
+    {
+     "t": "button",
+     "kind": "text",
+     "v": "+ Add detail"
     }
    ]
   },

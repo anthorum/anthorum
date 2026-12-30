@@ -620,6 +620,7 @@ extension _HomePanes on _HomeScreenState {
         unawaited(workspace.refreshIndex(always: true));
       }
     },
+    detailNames: (word) => detailNames(index?.notes ?? const [], word),
     onMentionQuery: (query, kind) async {
       // Query the note index (populated the moment the vault opens), not
       // the full-text search index — the latter can take a while to finish

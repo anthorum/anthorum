@@ -504,8 +504,9 @@ String _fieldName(String key) =>
     key.trim().toLowerCase().replaceAll(RegExp(r'[\s_-]+'), '_');
 
 /// [text] without the body's `key:: value` lines and the header's properties
-/// of the field [key]: both are the same field. Lines anywhere in the body go,
-/// also those below the page's first run that the index does not read.
+/// of the field [key]: both are the same field. Every line the index reads goes,
+/// and also indented ones and ones in code, which it does not read: a share
+/// must not send them.
 String _removeField(String text, String key) {
   final wanted = _fieldName(key);
   final start = noteHeaderEnd(text);

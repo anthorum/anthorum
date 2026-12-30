@@ -10,6 +10,7 @@ class AnthorumRichEditor extends StatefulWidget {
     this.onMakeTask,
     this.onApplyMagic,
     this.onMentionQuery,
+    this.detailNames,
     this.onCommandSelected,
     this.onCreateNote,
     this.onSelectMention,
@@ -71,6 +72,9 @@ class AnthorumRichEditor extends StatefulWidget {
     AutocompleteTriggerKind kind,
   )?
   onMentionQuery;
+
+  /// The detail names to offer for `word::` at the start of a line.
+  final List<String> Function(String word)? detailNames;
 
   /// Invoked when a "/" palette entry is selected — the parent should run
   /// the exact same handler the Magic menu uses for that action.
@@ -683,6 +687,24 @@ class _AnthorumRichEditorState extends State<AnthorumRichEditor>
       return;
     }
     _invalidateMentionQuery();
+    if (trigger.kind == AutocompleteTriggerKind.detail) {
+      _debounce?.cancel();
+      final names = widget.detailNames?.call(trigger.query) ?? const [];
+      if (names.isEmpty) {
+        _cancelAutocomplete();
+        return;
+      }
+      _autocomplete.value = _AutocompleteState(
+        trigger: trigger,
+        mentionItems: const [],
+        commandItems: const [],
+        taskItems: names,
+        highlighted: 0,
+        loading: false,
+      );
+      _ensureOverlay();
+      return;
+    }
     if (trigger.kind == AutocompleteTriggerKind.command) {
       _debounce?.cancel();
       _autocomplete.value = _AutocompleteState(

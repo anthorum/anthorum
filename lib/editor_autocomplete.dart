@@ -5,10 +5,12 @@ library;
 
 import 'package:anthorum_core/models.dart';
 import 'package:anthorum_core/scanner.dart' show PagePart;
-import 'package:anthorum_core/anthorum_core.dart' show NameQuery, PageNames;
+import 'package:anthorum_core/anthorum_core.dart'
+    show NameQuery, PageNames, firstPageField, parsePropertyLine, picturesField;
+import 'package:anthorum_core/table.dart' show looksSecretKey;
 import 'package:anthorum_core/values.dart' show foldAccents;
 
-enum AutocompleteTriggerKind { mention, command, wikiLink, tag }
+enum AutocompleteTriggerKind { mention, command, wikiLink, tag, detail }
 
 /// What a wiki-link/mention candidate resolves to, so selection can emit the
 /// right Typst — `#tylog.ref-note(...)` for a note, `#tylog.tag(...)` for a tag.
@@ -252,6 +254,8 @@ AutocompleteTrigger? detectTrigger(String text, int caret) {
   if (caret < 0 || caret > text.length) return null;
   final wiki = _detectWikiLink(text, caret);
   if (wiki != null) return wiki;
+  final detail = _detectDetail(text, caret);
+  if (detail != null) return detail;
   if (caret < text.length && _isWordChar(text.codeUnitAt(caret))) {
     // Caret sits inside a word, not at its end.
     return null;
@@ -283,6 +287,49 @@ AutocompleteTrigger? detectTrigger(String text, int caret) {
     query: text.substring(index + 1, caret),
     start: index,
   );
+}
+
+/// `word::` at the start of a line: the name of a detail being typed. The
+/// range `[start, caret)` is the word and its `::`.
+AutocompleteTrigger? _detectDetail(String text, int caret) {
+  if (caret < 3 || !text.startsWith('::', caret - 2)) return null;
+  final line = text.lastIndexOf('\n', caret - 1) + 1;
+  final match = _detailWord.firstMatch(text.substring(line, caret));
+  if (match == null) return null;
+  return AutocompleteTrigger(
+    kind: AutocompleteTriggerKind.detail,
+    query: match[1]!,
+    start: caret - 2 - match[1]!.length,
+  );
+}
+
+final _detailWord = RegExp(
+  r'^(?:[-*•]\s+)?(\p{L}[\p{L}\p{N}_-]*)::$',
+  unicode: true,
+);
+
+/// The detail names of [notes] that start with [word], most used first.
+List<String> detailNames(Iterable<NoteRef> notes, String word) {
+  final wanted = word.toLowerCase().replaceAll('-', '_');
+  final used = <String, int>{};
+  for (final note in notes) {
+    for (final key in note.properties.keys) {
+      if (key.startsWith(wanted)) used[key] = (used[key] ?? 0) + 1;
+    }
+  }
+  // Only names a typed line reads back, and none the app keeps for itself.
+  used.removeWhere(
+    (key, _) =>
+        key == 'part_of' ||
+        key == firstPageField ||
+        key == picturesField ||
+        looksSecretKey(key) ||
+        parsePropertyLine('$key:: x')?.key != key,
+  );
+  return used.keys.toList()..sort((a, b) {
+    final most = used[b]!.compareTo(used[a]!);
+    return most != 0 ? most : a.compareTo(b);
+  });
 }
 
 /// Detects an open `[[` wiki-link the caret sits inside, e.g. `[[Home Ass`.

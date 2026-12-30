@@ -88,7 +88,12 @@ import 'thesis/project_build.dart';
 import 'thesis/project_preview.dart';
 import 'controlled_editor.dart';
 import 'editor_autocomplete.dart'
-    show MentionQueryCache, pagesForPart, partSuggestions, wikiLinkPart;
+    show
+        MentionQueryCache,
+        detailNames,
+        pagesForPart,
+        partSuggestions,
+        wikiLinkPart;
 import 'package:anthorum_ui/graph.dart';
 import 'knowledge_screen.dart';
 import 'package:anthorum_ui/extension.dart';
@@ -3712,9 +3717,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
       // An entity page shows its kind under the title: the page itself no
       // longer repeats title and kind in a header block.
       currentSubtitle: mode == 'normal' && isEntity
-          ? (labelForKind(currentNote.kind) == kUnnamedKind
-                ? currentNote.kind
-                : labelForKind(currentNote.kind))
+          ? entitySubtitle(currentNote)
           : null,
       desktopManaged: desktopManaged,
       documentModes: documentModes,

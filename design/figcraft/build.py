@@ -1027,6 +1027,8 @@ def m_field(e, n, parent, pdir):
                                     "cross": "center", "c": kids}, parent, pdir)
     if n.get("lock", n.get("greyed")) and not notion:
         kids.append(ic("lock", "inline", "onSurfaceVariant", layer="Lock"))
+    if n.get("copy"):  # a page's details row: the value's copy button
+        kids.append(ic("content_copy", "inline", "onSurfaceVariant", layer="Copy"))
     return m_container("h")(e, {"name": f"Field/{n.get('label', '')}", "minH": 32 if compact else 40 if notion else "tap",
                                 "pad": ["s4" if notion or compact else "s8", 0], "gap": "s8" if compact else "s12", "cross": "center", "c": kids,
                                 "bg": "surfaceContainerLow" if n.get("greyed") and not notion else "none"}, parent, pdir)
