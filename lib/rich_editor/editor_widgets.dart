@@ -375,38 +375,7 @@ class _AnthorumRichEditorState extends State<AnthorumRichEditor>
 
   void _focusChanged() {
     if (!focusNode.hasFocus && _taskField == null) _cancelAutocomplete();
-    if (!focusNode.hasFocus) focusNode.selectOnly = false;
     setState(() {});
-  }
-
-  bool get _touchPlatform =>
-      defaultTargetPlatform == TargetPlatform.android ||
-      defaultTargetPlatform == TargetPlatform.iOS;
-
-  /// A touch on the unfocused editor may turn into a long press that selects
-  /// text: it opens no keyboard (phone bug 2026-12-15), a tap does.
-  void _editorPointerDown(PointerDownEvent event) {
-    if (!_touchPlatform ||
-        widget.readOnly ||
-        focusNode.hasFocus ||
-        event.kind != PointerDeviceKind.touch) {
-      return;
-    }
-    focusNode.selectOnly = true;
-  }
-
-  void _editorPointerUp(PointerEvent event) {
-    // A scroll or a cancelled touch takes no focus. Drop the flag then, so a
-    // later focus from code (timestamp, new note) still brings the keyboard.
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted && !focusNode.hasFocus) focusNode.selectOnly = false;
-    });
-    WidgetsBinding.instance.ensureVisualUpdate();
-  }
-
-  void _editorTapped() {
-    focusNode.selectOnly = false;
-    widget.controller.handleEditorTap(tasks: !widget.readOnly);
   }
 
   LocalHistoryEntry? _taskMenuHistory;
@@ -859,14 +828,14 @@ class _AnthorumRichEditorState extends State<AnthorumRichEditor>
 
     return ValueListenableBuilder<bool>(
       valueListenable: _caretOnTable,
-      builder: (context, hideCaret, _) => Listener(
-        onPointerDown: _editorPointerDown,
-        onPointerUp: _editorPointerUp,
-        onPointerCancel: _editorPointerUp,
-        child: Semantics(
+      builder: (context, hideCaret, _) => SelectWithoutKeyboard(
+        focusNode: focusNode,
+        enabled: !widget.readOnly,
+        builder: (context, selecting, tapped) => Semantics(
           label: 'Page text',
           child: TextField(
-            readOnly: widget.readOnly,
+            readOnly: widget.readOnly || selecting,
+            showCursor: !widget.readOnly,
             keyboardType: TextInputType.multiline,
             // On a table the caret would sit mid-height at its edge: hide it there.
             cursorColor: hideCaret ? const Color(0x00000000) : null,
@@ -896,7 +865,10 @@ class _AnthorumRichEditorState extends State<AnthorumRichEditor>
                 kEditorInset,
               ).copyWith(bottom: bottom()),
             ),
-            onTap: _editorTapped,
+            onTap: () {
+              tapped();
+              widget.controller.handleEditorTap(tasks: !widget.readOnly);
+            },
             onTapOutside: (_) => focusNode.unfocus(),
             contextMenuBuilder: (context, state) {
               final doc = widget.controller.document;

@@ -241,6 +241,10 @@ fn pairing_needs_the_right_fresh_unused_secret() {
                 code: code.clone()
             }
         );
+        // B answers first and tells its app right after: A may be back sooner.
+        while b.paired.lock().unwrap().is_empty() {
+            tokio::time::sleep(Duration::from_millis(10)).await;
+        }
         let events = b.paired.lock().unwrap().clone();
         assert_eq!(
             events,

@@ -19,6 +19,8 @@ their history is in the commit log and the GitHub release notes.
 
 ### Fixed
 
+- Phone: selecting text in a note no longer opens the keyboard. It came up when you moved a selection handle, and with a long press after Back had closed it, and the page jumped away from the selection. A tap still opens it. Very long pages of plain text do the same.
+- Phone: the idea hub above today's text stays when the keyboard opens, so the text does not jump up under your finger.
 - Two paired devices that also both use Nextcloud no longer swap two texts of one note back and forth, and a page deleted there does not come back. Update both devices.
 - The place where you stopped reading is kept when the phone closes the app, and for every chapter of a long book. Before, only the last 30 pages you opened kept their place.
 - Page code such as `#anthorum.ref-note` is no longer offered as a new page.

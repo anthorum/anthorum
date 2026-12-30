@@ -3279,10 +3279,9 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
         ? null
         : _journalAbove(
             currentDaily!,
-            ideaHub:
-                !keyboardUp &&
-                !compactHeight &&
-                workspace.shows(Surface.todayIdeaHub),
+            // It scrolls with the text and stays while typing: without it the
+            // text would jump up under the finger that tapped it.
+            ideaHub: !compactHeight && workspace.shows(Surface.todayIdeaHub),
           );
     final below = journal ? _journalBelow(v, _dailyDateOf(current)!) : null;
     final content = switch (mode) {
