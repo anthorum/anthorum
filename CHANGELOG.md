@@ -8,6 +8,8 @@ their history is in the commit log and the GitHub release notes.
 ### Added
 
 - `anthorum rename-page` and `anthorum join-pages` rename a page or join two pages from the command line. The open app does it, so links, ids and words you are typing are kept; join-pages copies both pages to the app's backup folder first.
+- Agents see at once what is left of a task that is built already: `list_tasks` and `anthorum tasks` show it with every open task, and `update_task` and `anthorum task --left` set it.
+- Agents can rename a page for you with the new tool `rename_page`, with Anthorum open. Where agents only suggest changes they can't.
 - Reading progress for a whole book or converted PDF. Its page says "Chapter 7 of 40", and one button, Continue, opens the chapter you were in at the place where you stopped. Tap the line for the list of chapters: finished ones have a tick. At the end of a chapter, Next chapter goes on, and Continue reading under today's page shows books too.
 - Details of a page shows every detail the page has, also names of your own and lines `name:: value` typed anywhere on it, each with a copy button. Empty fields have no row; + Add detail adds one. Imported pages and saved articles keep reading only their top lines, and a line named like a secret (login, password, pin) is never a detail. Other names show under the title, and typing `::` after a word offers the names you already use.
 - A name that Incoming wants to make a page of can go to a page you have: Add to page, beside Create page. The likely page is on top of the list. The name becomes another name of that page and is linked where it was found, also in pages that changed since.
