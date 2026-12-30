@@ -1802,7 +1802,8 @@
         "packages/anthorum_core/lib/src/language_server.dart",
         "packages/anthorum_core/lib/src/preview_server.dart",
         "packages/anthorum_core/lib/src/terminal_render.dart",
-        "spec/fixtures/lsp/"
+        "spec/fixtures/lsp/",
+        "editors/"
       ]
     },
     "session_log": {

@@ -3822,7 +3822,8 @@ The owner: "there's only one option Tinymist to use it with console and IDE, may
 - [ ] `later` LSP.8 formatting, folding, semantic highlighting
 - [ ] `later` LSP.9 rename notes and symbols; "create note" on a dead link (2026-12-30: partly built; left: renaming; "create the page" on a dead link works)
 - [ ] `later` LSP.10 tags, tasks, dates in the editor
-- [ ] `G8` LSP.11 VS Code and Zed extensions
+- [x] `G8` LSP.11 VS Code and Zed extensions (owner 2026-12-30: both, and the release check covers them); done-when: both start our server in the real editor in a workflow, and a release stops when an extension fell behind; files: editors/vscode, editors/zed, .github/workflows/editors.yml, tool/test_editors.py, tool/release_check.py
+- [ ] `G8` LSP.21 The extensions for VS Code and Zed are in the stores: VS Code Marketplace, Open VSX (Cursor, VSCodium) and Zed's list; needs the owner's accounts; done-when: a search in each editor finds Anthorum; files: editors/vscode, editors/zed, .github/workflows/editors.yml
 - [ ] `later` LSP.12 `tylog mcp` on any Typst project
 - [ ] `later` LSP.13 agent memory in the editor
 - [ ] `G8` LSP.14 Typst Forum post and awesome-typst entry
@@ -4665,6 +4666,7 @@ What the owner raised without asking for it now (an idea, a check, a question). 
 - [ ] `idea` ID.74 Support for Zotero and Mendeley (owner, 2026-12-30; the Zotero bridge comes from PC.7): their papers become paper pages in the vault and stay up to date. Zotero: through the `.bib` file that Better BibTeX keeps; the app already reads a `zotero.bib` for citations in the preview. Mendeley is new: first find out what it can export or keep up to date by itself (files: lib/bibliography.dart)
 - [ ] `idea` ID.75 Speech to text on the phone itself, without internet, with tinyasr (https://github.com/dkaraush/tinyasr; owner asked 2026-12-30). From its README, not tried: Rust, Apache 2.0, about 30 to 38 MB for a model; one model for English, Russian and Ukrainian, another for English, Spanish, Italian and Portuguese; its own numbers on FLEURS are 5.1% wrong words in Russian, 6.5% in Portuguese and 7.8% in English. First step: compare it with our Whisper worker on a few of the owner's own recordings, which stay private
 - [ ] `idea` ID.76 Search misses most questions asked in another language than the page (1 of 6 in the first five, measured): try a bigger model for meaning, or the names and tags of a page in the languages of the vault (found 2026-12-30)
+- [ ] `idea` ID.77 Preview and PDF export from the menu in Zed: Zed shows no server commands in its palette, so our preview and PDF export are out of reach there; offer them as code actions (found 2026-12-30)
 
 ## CB. Contact book from a Telegram group (2026-12-22)
 
