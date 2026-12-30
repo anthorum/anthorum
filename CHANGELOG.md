@@ -5,6 +5,17 @@ their history is in the commit log and the GitHub release notes.
 
 ## Unreleased
 
+### Fixed
+
+- Pages repair themselves also while Anthorum stays open in the background. Before, that happened only after you wrote something in the app yourself, and the background job stood back because the app was open.
+- The work note that is written when an agent's session ends names only the work of that session, not what others added meanwhile.
+
+## 0.54.0+242
+
+In short: a page shows all its details, also the ones you typed anywhere on it, and a book remembers its chapter and the place in it. Each vault is one row, with one page for its people, devices and backup. Incoming asks less, and a repair shows your lines before and after. Paired devices that also use Nextcloud no longer swap two texts of a note, and what you put back stays. On a phone, selecting text no longer opens the keyboard; on a Mac, quitting no longer hangs.
+
+After the update: nothing to do. Update every device: the sync repairs need this version on both sides.
+
 ### Added
 
 - `anthorum rename-page` and `anthorum join-pages` rename a page or join two pages from the command line. The open app does it, so links, ids and words you are typing are kept; join-pages copies both pages to the app's backup folder first.
@@ -23,8 +34,6 @@ their history is in the commit log and the GitHub release notes.
 
 ### Fixed
 
-- Pages repair themselves also while Anthorum stays open in the background. Before, that happened only after you wrote something in the app yourself, and the background job stood back because the app was open.
-- The work note that is written when an agent's session ends names only the work of that session, not what others added meanwhile.
 - A detail with several values that have a comma, such as two addresses, keeps each value whole when you add or take one away.
 - "Take off this list" on a vault's page asks with the same words. The question said "Disconnect this vault?".
 - Enter adds a new value to a detail with several values; before, only the button Add did.

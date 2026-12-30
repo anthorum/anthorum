@@ -46,7 +46,7 @@ Safety rules that look like "nothing happens" but are on purpose:
   of them still holds a text the other has since replaced or deleted there, the pair does not
   send it back: the newer text is taken (the other goes to Older versions), or the page waits
   for the next server pass to remove it. A text you typed or put back yourself travels as
-  usual. Both devices need the version after 0.53.0.
+  usual. Both devices need version 0.54.0 or later.
 - **A question can wait for the paired device.** When the page here came from a paired
   device, nobody typed here and Nextcloud has another text, Anthorum asks that device
   first. After a day without it, or as soon as you type on the page, it asks you.
