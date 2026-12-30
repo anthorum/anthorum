@@ -267,3 +267,34 @@ def test_merged_skips_plans_and_ids_that_only_look_alike():
         commit("Plan: A.2", "docs/plans/activity-plan.md", "CHANGELOG.md"),
         commit("A.2b and A.2.1 and BA.2", "lib/a.dart"),
     ]) == ({}, {})
+
+
+BUILT = """
+- [ ] `G1` B.1 Tap a PDF (files: a.dart) (2026-12-28: built in PR 802; left: a tap in mail (Gmail), Telegram)
+- [ ] `G1` B.2 Two screens (partly built in PR 7; left: the second screen)
+- [ ] `G1` B.3 Not started; what is left: everything
+- [x] `G1` B.4 Closed (built in PR 1; left: nothing)
+"""
+
+
+def test_a_built_task_says_so_in_every_list():
+    assert roadmap.built(BUILT) == {"B.1": (True, "a tap in mail (Gmail), Telegram"), "B.2": (False, "the second screen")}
+    board = "== G1\n\n" + "".join(roadmap.new_task(t, "g1", t + " title") for t in ("B.1", "B.2", "B.3"))
+    text = roadmap.later(board, None, BUILT)
+    ready, rest = text.split("\n\n")
+    assert "do not build these again" in ready and "B.1" in ready and "B.2" not in ready
+    assert "partly built, left: the second screen" in rest and "B.1" not in rest
+    assert "B.1" in roadmap.later(board, "g1", BUILT)
+    assert "1 are built and wait for a check" in roadmap.status_table(board, BUILT)
+    assert "[BUILT, left: a tap in mail" in roadmap.plan(roadmap.move(board, "B.1", "next"), BUILT)
+    assert "only this is left: a tap in mail (Gmail), Telegram" in roadmap.show(board, BUILT, "B.1")
+
+
+def test_work_on_an_open_task_must_change_its_line():
+    work = [commit("Second part (A.2)", "lib/a.dart")]
+    assert roadmap.unsaid(TRACKER, TRACKER, work) == ["A.2"]
+    line = next(w for w in TRACKER.split("\n") if " A.2 " in w)
+    assert roadmap.unsaid(TRACKER, TRACKER.replace(line, line + " (built in PR 1; left: a try)"), work) == []
+    assert roadmap.unsaid(TRACKER, TRACKER.replace(line, line.replace("[ ]", "[x]")), work) == []
+    assert roadmap.unsaid(TRACKER.replace(line, ""), TRACKER, work) == []  # a new task in this change
+    assert roadmap.unsaid(TRACKER, TRACKER, [commit("Plan A.2", "docs/plans/activity-plan.md")]) == []

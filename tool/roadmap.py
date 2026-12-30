@@ -8,7 +8,7 @@ copy of the board (the website reads it).
 
     python3 tool/roadmap.py sync                 # repo only
     python3 tool/roadmap.py sync BOARD_NOTE.typ  # with the vault note, rewritten in place
-    python3 tool/roadmap.py check [--base REF]   # CI: anything left to sync? Did this change put an eleventh task in Next?
+    python3 tool/roadmap.py check [--base REF]   # CI: anything left to sync? An eleventh task in Next? Work whose task says nothing?
     python3 tool/roadmap.py next [BOARD_NOTE.typ]                 # the plan: Now, Next, how many in Later
     python3 tool/roadmap.py status [BOARD_NOTE.typ]               # the same as a table for the owner
     python3 tool/roadmap.py later [GOAL] [BOARD_NOTE.typ]         # every task in Later, by goal
@@ -32,6 +32,12 @@ is `doing` is in Now. Goals (G1..) are a tag, they choose nothing.
 What the owner raises without asking for it now is an idea: tag `idea`, in
 Later. Nobody works on it until somebody moves it to Next or Now.
 
+A task that is built, but waits for a check, says so at the end of its line in
+the tracker: `(2026-12-30: built in PR 1; left: a try on a phone)`, or `partly
+built in PR 1; left: ...`. `next`, `later`, `status` and `show` then say it too,
+so nobody builds it twice. `check --base` stops a change whose commit titles
+name an open task and leave its line as it was.
+
 `merged` names, it does not tick: a merged change can be one part of a task, or
 wait for a check on a device. Read `show ID`, then close the task or say in its
 line what is left.
@@ -40,6 +46,7 @@ import os
 import re
 import subprocess
 import sys
+import textwrap
 from pathlib import Path
 
 import helper_name
@@ -163,6 +170,23 @@ def tracker_items(text):
         if m and is_id(m[5]):
             items[n] = (m[5], (m[4] or "").lower() or None, m[2] == "x", m[6].strip())
     return items
+
+
+BUILT = re.compile(r"\((?:\d{4}-\d\d-\d\d: )?(partly )?built\b[^()]*\bleft: (.+)\)\s*$", re.I)
+
+
+def built(tracker):
+    """Open id -> (all of it is built, what is left), from the end of its line: `(DATE: built in PR 1; left: ...)`."""
+    found = {}
+    for tid, _, closed, words in tracker_items(tracker).values():
+        if not closed and (m := BUILT.search(words)):
+            found[tid] = (not m[1], m[2])
+    return found
+
+
+def built_note(state):
+    """What a list says behind the title of a task that is in the app already."""
+    return f"  [{'BUILT' if state[0] else 'partly built'}, left: {textwrap.shorten(state[1], 90, placeholder='...')}]" if state else ""
 
 
 def problems(text):
@@ -335,12 +359,13 @@ def line_of(blocks, tid):
     return f"{tid}{when}  {field(block, 'text')}" + (f"  (after {', '.join(first)})" if first else "")
 
 
-def plan(board):
+def plan(board, tracker=""):
     """The whole plan on one screen: Now, Next and how much is in Later."""
-    blocks, lists = board_tasks(board), in_lists(board)
+    blocks, lists, done = board_tasks(board), in_lists(board), built(tracker)
     out = []
     for name in ("now", "next"):
-        out += [f"{name.capitalize()} ({len(lists[name])})", *(f"  {line_of(blocks, t)}" for t in lists[name])]
+        out += [f"{name.capitalize()} ({len(lists[name])})",
+                *(f"  {line_of(blocks, t)}{built_note(done.get(t))}" for t in lists[name])]
     if hint := too_many(board):
         out.append(hint)
     out.append(f"Later ({len(lists['later'])}): python3 tool/roadmap.py later")
@@ -353,32 +378,40 @@ def brief_title(text, most=50):
     return text if len(text) <= most else text[:most].rsplit(" ", 1)[0] + "..."
 
 
-def status_table(board):
+def status_table(board, tracker=""):
     """The plan for the owner: three rows."""
     blocks, lists = board_tasks(board), in_lists(board)
     out = ["| List | Tasks | What |", "|---|---|---|"]
     for name in ("now", "next"):
         titles = "; ".join(brief_title(field(blocks[t], "text")) for t in lists[name])
         out.append(f"| **{name.capitalize()}** | {len(lists[name])} | {titles or 'Nothing'} |")
-    out.append(f"| **Later** | {len(lists['later'])} | Everything else |")
+    ready = sum(1 for t in lists["later"] if built(tracker).get(t, (False,))[0])
+    out.append(f"| **Later** | {len(lists['later'])} | Everything else{f'; {ready} are built and wait for a check' if ready else ''} |")
     if hint := too_many(board):
         out += ["", hint]
     return "\n".join(out)
 
 
-def later(board, goal=None):
-    """Every task in Later under its goal, or those of one goal."""
-    blocks, groups = board_tasks(board), {}
+def later(board, goal=None, tracker=""):
+    """Every task in Later under its goal, or those of one goal. What is built already stands apart, at the top."""
+    blocks, groups, done = board_tasks(board), {}, built(tracker)
+    ready = []
     for tid in in_lists(board)["later"]:
+        if done.get(tid, (False,))[0] and goal in (None, goal_of(blocks[tid])):
+            ready.append(tid)
+            continue
         groups.setdefault(goal_of(blocks[tid]) or "no goal", []).append(tid)
-    if goal and goal.lower() not in groups:
+    if goal and goal.lower() not in groups and not ready:
         sys.exit(f"Nothing in Later for {goal}. There is: {', '.join(groups) or 'nothing'}")
     out = []
+    if ready:
+        out += [f"Built already, only a check is left ({len(ready)}): do not build these again",
+                *(f"  {line_of(blocks, t)}{built_note(done[t])}" for t in ready), ""]
     for name, ids in groups.items():
         if goal and name != goal.lower():
             continue
         title = field(blocks[name], "text") if name in blocks else PARKED_TITLES.get(name, name)
-        out += [f"{title} ({len(ids)})", *(f"  {line_of(blocks, t)}" for t in ids), ""]
+        out += [f"{title} ({len(ids)})", *(f"  {line_of(blocks, t)}{built_note(done.get(t))}" for t in ids), ""]
     return "\n".join(out).rstrip("\n") or "Nothing in Later."
 
 
@@ -434,6 +467,8 @@ def show(board, tracker, tid):
         out += [f"{key}  {field(block, 'text')}", f"status: {status_of(block)}",
                 f"list: {list_of(block) or '-'}", f"goal: {goal_of(block) or '-'}", f"dates: {dates(block)}", f"dependencies: {deps or '-'}"]
         out += [f"{name}: {prop(block, name)}" for name in ("done-when", "files") if prop(block, name)]
+    if state := built(tracker).get(key or tid):
+        out.append(f"{'built' if state[0] else 'partly built'}: only this is left: {state[1]}")
     out.append("")
     out.append("\n\n".join(detail) or "Not in the tracker.")
     return "\n".join(out)
@@ -469,6 +504,23 @@ def merged(tracker, commits):
         for tid in opened & set(ID_IN_TEXT.findall(message)):
             (titled if tid in in_title else mentioned).setdefault(tid, []).append((commit, date, title))
     return titled, {tid: at for tid, at in mentioned.items() if tid not in titled}
+
+
+def unsaid(old, new, commits):
+    """Open tasks that this change's work names in a title, while their line in the tracker stays as it was."""
+    before = {tid: words for tid, _, closed, words in tracker_items(old).values() if not closed}
+    now = {tid: words for tid, _, closed, words in tracker_items(new).values() if not closed}
+    return [tid for tid in merged(new, commits)[0] if before.get(tid) == now[tid]]
+
+
+def branch_commits(base):
+    """The commits of a branch since [base], without the merges."""
+    log = subprocess.run(["git", "log", "--no-merges", "--name-only", "--format=%x00%h%x1f%cs%x1f%B%x1f",
+                          f"{base}..HEAD"], cwd=ROOT, check=True, capture_output=True, encoding="utf-8",
+                         errors="replace").stdout
+    for record in log.split("\0")[1:]:
+        commit, date, message, files = record.split("\x1f")
+        yield commit, date, message, files.split()
 
 
 def history():
@@ -509,14 +561,15 @@ def read(argv):
     if len(notes) > 1 or len(words) > most or (argv[0] == "show" and not words):
         sys.exit(__doc__)
     board = helper_name.old_names(Path(notes[0] if notes else COPY).read_text(encoding="utf-8"))
+    tracker = TRACKER.read_text(encoding="utf-8")
     if argv[0] == "next":
-        print(plan(board))
+        print(plan(board, tracker))
     elif argv[0] == "status":
-        print(status_table(board))
+        print(status_table(board, tracker))
     elif argv[0] == "later":
-        print(later(board, *words))
+        print(later(board, words[0].lower() if words else None, tracker))
     else:
-        print(show(board, TRACKER.read_text(encoding="utf-8"), words[0]))
+        print(show(board, tracker, words[0]))
 
 
 def main(argv):
@@ -554,6 +607,14 @@ def main(argv):
             if over_limit(old, copy, os.environ.get("GITHUB_HEAD_REF", "")):
                 sys.exit("This change puts more tasks in Next than it holds. "
                          "Move one: python3 tool/roadmap.py move ID later")
+            old = subprocess.run(["git", "show", f"{base}:{TRACKER.relative_to(ROOT).as_posix()}"], cwd=ROOT,
+                                 check=True, capture_output=True, encoding="utf-8").stdout
+            if silent := unsaid(old, tracker, branch_commits(base)):
+                sys.exit(f"This change names {', '.join(silent)} in a commit title, but the plan does not say so. In "
+                         "docs/plans/activity-plan.md tick the task, or end its line with what is left:\n"
+                         "  (2026-12-30: built in PR 1; left: a try on a phone)\n"
+                         "  (2026-12-30: partly built in PR 1; left: the second screen)\n"
+                         "Then: python3 tool/roadmap.py sync")
         return
     if not vault:
         # A pull request leaves the counts alone: every one that closes a task
