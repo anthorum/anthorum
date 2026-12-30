@@ -44,6 +44,15 @@ class _SyncRun {
   Map<String, SyncCursor>? cursors;
   Map<String, SyncCursor> get syncState => cursors!;
   var cursorsDirty = false;
+
+  /// The server steps of earlier runs ([loadServerSteps]).
+  late final List<ServerStep> steps;
+
+  /// By path, the server versions this run replaced or took over.
+  final _replaced = <String, Set<String?>>{};
+
+  /// By path, the text a paired device gave in this run.
+  final _received = <String, String>{};
   late final _SyncState loadedState;
   late final bool stateRecovered;
 
@@ -218,6 +227,7 @@ class _SyncRun {
   /// Reads the cursors of the last run and decides how far to trust them.
   Future<void> loadState() async {
     loadedState = await sync._loadSyncState(vault);
+    steps = await loadServerSteps(vault.storage);
     // A state file predating `schema`/`remoteKey` is trusted, and an audit
     // was right to call that "absent read as current". The answer is not to
     // reject it — that discards a tested migration — nor to treat it as
@@ -324,6 +334,13 @@ class _SyncRun {
         ? await vault.storage.hash(path)
         : sha256.convert(bytes).toString();
     if (hash != previous?.localSha256) {
+      // An unchanged version from the server may be older than the paired
+      // device's: the full pass asks it first.
+      final mine = sync.config.isPeer ? standing(steps, path) : null;
+      if (mine?.to != null && mine!.hash == hash) {
+        pushRaced = true;
+        return;
+      }
       // Until the server has answered once, a push that hangs means no server.
       // A large file can take that long by itself: a short question goes first.
       if (!answered) {
@@ -371,6 +388,9 @@ class _SyncRun {
           remoteEtag: NextcloudSync._normEtag(etag),
         );
         cursorsDirty = true;
+        if (!sync.config.isPeer) {
+          (_replaced[nfcPath(path)] ??= {}).add(previous?.remoteEtag);
+        }
         up++;
         moved(path, SyncChangeKind.changed, incoming: false);
         if (!isDeviceScopedVaultPath(path)) upContent++;
@@ -410,6 +430,7 @@ class _SyncRun {
         folders: loadedState.folders,
       );
     }
+    await saveSteps();
     event('completed', {
       ...profile(),
       'uploaded': up,
@@ -957,6 +978,7 @@ class _SyncRun {
             ),
             allowLocalDeletes: allowLocalDeletes,
             archive: archiveSnapshot,
+            steps: steps,
           ),
         );
         record(path, result);
@@ -991,6 +1013,10 @@ class _SyncRun {
     if (result.decision.reason == _waitsForFastLine) {
       // Still to be sent: it must not count as covered by this run.
       coveredWrites.removeWhere((covered) => nfcPath(covered) == path);
+    }
+    if (result.updateCursor && !sync.config.isPeer) noteStep(path, result);
+    if (sync.config.isPeer && result.decision.action == SyncAction.download) {
+      if (result.cursor?.localSha256 case final hash?) _received[path] = hash;
     }
     if (result.updateCursor) {
       if (result.cursor == null) {
@@ -1049,6 +1075,50 @@ class _SyncRun {
     }
   }
 
+  /// Remembers what [result] replaced on the server; before the new cursor.
+  void noteStep(String path, _PathResult result) {
+    final moved = const {
+      SyncAction.upload,
+      SyncAction.download,
+      SyncAction.deleteRemote,
+      SyncAction.deleteLocal,
+    }.contains(result.decision.action);
+    // Also a version taken over without a transfer, as the same text is here:
+    // else this device still seems to stand at the older one.
+    final before = standing(steps, path);
+    final to = NextcloudSync._normEtag(result.cursor?.remoteEtag);
+    if (!moved && (before == null || before.to == to)) return;
+    (_replaced[path] ??= {}).addAll([
+      before?.to,
+      syncState[path]?.remoteEtag,
+      remote[path]?.etag,
+      result.observedEtag,
+    ]);
+  }
+
+  Future<void> saveSteps() async {
+    await leaveServerVersions(vault.storage, _received);
+    _received.clear();
+    if (_replaced.isEmpty) return;
+    final rows = <ServerStep>[];
+    for (final MapEntry(key: path, value: from) in _replaced.entries) {
+      final to = NextcloudSync._normEtag(syncState[path]?.remoteEtag);
+      rows.add((
+        path: path,
+        from: {
+          for (final etag in from)
+            if (NextcloudSync._normEtag(etag) case final version?
+                when version != to)
+              version,
+        }.toList(),
+        to: to,
+        hash: syncState[path]?.localSha256,
+      ));
+    }
+    await addServerSteps(vault.storage, rows);
+    _replaced.clear();
+  }
+
   /// Time-based, not every-N-files. A checkpoint re-encodes *every*
   /// cursor, not just the ones that changed, so triggering it per N
   /// files makes a run scale with vault size squared: measured on a
@@ -1101,6 +1171,7 @@ class _SyncRun {
       rootEtag: freshRootEtag,
       folders: freshFolders,
     );
+    await saveSteps();
     await pruneRevisions();
     // Only what this pass actually looked at. A save landing mid-pass stays
     // queued for the next one — the same contract the scan cache uses for
@@ -1165,6 +1236,7 @@ class _SyncRun {
     if (checkpoint != null) {
       try {
         await sync._saveSyncState(vault, checkpoint, rootEtag: freshRootEtag);
+        await saveSteps();
       } catch (checkpointError) {
         event('checkpoint-failed', {
           'errorType': checkpointError.runtimeType.toString(),

@@ -20,10 +20,12 @@ import os
 import re
 import subprocess
 import sys
+import textwrap
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).parent))
 import answers  # noqa: E402
+import lessons  # noqa: E402
 import main_folder  # noqa: E402
 import roadmap  # noqa: E402
 import vault_files  # noqa: E402
@@ -36,6 +38,7 @@ ROOT = Path(__file__).resolve().parent.parent
 REPO = "berlogabob/TypstSeq"  # the id the decisions keep since before the move of 24 Dec 2026
 FACTS = "notes/records/fact"
 DECIDED = "Decided by the owner (private, not for the repository):"
+LEARNED = "Learned by earlier work (from commit messages, check before you rely on it):"
 NIGHT = "Nightly integration run did not pass"  # the title in nightly.yml
 WAITING = 20  # proposals that may wait at once, as in fact_store.dart
 
@@ -184,14 +187,22 @@ def fit(parts, limit=LIMIT):
     return "\n".join(out)
 
 
-def brief(words, board, tracker, ask=decisions):
+def newest(found, most=5):
+    """The last few lessons, as one part of the start."""
+    if not found:
+        return []
+    lines = [textwrap.shorten(lessons.show(lesson), 240, placeholder="...") for lesson in found[:most]]
+    return ["\n".join([f"{LEARNED} More: python3 tool/lessons.py \"words\"", *lines])]
+
+
+def brief(words, board, tracker, ask=decisions, learned=lessons.history):
     known = {t.lower() for t in roadmap.board_tasks(board) if t}
     found = ask()
     if not words:
         old = main_folder.problem()
-        start = fit([*([old, ""] if old else []), roadmap.plan(board),
+        start = fit([*([old, ""] if old else []), roadmap.plan(board, tracker),
                      "", "One task with its decisions: python3 tool/brief.py ID"])
-        return "\n\n".join([start, *([every(found)] if found else [])])
+        return "\n\n".join([start, *([every(found)] if found else []), *newest(learned())])
     parts, asked = [], words
     if words.lower() in known or roadmap.sections(tracker, words):
         task = roadmap.show(board, tracker, words)
@@ -202,6 +213,8 @@ def brief(words, board, tracker, ask=decisions):
         parts.append("The owner's decisions can't be read here: no vault and no exported copy (docs/mcp.md).")
     elif hits := about(found, words):
         parts += [DECIDED, *hits]
+    if hits := about([(lessons.show(lesson), "") for lesson in learned()], words)[:5]:
+        parts += ["", LEARNED, *hits]
     if notes := answers.near(asked):
         parts += ["", "Answered before:", *map(answers.show, notes)]
     return fit(parts).strip()

@@ -49,18 +49,18 @@ LAYERS = [
         report.dart retrieval review_queue.dart rich_editor sample_vault.dart
         marking_storage.dart saved_searches.dart screenshot_events.dart screenshots_auto_send.dart
         screenshots_host.dart screenshots_ocr.dart
-        screenshots_pull.dart search_match_label.dart share_senders.dart share_spaces.dart sync_notices.dart sync_paths.dart
+        screenshots_pull.dart search_match_label.dart server_steps.dart share_senders.dart share_spaces.dart sync_notices.dart sync_paths.dart
         sync_status.dart task_agenda.dart task_checkbox.dart task_source.dart
         day_events.dart incoming_day.dart entry_visibility.dart vault_bin.dart
         settled_pages.dart sync_versions.dart task_scheduler.dart thesis unsaved_text.dart unused_pictures.dart
         usage_counter.dart vault.dart vault_facts.dart vault_p2p.dart vault_trace.dart vault_registry.dart vault_watcher.dart web_article.dart
-        web_clip_server.dart write_turns.dart removed_by_hand.dart thing_bin.dart thing_delete.dart things.dart project_vaults.dart"""),
+        web_clip_server.dart write_turns.dart removed_by_hand.dart thing_bin.dart thing_delete.dart things.dart book_progress.dart project_vaults.dart"""),
     ("state", "audio_note_writes.dart incoming_writes.dart screenshot_import.dart vault_service.dart vault_worker.dart workspace_controller.dart"),
     ("ui", """
         atlas_views.dart board_pdf.dart graph_export.dart image_crop.dart knowledge_screen.dart month_calendar.dart
         pdf/pdf_reader_screen.dart pdf/pdf_text_view.dart review rich_editor.dart
         rich_editor/block_palette.dart rich_editor/block_write.dart rich_editor/math_view.dart table voronoi_view.dart widgets"""),
-    ("app", "app_mobile app_mobile.dart cli_setup.dart exit_request.dart main.dart"),
+    ("app", "app_mobile app_mobile.dart cli_setup.dart exit_limit.dart exit_request.dart main.dart"),
 ]
 RANK = {f"lib/{name}": rank for rank, (_, names) in enumerate(LAYERS) for name in names.split()}
 SERVICES = 1  # what a file without a place counts as

@@ -13,6 +13,8 @@ Start: `python3 tool/brief.py [task id or words]` prints the plan and all the ow
 
 Run `python3 tool/pr_notes.py --base origin/main` before a push; CI runs it too. It says what is missing: a line in `CHANGELOG.md`, a guide, a test, the feature of a new file, a frame. A way out (`No user change: <reason>`, `Guide unchanged:`, `No test:`) goes in the pull request's description or a commit message. A repair's test fails without the repair.
 
+Code also says what the work found and learned, in a commit message (`docs/dev/lessons.md`; `python3 tool/lessons.py --check origin/main`): `Found: ID.n` (first `python3 tool/lessons.py found "one line"`) and `Learned: <one sentence>`; `nothing` is an answer to both. Never private.
+
 ## Workers: save this session's tokens
 
 Plan, join and answer here; hand out the rest, in this order: the owner's personal Claude on the Mac, Codex, and the local model for plain text. One line, run on the Mac: `python3 tool/worker.py "task or ID" [--branch claude/... --check "command"]`. Read `docs/dev/workers.md` before the first hand-over. Changes under about 20 lines: do them yourself.
@@ -27,7 +29,7 @@ The vault board "Anthorum roadmap board" lists all planned work; `docs/plans/act
 - Three lists: Now (being built), Next (ten at most), Later (the rest, read only when Now is empty). `python3 tool/roadmap.py next` prints them, `move ID now|next|later` moves a task when you start or plan it, `status` is the table for the owner, `show ID` prints one task. `merged` names open tasks that merged work already names. Never read the tracker whole.
 - Owner requests and planned work go on the list the same day: ``- [ ] `G5` XX.1 text``, then `python3 tool/roadmap.py sync`. The vault board follows by itself after the merge (`docs/dev/roadmap-sync.md`): never copy it by hand.
 - Ideas and questions with no order to act now (not urgent): ``- [ ] `idea` ID.n text`` in the section Ideas. They wait in Later: do not build them.
-- Before work: `done-when` and `files` (`docs/vault-format.md`, Tasks). One task = one session = one PR; tick it there and sync.
+- Before work: `done-when` and `files` (`docs/vault-format.md`, Tasks). One task = one session = one PR; tick it there and sync, or end its line with `(DATE: built in PR N; left: ...)` when only a check is left (CI asks for one of the two).
 - A `private` task stays in the vault.
 
 ## Decisions

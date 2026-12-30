@@ -141,13 +141,19 @@ class VaultPageFlow extends HomeFlow<VaultPageHost> {
       me: me,
       share: (await sharedSpaces([entry]))[entry.id],
     );
-    final overview = await home.syncPages(vaultRegistry!).load();
-    final shown = overview.vaults.where((v) => v.id == entry.id).firstOrNull;
+    // Without the lists of files, which take long in a big vault.
+    final overview = SyncOverview.build(
+      [entry],
+      activeId: vaultRegistry!.activeId,
+      pausedVaults: vaultRegistry!.pausedVaults,
+    );
     return (
       facts: facts,
-      status: shown == null
-          ? ''
-          : vaultStatus(shown, overview, SyncActivity.instance.value),
+      status: vaultStatus(
+        overview.vaults.single,
+        overview,
+        SyncActivity.instance.value,
+      ),
       seen: group == null
           ? const <String, DateTime>{}
           : await groupSeen(storage),

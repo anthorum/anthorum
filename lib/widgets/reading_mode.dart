@@ -22,6 +22,8 @@ class ReadingMode extends StatefulWidget {
     required this.onExit,
     required this.onPreferencesChanged,
     required this.onProgress,
+    this.title = 'Read',
+    this.onNext,
     this.initialProgress = 0,
     this.canRate = false,
     this.onRate,
@@ -61,6 +63,12 @@ class ReadingMode extends StatefulWidget {
   onPreferencesChanged;
   final Future<void> Function(String path, double progress) onProgress;
 
+  /// In a book: which chapter this is.
+  final String title;
+
+  /// Opens the next chapter; offered at the end of this one.
+  final VoidCallback? onNext;
+
   /// Scroll fraction to resume at (0 = start from the top).
   final double initialProgress;
 
@@ -89,9 +97,22 @@ class _ReadingModeState extends State<ReadingMode> {
   TextRange? _revealRange;
   Timer? _revealTimer;
 
+  /// A phone can end the app without closing this screen: the place is kept as
+  /// soon as the app goes out of sight.
+  late final _lifecycle = AppLifecycleListener(onHide: _keepPlace);
+  double? _kept;
+
+  void _keepPlace() {
+    final path = widget.path;
+    if (path == null || progress.value == _kept) return;
+    _kept = progress.value;
+    unawaited(widget.onProgress(path, progress.value).catchError((_) {}));
+  }
+
   @override
   void initState() {
     super.initState();
+    _lifecycle;
     scrollController.addListener(_updateProgress);
     _startReveal();
     WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -154,10 +175,8 @@ class _ReadingModeState extends State<ReadingMode> {
 
   @override
   void dispose() {
-    final path = widget.path;
-    if (path != null) {
-      unawaited(widget.onProgress(path, progress.value).catchError((_) {}));
-    }
+    _lifecycle.dispose();
+    _keepPlace();
     scrollController
       ..removeListener(_updateProgress)
       ..dispose();
@@ -355,7 +374,7 @@ class _ReadingModeState extends State<ReadingMode> {
             child: Scaffold(
               appBar: AppBar(
                 leading: BackButton(onPressed: widget.onExit),
-                title: const Text('Read'),
+                title: Text(widget.title),
                 actions: [
                   if (widget.onReview != null)
                     IconButton(
@@ -515,6 +534,22 @@ class _ReadingModeState extends State<ReadingMode> {
                                       unawaited(_showRatingSheet()),
                                   icon: const Icon(Icons.star_border),
                                   label: const Text('Rate'),
+                                ),
+                        ),
+                      ),
+                    if (widget.onNext != null)
+                      Positioned(
+                        right: 16,
+                        bottom: 24,
+                        child: ValueListenableBuilder<double>(
+                          valueListenable: progress,
+                          builder: (_, value, _) => value < 0.98
+                              ? const SizedBox.shrink()
+                              : FloatingActionButton.extended(
+                                  key: const Key('reading-next'),
+                                  onPressed: widget.onNext,
+                                  icon: const Icon(Icons.arrow_forward),
+                                  label: const Text('Next chapter'),
                                 ),
                         ),
                       ),

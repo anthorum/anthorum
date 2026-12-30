@@ -7,6 +7,7 @@ their history is in the commit log and the GitHub release notes.
 
 ### Added
 
+- Reading progress for a whole book or converted PDF. Its page says "Chapter 7 of 40", and one button, Continue, opens the chapter you were in at the place where you stopped. Tap the line for the list of chapters: finished ones have a tick. At the end of a chapter, Next chapter goes on, and Continue reading under today's page shows books too.
 - Details of a page shows every detail the page has, also names of your own and lines `name:: value` typed anywhere on it, each with a copy button. Empty fields have no row; + Add detail adds one. Imported pages and saved articles keep reading only their top lines, and a line named like a secret (login, password, pin) is never a detail. Other names show under the title, and typing `::` after a word offers the names you already use.
 - A name that Incoming wants to make a page of can go to a page you have: Add to page, beside Create page. The likely page is on top of the list. The name becomes another name of that page and is linked where it was found, also in pages that changed since.
 
@@ -19,7 +20,10 @@ their history is in the commit log and the GitHub release notes.
 
 ### Fixed
 
+- Two paired devices that also both use Nextcloud no longer swap two texts of one note back and forth, and a page deleted there does not come back. Update both devices.
+- The place where you stopped reading is kept when the phone closes the app, and for every chapter of a long book. Before, only the last 30 pages you opened kept their place.
 - Page code such as `#anthorum.ref-note` is no longer offered as a new page.
+- Mac: Anthorum no longer hangs when you quit it while a folder doesn't answer, for example while macOS asks for permission. It ends within a few seconds, and what you typed is kept.
 - The example under a new name is the line that has the name now. After an edit it could be any other line, or a lone dash.
 
 ## 0.53.0+240

@@ -94,20 +94,20 @@ def test_only_decisions_that_share_two_words():
 
 
 def test_nothing_when_nothing_matches():
-    assert brief.brief("zebra crossing", *board_and_tracker(), ask=lambda: FOUND) == ""
+    assert brief.brief("zebra crossing", *board_and_tracker(), ask=lambda: FOUND, learned=list) == ""
 
 
 def test_a_task_comes_with_its_decisions_and_stays_short():
     found = [("- Checks run side by side.", "Time")] * 100
-    text = brief.brief("FAST.2", *board_and_tracker(), ask=lambda: found)
+    text = brief.brief("FAST.2", *board_and_tracker(), ask=lambda: found, learned=list)
     assert text.startswith("FAST.2 ") and "- Checks run side by side. Why: Time" in text and len(text) <= brief.LIMIT
 
 
 def test_the_start_shows_the_plan_and_all_decisions():
-    text = brief.brief("", *board_and_tracker(), ask=lambda: FOUND)
+    text = brief.brief("", *board_and_tracker(), ask=lambda: FOUND, learned=list)
     assert "Now (" in text and "Next (" in text and "Later (" in text
     assert text.endswith("\n".join([brief.DECIDED, *(said for said, _ in FOUND)]))
-    assert brief.DECIDED not in brief.brief("", *board_and_tracker(), ask=lambda: None)
+    assert brief.DECIDED not in brief.brief("", *board_and_tracker(), ask=lambda: None, learned=list)
     long = brief.every([("- " + "x" * 98, "")] * 100)
     assert len(long) < brief.LIST + 100 and long.count("xx\n") + int(long.split("\n")[-1].split()[0]) == 100
 
@@ -115,3 +115,12 @@ def test_the_start_shows_the_plan_and_all_decisions():
 def test_the_session_start_hook_runs_the_brief():
     settings = json.loads((brief.ROOT / ".claude/settings.json").read_text(encoding="utf-8"))
     assert "tool/brief.py" in settings["hooks"]["SessionStart"][0]["hooks"][0]["command"]
+
+
+def test_a_session_is_told_what_earlier_work_learned():
+    learned = [("2026-12-30", "abc1234", "A sync conflict keeps the older snapshot"), ("2026-12-29", "def5678", "Goldens need a Mac")]
+    start = brief.brief("", *board_and_tracker(), lambda: [], lambda: learned)
+    assert "Goldens need a Mac (2026-12-29, def5678)" in start
+    asked = brief.brief("sync conflict", *board_and_tracker(), lambda: [], lambda: learned)
+    assert "older snapshot" in asked and "Goldens" not in asked
+    assert "Learned" not in brief.brief("", *board_and_tracker(), lambda: [], lambda: [])

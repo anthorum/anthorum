@@ -1,0 +1,74 @@
+{
+ "name": "Chapters of a book \u00b7 Light",
+ "page": "Sheets & Dialogs",
+ "mode": "light",
+ "source": "lib/widgets/book_strip.dart",
+ "slot": 982,
+ "top": [],
+ "body": [],
+ "overlay": [
+  {
+   "x": 0,
+   "y": 0,
+   "node": {
+    "t": "box",
+    "bg": "scrim",
+    "w": 360,
+    "h": 800,
+    "opacity": 0.32,
+    "name": "Scrim"
+   }
+  },
+  {
+   "x": 0,
+   "y": 0,
+   "node": {
+    "t": "col",
+    "name": "Modal layer",
+    "w": 360,
+    "h": 800,
+    "bg": "none",
+    "main": "max",
+    "pad": 0,
+    "c": [
+     {
+      "t": "sheet",
+      "title": "Chapters",
+      "sub": "Chapter 3 of 5",
+      "gap": 0,
+      "c": [
+       {
+        "t": "tile",
+        "title": "The garden in winter",
+        "selected": false,
+        "trail": "check"
+       },
+       {
+        "t": "tile",
+        "title": "Tools",
+        "selected": false,
+        "trail": "check"
+       },
+       {
+        "t": "tile",
+        "title": "Soil",
+        "selected": true,
+        "trail": "40%"
+       },
+       {
+        "t": "tile",
+        "title": "Seeds",
+        "selected": false
+       },
+       {
+        "t": "tile",
+        "title": "First harvest",
+        "selected": false
+       }
+      ]
+     }
+    ]
+   }
+  }
+ ]
+}

@@ -98,6 +98,8 @@ In the app, choose **Book or PDF** in Library > New: it opens the same way. Usin
 
 In reading mode a footnote is a small raised number; tap it to read it. Importing the same book again opens its page. To import it afresh, delete its page and chapters first. Highlights you import of the same book (see below) go on the same page.
 
+**How far you are.** The page of a book or converted PDF has a line on top, such as "Chapter 7 of 40", with a **Continue** button (**Start reading** at first). It opens the chapter you were in, at the place where you stopped, also when you read on another device. At the end of a chapter tap **Next chapter**; Back returns to the book. Tap the line for the list of chapters: a tick marks the finished ones, a percentage the ones you began, and a tap opens one for reading. Only reading mode counts, not opening a chapter to edit it. A book you are in also shows in **Reading** under today's page.
+
 What can go wrong: copy-protected books cannot be read, and a scanned PDF has no text to convert. In a converted PDF, compare tables and drawings with the original; a table the app is not sure about is kept as a picture. A PDF with a password asks for it when you open it.
 
 **Rating after reading.** At the end of an article, pull twice or tap **Rate** to give 1 to 5 stars, or **Junk**, which deletes it and does not fetch that source again.

@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:anthorum_core/book_import.dart' show chapterKind;
 import 'package:anthorum_core/values.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -10,10 +11,13 @@ import 'package:anthorum_ui/diagnostics/app_log.dart';
 import 'package:anthorum_ui/ds/guarded.dart';
 import 'package:anthorum_ui/ds/remove_asks.dart';
 import 'package:anthorum_ui/ds/snack.dart';
+import '../book_progress.dart';
 import '../incoming_day.dart';
+import '../index_views.dart';
 import 'package:anthorum_core/models.dart';
 import '../reading_log.dart';
 import '../scanner.dart';
+import '../things.dart';
 import 'package:anthorum_ui/surfaces.dart';
 import '../unused_pictures.dart';
 import '../vault.dart';
@@ -164,9 +168,7 @@ class ReadingFlow extends HomeFlow<ReadingHost> {
     final byPath = {for (final r in workspace.mergedReading) r.path: r};
     for (final r in home.activeRegistryEntry?.recent ?? const <RecentNote>[]) {
       final existing = byPath[r.path];
-      if (existing == null || !r.openedAt.isBefore(existing.openedAt)) {
-        byPath[r.path] = r;
-      }
+      byPath[r.path] = existing == null ? r : r.merge(existing);
     }
     return byPath.values.toList()
       ..sort((a, b) => b.openedAt.compareTo(a.openedAt));
@@ -177,7 +179,7 @@ class ReadingFlow extends HomeFlow<ReadingHost> {
     if (entry == null) return;
     await vaultRegistry!.recordProgress(entry, path, progress);
     unawaited(writeReadingFile());
-    if (progress < 0.98) return;
+    if (progress < RecentNote.doneAt) return;
     // Finishing an article marks it read; richer custom statuses
     // (e.g. "summarized") are left alone.
     final finished = index?.notesByPath[path];
@@ -271,10 +273,21 @@ class ReadingFlow extends HomeFlow<ReadingHost> {
     final notesByPath = index?.notesByPath;
     if (notesByPath == null) return const [];
     final result = <(NoteRef, double)>[];
+    final books = <String>{};
     for (final recent in mergedRecent()) {
-      if (recent.progress >= 0.98) continue; // finished — nothing to continue
       final note = notesByPath[recent.path];
       if (note == null) continue;
+      if (note.kind == chapterKind) {
+        // One row for a book, however many of its chapters are open.
+        final book = bookOf(note);
+        if (book == null || !books.add(book.path)) continue;
+        final progress = progressOf(book)!;
+        if (progress.done || progress.fraction == 0) continue;
+        result.add((book, progress.fraction));
+        if (result.length == 8) break;
+        continue;
+      }
+      if (recent.progress >= RecentNote.doneAt) continue; // nothing to continue
       if (!continueReadingEligible(note) ||
           !workspace.shows(Surface.todayContinueReading)) {
         continue;
@@ -285,8 +298,59 @@ class ReadingFlow extends HomeFlow<ReadingHost> {
     return result;
   }
 
-  /// Opens [path] straight into reading mode (the shelf/rail "resume" tap).
+  Things? get _things => index?.view('books', () => Things(index!.notesView));
+
+  /// The book that [chapter] is a part of.
+  NoteRef? bookOf(NoteRef chapter) {
+    final things = _things;
+    return [
+      for (final id in chapter.partOf) ?things?.byId[id],
+    ].where(things!.isBook).firstOrNull;
+  }
+
+  /// How far [note] is read; null for a page that is not a book with chapters.
+  BookProgress? progressOf(NoteRef note) {
+    final things = _things;
+    if (things == null) return null;
+    final chapters = BookProgress.chaptersOf(things, note);
+    return chapters.isEmpty ? null : BookProgress(chapters, mergedRecent());
+  }
+
+  /// The open chapter's place in its book, for the reader: "Chapter 7 of 40"
+  /// and the way to the next one (null at the end of the book).
+  ({String title, VoidCallback? onNext})? chapterPlace(NoteRef? note) {
+    if (note == null || note.kind != chapterKind) return null;
+    final book = bookOf(note);
+    if (book == null) return null;
+    final chapters = BookProgress.chaptersOf(_things!, book);
+    final at = chapters.indexWhere((chapter) => chapter.path == note.path);
+    if (at < 0) return null;
+    return (
+      title: 'Chapter ${at + 1} of ${chapters.length}',
+      onNext: at + 1 == chapters.length
+          ? null
+          : () => readChapter(chapters[at + 1].path),
+    );
+  }
+
+  /// Opens a chapter for reading. Back leads to where the reading began, not
+  /// through every chapter.
+  void readChapter(String path) {
+    unawaited(
+      home.openNote(path, rememberView: home.mode != 'read').then((opened) {
+        if (mounted && opened) rebuild(() => home.mode = 'read');
+      }),
+    );
+  }
+
+  /// Opens [path] straight into reading mode (the shelf/rail "resume" tap); a
+  /// book opens at the chapter it was left in.
   void readPath(String path) {
+    final page = index?.notesByPath[path];
+    final book = page == null ? null : progressOf(page);
+    if (book != null) {
+      return readChapter((book.next ?? book.chapters.first).path);
+    }
     final fromList =
         home.mode == 'library' ||
         home.mode == 'graph' ||

@@ -41,6 +41,10 @@
       "status": "covered",
       "test": "test/design/board_levels_frames_test.dart"
     },
+    "book_chapters_sheet": {
+      "status": "covered",
+      "test": "test/design/book_chapters_frames_test.dart"
+    },
     "calendar_editor": {
       "status": "covered",
       "test": "test/design/settings_dialog_frames_test.dart"
@@ -1665,7 +1669,7 @@
     }
   },
   "baseline": {
-    "covered": 241,
+    "covered": 242,
     "manual": 11,
     "drift": 259,
     "hashes": {
@@ -1677,6 +1681,7 @@
       "board_print_sheet": "62bbea6b09d7f4c3b1a2024d691dd172bd82d9d542d2553180a02b6efeef90df",
       "board_table": "dfa2eba7ee6a3762174e8540ac25575474a61171535bd0caeadff9efdaf2efc9",
       "board_table_desktop": "75855704388e57f7957b36bf7f8ff2f914e3abd76d7bc89807efc4d24d5061f6",
+      "book_chapters_sheet": "cb6e5c3608eda65e7d066c5d2197d98681e4fc85b854ddc99c403369d7b49eef",
       "calendar_editor": "112c4b4ee851204956709252b6defc82c906184ae91a4413c949925cc5328979",
       "channel_peek": "8b306043c91906e8d8819a8b86083c781ed34b43936ed2189ce218e2499fbf69",
       "channel_peek_removed": "5b3a531faaf25adce2bfa8d3f6e01f0841c53e5662fad75834d41f9c334483c0",

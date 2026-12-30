@@ -137,7 +137,8 @@
         "packages/anthorum_core/lib/src/helper_name.dart",
         "packages/anthorum_core/lib/src/values.dart",
         "packages/anthorum_core/lib/values.dart",
-        "tool/helper_name.py"
+        "tool/helper_name.py",
+        "lib/exit_limit.dart"
       ]
     },
     "editor": {
@@ -671,7 +672,8 @@
         "lib/widgets/settings/sync_versions_page.dart",
         "lib/nextcloud_sync/untyped.dart",
         "lib/settled_pages.dart",
-        "packages/anthorum_core/lib/src/program_writes.dart"
+        "packages/anthorum_core/lib/src/program_writes.dart",
+        "lib/server_steps.dart"
       ]
     },
     "page_versions": {
@@ -966,7 +968,9 @@
         "lib/widgets/outside_reader.dart",
         "lib/pdf/pdf_convert.dart",
         "packages/anthorum_core/lib/book_import.dart",
-        "packages/anthorum_core/lib/src/books/"
+        "packages/anthorum_core/lib/src/books/",
+        "lib/book_progress.dart",
+        "lib/widgets/book_strip.dart"
       ]
     },
     "highlights": {
@@ -1944,6 +1948,7 @@
       "where": "tool/, .claude, skills/",
       "guides": [
         "docs/dev/workers.md",
+        "docs/dev/lessons.md",
         "docs/dev/roadmap-sync.md"
       ],
       "files": [
@@ -1955,9 +1960,11 @@
         "tool/glossary.json",
         "tool/glossary.py",
         "tool/install_worker.sh",
+        "tool/lessons.py",
         "tool/roadmap.py",
         "tool/roadmap_sync.py",
         "tool/thread_size.py",
+        "tool/work_log.py",
         "tool/worker.py"
       ]
     },
