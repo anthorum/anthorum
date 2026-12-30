@@ -1,3 +1,4 @@
+// Feature: vaults
 // Surface: moreVaults
 import 'package:anthorum_core/anthorum_core.dart'
     show GroupCopy, GroupMember, GroupRole, groupDeviceId;

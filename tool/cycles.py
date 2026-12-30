@@ -53,7 +53,7 @@ LAYERS = [
         sync_status.dart task_agenda.dart task_checkbox.dart task_source.dart
         day_events.dart incoming_day.dart entry_visibility.dart vault_bin.dart
         settled_pages.dart sync_versions.dart task_scheduler.dart thesis unsaved_text.dart unused_pictures.dart
-        usage_counter.dart vault.dart vault_p2p.dart vault_trace.dart vault_registry.dart vault_watcher.dart web_article.dart
+        usage_counter.dart vault.dart vault_facts.dart vault_p2p.dart vault_trace.dart vault_registry.dart vault_watcher.dart web_article.dart
         web_clip_server.dart write_turns.dart removed_by_hand.dart thing_bin.dart thing_delete.dart things.dart project_vaults.dart"""),
     ("state", "audio_note_writes.dart incoming_writes.dart screenshot_import.dart vault_service.dart vault_worker.dart workspace_controller.dart"),
     ("ui", """
