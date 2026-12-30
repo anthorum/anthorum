@@ -1,21 +1,89 @@
 // Feature: vaults
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
 import 'package:anthorum/app_mobile.dart';
+import 'package:anthorum/app_mobile/p2p_flow.dart';
+import 'package:anthorum/app_mobile/vault_page_flow.dart';
 import 'package:anthorum/p2p/peer_entry.dart';
 import 'package:anthorum/vault.dart';
 import 'package:anthorum/vault_facts.dart';
 import 'package:anthorum/vault_registry.dart';
 import 'package:anthorum/widgets/settings/devices_page.dart';
+import 'package:anthorum/widgets/share_with_sheet.dart';
 import 'package:anthorum/widgets/vault_page.dart';
+import 'package:anthorum/workspace_controller.dart';
 import 'package:anthorum_core/anthorum_core.dart'
     show GroupMember, GroupRole, GroupSpace, ShareSpaceRecord, groupDeviceId;
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../support/flow_host.dart';
+import '../support/memory_vault.dart';
 import '../support/temp_dir.dart';
+
+/// The list already names Theirs; the workspace still has another vault.
+class _SwitchingHost implements P2pHost {
+  _SwitchingHost(this.context);
+
+  @override
+  final BuildContext context;
+  @override
+  final WorkspaceController workspace = StillWorkspace(MemoryVault());
+  @override
+  final VaultRegistry vaultRegistry = VaultRegistry(
+    File('unused-vaults.json'),
+    [const VaultEntry(id: 'theirs', name: 'Theirs', path: '')],
+    'theirs',
+    deviceId: 'this-device',
+  );
+  @override
+  bool get mounted => true;
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
+
+/// A switch that lasts until [opened]: the list does not name [next] before.
+class _SlowSwitchHost implements VaultPageHost {
+  _SlowSwitchHost(this.context, this.next);
+
+  final VaultEntry next;
+  final opened = Completer<void>();
+  var switches = 0;
+  var shares = 0;
+
+  @override
+  final BuildContext context;
+  @override
+  final StillWorkspace workspace = StillWorkspace(MemoryVault());
+  @override
+  late final VaultRegistry vaultRegistry = VaultRegistry(
+    File('unused-vaults.json'),
+    [next],
+    'v',
+    deviceId: 'this-device',
+  );
+  @override
+  bool get mounted => true;
+  @override
+  bool get dirty => false;
+  @override
+  Directory? get localVaultDirectory => null;
+  @override
+  Future<void> switchVault(VaultEntry entry) async {
+    switches++;
+    await opened.future;
+    vaultRegistry.activeId = entry.id;
+    workspace.entry = entry;
+  }
+
+  @override
+  Future<void> shareWithSomeone() async => shares++;
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
 
 /// One row per vault: the page of a vault, and the line under its name.
 void main() {
@@ -52,10 +120,13 @@ void main() {
 
   /// The app on its vault Mine; Theirs is listed and its folder is not there.
   /// Opens the page of Theirs from More > Vaults.
-  Future<dynamic> openTheirs(WidgetTester tester) async {
+  Future<dynamic> openTheirs(WidgetTester tester, {bool there = false}) async {
     final mine = '${base.path}/mine';
     final registry = (await tester.runAsync(() async {
       await Vault(Directory(mine)).ensureCreated();
+      if (there) {
+        await Vault(Directory('${base.path}/theirs')).ensureCreated();
+      }
       await File('${base.path}/vaults.json').writeAsString(
         jsonEncode({
           'version': 3,
@@ -99,7 +170,8 @@ void main() {
 
   Future<void> close(WidgetTester tester) async {
     await tester.pumpWidget(const SizedBox());
-    await tester.pump(const Duration(minutes: 2));
+    // Past the time limit of a closed vault's worker.
+    await tester.pump(const Duration(minutes: 6));
   }
 
   testWidgets('a row in Vaults reaches devices, people, backup and delete', (
@@ -152,6 +224,85 @@ void main() {
     });
   }
 
+  testWidgets('a second tap while the vault still switches does nothing', (
+    tester,
+  ) async {
+    late BuildContext context;
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Builder(
+          builder: (inside) {
+            context = inside;
+            return const SizedBox();
+          },
+        ),
+      ),
+    );
+    final theirs = VaultEntry(
+      id: 'theirs',
+      name: 'Theirs',
+      path: '${base.path}/theirs',
+    );
+    final host = _SlowSwitchHost(context, theirs);
+    tester.view.physicalSize = const Size(800, 1600);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    unawaited(VaultPageFlow(host).showVaultPage(theirs));
+    await turn(tester);
+    await settle(tester, find.text('My devices'));
+
+    await tester.tap(find.text('Share with someone'));
+    await tester.tap(find.text('Share with someone'));
+    await tester.pump();
+    host.opened.complete();
+    await turn(tester);
+
+    expect(host.switches, 1);
+    expect(host.shares, 1);
+    await close(tester);
+  });
+
+  testWidgets('nothing acts while only the list names the new vault', (
+    tester,
+  ) async {
+    final home = await openTheirs(tester, there: true);
+    final registry = home.vaultRegistry as VaultRegistry;
+    await tester.runAsync(
+      () => registry.select(
+        registry.entries.singleWhere((e) => e.id == 'theirs'),
+      ),
+    );
+    await tester.tap(find.text('Share with someone'));
+    await settle(tester, find.byType(ShareWithSheet));
+
+    expect(find.byType(ShareWithSheet), findsNothing);
+    await close(tester);
+  });
+
+  testWidgets('the Share page waits until the vault in the list is open', (
+    tester,
+  ) async {
+    late BuildContext context;
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Builder(
+          builder: (inside) {
+            context = inside;
+            return const SizedBox();
+          },
+        ),
+      ),
+    );
+    final flow = P2pFlow(_SwitchingHost(context));
+    var done = false;
+    unawaited(flow.showDevices().whenComplete(() => done = true));
+    await tester.pump();
+
+    expect(done, isTrue);
+    expect(flow.p2pService, isNull);
+    expect(find.byType(DevicesPage), findsNothing);
+  });
+
   testWidgets('a reader sees that they can only read', (tester) async {
     await tester.pumpWidget(
       const MaterialApp(
@@ -190,6 +341,15 @@ void main() {
   });
 
   group('the line under a vault', () {
+    test('names Nextcloud for a folder that its desktop app keeps', () {
+      final entry = VaultEntry(
+        id: 'n',
+        name: 'N',
+        path: '${Platform.environment['HOME']}/Nextcloud/Made up',
+      );
+      expect(VaultFacts(entry).line('computer'), 'This computer · Nextcloud');
+    }, skip: !Platform.isMacOS && !Platform.isLinux);
+
     PeerEntry peer(String id, String name) =>
         PeerEntry(nodeId: id, name: name, pairedAt: DateTime(2026));
     VaultFacts facts({
