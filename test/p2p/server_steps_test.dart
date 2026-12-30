@@ -1,0 +1,332 @@
+import 'dart:convert';
+import 'dart:io';
+
+import 'package:anthorum/nextcloud_sync.dart';
+import 'package:anthorum/p2p/vault_dav_server.dart';
+import 'package:anthorum/server_steps.dart';
+import 'package:anthorum/sync_versions.dart';
+import 'package:anthorum/vault.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+import '../support/temp_dir.dart';
+import '../sync/support/webdav_server.dart';
+
+const _page = 'notes/page.typ';
+
+/// Two paired devices that also both sync with one server.
+class _World {
+  final files = <String, RemoteFile>{};
+  late final Directory root;
+  late final HttpServer server;
+  late final Vault a, b;
+  late final NextcloudConfig _pair;
+  late final Vault _asks;
+
+  /// [asks] is the device that runs the pass between the two. With
+  /// [olderApp] the other one is an app that knows no server steps.
+  static Future<_World> open({String asks = 'a', bool olderApp = false}) async {
+    final world = _World();
+    world.root = await Directory.systemTemp.createTemp('server-steps-');
+    addTearDown(() => deleteTempDir(world.root));
+    world.server = await webDavServer(world.files);
+    addTearDown(() => world.server.close(force: true));
+    world.a = Vault(await Directory('${world.root.path}/a').create());
+    world.b = Vault(await Directory('${world.root.path}/b').create());
+    await world.a.ensureCreated();
+    await world.b.ensureCreated();
+    world._asks = asks == 'a' ? world.a : world.b;
+    final other = asks == 'a' ? world.b : world.a;
+    final served = VaultDavServer(storage: other.storage, password: 'secret');
+    var port = await served.start();
+    addTearDown(served.close);
+    if (olderApp) port = await _withoutServerSteps(port);
+    world._pair = NextcloudConfig(
+      serverUrl: 'http://127.0.0.1:$port${VaultDavServer.rootPath}',
+      username: 'peer',
+      password: 'secret',
+      kind: 'peer',
+      peerId: 'a1b2c3d4e5f6a7b8c9d0e1f2a3b4c5d6',
+    );
+    return world;
+  }
+
+  Future<void> write(Vault vault, String text, [String path = _page]) async {
+    await vault.storage.writeText(path, text);
+    vault.restoreWriteMarkers(path, stale: true, pendingSync: true);
+  }
+
+  Future<String?> read(Vault vault, [String path = _page]) async =>
+      await vault.storage.exists(path)
+      ? await vault.storage.readText(path)
+      : null;
+
+  String? onServer([String path = _page]) =>
+      files[path] == null ? null : utf8.decode(files[path]!.bytes);
+
+  Future<SyncResult> aServer() =>
+      NextcloudSync(nextcloudConfig(server)).sync(a);
+  Future<SyncResult> bServer() =>
+      NextcloudSync(nextcloudConfig(server)).sync(b);
+  Future<SyncResult> pair() => NextcloudSync(_pair).sync(_asks);
+
+  Future<SyncResult> Function() step(String name) => switch (name) {
+    'A-S' => aServer,
+    'B-S' => bServer,
+    _ => pair,
+  };
+
+  /// Three rounds, after which a fourth moves nothing and asks nothing.
+  Future<void> settle(List<String> order) async {
+    for (var round = 0; round < 3; round++) {
+      for (final name in order) {
+        await step(name)();
+      }
+    }
+    for (final name in order) {
+      final result = await step(name)();
+      expect(
+        result.uploadedContent +
+            result.downloadedContent +
+            result.deletedLocal +
+            result.deletedRemote,
+        0,
+        reason: '$name still moves files',
+      );
+    }
+    expect(await loadSyncConflicts(a), isEmpty);
+    expect(await loadSyncConflicts(b), isEmpty);
+  }
+
+  /// The page is the same and agreed on everywhere.
+  Future<void> agree(String text) async {
+    await write(a, text);
+    await aServer();
+    await bServer();
+    await pair();
+  }
+
+  Future<List<String>> olderVersions() async => [
+    for (final vault in [a, b])
+      for (final version in await listSyncVersions(vault.storage))
+        await vault.storage.readText(version.copyPath),
+  ];
+}
+
+/// A way to the server on [port] that loses the header an older app does not
+/// send.
+Future<int> _withoutServerSteps(int port) async {
+  final proxy = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
+  final client = HttpClient()..autoUncompress = false;
+  addTearDown(() async {
+    client.close(force: true);
+    await proxy.close(force: true);
+  });
+  proxy.listen((request) async {
+    final onward = await client.openUrl(
+      request.method,
+      request.uri.replace(scheme: 'http', host: '127.0.0.1', port: port),
+    );
+    onward.followRedirects = false;
+    request.headers.forEach((name, values) {
+      if (name == 'host' || name == VaultDavServer.serverStepHeader) return;
+      for (final value in values) {
+        onward.headers.add(name, value);
+      }
+    });
+    await onward.addStream(request);
+    final answer = await onward.close();
+    request.response.statusCode = answer.statusCode;
+    answer.headers.forEach((name, values) {
+      if (name == VaultDavServer.serverStepHeader ||
+          name == HttpHeaders.transferEncodingHeader) {
+        return;
+      }
+      for (final value in values) {
+        request.response.headers.add(name, value);
+      }
+    });
+    if (request.method == 'HEAD') {
+      request.response.contentLength = answer.contentLength;
+    }
+    await request.response.addStream(answer);
+    await request.response.close();
+  });
+  return proxy.port;
+}
+
+void main() {
+  test('the last step of a path is where the device stands', () {
+    const steps = <ServerStep>[
+      (path: 'x', from: [], to: 'e1', hash: 'h1'),
+      (path: 'y', from: [], to: 'f1', hash: 'h9'),
+      (path: 'x', from: ['e1'], to: 'e2', hash: 'h2'),
+    ];
+    expect(standing(steps, 'x')?.to, 'e2');
+    expect(standing(steps, 'z'), isNull);
+  });
+
+  test('a version that was replaced and not taken back', () {
+    const steps = <ServerStep>[
+      (path: 'x', from: [], to: 'e1', hash: 'h1'),
+      (path: 'x', from: ['e1'], to: 'e2', hash: 'h2'),
+      (path: 'y', from: ['e2'], to: null, hash: null),
+    ];
+    expect(replaced(steps, 'x', 'e1'), isTrue);
+    expect(replaced(steps, 'x', 'e2'), isFalse);
+    expect(replaced(steps, 'x', 'e0'), isFalse);
+    expect(
+      replaced(
+        [
+          ...steps,
+          (path: 'x', from: ['e2'], to: 'e1', hash: 'h1'),
+        ],
+        'x',
+        'e1',
+      ),
+      isFalse,
+    );
+  });
+
+  test('a damaged file is no steps and the newest 500 rows stay', () async {
+    final root = await Directory.systemTemp.createTemp('server-steps-');
+    addTearDown(() => deleteTempDir(root));
+    final vault = Vault(root);
+    await vault.ensureCreated();
+    await vault.storage.writeText(serverStepsPath, '[{"path":');
+    expect(await loadServerSteps(vault.storage), isEmpty);
+    await addServerSteps(vault.storage, [
+      for (var i = 0; i < 501; i++)
+        (path: 'p$i', from: const <String>[], to: 'e$i', hash: 'h'),
+    ]);
+    final kept = await loadServerSteps(vault.storage);
+    expect(kept, hasLength(500));
+    expect(kept.first.path, 'p1');
+  });
+
+  for (final asks in ['a', 'b']) {
+    // One device holds the older text Q exactly as it took it from the server;
+    // the other has since put P back there.
+    for (final (order, holder) in [
+      (['A-S', 'B-S', 'A-B'], 'a'),
+      (['B-S', 'A-S', 'A-B'], 'b'),
+    ]) {
+      test('an older server version never wins: ${order.join(', ')}, '
+          '$asks asks', () async {
+        final world = await _World.open(asks: asks);
+        final (holds, replaces) = holder == 'a'
+            ? (world.a, world.b)
+            : (world.b, world.a);
+        Future<void> sync(Vault vault) =>
+            vault == world.a ? world.aServer() : world.bServer();
+        await world.agree('text P\n');
+        await world.write(replaces, 'text Q\n');
+        await sync(replaces);
+        await sync(holds);
+        await world.write(replaces, 'text P\n');
+
+        await world.settle(order);
+
+        expect(await world.read(world.a), 'text P\n');
+        expect(await world.read(world.b), 'text P\n');
+        expect(world.onServer(), 'text P\n');
+      });
+    }
+
+    test('the replaced text stays in Older versions, $asks asks', () async {
+      final world = await _World.open(asks: asks);
+      await world.agree('text P\n');
+      await world.write(world.b, 'text Q\n');
+      await world.bServer();
+      await world.aServer();
+      await world.write(world.b, 'text R\n');
+      await world.bServer();
+
+      await world.settle(['A-B', 'A-S', 'B-S']);
+
+      expect(await world.read(world.a), 'text R\n');
+      expect(world.onServer(), 'text R\n');
+      expect(await world.olderVersions(), contains('text Q\n'));
+    });
+
+    test('a page deleted on one device stays deleted, $asks asks', () async {
+      final world = await _World.open(asks: asks);
+      await world.agree('text P\n');
+      await world.write(world.b, 'text Q\n');
+      await world.bServer();
+      await world.aServer();
+      await world.b.storage.delete(_page);
+
+      await world.settle(['A-S', 'B-S', 'A-B']);
+
+      expect(await world.read(world.a), isNull);
+      expect(await world.read(world.b), isNull);
+      expect(world.onServer(), isNull);
+    });
+
+    test(
+      'a new page deleted right after it came stays deleted, $asks asks',
+      () async {
+        final world = await _World.open(asks: asks);
+        await world.write(world.b, 'text P\n');
+        await world.bServer();
+        await world.aServer();
+        await world.b.storage.delete(_page);
+
+        await world.settle(['B-S', 'A-B', 'A-S']);
+
+        expect(await world.read(world.a), isNull);
+        expect(await world.read(world.b), isNull);
+        expect(world.onServer(), isNull);
+      },
+    );
+
+    test('the server text put back after the paired device changed it travels, '
+        '$asks asks', () async {
+      final world = await _World.open(asks: asks);
+      await world.agree('text Q\n');
+      await world.write(world.b, 'text P\n');
+      await world.bServer();
+      await world.pair();
+      expect(await world.read(world.a), 'text P\n');
+      await world.write(world.a, 'text Q\n');
+
+      await world.pair();
+
+      expect(await world.read(world.a), 'text Q\n');
+      expect(await world.read(world.b), 'text Q\n');
+      await world.settle(['A-S', 'B-S', 'A-B']);
+      expect(world.onServer(), 'text Q\n');
+    });
+
+    test('an older text that a person puts back travels, $asks asks', () async {
+      final world = await _World.open(asks: asks);
+      await world.agree('text P\n');
+      await world.write(world.a, 'text Q\n');
+      await world.settle(['A-S', 'B-S', 'A-B']);
+      await world.write(world.a, 'text P\n');
+      await world.settle(['A-S', 'B-S', 'A-B']);
+      await world.write(world.a, 'text Q\n');
+
+      await world.pair();
+      expect(await world.read(world.b), 'text Q\n');
+      await world.settle(['A-S', 'B-S', 'A-B']);
+      expect(await world.read(world.a), 'text Q\n');
+      expect(world.onServer(), 'text Q\n');
+    });
+  }
+
+  test('an older app on the other side is synced as before', () async {
+    final world = await _World.open(olderApp: true);
+    await world.agree('text P\n');
+    await world.write(world.b, 'text Q\n');
+    await world.bServer();
+    await world.aServer();
+    await world.write(world.b, 'text P\n');
+    await world.bServer();
+
+    await world.pair();
+
+    // It cannot say what it replaced, so the changed copy wins, as it did.
+    expect(await world.read(world.b), 'text Q\n');
+  });
+}
