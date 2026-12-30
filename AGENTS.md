@@ -13,6 +13,8 @@ Start: `python3 tool/brief.py [task id or words]` prints the plan and all the ow
 
 Run `python3 tool/pr_notes.py --base origin/main` before a push; CI runs it too. It says what is missing: a line in `CHANGELOG.md`, a guide, a test, the feature of a new file, a frame. A way out (`No user change: <reason>`, `Guide unchanged:`, `No test:`) goes in the pull request's description or a commit message. A repair's test fails without the repair.
 
+Code also says what the work found and learned, in a commit message (`docs/dev/lessons.md`; `python3 tool/lessons.py --check origin/main`): `Found: ID.n` (first `python3 tool/lessons.py found "one line"`) and `Learned: <one sentence>`; `nothing` is an answer to both. Never private.
+
 ## Workers: save this session's tokens
 
 Plan, join and answer here; hand out the rest, in this order: the owner's personal Claude on the Mac, Codex, and the local model for plain text. One line, run on the Mac: `python3 tool/worker.py "task or ID" [--branch claude/... --check "command"]`. Read `docs/dev/workers.md` before the first hand-over. Changes under about 20 lines: do them yourself.

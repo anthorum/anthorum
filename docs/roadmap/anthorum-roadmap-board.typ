@@ -4704,6 +4704,14 @@ This is the one list of planned work. Every planned task is on it, under its goa
   properties: (column: "later"),
 )
 
+#tylog.task(
+  id: "FAST.75",
+  text: "One development note a day in the owner's vault, written by the roadmap job on the Mac from what was...",
+  status: "todo",
+  tags: ("g11",),
+  properties: (column: "now"),
+)
+
 == Later: parked, no date
 
 === Diagrams
