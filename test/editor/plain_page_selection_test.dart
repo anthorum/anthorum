@@ -247,6 +247,7 @@ void main() {
     await tester.longPressAt(_at(tester, l2, 20));
     await tester.pumpAndSettle();
     expect(page.state.selectsPage, isFalse, reason: 'one word, one line');
+    expect(tester.testTextInput.isVisible, isFalse, reason: 'no keyboard');
 
     // The end handle hangs below the end of "line".
     final field = tester.state<EditableTextState>(_line(l2));
@@ -287,6 +288,7 @@ void main() {
     await first.up();
     await tester.pumpAndSettle();
     expect(page.selected, 'line 4 has some words\n\nline');
+    expect(tester.testTextInput.isVisible, isFalse, reason: 'no keyboard');
 
     // A finger still scrolls, and a tap ends it.
     await tester.drag(find.byType(CustomScrollView), const Offset(0, -60));
@@ -296,7 +298,29 @@ void main() {
     await tester.tapAt(_at(tester, 'line 8 has some words', 40));
     await tester.pumpAndSettle();
     expect(page.state.selectsPage, isFalse);
+    expect(tester.testTextInput.isVisible, isTrue);
   });
+
+  testWidgets(
+    'a long press in one line offers Cut and Paste',
+    variant: android,
+    (tester) async {
+      final page = await _pump(tester);
+      await tester.longPressAt(_at(tester, l2, 20));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Cut'));
+      await tester.pumpAndSettle(const Duration(milliseconds: 400));
+      expect(page.clipboard, 'line');
+      expect(page.text, contains('\n 2 has some words\n'));
+
+      await tester.longPressAt(_at(tester, 'line 4 has some words', 20));
+      await tester.pumpAndSettle();
+      page.clipboard = 'row';
+      await tester.tap(find.text('Paste'));
+      await tester.pumpAndSettle(const Duration(milliseconds: 400));
+      expect(page.text, contains('row 4 has some words'));
+    },
+  );
 
   /// Selects with one press, from the third line down to the line [to].
   Future<_Page> selectByFinger(WidgetTester tester, String to) async {

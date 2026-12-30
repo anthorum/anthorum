@@ -3105,9 +3105,9 @@ This is the one list of planned work. Every planned task is on it, under its goa
 #tylog.task(
   id: "RC.29",
   text: "Phone: text in a note can be selected, and the page stays still when the keyboard opens",
-  status: "todo",
+  status: "done",
   tags: ("g8",),
-  properties: (column: "later"),
+  properties: (column: "now"),
 )
 
 #tylog.task(

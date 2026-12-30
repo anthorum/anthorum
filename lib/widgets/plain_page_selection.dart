@@ -74,6 +74,9 @@ mixin PlainPageSelection<T extends StatefulWidget> on State<T> {
   Offset _grab = Offset.zero;
   bool _byTouch = false;
 
+  /// A finger selected while no screen keyboard was open: it stays closed.
+  bool _quiet = false;
+
   @override
   void initState() {
     super.initState();
@@ -193,7 +196,10 @@ mixin PlainPageSelection<T extends StatefulWidget> on State<T> {
   void _select(int base, int extent) {
     _hideMenu();
     final begins = !selectsPage;
-    if (begins) _starts = _lineStarts();
+    if (begins) {
+      _starts = _lineStarts();
+      _quiet = _byTouch && View.of(context).viewInsets.bottom == 0;
+    }
     pageSelection.value = TextSelection(baseOffset: base, extentOffset: extent);
     if (!begins) return;
     _keyboard.value = const TextEditingValue(
@@ -557,9 +563,31 @@ mixin PlainPageSelection<T extends StatefulWidget> on State<T> {
     child: IgnorePointer(ignoring: selectsPage, child: field),
   );
 
-  /// The menu of one line; its "Select all" takes the whole page.
+  /// The menu of one line; its "Select all" takes the whole page. A line that
+  /// a finger selects in is read only and offers no Cut and Paste of its own:
+  /// then the selection becomes one of the page, which has them.
   Widget lineMenu(BuildContext context, EditableTextState state) {
+    final index = lines.indexOf(state.widget.controller);
+    final selection = state.textEditingValue.selection;
+    void onPage(VoidCallback action) {
+      state.hideToolbar();
+      final start = _lineStarts()[index];
+      _select(start + selection.start, start + selection.end);
+      action();
+    }
+
+    final marked =
+        canEdit &&
+        state.widget.readOnly &&
+        index >= 0 &&
+        selection.isValid &&
+        !selection.isCollapsed;
     final items = [
+      if (marked)
+        ContextMenuButtonItem(
+          type: ContextMenuButtonType.cut,
+          onPressed: () => onPage(() => _copy(cut: true)),
+        ),
       for (final item in state.contextMenuButtonItems)
         item.type == ContextMenuButtonType.selectAll
             ? item.copyWith(
@@ -569,6 +597,11 @@ mixin PlainPageSelection<T extends StatefulWidget> on State<T> {
                 },
               )
             : item,
+      if (marked)
+        ContextMenuButtonItem(
+          type: ContextMenuButtonType.paste,
+          onPressed: () => onPage(_paste),
+        ),
     ];
     return AdaptiveTextSelectionToolbar.buttonItems(
       anchors: state.contextMenuAnchors,
@@ -847,7 +880,8 @@ mixin PlainPageSelection<T extends StatefulWidget> on State<T> {
         child: EditableText(
           controller: _keyboard,
           focusNode: _keyboardFocus,
-          readOnly: !canEdit,
+          // As in SelectWithoutKeyboard: a read-only field opens no keyboard.
+          readOnly: !canEdit || _quiet,
           maxLines: null,
           keyboardType: TextInputType.multiline,
           style: Theme.of(context).textTheme.bodyLarge!,

@@ -7,6 +7,7 @@ import 'package:material_ui/material_ui.dart';
 import '../live/live_text.dart' show editedValue, mergedText, movedValue;
 import 'package:anthorum_ui/ds/constants.dart';
 
+import '../rich_editor/editor_focus.dart';
 import 'plain_page_selection.dart';
 
 /// Plain-note editor that keeps only visible rows in the render tree.
@@ -55,7 +56,7 @@ class VirtualPlainEditorState extends State<VirtualPlainEditor>
   final _redo = <String>[];
   late List<TextEditingController> _controllers;
   late String _source;
-  final _focus = <TextEditingController, FocusNode>{};
+  final _focus = <TextEditingController, EditorFocusNode>{};
   final _listKey = GlobalKey();
 
   @override
@@ -400,24 +401,33 @@ class VirtualPlainEditorState extends State<VirtualPlainEditor>
     ),
   );
 
-  Widget _field(BuildContext context, int index) => Semantics(
-    label: 'Page text',
-    child: TextField(
-      readOnly: widget.readOnly,
-      enableInteractiveSelection: !selectsPage,
-      contextMenuBuilder: lineMenu,
-      controller: _controllers[index],
-      focusNode: _focus.putIfAbsent(_controllers[index], FocusNode.new),
-      maxLines: null,
-      minLines: 1,
-      textAlignVertical: TextAlignVertical.top,
-      style: Theme.of(context).textTheme.bodyLarge?.copyWith(height: 1.55),
-      decoration: InputDecoration(
-        border: InputBorder.none,
-        hintText: _controllers.length == 1 ? widget.hintText : null,
-        contentPadding: const EdgeInsets.symmetric(vertical: 6),
+  Widget _field(BuildContext context, int index) {
+    final focus = _focus.putIfAbsent(_controllers[index], EditorFocusNode.new);
+    return SelectWithoutKeyboard(
+      focusNode: focus,
+      enabled: canEdit,
+      builder: (context, selecting, tapped) => Semantics(
+        label: 'Page text',
+        child: TextField(
+          readOnly: widget.readOnly || selecting,
+          showCursor: canEdit,
+          onTap: tapped,
+          enableInteractiveSelection: !selectsPage,
+          contextMenuBuilder: lineMenu,
+          controller: _controllers[index],
+          focusNode: focus,
+          maxLines: null,
+          minLines: 1,
+          textAlignVertical: TextAlignVertical.top,
+          style: Theme.of(context).textTheme.bodyLarge?.copyWith(height: 1.55),
+          decoration: InputDecoration(
+            border: InputBorder.none,
+            hintText: _controllers.length == 1 ? widget.hintText : null,
+            contentPadding: const EdgeInsets.symmetric(vertical: 6),
+          ),
+          onChanged: (_) => _changed(),
+        ),
       ),
-      onChanged: (_) => _changed(),
-    ),
-  );
+    );
+  }
 }

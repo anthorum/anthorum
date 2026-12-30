@@ -4459,7 +4459,7 @@ Owner 2026-12-22: the roadmap was not all that was planned; it "must be one sour
 - [ ] `G8` RC.26 Phone: turn selected lines into a table from the magic menu (owner 2026-12-22, a convert icon) (2026-12-30: partly built; left: plain lines without a separator, and an icon; lines with one become a table from the magic menu)
 - [x] `G8` RC.27 One name for each feature in the whole app, as a list for the guide and onboarding (owner 2026-12-22)
 - [x] `G8` RC.28 User guide and first steps for new people (uses the feature names) (closed 2026-12-30 by the check of the plan against the app: the handbook starts with First steps, and Help and the tutorial are in the app)
-- [ ] `G8` RC.29 Phone: text in a note can be selected, and the page stays still when the keyboard opens (owner 2026-12-09 and 2026-12-15)
+- [x] `G8` RC.29 Phone: text in a note can be selected, and the page stays still when the keyboard opens (owner 2026-12-09 and 2026-12-15). Selecting keeps the keyboard closed until a tap: a long press, a handle, after Back, and on very long pages. Checked on an Android emulator before and after; a line that the keyboard would cover still moves up just above it.
 - [ ] `G8` RC.30 Typing # shows your most used tags first (owner 2026-12-10)
 - [ ] `G8` RC.31 No extra space added by itself after a chip (owner 2026-12-08; check on phone and Mac) (2026-12-30: built; left: type after a chip on the phone and the Mac; one space is added on purpose, none where one is)
 - [ ] `G8` RC.32 Long note names in links look right, and a saved web page opens from its link (owner, daily notes)
