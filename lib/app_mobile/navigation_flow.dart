@@ -642,15 +642,22 @@ extension _NavigationFlow on _HomeScreenState {
       // Adopt another device's position on the first local open of a note
       // this device has never read (recordOpen keeps a local record if any).
       var synced = 0.0;
+      var finished = false;
       for (final r in workspace.mergedReading) {
         if (r.path == path) {
           synced = r.progress;
+          finished = r.finished;
           break;
         }
       }
       unawaited(
         vaultRegistry!
-            .recordOpen(entry, path, fallbackProgress: synced)
+            .recordOpen(
+              entry,
+              path,
+              fallbackProgress: synced,
+              fallbackFinished: finished,
+            )
             .then((_) => _reading.writeReadingFile()),
       );
     }

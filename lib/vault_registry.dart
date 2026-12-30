@@ -43,16 +43,37 @@ class RecentNote {
     required this.path,
     required this.openedAt,
     this.progress = 0,
-  });
+    bool finished = false,
+  }) : finished = finished || progress >= doneAt;
+
+  /// Read this far, a page counts as read to its end.
+  static const doneAt = 0.98;
 
   final String path;
   final DateTime openedAt;
   final double progress;
 
+  /// Was read to its end once; opening it again does not take that away.
+  final bool finished;
+
+  /// The last opened of two records of one page; finished in either is
+  /// finished.
+  RecentNote merge(RecentNote other) {
+    final last = other.openedAt.isAfter(openedAt) ? other : this;
+    if (last.finished || !(finished || other.finished)) return last;
+    return RecentNote(
+      path: last.path,
+      openedAt: last.openedAt,
+      progress: last.progress,
+      finished: true,
+    );
+  }
+
   Map<String, Object?> toJson() => {
     'path': path,
     'openedAt': openedAt.toIso8601String(),
     if (progress > 0) 'progress': progress,
+    if (finished) 'finished': true,
   };
 
   /// Null for an entry that can't be read: a list of recent notes must never
@@ -67,6 +88,7 @@ class RecentNote {
       path: path,
       openedAt: openedAt,
       progress: progress is num ? progress.toDouble() : 0,
+      finished: json['finished'] == true,
     );
   }
 }
@@ -1043,29 +1065,46 @@ class VaultRegistry {
 
   static const _maxRecentNotes = 30;
 
+  /// Older pages stay in the list while they hold a place in the text: a book
+  /// has more chapters than [_maxRecentNotes].
+  static const _maxReadingPlaces = 600;
+
   /// [fallbackProgress] seeds the position when this device has no record of
   /// [path] yet (e.g. the article was read partway on another device).
   Future<void> recordOpen(
     VaultEntry entry,
     String path, {
     double fallbackProgress = 0,
+    bool fallbackFinished = false,
   }) async {
     final index = entries.indexWhere((item) => item.id == entry.id);
     if (index == -1) return;
     // Keep the known reading position — reopening a note must not zero it.
     var progress = fallbackProgress;
+    var finished = fallbackFinished;
     for (final r in entry.recent) {
       if (r.path == path) {
         progress = r.progress;
+        finished = finished || r.finished;
         break;
       }
     }
     final without = entry.recent.where((r) => r.path != path);
     final next = [
-      RecentNote(path: path, openedAt: DateTime.now(), progress: progress),
+      RecentNote(
+        path: path,
+        openedAt: DateTime.now(),
+        progress: progress,
+        finished: finished,
+      ),
       ...without,
-    ].take(_maxRecentNotes).toList();
-    entries[index] = entry.copyWith(recent: next);
+    ];
+    entries[index] = entry.copyWith(
+      recent: [
+        for (final (i, r) in next.take(_maxReadingPlaces).indexed)
+          if (i < _maxRecentNotes || r.progress > 0 || r.finished) r,
+      ],
+    );
     await save();
   }
 
@@ -1084,6 +1123,7 @@ class VaultRegistry {
                   path: r.path,
                   openedAt: r.openedAt,
                   progress: progress,
+                  finished: r.finished,
                 )
               : r,
       ],

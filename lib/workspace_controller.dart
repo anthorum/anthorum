@@ -2340,10 +2340,7 @@ class WorkspaceController extends ChangeNotifier {
         for (final item in json['recent'] as List? ?? const []) {
           final recent = RecentNote.tryParse(item);
           if (recent == null) continue;
-          final existing = byPath[recent.path];
-          if (existing == null || recent.openedAt.isAfter(existing.openedAt)) {
-            byPath[recent.path] = recent;
-          }
+          byPath[recent.path] = byPath[recent.path]?.merge(recent) ?? recent;
         }
       } catch (_) {
         // Skip this device file; the rest still merge.

@@ -395,6 +395,9 @@
   },
   "dialogs": {
     "framed": {
+      "BookChaptersSheet": [
+        "book_chapters_sheet"
+      ],
       "_decide": [
         "incoming_day_choice"
       ],
