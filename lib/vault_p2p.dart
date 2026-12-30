@@ -38,7 +38,8 @@ P2pService vaultP2pService(
     onUnpaired: onUnpaired,
     onBigFile: (moving) =>
         SyncActivity.instance.bigFile(entry.name, moving: moving),
-    isPaused: registry.pausedDevices.contains,
+    // Read at each question: pausing makes a new list.
+    isPaused: (id) => registry.pausedDevices.contains(id),
     recipients: () => current().shareRecipients,
     saveRecipients: (recipients) =>
         registry.setShareRecipients(entry.id, recipients),

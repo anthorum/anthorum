@@ -558,4 +558,33 @@ void main() {
       expect(registry.vaultOffers, isEmpty);
     });
   });
+
+  test(
+    'a device is let in or not from the moment it is paused or resumed',
+    () async {
+      final entry = VaultEntry(
+        id: 'journal',
+        name: 'Journal',
+        path: root.path,
+        peers: [peer('b')],
+      );
+      final registry = VaultRegistry(File('${root.path}/vaults.json'), [
+        entry,
+      ], '');
+      final made = vaultP2pService(
+        registry,
+        entry,
+        vault,
+        syncPeer: (_) async => true,
+        onPeerAsked: (_) {},
+        onOffer: (_, _) {},
+        onUnpaired: (_, _) {},
+      );
+      expect(made.allowedPeers, ['b']);
+      await registry.setDevicePaused('b', true);
+      expect(made.allowedPeers, isEmpty);
+      await registry.setDevicePaused('b', false);
+      expect(made.allowedPeers, ['b']);
+    },
+  );
 }
