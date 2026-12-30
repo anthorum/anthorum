@@ -210,7 +210,7 @@ class VaultPage extends StatelessWidget {
                       : 'Updates and sending back',
                   subtitle: share == null
                       ? 'To family or a class'
-                      : 'Get the newest, send screenshots or a review',
+                      : 'Get the newest, or send something back',
                   onTap: actions.sendPages,
                 ),
               if (byFile && !_readsOnly && pending > 0)
