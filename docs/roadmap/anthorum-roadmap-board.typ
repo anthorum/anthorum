@@ -427,6 +427,14 @@ This is the one list of planned work. Every planned task is on it, under its goa
   properties: (column: "later"),
 )
 
+#tylog.task(
+  id: "ID.63",
+  text: "Reading progress for a whole book: chapter 7 of 40, and Continue",
+  status: "todo",
+  tags: ("idea",),
+  properties: (column: "later"),
+)
+
 == Goals
 
 #tylog.task(
@@ -2846,7 +2854,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
 #tylog.task(
   id: "SIM.13",
   text: "A detail is typed on the page as name:: value and shows in Details wherever the line stands, not only at...",
-  status: "todo",
+  status: "done",
   tags: ("g7",),
   properties: (column: "next"),
 )

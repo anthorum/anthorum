@@ -137,6 +137,34 @@ The graph draws `part_of` as the Structure map; the map reads these values and n
 
 The property `first_page: true` marks the page its vault opens on ([sharing](sharing.md#what-people-see-first)).
 
+### Details typed in the text
+
+A line `name:: value` in a page's body is a detail of the page, wherever it
+stands, also under plain text. A leading `- ` is allowed. A name starts with a
+letter, is at most 40 characters and may hold digits, spaces, `_`, `-` and round
+brackets (`nif (pt):: 1`); it is stored lower-cased, spaces and hyphens as `_`.
+Lines of one name give the detail several values, in the order typed;
+`citekey`, `github`, `import_source_name`, `relevance`, `status` and `url` keep
+the first one. A value in the header wins over the body's.
+
+Not read: indented lines (nested bullets), lines inside raw text, code blocks
+and block comments, and the names `tags`, `source`, `journal-day`, `title`,
+`id`, `kind` and `date`. `alias::` adds aliases and `part of::` adds parents,
+both comma-separated. Below the first run of such lines at the top of a page, a
+space before `::` makes the line a [flashcard](#flashcards), not a detail.
+
+Two kinds of page read only that first run at the top, as before: a page that
+came from an import (its header has an `import_…` property) and a saved article
+(`articles/`, or kind `article`). Their old lines further down stay text.
+
+A name that looks like a secret is never a detail, so its value stays out of the
+index, of Details and of a share: `login`, `password`, `pass`, `pswrd`, `pwd`,
+`pin`, `secret`, `token`, `backup code`, `recovery code`, `cvv`, `cvc`, and
+the Russian words for password, login and secret.
+
+A value written as `01.02.1990` or `1/2/1990` (day first) or `1990-02-01` is a
+date to the app; the text in the file does not change.
+
 ### Links, tags, dates, and attachments
 
 Use the package helpers so links and attachments remain machine-readable:

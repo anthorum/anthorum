@@ -585,7 +585,9 @@ const standardNoteKinds = {...structuralNoteKinds, ...entityNoteKinds};
 /// 29: body `key:: value` lines whose key an import wrote as a link
 ///    (`#tylog.ref-note("…")[name]::`), below lines of links only, are
 ///    properties (derive-only).
-const kVaultIndexVersion = 29;
+/// 30: body `name:: value` lines are read wherever they stand, several lines of
+///    one name are several values (derive-only).
+const kVaultIndexVersion = 30;
 
 /// Version of the *Typst query output* a cached entry was built from — the
 /// expensive half.

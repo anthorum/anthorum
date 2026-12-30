@@ -222,6 +222,12 @@ To table: select two or more lines that share a separator (`|`, Tab, `;`, `:` or
 Tables in folders such as articles and course packs are read-only.
 Tables with a header row or bold text can be edited. A table that uses Typst code the table view cannot read opens read-only, with the reason; edit its source to change it.
 
+## Details of a page
+
+Details lists what the page has, one row for each detail, names of your own too. A detail with no value has no row: add one with + Add detail at the end, which opens Edit details, or type `name:: value` on a line of the page. Several values stand one under the other, and a date shows as 1 Feb 1990. The button at the right of a row copies it, several values one a line. The line under the title shows the page's other names, such as Person · also Annie.
+
+In a page, type `::` after a word at the start of a line to pick a detail name you already use.
+
 ## Favorites and Recent
 
 Star a page: tap the star at the top of the page (or ⋮ > Add to favorites on a narrow phone). Tap again to remove it.
