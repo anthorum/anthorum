@@ -1946,7 +1946,8 @@
         "tool/mac_build.sh",
         "tool/mac_integration.sh",
         "tool/mac_release.py",
-        "tool/universe.py"
+        "tool/universe.py",
+        "tool/release_check.py"
       ]
     },
     "agent_tools": {

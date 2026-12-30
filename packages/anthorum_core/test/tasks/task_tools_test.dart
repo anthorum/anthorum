@@ -255,6 +255,42 @@ void main() {
       expect(const LineSplitter().convert(ledger), hasLength(2));
     });
 
+    test('left says what remains of a built task (ID.64)', () async {
+      await change({'id': 'glass', 'left': 'built; left: a try on a phone'});
+      const left = 'built; left: a try on a phone';
+      // With every answer, also when only other columns are asked for.
+      final whole = (await list({'query': 'order glass'})).single;
+      expect(whole['left'], left);
+      expect(whole['properties'], {'parent': 'g1', 'cost': '120'});
+      final short = await list({
+        'columns': ['text'],
+      });
+      expect(short.singleWhere((t) => t['id'] == 'glass'), {
+        'id': 'glass',
+        'text': 'Order glass',
+        'left': left,
+      });
+      expect(
+        short.singleWhere((t) => t['id'] == 'g1').containsKey('left'),
+        false,
+      );
+      expect(await ids(where('left', 'isNotEmpty')), ['glass']);
+      await compiles('projects/garden.typ');
+      // A done task has nothing left.
+      await change({'id': 'glass', 'status': 'done'});
+      expect((await task('glass')).properties.containsKey('left'), false);
+      // Without any such task the column is still known.
+      expect(await ids(where('left', 'isNotEmpty')), isEmpty);
+      await change({'id': 'paint', 'left': 'x'});
+      await change({'id': 'paint', 'left': ''});
+      expect((await task('paint')).properties.containsKey('left'), false);
+      final (_, failed) = await call('update_task', {
+        'id': 'paint',
+        'left': 'two\nlines',
+      });
+      expect(failed, true);
+    });
+
     test('status: columns, done, and one running clock', () async {
       await change({'id': 'glass', 'status': 'ideas'});
       expect(taskColumn(await task('glass')), 'ideas');

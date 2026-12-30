@@ -66,7 +66,7 @@ a change there needs a new version in `typst/anthorum/typst.toml`.
 `typst/packages/anthorum-diagram` is the board drawing package, published under
 the same name. `tylog` 0.3.0 stays on Universe for old files.
 `python3 tool/universe.py check` says whether Universe, or the open request to
-it, has the packages as they are here; the nightly run does it too. `copy DIR`
+it, has the packages as they are here; a release and the nightly run do it too. `copy DIR`
 writes the files to submit.
 
 ### Flutter-independent core

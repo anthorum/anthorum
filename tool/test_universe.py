@@ -42,3 +42,18 @@ def test_a_changed_file_is_found():
 def test_nothing_submitted_is_said():
     problem, state = universe.check(DIAGRAM, lambda url: None)
     assert state == "missing" and "not submitted" in problem
+
+
+def test_no_answer_stops_no_release_but_a_difference_does(monkeypatch, capsys):
+    def silent(url):
+        raise TimeoutError("timed out")
+
+    def result(get):
+        check = universe.check
+        with monkeypatch.context() as patch:
+            patch.setattr(universe, "check", lambda folder: check(folder, get))
+            return universe.main(["check"])
+
+    assert result(silent) == 0
+    assert "not compared" in capsys.readouterr().out
+    assert result(lambda url: b"other") == 1

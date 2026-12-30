@@ -128,6 +128,10 @@ anthorum tasks <vault> --parent g11 --where due:withinDays:14 --sort priority,du
   saved there. Own fields work like any other column.
 - `columns` returns only those columns (and `id`); without it a page holds
   whole tasks.
+- `left` comes with every open task that has it, whatever the columns: the task
+  is built already and only this remains, such as a try on a phone. Nobody
+  builds it again. `update_task` sets it (`--left`), and a task that is done
+  loses it. In the file it is the task's own field `left`.
 
 `update_task` changes what it is given and leaves the rest of the note as it
 was. `add_task` takes the same arguments for a new task. The rules are those of
@@ -201,9 +205,10 @@ Without a vault (for example a cloud session) it does nothing.
 | --- | --- | --- |
 | `upsert_record` | `kind` (string, required), `id` (string, required), `title` (string, required), `properties` (object, required), `body` (string), `owner` (string, required) | Create or update an owned record. On an update, leave out body to keep the text of the page; a body replaces all of it. |
 | `propose_mention` | `id` (string, required), `surface` (string, required), `type` (string, required), `line` (integer, required) | Queue a mention from a daily note for Incoming review. |
-| `add_task` | `id` (string, required), `text` (string, required), `status` (string), `clock` (boolean), `priority` (string), `scheduled` (string), `due` (string), `parent` (string), `people` (array of string), `fields` (object) | Add a task to an existing note by its unique ID. |
-| `update_task` | `id` (string, required), `note` (string), `status` (string), `clock` (boolean), `priority` (string), `scheduled` (string), `due` (string), `parent` (string), `people` (array of string), `fields` (object) | Change a task by its ID (from list_tasks): only what is given changes. |
-| `edit_note` | `id` (string, required), `mode` (string, required), `text` (string, required), `heading` (string) | Edit an existing note by its ID: append text at the end, or replace the body of one section (found by its heading; added at the end when missing). text is Markdown. The note header is never changed. |
+| `add_task` | `id` (string, required), `text` (string, required), `status` (string), `clock` (boolean), `priority` (string), `scheduled` (string), `due` (string), `left` (string), `parent` (string), `people` (array of string), `fields` (object) | Add a task to an existing note by its unique ID. |
+| `update_task` | `id` (string, required), `note` (string), `status` (string), `clock` (boolean), `priority` (string), `scheduled` (string), `due` (string), `left` (string), `parent` (string), `people` (array of string), `fields` (object) | Change a task by its ID (from list_tasks): only what is given changes. |
+| `edit_note` | `id` (string, required), `mode` (string, required), `text` (string, required), `heading` (string) | Edit an existing note by its ID: append text at the end, or replace the body of one section (found by its heading; added at the end when missing). text is Markdown; a line `name:: value` (email:: …, born:: 1990-02-01) is a detail of the page. The note header is never changed. |
+| `rename_page` | `id` (string, required), `title` (string, required) | Give a page a new title; its file and the links to it follow. Only when the user asks. Anthorum must be open on this vault: it makes the change. |
 | `daily_append` | `date` (string, required), `text` (string, required), `link` (string) | Append literal text, and a link to a note, to an existing daily note. |
 | `save_conversation` | `title` (string, required), `agent` (string, required), `model` (string), `mode` (string, required), `messages` (array of object), `summary` (string), `date` (string), `project` (string), `tags` (array of string), `prs` (array of string), `transcript` (string) | Save an agent conversation as a note linked from its day's daily page (today unless date; the page is created if missing). project: project note ID. Use mode summary to log work. |
 | `incoming_list` | `cursor` (string), `limit` (integer) | List vault notes with new attention, 25 a page. |
@@ -211,7 +216,7 @@ Without a vault (for example a cloud session) it does nothing.
 | `corrections` | None | Read only: what the user corrected that something still rests on. Decisions held back because their paragraph changed or is gone, and files that still name a deleted note or hold a paragraph of it (none is the goal). |
 | `health_report` | `refresh` (boolean), `cursor` (string) | List what the repair engine finds in the vault. It repairs nothing. |
 | `backlinks` | `id` (string, required), `cursor` (string), `limit` (integer) | List notes linking to a note, 25 a page. |
-| `list_tasks` | `query` (string), `status` (string), `parent` (string), `filter` (array of object), `sort` (string), `board` (string), `view` (string), `columns` (array of string), `cursor` (string), `limit` (integer) | List tasks, 25 a page, with the filters of the app's boards. Give columns for a short answer. |
+| `list_tasks` | `query` (string), `status` (string), `parent` (string), `filter` (array of object), `sort` (string), `board` (string), `view` (string), `columns` (array of string), `cursor` (string), `limit` (integer) | List tasks, 25 a page, with the filters of the app's boards. Give columns for a short answer. left on an open task: it is built already, only this remains; do not build it again. |
 | `search` | `query` (string, required), `cursor` (string), `limit` (integer) | Search the vault as the app does, best page first, 25 a page. Words match with or without accents. Put the query in "quotes" for that exact text (code, a phrase), ignoring case. |
 | `repo_map` | `repo` (string), `area` (string), `budget` (integer) | Map of a GitHub repository mapped in Anthorum: areas and what each uses, most imported files and their declarations, outside packages. area: that area's files. Without repo: the mapped repositories. |
 | `short_commands` | None | Short commands Anthorum extensions offer in the slash menu, with the text each writes. To use one, write that text into a line (for example with daily_append). |
@@ -255,6 +260,8 @@ A decision that cites a note rests on one paragraph of it (ADR 0013). When the u
 `add_task`: `id`: unique note ID; `text`: non-empty single-line string. Adds a task above the generated entities block in an existing note, and records a decision. Returns the note path and new task ID.
 
 `edit_note`: `id`: unique note ID; `mode`: `append` or `replace_section`; `text`: Markdown; `heading` (for `replace_section`). Appends text at the end of the note, or replaces the body of the section with that heading (text matched case-insensitively, up to the next heading of the same or higher level; added at the end when missing). Always above the generated entities block; the note header can't change. Records a decision. Returns `path` and `id`.
+
+`rename_page`: `id`: unique note ID; `title`: non-empty single-line string. Asks the open app to rename the page, as `anthorum rename-page` does, so links and unsaved typing are kept; with the app closed nothing changes. Records a decision. Returns the new `path` and `id`. Where agents only suggest changes it is refused, unless `direct` names it. There is no tool that joins two pages: that removes one, so a person does it.
 
 `daily_append`: `date`: YYYY-MM-DD; `text`: non-empty single-line string; optional `link`: unique note ID. Appends literal text, then a link to that note, above the generated entities block in the existing canonical daily note, and records a decision. Returns the note path.
 

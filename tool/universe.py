@@ -7,7 +7,9 @@
 Universe takes a package through a pull request to typst/packages. Until that
 is merged, `check` compares with its branch `NAME-VERSION` in our fork; after
 it, with the published files. A published version never changes, so a package
-that differs from it needs a new version. The nightly run does `check`.
+that differs from it needs a new version. A release and the nightly run do
+`check`: it fails when ours differ, not while a request waits for its review
+and not when GitHub cannot be reached.
 """
 import hashlib
 import re
@@ -79,7 +81,11 @@ def main(arguments):
     if arguments == ["check"]:
         problems = 0
         for folder in folders:
-            problem, state = check(folder)
+            try:
+                problem, state = check(folder)
+            except OSError as error:  # no network, a time-out, an answer other than 404
+                print(f"::warning::{folder.relative_to(ROOT)}: not compared, GitHub did not answer ({error})")
+                continue
             print(problem or f"{folder.relative_to(ROOT)}: up to date, {'published' if state == 'published' else 'waiting for the review'}")
             problems += problem is not None
         return 1 if problems else 0
