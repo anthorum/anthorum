@@ -8,6 +8,7 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:anthorum/vault_facts.dart';
 import 'package:anthorum/vault_registry.dart';
 import 'package:anthorum_ui/ds/constants.dart';
 import 'package:anthorum/widgets/vaults_sheet.dart';
@@ -19,7 +20,9 @@ final _skip = Platform.environment['GOLDENS'] == '1'
 Widget _frame(Brightness brightness, Widget child) => MaterialApp(
   debugShowCheckedModeBanner: false,
   theme: anthorumTheme(brightness),
-  home: Scaffold(body: Align(alignment: Alignment.bottomCenter, child: child)),
+  home: Scaffold(
+    body: Align(alignment: Alignment.bottomCenter, child: child),
+  ),
 );
 
 void main() {
@@ -35,20 +38,26 @@ void main() {
           brightness,
           VaultsSheet(
             vaults: const [
-              VaultEntry(id: 'a', name: 'TyLogVault', path: '/Users/me/TyLogVault'),
-              VaultEntry(
-                id: 'b',
-                name: 'Phone',
-                path: '',
-                storageKind: 'android-tree',
-                treeUri: 'content://x/tree/primary%3ADownload%2FTyLog',
+              VaultFacts(
+                VaultEntry(
+                  id: 'a',
+                  name: 'TyLogVault',
+                  path: '/Users/me/TyLogVault',
+                ),
+              ),
+              VaultFacts(
+                VaultEntry(
+                  id: 'b',
+                  name: 'Phone',
+                  path: '',
+                  storageKind: 'android-tree',
+                  treeUri: 'content://x/tree/primary%3ADownload%2FTyLog',
+                ),
               ),
             ],
             activeVaultId: 'a',
             onAddVault: () {},
-            onSwitchVault: (_) {},
-            onForgetVault: (_) {},
-            onDeleteVault: (_) {},
+            onVault: (_) {},
           ),
         ),
       );

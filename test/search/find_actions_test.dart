@@ -66,7 +66,7 @@ void main() {
     expect(find.text('Settings'), findsOneWidget);
     expect(find.text('Share with someone'), findsOneWidget);
     expect(find.text('Share this page as PDF'), findsOneWidget);
-    expect(find.text('Sync › Other people'), findsOneWidget);
+    expect(find.text('About this vault › Send some pages'), findsOneWidget);
     expect(find.text('Share from another app'), findsNothing);
     await tester.tap(find.byKey(const ValueKey('search-more-actions')));
     await tester.pumpAndSettle();

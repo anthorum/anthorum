@@ -1,0 +1,347 @@
+// Feature: vaults
+import 'dart:async';
+import 'dart:io';
+
+import 'package:anthorum_core/anthorum_core.dart'
+    show
+        GroupCopy,
+        GroupMember,
+        GroupRole,
+        GroupSpace,
+        groupCopies,
+        groupLastSentPath,
+        groupSeen,
+        pendingGroupChanges,
+        readGroupMe,
+        readGroupSpace;
+import 'package:material_ui/material_ui.dart';
+
+import 'package:anthorum_ui/desktop.dart';
+import 'package:anthorum_ui/ds/guarded.dart';
+import 'package:anthorum_ui/ds/load_view.dart';
+import 'package:anthorum_ui/vault_storage.dart' show VaultStorage;
+import '../group_spaces.dart';
+import '../p2p/peer_entry.dart';
+import '../p2p/sync_overview.dart';
+import '../share_spaces.dart';
+import '../sync_notices.dart';
+import '../vault_facts.dart';
+import '../vault_registry.dart';
+import '../widgets/join_sheet.dart';
+import '../widgets/settings/sync_overview_page.dart';
+import '../widgets/vault_page.dart';
+import 'home_flow.dart';
+
+/// What [VaultPageFlow] needs from the home screen besides [HomeHost].
+abstract interface class VaultPageHost implements HomeHost {
+  Future<void> switchVault(VaultEntry entry);
+
+  Future<void> forgetVault(VaultEntry entry);
+
+  Future<void> deleteVault(VaultEntry entry);
+
+  Future<void> moveVaultToAppStorage(VaultEntry entry);
+
+  Future<void> shareWithSomeone();
+
+  Future<void> showShares();
+
+  Future<void> showDevices();
+
+  Future<void> showSyncDashboard();
+
+  Future<void> endGroup(GroupSpace space, String me);
+
+  Future<void> sendGroupChanges(GroupSpace space, GroupFile file);
+
+  Future<void> settleKeptCopy(GroupCopy copy);
+
+  Future<void> setGroupPersonRole(GroupMember person, GroupRole role);
+
+  ({SyncActions actions, Future<SyncOverview> Function() load}) syncPages(
+    VaultRegistry registry,
+  );
+}
+
+/// What a vault's page shows, as read just now.
+typedef _Loaded = ({
+  VaultFacts facts,
+  String status,
+  Map<String, DateTime> seen,
+  int pending,
+  bool sentBefore,
+  List<GroupCopy> copies,
+});
+
+/// The page of one vault (More > Vaults, About this vault, Devices).
+class VaultPageFlow extends HomeFlow<VaultPageHost> {
+  VaultPageFlow(super.home);
+
+  /// Every registered vault with its people, for the Vaults sheet.
+  Future<List<VaultFacts>> allFacts() async {
+    final entries = vaultRegistry?.entries ?? const <VaultEntry>[];
+    final shared = await sharedSpaces(entries);
+    final groups = await groupSpaces(entries);
+    return [
+      for (final entry in entries)
+        VaultFacts(
+          entry,
+          group: groups[entry.id],
+          me: groups.containsKey(entry.id)
+              ? await readGroupMe(entry.storage)
+              : null,
+          share: shared[entry.id],
+        ),
+    ];
+  }
+
+  /// Returns when the page is closed.
+  Future<void> showVaultPage(VaultEntry entry) async {
+    if (vaultRegistry == null || !context.mounted) return;
+    // A device that does not know who the person is asks first.
+    await guarded(context, 'open ${entry.name}', () async {
+      final storage = _storage(entry);
+      final space = await readGroupSpace(storage);
+      if (space != null) {
+        await groupMeOrAsk(
+          storage,
+          space,
+          askWho: (name, people) async =>
+              context.mounted ? askWhoJoins(context, name, people) : null,
+        );
+      }
+      return null;
+    });
+    if (!context.mounted) return;
+    await Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => _VaultRoute(flow: this, entry: entry),
+      ),
+    );
+  }
+
+  bool _isOpen(VaultEntry entry) => vaultRegistry?.activeId == entry.id;
+
+  VaultStorage _storage(VaultEntry entry) =>
+      (_isOpen(entry) ? vault?.storage : null) ?? entry.storage;
+
+  /// The entry as registered now; null when it left the list.
+  VaultEntry? _now(String id) =>
+      vaultRegistry?.entries.where((e) => e.id == id).firstOrNull;
+
+  Future<_Loaded> _load(VaultEntry entry) async {
+    final storage = _storage(entry);
+    final group = _isOpen(entry)
+        ? await settledGroupSpace(storage)
+        : await readGroupSpace(storage);
+    final me = group == null ? null : await readGroupMe(storage);
+    final facts = VaultFacts(
+      entry,
+      group: group,
+      me: me,
+      share: (await sharedSpaces([entry]))[entry.id],
+    );
+    final overview = await home.syncPages(vaultRegistry!).load();
+    final shown = overview.vaults.where((v) => v.id == entry.id).firstOrNull;
+    return (
+      facts: facts,
+      status: shown == null
+          ? ''
+          : vaultStatus(shown, overview, SyncActivity.instance.value),
+      seen: group == null
+          ? const <String, DateTime>{}
+          : await groupSeen(storage),
+      pending: group == null || me == null
+          ? 0
+          : (await pendingGroupChanges(
+              storage,
+              memberId: me,
+              now: DateTime.now(),
+            )).length,
+      sentBefore: group != null && await storage.exists(groupLastSentPath),
+      copies: group == null ? const <GroupCopy>[] : await groupCopies(storage),
+    );
+  }
+
+  /// Makes [entry] the open vault. False when it did not open: nothing may
+  /// then act, as it would on another vault.
+  Future<bool> _open(VaultEntry entry) async {
+    if (!_isOpen(entry)) {
+      await home.switchVault(entry);
+      // The registry may already name it when its folder did not open.
+      if (workspace.entry?.id != entry.id) return false;
+    }
+    return context.mounted && _isOpen(entry) && vault != null;
+  }
+
+  VaultPageActions _actions(
+    BuildContext page,
+    VaultFacts facts,
+    Future<void> Function(String doing, Future<void> Function() act) run,
+  ) {
+    final entry = facts.entry, group = facts.group, me = facts.me;
+    void onThis(String doing, Future<void> Function() act) => unawaited(
+      run(doing, () async {
+        if (await _open(entry)) await act();
+      }),
+    );
+    return VaultPageActions(
+      open: () {
+        Navigator.of(page).popUntil((route) => route.isFirst);
+        unawaited(
+          guarded(context, 'open ${entry.name}', () async {
+            await home.switchVault(entry);
+            return null;
+          }),
+        );
+      },
+      share: () => onThis('share', home.shareWithSomeone),
+      sendPages: () => onThis('send pages', home.showShares),
+      addDevice: () => onThis('add a device', home.showDevices),
+      backup: () => onThis('show the backup', home.showSyncDashboard),
+      openDevice: (peer) =>
+          unawaited(run('show ${peer.name}', () => _openDevice(page, peer))),
+      syncDetails: () =>
+          unawaited(run('show files and sync', () => _openSync(page, entry))),
+      moveToAppStorage:
+          Platform.isAndroid && entry.storageKind == 'android-tree'
+          ? () => unawaited(
+              run(
+                'move ${entry.name}',
+                () => home.moveVaultToAppStorage(entry),
+              ),
+            )
+          : null,
+      disconnect: () => unawaited(
+        run('disconnect ${entry.name}', () => home.forgetVault(entry)),
+      ),
+      remove: group != null && me != null
+          ? () => onThis('end ${group.name}', () => home.endGroup(group, me))
+          : () => unawaited(
+              run('delete ${entry.name}', () => home.deleteVault(entry)),
+            ),
+      setRole: (person, role) => onThis(
+        'choose who edits',
+        () => home.setGroupPersonRole(person, role),
+      ),
+      sendFile: group == null
+          ? null
+          : (file) => onThis(
+              'send the file',
+              () => home.sendGroupChanges(group, file),
+            ),
+      settleCopy: (copy) =>
+          onThis('settle the copy', () => home.settleKeptCopy(copy)),
+    );
+  }
+
+  Future<void> _openDevice(BuildContext page, PeerEntry peer) async {
+    final pages = home.syncPages(vaultRegistry!);
+    final data = await pages.load();
+    final device = data.devices
+        .where((d) => d.nodeId == peer.nodeId)
+        .firstOrNull;
+    if (device == null || !page.mounted) return;
+    await Navigator.of(page).push(
+      MaterialPageRoute<void>(
+        builder: (_) => SyncDevicePage(
+          device: device,
+          data: data,
+          actions: pages.actions,
+          knownTags: _tags(data),
+        ),
+      ),
+    );
+  }
+
+  Future<void> _openSync(BuildContext page, VaultEntry entry) async {
+    final pages = home.syncPages(vaultRegistry!);
+    final data = await pages.load();
+    final shown = data.vaults.where((v) => v.id == entry.id).firstOrNull;
+    if (shown == null || !page.mounted) return;
+    // Not disposed: the page still listens while it slides away.
+    final latest = ValueNotifier<SyncOverview?>(data);
+    await Navigator.of(page).push(
+      MaterialPageRoute<void>(
+        builder: (_) => SyncVaultPage(
+          vault: shown,
+          data: data,
+          actions: pages.actions,
+          knownTags: _tags(data),
+          activity: SyncActivity.instance,
+          latest: latest,
+          onChanged: () async => latest.value = await pages.load(),
+          showDevices: false,
+        ),
+      ),
+    );
+  }
+
+  List<String> _tags(SyncOverview data) =>
+      {...suggestedDeviceTags, ...data.tags}.toList()..sort();
+}
+
+class _VaultRoute extends StatefulWidget {
+  const _VaultRoute({required this.flow, required this.entry});
+
+  final VaultPageFlow flow;
+  final VaultEntry entry;
+
+  @override
+  State<_VaultRoute> createState() => _VaultRouteState();
+}
+
+class _VaultRouteState extends State<_VaultRoute> {
+  var _version = 0;
+  var _loaded = false;
+
+  /// Runs [act], which may open a page or a question above this one, then
+  /// reads the vault again, or closes this page when the vault left the list.
+  Future<void> _run(String doing, Future<void> Function() act) async {
+    await guarded(context, doing, () async {
+      await act();
+      return null;
+    });
+    if (!mounted) return;
+    if (widget.flow._now(widget.entry.id) == null) {
+      final route = ModalRoute.of(context);
+      if (route != null) Navigator.of(context).removeRoute(route);
+      return;
+    }
+    setState(() => _version++);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final entry = widget.flow._now(widget.entry.id) ?? widget.entry;
+    return Scaffold(
+      // The page has its own bar; this one is for loading and a failed load.
+      appBar: _loaded ? null : AppBar(title: Text(entry.name)),
+      body: LoadView<_Loaded>(
+        doing: 'show ${entry.name}',
+        reloadOn: _version,
+        load: () async {
+          final loaded = await widget.flow._load(entry);
+          if (mounted && !_loaded) setState(() => _loaded = true);
+          return loaded;
+        },
+        builder: (context, loaded) => VaultPage(
+          facts: loaded.facts,
+          isOpen: widget.flow._isOpen(loaded.facts.entry),
+          device: isDesktopTarget(Theme.of(context).platform)
+              ? 'computer'
+              : 'phone',
+          status: loaded.status,
+          backupLine: loaded.facts.entry.cloud == null
+              ? 'No copy on a server yet'
+              : 'A copy on your Nextcloud server',
+          seen: loaded.seen,
+          pending: loaded.pending,
+          sentBefore: loaded.sentBefore,
+          copies: loaded.copies,
+          actions: widget.flow._actions(context, loaded.facts, _run),
+        ),
+      ),
+    );
+  }
+}

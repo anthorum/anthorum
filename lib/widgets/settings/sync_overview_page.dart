@@ -41,7 +41,11 @@ class SyncOverviewPage extends StatefulWidget {
     this.activity,
     this.thisDevice,
     this.attention,
+    this.onVault,
   });
+
+  /// Opens the page of a vault card; null opens its files and sync page.
+  final Future<void> Function(String vaultId)? onVault;
 
   final Future<SyncOverview> Function() load;
   final SyncActions actions;
@@ -153,6 +157,11 @@ class _SyncOverviewPageState extends State<SyncOverviewPage> {
   }
 
   Future<void> _openVault(OverviewVault vault) async {
+    if (widget.onVault case final open?) {
+      await open(vault.id);
+      if (mounted) await _reload();
+      return;
+    }
     await Navigator.of(context).push(
       MaterialPageRoute<void>(
         builder: (_) => SyncVaultPage(

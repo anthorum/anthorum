@@ -36,7 +36,7 @@ abstract interface class DoHost implements HomeHost, ExtensionHost {
 
   void showSettingsPage([String? title]);
 
-  Future<void> showShares();
+  Future<void> showPeople();
 
   Future<void> showModules({void Function()? onChosen});
 
@@ -163,7 +163,7 @@ class DoFlow extends HomeFlow<DoHost> {
         home.showSettingsPage(surface.label);
         _say(find.hint);
       case .shares:
-        await home.showShares();
+        await home.showPeople();
       case .typingTogether:
         home.showSettingsPage('Sync');
       case .extensionPacks:

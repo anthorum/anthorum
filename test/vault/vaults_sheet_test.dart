@@ -1,8 +1,10 @@
-// W63.8 (#48.10): the vaults sheet sits next to "Delete permanently", so each
-// menu entry must reach exactly its own callback.
+// W63.8 (#48.10): each row of the vaults sheet reaches only its own vault, and
+// each row of a vault's page only its own action: one of them deletes.
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:anthorum/vault_facts.dart';
 import 'package:anthorum/vault_registry.dart';
+import 'package:anthorum/widgets/vault_page.dart';
 import 'package:anthorum/widgets/vaults_sheet.dart';
 
 const _active = VaultEntry(id: 'a', name: 'Active', path: '/v/a');
@@ -14,7 +16,7 @@ const _tree = VaultEntry(
   treeUri: 'content://x/tree/primary%3ADownload%2FTyLog',
 );
 
-Future<List<String>> _pump(WidgetTester tester, {bool move = true}) async {
+Future<List<String>> _pump(WidgetTester tester) async {
   final calls = <String>[];
   await tester.pumpWidget(
     MaterialApp(
@@ -23,15 +25,10 @@ Future<List<String>> _pump(WidgetTester tester, {bool move = true}) async {
           onPressed: () => showModalBottomSheet<void>(
             context: context,
             builder: (_) => VaultsSheet(
-              vaults: const [_active, _tree],
+              vaults: const [VaultFacts(_active), VaultFacts(_tree)],
               activeVaultId: 'a',
               onAddVault: () => calls.add('add'),
-              onSwitchVault: (e) => calls.add('switch ${e.id}'),
-              onForgetVault: (e) => calls.add('forget ${e.id}'),
-              onDeleteVault: (e) => calls.add('delete ${e.id}'),
-              onMoveToAppStorage: move
-                  ? (e) => calls.add('move ${e.id}')
-                  : null,
+              onVault: (e) => calls.add('vault ${e.id}'),
             ),
           ),
           child: const Text('open'),
@@ -44,58 +41,61 @@ Future<List<String>> _pump(WidgetTester tester, {bool move = true}) async {
   return calls;
 }
 
-Future<void> _menu(WidgetTester tester, int row, String item) async {
-  await tester.tap(find.byTooltip('Vault actions').at(row));
-  await tester.pumpAndSettle();
-  await tester.tap(find.text(item));
-  await tester.pumpAndSettle();
-}
-
 void main() {
-  testWidgets('each menu entry calls only its own action', (tester) async {
-    for (final (item, want) in [
-      ('Disconnect (keep files)', 'forget t'),
-      ('Delete permanently…', 'delete t'),
-      ('Move to app storage', 'move t'),
-    ]) {
+  testWidgets('each row opens only its own vault, the open one too', (
+    tester,
+  ) async {
+    for (final (name, want) in [('Active', 'vault a'), ('Phone', 'vault t')]) {
       final calls = await _pump(tester);
-      await _menu(tester, 1, item);
-      expect(calls, [want], reason: item);
+      await tester.tap(find.text(name));
+      await tester.pumpAndSettle();
+      expect(calls, [want], reason: name);
       expect(find.text('Vaults'), findsNothing, reason: 'sheet closes');
     }
   });
 
-  testWidgets('active vault is not a switch target; others are', (
+  testWidgets('each removing row of a page calls only its own action', (
     tester,
   ) async {
-    final calls = await _pump(tester);
-    expect(find.text('Internal storage/Download/TyLog'), findsOneWidget);
-    await tester.tap(find.text('Active'));
-    await tester.pumpAndSettle();
-    expect(calls, isEmpty);
-    await tester.tap(find.text('Phone'));
-    await tester.pumpAndSettle();
-    expect(calls, ['switch t']);
-  });
+    tester.view.physicalSize = const Size(400, 1600);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final calls = <String>[];
+    Future<void> page(VaultPageActions actions) => tester.pumpWidget(
+      MaterialApp(
+        home: VaultPage(
+          facts: const VaultFacts(_tree),
+          isOpen: false,
+          device: 'phone',
+          status: '',
+          backupLine: '',
+          actions: actions,
+        ),
+      ),
+    );
+    await page(
+      VaultPageActions(
+        open: () => calls.add('open'),
+        disconnect: () => calls.add('forget'),
+        remove: () => calls.add('delete'),
+        moveToAppStorage: () => calls.add('move'),
+      ),
+    );
+    for (final (item, want) in [
+      ('Take off this list', 'forget'),
+      ('Delete…', 'delete'),
+      ('Move to app storage', 'move'),
+      ('Open', 'open'),
+    ]) {
+      calls.clear();
+      await tester.tap(find.text(item));
+      expect(calls, [want], reason: item);
+    }
 
-  testWidgets('move is offered only for an android-tree vault with a handler', (
-    tester,
-  ) async {
-    await _pump(tester);
-    await tester.tap(find.byTooltip('Vault actions').at(0));
-    await tester.pumpAndSettle();
+    await page(const VaultPageActions());
     expect(find.text('Move to app storage'), findsNothing);
-    await tester.tapAt(Offset.zero); // closes the menu
-    await tester.pumpAndSettle();
-    await tester.tapAt(Offset.zero); // closes the sheet
-    await tester.pumpAndSettle();
-    expect(find.byType(VaultsSheet), findsNothing);
-
-    final calls = await _pump(tester, move: false);
-    await tester.tap(find.byTooltip('Vault actions').at(0));
-    await tester.pumpAndSettle();
-    expect(find.text('Move to app storage'), findsNothing);
-    expect(calls, isEmpty);
+    expect(find.text('Take off this list'), findsNothing);
+    expect(find.text('Delete…'), findsNothing);
   });
 
   test('friendlyVaultPath', () {
