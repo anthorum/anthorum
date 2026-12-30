@@ -1,0 +1,37 @@
+# Puts the VS Code extension in its two stores: the VS Code Marketplace and Open VSX
+# (Cursor, VSCodium). Started by a person or a session after a release
+# (docs/dev/facts.md); a version that a store has already is left alone.
+# The Marketplace trusts this file by its name (Trusted Publishing): don't rename it.
+name: Stores
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  vscode:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      id-token: write
+    defaults:
+      run:
+        working-directory: editors/vscode
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - run: npm ci --no-audit --no-fund
+      - run: npm test
+      - run: npm run package
+      - name: VS Code Marketplace
+        run: npx vsce publish --oidc --skip-duplicate --packagePath anthorum-vscode.vsix
+      - name: Open VSX
+        if: ${{ !cancelled() }}
+        env:
+          OVSX_PAT: ${{ secrets.OVSX_TOKEN }}
+        run: |
+          publisher=$(node -p "require('./package.json').publisher")
+          npx --yes ovsx@1.5.0 create-namespace "$publisher" || echo "The name is there already."
+          npx --yes ovsx@1.5.0 publish --skip-duplicate anthorum-vscode.vsix

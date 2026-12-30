@@ -3823,7 +3823,7 @@ The owner: "there's only one option Tinymist to use it with console and IDE, may
 - [ ] `later` LSP.9 rename notes and symbols; "create note" on a dead link (2026-12-30: partly built; left: renaming; "create the page" on a dead link works)
 - [ ] `later` LSP.10 tags, tasks, dates in the editor
 - [x] `G8` LSP.11 VS Code and Zed extensions (owner 2026-12-30: both, and the release check covers them); done-when: both start our server in the real editor in a workflow, and a release stops when an extension fell behind; files: editors/vscode, editors/zed, .github/workflows/editors.yml, tool/test_editors.py, tool/release_check.py
-- [ ] `G8` LSP.21 The extensions for VS Code and Zed are in the stores: VS Code Marketplace, Open VSX (Cursor, VSCodium) and Zed's list; needs the owner's accounts; done-when: a search in each editor finds Anthorum; files: editors/vscode, editors/zed, .github/workflows/editors.yml
+- [ ] `G8` LSP.21 The extensions for VS Code and Zed are in the stores: VS Code Marketplace, Open VSX (Cursor, VSCodium) and Zed's list; needs the owner's accounts; done-when: a search in each editor finds Anthorum; files: editors/vscode, editors/zed, .github/workflows/stores.yml (2026-12-30: job built; left: the owner's accounts, the first run, Zed's pull request)
 - [ ] `later` LSP.12 `tylog mcp` on any Typst project
 - [ ] `later` LSP.13 agent memory in the editor
 - [ ] `G8` LSP.14 Typst Forum post and awesome-typst entry
