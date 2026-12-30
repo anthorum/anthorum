@@ -555,7 +555,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   dependencies: ("campus",),
   assignees: (),
   tags: ("roadmap",),
-  properties: (exit: "PC and Linux node restarted; device-check backlog run once and closed or re-filed", open-items: "25", column: "later",),
+  properties: (exit: "PC and Linux node restarted; device-check backlog run once and closed or re-filed", open-items: "24", column: "later",),
 )
 
 #tylog.task(
