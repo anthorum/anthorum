@@ -172,7 +172,8 @@ def keepboth():
         tap("conflicts? needs? review", tries=20); time.sleep(3); show("sync page", 30); shot(f"syncpage{r}")
         if find("Both copies changed|packing-list|Packing list", tries=3): tap("Both copies changed|packing-list|Packing list"); time.sleep(3); show("question", 40); shot(f"question{r}")
         if r == 0:
-            h = find("^Keep the one"); print("QUESTION first button", h and h[0]); tap("^Keep the one"); tap("^Undo", tries=4); shot("undone"); one, two = (a, b) if h and "this device" in h[0] else (b, a)
+            h = find("^Keep the one"); print("QUESTION first button", h and h[0]); tap("^Keep the one"); shot("undo-offered"); tapxy(930, 2240); shot("undone")  # the message stays 4 s, reading the screen takes longer
+            one, two = (a, b) if h and "this device" in h[0] else (b, a)
             time.sleep(3); print("QUESTION kept", one, "| in Older versions", bool(hist(one)), "| other", bool(hist(two)))
             wait("Undo brings the other copy back here and on the server", lambda: two in phone(f) and two in server(f), 90); print("QUESTION after Undo: phone", a in phone(f), b in phone(f), "server", a in server(f), b in server(f), "first in Older versions", bool(hist(one)))
             key("KEYCODE_BACK"); time.sleep(2); key("KEYCODE_BACK"); time.sleep(2); start()
