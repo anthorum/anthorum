@@ -188,4 +188,26 @@ void main() {
     expect(controller.selection.isCollapsed, isFalse);
     expect(keyboard.shown, isTrue);
   }, variant: TargetPlatformVariant.only(TargetPlatform.android));
+
+  testWidgets('a double tap opens it after another field had the keyboard', (
+    tester,
+  ) async {
+    final keyboard = _AndroidKeyboard(tester);
+    final controller = await _pump(tester);
+    // The search field had it, and it closed again.
+    addTearDown(tester.view.resetViewInsets);
+    tester.view.viewInsets = const FakeViewPadding(bottom: 600);
+    await tester.pumpAndSettle();
+    tester.view.viewInsets = FakeViewPadding.zero;
+    await tester.pumpAndSettle();
+
+    // The second tap comes before the keyboard is on the screen.
+    final word = tester.getTopLeft(_field) + const Offset(40, 20);
+    await tester.tapAt(word);
+    await tester.pump(const Duration(milliseconds: 100));
+    await tester.tapAt(word);
+    await tester.pumpAndSettle(const Duration(milliseconds: 500));
+    expect(controller.selection.isCollapsed, isFalse);
+    expect(keyboard.shown, isTrue);
+  }, variant: TargetPlatformVariant.only(TargetPlatform.android));
 }
