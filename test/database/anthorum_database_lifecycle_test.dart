@@ -9,10 +9,38 @@ import 'package:anthorum/app_mobile.dart';
 import 'package:anthorum_ui/table/database_controller.dart';
 import 'package:anthorum/table/note_table_source.dart';
 import 'package:anthorum_ui/table/record_peek.dart';
+import 'package:anthorum/exit_request.dart';
 import 'package:anthorum/unsaved_text.dart';
+import 'package:anthorum/vault.dart';
+import 'package:anthorum_core/storage.dart' show VaultStorageEntry;
 import 'package:anthorum/vault_registry.dart';
+import '../support/memory_vault.dart';
 import '../support/open_page.dart';
 import 'package:anthorum/database/anthorum_database.dart';
+
+/// A vault on a folder that stopped answering: no list, no read, no write.
+class _StuckVault extends MemoryVault {
+  _StuckVault(MemoryVault from) {
+    files.addAll(from.files);
+  }
+
+  final gate = Completer<void>();
+
+  @override
+  Future<List<VaultStorageEntry>> list({
+    String path = '',
+    bool recursive = false,
+  }) async {
+    await gate.future;
+    return super.list(path: path, recursive: recursive);
+  }
+
+  @override
+  Future<void> writeBytes(String path, List<int> bytes) async {
+    await gate.future;
+    return super.writeBytes(path, bytes);
+  }
+}
 
 void main() {
   testWidgets('HomeScreen opens once and closes its database on dispose', (
@@ -158,7 +186,51 @@ void main() {
     await tester.pumpWidget(const SizedBox());
   });
 
+  testWidgets('desktop exit ends and keeps the typing while a folder never '
+      'answers', (tester) async {
+    final kept = Directory.systemTemp.createTempSync('anthorum-exit-');
+    addTearDown(() => kept.deleteSync(recursive: true));
+    final limits = <Duration>[];
+    final before = ExitRequest.endWithin;
+    ExitRequest.endWithin = limits.add;
+    addTearDown(() => ExitRequest.endWithin = before);
+    final home = await openPage(tester, title: 'Page');
+    final stuck = _StuckVault(home.workspace.vault.storage as MemoryVault);
+    home.workspace.vault = Vault.withStorage(stuck);
+    home.workspace.entry = const VaultEntry(id: 'v', name: 'V', path: '/v');
+    home.workspace.unsavedStore = UnsavedTextStore(kept);
+    home.richController.value = const TextEditingValue(
+      text: 'Some words. The last one',
+      selection: TextSelection.collapsed(offset: 24),
+    );
+    AppExitResponse? answer;
+    unawaited(
+      (home as WidgetsBindingObserver).didRequestAppExit().then(
+        (value) => answer = value,
+      ),
+    );
+    await tester.pump(const Duration(seconds: 2));
+    expect(answer, isNull);
+    expect(limits, isEmpty);
+    await tester.pump(const Duration(seconds: 1));
+    await tester.pump();
+    expect(answer, AppExitResponse.exit);
+    // From here the system ends the process, whatever still hangs.
+    expect(limits, [const Duration(seconds: 2)]);
+    expect(
+      kept.listSync().whereType<File>().single.readAsStringSync(),
+      contains('The last one'),
+    );
+    stuck.gate.complete();
+    await tester.pump();
+    await tester.pumpWidget(const SizedBox());
+  });
+
   testWidgets('a refused last save asks before the app quits', (tester) async {
+    final limits = <Duration>[];
+    final before = ExitRequest.endWithin;
+    ExitRequest.endWithin = limits.add;
+    addTearDown(() => ExitRequest.endWithin = before);
     final home = await openPage(tester, title: 'Page');
     home.richController.value = const TextEditingValue(
       text: 'Words that find no room',
@@ -173,6 +245,7 @@ void main() {
     await tester.tap(find.text('Cancel'));
     await tester.pumpAndSettle();
     expect(await first, AppExitResponse.cancel);
+    expect(limits, isEmpty, reason: 'the app stays open');
     expect((home as dynamic).richController.text, contains('find no room'));
 
     final second = observer.didRequestAppExit();
@@ -181,6 +254,7 @@ void main() {
     await tester.pump();
     await tester.pump(const Duration(seconds: 3));
     expect(await second, AppExitResponse.exit);
+    expect(limits, hasLength(1));
     await tester.pumpWidget(const SizedBox());
   });
 

@@ -4528,7 +4528,7 @@ Owner 2026-12-22: the roadmap was not all that was planned; it "must be one sour
 - [x] `G11` RC.89.2 Dead-code module for Dart/Flutter, Rust and Python that works on any repository, with a command (`anthorum dead-code`, `tool/explore.sh --dead`; owner 2026-12-24, for 0.49.0)
 - [x] `G11` RC.89.3 Code atlas: the repo map drawn with the family tree layout and as a graph, unused code highlighted; the same view shows disk space (owner 2026-12-24, for 0.49.0)
 - [x] `G11` RC.90 Disk space checker: a folder as a tree and graph of sizes with trash, caches and build files highlighted and the reason for each; Flutter/Dart, Rust and Python from the start; Settings > Maintenance > Disk space and `anthorum disk-space`; it deletes nothing (owner 2026-12-24, for 0.49.0; `docs/research/2026-12-24-disk-space-checker.md`)
-- [ ] `G1` RC.91 Quitting the Mac app does not hang when a folder can't be listed (found 2026-12-30 with 0.53.0: the app hung in shutdown on a blocked directory listing; likely cause, not proven: macOS was asking for permission for Documents); done-when: a test quits while a listing never answers, the app ends within a few seconds and typed text is kept
+- [x] `G1` RC.91 Quitting the Mac app does not hang when a folder can't be listed (found 2026-12-30 with 0.53.0: the app hung in shutdown on a blocked directory listing; likely cause, not proven: macOS was asking for permission for Documents); done-when: a test quits while a listing never answers, the app ends within a few seconds and typed text is kept
 
 ## Move to the anthorum organization (MV) (2026-12-24)
 

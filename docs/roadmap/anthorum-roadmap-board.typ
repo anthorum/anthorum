@@ -1619,7 +1619,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
 #tylog.task(
   id: "RC.91",
   text: "Quitting the Mac app does not hang when a folder can't be listed",
-  status: "todo",
+  status: "done",
   tags: ("g1",),
   properties: (column: "later"),
 )
