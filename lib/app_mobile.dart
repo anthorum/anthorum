@@ -41,6 +41,7 @@ import 'dart:async';
 
 import 'package:anthorum_ui/ds/app_icons.dart';
 import 'package:anthorum_ui/ds/app_popover.dart';
+import 'widgets/book_strip.dart';
 import 'widgets/bulk_rewrite.dart';
 import 'calendar_feeds.dart';
 
@@ -3166,7 +3167,10 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
         }
       }
       final marks = _review.annotationsOf(current);
+      final chapter = _reading.chapterPlace(currentNote);
       return ReadingMode(
+        title: chapter?.title ?? 'Read',
+        onNext: chapter?.onNext,
         source: _currentSource(),
         path: current,
         annotations: marks,
@@ -3499,6 +3503,16 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
         documentContent = Column(
           children: [
             ...strips,
+            Expanded(child: documentContent),
+          ],
+        );
+      }
+    }
+    if (mode == 'normal' && currentNote != null && !keyboardUp) {
+      if (_reading.progressOf(currentNote) case final book?) {
+        documentContent = Column(
+          children: [
+            BookStrip(progress: book, onRead: _reading.readChapter),
             Expanded(child: documentContent),
           ],
         );
