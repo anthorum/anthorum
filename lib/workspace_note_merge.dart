@@ -26,8 +26,8 @@ int? _appHeaderLength(NoteMetadataDraft draft, String text) {
 }
 
 String? _withCanonicalHeader(String path, String text) {
-  // The empty line below the import is the app's own; a page made by a program
-  // or by hand may go without it.
+  // The empty lines below the import and the header are the app's own; a page
+  // made by a program or by hand may go without them.
   text = text.replaceFirstMapped(
     RegExp(r'^(#import [^\n]*\n)\n*(?=#show: )'),
     (m) => '${m[1]}\n',
@@ -35,9 +35,11 @@ String? _withCanonicalHeader(String path, String text) {
   final draft = NoteMetadataDraft.fromNote(scanNote(path, text));
   final canonical = replaceNoteHeader('', draft);
   final rewritten = rewriteNoteHeader(text, draft);
-  if (!rewritten.startsWith(canonical)) return null;
-  final rest = rewritten.substring(canonical.length);
-  if (!text.endsWith(rest)) return null;
+  final top = canonical.trimRight();
+  if (!rewritten.startsWith(top)) return null;
+  final below = rewritten.substring(top.length);
+  final rest = below.replaceFirst(RegExp(r'^\n+'), '');
+  if (rest.isNotEmpty && rest == below || !text.endsWith(rest)) return null;
   final header = text.substring(0, text.length - rest.length);
   final keys = RegExp(
     r'^\s*([a-z_]+)\s*:',
@@ -49,7 +51,7 @@ String? _withCanonicalHeader(String path, String text) {
           !RegExp(r'properties:\s*\(\s*:?\s*\)').hasMatch(header))) {
     return null;
   }
-  return rewritten;
+  return '$canonical$rest';
 }
 
 const _saveKeptFirst =

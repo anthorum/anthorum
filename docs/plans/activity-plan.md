@@ -4654,6 +4654,8 @@ What the owner raised without asking for it now (an idea, a check, a question). 
 - [ ] `idea` ID.64 An agent that asks Anthorum what is open sees at once what is built already and what is left, without reading the whole text: a task gets a field "left", list_tasks and the boards show it beside the title, update_task sets it, the instructions of the MCP server ask agents to set it when only a check remains, and our roadmap sync fills it from the plan's lines (owner 2026-12-30: we sell the app as a memory for agents and it failed on our own tasks); done-when: list_tasks on our board shows NU.3 as built with a phone try left; files: packages/anthorum_core/bin/mcp.dart, packages/anthorum_core/lib/src/task_tools.dart, tool/roadmap_sync.py (found 2026-12-30) (2026-12-30: partly built; left: the cards of the app's boards show it beside the title; agents and the command line have it)
 - [ ] `idea` ID.65 A vault's page says when Nextcloud last synced only for the open vault; a closed one could keep the time in the list of vaults (found 2026-12-30)
 - [ ] `idea` ID.68 The page of a paired device stays old while it is open: after Resume it still shows the last seen time and the waiting changes, while the Devices list is right (found 2026-12-30)
+- [ ] `idea` ID.69 join-pages says "save its details once" for a page made by hand, but saving does not always help: say which line of the top is in the way (found 2026-12-30)
+- [ ] `idea` ID.70 Details: a row with several values can add one; to take one away you need Edit details. Offer it in the row (found 2026-12-30)
 
 ## CB. Contact book from a Telegram group (2026-12-22)
 

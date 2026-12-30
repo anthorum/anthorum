@@ -156,7 +156,7 @@ void main() {
     await tester.tap(find.text('Take off this list'));
     await turn(tester);
     await turn(tester);
-    await tester.tap(find.text('Disconnect'));
+    await tester.tap(find.text('Take off'));
     await settle(tester, find.text('no such text'));
     expect(await listed(), ['Mine']);
     expect(note.readAsStringSync(), 'Their words');
@@ -178,7 +178,7 @@ void main() {
         await tester.tap(find.text('Open'));
       } else {
         await disconnect(tester, 'Mine');
-        await tester.tap(find.text('Disconnect'));
+        await tester.tap(find.text('Take off'));
       }
       await settle(tester, find.text('Theirs did not open'));
       expect(find.text('Theirs did not open'), findsOneWidget);

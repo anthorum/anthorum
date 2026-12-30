@@ -1040,10 +1040,10 @@ class VaultLifecycleFlow extends HomeFlow<VaultLifecycleHost> {
   Future<void> forgetVault(VaultEntry entry) async {
     final confirmed = await showConfirmDialog(
       context,
-      title: 'Disconnect this vault?',
+      title: 'Take this vault off the list?',
       message:
-          '${entry.name} will be removed from this list and its search index is deleted from this device. Its files stay on disk untouched, and you can re-add the vault later.',
-      confirmLabel: 'Disconnect',
+          'The files of ${entry.name} stay as they are on this device, and you can add the vault again later. Only its search index is deleted.',
+      confirmLabel: 'Take off',
     );
     if (!confirmed || !mounted) return;
     final registry = vaultRegistry!;
@@ -1071,7 +1071,7 @@ class VaultLifecycleFlow extends HomeFlow<VaultLifecycleHost> {
         rebuild(() => workspace.status = 'Forgot ${entry.name}; files kept');
       }
     } catch (e) {
-      _statusFailed('Could not disconnect it', e);
+      _statusFailed('Could not take it off the list', e);
       unawaited(home.syncClosedP2p());
     }
   }

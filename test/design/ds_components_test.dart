@@ -623,7 +623,7 @@ void main() {
       await tester.tap(find.text('New value…'));
       await tester.pumpAndSettle();
       await tester.enterText(find.byType(TextField), 'c');
-      await tester.tap(find.text('Add'));
+      await tester.testTextInput.receiveAction(TextInputAction.done);
       await tester.pumpAndSettle();
       expect(changes.last, 'a, c');
     });

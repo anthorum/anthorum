@@ -133,6 +133,7 @@ Future<String?> _askNewValue(BuildContext context) {
           autofocus: true,
           decoration: const InputDecoration(border: kFieldBorder),
           onChanged: (text) => value = text,
+          onSubmitted: (text) => Navigator.pop(context, text.trim()),
         ),
       ),
       actions: [
@@ -796,9 +797,18 @@ class _PropertyFieldState extends State<PropertyField> {
                       style: labelStyle,
                     ),
                   ),
-                  Expanded(key: _valueKey, flex: 3, child: value),
-                  ?openButton,
-                  ?copyButton,
+                  // The buttons are in the value's part: with one or two of
+                  // them, the values of all rows begin at one line.
+                  Expanded(
+                    flex: 3,
+                    child: Row(
+                      children: [
+                        Expanded(key: _valueKey, child: value),
+                        ?openButton,
+                        ?copyButton,
+                      ],
+                    ),
+                  ),
                 ],
               ),
             ),

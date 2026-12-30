@@ -1131,7 +1131,7 @@ class _AnthorumRichEditorState extends State<AnthorumRichEditor>
           child: ReadingWidth(
             child: NotificationListener<ScrollNotification>(
               onNotification: (_) {
-                _overlayEntry?.markNeedsBuild();
+                _schedulePopupLayout();
                 return false;
               },
               child: LayoutBuilder(
