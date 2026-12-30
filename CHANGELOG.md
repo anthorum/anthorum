@@ -7,6 +7,7 @@ their history is in the commit log and the GitHub release notes.
 
 ### Added
 
+- Details of a page shows every detail the page has, also names of your own and lines `name:: value` typed anywhere on it, each with a copy button. Empty fields have no row; + Add detail adds one. Imported pages and saved articles keep reading only their top lines, and a line named like a secret (login, password, pin) is never a detail. Other names show under the title, and typing `::` after a word offers the names you already use.
 - A name that Incoming wants to make a page of can go to a page you have: Add to page, beside Create page. The likely page is on top of the list. The name becomes another name of that page and is linked where it was found, also in pages that changed since.
 
 ### Changed

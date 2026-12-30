@@ -120,6 +120,8 @@ extension _EditorPopup on _AnthorumRichEditorState {
       if (state.highlighted < state.mentionItems.length) {
         _selectMention(state.mentionItems[state.highlighted]);
       }
+    } else if (state.trigger.kind == AutocompleteTriggerKind.detail) {
+      _selectDetailName(state.taskItems[state.highlighted]);
     } else {
       if (state.highlighted < state.taskItems.length) {
         _selectTaskCommand(state.taskItems[state.highlighted]);
@@ -205,6 +207,24 @@ extension _EditorPopup on _AnthorumRichEditorState {
         ),
       );
     }
+  }
+
+  /// Writes [name] in place of the word before `::`.
+  void _selectDetailName(String name) {
+    final trigger = _autocomplete.value?.trigger;
+    if (trigger == null) return;
+    final c = widget.controller;
+    final caret = c.selection.baseOffset;
+    _cancelAutocomplete();
+    final written = '$name:: ';
+    c.value = c.value.copyWith(
+      text: c.text.replaceRange(trigger.start, caret, written),
+      selection: TextSelection.collapsed(
+        offset: trigger.start + written.length,
+      ),
+      composing: TextRange.empty,
+    );
+    focusNode.requestFocus();
   }
 
   Future<void> _selectCommand(MagicAction action) async {
@@ -536,107 +556,22 @@ extension _EditorPopup on _AnthorumRichEditorState {
     },
   );
 
-  Widget _mentionList(_AutocompleteState state) {
-    if (state.loading && state.mentionItems.isEmpty) {
-      return const Padding(
-        padding: EdgeInsets.all(kSpace16),
-        child: LoadingIndicator(size: kIconSmall, strokeWidth: 2),
-      );
-    }
-    if (state.mentionItems.isEmpty) {
-      return const Padding(
-        padding: EdgeInsets.all(kSpace16),
-        child: Text('No matches'),
-      );
-    }
-    return ListView.builder(
-      key: const Key('autocomplete-mention-list'),
-      padding: EdgeInsets.zero,
-      shrinkWrap: true,
-      itemCount: state.mentionItems.length,
-      itemBuilder: (context, index) {
-        final item = state.mentionItems[index];
-        return ListTile(
-          key: Key(
-            'autocomplete-mention-${item.key}${item.create && item.noteKind != null ? '-${item.noteKind}' : ''}',
-          ),
-          minTileHeight: 48,
-          dense: true,
-          tileColor: index == state.highlighted
-              ? Theme.of(context).colorScheme.surfaceContainerHighest
-              : null,
-          leading: Icon(
-            item.create
-                ? Icons.add_circle_outline
-                : item.kind == MentionKind.concept
-                ? Icons.tag
-                // The note's own kind, so a project reads as a project and an
-                // imported article as an article.
-                : iconForKind(item.noteKind),
-          ),
-          title: Text(item.title),
-          // A raw id ("md-3b7a2305beedce32") tells the user nothing, and two
-          // scraped copies of one page are otherwise identical rows.
-          subtitle: Text(
-            item.subtitle ?? item.id,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-          ),
-          onTap: () => _selectMention(item),
-        );
-      },
-    );
-  }
+  Widget _mentionList(_AutocompleteState state) => MentionList(
+    items: state.mentionItems,
+    highlighted: state.highlighted,
+    loading: state.loading,
+    onSelect: _selectMention,
+  );
 
   Widget _commandList(_AutocompleteState state) {
-    if (state.commandItems.isEmpty && state.taskItems.isEmpty) {
-      return const Padding(
-        padding: EdgeInsets.all(kSpace16),
-        child: Text('No matching commands'),
-      );
-    }
-    return ListView.builder(
-      key: const Key('autocomplete-command-list'),
-      padding: EdgeInsets.zero,
-      shrinkWrap: true,
-      itemCount: state.taskItems.length + state.commandItems.length,
-      itemBuilder: (context, index) {
-        if (index < state.taskItems.length) {
-          final command = state.taskItems[index];
-          return ListTile(
-            key: Key('autocomplete-task-$command'),
-            minTileHeight: 48,
-            dense: true,
-            selected: state.highlighted == index,
-            leading: Icon(
-              shortCommandNamed(command) == null
-                  ? Icons.task_alt
-                  : Icons.extension_outlined,
-            ),
-            title: Text(command == 'task' ? 'Task' : '/$command'),
-            subtitle: command == 'task'
-                ? const Text('/task')
-                : switch (shortCommandNamed(command)) {
-                    final short? => Text(short.help),
-                    null => null,
-                  },
-            onTap: () => _selectTaskCommand(command),
-          );
-        }
-        final action = state.commandItems[index - state.taskItems.length];
-        final display = kMagicActionDisplay[action];
-        return ListTile(
-          key: Key('autocomplete-command-${action.name}'),
-          minTileHeight: 48,
-          dense: true,
-          tileColor: index == state.highlighted
-              ? Theme.of(context).colorScheme.surfaceContainerHighest
-              : null,
-          leading: Icon(display?.$1 ?? Icons.bolt),
-          title: Text(display?.$2 ?? action.name),
-          onTap: () => _selectCommand(action),
-        );
-      },
+    final details = state.trigger.kind == AutocompleteTriggerKind.detail;
+    return CommandList(
+      details: details,
+      names: state.taskItems,
+      actions: state.commandItems,
+      highlighted: state.highlighted,
+      onName: details ? _selectDetailName : _selectTaskCommand,
+      onAction: _selectCommand,
     );
   }
 }

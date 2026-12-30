@@ -1688,9 +1688,10 @@ _withBody(
   String source,
   Iterable<String> headerAliases,
   Map<String, Object?> headerProperties,
-  String? project,
-) {
-  final body = _bodyProperties(source);
+  String? project, [
+  String path = '',
+]) {
+  final body = _bodyProperties(source, path);
   return (
     aliases: _sorted({...headerAliases, ...body.aliases}),
     partOf: {
@@ -1737,6 +1738,7 @@ NoteRef _queriedNote(
     headerAliases,
     headerProperties,
     _text(note['project']),
+    path,
   );
   return NoteRef(
     id: _text(note['id']) ?? '',
@@ -1836,6 +1838,7 @@ NoteRef? rederiveNote(
     headerAliases,
     headerProperties,
     cached.project,
+    cached.path,
   );
   return cached.copyWith(
     partOf: merged.partOf,
@@ -1912,6 +1915,7 @@ NoteRef _fallbackNote(
     _parseList(header, 'aliases'),
     headerProperties,
     _field(header, 'project'),
+    path,
   );
   return NoteRef(
     id: _field(header, 'id') ?? stem,
@@ -2245,7 +2249,7 @@ Set<String> _legacySources(String source) {
 final _typstLinkMarkup = RegExp(r'#(?:(?:tylog|anthorum)\.[\w-]+|link)\(');
 
 final _propertyLine = RegExp(
-  r'^\s*(?:[-*]\s+)?(\p{L}[\p{L}\p{N} _-]{0,39}?)\s*::\s*(.*?)\s*$',
+  r'^\s*(?:[-*]\s+)?(\p{L}[\p{L}\p{N} _()-]{0,39}?)\s*::\s*(.*?)\s*$',
   unicode: true,
 );
 final _wikiLinkValue = RegExp(r'^\[\[([^\]|]+)(?:\|[^\]]*)?\]\]$');
@@ -2298,22 +2302,23 @@ List<String> _commaNames(String value) => [
 ];
 
 /// [source] without the parents that [gone] names in its `part of::` lines, the
-/// ones [_bodyProperties] reads; a line left without a parent goes.
+/// ones [_detailLines] reads; a line left without a parent goes.
 String removeBodyPartOf(String source, bool Function(String parent) gone) {
-  final start = _noteHeader(source)?.end ?? 0;
+  final header = _noteHeader(source);
+  final start = header?.end ?? 0;
   final lines = source.substring(start).split('\n');
-  var started = false;
-  for (var i = 0; i < lines.length; i++) {
-    final line = lines[i], trimmed = line.trim();
-    if (!started && _beforeProperties(line, trimmed)) continue;
-    final parsed = parsePropertyLine(line);
-    if (parsed == null) break;
-    started = true;
+  final topOnly = _detailsAtTopOnly('', header?.source);
+  // Last line first: removing one leaves the earlier indexes right.
+  for (final (i, parsed) in _detailLines(
+    lines,
+    topOnly: topOnly,
+  ).toList().reversed) {
+    final line = lines[i];
     if (parsed.key != 'part_of') continue;
     final names = _commaNames(_wikiTitle(unescapeMarkup(parsed.value).trim()));
     if (!names.any(gone)) continue;
     if (names.every(gone)) {
-      lines.removeAt(i--);
+      lines.removeAt(i);
       continue;
     }
     final at = line.indexOf('::') + 2;
@@ -2336,29 +2341,139 @@ bool _beforeProperties(String line, String trimmed) =>
     // Logseq tag lines above the properties: `- [[Card]]`.
     (_linksOnlyLine.hasMatch(line) && !trimmed.contains('::'));
 
-/// Logseq-style `key:: value` lines at the top of a page (after the header,
-/// blank lines, a `= Title` heading and lines of links only; a leading `- `
-/// is allowed). The run
-/// stops at the first other line. `alias::` adds aliases, `part of::` adds
-/// parents (titles or ids, comma-separated); other keys become properties,
-/// lower-cased with spaces and hyphens as `_`. A `[[Title]]` value is stored
-/// as the title (the link itself comes from [_wikiLinkTargets]). Keys with
-/// their own legacy meaning (tags, source, journal-day) and header-owned keys
-/// (title, id, kind, date) are skipped.
+/// The indexes of [lines] that start inside a raw span, a code block or a block
+/// comment.
+Set<int> _codeLines(List<String> lines) {
+  final source = lines.join('\n');
+  final result = <int>{};
+  var i = 0, line = 0, counted = 0;
+  while (i < source.length) {
+    int? end;
+    if (source.codeUnitAt(i) == 96 &&
+        (i == 0 || source.codeUnitAt(i - 1) != 92)) {
+      end = _skipRaw(source, i);
+    } else if (source.startsWith('/*', i)) {
+      end = _skipBlockComment(source, i);
+    } else if (source.startsWith('//', i) && !_isUrlSlash(source, i)) {
+      final newline = source.indexOf('\n', i);
+      i = newline < 0 ? source.length : newline;
+      continue;
+    }
+    if (end == null) {
+      i++;
+      continue;
+    }
+    for (; counted < i; counted++) {
+      if (source.codeUnitAt(counted) == 10) line++;
+    }
+    for (; counted < end && counted < source.length; counted++) {
+      if (source.codeUnitAt(counted) == 10) result.add(++line);
+    }
+    i = end;
+  }
+  return result;
+}
+
+/// The `name:: value` lines of a page's body: the one list that reading
+/// ([_bodyProperties]) and removing ([removeBodyPartOf]) share. Indented lines
+/// (nested bullets: Logseq block properties) and code are not read. The first
+/// run at the top of the page (after blank lines, a `= Title` heading and lines
+/// of links only) may have spaces before `::`; further down such a line is a
+/// flashcard (`front :: back`), so there the name touches `::`.
+///
+/// With [topOnly] only that first run is read: a page that came from an import
+/// or was saved from the web keeps the lines it had before details were read
+/// anywhere. A name that looks like a secret ([_secretDetail]) is never read.
+Iterable<(int, ({String key, String value}))> _detailLines(
+  List<String> lines, {
+  bool topOnly = false,
+}) sync* {
+  final code = _codeLines(lines);
+  var started = false, top = true;
+  for (var i = 0; i < lines.length; i++) {
+    final line = lines[i], trimmed = line.trim();
+    if (!started && _beforeProperties(line, trimmed)) continue;
+    final parsed = code.contains(i) ? null : parsePropertyLine(line);
+    if (parsed == null) {
+      if (started && topOnly) return;
+      top = false;
+      continue;
+    }
+    started = true;
+    if (_secretDetail.hasMatch(parsed.key)) continue;
+    if (line.startsWith(_indented) || (!top && _spacedColons.hasMatch(line))) {
+      continue;
+    }
+    yield (i, parsed);
+  }
+}
+
+final _indented = RegExp(r'\s');
+
+/// Names of lines that hold a password or a code to sign in: such a line is
+/// text of the page and never a detail, so its value stays out of the index,
+/// of Details and of a share.
+final _secretDetail = RegExp(
+  r'^pass$|password|passwd|passphrase|pswrd|pwd|login|secret|token|'
+  r'backup_code|recovery_code|cvv|cvc|'
+  r'^pin$|^pin_|_pin$|парол|логин|секрет',
+);
+
+/// Whether a page reads its details only at the top ([_detailLines]): it came
+/// from an import (`import_…` in its header) or is a saved article.
+bool _detailsAtTopOnly(String path, String? header) =>
+    path.startsWith('articles/') ||
+    (header != null &&
+        (header.contains('import_') ||
+            RegExp(r'kind:\s*"article"').hasMatch(header)));
+final _spacedColons = RegExp(r'^(?:(?!::).)*\s::');
+
+/// Details the app reads as one text: a second line with one of these names
+/// adds nothing.
+const _oneTextDetails = {
+  'citekey',
+  'github',
+  'import_source_name',
+  'relevance',
+  'status',
+  'url',
+};
+
+/// What a detail typed as [values] (one per line, not empty) holds in
+/// [NoteRef.properties]: the text, or the list of them in the order typed.
+Object detailValue(String key, List<String> values) =>
+    values.length == 1 || _oneTextDetails.contains(key) ? values.first : values;
+
+/// The names of the details typed in the body of [source].
+Set<String> bodyDetailKeys(String source) {
+  final header = _noteHeader(source);
+  return {
+    for (final (_, parsed) in _detailLines(
+      source.substring(header?.end ?? 0).split('\n'),
+      topOnly: _detailsAtTopOnly('', header?.source),
+    ))
+      parsed.key,
+  };
+}
+
+/// Logseq-style `key:: value` lines of a page's body ([_detailLines]; a leading
+/// `- ` is allowed). `alias::` adds aliases, `part of::` adds parents (titles or
+/// ids, comma-separated); other keys become properties, lower-cased with spaces
+/// and hyphens as `_`, several lines of one name as several values. A
+/// `[[Title]]` value is stored as the title (the link itself comes from
+/// [_wikiLinkTargets]). Keys with their own legacy meaning (tags, source,
+/// journal-day) and header-owned keys (title, id, kind, date) are skipped.
 ({List<String> aliases, List<String> partOf, Map<String, Object?> properties})
-_bodyProperties(String source) {
+_bodyProperties(String source, [String path = '']) {
   final aliases = <String>[];
   final partOf = <String>[];
-  final properties = <String, Object?>{};
+  final values = <String, List<String>>{};
   final header = _noteHeader(source);
   final body = header == null ? source : source.substring(header.end);
-  var started = false;
-  for (final line in body.split('\n')) {
-    final trimmed = line.trim();
-    if (!started && _beforeProperties(line, trimmed)) continue;
-    final parsed = parsePropertyLine(line);
-    if (parsed == null) break;
-    started = true;
+  for (final (_, parsed) in _detailLines(
+    body.split('\n'),
+    topOnly: _detailsAtTopOnly(path, header?.source),
+  )) {
     final key = parsed.key;
     final value = _wikiTitle(unescapeMarkup(parsed.value).trim());
     if (value.isEmpty ||
@@ -2378,10 +2493,17 @@ _bodyProperties(String source) {
     } else if (key == 'part_of') {
       partOf.addAll(_commaNames(value));
     } else {
-      properties.putIfAbsent(key, () => value);
+      (values[key] ??= []).add(value);
     }
   }
-  return (aliases: aliases, partOf: partOf, properties: properties);
+  return (
+    aliases: aliases,
+    partOf: partOf,
+    properties: {
+      for (final MapEntry(:key, :value) in values.entries)
+        key: detailValue(key, value),
+    },
+  );
 }
 
 /// Recovers tags from legacy Logseq-style `tags::` lines that the Typst parser

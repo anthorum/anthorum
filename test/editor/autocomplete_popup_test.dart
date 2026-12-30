@@ -6,6 +6,7 @@ import 'package:anthorum/calendar_feeds.dart';
 import 'package:anthorum/vault.dart';
 import 'package:anthorum/workspace_controller.dart';
 import 'package:anthorum/task_scheduler.dart';
+import 'package:anthorum_core/models.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:anthorum/rich_editor.dart';
 import 'package:anthorum/editor_autocomplete.dart';
@@ -71,6 +72,59 @@ void main() {
     await tester.enterText(field, '/todo');
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('autocomplete-task-todo')), findsOneWidget);
+    await tester.pumpWidget(const SizedBox.shrink());
+  });
+
+  testWidgets('word:: offers the detail names in use and writes the choice', (
+    tester,
+  ) async {
+    final controller = AnthorumEditingController(
+      source: '',
+      onSourceChanged: (_) {},
+      onError: (e) => fail('$e'),
+      onProtectedTap: (_) {},
+    );
+    addTearDown(controller.dispose);
+    NoteRef note(String id, Map<String, Object?> properties) => NoteRef(
+      id: id,
+      path: 'notes/$id.typ',
+      title: id,
+      kind: 'person',
+      properties: properties,
+      outgoingLinks: const [],
+    );
+    final notes = [
+      note('a', {'nickname': 'Annie', 'nif': '1'}),
+      note('b', {'nickname': 'Bo'}),
+    ];
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: AnthorumRichEditor(
+            controller: controller,
+            onInsert: () async {},
+            detailNames: (word) => detailNames(notes, word),
+          ),
+        ),
+      ),
+    );
+    final field = find.byKey(const Key('rich-journal-editor'));
+    await tester.tap(field);
+    await tester.enterText(field, 'ni::');
+    await tester.pumpAndSettle();
+    final first = find.byKey(const Key('autocomplete-detail-nickname'));
+    expect(
+      tester.getTopLeft(first).dy,
+      lessThan(
+        tester.getTopLeft(find.byKey(const Key('autocomplete-detail-nif'))).dy,
+      ),
+    );
+    await tester.tap(first);
+    await tester.pumpAndSettle();
+    expect(controller.text, 'nickname:: ');
+    await tester.enterText(field, 'zz::');
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('autocomplete-popup')), findsNothing);
     await tester.pumpWidget(const SizedBox.shrink());
   });
 

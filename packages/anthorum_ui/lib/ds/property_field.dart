@@ -2,10 +2,12 @@
 import 'dart:math' as math;
 
 import 'package:material_ui/material_ui.dart';
+import 'package:anthorum_core/anthorum_core.dart' show detailDate;
 import 'package:anthorum_core/table.dart';
 
 import 'app_icons.dart';
 import 'constants.dart';
+import 'guarded.dart';
 import '../date_format.dart';
 import 'app_search_field.dart';
 import 'field_type_icons.dart';
@@ -31,7 +33,20 @@ class PropertyField extends StatefulWidget {
     this.onPickLink,
     this.onListChanged,
     this.fixedLinks = const {},
+    this.detail = false,
+    this.lines,
+    this.onOpenValue,
   });
+
+  /// A row of a page's details: a copy button at the right, several values one
+  /// under the other, and a date in any spelling shown as a date.
+  final bool detail;
+
+  /// The separate values of [value], when the note holds several.
+  final List<String>? lines;
+
+  /// Opens one value of a detail row: an address or a link.
+  final ValueChanged<String>? onOpenValue;
 
   final TableColumn column;
   final String value;
@@ -292,6 +307,79 @@ class _PropertyFieldState extends State<PropertyField> {
       widget.onPickLink != null &&
       widget.column.type == ColumnType.entity;
 
+  /// [value] as a detail row shows it.
+  String _shown(String value) {
+    final date = switch (widget.column.type) {
+      ColumnType.date => detailDate(value) ?? parseTableDate(value),
+      ColumnType.text || ColumnType.multiSelect => detailDate(value),
+      _ => null,
+    };
+    return date == null ? value : dayMonthYear(date);
+  }
+
+  /// The values of a detail row, one each.
+  List<String> get _values {
+    if (widget.column.type == ColumnType.entity) {
+      return [for (final l in entityLinks(_value)) l.label ?? l.target];
+    }
+    final lines = widget.lines;
+    // [lines] is older than a value just typed here.
+    if (lines != null && _value == widget.value) return lines;
+    if (widget.column.type == ColumnType.multiSelect) {
+      return splitMultiSelect(_value);
+    }
+    return [_value];
+  }
+
+  bool get _several => widget.detail && _values.length > 1;
+
+  /// Several values of a detail that is neither a link nor a choice.
+  Widget _lineList(ThemeData theme) {
+    final type = widget.column.type;
+    final opens = type == ColumnType.email || type == ColumnType.url;
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        for (final line in _values)
+          if (opens && widget.onOpenValue != null)
+            InkWell(
+              onTap: () => widget.onOpenValue!(line),
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(minHeight: kMinTapTarget),
+                child: Align(
+                  alignment: Alignment.centerLeft,
+                  heightFactor: 1,
+                  child: Text(
+                    line,
+                    style: TextStyle(color: theme.colorScheme.primary),
+                  ),
+                ),
+              ),
+            )
+          else
+            Text(_shown(line)),
+      ],
+    );
+  }
+
+  /// Pills side by side, or one under the other in a detail row.
+  Widget _pills(List<Widget> children, {bool centered = false}) => widget.detail
+      ? Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          spacing: kSpace4,
+          children: children,
+        )
+      : Wrap(
+          spacing: kSpace4,
+          runSpacing: kSpace4,
+          crossAxisAlignment: centered
+              ? WrapCrossAlignment.center
+              : WrapCrossAlignment.start,
+          children: children,
+        );
+
   Future<void> _pickLink() async {
     final picked = await widget.onPickLink!();
     if (!mounted || picked == null || !_linkEditable) return;
@@ -449,44 +537,44 @@ class _PropertyFieldState extends State<PropertyField> {
       );
     }
     if (_linkEditable) {
-      return Wrap(
-        spacing: kSpace4,
-        runSpacing: kSpace4,
-        crossAxisAlignment: WrapCrossAlignment.center,
-        children: [
-          for (final link in entityLinks(_value))
-            if (widget.fixedLinks.contains(link.target))
-              PropertyPill(
-                link.label ?? link.target,
-                leading: isOltTarget(link.target) ? AppIcons.lab : null,
-              )
-            else
-              _RemovablePill(
-                link.label ?? link.target,
-                leading: isOltTarget(link.target) ? AppIcons.lab : null,
-                onRemove: () => _change(linkRemoved(_value, link.target)),
-                removeKey: Key('link-remove-${link.target}'),
-              ),
-          InkWell(
-            key: Key('link-add-${widget.column.name}'),
-            onTap: _pickLink,
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(
-                minWidth: kMinTapTarget,
-                minHeight: kMinTapTarget,
-              ),
-              child: Align(
-                alignment: Alignment.centerLeft,
-                widthFactor: 1,
-                child: Text(
-                  '+ add',
-                  style: TextStyle(color: theme.colorScheme.onSurfaceVariant),
-                ),
+      return _pills(centered: true, [
+        for (final link in entityLinks(_value))
+          if (widget.fixedLinks.contains(link.target))
+            PropertyPill(
+              link.label ?? link.target,
+              leading: isOltTarget(link.target) ? AppIcons.lab : null,
+            )
+          else
+            _RemovablePill(
+              link.label ?? link.target,
+              leading: isOltTarget(link.target) ? AppIcons.lab : null,
+              onRemove: () => _change(linkRemoved(_value, link.target)),
+              removeKey: Key('link-remove-${link.target}'),
+            ),
+        InkWell(
+          key: Key('link-add-${widget.column.name}'),
+          onTap: _pickLink,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(
+              minWidth: kMinTapTarget,
+              minHeight: kMinTapTarget,
+            ),
+            child: Align(
+              alignment: Alignment.centerLeft,
+              widthFactor: 1,
+              child: Text(
+                '+ add',
+                style: TextStyle(color: theme.colorScheme.onSurfaceVariant),
               ),
             ),
           ),
-        ],
-      );
+        ),
+      ]);
+    }
+    if (_several &&
+        type != ColumnType.entity &&
+        type != ColumnType.multiSelect) {
+      return _lineList(theme);
     }
     if (_value.isEmpty && !widget.readOnly && type != ColumnType.entity) {
       return Text(
@@ -510,23 +598,21 @@ class _PropertyFieldState extends State<PropertyField> {
                   : splitMultiSelect(_value))
             (text: text, olt: false),
       ];
-      return Wrap(
-        spacing: kSpace4,
-        runSpacing: kSpace4,
-        children: [
-          for (final value in values.where((value) => value.text.isNotEmpty))
-            PropertyPill(
-              value.text,
-              leading: value.olt ? AppIcons.lab : null,
-              tone: type == ColumnType.select || type == ColumnType.multiSelect
-                  ? PropertyPillTone.tertiary
-                  : PropertyPillTone.neutral,
-            ),
-        ],
-      );
+      return _pills([
+        for (final value in values.where((value) => value.text.isNotEmpty))
+          PropertyPill(
+            widget.detail ? _shown(value.text) : value.text,
+            leading: value.olt ? AppIcons.lab : null,
+            tone: type == ColumnType.select || type == ColumnType.multiSelect
+                ? PropertyPillTone.tertiary
+                : PropertyPillTone.neutral,
+          ),
+      ]);
     }
     return Text(
-      type == ColumnType.date && parseTableDate(_value) != null
+      widget.detail
+          ? _shown(_value)
+          : type == ColumnType.date && parseTableDate(_value) != null
           ? dayMonthYear(parseTableDate(_value)!)
           : _value,
       // A feed link can be hundreds of characters; editing shows all of it.
@@ -542,6 +628,25 @@ class _PropertyFieldState extends State<PropertyField> {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     Widget value = _valueWidget(theme);
+    if (widget.detail &&
+        !_editable &&
+        !_several &&
+        _value.isNotEmpty &&
+        widget.onOpenValue != null &&
+        (widget.column.type == ColumnType.email ||
+            widget.column.type == ColumnType.url)) {
+      value = InkWell(
+        onTap: () => widget.onOpenValue!(_value),
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: kMinTapTarget),
+          child: Align(
+            alignment: Alignment.centerLeft,
+            heightFactor: 1,
+            child: value,
+          ),
+        ),
+      );
+    }
     if (!_editable && widget.onCopy != null && _value.isNotEmpty) {
       value = InkWell(
         onTap: () => widget.onCopy!(_value),
@@ -585,7 +690,8 @@ class _PropertyFieldState extends State<PropertyField> {
         widget.onOpen != null &&
             (widget.column.type == ColumnType.url ||
                 widget.column.type == ColumnType.email) &&
-            _value.isNotEmpty
+            _value.isNotEmpty &&
+            !_several
         ? IconButton(
             key: Key('property-open-${widget.column.name}'),
             tooltip: 'Open link',
@@ -595,6 +701,19 @@ class _PropertyFieldState extends State<PropertyField> {
             ),
             icon: const Icon(AppIcons.link),
             onPressed: widget.onOpen,
+          )
+        : null;
+    final copyButton = widget.detail && !_editing && _value.isNotEmpty
+        ? IconButton(
+            key: Key('property-copy-${widget.column.name}'),
+            tooltip: 'Copy',
+            constraints: const BoxConstraints.tightFor(
+              width: kMinTapTarget,
+              height: kMinTapTarget,
+            ),
+            iconSize: kIconSmall,
+            icon: const Icon(Icons.content_copy),
+            onPressed: () => copyText(context, _values.map(_shown).join('\n')),
           )
         : null;
     final labelStyle = theme.textTheme.labelLarge?.copyWith(
@@ -625,6 +744,7 @@ class _PropertyFieldState extends State<PropertyField> {
                   children: [
                     Expanded(key: _valueKey, child: value),
                     ?openButton,
+                    ?copyButton,
                   ],
                 ),
               ],
@@ -649,6 +769,7 @@ class _PropertyFieldState extends State<PropertyField> {
                   ),
                   Expanded(key: _valueKey, flex: 3, child: value),
                   ?openButton,
+                  ?copyButton,
                 ],
               ),
             ),

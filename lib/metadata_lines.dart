@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:anthorum_core/anthorum_core.dart';
 
 /// Maps a part_of target (id, title, alias) to its note's id and title, or null.
@@ -27,28 +29,53 @@ String metadataLines(NoteRef note, Iterable<NoteRef> notes) {
       'tags:: ${note.tags.where((t) => t != note.kind).join(', ')}',
     if (parentIds.isNotEmpty)
       'part of:: ${parentIds.map((t) => resolve(t)?.title ?? t).join(', ')}',
-    for (final key in _lineKeys(note).values) '$key:: ${note.properties[key]}',
+    for (final key in _lineKeys(note).values)
+      for (final value in _values(note.properties[key])) '$key:: $value',
   ].join('\n');
 }
 
-/// The text properties whose line reads back as the same value: the key a line
+/// One text, or the texts of a detail with several values; else nothing.
+List<String> _values(Object? value) => switch (value) {
+  String() when value.isNotEmpty => [value],
+  // A list of one stays hidden: its line would read back as a text.
+  List() when value.length > 1 && value.every((item) => item is String) =>
+    value.cast<String>(),
+  _ => const [],
+};
+
+/// Lists the app itself keeps in a header: never edited as lines.
+const _ownLists = {
+  'adoptive_parents',
+  'equipment',
+  'keywords',
+  'names',
+  'parents',
+  'partners',
+  'peaks',
+  picturesField,
+  'stock',
+};
+
+/// The properties whose lines read back as the same values: the key a line
 /// gives (`reading_status`) to the note's own (`Reading status`).
 Map<String, String> _lineKeys(NoteRef note) {
   const fields = {'alias', 'aliases', 'tags', 'tag', 'part_of'};
   final keys = <String, String>{};
   final twice = <String>{};
   for (final MapEntry(:key, :value) in note.properties.entries) {
-    if (key == 'part_of' || value is! String || value.isEmpty) continue;
-    final line = '$key:: $value';
-    final parsed = line.contains('\n') ? null : parsePropertyLine(line);
-    if (parsed == null ||
-        parsed.value != value ||
-        parsed.key != key.toLowerCase().replaceAll(RegExp(r'[ -]+'), '_') ||
-        fields.contains(parsed.key)) {
-      continue;
+    final values = _values(value);
+    if (key == 'part_of' || values.isEmpty) continue;
+    if (value is List && _ownLists.contains(key)) continue;
+    final name = key.toLowerCase().replaceAll(RegExp(r'[ -]+'), '_');
+    bool readsBack(String value) {
+      final line = '$key:: $value';
+      final parsed = line.contains('\n') ? null : parsePropertyLine(line);
+      return parsed != null && parsed.value == value && parsed.key == name;
     }
-    if (keys.containsKey(parsed.key)) twice.add(parsed.key);
-    keys[parsed.key] = key;
+
+    if (fields.contains(name) || !values.every(readsBack)) continue;
+    if (keys.containsKey(name)) twice.add(name);
+    keys[name] = key;
   }
   return keys..removeWhere((key, _) => twice.contains(key));
 }
@@ -91,14 +118,18 @@ String editMetadataLines(
     title: title,
     kind: kind,
   );
-  if (!hasNoteHeader(source)) return replaceNoteHeader(source, after);
-  return withHelperImport(
-    changeNoteHeader(
-      source,
-      applyMetadataLines(note, metadataLines(note, notes), notes),
-      after,
-    ),
-  );
+  final before = applyMetadataLines(note, metadataLines(note, notes), notes);
+  if (!hasNoteHeader(source)) {
+    // A new header must not take the details that stay typed in the body.
+    for (final key in bodyDetailKeys(source)) {
+      if (jsonEncode(after.properties[key]) ==
+          jsonEncode(before.properties[key])) {
+        after.properties.remove(key);
+      }
+    }
+    return replaceNoteHeader(source, after);
+  }
+  return withHelperImport(changeNoteHeader(source, before, after));
 }
 
 /// The header for [note] after editing its [lines]: aliases, tags and parents
@@ -137,6 +168,7 @@ NoteMetadataDraft applyMetadataLines(
       if (entry.key != 'part_of' && !shown.contains(entry.key))
         entry.key: entry.value,
   };
+  final typed = <String, List<String>>{};
   for (final line in lines.split('\n')) {
     final parsed = parsePropertyLine(line);
     if (parsed == null || parsed.value.isEmpty) continue;
@@ -150,8 +182,11 @@ NoteMetadataDraft applyMetadataLines(
           csv(parsed.value).map((name) => ids[name.toLowerCase()] ?? name),
         );
       default:
-        properties[lineKeys[parsed.key] ?? parsed.key] = parsed.value;
+        (typed[parsed.key] ??= []).add(parsed.value);
     }
+  }
+  for (final MapEntry(:key, :value) in typed.entries) {
+    properties[lineKeys[key] ?? key] = detailValue(key, value);
   }
   return NoteMetadataDraft(
     id: note.id,

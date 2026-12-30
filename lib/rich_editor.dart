@@ -56,6 +56,7 @@ import 'rich_editor/math_syntax.dart';
 import 'rich_editor/math_view.dart';
 import 'rich_editor/mention_text.dart';
 import 'rich_editor/mermaid_link.dart';
+import 'rich_editor/popup_lists.dart';
 import 'rich_editor/steady_span.dart';
 import 'rich_editor/table_widths.dart';
 import 'package:anthorum_ui/ds/guarded.dart';

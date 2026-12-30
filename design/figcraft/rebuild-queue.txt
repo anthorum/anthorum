@@ -1,5 +1,7 @@
 # Frames the saved FigCraft file lacks or has from an older spec. Written by
 # `build.py audit --queue`; emptied by `build.py all --save` on the Mac.
+db_reverse_list_sheet_dark.json	stale
+db_reverse_list_sheet_light.json	stale
 duplicates_dark.json	missing
 duplicates_light.json	missing
 group_end_dialog_dark.json	missing
@@ -34,6 +36,8 @@ library_screenshots_table_dark.json	stale
 library_screenshots_table_light.json	stale
 library_things_dark.json	stale
 library_things_light.json	stale
+main_entity_page_reverse_dark.json	stale
+main_entity_page_reverse_light.json	stale
 main_library_databases_dark.json	stale
 main_library_databases_light.json	stale
 main_library_sections_dark.json	stale

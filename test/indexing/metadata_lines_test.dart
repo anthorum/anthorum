@@ -166,4 +166,57 @@ void main() {
       expect(unreadableMetadataLine('a:: 1\nb::\n'), isNull);
     });
   });
+
+  group('several values', () {
+    const body =
+        '\n= Ana\nPlain text.\nemail:: a@example.org\n'
+        'email:: b@example.org\n';
+    const header =
+        '#import "/_system/tylog.typ" as tylog\n\n'
+        '#show: tylog.note.with(\n  id: "ana",\n  title: "Ana",\n)\n';
+
+    test('one line per value, in and out', () {
+      final note = scanNote('people/ana.typ', '$header$body');
+      final lines = metadataLines(note, []);
+      expect(lines, 'email:: a@example.org\nemail:: b@example.org');
+      expect(applyMetadataLines(note, lines, []).properties['email'], [
+        'a@example.org',
+        'b@example.org',
+      ]);
+    });
+
+    test('an unrelated edit leaves body details in the body', () {
+      for (final source in ['$header$body', body]) {
+        final note = scanNote('people/ana.typ', source);
+        final after = editMetadataLines(
+          source,
+          note,
+          '${metadataLines(note, [])}\nmood:: good',
+          [],
+        );
+        expect(after, isNot(contains('email: ')));
+        expect(after, contains('mood'));
+        expect(scanNote('people/ana.typ', after).properties['email'], [
+          'a@example.org',
+          'b@example.org',
+        ]);
+      }
+    });
+
+    test('a changed value is written once, in the header', () {
+      final note = scanNote('people/ana.typ', '$header$body');
+      final after = editMetadataLines(
+        '$header$body',
+        note,
+        'email:: a@example.org\nemail:: c@example.org',
+        [],
+      );
+      final read = scanNote('people/ana.typ', after);
+      expect(read.properties['email'], ['a@example.org', 'c@example.org']);
+      expect(
+        metadataLines(read, []),
+        'email:: a@example.org\nemail:: c@example.org',
+      );
+    });
+  });
 }
