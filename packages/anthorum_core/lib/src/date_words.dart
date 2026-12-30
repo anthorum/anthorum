@@ -123,3 +123,21 @@ List<DateTime> parseDateWords(String text, DateTime now) {
       ? [date]
       : [];
 }
+
+/// The date a detail's [value] holds, or null when it is not one: `1990-02-01`,
+/// or day first as `01.02.1990` and `1/2/1990`. Reading only: the text in the
+/// file stays as typed.
+DateTime? detailDate(Object? value) {
+  if (value is! String) return null;
+  final match = _detailDate.firstMatch(value.trim());
+  if (match == null) return null;
+  final year = int.parse(match[1] ?? match[7]!);
+  final month = int.parse(match[2] ?? match[6]!);
+  final day = int.parse(match[3] ?? match[4]!);
+  final date = DateTime(year, month, day);
+  return date.month == month && date.day == day ? date : null;
+}
+
+final _detailDate = RegExp(
+  r'^(?:(\d{4})-(\d{2})-(\d{2})|(\d{1,2})([./])(\d{1,2})\5(\d{4}))$',
+);
