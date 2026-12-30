@@ -424,6 +424,9 @@ void main() {
       await job.expectWords('Deleted “$tripName”');
       expect(await rosaLeft(), isTrue);
       await job.tap('Undo');
+      // The menu shows the vaults of the moment it opened: on a busy machine
+      // the trip was not back yet.
+      await job.expectWords('“$tripName” is back');
       await job.tap('Library');
       await job.tap('My notes');
       await job.tap(tripName);

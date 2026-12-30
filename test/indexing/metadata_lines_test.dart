@@ -2,7 +2,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:anthorum/metadata_lines.dart';
 import 'package:anthorum_core/models.dart';
 import 'package:anthorum_core/anthorum_core.dart'
-    show partOfWritesLinks, scanNote;
+    show partOfWritesLinks, replaceDetail, scanNote;
 
 const _iade = NoteRef(
   id: '20260715-001621-iade',
@@ -217,6 +217,68 @@ void main() {
         metadataLines(read, []),
         'email:: a@example.org\nemail:: c@example.org',
       );
+    });
+  });
+
+  // Found by hand before 0.54.0: the change went into the header, the line on
+  // the page kept its old value, and a detail taken away came back.
+  group('a detail typed on the page changes on the page', () {
+    const header =
+        '#import "/_system/anthorum.typ" as anthorum\n'
+        '#show: anthorum.note.with(id: "ana", title: "Ana", kind: "person", '
+        'properties: (email: "ana@example.org"))\n\n';
+    const body =
+        'nickname:: Nanny\nnickname:: Nan\nalias:: Annie, Anna\n\n'
+        'Met at the harbour.\n\ntax number:: 123 456\n';
+    String edited(String Function(String lines) change) {
+      final note = scanNote('notes/ana.typ', '$header$body');
+      return editMetadataLines(
+        '$header$body',
+        note,
+        change(metadataLines(note, [note])),
+        [note],
+      );
+    }
+
+    test('one of two values', () {
+      final out = edited((l) => l.replaceFirst('Nan\n', 'Nancy\n'));
+      expect(out, '$header${body.replaceFirst('Nan\n', 'Nancy\n')}');
+    });
+
+    test('taken away, one value more, a value less', () {
+      final out = edited(
+        (l) => l
+            .replaceFirst('tax_number:: 123 456', 'nickname:: Nora')
+            .replaceFirst('nickname:: Nanny\n', ''),
+      );
+      expect(out, isNot(contains('tax number')));
+      final note = scanNote('notes/ana.typ', out);
+      expect(note.properties['nickname'], unorderedEquals(['Nan', 'Nora']));
+      expect(note.properties, isNot(contains('tax_number')));
+      expect(note.properties['email'], 'ana@example.org');
+      expect(out, startsWith(header));
+    });
+
+    test('another name', () {
+      final out = edited(
+        (l) => l.replaceFirst(RegExp('alias::.*'), 'alias:: Anna'),
+      );
+      expect(scanNote('notes/ana.typ', out).aliases, ['Anna']);
+    });
+
+    test('from its row in Details', () {
+      final out = replaceDetail('$header$body', 'nickname', ['Nan', 'Nora']);
+      expect(out, '$header${body.replaceFirst('Nanny', 'Nora')}');
+      expect(
+        replaceDetail('$header$body', 'email', 'a@example.org'),
+        contains('"a@example.org"'),
+      );
+    });
+
+    test('a value that a line cannot hold goes to the header', () {
+      final out = replaceDetail('$header$body', 'tax_number', 'one\ntwo');
+      expect(out, endsWith(body));
+      expect(scanNote('a.typ', out).properties['tax_number'], 'one\ntwo');
     });
   });
 }

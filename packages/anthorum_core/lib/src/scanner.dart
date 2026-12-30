@@ -2303,7 +2303,15 @@ List<String> _commaNames(String value) => [
 
 /// [source] without the parents that [gone] names in its `part of::` lines, the
 /// ones [_detailLines] reads; a line left without a parent goes.
-String removeBodyPartOf(String source, bool Function(String parent) gone) {
+String removeBodyPartOf(String source, bool Function(String parent) gone) =>
+    _removeBodyNames(source, const {'part_of'}, gone);
+
+/// [source] without the names that [gone] picks in its lines called [keys].
+String _removeBodyNames(
+  String source,
+  Set<String> keys,
+  bool Function(String name) gone,
+) {
   final header = _noteHeader(source);
   final start = header?.end ?? 0;
   final lines = source.substring(start).split('\n');
@@ -2314,7 +2322,7 @@ String removeBodyPartOf(String source, bool Function(String parent) gone) {
     topOnly: topOnly,
   ).toList().reversed) {
     final line = lines[i];
-    if (parsed.key != 'part_of') continue;
+    if (!keys.contains(parsed.key)) continue;
     final names = _commaNames(_wikiTitle(unescapeMarkup(parsed.value).trim()));
     if (!names.any(gone)) continue;
     if (names.every(gone)) {
@@ -2401,7 +2409,10 @@ Iterable<(int, ({String key, String value}))> _detailLines(
     }
     started = true;
     if (_secretDetail.hasMatch(parsed.key)) continue;
-    if (line.startsWith(_indented) || (!top && _spacedColons.hasMatch(line))) {
+    // Further down, `HashMap::new` and `std::vector` are words of the text.
+    if (line.startsWith(_indented) ||
+        (!top &&
+            (_spacedColons.hasMatch(line) || _tightColons.hasMatch(line)))) {
       continue;
     }
     yield (i, parsed);
@@ -2414,9 +2425,13 @@ final _indented = RegExp(r'\s');
 /// text of the page and never a detail, so its value stays out of the index,
 /// of Details and of a share.
 final _secretDetail = RegExp(
-  r'^pass$|password|passwd|passphrase|pswrd|pwd|login|secret|token|'
+  r'password|passwd|passphrase|pswrd|pwd|login|secret|token|api_?key|'
   r'backup_code|recovery_code|cvv|cvc|'
-  r'^pin$|^pin_|_pin$|парол|логин|секрет',
+  // As words of their own: `passport` and `compass` are details, and so is a
+  // pass that is a ticket.
+  r'(?<!\p{L})(?<!(?:boarding|bus|train|rail|ski|day|city|season|museum)_)'
+  r'(?:pass|pin)(?!\p{L})|парол|логин|секрет',
+  unicode: true,
 );
 
 /// Whether a page reads its details only at the top ([_detailLines]): it came
@@ -2427,6 +2442,7 @@ bool _detailsAtTopOnly(String path, String? header) =>
         (header.contains('import_') ||
             RegExp(r'kind:\s*"article"').hasMatch(header)));
 final _spacedColons = RegExp(r'^(?:(?!::).)*\s::');
+final _tightColons = RegExp(r'^(?:(?!::).)*::(?=\S)');
 
 /// Details the app reads as one text: a second line with one of these names
 /// adds nothing.

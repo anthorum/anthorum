@@ -996,6 +996,9 @@ class WorkspaceController extends ChangeNotifier {
   set syncConflicts(List<SyncConflict> records) => _conflictRecords = records;
   DateTime? lastSyncAt;
 
+  /// When the open vault last synced with Nextcloud; null without one.
+  DateTime? get cloudSyncedAt => cloud?.isReady ?? false ? lastSyncAt : null;
+
   /// Per paired peer (node id): the last sync failure.
   final peerSyncErrors = <String, String>{};
 

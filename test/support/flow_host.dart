@@ -127,6 +127,8 @@ class FlowHost
   @override
   void forgetEnrichMemory({bool pages = false}) {}
   @override
+  Future<EnrichMentions?> readMentions(Vault v, String path) async => null;
+  @override
   Future<void> refreshEnrichDay(String path) async {}
   @override
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);

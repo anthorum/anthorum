@@ -1,8 +1,11 @@
 // Feature: vaults
+import 'dart:io';
+
 import 'package:anthorum_core/anthorum_core.dart'
     show GroupMember, GroupSpace, ShareSpaceRecord, groupDeviceId;
 
 import 'p2p/peer_entry.dart';
+import 'sync_paths.dart' show isNextcloudManagedVault;
 import 'vault_registry.dart';
 
 /// Where one vault is and who has it: what its row and its page say.
@@ -49,15 +52,17 @@ class VaultFacts {
     }
     final devices = [for (final peer in myDevices) peer.name];
     final people = [for (final person in others) person.name];
+    final nextcloud =
+        entry.cloud != null || isNextcloudManagedVault(Directory(entry.path));
     final where = switch (devices.length) {
-      0 when people.isEmpty && entry.cloud == null => 'Only on this $device',
+      0 when people.isEmpty && !nextcloud => 'Only on this $device',
       0 => 'This $device',
       <= 2 => 'This $device, ${devices.join(', ')}',
       final n => 'This $device and $n others',
     };
     return [
       where,
-      if (entry.cloud != null) 'Nextcloud',
+      if (nextcloud) 'Nextcloud',
       if (people.isNotEmpty) 'with ${_names(people)}',
     ].join(' · ');
   }

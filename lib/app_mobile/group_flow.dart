@@ -118,7 +118,13 @@ class GroupFlow extends HomeFlow<GroupHost> {
   }
 
   /// The devices connected to the open vault, also one paired since it opened.
-  List<PeerEntry> get _peers => vaultRegistry?.active.peers ?? const [];
+  /// While vaults change, the registry already names the next one as active.
+  List<PeerEntry> get _peers {
+    final id = workspace.entry?.id;
+    final entries = vaultRegistry?.entries ?? const <VaultEntry>[];
+    return entries.where((entry) => entry.id == id).firstOrNull?.peers ??
+        const [];
+  }
 
   /// Leaves [space], or ends it for everyone when [me] owns it, tells the
   /// devices that can be reached and removes the copy here. An ended vault

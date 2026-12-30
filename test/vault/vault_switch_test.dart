@@ -352,13 +352,13 @@ void main() {
   test('a vault opens while a sync of its last opening still writes', () async {
     final kept = await Directory.systemTemp.createTemp('anthorum-kept-');
     addTearDown(() => deleteTempDir(kept));
-    controller
-      ..unsavedStore = UnsavedTextStore(kept)
-      ..leavingSaveLimit = const Duration(milliseconds: 100);
+    controller.unsavedStore = UnsavedTextStore(kept);
     final first = await vault('one');
     await opened(first);
     controller.edit('${controller.source}\nStart');
     expect(await controller.save(syncAfter: false), isTrue);
+    // Only from here: the save above may take longer on a busy machine.
+    controller.leavingSaveLimit = const Duration(milliseconds: 100);
     final path = controller.note!;
     final page = File('${first.path}/$path');
     final before = page.readAsStringSync();

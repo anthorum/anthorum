@@ -298,6 +298,28 @@ void main() {
       expect(world.onServer(), 'text Q\n');
     });
 
+    // Found by reading before 0.54.0: the undo was overwritten, because the
+    // device that typed still said that it stood at the server's version.
+    for (final (undoes, uploads) in [('b', 'a'), ('a', 'b')]) {
+      test('typed on $undoes, sent to the server by $uploads, then undone on '
+          '$undoes: the undo travels, $asks asks', () async {
+        final world = await _World.open(asks: asks);
+        final typist = undoes == 'a' ? world.a : world.b;
+        await world.agree('text V\n');
+        await world.write(typist, 'text T\n');
+        await world.pair();
+        await (uploads == 'a' ? world.aServer() : world.bServer());
+        await world.write(typist, 'text V\n');
+
+        await world.pair();
+
+        expect(await world.read(world.a), 'text V\n');
+        expect(await world.read(world.b), 'text V\n');
+        await world.settle(['A-S', 'B-S', 'A-B']);
+        expect(world.onServer(), 'text V\n');
+      });
+    }
+
     test('an older text that a person puts back travels, $asks asks', () async {
       final world = await _World.open(asks: asks);
       await world.agree('text P\n');

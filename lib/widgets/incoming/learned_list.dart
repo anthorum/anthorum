@@ -68,11 +68,12 @@ class LearnedRow {
   /// Forgets or undoes. An answer is the reason why it could not.
   final Future<String?> Function() takeBack;
 
-  /// Null for a repair: its undo is the end of it.
+  /// Brings it back after [takeBack]. Null for a repair: its undo is the end
+  /// of it.
   final Future<void> Function()? restore;
   final String? path;
 
-  /// Said after [takeBack] when there is no [restore].
+  /// Said after [takeBack] of something done to pages.
   final String undone;
 }
 
@@ -298,7 +299,9 @@ Future<void> _takeBack(
   if (!context.mounted) return;
   showUndoSnack(
     context,
-    row.group == LearnedGroup.names
+    row.group.done
+        ? row.undone
+        : row.group == LearnedGroup.names
         ? 'Forgotten. Links in your pages stay'
         : 'Forgotten',
     () async {

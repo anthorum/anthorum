@@ -6,11 +6,17 @@ import 'package:material_ui/material_ui.dart';
 import 'package:anthorum_ui/diagnostics/app_log.dart';
 import 'package:anthorum_ui/ds/app_sheet.dart';
 import 'package:anthorum_ui/ds/constants.dart' show kindOntology;
+import 'package:anthorum_ui/ds/guarded.dart';
 import 'package:anthorum_ui/ds/note_picker_sheet.dart';
 import 'package:anthorum_ui/ds/snack.dart';
 import '../enrich_support.dart';
 import '../incoming_writes.dart'
-    show DecisionNotRecorded, afterPageWrite, withOtherNames;
+    show
+        DecisionNotRecorded,
+        afterPageWrite,
+        withOtherNames,
+        withoutNewLinks,
+        withoutOtherNames;
 import 'package:anthorum_core/models.dart';
 import '../scanner.dart';
 import '../vault.dart';
@@ -42,6 +48,8 @@ abstract interface class ProposalsHost implements HomeHost {
   });
 
   void forgetEnrichMemory({bool pages});
+
+  Future<EnrichMentions?> readMentions(Vault v, String path);
 
   Future<void> refreshEnrichDay(String path);
 }
@@ -234,6 +242,10 @@ class ProposalsFlow extends HomeFlow<ProposalsHost> {
     );
     if (chosen is! NoteRef || !identical(vault, v)) return false;
     var page = chosen;
+    final before = {
+      for (final path in {chosen.path, ...entity.notes})
+        path: ?await _read(v, path),
+    };
     final named = await workspace.mutateNote(chosen.path, (source) {
       final updated = withOtherNames(source, chosen.path, entity.surfaces);
       page = scanNote(chosen.path, updated);
@@ -243,10 +255,21 @@ class ProposalsFlow extends HomeFlow<ProposalsHost> {
     final (:pages, :notLinked) = await _link(v, proposalData, entity, page);
     if (this.context.mounted) {
       final linked = pages - notLinked;
-      showSnack(
+      final after = {
+        for (final path in before.keys) path: ?await _read(v, path),
+      };
+      if (!this.context.mounted) return true;
+      showUndoSnack(
         this.context,
         '${entity.name} is now another name of ${page.title}. '
         '${notLinked == 0 ? 'Linked in $linked ${linked == 1 ? 'page' : 'pages'}' : 'Linked in $linked of $pages pages'}',
+        () => unawaited(
+          guarded(this.context, 'undo this', () async {
+            await _undoAdd(v, entity, chosen, before, after);
+            return null;
+          }),
+        ),
+        duration: const Duration(seconds: 10),
       );
     }
     _proposalCache = null;
@@ -255,6 +278,87 @@ class ProposalsFlow extends HomeFlow<ProposalsHost> {
     );
     unawaited(workspace.refreshIndex(updateStatus: false, always: true));
     return true;
+  }
+
+  /// The page as it is now, null when it is gone.
+  Future<String?> _read(Vault v, String path) async => path == note
+      ? workspace.source
+      : await v.storage.exists(path)
+      ? await v.storage.readText(path)
+      : null;
+
+  /// Takes back what [addProposalToPage] did: the other names of [page], the
+  /// links in the pages that were [before] and are [after], and the answer.
+  Future<void> _undoAdd(
+    Vault v,
+    ProposedEntity entity,
+    NoteRef page,
+    Map<String, String> before,
+    Map<String, String> after,
+  ) async {
+    if (!identical(vault, v)) return;
+    final names = [
+      for (final name in entity.surfaces)
+        if (withOtherNames(before[page.path]!, page.path, [name]) !=
+            before[page.path])
+          name,
+    ];
+    var left = 0;
+    await workspace.batchMutations(() async {
+      for (final MapEntry(key: path, value: old) in before.entries) {
+        if (after[path] == null || after[path] == old) continue;
+        // The open page can hold words typed meanwhile.
+        final whole = path != note;
+        var done = false;
+        final saved = await workspace.mutateNote(path, (current) {
+          if (whole && current == after[path]) {
+            done = true;
+            return old;
+          }
+          var text = withoutNewLinks(current, old, page.id);
+          if (path == page.path) text = withoutOtherNames(text, path, names);
+          done = text != current;
+          return text;
+        });
+        if (!saved || !done) left++;
+        final mentions = await home.readMentions(v, path);
+        if (saved &&
+            mentions != null &&
+            mentions.contentSha == enrichContentSha(after[path]!) &&
+            await _read(v, path) == old) {
+          await retargetMentions(v.storage, path, old);
+        }
+      }
+    });
+    if (vaultRegistry?.deviceId case final device?) {
+      final at = DateTime.now().toUtc().toIso8601String();
+      EnrichFeedback forget(String surface, String target) => EnrichFeedback(
+        surface: surface,
+        entity: target,
+        accepted: false,
+        signal: enrichForgotten,
+        note: '',
+        at: at,
+        proposedBy: 'user',
+      );
+      await home.appendEnrichLedger(v, enrichFeedbackDir, device, [
+        for (final surface in entity.surfaces) forget(surface, page.id),
+        forget(entity.name, 'proposed:${entity.key}'),
+      ]);
+    }
+    _proposalCache = null;
+    home.forgetEnrichMemory();
+    workspace.lessonsChanged();
+    unawaited(workspace.refreshIndex(updateStatus: false, always: true));
+    if (context.mounted) {
+      showSnack(
+        context,
+        left == 0
+            ? 'Taken back. Incoming asks about ${entity.name} again'
+            : 'Taken back, but $left ${left == 1 ? 'page' : 'pages'} changed '
+                  'since and stayed as they are',
+      );
+    }
   }
 
   /// Links [target] in the pages that name [entity].
