@@ -3,7 +3,7 @@ title: Privacy
 description: "What the Anthorum app does with your notes, and which services it can talk to."
 ---
 
-Last changed: 28 December 2026. This page covers the Anthorum app on every platform. Anthorum is published by **Sounding Doubts, Unipessoal, Lda**. Questions and requests about your data: [info@anthorum.org](mailto:info@anthorum.org).
+Last changed: 30 December 2026. This page covers the Anthorum app on every platform. Anthorum is published by **Sounding Doubts, Unipessoal, Lda**. Questions and requests about your data: [info@anthorum.org](mailto:info@anthorum.org).
 
 **Your notes stay on your own devices.** You need no account, there is no advertising, and we have no server that receives your notes. We can't read them. The app sends us no usage statistics and no crash reports. Numbers the app shows you about your own writing, such as words in a year, are counted on your device.
 
@@ -15,7 +15,7 @@ Last changed: 28 December 2026. This page covers the Anthorum app on every platf
 - **Calendar link:** if you switch on the secret link for Google and Outlook, a file with the titles, dates and places of your events and tasks goes to your own Nextcloud. Anyone who has the link can read it, and so can the calendar services you give it to. Switching it off ends the link and deletes the file.
 - **AI and transcription:** if you connect an AI service, the text, pictures or recordings you have it work on go to that service, under its own privacy terms. A model on your own computer keeps them there.
 - **GitHub:** if you sign in to GitHub, the app exchanges with it what you choose to connect, such as issues.
-- **OpenLabTwin:** staff of a connected lab can sign in to its calendar and tasks. Their email address and sign-in code go to that service.
+- **OpenLabTwin:** staff of a connected lab can sign in to its calendar and tasks. Their email address and sign-in code go to that service. The version from Google Play doesn't have this.
 - **Downloads:** calendars, articles, extensions and search models are fetched from the web addresses they come from, such as GitHub or Hugging Face. Those servers see your IP address, as with any download.
 - **Updates:** a version installed from our website or GitHub asks GitHub for updates, about once a day on Android. You can turn the daily check off. The version from Google Play doesn't do this; Google Play updates it.
 
