@@ -5,8 +5,13 @@ their history is in the commit log and the GitHub release notes.
 
 ## Unreleased
 
+### Added
+
+- Extensions for VS Code and Zed: Typst errors as you type, completion and help, and in a vault links between notes with repairs for dead ones. In VS Code also live preview, PDF export, colours, today's page and a new note. Both download the Anthorum server themselves when it is not there. They are not in the stores yet; the guide for editors says how to add them.
+
 ### Fixed
 
+- `[[` in an editor that closes brackets itself no longer leaves `]]` behind the link.
 - Pages repair themselves also while Anthorum stays open in the background. Before, that happened only after you wrote something in the app yourself, and the background job stood back because the app was open.
 - The work note that is written when an agent's session ends names only the work of that session, not what others added meanwhile.
 

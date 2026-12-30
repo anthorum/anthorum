@@ -183,6 +183,29 @@ void main() {
     });
   });
 
+  test('completion takes the ]] that an editor closed itself', () async {
+    const wiki = '[[Ada]] and more';
+    await server.handle('textDocument/didOpen', {
+      'textDocument': {
+        'uri': uri('notes/draft.typ'),
+        'text': _note('draft', 'Draft', wiki),
+      },
+    });
+    final items =
+        await server.handle(
+              'textDocument/completion',
+              at('notes/draft.typ', 2, 5),
+            )
+            as List;
+    final ada = items.cast<Map>().firstWhere(
+      (i) => i['label'] == 'Ada Lovelace',
+    );
+    expect((ada['textEdit'] as Map)['range'], {
+      'start': {'line': 2, 'character': 0},
+      'end': {'line': 2, 'character': 7},
+    });
+  });
+
   test('outline nests headings and skips code samples', () async {
     await server.handle('textDocument/didOpen', {
       'textDocument': {

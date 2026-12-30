@@ -3822,7 +3822,8 @@ The owner: "there's only one option Tinymist to use it with console and IDE, may
 - [ ] `later` LSP.8 formatting, folding, semantic highlighting
 - [ ] `later` LSP.9 rename notes and symbols; "create note" on a dead link (2026-12-30: partly built; left: renaming; "create the page" on a dead link works)
 - [ ] `later` LSP.10 tags, tasks, dates in the editor
-- [ ] `G8` LSP.11 VS Code and Zed extensions
+- [x] `G8` LSP.11 VS Code and Zed extensions (owner 2026-12-30: both, and the release check covers them); done-when: both start our server in the real editor in a workflow, and a release stops when an extension fell behind; files: editors/vscode, editors/zed, .github/workflows/editors.yml, tool/test_editors.py, tool/release_check.py
+- [ ] `G8` LSP.21 The extensions for VS Code and Zed are in the stores: VS Code Marketplace, Open VSX (Cursor, VSCodium) and Zed's list; needs the owner's accounts; done-when: a search in each editor finds Anthorum; files: editors/vscode, editors/zed, .github/workflows/editors.yml
 - [ ] `later` LSP.12 `tylog mcp` on any Typst project
 - [ ] `later` LSP.13 agent memory in the editor
 - [ ] `G8` LSP.14 Typst Forum post and awesome-typst entry
@@ -4661,6 +4662,7 @@ What the owner raised without asking for it now (an idea, a check, a question). 
 - [ ] `idea` ID.71 Anthorum says when no new screenshot came from the phone for some days, so a stopped upload does not go unseen (found 2026-12-30)
 - [ ] `idea` ID.72 Search asks the question in several ways (Russian, English, Portuguese, synonyms) and joins the results (idea of 2026-12-30, after an article on kinds of RAG). Today one question gives two lists, by words and by meaning, and `fuseSearchHits` joins those two; it would have to take more lists. The model for meaning already knows many languages, so first measure how often a question in another language misses the page: 30 real questions with their right page, counted in the first five and ten. Second look the same day: the better first step is a third list, the pages linked to or from the best five hits (no AI, the links are in the index), joined the same way, in the core so that the agents' `search` gets it too (AM.B); several questions are then only more lists (files: lib/retrieval/hybrid_search.dart, lib/retrieval/semantic_search_controller.dart)
 - [ ] `idea` ID.73 Before an answer by AI, check that the passages found really support it; if not, search again or say that nothing was found (idea of 2026-12-30, after the same article). The app itself has no screen that answers questions, so this is for agents that read the vault through MCP; goes with AM.B. The check of a quote against its source (RM-OA.2) is a part of it. Cheap first part without AI: search by meaning has no lower limit today, so each result says how sure it is (found by words and meaning, by one, or only weakly) and all weak means nothing found
+- [ ] `idea` ID.74 Preview and PDF export from the menu in Zed: Zed shows no server commands in its palette, so our preview and PDF export are out of reach there; offer them as code actions (found 2026-12-30)
 
 ## CB. Contact book from a Telegram group (2026-12-22)
 

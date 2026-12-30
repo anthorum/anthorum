@@ -1,0 +1,77 @@
+# The extensions for VS Code and Zed, each in the real editor with this commit's
+# server (docs/editors.md). Only when they or the server change; each night too,
+# because an editor's new version can break them.
+name: Editor extensions
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '40 3 * * *'
+  pull_request:
+    paths: &paths
+      - '.github/workflows/editors.yml'
+      - 'editors/**'
+      - 'packages/anthorum_core/bin/anthorum.dart'
+      - 'packages/anthorum_core/lib/src/language_server.dart'
+      - 'packages/anthorum_core/lib/src/typst_engine.dart'
+      - 'packages/anthorum_engine/**'
+  push:
+    branches: [main]
+    paths: *paths
+
+permissions:
+  contents: read
+
+concurrency:
+  group: editors-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  editors:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: ./.github/actions/flutter
+        with:
+          native: "false"
+      - uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        with:
+          path: |
+            ~/.cargo/registry
+            packages/anthorum_engine/target
+            editors/zed/target
+          key: editors-${{ hashFiles('packages/anthorum_engine/Cargo.lock', 'editors/zed/Cargo.lock') }}
+      - name: The server
+        run: tool/build_cli.sh "$RUNNER_TEMP/cli"
+
+      - name: VS Code, without the editor
+        working-directory: editors/vscode
+        run: |
+          npm ci --no-audit --no-fund
+          npm test
+          npm run package
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: anthorum-vscode
+          path: editors/vscode/anthorum-vscode.vsix
+      - name: VS Code
+        working-directory: editors/vscode
+        env:
+          ANTHORUM: ${{ runner.temp }}/cli/anthorum
+        run: xvfb-run -a npm run test:editor
+
+      - name: Zed, built
+        working-directory: editors/zed
+        run: |
+          rustup target add wasm32-wasip2
+          cargo fmt --check
+          cargo build --release --locked --target wasm32-wasip2
+      - name: Zed
+        run: |
+          sudo apt-get install -y -q mesa-vulkan-drivers libxkbcommon-x11-0 > /dev/null
+          mkdir "$RUNNER_TEMP/zed"
+          curl -fsSL --retry 3 https://github.com/zed-industries/zed/releases/latest/download/zed-linux-x86_64.tar.gz | tar -xz -C "$RUNNER_TEMP/zed"
+          editors/zed/test/run.sh "$RUNNER_TEMP"/zed/zed.app/libexec/zed-editor "$RUNNER_TEMP/cli"
+      - name: Zed, with the server it downloads itself
+        if: ${{ !cancelled() }}
+        run: editors/zed/test/run.sh "$RUNNER_TEMP"/zed/zed.app/libexec/zed-editor

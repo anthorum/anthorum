@@ -119,3 +119,9 @@ design/figcraft/.frames.json
 
 # tool/explore.sh: repo map and graph for this checkout
 .anthorum-explore/
+
+# Editor extensions
+/editors/vscode/node_modules/
+/editors/vscode/.vscode-test/
+/editors/vscode/*.vsix
+/editors/zed/target/
