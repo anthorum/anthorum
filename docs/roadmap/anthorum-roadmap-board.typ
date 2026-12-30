@@ -487,7 +487,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   dependencies: (),
   assignees: (),
   tags: ("roadmap",),
-  properties: (exit: "Phone, Mac and Linux sync one vault for 3 days with no \"no server\", crash or freeze; release", open-items: "13", column: "later",),
+  properties: (exit: "Phone, Mac and Linux sync one vault for 3 days with no \"no server\", crash or freeze; release", open-items: "8", column: "later",),
 )
 
 #tylog.task(
@@ -539,7 +539,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   dependencies: ("campus",),
   assignees: (),
   tags: ("roadmap",),
-  properties: (exit: "PC and Linux node restarted; device-check backlog run once and closed or re-filed", open-items: "32", column: "later",),
+  properties: (exit: "PC and Linux node restarted; device-check backlog run once and closed or re-filed", open-items: "25", column: "later",),
 )
 
 #tylog.task(
@@ -552,7 +552,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   dependencies: ("g1",),
   assignees: (),
   tags: ("roadmap",),
-  properties: (exit: "Devices view of the 19 Dec concept in the app; jobs fall back from PC to Mac", open-items: "32", column: "later",),
+  properties: (exit: "Devices view of the 19 Dec concept in the app; jobs fall back from PC to Mac", open-items: "31", column: "later",),
 )
 
 #tylog.task(
@@ -578,7 +578,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   dependencies: ("g5",),
   assignees: (),
   tags: ("roadmap",),
-  properties: (exit: "Digitisation, News desk, OpenLabTwin install from the Installed list", open-items: "16", column: "later",),
+  properties: (exit: "Digitisation, News desk, OpenLabTwin install from the Installed list", open-items: "15", column: "later",),
 )
 
 #tylog.task(
@@ -591,7 +591,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   dependencies: ("g7",),
   assignees: (),
   tags: ("roadmap",),
-  properties: (exit: "anthorum.org download, @preview/anthorum, VS Code / Zed extension, forum post", open-items: "54", column: "later",),
+  properties: (exit: "anthorum.org download, @preview/anthorum, VS Code / Zed extension, forum post", open-items: "49", column: "later",),
 )
 
 #tylog.task(
@@ -630,7 +630,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   dependencies: (),
   assignees: (),
   tags: ("roadmap",),
-  properties: (exit: "Checks under 15 minutes; a new cloud session has map, tests and decisions; next task in one command", open-items: "10", column: "later",),
+  properties: (exit: "Checks under 15 minutes; a new cloud session has map, tests and decisions; next task in one command", open-items: "9", column: "later",),
 )
 
 #tylog.task(
