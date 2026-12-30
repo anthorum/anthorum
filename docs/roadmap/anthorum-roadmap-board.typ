@@ -5190,7 +5190,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
 
 #tylog.task(
   id: "SM.1",
-  text: "Screenshots: test Muse Glimmer on the PC",
+  text: "Test Muse Glimmer, also its small build, against Qwen4 on the PC",
   status: "todo",
   tags: ("later",),
   properties: (column: "later"),
