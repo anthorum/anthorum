@@ -4704,6 +4704,14 @@ This is the one list of planned work. Every planned task is on it, under its goa
   properties: (column: "later"),
 )
 
+#tylog.task(
+  id: "FAST.73",
+  text: "The plan checks itself against the app before each release (owner 2026-12-30: \"it must be automatic\"): the...",
+  status: "todo",
+  tags: ("g11",),
+  properties: (column: "later"),
+)
+
 == Later: parked, no date
 
 === Diagrams

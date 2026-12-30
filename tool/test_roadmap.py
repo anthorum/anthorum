@@ -298,3 +298,17 @@ def test_work_on_an_open_task_must_change_its_line():
     assert roadmap.unsaid(TRACKER, TRACKER.replace(line, line.replace("[ ]", "[x]")), work) == []
     assert roadmap.unsaid(TRACKER.replace(line, ""), TRACKER, work) == []  # a new task in this change
     assert roadmap.unsaid(TRACKER, TRACKER, [commit("Plan A.2", "docs/plans/activity-plan.md")]) == []
+
+
+def test_a_change_to_the_files_of_an_open_task_is_noticed():
+    plan = """
+- [ ] `G1` C.1 Quick boards (files: `lib/a.dart`, `packages/x/lib/b.dart`, `test/a_test.dart`)
+- [ ] `G1` C.2 Many files (files: lib/a.dart, lib/c.dart, lib/d.dart)
+- [ ] `G1` C.3 No files
+- [ ] `G1` C.4 In the app (files: lib/a.dart) (built in PR 1; left: a try)
+- [ ] `G1` C.5 A tool only (files: tool/a.py)
+"""
+    assert roadmap.beside(plan, plan, ["lib/a.dart", "tool/a.py", "test/a_test.dart"]) == ["C.1"]
+    assert roadmap.beside(plan, plan, ["test/a_test.dart"]) == []
+    assert roadmap.beside(plan, plan.replace("Quick boards", "Quick boards, half done"), ["lib/a.dart"]) == []
+    assert roadmap.beside("", plan, ["lib/a.dart"]) == []  # planned in this change

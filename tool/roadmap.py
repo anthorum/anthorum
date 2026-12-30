@@ -36,7 +36,8 @@ A task that is built, but waits for a check, says so at the end of its line in
 the tracker: `(2026-12-30: built in PR 1; left: a try on a phone)`, or `partly
 built in PR 1; left: ...`. `next`, `later`, `status` and `show` then say it too,
 so nobody builds it twice. `check --base` stops a change whose commit titles
-name an open task and leave its line as it was.
+name an open task and leave its line as it was. `pr_notes.py` asks the same of
+a change that names no task but touches half of the files an open task lists.
 
 `merged` names, it does not tick: a merged change can be one part of a task, or
 wait for a check on a device. Read `show ID`, then close the task or say in its
@@ -511,6 +512,28 @@ def unsaid(old, new, commits):
     before = {tid: words for tid, _, closed, words in tracker_items(old).values() if not closed}
     now = {tid: words for tid, _, closed, words in tracker_items(new).values() if not closed}
     return [tid for tid in merged(new, commits)[0] if before.get(tid) == now[tid]]
+
+
+PATH_IN_TEXT = re.compile(r"(?<![\w/.-])[\w.-]+(?:/[\w.-]+)+\.\w+")
+
+
+def beside(old, new, changed):
+    """Open tasks that this change may have built without a word: it touches half or more of the files the task
+    lists, and the task's line in the tracker stays as it was. A task that says it is built is left out."""
+    before = {tid: words for tid, _, closed, words in tracker_items(old).values() if not closed}
+    done, out = built(new), []
+    for tid, _, closed, words in tracker_items(new).values():
+        files = {p for p in PATH_IN_TEXT.findall(words) if is_code(p)}
+        if (not closed and before.get(tid) == words and not done.get(tid, (False,))[0]
+                and files and 2 * len(files & set(changed)) >= len(files)):
+            out.append(tid)
+    return out
+
+
+def is_code(path):
+    """Code of the app: not a test, a tool, a plan or a workflow."""
+    return path.startswith(("lib/", "packages/", "android/", "ios/", "macos/", "linux/", "windows/")) and not (
+        path.endswith(".md") or re.search(r"(^|/)(test|tests|integration_test)/", path))
 
 
 def branch_commits(base):

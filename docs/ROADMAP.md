@@ -35,7 +35,7 @@ The goals G1 to G11 are a tag that says what a task was for. They no longer choo
 
 `python3 tool/roadmap.py merged` names open tasks whose id is on merged work. It ticks nothing: such a task may be done, may have parts left or may wait for a check on a device. Go through its list in the weekly review: close the task, or write in its line what is left.
 
-A task whose work is in the app never looks open. The pull request that does the work ticks it, or ends its line in the tracker with what is left: `(2026-12-30: built in PR 1; left: a try on a phone)`, or `partly built in PR 1; left: ...`. The lists above then show it, `later` puts the built ones at the top, and CI fails when a commit title names an open task and its line stays as it was. Work done under another task's id is not caught: look for the older task yourself.
+A task whose work is in the app never looks open. The pull request that does the work ticks it, or ends its line in the tracker with what is left: `(2026-12-30: built in PR 1; left: a try on a phone)`, or `partly built in PR 1; left: ...`. The lists above then show it, `later` puts the built ones at the top, and CI fails when a commit title names an open task and its line stays as it was. A change that names no task but touches half or more of the app files an open task lists is asked about it too: change the task's line, or write `Not this task: ID (reason)` in the pull request. So a task that will change code lists its `files`. A task without them is not caught.
 
 ## Ideas
 

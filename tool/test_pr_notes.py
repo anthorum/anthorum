@@ -139,3 +139,11 @@ def test_screens_without_a_frame_may_only_get_fewer():
     [message] = pr_notes.problems([], True, [""], frameless=(2, 3))
     assert "3 screens and dialogs without a frame, 2 before" in message
     assert not pr_notes.problems([], True, [""], frameless=(2, 1))
+
+
+def test_a_change_beside_an_open_task_says_what_became_of_it():
+    ok = (["lib/a.dart", "test/a_test.dart"], True)
+    assert "WB.16" in pr_notes.problems(*ok, [""], tasks=["WB.16"])[0]
+    assert pr_notes.problems(*ok, ["Not this task: WB.16 (only a colour)"], tasks=["WB.16"]) == []
+    assert "PV.4" in pr_notes.problems(*ok, ["Not this task: WB.16"], tasks=["WB.16", "PV.4"])[0]
+    assert pr_notes.problems(*ok, ["Not this task: WB.16, PV.4"], tasks=["WB.16", "PV.4"]) == []
