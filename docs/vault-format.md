@@ -153,6 +153,15 @@ and block comments, and the names `tags`, `source`, `journal-day`, `title`,
 both comma-separated. Below the first run of such lines at the top of a page, a
 space before `::` makes the line a [flashcard](#flashcards), not a detail.
 
+Two kinds of page read only that first run at the top, as before: a page that
+came from an import (its header has an `import_…` property) and a saved article
+(`articles/`, or kind `article`). Their old lines further down stay text.
+
+A name that looks like a secret is never a detail, so its value stays out of the
+index, of Details and of a share: `login`, `password`, `pass`, `pswrd`, `pwd`,
+`pin`, `secret`, `token`, `backup code`, `recovery code`, `cvv`, `cvc`, and
+the Russian words for password, login and secret.
+
 A value written as `01.02.1990` or `1/2/1990` (day first) or `1990-02-01` is a
 date to the app; the text in the file does not change.
 

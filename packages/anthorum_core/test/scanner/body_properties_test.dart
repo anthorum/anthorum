@@ -207,4 +207,47 @@ Text with part of :: UNIDCOM, Lab stays.
     const lower = '$_header\nPlain text.\npart of:: Lab\n  part of:: Lab\n';
     expect(without(lower, 'Lab'), lower.replaceFirst('\npart of:: Lab', ''));
   });
+
+  test('a line that looks like a secret is never a detail', () {
+    final note = scanNote('notes/fm.typ', '''$_header
+= Fabricio Mardel
+
+login:: fm
+Some text.
+pswrd:: made-up
+password:: made-up
+backup code:: 1234
+nif:: 123456789
+''');
+    expect(note.properties['nif'], '123456789');
+    for (final name in ['login', 'pswrd', 'password', 'backup_code']) {
+      expect(note.properties.containsKey(name), isFalse, reason: name);
+    }
+  });
+
+  test('an imported page and a saved article read their top lines only', () {
+    const body = '''
+= Page
+
+author:: Ana Example
+
+Some text.
+status:: read
+''';
+    final imported = scanNote(
+      'notes/old.typ',
+      _header.replaceFirst(
+            'properties: (',
+            'properties: (import_format: "logseq", ',
+          ) +
+          body,
+    );
+    expect(imported.properties['author'], 'Ana Example');
+    expect(imported.properties.containsKey('status'), isFalse);
+    final article = scanNote('articles/2026/a.typ', _header + body);
+    expect(article.properties['author'], 'Ana Example');
+    expect(article.properties.containsKey('status'), isFalse);
+    final own = scanNote('notes/own.typ', _header + body);
+    expect(own.properties['status'], 'read');
+  });
 }

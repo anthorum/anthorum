@@ -1688,9 +1688,10 @@ _withBody(
   String source,
   Iterable<String> headerAliases,
   Map<String, Object?> headerProperties,
-  String? project,
-) {
-  final body = _bodyProperties(source);
+  String? project, [
+  String path = '',
+]) {
+  final body = _bodyProperties(source, path);
   return (
     aliases: _sorted({...headerAliases, ...body.aliases}),
     partOf: {
@@ -1737,6 +1738,7 @@ NoteRef _queriedNote(
     headerAliases,
     headerProperties,
     _text(note['project']),
+    path,
   );
   return NoteRef(
     id: _text(note['id']) ?? '',
@@ -1836,6 +1838,7 @@ NoteRef? rederiveNote(
     headerAliases,
     headerProperties,
     cached.project,
+    cached.path,
   );
   return cached.copyWith(
     partOf: merged.partOf,
@@ -1912,6 +1915,7 @@ NoteRef _fallbackNote(
     _parseList(header, 'aliases'),
     headerProperties,
     _field(header, 'project'),
+    path,
   );
   return NoteRef(
     id: _field(header, 'id') ?? stem,
@@ -2300,10 +2304,15 @@ List<String> _commaNames(String value) => [
 /// [source] without the parents that [gone] names in its `part of::` lines, the
 /// ones [_detailLines] reads; a line left without a parent goes.
 String removeBodyPartOf(String source, bool Function(String parent) gone) {
-  final start = _noteHeader(source)?.end ?? 0;
+  final header = _noteHeader(source);
+  final start = header?.end ?? 0;
   final lines = source.substring(start).split('\n');
+  final topOnly = _detailsAtTopOnly('', header?.source);
   // Last line first: removing one leaves the earlier indexes right.
-  for (final (i, parsed) in _detailLines(lines).toList().reversed) {
+  for (final (i, parsed) in _detailLines(
+    lines,
+    topOnly: topOnly,
+  ).toList().reversed) {
     final line = lines[i];
     if (parsed.key != 'part_of') continue;
     final names = _commaNames(_wikiTitle(unescapeMarkup(parsed.value).trim()));
@@ -2371,9 +2380,14 @@ Set<int> _codeLines(List<String> lines) {
 /// run at the top of the page (after blank lines, a `= Title` heading and lines
 /// of links only) may have spaces before `::`; further down such a line is a
 /// flashcard (`front :: back`), so there the name touches `::`.
+///
+/// With [topOnly] only that first run is read: a page that came from an import
+/// or was saved from the web keeps the lines it had before details were read
+/// anywhere. A name that looks like a secret ([_secretDetail]) is never read.
 Iterable<(int, ({String key, String value}))> _detailLines(
-  List<String> lines,
-) sync* {
+  List<String> lines, {
+  bool topOnly = false,
+}) sync* {
   final code = _codeLines(lines);
   var started = false, top = true;
   for (var i = 0; i < lines.length; i++) {
@@ -2381,10 +2395,12 @@ Iterable<(int, ({String key, String value}))> _detailLines(
     if (!started && _beforeProperties(line, trimmed)) continue;
     final parsed = code.contains(i) ? null : parsePropertyLine(line);
     if (parsed == null) {
+      if (started && topOnly) return;
       top = false;
       continue;
     }
     started = true;
+    if (_secretDetail.hasMatch(parsed.key)) continue;
     if (line.startsWith(_indented) || (!top && _spacedColons.hasMatch(line))) {
       continue;
     }
@@ -2393,6 +2409,23 @@ Iterable<(int, ({String key, String value}))> _detailLines(
 }
 
 final _indented = RegExp(r'\s');
+
+/// Names of lines that hold a password or a code to sign in: such a line is
+/// text of the page and never a detail, so its value stays out of the index,
+/// of Details and of a share.
+final _secretDetail = RegExp(
+  r'^pass$|password|passwd|passphrase|pswrd|pwd|login|secret|token|'
+  r'backup_code|recovery_code|cvv|cvc|'
+  r'^pin$|^pin_|_pin$|парол|логин|секрет',
+);
+
+/// Whether a page reads its details only at the top ([_detailLines]): it came
+/// from an import (`import_…` in its header) or is a saved article.
+bool _detailsAtTopOnly(String path, String? header) =>
+    path.startsWith('articles/') ||
+    (header != null &&
+        (header.contains('import_') ||
+            RegExp(r'kind:\s*"article"').hasMatch(header)));
 final _spacedColons = RegExp(r'^(?:(?!::).)*\s::');
 
 /// Details the app reads as one text: a second line with one of these names
@@ -2412,12 +2445,16 @@ Object detailValue(String key, List<String> values) =>
     values.length == 1 || _oneTextDetails.contains(key) ? values.first : values;
 
 /// The names of the details typed in the body of [source].
-Set<String> bodyDetailKeys(String source) => {
-  for (final (_, parsed) in _detailLines(
-    source.substring(_noteHeader(source)?.end ?? 0).split('\n'),
-  ))
-    parsed.key,
-};
+Set<String> bodyDetailKeys(String source) {
+  final header = _noteHeader(source);
+  return {
+    for (final (_, parsed) in _detailLines(
+      source.substring(header?.end ?? 0).split('\n'),
+      topOnly: _detailsAtTopOnly('', header?.source),
+    ))
+      parsed.key,
+  };
+}
 
 /// Logseq-style `key:: value` lines of a page's body ([_detailLines]; a leading
 /// `- ` is allowed). `alias::` adds aliases, `part of::` adds parents (titles or
@@ -2427,13 +2464,16 @@ Set<String> bodyDetailKeys(String source) => {
 /// [_wikiLinkTargets]). Keys with their own legacy meaning (tags, source,
 /// journal-day) and header-owned keys (title, id, kind, date) are skipped.
 ({List<String> aliases, List<String> partOf, Map<String, Object?> properties})
-_bodyProperties(String source) {
+_bodyProperties(String source, [String path = '']) {
   final aliases = <String>[];
   final partOf = <String>[];
   final values = <String, List<String>>{};
   final header = _noteHeader(source);
   final body = header == null ? source : source.substring(header.end);
-  for (final (_, parsed) in _detailLines(body.split('\n'))) {
+  for (final (_, parsed) in _detailLines(
+    body.split('\n'),
+    topOnly: _detailsAtTopOnly(path, header?.source),
+  )) {
     final key = parsed.key;
     final value = _wikiTitle(unescapeMarkup(parsed.value).trim());
     if (value.isEmpty ||
