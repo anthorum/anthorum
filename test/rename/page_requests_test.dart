@@ -1,0 +1,186 @@
+import 'dart:io';
+
+import 'package:flutter_test/flutter_test.dart';
+import 'package:anthorum/scanner.dart';
+import 'package:anthorum/task_scheduler.dart';
+import 'package:anthorum/vault.dart';
+import 'package:anthorum/vault_registry.dart';
+import 'package:anthorum_ui/vault_storage.dart';
+import 'package:anthorum/workspace_controller.dart';
+import 'package:anthorum_core/anthorum_core.dart'
+    show
+        PageAnswer,
+        PageRequest,
+        pageRequestsDir,
+        parsePageAnswer,
+        writePageRequest;
+
+import '../support/scan_inspector.dart';
+import '../support/temp_dir.dart';
+
+/// As the real one, also the links: a rename finds the pages to rewrite by them.
+class _LinkInspector extends ScanInspector {
+  @override
+  Future<List<TypstMetadataRecord>> inspect(TypstDocumentInput input) async => [
+    ...await super.inspect(input),
+    for (final link in scanNote(input.path, input.source).outgoingLinks)
+      TypstMetadataRecord(
+        label: '<tylog-link>',
+        value: {'schema': 1, 'entity': 'link', 'target': link},
+      ),
+  ];
+}
+
+void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+  late Directory root;
+  late VaultStorage storage;
+  late WorkspaceController workspace;
+
+  Future<void> page(String path, String id, String title, String body) =>
+      storage.writeText(
+        path,
+        replaceNoteHeader(body, NoteMetadataDraft(id: id, title: title)),
+      );
+
+  setUp(() async {
+    root = await Directory.systemTemp.createTemp('page-requests-');
+    storage = LocalVaultStorage(root);
+    await Vault.withStorage(storage).ensureCreated();
+    await page('notes/a.typ', 'id-a', 'Alpha', 'Alpha body.\n');
+    await page('notes/b.typ', 'id-b', 'Beta', 'Beta body.\n');
+    await page(
+      'notes/c.typ',
+      'id-c',
+      'Gamma',
+      '#import "/_system/tylog.typ" as tylog\n'
+          '#tylog.ref-note("Alpha")[Alpha] and #tylog.ref-note("id-b")[Beta]\n',
+    );
+    workspace = WorkspaceController(
+      taskScheduler: TaskScheduler(),
+      inspector: _LinkInspector(),
+      reconcileTasks: (_) async {},
+    );
+  });
+  tearDown(() async {
+    workspace.dispose();
+    await deleteTempDir(root);
+  });
+
+  Future<void> open() => workspace.openVault(
+    VaultEntry(id: 'v', name: 'V', path: root.path),
+    storage: storage,
+  );
+
+  Future<void> until(bool Function() done) async {
+    for (var i = 0; !done() && i < 2000; i++) {
+      await Future<void>.delayed(const Duration(milliseconds: 5));
+    }
+    expect(done(), isTrue);
+  }
+
+  Future<File> ask(PageRequest request) => writePageRequest(root, request);
+
+  Future<PageAnswer> answer(File request) async {
+    final done = File(request.path.replaceFirst('.json', '.done'));
+    await until(done.existsSync);
+    return parsePageAnswer(await done.readAsString());
+  }
+
+  const rename = PageRequest.rename(
+    id: 'id-a',
+    path: 'notes/a.typ',
+    title: 'Delta',
+  );
+  const join = PageRequest.join(
+    id: 'id-a',
+    path: 'notes/a.typ',
+    removeId: 'id-b',
+    removePath: 'notes/b.typ',
+  );
+
+  test('a request left while closed is done at open', () async {
+    final request = await ask(rename);
+    await open();
+    final said = await answer(request);
+    expect(said.ok, isTrue, reason: said.message);
+    expect(said.path, 'notes/Delta.typ');
+    final renamed = scanNote(said.path!, await storage.readText(said.path!));
+    expect((renamed.id, renamed.title), ('id-a', 'Delta'));
+    expect(
+      await storage.readText('notes/c.typ'),
+      contains('ref-note("Delta")[Delta]'),
+    );
+  });
+
+  test('a join keeps both texts, the kept id and the links', () async {
+    final request = await ask(join);
+    await open();
+    final said = await answer(request);
+    expect(said.ok, isTrue, reason: said.message);
+    final kept = await storage.readText('notes/a.typ');
+    expect(scanNote('notes/a.typ', kept).id, 'id-a');
+    expect(kept, allOf(contains('Alpha body.'), contains('Beta body.')));
+    expect(await storage.exists('notes/b.typ'), isFalse);
+    expect(
+      await storage.readText('notes/c.typ'),
+      contains('ref-note("id-a")[Beta]'),
+    );
+  });
+
+  test('two requests that arrive at once are both done', () async {
+    workspace.watchVaultFolder = true;
+    await open();
+    await until(() => Directory('${root.path}/$pageRequestsDir').existsSync());
+    final requests = await Future.wait([
+      ask(
+        const PageRequest.rename(
+          id: 'id-c',
+          path: 'notes/c.typ',
+          title: 'Sigma',
+        ),
+      ),
+      ask(join),
+    ]);
+    for (final request in requests) {
+      final said = await answer(request);
+      expect(said.ok, isTrue, reason: said.message);
+    }
+  });
+
+  test('a refusal reaches the answer', () async {
+    final request = await ask(
+      const PageRequest.rename(id: 'id-a', path: 'notes/a.typ', title: 'Beta'),
+    );
+    final other = await ask(
+      const PageRequest.rename(id: 'id-x', path: 'notes/a.typ', title: 'New'),
+    );
+    await open();
+    final taken = await answer(request);
+    expect(taken.ok, isFalse);
+    expect(taken.message, contains('already exists'));
+    final changed = await answer(other);
+    expect(changed.ok, isFalse);
+    expect(changed.message, contains('another id'));
+  });
+
+  test('a claim of a stopped app is carried out again', () async {
+    await page('notes/a.typ', 'id-a', 'Delta', 'Alpha body.\n');
+    final request = await ask(rename);
+    await request.rename(request.path.replaceFirst('.json', '.running'));
+    await open();
+    final said = await answer(request);
+    expect(said.ok, isTrue, reason: said.message);
+    expect(said.path, 'notes/a.typ');
+  });
+
+  test('a request that is taken back does nothing', () async {
+    final request = await ask(rename);
+    await request.delete();
+    final other = await ask(join);
+    await open();
+    await answer(other);
+    expect(await storage.exists('notes/a.typ'), isTrue);
+    expect(await storage.exists('notes/Delta.typ'), isFalse);
+  });
+}

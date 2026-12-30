@@ -107,6 +107,27 @@ const cliCommandGroups = <String, List<CliCommand>>{
       ],
     ),
     CliCommand(
+      'rename-page',
+      ['anthorum rename-page <vault> <page> <new title> [--later]'],
+      [
+        'Asks the app that has the vault open to give a page a new title; '
+            'the page keeps its id and its links follow. `<page>` is an id, a '
+            'vault path or a title.',
+        'Without an open app nothing changes; with `--later` the app does it '
+            'when it next opens the vault.',
+      ],
+    ),
+    CliCommand(
+      'join-pages',
+      ['anthorum join-pages <vault> <page to keep> <page to remove> [--later]'],
+      [
+        'Asks the open app to join two pages: the text of the second moves to '
+            'the first, and its links then open the first. Both pages are '
+            "copied to the app's backup folder before.",
+        '`--later` as for `rename-page`.',
+      ],
+    ),
+    CliCommand(
       'show',
       [
         'anthorum show <file.typ | note id | title> [--vault DIR] [--width N] [--plain | --color]',

@@ -89,6 +89,12 @@ final List<Feature> features = [
     noMcp: 'by design: a client sends text; edit_note adds it to a page',
   ),
   _feature(
+    'page rename and join',
+    files: ['page_requests.dart'],
+    cli: 'rename-page',
+    noMcp: 'no agent needs it: a person asks for it, with the app open',
+  ),
+  _feature(
     'daily page',
     files: ['daily_note.dart', 'date_words.dart'],
     maps: ['journal'],
