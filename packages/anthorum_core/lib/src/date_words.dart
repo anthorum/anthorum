@@ -124,6 +124,17 @@ List<DateTime> parseDateWords(String text, DateTime now) {
       : [];
 }
 
+/// Whether a detail called [name] holds a date: `born`, `date of birth`.
+bool isDateName(String name) => _dateName.hasMatch(name.toLowerCase());
+
+final _dateName = RegExp(
+  r'(?<!\p{L})(?:born|died|birth|birthday|date|dob|deadline|due|expires|'
+  r'expiry|valid until|valid_until|married|wedding|finished|processed|'
+  r'nascimento|aniversário|validade|дата|рождения|родился|родилась|'
+  r'умер|умерла)(?!\p{L})',
+  unicode: true,
+);
+
 /// The date a detail's [value] holds, or null when it is not one: `1990-02-01`,
 /// or day first as `01.02.1990` and `1/2/1990`. Reading only: the text in the
 /// file stays as typed.

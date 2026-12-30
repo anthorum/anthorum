@@ -124,7 +124,18 @@ String cellText(Object? stored, TableColumn column, {ResolveLink? resolve}) {
         })
         .join(', ');
   }
-  if (stored is List) return stored.map((v) => cellText(v, column)).join(', ');
+  if (stored is List) {
+    final items = [for (final v in stored) cellText(v, column)];
+    return column.type == ColumnType.entity
+        ? items.join(', ')
+        : joinMultiSelect(items);
+  }
+  // One text is one value, unless it lists options the column already has.
+  if (stored is String &&
+      column.type == ColumnType.multiSelect &&
+      !splitMultiSelect(stored).every(column.options.contains)) {
+    return joinMultiSelect([stored]);
+  }
   if (stored is String && column.type == ColumnType.entity) {
     final matches = RegExp(
       r'\[\[([^\]|]+)(?:\|[^\]]*)?\]\]',

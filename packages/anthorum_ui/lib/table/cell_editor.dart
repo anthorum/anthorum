@@ -114,14 +114,15 @@ Future<String?> editCellInPlace(
         ),
       );
       return picked == null ? null : selectedValue(column, value, picked);
-    case ColumnType.date:
+    case ColumnType.date when splitMultiSelect(value).length < 2:
       return pickDateValue(context, value, columnValues: columnValues);
     case ColumnType.checkbox:
       final on = const {'true', 'yes'}.contains(value.trim().toLowerCase());
       return toggledCheckbox(value, !on, columnValues: columnValues);
     case ColumnType.entity:
       return null;
-    case ColumnType.text ||
+    case ColumnType.date ||
+        ColumnType.text ||
         ColumnType.relation ||
         ColumnType.number ||
         ColumnType.url ||
