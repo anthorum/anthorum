@@ -41,7 +41,7 @@ jobs:
             packages/anthorum_engine/target
           key: editors-server-${{ hashFiles('packages/anthorum_engine/Cargo.lock') }}
       - run: tool/build_cli.sh "$RUNNER_TEMP/cli"
-      # An artifact forgets which files are programs; a tar does not.
+      # An artifact forgets which files are programs, a tar does not.
       - run: tar -czf cli.tar.gz -C "$RUNNER_TEMP" cli
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
@@ -75,9 +75,10 @@ jobs:
           ANTHORUM: ${{ runner.temp }}/cli/anthorum
         run: xvfb-run -a npm run test:editor
 
-  # Two servers: this commit's on the PATH, and the last release that the
-  # extension downloads itself. The second one needs no build, so it runs first.
+  # Two servers: the last release that the extension downloads itself, and this
+  # commit's on the PATH.
   zed:
+    needs: server
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
