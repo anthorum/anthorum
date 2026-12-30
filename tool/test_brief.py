@@ -52,7 +52,9 @@ def test_a_list_that_nobody_added_to_for_a_week_says_so(desk):
     add("f9", repo="made/up")
     day = brief.datetime.date
     assert brief.behind(memory, day(2026, 12, 28)) == ""
-    assert "since 2026-12-22" in brief.behind(memory, day(2026, 12, 29))
+    proposal = (memory / brief.FACTS / "f2.typ").read_text().replace("2026-12-22", "2026-12-28")
+    (memory / brief.FACTS / "f8.typ").write_text(proposal)
+    assert "of 2026-12-22, 1 proposed" in brief.behind(memory, day(2026, 12, 29))
 
 
 def test_a_changed_or_missing_source_is_named(desk):
