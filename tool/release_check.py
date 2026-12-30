@@ -19,6 +19,7 @@ that `tool/brief.py` names.
 - The FigCraft file: frames in design/figcraft/rebuild-queue.txt.
 - The website and the tutorial in the market: do they show the last version?
 - The packages on Typst Universe: `tool/universe.py check`.
+- On the owner's Mac: does the job that syncs the roadmap still run?
 
 The agent skill and the website's extension pages are held in every pull
 request (test_release_check.py), the generated lists by their own tests.
@@ -48,6 +49,7 @@ LAGS = 100
 STRICT = (0, 54)  # releases after this version wait for all of it; before, it is only said
 ROADMAP_PAGE = "https://anthorum.org/roadmap/"
 MARKET = "https://raw.githubusercontent.com/anthorum/market/main/index.json"
+JOB = Path.home() / "Library/Application Support/org.anthorum.app/jobs/roadmap-sync/state.json"
 FIGCRAFT = "/Applications/FigCraft.app/Contents/MacOS/FigCraft"
 
 
@@ -187,6 +189,15 @@ def universe():
     return [("Typst packages", (done.stdout + done.stderr).strip()[-400:])] if done.returncode else []
 
 
+def job(state, now):
+    """The Mac's roadmap job can't warn when it doesn't start at all: it was off for two days unseen."""
+    if not state.exists():
+        return []  # not the owner's Mac
+    hours = (now - state.stat().st_mtime) / 3600
+    return [("roadmap job", f"last ran {hours:.0f} hours ago: read ~/Library/Logs/Anthorum/roadmap-sync.log")
+            ] if hours > 3 else []
+
+
 def let_wait(behind, messages):
     """Takes out what a commit message lets wait: (still behind, what is said of the others)."""
     reasons = {m[1].strip().lower(): m[2].strip()
@@ -257,7 +268,7 @@ def main(argv):
     behind += frames((ROOT / QUEUE).read_text(encoding="utf-8"))
     if release:
         live, down = outside(last, git("rev-parse", f"{last}:assets/sample_vault").strip())
-        behind += live + universe()
+        behind += live + universe() + job(JOB, time.time())
         said += down
     behind, waits = let_wait(behind, git("log", "--format=%B", f"{last}..HEAD"))
     said += waits

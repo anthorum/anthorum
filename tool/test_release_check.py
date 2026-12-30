@@ -122,3 +122,12 @@ def test_every_built_in_extension_has_a_page_on_the_website():
     entries = json.loads((r.ROOT / "registry/index.json").read_text(encoding="utf-8"))["entries"]
     pages = {p.stem for p in (r.ROOT / "site/content/extensions").glob("*.md")}
     assert [e["id"] for e in entries if e["kind"] == "builtin" and e["id"] not in pages] == []
+
+
+def test_a_roadmap_job_that_stopped_is_seen(tmp_path):
+    state = tmp_path / "state.json"
+    assert r.job(state, 0) == []
+    state.write_text("{}")
+    ran = state.stat().st_mtime
+    assert r.job(state, ran + 3600) == []
+    assert "50 hours" in r.job(state, ran + 50 * 3600)[0][1]
