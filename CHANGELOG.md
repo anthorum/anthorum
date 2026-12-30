@@ -23,6 +23,8 @@ their history is in the commit log and the GitHub release notes.
 
 ### Fixed
 
+- Pages repair themselves also while Anthorum stays open in the background. Before, that happened only after you wrote something in the app yourself, and the background job stood back because the app was open.
+- The work note that is written when an agent's session ends names only the work of that session, not what others added meanwhile.
 - A detail with several values that have a comma, such as two addresses, keeps each value whole when you add or take one away.
 - "Take off this list" on a vault's page asks with the same words. The question said "Disconnect this vault?".
 - Enter adds a new value to a detail with several values; before, only the button Add did.
