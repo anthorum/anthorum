@@ -24,6 +24,7 @@ their history is in the commit log and the GitHub release notes.
 ### Fixed
 
 - A detail with several values that have a comma, such as two addresses, keeps each value whole when you add or take one away.
+- "Take off this list" on a vault's page asks with the same words. The question said "Disconnect this vault?".
 - Enter adds a new value to a detail with several values; before, only the button Add did.
 - Lines such as `wifi pass::`, `card pin::` or `api key::` are treated as secrets and are not shown as details.
 - A date typed as `01.02.1990` opens the calendar on that day, not on today.
