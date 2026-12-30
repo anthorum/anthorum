@@ -16,7 +16,7 @@ Collected on 13 December 2026, corrected on 25 December. Check a fact before you
 - The two iPhone and iPad files always come from GitHub ([ios-legacy.md](../ios-legacy.md)) and join the release later, when a Mac was free.
 - Our computers are never GitHub runners: the repository is public, so a stranger's pull request could run on them (`tool/test_mac_release.py` holds it).
 - Before the readiness table: `python3 tool/release_check.py`. It compares with the last version tag and says `BEHIND` when a feature got a command but no agent tool (or the other way round). It also runs every night and stops `release.yml` before anything is published. Its lines are the row **Command line and agent tools**. For the packages on Typst Universe: `python3 tool/universe.py check`.
-- The readiness table of a release has the row **Newcomer round**: who (a role, never a name), when, and what was found, or "not run" with the reason. The round is five jobs in twenty minutes with a person who has not used the app ([testing.md](testing.md), The newcomer round).
+- The readiness table of a release has the row **Newcomer round**: who (a role, never a name), when, and what was found, or "not run" with the reason. The round is five jobs in twenty minutes with a person who has not used the app ([testing.md](testing.md), The newcomer round). The row **Newcomer role** below it is one goal at a time played by a model (`tool/persona_audit/README.md`): when, on which version, where it stopped.
 
 ## Work log
 
