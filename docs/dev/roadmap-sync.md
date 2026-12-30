@@ -13,6 +13,8 @@ So: no session copies the board by hand any more. Change the plan in the reposit
 
 5. Gives the app's board of the note (`boards/<id>.board.json`) the columns Todo, Now, Next, Later and Done, once and after a backup. Todo is for a task just added in the app: it stays there until it has a tracker id. Columns of the owner's own stay.
 
+6. Writes the development note of each finished day into the vault ([lessons.md](lessons.md), The note of the day).
+
 A known task that stands in none of the three lists goes to Later. An eleventh task in Next stops nothing: the log, `tool/roadmap.py next` and the owner's table say to move one to Later.
 
 ## What never leaves the vault
