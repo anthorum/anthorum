@@ -16,6 +16,7 @@ import 'package:anthorum_core/anthorum_core.dart'
         readGroupSpace;
 import 'package:material_ui/material_ui.dart';
 
+import 'package:anthorum_ui/date_format.dart' show syncAgo;
 import 'package:anthorum_ui/desktop.dart';
 import 'package:anthorum_ui/ds/guarded.dart';
 import 'package:anthorum_ui/ds/load_view.dart';
@@ -24,7 +25,9 @@ import '../group_spaces.dart';
 import '../p2p/peer_entry.dart';
 import '../p2p/sync_overview.dart';
 import '../share_spaces.dart';
+import '../nextcloud_sync.dart' show isNextcloudManagedVault;
 import '../sync_notices.dart';
+import '../sync_status.dart';
 import '../vault_facts.dart';
 import '../vault_registry.dart';
 import '../widgets/join_sheet.dart';
@@ -34,6 +37,8 @@ import 'home_flow.dart';
 
 /// What [VaultPageFlow] needs from the home screen besides [HomeHost].
 abstract interface class VaultPageHost implements HomeHost {
+  Directory? get localVaultDirectory;
+
   Future<void> switchVault(VaultEntry entry);
 
   Future<void> forgetVault(VaultEntry entry);
@@ -169,6 +174,33 @@ class VaultPageFlow extends HomeFlow<VaultPageHost> {
     );
   }
 
+  /// How the copy of [entry] on a server stands. Only the open vault knows
+  /// when it last synced.
+  String _backup(VaultEntry entry) {
+    final folder = _isOpen(entry) ? home.localVaultDirectory : null;
+    final managed = folder != null && isNextcloudManagedVault(folder);
+    if (entry.cloud == null && !managed) return 'No copy on a server yet';
+    if (!_isOpen(entry)) return 'A copy on your Nextcloud server';
+    final kind = syncStatusKind(
+      vaultOpen: vault != null,
+      storageHealthy: workspace.storageHealthy ?? true,
+      cloudConfigured: workspace.cloud?.isReady ?? false,
+      desktopManaged: managed,
+      syncing: workspace.syncing,
+      error: workspace.syncError,
+      conflicts: workspace.syncConflicts.length,
+      result: workspace.lastSync,
+    );
+    if (kind == SyncStatusKind.desktopManaged) return syncStatusTitle(kind);
+    final at = workspace.lastSyncAt;
+    final fine =
+        kind == SyncStatusKind.synced || kind == SyncStatusKind.upToDate;
+    final said = fine && at != null
+        ? 'synced ${syncAgo(at)}'
+        : syncStatusTitle(kind, conflicts: workspace.syncConflicts.length);
+    return 'Nextcloud · $said';
+  }
+
   /// Makes [entry] the open vault. False when it did not open: nothing may
   /// then act, as it would on another vault.
   Future<bool> _open(VaultEntry entry) async {
@@ -287,6 +319,8 @@ class VaultPageFlow extends HomeFlow<VaultPageHost> {
       {...suggestedDeviceTags, ...data.tags}.toList()..sort();
 }
 
+// No frame: loads VaultPage, which is framed
+// Surface: moreVaults
 class _VaultRoute extends StatefulWidget {
   const _VaultRoute({required this.flow, required this.entry});
 
@@ -338,9 +372,7 @@ class _VaultRouteState extends State<_VaultRoute> {
               ? 'computer'
               : 'phone',
           status: loaded.status,
-          backupLine: loaded.facts.entry.cloud == null
-              ? 'No copy on a server yet'
-              : 'A copy on your Nextcloud server',
+          backupLine: widget.flow._backup(loaded.facts.entry),
           seen: loaded.seen,
           pending: loaded.pending,
           sentBefore: loaded.sentBefore,

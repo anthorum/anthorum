@@ -1,5 +1,5 @@
 {
- "name": "Search, what the app can do · Light",
+ "name": "Search, what the app can do \u00b7 Light",
  "page": "Main pages",
  "mode": "light",
  "source": "lib/knowledge_screen.dart, lib/widgets/action_results.dart (NU.13)",
@@ -106,27 +106,9 @@
      "title": "Share this page as PDF"
     },
     {
-     "t": "row",
-     "pad": [
-      "s12",
-      "s8",
-      "s4",
-      "s8"
-     ],
-     "c": [
-      {
-       "t": "text",
-       "v": "Settings",
-       "style": "titleSmall",
-       "color": "onSurface",
-       "w": "fill"
-      }
-     ]
-    },
-    {
      "t": "tile",
-     "lead": "settings_outlined",
-     "title": "Sync › Other people"
+     "lead": "arrow_forward",
+     "title": "About this vault \u203a Send some pages"
     },
     {
      "t": "tile",

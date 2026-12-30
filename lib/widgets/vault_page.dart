@@ -203,6 +203,7 @@ class VaultPage extends StatelessWidget {
                   onTap: actions.share,
                 ),
               if (actions.sendPages != null && group == null)
+                // Surface: shares
                 AppTile(
                   icon: Icons.share_outlined,
                   title: share == null

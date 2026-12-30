@@ -122,9 +122,6 @@
     "GroupEndDialog": [
       "group_end_dialog"
     ],
-    "GroupSheet": [
-      "group_sheet"
-    ],
     "HelpPage": [
       "help_page"
     ],
@@ -307,6 +304,10 @@
     "VaultOfferSheet": [
       "sync_vault_offer_sheet"
     ],
+    "VaultPage": [
+      "vault_page",
+      "vault_page_shared"
+    ],
     "VaultsSheet": [
       "vaults_sheet"
     ],
@@ -375,7 +376,8 @@
     "PropertyField": "design-system component (lib/ds), opens a picker dialog",
     "SettingsPage": "design-system shell every Settings page uses, not a screen",
     "TableHost": "controller host around DatabaseScreen, draws nothing of its own",
-    "_ProgressDialog": "progress only: it closes by itself when the work ends"
+    "_ProgressDialog": "progress only: it closes by itself when the work ends",
+    "_VaultRoute": "loads VaultPage, which is framed"
   },
   "unframed": {
     "AudioNoteScreen": "lib/widgets/audio_note_screen.dart",

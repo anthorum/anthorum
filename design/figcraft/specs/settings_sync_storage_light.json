@@ -46,27 +46,15 @@
     },
     {
      "t": "tile",
+     "lead": "folder_outlined",
+     "title": "Vaults",
+     "sub": "Devices, people and backup of each"
+    },
+    {
+     "t": "tile",
      "lead": "devices_outlined",
      "title": "My other devices",
      "sub": "Connect them with a code"
-    },
-    {
-     "t": "tile",
-     "lead": "share_outlined",
-     "title": "Other people",
-     "sub": "Send pages to family or a class"
-    },
-    {
-     "t": "tile",
-     "lead": "sync_outlined",
-     "title": "Backup",
-     "sub": "A copy on your Nextcloud server \u00b7 Nextcloud \u00b7 synced 2 min ago"
-    },
-    {
-     "t": "tile",
-     "lead": "folder_outlined",
-     "title": "Vaults",
-     "sub": "2 vaults \u00b7 manage and switch"
     },
     {
      "t": "tile",

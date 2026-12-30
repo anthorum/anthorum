@@ -58,8 +58,23 @@ flows:
   - id: VAULT-VIEW-DETAIL
     verb: view
     why: "a shared or versioned vault must say so before you open it, or you edit someone else's copy"
-    expect: "Shared by Ana · read-only · version 3"
+    expect: "From Ana · you can only read it"
     on: [vaults_sheet]
+  - id: VAULT-VIEW-DEVICES
+    verb: view
+    why: "I trust a vault only when I know which of my devices have it and when they last did"
+    expect: "My devices"
+    on: [vault_page, vault_page_shared]
+  - id: VAULT-VIEW-PEOPLE
+    verb: view
+    why: "who else sees my pages is the first question about a shared vault"
+    expect: "People"
+    on: [vault_page, vault_page_shared]
+  - id: VAULT-BACKUP
+    verb: act
+    why: "a vault without a copy is lost with the phone; its page says so and leads to one"
+    expect: "Backup"
+    on: [vault_page, vault_page_shared]
   - id: VAULT-OPEN
     verb: act
     why: "opening a vault is the whole point of having one"
@@ -68,8 +83,8 @@ flows:
   - id: VAULT-SWITCH
     verb: act
     why: "two vaults exist and moving between them must not mean going back to settings"
-    expect: "2 vaults · manage and switch"
-    on: [vaults_sheet]
+    expect: "Open"
+    on: [vault_page_shared]
   - id: VAULT-RENAME
     verb: edit
     why: "a vault created as a placeholder must be told apart from the others by name"
@@ -83,8 +98,8 @@ flows:
   - id: VAULT-REMOVE
     verb: remove
     why: "removing stops access to its notes; wherever a vault is listed it can be removed there"
-    expect: "Disconnect (keep files)"
-    on: [vaults_sheet]
+    expect: "Take off this list"
+    on: [vault_page, vault_page_shared]
   - id: VAULT-REMOVE-ASK
     verb: undo
     why: "removing deletes or hides the folder; it asks first or offers Undo"
@@ -104,6 +119,5 @@ flows:
 known_gaps:
   VAULT-RENAME: unframed
   VAULT-MOVE: unframed
-  VAULT-REMOVE: unframed
   VAULT-EMPTY: missing
   VAULT-ERROR: unframed

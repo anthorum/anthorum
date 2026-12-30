@@ -95,11 +95,8 @@ SettingsSheet _settings({
   vaultPath:
       'content://com.android.externalstorage.documents/tree/primary%3ADocuments%2FJournal',
   syncStatusSubtitle: 'Nextcloud · synced 2 min ago',
-  onNextcloud: () {},
   onDevices: () {},
-  onShares: () {},
   folderLock: true,
-  vaultCount: 2,
   themeMode: ThemeMode.system,
   onThemeModeChanged: (_) {},
   onManageVaults: onManageVaults ?? () {},

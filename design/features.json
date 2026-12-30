@@ -1529,7 +1529,10 @@
         "lib/workspace_vault_open.dart",
         "packages/anthorum_core/lib/src/rename_vault.dart",
         "packages/anthorum_core/lib/src/vault.dart",
-        "packages/anthorum_core/lib/vault.dart"
+        "packages/anthorum_core/lib/vault.dart",
+        "lib/app_mobile/vault_page_flow.dart",
+        "lib/vault_facts.dart",
+        "lib/widgets/vault_page.dart"
       ]
     },
     "tutorial": {

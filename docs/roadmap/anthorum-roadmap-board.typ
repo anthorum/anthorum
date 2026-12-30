@@ -443,6 +443,14 @@ This is the one list of planned work. Every planned task is on it, under its goa
   properties: (column: "next"),
 )
 
+#tylog.task(
+  id: "ID.65",
+  text: "A vault's page says when Nextcloud last synced only for the open vault",
+  status: "todo",
+  tags: ("idea",),
+  properties: (column: "later"),
+)
+
 == Goals
 
 #tylog.task(
@@ -2532,7 +2540,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
 #tylog.task(
   id: "SIM.3",
   text: "One row per vault, the list of vaults says for each its name, on which of my devices it is and with whom,...",
-  status: "todo",
+  status: "done",
   tags: ("g5",),
   properties: (column: "next"),
 )

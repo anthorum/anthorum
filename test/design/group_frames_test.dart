@@ -7,6 +7,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:anthorum_ui/ds/constants.dart';
 import 'package:anthorum_ui/ds/app_sheet.dart';
 import 'package:anthorum/group_spaces.dart' show GroupFile;
+import 'package:anthorum/p2p/peer_entry.dart';
 import 'package:anthorum/vault_facts.dart';
 import 'package:anthorum/vault_registry.dart';
 import 'package:anthorum/widgets/group_sheet.dart';
@@ -58,43 +59,117 @@ void main() {
     path: '/ux',
   );
 
-  testWidgets('people, changes to send and kept copies on the vault page', (
-    tester,
-  ) async {
-    tester.view.physicalSize = const Size(360, 1600);
-    tester.view.devicePixelRatio = 1;
-    addTearDown(tester.view.reset);
-    final sent = <GroupFile>[];
-    GroupCopy? opened;
-    final roles = <(String, GroupRole)>[];
-    await tester.pumpWidget(
-      MaterialApp(
-        home: VaultPage(
-          facts: const VaultFacts(entry, group: space, me: 'teo'),
+  void nop() {}
+
+  for (final brightness in Brightness.values) {
+    Future<void> frame(WidgetTester tester, String name, Widget page) async {
+      tester.view.physicalSize = const Size(360, 1600);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      await tester.pumpWidget(
+        MaterialApp(theme: anthorumTheme(brightness), home: page),
+      );
+      await tester.pumpAndSettle();
+      final spec =
+          (jsonDecode(
+                    File(
+                      'design/figcraft/specs/${name}_${brightness.name}.json',
+                    ).readAsStringSync(),
+                  )
+                  as Map)
+              .cast<String, Object?>();
+      final result = compareScreen(
+        tester,
+        frameDigest(spec),
+        brightness: brightness,
+      );
+      expect(result.ok, isTrue, reason: result.toString());
+    }
+
+    PeerEntry peer(String id, String name, Duration ago) => PeerEntry(
+      nodeId: id,
+      name: name,
+      pairedAt: DateTime.utc(2026),
+      lastSyncAt: DateTime.now().toUtc().subtract(ago),
+    );
+
+    testWidgets('vault_page ${brightness.name} frame', (tester) async {
+      await frame(
+        tester,
+        'vault_page',
+        VaultPage(
+          facts: VaultFacts(
+            VaultEntry(
+              id: 'journal',
+              name: 'Journal',
+              path: '/journal',
+              peers: [peer('mac', 'MacBook Air', const Duration(minutes: 2))],
+            ),
+          ),
           isOpen: true,
           device: 'phone',
-          status: '',
-          backupLine: '',
+          status: 'Open · synced 2 min ago',
+          backupLine: 'Nextcloud · synced 2 min ago',
+          actions: VaultPageActions(
+            open: nop,
+            share: nop,
+            sendPages: nop,
+            addDevice: nop,
+            openDevice: (_) {},
+            backup: nop,
+            syncDetails: nop,
+            disconnect: nop,
+            remove: nop,
+          ),
+        ),
+      );
+    });
+
+    testWidgets('vault_page_shared ${brightness.name} frame', (tester) async {
+      final sent = <GroupFile>[];
+      GroupCopy? opened;
+      final roles = <(String, GroupRole)>[];
+      await frame(
+        tester,
+        'vault_page_shared',
+        VaultPage(
+          facts: const VaultFacts(entry, group: space, me: 'teo'),
+          isOpen: false,
+          device: 'phone',
+          status: 'Synced 5 min ago',
+          backupLine: 'No copy on a server yet',
+          seen: {
+            'ana': DateTime.now().subtract(const Duration(hours: 2)),
+            'rui': DateTime.now().subtract(const Duration(minutes: 5)),
+          },
           pending: 3,
           copies: const [copy],
           sentBefore: true,
           actions: VaultPageActions(
+            open: nop,
+            share: nop,
+            sendPages: nop,
+            addDevice: nop,
+            backup: nop,
+            syncDetails: nop,
+            disconnect: nop,
+            remove: nop,
             sendFile: sent.add,
             settleCopy: (c) => opened = c,
             setRole: (person, role) => roles.add((person.id, role)),
           ),
         ),
-      ),
-    );
-    await tester.tap(find.text('Send changes'));
-    await tester.tap(find.text('Send last changes again'));
-    await tester.tap(find.text('02-research.typ'));
-    expect(sent, [GroupFile.changes, GroupFile.lastChanges]);
-    expect(opened?.of, 'notes/02-research.typ');
-    await tester.tap(find.byType(Switch).first);
-    await tester.tap(find.byType(Switch).last);
-    expect(roles, [('ana', GroupRole.edit), ('rui', GroupRole.read)]);
-  });
+      );
+      await tester.tap(find.text('Send changes'));
+      await tester.tap(find.text('Send last changes again'));
+      await tester.tap(find.text('02-research.typ'));
+      expect(sent, [GroupFile.changes, GroupFile.lastChanges]);
+      expect(opened?.of, 'notes/02-research.typ');
+      await tester.tap(find.byType(Switch).first);
+      await tester.tap(find.byType(Switch).last);
+      expect(roles, [('ana', GroupRole.edit), ('rui', GroupRole.read)]);
+    });
+  }
 
   for (final brightness in Brightness.values) {
     testWidgets('share_with_sheet ${brightness.name} frame', (tester) async {

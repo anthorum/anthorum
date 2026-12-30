@@ -1,0 +1,110 @@
+{
+ "name": "Vault page \u00b7 Light",
+ "page": "Main pages",
+ "mode": "light",
+ "source": "lib/widgets/vault_page.dart",
+ "slot": 968,
+ "top": [
+  {
+   "t": "appbar",
+   "v": "Journal",
+   "leading": "arrow_back"
+  }
+ ],
+ "body": [
+  {
+   "t": "col",
+   "name": "List",
+   "pad": "s8",
+   "gap": 0,
+   "c": [
+    {
+     "t": "row",
+     "name": "Status",
+     "pad": "s8",
+     "gap": "s12",
+     "c": [
+      {
+       "t": "text",
+       "v": "Open \u00b7 synced 2 min ago",
+       "style": "bodyLarge",
+       "w": "fill"
+      }
+     ]
+    },
+    {
+     "t": "section",
+     "v": "People",
+     "divider": false
+    },
+    {
+     "t": "tile",
+     "lead": "person_outline",
+     "title": "Only you"
+    },
+    {
+     "t": "tile",
+     "lead": "person_add_alt",
+     "title": "Share with someone"
+    },
+    {
+     "t": "tile",
+     "lead": "share_outlined",
+     "title": "Send some pages",
+     "sub": "To family or a class"
+    },
+    {
+     "t": "section",
+     "v": "My devices"
+    },
+    {
+     "t": "tile",
+     "lead": "devices_outlined",
+     "title": "This phone",
+     "sub": "Kept here"
+    },
+    {
+     "t": "tile",
+     "lead": "devices_outlined",
+     "title": "MacBook Air",
+     "sub": "Last seen 2 min ago",
+     "trail": "chevron_right"
+    },
+    {
+     "t": "tile",
+     "lead": "add",
+     "title": "Add a device"
+    },
+    {
+     "t": "section",
+     "v": "This vault"
+    },
+    {
+     "t": "tile",
+     "lead": "backup_outlined",
+     "title": "Backup",
+     "sub": "Nextcloud \u00b7 synced 2 min ago",
+     "trail": "chevron_right"
+    },
+    {
+     "t": "tile",
+     "lead": "autorenew",
+     "title": "Files and sync",
+     "sub": "Sync now, pause, older versions",
+     "trail": "chevron_right"
+    },
+    {
+     "t": "tile",
+     "lead": "link_off",
+     "title": "Take off this list",
+     "sub": "The files stay on this phone"
+    },
+    {
+     "t": "tile",
+     "lead": "delete_outline",
+     "title": "Delete\u2026"
+    }
+   ]
+  }
+ ]
+}
