@@ -18,6 +18,12 @@ A new code file needs its place in design/features.json: there is no way out,
 it is one comment, `Feature: <id>`, and `dart run tool/screen_lists.dart`. Nor is
 there one for a screen or dialog without a frame: their number may only fall.
 
+A change to the files that an open task of the plan lists says what became of
+the task: tick it or end its line in docs/plans/activity-plan.md with what is
+left, or write, with the ids:
+
+    Not this task: WB.16 (<reason>)
+
 Only committed changes count.
 """
 import argparse
@@ -29,6 +35,7 @@ import sys
 import urllib.request
 from fnmatch import fnmatchcase
 
+import roadmap
 from cycles import GENERATED
 
 APP = (
@@ -165,7 +172,15 @@ def unframed(inventory):
     return len(inventory["unframed"]) + len(inventory["dialogs"]["unframed"])
 
 
-def problems(changed, changelog_added, texts, homeless=(), frameless=(0, 0)):
+def unanswered(tasks, texts):
+    """The tasks that no line `Not this task: ID (reason)` names."""
+    lines = [line for text in texts for line in re.sub(r"<!--.*?-->", "", text, flags=re.S).splitlines()
+             if re.match(r"\s*Not this task:", line, re.I)]
+    named = {tid for line in lines for tid in roadmap.ID_IN_TEXT.findall(line)}
+    return [tid for tid in tasks if tid not in named]
+
+
+def problems(changed, changelog_added, texts, homeless=(), frameless=(0, 0), tasks=()):
     """What is missing, as messages; empty when the pull request is fine."""
     found = []
     app = [path for path in changed if is_app(path)]
@@ -199,6 +214,15 @@ def problems(changed, changelog_added, texts, homeless=(), frameless=(0, 0)):
         found.append("New code files without a feature:\n" + "".join(f"  {p}\n" for p in homeless)
                      + '  Write `Feature: <id>` (an id of design/features.json) in a comment at the top of each,\n'
                      '  then run `dart run tool/screen_lists.dart`.')
+    if asked := unanswered(tasks, texts):
+        found.append(
+            f"This change touches the files of open tasks in the plan: {', '.join(asked)}.\n"
+            "  Read each with `python3 tool/roadmap.py show ID`. Built by this change: tick it in\n"
+            "  docs/plans/activity-plan.md, or end its line with `(DATE: built in PR N; left: ...)` or\n"
+            "  `(DATE: partly built in PR N; left: ...)`, then `python3 tool/roadmap.py sync`.\n"
+            f"  Not built: write `Not this task: {', '.join(asked)} (<reason>)` in the pull request's description\n"
+            "  or a commit message."
+        )
     before, now = frameless
     if now > before:
         found.append(f"design/screen_inventory.json: {now} screens and dialogs without a frame, {before} before.\n"
@@ -273,7 +297,13 @@ def main(argv=None):
                               for at in (git("merge-base", base, "HEAD").strip(), "HEAD"))
         except subprocess.CalledProcessError:
             pass  # the list is new or gone
-    found = problems(changed, added, [description(os.environ), *messages], homeless, frameless)
+    plan = roadmap.TRACKER.relative_to(roadmap.ROOT).as_posix()
+    try:
+        tasks = roadmap.beside(git("show", f"{git('merge-base', base, 'HEAD').strip()}:{plan}"),
+                               git("show", f"HEAD:{plan}"), changed)
+    except subprocess.CalledProcessError:
+        tasks = []  # no plan on one side
+    found = problems(changed, added, [description(os.environ), *messages], homeless, frameless, tasks)
     for message in found:
         print(message)
     if not found:

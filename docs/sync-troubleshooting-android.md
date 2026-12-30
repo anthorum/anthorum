@@ -42,6 +42,11 @@ Safety rules that look like "nothing happens" but are on purpose:
   goes to Older versions, and the message has Undo; later, More > Incoming > Did by
   itself lists these pages with the same Undo. When it is not certain who wrote a
   text, it asks. Both devices need the version after 0.52.0.
+- **An older server copy does not win.** When two paired devices both use Nextcloud and one
+  of them still holds a text the other has since replaced or deleted there, the pair does not
+  send it back: the newer text is taken (the other goes to Older versions), or the page waits
+  for the next server pass to remove it. A text you typed or put back yourself travels as
+  usual. Both devices need the version after 0.53.0.
 - **A question can wait for the paired device.** When the page here came from a paired
   device, nobody typed here and Nextcloud has another text, Anthorum asks that device
   first. After a day without it, or as soon as you type on the page, it asks you.

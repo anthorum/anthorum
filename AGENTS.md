@@ -29,7 +29,7 @@ The vault board "Anthorum roadmap board" lists all planned work; `docs/plans/act
 - Three lists: Now (being built), Next (ten at most), Later (the rest, read only when Now is empty). `python3 tool/roadmap.py next` prints them, `move ID now|next|later` moves a task when you start or plan it, `status` is the table for the owner, `show ID` prints one task. `merged` names open tasks that merged work already names. Never read the tracker whole.
 - Owner requests and planned work go on the list the same day: ``- [ ] `G5` XX.1 text``, then `python3 tool/roadmap.py sync`. The vault board follows by itself after the merge (`docs/dev/roadmap-sync.md`): never copy it by hand.
 - Ideas and questions with no order to act now (not urgent): ``- [ ] `idea` ID.n text`` in the section Ideas. They wait in Later: do not build them.
-- Before work: `done-when` and `files` (`docs/vault-format.md`, Tasks). One task = one session = one PR; tick it there and sync.
+- Before work: `done-when` and `files` (`docs/vault-format.md`, Tasks). One task = one session = one PR; tick it there and sync, or end its line with `(DATE: built in PR N; left: ...)` when only a check is left (CI asks for one of the two).
 - A `private` task stays in the vault.
 
 ## Decisions

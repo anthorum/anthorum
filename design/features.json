@@ -672,7 +672,8 @@
         "lib/widgets/settings/sync_versions_page.dart",
         "lib/nextcloud_sync/untyped.dart",
         "lib/settled_pages.dart",
-        "packages/anthorum_core/lib/src/program_writes.dart"
+        "packages/anthorum_core/lib/src/program_writes.dart",
+        "lib/server_steps.dart"
       ]
     },
     "page_versions": {
