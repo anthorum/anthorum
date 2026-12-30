@@ -25,7 +25,8 @@ def test_the_downloads_are_files_of_a_release():
     for source in ("editors/vscode/server.js", "editors/zed/src/lib.rs"):
         names = set(re.findall(r"anthorum-cli-[\w.-]+", read(source)))
         assert len(names) == 3, source
-        assert [n for n in names if f"dist/{n}\n" not in release] == [], source
+        assert [n for n in names if f"dist/{n}\n" not in release or f"dist/{n}.sha256\n" not in release] == [], source
+        assert "api.github.com" not in read(source).replace("// Not api.github.com", ""), "its limit is for a whole office"
 
 
 def test_zed_says_one_version():
