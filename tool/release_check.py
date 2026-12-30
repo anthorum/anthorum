@@ -29,8 +29,10 @@ printed: `May wait: guide of vaults, only moved to another file`.
 import json
 import os
 import re
+import shutil
 import subprocess
 import sys
+import tempfile
 import time
 import urllib.request
 from pathlib import Path
@@ -41,6 +43,7 @@ TEXT = r"((?:\s*(?:'(?:[^'\\]|\\.)*'|\"(?:[^\"\\]|\\.)*\"))+)"
 
 FEATURES = "design/features.json"
 QUEUE = "design/figcraft/rebuild-queue.txt"
+DESIGN = "design/figcraft/anthorum-screens.figcraft"
 LAGS = 100
 STRICT = (0, 54)  # releases after this version wait for all of it; before, it is only said
 ROADMAP_PAGE = "https://anthorum.org/roadmap/"
@@ -200,8 +203,15 @@ def figcraft():
         print("  The design file needs FigCraft on the Mac: run this there.")
         return True
     port = "47329"  # a port of its own: a FigCraft that a person has open is left alone
+    # A profile of its own: with the person's one it opens their last files, and an open file can't be saved over.
+    profile = tempfile.TemporaryDirectory(ignore_cleanup_errors=True)
+    keys = Path.home() / "Library/Application Support/FigCraft/control"  # build.py reads the port's token here
+    keys.mkdir(parents=True, exist_ok=True)
+    (Path(profile.name) / "control").symlink_to(keys)
+    start = shutil.copy(ROOT / DESIGN, profile.name)
     app = subprocess.Popen([FIGCRAFT, "--control", port, "--automation-read-root", str(ROOT),
-                            "--automation-write-root", str(ROOT / "design")],
+                            "--automation-write-root", str(ROOT / "design"), start],  # build.py needs a document open
+                           env={**os.environ, "FIGCRAFT_CONFIG_DIR": profile.name},
                            stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     try:
         for _ in range(30):
@@ -209,12 +219,15 @@ def figcraft():
             done = subprocess.run(["uv", "run", "--no-project", "python", "design/figcraft/build.py", "all", "--save"],
                                   cwd=ROOT, env={**os.environ, "FIGCRAFT_PORT": port}, capture_output=True,
                                   encoding="utf-8")
-            if "refused" not in done.stdout + done.stderr:
+            # Not only "refused": a frame has it in its name.
+            if not any(wait in done.stderr for wait in ("ConnectionRefusedError", "no active document")):
                 break
         print((done.stdout + done.stderr).strip()[-1500:])
         return done.returncode == 0
     finally:
         app.terminate()
+        app.wait()
+        profile.cleanup()
 
 
 def fix():
