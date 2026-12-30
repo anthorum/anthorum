@@ -229,4 +229,75 @@ void main() {
     // The repaired line was changed since; the other one was never repaired.
     expect(revertEdits('- cake\nsee - tea\n- milk\n', r), isNull);
   });
+
+  // "Apply all" on dead links: one repair for each, on lines of their own.
+  group('undo of removed lines', () {
+    const page = 'Top\n- [a]\n- [b]\n- [c]\nEnd\n';
+
+    /// The three repairs, applied in this order, all found on [page].
+    (String, List<HealRecord>) applyAll() {
+      var text = page;
+      final records = <HealRecord>[];
+      for (final name in ['a', 'b', 'c']) {
+        final r = record([
+          edit(page.indexOf('- [$name]'), '- [$name]\n', ''),
+        ]);
+        final done = applyEditsWithLines(text, r)!;
+        text = done.text;
+        records.add(r.copyWith(evidence: {'lines': done.lines}));
+      }
+      return (text, records);
+    }
+
+    for (final order in ['012', '021', '102', '120', '201', '210']) {
+      test('in the order $order', () {
+        var (text, records) = applyAll();
+        expect(text, 'Top\nEnd\n');
+        for (final i in order.split('').map(int.parse)) {
+          final back = revertEdits(text, records[i]);
+          expect(back, isNotNull, reason: 'repair $i on $text');
+          text = back!;
+        }
+        expect(text, page);
+      });
+    }
+
+    test('keeps what was written elsewhere since', () {
+      final (text, records) = applyAll();
+      expect(
+        revertEdits('New\n${text}More\n', records[0]),
+        'New\nTop\n- [a]\nEnd\nMore\n',
+      );
+    });
+
+    test('refuses when the lines around it are gone', () {
+      final (_, records) = applyAll();
+      for (final r in records) {
+        expect(revertEdits('Other\nwords\n', r), isNull);
+      }
+    });
+
+    test('a line at the end of the page', () {
+      const short = 'Top\n- [a]';
+      final r = record([edit(4, '- [a]', '')]);
+      final done = applyEditsWithLines(short, r)!;
+      expect(
+        revertEdits(
+          'New\n${done.text}',
+          r.copyWith(evidence: {'lines': done.lines}),
+        ),
+        'New\n$short',
+      );
+    });
+
+    test('after another repair changed the line below', () {
+      final dead = link('', 'Rui');
+      final text = 'Top\n- [a]\nMet $dead today\n';
+      final first = made(text, record([edit(4, '- [a]\n', '')]));
+      final between = applyEdits(text, first)!;
+      final second = record([edit(between.indexOf(dead), dead, 'Rui')]);
+      final both = applyEdits(between, second)!;
+      expect(revertEdits(both, first), 'Top\n- [a]\nMet Rui today\n');
+    });
+  });
 }

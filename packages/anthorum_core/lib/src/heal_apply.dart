@@ -71,6 +71,10 @@ String? applyEdits(String current, HealRecord r) =>
     delta += edit.after.length - edit.before.length;
     final end = start + edit.after.length;
     final line = _lineStart(current, start);
+    if (edit.after.isEmpty && line == start) {
+      lines.add([_markAbove(current, start), _markBelow(current, start)]);
+      continue;
+    }
     lines.add([
       healSha(current.substring(line, _lineEnd(current, end))),
       start - line,
@@ -135,18 +139,91 @@ int? _placeInChangedLine(String current, HealEdit edit, String words) {
   return places.length == 1 ? places.single : null;
 }
 
+/// A line as another repair leaves it: its words, a link counting as its label.
+String _lineMark(String text, int at) {
+  final line = text.substring(at, _lineEnd(text, at));
+  final words = _word
+      .allMatches(line.replaceAll(_linkTarget, ' '))
+      .map((m) => m[0]!)
+      .join(' ');
+  return healSha(words.isEmpty ? line : words);
+}
+
+/// The marks of the lines around the line start [at]; empty at an end of the
+/// page.
+String _markAbove(String text, int at) =>
+    at == 0 ? '' : _lineMark(text, _lineStart(text, at - 1));
+
+String _markBelow(String text, int at) =>
+    at == text.length ? '' : _lineMark(text, at);
+
+/// Where to put back lines that stood between the lines marked [above] and
+/// [below]. [expected] is where they stood on the page as it was found, which
+/// orders them among other removed lines that are back already.
+int? _placeOfRemoved(
+  String current,
+  List<int> starts,
+  String above,
+  String below,
+  int expected,
+) {
+  final over = [for (final at in starts) _markAbove(current, at)];
+  final under = [for (final at in starts) _markBelow(current, at)];
+  final between = [
+    for (final (i, at) in starts.indexed)
+      if (over[i] == above && under[i] == below) at,
+  ];
+  if (between.length == 1) return between.single;
+  if (between.isNotEmpty) {
+    return between.contains(expected) ? expected : null;
+  }
+  int? only(List<String> marks, String mark) {
+    if (mark.isEmpty) return null;
+    final found = [
+      for (final (i, at) in starts.indexed)
+        if (marks[i] == mark) at,
+    ];
+    return found.length == 1 ? found.single : null;
+  }
+
+  // One of the two is gone or is not next to the other any more.
+  final low = only(over, above);
+  final high = only(under, below);
+  if (low == null && high == null) return null;
+  if (low != null && high != null && low > high) return null;
+  if (low != null && expected < low) return low;
+  if (high != null && expected > high) return high;
+  return starts.contains(expected) ? expected : low ?? high;
+}
+
 /// Where the texts of [sorted] stand in [current], found by the [lines] that
 /// were written down with them, or null when they can't be told for sure.
+/// [expected] are their places on a page that did not change otherwise.
 List<int>? _repairedPlaces(
   String current,
   List<HealEdit> sorted,
   List<Object?> lines,
+  List<int> expected,
 ) {
   if (lines.length != sorted.length) return null;
   final starts = [0, for (final m in '\n'.allMatches(current)) m.end];
   final places = <int>[];
   for (final (i, edit) in sorted.indexed) {
-    if (edit.after.isEmpty) return null;
+    if (edit.after.isEmpty) {
+      if (lines[i] case [final String above, final String below]) {
+        final place = _placeOfRemoved(
+          current,
+          starts,
+          above,
+          below,
+          expected[i],
+        );
+        if (place == null) return null;
+        places.add(place);
+        continue;
+      }
+      return null;
+    }
     if (lines[i] case [final String sha, final int column, ...final rest]) {
       final found = [
         for (final start in starts)
@@ -231,10 +308,13 @@ String? revertEdits(String current, HealRecord r) {
     return current;
   }
   if (r.evidence['lines'] case final List<Object?> lines) {
-    final places = _repairedPlaces(current, sorted, lines);
+    final places = _repairedPlaces(current, sorted, lines, positions);
     if (places == null) return null;
+    // Lines removed next to each other go back to one place, the last first.
     final order = [for (var i = 0; i < places.length; i++) i]
-      ..sort((a, b) => places[b].compareTo(places[a]));
+      ..sort(
+        (a, b) => places[a] == places[b] ? b - a : places[b] - places[a],
+      );
     for (final i in order) {
       current = current.replaceRange(
         places[i],
