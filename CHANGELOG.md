@@ -9,6 +9,10 @@ their history is in the commit log and the GitHub release notes.
 
 - Search finds the page for a whole question, such as "who did we meet at the harbour". Before, a page had to hold every word. Pages with only some of the words come after the others and say so, and a page found by its meaning says "similar meaning". A word also finds its other endings. Agents get the same with `search`, where such a page is marked `some_words`.
 
+### Changed
+
+- A decision that waits in Incoming says all of it: what was decided, why, your own words or the paragraph of your page it comes from, the day and who wrote it down, and what Accept and Reject lead to. Before, it was one line that was cut off. Agents can pass your words along with `remember` (`said`).
+
 ### Fixed
 
 - Pages repair themselves also while Anthorum stays open in the background. Before, that happened only after you wrote something in the app yourself, and the background job stood back because the app was open.

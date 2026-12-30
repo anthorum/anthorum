@@ -1,2 +1,6 @@
 # Frames the saved FigCraft file lacks or has from an older spec. Written by
 # `build.py audit --queue`; emptied by `build.py all --save` on the Mac.
+incoming_fact_decisions_dark.json	stale
+incoming_fact_decisions_light.json	stale
+incoming_held_decisions_dark.json	stale
+incoming_held_decisions_light.json	stale

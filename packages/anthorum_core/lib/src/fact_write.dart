@@ -15,6 +15,7 @@ Future<String> writeFactRecord(
   Directory root, {
   required String statement,
   String? reason,
+  String? said,
   List<String> cites = const [],
   String? source,
   required String agent,
@@ -31,6 +32,7 @@ Future<String> writeFactRecord(
   if (!line(statement, max: 500) ||
       !line(agent, max: 80) ||
       (reason != null && !line(reason)) ||
+      (said != null && !line(said, max: 500)) ||
       (source != null && !line(source)) ||
       cites.length > 20 ||
       cites.any((c) => !line(c, max: 400))) {
@@ -99,6 +101,7 @@ Future<String> writeFactRecord(
           properties: {
             'statement': statement.trim(),
             'reason': ?reason?.trim(),
+            'said': ?said?.trim(),
             if (pinned.isNotEmpty) 'cites': pinned,
             if (shas.any((s) => s.isNotEmpty)) 'cite_shas': shas,
             if (places.any((p) => p.isNotEmpty)) 'cite_places': places,
@@ -135,6 +138,7 @@ Future<String> proposeFact(
   Directory root, {
   required String statement,
   String? reason,
+  String? said,
   required List<String> cites,
   required String source,
   required String agent,
@@ -151,6 +155,7 @@ Future<String> proposeFact(
     root,
     statement: statement,
     reason: reason,
+    said: said,
     cites: cites,
     source: source,
     agent: agent,

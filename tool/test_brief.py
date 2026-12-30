@@ -82,9 +82,10 @@ def test_never_in_ci(desk, monkeypatch):
 
 def test_a_proposal_waits_and_is_not_a_decision(desk):
     memory, root, _ = desk
-    name = brief.remember('Say "no" once', "It is kept", ["lib/a.dart"], "PR 1", "me", root)
+    name = brief.remember('Say "no" once', "It is kept", ["lib/a.dart"], "PR 1", "me", root, said="No, once")
     kept = brief.answers.read(memory / brief.FACTS / f"{name}.typ")
     assert kept["statement"] == 'Say "no" once' and kept["cite_shas"] == [brief.answers.digest(root / "lib/a.dart")]
+    assert kept["said"] == "No, once"
     assert brief.decisions(root) == []
     for cites, source in ([], "PR 1"), (["lib/a.dart"], ""), (["lib/none.dart"], "PR 1"), (["lib/a.dart"], "PR 2"):
         with pytest.raises(ValueError):

@@ -13,11 +13,13 @@ import 'write_turns.dart';
 /// A decision that waits for the person. [status] is `proposed`, `edited`, or
 /// `held` when a passage it rests on changed or is gone. [now] is then what
 /// stands there, per citation, or null where nothing does: such a decision
-/// can only be dropped.
+/// can only be dropped. [rests] is, for one that is not held, the paragraph of
+/// a note that it rests on, per citation.
 typedef WaitingFact = ({
   AgentFact fact,
   String status,
   Map<String, ({String path, String text})?> now,
+  Map<String, ({String path, String text})> rests,
 });
 
 /// Every decision that waits for the person: new ones, edited ones, and those
@@ -68,9 +70,20 @@ Future<List<WaitingFact>> waitingFacts(
       now[cite] = text == null ? null : (path: found.first.path, text: text);
     }
     if (now.isNotEmpty) {
-      out.add((fact: fact, status: 'held', now: now));
+      out.add((fact: fact, status: 'held', now: now, rests: const {}));
     } else if (status != 'accepted') {
-      out.add((fact: fact, status: status, now: now));
+      final rests = <String, ({String path, String text})>{};
+      for (final MapEntry(key: cite, value: sha) in fact.shas.entries) {
+        final id = FactCitation.parse(cite)?.note;
+        for (final note in notes[id] ?? const []) {
+          for (final text in notePassages(note.source)) {
+            if (passageSha(text) == sha) {
+              rests[cite] ??= (path: note.path, text: text);
+            }
+          }
+        }
+      }
+      out.add((fact: fact, status: status, now: now, rests: rests));
     }
   }
   return out;

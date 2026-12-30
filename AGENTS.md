@@ -34,7 +34,7 @@ The vault board "Anthorum roadmap board" lists all planned work; `docs/plans/act
 
 ## Decisions
 
-- `python3 tool/brief.py --remember "what" --why "why" --cite PATH --source "PR 1"` proposes one in a cloud session; with the vault at hand, MCP `remember`. The owner decides.
+- `python3 tool/brief.py --remember "what" --why "why" --cite PATH --source "owner, 1 Dec 2026" --said "the owner's own words"` proposes one in a cloud session; with the vault at hand, MCP `remember`. The owner decides.
 - With the vault at hand, `anthorum facts <vault> export <folder> --repo berlogabob/TypstSeq` (the id the vault knows) refreshes the copy that cloud sessions read.
 
 ## Before you change things
