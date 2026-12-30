@@ -25,6 +25,7 @@ jobs:
         with:
           fetch-depth: 0 # the last version tag
       - run: python3 tool/release_check.py
+      - run: python3 tool/universe.py check # our packages on Typst Universe
 
   integration:
     uses: ./.github/workflows/integration.yml
@@ -103,5 +104,5 @@ jobs:
           TITLE: Nightly integration run did not pass # tool/brief.py looks for it
           STATE: ${{ needs.every-test.result == 'success' && needs.behind.result == 'success' && needs.integration.result == 'success' && needs.without-extensions.result == 'success' && needs.timing.result == 'success' && needs.random-sync.result == 'success' && needs.android.result == 'success' && needs.windows.result == 'success' && 'good' || 'bad' }}
           TEXT: |
-            The full list of tests ended as "${{ needs.every-test.result }}", the check for commands and agent tools that fell behind (tool/release_check.py) as "${{ needs.behind.result }}", the integration tests as "${{ needs.integration.result }}", the tests of the app without its extensions as "${{ needs.without-extensions.result }}", the time limits as "${{ needs.timing.result }}", the random sync as "${{ needs.random-sync.result }}", Android's file tests as "${{ needs.android.result }}", the parts for Windows as "${{ needs.windows.result }}", at ${{ github.sha }}. "cancelled" with no steps means that GitHub had no free Mac, so nothing was tested.
+            The full list of tests ended as "${{ needs.every-test.result }}", the check for commands, agent tools and Typst packages that fell behind (tool/release_check.py, tool/universe.py) as "${{ needs.behind.result }}", the integration tests as "${{ needs.integration.result }}", the tests of the app without its extensions as "${{ needs.without-extensions.result }}", the time limits as "${{ needs.timing.result }}", the random sync as "${{ needs.random-sync.result }}", Android's file tests as "${{ needs.android.result }}", the parts for Windows as "${{ needs.windows.result }}", at ${{ github.sha }}. "cancelled" with no steps means that GitHub had no free Mac, so nothing was tested.
         run: ./tool/ci_issue.sh "$STATE" "$TITLE" "$TEXT"
