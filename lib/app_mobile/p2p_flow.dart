@@ -332,6 +332,11 @@ class P2pFlow extends HomeFlow<P2pHost> {
   /// The Share page of the open vault. A [code] for another shared vault is
   /// used there, so the open vault never becomes one with it.
   Future<void> showDevices({PairingCode? code}) async {
+    // While vaults change, the registry already names the next one.
+    if (workspace.entry case final here?
+        when here.id != vaultRegistry?.activeId) {
+      return;
+    }
     await startP2p(force: true, shown: true);
     final service = p2pService;
     if (!context.mounted || service == null) return;

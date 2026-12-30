@@ -411,4 +411,18 @@ void main() {
       expect(linkRemoved('[[Nobody]], [[id1|Acme]]', 'Nobody'), '[[id1|Acme]]');
     });
   });
+
+  test('values that hold a comma stay whole', () {
+    const column = TableColumn(
+      'address',
+      ColumnType.multiSelect,
+      multiple: true,
+    );
+    const held = ['Rua X, 12', 'Rua Y, 3'];
+    final text = cellText(held, column);
+    expect(splitMultiSelect(text), held);
+    expect(storedValue(text, column, previous: held), held);
+    expect(splitMultiSelect(cellText(['Rua X, 12'], column)), ['Rua X, 12']);
+    expect(splitMultiSelect(cellText('Rua X, 12', column)), ['Rua X, 12']);
+  });
 }

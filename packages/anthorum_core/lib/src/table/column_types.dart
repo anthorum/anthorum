@@ -108,10 +108,22 @@ String formatTableDate(DateTime date, List<String> columnValues) {
   return '${date.day} ${monthNames[date.month - 1]} $year';
 }
 
-List<String> splitMultiSelect(String value) =>
-    value.isEmpty ? [] : value.split(', ').map((v) => v.trim()).toList();
+/// The values of a text from [joinMultiSelect].
+List<String> splitMultiSelect(String value) => value.isEmpty
+    ? []
+    : value.contains('\n')
+    ? [
+        for (final v in value.split('\n'))
+          if (v.trim().isNotEmpty) v.trim(),
+      ]
+    : value.split(', ').map((v) => v.trim()).toList();
 
-String joinMultiSelect(List<String> values) => values.join(', ');
+/// [values] as one text: with commas between them, or one a line when a value
+/// holds a comma itself (a line break also after a single such value).
+String joinMultiSelect(List<String> values) =>
+    values.any((v) => v.contains(', '))
+    ? '${values.join('\n')}${values.length == 1 ? '\n' : ''}'
+    : values.join(', ');
 
 ({String name, String? link}) parseRelation(String value) {
   final match = _relation.firstMatch(value);

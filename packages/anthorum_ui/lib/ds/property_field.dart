@@ -2,7 +2,7 @@
 import 'dart:math' as math;
 
 import 'package:material_ui/material_ui.dart';
-import 'package:anthorum_core/anthorum_core.dart' show detailDate;
+import 'package:anthorum_core/anthorum_core.dart' show detailDate, isDateName;
 import 'package:anthorum_core/table.dart';
 
 import 'app_icons.dart';
@@ -262,7 +262,8 @@ Future<String?> pickDateValue(
 }) async {
   final date = await showDatePicker(
     context: context,
-    initialDate: parseTableDate(current) ?? DateTime.now(),
+    initialDate:
+        detailDate(current) ?? parseTableDate(current) ?? DateTime.now(),
     firstDate: DateTime(1),
     lastDate: DateTime(9999),
     builder: (context, child) {
@@ -311,7 +312,11 @@ class _PropertyFieldState extends State<PropertyField> {
   String _shown(String value) {
     final date = switch (widget.column.type) {
       ColumnType.date => detailDate(value) ?? parseTableDate(value),
-      ColumnType.text || ColumnType.multiSelect => detailDate(value),
+      // `1.2.2024` can be a version: only a date's name makes it a date.
+      ColumnType.text || ColumnType.multiSelect
+          when isDateName(widget.column.name) ||
+              value.trim().startsWith(RegExp(r'\d{4}-')) =>
+        detailDate(value),
       _ => null,
     };
     return date == null ? value : dayMonthYear(date);
@@ -325,7 +330,7 @@ class _PropertyFieldState extends State<PropertyField> {
     final lines = widget.lines;
     // [lines] is older than a value just typed here.
     if (lines != null && _value == widget.value) return lines;
-    if (widget.column.type == ColumnType.multiSelect) {
+    if (widget.column.type == ColumnType.multiSelect || lines != null) {
       return splitMultiSelect(_value);
     }
     return [_value];
@@ -341,18 +346,23 @@ class _PropertyFieldState extends State<PropertyField> {
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        for (final line in _values)
-          if (opens && widget.onOpenValue != null)
+        for (final (i, line) in _values.indexed)
+          if ((opens && widget.onOpenValue != null) ||
+              (type == ColumnType.date && _editable))
             InkWell(
-              onTap: () => widget.onOpenValue!(line),
+              onTap: () => type == ColumnType.date
+                  ? _pickLine(i)
+                  : widget.onOpenValue!(line),
               child: ConstrainedBox(
                 constraints: const BoxConstraints(minHeight: kMinTapTarget),
                 child: Align(
                   alignment: Alignment.centerLeft,
                   heightFactor: 1,
                   child: Text(
-                    line,
-                    style: TextStyle(color: theme.colorScheme.primary),
+                    _shown(line),
+                    style: opens
+                        ? TextStyle(color: theme.colorScheme.primary)
+                        : null,
                   ),
                 ),
               ),
@@ -459,8 +469,30 @@ class _PropertyFieldState extends State<PropertyField> {
     _change(selectedValue(widget.column, _value, value));
   }
 
+  /// Picks another date for one of several; the others stay.
+  Future<void> _pickLine(int index) async {
+    final values = [..._values];
+    final picked = await pickDateValue(
+      context,
+      values[index],
+      columnValues: widget.columnValues,
+    );
+    if (!mounted || picked == null || !_editable) return;
+    values[index] = picked;
+    _change(joinMultiSelect(values));
+  }
+
   Future<void> _activate() async {
     switch (widget.column.type) {
+      // One picker can't hold several dates: they are edited as text.
+      case ColumnType.date when splitMultiSelect(_value).length < 2:
+        final text = await pickDateValue(
+          context,
+          _value,
+          columnValues: widget.columnValues,
+        );
+        if (mounted && text != null && _editable) _change(text);
+      case ColumnType.date:
       case ColumnType.text:
       case ColumnType.number:
       case ColumnType.email:
@@ -472,13 +504,6 @@ class _PropertyFieldState extends State<PropertyField> {
         WidgetsBinding.instance.addPostFrameCallback((_) {
           if (mounted && _editing) _focus.requestFocus();
         });
-      case ColumnType.date:
-        final text = await pickDateValue(
-          context,
-          _value,
-          columnValues: widget.columnValues,
-        );
-        if (mounted && text != null && _editable) _change(text);
       case ColumnType.select:
       case ColumnType.multiSelect:
         await _selectValue();
@@ -660,7 +685,11 @@ class _PropertyFieldState extends State<PropertyField> {
         ),
       );
     }
-    if (_editable && !_editing && widget.column.type != ColumnType.checkbox) {
+    if (_editable &&
+        !_editing &&
+        widget.column.type != ColumnType.checkbox &&
+        // Several dates are tapped one by one.
+        !(_several && widget.column.type == ColumnType.date)) {
       value = InkWell(
         onTap: _activate,
         child: ConstrainedBox(

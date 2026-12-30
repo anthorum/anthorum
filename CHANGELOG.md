@@ -21,6 +21,9 @@ their history is in the commit log and the GitHub release notes.
 
 ### Fixed
 
+- A detail with several values that have a comma, such as two addresses, keeps each value whole when you add or take one away.
+- Lines such as `wifi pass::`, `card pin::` or `api key::` are treated as secrets and are not shown as details.
+- A date typed as `01.02.1990` opens the calendar on that day, not on today.
 - A page renamed or joined in the app while a sync ran came back as a sync question about its old name, and answering it could leave the page twice.
 - Phone: selecting text in a note no longer opens the keyboard. It came up when you moved a selection handle, and with a long press after Back had closed it, and the page jumped away from the selection. A tap still opens it. Very long pages of plain text do the same.
 - Phone: the idea hub above today's text stays when the keyboard opens, so the text does not jump up under your finger.

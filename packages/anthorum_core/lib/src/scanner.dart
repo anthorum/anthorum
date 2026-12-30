@@ -2409,7 +2409,10 @@ Iterable<(int, ({String key, String value}))> _detailLines(
     }
     started = true;
     if (_secretDetail.hasMatch(parsed.key)) continue;
-    if (line.startsWith(_indented) || (!top && _spacedColons.hasMatch(line))) {
+    // Further down, `HashMap::new` and `std::vector` are words of the text.
+    if (line.startsWith(_indented) ||
+        (!top &&
+            (_spacedColons.hasMatch(line) || _tightColons.hasMatch(line)))) {
       continue;
     }
     yield (i, parsed);
@@ -2422,9 +2425,11 @@ final _indented = RegExp(r'\s');
 /// text of the page and never a detail, so its value stays out of the index,
 /// of Details and of a share.
 final _secretDetail = RegExp(
-  r'^pass$|password|passwd|passphrase|pswrd|pwd|login|secret|token|'
+  r'password|passwd|passphrase|pswrd|pwd|login|secret|token|api_?key|'
   r'backup_code|recovery_code|cvv|cvc|'
-  r'^pin$|^pin_|_pin$|парол|логин|секрет',
+  // As words of their own: `passport` and `compass` are details.
+  r'(?<!\p{L})(?:pass|pin)(?!\p{L})|парол|логин|секрет',
+  unicode: true,
 );
 
 /// Whether a page reads its details only at the top ([_detailLines]): it came
@@ -2435,6 +2440,7 @@ bool _detailsAtTopOnly(String path, String? header) =>
         (header.contains('import_') ||
             RegExp(r'kind:\s*"article"').hasMatch(header)));
 final _spacedColons = RegExp(r'^(?:(?!::).)*\s::');
+final _tightColons = RegExp(r'^(?:(?!::).)*::(?=\S)');
 
 /// Details the app reads as one text: a second line with one of these names
 /// adds nothing.
