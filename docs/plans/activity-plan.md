@@ -4873,6 +4873,6 @@ Owner 2026-12-24: the device dashboard is still not at Syncthing's level; improv
 - [ ] `G5` DD.11 Devices tell each other name, app version, free space and vault name (after RC.1) (2026-12-30: partly built; left: app version, free space and the vault name later on; the name of the device is sent)
 - [ ] `G5` DD.12 How this device can be reached: network, internet, relay, Windows firewall hint (after RC.1) (2026-12-30: partly built; left: how this device can be reached and the firewall hint; the way to each other device is shown)
 - [ ] `later` DD.13 A device that stores an encrypted copy it cannot read
-- [ ] `G5` DD.14 Two paired devices that both use Nextcloud can swap two texts of one note without end, when they always sync in the same order (no text lost; also in 0.49.1; found by random tests 2026-12-24)
+- [x] `G5` DD.14 Two paired devices that both use Nextcloud can swap two texts of one note without end, when they always sync in the same order (no text lost; also in 0.49.1; found by random tests 2026-12-24)
 - [x] `G5` DD.15 Older versions keeps a note that another device deleted (up to 10 MB), on both sides of a paired sync
 - [ ] `idea` DD.17 Before a big sync, show what will be added, changed and deleted, and let the person stop it (owner, 2026-12-28; seen in FreeFileSync, which compares first and copies after a yes)

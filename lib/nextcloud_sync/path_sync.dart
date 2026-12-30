@@ -1,5 +1,8 @@
 part of '../nextcloud_sync.dart';
 
+/// What the server versions say about a file two paired devices differ on.
+enum _ByServer { takeTheirs, sendMine, leave }
+
 /// Why a file is left alone on a slow line.
 const _waitsForFastLine = 'waits-for-fast-line';
 
@@ -271,6 +274,7 @@ extension _PathSync on NextcloudSync {
     required bool possibleRename,
     required bool allowLocalDeletes,
     required RemoteArchiveSnapshot? archive,
+    required List<ServerStep> steps,
   }) async {
     final localExists = localStat != null;
     final remoteExists = remoteFile != null;
@@ -664,6 +668,30 @@ extension _PathSync on NextcloudSync {
       repaired++;
     }
 
+    // A copy that is only an older version from the server must not win over
+    // the device that replaced it there.
+    final byServer =
+        config.isPeer &&
+            !stateRecovered &&
+            initialMode == null &&
+            unresolvedConflict == null &&
+            _groupSide == GroupSide.both &&
+            !isMachineRevisionPath(path) &&
+            !_tooLarge(localStat?.size) &&
+            !_tooLarge(remoteFile?.length) &&
+            (localExists != remoteExists ||
+                localExists && (localChanged || remoteChanged))
+        ? await _byServer(
+            path,
+            steps,
+            localHash: localHash,
+            remoteFile: remoteFile,
+            agreed: previous,
+            localChanged: localChanged,
+            remoteChanged: remoteChanged,
+          )
+        : null;
+
     if (!verifiedRevision && revisionWinner != null) {
       try {
         if (revisionWinner == SyncConflictResolution.keepLocal) {
@@ -764,6 +792,59 @@ extension _PathSync on NextcloudSync {
       skipped++;
       repaired++;
       reason = 'same-content';
+    } else if (byServer == _ByServer.leave) {
+      // The next pass with the server removes the file.
+      skipped++;
+      leaveCursor = true;
+      reason = 'left-to-server';
+    } else if (byServer == _ByServer.takeTheirs) {
+      final mine = await vault.storage.readBytes(path);
+      if (sha256.convert(mine).toString() != localHash) {
+        throw const SyncDeferred();
+      }
+      reason = 'server-replaced-mine';
+      if (await _keepUntaken(vault, path, mine) == null) {
+        skipped++;
+        leaveCursor = true;
+      } else {
+        final download = await _downloadStorage(
+          path,
+          vault.storage,
+          replaces: localHash,
+          // The copy is kept already.
+          previous: SyncCursor(localSha256: localHash),
+          protectNonEmpty: true,
+          archive: archive,
+          remoteFile: remoteFile,
+        );
+        if (download.protected) {
+          skipped++;
+          leaveCursor = true;
+        } else {
+          action = SyncAction.download;
+          observedRemoteEtag = download.etag;
+          downloadedHash = download.localSha256;
+          downloaded++;
+        }
+      }
+    } else if (byServer == _ByServer.sendMine) {
+      reason = 'server-replaced-theirs';
+      try {
+        await snapshotForUpload();
+        uploadedRemoteEtag = await _uploadStorage(
+          path,
+          vault.storage,
+          localHash: localHash!,
+          remote: remoteFile,
+          bytes: localBytes,
+        );
+        action = SyncAction.upload;
+        uploadedRemoteTime = DateTime.now().toUtc();
+        uploaded++;
+      } on _RemoteChanged {
+        skipped++;
+        leaveCursor = true;
+      }
     } else if (initialMode == InitialSyncMode.downloadRemote) {
       if (remoteExists) {
         action = SyncAction.download;
@@ -1536,7 +1617,60 @@ extension _PathSync on NextcloudSync {
       deletedRemote: deletedRemote,
       deletedLocal: deletedLocal,
       sameContent: downloadedHash != null && downloadedHash == localHash,
+      observedEtag: observedRemoteEtag,
     );
+  }
+
+  /// Null to decide as without a server. [localChanged] and [remoteChanged]
+  /// compare with [agreed], what the two devices held after their last pass.
+  Future<_ByServer?> _byServer(
+    String path,
+    List<ServerStep> steps, {
+    required String? localHash,
+    required _RemoteFile? remoteFile,
+    required SyncCursor? agreed,
+    required bool localChanged,
+    required bool remoteChanged,
+  }) async {
+    // The steps are the newest few hundred, so a first pass with a whole vault
+    // asks about no more files than that.
+    final mine = standing(steps, path);
+    if (mine == null) return null;
+    final oneMissing = localHash == null || remoteFile == null;
+    // Another text than the server's was typed or put here since.
+    final version = mine.to != null && mine.hash == localHash
+        ? '${mine.to} $localHash'
+        : null;
+    // Only my own version can be an older one then: nothing to ask.
+    if (version == null &&
+        localHash != null &&
+        (remoteFile == null || localChanged)) {
+      return null;
+    }
+    final answer = await _askServerStep(
+      path,
+      mine: version,
+      listed: remoteFile,
+    );
+    if (answer == null) return null;
+    final theirsIsOld =
+        answer.theirs != null && replaced(steps, path, answer.theirs!);
+    if (oneMissing) {
+      return (localHash == null ? theirsIsOld : answer.replacedMine)
+          ? _ByServer.leave
+          : null;
+    }
+    if (answer.hash == localHash) return null;
+    // The paired device's etag also changes when the same text is written
+    // again: only the text says whether it changed.
+    final theirsChanged =
+        remoteChanged &&
+        (answer.hash == null || answer.hash != agreed?.localSha256);
+    if (localChanged == theirsChanged) return null;
+    if (localChanged) {
+      return answer.replacedMine ? _ByServer.takeTheirs : null;
+    }
+    return theirsIsOld ? _ByServer.sendMine : null;
   }
 
   Future<_RenameDetection> _detectRenames(

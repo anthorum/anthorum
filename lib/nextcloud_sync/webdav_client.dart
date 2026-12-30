@@ -445,6 +445,37 @@ extension _WebDavClient on NextcloudSync {
             NextcloudSync._normEtag(etag);
   }
 
+  /// Asks the paired device about the server versions of [path]
+  /// ([VaultDavServer.serverStepHeader]); [mine] is where this device stands.
+  /// Null when it has another file than [listed], or an older app.
+  Future<({bool replacedMine, String? theirs, String? hash})?> _askServerStep(
+    String path, {
+    required String? mine,
+    required _RemoteFile? listed,
+  }) async {
+    final request = await _open('HEAD', _remoteUri(path));
+    request.headers.set(VaultDavServer.serverStepHeader, mine ?? '-');
+    request.headers.set('X-Hash', 'sha256');
+    final response = await request.close().timeout(_wait);
+    _discard(response);
+    final answer = response.headers
+        .value(VaultDavServer.serverStepHeader)
+        ?.split(' ');
+    final asListed = listed == null
+        ? response.statusCode == HttpStatus.notFound
+        : response.statusCode == HttpStatus.ok &&
+              NextcloudSync._normEtag(
+                    response.headers.value(HttpHeaders.etagHeader),
+                  ) ==
+                  NextcloudSync._normEtag(listed.etag);
+    if (!asListed || answer == null || answer.length != 2) return null;
+    return (
+      replacedMine: answer[0] == '1',
+      theirs: answer[1] == '-' ? null : answer[1],
+      hash: response.headers.value('X-Hash-SHA256')?.toLowerCase(),
+    );
+  }
+
   Future<_RemoteFile?> _probeRemoteFile(String path) async {
     final response = await _propfind(_remoteUri(path), '0', const [
       'd:getlastmodified',
