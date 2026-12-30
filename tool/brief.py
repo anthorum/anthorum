@@ -5,7 +5,7 @@
     python3 tool/brief.py FAST.12         # one task and the decisions about it
     python3 tool/brief.py "board filter"  # the decisions about these words
 
-    python3 tool/brief.py --remember "what" --why "why" --cite PATH --source "PR 1"
+    python3 tool/brief.py --remember "what" --why "why" --cite PATH --source "owner, 1 Dec 2026" --said "their words"
                                           # proposes a decision; the owner decides
 
 At most 2,000 characters, and 4,000 more for the list of all decisions. The decisions are the
@@ -150,14 +150,14 @@ def every(found, limit=LIST):
     return "\n".join(lines)
 
 
-def remember(what, why, cites, source, agent, root=ROOT):
+def remember(what, why, cites, source, agent, root=ROOT, said=""):
     """Writes a proposal into the exported copy. Returns its id; ValueError says what is missing."""
     folder = answers.memory()
     if not folder:
         raise ValueError("no decisions here")
     if (folder / ".anthorum").exists():
         raise ValueError(f"{folder} is a vault: propose with MCP remember or anthorum facts <vault> propose")
-    given = [what, why, source, agent, *cites]
+    given = [what, why, source, agent, said, *cites]
     if not (what.strip() and source.strip() and cites) or any(re.search(r"[\x00-\x1f\x7f-\x9f]", g) for g in given):
         raise ValueError("a proposal is one line and needs --source and at least one --cite")
     if gone := [c for c in cites if not (root / c.split("#")[0]).is_file()]:
@@ -172,7 +172,8 @@ def remember(what, why, cites, source, agent, root=ROOT):
     name = f"fact-{now:%Y%m%d-%H%M%S}-{slug}"[:80].rstrip("-")
     head = main_folder.git(root, "rev-parse", "HEAD")
     what, why = what.strip(), why.strip()
-    properties = {"statement": what, **({"reason": why} if why else {}), "cites": [f"{REPO}@{head}:{c}" for c in cites],
+    properties = {"statement": what, **({"reason": why} if why else {}),
+                  **({"said": said.strip()} if said.strip() else {}), "cites": [f"{REPO}@{head}:{c}" for c in cites],
                   "cite_shas": [answers.digest(root / c.split("#")[0]) for c in cites], "source": source.strip(),
                   "agent": agent, "recorded_at": f"{now:%Y-%m-%dT%H:%M:%S.%fZ}", "owner": agent}
     title = what if len(what) <= 120 else what[:119] + "…"
@@ -244,13 +245,14 @@ def main():
     ap.add_argument("words", nargs="*")
     ap.add_argument("--remember", metavar="WHAT")
     ap.add_argument("--why", default="")
+    ap.add_argument("--said", default="", metavar="WORDS", help="the owner's own words, shown on the card")
     ap.add_argument("--cite", action="append", default=[], metavar="PATH[#name]")
     ap.add_argument("--source", default="")
     ap.add_argument("--agent", default=os.environ.get("ANTHORUM_AGENT", "claude-code"))
     args = ap.parse_args()
     if args.remember is not None:
         try:
-            print(f"{remember(args.remember, args.why, args.cite, args.source, args.agent)} waits for the owner")
+            print(f"{remember(args.remember, args.why, args.cite, args.source, args.agent, said=args.said)} waits for the owner")
         except ValueError as error:
             sys.exit(f"brief: {error}")
         return

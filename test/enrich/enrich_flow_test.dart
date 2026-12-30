@@ -653,11 +653,11 @@ void main() {
       tester,
       () =>
           find.text('Search lives inside Library').evaluate().isEmpty &&
-          find.byTooltip('Retract decision').evaluate().isNotEmpty,
+          find.byTooltip('Reject decision').evaluate().isNotEmpty,
     );
     expect(find.text('Search lives inside Library'), findsNothing);
-    await tester.ensureVisible(find.byTooltip('Retract decision'));
-    await tester.tap(find.byTooltip('Retract decision'));
+    await tester.ensureVisible(find.byTooltip('Reject decision'));
+    await tester.tap(find.byTooltip('Reject decision'));
     await _pump(
       tester,
       () =>

@@ -437,6 +437,11 @@ const _tools = [
       'properties': {
         'statement': {'type': 'string', 'minLength': 1},
         'reason': {'type': 'string'},
+        'said': {
+          'type': 'string',
+          'description':
+              'The exact words of the user that this decision comes from, shown while they decide. Words of a note belong in the citation',
+        },
         'cites': {
           'type': 'array',
           'items': {'type': 'string'},
@@ -801,9 +806,11 @@ Future<Object> callMcpTool(
     // decision row; the user accepts it in Incoming or with anthorum facts.
     final statement = args['statement'], reason = args['reason'];
     final cites = args['cites'], source = args['source'];
+    final said = args['said'];
     final from = args['valid_from'], until = args['valid_until'];
     if (statement is! String ||
         (reason != null && reason is! String) ||
+        (said != null && said is! String) ||
         cites is! List ||
         cites.any((c) => c is! String) ||
         source is! String ||
@@ -816,6 +823,7 @@ Future<Object> callMcpTool(
         root,
         statement: statement,
         reason: reason as String?,
+        said: said as String?,
         cites: cites.cast<String>(),
         source: source,
         agent: _clientLabel(client),

@@ -1,5 +1,5 @@
 {
- "name": "Incoming held decisions · Light",
+ "name": "Incoming held decisions \u00b7 Light",
  "page": "Sheets & Dialogs",
  "mode": "light",
  "source": "lib/widgets/fact_decision_tile.dart",
@@ -11,22 +11,120 @@
    "name": "Decisions",
    "c": [
     {
-     "t": "tile",
+     "t": "col",
      "name": "Decision",
-     "title": "The rent budget is 900",
-     "sub": "Your text changed · now: Rent is 950 a month.",
-     "trail": [
-      "check",
-      "close"
+     "pad": [
+      "s8",
+      "s16"
+     ],
+     "gap": "s4",
+     "w": "fill",
+     "c": [
+      {
+       "t": "text",
+       "v": "Does this still hold?",
+       "style": "titleSmall"
+      },
+      {
+       "t": "text",
+       "v": "The rent budget is 900",
+       "style": "bodyLarge"
+      },
+      {
+       "t": "col",
+       "name": "Words",
+       "w": "fill",
+       "pad": [
+        "s8",
+        "s8"
+       ],
+       "gap": "s4",
+       "radius": "medium",
+       "border": "outlineVariant",
+       "c": [
+        {
+         "t": "text",
+         "v": "rent says now",
+         "style": "labelMedium"
+        },
+        {
+         "t": "text",
+         "v": "Rent is 950 a month.",
+         "style": "bodyMedium"
+        }
+       ]
+      },
+      {
+       "t": "text",
+       "v": "Written down by you.",
+       "style": "bodySmall"
+      },
+      {
+       "t": "text",
+       "v": "Still holds: your AI agents follow it again. Drop: they no longer get it.",
+       "style": "bodySmall"
+      },
+      {
+       "t": "row",
+       "main": "max",
+       "w": "fill",
+       "c": [
+        {
+         "t": "button",
+         "v": "Still holds",
+         "kind": "text"
+        },
+        {
+         "t": "button",
+         "v": "Drop",
+         "kind": "text"
+        }
+       ]
+      }
      ]
     },
     {
-     "t": "tile",
+     "t": "col",
      "name": "Decision",
-     "title": "The key is outside",
-     "sub": "The text it rests on is gone",
-     "trail": [
-      "close"
+     "pad": [
+      "s8",
+      "s16"
+     ],
+     "gap": "s4",
+     "w": "fill",
+     "c": [
+      {
+       "t": "text",
+       "v": "The text behind this decision is gone",
+       "style": "titleSmall"
+      },
+      {
+       "t": "text",
+       "v": "The key is outside",
+       "style": "bodyLarge"
+      },
+      {
+       "t": "text",
+       "v": "Written down by you.",
+       "style": "bodySmall"
+      },
+      {
+       "t": "text",
+       "v": "Drop: your AI agents no longer get it.",
+       "style": "bodySmall"
+      },
+      {
+       "t": "row",
+       "main": "max",
+       "w": "fill",
+       "c": [
+        {
+         "t": "button",
+         "v": "Drop",
+         "kind": "text"
+        }
+       ]
+      }
      ]
     }
    ]

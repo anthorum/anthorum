@@ -1,4 +1,3 @@
-
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:anthorum_ui/ds/constants.dart';
@@ -33,7 +32,13 @@ void main() {
         'fact-a',
         'Search lives inside Library, not as its own tab',
         ['berlogabob/TypstSeq@61e0556:docs/adr/0007-search-in-library.md'],
-        more: {'source': 'session', 'valid_from': '2026-12-01'},
+        more: {
+          'reason': 'Seven tabs are too many on a phone.',
+          'said': 'I never find search. Put it in Library.',
+          'source': 'owner, 1 Dec 2026',
+          'agent': 'an-agent',
+          'valid_from': '2026-12-01',
+        },
       ),
       'proposed',
     ),
@@ -46,15 +51,59 @@ void main() {
     ),
   ];
 
-  test('the second line says why the decision waits and what it cites', () {
+  test('where a decision comes from is one plain sentence', () {
     expect(
-      factDecisionSubtitle(facts.first.$1, 'proposed'),
-      'New decision · user · session · from 2026-12-01 · berlogabob/TypstSeq:docs/adr/0007-search-in-library.md',
+      factOrigin(facts.first.$1),
+      'From you, 1 Dec 2026. Written down by an-agent.',
+    );
+    expect(factOrigin(facts.last.$1), 'Written down by you.');
+    // A source without a day takes the day it was written down.
+    expect(
+      factOrigin(
+        _fact(
+          'fact-c',
+          'x',
+          const [],
+          more: {
+            'source': 'PR 1',
+            'agent': 'an-agent',
+            'recorded_at': '2026-12-02T12:00:00Z',
+          },
+        ),
+      ),
+      'From PR 1, 2 Dec 2026. Written down by an-agent.',
     );
     expect(
-      factDecisionSubtitle(facts.last.$1, 'edited'),
-      'Edited since accepted · user · berlogabob/TypstSeq:lib/src/short_commands.dart +1',
+      factAbout(facts.last.$1),
+      'About lib/src/short_commands.dart in TypstSeq and 1 more.',
     );
+  });
+
+  testWidgets('the paragraph a decision rests on opens its page', (
+    tester,
+  ) async {
+    final opened = <String>[];
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: FactDecisionTile(
+            fact: _fact('fact-n', 'The rent budget is 900', ['note:rent']),
+            status: 'proposed',
+            rests: const {
+              'note:rent': (path: 'notes/rent.typ', text: '- At most *900*.'),
+            },
+            titleOf: (_) => 'Rent',
+            onOpen: opened.add,
+            onAccept: () {},
+            onRetract: () {},
+          ),
+        ),
+      ),
+    );
+    expect(find.text('Did you decide this?'), findsOneWidget);
+    await tester.tap(find.text('Written in Rent'));
+    expect(opened, ['notes/rent.typ']);
+    expect(find.text('At most 900.', findRichText: true), findsOneWidget);
   });
 
   for (final brightness in Brightness.values) {
@@ -89,13 +138,8 @@ void main() {
         brightness: brightness,
       );
       expect(result.ok, isTrue, reason: result.toString());
-      // Two short lines each, like the topic change tiles.
-      expect(
-        tester.getSize(find.byType(FactDecisionTile).first).height,
-        lessThanOrEqualTo(76),
-      );
       await tester.tap(find.byTooltip('Accept decision').first);
-      await tester.tap(find.byTooltip('Retract decision').last);
+      await tester.tap(find.byTooltip('Reject decision').last);
       expect(decided, ['accept fact-a', 'retract fact-b']);
     });
   }

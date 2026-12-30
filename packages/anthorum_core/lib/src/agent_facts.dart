@@ -118,6 +118,7 @@ class AgentFact {
     required this.path,
     required this.statement,
     this.reason,
+    this.said,
     this.source,
     this.agent,
     this.recordedAt,
@@ -133,6 +134,11 @@ class AgentFact {
 
   final String id, path, statement;
   final String? reason, source, agent;
+
+  /// The person's own words that the decision was made from, when it comes
+  /// from a conversation. Shown while it waits; not hashed, agents get the
+  /// statement.
+  final String? said;
 
   /// When the statement starts and stops being true in the world
   /// (`YYYY-MM-DD`, `valid_until` exclusive); null is open.
@@ -189,6 +195,7 @@ class AgentFact {
       path: path,
       statement: text('statement') ?? title,
       reason: text('reason'),
+      said: text('said'),
       source: text('source'),
       agent: text('agent') ?? text('owner'),
       recordedAt: DateTime.tryParse(text('recorded_at') ?? ''),

@@ -973,6 +973,9 @@ class _Asks extends HomeFlow<IncomingScreenHost> with ChangeNotifier {
                 fact: item.fact,
                 status: item.status,
                 now: item.now,
+                rests: item.rests,
+                titleOf: _titleAt,
+                onOpen: (path) => leaveTo(context, path),
                 onAccept: () =>
                     decide(() => acceptWaitingFact(v.storage, item)),
                 onRetract: () => decide(() async {
@@ -1116,6 +1119,11 @@ class _Asks extends HomeFlow<IncomingScreenHost> with ChangeNotifier {
     ];
   }
 
+  /// Title of the page at [path]; a file without one goes by its name.
+  String _titleAt(String path) =>
+      index?.notesByPath[path]?.title ??
+      path.split('/').last.replaceFirst('.typ', '');
+
   /// Repairs.
   List<Widget> _heal(BuildContext context) => [
     if (healCards.isNotEmpty) ...[
@@ -1126,9 +1134,7 @@ class _Asks extends HomeFlow<IncomingScreenHost> with ChangeNotifier {
           _leave(context);
           unawaited(home.openNote(path));
         },
-        titleOf: (path) =>
-            currentIndex.notesByPath[path]?.title ??
-            path.split('/').last.replaceFirst('.typ', ''),
+        titleOf: _titleAt,
         titleOfTarget: (target) {
           for (final note in currentIndex.notes) {
             if (note.id == target || note.path == target) return note.title;

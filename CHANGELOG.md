@@ -10,6 +10,10 @@ their history is in the commit log and the GitHub release notes.
 - Search finds the page for a whole question, such as "who did we meet at the harbour". Before, a page had to hold every word. Pages with only some of the words come after the others and say so, and a page found by its meaning says "similar meaning". A word also finds its other endings. Agents get the same with `search`, where such a page is marked `some_words`.
 - Extensions for VS Code and Zed: Typst errors as you type, completion and help, and in a vault links between notes with repairs for dead ones. In VS Code also live preview, PDF export, colours, today's page and a new note. Both download the Anthorum server themselves when it is not there. They are not in the stores yet; the guide for editors says how to add them.
 
+### Changed
+
+- A decision that waits in Incoming says all of it: what was decided, why, your own words or the paragraph of your page it comes from, the day and who wrote it down, and what Accept and Reject lead to. Before, it was one line that was cut off. Agents can pass your words along with `remember` (`said`).
+
 ### Fixed
 
 - `[[` in an editor that closes brackets itself no longer leaves `]]` behind the link.

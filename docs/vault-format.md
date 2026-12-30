@@ -389,7 +389,7 @@ moves a damaged file to `<name>.corrupt-<time>` beside it.
 | `_system/settings/junk-urls.jsonl` | Addresses of articles rated Junk. |
 | `_system/proposals/<id>.json` | Changes an agent proposed, waiting for the user. `had` in an edit: how often the note held the new lines before, so that a second yes adds nothing. |
 | `_system/corrections/<device>.jsonl` | What the user corrected that something rests on. |
-| `notes/records/fact/<id>.typ` | A decision. Its property `cites` lists its sources. For a cited note, `cite_shas` holds the fingerprint of the cited paragraph and `cite_places` the fingerprints of the paragraphs before and after it (`-` where there is none), with a space between, both in the order of `cites` and empty for other sources. |
+| `notes/records/fact/<id>.typ` | A decision. Its property `cites` lists its sources; `said` holds the person's own words from a conversation, when there are any. For a cited note, `cite_shas` holds the fingerprint of the cited paragraph and `cite_places` the fingerprints of the paragraphs before and after it (`-` where there is none), with a space between, both in the order of `cites` and empty for other sources. |
 | `_system/decisions/facts-copied.txt` | Date of the exported copy of facts, written into that copy. |
 | `_system/program-writes/<year>-<month>.jsonl` | Which texts a program wrote with no person taking part, one row per write: `at` (UTC), `path`, `from` and `to` (sha256 of the whole page before and after), `by`. Append only; sync joins the rows of two devices. See [What a program wrote](#what-a-program-wrote). |
 | `_system/reading/<deviceId>.json` | One device's recently read pages and reading progress. |

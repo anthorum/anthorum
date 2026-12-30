@@ -199,6 +199,16 @@ void main() {
       expect(await waitingFacts(storage), isEmpty);
     });
 
+    test('one that waits shows the paragraph it rests on', () async {
+      await storage.delete(factDecisionsPath);
+      final item = (await waitingFacts(storage)).single;
+      expect(item.status, 'proposed');
+      expect(item.now, isEmpty);
+      final rests = item.rests['note:mira-key']!;
+      expect(rests.path, 'notes/mira-key.typ');
+      expect(passageSha(rests.text), item.fact.shas['note:mira-key']);
+    });
+
     test('Still holds ties it to the paragraph as it is now', () async {
       await write(
         'notes/mira-key.typ',

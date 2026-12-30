@@ -44,6 +44,8 @@ A card in Incoming, when Anthorum would have to guess:
 
 The Journal says how many questions wait, for example "3 questions in Incoming". In a vault with more than 1,000 pages this number leaves out the repairs until you open More or Incoming, because looking for them reads many pages.
 
+A decision that an agent wrote down for you shows the whole decision, why, your own words when the agent passed them on, or the paragraph of your page it rests on (a tap opens it), and what Accept and Reject lead to: your AI agents follow it, or never get it.
+
 A repair card shows the lines of your page now and after the repair, as the page shows them and not as page code. A line that goes away is crossed out. The same repair in many places is one card: Apply all or Reject all answers for all of them, and Show all lists the places, each with its own answer. When Anthorum only guesses which page a link means, each link is a question of its own. A repair suggested by an AI model has "Show the code", because it can be wrong. What you apply is listed under Did by itself, with Undo.
 
 **Reject** means never ask this again. **Later** asks again after a week. When you reject the same check three times in a row (Reject all counts once), Anthorum stops asking until you turn it on again under Repair pages automatically.

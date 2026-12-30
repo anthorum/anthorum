@@ -258,7 +258,7 @@ const cliCommandGroups = <String, List<CliCommand>>{
       [
         'anthorum facts <vault> [--status proposed|edited|accepted|retracted|superseded|all]',
         'anthorum facts <vault> add "<statement>" [--reason R] [--cite owner/name:path[#decl] | --cite note:ID]... [--source S] [--from YYYY-MM-DD] [--until YYYY-MM-DD]',
-        'anthorum facts <vault> propose "<statement>" --cite C... --source S [--reason R] [--agent A] [--from D] [--until D]',
+        'anthorum facts <vault> propose "<statement>" --cite C... --source S [--reason R] [--said WORDS] [--agent A] [--from D] [--until D]',
         'anthorum facts <vault> accept|retract|supersede <fact-id> [--by <new-fact-id>]',
         'anthorum facts <vault> export <folder> --repo owner/name',
         'anthorum facts <vault> import <folder>',
@@ -268,7 +268,8 @@ const cliCommandGroups = <String, List<CliCommand>>{
         '`add` saves your own decision, accepted at once.',
         '`propose` makes a proposal for the user to decide (as MCP remember); '
             'refused without a source, with an unknown citation, a duplicate, '
-            'or 20 waiting.',
+            'or 20 waiting. `--said` keeps the exact words of the person, '
+            'shown on the card in Incoming.',
         '`accept`, `retract` and `supersede` decide on one fact.',
         '`--status held` lists the ones held back because their paragraph '
             'changed or is gone; `accept` then says that the decision still '

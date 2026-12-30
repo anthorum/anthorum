@@ -3751,6 +3751,7 @@ Future<int> _corrections(List<String> args) async {
 /// text and citations it is about (ADR 0009).
 Future<int> _facts(List<String> args) async {
   String? vault, action, target, reason, source, from, until, by, agent, repo;
+  String? said;
   var status = 'proposed';
   final cites = <String>[];
   for (var i = 0; i < args.length; i++) {
@@ -3760,6 +3761,7 @@ Future<int> _facts(List<String> args) async {
       '--reason',
       '--cite',
       '--source',
+      '--said',
       '--from',
       '--until',
       '--by',
@@ -3782,6 +3784,8 @@ Future<int> _facts(List<String> args) async {
           }
         case '--reason':
           reason = value;
+        case '--said':
+          said = value;
         case '--cite':
           cites.add(value);
         case '--source':
@@ -3865,6 +3869,7 @@ Future<int> _facts(List<String> args) async {
         root,
         statement: target,
         reason: reason,
+        said: said,
         cites: cites,
         source: source ?? '',
         agent: agent ?? 'unknown',
@@ -3879,6 +3884,7 @@ Future<int> _facts(List<String> args) async {
     }
   }
   if (reason != null ||
+      said != null ||
       cites.isNotEmpty ||
       source != null ||
       from != null ||

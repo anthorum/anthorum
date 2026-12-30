@@ -1,5 +1,5 @@
 {
- "name": "Incoming decisions · Dark",
+ "name": "Incoming decisions \u00b7 Dark",
  "page": "Sheets & Dialogs",
  "mode": "dark",
  "source": "lib/widgets/fact_decision_tile.dart",
@@ -11,23 +11,130 @@
    "name": "Decisions",
    "c": [
     {
-     "t": "tile",
+     "t": "col",
      "name": "Decision",
-     "title": "Search lives inside Library, not as its own tab",
-     "sub": "New decision · user · session · from 2026-12-01 · berlogabob/TypstSeq:docs/adr/0007-search-in-library.md",
-     "trail": [
-      "check",
-      "close"
+     "pad": [
+      "s8",
+      "s16"
+     ],
+     "gap": "s4",
+     "w": "fill",
+     "c": [
+      {
+       "t": "text",
+       "v": "Did you decide this?",
+       "style": "titleSmall"
+      },
+      {
+       "t": "text",
+       "v": "Search lives inside Library, not as its own tab",
+       "style": "bodyLarge"
+      },
+      {
+       "t": "text",
+       "v": "Why: Seven tabs are too many on a phone.",
+       "style": "bodyMedium"
+      },
+      {
+       "t": "col",
+       "name": "Words",
+       "w": "fill",
+       "pad": [
+        "s8",
+        "s8"
+       ],
+       "gap": "s4",
+       "radius": "medium",
+       "border": "outlineVariant",
+       "c": [
+        {
+         "t": "text",
+         "v": "Your words",
+         "style": "labelMedium"
+        },
+        {
+         "t": "text",
+         "v": "\u201cI never find search. Put it in Library.\u201d",
+         "style": "bodyMedium"
+        }
+       ]
+      },
+      {
+       "t": "text",
+       "v": "From you, 1 Dec 2026. Written down by an-agent. Holds from 2026-12-01. About docs/adr/0007-search-in-library.md in TypstSeq.",
+       "style": "bodySmall"
+      },
+      {
+       "t": "text",
+       "v": "Accept: your AI agents follow it from now on. Reject: they never get it.",
+       "style": "bodySmall"
+      },
+      {
+       "t": "row",
+       "main": "max",
+       "w": "fill",
+       "c": [
+        {
+         "t": "button",
+         "v": "Accept",
+         "kind": "text"
+        },
+        {
+         "t": "button",
+         "v": "Reject",
+         "kind": "text"
+        }
+       ]
+      }
      ]
     },
     {
-     "t": "tile",
+     "t": "col",
      "name": "Decision",
-     "title": "Short commands write readable words into notes",
-     "sub": "Edited since accepted · user · berlogabob/TypstSeq:lib/src/short_commands.dart +1",
-     "trail": [
-      "check",
-      "close"
+     "pad": [
+      "s8",
+      "s16"
+     ],
+     "gap": "s4",
+     "w": "fill",
+     "c": [
+      {
+       "t": "text",
+       "v": "This decision has other words now. Keep it?",
+       "style": "titleSmall"
+      },
+      {
+       "t": "text",
+       "v": "Short commands write readable words into notes",
+       "style": "bodyLarge"
+      },
+      {
+       "t": "text",
+       "v": "Written down by you. About lib/src/short_commands.dart in TypstSeq and 1 more.",
+       "style": "bodySmall"
+      },
+      {
+       "t": "text",
+       "v": "Accept: your AI agents follow the new words. Reject: they no longer get it.",
+       "style": "bodySmall"
+      },
+      {
+       "t": "row",
+       "main": "max",
+       "w": "fill",
+       "c": [
+        {
+         "t": "button",
+         "v": "Accept",
+         "kind": "text"
+        },
+        {
+         "t": "button",
+         "v": "Reject",
+         "kind": "text"
+        }
+       ]
+      }
      ]
     }
    ]
