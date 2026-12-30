@@ -76,6 +76,9 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ github.token }}
         run: python3 tool/pr_notes.py --base HEAD^1
+      - name: The change says what it found and learned
+        if: github.event_name == 'pull_request'
+        run: python3 tool/lessons.py --check HEAD^1
       - name: No eleventh task in Next (the owner's own board may)
         if: github.event_name == 'pull_request'
         run: python3 tool/roadmap.py check --base HEAD^1

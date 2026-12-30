@@ -34,6 +34,7 @@ from pathlib import Path
 import helper_name
 import roadmap
 import vault_files
+import work_log
 
 REPO = "anthorum/anthorum"
 BRANCH = roadmap.VAULT_BRANCH
@@ -544,6 +545,18 @@ def one_pass(note, keep, dry):
     return "; ".join(done) or "equal", result.notes
 
 
+def development_note(note):
+    """The day's development note in the same vault. A failure never stops the sync; the next pass tries again."""
+    vault, board = vault_files.vault_of(note), JOB / "repo" / COPY
+    if not vault or not board.is_file():
+        return []
+    try:
+        said = work_log.one_pass(Path(vault), JOB, read(board))
+    except Exception as error:  # whatever it is, the roadmap goes on
+        said = f"no development note: {error}"
+    return [said] if said else []
+
+
 def tell(message):
     """A notification on the Mac."""
     script = f"display notification {json.dumps(message[:200], ensure_ascii=False)} with title \"Roadmap sync\""
@@ -574,6 +587,8 @@ def main(argv):
         said, notes = one_pass(args.note, keep, args.dry_run)
     except (Stop, RuntimeError) as error:
         said = stopped = str(error)
+    if not args.dry_run:
+        notes = [*notes, *development_note(args.note)]
     now = time.strftime("%Y-%m-%d %H:%M")
     print(now, "STOPPED:" if stopped else "", said)
     for note in notes:
