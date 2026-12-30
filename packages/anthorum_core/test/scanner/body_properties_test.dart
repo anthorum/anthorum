@@ -250,4 +250,29 @@ status:: read
     final own = scanNote('notes/own.typ', _header + body);
     expect(own.properties['status'], 'read');
   });
+
+  test('below the top, a name with no space after :: is plain text', () {
+    final note = scanNote('notes/a.typ', '''= A
+
+Plain text.
+Call HashMap::new
+std::vector
+mood:: good
+empty::
+''');
+    expect(note.properties, {'mood': 'good'});
+  });
+
+  test('a secret word is no detail, also among other words', () {
+    final note = scanNote('notes/a.typ', '''= A
+pass (wifi):: x1
+wifi pass:: x2
+card pin (main):: x3
+api key:: x4
+apikey:: x5
+passport:: AA000000
+compass:: north
+''');
+    expect(note.properties, {'passport': 'AA000000', 'compass': 'north'});
+  });
 }
