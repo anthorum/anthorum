@@ -1,4 +1,7 @@
 """The check before a release: features without a command or an agent tool (tool/release_check.py)."""
+import json
+import re
+
 import release_check as r
 
 DOORS = """const _missing = 'missing: FAST.35';
@@ -44,3 +47,78 @@ def test_a_new_reason_without_a_task_is_said():
 def test_the_real_list_is_read():
     text = (r.ROOT / r.DOORS).read_text(encoding="utf-8")
     assert len({name for name, _ in r.gaps(text)}) > 30
+
+
+FEATURES = {
+    "pages": {"files": ["lib/", "lib/one.dart"], "guides": ["M.md#Pages"], "surfaces": ["x"]},
+    "sync": {"files": ["lib/sync/"], "guides": ["M.md#Sync", "docs/sync.md"], "surfaces": ["y"]},
+    "graph": {"files": ["lib/graph.dart"], "surfaces": ["z"]},
+    "ds": {"files": ["lib/ds/"], "guides": ["M.md#Sync"], "group": "shared"},
+}
+MANUAL = "# Book\n\n## Pages\n\nOne.\n\n### More\n\nTwo.\n\n## Sync\n\nThree.\n"
+
+
+def lag(changed, new):
+    return r.lagging(FEATURES, changed, {"M.md": MANUAL}.get, {"M.md": new}.get)
+
+
+def test_a_feature_that_changed_much_needs_a_word_in_its_guide():
+    changed = {"lib/one.dart": 90, "lib/two.dart": 10, "lib/sync/a.dart": 99, "lib/ds/a.dart": 900}
+    behind, bare = lag(changed, MANUAL)
+    assert [name for name, _ in behind] == ["guide of pages"] and bare == []
+    # A word under a heading below counts, a word in another chapter does not.
+    assert lag(changed, MANUAL.replace("Two", "2")) == ([], [])
+    assert len(lag(changed, MANUAL.replace("Three", "3"))[0]) == 1
+
+
+def test_a_feature_without_a_guide_is_named():
+    assert lag({"lib/graph.dart": 500}, MANUAL) == ([], ["graph"])
+
+
+def test_waiting_frames_are_counted():
+    assert r.frames("# comment\n") == []
+    assert "2 frames" in r.frames("# c\na.json\tmissing\nb.json\tstale\n")[0][1]
+
+
+def test_the_website_and_the_tutorial_show_the_last_version():
+    def site(version, tree):
+        return lambda url: f"now {version}" if url == r.ROADMAP_PAGE else (
+            '{"entries": [{"id": "anthorum-tutorial", "sourceTree": "%s"}]}' % tree)
+
+    assert r.outside("v1.2.3+4", "abc", site("1.2.3", "abc")) == ([], [])
+    assert [n for n, _ in r.outside("v1.2.3+4", "abc", site("1.2.2", "old"))[0]] == ["website", "tutorial"]
+
+    def down(url):
+        raise OSError("no answer")
+
+    behind, said = r.outside("v1.2.3+4", "abc", down)
+    assert behind == [] and len(said) == 2
+
+
+def test_a_commit_message_lets_one_thing_wait_with_a_reason():
+    behind = [("guide of vaults", "x"), ("design file", "y")]
+    left, said = r.let_wait(behind, "Title\n\nMay wait: guide of vaults, only moved\nMay wait: design file\n")
+    assert left == [("design file", "y")] and said == ["guide of vaults waits: only moved"]
+
+
+def test_the_guides_of_the_list_have_their_chapter():
+    text = (r.ROOT / "USER_MANUAL.md").read_text(encoding="utf-8")
+    features = json.loads((r.ROOT / r.FEATURES).read_text(encoding="utf-8"))["features"]
+    for name, feature in features.items():
+        for guide in feature.get("guides", []):
+            path, _, heading = guide.partition("#")
+            if path == "USER_MANUAL.md" and heading:
+                assert r.chapter(text, heading), f"{name}: no chapter {heading}"
+
+
+def test_the_agent_skill_names_every_tool():
+    skill = (r.ROOT / "skills/anthorum/SKILL.md").read_text(encoding="utf-8")
+    tools = re.findall(r"^\| `(\w+)` \|", (r.ROOT / "docs/mcp.md").read_text(encoding="utf-8"), re.M)
+    assert len(tools) > 15
+    assert [t for t in tools if t not in skill] == []
+
+
+def test_every_built_in_extension_has_a_page_on_the_website():
+    entries = json.loads((r.ROOT / "registry/index.json").read_text(encoding="utf-8"))["entries"]
+    pages = {p.stem for p in (r.ROOT / "site/content/extensions").glob("*.md")}
+    assert [e["id"] for e in entries if e["kind"] == "builtin" and e["id"] not in pages] == []

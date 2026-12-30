@@ -15,6 +15,8 @@ So: no session copies the board by hand any more. Change the plan in the reposit
 
 6. Writes the development note of each finished day into the vault ([lessons.md](lessons.md), The note of the day).
 
+7. Compares the Mac's workers (transcribe, enrich) with those of the installed app's version, and says in the log when they differ (`tool/mac_workers.py`). It updates them only when the owner switched that on with an empty file `update-workers` in the job's folder: once for each version, never while a worker runs. Remove the file to switch it off.
+
 What the tracker says of a built task (`(DATE: built in PR 1; left: a try on a phone)`) becomes the task's own field `left` on both boards, so an agent that lists open tasks sees it at once ([mcp.md](../mcp.md), Tasks). The tracker's words win. An agent's own `left` on a task without such words stays in the vault.
 
 A known task that stands in none of the three lists goes to Later. An eleventh task in Next stops nothing: the log, `tool/roadmap.py next` and the owner's table say to move one to Later.

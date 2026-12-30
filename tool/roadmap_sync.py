@@ -32,6 +32,7 @@ import unicodedata
 from pathlib import Path
 
 import helper_name
+import mac_workers
 import roadmap
 import vault_files
 import work_log
@@ -563,6 +564,15 @@ def development_note(note):
     return [said] if said else []
 
 
+def workers_note():
+    """Are the Mac's workers those of the installed app? A failure never stops the sync."""
+    try:
+        said = mac_workers.one_pass(JOB, run)
+    except Exception as error:  # whatever it is, the roadmap goes on
+        said = f"workers not checked: {error}"
+    return [said] if said else []
+
+
 def tell(message):
     """A notification on the Mac."""
     script = f"display notification {json.dumps(message[:200], ensure_ascii=False)} with title \"Roadmap sync\""
@@ -594,7 +604,7 @@ def main(argv):
     except (Stop, RuntimeError) as error:
         said = stopped = str(error)
     if not args.dry_run:
-        notes = [*notes, *development_note(args.note)]
+        notes = [*notes, *development_note(args.note), *workers_note()]
     now = time.strftime("%Y-%m-%d %H:%M")
     print(now, "STOPPED:" if stopped else "", said)
     for note in notes:
