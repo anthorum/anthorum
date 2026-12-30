@@ -51,9 +51,9 @@ the other editors install the CLI first (download from the release, see
 ## VS Code
 
 The extension (`editors/vscode`) works in VS Code and in the editors made from
-it (Cursor, VSCodium, Windsurf). Until it is in their stores: each run of the
-workflow "Editor extensions" on GitHub keeps `anthorum-vscode.vsix`; in VS Code
-open Extensions > `...` > Install from VSIX.
+it (Cursor, VSCodium, Windsurf). Until it is in their stores: download
+`anthorum-vscode.vsix` from [the last release](https://github.com/anthorum/anthorum/releases)
+(from the one after 0.54.0 on) and open it with Extensions > `...` > Install from VSIX.
 
 Open a `.typ` file. The extension takes the first server it finds: the setting
 `anthorum.server.path`, the `anthorum` on your `PATH`, the app's command in

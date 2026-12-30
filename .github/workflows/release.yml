@@ -262,6 +262,9 @@ jobs:
           path: src
       # Release notes are this version's CHANGELOG section (#47); a missing one fails here.
       - run: src/tool/changelog_section.sh "$GITHUB_REF_NAME" src/CHANGELOG.md > notes.md
+      # VS Code installs it from this file too (docs/editors.md).
+      - run: npm ci --no-audit --no-fund && npm run package
+        working-directory: src/editors/vscode
       - uses: softprops/action-gh-release@3bb12739c298aeb8a4eeaf626c5b8d85266b0e65 # v2
         with:
           body_path: notes.md
@@ -284,6 +287,7 @@ jobs:
             dist/anthorum-cli-windows-x64.zip.sha256
             dist/anthorum-cli-linux-x64.tar.gz
             dist/anthorum-cli-linux-x64.tar.gz.sha256
+            src/editors/vscode/anthorum-vscode.vsix
       # The draft with our own Mac's files has done its work.
       - continue-on-error: true
         env:

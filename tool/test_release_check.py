@@ -1,6 +1,7 @@
 """The check before a release: features without a command or an agent tool (tool/release_check.py)."""
 import json
 import re
+import urllib.error
 
 import release_check as r
 
@@ -131,3 +132,47 @@ def test_a_roadmap_job_that_stopped_is_seen(tmp_path):
     ran = state.stat().st_mtime
     assert r.job(state, ran + 3600) == []
     assert "50 hours" in r.job(state, ran + 50 * 3600)[0][1]
+
+
+def test_an_editor_extension_that_changed_gets_a_new_version(tmp_path, monkeypatch):
+    changed = {"editors/vscode": "editors/vscode/server.js\n", "editors/zed": "editors/zed/test/run.sh\n"}
+    monkeypatch.setattr(r, "git", lambda *a: changed[a[-1]])
+    assert r.raised("v1", lambda at, folder: "0.1.0") == ["editors/vscode"], "a test is not shipped"
+    assert r.raised("v1", lambda at, folder: "0.1.0" if at == "v1" else "0.1.1") == []
+    assert r.raised("v1", lambda at, folder: None if at == "v1" else "0.1.0") == [], "a new extension"
+
+    for folder, (_, main, files) in r.EXTENSIONS.items():
+        (tmp_path / folder).mkdir(parents=True)
+        for name in files:
+            (tmp_path / folder / name).write_bytes((r.ROOT / folder / name).read_bytes())
+        old = r.VERSION.search((tmp_path / folder / main).read_text())[2]
+        monkeypatch.setattr(r, "version_at", lambda at, folder, old=old: old)
+        monkeypatch.setattr(r, "ROOT", tmp_path)
+        r.raise_version(folder)
+        monkeypatch.undo()
+        new = re.sub(r"\d+$", lambda m: str(int(m[0]) + 1), old)
+        for name in files:
+            before = (r.ROOT / folder / name).read_text().splitlines()
+            after = (tmp_path / folder / name).read_text().splitlines()
+            lines = [b for a, b in zip(before, after, strict=True) if a != b]
+            assert len(lines) == (2 if name == "package-lock.json" else 1) and all(new in x for x in lines), name
+
+
+def test_a_store_with_an_older_extension_stops_a_release():
+    def store(vscode, zed):
+        return lambda url: json.dumps({"version": vscode}) if "vsx" in url else (
+            f'[anthorite]\nversion = "9.9.9"\n\n[anthorum-lsp]\nsubmodule = "x"\nversion = "{zed}"\n')
+
+    def version(at, folder):
+        return "0.1.0" if at == "v1" else "0.1.1"
+
+    assert r.in_stores("v1", version, store("0.1.0", "0.1.1")) == ([], [])
+    assert [n for n, _ in r.in_stores("v1", version, store("0.0.9", "0.0.9"))[0]] == ["VS Code extension", "Zed extension"]
+
+    def nowhere(url):
+        if "vsx" in url:
+            raise urllib.error.HTTPError(url, 404, "Not Found", {}, None)
+        return '[anthorite]\nversion = "9.9.9"\n'
+
+    behind, said = r.in_stores("v1", version, nowhere)
+    assert behind == [] and [x.split(":")[1] for x in said] == [" in no store yet (LSP.21)"] * 2

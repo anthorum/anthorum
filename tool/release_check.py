@@ -19,6 +19,8 @@ that `tool/brief.py` names.
 - The FigCraft file: frames in design/figcraft/rebuild-queue.txt.
 - The website and the tutorial in the market: do they show the last version?
 - The packages on Typst Universe: `tool/universe.py check`.
+- The extensions for VS Code and Zed: files changed and the version did not, or
+  a store shows an older one than the last version of Anthorum had.
 - On the owner's Mac: does the job that syncs the roadmap still run?
 
 The agent skill and the website's extension pages are held in every pull
@@ -35,6 +37,7 @@ import subprocess
 import sys
 import tempfile
 import time
+import urllib.error
 import urllib.request
 from pathlib import Path
 
@@ -49,6 +52,15 @@ LAGS = 100
 STRICT = (0, 54)  # releases after this version wait for all of it; before, it is only said
 ROADMAP_PAGE = "https://anthorum.org/roadmap/"
 MARKET = "https://raw.githubusercontent.com/anthorum/market/main/index.json"
+# folder -> (what people call it, the file with its version, files where `--fix` raises it)
+EXTENSIONS = {
+    "editors/vscode": ("VS Code extension", "package.json", ("package.json", "package-lock.json")),
+    "editors/zed": ("Zed extension", "extension.toml", ("extension.toml", "Cargo.toml", "Cargo.lock")),
+}
+VERSION = re.compile(r'^((?:  )?"?version"?(?: =|:) )"(\d+\.\d+\.\d+)"', re.M)
+# The VS Code Marketplace has no plain address for a version; both get the same file.
+OPEN_VSX = "https://open-vsx.org/api/anthorum/anthorum"
+ZED_LIST = "https://raw.githubusercontent.com/zed-industries/extensions/main/extensions.toml"
 JOB = Path.home() / "Library/Application Support/org.anthorum.app/jobs/roadmap-sync/state.json"
 FIGCRAFT = "/Applications/FigCraft.app/Contents/MacOS/FigCraft"
 
@@ -181,6 +193,61 @@ def outside(last, tree, get=fetch):
     return behind, said
 
 
+def version_at(commit, folder):
+    """The version of an editor extension at [commit]; None before it was there."""
+    path = f"{folder}/{EXTENSIONS[folder][1]}"
+    found = git("ls-tree", "--name-only", commit, "--", path)
+    return VERSION.search(git("show", f"{commit}:{path}"))[2] if found else None
+
+
+def raised(last, version=version_at):
+    """Folders of editor extensions that changed since [last] under the same version."""
+    return [folder for folder in EXTENSIONS if version(last, folder) and version(last, folder) == version("HEAD", folder)
+            and any("/test/" not in f for f in git("diff", "--name-only", last, "HEAD", "--", folder).splitlines())]
+
+
+def in_stores(last, version=version_at, get=fetch):
+    """Do the stores have the extensions as they were at [last]? One that is in no store yet is only said."""
+    behind, said = [], []
+    for folder, look in (
+        ("editors/vscode", lambda: json.loads(get(OPEN_VSX)).get("version")),
+        ("editors/zed", lambda: (re.search(r'^\[anthorum-lsp\][^\[]*?^version = "(.*)"', get(ZED_LIST), re.M) or [None, None])[1]),
+    ):
+        name, was = EXTENSIONS[folder][0], version(last, folder)
+        try:
+            shown = look()
+        except urllib.error.HTTPError as error:
+            if error.code != 404:
+                said.append(f"{name} not checked: {error}")
+                continue
+            shown = None
+        except (OSError, ValueError) as error:
+            said.append(f"{name} not checked: {error}")
+            continue
+        if shown is None:
+            said.append(f"{name}: in no store yet (LSP.21)")
+        elif was and shown not in (was, version("HEAD", folder)):
+            behind.append((name, f"the store shows {shown}, {last} had {was}: publish it (docs/dev/facts.md)"))
+    return behind, said
+
+
+def raise_version(folder):
+    """0.1.2 -> 0.1.3 in every file that says it."""
+    old = version_at("HEAD", folder)
+    new = re.sub(r"\d+$", lambda m: str(int(m[0]) + 1), old)
+    for name in EXTENSIONS[folder][2]:
+        path = ROOT / folder / name
+        text = path.read_text(encoding="utf-8")
+        if name == "Cargo.lock":
+            text = text.replace(f'name = "anthorum-lsp"\nversion = "{old}"', f'name = "anthorum-lsp"\nversion = "{new}"')
+        elif name == "package-lock.json":  # its own version stands twice at the top
+            text = text.replace(f'"version": "{old}"', f'"version": "{new}"', 2)
+        else:
+            text = VERSION.sub(lambda m: f'{m[1]}"{new}"', text, count=1)
+        path.write_text(text, encoding="utf-8", newline="\n")
+    print(f"+ {folder}: {old} -> {new}")
+
+
 def universe():
     tool = ROOT / "tool/universe.py"
     if not tool.exists():
@@ -241,9 +308,11 @@ def figcraft():
         profile.cleanup()
 
 
-def fix():
+def fix(last):
     """Every update that a script can do. Look at `git diff` and commit."""
     good = True
+    for folder in raised(last):
+        raise_version(folder)
     for words, folder in (
         (["dart", "run", "tool/screen_lists.dart"], "."),
         (["dart", "run", "tool/command_docs.dart"], "packages/anthorum_core"),
@@ -260,13 +329,18 @@ def fix():
 
 def main(argv):
     release = "--release" in argv
-    fixed = fix() if "--fix" in argv else True
     # The tag of the version being released is on this commit: compare with the one before.
     last = git("describe", "--tags", "--abbrev=0", "--match", "v[0-9]*", "HEAD^").strip()
+    fixed = fix(last) if "--fix" in argv else True
     faults, said = doors(git("show", f"{last}:{DOORS}"), (ROOT / DOORS).read_text(encoding="utf-8"))
     behind, bare = guides(last)
     behind += frames((ROOT / QUEUE).read_text(encoding="utf-8"))
+    behind += [(EXTENSIONS[folder][0], f"{folder} changed since {last} and is still {version_at('HEAD', folder)}: "
+                "python3 tool/release_check.py --fix") for folder in raised(last)]
     if release:
+        shown, unsure = in_stores(last)
+        behind += shown
+        said += unsure
         live, down = outside(last, git("rev-parse", f"{last}:assets/sample_vault").strip())
         behind += live + universe() + job(JOB, time.time())
         said += down
