@@ -16,9 +16,7 @@ void main() {
     final out = withTreeBlocks(_src);
     expect(
       out,
-      startsWith(
-        '#import "@preview/anthorum-diagram:0.1.0": tree as tylog-tree\n',
-      ),
+      startsWith('#import "@preview/anthorum-diagram:0.1.0": tree as tylog-tree\n'),
     );
     expect(out, contains('#tylog-tree((('));
     expect(out, contains('(1, "SKILL.md", "entry point", false)'));
@@ -48,10 +46,8 @@ void main() {
     await File('${dir.path}/a.typ').writeAsString(withTreeBlocks(_src));
     final result = await Process.run('typst', [
       'compile',
-      '--root',
-      dir.path,
-      '--package-path',
-      '${dir.path}/pkgs',
+      '--root', dir.path,
+      '--package-path', '${dir.path}/pkgs',
       '${dir.path}/a.typ',
       '${dir.path}/a.pdf',
     ]);

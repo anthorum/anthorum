@@ -43,7 +43,9 @@ Future<MemoryVault> _readyStorage() async {
 }
 
 VaultIndex _index({int people = 22}) => VaultIndex(
-  notesByPath: {for (var i = 0; i < people; i++) _person(i).path: _person(i)},
+  notesByPath: {
+    for (var i = 0; i < people; i++) _person(i).path: _person(i),
+  },
   backlinksByTarget: const {},
 );
 

@@ -50,10 +50,7 @@ void main() {
     expect(find.text('Rate this article'), findsOneWidget);
     expect(find.byKey(const Key('rate-shit')), findsOneWidget);
     expect(find.text('Junk'), findsOneWidget);
-    expect(
-      find.text('Delete and never fetch this source again'),
-      findsOneWidget,
-    );
+    expect(find.text('Delete and never fetch this source again'), findsOneWidget);
     expect(find.text('Delete article'), findsNothing);
 
     await tester.tap(find.byKey(const Key('rate-shit')));
