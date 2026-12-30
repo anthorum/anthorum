@@ -440,7 +440,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   text: "An agent that asks Anthorum what is open sees at once what is built already and what is left, without...",
   status: "todo",
   tags: ("idea",),
-  properties: (column: "later"),
+  properties: (column: "next"),
 )
 
 == Goals
