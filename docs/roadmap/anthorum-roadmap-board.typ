@@ -430,7 +430,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
 #tylog.task(
   id: "ID.63",
   text: "Reading progress for a whole book: chapter 7 of 40, and Continue",
-  status: "todo",
+  status: "done",
   tags: ("idea",),
   properties: (column: "later"),
 )
