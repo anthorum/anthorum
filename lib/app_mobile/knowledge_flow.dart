@@ -276,6 +276,7 @@ class KnowledgeFlow extends HomeFlow<KnowledgeHost> {
                         kind: note.kind,
                         tags: note.tags,
                         score: 0,
+                        matchedIn: SearchMatch.meaning,
                       );
                     },
                     savedSearches: savedSearches,

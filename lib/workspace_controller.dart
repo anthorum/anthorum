@@ -2576,19 +2576,21 @@ class WorkspaceController extends ChangeNotifier {
   /// explicit [inspector], i.e. tests) it queries the local [searchIndex]. Async
   /// either way so callers do not have to know which.
   /// The one word search: the Search screen and the Library ask here. It finds
-  /// what the last scan read and the pages written since.
+  /// what the last scan read and the pages written since. [someWords] adds the
+  /// pages with a part of the words: for Search, not for a list that filters.
   Future<List<PkmsSearchResult>> searchNotes(
     String query, {
     String? tag,
     String? status,
     int limit = 50,
+    bool someWords = false,
   }) async {
     List<PkmsSearchResult> found;
     try {
-      found = await _searchIndexed(query, tag, status, limit);
+      found = await _searchIndexed(query, tag, status, limit, someWords);
     } on VaultWorkerStopped {
       // One more try: a new worker takes the place of the one that stopped.
-      found = await _searchIndexed(query, tag, status, limit);
+      found = await _searchIndexed(query, tag, status, limit, someWords);
     }
     final merged = withRecentResults(
       found.where((hit) {
@@ -2610,16 +2612,24 @@ class WorkspaceController extends ChangeNotifier {
     String? tag,
     String? status,
     int limit,
+    bool someWords,
   ) async {
     final worker = await _livingWorker();
     if (worker == null) {
-      return searchIndex.search(query, tag: tag, status: status, limit: limit);
+      return searchIndex.search(
+        query,
+        tag: tag,
+        status: status,
+        limit: limit,
+        someWords: someWords,
+      );
     }
     final results = await worker.search(
       query,
       tag: tag,
       status: status,
       limit: limit,
+      someWords: someWords,
     );
     if (!searchReady) {
       // The worker now loads its search index on the first query. No revision

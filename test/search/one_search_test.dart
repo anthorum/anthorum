@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:anthorum/task_scheduler.dart';
 import 'package:anthorum/vault_registry.dart';
 import 'package:anthorum/workspace_controller.dart';
+import 'package:anthorum_core/search_index.dart' show SearchMatch;
 import 'package:flutter_test/flutter_test.dart';
 
 import '../../packages/anthorum_core/test/support/search_questions.dart';
@@ -59,6 +60,17 @@ void main() {
       expect(await library(question), found.toSet(), reason: question);
     }
   });
+
+  test(
+    'a whole question finds its page in Search, no more in a list',
+    () async {
+      const question = 'who did we meet at the harbour, was it Maria?';
+      final hits = await controller.searchNotes(question, someWords: true);
+      expect(hits.first.path, 'notes/person.typ');
+      expect(hits.first.matchedIn, SearchMatch.someWords);
+      expect(await library(question), isEmpty);
+    },
+  );
 
   test('a page saved after the scan is found, its old text is not', () async {
     const path = 'notes/zebra.typ';

@@ -105,7 +105,6 @@ export 'src/ontology_edit.dart';
 export 'src/report.dart';
 export 'src/sample_vault.dart';
 export 'src/scanner.dart';
-export 'src/joined_search.dart';
 export 'src/search_index.dart';
 export 'src/slm_readiness.dart';
 export 'src/storage.dart';

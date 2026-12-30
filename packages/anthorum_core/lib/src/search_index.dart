@@ -11,8 +11,9 @@ import 'values.dart';
 
 export 'query_needles.dart';
 
-/// Why a keyword result matched; the strongest reason wins.
-enum SearchMatch { id, title, alias, tag, text }
+/// Why a result matched; the strongest reason wins. The last two may not be the
+/// answer: the page holds only a part of the words, or is only close in meaning.
+enum SearchMatch { id, title, alias, tag, text, someWords, meaning }
 
 class PkmsSearchResult {
   const PkmsSearchResult({
@@ -714,12 +715,16 @@ class PkmsSearchIndex {
 
   /// Also searches the query's Cyrillic/Latin transliteration, so a Russian
   /// name finds notes that only hold its Latin spelling and vice versa.
+  ///
+  /// With [someWords] the best pages that hold a part of the words follow
+  /// ([SearchMatch.someWords]), so that a whole question finds its page too.
   List<PkmsSearchResult> search(
     String query, {
     String? tag,
     String? fileKind,
     String? status,
     int limit = 50,
+    bool someWords = false,
   }) {
     final seen = <String>{};
     final merged = <PkmsSearchResult>[];
@@ -733,6 +738,23 @@ class PkmsSearchIndex {
       )) {
         if (seen.add('${r.id}|${r.path}')) merged.add(r);
       }
+    }
+    // One word: another ending of it only helps when the word itself is
+    // nowhere, and while it is typed it would add half the vault.
+    if (someWords && (merged.isEmpty || _tokens(query).toSet().length > 1)) {
+      final paths = {for (final hit in merged) hit.path};
+      merged.addAll(
+        _someWords(
+          query,
+          // Beside pages with every word only those with most of them.
+          atLeast: merged.isEmpty ? 0 : 0.5,
+          accepts: (document) =>
+              !paths.contains(document.path) &&
+              (tag == null || document.tags.contains(tag)) &&
+              (fileKind == null || document.fileKind == fileKind) &&
+              (status == null || document.status == status),
+        ),
+      );
     }
     return merged.take(limit).toList();
   }
@@ -878,18 +900,18 @@ class PkmsSearchIndex {
     ];
   }
 
-  /// The pages that hold some of the words of [query], best first: [search]
-  /// wants every word on the page, so a whole question ("who worked with Ana on
-  /// the boat") finds nothing there. Rare words count most, and a page with
-  /// more of them stands higher. `share` is the part of the query found on the
-  /// page, from 0 to 1, a rare word being a bigger part than a common one.
+  /// The 20 best pages that hold some of the words of [query], one entry for
+  /// each page. Rare words count most, and a page with more of them stands
+  /// higher. [atLeast] is the part of the query a page must hold, from 0 to 1,
+  /// a rare word being a bigger part than a common one.
   ///
   /// A longer word also matches with another ending: "лодка" finds "лодку".
-  List<({String path, double share})> searchAnyWord(
+  List<PkmsSearchResult> _someWords(
     String query, {
-    int limit = 50,
+    required double atLeast,
+    required bool Function(_SearchDocument document) accepts,
   }) {
-    final best = <String, ({double score, double share})>{};
+    final best = <String, ({double score, _SearchDocument document})>{};
     for (final variant in transliterationVariants(query)) {
       final tokens = <({Uint8List marks, Set<int> terms, double weight})>[];
       final candidates = <int>{};
@@ -924,6 +946,7 @@ class PkmsSearchIndex {
       if (total <= 0) continue;
       for (final id in candidates) {
         final document = _documents[_documentPaths[id]]!;
+        if (!accepts(document)) continue;
         var found = 0.0, score = 0.0;
         for (final token in tokens) {
           final hits = document.frequencyOf(token.terms, token.marks);
@@ -932,21 +955,31 @@ class PkmsSearchIndex {
           score += _tokenRelevance(id, token.weight, hits);
         }
         final share = found / total;
+        if (share < atLeast) continue;
         score *= share;
         final known = best[document.path];
         if (known == null || score > known.score) {
-          best[document.path] = (score: score, share: share);
+          best[document.path] = (score: score, document: document);
         }
       }
     }
-    final ranked = best.entries.toList()
+    final ranked = best.values.toList()
       ..sort((a, b) {
-        final score = b.value.score.compareTo(a.value.score);
-        return score != 0 ? score : a.key.compareTo(b.key);
+        final score = b.score.compareTo(a.score);
+        return score != 0 ? score : a.document.path.compareTo(b.document.path);
       });
     return [
-      for (final MapEntry(:key, :value) in ranked.take(limit))
-        (path: key, share: value.share),
+      for (final (score: _, :document) in ranked.take(20))
+        PkmsSearchResult(
+          id: document.id,
+          path: document.path,
+          title: document.title,
+          kind: document.kind,
+          tags: document.tags,
+          score: 0,
+          snippet: document.snippet,
+          matchedIn: SearchMatch.someWords,
+        ),
     ];
   }
 

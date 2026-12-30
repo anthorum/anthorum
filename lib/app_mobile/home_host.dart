@@ -893,7 +893,7 @@ class _HomeHost
     String query, {
     String? tag,
     String? status,
-  }) => workspace.searchNotes(query, tag: tag, status: status);
+  }) => workspace.searchNotes(query, tag: tag, status: status, someWords: true);
 
   @override
   Future<void> selectDestination(int destination, {Surface? tab}) =>
