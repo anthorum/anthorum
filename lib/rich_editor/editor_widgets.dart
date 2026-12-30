@@ -841,6 +841,7 @@ class _AnthorumRichEditorState extends State<AnthorumRichEditor>
             cursorColor: hideCaret ? const Color(0x00000000) : null,
             key: const Key('rich-journal-editor'),
             controller: controller,
+            inputFormatters: [LateKeys.of(controller)],
             scrollController: _taskScroll,
             // Inside a page the page scrolls, never the field.
             scrollPhysics: _inPage

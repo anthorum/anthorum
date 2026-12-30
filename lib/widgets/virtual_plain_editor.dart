@@ -4,6 +4,7 @@ import 'dart:math';
 import 'package:flutter/rendering.dart' show RenderSliverMultiBoxAdaptor;
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
+import '../live/late_keys.dart';
 import '../live/live_text.dart' show editedValue, mergedText, movedValue;
 import 'package:anthorum_ui/ds/constants.dart';
 
@@ -119,13 +120,13 @@ class VirtualPlainEditorState extends State<VirtualPlainEditor>
   /// [flush] first.
   void takeSource(String source) {
     if (source == _source) return;
-    _show(source);
+    _show(source, othersTyped: true);
     _undo.clear();
     _redo.clear();
     widget.onHistoryChanged?.call();
   }
 
-  void _show(String source) {
+  void _show(String source, {bool othersTyped = false}) {
     clearPageSelection();
     final next = source.split('\n');
     final old = _controllers;
@@ -138,6 +139,11 @@ class VirtualPlainEditorState extends State<VirtualPlainEditor>
     while (end < shortest - start &&
         old[old.length - 1 - end].text == next[next.length - 1 - end]) {
       end++;
+    }
+    if (othersTyped) {
+      for (final field in old.skip(start).take(old.length - end - start)) {
+        LateKeys.of(field).othersTyped();
+      }
     }
     final kept = [...old.take(start)];
     for (var i = start; i < next.length - end; i++) {
@@ -415,6 +421,7 @@ class VirtualPlainEditorState extends State<VirtualPlainEditor>
           enableInteractiveSelection: !selectsPage,
           contextMenuBuilder: lineMenu,
           controller: _controllers[index],
+          inputFormatters: [LateKeys.of(_controllers[index])],
           focusNode: focus,
           maxLines: null,
           minLines: 1,
