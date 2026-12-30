@@ -4,7 +4,7 @@
 set -euo pipefail
 mkdir -p ~/apks
 for v in OLD CAND; do
-  w=$RUNNER_TEMP/$v
+  git fetch -q origin "${!v}"; w=$RUNNER_TEMP/$v
   git worktree add -q --detach "$w" "${!v}"
   cp tool/setup_typst_native.sh "$w/tool/setup_typst_native.sh"
   (
