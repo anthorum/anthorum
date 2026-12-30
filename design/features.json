@@ -1963,6 +1963,7 @@
         "tool/roadmap.py",
         "tool/roadmap_sync.py",
         "tool/thread_size.py",
+        "tool/work_log.py",
         "tool/worker.py"
       ]
     },

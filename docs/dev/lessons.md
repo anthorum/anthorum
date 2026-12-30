@@ -8,6 +8,7 @@ A session forgets, so nothing here depends on one remembering. Each part is aske
 | What changed for the user | `CHANGELOG.md`, the guides | CI (`tool/pr_notes.py`) |
 | What the work found, for later | an idea in the plan, in Later | CI (`tool/lessons.py --check`) |
 | What the work learned | the commit message | CI (`tool/lessons.py --check`) |
+| A note of each day in the owner's vault | the vault, on the daily page | the Mac's job (`tool/work_log.py`) |
 | The plan in the owner's vault | the vault board | the Mac's job ([roadmap-sync.md](roadmap-sync.md)) |
 
 ## Found and learned
@@ -31,6 +32,12 @@ It has to be a commit message, because git keeps it and every checkout has it. A
 ## Who reads it
 
 `python3 tool/brief.py` shows the five newest lessons at the start of a session, and the ones that fit when it is asked about a task. `python3 tool/lessons.py "words"` finds more. A cloud session has only the newest commits until `bash tool/cloud_setup.sh` fetched the other messages.
+
+## The note of the day
+
+The roadmap job on the Mac writes one note for each finished day with merged work: the pull requests, what they found and what they learned. It reads only the commit messages on main and asks no AI. A day when the Mac was off is written later, up to 14 days back. `python3 tool/work_log.py 2026-12-30` prints a day's note and writes nothing.
+
+The last day written is in `work-log.json` in the job's folder ([roadmap-sync.md](roadmap-sync.md), On the Mac). A failure stands in the job's log as "no development note" and never stops the roadmap.
 
 ## What we took from others
 

@@ -435,6 +435,14 @@ This is the one list of planned work. Every planned task is on it, under its goa
   properties: (column: "later"),
 )
 
+#tylog.task(
+  id: "ID.64",
+  text: "An agent that asks Anthorum what is open sees at once what is built already and what is left, without...",
+  status: "todo",
+  tags: ("idea",),
+  properties: (column: "later"),
+)
+
 == Goals
 
 #tylog.task(
@@ -4707,7 +4715,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
 #tylog.task(
   id: "FAST.75",
   text: "One development note a day in the owner's vault, written by the roadmap job on the Mac from what was...",
-  status: "todo",
+  status: "done",
   tags: ("g11",),
   properties: (column: "now"),
 )
