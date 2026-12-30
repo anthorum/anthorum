@@ -57,53 +57,53 @@ flows:
   - id: GROUP-SCOPE
     verb: scope
     why: "the screen must say whose space this is and how many people are in it"
-    expect: "3 people · shared vault"
-    on: [group_sheet]
+    expect: "UX group project"
+    on: [vault_page_shared]
   - id: GROUP-VIEW-MEMBERS
     verb: view
     why: "a person needs to see who else holds a copy before trusting what they send"
     expect: "People"
-    on: [group_sheet]
+    on: [vault_page_shared]
   - id: GROUP-SEND
     verb: act
     why: "pushing your file to the others; the screen must say what goes out"
     expect: "Send changes"
-    on: [group_sheet]
+    on: [vault_page_shared]
   - id: GROUP-SEND-AGAIN
     verb: act
     why: "a member who did not get the file needs the same one, and a share can fail in the other app"
     expect: "Send last changes again"
-    on: [group_sheet]
+    on: [vault_page_shared]
   - id: GROUP-INVITE
     verb: add
     why: "a person brings someone into the space and decides what they get"
-    expect: "Send invitation"
-    on: [group_sheet]
+    expect: "Share with someone"
+    on: [vault_page_shared]
   - id: GROUP-VIEW-SYNC
     verb: view
     why: "each member shows whether their copy matches yours or has drifted"
     expect: "Kept both"
-    on: [group_sheet]
+    on: [vault_page_shared]
   - id: GROUP-VIEW-CONFLICT
     verb: view
     why: "two people changing the same file must be told apart from a clean merge"
     expect: "Also changed by Ana"
-    on: [group_sheet]
+    on: [vault_page_shared]
   - id: GROUP-RENAME
     verb: edit
     why: "two group projects with the same members must be told apart"
     expect: "Rename group"
-    on: [group_sheet]
+    on: [vault_page_shared]
   - id: GROUP-REMOVE-MEMBER
     verb: remove
     why: "kicking someone stops their copies reaching you, so it must be possible from here"
     expect: "Remove member"
-    on: [group_sheet]
+    on: [vault_page_shared]
   - id: GROUP-ERROR
     verb: error
     why: "a send that fails must say so, or the file looks sent when it is not"
     expect: "Send failed"
-    on: [group_sheet]
+    on: [vault_page_shared]
   - id: REVIEW-SCOPE
     verb: scope
     why: "a review says how much is left, not just what happens to be on it"

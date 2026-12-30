@@ -86,7 +86,7 @@ const _named = <Surface, Find>{
   Surface.moreShare: Find(
     Surface.moreShare,
     'Share with someone',
-    keys: 'share',
+    keys: 'share send',
     words: 'trip travel send invite invitation together family',
   ),
   Surface.moreIncoming: Find(
@@ -103,9 +103,9 @@ const _named = <Surface, Find>{
   ),
   Surface.shares: Find(
     Surface.shares,
-    'Sync › Other people',
+    'About this vault › Send some pages',
     keys: 'share',
-    words: 'invite send sync',
+    words: 'invite send other people family class',
   ),
   Surface.createBook: Find(
     Surface.createBook,

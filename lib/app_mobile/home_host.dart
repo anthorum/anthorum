@@ -36,6 +36,7 @@ class _HomeHost
         VaultLifecycleHost,
         SharesHost,
         GroupHost,
+        VaultPageHost,
         EnrichLedgerHost,
         EnrichAnswersHost,
         ProposalsHost,
@@ -967,7 +968,44 @@ class _HomeHost
   P2pService? get p2pService => _s._p2p.p2pService;
 
   @override
-  Future<void> showGroup(GroupSpace space) => _s._group.showGroup(space);
+  Future<void> showGroup(GroupSpace space) => _s._group.showPeople();
+
+  @override
+  Future<void> showPeople() => _s._group.showPeople();
+
+  @override
+  Future<void> showVaultPage(VaultEntry entry) =>
+      _s._vaultPage.showVaultPage(entry);
+
+  @override
+  Future<void> forgetVault(VaultEntry entry) => _s._vaults.forgetVault(entry);
+
+  @override
+  Future<void> deleteVault(VaultEntry entry) => _s._vaults.deleteVault(entry);
+
+  @override
+  Future<void> moveVaultToAppStorage(VaultEntry entry) =>
+      _s._vaults.moveVaultToAppStorage(entry);
+
+  @override
+  Future<void> endGroup(GroupSpace space, String me) =>
+      _s._group.end(space, me);
+
+  @override
+  Future<void> sendGroupChanges(GroupSpace space, GroupFile file) =>
+      _s._group.sendFile(space, file);
+
+  @override
+  Future<void> settleKeptCopy(GroupCopy copy) => _s._group.settleCopy(copy);
+
+  @override
+  Future<void> setGroupPersonRole(GroupMember person, GroupRole role) =>
+      _s._group.setRole(person, role);
+
+  @override
+  ({SyncActions actions, Future<SyncOverview> Function() load}) syncPages(
+    VaultRegistry registry,
+  ) => _s._p2p.syncPages(registry);
 
   @override
   Future<void> lookGroupEnded() => _s._group.lookGroupEnded();

@@ -77,6 +77,8 @@ abstract interface class P2pHost implements HomeHost {
 
   Future<void> showSyncDashboard();
 
+  Future<void> showVaultPage(VaultEntry entry);
+
   TextEditingController get sourceController;
 
   TaskScheduler get taskScheduler;
@@ -359,20 +361,7 @@ class P2pFlow extends HomeFlow<P2pHost> {
   Future<void> showSyncOverview() async {
     final registry = vaultRegistry;
     if (registry == null || !mounted) return;
-    final lists = SyncFileLists();
-    Map<String, Map<String, Set<String>>> waiting() => {
-      for (final service in _p2pServices)
-        if (lists[service.vaultId] case final list?
-            when identical(list.vault, service.vault))
-          service.vaultId: {
-            for (final peer in service.peers())
-              peer.nodeId: service.waitingFor(
-                peer.nodeId,
-                list.files,
-                known: list.known[peer.nodeId] ?? const {},
-              ),
-          },
-    };
+    final pages = syncPages(registry);
     await Navigator.of(context).push(
       MaterialPageRoute<void>(
         builder: (_) => SyncOverviewPage(
@@ -390,94 +379,119 @@ class P2pFlow extends HomeFlow<P2pHost> {
             storageHealthy: workspace.storageHealthy ?? true,
             now: DateTime.now().toUtc(),
           ),
-          load: () async {
-            await lists.refresh(_p2pServices);
-            return SyncOverview.build(
-              registry.entries,
-              activeId: registry.activeId,
-              tags: registry.deviceTags,
-              waiting: waiting(),
-              errors: {
-                ..._p2pClosedErrors,
-                registry.activeId: workspace.peerSyncErrors,
-              },
-              offers: registry.vaultOffers,
-              pausedDevices: registry.pausedDevices,
-              pausedVaults: registry.pausedVaults,
-            );
+          load: pages.load,
+          actions: pages.actions,
+          onVault: (vaultId) async {
+            final entry = registry.entries
+                .where((e) => e.id == vaultId)
+                .firstOrNull;
+            if (entry != null) await home.showVaultPage(entry);
           },
-          actions: SyncActions(
-            openSync: home.showSyncDashboard,
-            openActivity: _showSyncActivity,
-            setTags: registry.setDeviceTags,
-            addDevice: workspace.vault == null ? null : () => showDevices(),
-            syncNow: _syncDeviceNow,
-            syncVault: _syncVaultNow,
-            waiting: () => [
-              for (final MapEntry(key: vaultId, value: devices)
-                  in waiting().entries)
-                for (final MapEntry(key: nodeId, value: paths)
-                    in devices.entries)
-                  for (final path in paths.toList()..sort())
-                    SyncWaitingFile(
-                      vaultId: vaultId,
-                      nodeId: nodeId,
-                      path: path,
-                    ),
-            ],
-            openVersions: _showSyncVersions,
-            openFolder: isDesktopPlatform ? _openVaultFolder : null,
-            vaultSize: (vaultId) async {
-              final storage = _vaultFor(vaultId)?.storage;
-              if (storage == null) return null;
-              final files =
-                  lists[vaultId]?.files ?? await listSyncFiles(storage);
-              // Only the record says it for a folder too slow to list.
-              if (files == null) return readSyncRecordSize(storage);
-              return (
-                files: files.length,
-                bytes: files.fold<int>(0, (sum, file) => sum + file.size),
-              );
-            },
-            skippedNames: (vaultId) => vaultId == registry.activeId
-                ? workspace.lastSync?.skippedPaths ?? const []
-                : const [],
-            giveVault: giveVault,
-            answerOffer: _answerVaultOffer,
-            remove: _removeDevice,
-            rename: registry.renameDevice,
-            pauseDevice: (nodeId, paused) async {
-              await registry.setDevicePaused(nodeId, paused);
-              P2pNode.instance.refreshAllowed();
-              if (!paused) {
-                for (final service in _p2pServices) {
-                  unawaited(service.syncAll());
-                }
-              }
-            },
-            pauseVault: (vaultId, paused) async {
-              await registry.setVaultPaused(vaultId, paused);
-              if (vaultId == registry.activeId) {
-                if (paused) {
-                  await stopP2p();
-                } else {
-                  await startP2p();
-                }
-              }
-              await syncClosedP2p();
-            },
-            probe: (nodeId) async {
-              // The node runs only while some vault has devices.
-              if (!P2pNode.instance.running) return 'offline';
-              final route = await P2pNode.instance.peerRoute(nodeId);
-              // A line full of a big file has no room for the question.
-              return route == 'offline' &&
-                      _p2pServices.any((s) => s.movesBigFile(nodeId))
-                  ? 'online'
-                  : route;
-            },
-          ),
         ),
+      ),
+    );
+  }
+
+  /// The data and the actions of the sync pages, for Settings > Devices and
+  /// the page of one vault.
+  ({SyncActions actions, Future<SyncOverview> Function() load}) syncPages(
+    VaultRegistry registry,
+  ) {
+    final lists = SyncFileLists();
+    Map<String, Map<String, Set<String>>> waiting() => {
+      for (final service in _p2pServices)
+        if (lists[service.vaultId] case final list?
+            when identical(list.vault, service.vault))
+          service.vaultId: {
+            for (final peer in service.peers())
+              peer.nodeId: service.waitingFor(
+                peer.nodeId,
+                list.files,
+                known: list.known[peer.nodeId] ?? const {},
+              ),
+          },
+    };
+    return (
+      load: () async {
+        await lists.refresh(_p2pServices);
+        return SyncOverview.build(
+          registry.entries,
+          activeId: registry.activeId,
+          tags: registry.deviceTags,
+          waiting: waiting(),
+          errors: {
+            ..._p2pClosedErrors,
+            registry.activeId: workspace.peerSyncErrors,
+          },
+          offers: registry.vaultOffers,
+          pausedDevices: registry.pausedDevices,
+          pausedVaults: registry.pausedVaults,
+        );
+      },
+      actions: SyncActions(
+        openSync: home.showSyncDashboard,
+        openActivity: _showSyncActivity,
+        setTags: registry.setDeviceTags,
+        addDevice: workspace.vault == null ? null : () => showDevices(),
+        syncNow: _syncDeviceNow,
+        syncVault: _syncVaultNow,
+        waiting: () => [
+          for (final MapEntry(key: vaultId, value: devices)
+              in waiting().entries)
+            for (final MapEntry(key: nodeId, value: paths) in devices.entries)
+              for (final path in paths.toList()..sort())
+                SyncWaitingFile(vaultId: vaultId, nodeId: nodeId, path: path),
+        ],
+        openVersions: _showSyncVersions,
+        openFolder: isDesktopPlatform ? _openVaultFolder : null,
+        vaultSize: (vaultId) async {
+          final storage = _vaultFor(vaultId)?.storage;
+          if (storage == null) return null;
+          final files = lists[vaultId]?.files ?? await listSyncFiles(storage);
+          // Only the record says it for a folder too slow to list.
+          if (files == null) return readSyncRecordSize(storage);
+          return (
+            files: files.length,
+            bytes: files.fold<int>(0, (sum, file) => sum + file.size),
+          );
+        },
+        skippedNames: (vaultId) => vaultId == registry.activeId
+            ? workspace.lastSync?.skippedPaths ?? const []
+            : const [],
+        giveVault: giveVault,
+        answerOffer: _answerVaultOffer,
+        remove: _removeDevice,
+        rename: registry.renameDevice,
+        pauseDevice: (nodeId, paused) async {
+          await registry.setDevicePaused(nodeId, paused);
+          P2pNode.instance.refreshAllowed();
+          if (!paused) {
+            for (final service in _p2pServices) {
+              unawaited(service.syncAll());
+            }
+          }
+        },
+        pauseVault: (vaultId, paused) async {
+          await registry.setVaultPaused(vaultId, paused);
+          if (vaultId == registry.activeId) {
+            if (paused) {
+              await stopP2p();
+            } else {
+              await startP2p();
+            }
+          }
+          await syncClosedP2p();
+        },
+        probe: (nodeId) async {
+          // The node runs only while some vault has devices.
+          if (!P2pNode.instance.running) return 'offline';
+          final route = await P2pNode.instance.peerRoute(nodeId);
+          // A line full of a big file has no room for the question.
+          return route == 'offline' &&
+                  _p2pServices.any((s) => s.movesBigFile(nodeId))
+              ? 'online'
+              : route;
+        },
       ),
     );
   }

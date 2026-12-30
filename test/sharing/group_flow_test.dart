@@ -5,7 +5,8 @@ import 'package:anthorum/app_mobile.dart';
 import 'package:anthorum/group_spaces.dart' show groupMeOrAsk, groupMemberNamed;
 import 'package:anthorum/vault.dart';
 import 'package:anthorum_ui/vault_storage.dart';
-import 'package:anthorum/widgets/group_sheet.dart';
+import 'package:anthorum/vault_registry.dart';
+import 'package:anthorum/widgets/vault_page.dart';
 import 'package:anthorum_core/anthorum_core.dart'
     show
         GroupMember,
@@ -20,6 +21,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../support/main_places.dart';
 import '../support/settle.dart';
+import '../support/temp_dir.dart';
 
 /// Shares in a group space, in the whole app: settling a copy that both kept.
 class _Memory extends VaultStorage {
@@ -137,6 +139,21 @@ void main() {
     );
     await tester.pumpAndSettle();
     final dynamic home = tester.state(find.byType(HomeScreen));
+    final base = Directory.systemTemp.createTempSync('group_flow');
+    addTearDown(() => deleteTempDir(base));
+    final entry = VaultEntry(
+      id: 'reading',
+      name: 'Reading group',
+      path: '${base.path}/reading',
+    );
+    home.vaultRegistry = VaultRegistry(
+      File('${base.path}/vaults.json'),
+      [entry],
+      entry.id,
+      autoUpdate: false,
+      keepSyncingAsked: true,
+    );
+    home.workspace.entry = entry;
     home.workspace.vault = Vault.withStorage(storage);
     home.workspace.index = const VaultIndex(
       notesByPath: {},
@@ -145,35 +162,44 @@ void main() {
     home.workspace.notifyListeners();
     await tester.pump();
 
-    Future<void> takeTheirs() async {
-      await tester.tap(mainPlace('More'));
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('Settings'));
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('Sync'));
-      await tester.pumpAndSettle();
-      await tester.ensureVisible(find.text('Other people'));
-      await tester.tap(find.text('Other people'));
+    Future<void> until(Finder finder) async {
       await settleUntil(
         tester,
-        () => find.byType(GroupSheet).evaluate().isNotEmpty,
+        () => finder.evaluate().isNotEmpty,
         pump: const Duration(milliseconds: 100),
       );
       await tester.pumpAndSettle();
+    }
+
+    await tester.tap(mainPlace('Library'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Reading group').first);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('About this vault'));
+    await until(find.byType(VaultPage));
+
+    Future<void> takeTheirs() async {
+      await until(find.text('plan.typ'));
       await tester.tap(find.text('plan.typ'));
-      await tester.pumpAndSettle();
+      await until(find.text('Take theirs'));
       await tester.tap(find.text('Take theirs'));
       await tester.pumpAndSettle();
     }
 
     storage.full = true;
     await takeTheirs();
+    await until(find.textContaining('Could not settle the copy'));
     expect(find.textContaining('Could not settle the copy'), findsOneWidget);
     expect(await storage.readText(mine), 'mine');
     expect(await storage.exists(theirs), isTrue);
 
     storage.full = false;
     await takeTheirs();
+    await settleUntil(
+      tester,
+      () => !storage.files.containsKey(theirs),
+      pump: const Duration(milliseconds: 100),
+    );
     expect(await storage.readText(mine), 'theirs');
     expect(await storage.exists(theirs), isFalse);
     // Settings asks the gh tool for a token and gives it five seconds.

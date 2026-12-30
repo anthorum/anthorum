@@ -20,7 +20,7 @@ import 'support/frame_digest.dart';
 import 'support/frame_spec.dart';
 import 'support/screen_compare.dart';
 
-SettingsSheet _settings({VoidCallback? onNextcloud}) => SettingsSheet(
+SettingsSheet _settings() => SettingsSheet(
   entries: settingsSearchEntries,
   calendarSettings: () => const {
     'feeds': [
@@ -46,10 +46,7 @@ SettingsSheet _settings({VoidCallback? onNextcloud}) => SettingsSheet(
   vaultPath:
       'content://com.android.externalstorage.documents/tree/primary%3ADocuments%2FJournal',
   syncStatusSubtitle: 'Nextcloud · synced 2 min ago',
-  onNextcloud: onNextcloud ?? () {},
   onDevices: () {},
-  onShares: () {},
-  vaultCount: 2,
   themeMode: ThemeMode.system,
   onThemeModeChanged: (_) {},
   onManageVaults: () {},
@@ -231,18 +228,16 @@ void main() {
         Builder(
           builder: (context) {
             pageContext = context;
-            return SyncStoragePage(
-              settings: _settings(
-                onNextcloud: () => showDialog<void>(
-                  context: pageContext,
-                  builder: (_) => const NextcloudConnectDialog(),
-                ),
-              ),
-            );
+            return SyncStoragePage(settings: _settings());
           },
         ),
       );
-      await tester.tap(find.text('Backup'));
+      unawaited(
+        showDialog<void>(
+          context: pageContext,
+          builder: (_) => const NextcloudConnectDialog(),
+        ),
+      );
       await tester.pumpAndSettle();
       _expectFrame(tester, 'nextcloud_connect', brightness);
     });

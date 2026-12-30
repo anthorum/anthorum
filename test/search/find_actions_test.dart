@@ -57,16 +57,15 @@ void main() {
     expect(findActions('mortgage'), isEmpty);
   });
 
-  testWidgets('Search shows three rows of Do and Settings, then the rest', (
+  testWidgets('Search shows three rows of what the app can do, then the rest', (
     tester,
   ) async {
     await openJournal(tester, days: {});
     await _search(tester, 'share');
     expect(find.text('Do'), findsOneWidget);
-    expect(find.text('Settings'), findsOneWidget);
     expect(find.text('Share with someone'), findsOneWidget);
     expect(find.text('Share this page as PDF'), findsOneWidget);
-    expect(find.text('Sync › Other people'), findsOneWidget);
+    expect(find.text('About this vault › Send some pages'), findsOneWidget);
     expect(find.text('Share from another app'), findsNothing);
     await tester.tap(find.byKey(const ValueKey('search-more-actions')));
     await tester.pumpAndSettle();
@@ -74,6 +73,15 @@ void main() {
     await tester.tap(find.text('Share with someone'));
     await tester.pumpAndSettle();
     expect(find.text('Search pages, tasks, and attachments'), findsNothing);
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('settings that fit have a heading of their own', (tester) async {
+    await openJournal(tester, days: {});
+    await _search(tester, 'sync');
+    expect(find.text('Do'), findsOneWidget);
+    expect(find.text('Settings'), findsOneWidget);
+    expect(find.text('Connect a second phone'), findsOneWidget);
     await tester.pumpWidget(const SizedBox());
   });
 

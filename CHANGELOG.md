@@ -13,6 +13,7 @@ their history is in the commit log and the GitHub release notes.
 
 ### Changed
 
+- The list of vaults says for each one on which of your devices it is and with whom. A tap opens the page of that vault with everything about it: its people and who may edit, your devices and when each was last seen, its backup, and Leave or Delete. Open on that page switches to it. Settings > Sync no longer has rows of its own for other people and backup.
 - Incoming asks only what you can answer. Tags found in your days, articles and recordings are no longer listed there and not counted. Tags that your computer adds to a day are under Did by itself, one line for each tag, with Undo.
 - A line that Anthorum wants to file under a page such as "fixit" is shown whole, not cut after a few words.
 - A repair card shows the lines of your page now and after the repair, as the page shows them. A line that goes away is crossed out, and a repaired link says which page it opens. The same repair in many places is one question with one answer; Show all lists the places, each with its own Apply and Reject.

@@ -414,7 +414,10 @@ void main() {
       await job.tester.runAsync(friend.sync);
       expect(await rosaLeft(), isFalse);
       await job.tap(tripName);
-      await job.tap('People and devices');
+      await job.tap('About this vault');
+      // Leaving is the last row of the vault's page: a swipe up.
+      await job.tester.drag(find.byType(ListView).last, const Offset(0, -600));
+      await job.settle();
       await job.tap('Leave…');
       await job.expectWords('The others see that you left');
       await job.tap('Leave');

@@ -27,8 +27,6 @@ SettingsSheet _sheet(VaultStorage storage) => SettingsSheet(
   vaultPath: '/vault',
   storage: storage,
   syncStatusSubtitle: 'Offline',
-  onNextcloud: () {},
-  vaultCount: 1,
   themeMode: ThemeMode.system,
   onThemeModeChanged: (_) {},
   onManageVaults: () {},

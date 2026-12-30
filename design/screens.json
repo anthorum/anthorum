@@ -873,10 +873,6 @@
       "status": "covered",
       "test": "test/design/group_frames_test.dart"
     },
-    "group_sheet": {
-      "status": "covered",
-      "test": "test/design/group_frames_test.dart"
-    },
     "help_page": {
       "status": "covered",
       "test": "test/design/help_frames_test.dart"
@@ -1521,6 +1517,14 @@
       "status": "covered",
       "test": "test/design/remove_asks_frames_test.dart"
     },
+    "vault_page": {
+      "status": "covered",
+      "test": "test/design/group_frames_test.dart"
+    },
+    "vault_page_shared": {
+      "status": "covered",
+      "test": "test/design/group_frames_test.dart"
+    },
     "vaults_sheet": {
       "status": "covered",
       "test": "test/design/settings_frames_test.dart"
@@ -1669,7 +1673,7 @@
     }
   },
   "baseline": {
-    "covered": 242,
+    "covered": 243,
     "manual": 11,
     "drift": 259,
     "hashes": {
@@ -1740,7 +1744,6 @@
       "graph_timeline_window": "4a848f840649178609831f875cfa1a2ee56180a235ce59e678fbdad9c419de0d",
       "graph_views_menu": "73677553122b12de7d20610a2db24164fd27e06399481cd9a60bf732a9aac771",
       "group_end_dialog": "0c2e101a8352316f43076463e8f728be688198f77aff37e8011eebc3e5d25d74",
-      "group_sheet": "3ebd3844bbb5a984a64b18e64a513e5c248f74be27e8966e38fc420d8d685a45",
       "help_page": "cbe36b8b135abd1ebe5f5b763df5ee716d295d11b5794741dac55027adae33a9",
       "iade_calendar_dialog": "e853a52ded740ea5bc017b5f9bc265932f5198751bd388cd96415d764998c4eb",
       "incoming_agent_changes": "f539836f4b3c20fb2575c80cb41cb617879bc660c5cc5cecf20e0f1dcbc8db39",
@@ -1779,7 +1782,7 @@
       "news_peek_edit": "b4b9ad4ed4815b1dbad44a493674656e0721eb66b643c1eceeb28a42e7b082a5",
       "news_peek_menu": "c2ad95e74d4c458d25d1e10185f869d28de7099601c89a656a4aae99903cb430",
       "news_peek_removed": "e8841ad8faf1cae1bdf589dfd094b50534780cfbc4371768a8956432ebb6084a",
-      "nextcloud_connect": "49ef7b8dbb786d4dbcd86a92a614b2ced22050ad6ac2cc09c05cf7e61671c6c9",
+      "nextcloud_connect": "61dbd694862cfe7f6c6f1d53ba201af682667f33491d3da5d2082b3d578566fb",
       "note_editing_dock": "a44e4520fd13e9972ae5d7adfe4851f1345f333c4e7aae42a170bd58ebc116b7",
       "note_editing_dock_desktop": "2a22ea6123a5b5921950f35a98dcf9bfb88bc9049ff141087d3f91076a8d3986",
       "note_editing_more": "057f458f9853e3ccc0fb117dbc963355161f736973b7aac3528ac9b260710ab5",
@@ -1821,7 +1824,7 @@
       "scan_review_desktop_stacked": "d150d8a6d26070bf18891bb1648af662c009f1907a01c77abb178d092b97860d",
       "screenshots_scripts_dialog": "44d52967bc2c3f9d298dacede28c4714562235a22f9e10aa6a6e89f76052175f",
       "screenshots_send_dialog": "ee065ab153e0ffcfdcb9274bc78a8037d5bb9a03d00626b826d7935b9cbe8bdd",
-      "search_actions": "953f0e381fc913bebd50a696246a9a91e4b3781c115e3d8c3592164580421ce7",
+      "search_actions": "20c93bf112f3c087471f7046cc5afbdac161838c4a52e8704c7de54ea142b09a",
       "server_delete_dialog": "836bf952fa46c0c57ef6ca8d4458a8acbdc2ed46fd1dcd1448361a0d1ddc5ad3",
       "settings_about": "a2352a7971b09639d5b9d831485927c1021bacc2159d2eb27570de321f904aaf",
       "settings_ai": "fbe14efd45c806ca4b80f052e67a378e8cd7c1dd922854a7e2c70a37b37a3fa8",
@@ -1834,7 +1837,7 @@
       "settings_home": "ed069e795609120340e30c66db4332427441fb9ca6bcaffe44123e0437d6a97d",
       "settings_maintenance": "a1c5b29ef669f764f582a37e3f25e3dddf2a04f017cdb53943c2230bf9f99c5a",
       "settings_repairs": "8eaf51e8360157f4a9454bd3903106703d3d792b4b66dccdc4ce3e2f5c94d6e2",
-      "settings_sync_storage": "e7c6c35963278672f1fa0d9ce587bee59337d9a01c66ebf1649c70de4596f3ae",
+      "settings_sync_storage": "492c8fc28bf0caab5ad94d06dbd9ff26a90d48c5cf9bd87515791348f0c5e5d7",
       "share_device_remove_dialog": "083f8dbb00cd3a2aff59919d6ee2da1e835285bc33462b36ceff2dfb095fe9c1",
       "share_editor": "6da9c0ec2831f4f93888836e74721afd6b8fc3d78296937c577b3a50542e4d18",
       "share_invite": "9d17765e123fd62813e3dc0a695853826a63193ba43f669141bd2e9b50f3d831",
@@ -1882,7 +1885,9 @@
       "thing_delete_dialog": "5fe1614aa8a0b87567c5e5802f460d4c1e1d005df174f658163a4839f7bce359",
       "update_available_dialog": "7800cbcbbf78fe8e606d1224a708cbdf27eeb7f23fdcbac87e0b9ebbb2b47f1c",
       "vault_not_opened_dialog": "f2a472214725a4389f51734ae9a9eee554dffa0c6c3678c12fed4af4fd60a995",
-      "vaults_sheet": "69f66187b2a9e52582d7df2417e5b9a89892991f2a645723988bbd43f88cb303",
+      "vault_page": "ced669a3fb3a41e40279142bfef36664d3ae8485a66b10994008ec717521dad2",
+      "vault_page_shared": "859d36b975c86d4840636e952e952eccb3606a6084f60e54c2900c91b1f1672f",
+      "vaults_sheet": "41d310b606e345b427c677fa43f21e1dc3d77908c1aec3e074424f828a7dba88",
       "view_name_dialog": "b08fe073b79c28b57f671c2638efa158b0f766e0ccf0f52ffbf540a46b0bb3ca",
       "w64_db_diagram_sheet": "9dece0e30d78b1cd7e8ede563dbd33616913b41c038e960176611472d7df9135",
       "w64_db_menu_diagram": "a2be0adbbbbee9cd3501154fa899416f3350c13fdf38b8a89f4de2fb4128883c",

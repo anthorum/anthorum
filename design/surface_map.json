@@ -17,13 +17,13 @@
     "lib/app_mobile/audio_flow.dart": "editor",
     "lib/app_mobile/document_flow.dart": "pageDocument",
     "lib/app_mobile/home_panes.dart": {
+      "About this vault": "moreVaults",
       "Delete \"…\"…": "moreVaults",
       "Edit": "pageViews",
       "Graph": "moreGraph",
       "Help": "moreHelp",
       "Incoming": "moreIncoming",
       "New or open another": "moreVaults",
-      "People and devices": "moreVaults",
       "Preview": "pageViews",
       "Read": "pageViews",
       "Settings": "moreSettings",
@@ -122,7 +122,6 @@
     "lib/widgets/entity_relationships.dart": "relations",
     "lib/widgets/entity_timeline.dart": "entityTimeline",
     "lib/widgets/github_project_board.dart": "boardGitHub",
-    "lib/widgets/group_sheet.dart": "vaultsGroupSpace",
     "lib/widgets/incoming/did_by_itself.dart": "moreIncoming",
     "lib/widgets/incoming/processing_list.dart": "moreIncoming",
     "lib/widgets/link_part_sheet.dart": "editor",
@@ -205,10 +204,8 @@
     "lib/widgets/settings/sync_overview_page.dart": "settingsSync",
     "lib/widgets/settings/sync_parts.dart": "settingsSync",
     "lib/widgets/settings/sync_storage_page.dart": {
-      "Backup": "settingsSync",
       "Lock and backup": "settingsSync",
       "My other devices": "settingsSync",
-      "Other people": "shares",
       "Recently deleted": "settingsSync",
       "Vaults": "moreVaults"
     },
@@ -247,10 +244,10 @@
       "Table": "boardTable",
       "Whiteboard": "whiteboard"
     },
+    "lib/widgets/vault_page.dart": {
+      "Send some pages": "shares"
+    },
     "lib/widgets/vaults_sheet.dart": {
-      "Delete permanently…": "moreVaults",
-      "Disconnect (keep files)": "moreVaults",
-      "Move to app storage": "moreVaults",
       "New shared vault": "vaultsGroupSpace",
       "New vault": "moreVaults",
       "Open an invitation or a file someone sent": "shares",
@@ -351,6 +348,7 @@
     "_PickerPopover": "design system",
     "_SettingsSheetState._open()": "moreSettings",
     "_TextEditor": "tables",
+    "_VaultRoute": "moreVaults",
     "_ask()": "firstStart",
     "_unifiedBoard()": "entityBoard",
     "aiSectionPage()": "settingsAi",

@@ -233,7 +233,6 @@ class SettingsFlow extends HomeFlow<SettingsHost> {
                       : home.exportCalendar,
                   vaultPath: vaultPath,
                   syncStatusSubtitle: syncStatusSubtitle,
-                  vaultCount: registry?.entries.length ?? 0,
                   readAi: switch (vault) {
                     null => null,
                     final opened => () => readAiSettings(opened.storage),
@@ -390,17 +389,9 @@ class SettingsFlow extends HomeFlow<SettingsHost> {
                       if (context.mounted) _closeSettings(context);
                     },
                   ),
-                  onNextcloud: () {
-                    _closeSettings(context);
-                    unawaited(home.showSyncDashboard());
-                  },
                   onDevices: () {
                     _closeSettings(context);
                     unawaited(home.showSyncOverview());
-                  },
-                  onShares: () {
-                    _closeSettings(context);
-                    unawaited(home.showShares());
                   },
                   folderLock: AnthorumHome.active,
                   onEnableReminders: () =>
