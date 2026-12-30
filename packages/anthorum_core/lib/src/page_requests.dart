@@ -1,3 +1,4 @@
+// Feature: pages
 // Changes to pages that the command line asks the open app for: only the app
 // knows unsaved typing and the sync. A request is a file in
 // [pageRequestsDir], which does not sync:

@@ -7,6 +7,7 @@ import 'dart:io';
 
 import 'package:anthorum_core/anthorum_core.dart';
 import 'package:anthorum_ui/diagnostics/app_log.dart';
+import 'package:anthorum_ui/error_text.dart';
 
 /// What the open vault does for a request.
 typedef PageRequestHost = ({
@@ -95,12 +96,12 @@ class PageRequests {
       PageAnswer answer;
       try {
         answer = await _carryOut(PageRequest.parse(await claim.readAsString()));
-      } catch (error) {
-        answer = (
-          ok: false,
-          message: error is StateError ? error.message : '$error',
-          path: null,
-        );
+      } on StateError catch (refusal) {
+        answer = (ok: false, message: refusal.message, path: null);
+      } catch (error, stack) {
+        _record(error, stack);
+        final message = errorText(error, doing: 'change the pages');
+        answer = (ok: false, message: message, path: null);
       }
       try {
         await writePageAnswer(File('$stem.done'), answer);

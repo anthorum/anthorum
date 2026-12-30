@@ -1,3 +1,4 @@
+// Feature: pages
 // `anthorum rename-page` and `join-pages`. They change no page: they leave a
 // request (page_requests.dart) that the open app carries out.
 
