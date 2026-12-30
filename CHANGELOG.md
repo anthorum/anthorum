@@ -5,6 +5,12 @@ their history is in the commit log and the GitHub release notes.
 
 ## Unreleased
 
+## 0.54.0+242
+
+In short: a page shows all its details, also the ones you typed anywhere on it, and a book remembers its chapter and the place in it. Each vault is one row, with one page for its people, devices and backup. Incoming asks less, and a repair shows your lines before and after. Paired devices that also use Nextcloud no longer swap two texts of a note, and what you put back stays. On a phone, selecting text no longer opens the keyboard; on a Mac, quitting no longer hangs.
+
+After the update: nothing to do. Update every device: the sync repairs need this version on both sides.
+
 ### Added
 
 - `anthorum rename-page` and `anthorum join-pages` rename a page or join two pages from the command line. The open app does it, so links, ids and words you are typing are kept; join-pages copies both pages to the app's backup folder first.
