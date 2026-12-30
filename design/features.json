@@ -1945,7 +1945,8 @@
         "tool/setup_typst_native.sh",
         "tool/mac_build.sh",
         "tool/mac_integration.sh",
-        "tool/mac_release.py"
+        "tool/mac_release.py",
+        "tool/universe.py"
       ]
     },
     "agent_tools": {

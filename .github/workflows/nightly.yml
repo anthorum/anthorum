@@ -60,6 +60,14 @@ jobs:
       - uses: ./.github/actions/flutter
       - run: ANTHORUM_SEED=$((GITHUB_RUN_NUMBER * 1000)) ANTHORUM_RUNS=150 flutter test test/sync/random_devices_test.dart
 
+  # Typst Universe has our packages as they are here (docs/tylog-ecosystem.md).
+  universe:
+    timeout-minutes: 5
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - run: python3 tool/universe.py check
+
   android:
     uses: ./.github/workflows/android-test.yml
 
@@ -80,7 +88,7 @@ jobs:
       - run: flutter test test/updates/desktop_updater_test.dart test/app_shell/login_start_test.dart
 
   report:
-    needs: [every-test, integration, without-extensions, timing, random-sync, android, windows]
+    needs: [every-test, integration, without-extensions, timing, random-sync, universe, android, windows]
     if: always() && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     permissions:
@@ -92,7 +100,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           TITLE: Nightly integration run did not pass # tool/brief.py looks for it
-          STATE: ${{ needs.every-test.result == 'success' && needs.integration.result == 'success' && needs.without-extensions.result == 'success' && needs.timing.result == 'success' && needs.random-sync.result == 'success' && needs.android.result == 'success' && needs.windows.result == 'success' && 'good' || 'bad' }}
+          STATE: ${{ needs.every-test.result == 'success' && needs.integration.result == 'success' && needs.without-extensions.result == 'success' && needs.timing.result == 'success' && needs.random-sync.result == 'success' && needs.universe.result == 'success' && needs.android.result == 'success' && needs.windows.result == 'success' && 'good' || 'bad' }}
           TEXT: |
-            The full list of tests ended as "${{ needs.every-test.result }}", the integration tests as "${{ needs.integration.result }}", the tests of the app without its extensions as "${{ needs.without-extensions.result }}", the time limits as "${{ needs.timing.result }}", the random sync as "${{ needs.random-sync.result }}", Android's file tests as "${{ needs.android.result }}", the parts for Windows as "${{ needs.windows.result }}", at ${{ github.sha }}. "cancelled" with no steps means that GitHub had no free Mac, so nothing was tested.
+            The full list of tests ended as "${{ needs.every-test.result }}", the integration tests as "${{ needs.integration.result }}", the tests of the app without its extensions as "${{ needs.without-extensions.result }}", the time limits as "${{ needs.timing.result }}", the random sync as "${{ needs.random-sync.result }}", the check of Typst Universe (tool/universe.py) as "${{ needs.universe.result }}", Android's file tests as "${{ needs.android.result }}", the parts for Windows as "${{ needs.windows.result }}", at ${{ github.sha }}. "cancelled" with no steps means that GitHub had no free Mac, so nothing was tested.
         run: ./tool/ci_issue.sh "$STATE" "$TITLE" "$TEXT"
