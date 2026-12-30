@@ -1632,19 +1632,13 @@ extension _PathSync on NextcloudSync {
     required bool localChanged,
     required bool remoteChanged,
   }) async {
-    final key = nfcPath(path);
-    final oneMissing = localHash == null || remoteFile == null;
-    // Without an agreed version, a file that is only new would be asked about.
-    if (!steps.any(
-      (step) =>
-          step.path == key &&
-          (agreed != null || !oneMissing || step.from.isNotEmpty),
-    )) {
-      return null;
-    }
+    // The steps are the newest few hundred, so a first pass with a whole vault
+    // asks about no more files than that.
     final mine = standing(steps, path);
+    if (mine == null) return null;
+    final oneMissing = localHash == null || remoteFile == null;
     // Another text than the server's was typed or put here since.
-    final version = mine?.to != null && mine!.hash == localHash
+    final version = mine.to != null && mine.hash == localHash
         ? '${mine.to} $localHash'
         : null;
     // Only my own version can be an older one then: nothing to ask.

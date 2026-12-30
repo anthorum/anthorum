@@ -263,6 +263,41 @@ void main() {
       expect(world.onServer(), isNull);
     });
 
+    test(
+      'a new page deleted right after it came stays deleted, $asks asks',
+      () async {
+        final world = await _World.open(asks: asks);
+        await world.write(world.b, 'text P\n');
+        await world.bServer();
+        await world.aServer();
+        await world.b.storage.delete(_page);
+
+        await world.settle(['B-S', 'A-B', 'A-S']);
+
+        expect(await world.read(world.a), isNull);
+        expect(await world.read(world.b), isNull);
+        expect(world.onServer(), isNull);
+      },
+    );
+
+    test('the server text put back after the paired device changed it travels, '
+        '$asks asks', () async {
+      final world = await _World.open(asks: asks);
+      await world.agree('text Q\n');
+      await world.write(world.b, 'text P\n');
+      await world.bServer();
+      await world.pair();
+      expect(await world.read(world.a), 'text P\n');
+      await world.write(world.a, 'text Q\n');
+
+      await world.pair();
+
+      expect(await world.read(world.a), 'text Q\n');
+      expect(await world.read(world.b), 'text Q\n');
+      await world.settle(['A-S', 'B-S', 'A-B']);
+      expect(world.onServer(), 'text Q\n');
+    });
+
     test('an older text that a person puts back travels, $asks asks', () async {
       final world = await _World.open(asks: asks);
       await world.agree('text P\n');

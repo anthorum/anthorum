@@ -896,6 +896,7 @@ class VaultDavServer {
     final slash = path.lastIndexOf('/');
     if (slash > 0) await storage.createDirectory(path.substring(0, slash));
     await storage.writeBytes(path, bytes);
+    await leaveServerVersions(storage, {path: digest});
     final user = _user(request) ?? '';
     if (current != null && user.isNotEmpty && path.endsWith('.typ')) {
       await Vault.withStorage(storage).rememberReceived(path, digest, user);

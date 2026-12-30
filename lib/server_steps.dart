@@ -17,8 +17,8 @@ const serverStepsPath = '.anthorum/server_steps.json';
 const _newest = 500;
 
 /// This device replaced or took over the versions [from] of [path] on the
-/// server and stood at [to] with the text [hash] afterwards. A deletion has
-/// neither.
+/// server and stood at [to] with the text [hash] afterwards. Neither is there
+/// after a deletion, or once a paired device wrote another text here.
 typedef ServerStep = ({
   String path,
   List<String> from,
@@ -67,6 +67,24 @@ Future<List<ServerStep>> loadServerSteps(VaultStorage storage) async {
     unawaited(AppLog.instance?.record('read server steps', error, stack));
     return [];
   }
+}
+
+/// A paired device wrote other texts here ([hashes] by path): this device no
+/// longer stands at the server's version. When a person puts that version's text
+/// back later, it is their choice and not an old copy.
+Future<void> leaveServerVersions(
+  VaultStorage storage,
+  Map<String, String> hashes,
+) async {
+  if (hashes.isEmpty) return;
+  final steps = await loadServerSteps(storage);
+  final left = <ServerStep>[
+    for (final MapEntry(key: path, value: hash) in hashes.entries)
+      if (standing(steps, path) case final mine?
+          when mine.to != null && mine.hash != hash)
+        (path: mine.path, from: const [], to: null, hash: null),
+  ];
+  if (left.isNotEmpty) await addServerSteps(storage, left);
 }
 
 Future<void> addServerSteps(VaultStorage storage, List<ServerStep> steps) =>

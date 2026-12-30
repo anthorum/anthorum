@@ -50,6 +50,9 @@ class _SyncRun {
 
   /// By path, the server versions this run replaced or took over.
   final _replaced = <String, Set<String?>>{};
+
+  /// By path, the text a paired device gave in this run.
+  final _received = <String, String>{};
   late final _SyncState loadedState;
   late final bool stateRecovered;
 
@@ -1012,6 +1015,9 @@ class _SyncRun {
       coveredWrites.removeWhere((covered) => nfcPath(covered) == path);
     }
     if (result.updateCursor && !sync.config.isPeer) noteStep(path, result);
+    if (sync.config.isPeer && result.decision.action == SyncAction.download) {
+      if (result.cursor?.localSha256 case final hash?) _received[path] = hash;
+    }
     if (result.updateCursor) {
       if (result.cursor == null) {
         if (syncState.remove(path) != null) cursorsDirty = true;
@@ -1091,6 +1097,8 @@ class _SyncRun {
   }
 
   Future<void> saveSteps() async {
+    await leaveServerVersions(vault.storage, _received);
+    _received.clear();
     if (_replaced.isEmpty) return;
     final rows = <ServerStep>[];
     for (final MapEntry(key: path, value: from) in _replaced.entries) {
