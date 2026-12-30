@@ -46,6 +46,7 @@ jobs:
         with:
           fetch-depth: 0 # the last version tag
       - run: python3 tool/release_check.py --release
+      - run: python3 tool/universe.py check # our packages on Typst Universe
 
   test:
     needs: mac-ready
