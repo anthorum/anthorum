@@ -47,6 +47,10 @@ Safety rules that look like "nothing happens" but are on purpose:
   send it back: the newer text is taken (the other goes to Older versions), or the page waits
   for the next server pass to remove it. A text you typed or put back yourself travels as
   usual. Both devices need version 0.54.0 or later.
+- **A page deleted before the server knew does not come back.** When a paired device still
+  has the server's copy of a page you just deleted here, the pair does not send it back. The
+  next sync with the server deletes it there and on the other device. A page that was changed
+  on the other device meanwhile is kept and sent. Both devices need the newer version.
 - **A question can wait for the paired device.** When the page here came from a paired
   device, nobody typed here and Nextcloud has another text, Anthorum asks that device
   first. After a day without it, or as soon as you type on the page, it asks you.

@@ -14,6 +14,7 @@ their history is in the commit log and the GitHub release notes.
 
 - `[[` in an editor that closes brackets itself no longer leaves `]]` behind the link.
 - Pages repair themselves also while Anthorum stays open in the background. Before, that happened only after you wrote something in the app yourself, and the background job stood back because the app was open.
+- A page you delete no longer comes back from a paired device that syncs before Nextcloud knows of the deletion. A page changed on the other device meanwhile is still kept. Update every device: both sides need this version.
 - The work note that is written when an agent's session ends names only the work of that session, not what others added meanwhile.
 
 ## 0.54.0+243

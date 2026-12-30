@@ -195,8 +195,9 @@ class VaultDavServer {
 
   /// On HEAD of a file, between devices that also use a server: the asker's
   /// server version of it as `etag hash`, or `-`. The answer, also for a
-  /// missing file, is `1` or `0` (this device replaced that version on the
-  /// server), then the version this device stands at, or `-`.
+  /// missing file, is `1` (this device replaced that version on the server),
+  /// `2` (it stood at that version and the file was deleted here since; older
+  /// versions answer `0`) or `0`, then the version this device stands at, or `-`.
   static const serverStepHeader = 'x-anthorum-server-step';
 
   /// The share ids a live-share recipient may fetch, or null for a device
@@ -742,14 +743,21 @@ class VaultDavServer {
     final steps = await loadServerSteps(storage);
     final mine = standing(steps, path);
     // Another text than the server's was typed or put here since.
+    final here = await storage.exists(path);
     final current =
-        mine?.to != null &&
-            await storage.exists(path) &&
-            await storage.hash(path) == mine!.hash
+        mine?.to != null && here && await storage.hash(path) == mine!.hash
         ? mine.to
         : '-';
     final left = asked != '-' && replaced(steps, path, asked);
-    request.response.headers.set(serverStepHeader, '${left ? 1 : 0} $current');
+    final gone = !here && asked != '-' && mine?.to == asked;
+    request.response.headers.set(
+      serverStepHeader,
+      '${left
+          ? 1
+          : gone
+          ? 2
+          : 0} $current',
+    );
   }
 
   /// Null when the request's If-Match / If-None-Match allow the write.

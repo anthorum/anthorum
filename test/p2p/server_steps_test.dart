@@ -280,6 +280,57 @@ void main() {
       },
     );
 
+    for (final deletes in ['a', 'b']) {
+      test('a new page deleted on $deletes before the server and the other '
+          'device know of it stays deleted, $asks asks', () async {
+        // 2026-12-30: the other device had the page from the server only, and
+        // sent it back seconds before the deletion reached the server.
+        final world = await _World.open(asks: asks);
+        await world.agree('text P\n');
+        const fresh = 'notes/fresh.typ';
+        await world.write(world.a, 'text Q\n', fresh);
+        await world.aServer();
+        await world.bServer();
+        final here = deletes == 'a' ? world.a : world.b;
+        await here.storage.delete(fresh);
+        await world.pair();
+        expect(await world.read(here, fresh), isNull);
+
+        await world.settle(['A-S', 'B-S', 'A-B']);
+        for (final vault in [world.a, world.b]) {
+          expect(await world.read(vault, fresh), isNull);
+        }
+        expect(world.onServer(fresh), isNull);
+      });
+
+      test('a new page changed on one device while $deletes deletes it is not '
+          'lost, $asks asks', () async {
+        final world = await _World.open(asks: asks);
+        await world.agree('text P\n');
+        const fresh = 'notes/fresh.typ';
+        await world.write(world.a, 'text Q\n', fresh);
+        await world.aServer();
+        await world.bServer();
+        final here = deletes == 'a' ? world.a : world.b;
+        final other = deletes == 'a' ? world.b : world.a;
+        await here.storage.delete(fresh);
+        await world.write(other, 'text Q\nand more\n', fresh);
+        await world.pair();
+        expect(await world.read(other, fresh), 'text Q\nand more\n');
+        expect(await world.read(here, fresh), 'text Q\nand more\n');
+      });
+    }
+
+    test('a page both devices agreed on is deleted between them without the '
+        'server, $asks asks', () async {
+      final world = await _World.open(asks: asks);
+      await world.agree('text P\n');
+      await world.pair();
+      await world.a.storage.delete(_page);
+      await world.pair();
+      expect(await world.read(world.b), isNull);
+    });
+
     test('the server text put back after the paired device changed it travels, '
         '$asks asks', () async {
       final world = await _World.open(asks: asks);
