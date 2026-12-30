@@ -356,7 +356,8 @@ String vaultStatus(
   final state = switch (seen) {
     final at? => 'Synced ${syncAgo(at)}',
     // A closed vault does not know when Nextcloud last had it.
-    null when vault.cloud && !vault.active => 'On Nextcloud',
+    null when vault.cloudByApp || vault.cloud && !vault.active =>
+      'On Nextcloud',
     null => 'Not synced yet',
   };
   return vault.active ? 'Open · ${_lower(state)}' : state;

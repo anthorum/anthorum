@@ -319,6 +319,15 @@ void main() {
       'Open · synced just now',
     );
     expect(_nextcloudLine(open: true), 'Open · not synced yet');
+    // The computer's Nextcloud app keeps this folder.
+    final kept = SyncOverview.build([
+      VaultEntry(
+        id: 'v1',
+        name: 'Allotment',
+        path: '${Platform.environment['HOME']}/Nextcloud/Allotment',
+      ),
+    ], activeId: 'v1');
+    expect(vaultStatus(kept.vaults.single, kept, null), 'Open · on Nextcloud');
     // Nothing is known about a closed one: it does not say "not synced".
     expect(_nextcloudLine(open: false), 'On Nextcloud');
   });

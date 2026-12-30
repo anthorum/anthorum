@@ -202,16 +202,25 @@ class EnrichAnswersFlow extends HomeFlow<EnrichAnswersHost> {
 
   /// Takes [tag] off the page and never adds it by itself again. False when
   /// the page was not written.
-  Future<bool> rejectEnrichTag(String path, String tag) async {
+  Future<bool> rejectEnrichTag(String path, String tag) =>
+      _answerTag(path, tag, keep: false);
+
+  /// Puts [tag] back on the page, and it may be added by itself again.
+  Future<bool> restoreEnrichTag(String path, String tag) =>
+      _answerTag(path, tag, keep: true);
+
+  Future<bool> _answerTag(String path, String tag, {required bool keep}) async {
     await home.recordEnrichFeedback(
       EnrichMention(surface: tag, type: 'topic', line: 0),
       enrichTagEntity(tag),
       path: path,
-      accepted: false,
+      accepted: keep,
     );
     final done = await _editTagsKeepingMentions(
       path,
-      (source) => updateNoteTags(source, remove: tag),
+      (source) => keep
+          ? updateNoteTags(source, add: [tag])
+          : updateNoteTags(source, remove: tag),
     );
     await home.refreshEnrichDay(path);
     return done;

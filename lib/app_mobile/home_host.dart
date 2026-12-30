@@ -1096,6 +1096,10 @@ class _HomeHost
       _s._enrichAnswers.rejectEnrichTag(path, tag);
 
   @override
+  Future<bool> restoreEnrichTag(String path, String tag) =>
+      _s._enrichAnswers.restoreEnrichTag(path, tag);
+
+  @override
   Future<void> ignoreEnrich(String path, EnrichMention mention) =>
       _s._enrichAnswers.ignoreEnrich(path, mention);
 

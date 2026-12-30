@@ -2427,8 +2427,10 @@ final _indented = RegExp(r'\s');
 final _secretDetail = RegExp(
   r'password|passwd|passphrase|pswrd|pwd|login|secret|token|api_?key|'
   r'backup_code|recovery_code|cvv|cvc|'
-  // As words of their own: `passport` and `compass` are details.
-  r'(?<!\p{L})(?:pass|pin)(?!\p{L})|парол|логин|секрет',
+  // As words of their own: `passport` and `compass` are details, and so is a
+  // pass that is a ticket.
+  r'(?<!\p{L})(?<!(?:boarding|bus|train|rail|ski|day|city|season|museum)_)'
+  r'(?:pass|pin)(?!\p{L})|парол|логин|секрет',
   unicode: true,
 );
 

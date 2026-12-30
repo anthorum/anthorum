@@ -1,3 +1,6 @@
+import 'dart:io';
+
+import '../sync_paths.dart' show isNextcloudManagedVault;
 import '../vault_registry.dart';
 import 'peer_entry.dart';
 
@@ -99,6 +102,7 @@ class OverviewVault {
     required this.shareDevices,
     this.sharedFrom,
     this.cloud = false,
+    this.cloudByApp = false,
     this.paused = false,
     this.deviceIds = const [],
   });
@@ -112,6 +116,10 @@ class OverviewVault {
 
   /// Also syncs through Nextcloud/WebDAV.
   final bool cloud;
+
+  /// [cloud] through the Nextcloud app of this computer, which does not say
+  /// when it last synced.
+  final bool cloudByApp;
 
   /// P2P sync of this vault is paused.
   final bool paused;
@@ -227,6 +235,8 @@ class SyncOverview {
     }
 
     for (final vault in entries) {
+      final byApp =
+          vault.cloud == null && isNextcloudManagedVault(Directory(vault.path));
       for (final peer in vault.peers) {
         add(peer, vault, DeviceLinkKind.sync);
       }
@@ -243,7 +253,8 @@ class SyncOverview {
           syncDevices: [for (final peer in vault.peers) peer.name],
           shareDevices: [for (final peer in vault.shareRecipients) peer.name],
           sharedFrom: source?.name,
-          cloud: vault.cloud != null,
+          cloud: vault.cloud != null || byApp,
+          cloudByApp: byApp,
           paused: pausedVaults.contains(vault.id),
           deviceIds: {
             for (final peer in vault.peers) peer.nodeId,

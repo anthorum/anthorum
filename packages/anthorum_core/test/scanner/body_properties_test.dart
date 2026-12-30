@@ -272,7 +272,12 @@ api key:: x4
 apikey:: x5
 passport:: AA000000
 compass:: north
+boarding pass:: gate 4
 ''');
-    expect(note.properties, {'passport': 'AA000000', 'compass': 'north'});
+    expect(note.properties, {
+      'passport': 'AA000000',
+      'compass': 'north',
+      'boarding_pass': 'gate 4',
+    });
   });
 }

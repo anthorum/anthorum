@@ -145,6 +145,8 @@ abstract interface class IncomingScreenHost implements HomeHost {
 
   Future<bool> rejectEnrichTag(String path, String tag);
 
+  Future<bool> restoreEnrichTag(String path, String tag);
+
   Future<void> rejectProposedPage(Vault v, ProposedEntity entity);
 
   Future<void> showProposalSheet(
@@ -289,7 +291,12 @@ class IncomingScreenFlow extends HomeFlow<IncomingScreenHost> {
     final duplicates = DuplicateGroups(workspace);
     final learned = Learned(
       workspace,
-      did: didByItself(workspace, remoteName, home.rejectEnrichTag),
+      did: didByItself(
+        workspace,
+        remoteName,
+        home.rejectEnrichTag,
+        home.restoreEnrichTag,
+      ),
     );
     final asks = _Asks(home, duplicates, day: day, page: page);
     unawaited(asks.start());

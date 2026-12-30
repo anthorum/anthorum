@@ -180,8 +180,10 @@ class VaultPageFlow extends HomeFlow<VaultPageHost> {
   /// How the copy of [entry] on a server stands. Only the open vault knows
   /// when it last synced.
   String _backup(VaultEntry entry) {
-    final folder = _isOpen(entry) ? home.localVaultDirectory : null;
-    final managed = folder != null && isNextcloudManagedVault(folder);
+    final folder =
+        (_isOpen(entry) ? home.localVaultDirectory : null) ??
+        Directory(entry.path);
+    final managed = isNextcloudManagedVault(folder);
     if (entry.cloud == null && !managed) return 'No copy on a server yet';
     if (!_isOpen(entry)) return 'A copy on your Nextcloud server';
     final kind = syncStatusKind(
