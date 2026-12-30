@@ -21,6 +21,7 @@ import 'package:anthorum_core/src/doc_edges.dart';
 import 'package:anthorum_core/src/native_edges.dart';
 
 import 'mcp.dart';
+import 'page_commands.dart';
 
 void main(List<String> arguments) =>
     runZonedGuarded(() => _main(arguments), (error, stack) {
@@ -65,6 +66,17 @@ Future<int> runAnthorum(List<String> arguments) async {
   return switch (command) {
     'init' => _init(args),
     'add-note' => _addNote(args),
+    'rename-page' =>
+      await runPageCommand(command, args) ??
+          (throw const _UsageException(
+            'rename-page requires <vault> <page> <new title> [--later]',
+          )),
+    'join-pages' =>
+      await runPageCommand(command, args) ??
+          (throw const _UsageException(
+            'join-pages requires <vault> <page to keep> <page to remove> '
+            '[--later]',
+          )),
     'import-contacts' => _importContacts(args),
     'index' => _index(args),
     'clean-legacy' => _cleanLegacy(args),

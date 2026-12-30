@@ -94,6 +94,26 @@ A Typst file with a note header keeps it. Pictures beside the file are not copie
 
 To link the page from a day: `anthorum call <vault> daily_append '{"date": "2026-11-05", "text": "Read", "link": "ID"}'`.
 
+### rename-page
+
+```text
+anthorum rename-page <vault> <page> <new title> [--later]
+```
+
+Asks the app that has the vault open to give a page a new title; the page keeps its id and its links follow. `<page>` is an id, a vault path or a title.
+
+Without an open app nothing changes; with `--later` the app does it when it next opens the vault.
+
+### join-pages
+
+```text
+anthorum join-pages <vault> <page to keep> <page to remove> [--later]
+```
+
+Asks the open app to join two pages: the text of the second moves to the first, and its links then open the first. Both pages are copied to the app's backup folder before.
+
+`--later` as for `rename-page`.
+
 ### show
 
 ```text

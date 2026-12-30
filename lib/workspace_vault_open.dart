@@ -66,6 +66,7 @@ extension _WorkspaceVaultOpen on WorkspaceController {
   /// open. Closing and switching both start with it.
   void _stopWork() {
     _stopVaultWatch();
+    _pageRequests?.close();
     _mountFetcher = null;
     _feedFlight = null;
     _eventCreates.clear();
@@ -133,6 +134,7 @@ extension _WorkspaceVaultOpen on WorkspaceController {
     if (opened == null || here == null) return;
     _indexPending = false;
     _startVaultWatch(opened, here.storage, generation);
+    _startPageRequests(opened, here.storage, generation);
     startCloudPolling();
     // Its worker ended, and perhaps its first scan.
     unawaited(refreshIndex(always: true));
@@ -399,7 +401,12 @@ extension _WorkspaceVaultOpen on WorkspaceController {
           await _scan(opened, generation: generation, showProgress: true);
         }
         if (!_owns(opened, generation)) return;
-        unawaited(_finishLeftRenames(opened, generation));
+        unawaited(
+          _finishLeftRenames(opened, generation).then(
+            (_) =>
+                _startPageRequests(opened, storage ?? next.storage, generation),
+          ),
+        );
         for (final mount in githubMounts) {
           unawaited(refreshMount(mount, automatic: true));
         }
