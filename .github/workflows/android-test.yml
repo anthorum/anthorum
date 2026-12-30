@@ -1,88 +1,39 @@
 name: Android files
 
-# TEST BRANCH ONLY, never merged: installs 0.50.1 and a later commit over it in
-# an emulator and tries the app there with made-up notes.
+# The Kotlin tests of the bridge to Android's folders and screenshots, on an
+# emulator: writing there is the one path that can lose a note, and no Dart
+# test reaches it. Nightly (nightly.yml) and when the Android code changes.
+# On a phone they run with `make verify-android`.
 on:
+  workflow_call:
   workflow_dispatch:
-    inputs:
-      cand:
-        type: string
-        default: 4d45d20577e02eacc148e25ee601bf42fab971dc
-      old:
-        type: string
-        default: e1eb3cfc38e5662fe9b9b72abdf5db5f03027e6d
+  pull_request:
+    paths:
+      - 'android/**'
+      - '.github/workflows/android-test.yml'
+      - 'tool/android_emulator_test.sh'
 
 permissions:
   contents: read
 
-env:
-  OLD: ${{ inputs.old }}
-  CAND: ${{ inputs.cand }}
+concurrency:
+  group: android-test-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
-  build:
+  emulator:
     runs-on: ubuntu-latest
-    timeout-minutes: 150
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
-        with:
-          fetch-depth: 0
       - uses: actions/setup-java@cf277c60eb25467037889841efdb72551f06f6c3 # v4
         with:
           distribution: temurin
           java-version: '17'
-      - id: apks
-        uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
-        with:
-          path: ~/apks
-          key: apks-${{ env.OLD }}-${{ env.CAND }}
-      - if: steps.apks.outputs.cache-hit != 'true'
-        uses: ./.github/actions/flutter
+          cache: gradle
+      # The downloaded engine is enough: these tests never start it.
+      - uses: ./.github/actions/flutter
         with:
           typst: "false"
-          native: "false"
-      - if: steps.apks.outputs.cache-hit != 'true'
-        run: ./tool/emu/build.sh
-      - if: steps.apks.outputs.cache-hit != 'true'
-        uses: actions/cache/save@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
-        with:
-          path: ~/apks
-          key: apks-${{ env.OLD }}-${{ env.CAND }}
-  emulator:
-    needs: build
-    runs-on: ubuntu-latest
-    timeout-minutes: 45
-    strategy:
-      fail-fast: false
-      matrix:
-        steps:
-          - daylog,end
-          - press,gone,end
-          - compose,openword,typekill,end
-          - openword,longmerge,end
-          - keepboth,end
-          - gap,end
-          - switch,end
-          - starts,life,arrive,share,end
-          - end,fresh
-          - details,end
-          - vaults
-        file: [steps.py]
-        include:
-          - {steps: page, file: steps_sel.py}
-          - {steps: journal, file: steps_sel.py}
-          - {steps: longpage, file: steps_sel.py}
-          - {steps: reading, file: steps_sel.py}
-    steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
-        with:
-          fetch-depth: 0
-      - id: apks
-        uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
-        with:
-          path: ~/apks
-          key: apks-${{ env.OLD }}-${{ env.CAND }}
-      - run: ./tool/emu/run.sh
-        env:
-          STEPS: ${{ matrix.steps }}
-          STEPS_FILE: ${{ matrix.file }}
+      - run: ./tool/prefetch_pdfium.sh android x64
+      - run: ./tool/android_emulator_test.sh
