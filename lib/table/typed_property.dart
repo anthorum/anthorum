@@ -1,6 +1,5 @@
 import 'package:anthorum_core/table.dart';
-import 'package:anthorum_core/anthorum_core.dart'
-    show removeNoteProperty, replaceNoteProperty, scanNote;
+import 'package:anthorum_core/anthorum_core.dart' show replaceDetail, scanNote;
 
 import 'package:anthorum_core/models.dart';
 
@@ -31,9 +30,11 @@ String applyTypedProperty(
   if (column.readOnly) return source;
   final current = scanNote(path, source).properties;
   final value = storedValue(text, column, previous: current[column.name]);
-  return value == removeProperty
-      ? removeNoteProperty(source, column.name)
-      : replaceNoteProperty(source, column.name, value);
+  return replaceDetail(
+    source,
+    column.name,
+    value == removeProperty ? null : value,
+  );
 }
 
 /// Applies a change of a field with links or several values, from the text
@@ -68,7 +69,9 @@ String applyListChange(
     after: after,
     resolve: resolve,
   );
-  return value == removeProperty
-      ? removeNoteProperty(source, column.name)
-      : replaceNoteProperty(source, column.name, value);
+  return replaceDetail(
+    source,
+    column.name,
+    value == removeProperty ? null : value,
+  );
 }

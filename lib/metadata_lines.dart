@@ -119,16 +119,33 @@ String editMetadataLines(
     kind: kind,
   );
   final before = applyMetadataLines(note, metadataLines(note, notes), notes);
-  if (!hasNoteHeader(source)) {
-    // A new header must not take the details that stay typed in the body.
-    for (final key in bodyDetailKeys(source)) {
-      if (jsonEncode(after.properties[key]) ==
-          jsonEncode(before.properties[key])) {
-        after.properties.remove(key);
-      }
+  final hasHeader = hasNoteHeader(source);
+  // A detail typed in the text changes there: the header does not take it.
+  for (final key in bodyDetailKeys(source)) {
+    if (key == 'part_of') continue;
+    if (jsonEncode(after.properties[key]) ==
+        jsonEncode(before.properties[key])) {
+      if (!hasHeader) after.properties.remove(key);
+      continue;
     }
-    return replaceNoteHeader(source, after);
+    final changed = replaceBodyDetail(source, key, after.properties[key]);
+    if (changed == null) continue;
+    source = changed;
+    after.properties.remove(key);
   }
+  final aliases = before.aliases.toSet().difference(after.aliases.toSet());
+  if (aliases.isNotEmpty) source = removeBodyAliases(source, aliases);
+  final resolve = partOfResolver(notes);
+  final parents = partOfTargets(
+    before.properties['part_of'],
+  ).toSet().difference(partOfTargets(after.properties['part_of']).toSet());
+  if (parents.isNotEmpty) {
+    source = removeBodyPartOf(
+      source,
+      (name) => parents.contains(name) || parents.contains(resolve(name)?.id),
+    );
+  }
+  if (!hasHeader) return replaceNoteHeader(source, after);
   return withHelperImport(changeNoteHeader(source, before, after));
 }
 

@@ -66,6 +66,11 @@ void main() {
       greaterThan(tester.getTopLeft(find.text('Nanny')).dy),
     );
     expect(find.text('1 Feb 1990'), findsOneWidget);
+    // The mail row has a button more; its value begins where the others do.
+    expect(
+      tester.getTopLeft(find.text('ana@example.org')).dx,
+      tester.getTopLeft(find.text('1 Feb 1990')).dx,
+    );
   });
 
   testWidgets('copy writes the row, one value a line', (tester) async {

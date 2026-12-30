@@ -18,7 +18,7 @@ const _newest = 500;
 
 /// This device replaced or took over the versions [from] of [path] on the
 /// server and stood at [to] with the text [hash] afterwards. Neither is there
-/// after a deletion, or once a paired device wrote another text here.
+/// after a deletion, or once another text went between paired devices.
 typedef ServerStep = ({
   String path,
   List<String> from,
@@ -69,8 +69,8 @@ Future<List<ServerStep>> loadServerSteps(VaultStorage storage) async {
   }
 }
 
-/// A paired device wrote other texts here ([hashes] by path): this device no
-/// longer stands at the server's version. When a person puts that version's text
+/// Other texts went to or came from a paired device ([hashes] by path): this
+/// device no longer stands at the server's version. When a person puts that version's text
 /// back later, it is their choice and not an old copy.
 Future<void> leaveServerVersions(
   VaultStorage storage,

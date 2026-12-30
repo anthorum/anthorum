@@ -302,6 +302,7 @@ class AnthorumEditingController extends TextEditingController {
   /// Shows [source], in which another device changed this same note: the
   /// caret, the selection and the word being composed stay where they are.
   void takeSource(String source) {
+    LateKeys.of(this).othersTyped();
     var old = value;
     final at = old.selection.extentOffset;
     // An empty line just opened to type on is not in the parsed text, so it
@@ -315,12 +316,7 @@ class AnthorumEditingController extends TextEditingController {
               document.toSource(validate: false),
             ).visibleText ==
             old.text.replaceRange(at - 1, at, '');
-    if (emptyLine) {
-      old = TextEditingValue(
-        text: old.text.replaceRange(at - 1, at, ''),
-        selection: TextSelection.collapsed(offset: at - 1),
-      );
-    }
+    if (emptyLine) old = letterTakenOut(old);
     final before = document.toSource(validate: false);
     _load(
       source,

@@ -290,6 +290,45 @@ String withOtherNames(String source, String path, Iterable<String> names) {
   );
 }
 
+/// [source] without the other names [names] in its header: the undo of
+/// [withOtherNames].
+String withoutOtherNames(String source, String path, Iterable<String> names) {
+  final page = scanNote(path, source);
+  final gone = {for (final name in names) enrichKey(name)};
+  final kept = [
+    for (final name in page.aliases)
+      if (!gone.contains(enrichKey(name))) name,
+  ];
+  if (kept.length == page.aliases.length) return source;
+  return replaceNoteHeader(
+    source,
+    NoteMetadataDraft(
+      id: page.id,
+      title: page.title,
+      kind: page.kind,
+      project: page.project,
+      date: page.date,
+      tags: page.tags,
+      aliases: kept,
+      properties: page.properties,
+    ),
+  );
+}
+
+/// [current] without the links to [target] that were made in a line of
+/// [before]. A line changed since keeps its link.
+String withoutNewLinks(String current, String before, String target) {
+  final old = before.split('\n').toSet();
+  return [
+    for (final line in current.split('\n'))
+      if (unlinkRefNote(line, target) case final plain
+          when !old.contains(line) && old.contains(plain))
+        plain
+      else
+        line,
+  ].join('\n');
+}
+
 /// The log row of one accepted or rejected suggestion.
 Decision incomingDecision(
   String device,

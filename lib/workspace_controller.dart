@@ -996,6 +996,9 @@ class WorkspaceController extends ChangeNotifier {
   set syncConflicts(List<SyncConflict> records) => _conflictRecords = records;
   DateTime? lastSyncAt;
 
+  /// When the open vault last synced with Nextcloud; null without one.
+  DateTime? get cloudSyncedAt => cloud?.isReady ?? false ? lastSyncAt : null;
+
   /// Per paired peer (node id): the last sync failure.
   final peerSyncErrors = <String, String>{};
 
@@ -2211,13 +2214,22 @@ class WorkspaceController extends ChangeNotifier {
         if (wait > Duration.zero) {
           _pacedScan = Timer(wait, () {
             _pacedScan = null;
-            unawaited(refreshIndex(always: true, updateStatus: false));
+            unawaited(_scanAndHeal());
           });
           return;
         }
       }
     }
+    await _scanAndHeal();
+  }
+
+  /// An app left open sees only changes from elsewhere, and while it is open
+  /// `anthorum heal --apply` stands back: the repairs are up to it.
+  Future<void> _scanAndHeal() async {
     await refreshIndex(always: true, updateStatus: false);
+    if (onDevice) {
+      unawaited(healTier1IfDue().then<void>((_) {}, onError: (_, _) {}));
+    }
   }
 
   static const longestScanRest = Duration(minutes: 2);

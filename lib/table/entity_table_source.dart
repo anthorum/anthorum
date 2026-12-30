@@ -15,8 +15,7 @@ import 'package:anthorum_core/anthorum_core.dart'
         kCoreOntology,
         normalizeTag,
         scanNote,
-        replaceNoteProperty,
-        removeNoteProperty;
+        replaceDetail;
 
 import 'package:anthorum_ui/diagnostics/app_log.dart';
 import 'typed_property.dart' show noteLockReason;
@@ -279,9 +278,7 @@ class EntityTableSource implements TableSource {
             );
           }
           values[column.name] = value == removeProperty ? null : value;
-          source = value == removeProperty
-              ? removeNoteProperty(source, column.name)
-              : replaceNoteProperty(source, column.name, value);
+          source = replaceDetail(source, column.name, values[column.name]);
         }
         return source;
       });

@@ -1234,19 +1234,36 @@ Future<int> _sessionLog(List<String> args) async {
   }
   final commits = <SessionCommit>[];
   if (session.start != null) {
+    final since = '--since=${session.start!.toUtc().toIso8601String()}';
+    // Commits that came in with a pull are somebody else's work: only the
+    // log of this folder knows which ones were made in it.
+    final made = await Process.run('git', [
+      '-C',
+      repo,
+      'log',
+      '-g',
+      'HEAD',
+      since,
+      '--format=%h%x1f%gs',
+    ]);
+    final own = {
+      for (final line in const LineSplitter().convert('${made.stdout}'))
+        if (RegExp('\x1f(commit|cherry-pick|rebase|revert)').hasMatch(line))
+          line.split('\x1f').first,
+    };
     final log = await Process.run('git', [
       '-C',
       repo,
       'log',
       'HEAD',
       '--no-merges',
-      '--since=${session.start!.toUtc().toIso8601String()}',
+      since,
       '--format=%h%x1f%s%x1f%b%x1e',
     ]);
     if (log.exitCode == 0) {
       for (final record in (log.stdout as String).split('\x1e')) {
         final fields = record.trim().split('\x1f');
-        if (fields.length < 3) continue;
+        if (fields.length < 3 || !own.contains(fields[0])) continue;
         commits.add((hash: fields[0], subject: fields[1], body: fields[2]));
       }
     }

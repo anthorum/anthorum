@@ -1,3 +1,6 @@
+import 'dart:io';
+
+import '../sync_paths.dart' show isNextcloudManagedVault;
 import '../vault_registry.dart';
 import 'peer_entry.dart';
 
@@ -99,6 +102,7 @@ class OverviewVault {
     required this.shareDevices,
     this.sharedFrom,
     this.cloud = false,
+    this.cloudByApp = false,
     this.paused = false,
     this.deviceIds = const [],
   });
@@ -112,6 +116,10 @@ class OverviewVault {
 
   /// Also syncs through Nextcloud/WebDAV.
   final bool cloud;
+
+  /// [cloud] through the Nextcloud app of this computer, which does not say
+  /// when it last synced.
+  final bool cloudByApp;
 
   /// P2P sync of this vault is paused.
   final bool paused;
@@ -133,6 +141,7 @@ class SyncOverview {
     required this.vaults,
     required this.devices,
     this.offers = const [],
+    this.cloudSyncAt = const {},
   });
 
   final List<OverviewVault> vaults;
@@ -140,6 +149,10 @@ class SyncOverview {
 
   /// Vaults other devices offered this one, waiting for an answer.
   final List<PendingVaultOffer> offers;
+
+  /// When a vault last synced with Nextcloud, by vault id. Only the open vault
+  /// knows it.
+  final Map<String, DateTime> cloudSyncAt;
 
   /// The devices tagged [tag] that do not sync [vaultId] yet.
   List<OverviewDevice> lacking(String tag, String vaultId) => [
@@ -161,9 +174,9 @@ class SyncOverview {
           for (final path in link.waiting) (link.vaultId, path),
   }.length;
 
-  /// The latest sync of [vaultId] with any device.
+  /// The latest sync of [vaultId] with any device or with Nextcloud.
   DateTime? lastSyncOf(String vaultId) {
-    DateTime? latest;
+    var latest = cloudSyncAt[vaultId];
     for (final device in devices) {
       for (final link in device.links) {
         final at = link.lastSyncAt;
@@ -191,6 +204,7 @@ class SyncOverview {
     List<PendingVaultOffer> offers = const [],
     List<String> pausedDevices = const [],
     List<String> pausedVaults = const [],
+    DateTime? cloudSyncAt,
   }) {
     final names = <String, String>{};
     final links = <String, List<DeviceLink>>{};
@@ -221,6 +235,8 @@ class SyncOverview {
     }
 
     for (final vault in entries) {
+      final byApp =
+          vault.cloud == null && isNextcloudManagedVault(Directory(vault.path));
       for (final peer in vault.peers) {
         add(peer, vault, DeviceLinkKind.sync);
       }
@@ -237,7 +253,8 @@ class SyncOverview {
           syncDevices: [for (final peer in vault.peers) peer.name],
           shareDevices: [for (final peer in vault.shareRecipients) peer.name],
           sharedFrom: source?.name,
-          cloud: vault.cloud != null,
+          cloud: vault.cloud != null || byApp,
+          cloudByApp: byApp,
           paused: pausedVaults.contains(vault.id),
           deviceIds: {
             for (final peer in vault.peers) peer.nodeId,
@@ -263,7 +280,12 @@ class SyncOverview {
           pairedAt: paired[id],
         ),
     ]..sort((a, b) => a.name.toLowerCase().compareTo(b.name.toLowerCase()));
-    return SyncOverview(vaults: vaults, devices: devices, offers: offers);
+    return SyncOverview(
+      vaults: vaults,
+      devices: devices,
+      offers: offers,
+      cloudSyncAt: {activeId: ?cloudSyncAt},
+    );
   }
 }
 

@@ -415,6 +415,8 @@ void main() {
       expect(await rosaLeft(), isFalse);
       await job.tap(tripName);
       await job.tap('About this vault');
+      // The page opens before its people and devices are read.
+      await job.expectWords('People');
       // Leaving is the last row of the vault's page: a swipe up.
       await job.tester.drag(find.byType(ListView).last, const Offset(0, -600));
       await job.settle();
@@ -424,6 +426,9 @@ void main() {
       await job.expectWords('Deleted “$tripName”');
       expect(await rosaLeft(), isTrue);
       await job.tap('Undo');
+      // The menu shows the vaults of the moment it opened: on a busy machine
+      // the trip was not back yet.
+      await job.expectWords('“$tripName” is back');
       await job.tap('Library');
       await job.tap('My notes');
       await job.tap(tripName);

@@ -58,4 +58,48 @@ void main() {
 
     await tester.pumpWidget(const SizedBox.shrink());
   });
+
+  testWidgets('the popup stays calm when the page grows shorter under it', (
+    tester,
+  ) async {
+    final controller = AnthorumEditingController(
+      source: '',
+      onSourceChanged: (_) {},
+      onError: (error) => fail('$error'),
+      onProtectedTap: (_) {},
+    );
+    addTearDown(controller.dispose);
+    Widget app(double height) => MaterialApp(
+      home: Scaffold(
+        body: Align(
+          alignment: Alignment.topCenter,
+          child: SizedBox(
+            height: height,
+            child: AnthorumRichEditor(
+              controller: controller,
+              onInsert: () async {},
+              onMentionQuery: (query, kind) async => const [
+                MentionSuggestion(id: 'note', title: 'Note'),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpWidget(app(200));
+
+    final field = find.byKey(const Key('rich-journal-editor'));
+    await tester.tap(field);
+    await tester.enterText(field, '${'A line of the page.\n' * 40}@no');
+    await tester.pump(const Duration(milliseconds: 200));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('autocomplete-popup')), findsOneWidget);
+
+    // Taller, so the list ends earlier: it scrolls back while it is laid out.
+    await tester.pumpWidget(app(500));
+    expect(tester.takeException(), isNull);
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+    await tester.pumpWidget(const SizedBox.shrink());
+  });
 }

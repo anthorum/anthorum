@@ -82,6 +82,8 @@ typedef _Loaded = ({
 class VaultPageFlow extends HomeFlow<VaultPageHost> {
   VaultPageFlow(super.home);
 
+  var _switching = false;
+
   /// Every registered vault with its people, for the Vaults sheet.
   Future<List<VaultFacts>> allFacts() async {
     final entries = vaultRegistry?.entries ?? const <VaultEntry>[];
@@ -151,6 +153,7 @@ class VaultPageFlow extends HomeFlow<VaultPageHost> {
       [entry],
       activeId: vaultRegistry!.activeId,
       pausedVaults: vaultRegistry!.pausedVaults,
+      cloudSyncAt: workspace.cloudSyncedAt,
     );
     return (
       facts: facts,
@@ -177,8 +180,10 @@ class VaultPageFlow extends HomeFlow<VaultPageHost> {
   /// How the copy of [entry] on a server stands. Only the open vault knows
   /// when it last synced.
   String _backup(VaultEntry entry) {
-    final folder = _isOpen(entry) ? home.localVaultDirectory : null;
-    final managed = folder != null && isNextcloudManagedVault(folder);
+    final folder =
+        (_isOpen(entry) ? home.localVaultDirectory : null) ??
+        Directory(entry.path);
+    final managed = isNextcloudManagedVault(folder);
     if (entry.cloud == null && !managed) return 'No copy on a server yet';
     if (!_isOpen(entry)) return 'A copy on your Nextcloud server';
     final kind = syncStatusKind(
@@ -204,12 +209,21 @@ class VaultPageFlow extends HomeFlow<VaultPageHost> {
   /// Makes [entry] the open vault. False when it did not open: nothing may
   /// then act, as it would on another vault.
   Future<bool> _open(VaultEntry entry) async {
+    if (_switching) return false;
     if (!_isOpen(entry)) {
-      await home.switchVault(entry);
-      // The registry may already name it when its folder did not open.
-      if (workspace.entry?.id != entry.id) return false;
+      _switching = true;
+      try {
+        await home.switchVault(entry);
+      } finally {
+        _switching = false;
+      }
     }
-    return context.mounted && _isOpen(entry) && vault != null;
+    // The registry names a vault before the workspace has it, and also when
+    // its folder did not open.
+    return context.mounted &&
+        _isOpen(entry) &&
+        workspace.entry?.id == entry.id &&
+        vault != null;
   }
 
   VaultPageActions _actions(

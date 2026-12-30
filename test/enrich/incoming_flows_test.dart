@@ -153,15 +153,27 @@ void main() {
       backlinksByTarget: const {},
     );
     final removed = <(String, String)>[];
-    final rows = await didByItself(workspace, (_) => '', (path, tag) async {
-      removed.add((path, tag));
-      return path != days.first;
-    }).last();
+    final restored = <String>[];
+    final rows = await didByItself(
+      workspace,
+      (_) => '',
+      (path, tag) async {
+        removed.add((path, tag));
+        return path != days.first;
+      },
+      (path, tag) async {
+        restored.add(path);
+        return path != days.first;
+      },
+    ).last();
     expect(rows.single.title, 'Tag “design”');
     expect(rows.single.subtitle, startsWith('Added to 2 pages'));
     // A page that could not be written is said.
     expect(await rows.single.takeBack(), contains('1 page'));
     expect(removed, [(days[0], 'design'), (days[1], 'design')]);
+    // Undo of that puts it back on the same pages.
+    await expectLater(rows.single.restore!(), throwsStateError);
+    expect(restored, days.take(2));
   });
 
   testWidgets('taking a tag back keeps it off', (tester) async {
@@ -176,6 +188,17 @@ void main() {
     );
     expect(await storage.readText('daily/a.typ'), isNot(contains('"design"')));
     expect(host.answers, [('design', 'tag:design', false)]);
+
+    // Undo: it is on the page again, and may be added by itself again.
+    expect(
+      await EnrichAnswersFlow(host).restoreEnrichTag('daily/a.typ', 'design'),
+      isTrue,
+    );
+    expect(
+      scanNote('daily/a.typ', await storage.readText('daily/a.typ')).tags,
+      contains('design'),
+    );
+    expect(host.answers.last, ('design', 'tag:design', true));
   });
 
   testWidgets('a skipped line stays skipped while its line is there', (
@@ -450,6 +473,20 @@ void main() {
         ),
         isEmpty,
       );
+
+      // Undo takes all of it back; what was typed since stays.
+      final typed = await storage.readText('daily/a.typ');
+      await storage.writeText('daily/a.typ', '${typed}Typed later\n');
+      await tester.tap(find.text('Undo'));
+      await tester.pumpAndSettle();
+      expect(await storage.readText(page.path), header);
+      expect(
+        await storage.readText('daily/a.typ'),
+        endsWith('New line\nOpened flowgroove.app\nTyped later\n'),
+      );
+      expect(await storage.readText('daily/b.typ'), 'See flowgroove.app today');
+      expect(find.textContaining('Taken back. Incoming asks'), findsOneWidget);
+      expect(host.failures, isEmpty);
     });
 
     testWidgets('stays when no page is chosen', (tester) async {

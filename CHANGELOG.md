@@ -5,6 +5,17 @@ their history is in the commit log and the GitHub release notes.
 
 ## Unreleased
 
+### Fixed
+
+- Pages repair themselves also while Anthorum stays open in the background. Before, that happened only after you wrote something in the app yourself, and the background job stood back because the app was open.
+- The work note that is written when an agent's session ends names only the work of that session, not what others added meanwhile.
+
+## 0.54.0+243
+
+In short: a page shows all its details, also the ones you typed anywhere on it, and a book remembers its chapter and the place in it. Each vault is one row, with one page for its people, devices and backup. Incoming asks less, and a repair shows your lines before and after. Paired devices that also use Nextcloud no longer swap two texts of a note, and what you put back stays. On a phone, selecting text no longer opens the keyboard; on a Mac, quitting no longer hangs.
+
+After the update: nothing to do. Update every device: the sync repairs need this version on both sides.
+
 ### Added
 
 - `anthorum rename-page` and `anthorum join-pages` rename a page or join two pages from the command line. The open app does it, so links, ids and words you are typing are kept; join-pages copies both pages to the app's backup folder first.
@@ -12,7 +23,7 @@ their history is in the commit log and the GitHub release notes.
 - Agents can rename a page for you with the new tool `rename_page`, with Anthorum open. Where agents only suggest changes they can't.
 - Reading progress for a whole book or converted PDF. Its page says "Chapter 7 of 40", and one button, Continue, opens the chapter you were in at the place where you stopped. Tap the line for the list of chapters: finished ones have a tick. At the end of a chapter, Next chapter goes on, and Continue reading under today's page shows books too.
 - Details of a page shows every detail the page has, also names of your own and lines `name:: value` typed anywhere on it, each with a copy button. Empty fields have no row; + Add detail adds one. Imported pages and saved articles keep reading only their top lines, and a line named like a secret (login, password, pin) is never a detail. Other names show under the title, and typing `::` after a word offers the names you already use.
-- A name that Incoming wants to make a page of can go to a page you have: Add to page, beside Create page. The likely page is on top of the list. The name becomes another name of that page and is linked where it was found, also in pages that changed since.
+- A name that Incoming wants to make a page of can go to a page you have: Add to page, beside Create page. The likely page is on top of the list. The name becomes another name of that page and is linked where it was found, also in pages that changed since. Undo takes all of it back.
 
 ### Changed
 
@@ -23,14 +34,27 @@ their history is in the commit log and the GitHub release notes.
 
 ### Fixed
 
+- Undo after you leave or delete a shared vault always puts it back. Now and then it said that there was already a folder in its place.
+- A detail with several values that have a comma, such as two addresses, keeps each value whole when you add or take one away.
+- "Take off this list" on a vault's page asks with the same words. The question said "Disconnect this vault?".
+- Enter adds a new value to a detail with several values; before, only the button Add did.
+- Lines such as `wifi pass::`, `card pin::` or `api key::` are treated as secrets and are not shown as details.
+- A date typed as `01.02.1990` opens the calendar on that day, not on today.
+- Undo of a repair that took out a line with a dead link works when other repairs or edits changed the page since, in any order. It says that the page changed only when the lines around it are gone.
 - A page renamed or joined in the app while a sync ran came back as a sync question about its old name, and answering it could leave the page twice.
 - Phone: selecting text in a note no longer opens the keyboard. It came up when you moved a selection handle, and with a long press after Back had closed it, and the page jumped away from the selection. A tap still opens it. Very long pages of plain text do the same.
 - Phone: the idea hub above today's text stays when the keyboard opens, so the text does not jump up under your finger.
 - Two paired devices that also both use Nextcloud no longer swap two texts of one note back and forth, and a page deleted there does not come back. Update both devices.
 - The place where you stopped reading is kept when the phone closes the app, and for every chapter of a long book. Before, only the last 30 pages you opened kept their place.
+- Pause syncing on a paired device now works at once, and so does Resume. Before, the device went on syncing until Anthorum was started again.
+- Typing together keeps every letter when both of you type on one page at the same moment. Before, letters and words of both could go away. Update both devices.
 - Page code such as `#anthorum.ref-note` is no longer offered as a new page.
 - Mac: Anthorum no longer hangs when you quit it while a folder doesn't answer, for example while macOS asks for permission. It ends within a few seconds, and what you typed is kept.
 - The example under a new name is the line that has the name now. After an edit it could be any other line, or a lone dash.
+- A text you put back by hand after it was synced stays put back. A paired device could bring the later text again. Update both devices.
+- `anthorum join-pages` takes a page whose header stands right below the import line.
+- A folder that the Nextcloud app of the computer keeps in sync no longer says "Only on this device".
+- The page of a vault that syncs only with Nextcloud says when it last synced. It said "not synced yet".
 
 ## 0.53.0+240
 

@@ -23,14 +23,15 @@ import 'processing_list.dart';
 /// What more the app did by itself, asked each time Incoming opens. A part of
 /// the app that changes something without asking adds a callback here; its rows
 /// show with the repairs. [remoteName] names the other side of a sync,
-/// [rejectTag] takes a tag off a page for good.
+/// [rejectTag] takes a tag off a page for good, [restoreTag] undoes that.
 List<DidByItself> didByItself(
   WorkspaceController workspace,
   String Function(String? peerId) remoteName,
   Future<bool> Function(String path, String tag) rejectTag,
+  Future<bool> Function(String path, String tag) restoreTag,
 ) => [
   () => _settledBySync(workspace, remoteName),
-  () => _tagged(workspace, rejectTag),
+  () => _tagged(workspace, rejectTag, restoreTag),
 ];
 
 /// The tags put on pages without a question in the last 30 days, a row for
@@ -38,6 +39,7 @@ List<DidByItself> didByItself(
 Future<List<LearnedRow>> _tagged(
   WorkspaceController workspace,
   Future<bool> Function(String path, String tag) rejectTag,
+  Future<bool> Function(String path, String tag) restoreTag,
 ) async {
   final vault = workspace.vault;
   final index = workspace.index;
@@ -85,6 +87,15 @@ Future<List<LearnedRow>> _tagged(
               ? null
               : 'Could not take it off $left ${left == 1 ? 'page' : 'pages'}. '
                     'Try again';
+        },
+        restore: () async {
+          if (!identical(workspace.vault, vault)) return;
+          var left = 0;
+          for (final path in pages[tag]!) {
+            if (!await restoreTag(path, tag)) left++;
+          }
+          unawaited(workspace.refreshIndex(always: true));
+          if (left > 0) throw StateError('$left pages were not written');
         },
       ),
   ];
