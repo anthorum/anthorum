@@ -491,6 +491,14 @@ This is the one list of planned work. Every planned task is on it, under its goa
   properties: (column: "later"),
 )
 
+#tylog.task(
+  id: "ID.71",
+  text: "Anthorum says when no new screenshot came from the phone for some days, so a stopped upload does not go...",
+  status: "todo",
+  tags: ("idea",),
+  properties: (column: "later"),
+)
+
 == Goals
 
 #tylog.task(
@@ -607,7 +615,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   dependencies: ("g7",),
   assignees: (),
   tags: ("roadmap",),
-  properties: (exit: "anthorum.org download, @preview/anthorum, VS Code / Zed extension, forum post", open-items: "49", column: "later",),
+  properties: (exit: "anthorum.org download, @preview/anthorum, VS Code / Zed extension, forum post", open-items: "50", column: "later",),
 )
 
 #tylog.task(
@@ -646,7 +654,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   dependencies: (),
   assignees: (),
   tags: ("roadmap",),
-  properties: (exit: "Checks under 15 minutes; a new cloud session has map, tests and decisions; next task in one command", open-items: "9", column: "later",),
+  properties: (exit: "Checks under 15 minutes; a new cloud session has map, tests and decisions; next task in one command", open-items: "10", column: "later",),
 )
 
 #tylog.task(
@@ -3681,6 +3689,14 @@ This is the one list of planned work. Every planned task is on it, under its goa
   properties: (column: "later"),
 )
 
+#tylog.task(
+  id: "SL.14",
+  text: "Pages that Typst can't compile are looked for while Anthorum is open too: that look runs only in anthorum...",
+  status: "todo",
+  tags: ("g8",),
+  properties: (column: "later"),
+)
+
 == G9 Thesis evaluation and writing
 
 #tylog.task(
@@ -4771,6 +4787,14 @@ This is the one list of planned work. Every planned task is on it, under its goa
 #tylog.task(
   id: "FAST.73",
   text: "The plan checks itself against the app before each release (owner 2026-12-30: \"it must be automatic\"): the...",
+  status: "todo",
+  tags: ("g11",),
+  properties: (column: "later"),
+)
+
+#tylog.task(
+  id: "FAST.78",
+  text: "A decision the owner makes in a conversation is written into Anthorum's own decisions the same day,...",
   status: "todo",
   tags: ("g11",),
   properties: (column: "later"),

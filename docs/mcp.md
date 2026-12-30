@@ -185,7 +185,7 @@ they end (`.claude/settings.json`, `SessionEnd`). If the transcript has no
 anthorum session-log <vault> --repo <dir> --transcript <file.jsonl> --project-title Anthorum
 ```
 
-which saves an entry listing the commits made on `HEAD` since the session
+which saves an entry listing the commits made in this folder since the session
 started (at most eight), their `Decision:` trailers and the pull request links
 the agent wrote. Lines that mention family words are left out. The hook finds
 the vault in `$ANTHORUM_VAULT_DIR`, then `~/Documents/Anthorum/Vault`,
