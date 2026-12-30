@@ -34,6 +34,7 @@ import 'nextcloud_sync/conflict_merge.dart';
 import 'nextcloud_sync/day_join.dart';
 import 'nextcloud_sync/dav_xml.dart';
 import 'nextcloud_sync/line_merge.dart';
+import 'nextcloud_sync/server_steps.dart';
 import 'nfc.dart';
 import 'p2p/partial_files.dart';
 import 'p2p/sync_history.dart';
