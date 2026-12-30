@@ -1728,11 +1728,19 @@ extension _PathSync on NextcloudSync {
       final hash = await vault.storage.hash(entry.value.path);
       newLocalByHash.putIfAbsent(hash, () => []).add(entry);
     }
+    // Asked now, not at the start: the app goes on while a sync runs.
+    final taken = {
+      for (final path in vault.pendingSyncWritesFor(config.pendingKey))
+        nfcPath(path),
+    };
     for (final group in oldLocalByHash.entries) {
       final oldMatches = group.value;
       final newMatches = newLocalByHash[group.key] ?? const [];
       if (oldMatches.length != 1 || newMatches.length != 1) {
         for (final old in oldMatches) {
+          // The app itself took the page away: renamed or joined, and what it
+          // held is in the page that is new.
+          if (taken.contains(nfcPath(old.key))) continue;
           if (localOnly.any((entry) {
             final path = nfcPath(entry.key);
             return !path.startsWith('_system/') &&

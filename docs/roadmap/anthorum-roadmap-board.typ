@@ -422,7 +422,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
 #tylog.task(
   id: "ID.62",
   text: "Rename or join pages from the command line, links and id kept",
-  status: "todo",
+  status: "done",
   tags: ("idea",),
   properties: (column: "later"),
 )
@@ -446,6 +446,14 @@ This is the one list of planned work. Every planned task is on it, under its goa
 #tylog.task(
   id: "ID.65",
   text: "A vault's page says when Nextcloud last synced only for the open vault",
+  status: "todo",
+  tags: ("idea",),
+  properties: (column: "later"),
+)
+
+#tylog.task(
+  id: "ID.66",
+  text: "A page that is deleted, renamed or joined while a sync is sending it makes that sync end with an error...",
   status: "todo",
   tags: ("idea",),
   properties: (column: "later"),

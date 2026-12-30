@@ -138,7 +138,10 @@
         "packages/anthorum_core/lib/src/values.dart",
         "packages/anthorum_core/lib/values.dart",
         "tool/helper_name.py",
-        "lib/exit_limit.dart"
+        "lib/exit_limit.dart",
+        "lib/page_requests.dart",
+        "packages/anthorum_core/bin/page_commands.dart",
+        "packages/anthorum_core/lib/src/page_requests.dart"
       ]
     },
     "editor": {

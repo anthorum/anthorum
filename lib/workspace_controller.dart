@@ -131,6 +131,7 @@ import 'vault_lock.dart';
 import 'vault_registry.dart';
 import 'package:anthorum_ui/vault_storage.dart';
 import 'vault_watcher.dart';
+import 'page_requests.dart';
 import 'typst_body_check.dart';
 import 'vault_worker.dart';
 import 'write_turns.dart';
@@ -2032,6 +2033,32 @@ class WorkspaceController extends ChangeNotifier {
   @visibleForTesting
   bool get watchingVault => _vaultWatcher != null;
 
+  PageRequests? _pageRequests;
+
+  /// Carries out what `anthorum rename-page` and `join-pages` ask for.
+  void _startPageRequests(Vault opened, VaultStorage storage, int generation) {
+    if (!_owns(opened, generation) || storage is! LocalVaultStorage) return;
+    _pageRequests?.close();
+    _pageRequests = PageRequests(Directory(storage.syncIdentity), (
+      current: () => _owns(opened, generation),
+      refresh: () => refreshIndex(always: true),
+      index: () => index,
+      readOnly: () => reloadGroupRole().then((_) => groupReadOnly),
+      rename: (path, title) async {
+        final result = await renameNote(path, title);
+        return (
+          ok: result.succeeded,
+          message: result.message,
+          path: result.path,
+        );
+      },
+      join: (keep, remove) async {
+        flushEditor?.call();
+        await mergeDuplicate(await previewDuplicateMerge(keep, remove));
+      },
+    ))..start(watch: _vaultWatcher != null);
+  }
+
   /// Takes in notes another tool created, edited, moved or deleted: the open
   /// note reloads when it changed on disk and has no unsaved edits, and the
   /// incremental scan re-indexes the rest so lists, links and search follow.
@@ -2663,6 +2690,7 @@ class WorkspaceController extends ChangeNotifier {
     _feedTimer?.cancel();
     _calendarLinkTimer?.cancel();
     _stopVaultWatch();
+    _pageRequests?.close();
     if (_foregroundGeneration != null) {
       _foregroundGeneration = null;
       unawaited(_stopSyncForeground());
