@@ -91,8 +91,8 @@
       "Table": "editor",
       "Task: …": "editor"
     },
-    "lib/rich_editor/editor_popup.dart": "editor",
     "lib/rich_editor/editor_widgets.dart": "editor",
+    "lib/rich_editor/popup_lists.dart": "editor",
     "lib/table/to_table_sheet.dart": "tables",
     "lib/widgets/action_results.dart": "barSearch",
     "lib/widgets/add_to_note_sheet.dart": "editor",
