@@ -32,6 +32,7 @@ their history is in the commit log and the GitHub release notes.
 - Phone: the idea hub above today's text stays when the keyboard opens, so the text does not jump up under your finger.
 - Two paired devices that also both use Nextcloud no longer swap two texts of one note back and forth, and a page deleted there does not come back. Update both devices.
 - The place where you stopped reading is kept when the phone closes the app, and for every chapter of a long book. Before, only the last 30 pages you opened kept their place.
+- Pause syncing on a paired device now works at once, and so does Resume. Before, the device went on syncing until Anthorum was started again.
 - Page code such as `#anthorum.ref-note` is no longer offered as a new page.
 - Mac: Anthorum no longer hangs when you quit it while a folder doesn't answer, for example while macOS asks for permission. It ends within a few seconds, and what you typed is kept.
 - The example under a new name is the line that has the name now. After an edit it could be any other line, or a lone dash.

@@ -108,7 +108,7 @@ class ScreenshotView extends StatelessWidget {
               builder: (context, controller) {
                 return Material(
                   color: scheme.surface,
-                  elevation: kElevation3,
+                  elevation: kElevation2,
                   borderRadius: BorderRadius.vertical(
                     top: Radius.circular(kRadiusExtraLarge),
                   ),
