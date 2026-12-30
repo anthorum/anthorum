@@ -98,6 +98,8 @@ abstract interface class VaultLifecycleHost implements HomeHost {
 
   Future<void> startP2p({bool force, bool shown});
 
+  Future<void> stopP2p();
+
   Future<void> syncClosedP2p();
 
   Future<void> leaveClosedVault(String id);
@@ -1102,6 +1104,13 @@ class VaultLifecycleFlow extends HomeFlow<VaultLifecycleHost> {
       final wasActive = registry.activeId == entry.id;
       if (wasActive) {
         workspace.cancelPendingWork();
+        await home.stopP2p();
+        // A file still arriving would be written into the folder that is gone.
+        final wait = Stopwatch()..start();
+        while (workspace.syncing &&
+            wait.elapsed < const Duration(seconds: 10)) {
+          await Future<void>.delayed(const Duration(milliseconds: 50));
+        }
       } else {
         await home.leaveClosedVault(entry.id);
       }
@@ -1136,6 +1145,7 @@ class VaultLifecycleFlow extends HomeFlow<VaultLifecycleHost> {
               ? failedLine('Delete ${entry.name} in Android Files instead', e)
               : failedLine('Delete failed; vault kept', e),
         );
+        unawaited(home.startP2p());
         unawaited(home.syncClosedP2p());
       }
     }

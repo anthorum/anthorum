@@ -8,7 +8,9 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
-import 'package:anthorum_core/anthorum_core.dart' show corruptCopyOf;
+import 'package:anthorum_core/anthorum_core.dart'
+    show corruptCopyOf, groupSpacePath;
+import 'package:anthorum_core/write_turns.dart' show inWriteTurn;
 import 'package:anthorum_ui/diagnostics/app_log.dart';
 import 'package:anthorum_ui/vault_storage.dart' show writeFileAtomic;
 
@@ -174,7 +176,14 @@ class VaultBin {
     // The record first: a stop between the two leaves the vault where it was.
     await _write((seenAt: seenAt, items: [...read.items, item]));
     try {
-      await folder.rename(item.to);
+      // In turn with who puts the list of people right: a list that was read
+      // before the move and written after it would make the folder again, and
+      // Undo would find its place taken.
+      await inWriteTurn(
+        entry.storage,
+        groupSpacePath,
+        () => folder.rename(item.to),
+      );
     } catch (error, stack) {
       unawaited(
         AppLog.instance?.record('rename a deleted vault aside', error, stack),
