@@ -1,11 +1,15 @@
 import 'dart:async';
+import 'dart:io';
 import 'dart:ui' show AppExitResponse;
 
 import 'package:flutter/foundation.dart';
 
+import 'exit_limit.dart';
+
 /// The order of steps when a computer asks the app to quit (Cmd+Q, the last
 /// window, a log-out). The app ends after three seconds, also when the vault
 /// is slower; only a save that was refused keeps it open for an answer.
+/// Closing the engine can hang after that, so [endWithin] bounds it too.
 class ExitRequest {
   ExitRequest({
     required this.save,
@@ -20,7 +24,18 @@ class ExitRequest {
   final Future<bool> Function() quitUnsaved;
   final Future<void> Function() shutdown;
 
+  /// Called once, when the answer is "quit" and all work here is done or given
+  /// up: the process must be gone after this time.
+  /// A test has its own: this one would end the test's process.
+  @visibleForTesting
+  static void Function(Duration limit) endWithin = (limit) {
+    if (!Platform.environment.containsKey('FLUTTER_TEST')) {
+      endProcessWithin(limit);
+    }
+  };
+
   static const _patience = Duration(seconds: 3);
+  static const _engineLimit = Duration(seconds: 2);
 
   Future<AppExitResponse>? _answer;
 
@@ -35,12 +50,17 @@ class ExitRequest {
       if (ok) await shutdown();
     });
     await _bounded(work);
-    if (saved) return AppExitResponse.exit;
+    if (saved) return _exit();
     if (!await quitUnsaved()) {
       _answer = null;
       return AppExitResponse.cancel;
     }
     await _bounded(shutdown());
+    return _exit();
+  }
+
+  AppExitResponse _exit() {
+    endWithin(_engineLimit);
     return AppExitResponse.exit;
   }
 
