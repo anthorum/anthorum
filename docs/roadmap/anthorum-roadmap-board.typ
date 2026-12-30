@@ -504,7 +504,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   text: "Search asks the question in several ways and joins the results",
   status: "todo",
   tags: ("idea",),
-  properties: (column: "later"),
+  properties: (column: "now"),
 )
 
 #tylog.task(
@@ -512,7 +512,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   text: "An AI answer is checked against the passages found",
   status: "todo",
   tags: ("idea",),
-  properties: (column: "later"),
+  properties: (column: "next"),
 )
 
 == Goals
@@ -5021,7 +5021,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   text: "Agent atlas: shared database and search in the core",
   status: "todo",
   tags: ("later",),
-  properties: (column: "later"),
+  properties: (column: "next"),
 )
 
 #tylog.task(

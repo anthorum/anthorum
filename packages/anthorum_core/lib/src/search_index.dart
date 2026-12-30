@@ -878,6 +878,78 @@ class PkmsSearchIndex {
     ];
   }
 
+  /// The pages that hold some of the words of [query], best first: [search]
+  /// wants every word on the page, so a whole question ("who worked with Ana on
+  /// the boat") finds nothing there. Rare words count most, and a page with
+  /// more of them stands higher. `share` is the part of the query found on the
+  /// page, from 0 to 1, a rare word being a bigger part than a common one.
+  ///
+  /// A longer word also matches with another ending: "лодка" finds "лодку".
+  List<({String path, double share})> searchAnyWord(
+    String query, {
+    int limit = 50,
+  }) {
+    final best = <String, ({double score, double share})>{};
+    for (final variant in transliterationVariants(query)) {
+      final tokens = <({Uint8List marks, Set<int> terms, double weight})>[];
+      final candidates = <int>{};
+      var total = 0.0;
+      for (final token in _tokens(variant).toSet()) {
+        if (token.length < 2) continue;
+        final terms = _vocabularyWithPrefix(_wordStart(token)).toSet();
+        if (token.length < 4) {
+          terms.removeWhere((term) => _vocabulary[term] != token);
+        }
+        final marks = Uint8List(_vocabulary.length);
+        final has = <int>{};
+        for (final term in terms) {
+          marks[term] = 1;
+          for (
+            var i = _postingStarts[term];
+            i < _postingStarts[term + 1];
+            i++
+          ) {
+            has.add(_postingDocumentIds[i]);
+          }
+        }
+        final weight = math.log(
+          1 + (_documentPaths.length - has.length + 0.5) / (has.length + 0.5),
+        );
+        // A word that no page holds is a missing part of the query too.
+        total += weight;
+        if (has.isEmpty) continue;
+        candidates.addAll(has);
+        tokens.add((marks: marks, terms: terms, weight: weight));
+      }
+      if (total <= 0) continue;
+      for (final id in candidates) {
+        final document = _documents[_documentPaths[id]]!;
+        var found = 0.0, score = 0.0;
+        for (final token in tokens) {
+          final hits = document.frequencyOf(token.terms, token.marks);
+          if (hits == 0) continue;
+          found += token.weight;
+          score += _tokenRelevance(id, token.weight, hits);
+        }
+        final share = found / total;
+        score *= share;
+        final known = best[document.path];
+        if (known == null || score > known.score) {
+          best[document.path] = (score: score, share: share);
+        }
+      }
+    }
+    final ranked = best.entries.toList()
+      ..sort((a, b) {
+        final score = b.value.score.compareTo(a.value.score);
+        return score != 0 ? score : a.key.compareTo(b.key);
+      });
+    return [
+      for (final MapEntry(:key, :value) in ranked.take(limit))
+        (path: key, share: value.share),
+    ];
+  }
+
   /// The row for [document], with the reason it was found.
   PkmsSearchResult _result(
     _SearchDocument document,
@@ -933,21 +1005,32 @@ class PkmsSearchIndex {
     List<({Uint8List marks, Set<int> terms, double weight})> tokens,
     int textHits,
   ) {
-    const k = 1.2, b = 0.75;
-    if (_averageLength == 0) return 0;
-    final length =
-        k * (1 - b + b * _documentLengths[documentId] / _averageLength);
     var sum = 0.0;
     for (final token in tokens) {
       // One word asked for: its hits are the ones already counted.
       final hits = tokens.length == 1
           ? textHits
           : document.frequencyOf(token.terms, token.marks);
-      sum += token.weight * hits * (k + 1) / (hits + length);
+      sum += _tokenRelevance(documentId, token.weight, hits);
     }
     return sum;
   }
+
+  double _tokenRelevance(int documentId, double weight, int hits) {
+    const k = 1.2, b = 0.75;
+    if (_averageLength == 0) return 0;
+    final length =
+        k * (1 - b + b * _documentLengths[documentId] / _averageLength);
+    return weight * hits * (k + 1) / (hits + length);
+  }
 }
+
+/// [word] without the ending that Russian, Portuguese and English change.
+String _wordStart(String word) => word.length >= 7
+    ? word.substring(0, word.length - 2)
+    : word.length >= 5
+    ? word.substring(0, word.length - 1)
+    : word;
 
 /// The words a note's metadata adds to its text.
 String _noteMetadata(NoteRef note) {
