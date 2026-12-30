@@ -966,7 +966,9 @@
         "lib/widgets/outside_reader.dart",
         "lib/pdf/pdf_convert.dart",
         "packages/anthorum_core/lib/book_import.dart",
-        "packages/anthorum_core/lib/src/books/"
+        "packages/anthorum_core/lib/src/books/",
+        "lib/book_progress.dart",
+        "lib/widgets/book_strip.dart"
       ]
     },
     "highlights": {
