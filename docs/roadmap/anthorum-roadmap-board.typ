@@ -4663,9 +4663,9 @@ This is the one list of planned work. Every planned task is on it, under its goa
 #tylog.task(
   id: "FAST.68",
   text: "The saved FigCraft file is rebuilt before each release: 24 frames wait again half a day after a full rebuild",
-  status: "todo",
+  status: "done",
   tags: ("g11",),
-  properties: (left: "built; left: one rebuild with the new command on the Mac", column: "later"),
+  properties: (column: "later"),
 )
 
 #tylog.task(
@@ -4749,7 +4749,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   text: "Everything that follows the app is checked before a release and updated by a script where one can do it:...",
   status: "todo",
   tags: ("g11",),
-  properties: (left: "built; left: the owner's yes for the workers on the Mac", column: "later"),
+  properties: (left: "built; left: the first update of the workers seen on the Mac", column: "later"),
 )
 
 == Later: parked, no date

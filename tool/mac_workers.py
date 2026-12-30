@@ -37,10 +37,16 @@ def modules(script):
     return [f"{name}.py" for name in re.search(r'^MODULES="([^"]+)"', script, re.M)[1].split()]
 
 
-def differing(source, dest):
+def differing(source, dest, newer=None):
+    """The installed files that are not those of source. One that equals its twin in newer (main) is a repair
+    installed after the release: it is not old."""
     names = modules((source / "install_worker.sh").read_text(encoding="utf-8"))
-    return [n for n in names
-            if not (dest / n).exists() or (dest / n).read_bytes() != (source / n).read_bytes()]
+
+    def fits(name):
+        mine = (dest / name).read_bytes() if (dest / name).exists() else None
+        return any(f.exists() and f.read_bytes() == mine for f in (source / name, (newer or source) / name))
+
+    return [n for n in names if not fits(n)]
 
 
 def working():
@@ -69,7 +75,7 @@ def one_pass(job, run, app=APP, dest=DEST, busy=working):
         copy.mkdir(exist_ok=True)
         run("git", "archive", "-o", str(copy / "tool.tar"), "FETCH_HEAD", "tool", cwd=repo)
         run("tar", "-xf", str(copy / "tool.tar"), "-C", str(copy))
-        old = differing(copy / "tool", dest)
+        old = differing(copy / "tool", dest, repo / "tool")
         if old:
             what = f"workers: {len(old)} files are not those of the app {tag}"
             if not (job / SWITCH).exists():

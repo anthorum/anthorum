@@ -70,3 +70,12 @@ def test_the_real_list_of_files_exists():
     tool = Path(w.__file__).parent
     names = w.modules((tool / "install_worker.sh").read_text(encoding="utf-8"))
     assert len(names) > 10 and all((tool / n).exists() for n in names)
+
+
+def test_a_repair_from_main_is_not_taken_back(mac):
+    look, job, dest = mac
+    (job / w.SWITCH).touch()
+    (job / "repo/tool/one.py").write_text("repaired")
+    (dest / "one.py").write_text("repaired")
+    assert look() is None
+    assert (dest / "one.py").read_text() == "repaired"
