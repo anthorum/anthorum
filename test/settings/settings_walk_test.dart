@@ -65,7 +65,7 @@ void main() {
       'Insert formatting',
     ]);
     await openGroup('Calendars', ['No calendars configured']);
-    await openGroup('Sync', ['Kept on this phone', 'Vaults', 'Backup']);
+    await openGroup('Sync', ['Kept on this phone', 'Vaults']);
     await openGroup('Maintenance', ['Import vault']);
     await openGroup('Extensions', ['Get more']);
     await openGroup('AI', ['Semantic search']);

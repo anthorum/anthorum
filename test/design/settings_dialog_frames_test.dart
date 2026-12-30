@@ -242,7 +242,11 @@ void main() {
           },
         ),
       );
-      await tester.tap(find.text('Backup'));
+      // The vault's page opens it; the dialog itself is what is compared.
+      tester
+          .widget<SyncStoragePage>(find.byType(SyncStoragePage))
+          .settings
+          .onNextcloud();
       await tester.pumpAndSettle();
       _expectFrame(tester, 'nextcloud_connect', brightness);
     });

@@ -28,9 +28,13 @@ class VaultPageActions {
     this.setRole,
     this.sendFile,
     this.settleCopy,
+    this.sendPages,
   });
 
   final VoidCallback? open, share, addDevice, backup, syncDetails;
+
+  /// Sends some pages, or updates a vault that someone shared to read.
+  final VoidCallback? sendPages;
   final VoidCallback? moveToAppStorage, disconnect;
 
   /// Leaves a shared vault, deletes it for everyone or deletes the own one.
@@ -172,6 +176,12 @@ class VaultPage extends StatelessWidget {
             title: 'People',
             divider: false,
             children: [
+              if (_readsOnly)
+                const AppTile(
+                  icon: AppIcons.edit,
+                  title: 'You can read this vault',
+                  subtitle: 'What you change stays on this device',
+                ),
               if (share != null)
                 AppTile(
                   icon: Icons.person_outline,
@@ -191,6 +201,17 @@ class VaultPage extends StatelessWidget {
                   icon: Icons.person_add_alt,
                   title: 'Share with someone',
                   onTap: actions.share,
+                ),
+              if (actions.sendPages != null && group == null)
+                AppTile(
+                  icon: Icons.share_outlined,
+                  title: share == null
+                      ? 'Send some pages'
+                      : 'Updates and sending back',
+                  subtitle: share == null
+                      ? 'To family or a class'
+                      : 'Get the newest, send screenshots or a review',
+                  onTap: actions.sendPages,
                 ),
               if (byFile && !_readsOnly && pending > 0)
                 AppTile(

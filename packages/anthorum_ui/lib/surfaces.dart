@@ -109,7 +109,7 @@ enum Surface {
   settingsAbout(SurfacePlace.settingsGroup, 'About'),
 
   // Rows inside a settings group that are a feature of their own.
-  shares(SurfacePlace.settingsRow, 'Other people'),
+  shares(SurfacePlace.settingsRow, 'Send some pages'),
   typingTogether(SurfacePlace.settingsRow, 'Typing together'),
   extensionPacks(SurfacePlace.settingsRow, 'Extension packs'),
   semanticSearch(SurfacePlace.settingsRow, 'Semantic search', 'ai'),

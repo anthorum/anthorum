@@ -7,10 +7,12 @@ import 'package:material_ui/material_ui.dart';
 import 'package:anthorum_ui/ds/constants.dart';
 import 'package:anthorum_ui/ds/app_sheet.dart';
 import 'package:anthorum/group_spaces.dart' show GroupFile;
+import 'package:anthorum/vault_facts.dart';
 import 'package:anthorum/vault_registry.dart';
 import 'package:anthorum/widgets/group_sheet.dart';
 import 'package:anthorum/widgets/join_sheet.dart';
 import 'package:anthorum/widgets/share_with_sheet.dart';
+import 'package:anthorum/widgets/vault_page.dart';
 import 'package:anthorum_core/anthorum_core.dart'
     show GroupCopy, GroupMember, GroupRole, GroupSpace;
 
@@ -50,74 +52,49 @@ void main() {
     from: 'ana',
   );
 
-  for (final brightness in Brightness.values) {
-    testWidgets('group_sheet ${brightness.name} frame', (tester) async {
-      tester.view.physicalSize = const Size(360, 800);
-      tester.view.devicePixelRatio = 1;
-      addTearDown(tester.view.reset);
-      late BuildContext page;
-      await tester.pumpWidget(
-        MaterialApp(
-          theme: anthorumTheme(brightness),
-          home: Builder(
-            builder: (context) {
-              page = context;
-              return const Scaffold();
-            },
+  const entry = VaultEntry(
+    id: 'ux-group-project',
+    name: 'UX group project',
+    path: '/ux',
+  );
+
+  testWidgets('people, changes to send and kept copies on the vault page', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(360, 1600);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final sent = <GroupFile>[];
+    GroupCopy? opened;
+    final roles = <(String, GroupRole)>[];
+    await tester.pumpWidget(
+      MaterialApp(
+        home: VaultPage(
+          facts: const VaultFacts(entry, group: space, me: 'teo'),
+          isOpen: true,
+          device: 'phone',
+          status: '',
+          backupLine: '',
+          pending: 3,
+          copies: const [copy],
+          sentBefore: true,
+          actions: VaultPageActions(
+            sendFile: sent.add,
+            settleCopy: (c) => opened = c,
+            setRole: (person, role) => roles.add((person.id, role)),
           ),
         ),
-      );
-      final sent = <GroupFile>[];
-      GroupCopy? opened;
-      final roles = <(String, GroupRole)>[];
-      unawaited(
-        showAppSheet<void>(
-          page,
-          builder: (_) => GroupSheet(
-            space: space,
-            me: 'teo',
-            pending: 3,
-            copies: const [copy],
-            sentBefore: true,
-            seen: {'ana': DateTime.now().subtract(const Duration(hours: 2))},
-            deviceSeen: {
-              'r1': DateTime.now().subtract(const Duration(days: 3)),
-              'r2': DateTime.now().subtract(const Duration(minutes: 5)),
-            },
-            onSend: sent.add,
-            onCopy: (c) => opened = c,
-            onEnd: () {},
-            onRole: (person, role) => roles.add((person.id, role)),
-          ),
-        ),
-      );
-      await tester.pumpAndSettle();
-      final spec =
-          (jsonDecode(
-                    File(
-                      'design/figcraft/specs/group_sheet_${brightness.name}.json',
-                    ).readAsStringSync(),
-                  )
-                  as Map)
-              .cast<String, Object?>();
-      final result = compareScreen(
-        tester,
-        frameDigest(spec),
-        brightness: brightness,
-      );
-      expect(result.ok, isTrue, reason: result.toString());
-      await tester.tap(find.text('Send changes'));
-      await tester.tap(find.text('Send last changes again'));
-      await tester.ensureVisible(find.text('02-research.typ'));
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('02-research.typ'));
-      expect(sent, [GroupFile.changes, GroupFile.lastChanges]);
-      expect(opened?.of, 'notes/02-research.typ');
-      await tester.tap(find.byType(Switch).first);
-      await tester.tap(find.byType(Switch).last);
-      expect(roles, [('ana', GroupRole.edit), ('rui', GroupRole.read)]);
-    });
-  }
+      ),
+    );
+    await tester.tap(find.text('Send changes'));
+    await tester.tap(find.text('Send last changes again'));
+    await tester.tap(find.text('02-research.typ'));
+    expect(sent, [GroupFile.changes, GroupFile.lastChanges]);
+    expect(opened?.of, 'notes/02-research.typ');
+    await tester.tap(find.byType(Switch).first);
+    await tester.tap(find.byType(Switch).last);
+    expect(roles, [('ana', GroupRole.edit), ('rui', GroupRole.read)]);
+  });
 
   for (final brightness in Brightness.values) {
     testWidgets('share_with_sheet ${brightness.name} frame', (tester) async {
@@ -305,27 +282,26 @@ void main() {
   testWidgets('nothing to send leaves Send changes off, no kept section', (
     tester,
   ) async {
+    tester.view.physicalSize = const Size(360, 1600);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
     await tester.pumpWidget(
       MaterialApp(
-        home: Scaffold(
-          body: SingleChildScrollView(
-            child: GroupSheet(
-              space: space,
-              me: 'rui',
-              pending: 0,
-              copies: const [],
-              onSend: (_) => fail('sent with nothing to send'),
-              onCopy: (_) {},
-              onEnd: () {},
-            ),
+        home: VaultPage(
+          facts: const VaultFacts(entry, group: space, me: 'rui'),
+          isOpen: true,
+          device: 'phone',
+          status: '',
+          backupLine: '',
+          actions: VaultPageActions(
+            sendFile: (_) => fail('sent with nothing to send'),
           ),
         ),
       ),
     );
-    expect(find.text('Nothing new to send'), findsOneWidget);
+    expect(find.text('Send changes'), findsNothing);
     expect(find.text('Rui (you)'), findsOneWidget);
     expect(find.text('Owner · Pixel 8 · not seen yet'), findsOneWidget);
     expect(find.text('Kept both'), findsNothing);
-    await tester.tap(find.text('Send changes'));
   });
 }

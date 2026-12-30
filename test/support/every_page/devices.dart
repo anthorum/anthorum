@@ -7,9 +7,9 @@ import 'package:anthorum/p2p/peer_entry.dart';
 import 'package:anthorum/p2p/sync_history.dart';
 import 'package:anthorum/p2p/sync_overview.dart';
 import 'package:anthorum/vault.dart';
+import 'package:anthorum/vault_facts.dart';
 import 'package:anthorum/vault_registry.dart';
 import 'package:anthorum/widgets/background_sync_notice.dart';
-import 'package:anthorum/widgets/group_sheet.dart';
 import 'package:anthorum/widgets/settings/devices_page.dart';
 import 'package:anthorum/widgets/settings/pair_confirm_sheet.dart';
 import 'package:anthorum/widgets/settings/sync_changes_page.dart';
@@ -17,6 +17,7 @@ import 'package:anthorum/widgets/settings/sync_overview_page.dart';
 import 'package:anthorum/widgets/settings/sync_versions_page.dart';
 import 'package:anthorum/widgets/share_sheets.dart';
 import 'package:anthorum/widgets/sync_conflict_dialog.dart';
+import 'package:anthorum/widgets/vault_page.dart';
 import 'package:anthorum_core/anthorum_core.dart' show GroupMember, GroupSpace;
 
 import '../memory_vault.dart';
@@ -139,20 +140,32 @@ final Map<String, OpenPage> devicePages = {
       remoteTime: DateTime(2026, 12, 10, 10, 12),
     ),
   ),
-  'GroupSheet': (context) => openSheet(
+  'VaultPage': (context) => openPage(
     context,
-    GroupSheet(
-      space: const GroupSpace(
-        id: 'reading-group',
-        name: 'Reading group',
-        members: [
-          GroupMember(id: 'ines', name: 'Ines', transports: ['p2p']),
-          GroupMember(id: 'oskar', name: 'Oskar', transports: ['file']),
-        ],
+    const VaultPage(
+      facts: VaultFacts(
+        VaultEntry(
+          id: 'reading-group',
+          name: 'Reading group',
+          path: '/v/group',
+        ),
+        group: GroupSpace(
+          id: 'reading-group',
+          name: 'Reading group',
+          members: [
+            GroupMember(id: 'ines', name: 'Ines', transports: ['p2p']),
+            GroupMember(id: 'oskar', name: 'Oskar', transports: ['file']),
+          ],
+        ),
+        me: 'ines',
       ),
-      me: 'ines',
+      isOpen: true,
+      device: 'phone',
+      status: 'Synced 3 hours ago',
+      backupLine: 'No copy on a server yet',
+      actions: VaultPageActions(),
       pending: 3,
-      copies: const [
+      copies: [
         (
           copy: 'notes/02-research (from Oskar).typ',
           of: 'notes/02-research.typ',
@@ -160,9 +173,6 @@ final Map<String, OpenPage> devicePages = {
         ),
       ],
       sentBefore: true,
-      onSend: (_) {},
-      onEnd: () {},
-      onCopy: (_) {},
     ),
   ),
   'SharePassphraseDialog': (context) => openDialog(

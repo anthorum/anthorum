@@ -15,12 +15,14 @@ import 'package:anthorum_core/anthorum_core.dart'
         HealRecord,
         LocalVaultStorage,
         NoteRef,
+        ShareSpaceRecord,
         VaultIndex,
         VaultStorage,
         appendHealRecords,
         claimHealer,
         readHealer;
 import 'package:anthorum/vault.dart';
+import 'package:anthorum/vault_facts.dart';
 import 'package:anthorum/vault_registry.dart';
 import 'package:anthorum_ui/ds/constants.dart';
 import 'package:anthorum_ui/ds/app_sheet.dart';
@@ -485,18 +487,29 @@ void main() {
                 onManageVaults: () => showAppSheet<void>(
                   pageContext,
                   builder: (_) => VaultsSheet(
-                    vaults: _vaults,
+                    vaults: [
+                      for (final entry in _vaults)
+                        VaultFacts(
+                          entry,
+                          share: entry.id == 'family'
+                              ? const ShareSpaceRecord(
+                                  id: 'family',
+                                  name: 'Family',
+                                  owner: 'Ana',
+                                  ownerId: 'ana',
+                                  version: 3,
+                                  builtAt: '2026-01-01',
+                                  files: {},
+                                )
+                              : null,
+                        ),
+                    ],
                     activeVaultId: 'journal',
                     onAddVault: () {},
-                    onSwitchVault: (_) {},
-                    onForgetVault: (_) {},
-                    onDeleteVault: (_) {},
+                    onVault: (_) {},
                     onOpenSharedFile: () {},
                     onNewGroupSpace: () {},
                     onOpenSample: () {},
-                    sharedSubtitles: const {
-                      'family': 'Shared by Ana · read-only · version 3',
-                    },
                   ),
                 ),
               ),
