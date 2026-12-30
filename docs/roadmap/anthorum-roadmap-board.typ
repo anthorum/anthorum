@@ -2450,7 +2450,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   text: "Mac and phone check of typing together, on one router with the internet off (after LV.3",
   status: "todo",
   tags: ("g5",),
-  properties: (left: "built; left: two computers without the internet: one side typing arrives whole, but letters get lost when both type at once (LV.10); then the Mac and a phone", column: "later"),
+  properties: (left: "built; left: two computers without the internet: one side typing arrives whole, and so does typing of both at once since LV.10; then the Mac and a phone", column: "later"),
 )
 
 #tylog.task(
@@ -2574,7 +2574,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   text: "Typing together keeps every letter when both type at once (found 2026-12-30 with two Linux computers...",
   status: "todo",
   tags: ("g5",),
-  properties: (column: "later"),
+  properties: (left: "built; left: the same on a phone keyboard with word suggestions, with LV.5; in a made-up test with a very slow keyboard 3 of 1,000 texts of 60 letters had one letter in the wrong place or missing", column: "now"),
 )
 
 == G6 Paper archive results

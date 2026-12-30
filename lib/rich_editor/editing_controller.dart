@@ -302,6 +302,7 @@ class AnthorumEditingController extends TextEditingController {
   /// Shows [source], in which another device changed this same note: the
   /// caret, the selection and the word being composed stay where they are.
   void takeSource(String source) {
+    LateKeys.of(this).othersTyped();
     var old = value;
     final at = old.selection.extentOffset;
     // An empty line just opened to type on is not in the parsed text, so it
