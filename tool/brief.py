@@ -111,6 +111,25 @@ def decisions(root=ROOT):
     return [(said, why) for _, said, why in sorted(found, reverse=True)]
 
 
+def behind(folder, today=None):
+    """A line when no decision about this repository was accepted for a week: a list that looks whole hides that."""
+    if not folder:
+        return ""
+    decided, dates, waiting = rows(folder), [], 0
+    for path in (folder / FACTS).glob("*.typ"):
+        fact = answers.read(path)
+        if not any(c.lower().startswith(REPO.lower()) for c in listed(fact.get("cites"))):
+            continue
+        waiting += path.stem not in decided
+        if decided.get(path.stem, ("",))[0] == "accepted":
+            dates.append(fact.get("recorded_at", "")[:10])
+    today = today or datetime.date.today()
+    if not dates or (today - datetime.date.fromisoformat(max(dates))).days < 7:
+        return ""
+    return (f"\n\nThe newest decision above is of {max(dates)}, {waiting} proposed ones wait for the owner. "
+            "The owner decided something since? python3 tool/brief.py --remember")
+
+
 def about(found, words):
     """The decisions that share two words with [words], when there are two; the best match first."""
     asked = plain(words)
@@ -239,7 +258,7 @@ def main():
     text = brief(" ".join(args.words), roadmap.COPY.read_text(encoding="utf-8"),
                  roadmap.TRACKER.read_text(encoding="utf-8"))
     if not args.words:
-        text = red_night() + text
+        text = red_night() + text + ("" if os.environ.get("CI") else behind(answers.memory()))
     if text:
         print(text)
 

@@ -296,6 +296,31 @@ void main() {
       );
     });
 
+    test('leaves out the work of others that a pull brought in', () async {
+      final other = '${repo.parent.path}/Other';
+      await Process.run('git', ['clone', '-q', repo.path, other]);
+      await File('$other/theirs.txt').writeAsString('theirs');
+      for (final args in [
+        ['add', '.'],
+        [
+          ...['-c', 'user.name=B', '-c', 'user.email=b@example.com'],
+          ...['commit', '-qm', 'Work of another session'],
+        ],
+      ]) {
+        await Process.run('git', ['-C', other, ...args]);
+      }
+      expect((await git(['pull', '-q', '--ff-only', other])).exitCode, 0);
+      final result = await run(['--project-title', 'tylog']);
+      expect(result.exitCode, 0, reason: '${result.stderr}');
+      final notes = Directory('${vault.path}/notes')
+          .listSync()
+          .whereType<File>()
+          .map((f) => f.readAsStringSync())
+          .where((text) => text.contains('Logged at session end'));
+      expect(notes.single, contains('Add logging'));
+      expect(notes.single, isNot(contains('Work of another session')));
+    });
+
     test('does nothing when the agent logged itself', () async {
       await transcript.writeAsString(
         [
