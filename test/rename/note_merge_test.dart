@@ -519,6 +519,20 @@ void main() {
     );
     expect(merged, isNot(contains('part_of')));
 
+    // On one line and without the empty line, as programs write it.
+    const line =
+        '#import "/_system/anthorum.typ" as anthorum\n'
+        '#show: anthorum.note.with(id: "b", title: "B", kind: "note")\n\n';
+    await storage.writeText('notes/b.typ', '$line= B\n\nFrom a program.\n');
+    workspace.index = await scanVaultStorage(storage);
+    await workspace.mergeDuplicate(
+      await workspace.previewDuplicateMerge('notes/a.typ', 'notes/b.typ'),
+    );
+    expect(
+      await storage.readText('notes/a.typ'),
+      allOf(contains('From B.'), contains('From a program.')),
+    );
+
     // Aliases only the index knows survive, and a kept page that already
     // lists the removed name needs no change.
     await storage.writeText('notes/b.typ', short('', '= B\n'));

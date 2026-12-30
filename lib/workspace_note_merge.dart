@@ -26,6 +26,12 @@ int? _appHeaderLength(NoteMetadataDraft draft, String text) {
 }
 
 String? _withCanonicalHeader(String path, String text) {
+  // The empty line below the import is the app's own; a page made by a program
+  // or by hand may go without it.
+  text = text.replaceFirstMapped(
+    RegExp(r'^(#import [^\n]*\n)\n*(?=#show: )'),
+    (m) => '${m[1]}\n',
+  );
   final draft = NoteMetadataDraft.fromNote(scanNote(path, text));
   final canonical = replaceNoteHeader('', draft);
   final rewritten = rewriteNoteHeader(text, draft);
