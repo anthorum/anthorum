@@ -217,7 +217,7 @@ Without a vault (for example a cloud session) it does nothing.
 | `health_report` | `refresh` (boolean), `cursor` (string) | List what the repair engine finds in the vault. It repairs nothing. |
 | `backlinks` | `id` (string, required), `cursor` (string), `limit` (integer) | List notes linking to a note, 25 a page. |
 | `list_tasks` | `query` (string), `status` (string), `parent` (string), `filter` (array of object), `sort` (string), `board` (string), `view` (string), `columns` (array of string), `cursor` (string), `limit` (integer) | List tasks, 25 a page, with the filters of the app's boards. Give columns for a short answer. left on an open task: it is built already, only this remains; do not build it again. |
-| `search` | `query` (string, required), `cursor` (string), `limit` (integer) | Search the vault as the app does, best page first, 25 a page. Words match with or without accents. Put the query in "quotes" for that exact text (code, a phrase), ignoring case. |
+| `search` | `query` (string, required), `cursor` (string), `limit` (integer) | Search the vault as the app does, best page first, 25 a page. Words match with or without accents; a whole question works too. A page marked `some_words` lacks a part of the query: read it before you rely on it. Put the query in "quotes" for that exact text (code, a phrase), ignoring case. |
 | `repo_map` | `repo` (string), `area` (string), `budget` (integer) | Map of a GitHub repository mapped in Anthorum: areas and what each uses, most imported files and their declarations, outside packages. area: that area's files. Without repo: the mapped repositories. |
 | `short_commands` | None | Short commands Anthorum extensions offer in the slash menu, with the text each writes. To use one, write that text into a line (for example with daily_append). |
 | `get_note` | `id` (string, required), `cursor` (string) | Read a note by its Anthorum ID, 8000 characters a page. |
@@ -249,7 +249,7 @@ A decision that cites a note rests on one paragraph of it (ADR 0013). When the u
 
 ### Details
 
-`search`: `query`: non-empty string; optional `cursor`, `limit`. The same word index and order as the app's Search ([search-index.md](dev/search-index.md)), 25 a page; each match contains `id`, `title`, and `path`. The server starts from the app's saved index and adds what changed in memory; it writes nothing. A query in double quotes, or one that finds no page, is searched as exact text in the files, ignoring case, sorted by path.
+`search`: `query`: non-empty string; optional `cursor`, `limit`. The same word index and order as the app's Search ([search-index.md](dev/search-index.md)), 25 a page; each match contains `id`, `title`, and `path`. After the pages with every word come up to 20 pages with a part of them, marked `"some_words": true`; when all are marked, the vault may have no answer. The server starts from the app's saved index and adds what changed in memory; it writes nothing. A query in double quotes, or one that finds no page with every word, is searched as exact text in the files, ignoring case, sorted by path.
 
 `get_note`: `id`: non-empty string; optional `cursor`. Returns the source of the note with that Anthorum ID, 8,000 characters a page.
 

@@ -23,6 +23,17 @@ void main() {
     expect(searchMatchLabel('Note', result()), 'Note');
   });
 
+  test('a page that may not be the answer says why it is there', () {
+    expect(
+      searchMatchLabel('Note', result(matchedIn: SearchMatch.someWords)),
+      'Note · some of the words',
+    );
+    expect(
+      searchMatchLabel('Note', result(matchedIn: SearchMatch.meaning)),
+      'Note · similar meaning',
+    );
+  });
+
   test('title match uses the kind label alone', () {
     expect(
       searchMatchLabel('Note', result(matchedIn: SearchMatch.title)),

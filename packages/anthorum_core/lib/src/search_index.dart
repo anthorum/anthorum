@@ -11,8 +11,9 @@ import 'values.dart';
 
 export 'query_needles.dart';
 
-/// Why a keyword result matched; the strongest reason wins.
-enum SearchMatch { id, title, alias, tag, text }
+/// Why a result matched; the strongest reason wins. The last two may not be the
+/// answer: the page holds only a part of the words, or is only close in meaning.
+enum SearchMatch { id, title, alias, tag, text, someWords, meaning }
 
 class PkmsSearchResult {
   const PkmsSearchResult({
@@ -714,12 +715,16 @@ class PkmsSearchIndex {
 
   /// Also searches the query's Cyrillic/Latin transliteration, so a Russian
   /// name finds notes that only hold its Latin spelling and vice versa.
+  ///
+  /// With [someWords] the best pages that hold a part of the words follow
+  /// ([SearchMatch.someWords]), so that a whole question finds its page too.
   List<PkmsSearchResult> search(
     String query, {
     String? tag,
     String? fileKind,
     String? status,
     int limit = 50,
+    bool someWords = false,
   }) {
     final seen = <String>{};
     final merged = <PkmsSearchResult>[];
@@ -733,6 +738,23 @@ class PkmsSearchIndex {
       )) {
         if (seen.add('${r.id}|${r.path}')) merged.add(r);
       }
+    }
+    // One word: another ending of it only helps when the word itself is
+    // nowhere, and while it is typed it would add half the vault.
+    if (someWords && (merged.isEmpty || _tokens(query).toSet().length > 1)) {
+      final paths = {for (final hit in merged) hit.path};
+      merged.addAll(
+        _someWords(
+          query,
+          // Beside pages with every word only those with most of them.
+          atLeast: merged.isEmpty ? 0 : 0.5,
+          accepts: (document) =>
+              !paths.contains(document.path) &&
+              (tag == null || document.tags.contains(tag)) &&
+              (fileKind == null || document.fileKind == fileKind) &&
+              (status == null || document.status == status),
+        ),
+      );
     }
     return merged.take(limit).toList();
   }
@@ -878,6 +900,89 @@ class PkmsSearchIndex {
     ];
   }
 
+  /// The 20 best pages that hold some of the words of [query], one entry for
+  /// each page. Rare words count most, and a page with more of them stands
+  /// higher. [atLeast] is the part of the query a page must hold, from 0 to 1,
+  /// a rare word being a bigger part than a common one.
+  ///
+  /// A longer word also matches with another ending: "лодка" finds "лодку".
+  List<PkmsSearchResult> _someWords(
+    String query, {
+    required double atLeast,
+    required bool Function(_SearchDocument document) accepts,
+  }) {
+    final best = <String, ({double score, _SearchDocument document})>{};
+    for (final variant in transliterationVariants(query)) {
+      final tokens = <({Uint8List marks, Set<int> terms, double weight})>[];
+      final candidates = <int>{};
+      var total = 0.0;
+      for (final token in _tokens(variant).toSet()) {
+        if (token.length < 2) continue;
+        final terms = _vocabularyWithPrefix(_wordStart(token)).toSet();
+        if (token.length < 4) {
+          terms.removeWhere((term) => _vocabulary[term] != token);
+        }
+        final marks = Uint8List(_vocabulary.length);
+        final has = <int>{};
+        for (final term in terms) {
+          marks[term] = 1;
+          for (
+            var i = _postingStarts[term];
+            i < _postingStarts[term + 1];
+            i++
+          ) {
+            has.add(_postingDocumentIds[i]);
+          }
+        }
+        final weight = math.log(
+          1 + (_documentPaths.length - has.length + 0.5) / (has.length + 0.5),
+        );
+        // A word that no page holds is a missing part of the query too.
+        total += weight;
+        if (has.isEmpty) continue;
+        candidates.addAll(has);
+        tokens.add((marks: marks, terms: terms, weight: weight));
+      }
+      if (total <= 0) continue;
+      for (final id in candidates) {
+        final document = _documents[_documentPaths[id]]!;
+        if (!accepts(document)) continue;
+        var found = 0.0, score = 0.0;
+        for (final token in tokens) {
+          final hits = document.frequencyOf(token.terms, token.marks);
+          if (hits == 0) continue;
+          found += token.weight;
+          score += _tokenRelevance(id, token.weight, hits);
+        }
+        final share = found / total;
+        if (share < atLeast) continue;
+        score *= share;
+        final known = best[document.path];
+        if (known == null || score > known.score) {
+          best[document.path] = (score: score, document: document);
+        }
+      }
+    }
+    final ranked = best.values.toList()
+      ..sort((a, b) {
+        final score = b.score.compareTo(a.score);
+        return score != 0 ? score : a.document.path.compareTo(b.document.path);
+      });
+    return [
+      for (final (score: _, :document) in ranked.take(20))
+        PkmsSearchResult(
+          id: document.id,
+          path: document.path,
+          title: document.title,
+          kind: document.kind,
+          tags: document.tags,
+          score: 0,
+          snippet: document.snippet,
+          matchedIn: SearchMatch.someWords,
+        ),
+    ];
+  }
+
   /// The row for [document], with the reason it was found.
   PkmsSearchResult _result(
     _SearchDocument document,
@@ -933,21 +1038,32 @@ class PkmsSearchIndex {
     List<({Uint8List marks, Set<int> terms, double weight})> tokens,
     int textHits,
   ) {
-    const k = 1.2, b = 0.75;
-    if (_averageLength == 0) return 0;
-    final length =
-        k * (1 - b + b * _documentLengths[documentId] / _averageLength);
     var sum = 0.0;
     for (final token in tokens) {
       // One word asked for: its hits are the ones already counted.
       final hits = tokens.length == 1
           ? textHits
           : document.frequencyOf(token.terms, token.marks);
-      sum += token.weight * hits * (k + 1) / (hits + length);
+      sum += _tokenRelevance(documentId, token.weight, hits);
     }
     return sum;
   }
+
+  double _tokenRelevance(int documentId, double weight, int hits) {
+    const k = 1.2, b = 0.75;
+    if (_averageLength == 0) return 0;
+    final length =
+        k * (1 - b + b * _documentLengths[documentId] / _averageLength);
+    return weight * hits * (k + 1) / (hits + length);
+  }
 }
+
+/// [word] without the ending that Russian, Portuguese and English change.
+String _wordStart(String word) => word.length >= 7
+    ? word.substring(0, word.length - 2)
+    : word.length >= 5
+    ? word.substring(0, word.length - 1)
+    : word;
 
 /// The words a note's metadata adds to its text.
 String _noteMetadata(NoteRef note) {

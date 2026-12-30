@@ -502,7 +502,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
 #tylog.task(
   id: "ID.72",
   text: "Search asks the question in several ways and joins the results",
-  status: "todo",
+  status: "done",
   tags: ("idea",),
   properties: (column: "later"),
 )
@@ -512,7 +512,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   text: "An AI answer is checked against the passages found",
   status: "todo",
   tags: ("idea",),
-  properties: (column: "later"),
+  properties: (left: "partly built; left: a check that a passage supports an answer", column: "later"),
 )
 
 #tylog.task(
@@ -526,6 +526,14 @@ This is the one list of planned work. Every planned task is on it, under its goa
 #tylog.task(
   id: "ID.75",
   text: "Speech to text on the phone itself, without internet (tinyasr)",
+  status: "todo",
+  tags: ("idea",),
+  properties: (column: "later"),
+)
+
+#tylog.task(
+  id: "ID.76",
+  text: "Search misses most questions asked in another language than the page (1 of 6 in the first five, measured):...",
   status: "todo",
   tags: ("idea",),
   properties: (column: "later"),
