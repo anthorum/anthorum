@@ -1656,7 +1656,16 @@ extension _PathSync on NextcloudSync {
     final theirsIsOld =
         answer.theirs != null && replaced(steps, path, answer.theirs!);
     if (oneMissing) {
-      return (localHash == null ? theirsIsOld : answer.replacedMine)
+      // One device deleted the server's version that the other still has. The
+      // two never agreed on it, so nothing else here says that it is a
+      // deletion and not a new file; the server pass carries it on.
+      final deleted =
+          (agreed == null ||
+              (localHash == null ? remoteChanged : localChanged)) &&
+          (localHash == null
+              ? mine.to != null && mine.to == answer.theirs
+              : answer.deletedMine);
+      return deleted || (localHash == null ? theirsIsOld : answer.replacedMine)
           ? _ByServer.leave
           : null;
     }

@@ -448,7 +448,8 @@ extension _WebDavClient on NextcloudSync {
   /// Asks the paired device about the server versions of [path]
   /// ([VaultDavServer.serverStepHeader]); [mine] is where this device stands.
   /// Null when it has another file than [listed], or an older app.
-  Future<({bool replacedMine, String? theirs, String? hash})?> _askServerStep(
+  Future<({bool replacedMine, bool deletedMine, String? theirs, String? hash})?>
+  _askServerStep(
     String path, {
     required String? mine,
     required _RemoteFile? listed,
@@ -471,6 +472,7 @@ extension _WebDavClient on NextcloudSync {
     if (!asListed || answer == null || answer.length != 2) return null;
     return (
       replacedMine: answer[0] == '1',
+      deletedMine: answer[0] == '2',
       theirs: answer[1] == '-' ? null : answer[1],
       hash: response.headers.value('X-Hash-SHA256')?.toLowerCase(),
     );
