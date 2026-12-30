@@ -57,8 +57,8 @@ class _SelectWithoutKeyboardState extends State<SelectWithoutKeyboard>
 
   bool _keyboardUp = false;
 
-  /// The keyboard was here and is closed again (Back on Android), while the
-  /// text may still have the focus.
+  /// The keyboard was here and is closed again (Back on Android), while this
+  /// text kept the focus.
   bool _putAway = false;
 
   @override
@@ -86,12 +86,14 @@ class _SelectWithoutKeyboardState extends State<SelectWithoutKeyboard>
   @override
   void didChangeMetrics() {
     final up = View.of(context).viewInsets.bottom > 0;
-    if (up != _keyboardUp) _putAway = !up;
+    if (up != _keyboardUp) _putAway = !up && _focus.hasFocus;
     _keyboardUp = up;
   }
 
   void _focusChanged() {
     if (!_focus.hasFocus && !_touched) _focus.selectOnly = false;
+    // New focus: its keyboard is still on the way, not put away.
+    _putAway = false;
     setState(() {});
   }
 
