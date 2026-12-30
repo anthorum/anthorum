@@ -237,7 +237,7 @@ def vaults():
     now = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(time.time()-7200))
     j["vaults"] += [{"id": "trip", "name": "Bergen with Oskar, spring 2027", "storage": {"kind": "app-local", "path": base+"/trip"}, "peers": [{"nodeId": "a"*64, "name": "Galaxy of Oskar", "pairedAt": now, "lastSyncAt": now}]}, {"id": "recipes", "name": "Recipes", "storage": {"kind": "app-local", "path": base+"/recipes"}}]
     Path("/tmp/v.json").write_text(json.dumps(j)); sh("push", "/tmp/v.json", "/data/local/tmp/v.json"); su(f"cp /data/local/tmp/v.json {V}; chown {o} {V}; restorecon {V}"); start()
-    def sheet(): tap("^More", tries=5); time.sleep(1); tap("^Vaults|^Vault", tries=5); time.sleep(2)
+    def sheet(): (tap("Tab 4 of 4", tries=3) or tap("^More", tries=5)); time.sleep(1); tap("^Vaults|^Vault", tries=5); time.sleep(2)
     def page(tag, rx):
         sheet(); show(tag+" list", 30); shot(tag+"-list"); tap(rx, tries=5); time.sleep(3); show(tag+" page", 60); shot(tag+"-page"); su("input swipe 500 1900 500 700 400"); time.sleep(1); show(tag+" page, lower", 60); shot(tag+"-low")
     page("own", re.escape(own["name"])+".*Open now")
