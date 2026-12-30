@@ -111,6 +111,19 @@ def decisions(root=ROOT):
     return [(said, why) for _, said, why in sorted(found, reverse=True)]
 
 
+def behind(folder, today=None):
+    """A line when no decision about this repository was written down for a week: a list that looks whole hides that."""
+    if not folder:
+        return ""
+    own = [f.get("recorded_at", "")[:10] for f in map(answers.read, (folder / FACTS).glob("*.typ"))
+           if any(c.lower().startswith(REPO.lower()) for c in listed(f.get("cites")))]
+    today = today or datetime.date.today()
+    if not own or (today - datetime.date.fromisoformat(max(own))).days < 7:
+        return ""
+    return (f"\n\nNothing was written down here since {max(own)}: later decisions are missing above. "
+            "Propose one the owner made since: python3 tool/brief.py --remember")
+
+
 def about(found, words):
     """The decisions that share two words with [words], when there are two; the best match first."""
     asked = plain(words)
@@ -239,7 +252,7 @@ def main():
     text = brief(" ".join(args.words), roadmap.COPY.read_text(encoding="utf-8"),
                  roadmap.TRACKER.read_text(encoding="utf-8"))
     if not args.words:
-        text = red_night() + text
+        text = red_night() + text + ("" if os.environ.get("CI") else behind(answers.memory()))
     if text:
         print(text)
 

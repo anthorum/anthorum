@@ -46,6 +46,15 @@ def test_only_what_the_owner_accepted_as_it_stands(desk):
     assert brief.decisions(root) == [("- Decision f6.", "Ça va"), ("- Decision f1.", "Ça va")]
 
 
+def test_a_list_that_nobody_added_to_for_a_week_says_so(desk):
+    memory, _, add = desk
+    add("f2")
+    add("f9", repo="made/up")
+    day = brief.datetime.date
+    assert brief.behind(memory, day(2026, 12, 28)) == ""
+    assert "since 2026-12-22" in brief.behind(memory, day(2026, 12, 29))
+
+
 def test_a_changed_or_missing_source_is_named(desk):
     _, root, add = desk
     add("f1")

@@ -22,7 +22,10 @@ class _Fixture {
   }
 }
 
-Future<_Fixture> _fixture(Map<String, String> notes) async {
+Future<_Fixture> _fixture(
+  Map<String, String> notes, {
+  bool onDevice = false,
+}) async {
   final root = await Directory.systemTemp.createTemp('heal-tier1-');
   final storage = LocalVaultStorage(root);
   final vault = Vault.withStorage(storage);
@@ -44,6 +47,7 @@ Future<_Fixture> _fixture(Map<String, String> notes) async {
   final controller = WorkspaceController(
     taskScheduler: TaskScheduler(),
     reconcileTasks: (_) async {},
+    onDevice: onDevice,
   )..vault = vault;
   controller.deviceId = 'devA';
   controller.index = await scanVaultStorage(storage);
@@ -93,6 +97,27 @@ void main() {
     expect(lines, hasLength(1));
     expect(lines.single['status'], 'applied');
     expect(lines.single['device'], 'devA');
+  });
+
+  // An app left open in the background sees only changes from elsewhere, and
+  // `anthorum heal --apply` stands back while it runs.
+  test('a change from elsewhere starts the repairs too', () async {
+    final f = await _fixture({'notes/a.typ': 'x'}, onDevice: true);
+    addTearDown(f.close);
+    await _claim(f, healHost());
+    final page = await f.storage.readText('notes/a.typ');
+    await f.storage.writeText(
+      'notes/a.typ',
+      '$page #tylog.ref-note("")[kept] y',
+    );
+    await f.controller.applyExternalChanges({'notes/a.typ'});
+    final clock = Stopwatch()..start();
+    // The line about the run is its last write.
+    while (!await f.storage.exists('_system/heal/last-run.json') &&
+        clock.elapsed.inSeconds < 15) {
+      await Future<void>.delayed(const Duration(milliseconds: 20));
+    }
+    expect(await f.storage.readText('notes/a.typ'), endsWith('kept y'));
   });
 
   test('who only reads a shared vault changes no page of it', () async {
