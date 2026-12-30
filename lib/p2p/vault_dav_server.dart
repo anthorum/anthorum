@@ -725,6 +725,9 @@ class VaultDavServer {
       if (body.length >= PartialFiles.minBytes) await response.flush();
       return true;
     }, big: body.length >= PartialFiles.minBytes);
+    if (standing(await loadServerSteps(storage), path)?.to != null) {
+      await leaveServerVersions(storage, {path: await sha256Of(bytes)});
+    }
     onExchanged?.call(
       _user(request) ?? '',
       path,
