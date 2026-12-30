@@ -430,13 +430,21 @@ This is the one list of planned work. Every planned task is on it, under its goa
 #tylog.task(
   id: "ID.63",
   text: "Reading progress for a whole book: chapter 7 of 40, and Continue",
-  status: "todo",
+  status: "done",
   tags: ("idea",),
   properties: (column: "later"),
 )
 
 #tylog.task(
   id: "ID.64",
+  text: "An agent that asks Anthorum what is open sees at once what is built already and what is left, without...",
+  status: "todo",
+  tags: ("idea",),
+  properties: (column: "next"),
+)
+
+#tylog.task(
+  id: "ID.65",
   text: "A page that is deleted, renamed or joined while a sync is sending it makes that sync end with an error...",
   status: "todo",
   tags: ("idea",),
@@ -520,7 +528,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   dependencies: ("g1",),
   assignees: (),
   tags: ("roadmap",),
-  properties: (exit: "Devices view of the 19 Dec concept in the app; jobs fall back from PC to Mac", open-items: "34", column: "later",),
+  properties: (exit: "Devices view of the 19 Dec concept in the app; jobs fall back from PC to Mac", open-items: "33", column: "later",),
 )
 
 #tylog.task(

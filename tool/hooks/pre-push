@@ -19,4 +19,6 @@ check python3 tool/public_files.py
 check python3 design/figcraft/build.py audit --check
 # Its way out can stand in the pull request's description, which is not known here: a word, no stop.
 notes=$(python3 tool/pr_notes.py --base "$base" 2>&1) || printf 'pre-push, only a reminder: %s\n' "$notes" >&2
+# A push of half the work is fine without; the pull request is not.
+notes=$(python3 tool/lessons.py --check "$base" 2>&1) || printf 'pre-push, only a reminder: %s\n' "$notes" >&2
 [ -z "$failed" ] || { echo "pre-push: not pushed, CI would fail on the above." >&2; exit 1; }

@@ -1951,6 +1951,7 @@
       "where": "tool/, .claude, skills/",
       "guides": [
         "docs/dev/workers.md",
+        "docs/dev/lessons.md",
         "docs/dev/roadmap-sync.md"
       ],
       "files": [
@@ -1962,9 +1963,11 @@
         "tool/glossary.json",
         "tool/glossary.py",
         "tool/install_worker.sh",
+        "tool/lessons.py",
         "tool/roadmap.py",
         "tool/roadmap_sync.py",
         "tool/thread_size.py",
+        "tool/work_log.py",
         "tool/worker.py"
       ]
     },
