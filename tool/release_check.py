@@ -1,28 +1,56 @@
 #!/usr/bin/env python3
 # Feature: ci
-"""Before a release: did the command line or the agent tools fall behind?
+"""Before a release: did something that follows the app fall behind?
 
-    python3 tool/release_check.py            # against the newest version tag
+    python3 tool/release_check.py              # every night: commands and agent tools stop it, the rest is said
+    python3 tool/release_check.py --release    # before a release: everything below stops it
+    python3 tool/release_check.py --fix        # run every update that a script can do, then check
 
-It runs every night (nightly.yml, a failure opens the issue that `tool/brief.py`
-names) and before anything of a release is published (release.yml).
+It compares with the newest version tag. `mac_release.py` runs it before the tag,
+`release.yml` before anything is published; a failure at night opens the issue
+that `tool/brief.py` names.
 
-`doors_test.dart` lets a feature go without a command or an agent tool
-when it names the task that adds it (`missing: FAST.35`). Such a gap may wait,
-but not go out unseen: one that is new since the last version stops the
-release. A new reason without a task (`by design: ...`) stops nothing and is
-printed, for the release's readiness table.
+- Commands and agent tools: `doors_test.dart` lets a feature go without one
+  when it names the task that adds it (`missing: FAST.35`). Such a gap may wait,
+  but not go out unseen: one that is new since the last version stops the
+  release. A new reason without a task (`by design: ...`) is only printed.
+- The guide: a feature whose code changed by LAGS lines or more, while its
+  chapters (`guides` in design/features.json) kept every word.
+- The FigCraft file: frames in design/figcraft/rebuild-queue.txt.
+- The website and the tutorial in the market: do they show the last version?
+- The packages on Typst Universe: `tool/universe.py check`.
+- On the owner's Mac: does the job that syncs the roadmap still run?
 
-The packages on Typst Universe have a check of their own: `tool/universe.py check`.
+The agent skill and the website's extension pages are held in every pull
+request (test_release_check.py), the generated lists by their own tests.
+
+A line in a commit message since the last version lets one thing wait, and is
+printed: `May wait: guide of vaults, only moved to another file`.
 """
+import json
+import os
 import re
+import shutil
 import subprocess
 import sys
+import tempfile
+import time
+import urllib.request
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 DOORS = "packages/anthorum_core/test/agents/doors_test.dart"
 TEXT = r"((?:\s*(?:'(?:[^'\\]|\\.)*'|\"(?:[^\"\\]|\\.)*\"))+)"
+
+FEATURES = "design/features.json"
+QUEUE = "design/figcraft/rebuild-queue.txt"
+DESIGN = "design/figcraft/anthorum-screens.figcraft"
+LAGS = 100
+STRICT = (0, 54)  # releases after this version wait for all of it; before, it is only said
+ROADMAP_PAGE = "https://anthorum.org/roadmap/"
+MARKET = "https://raw.githubusercontent.com/anthorum/market/main/index.json"
+JOB = Path.home() / "Library/Application Support/org.anthorum.app/jobs/roadmap-sync/state.json"
+FIGCRAFT = "/Applications/FigCraft.app/Contents/MacOS/FigCraft"
 
 
 def git(*args):
@@ -63,17 +91,201 @@ def doors(old, new):
     return faults, said
 
 
-def main():
+def chapter(text, heading):
+    """The text under a heading of a guide, up to the next one of its level or above; None without it."""
+    found = re.search(rf"^(#+) {re.escape(heading)}\s*$", text, re.M)
+    if not found:
+        return None
+    rest = text[found.end():]
+    end = re.search(rf"^#{{1,{len(found[1])}}} ", rest, re.M)
+    return rest[:end.start()] if end else rest
+
+
+def lagging(features, changed, old, new):
+    """Features whose code changed a lot and whose guides did not: (behind, without a guide).
+
+    changed: file -> lines added and removed; old and new: path -> text of a guide, or None.
+    """
+    lines = {}
+    for file, count in changed.items():
+        fits = [(len(f), name) for name, feature in features.items() for f in feature.get("files", [])
+                if file == f or (f.endswith("/") and file.startswith(f))]
+        if fits:
+            name = max(fits)[1]
+            lines[name] = lines.get(name, 0) + count
+
+    def same(guide):
+        path, _, heading = guide.partition("#")
+        before, now = old(path) or "", new(path) or ""
+        return chapter(before, heading) == chapter(now, heading) if heading else before == now
+
+    behind, bare = [], []
+    for name, count in sorted(lines.items(), key=lambda x: -x[1]):
+        guides = features[name].get("guides", [])
+        if count < LAGS or features[name].get("group") == "shared":  # its guides are for developers
+            continue
+        if not guides:
+            if features[name].get("surfaces"):
+                bare.append(name)
+        elif all(same(g) for g in guides):
+            behind.append((f"guide of {name}", f"{count} changed lines, not a word in {', '.join(guides)}"))
+    return behind, bare
+
+
+def guides(last):
+    changed = {}
+    for line in git("diff", "--numstat", "--no-renames", last, "HEAD", "--", "lib", "packages").splitlines():
+        added, removed, file = line.split("\t")
+        if added != "-" and "/test/" not in file:
+            changed[file] = int(added) + int(removed)
+    there = set(git("ls-tree", "-r", "--name-only", last, "--", "docs", "USER_MANUAL.md").splitlines())
+    return lagging(
+        json.loads((ROOT / FEATURES).read_text(encoding="utf-8"))["features"], changed,
+        lambda path: git("show", f"{last}:{path}") if path in there else None,
+        lambda path: (ROOT / path).read_text(encoding="utf-8") if (ROOT / path).exists() else None)
+
+
+def frames(queue):
+    waiting = [x for x in queue.splitlines() if x and not x.startswith("#")]
+    return [("design file", f"{len(waiting)} frames of the saved FigCraft file are missing or old; "
+             "on the Mac: python3 tool/release_check.py --fix")] if waiting else []
+
+
+def fetch(url):
+    for wait in (2, 5, 0):
+        try:
+            with urllib.request.urlopen(urllib.request.Request(url, headers={"User-Agent": "release-check"}),
+                                        timeout=30) as answer:
+                return answer.read().decode("utf-8")
+        except OSError as error:
+            why = error
+            time.sleep(wait)
+    raise why
+
+
+def outside(last, tree, get=fetch):
+    """The website and the tutorial against the last version. A server that is down stops nothing."""
+    behind, said = [], []
+    version = re.match(r"v([\d.]+)", last)[1]
+    try:
+        if version not in re.findall(r"\d+\.\d+\.\d+", get(ROADMAP_PAGE)):
+            behind.append(("website", f"{ROADMAP_PAGE} does not name {version}: run the workflow site.yml"))
+    except OSError as error:
+        said.append(f"website not checked: {error}")
+    try:
+        packs = json.loads(get(MARKET))["entries"]
+        if tree not in [p.get("sourceTree") for p in packs if p["id"] == "anthorum-tutorial"]:
+            behind.append(("tutorial", f"the market has not the one of {version}: run tutorial.yml in anthorum/market"))
+    except (OSError, ValueError, KeyError) as error:
+        said.append(f"tutorial not checked: {error}")
+    return behind, said
+
+
+def universe():
+    tool = ROOT / "tool/universe.py"
+    if not tool.exists():
+        return []
+    done = subprocess.run([sys.executable, str(tool), "check"], cwd=ROOT, capture_output=True, encoding="utf-8")
+    return [("Typst packages", (done.stdout + done.stderr).strip()[-400:])] if done.returncode else []
+
+
+def job(state, now):
+    """The Mac's roadmap job can't warn when it doesn't start at all: it was off for two days unseen."""
+    if not state.exists():
+        return []  # not the owner's Mac
+    hours = (now - state.stat().st_mtime) / 3600
+    return [("roadmap job", f"last ran {hours:.0f} hours ago: read ~/Library/Logs/Anthorum/roadmap-sync.log")
+            ] if hours > 3 else []
+
+
+def let_wait(behind, messages):
+    """Takes out what a commit message lets wait: (still behind, what is said of the others)."""
+    reasons = {m[1].strip().lower(): m[2].strip()
+               for m in re.finditer(r"^May wait: ([^,\n]+), *(\S.*)$", messages, re.M)}
+    return ([(name, why) for name, why in behind if name.lower() not in reasons],
+            [f"{name} waits: {reasons[name.lower()]}" for name, _ in behind if name.lower() in reasons])
+
+
+def figcraft():
+    """Builds the saved design file again (Mac). FigCraft is started for it and ended after it."""
+    if not frames((ROOT / QUEUE).read_text(encoding="utf-8")):
+        return True
+    if sys.platform != "darwin" or not Path(FIGCRAFT).exists():
+        print("  The design file needs FigCraft on the Mac: run this there.")
+        return True
+    port = "47329"  # a port of its own: a FigCraft that a person has open is left alone
+    # A profile of its own: with the person's one it opens their last files, and an open file can't be saved over.
+    profile = tempfile.TemporaryDirectory(ignore_cleanup_errors=True)
+    keys = Path.home() / "Library/Application Support/FigCraft/control"  # build.py reads the port's token here
+    keys.mkdir(parents=True, exist_ok=True)
+    (Path(profile.name) / "control").symlink_to(keys)
+    start = shutil.copy(ROOT / DESIGN, profile.name)
+    app = subprocess.Popen([FIGCRAFT, "--control", port, "--automation-read-root", str(ROOT),
+                            "--automation-write-root", str(ROOT / "design"), start],  # build.py needs a document open
+                           env={**os.environ, "FIGCRAFT_CONFIG_DIR": profile.name},
+                           stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    try:
+        for _ in range(30):
+            time.sleep(2)
+            done = subprocess.run(["uv", "run", "--no-project", "python", "design/figcraft/build.py", "all", "--save"],
+                                  cwd=ROOT, env={**os.environ, "FIGCRAFT_PORT": port}, capture_output=True,
+                                  encoding="utf-8")
+            # Not only "refused": a frame has it in its name.
+            if not any(wait in done.stderr for wait in ("ConnectionRefusedError", "no active document")):
+                break
+        print((done.stdout + done.stderr).strip()[-1500:])
+        return done.returncode == 0
+    finally:
+        app.terminate()
+        app.wait()
+        profile.cleanup()
+
+
+def fix():
+    """Every update that a script can do. Look at `git diff` and commit."""
+    good = True
+    for words, folder in (
+        (["dart", "run", "tool/screen_lists.dart"], "."),
+        (["dart", "run", "tool/command_docs.dart"], "packages/anthorum_core"),
+        ([sys.executable, "tool/roadmap.py", "sync"], "."),
+        (["uv", "run", "--no-project", "python", "design/figcraft/build.py", "audit", "--queue"], "."),
+    ):
+        print("+", " ".join(words), flush=True)
+        done = subprocess.run(words, cwd=ROOT / folder, capture_output=True, encoding="utf-8")
+        if done.returncode:
+            print((done.stdout + done.stderr).strip()[-1500:])
+            good = False
+    return figcraft() and good
+
+
+def main(argv):
+    release = "--release" in argv
+    fixed = fix() if "--fix" in argv else True
     # The tag of the version being released is on this commit: compare with the one before.
     last = git("describe", "--tags", "--abbrev=0", "--match", "v[0-9]*", "HEAD^").strip()
     faults, said = doors(git("show", f"{last}:{DOORS}"), (ROOT / DOORS).read_text(encoding="utf-8"))
-    print(f"Command line and agent tools since {last}")
+    behind, bare = guides(last)
+    behind += frames((ROOT / QUEUE).read_text(encoding="utf-8"))
+    if release:
+        live, down = outside(last, git("rev-parse", f"{last}:assets/sample_vault").strip())
+        behind += live + universe() + job(JOB, time.time())
+        said += down
+    behind, waits = let_wait(behind, git("log", "--format=%B", f"{last}..HEAD"))
+    said += waits
+    if bare:
+        said.append(f"changed a lot and named no guide in {FEATURES}: {', '.join(bare)}")
+    late = [f"{name}: {why}" for name, why in behind]
+    if release and tuple(int(n) for n in re.findall(r"\d+", last)[:2]) >= STRICT:
+        faults += late
+    else:
+        said += [f"to do before a release: {line}" for line in late]
+    print(f"What follows the app, since {last}")
     for line in said:
         print(f"  {line}")
     for line in faults:
         print(f"  BEHIND: {line}")
-    return 1 if faults else 0
+    return 0 if fixed and not faults else 1
 
 
 if __name__ == "__main__":
-    sys.exit(main())
+    sys.exit(main(sys.argv[1:]))

@@ -121,6 +121,7 @@
         "pageDelete"
       ],
       "guides": [
+        "USER_MANUAL.md#Incoming: where Anthorum talks to you",
         "USER_MANUAL.md#Vault format"
       ],
       "files": [
@@ -194,6 +195,9 @@
       "surfaces": [
         "pageViews",
         "lineHints"
+      ],
+      "guides": [
+        "USER_MANUAL.md#Workspace"
       ],
       "files": [
         "lib/rich_editor/plain_page.dart",
@@ -356,6 +360,9 @@
       "surfaces": [
         "moreGraph"
       ],
+      "guides": [
+        "USER_MANUAL.md#Workspace"
+      ],
       "files": [
         "lib/app_mobile/graph_flow.dart",
         "lib/widgets/more_sheet.dart",
@@ -410,6 +417,9 @@
         "entityBoard",
         "boardTable",
         "boardGantt"
+      ],
+      "guides": [
+        "USER_MANUAL.md#Tasks"
       ],
       "files": [
         "packages/anthorum_ui/lib/table/database_board.dart",
@@ -850,6 +860,9 @@
       "where": "Read view; Today Continue reading",
       "surfaces": [
         "todayContinueReading"
+      ],
+      "guides": [
+        "USER_MANUAL.md#Books and PDFs"
       ],
       "files": [
         "lib/app_mobile/reading_flow.dart",
@@ -1439,6 +1452,9 @@
       "name": "Duplicate merge and cleanup",
       "group": "core",
       "where": "Incoming > Asks you; CLI dedupe; vault_*.py",
+      "guides": [
+        "USER_MANUAL.md#Incoming: where Anthorum talks to you"
+      ],
       "files": [
         "lib/widgets/incoming/duplicate_cards.dart",
         "lib/workspace_note_merge.dart",
@@ -1509,6 +1525,7 @@
       ],
       "guides": [
         "USER_MANUAL.md#Vault format",
+        "USER_MANUAL.md#Sync",
         "docs/app-folders.md",
         "docs/project-vaults.md"
       ],
@@ -1948,7 +1965,8 @@
         "tool/mac_integration.sh",
         "tool/mac_release.py",
         "tool/universe.py",
-        "tool/release_check.py"
+        "tool/release_check.py",
+        "tool/mac_workers.py"
       ]
     },
     "agent_tools": {
