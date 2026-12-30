@@ -160,3 +160,12 @@ class _Span {
   static bool _isHighSurrogate(int unit) => unit >= 0xD800 && unit <= 0xDBFF;
   static bool _isLowSurrogate(int unit) => unit >= 0xDC00 && unit <= 0xDFFF;
 }
+
+/// [value] without the letter before the caret.
+TextEditingValue letterTakenOut(TextEditingValue value) {
+  final at = value.selection.extentOffset;
+  return TextEditingValue(
+    text: value.text.replaceRange(at - 1, at, ''),
+    selection: TextSelection.collapsed(offset: at - 1),
+  );
+}

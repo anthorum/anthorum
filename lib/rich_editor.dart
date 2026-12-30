@@ -33,7 +33,8 @@ import 'package:anthorum_core/values.dart';
 
 import 'controlled_editor.dart';
 import 'live/late_keys.dart';
-import 'live/live_text.dart' show editedValue, mergedText, movedValue;
+import 'live/live_text.dart'
+    show editedValue, letterTakenOut, mergedText, movedValue;
 import 'table/to_table_sheet.dart';
 import 'processing_jobs.dart';
 import 'widgets/failed_article_row.dart';

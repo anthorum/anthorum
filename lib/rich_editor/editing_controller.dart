@@ -316,12 +316,7 @@ class AnthorumEditingController extends TextEditingController {
               document.toSource(validate: false),
             ).visibleText ==
             old.text.replaceRange(at - 1, at, '');
-    if (emptyLine) {
-      old = TextEditingValue(
-        text: old.text.replaceRange(at - 1, at, ''),
-        selection: TextSelection.collapsed(offset: at - 1),
-      );
-    }
+    if (emptyLine) old = letterTakenOut(old);
     final before = document.toSource(validate: false);
     _load(
       source,

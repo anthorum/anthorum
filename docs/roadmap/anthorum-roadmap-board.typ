@@ -1579,7 +1579,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   text: "A tap on a PDF or an e-book in a file manager, mail or messenger offers Anthorum and opens it for reading...",
   status: "todo",
   tags: ("g1",),
-  properties: (left: "built; left: a tap in a real file manager, mail and Telegram", column: "later"),
+  properties: (left: "built; left: one tap on a PDF in mail and in Telegram, by the owner", column: "later"),
 )
 
 #tylog.task(
@@ -1671,7 +1671,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   text: "Drag tasks in the Gantt view on phone and Mac",
   status: "todo",
   tags: ("g2",),
-  properties: (left: "built; left: this check", column: "later"),
+  properties: (left: "built; left: the drags, by hand on a phone and the Mac: long press on a card, a bar in Gantt, a drop from the tray", column: "later"),
 )
 
 #tylog.task(
@@ -1739,7 +1739,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   text: "Phone check of the board",
   status: "todo",
   tags: ("g2",),
-  properties: (left: "built; left: this check", column: "later"),
+  properties: (left: "built; left: the feel of it on the owner's phone", column: "later"),
 )
 
 #tylog.task(
@@ -1900,7 +1900,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   text: "New page header: sharing, chips, mentions",
   status: "todo",
   tags: ("g4",),
-  properties: (left: "built; left: this check", column: "later"),
+  properties: (left: "built; left: this check by hand on a phone; the test script opened another page and proved nothing", column: "later"),
 )
 
 #tylog.task(
@@ -1908,15 +1908,15 @@ This is the one list of planned work. Every planned task is on it, under its goa
   text: "Extensions list, GitHub sign-in, OpenLabTwin switch",
   status: "todo",
   tags: ("g4",),
-  properties: (left: "built; left: this check", column: "later"),
+  properties: (left: "built; left: the course pack itself and the sign-in with the copied code, by the owner", column: "later"),
 )
 
 #tylog.task(
   id: "LG.6",
   text: "App icon on the phone",
-  status: "todo",
+  status: "done",
   tags: ("g4",),
-  properties: (left: "built; left: this check", column: "later"),
+  properties: (column: "later"),
 )
 
 #tylog.task(
@@ -2004,7 +2004,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   text: "Sync notices and battery prompt during a big sync",
   status: "todo",
   tags: ("g4",),
-  properties: (left: "built; left: this check", column: "later"),
+  properties: (left: "built; left: Windows and Mac notices", column: "later"),
 )
 
 #tylog.task(
@@ -2028,7 +2028,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   text: "Running in the background on Windows, Linux and Mac",
   status: "todo",
   tags: ("g4",),
-  properties: (left: "built; left: this check", column: "later"),
+  properties: (left: "built; left: the lab computer's tray after 4 January", column: "later"),
 )
 
 #tylog.task(
@@ -3051,7 +3051,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   text: "Capture button right after a cold start",
   status: "todo",
   tags: ("g8",),
-  properties: (left: "built; left: tap capture on a phone right after a cold start", column: "later"),
+  properties: (left: "built; left: tap capture on the owner's phone as soon as the button shows", column: "later"),
 )
 
 #tylog.task(
@@ -3171,7 +3171,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   text: "No extra space added by itself after a chip",
   status: "todo",
   tags: ("g8",),
-  properties: (left: "built; left: type after a chip on the phone and the Mac; one space is added on purpose, none where one is", column: "later"),
+  properties: (left: "built; left: a typed space or comma after a chip, on the phone", column: "later"),
 )
 
 #tylog.task(
