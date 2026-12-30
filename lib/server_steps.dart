@@ -4,12 +4,14 @@
 /// only: `.anthorum/` is never synced or served.
 library;
 
+import 'dart:async';
 import 'dart:convert';
 
+import 'package:anthorum_ui/diagnostics/app_log.dart';
 import 'package:anthorum_ui/vault_storage.dart';
 
-import '../nfc.dart';
-import '../write_turns.dart';
+import 'nfc.dart';
+import 'write_turns.dart';
 
 const serverStepsPath = '.anthorum/server_steps.json';
 const _newest = 500;
@@ -61,7 +63,8 @@ Future<List<ServerStep>> loadServerSteps(VaultStorage storage) async {
           hash: row['hash'] as String?,
         ),
     ];
-  } on Object {
+  } on Object catch (error, stack) {
+    unawaited(AppLog.instance?.record('read server steps', error, stack));
     return [];
   }
 }

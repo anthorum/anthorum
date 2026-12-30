@@ -12,7 +12,7 @@ import 'package:anthorum_core/anthorum_core.dart'
 import 'package:anthorum_core/sync_paths.dart';
 
 import 'package:anthorum_ui/diagnostics/app_log.dart';
-import '../nextcloud_sync/server_steps.dart';
+import '../server_steps.dart';
 import '../sync_paths.dart' show isSyncInternalPath;
 import '../nfc.dart' show nfcPath;
 import '../sync_versions.dart' show keepDeletedCopy;

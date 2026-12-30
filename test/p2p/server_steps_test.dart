@@ -2,8 +2,8 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:anthorum/nextcloud_sync.dart';
-import 'package:anthorum/nextcloud_sync/server_steps.dart';
 import 'package:anthorum/p2p/vault_dav_server.dart';
+import 'package:anthorum/server_steps.dart';
 import 'package:anthorum/sync_versions.dart';
 import 'package:anthorum/vault.dart';
 import 'package:flutter_test/flutter_test.dart';

@@ -2426,7 +2426,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
 #tylog.task(
   id: "DD.14",
   text: "Two paired devices that both use Nextcloud can swap two texts of one note without end, when they always...",
-  status: "todo",
+  status: "done",
   tags: ("g5",),
   properties: (column: "later"),
 )
