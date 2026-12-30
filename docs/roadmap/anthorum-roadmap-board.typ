@@ -4859,9 +4859,9 @@ This is the one list of planned work. Every planned task is on it, under its goa
 #tylog.task(
   id: "FAST.77",
   text: "Everything that follows the app is checked before a release and updated by a script where one can do it:...",
-  status: "todo",
+  status: "done",
   tags: ("g11",),
-  properties: (left: "built; left: the first update of the workers seen on the Mac", column: "later"),
+  properties: (column: "later"),
 )
 
 == Later: parked, no date
