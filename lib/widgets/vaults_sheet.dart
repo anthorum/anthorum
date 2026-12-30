@@ -8,6 +8,7 @@ import 'package:anthorum_ui/ds/app_tile.dart';
 import 'package:anthorum_ui/ds/dialogs.dart';
 import 'package:anthorum_ui/ds/snack.dart';
 import 'package:anthorum_ui/error_text.dart';
+import '../vault_facts.dart';
 import '../vault_registry.dart';
 import 'package:anthorum_ui/vault_storage.dart';
 
@@ -18,23 +19,18 @@ class VaultsSheet extends StatelessWidget {
     required this.vaults,
     required this.activeVaultId,
     required this.onAddVault,
-    required this.onSwitchVault,
-    required this.onForgetVault,
-    required this.onDeleteVault,
-    this.onMoveToAppStorage,
+    required this.onVault,
     this.onOpenSharedFile,
     this.onNewGroupSpace,
     this.onOpenSample,
-    this.sharedSubtitles = const {},
   });
 
-  final List<VaultEntry> vaults;
+  final List<VaultFacts> vaults;
   final String? activeVaultId;
   final VoidCallback onAddVault;
-  final ValueChanged<VaultEntry> onSwitchVault;
-  final ValueChanged<VaultEntry> onForgetVault;
-  final ValueChanged<VaultEntry> onDeleteVault;
-  final ValueChanged<VaultEntry>? onMoveToAppStorage;
+
+  /// Opens the page with everything about one vault.
+  final ValueChanged<VaultEntry> onVault;
 
   /// Opens a `.anthorumshare` someone sent (docs/sharing.md); null hides it.
   final VoidCallback? onOpenSharedFile;
@@ -45,64 +41,26 @@ class VaultsSheet extends StatelessWidget {
   /// Opens the sample vault that shows what the app can do; null hides it.
   final VoidCallback? onOpenSample;
 
-  /// "Shared by … · read-only" for shared spaces, by vault id.
-  final Map<String, String> sharedSubtitles;
-
   @override
   Widget build(BuildContext context) => AppSheet(
     title: 'Vaults',
     children: [
-      for (final entry in vaults)
+      for (final vault in vaults)
         AppTile(
-          icon: entry.id == activeVaultId
-              ? Icons.radio_button_checked
-              : Icons.radio_button_off,
-          title: entry.name,
-          subtitle:
-              sharedSubtitles[entry.id] ??
-              _where(context, entry, open: entry.id == activeVaultId),
-          singleLineSubtitle: true,
-          onTap: entry.id == activeVaultId
-              ? null
-              : () {
-                  Navigator.pop(context);
-                  onSwitchVault(entry);
-                },
-          trailing: PopupMenuButton<String>(
-            tooltip: 'Vault actions',
-            onSelected: (action) {
-              Navigator.pop(context);
-              if (action == 'forget') onForgetVault(entry);
-              if (action == 'delete') onDeleteVault(entry);
-              if (action == 'move') onMoveToAppStorage?.call(entry);
-            },
-            itemBuilder: (context) {
-              final errorColor = Theme.of(context).colorScheme.error;
-              return [
-                if (entry.storageKind == 'android-tree' &&
-                    onMoveToAppStorage != null)
-                  // Surface: moreVaults
-                  const PopupMenuItem(
-                    value: 'move',
-                    child: Text('Move to app storage'),
-                  ),
-                // Surface: moreVaults
-                const PopupMenuItem(
-                  value: 'forget',
-                  child: Text('Disconnect (keep files)'),
-                ),
-                const PopupMenuDivider(),
-                // Surface: moreVaults
-                PopupMenuItem(
-                  value: 'delete',
-                  child: Text(
-                    'Delete permanently…',
-                    style: TextStyle(color: errorColor),
-                  ),
-                ),
-              ];
-            },
-          ),
+          icon: vault.group == null && vault.share == null
+              ? AppIcons.folder
+              : Icons.folder_shared_outlined,
+          title: vault.entry.name,
+          subtitle: [
+            if (vault.entry.id == activeVaultId) 'Open now',
+            vault.line(_device(context)),
+          ].join(' · '),
+          selected: vault.entry.id == activeVaultId,
+          chevron: true,
+          onTap: () {
+            Navigator.pop(context);
+            onVault(vault.entry);
+          },
         ),
       // Surface: moreVaults
       AppTile(
@@ -154,18 +112,6 @@ String _device(BuildContext context) => switch (Theme.of(context).platform) {
   TargetPlatform.android || TargetPlatform.iOS => 'phone',
   _ => 'computer',
 };
-
-/// The line under a vault's name: where it is, and whether it is the open one.
-String _where(BuildContext context, VaultEntry entry, {required bool open}) {
-  final where = entry.storageKind == 'app-local'
-      ? 'kept on this ${_device(context)}'
-      : friendlyVaultPath(entry.treeUri ?? entry.path);
-  return open
-      ? 'Open now · $where'
-      : entry.storageKind == 'app-local'
-      ? 'Kept on this ${_device(context)}'
-      : where;
-}
 
 /// `content://…/tree/primary%3ADownload%2FTyLog` → `Internal storage/Download/TyLog`.
 String friendlyVaultPath(String location) {
