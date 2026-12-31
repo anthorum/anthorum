@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:anthorum_core/storage.dart' show writeFileAtomic;
 import 'package:flutter/services.dart' show rootBundle;
 
 /// The day [version] first ran on this device, kept in [support]: the day it
@@ -25,9 +26,9 @@ Future<DateTime> installedDay(
     // A cut file is written again.
   }
   final day = now ?? DateTime.now();
-  await support.create(recursive: true);
-  await file.writeAsString(
-    jsonEncode({'version': version, 'day': day.toIso8601String()}),
+  await writeFileAtomic(
+    file,
+    utf8.encode(jsonEncode({'version': version, 'day': day.toIso8601String()})),
   );
   return day;
 }
