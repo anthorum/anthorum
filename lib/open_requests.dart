@@ -55,7 +55,10 @@ class OpenRequests {
   Future<void> start(List<String> arguments) async {
     add(
       arguments.where(
-        (path) => isShareFileName(path) || readableExtension(path) != null,
+        (path) =>
+            isShareFileName(path) ||
+            path.toLowerCase().endsWith('.anthorumsync') ||
+            readableExtension(path) != null,
       ),
     );
     if (Platform.isMacOS || Platform.isLinux || Platform.isIOS) {

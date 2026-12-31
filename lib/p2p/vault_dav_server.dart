@@ -389,7 +389,7 @@ class VaultDavServer {
         response.statusCode = HttpStatus.notFound;
         return;
       }
-      if (const {'PUT', 'DELETE', 'MOVE'}.contains(request.method) &&
+      if (const {'PUT', 'DELETE', 'MOVE', 'MKCOL'}.contains(request.method) &&
           !await _mayChange(request, path)) {
         await request.drain<void>();
         response.statusCode = refusedStatus;

@@ -85,6 +85,7 @@ List<List<List<LookSpan>>> _cells(String table) {
   final columns =
       int.tryParse(RegExp(r'columns:\s*(\d+)').firstMatch(table)?[1] ?? '') ??
       1;
+  final columnCount = columns < 1 ? 1 : columns;
   final cells = <List<LookSpan>>[];
   var depth = 0, start = 0;
   for (var i = 0; i < table.length; i++) {
@@ -97,8 +98,8 @@ List<List<List<LookSpan>>> _cells(String table) {
     }
   }
   return [
-    for (var i = 0; i < cells.length; i += columns)
-      cells.sublist(i, (i + columns).clamp(0, cells.length)),
+    for (var i = 0; i < cells.length; i += columnCount)
+      cells.sublist(i, (i + columnCount).clamp(0, cells.length)),
   ];
 }
 

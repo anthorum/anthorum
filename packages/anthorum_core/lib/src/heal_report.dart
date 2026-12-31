@@ -345,6 +345,7 @@ Future<_Compiled> _checkTypstBatch(
   final saved = await _readCursor(root);
   final lastPath = saved['lastPath'] as String?;
   final lastRun = DateTime.tryParse('${saved['checkedAt']}');
+  var recentDone = <String>{...?((saved['recentDone'] as List?)?.whereType<String>())};
   Future<void> remember(String? next, DateTime? since, {bool whole = true}) =>
       writeFileAtomic(
         File('${root.path}/$_cursorPath'),
@@ -352,6 +353,7 @@ Future<_Compiled> _checkTypstBatch(
           jsonEncode({
             'lastPath': ?next,
             'checkedAt': ?since?.toIso8601String(),
+            if (recentDone.isNotEmpty) 'recentDone': recentDone.toList(),
             // A part of the round leaves the whole one due.
             'ranAt': ?whole ? now.toIso8601String() : saved['ranAt'],
           }),
@@ -374,7 +376,8 @@ Future<_Compiled> _checkTypstBatch(
       }
     }
     changed.sort((a, b) => b.$2.compareTo(a.$2));
-    recent.addAll(changed.take(_typstRecentLimit).map((e) => e.$1));
+    recent.addAll(changed.take(_typstRecentLimit).map((e) => e.$1)
+        .where((path) => !recentDone.contains(path)));
   }
   final todo = [
     ...recent,
@@ -412,7 +415,7 @@ Future<_Compiled> _checkTypstBatch(
               firstTypstError(run.stdout as String);
         }
       } on ProcessException {
-        await remember(lastPath, lastRun);
+        await remember(lastPath, lastRun, whole: false);
         return result({
           'checked': checked,
           'batchSize': _typstBatchSize,
@@ -430,6 +433,11 @@ Future<_Compiled> _checkTypstBatch(
       : seen > recent.length
       ? todo[seen - 1]
       : lastPath;
+  if (seen < recent.length) {
+    recentDone.addAll(recent.take(seen));
+  } else {
+    recentDone = {};
+  }
   final since = seen < recent.length ? lastRun : startedAt;
   await remember(next, since, whole: unfinished == 0);
   return result({

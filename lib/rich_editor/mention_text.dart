@@ -39,7 +39,7 @@ String shortenUrlLabel(String label) {
   if (uri == null || !uri.hasAuthority) return label;
   final host = uri.host.replaceFirst(RegExp(r'^www\.'), '');
   final path = uri.path.replaceFirst(RegExp(r'/$'), '');
-  if (path.isEmpty || path == '/') return host;
+  if (path.isEmpty || path.replaceAll('/', '').isEmpty) return host;
   final tail = path.split('/').where((s) => s.isNotEmpty).last;
   return tail.length > 32 ? '$host/${tail.substring(0, 31)}…' : '$host/$tail';
 }

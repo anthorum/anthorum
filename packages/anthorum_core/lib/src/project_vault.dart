@@ -623,20 +623,22 @@ Future<void> _addReferences(
   Set<String>? only,
 }) async {
   if (!await from.exists(_bibliographyPath)) return;
-  final there = await to.exists(_bibliographyPath)
-      ? await to.readText(_bibliographyPath)
-      : '';
-  final known = _references(there);
-  final add = [
-    for (final MapEntry(:key, :value) in _references(
-      await from.readText(_bibliographyPath),
-    ).entries)
-      if (!known.containsKey(key) && (only == null || only.contains(key)))
-        value,
-  ];
-  if (add.isEmpty) return;
-  final head = known.isEmpty ? '' : '${there.trimRight()}\n';
-  await to.writeText(_bibliographyPath, '$head${add.join()}');
+  await inWriteTurn(to, _bibliographyPath, () async {
+    final there = await to.exists(_bibliographyPath)
+        ? await to.readText(_bibliographyPath)
+        : '';
+    final known = _references(there);
+    final add = [
+      for (final MapEntry(:key, :value) in _references(
+        await from.readText(_bibliographyPath),
+      ).entries)
+        if (!known.containsKey(key) && (only == null || only.contains(key)))
+          value,
+    ];
+    if (add.isEmpty) return;
+    final head = known.isEmpty ? '' : '${there.trimRight()}\n';
+    await to.writeText(_bibliographyPath, '$head${add.join()}');
+  });
 }
 
 Future<void> _dropFolder(VaultStorage storage, String folder) async {

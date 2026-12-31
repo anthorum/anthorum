@@ -472,13 +472,14 @@ class _PropertyFieldState extends State<PropertyField> {
 
   /// Picks another date for one of several; the others stay.
   Future<void> _pickLine(int index) async {
-    final values = [..._values];
     final picked = await pickDateValue(
       context,
-      values[index],
+      _values[index],
       columnValues: widget.columnValues,
     );
     if (!mounted || picked == null || !_editable) return;
+    final values = [..._values];
+    if (index >= values.length) return;
     values[index] = picked;
     _change(joinMultiSelect(values));
   }

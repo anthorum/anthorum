@@ -6,7 +6,6 @@ import 'package:anthorum_core/anthorum_core.dart'
     show
         adoptLegacyVaultState,
         applyInferredExtensions,
-        InstalledModule,
         listInstalledModules,
         NoteRef,
         vaultIsFresh,
@@ -556,9 +555,7 @@ class VaultLifecycleFlow extends HomeFlow<VaultLifecycleHost> {
     final generation = home.destinationGeneration;
     final mode = home.mode, note = workspace.note;
     try {
-      final packs = shared
-          ? const <InstalledModule>[]
-          : await listInstalledModules(opened.storage);
+      final packs = await listInstalledModules(opened.storage);
       if (!await _pagesKnown(opened)) return;
       if (!mounted ||
           vault != opened ||
@@ -573,6 +570,7 @@ class VaultLifecycleFlow extends HomeFlow<VaultLifecycleHost> {
           ? sharedFirstPage(
               pages,
               shareOpen: workspace.shareSpace?.open ?? project,
+              packs: [for (final p in packs) p.id],
             )
           : markedFirstPage(pages.notes, packs: [for (final p in packs) p.id]);
       if (page != null) await openPath(page);

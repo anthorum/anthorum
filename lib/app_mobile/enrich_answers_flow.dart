@@ -210,18 +210,20 @@ class EnrichAnswersFlow extends HomeFlow<EnrichAnswersHost> {
       _answerTag(path, tag, keep: true);
 
   Future<bool> _answerTag(String path, String tag, {required bool keep}) async {
-    await home.recordEnrichFeedback(
-      EnrichMention(surface: tag, type: 'topic', line: 0),
-      enrichTagEntity(tag),
-      path: path,
-      accepted: keep,
-    );
     final done = await _editTagsKeepingMentions(
       path,
       (source) => keep
           ? updateNoteTags(source, add: [tag])
           : updateNoteTags(source, remove: tag),
     );
+    if (done) {
+      await home.recordEnrichFeedback(
+        EnrichMention(surface: tag, type: 'topic', line: 0),
+        enrichTagEntity(tag),
+        path: path,
+        accepted: keep,
+      );
+    }
     await home.refreshEnrichDay(path);
     return done;
   }

@@ -148,6 +148,31 @@ void main() {
     expect(await pageChecksDue(root, now: now), isFalse);
   });
 
+  test('missing Typst leaves the previous run time due', () async {
+    if (await _typstRuns()) return markTestSkipped('typst is installed');
+    final earlier = now.subtract(const Duration(days: 2));
+    await storage.writeText('$healDir/typst-cursor.json', jsonEncode({
+      'ranAt': earlier.toIso8601String(),
+    }));
+    await checkVaultPages(root, index: null, now: now);
+    expect(await pageChecksDue(root, now: now), isTrue);
+  });
+
+  test('short runs progress through recently changed pages', () async {
+    if (!await _typstRuns()) return markTestSkipped('no typst here');
+    for (final name in ['b', 'c']) {
+      await storage.writeText('notes/$name.typ', '${header}Hi');
+    }
+    await storage.writeText('$healDir/typst-cursor.json', jsonEncode({
+      'checkedAt': DateTime(2020).toIso8601String(),
+    }));
+    for (var i = 0; i < 6; i++) {
+      await checkVaultPages(root, index: null, now: now, budget: Duration.zero);
+      if (!await pageChecksDue(root, now: now)) break;
+    }
+    expect(await pageChecksDue(root, now: now), isFalse);
+  });
+
   test('a compile error takes the fix a worker proposed', () async {
     const source = 'first\nsecond\n- broken\n';
     await storage.writeText(path, source);

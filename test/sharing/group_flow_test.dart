@@ -2,6 +2,8 @@ import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:anthorum/app_mobile.dart';
+import 'package:anthorum/app_mobile/group_flow.dart';
+import 'package:anthorum/workspace_controller.dart';
 import 'package:anthorum/group_spaces.dart' show groupMeOrAsk, groupMemberNamed;
 import 'package:anthorum/vault.dart';
 import 'package:anthorum_ui/vault_storage.dart';
@@ -11,8 +13,10 @@ import 'package:anthorum_core/anthorum_core.dart'
     show
         GroupMember,
         GroupSpace,
+        GroupRole,
         VaultIndex,
         createGroupSpace,
+        endGroupSpace,
         groupConflictsPath,
         readGroupSpace,
         writeGroupMe;
@@ -72,6 +76,21 @@ class _Memory extends VaultStorage {
   ];
 }
 
+class _GroupHost implements GroupHost {
+  _GroupHost(this.context, this.workspace, this.vaultRegistry);
+
+  @override
+  final BuildContext context;
+  @override
+  final WorkspaceController workspace;
+  @override
+  final VaultRegistry vaultRegistry;
+  @override
+  bool get dirty => false;
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
+
 void main() {
   const mine = 'notes/plan.typ', theirs = 'notes/plan (from Oskar).typ';
 
@@ -108,6 +127,42 @@ void main() {
       'oskar',
       'ines',
     ]);
+  });
+
+  testWidgets('failed end still shows a later ended notice', (tester) async {
+    final storage = _Memory();
+    const space = GroupSpace(
+      id: 'reading',
+      name: 'Reading group',
+      members: [GroupMember(id: 'ines', name: 'Ines', role: GroupRole.owner)],
+    );
+    await createGroupSpace(storage, space);
+    await writeGroupMe(storage, 'ines');
+    await tester.pumpWidget(MaterialApp(home: HomeScreen(startup: () async {})));
+    await tester.pumpAndSettle();
+    final dynamic home = tester.state(find.byType(HomeScreen));
+    final base = Directory.systemTemp.createTempSync('group_end');
+    addTearDown(() => deleteTempDir(base));
+    final entry = VaultEntry(id: 'reading', name: 'Reading group', path: base.path);
+    final registry = VaultRegistry(File('${base.path}/vaults.json'), [entry], entry.id);
+    home.workspace.entry = entry;
+    home.workspace.vault = Vault.withStorage(storage);
+    final flow = GroupFlow(_GroupHost(tester.element(find.byType(HomeScreen)), home.workspace, registry));
+
+    storage.full = true;
+    final ending = flow.end(space, 'ines');
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Delete for everyone'));
+    await tester.pumpAndSettle();
+    await ending;
+    storage.full = false;
+    await endGroupSpace(storage, now: DateTime.now());
+    final notice = flow.lookGroupEnded();
+    await tester.pumpAndSettle();
+    expect(find.text('“Reading group” has ended'), findsOneWidget);
+    await tester.tap(find.text('Keep it'));
+    await tester.pumpAndSettle();
+    await notice;
   });
 
   testWidgets('a kept copy is settled, and a failure is told', (tester) async {

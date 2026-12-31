@@ -158,4 +158,8 @@ void main() {
     }
     expect(lookOf('\n#import "x.typ" as x\n'), isEmpty);
   });
+
+  test('a table with zero columns still renders its cells', () {
+    expect(lookOf('#table(columns: 0, [a])').single.words, 'a');
+  });
 }

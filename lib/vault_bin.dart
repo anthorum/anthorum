@@ -286,7 +286,10 @@ class VaultBin {
           const Duration(days: deletedKeptDays);
       // Only a folder of the bin, and none that holds a listed vault: opened
       // from there since, or one that went along.
-      if (!due || !_inBin(item.to) || await _holdsListed(registry, item)) {
+      if (!due ||
+          !_inBin(item.to) ||
+          registry.entries.any((entry) => entry.id == item.entry.id) ||
+          await _holdsListed(registry, item)) {
         kept.add(item);
         continue;
       }

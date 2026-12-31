@@ -258,19 +258,20 @@ class ProposalsFlow extends HomeFlow<ProposalsHost> {
       final after = {
         for (final path in before.keys) path: ?await _read(v, path),
       };
-      if (!this.context.mounted) return true;
-      showUndoSnack(
-        this.context,
-        '${entity.name} is now another name of ${page.title}. '
-        '${notLinked == 0 ? 'Linked in $linked ${linked == 1 ? 'page' : 'pages'}' : 'Linked in $linked of $pages pages'}',
-        () => unawaited(
-          guarded(this.context, 'undo this', () async {
-            await _undoAdd(v, entity, chosen, before, after);
-            return null;
-          }),
-        ),
-        duration: const Duration(seconds: 10),
-      );
+      if (this.context.mounted) {
+        showUndoSnack(
+          this.context,
+          '${entity.name} is now another name of ${page.title}. '
+          '${notLinked == 0 ? 'Linked in $linked ${linked == 1 ? 'page' : 'pages'}' : 'Linked in $linked of $pages pages'}',
+          () => unawaited(
+            guarded(this.context, 'undo this', () async {
+              await _undoAdd(v, entity, chosen, before, after);
+              return null;
+            }),
+          ),
+          duration: const Duration(seconds: 10),
+        );
+      }
     }
     _proposalCache = null;
     await afterPageWrite(

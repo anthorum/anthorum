@@ -12,6 +12,23 @@ const _iade = NoteRef(
 );
 
 void main() {
+  test('single-text detail list stays hidden and unchanged', () {
+    const note = NoteRef(
+      id: 'a',
+      path: 'a.typ',
+      title: 'A',
+      outgoingLinks: [],
+      properties: {
+        'status': ['one', 'two'],
+        'other': 'old',
+      },
+    );
+    expect(metadataLines(note, []), 'other:: old');
+    expect(applyMetadataLines(note, 'other:: new', []).properties['status'], [
+      'one',
+      'two',
+    ]);
+  });
   setUp(() => partOfWritesLinks = false);
 
   const fabricio = NoteRef(

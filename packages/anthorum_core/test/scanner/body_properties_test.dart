@@ -102,7 +102,13 @@ inn (ru):: 2
     for (final text in ['01.02.1990', '1990-02-01', '1/2/1990']) {
       expect(detailDate(text), DateTime(1990, 2, 1), reason: text);
     }
-    for (final text in ['31.02.1990', '1.2/1990', '1990', 'born 1990-02-01']) {
+    for (final text in [
+      '31.02.1990',
+      '1.2/1990',
+      '1990',
+      'born 1990-02-01',
+      '0000-01-01',
+    ]) {
       expect(detailDate(text), isNull, reason: text);
     }
   });

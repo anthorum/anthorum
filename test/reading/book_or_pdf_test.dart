@@ -15,7 +15,7 @@ import 'package:anthorum/import/outside_file.dart';
 import 'package:anthorum/vault_registry.dart';
 import 'package:anthorum/widgets/book_view.dart';
 import 'package:anthorum/widgets/outside_reader.dart';
-import 'package:anthorum_core/book_import.dart' show BookProblem, readBook;
+import 'package:anthorum_core/book_import.dart' show BookNode, BookProblem, BookSource, readBook;
 import 'package:anthorum_core/models.dart';
 
 import '../app_shell/support/mobile_home.dart';
@@ -37,6 +37,15 @@ void main() {
     }
     expect(done(), isTrue);
   }
+
+  test('book images can use href', () {
+    final book = BookSource(
+      title: 'Book',
+      docs: [(name: 'one', body: BookNode('image', attrs: {'href': 'a.png'}))],
+      pictures: {'a.png': Uint8List(1)},
+    );
+    expect(bookBlocks(book).single.picture, 'a.png');
+  });
 
   test('a file from outside: its name is made safe, another kind refused', () {
     final file = OutsideFile('../../etc/Harbour\n.pdf', Uint8List(0));
@@ -96,6 +105,24 @@ void main() {
     expect(kept, ['trip']);
     expect(find.text('Kept in Trip together'), findsOneWidget);
     expect(find.byKey(const ValueKey('outside-keep')), findsNothing);
+  });
+
+  testWidgets('a PDF check error reports the problem', (tester) async {
+    final check = outsidePdfCheck;
+    outsidePdfCheck = (_) async => throw StateError('check failed');
+    addTearDown(() => outsidePdfCheck = check);
+    String? reported;
+    await tester.pumpWidget(MaterialApp(home: OutsideReaderScreen(
+      file: OutsideFile('broken.pdf', Uint8List.fromList([1, 2, 3])),
+      places: const [(id: 'mine', name: 'My notes')],
+      place: 'mine',
+      onKeep: (_) async => true,
+      onRead: (problem) => reported = problem,
+    )));
+    await until(tester, () => reported != null);
+    expect(reported, contains('damaged'));
+    await until(tester, () => find.textContaining('damaged').evaluate().isNotEmpty);
+    expect(find.textContaining('damaged'), findsOneWidget);
   });
 
   testWidgets('a damaged PDF says so in plain words', (tester) async {
