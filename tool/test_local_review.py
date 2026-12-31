@@ -5,6 +5,7 @@
 import http.server
 import json
 import os
+import shutil
 import subprocess
 import sys
 import threading
@@ -13,6 +14,7 @@ from pathlib import Path
 import pytest
 
 ROOT = Path(__file__).resolve().parent.parent
+CLIENT = ROOT / "packages/button_walk/tool/model_client.py"
 sys.path.insert(0, str(ROOT / "tool/persona_audit"))
 import model_client  # noqa: E402
 
@@ -72,7 +74,7 @@ def test_the_button_walk_asks_through_the_same_client():
     def ask(finish="stop"):
         Server.reply = finish and {"choices": [{"finish_reason": finish, "message": {"content": "чай"}}]}
         request = {"url": f"http://127.0.0.1:{server.server_port}/v1", "payload": {"model": "m", "messages": []}}
-        return subprocess.run([sys.executable, ROOT / "tool/persona_audit/model_client.py"], input=json.dumps(request),
+        return subprocess.run([sys.executable, CLIENT], input=json.dumps(request),
                               env={**os.environ, "ANTHORUM_LLM_KEY": "secret"}, capture_output=True, text=True)
     try:
         assert json.loads(ask().stdout) == {"text": "чай"}
@@ -91,7 +93,26 @@ def test_at_the_limit_the_walk_can_go_on_later(tmp_path):
                       "echo '{\"type\": \"result\", \"is_error\": true, \"result\": \"You hit your weekly limit\"}'\n")
     claude.chmod(0o755)
     messages = [{"role": "system", "content": "s"}, {"role": "user", "content": "u"}]
-    done = subprocess.run([sys.executable, ROOT / "tool/persona_audit/model_client.py"],
+    done = subprocess.run([sys.executable, CLIENT],
                           input=json.dumps({"url": "claude", "payload": {"model": "sonnet", "messages": messages}}),
                           env={"PATH": f"{tmp_path}:/usr/bin:/bin", "HOME": str(tmp_path)}, capture_output=True, text=True)
     assert done.returncode == 3 and "weekly limit" in done.stderr
+
+
+@pytest.mark.parametrize("personal", [False, True])
+def test_the_client_of_the_package_works_alone(tmp_path, personal):
+    alone = shutil.copy(CLIENT, tmp_path)
+    if personal:
+        (tmp_path / ".claude-personal").mkdir()
+    claude = tmp_path / "claude"  # answers with the settings folder it was given
+    claude.write_text(f"#!{sys.executable}\n"
+                      "import json, os\n"
+                      "print(json.dumps({'type': 'result', 'result': os.environ.get('CLAUDE_CONFIG_DIR', 'default')}))\n")
+    claude.chmod(0o755)
+    messages = [{"role": "system", "content": "s"}, {"role": "user", "content": "u"}]
+    done = subprocess.run([sys.executable, "-I", alone], cwd=tmp_path,
+                          input=json.dumps({"url": "claude", "payload": {"model": "sonnet", "messages": messages}}),
+                          env={"PATH": f"{tmp_path}:/usr/bin:/bin", "HOME": str(tmp_path),
+                               "CLAUDE_CONFIG_DIR": "of-the-caller"}, capture_output=True, text=True)
+    assert done.returncode == 0, done.stderr
+    assert json.loads(done.stdout) == {"text": str(tmp_path / ".claude-personal") if personal else "default"}
