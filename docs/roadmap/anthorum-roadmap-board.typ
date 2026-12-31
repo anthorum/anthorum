@@ -2262,7 +2262,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   text: "Invite to a share by QR code",
   status: "todo",
   tags: ("g5",),
-  properties: (column: "later"),
+  properties: (left: "partly built; left: Invite by QR or from the package", column: "later"),
 )
 
 #tylog.task(
@@ -3251,7 +3251,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   text: "Long note names in links look right, and a saved web page opens from its link",
   status: "todo",
   tags: ("g8",),
-  properties: (column: "later"),
+  properties: (left: "partly built; left: Verify long note names in links look right and a saved web page opens from its link", column: "later"),
 )
 
 #tylog.task(
@@ -4845,7 +4845,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   text: "The plan checks itself against the app before each release (owner 2026-12-30: \"it must be automatic\"): the...",
   status: "todo",
   tags: ("g11",),
-  properties: (column: "later"),
+  properties: (left: "partly built; left: Open a pull request with the results automatically; the command currently asks a person to commit and open it", column: "later"),
 )
 
 #tylog.task(
@@ -4937,7 +4937,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   text: "Class diagram made from a repository",
   status: "todo",
   tags: ("later",),
-  properties: (column: "later"),
+  properties: (left: "partly built; left: inheritance in the repo map, and the class diagram of a repository drawn from the map", column: "later"),
 )
 
 === Graph, maps and explore
@@ -5101,7 +5101,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   text: "Agent atlas: one query service for all agents",
   status: "todo",
   tags: ("later",),
-  properties: (column: "later"),
+  properties: (left: "partly built; left: query service per R2: cross-source answer with why chains", column: "later"),
 )
 
 #tylog.task(
@@ -5109,7 +5109,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   text: "Agent atlas: memory with nightly clean-up and dated facts",
   status: "todo",
   tags: ("later",),
-  properties: (column: "later"),
+  properties: (left: "partly built; left: episodes, nightly consolidation, scopes per R1; gate: recall@k, LongMemEval/LoCoMo, reproducible", column: "later"),
 )
 
 #tylog.task(
@@ -5117,7 +5117,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   text: "Agent atlas: new map views (sources, repository, memory timeline)",
   status: "todo",
   tags: ("later",),
-  properties: (column: "later"),
+  properties: (left: "partly built; left: Source lens, memory timeline, cross-links view, repo map as an atlas map; gate: macOS verify, no layout shift", column: "later"),
 )
 
 #tylog.task(
@@ -5397,7 +5397,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   text: "Group space inside your personal vault",
   status: "todo",
   tags: ("later",),
-  properties: (column: "later"),
+  properties: (left: "partly built; left: Mount a group space into the personal vault, edit a member's transports, and open .tylogsync externally", column: "later"),
 )
 
 #tylog.task(
@@ -5487,7 +5487,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   text: "Agent memory in the editor",
   status: "todo",
   tags: ("later",),
-  properties: (column: "later"),
+  properties: (left: "partly built; left: Agent memory in the editor", column: "later"),
 )
 
 #tylog.task(
