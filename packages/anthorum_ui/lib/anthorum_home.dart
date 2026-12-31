@@ -188,8 +188,14 @@ class _HomePathProvider extends PathProviderPlatform {
   Future<String?> getLibraryPath() => _base.getLibraryPath();
 
   @override
-  Future<String?> getApplicationDocumentsPath() =>
-      _base.getApplicationDocumentsPath();
+  Future<String?> getApplicationDocumentsPath() async {
+    final path = await _base.getApplicationDocumentsPath();
+    final home = Platform.environment['HOME'] ?? '';
+    // A small Linux without xdg-user-dirs names no Documents folder.
+    return (path ?? '').isEmpty && Platform.isLinux && home.isNotEmpty
+        ? '$home/Documents'
+        : path;
+  }
 
   @override
   Future<String?> getExternalStoragePath() => _base.getExternalStoragePath();

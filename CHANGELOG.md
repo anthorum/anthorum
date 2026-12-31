@@ -19,6 +19,12 @@ their history is in the commit log and the GitHub release notes.
 
 ### Fixed
 
+- Deleting a page or an article has Undo, and the question before it says how long the page stays in Recently deleted.
+- A page that is deleted, renamed or joined while a sync sends it no longer makes that sync end with an error.
+- Typing `#` in a page offers your most used tags at once, the most used first. Before, it offered nothing until you typed a letter, and then in the order of the alphabet.
+- The day view of the calendar lists the day's journal once, not twice. Under a day of the month, a mention is a ring and a journal page a full dot, so they are not told apart by colour alone.
+- A page somebody shared with you says "shared by", no longer "extension".
+- Anthorum starts on a small Linux that names no Documents folder: it uses Documents in your home folder.
 - In a shared vault, a device of a person who may only read can no longer add people, add a device to somebody else, say that somebody else left, or end the vault for everyone. A file of changes from that person can't either. Which devices they have and that they leave still counts; the rest is taken from the owner's or an editor's device.
 - A shared book that could not be kept, because saving failed or you may only read the open vault, stays with the phone also when you then close the reader. Before, it was forgotten.
 - A share that has just arrived is no longer lost when Anthorum ends before it asked you about it (Android).

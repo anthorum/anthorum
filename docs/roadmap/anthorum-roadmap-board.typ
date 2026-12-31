@@ -454,7 +454,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
 #tylog.task(
   id: "ID.66",
   text: "A page that is deleted, renamed or joined while a sync is sending it makes that sync end with an error...",
-  status: "todo",
+  status: "done",
   tags: ("idea",),
   properties: (column: "later"),
 )
@@ -785,7 +785,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
 #tylog.task(
   id: "SR.2",
   text: "Linux freeze at \"Finishing sync\"",
-  status: "todo",
+  status: "done",
   tags: ("g1",),
   properties: (column: "later"),
 )
@@ -3049,9 +3049,9 @@ This is the one list of planned work. Every planned task is on it, under its goa
 #tylog.task(
   id: "SH.21",
   text: "A shared package opens on its first note, not an empty Today",
-  status: "todo",
+  status: "done",
   tags: ("g8",),
-  properties: (left: "partly built; left: the bar still says \"extension\"; a share opens on its first page", column: "later"),
+  properties: (column: "later"),
 )
 
 #tylog.task(
@@ -3091,7 +3091,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   text: "Design fixes from the phone test (small targets, cut text, empty states)",
   status: "todo",
   tags: ("g8",),
-  properties: (left: "partly built; left: F-002, F-022, F-024 and F-026; F-001, F-003 and F-009 to be looked at again", column: "later"),
+  properties: (left: "partly built; left: F-001 and F-009, the size of what a finger hits, on a real phone", column: "later"),
 )
 
 #tylog.task(
@@ -3115,7 +3115,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   text: "Fix journey findings J-001 to J-007 and D-001 to D-007",
   status: "todo",
   tags: ("g8",),
-  properties: (left: "partly built; left: D-001, D-003, D-006 and D-007", column: "later"),
+  properties: (left: "partly built; left: D-007, a wrapped line of a list starts at the margin", column: "later"),
 )
 
 #tylog.task(
@@ -3249,7 +3249,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
 #tylog.task(
   id: "RC.30",
   text: "Typing # shows your most used tags first",
-  status: "todo",
+  status: "done",
   tags: ("g8",),
   properties: (column: "later"),
 )
@@ -3267,7 +3267,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
   text: "Long note names in links look right, and a saved web page opens from its link",
   status: "todo",
   tags: ("g8",),
-  properties: (left: "partly built; left: Verify long note names in links look right and a saved web page opens from its link", column: "later"),
+  properties: (left: "partly built; left: open a saved web page from its link on a real phone", column: "later"),
 )
 
 #tylog.task(
@@ -5263,7 +5263,7 @@ This is the one list of planned work. Every planned task is on it, under its goa
 #tylog.task(
   id: "RC.57",
   text: "Name the computer that really did an AI job",
-  status: "todo",
+  status: "done",
   tags: ("later",),
   properties: (column: "later"),
 )

@@ -585,4 +585,26 @@ void main() {
     expect(orderMentionSuggestions(all), hasLength(4));
     expect(all.map((s) => s.key).toSet(), hasLength(4));
   });
+
+  test('# offers the most used tags first, also before a letter is typed', () {
+    NoteRef note(String id, List<String> tags) => NoteRef(
+      path: 'notes/$id.typ',
+      id: id,
+      title: id,
+      kind: 'note',
+      outgoingLinks: const [],
+      tags: tags,
+    );
+    final notes = [
+      note('a', ['art', 'work']),
+      note('b', ['work', 'zoo']),
+      note('c', ['work', 'zoo']),
+    ];
+    List<String> offered(String query) => [
+      for (final row in tagSuggestions(notes, query)) row.id,
+    ];
+    expect(offered(''), ['work', 'zoo', 'art']);
+    expect(offered('O'), ['work', 'zoo']);
+    expect(offered('none'), isEmpty);
+  });
 }

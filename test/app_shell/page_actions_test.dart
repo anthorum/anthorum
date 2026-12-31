@@ -16,7 +16,7 @@ import 'package:anthorum_core/models.dart';
 import 'package:anthorum/rich_editor.dart';
 import 'package:anthorum_core/scanner.dart';
 import 'package:anthorum_core/anthorum_core.dart'
-    show Mount, MountSource, buildRepoMap;
+    show Mount, MountSource, ShareSpaceRecord, buildRepoMap;
 import 'package:anthorum/vault.dart';
 import 'package:anthorum_ui/vault_storage.dart';
 import 'package:anthorum/widgets/work_surface.dart';
@@ -71,6 +71,20 @@ void main() {
     await tester.pump(const Duration(milliseconds: 500));
     expect(home.workspace.dirty, isFalse);
     expect(await tester.runAsync(() => file.readAsString()), 'External text');
+
+    // A page somebody shared is no extension.
+    home.workspace.shareSpace = const ShareSpaceRecord(
+      id: 's',
+      name: 'Garden',
+      owner: 'Ann',
+      ownerId: 'a',
+      version: 1,
+      builtAt: '',
+      files: {'ext/ref/reference.typ': ''},
+    );
+    home.workspace.notifyListeners();
+    await tester.pump();
+    expect(find.text('shared by Ann · read-only'), findsOneWidget);
   });
 
   testWidgets('a clipped GitHub page offers its repo map', (tester) async {
