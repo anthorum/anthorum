@@ -103,6 +103,11 @@ android/app/*.jks
 .claude/*
 !.claude/*.sh
 !.claude/settings.json
+!.claude/skills/
+.claude/skills/*
+!.claude/skills/diagnosing-bugs/
+!.claude/skills/grill-me/
+!.claude/skills/ponytail/
 .codex/
 /2026-*.txt
 .pi-runs/
