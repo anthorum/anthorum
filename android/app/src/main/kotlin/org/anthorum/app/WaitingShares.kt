@@ -11,7 +11,9 @@ import org.json.JSONObject
  *
  * Android may close the app in the background and give the intent that
  * started it again later. The shares not answered yet are kept in [file], so
- * they come back, and an answered one does not. Main thread only.
+ * they come back, and an answered one does not. After the person closed the
+ * app there is no state to restore: the next start takes them from the file
+ * with [takeOver]. Main thread only.
  */
 class WaitingShares(private val file: () -> File) {
     private val queue = ArrayDeque<Map<String, String>>()
@@ -59,7 +61,9 @@ class WaitingShares(private val file: () -> File) {
     }
 
     fun next(): Map<String, String>? {
+        val answered = inHand != null
         inHand = queue.removeFirstOrNull()
+        if (answered) write()
         return inHand
     }
 
@@ -67,11 +71,67 @@ class WaitingShares(private val file: () -> File) {
     fun keep(id: String) {
         inHand?.let { unsaved[id] = it }
         inHand = null
+        write()
     }
 
     /** The share kept as [id] is in the vault now. */
     fun saved(id: String) {
         unsaved.remove(id)
+        write()
+    }
+
+    /** What is not answered yet. A recording never starts by itself later. */
+    private fun waiting() = (unsaved.values + listOfNotNull(inHand) + queue).filter { it["action"] == null }
+
+    /** Of a share whose files are still copied: Android may give it again. */
+    private fun half(share: Map<String, String>) = copied.values.any { it === share }
+
+    private fun text() = JSONArray(waiting().map { share ->
+        JSONObject(share).apply { if (half(share)) put(HALF, "yes") }
+    }).toString()
+
+    /** Whole or not at all: what an earlier time left stays until then. */
+    private fun write(text: String = text()): Boolean {
+        try {
+            val target = file()
+            target.parentFile?.mkdirs()
+            val fresh = File(target.path + ".new")
+            fresh.writeText(text)
+            if (fresh.renameTo(target)) return true
+            fresh.delete()
+            Log.w("Anthorum", "Could not keep a share")
+        } catch (error: Exception) {
+            Log.w("Anthorum", "Could not keep a share", error)
+        }
+        return false
+    }
+
+    private fun read(text: String, half: Boolean): List<Map<String, String>> {
+        val shares = JSONArray(text)
+        return (0 until shares.length()).map(shares::getJSONObject)
+            .filter { half || !it.has(HALF) }
+            .map { share -> (share.keys().asSequence().toSet() - HALF).associateWith { share.getString(it) } }
+    }
+
+    /**
+     * Takes the shares in [files], left by times the app was closed for good.
+     * Such a file stays for a while, empty: Android may still start that time again.
+     */
+    fun takeOver(files: List<File>) {
+        for (left in files) {
+            try {
+                val text = left.readText()
+                val shares = read(text, half = true)
+                if (shares.isEmpty()) {
+                    if (left.lastModified() < System.currentTimeMillis() - MONTH) left.delete()
+                    continue
+                }
+                queue.addAll(shares)
+                if (write()) left.writeText(NONE)
+            } catch (error: Exception) {
+                Log.w("Anthorum", "Could not read a kept share", error)
+            }
+        }
     }
 
     /** A new share came. Null without [files]: its text is here already. */
@@ -100,19 +160,10 @@ class WaitingShares(private val file: () -> File) {
         var again = copying != null
         var gone = older.isNotEmpty()
         val open = unsaved.values + listOfNotNull(inHand) + queue
-        // A recording never starts by itself later.
-        val waiting = open.filter { share ->
-            share["action"] == null && copied.values.none { it === share }
-        }
         val done = answeredBefore + answered + copied.filterValues { share -> open.none { it === share } }.keys
-        val text = JSONArray(waiting.map { JSONObject(it) }).toString()
-        try {
-            // Not in the state itself: a long text is too much for it.
-            val target = file()
-            target.parentFile?.mkdirs()
-            target.writeText(text)
-        } catch (error: Exception) {
-            Log.w("Anthorum", "Could not keep a share", error)
+        // Not in the state itself: a long text is too much for it.
+        val text = text()
+        if (!write(text)) {
             // What an earlier time left would come back instead.
             try { file().delete() } catch (_: Exception) {}
             if (text.length < SMALL) {
@@ -123,7 +174,7 @@ class WaitingShares(private val file: () -> File) {
             }
         }
         state.putBoolean(AGAIN, again)
-        state.putBoolean(OLDER, waiting.any { share -> newest.none { it === share } })
+        state.putBoolean(OLDER, waiting().any { share -> !half(share) && newest.none { it === share } })
         state.putBoolean(LOST, gone)
         state.putIntegerArrayList(DONE, ArrayList(done))
     }
@@ -134,11 +185,7 @@ class WaitingShares(private val file: () -> File) {
         lost = state.getBoolean(LOST)
         answeredBefore = state.getIntegerArrayList(DONE)?.toSet() ?: emptySet()
         try {
-            val waiting = JSONArray(state.getString(KEPT) ?: file().readText())
-            for (i in 0 until waiting.length()) {
-                val share = waiting.getJSONObject(i)
-                queue.add(share.keys().asSequence().associateWith { share.getString(it) })
-            }
+            queue.addAll(read(state.getString(KEPT) ?: file().readText(), half = !again))
         } catch (error: Exception) {
             Log.w("Anthorum", "Could not read a kept share", error)
             // Asked once more rather than lost; Android gives only the newest.
@@ -154,6 +201,9 @@ class WaitingShares(private val file: () -> File) {
         const val LOST = "shareLost"
         const val DONE = "shareFilesAnswered"
         const val KEPT = "sharesKept"
+        const val HALF = "halfCopied"
+        const val NONE = "[]"
+        const val MONTH = 30 * 24 * 60 * 60 * 1000L
 
         /** What a state can hold: Android refuses one of about a megabyte. */
         const val SMALL = 100_000

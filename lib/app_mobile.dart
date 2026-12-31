@@ -450,7 +450,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   late final _audio = AudioFlow(_host)
     ..onSaved = (asset) {
       // The phone need not keep the shared file any longer.
-      if (_shareCopies.remove(asset) case final id?) {
+      for (final id in _shareCopies.remove(asset) ?? const <String>[]) {
         unawaited(_shareChannel.invokeMethod<void>('shareSaved', id));
       }
     };
@@ -999,8 +999,8 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     return true;
   }
 
-  /// Shared files whose copy failed, by the name they get in the vault.
-  final _shareCopies = <String, String>{};
+  /// Shares whose file is not copied yet, by the name it gets in the vault.
+  final _shareCopies = <String, List<String>>{};
 
   /// Puts the share aside, not saved, so that the next can be asked for.
   String _putShareAside() {
@@ -1136,7 +1136,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
           // The phone gives the file again only while this one is unanswered.
           await _attachTasks[asset];
           if (asset != null && _pendingAttach.containsKey(asset)) {
-            _shareCopies[asset] = _putShareAside();
+            (_shareCopies[asset] ??= []).add(_putShareAside());
           }
         } else if (choice == ShareIntake.today) {
           if (!await _captureTimestamp()) {

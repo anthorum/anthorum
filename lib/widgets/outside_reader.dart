@@ -124,6 +124,8 @@ class _OutsideReaderScreenState extends State<OutsideReaderScreen> {
   }
 
   void _close() {
+    // The person closed it while its text was still copied.
+    if (!mounted) return;
     final route = ModalRoute.of(context);
     if (route != null && route.isActive) {
       Navigator.of(context).removeRoute(route);

@@ -11,6 +11,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:anthorum/open_requests.dart';
 import 'package:anthorum/vault_registry.dart';
 import 'package:anthorum/widgets/outside_reader.dart';
+import 'package:anthorum/workspace_controller.dart';
 
 import '../support/notifications.dart';
 import 'support/mobile_home.dart';
@@ -104,6 +105,7 @@ void main() {
     'a damaged file',
     'closing while it is kept',
     'closing while it can not be kept',
+    'a vault of their own is open',
   ]) {
     testWidgets('a shared PDF stays with the phone until: $end', (
       tester,
@@ -174,12 +176,30 @@ void main() {
         await tester.pump(const Duration(seconds: 1));
         expect(calls, ['keepShare share-0']);
         expect(find.text('Not saved yet'), findsOneWidget);
+        if (end == 'a vault of their own is open') {
+          final storage = home.workspace.vault.storage as GatedStorage;
+          final before = storage.files.keys.toSet();
+          home.workspace.groupReadOnly = true;
+          for (final button in ['Keep in My notes', 'Copy text to my pages']) {
+            await tester.tap(find.text(button));
+            await until(() => find.byType(SnackBar).evaluate().isNotEmpty);
+            expect(find.text(WorkspaceController.readsOnlyLine), findsWidgets);
+            await tester.pump(const Duration(seconds: 1));
+            ScaffoldMessenger.of(
+              tester.element(find.byType(OutsideReaderScreen)),
+            ).removeCurrentSnackBar();
+            await tester.pump();
+          }
+          expect(storage.files.keys.toSet(), before);
+          expect(calls, ['keepShare share-0']);
+          home.workspace.groupReadOnly = false;
+        }
         final fails = end == 'closing while it can not be kept';
         (home.workspace.vault.storage as GatedStorage).failWrites = fails;
         if (end != 'closing') {
           await tester.tap(find.text('Keep in My notes'));
         }
-        if (end != 'Keep') {
+        if (end.startsWith('closing')) {
           tester.state<NavigatorState>(find.byType(Navigator).first).pop();
         }
         if (fails) {

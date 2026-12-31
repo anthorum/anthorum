@@ -31,6 +31,7 @@ class WaitingSharesTest {
     @After
     fun deleteFile() {
         file.deleteRecursively()
+        next.delete()
     }
 
     @Test
@@ -72,6 +73,51 @@ class WaitingSharesTest {
         assertEquals(two, restarted(before).next())
         before.saved("a")
         assertEquals(0, restarted(before).size)
+    }
+
+    private val next = File(file.path + "-next")
+
+    /** A start after the person closed the app: no state, a file of its own. */
+    private fun startedAnew() = WaitingShares { next }.also { it.takeOver(listOf(file)) }
+
+    @Test
+    fun aKeptShareComesBackAfterThePersonClosedTheApp() {
+        val before = shares()
+        before.add(one)
+        before.add(two)
+        before.next()
+        before.keep("a")
+        val after = startedAnew()
+        assertEquals(one, after.next())
+        assertEquals(two, after.next())
+        // Taken once: another start has it from the new file only.
+        assertEquals(0, shares().also { it.takeOver(listOf(file)) }.size)
+        assertEquals(1, shares().also { it.takeOver(listOf(next)) }.size)
+    }
+
+    @Test
+    fun aSavedOrAnsweredShareDoesNotComeBackAfterThePersonClosedTheApp() {
+        val before = shares()
+        before.add(one)
+        before.next()
+        before.keep("a")
+        before.saved("a")
+        assertEquals(0, startedAnew().size)
+        before.add(two)
+        before.save(Bundle())
+        before.next()
+        before.next()
+        assertEquals(0, startedAnew().size)
+    }
+
+    @Test
+    fun aFileOfAHalfCopiedShareComesBackAfterThePersonClosedTheApp() {
+        val before = shares()
+        before.add(two, before.copyStarted())
+        before.next()
+        before.keep("a")
+        before.save(Bundle())
+        assertEquals(two, startedAnew().next())
     }
 
     @Test

@@ -18,12 +18,15 @@ import 'package:anthorum_ui/diagnostics/app_log.dart';
 import 'package:anthorum_ui/ds/constants.dart';
 import 'package:anthorum_ui/ds/dialogs.dart';
 import 'package:anthorum_ui/ds/snack.dart';
+
 import '../free_asset.dart';
 import '../import/kept_book.dart';
 import '../import/outside_file.dart';
 import '../import/readable_files.dart';
 import '../import_error.dart';
+
 import 'package:anthorum_core/models.dart';
+
 import '../pdf/paper_link.dart';
 import '../pdf/pdf_convert.dart';
 import '../play_build.dart';
@@ -216,13 +219,16 @@ class BookImportFlow extends HomeFlow<BookImportHost> {
     );
   }
 
-  /// The vault [id], opened if another one is; null when it did not open.
+  /// The vault [id], opened if another one is; null when it did not open or
+  /// the person may only read it, which is said.
   Future<Vault?> _useVault(String id) async {
     final entry = vaultRegistry?.entries.where((e) => e.id == id).firstOrNull;
     if (entry == null) return null;
     if (vaultRegistry!.activeId != id) await home.switchVault(entry);
     if (!mounted || vaultRegistry?.activeId != id) return null;
     if (dirty && !await save(syncAfter: false)) return null;
+    // A share stays with the phone then: nothing is kept.
+    if (!context.mounted || toldReader(context, workspace)) return null;
     return vault;
   }
 
@@ -232,8 +238,8 @@ class BookImportFlow extends HomeFlow<BookImportHost> {
       if (opened == null) return false;
       if (file.isPdf) {
         await _keepPdf(opened, file);
-      } else {
-        await _keepBook(opened, file);
+      } else if (!await _keepBook(opened, file)) {
+        return false;
       }
       queueCloudSync();
       return true;
@@ -262,9 +268,11 @@ class BookImportFlow extends HomeFlow<BookImportHost> {
     return page;
   }
 
-  /// The e-book's file on a page of its own, not turned into pages.
-  Future<void> _keepBook(Vault opened, OutsideFile file) async {
+  /// The e-book's file on a page of its own, not turned into pages. False when
+  /// another vault was opened while the book was read.
+  Future<bool> _keepBook(Vault opened, OutsideFile file) async {
     final pages = await _readBook(file.bytes, file.name);
+    if (vault != opened) return false;
     final original = await writeFreeAsset(
       opened.storage,
       (number) => numberedPath(pages.originalPath(file.extension), number),
@@ -288,6 +296,7 @@ class BookImportFlow extends HomeFlow<BookImportHost> {
       throw StateError('${book.title} could not be saved');
     }
     await workspace.refreshIndex(updateStatus: false, always: true);
+    return true;
   }
 
   Future<bool> _turnIntoPages(
@@ -363,6 +372,7 @@ class BookImportFlow extends HomeFlow<BookImportHost> {
     PdfDocument document, {
     required VoidCallback closeReader,
   }) async {
+    if (toldReader(context, workspace)) return false;
     final opened = vault!;
     return _addBook(
       opened,
@@ -404,33 +414,40 @@ class BookImportFlow extends HomeFlow<BookImportHost> {
     VoidCallback? beforeOpen,
   }) async {
     final progress = ValueNotifier('Reading $name');
-    var waiting = true;
+    final navigator = Navigator.of(context, rootNavigator: true);
+    Route<void>? waiting;
+    // Its own dialog only: a reader may have opened over it meanwhile.
     void close() {
-      if (!waiting) return;
-      waiting = false;
-      if (context.mounted) Navigator.of(context, rootNavigator: true).pop();
+      final route = waiting;
+      waiting = null;
+      if (route != null && route.isActive) navigator.removeRoute(route);
     }
 
     void wait() {
-      waiting = true;
       unawaited(
-        // No frame: progress only: it closes by itself when the work ends
-        showDialog<void>(
-          context: context,
-          barrierDismissible: false,
-          builder: (context) => PopScope(
-            canPop: false,
-            child: AlertDialog(
-              title: Text('${verb}ing'),
-              content: ValueListenableBuilder<String>(
-                valueListenable: progress,
-                builder: (context, message, _) => Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    const LinearProgressIndicator(),
-                    const SizedBox(height: kSpace16),
-                    Text(message),
-                  ],
+        navigator.push(
+          // No frame: progress only: it closes by itself when the work ends
+          waiting = DialogRoute<void>(
+            context: context,
+            themes: InheritedTheme.capture(
+              from: context,
+              to: navigator.context,
+            ),
+            barrierDismissible: false,
+            builder: (context) => PopScope(
+              canPop: false,
+              child: AlertDialog(
+                title: Text('${verb}ing'),
+                content: ValueListenableBuilder<String>(
+                  valueListenable: progress,
+                  builder: (context, message, _) => Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      const LinearProgressIndicator(),
+                      const SizedBox(height: kSpace16),
+                      Text(message),
+                    ],
+                  ),
                 ),
               ),
             ),
