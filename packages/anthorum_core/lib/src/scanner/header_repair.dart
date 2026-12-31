@@ -629,13 +629,39 @@ String? replaceBodyDetail(
 
 /// [value] as a detail line of a page's text has it; a link stays a link, also
 /// between other words.
-String _detailText(String value) =>
-    value.splitMapJoin(_detailLink, onNonMatch: escapeMarkup);
+String _detailText(String value) => value.splitMapJoin(
+  _detailLink,
+  onMatch: _linkText,
+  onNonMatch: escapeMarkup,
+);
+
+/// The link [m] as Typst can compile it: `[[id|C#]]` alone would break the page.
+/// A target that is markup itself makes the whole link text.
+String _linkText(Match m) {
+  final link = m[0]!;
+  if (m[3] case final target? when !_plainMarkup(target)) {
+    return escapeMarkup(link);
+  }
+  final label = m[2] ?? m[4] ?? m[5];
+  if (label == null || _plainMarkup(label)) return link;
+  final end = m[3] == null ? ']' : ']]';
+  return link.substring(0, link.length - end.length - label.length) +
+      escapeMarkup(unescapeMarkup(label)) +
+      end;
+}
+
+/// Whether [text] stands for itself in Typst. A `_` or `*` inside a word does.
+bool _plainMarkup(String text) {
+  final rest = text.replaceAll(_markInWord, '');
+  return escapeMarkup(rest) == rest;
+}
+
+final _markInWord = RegExp('(?<=[A-Za-z0-9])[_*](?=[A-Za-z0-9])');
 
 final _detailLink = RegExp(
   '$_refNoteSrc|$_wikiSrc|'
   // Text with a bracket or a markup call of its own is not read as a link.
-  r'#link\("(?:[^"\\]|\\.)*"\)(?:\[(?:[^\[\]\\\n]|\\.)*\]|(?!\[))',
+  r'#link\("(?:[^"\\]|\\.)*"\)(?:\[((?:[^\[\]\\\n]|\\.)*)\]|(?!\[))',
 );
 
 /// [source] without [names] in its `alias::` lines; a line left empty goes.

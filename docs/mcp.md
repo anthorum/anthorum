@@ -130,8 +130,9 @@ anthorum tasks <vault> --parent g11 --where due:withinDays:14 --sort priority,du
   whole tasks.
 - `left` comes with every open task that has it, whatever the columns: the task
   is built already and only this remains, such as a try on a phone. Nobody
-  builds it again. `update_task` sets it (`--left`), and a task that is done
-  loses it. In the file it is the task's own field `left`.
+  builds it again. `update_task` sets it (`--left`) and takes it away from a
+  task it ends; the app leaves it. In the file it is the task's own field
+  `left`.
 
 `update_task` changes what it is given and leaves the rest of the note as it
 was. `add_task` takes the same arguments for a new task. The rules are those of

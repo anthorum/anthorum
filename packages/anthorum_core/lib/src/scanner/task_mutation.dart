@@ -2,10 +2,6 @@ part of '../scanner.dart';
 
 const _keep = Object();
 
-/// The own field that says what remains of a task that is built already
-/// (ID.64). Agents see it with every open task, whatever columns they ask for.
-const taskLeftField = 'left';
-
 /// Omit nullable fields to keep them; pass null to write Typst `none`, or a string to set them.
 String setTaskFields(
   String source,
@@ -91,11 +87,6 @@ String applyTaskStatus(String source, String id, String next, DateTime now) {
         : startTaskClock(source, id, timestamp);
   }
   source = stopTaskClock(source, id, timestamp);
-  if (const {'done', 'cancelled'}.contains(next) &&
-      _parseProperties(call.source)[taskLeftField] != null) {
-    // Nothing remains of a task that ends, also when it is opened again.
-    source = setTaskProperty(source, id, taskLeftField, null);
-  }
   final recurrence = taskField(call.source, 'recurrence');
   if (next == 'done' && recurrence != null && recurrence.isNotEmpty) {
     return completeTaskOccurrence(

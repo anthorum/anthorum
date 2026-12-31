@@ -35,6 +35,17 @@ String entitySubtitle(NoteRef note) {
   ].join(' · ');
 }
 
+/// Saves the detail that is being typed, if any, by leaving its field. For when
+/// the app goes to the background or quits: no field hears of that.
+void leaveOpenDetail() {
+  final manager = FocusManager.instance, focus = manager.primaryFocus;
+  if (focus?.context?.findAncestorWidgetOfExactType<EntityHeader>() == null) {
+    return;
+  }
+  focus!.unfocus();
+  manager.applyFocusChangesIfNeeded();
+}
+
 /// A Logseq-style info card for an entity note (person/place/org…): avatar,
 /// title + kind, aliases, and its `properties` (email tappable), shown above the
 /// note body. Collapsed by default (title, kind, relationships and a Details
