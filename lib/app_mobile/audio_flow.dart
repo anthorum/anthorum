@@ -294,6 +294,7 @@ class AudioFlow extends HomeFlow<AudioHost> {
     if (page == null) return;
     if (!identical(vault, opened)) throw const OtherVaultOpen();
     if (note == page) {
+      workspace.flushEditor?.call();
       home.loadSource(renamed(currentSource()));
       home.queueAutosave();
       return say();
