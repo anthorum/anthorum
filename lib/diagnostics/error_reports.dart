@@ -4,6 +4,7 @@ import 'dart:convert';
 import 'dart:io';
 import 'dart:math';
 
+import 'package:anthorum_core/anthorum_core.dart' show AppPaths;
 import 'package:anthorum_core/storage.dart' show writeFileAtomic;
 import 'package:anthorum_ui/diagnostics/app_log.dart';
 import 'package:flutter/gestures.dart';
@@ -27,9 +28,11 @@ const _link = String.fromEnvironment('ANTHORUM_REPORTS_LINK');
 /// names from the code, versions and numbers. No text of an error, a page, a
 /// file or a button is ever part of it.
 class ErrorReports extends ChangeNotifier with WidgetsBindingObserver {
-  ErrorReports({this.link = _link, this._client});
+  ErrorReports({this.link = _link, this._client, this._deviceId});
 
-  static ErrorReports instance = ErrorReports();
+  static ErrorReports instance = ErrorReports(
+    deviceId: () => AppPaths.resolve()?.cliDeviceId,
+  );
 
   /// The same trouble goes out this often a day; the rest is only counted.
   static const samePerDay = 3;
@@ -45,6 +48,10 @@ class ErrorReports extends ChangeNotifier with WidgetsBindingObserver {
 
   final String link;
   final HttpClient Function()? _client;
+
+  /// The file with this computer's id, outside the folder that people copy or
+  /// sync; null on a phone.
+  final String? Function()? _deviceId;
   final trail = Trail();
 
   /// Counts of the open vault, such as `{'pages': 300}`: numbers only.
@@ -69,6 +76,7 @@ class ErrorReports extends ChangeNotifier with WidgetsBindingObserver {
   String _day = '';
   Map<String, int> _today = {}, _before = {};
   Timer? _watch, _soon, _marking;
+  final _signals = <StreamSubscription<ProcessSignal>>[];
   Future<void> _tail = Future<void>.value();
   bool _front = true, _watching = false;
 
@@ -99,7 +107,9 @@ class ErrorReports extends ChangeNotifier with WidgetsBindingObserver {
     if (!available) return;
     AppLog.listener = error;
     try {
-      _folder = Directory('${(await support).path}/error_reports');
+      final all = Directory('${(await support).path}/error_reports');
+      final id = await _readDeviceId();
+      _folder = id == null ? all : Directory('${all.path}/$id');
       _queue = ReportQueue(
         Directory('${_folder!.path}/waiting'),
         _to!,
@@ -114,6 +124,7 @@ class ErrorReports extends ChangeNotifier with WidgetsBindingObserver {
         _day = state['day'] as String? ?? '';
         _today = (state['today'] as Map? ?? {}).cast();
       }
+      if (id != null) await _dropOthers(all, id);
     } catch (failure, stack) {
       // Not readable: it asks again, which is better than sending unasked.
       _failed(failure, stack);
@@ -123,6 +134,44 @@ class ErrorReports extends ChangeNotifier with WidgetsBindingObserver {
     if (on) await _begin();
     _early.clear();
     notifyListeners();
+  }
+
+  /// The id that the command line made or will use. A name of its own for each
+  /// computer: an answer that came with a copied or synced folder is not
+  /// this one's.
+  Future<String?> _readDeviceId() async {
+    final path = _deviceId?.call();
+    if (path == null) return null;
+    final file = File(path);
+    if (await file.exists()) {
+      final id = (await file.readAsString()).trim();
+      if (id.isNotEmpty) return id;
+    }
+    final random = Random.secure();
+    final id =
+        'cli-${[for (var i = 0; i < 12; i++) random.nextInt(16).toRadixString(16)].join()}';
+    await file.parent.create(recursive: true);
+    await writeFileAtomic(file, utf8.encode(id));
+    return id;
+  }
+
+  /// Deletes what came from another computer. Its answer stays: in a synced
+  /// folder it would be asked again and again.
+  Future<void> _dropOthers(Directory all, String id) async {
+    if (!await all.exists()) return;
+    await for (final entry in all.list(followLinks: false)) {
+      final name = entry.uri.pathSegments.lastWhere((p) => p.isNotEmpty);
+      if (name == id) continue;
+      if (entry is Directory && name != 'waiting') {
+        final waiting = Directory('${entry.path}/waiting');
+        final running = File('${entry.path}/running.json');
+        if (await waiting.exists()) await waiting.delete(recursive: true);
+        if (await running.exists()) await running.delete();
+      } else {
+        // From before each computer had a folder: nobody knows whose.
+        await entry.delete(recursive: true);
+      }
+    }
   }
 
   Future<void> answer(bool agreed) async {
@@ -165,6 +214,7 @@ class ErrorReports extends ChangeNotifier with WidgetsBindingObserver {
     WidgetsBinding.instance.addObserver(this);
     GestureBinding.instance.pointerRouter.addGlobalRoute(_pointer);
     _watchFreezes();
+    _watchSignals();
     try {
       _device = await device?.call() ?? const {};
     } catch (failure, stack) {
@@ -187,8 +237,15 @@ class ErrorReports extends ChangeNotifier with WidgetsBindingObserver {
     _watch?.cancel();
     _soon?.cancel();
     _marking?.cancel();
+    unawaited(_dropSignals());
     trail.clear();
     _numbers.clear();
+  }
+
+  @override
+  void dispose() {
+    _stop();
+    super.dispose();
   }
 
   static const _own = 'error reports';
@@ -238,19 +295,49 @@ class ErrorReports extends ChangeNotifier with WidgetsBindingObserver {
     }
   }
 
-  /// The app was asked to quit and does.
+  /// Ends the process as the signal would have done; a test has its own.
+  @visibleForTesting
+  void Function(ProcessSignal) endBy = (signal) => Process.killPid(pid, signal);
+
+  /// A log-out or shutdown can end the app without an exit request. Windows
+  /// sends no such signal to an app with a window.
+  void _watchSignals() {
+    if (!Platform.isLinux && !Platform.isMacOS) return;
+    for (final signal in const [ProcessSignal.sigterm, ProcessSignal.sigint]) {
+      _signals.add(
+        signal.watch().listen((_) async {
+          await closed();
+          // Without a listener the signal ends the process again.
+          await _dropSignals();
+          endBy(signal);
+        }),
+      );
+    }
+  }
+
+  Future<void> _dropSignals() async {
+    final all = [..._signals];
+    _signals.clear();
+    for (final signal in all) {
+      await signal.cancel();
+    }
+  }
+
+  /// The app was asked to quit and does. A slow disk holds it up for a second
+  /// at most.
   Future<void> closed() async {
     _front = false;
     _marking?.cancel();
     if (_folder == null) return;
     // After a write that is under way, or its file would stay.
-    await (_tail = _tail.then((_) async {
+    _tail = _tail.then((_) async {
       try {
         if (await _running.exists()) await _running.delete();
       } catch (failure, stack) {
         _failed(failure, stack);
       }
-    }));
+    });
+    await _tail.timeout(const Duration(seconds: 1), onTimeout: () {});
   }
 
   void _count(String what) {
@@ -381,7 +468,8 @@ class ErrorReports extends ChangeNotifier with WidgetsBindingObserver {
         kind: 'ended',
         type: 'EndedWithoutClosing',
         value: '',
-        level: 'fatal',
+        // It can also be a power cut.
+        level: 'warning',
         at: last['at'] as int?,
         trail: steps,
         version: last['version'] as String?,
