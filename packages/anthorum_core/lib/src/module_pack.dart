@@ -10,6 +10,7 @@ import 'extension_settings.dart'
         extensionEnabled,
         moduleRecordPath,
         optionalBuiltInExtensions,
+        readExtensionChoices,
         writeExtensionChoice;
 import 'ontology.dart' show ontologyDir;
 import 'scanner.dart' show locateTypstCalls, taskField;
@@ -439,6 +440,13 @@ Future<ModuleInstallResult> installModule(
     for (final builtin in pack.requiresBuiltin)
       if (!await extensionEnabled(storage, builtin)) builtin,
   }.toList();
+  final priorChoices = Map<String, dynamic>.from(record['priorChoices'] as Map? ?? {});
+  final choices = await readExtensionChoices(storage);
+  for (final builtin in turnedOn) {
+    if (!priorChoices.containsKey(builtin)) {
+      priorChoices[builtin] = choices[builtin];
+    }
+  }
   // AI settings: an upgrade first takes back what the older version set.
   final earlierAi = _aiChanges(record);
   final aiChanges = pack.aiSettings == null && earlierAi.isEmpty
@@ -472,6 +480,7 @@ Future<ModuleInstallResult> installModule(
           ? null
           : {'builtin': pack.requiresBuiltin},
       if (turnedOn.isNotEmpty) 'turnedOn': turnedOn,
+      if (turnedOn.isNotEmpty) 'priorChoices': priorChoices,
     }),
   );
   for (final builtin in turnedOn) {
@@ -510,7 +519,12 @@ Future<ModuleInstallResult> uninstallModule(
   final written = <String>[];
   final skipped = <String>[];
   final recordPath = moduleRecordPath(id);
+  var priorChoices = <String, dynamic>{};
   if (await storage.exists(recordPath)) {
+    final record = jsonDecode(await storage.readText(recordPath));
+    if (record is Map && record['priorChoices'] is Map) {
+      priorChoices = Map<String, dynamic>.from(record['priorChoices'] as Map);
+    }
     final changes = _aiChanges(jsonDecode(await storage.readText(recordPath)));
     final kept = await uninstallAiSettingsPiece(storage, id, changes);
     if (changes.isNotEmpty) {
@@ -570,12 +584,17 @@ Future<ModuleInstallResult> uninstallModule(
         ...?(record['turnedOn'] as List?)?.whereType<String>(),
         ...needs,
       }.toList();
+      record['priorChoices'] = {
+        ...?(record['priorChoices'] as Map?),
+        for (final builtin in needs) builtin: priorChoices[builtin],
+      };
       await storage.writeText(path, jsonEncode(record));
       handedOver.addAll(needs);
     }
     for (final builtin in released.difference(handedOver)) {
-      // Back to showing when the vault has something for it.
-      await writeExtensionChoice(storage, builtin, null);
+      if ((await readExtensionChoices(storage))[builtin] == true) {
+        await writeExtensionChoice(storage, builtin, priorChoices[builtin] as bool?);
+      }
     }
   }
   return ModuleInstallResult(written: written, skipped: skipped);
