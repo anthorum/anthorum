@@ -3,10 +3,10 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter/widgets.dart';
+import 'package:path_provider/path_provider.dart';
 
 import 'package:anthorum_core/maintenance.dart';
 import 'package:anthorum_core/storage.dart' show readVaultFormat, vaultFormat;
-import 'package:anthorum_ui/anthorum_home.dart';
 import 'package:anthorum_ui/diagnostics/app_log.dart';
 
 import 'diagnostics/error_reports.dart';
@@ -52,7 +52,12 @@ Future<void> vaultServiceMain([List<String> args = const []]) async {
   } catch (error, stack) {
     debugPrint('vaultServiceMain failed: $error');
     try {
-      await recordBackgroundFailure(await appSupportDirectory(), error, stack);
+      await recordBackgroundFailure(
+        // Not appSupportDirectory: it waits for the app's own start.
+        await getApplicationSupportDirectory(),
+        error,
+        stack,
+      );
     } catch (failure) {
       debugPrint('No log of it: $failure');
     }
