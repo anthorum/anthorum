@@ -6,6 +6,7 @@ import 'package:flutter/foundation.dart';
 import 'package:anthorum_ui/surfaces.dart';
 import 'package:crypto/crypto.dart';
 import 'package:path_provider/path_provider.dart';
+import 'package:anthorum_core/heal_pages.dart';
 import 'package:anthorum_core/helper_name.dart';
 import 'package:anthorum_core/anthorum_core.dart'
     show
@@ -1822,6 +1823,8 @@ class WorkspaceController extends ChangeNotifier {
       _healTier1IfDue(now, host, phone);
 
   DateTime? _lastHealRunAt;
+  Timer? _pageCheckTimer;
+  DateTime? _pageChecksPausedUntil;
   final _healLooks = Expando<HealLooks>();
 
   /// Reads a note without returning bytes made stale by an overlapping
