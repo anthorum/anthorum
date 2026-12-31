@@ -384,9 +384,15 @@ void main() {
     },
   );
 
-  for (final local in [true, false]) {
+  for (final (local, path) in [
+    (true, 'notes/a.typ'),
+    (false, 'notes/a.typ'),
+    // The app's own folder too: a person is asked about its files as well.
+    (true, '_system/bibliography.yml'),
+    (false, '_system/bibliography.yml'),
+  ]) {
     test('a resolved ${local ? 'local' : 'synced'} conflict keeps what the '
-        'choice drops', () async {
+        'choice drops, $path', () async {
       final storage = MemoryVault();
       final controller = WorkspaceController(
         taskScheduler: TaskScheduler(),
@@ -399,7 +405,6 @@ void main() {
         storage: storage,
       );
       await waitUntil(() => controller.index != null);
-      const path = 'notes/a.typ';
       await storage.writeText(path, 'My line');
       controller.replaceNote(path, 'My line');
       controller.cloud = const NextcloudConfig(

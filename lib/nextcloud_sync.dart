@@ -37,6 +37,7 @@ import 'nextcloud_sync/line_merge.dart';
 import 'nfc.dart';
 import 'p2p/partial_files.dart';
 import 'p2p/sync_history.dart';
+import 'p2p/sync_record.dart' show syncRecordPath;
 import 'p2p/vault_dav_server.dart' show VaultDavServer;
 import 'server_steps.dart';
 import 'sync_paths.dart';
@@ -590,6 +591,67 @@ class NextcloudSync {
   static final _vaultRuns = <Object, Future<void>>{};
   static final _lastWindowsSkipped = <Object, List<String>>{};
 
+  /// The vaults that are being deleted: no sync may write there any more.
+  static final _stopped = <Object>{};
+
+  /// Ends the running sync of the vault in [storage] at its next step and lets
+  /// no other begin, until [allowAgain].
+  static void stopFor(VaultStorage storage) =>
+      _stopped.add(storage.syncIdentity);
+
+  static void allowAgain(VaultStorage storage) =>
+      _stopped.remove(storage.syncIdentity);
+
+  static bool isStopped(VaultStorage storage) =>
+      _stopped.contains(storage.syncIdentity);
+
+  static bool isRunning(VaultStorage storage) =>
+      _vaultRuns.containsKey(storage.syncIdentity);
+
+  /// Before the deleted [paths] are written back: a sync that finds one gone on
+  /// the other side must send it there, not take it for a deletion made there.
+  /// Their cursors then count as not confirmed by any remote. A sync that runs
+  /// now saves its own cursors at its end, so this follows it, unawaited.
+  static Future<void> expectBack(Vault vault, Iterable<String> paths) async {
+    final keys = {for (final path in paths) nfcPath(path)};
+    if (keys.isEmpty) return;
+    final key = vault.storage.syncIdentity;
+    final running = _vaultRuns[key];
+    final done = Completer<void>();
+    _vaultRuns[key] = done.future;
+    Future<void> change() async {
+      try {
+        await running;
+        await _unconfirm(vault.storage, keys);
+      } catch (error, stack) {
+        unawaited(AppLog.instance?.record('expect files back', error, stack));
+      } finally {
+        done.complete();
+        if (identical(_vaultRuns[key], done.future)) _vaultRuns.remove(key);
+      }
+    }
+
+    final changed = change();
+    if (running == null) await changed;
+  }
+
+  static Future<void> _unconfirm(VaultStorage storage, Set<String> keys) async {
+    if (!await storage.exists('.anthorum')) return;
+    for (final entry in await storage.listNow(path: '.anthorum')) {
+      if (entry.isDirectory || !syncRecordPath.hasMatch(entry.path)) continue;
+      final state = jsonDecode(await storage.readText(entry.path));
+      if (state is! Map || state['cursors'] is! Map) continue;
+      var changed = false;
+      for (final MapEntry(key: path, value: cursor)
+          in (state['cursors'] as Map).entries) {
+        if (cursor is! Map || !keys.contains(nfcPath('$path'))) continue;
+        cursor['remoteConfirmed'] = false;
+        changed = true;
+      }
+      if (changed) await storage.writeText(entry.path, jsonEncode(state));
+    }
+  }
+
   Future<SyncResult> sync(
     Vault vault, {
     String trigger = 'manual',
@@ -628,7 +690,10 @@ class NextcloudSync {
         ? (vault.storage as CompositeVaultStorage).main
         : vault.storage;
     var acquired = false;
+    bool stopped() =>
+        isStopped(vault.storage) || (isCancelled?.call() ?? false);
     try {
+      if (stopped()) throw SyncCancelled();
       await storage.checkVaultFormat(fresh: true);
       if (storage is AndroidTreeVaultStorage) {
         await storage.acquireSync();
@@ -640,7 +705,7 @@ class NextcloudSync {
         initialMode: initialMode,
         pushOnly: pushOnly,
         remoteChanged: remoteChanged,
-        isCancelled: isCancelled,
+        isCancelled: stopped,
       );
     } finally {
       try {
@@ -754,7 +819,7 @@ class NextcloudSync {
         // The refresh replaces the paired device's text with this remote's.
         if (_conflictFromElsewhere(active) &&
             shownRemote != null &&
-            !active.path.startsWith('_system/')) {
+            !isMachineRevisionPath(active.path)) {
           await keepSyncVersion(vault.storage, active.path, shownRemote);
         }
         await _refreshConflictRemote(vault, active, currentRemote, null);
@@ -789,7 +854,7 @@ class NextcloudSync {
           final path = conflict.path;
           await inWriteTurn(vault.storage, path, () async {
             await stillAsSeen();
-            await _snapshotBeforeReplacement(vault.storage, path);
+            await _snapshotBeforeReplacement(vault.storage, path, asked: true);
             await vault.storage.writeBytes(path, bytes);
           });
           if (sendsTaken) {
@@ -812,7 +877,7 @@ class NextcloudSync {
           final path = conflict.path;
           await inWriteTurn(vault.storage, path, () async {
             await stillAsSeen();
-            await _snapshotBeforeReplacement(vault.storage, path);
+            await _snapshotBeforeReplacement(vault.storage, path, asked: true);
             await vault.storage.delete(path);
           });
         }
@@ -824,7 +889,7 @@ class NextcloudSync {
           final path = conflict.path;
           await inWriteTurn(vault.storage, path, () async {
             await stillAsSeen();
-            await _snapshotBeforeReplacement(vault.storage, path);
+            await _snapshotBeforeReplacement(vault.storage, path, asked: true);
             await vault.storage.writeText(path, mergedText);
           });
         }

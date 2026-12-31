@@ -18,6 +18,7 @@ their history is in the commit log and the GitHub release notes.
 
 ### Fixed
 
+- Three gaps around sync are closed. When you choose between two copies of a settings file, such as the bibliography, the other copy now stays in Older versions too. A trip or book you put back is no longer deleted again when another device had already told the server of the deletion. Deleting a vault first stops its sync, so Undo always finds its place free; when the sync does not stop, the vault stays and the app says so.
 - `[[` in an editor that closes brackets itself no longer leaves `]]` behind the link.
 - Pages repair themselves also while Anthorum stays open in the background. Before, that happened only after you wrote something in the app yourself, and the background job stood back because the app was open.
 - A page you delete no longer comes back from a paired device that syncs before Nextcloud knows of the deletion. A page changed on the other device meanwhile is still kept. Update every device: both sides need this version.

@@ -328,7 +328,7 @@ extension _WorkspaceSync on WorkspaceController {
     if (_copyingVault) return false;
     final opened = vault;
     final config = configOverride ?? cloud;
-    if (opened == null) return false;
+    if (opened == null || NextcloudSync.isStopped(opened.storage)) return false;
     final desktopManaged =
         localDirectory != null && isNextcloudManagedVault(localDirectory!);
     if (!desktopManaged && (config == null || !config.isReady)) {
@@ -351,7 +351,12 @@ extension _WorkspaceSync on WorkspaceController {
         return false;
       }
     }
-    if (_copyingVault || syncing || _acquiringSyncLock) return false;
+    if (_copyingVault ||
+        syncing ||
+        _acquiringSyncLock ||
+        NextcloudSync.isStopped(opened.storage)) {
+      return false;
+    }
     final pushOnly =
         const {'autosave', 'note-close'}.contains(trigger) &&
         _lastAutosaveSyncAt != null &&
@@ -385,7 +390,11 @@ extension _WorkspaceSync on WorkspaceController {
           handoverRequested = true;
         }
         await Future<void>.delayed(const Duration(milliseconds: 500));
-        if (!_owns(opened, generation) || syncing) return false;
+        if (!_owns(opened, generation) ||
+            syncing ||
+            NextcloudSync.isStopped(opened.storage)) {
+          return false;
+        }
         acquired = await VaultLock.acquire(opened.storage, 'ui');
       }
     } finally {
@@ -536,6 +545,7 @@ extension _WorkspaceSync on WorkspaceController {
         pushOnly: pushOnly,
         remoteChanged: remoteChanged,
       );
+      if (NextcloudSync.isStopped(opened.storage)) throw SyncCancelled();
       if (!_owns(opened, generation)) return false;
       // Another device changed the calendar list: show it now, not at the
       // next launch (the A24 kept an old unfiltered list until a restart).
@@ -741,6 +751,12 @@ extension _WorkspaceSync on WorkspaceController {
           waits: true,
         ),
       );
+      return false;
+    } on SyncCancelled {
+      // The vault is being deleted.
+      if (!_owns(opened, generation)) return false;
+      status = 'Sync stopped';
+      notifyListeners();
       return false;
     } on SyncDeferred {
       if (!_owns(opened, generation)) return false;
@@ -960,7 +976,7 @@ extension _WorkspaceSync on WorkspaceController {
     List<String> sides, {
     String? result,
   }) async {
-    if (path.startsWith('_system/')) return;
+    if (isMachineRevisionPath(path)) return;
     final stays = result == null ? null : utf8.encode(result);
     for (final side in sides) {
       if (!await opened.storage.exists(side)) continue;
@@ -1178,4 +1194,11 @@ extension _WorkspaceSync on WorkspaceController {
       SyncForeground.update(detail);
 
   Future<void> _stopSyncForeground() => SyncForeground.release();
+}
+
+extension WorkspaceSyncWrites on WorkspaceController {
+  /// Whether a sync of the open vault still writes into its folder. The scan at
+  /// its end writes only the index, which a deleted vault can lose.
+  bool get syncWrites =>
+      _acquiringSyncLock || syncing && syncStage != 'index-local-changes';
 }
