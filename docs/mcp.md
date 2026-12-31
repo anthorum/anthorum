@@ -130,8 +130,9 @@ anthorum tasks <vault> --parent g11 --where due:withinDays:14 --sort priority,du
   whole tasks.
 - `left` comes with every open task that has it, whatever the columns: the task
   is built already and only this remains, such as a try on a phone. Nobody
-  builds it again. `update_task` sets it (`--left`), and a task that is done
-  loses it. In the file it is the task's own field `left`.
+  builds it again. `update_task` sets it (`--left`) and takes it away from a
+  task it ends; the app leaves it. In the file it is the task's own field
+  `left`.
 
 `update_task` changes what it is given and leaves the rest of the note as it
 was. `add_task` takes the same arguments for a new task. The rules are those of
@@ -262,7 +263,7 @@ A decision that cites a note rests on one paragraph of it (ADR 0013). When the u
 
 `edit_note`: `id`: unique note ID; `mode`: `append` or `replace_section`; `text`: Markdown; `heading` (for `replace_section`). Appends text at the end of the note, or replaces the body of the section with that heading (text matched case-insensitively, up to the next heading of the same or higher level; added at the end when missing). Always above the generated entities block; the note header can't change. Records a decision. Returns `path` and `id`.
 
-`rename_page`: `id`: unique note ID; `title`: non-empty single-line string. Asks the open app to rename the page, as `anthorum rename-page` does, so links and unsaved typing are kept; with the app closed nothing changes. Records a decision. Returns the new `path` and `id`. Where agents only suggest changes it is refused, unless `direct` names it. There is no tool that joins two pages: that removes one, so a person does it.
+`rename_page`: `id`: unique note ID; `title`: non-empty single-line string. Asks the open app to rename the page, as `anthorum rename-page` does, so links and unsaved typing are kept; with the app closed nothing changes. Records a decision. Returns the new `path` and `id`, or that the app is still working on it. Where agents only suggest changes it is refused, unless `direct` names it. There is no tool that joins two pages: that removes one, so a person does it.
 
 `daily_append`: `date`: YYYY-MM-DD; `text`: non-empty single-line string; optional `link`: unique note ID. Appends literal text, then a link to that note, above the generated entities block in the existing canonical daily note, and records a decision. Returns the note path.
 
@@ -280,7 +281,7 @@ A decision that cites a note rests on one paragraph of it (ADR 0013). When the u
 
 `short_commands`: None. Returns the extensions' short commands (ADR 0005) as JSON objects with `name`, `help`, `writes`, optional `example`, and `extension`. Built-ins plus installed packs. To use one, write its `writes` text into a line, for example with `daily_append`.
 
-`health_report`: Optional `refresh`: boolean, `cursor`. Returns what the repair engine finds as JSON, 8,000 characters a page: `automatic` and `cards` count the findings, each entry of `issues` has `path`, `code`, `automatic` and, when known, `line`, `message`, `original` and `fix`. `refused` says why links and formatting were not checked. It repairs nothing. Set `refresh` to `true` to also read every page for what only a person can mend; that writes cards to `_system/heal/`, which the app shows in Incoming.
+`health_report`: Optional `refresh`: boolean, `cursor`. Returns what the repair engine finds as JSON, 8,000 characters a page: `automatic` and `cards` count the findings, each entry of `issues` has `path`, `code`, `automatic` and, when known, `line`, `message`, `original` and `fix`. `refused` says why links and formatting were not checked. It repairs nothing. Set `refresh` to `true` to also read every page for what only a person can mend; that writes cards to `_system/heal/`, which the app shows in Incoming. A `cursor` goes on in the report of the last call without one.
 
 ### Agent memory decisions
 

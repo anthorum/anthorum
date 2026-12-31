@@ -131,8 +131,50 @@ void main() {
     final file = requests().single as File;
     await file.rename(file.path.replaceFirst('.json', '.running'));
     final result = await running;
-    expect(result.exitCode, 1);
+    expect(result.exitCode, 75);
     expect('${result.stderr}', contains('still working'));
+  });
+
+  test('the next command says what an earlier --later could not do', () async {
+    final folder = Directory('${vault.path}/$pageRequestsDir');
+    Future<File> left(String name, PageAnswer answer, Duration age) async {
+      final file = File('${folder.path}/$name.done');
+      await writePageAnswer(file, answer);
+      await file.setLastModified(DateTime.now().subtract(age));
+      return file;
+    }
+
+    const hour = Duration(hours: 1);
+    final refused = await left('1', (
+      ok: false,
+      message: 'Could not rename notes/a.typ',
+      path: null,
+    ), hour);
+    final done = await left('2', (ok: true, message: 'x', path: null), hour);
+    // Another command waits for this one.
+    final fresh = await left('3', (
+      ok: false,
+      message: 'Not yours',
+      path: null,
+    ), Duration.zero);
+    final result = await cli.call([
+      'rename-page',
+      vault.path,
+      'id-a',
+      'New',
+    ], environment: soon);
+    expect(
+      '${result.stderr}',
+      allOf(
+        contains('An earlier request: Could not rename notes/a.typ'),
+        isNot(contains('Not yours')),
+      ),
+    );
+    expect([refused, done, fresh].map((file) => file.existsSync()), [
+      false,
+      false,
+      true,
+    ]);
   });
 
   test('a page that is not one page writes nothing', () async {
@@ -185,6 +227,25 @@ void main() {
       final (_, unknown) = await rename({'id': 'Alpha', 'title': 'New'});
       expect(unknown, true);
       expect(requests(), isEmpty);
+    });
+
+    test('a rename that takes long is asked for, not failed', () async {
+      final running = cli.call(
+        ['call', vault.path, 'rename_page', '{"id": "id-a", "title": "New"}'],
+        environment: {'ANTHORUM_PAGE_ANSWER_MS': '200'},
+      );
+      while (!requests().any((f) => f.path.endsWith('.json'))) {
+        await Future<void>.delayed(const Duration(milliseconds: 20));
+      }
+      final file = requests().single as File;
+      await file.rename(file.path.replaceFirst('.json', '.running'));
+      final result = await running;
+      expect(result.exitCode, 0, reason: '${result.stderr}');
+      expect('${result.stdout}', contains('not finished yet'));
+      expect(
+        File('${vault.path}/_system/decisions/mcp.jsonl').readAsStringSync(),
+        contains('asked-to-rename-page'),
+      );
     });
 
     test('asks for nothing where agents only propose', () async {

@@ -16,7 +16,7 @@ import 'package:anthorum_core/models.dart';
 import 'package:anthorum/rich_editor.dart';
 import 'package:anthorum_core/scanner.dart';
 import 'package:anthorum_core/anthorum_core.dart'
-    show Mount, MountSource, buildRepoMap;
+    show Mount, MountSource, ShareSpaceRecord, buildRepoMap;
 import 'package:anthorum/vault.dart';
 import 'package:anthorum_ui/vault_storage.dart';
 import 'package:anthorum/widgets/work_surface.dart';
@@ -71,6 +71,20 @@ void main() {
     await tester.pump(const Duration(milliseconds: 500));
     expect(home.workspace.dirty, isFalse);
     expect(await tester.runAsync(() => file.readAsString()), 'External text');
+
+    // A page somebody shared is no extension.
+    home.workspace.shareSpace = const ShareSpaceRecord(
+      id: 's',
+      name: 'Garden',
+      owner: 'Ann',
+      ownerId: 'a',
+      version: 1,
+      builtAt: '',
+      files: {'ext/ref/reference.typ': ''},
+    );
+    home.workspace.notifyListeners();
+    await tester.pump();
+    expect(find.text('shared by Ann · read-only'), findsOneWidget);
   });
 
   testWidgets('a clipped GitHub page offers its repo map', (tester) async {
@@ -380,14 +394,15 @@ void main() {
   });
 
   test('Delete page… is offered for regular pages only (AU.4)', () {
-    expect(canDeletePage('notes/a.typ'), isTrue);
-    expect(canDeletePage('projects/tylog/plan.typ'), isTrue);
-    expect(canDeletePage('daily/2026/12/2026-12-10.typ'), isFalse);
-    expect(canDeletePage('projects/thesis/t.typ'), isFalse);
-    expect(canDeletePage('articles/a.typ'), isFalse);
-    expect(canDeletePage('screenshots/s.typ'), isFalse);
-    expect(canDeletePage('_system/theme.typ'), isFalse);
-    expect(canDeletePage('notes/data.csv'), isFalse);
+    bool can(String path) => canDeletePage(scanNote(path, ''));
+    expect(can('notes/a.typ'), isTrue);
+    expect(can('projects/tylog/plan.typ'), isTrue);
+    expect(can('daily/2026/12/2026-12-10.typ'), isFalse);
+    expect(can('projects/thesis/t.typ'), isFalse);
+    expect(can('articles/a.typ'), isFalse);
+    expect(can('screenshots/s.typ'), isFalse);
+    expect(can('_system/theme.typ'), isFalse);
+    expect(can('notes/data.csv'), isFalse);
   });
 
   testWidgets('⋮ › Delete page… removes the open page after a confirm', (

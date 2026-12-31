@@ -191,6 +191,16 @@ extension _WorkspaceVaultOpen on WorkspaceController {
         loadedFiles['/${asset.key}'] = bytes;
       }
       if (_disposed || generation != _vaultGeneration) return;
+      // Known before the vault shows: what is shared with the app at this
+      // moment must not go into a page that takes no text. Not readable now:
+      // read again with the mounts.
+      var role = (reads: false, shared: false);
+      try {
+        role = await _groupRole(opened);
+      } on Object catch (error, stack) {
+        AppLog.instance?.record('read who is in the vault', error, stack);
+      }
+      if (_disposed || generation != _vaultGeneration) return;
       // Typed while the new folder was looked at: it belongs to that page.
       if (!await _saveLeaving(generation)) return;
       // Fast path: assign what a handful of reads can give us right away so
@@ -202,6 +212,8 @@ extension _WorkspaceVaultOpen on WorkspaceController {
       _calendarsDamaged = false;
       _changedCalendars = null;
       _forgetShown();
+      groupReadOnly = role.reads;
+      groupShared = role.shared;
       vault = opened;
       entry = next;
       // The page of the vault before is not one of this vault: it leaves the
@@ -624,6 +636,7 @@ extension _WorkspaceVaultOpen on WorkspaceController {
 
   void _cancelTimers() {
     _githubPushTimer?.cancel();
+    _roleAgain?.cancel();
     _autosave?.cancel();
     _autosaveLatest?.cancel();
     _autosaveLatest = null;

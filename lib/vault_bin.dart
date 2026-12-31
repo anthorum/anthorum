@@ -305,14 +305,12 @@ class VaultBin {
         kept.add(item);
         continue;
       }
-      if (!registry.entries.any((entry) => entry.id == item.entry.id)) {
-        try {
-          await NextcloudConfig.deleteSecret(
-            vaultId: item.entry.id,
-          ).timeout(const Duration(seconds: 5));
-        } catch (error, stack) {
-          unawaited(AppLog.instance?.record('delete-secret', error, stack));
-        }
+      try {
+        await NextcloudConfig.deleteSecret(
+          vaultId: item.entry.id,
+        ).timeout(const Duration(seconds: 5));
+      } catch (error, stack) {
+        unawaited(AppLog.instance?.record('delete-secret', error, stack));
       }
     }
     await _write((seenAt: now, items: kept));

@@ -6,6 +6,7 @@ import 'package:crypto/crypto.dart' show sha256;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:anthorum/nextcloud_sync.dart';
 import 'package:anthorum/p2p/peer_entry.dart';
+import 'package:anthorum/p2p/reader_guard.dart';
 import 'package:anthorum/p2p/vault_dav_server.dart';
 import 'package:anthorum/sync_versions.dart';
 import 'package:anthorum/vault_registry.dart';
@@ -14,16 +15,14 @@ import 'package:anthorum_core/anthorum_core.dart'
     show
         GroupMember,
         GroupRole,
-        GroupSide,
         GroupSpace,
         createGroupSpace,
         groupDeviceId,
-        groupSideOf,
-        groupSpacePath,
         joinMembers,
         readGroupMe,
         readGroupSpace,
         setGroupRole,
+        settleGroupRoles,
         writeGroupMe;
 import '../support/temp_dir.dart';
 
@@ -155,9 +154,8 @@ void main() {
       final server = VaultDavServer(
         storage: there.storage,
         authorize: (user, password) => password == 'secret',
-        mayWrite: (user, path) async =>
-            path == groupSpacePath ||
-            await groupSideOf(there.storage, user) != GroupSide.theirsReads,
+        mayWrite: (user, _) async => !await peerOnlyReads(there.storage, user),
+        mayPutPeople: (user, bytes) => mayPutPeople(there.storage, user, bytes),
       );
       final port = await server.start();
       addTearDown(server.close);
@@ -206,6 +204,18 @@ void main() {
       expect(await text(ana, 'notes/plan.typ'), 'Leave at two');
       expect(await text(ana, 'notes/mine.typ'), 'A page of Ana');
       expect(await loadSyncConflicts(here), isEmpty);
+
+      // Her device's own news in the list of people still arrives.
+      await settleGroupRoles(
+        ana.storage,
+        mark: true,
+        device: (id: groupDeviceId('c' * 64), name: 'Tablet of ana'),
+      );
+      await sync();
+      expect(
+        (await readGroupSpace(teo.storage))!.member('ana')!.devices.values,
+        contains('Tablet of ana'),
+      );
 
       // The owner's pages go on arriving.
       await teo.saveNote('notes/new.typ', 'Bring a coat');

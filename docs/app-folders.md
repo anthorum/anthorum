@@ -41,7 +41,7 @@ What stays outside the Anthorum folder, and why:
 | The program | wherever it is installed (`%LOCALAPPDATA%\Anthorum\app` with the Windows launcher, `/Applications`) | it is the app, not your data |
 | Pointer to a non-default Anthorum folder | `HKCU\Software\Anthorum\Home` (Windows), `defaults` key `AnthorumHome` of `org.anthorum.app` (macOS), `~/.config/anthorum/home` (Linux); choosing a folder fails with a message when it can't be written | the app must find the folder before it can read it; absent for the default folder |
 | Worker key mirror `keys.json` | machine folder | plain text for the Mac workers: never inside a copy of the Anthorum folder. Each key is under `<server id> <address>`, so it goes to that address only; to a server on the internet only over https |
-| The command line's name for this computer, `cli-device-id` | machine folder | a copy of the Anthorum folder or of a vault on another computer needs a name of its own |
+| The name of this computer for the command line and for error reports, `cli-device-id` | machine folder | a copy of the Anthorum folder or of a vault on another computer needs a name of its own |
 | Developer tooling: installed Mac workers, CLI Typst copy, launchd job state, benchmark and persona output | machine folder | owner-only tools; launchd jobs cannot read `~/Documents` on macOS |
 | Saved passwords | system password store | always kept there too; with an Anthorum password also locked inside `System/` (see Passwords) |
 | Damaged `vaults.json`, `keys.json` or `secrets.json` | the same folder, `<name>.corrupt-<time>` | an unreadable list is put aside under a name of its own, never written over |
@@ -202,9 +202,10 @@ Android folder picked through the system cannot be renamed and is deleted at
 once. A vault whose folder holds another listed vault is not deleted: the
 question says which one to delete or move first. Code: `lib/vault_bin.dart`.
 
-## A deleted trip, project or book
+## A deleted trip, project, book or page
 
-Before the first file goes, all of them are copied to
+One page is kept the same way (a screenshot is not: its picture goes too). Before
+the first file goes, all of them are copied to
 `<vault>/.anthorum/undo/thing-<microseconds>/`, which never syncs: `files/` holds
 them, `thing.json` names them, and `deleting` stands there until the last one is
 gone. When a vault opens and finds `deleting`, everything is put back. After 30

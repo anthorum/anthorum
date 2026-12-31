@@ -535,7 +535,7 @@ Future<VaultIndex> scanVaultStorage(
     if (!_noteRoots.any(relative.startsWith)) {
       continue;
     }
-    if (_heldHere(relative, listed, ownVaults)) continue;
+    if (await _heldHere(storage, relative, listed, ownVaults)) continue;
     files.add(entity);
   }
   files.sort((a, b) => a.path.compareTo(b.path));
@@ -1129,14 +1129,26 @@ Future<VaultIndex> scanVaultStorage(
 final _movedProject = RegExp(r'^_system/moved-projects/([a-z0-9-]+)\.json$');
 
 /// Whether the page [path] of a connected project vault has its counterpart in
-/// the main vault: the page that stands for the project here has the same id,
-/// and so has a day of the journal.
-bool _heldHere(String path, Set<String> listed, Set<String> ownVaults) {
+/// the main vault: a day of the journal, or a page here with the same id, as the
+/// one that stands for the project. Another page can have the same file name.
+Future<bool> _heldHere(
+  VaultStorage storage,
+  String path,
+  Set<String> listed,
+  Set<String> ownVaults,
+) async {
   if (ownVaults.isEmpty || !path.startsWith('ext/')) return false;
   final slash = path.indexOf('/', 4);
   if (slash < 0 || !ownVaults.contains(path.substring(4, slash))) return false;
   final own = path.substring(slash + 1);
-  return own.startsWith('daily/') || listed.contains(own);
+  if (own.startsWith('daily/')) return true;
+  if (!listed.contains(own)) return false;
+  try {
+    return scanNote(own, await storage.readText(own)).id ==
+        scanNote(path, await storage.readText(path)).id;
+  } on Exception catch (_) {
+    return true; // One of them can't be read now: the page here counts.
+  }
 }
 
 const _noteRoots = [
@@ -2302,20 +2314,25 @@ List<String> _commaNames(String value) => [
 ];
 
 /// [source] without the parents that [gone] names in its `part of::` lines, the
-/// ones [_detailLines] reads; a line left without a parent goes.
-String removeBodyPartOf(String source, bool Function(String parent) gone) =>
-    _removeBodyNames(source, const {'part_of'}, gone);
+/// ones [_detailLines] reads; a line left without a parent goes. [path] is the
+/// page's: it says which lines are read ([_detailsAtTopOnly]).
+String removeBodyPartOf(
+  String source,
+  bool Function(String parent) gone, {
+  String path = '',
+}) => _removeBodyNames(source, const {'part_of'}, gone, path);
 
 /// [source] without the names that [gone] picks in its lines called [keys].
 String _removeBodyNames(
   String source,
   Set<String> keys,
   bool Function(String name) gone,
+  String path,
 ) {
   final header = _noteHeader(source);
   final start = header?.end ?? 0;
   final lines = source.substring(start).split('\n');
-  final topOnly = _detailsAtTopOnly('', header?.source);
+  final topOnly = _detailsAtTopOnly(path, header?.source);
   // Last line first: removing one leaves the earlier indexes right.
   for (final (i, parsed) in _detailLines(
     lines,
@@ -2460,13 +2477,13 @@ const _oneTextDetails = {
 Object detailValue(String key, List<String> values) =>
     values.length == 1 || _oneTextDetails.contains(key) ? values.first : values;
 
-/// The names of the details typed in the body of [source].
-Set<String> bodyDetailKeys(String source) {
+/// The names of the details typed in the body of [source], the page at [path].
+Set<String> bodyDetailKeys(String source, {String path = ''}) {
   final header = _noteHeader(source);
   return {
     for (final (_, parsed) in _detailLines(
       source.substring(header?.end ?? 0).split('\n'),
-      topOnly: _detailsAtTopOnly('', header?.source),
+      topOnly: _detailsAtTopOnly(path, header?.source),
     ))
       parsed.key,
   };
@@ -2560,7 +2577,8 @@ Set<String> _legacyTags(String source) {
 }
 
 /// [source] without the tags [gone] (as the index has them) in its `tags::`
-/// lines, the ones [_legacyTags] reads; a line left without a tag goes.
+/// lines, the ones [_legacyTags] reads; of a line left without a tag only the
+/// other words stay, as text: behind `tags::` they would be a tag.
 String removeBodyTags(String source, Set<String> gone) {
   final start = _noteHeader(source)?.end ?? 0;
   bool goes(String tag) => gone.contains(normalizeTag(unescapeMarkup(tag)));
@@ -2571,7 +2589,6 @@ String removeBodyTags(String source, Set<String> gone) {
       lines.add(line);
       continue;
     }
-    if (tags.every((tag) => gone.contains(normalizeTag(tag)))) continue;
     final at = line.indexOf('::') + 2;
     final value = line.substring(at);
     final String left;
@@ -2582,10 +2599,19 @@ String removeBodyTags(String source, Set<String> gone) {
     } else {
       left = value.split(',').where((tag) => !goes(tag)).join(',');
     }
+    if (tags.every((tag) => gone.contains(normalizeTag(tag)))) {
+      final words = left.replaceAll(_outerCommas, '');
+      if (words.isNotEmpty) {
+        lines.add('${line.substring(0, line.indexOf('tags::'))}$words');
+      }
+      continue;
+    }
     lines.add('${line.substring(0, at)} ${left.trim()}');
   }
   return source.substring(0, start) + lines.join('\n');
 }
+
+final _outerCommas = RegExp(r'^[,\s]+|[,\s]+$');
 
 // An import writes the brackets and `#` escaped.
 final _tagLinks = RegExp(r'\\?\[\\?\[(.+?)\\?\]\\?\]\s*');

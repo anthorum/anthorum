@@ -383,6 +383,16 @@ extension _PathSync on NextcloudSync {
         skipped: 1,
       );
     }
+    if (path == groupSpacePath && _theirsOnlyReads) {
+      return _syncReadersPeople(
+        vault,
+        remoteFile: remoteFile,
+        previous: previous,
+        remoteChanged: remoteChanged,
+        unresolvedConflict: unresolvedConflict,
+        archive: archive,
+      );
+    }
     final listingConfirmsUpload =
         previous?.remoteEtag != null &&
         remoteFile?.etag != null &&

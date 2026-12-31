@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:anthorum_ui/ds/snack.dart';
 import 'package:anthorum_ui/extension.dart';
 import 'package:anthorum_ui/surfaces.dart';
@@ -8,6 +10,8 @@ import '../widgets/find_actions.dart';
 import '../widgets/incoming/incoming_screen.dart' show IncomingPart;
 import '../widgets/help_page.dart';
 import '../widgets/primary_nav.dart';
+import '../widgets/settings/extensions_page.dart';
+import '../widgets/settings_sheet.dart' show kSettingsRoute;
 import 'home_flow.dart';
 import 'note_text.dart' show canDeletePage;
 
@@ -74,11 +78,33 @@ class DoFlow extends HomeFlow<DoHost> {
     _say(hint);
   }
 
+  /// Book highlights has no row in Settings > Extensions, so its own page opens.
+  void _highlightsSwitch() => unawaited(
+    Navigator.of(context).push<void>(
+      // Surface: settingsExtensions
+      MaterialPageRoute(
+        settings: const RouteSettings(name: '$kSettingsRoute/extensions'),
+        builder: (page) => ExtensionsPage(
+          workspace: workspace,
+          onImportHighlights: () {
+            Navigator.pop(page);
+            return home.importHighlights();
+          },
+          only: 'highlights',
+        ),
+      ),
+    ),
+  );
+
   Future<void> open(Find find) async {
     final surface = find.surface;
     // Off: the place that switches it on, said by name.
     if (find.needs(workspace.enabledExtensions.value) case final name?) {
-      home.showSettingsPage('Extensions');
+      if (surface == .bookHighlights) {
+        _highlightsSwitch();
+      } else {
+        home.showSettingsPage('Extensions');
+      }
       _say('Switch on $name to use it.');
       return;
     }
@@ -130,9 +156,10 @@ class DoFlow extends HomeFlow<DoHost> {
           .pageDelete:
         // Only on a page that is in front: never on one that is out of sight.
         final path = note;
+        final page = home.notes.where((n) => n.path == path).firstOrNull;
         if (home.mode == 'normal' &&
             path != null &&
-            (surface != .pageDelete || canDeletePage(path))) {
+            (surface != .pageDelete || page != null && canDeletePage(page))) {
           await home.runEntry(surface);
         } else {
           await _library(

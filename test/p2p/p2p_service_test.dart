@@ -294,6 +294,23 @@ void main() {
     expect(await hello('wrong'), 401);
   });
 
+  test(
+    'a stale code leaves the deletions the other device was asked for',
+    () async {
+      peers = [peer('b').copyWith(lastSyncAt: DateTime.utc(2026))];
+      await P2pService.saveSecret('v1', 'b', 'secret-b');
+      await vault.storage.writeText(
+        '.anthorum/deleted_waiting.json',
+        '{"b": ["notes/gone.typ"]}',
+      );
+      await other((_) => false);
+      final scanner = await scanning();
+      expect(scanner.waitingFor('b', null), {'notes/gone.typ'});
+      await expectLater(scanner.pair('code'), throwsA(isA<PeerError>()));
+      expect(scanner.waitingFor('b', null), {'notes/gone.typ'});
+    },
+  );
+
   test('one device\'s fault does not keep the next from its sync', () async {
     peers = [peer('b'), peer('c')];
     final reachable = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);

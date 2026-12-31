@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:test/test.dart';
 import 'package:anthorum_core/src/heal_actions.dart';
 import 'package:anthorum_core/src/heal_apply.dart';
@@ -122,6 +124,49 @@ void main() {
       expect(memory.files[path], 'old');
       expect(HealLedger(memory.ledger).statusOf(record().id), 'reverted');
     }
+  });
+
+  test('a write that throws counts as one that failed', () async {
+    final memory = Memory();
+    Future<bool> full(String path, String Function(String current) transform) =>
+        Future.error(const FileSystemException('disk full'));
+    Future<HealOutcome> apply(HealWrite write) => applyHealRecord(record(),
+        read: memory.read, write: write, append: memory.append,
+        status: 'accepted', device: 'devA', now: now);
+    expect(await apply(full), HealOutcome.failed);
+    expect(HealLedger(memory.ledger).blocks(record().id), isFalse);
+
+    expect(await apply(memory.write), HealOutcome.done);
+    expect(await undoHealRecord(memory.ledger.last, read: memory.read, write: full,
+        append: memory.append, device: 'devA', now: now), HealOutcome.failed);
+    expect(HealLedger(memory.ledger).statusOf(record().id), 'accepted');
+  });
+
+  test('a repair that is on the page counts, also when the write says no', () async {
+    for (final typed in ['', '\nmore typed']) {
+      final memory = Memory()..files[path] = 'old line';
+      Future<bool> typedOn(String path, String Function(String current) transform) async {
+        memory.files[path] = '${transform(memory.files[path]!)}$typed';
+        if (typed.isEmpty) throw StateError('after it was written');
+        return false;
+      }
+      expect(await applyHealRecord(record(), read: memory.read, write: typedOn,
+          append: memory.append, status: 'accepted', device: 'devA', now: now), HealOutcome.done);
+      expect(memory.ledger.map((r) => r.status), ['accepted']);
+      expect(memory.files[path], 'new line$typed');
+    }
+  });
+
+  test('an undo that is on the page counts, also when the write says no', () async {
+    final memory = Memory();
+    await memory.apply(record(), status: 'accepted');
+    Future<bool> undone(String path, String Function(String current) transform) async {
+      memory.files[path] = transform(memory.files[path]!);
+      return false;
+    }
+    expect(await undoHealRecord(memory.ledger.single, read: memory.read, write: undone,
+        append: memory.append, device: 'devA', now: now), HealOutcome.done);
+    expect(HealLedger(memory.ledger).statusOf(record().id), 'reverted');
   });
 
   test('two devices accepting the same card apply it only once', () async {

@@ -4,9 +4,11 @@ import 'dart:io';
 import 'package:anthorum_core/storage.dart'
     show writeFileAtomic, writeFileAtomicSync;
 import 'package:crypto/crypto.dart';
+import 'package:flutter/foundation.dart' show visibleForTesting;
 
 import 'package:anthorum_ui/http_limits.dart';
 import 'app_version.dart';
+import 'diagnostics/error_reports.dart';
 
 /// GitHub owner/repo the desktop build is released from.
 const _owner = 'anthorum';
@@ -262,7 +264,7 @@ Future<void> downloadAndApply(
       newPath,
       launcherPath,
     ], runInShell: false);
-    exit(0);
+    await quitForUpdate();
   }
 
   // …/Anthorum.app/Contents/MacOS/Anthorum → walk up 3 to the bundle root.
@@ -336,6 +338,13 @@ rm -rf "\$STAGE" "\$WORK"
   ], mode: ProcessStartMode.detached);
   // Quit so the helper can replace the running bundle.
   await Future<void>.delayed(const Duration(milliseconds: 200));
+  await quitForUpdate();
+}
+
+/// Ends the app for the helper; the next start must not take it for a crash.
+@visibleForTesting
+Future<Never> quitForUpdate() async {
+  await ErrorReports.instance.closed();
   exit(0);
 }
 

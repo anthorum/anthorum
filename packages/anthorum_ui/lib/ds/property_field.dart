@@ -420,6 +420,17 @@ class _PropertyFieldState extends State<PropertyField> {
 
   @override
   void dispose() {
+    // Closed while typing: a removed field hears of no lost focus. Only a detail
+    // of a page is saved by itself; a card or a sheet asks or has a Save.
+    final value = _controller.text;
+    if (widget.detail &&
+        _editing &&
+        _editable &&
+        value != _opened &&
+        value != _value) {
+      final changed = widget.onChanged!;
+      WidgetsBinding.instance.addPostFrameCallback((_) => changed(value));
+    }
     _focus.removeListener(_onFocusChange);
     _focus.dispose();
     _controller.dispose();
@@ -472,14 +483,16 @@ class _PropertyFieldState extends State<PropertyField> {
 
   /// Picks another date for one of several; the others stay.
   Future<void> _pickLine(int index) async {
+    final before = _values[index];
     final picked = await pickDateValue(
       context,
-      _values[index],
+      before,
       columnValues: widget.columnValues,
     );
     if (!mounted || picked == null || !_editable) return;
     final values = [..._values];
-    if (index >= values.length) return;
+    // A sync can have put another date in this place meanwhile.
+    if (index >= values.length || values[index] != before) return;
     values[index] = picked;
     _change(joinMultiSelect(values));
   }

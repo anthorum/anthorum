@@ -1,6 +1,7 @@
 import 'package:anthorum_core/values.dart';
 
 import 'package:anthorum_core/models.dart';
+import 'package:anthorum_core/project_vault.dart' show ownVaultOf;
 
 const autoRelatedMarker = '// tylog:auto-related';
 
@@ -110,18 +111,22 @@ bool _hasLlmLinks(NoteRef note) {
   return provider is String && provider.isNotEmpty;
 }
 
-/// Whether the page's ⋮ offers Delete page… for [path]: regular pages only.
+/// Whether the page's ⋮ offers Delete page… for [page]: regular pages only.
 /// Daily pages, app files and the protected thesis folder are kept; articles
-/// and screenshots have their own delete in the Library.
-bool canDeletePage(String path) =>
-    path.endsWith('.typ') &&
-    !path.startsWith('daily/') &&
-    !path.startsWith('_system/') &&
-    // Kept in its own place, not in the vault.
-    !path.startsWith('ext/') &&
-    !path.startsWith('projects/thesis/') &&
-    !path.startsWith('articles/') &&
-    !path.startsWith('screenshots/');
+/// and screenshots have their own delete in the Library. Only the page that a
+/// project left behind can put it back from its own vault: it stays.
+bool canDeletePage(NoteRef page) {
+  final path = page.path;
+  return path.endsWith('.typ') &&
+      !path.startsWith('daily/') &&
+      !path.startsWith('_system/') &&
+      // Kept in its own place, not in the vault.
+      !path.startsWith('ext/') &&
+      !path.startsWith('projects/thesis/') &&
+      !path.startsWith('articles/') &&
+      !path.startsWith('screenshots/') &&
+      ownVaultOf(page) == null;
+}
 
 List<String> csvValues(String value) =>
     value

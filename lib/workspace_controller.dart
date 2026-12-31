@@ -579,25 +579,55 @@ class WorkspaceController extends ChangeNotifier {
   /// Other people are in the open vault.
   bool groupShared = false;
 
+  /// Whether this person only reads [opened], and whether others are in it.
+  Future<({bool reads, bool shared})> _groupRole(Vault opened) async {
+    final space = await readGroupSpace(opened.storage);
+    return (
+      reads:
+          space != null && space.readsOnly(await readGroupMe(opened.storage)),
+      shared: space != null && space.people.length > 1,
+    );
+  }
+
+  /// Reads the role again while words typed here could not be saved.
+  Timer? _roleAgain;
+
   /// Reads who may edit the open vault, after its list of people changed.
   Future<void> reloadGroupRole() async {
     final opened = vault;
     if (opened == null) return;
-    final space = await readGroupSpace(opened.storage);
-    final reads =
-        space != null && space.readsOnly(await readGroupMe(opened.storage));
-    final shared = space != null && space.people.length > 1;
+    final (:reads, :shared) = await _groupRole(opened);
     if (shared != groupShared && identical(vault, opened)) {
       groupShared = shared;
       notifyListeners();
     }
     if (reads == groupReadOnly || !identical(vault, opened)) return;
     // Words typed until now are saved while the page still takes them.
+    // A save is also not done when typing went on during it.
     if (reads) {
       flushEditor?.call();
-      if (dirty && !await save()) return;
+      for (var tries = 0; dirty; tries++) {
+        if (tries == 5 || tries > 0 && saveUnanswered) {
+          _roleAgain?.cancel();
+          _roleAgain = Timer(
+            const Duration(seconds: 5),
+            () => unawaited(
+              reloadGroupRole().onError(
+                (Object error, stack) => AppLog.instance?.record(
+                  'read who is in the vault',
+                  error,
+                  stack,
+                ),
+              ),
+            ),
+          );
+          return;
+        }
+        await save();
+        if (_disposed || !identical(vault, opened)) return;
+        flushEditor?.call();
+      }
     }
-    if (!identical(vault, opened)) return;
     groupReadOnly = reads;
     notifyListeners();
   }
@@ -621,7 +651,8 @@ class WorkspaceController extends ChangeNotifier {
     if (ownVault != null) return null;
     if (groupReadOnly && note != null) return readsOnlyLine;
     final name = extensionName;
-    return name == null ? null : 'extension · $name';
+    // What someone shared is no extension of this person.
+    return name == null || noteIsShared ? name : 'extension · $name';
   }
 
   /// What someone who only reads a shared vault is told on its pages.

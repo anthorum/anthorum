@@ -97,6 +97,7 @@ import 'editor_autocomplete.dart'
         detailNames,
         pagesForPart,
         partSuggestions,
+        tagSuggestions,
         wikiLinkPart;
 import 'package:anthorum_ui/graph.dart';
 import 'knowledge_screen.dart';
@@ -165,6 +166,7 @@ import 'package:anthorum_ui/anthorum_home.dart';
 import 'sample_vault.dart';
 import 'package:anthorum_ui/ds/constants.dart';
 import 'package:anthorum_ui/date_format.dart';
+import 'app_mobile/detail_save.dart';
 import 'widgets/entity_header.dart';
 import 'package:anthorum_ui/table/board_filter.dart' show boardViewPref;
 import 'widgets/unified_board.dart';
@@ -450,7 +452,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   late final _audio = AudioFlow(_host)
     ..onSaved = (asset) {
       // The phone need not keep the shared file any longer.
-      if (_shareCopies.remove(asset) case final id?) {
+      for (final id in _shareCopies.remove(asset) ?? const <String>[]) {
         unawaited(_shareChannel.invokeMethod<void>('shareSaved', id));
       }
     };
@@ -999,8 +1001,8 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     return true;
   }
 
-  /// Shared files whose copy failed, by the name they get in the vault.
-  final _shareCopies = <String, String>{};
+  /// Shares whose file is not copied yet, by the name it gets in the vault.
+  final _shareCopies = <String, List<String>>{};
 
   /// Puts the share aside, not saved, so that the next can be asked for.
   String _putShareAside() {
@@ -1118,10 +1120,13 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
           );
         } else if (choice == ShareIntake.attach && path != null) {
           if (!await _captureTimestamp()) {
+            if (_keptForOwn(data)) continue;
             throw StateError('No line was added to today');
           }
           if (!mounted || !identical(vault, targetVault)) continue;
+          if (_keptForOwn(data)) continue;
           final asset = await _addToNote.attachFile(File(path));
+          if (mounted && _keptForOwn(data)) continue;
           if (asset != null && isSharedAudio(asset, mime)) {
             await _audio.openAudioAsset(
               asset,
@@ -1133,13 +1138,15 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
           // The phone gives the file again only while this one is unanswered.
           await _attachTasks[asset];
           if (asset != null && _pendingAttach.containsKey(asset)) {
-            _shareCopies[asset] = _putShareAside();
+            (_shareCopies[asset] ??= []).add(_putShareAside());
           }
         } else if (choice == ShareIntake.today) {
           if (!await _captureTimestamp()) {
+            if (_keptForOwn(data)) continue;
             throw StateError('No line was added to today');
           }
           if (!mounted || !identical(vault, targetVault)) continue;
+          if (_keptForOwn(data)) continue;
           // On the new line, which is not the last where the day has Reading.
           final page = richController.text;
           final caret = richController.selection.end;
@@ -1447,6 +1454,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
 
   late final _exitRequest = ExitRequest(
     save: () async {
+      leaveOpenDetail();
       // Before anything is awaited: the vault may be slower than the app's end.
       _keepUnsaved();
       await saveBeforeExit();
@@ -2260,10 +2268,8 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     if (vault == null) return false;
     try {
       final updated = await workspace.mutateNote(note.path, transform);
-      if (!updated && mounted) {
-        if (!toldReader(context, workspace)) {
-          showSnack(context, 'Could not update that page: the vault changed.');
-        }
+      if (!updated && mounted && !toldReader(context, workspace)) {
+        showSnack(context, 'Could not update that page: the vault changed.');
       }
       return updated;
     } on NoteDeletedException {
@@ -2274,7 +2280,6 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
       // call sites are `unawaited(...)` dropdowns, so without this the control
       // moved, nothing was written, and the user was told nothing.
     } catch (error, stack) {
-      if (!mounted) return false;
       _failed('update that page', error, stack);
       return false;
     }
@@ -2447,6 +2452,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     }
     if (state == AppLifecycleState.paused ||
         state == AppLifecycleState.hidden) {
+      leaveOpenDetail();
       unawaited(UsageCounter.instance.flush());
       _semantic?.cancel();
       _batteryMode?.pause();
@@ -2974,7 +2980,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
       ?_vaults.firstPageItem(current),
       // Pages had no delete on the phone, only articles and screenshots did
       // (AU.4). Daily pages are kept.
-      if (current != null && canDeletePage(current.path))
+      if (current != null && canDeletePage(current))
         // Surface: pageDelete
         item(
           _ShellAction.deletePage,

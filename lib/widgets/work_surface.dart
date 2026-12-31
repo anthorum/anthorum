@@ -32,7 +32,8 @@ import 'task_list.dart';
 import 'today_dock.dart';
 import 'today_sheet.dart';
 export '../task_agenda.dart' show isTaskInTodayAgenda, isTaskOverdue;
-export 'library_things.dart' show LibraryTitle, deleteThing, newThingPage;
+export 'library_things.dart'
+    show LibraryTitle, deletePageWithUndo, deleteThing, newThingPage;
 
 class WorkSurface extends StatelessWidget {
   const WorkSurface({super.key, required this.child, this.gutter = true});

@@ -21,13 +21,13 @@ void main() {
             controller: controller,
             onInsert: () async {},
             onMentionQuery: (query, kind) async => [
-              if (kind == AutocompleteTriggerKind.wikiLink && query == 'sh')
+              if (kind == AutocompleteTriggerKind.tag && query == 'sh')
                 const MentionSuggestion(
                   id: 'shop',
                   title: 'shop',
                   kind: MentionKind.concept,
                 ),
-              if (kind != AutocompleteTriggerKind.wikiLink)
+              if (kind != AutocompleteTriggerKind.tag)
                 const MentionSuggestion(id: 'note', title: 'Note'),
             ],
           ),

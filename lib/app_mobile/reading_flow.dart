@@ -21,6 +21,7 @@ import '../things.dart';
 import 'package:anthorum_ui/surfaces.dart';
 import '../unused_pictures.dart';
 import '../vault.dart';
+import '../vault_bin.dart' show deletedKeptDays;
 import '../vault_registry.dart';
 import '../widgets/work_surface.dart';
 import 'back_view.dart';
@@ -29,6 +30,7 @@ import 'note_text.dart';
 
 /// What [ReadingFlow] needs from the home screen besides [HomeHost].
 abstract interface class ReadingHost implements HomeHost {
+  String get deviceId;
   VaultEntry? get activeRegistryEntry;
 
   List<BackView> get backViews;
@@ -271,8 +273,7 @@ class ReadingFlow extends HomeFlow<ReadingHost> {
 
   List<(NoteRef note, double progress)> recentNotes() {
     final notesByPath = index?.notesByPath;
-    if (notesByPath == null ||
-        !workspace.shows(Surface.todayContinueReading)) {
+    if (notesByPath == null || !workspace.shows(Surface.todayContinueReading)) {
       return const [];
     }
     final result = <(NoteRef, double)>[];
@@ -374,7 +375,7 @@ class ReadingFlow extends HomeFlow<ReadingHost> {
   /// Deletes a regular page after a confirm that says how many pages link
   /// to it (AU.4). Moves the editor to Today first, like [deleteArticle].
   Future<void> deletePage(NoteRef ref) async {
-    if (vault == null || !canDeletePage(ref.path)) return;
+    if (vault == null || !canDeletePage(ref)) return;
     final messenger = ScaffoldMessenger.of(context);
     final linking = {
       ...?index?.backlinksByTarget[ref.path],
@@ -385,6 +386,7 @@ class ReadingFlow extends HomeFlow<ReadingHost> {
       context,
       ref.title,
       linking: linking,
+      keptDays: seen == null ? null : deletedKeptDays,
     );
     if (!confirmed || !context.mounted) return;
     final wasOpen = note == ref.path;
@@ -393,15 +395,37 @@ class ReadingFlow extends HomeFlow<ReadingHost> {
       return;
     }
     if (wasOpen) seen = await _textOf(ref.path);
+    if (!context.mounted) return;
+    await _delete(ref, seen, messenger);
+  }
+
+  /// Deletes the page [ref] that reads [seen], with [undo]; one that can't be
+  /// read goes without a copy. False when it stays: the person is told why.
+  Future<bool> _delete(
+    NoteRef ref,
+    String? seen,
+    ScaffoldMessengerState messenger, {
+    bool undo = true,
+  }) async {
+    if (undo && seen != null) {
+      return deletePageWithUndo(
+        context,
+        workspace,
+        ref,
+        seen: seen,
+        device: home.deviceId,
+      );
+    }
     try {
       if (!await workspace.deleteNote(ref.path, over: seen)) {
         throw StateError('The page changed while it was being deleted');
       }
     } catch (error, stack) {
       showError(messenger, 'delete ${ref.title}', error, stack: stack);
-      return;
+      return false;
     }
     if (context.mounted) showSnack(context, 'Deleted ${ref.title}');
+    return true;
   }
 
   /// The page as it is before the question: other text by the time it is
@@ -424,6 +448,7 @@ class ReadingFlow extends HomeFlow<ReadingHost> {
       context,
       ref.title,
       screenshot: ref.kind == 'screenshot',
+      keptDays: seen == null ? null : deletedKeptDays,
     );
     if (!confirmed || !context.mounted) return;
     if (note == ref.path) {
@@ -444,12 +469,9 @@ class ReadingFlow extends HomeFlow<ReadingHost> {
         });
       }
     }
-    try {
-      if (!await workspace.deleteNote(ref.path, over: seen)) {
-        throw StateError('The article changed while it was being deleted');
-      }
-    } catch (error, stack) {
-      showError(messenger, 'delete ${ref.title}', error, stack: stack);
+    if (!context.mounted) return;
+    // A screenshot's picture goes too, so there is nothing to undo to.
+    if (!await _delete(ref, seen, messenger, undo: ref.kind != 'screenshot')) {
       return;
     }
     if (ref.kind == 'screenshot') {
@@ -460,7 +482,6 @@ class ReadingFlow extends HomeFlow<ReadingHost> {
     if (logDeleted && ref.kind == 'article') {
       await logReading(ref.title, verb: 'Deleted');
     }
-    if (context.mounted) showSnack(context, 'Deleted ${ref.title}');
   }
 
   /// Deletes the picture of a deleted screenshot when nothing else shows it.

@@ -1,4 +1,4 @@
-// The files of a deleted trip, project or book, kept on this device for 30
+// The files of a deleted trip, project, book or page, kept on this device for 30
 // days: `.anthorum/undo/thing-<microseconds>/`, which sync leaves alone. They
 // are copied there before the first one is deleted, so a stop halfway loses
 // nothing and Undo does not depend on the app staying open.

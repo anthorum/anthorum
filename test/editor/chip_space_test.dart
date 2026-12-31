@@ -20,7 +20,7 @@ void main() {
             controller: controller,
             onInsert: () async {},
             onMentionQuery: (query, kind) async => [
-              if (kind == AutocompleteTriggerKind.wikiLink)
+              if (kind == AutocompleteTriggerKind.tag)
                 const MentionSuggestion(
                   id: 'shop',
                   title: 'shop',

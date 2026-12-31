@@ -296,6 +296,16 @@ Future<void> newThingPage(
     }
     await workspace.refreshIndex(updateStatus: false, always: true);
     open(result.path);
+    if (result.existed) {
+      final page = workspace.index?.notesByPath[result.path];
+      final added =
+          within == null || (page?.partOf.contains(within.id) ?? false);
+      showSnackOn(
+        messenger,
+        'Opened existing page ${page?.title ?? asked.title}'
+        '${added ? '' : '. It was not added to ${within.title}.'}',
+      );
+    }
   } catch (error, stack) {
     showError(messenger, 'make ${asked.title}', error, stack: stack);
   }
@@ -316,26 +326,9 @@ Future<void> deleteThing(
   if (opened == null || index == null) return;
   final messenger = ScaffoldMessenger.of(context);
 
-  Future<void> changed() async {
-    if (workspace.vault != opened) return;
-    await workspace.refreshIndex(updateStatus: false, always: true);
-    workspace.queueCloudSync();
-  }
-
-  Future<void> undo(RemovedThing removed, [List<String>? only]) async {
-    final failed = await removed.restore(only: only);
-    await changed();
-    if (failed.isEmpty || !messenger.mounted) return;
-    showError(
-      messenger,
-      'put back ${failed.length} of the files of ${thing.title}',
-      StateError(failed.join('\n')),
-      retry: () => unawaited(undo(removed, failed)),
-    );
-  }
-
+  final ThingPlan plan;
   try {
-    final plan = await withProgress(
+    plan = await withProgress(
       context,
       'Counting',
       (_) => planThingDelete(opened, index.notes, thing),
@@ -356,7 +349,69 @@ Future<void> deleteThing(
       if (context.mounted) showSnack(context, 'Could not save the open page.');
       return;
     }
-    if (!context.mounted || workspace.vault != opened) return;
+  } catch (error, stack) {
+    showError(messenger, 'delete ${thing.title}', error, stack: stack);
+    return;
+  }
+  if (!context.mounted) return;
+  await _deleteWithUndo(context, workspace, opened, plan, device: device);
+}
+
+/// Deletes the one page [page], already asked about, with Undo. False when it
+/// no longer reads [seen] or could not be deleted; the person is told why.
+Future<bool> deletePageWithUndo(
+  BuildContext context,
+  WorkspaceController workspace,
+  NoteRef page, {
+  required String seen,
+  required String device,
+}) async {
+  final Vault? opened = workspace.vault;
+  if (opened == null) return false;
+  return _deleteWithUndo(
+    context,
+    workspace,
+    opened,
+    ThingPlan(page, [page.path], const [], 0),
+    device: device,
+    seen: seen,
+  );
+}
+
+/// Deletes what [plan] says and offers Undo. With [seen] only when its page
+/// still reads that.
+Future<bool> _deleteWithUndo(
+  BuildContext context,
+  WorkspaceController workspace,
+  Vault opened,
+  ThingPlan plan, {
+  required String device,
+  String? seen,
+}) async {
+  if (workspace.vault != opened) return false;
+  final messenger = ScaffoldMessenger.of(context);
+  final title = plan.thing.title;
+  final paths = plan.pages.length + plan.files.length;
+
+  Future<void> changed() async {
+    if (workspace.vault != opened) return;
+    await workspace.refreshIndex(updateStatus: false, always: true);
+    workspace.queueCloudSync();
+  }
+
+  Future<void> undo(RemovedThing removed, [List<String>? only]) async {
+    final failed = await removed.restore(only: only);
+    await changed();
+    if (failed.isEmpty || !messenger.mounted) return;
+    showError(
+      messenger,
+      'put back ${failed.length} of the files of $title',
+      StateError(failed.join('\n')),
+      retry: () => unawaited(undo(removed, failed)),
+    );
+  }
+
+  try {
     final removed = await withProgress(
       context,
       'Deleting',
@@ -364,32 +419,37 @@ Future<void> deleteThing(
         opened,
         plan,
         device: device,
-        deletePage: (path, seen) => workspace.deleteNote(path, over: seen),
+        deletePage: (path, now) async =>
+            (seen == null || now == seen) &&
+            await workspace.deleteNote(path, over: now),
       ),
     );
-    await changed();
-    if (!context.mounted) return;
+    // One page left the lists already, and is synced as any change.
+    if (paths > 1) await changed();
+    if (!context.mounted) return true;
     showUndoSnack(
       context,
-      'Deleted ${thing.title} · it stays in Recently deleted for '
+      'Deleted $title · it stays in Recently deleted for '
       '$deletedKeptDays days',
       () => unawaited(undo(removed)),
       duration: const Duration(seconds: 10),
     );
+    return true;
   } on ThingNotDeleted catch (error, stack) {
     await changed();
     if (error.lost.isEmpty) {
-      showError(messenger, 'delete ${thing.title}', error.cause, stack: stack);
+      showError(messenger, 'delete $title', error.cause, stack: stack);
     } else {
       showError(
         messenger,
-        'delete ${thing.title}',
+        'delete $title',
         error.cause,
         stack: stack,
         retry: () => unawaited(undo(error.removed, error.lost)),
       );
     }
   } catch (error, stack) {
-    showError(messenger, 'delete ${thing.title}', error, stack: stack);
+    showError(messenger, 'delete $title', error, stack: stack);
   }
+  return false;
 }

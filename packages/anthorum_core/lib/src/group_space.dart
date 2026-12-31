@@ -248,6 +248,36 @@ class GroupSpace {
   GroupMember? personOf(String id) =>
       members.where((m) => m.devices.containsKey(id)).firstOrNull;
 
+  /// Whether a list [next] from the device or file of [reader], who only reads,
+  /// may take the place of this one: it says of that person which devices they
+  /// have and whether they left, and leaves everyone else, the rights and the
+  /// end of the space as they are here. A reader invites nobody, so it brings no
+  /// new person either; such news comes from someone who edits.
+  bool takesFromReader(GroupSpace next, String reader) =>
+      next.id == id &&
+      next.rolesAt == rolesAt &&
+      next.endedAt == endedAt &&
+      next.ownerId == ownerId &&
+      // One person whose app knows no roles switches them off for everybody.
+      next.rolesOn &&
+      next.readsOnly(reader) &&
+      next.members.length == members.length &&
+      members.every((m) {
+        final n = next.member(m.id);
+        if (n == null || next.roleOf(m.id) != roleOf(m.id)) return false;
+        if (m.id == reader) {
+          return m.devices.keys.every(n.devices.containsKey) &&
+              // A device under another person has the rights of that person.
+              n.devices.keys.every(
+                (d) => m.devices.containsKey(d) || personOf(d) == null,
+              );
+        }
+        return n.leftAt == m.leftAt &&
+            n.backAt == m.backAt &&
+            n.devices.length == m.devices.length &&
+            m.devices.keys.every(n.devices.containsKey);
+      });
+
   GroupSpace _with({List<GroupMember>? members, int? rolesAt, int? endedAt}) =>
       GroupSpace(
         id: id,
@@ -365,6 +395,13 @@ Future<GroupSpace?> readGroupSpace(VaultStorage storage) async {
     return null;
   }
 }
+
+/// The group record of [storage]. When it is gone or can't be read, the last one
+/// this device saw: a list that got lost gives nobody more rights. Null for a
+/// vault that never was shared.
+Future<GroupSpace?> lastGroupSpace(VaultStorage storage) async =>
+    await readGroupSpace(storage) ??
+    GroupSpace.fromJson(await _readJson(storage, groupRolesPath));
 
 /// Makes [storage] a group space: writes the record and takes the files
 /// already there as the agreed state, so the first bundle carries only
@@ -741,6 +778,7 @@ Future<GroupApplyResult> _applyBundle(
 ) async {
   final space = await readGroupSpace(storage);
   if (space == null) throw StateError('Not a group space');
+  final me = await readGroupMe(storage);
   final Archive archive;
   try {
     archive = ZipDecoder().decodeBytes(bundle);
@@ -792,8 +830,9 @@ Future<GroupApplyResult> _applyBundle(
   final written = <String>[], skipped = <String>[], kept = <String>[];
   final refused = <String>[];
   for (final c in changes) {
+    final reads = space.readsOnly(c.author);
     // Not marked as seen: it counts once its author may edit.
-    if (c.path != groupSpacePath && space.readsOnly(c.author)) {
+    if (c.path != groupSpacePath && reads) {
       refused.add(c.path);
       continue;
     }
@@ -806,6 +845,18 @@ Future<GroupApplyResult> _applyBundle(
       final current = exists ? _digest(await storage.readBytes(c.path)) : null;
       if (current == c.digest) {
         // Already the same text here (both made the same edit).
+      } else if (c.path == groupSpacePath && reads && c.author != me) {
+        if (c.digest == null ||
+            !await _mergeMembers(
+              storage,
+              files['files/${c.path}']!,
+              reader: c.author,
+            )) {
+          applied.remove(c.id);
+          refused.add(c.path);
+          return false;
+        }
+        written.add(c.path);
       } else if (current == c.base) {
         if (c.digest == null) {
           await storage.delete(c.path);
@@ -896,7 +947,7 @@ enum GroupSide { both, mineReads, theirsReads, neither }
 /// Whose changes count between this device and the one with network id [nodeId]
 /// in the vault [storage]. Two devices of one person share everything.
 Future<GroupSide> groupSideOf(VaultStorage storage, String nodeId) async {
-  final space = await readGroupSpace(storage);
+  final space = await lastGroupSpace(storage);
   if (space == null || !space.rolesOn) return GroupSide.both;
   final me = await readGroupMe(storage);
   final other = space.personOf(groupDeviceId(nodeId))?.id;
@@ -1029,8 +1080,13 @@ bool _sameJson(GroupSpace a, GroupSpace b) =>
 /// Two people who joined from the same invite each send a list with only
 /// themselves added: the list here gets everyone of both. The bytes [theirs]
 /// are the agreed state afterwards, so what they lack goes out with the next
-/// changes. False when one of the lists can't be read.
-Future<bool> _mergeMembers(VaultStorage storage, List<int> theirs) async {
+/// changes. False when one of the lists can't be read, or when they come from
+/// [reader], who only reads, and say more than that person may.
+Future<bool> _mergeMembers(
+  VaultStorage storage,
+  List<int> theirs, {
+  String? reader,
+}) async {
   final ours = await readGroupSpace(storage);
   final GroupSpace? other;
   try {
@@ -1040,6 +1096,7 @@ Future<bool> _mergeMembers(VaultStorage storage, List<int> theirs) async {
   }
   if (ours == null || other == null || ours.id != other.id) return false;
   final merged = _everyoneOf(ours, other);
+  if (reader != null && !ours.takesFromReader(merged, reader)) return false;
   if (_sameJson(merged, other)) {
     await storage.writeBytes(groupSpacePath, theirs);
   } else {

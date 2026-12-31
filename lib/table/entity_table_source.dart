@@ -237,7 +237,7 @@ class EntityTableSource implements TableSource {
       ];
       if (changed.isEmpty) continue;
       var conflict = false;
-      final values = <String, Object?>{};
+      var written = const <String, Object?>{};
       final success = await mutateNote(path, (source) {
         final current = scanNote(path, source).properties;
         for (final i in changed) {
@@ -277,16 +277,22 @@ class EntityTableSource implements TableSource {
               previous: current[column.name],
             );
           }
-          values[column.name] = value == removeProperty ? null : value;
-          source = replaceDetail(source, column.name, values[column.name]);
+          source = replaceDetail(
+            source,
+            column.name,
+            value == removeProperty ? null : value,
+            path: path,
+          );
         }
+        // As the page reads it: a line in its text keeps less than was given.
+        written = scanNote(path, source).properties;
         return source;
       });
       if (conflict) return SaveResult.changedOnDisk;
       if (!success) return SaveResult.failed;
       for (final i in changed) {
         loaded[i] = entry.value[i];
-        _stored[entry.key][_columns[i].name] = values[_columns[i].name];
+        _stored[entry.key][_columns[i].name] = written[_columns[i].name];
       }
     }
     for (final row in changes.added) {

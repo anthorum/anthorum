@@ -45,4 +45,33 @@ void main() {
     await leave(tester);
     expect(written, ['Room 9']);
   });
+
+  for (final detail in [true, false]) {
+    testWidgets(
+      detail
+          ? 'a detail that closes while typing is written'
+          : 'a field of a card, which has its own Save, is not',
+      (tester) async {
+        final written = <String>[];
+        await tester.pumpWidget(
+          MaterialApp(
+            home: Scaffold(
+              body: PropertyField(
+                column: const TableColumn('Place', ColumnType.text),
+                value: 'Shelf 1',
+                detail: detail,
+                onChanged: written.add,
+              ),
+            ),
+          ),
+        );
+        await tester.tap(find.text('Shelf 1'));
+        await tester.pumpAndSettle();
+        await tester.enterText(find.byType(TextField), 'Room 9');
+        await tester.pumpWidget(const SizedBox());
+        await tester.pump();
+        expect(written, detail ? ['Room 9'] : isEmpty);
+      },
+    );
+  }
 }

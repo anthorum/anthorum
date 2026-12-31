@@ -8,6 +8,7 @@
 import 'dart:convert';
 
 import 'package:anthorum_core/models.dart';
+import 'package:anthorum_core/project_vault.dart' show ownVaultOf;
 import 'package:anthorum_core/unnamed_files.dart';
 import 'package:anthorum_ui/diagnostics/app_log.dart';
 
@@ -30,7 +31,8 @@ class ThingPlan {
   /// Pictures and other files that no remaining page names.
   final List<String> files;
 
-  /// Pages that stay because they belong to something else too.
+  /// Pages that stay because they belong to something else too, or are of a
+  /// project in its own vault.
   final int stay;
 
   int get pictures => files.where(_picture).length;
@@ -49,8 +51,10 @@ bool _kept(String path) =>
     path.startsWith('ext/') ||
     path.startsWith('projects/thesis/');
 
-/// Whether [thing] may be deleted whole.
-bool canDeleteThing(NoteRef thing) => !_kept(thing.path);
+/// Whether [thing] may be deleted whole. Not the page of a project that has its
+/// own vault: that vault would stay, and only this page can put it back.
+bool canDeleteThing(NoteRef thing) =>
+    !_kept(thing.path) && ownVaultOf(thing) == null;
 
 /// The assets a page names, as vault paths.
 Set<String> _named(NoteRef note, String source) => {
@@ -73,7 +77,8 @@ Future<ThingPlan> planThingDelete(
   final doomed = {thing.id, ...things.members(thing)}
     ..removeWhere((id) => id != thing.id && _kept(things.byId[id]!.path));
   final all = doomed.length;
-  // A page that also belongs to something that stays, stays with all of it.
+  // A page that also belongs to something that stays, stays with all of it. So
+  // does the page of a project in its own vault: only that can put it back.
   final parents = <String, Set<String>>{};
   for (final MapEntry(key: parent, value: children)
       in things.children.entries) {
@@ -85,7 +90,10 @@ Future<ThingPlan> planThingDelete(
   while (before != doomed.length) {
     before = doomed.length;
     doomed.removeWhere(
-      (id) => id != thing.id && !doomed.containsAll(parents[id] ?? const {}),
+      (id) =>
+          id != thing.id &&
+          (ownVaultOf(things.byId[id]!) != null ||
+              !doomed.containsAll(parents[id] ?? const {})),
     );
   }
   final pages = [
@@ -144,10 +152,17 @@ class RemovedThing {
   }) async {
     final storage = vault.storage;
     final failed = <String>[];
-    await NextcloudSync.expectBack(vault, [
-      for (final path in only ?? paths)
-        if (!await storage.exists(path)) path,
-    ]);
+    final missing = <String>[];
+    for (final path in only ?? paths) {
+      try {
+        if (await storage.exists(path)) continue;
+      } catch (error, stack) {
+        // Perhaps missing. Whether it comes back is settled below, by file.
+        AppLog.instance?.record('look for a deleted file', error, stack);
+      }
+      missing.add(path);
+    }
+    await NextcloudSync.expectBack(vault, missing);
     for (final path in only ?? paths) {
       try {
         await inWriteTurn(storage, path, () async {

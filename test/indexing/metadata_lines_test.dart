@@ -2,7 +2,13 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:anthorum/metadata_lines.dart';
 import 'package:anthorum_core/models.dart';
 import 'package:anthorum_core/anthorum_core.dart'
-    show partOfWritesLinks, replaceDetail, scanNote;
+    show
+        bodyDetailKeys,
+        partOfWritesLinks,
+        removeBodyAliases,
+        removeBodyPartOf,
+        replaceDetail,
+        scanNote;
 
 const _iade = NoteRef(
   id: '20260715-001621-iade',
@@ -292,6 +298,77 @@ void main() {
       );
     });
 
+    test('links between words of a line stay links', () {
+      const ref = '#anthorum.ref-note("bo")[Bo]';
+      const source = '${header}team:: [[Ada]] (lead), $ref and #1\n\nText\n';
+      final out = replaceDetail(source, 'team', '[[Ada]] (lead *), $ref, #2');
+      expect(out, '${header}team:: [[Ada]] (lead \\*), $ref, \\#2\n\nText\n');
+      expect(
+        scanNote('notes/ana.typ', out).outgoingLinks,
+        containsAll(['Ada', 'bo']),
+      );
+    });
+
+    test('a link to a title with markup in it does not break the page', () {
+      const source = '${header}team:: x\n\nText\n';
+      for (final (item, line) in [
+        ('see [[C#]] now', r'see \[\[C\#\]\] now'),
+        (r'[[Costs $5]], [[a_b]]', r'\[\[Costs \$5\]\], [[a_b]]'),
+        ('see [[c-sharp|C#]] now', r'see [[c-sharp|C\#]] now'),
+        ('[[c-sharp|C#]]', r'[[c-sharp|C\#]]'),
+        (
+          'see #anthorum.ref-note("cs")[C#] now',
+          r'see #anthorum.ref-note("cs")[C\#] now',
+        ),
+        (
+          r'see #link("https://example.org")[a $5 b] now',
+          r'see #link("https://example.org")[a \$5 b] now',
+        ),
+      ]) {
+        final out = replaceDetail(source, 'team', item);
+        expect(out, '${header}team:: $line\n\nText\n');
+        // Written once more, as Details shows it, it stays the same.
+        expect(replaceDetail(out, 'team', item), out);
+      }
+      final out = replaceDetail(source, 'team', 'see [[c-sharp|C#]] now');
+      final note = scanNote('notes/ana.typ', out);
+      expect(note.outgoingLinks, contains('c-sharp'));
+      expect(note.properties['team'], 'see [[c-sharp|C#]] now');
+    });
+
+    test('a web link between words of a line stays a link', () {
+      const link = r'#link("https://example.org/a_b")[the \[old\] site]';
+      const source = '${header}contact:: see $link or #1\n\nText\n';
+      for (final (item, line) in [
+        ('see $link, #2', 'see $link, \\#2'),
+        (
+          '$link, #link("https://example.org") too',
+          '$link, #link("https://example.org") too',
+        ),
+        // One link alone, and one with markup in its text, which is only text.
+        (link, link),
+        ('a #link("x")[*b* [c]] d', r'a \#link("x")\[\*b\* \[c\]\] d'),
+      ]) {
+        expect(
+          replaceDetail(source, 'contact', item),
+          '${header}contact:: $line\n\nText\n',
+        );
+      }
+    });
+
+    test('a page saved from the web: only the lines that are read change', () {
+      const page =
+          '${header}phone:: 1\n\nFirst words.\n\ncity:: Porto\npart of:: Lab\n'
+          'alias:: Annie\n';
+      const path = 'articles/ana.typ';
+      final out = replaceDetail(page, 'city', 'Faro', path: path);
+      expect(out, endsWith(page.substring(header.length)));
+      expect(scanNote(path, out).properties['city'], 'Faro');
+      expect(bodyDetailKeys(page, path: path), {'phone'});
+      expect(removeBodyPartOf(page, (_) => true, path: path), page);
+      expect(removeBodyAliases(page, {'Annie'}, path: path), page);
+    });
+
     test('a value that a line cannot hold goes to the header', () {
       final out = replaceDetail('$header$body', 'tax_number', 'one\ntwo');
       expect(out, endsWith(body));
@@ -304,6 +381,28 @@ void main() {
         '#import "/_system/anthorum.typ" as anthorum\n'
         '#show: anthorum.note.with(id: "ana", title: "Ana", '
         'tags: ("friend",), properties: ("city": "Porto"))\n\n';
+
+    test('words after the last tag of a line stay, as words', () {
+      const source =
+          '$header'
+          'tags:: [[Sea]], ask Mira about the lease\n\nText\n';
+      final note = scanNote('notes/ana.typ', source);
+      final out = editMetadataLines(
+        source,
+        note,
+        metadataLines(
+          note,
+          [],
+        ).replaceFirst(RegExp('tags::.*'), 'tags:: friend'),
+        [],
+      );
+      expect(out, contains('\nask Mira about the lease\n\nText\n'));
+      expect(scanNote('notes/ana.typ', out).tags, isNot(contains('sea')));
+      expect(
+        scanNote('notes/ana.typ', out).tags,
+        isNot(contains('ask-mira-about-the-lease')),
+      );
+    });
 
     test('a tag written in the text can be taken away', () {
       for (final (line, left) in [
