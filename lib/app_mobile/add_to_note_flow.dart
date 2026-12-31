@@ -10,6 +10,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../bibliography.dart';
 import '../controlled_editor.dart';
+
 import 'package:anthorum_ui/date_format.dart';
 import 'package:anthorum_ui/ds/app_search_field.dart';
 import 'package:anthorum_ui/ds/app_sheet.dart';
@@ -17,6 +18,7 @@ import 'package:anthorum_ui/ds/constants.dart';
 import 'package:anthorum_ui/ds/snack.dart';
 import 'package:anthorum_ui/diagnostics/app_log.dart';
 import 'package:anthorum_core/models.dart';
+
 import '../platform_file_actions.dart';
 import '../report.dart';
 import '../thesis/project_bibliography.dart';
@@ -25,11 +27,14 @@ import '../widgets/add_to_note_sheet.dart';
 import '../widgets/audio_sheets.dart';
 import '../widgets/editor_panel.dart';
 import '../widgets/share_sheets.dart';
+import 'audio_flow.dart' show AudioFlow;
 import 'home_flow.dart';
 
 /// What [AddToNoteFlow] needs from the home screen besides [HomeHost].
 abstract interface class AddToNoteHost implements HomeHost {
   void applyMagic(MagicRequest request);
+
+  AudioFlow get audio;
 
   Future<String?> askText(String title, {String? initialValue});
 
@@ -49,15 +54,6 @@ abstract interface class AddToNoteHost implements HomeHost {
   Future<void> sharePdfBytes(String name, Uint8List pdf);
 
   GlobalKey<EditorState> get sourceEditorKey;
-
-  void trackSave(
-    String label,
-    String path,
-    Future<void> work, {
-    void Function()? retry,
-    String? vaultId,
-    String? done,
-  });
 }
 
 /// What Add to page puts into the open page: a file, a citation, a report.
@@ -189,8 +185,10 @@ class AddToNoteFlow extends HomeFlow<AddToNoteHost> {
         await v.storage.existsNow(target) ||
         // Taken by another file while this one looked.
         home.pendingAttach.containsKey(target)) {
-      // The same file again stays one file.
-      if (await _holds(v, target, source)) {
+      // The same file again stays one file, but one that waits for its copy into
+      // another vault is not here.
+      if (!home.audio.waitsElsewhere(target) &&
+          await _holds(v, target, source)) {
         kept = true;
         break;
       }
@@ -222,15 +220,17 @@ class AddToNoteFlow extends HomeFlow<AddToNoteHost> {
     );
     final where = today ? 'today\'s page' : 'this page';
     if (kept) {
-      // A copy still under way says it itself.
-      if (context.mounted && !home.pendingAttach.containsKey(target)) {
+      // A copy still under way says it itself, and one that failed starts again.
+      if (home.pendingAttach.containsKey(target)) {
+        home.audio.saveUnsaved(openVault: true);
+      } else if (context.mounted) {
         showSnack(context, 'Saved $base to $where');
       }
       return target;
     }
     // Tried again while another vault is open, it still belongs here.
     final owner = workspace.entry?.id;
-    void copy() => home.trackSave(
+    void copy() => home.audio.trackSave(
       base,
       target,
       importPlatformFile(v.storage, target, source),
