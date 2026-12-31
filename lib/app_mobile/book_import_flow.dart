@@ -5,7 +5,7 @@ import 'dart:isolate';
 import 'package:anthorum_core/anthorum_core.dart'
     show bookPage, HighlightedBook;
 import 'package:anthorum_core/book_import.dart'
-    show BookPages, BookProblem, bookPages, readBook;
+    show BookPages, BookProblem, bookPages, pagesOnPage, readBook;
 import 'package:anthorum_core/helper_name.dart';
 import 'package:anthorum_core/values.dart';
 import 'package:file_picker/file_picker.dart';
@@ -272,18 +272,19 @@ class BookImportFlow extends HomeFlow<BookImportHost> {
     );
     await workspace.refreshIndex(updateStatus: false, always: true);
     final book = HighlightedBook(pages.source.title, pages.source.author);
-    var page = bookPage(index!.notes, book)?.path;
+    final (pages: kept, page: found) = await _pageFor(opened, pages);
+    var page = found?.path;
     if (page == null) {
       page = await home.newBookPage(
         opened,
         book,
-        keptBookSource(pages, null, original),
+        keptBookSource(kept, null, original),
       );
       await workspace.persistCreatedNote(page);
-      workspace.recentNotePaths[pages.id] = page;
+      workspace.recentNotePaths[kept.id] = page;
     } else if (!await workspace.mutateNote(
       page,
-      (current) => keptBookSource(pages, current, original),
+      (current) => keptBookSource(kept, current, original),
     )) {
       throw StateError('${book.title} could not be saved');
     }
@@ -341,18 +342,38 @@ class BookImportFlow extends HomeFlow<BookImportHost> {
     return false;
   }
 
+  /// The page that has the title of [pages] and is not another book's, and
+  /// the pages as they go on it.
+  Future<({BookPages pages, NoteRef? page})> _pageFor(
+    Vault opened,
+    BookPages pages,
+  ) async {
+    final source = pages.source;
+    final book = HighlightedBook(source.title, source.author);
+    final notes = [...index?.notes ?? const <NoteRef>[]];
+    while (true) {
+      final page = bookPage(notes, book);
+      if (page == null || source.author.isNotEmpty) {
+        return (pages: pages, page: page);
+      }
+      final on = pagesOnPage(source, pages, await opened.readText(page.path));
+      if (on != null) return (pages: on, page: page);
+      notes.remove(page);
+    }
+  }
+
   Future<bool> _importBook(
     Vault opened,
     OutsideFile file, {
     VoidCallback? beforeOpen,
   }) => _addBook(opened, file.name, (progress) async {
-    final pages = await _readBook(file.bytes, file.name);
+    final (:pages, :page) = await _pageFor(
+      opened,
+      await _readBook(file.bytes, file.name),
+    );
     return (
       pages: pages,
-      page: bookPage(
-        index?.notes ?? const [],
-        HighlightedBook(pages.source.title, pages.source.author),
-      ),
+      page: page,
       original: (path: pages.originalPath(file.extension), bytes: file.bytes),
     );
   }, beforeOpen: beforeOpen);
@@ -455,10 +476,14 @@ class BookImportFlow extends HomeFlow<BookImportHost> {
         return false;
       }
       final title = pages.source.title;
-      final left = pages.left == 0
-          ? ''
-          : ' ${counted(pages.left, 'picture')} of a kind the app can\'t '
-                'show ${pages.left == 1 ? 'is' : 'are'} left out.';
+      final left = [
+        if (pages.left > 0)
+          ' ${counted(pages.left, 'picture')} of a kind the app can\'t '
+              'show ${pages.left == 1 ? 'is' : 'are'} left out.',
+        if (pages.tooLarge.isNotEmpty)
+          ' Too large (over 50 MB) and left out: '
+              '${pages.tooLarge.join(', ')}.',
+      ].join();
       // The question names where the pages go (NU.5, NU.12).
       final place = vaultRegistry?.active.name;
       final confirmed = await showConfirmDialog(

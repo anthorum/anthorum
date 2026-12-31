@@ -56,6 +56,13 @@ void main([List<String> arguments = const []]) {
     ..device = readDevice
     ..exits = readExits;
   unawaited(reports.start(appSupportDirectory(), appVersion()));
+  // Notes the day of a new version's first run, for Settings > About.
+  unawaited(
+    Future(
+      () async =>
+          installedDay(await appSupportDirectory(), await appVersion()),
+    ).then((_) {}, onError: (_) {}),
+  );
   // Errors before the folder resolves keep only the default reporting.
   unawaited(
     appSupportDirectory().then(

@@ -286,13 +286,11 @@ MarkdownDuplicateMatch classifyMarkdownDuplicate(
   MarkdownArticleDraft draft,
   Iterable<NoteRef> articles,
 ) {
-  final incomingUrl = _firstText(draft.properties['url'])?.trim();
+  final incomingUrl = _comparedAddress(draft.properties['url']);
   for (final article in articles) {
-    final existingUrl = _firstText(article.properties['url'])?.trim();
     final sameUrl =
         incomingUrl != null &&
-        incomingUrl.isNotEmpty &&
-        existingUrl == incomingUrl;
+        _comparedAddress(article.properties['url']) == incomingUrl;
     if (article.id != draft.id && !sameUrl) continue;
     final unchanged = article.properties['import_sha256'] == draft.sourceHash;
     return MarkdownDuplicateMatch(
@@ -303,6 +301,31 @@ MarkdownDuplicateMatch classifyMarkdownDuplicate(
     );
   }
   return const MarkdownDuplicateMatch(MarkdownDuplicateKind.newArticle);
+}
+
+final _trackingName = RegExp(r'^(?:utm_.*|gclid|fbclid|mc_cid|mc_eid|igshid)$');
+
+/// An address as two articles are compared by it: without tracking parameters
+/// and without a `#place` on the page. A fragment with a `/` can be a page of
+/// its own. Notes keep the address as it was saved.
+String? _comparedAddress(Object? value) {
+  var url = _firstText(value);
+  if (url == null) return null;
+  var hash = url.indexOf('#');
+  if (hash >= 0 && !url.substring(hash).contains('/')) {
+    url = url.substring(0, hash);
+    hash = -1;
+  }
+  final end = hash < 0 ? url.length : hash;
+  final at = url.indexOf('?');
+  if (at < 0 || at > end) return url;
+  final kept = url
+      .substring(at + 1, end)
+      .split('&')
+      .where((part) => !_trackingName.hasMatch(part.split('=').first))
+      .join('&');
+  return '${url.substring(0, at)}${kept.isEmpty ? '' : '?$kept'}'
+      '${url.substring(end)}';
 }
 
 Future<String> nextMarkdownArticlePath(
