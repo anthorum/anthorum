@@ -19,6 +19,15 @@ their history is in the commit log and the GitHub release notes.
 
 ### Fixed
 
+- A page that Typst can't compile becomes a card in Incoming also while Anthorum stays open, on the computer that repairs pages. Before, that look ran only with the app closed.
+- A task time without a time zone counts in the zone of the task, also when it repeats. A date that does not exist, such as 30 February, no longer counts as a date and is not moved.
+- A Markdown table that an agent writes becomes a table, and an agent can remove one field of a record without touching the others.
+- Two books without an author that share a title each get their own page. A web page you save again is recognised also when its address has other tracking codes. A picture over 50 MB in a book is left out and named, and the book is still added.
+- The file of a whiteboard with pen strokes is smaller. In a family tree, a word such as "mother" or a first name alone is usually no longer taken for a surname.
+- The page of a paired device shows changes at once after Pause, Resume, Sync now and a finished sync. The time of the last sync is kept when Anthorum restarts.
+- When two pages can't be joined, Anthorum names the line in the way.
+- A sync in the background that fails leaves a line in the log (Android). Where you agreed to error reports, it is reported at the next start.
+- About says since when this version is on the device.
 - Deleting a page or an article has Undo, and the question before it says how long the page stays in Recently deleted.
 - A page that is deleted, renamed or joined while a sync sends it no longer makes that sync end with an error.
 - Typing `#` in a page offers your most used tags at once, the most used first. Before, it offered nothing until you typed a letter, and then in the order of the alphabet.
