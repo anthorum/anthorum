@@ -9,6 +9,7 @@ import 'dart:typed_data';
 import 'package:anthorum/nextcloud_sync.dart';
 import 'package:anthorum/p2p/vault_dav_server.dart';
 import 'package:anthorum/removed_by_hand.dart';
+import 'package:anthorum/sync_review.dart';
 import 'package:anthorum/thing_delete.dart';
 import 'package:anthorum/thing_bin.dart';
 import 'package:anthorum/things.dart';
@@ -370,7 +371,7 @@ void main() {
         await File('${folder.path}/notes/c$i.typ').delete();
         await File('${folder.path}/assets/books/manual/$i.png').delete();
       }
-      await expectLater(sync(), throwsStateError);
+      await expectLater(sync(), throwsA(isA<SyncNeedsReview>()));
       expect(await a.storage.exists('notes/c39.typ'), isTrue);
     });
   }
