@@ -28,10 +28,6 @@ const _tableColumns = {
   TaskField.assignees,
 };
 
-/// The own field that says what remains of a task that is built already
-/// (ID.64). Agents see it with every open task, whatever columns they ask for.
-const taskLeftField = 'left';
-
 String? _leftOf(TaskRef task) =>
     task.status == 'done' || task.status == 'cancelled'
     ? null

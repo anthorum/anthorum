@@ -39,6 +39,8 @@ their history is in the commit log and the GitHub release notes.
 - A page you delete no longer comes back from a paired device that syncs before Nextcloud knows of the deletion. A page changed on the other device meanwhile is still kept. Update every device: both sides need this version.
 - Leaving or deleting a shared vault, or changing who may edit it, is told to a connected device at once, also when nothing else has changed.
 - The work note that is written when an agent's session ends names only the work of that session, not what others added meanwhile.
+- A repair you accept on the open page while the disk refuses the save counts as made, and Undo works at once. Before, it was listed as failed, but the app wrote it a moment later.
+- Command line and agents: `project-move --back` leaves a project in a vault that other people are in, as the app does, and `project-move --write` waits until the app is closed. When Anthorum can't carry out a rename or a join asked for with `--later`, the next such command says why; when you switch vaults meanwhile, the request waits for its own vault. A slow `rename_page` is no longer called failed, all pages of a health report belong together, and a task you finish in the app is not called "built already" when you open it again.
 
 ## 0.54.0+243
 

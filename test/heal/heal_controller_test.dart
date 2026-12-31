@@ -13,7 +13,7 @@ import '../support/temp_dir.dart';
 class _Fixture {
   _Fixture(this.root, this.storage, this.vault, this.controller);
   final Directory root;
-  final LocalVaultStorage storage;
+  final _RefusingStorage storage;
   final Vault vault;
   final WorkspaceController controller;
   Future<void> close() async {
@@ -22,9 +22,24 @@ class _Fixture {
   }
 }
 
+class _RefusingStorage extends LocalVaultStorage {
+  _RefusingStorage(super.root);
+  bool refuse = false;
+
+  @override
+  Future<void> writeBytes(String path, List<int> bytes) =>
+      refuse && path == 'notes/a.typ'
+      ? Future.error(const FileSystemException('disk full'))
+      : super.writeBytes(path, bytes);
+
+  @override
+  Future<void> writeText(String path, String text) =>
+      writeBytes(path, utf8.encode(text));
+}
+
 Future<_Fixture> _fixture(Map<String, String> notes) async {
   final root = await Directory.systemTemp.createTemp('heal-controller-');
-  final storage = LocalVaultStorage(root);
+  final storage = _RefusingStorage(root);
   final vault = Vault.withStorage(storage);
   await vault.ensureCreated();
   for (final entry in notes.entries) {
@@ -315,5 +330,40 @@ void main() {
     f.controller.edit('see #anthorum.ref-note("abc-2")[the post] end');
     expect(await f.controller.acceptHealCard(card, now: now), HealOutcome.done);
     expect(f.controller.source, endsWith('see the post end'));
+  });
+
+  test('a repair of the open page counts as made when its save is refused, '
+      'and Undo too', () async {
+    final f = await _fixture({
+      'notes/abc.typ': 'Page',
+      'notes/a.typ': 'see #tylog.ref-note("abc-2")[the post] end',
+    });
+    addTearDown(f.close);
+    final card = await _oneCard(f, now: now);
+    final original = await f.storage.readText('notes/a.typ');
+    f.controller.replaceNote('notes/a.typ', original);
+    f.storage.refuse = true;
+    Future<HealRecord> last() async =>
+        parseHealLog(await f.storage.readText('_system/heal/devA.jsonl')).last;
+
+    expect(await f.controller.acceptHealCard(card, now: now), HealOutcome.done);
+    expect(f.controller.source, endsWith('see the post end'));
+    expect(f.controller.dirty, isTrue);
+    expect(await f.storage.readText('notes/a.typ'), original);
+    final accepted = await last();
+    expect(accepted.status, 'accepted');
+
+    f.controller.edit('${f.controller.source}\n\nTyped');
+    expect(
+      await f.controller.undoHealFix(accepted, now: now),
+      HealOutcome.done,
+    );
+    expect((await last()).status, 'reverted');
+    expect(f.controller.source, contains('ref-note("abc-2")'));
+    expect(f.controller.source, endsWith('Typed'));
+
+    f.storage.refuse = false;
+    expect(await f.controller.save(), isTrue);
+    expect(await f.storage.readText('notes/a.typ'), f.controller.source);
   });
 }

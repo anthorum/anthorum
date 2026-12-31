@@ -1,7 +1,9 @@
 import 'dart:convert';
 import 'dart:io';
+
 import 'package:test/test.dart';
 
+import '../../bin/mcp.dart' show callMcpTool;
 import '../support/cli.dart';
 
 void main() {
@@ -62,5 +64,48 @@ void main() {
     expect(await note.readAsString(), 'missing header');
     expect(await old.readAsString(), '{"scanned":2}');
     expect(old.parent.listSync(), hasLength(1));
+  });
+
+  test('every page of a report is of the same report', () async {
+    final vault = await Directory.systemTemp.createTemp('anthorum_mcp_pages_');
+    addTearDown(() => vault.delete(recursive: true));
+    Future<void> write(String path, String text) async {
+      final file = File('${vault.path}/$path');
+      await file.parent.create(recursive: true);
+      await file.writeAsString(text);
+    }
+
+    await write('.anthorum/settings.json', '{"version":5}');
+    for (var i = 100; i < 200; i++) {
+      await write('notes/broken-$i.typ', 'missing header');
+    }
+    Future<List<Object?>> call(Map<String, Object> arguments) async {
+      final result =
+          await callMcpTool(vault, {
+                'name': 'health_report',
+                'arguments': arguments,
+              })
+              as Map;
+      expect(result['isError'], isNot(true), reason: '$result');
+      return [
+        for (final part in result['content'] as List) (part as Map)['text'],
+      ];
+    }
+
+    var page = await call({'refresh': true});
+    expect(page, hasLength(2));
+    // What was found is not there any more: the text would be a shorter one.
+    for (var i = 100; i < 150; i++) {
+      await File('${vault.path}/notes/broken-$i.typ').delete();
+    }
+    final whole = StringBuffer('${page.first}');
+    while (page.length > 1) {
+      final cursor = RegExp(
+        'cursor "([^"]+)"',
+      ).firstMatch('${page.last}')!.group(1)!;
+      page = await call({'cursor': cursor});
+      whole.write(page.first);
+    }
+    expect((jsonDecode('$whole') as Map)['issues'], hasLength(100));
   });
 }

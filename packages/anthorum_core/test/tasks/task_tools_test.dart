@@ -281,6 +281,19 @@ void main() {
       expect((await task('glass')).properties.containsKey('left'), false);
       // Without any such task the column is still known.
       expect(await ids(where('left', 'isNotEmpty')), isEmpty);
+      // Nor when the app ended it, also once it is open again.
+      await change({'id': 'paint', 'left': 'a try on a phone'});
+      final now = DateTime.utc(2026, 12, 2);
+      final path = (await task('paint')).notePath;
+      final ended = applyTaskStatus(read(path), 'paint', 'done', now);
+      expect(
+        applyTaskStatus(ended, 'paint', 'todo', now),
+        isNot(contains('a try on a phone')),
+      );
+      expect(
+        applyTaskStatus(read(path), 'paint', 'doing', now),
+        contains('a try on a phone'),
+      );
       await change({'id': 'paint', 'left': 'x'});
       await change({'id': 'paint', 'left': ''});
       expect((await task('paint')).properties.containsKey('left'), false);

@@ -67,12 +67,12 @@ Future<int> runAnthorum(List<String> arguments) async {
     'init' => _init(args),
     'add-note' => _addNote(args),
     'rename-page' =>
-      await runPageCommand(command, args) ??
+      await _pageCommand(command, args) ??
           (throw const _UsageException(
             'rename-page requires <vault> <page> <new title> [--later]',
           )),
     'join-pages' =>
-      await runPageCommand(command, args) ??
+      await _pageCommand(command, args) ??
           (throw const _UsageException(
             'join-pages requires <vault> <page to keep> <page to remove> '
             '[--later]',
@@ -1503,6 +1503,12 @@ Future<int> _migrateMentions(List<String> args) async {
   return 0;
 }
 
+/// Says first what became of the requests that nobody waited for (`--later`).
+Future<int?> _pageCommand(String command, List<String> args) async {
+  if (args.isNotEmpty) await tellRefusals(Directory(args.first).absolute);
+  return runPageCommand(command, args);
+}
+
 /// Says to quit Anthorum when it runs: it may hold a page open and save it
 /// over what [command] writes.
 bool _appIsOpen(String command) {
@@ -2461,6 +2467,7 @@ Future<int> _projectMove(List<String> args) async {
       project ??
       index.notes.where((n) => n.title == given[1]).singleOrNull ??
       (throw _UsageException('No page, or more than one, is "${given[1]}"'));
+  if (write && _appIsOpen('project-move')) return 1;
   final device = await removedByHandDevice(main) ?? 'command-line';
   if (back) {
     final id =

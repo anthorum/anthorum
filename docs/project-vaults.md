@@ -49,10 +49,10 @@ Every file is copied aside and into the new vault, each copy is read again and c
 
 ## From the command line
 
-Quit the app first. Without `--write` it only prints the list:
+Quit the app first; `--write` refuses while it runs. Without `--write` it only prints the list:
 
 ```text
 anthorum project-move <vault> <project> <own-vault> [--also PATH]… [--without PATH]… [--copy | --back] [--write]
 ```
 
-`--back` leaves the other vault for you to delete. The files that hold this are described in [vault format](vault-format.md#a-project-in-its-own-vault).
+`--back` leaves the other vault for you to delete. It refuses while other people are in that vault. The files that hold this are described in [vault format](vault-format.md#a-project-in-its-own-vault).

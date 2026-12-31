@@ -107,7 +107,8 @@ class PageRequests {
     // A claim from before the vault was opened: that app stopped mid-way.
     final left = _opening;
     _opening = false;
-    final old = DateTime.now().subtract(const Duration(days: 1));
+    // A refusal nobody waited for (`--later`) is read by the next command.
+    final old = DateTime.now().subtract(const Duration(days: 30));
     final waiting = <File>[];
     await for (final entry in _folder.list()) {
       if (entry is! File) continue;
@@ -129,14 +130,29 @@ class PageRequests {
         continue; // Taken back by the command.
       }
       PageAnswer answer;
+      PageRequest? request;
       try {
-        answer = await _carryOut(PageRequest.parse(await claim.readAsString()));
+        request = PageRequest.parse(await claim.readAsString());
+        answer = await _carryOut(request);
       } on StateError catch (refusal) {
         answer = (ok: false, message: refusal.message, path: null);
       } catch (error, stack) {
         _record(error, stack);
         final message = errorText(error, doing: 'change the pages');
         answer = (ok: false, message: message, path: null);
+      }
+      if (!answer.ok) {
+        // The vault was left meanwhile: its next opening takes up the claim.
+        if (_stopped) return;
+        final what = switch (request) {
+          null => 'read a page request',
+          PageRequest(:final path, :final title?) => 'rename $path to "$title"',
+          PageRequest(:final path, :final removePath) =>
+            'join $removePath into $path',
+        };
+        final message = 'Could not $what: ${answer.message}';
+        answer = (ok: false, message: message, path: null);
+        _record(message);
       }
       try {
         await writePageAnswer(File('$stem.done'), answer);
@@ -147,11 +163,17 @@ class PageRequests {
     }
   }
 
+  /// The host works on the vault that is open now, whichever that is.
+  void _stillHere() {
+    if (_stopped) throw StateError('The vault was closed');
+  }
+
   Future<PageAnswer> _carryOut(PageRequest request) async {
     if (await _host.readOnly()) {
       throw StateError('You can only read this vault.');
     }
     await _host.refresh();
+    _stillHere();
     final notes = _host.index()?.notes;
     if (notes == null) throw StateError('The page index is not ready.');
 
@@ -174,6 +196,7 @@ class PageRequests {
       if (first.title == title.trim()) {
         return (ok: true, message: 'Renamed', path: first.path);
       }
+      _stillHere();
       return _host.rename(first.path, title);
     }
     // Joined already, but the app stopped before it could answer.
@@ -183,6 +206,7 @@ class PageRequests {
       return (ok: true, message: 'Joined', path: first.path);
     }
     final other = await page(request.removeId!, request.removePath!);
+    _stillHere();
     await _host.join(first.path, other.path);
     return (ok: true, message: 'Joined', path: first.path);
   }
