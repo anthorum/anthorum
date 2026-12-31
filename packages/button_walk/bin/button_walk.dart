@@ -128,18 +128,27 @@ Future<void> main(List<String> arguments) async {
   }
 }
 
-/// One run of the newcomer role ("newcomer" in the settings: test and role).
+/// One run of the newcomer role ("newcomer" in the settings: test, jobs and
+/// app; "role" is the old name of "jobs").
 Future<void> _newcomer(
   String job,
   Directory out,
   Map<String, List<String>> options,
   Map<String, Object?> settings,
 ) async {
-  if (settings['newcomer'] case {
+  final newcomer = settings['newcomer'];
+  if (newcomer case {
     'test': final String test,
-    'role': final String file,
-  }) {
-    final role = readNewcomer(File(file));
+    'jobs': final String file,
+  } || {'test': final String test, 'role': final String file}) {
+    final shared = await packageRoles();
+    final role = readNewcomer(
+      File(file),
+      shared: shared == null
+          ? null
+          : File.fromUri(shared.uri.resolve('newcomer.yaml')),
+      app: (newcomer as Map)['app'] as String? ?? 'the app',
+    );
     final wanted = role.jobs.where((j) => j.id == job).firstOrNull;
     if (wanted == null) {
       _stop('jobs: ${role.jobs.map((j) => j.id).join(', ')}');

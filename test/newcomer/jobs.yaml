@@ -1,0 +1,39 @@
+# Anthorum's jobs for the newcomer. The kinds of people are shared: packages/button_walk/roles/newcomer.yaml.
+# A goal is all the player hears of a job: never name a button, a place or one of the app's own words in it.
+jobs:
+  - id: pdf
+    goal: Your friend Rosa sent you the manual of your new boiler in the chat. You want it in Anthorum, so that you can read it there.
+  - id: book
+    goal: You have an e-book on this phone, "The Lighthouse Cat". You want to read it in Anthorum. Get to where the story begins.
+  - id: trip
+    goal: >-
+      You and a friend planned a trip to Bergen in Anthorum. Yesterday the manual of a heat pump was put in
+      there too. You want to look at your trip again.
+  - id: share
+    goal: You planned a trip to Bergen in Anthorum. Your friend Oskar comes along and has Anthorum on his phone too. You want him to have the trip on his phone as well.
+  - id: delete
+    goal: The trip to Bergen is over. You want everything about it gone from Anthorum, the whole thing at once. What you wrote yourself stays.
+  - id: note
+    goal: You planted tomatoes today. You want to write that down in Anthorum.
+  - id: task
+    goal: You must call the dentist. You want it on a list in Anthorum, as something to tick off when it is done.
+  - id: calendar
+    goal: You want to see the whole month in Anthorum, as a calendar.
+  - id: help
+    goal: You don't understand Anthorum. You want it to show you how it works.
+  - id: question
+    goal: Anthorum noticed something in what you wrote that it is not sure about and wants your answer. You want to see what it asks, and answer it.
+  - id: takeback
+    goal: This morning Anthorum corrected something by itself in what you wrote yesterday. You don't like that. You want it back as you wrote it.
+  - id: wrongname
+    goal: >-
+      Some time ago you told Anthorum that when you write "Mum" you mean Ana Example. That was a mistake.
+      You want Anthorum to stop thinking that.
+  - id: quiz
+    goal: >-
+      You are learning Norwegian. You wrote ten words with their meaning into Anthorum, as question and
+      answer. You want Anthorum to quiz you on them.
+  - id: tree
+    goal: >-
+      You wrote about your parents and grandparents in Anthorum, about each one by themselves. You want to
+      see them in one drawing that shows who is whose child.
