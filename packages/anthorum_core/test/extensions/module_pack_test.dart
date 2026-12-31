@@ -621,6 +621,22 @@ score:: 32/40
       },
     );
 
+    test('restores an earlier off choice through another pack', () async {
+      await writeExtensionChoice(storage, 'family', false);
+      await installModule(storage, needing('a', ['family']), DateTime(2026));
+      await installModule(storage, needing('b', ['family']), DateTime(2026));
+      await uninstallModule(storage, 'a');
+      await uninstallModule(storage, 'b');
+      expect((await readExtensionChoices(storage))['family'], isFalse);
+    });
+
+    test('uninstall keeps a changed extension choice', () async {
+      await installModule(storage, needing('a', ['family']), DateTime(2026));
+      await writeExtensionChoice(storage, 'family', false);
+      await uninstallModule(storage, 'a');
+      expect((await readExtensionChoices(storage))['family'], isFalse);
+    });
+
     test('stays on when it is not known who else needs it', () async {
       final unread = UnreadStorage(dir);
       await installModule(unread, needing('a', ['family']), DateTime(2026));
