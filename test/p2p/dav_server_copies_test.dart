@@ -78,7 +78,7 @@ void main() {
     final server = VaultDavServer(
       storage: vault.storage,
       password: 'secret',
-      mayWrite: (_, __) async => false,
+      mayWrite: (_, _) async => false,
     );
     port = await server.start();
     addTearDown(server.close);

@@ -6,7 +6,6 @@ import 'package:anthorum_core/anthorum_core.dart'
     show
         adoptLegacyVaultState,
         applyInferredExtensions,
-        InstalledModule,
         listInstalledModules,
         NoteRef,
         vaultIsFresh,

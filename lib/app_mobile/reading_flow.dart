@@ -272,7 +272,9 @@ class ReadingFlow extends HomeFlow<ReadingHost> {
   List<(NoteRef note, double progress)> recentNotes() {
     final notesByPath = index?.notesByPath;
     if (notesByPath == null ||
-        !workspace.shows(Surface.todayContinueReading)) return const [];
+        !workspace.shows(Surface.todayContinueReading)) {
+      return const [];
+    }
     final result = <(NoteRef, double)>[];
     final books = <String>{};
     for (final recent in mergedRecent()) {
