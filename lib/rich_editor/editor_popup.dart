@@ -81,7 +81,9 @@ extension _EditorPopup on _AnthorumRichEditorState {
         ? _dateCandidates.length + 1
         : state.taskItems.length + state.commandItems.length;
     if (count == 0) return;
-    final next = (state.highlighted + delta) % count;
+    // -1: nothing is marked yet, so up goes to the last one.
+    final from = delta < 0 ? math.max(0, state.highlighted) : state.highlighted;
+    final next = (from + delta) % count;
     _autocomplete.value = state.copyWith(
       highlighted: next < 0 ? next + count : next,
     );
@@ -92,6 +94,7 @@ extension _EditorPopup on _AnthorumRichEditorState {
   bool get _canPick {
     final state = _autocomplete.value;
     return state != null &&
+        state.highlighted >= 0 &&
         (_taskField != null ||
             !_isMentionLike(state.trigger.kind) ||
             state.mentionItems.isNotEmpty);

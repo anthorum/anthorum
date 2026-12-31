@@ -60,6 +60,11 @@ extension _WorkspaceNoteIo on WorkspaceController {
       }
     }
     try {
+      if (_leavingFile case final leaving? when leaving.path == path) {
+        await _withinSaveLimit(leaving.gone);
+        if (!_owns(opened, generation)) return false;
+        return await _saveNow(syncAfter: syncAfter);
+      }
       // Leaving the app asks for a save two or three times. A second write of
       // the same text would only wipe what a sync put there after the first.
       final running = _runningSave;

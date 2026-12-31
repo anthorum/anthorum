@@ -128,6 +128,67 @@ void main() {
     await tester.pumpWidget(const SizedBox.shrink());
   });
 
+  testWidgets('Enter after a whole detail name is a new line', (tester) async {
+    final controller = AnthorumEditingController(
+      source: '',
+      onSourceChanged: (_) {},
+      onError: (e) => fail('$e'),
+      onProtectedTap: (_) {},
+    );
+    addTearDown(controller.dispose);
+    NoteRef note(String id, Map<String, Object?> properties) => NoteRef(
+      id: id,
+      path: 'notes/$id.typ',
+      title: id,
+      properties: properties,
+      outgoingLinks: const [],
+    );
+    final notes = [
+      note('a', {'date_added': '1', 'born_in': 'Porto', 'born': '1990'}),
+      note('b', {'date_added': '2', 'born_in': 'Lagos'}),
+    ];
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: AnthorumRichEditor(
+            controller: controller,
+            onInsert: () async {},
+            detailNames: (word) => detailNames(notes, word),
+          ),
+        ),
+      ),
+    );
+    final field = find.byKey(const Key('rich-journal-editor'));
+    await tester.tap(field);
+    // `born` is in use; `date` is a page's own, never in the list.
+    for (final (word, longer) in [
+      ('born', 'born_in'),
+      ('date', 'date_added'),
+    ]) {
+      await tester.enterText(field, '$word::');
+      await tester.pumpAndSettle();
+      expect(find.byKey(Key('autocomplete-detail-$longer')), findsOneWidget);
+      await tester.enterText(field, '$word::\n');
+      await tester.pumpAndSettle();
+      expect(controller.text.trimRight(), '$word::');
+      expect(controller.text, contains('\n'));
+      // An arrow still picks.
+      await tester.enterText(field, '$word::');
+      await tester.pumpAndSettle();
+      await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
+      await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+      await tester.pumpAndSettle();
+      expect(controller.text, '$longer:: ');
+    }
+    // A name that is not whole takes the first one, as before.
+    await tester.enterText(field, 'dat::');
+    await tester.pumpAndSettle();
+    await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+    await tester.pumpAndSettle();
+    expect(controller.text, 'date_added:: ');
+    await tester.pumpWidget(const SizedBox.shrink());
+  });
+
   testWidgets('a command from the / menu that fails says so', (tester) async {
     final controller = AnthorumEditingController(
       source: '',

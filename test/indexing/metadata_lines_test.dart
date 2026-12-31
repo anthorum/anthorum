@@ -298,4 +298,54 @@ void main() {
       expect(scanNote('a.typ', out).properties['tax_number'], 'one\ntwo');
     });
   });
+
+  group('Edit details and lines of the text', () {
+    const header =
+        '#import "/_system/anthorum.typ" as anthorum\n'
+        '#show: anthorum.note.with(id: "ana", title: "Ana", '
+        'tags: ("friend",), properties: ("city": "Porto"))\n\n';
+
+    test('a tag written in the text can be taken away', () {
+      for (final (line, left) in [
+        ('tags:: Sea, Two words', 'tags:: Two words'),
+        ('tags:: [[Sea]] [[Two words]]', 'tags:: [[Two words]]'),
+        (r'tags:: \[\[Sea\]\] \[\[Two words\]\]', r'tags:: \[\[Two words\]\]'),
+        ('tags:: #Two words #Sea', 'tags:: #Two words'),
+      ]) {
+        final source = '$header$line\n\nText\n';
+        final note = scanNote('notes/ana.typ', source);
+        expect(note.tags, containsAll(['friend', 'sea', 'two-words']));
+        String edited(String tags) => editMetadataLines(
+          source,
+          note,
+          metadataLines(note, []).replaceFirst(RegExp('tags::.*'), tags),
+          [],
+        );
+        final one = edited('tags:: friend, two-words');
+        expect(one, contains('\n$left\n'), reason: line);
+        expect(scanNote('notes/ana.typ', one).tags, isNot(contains('sea')));
+        final none = edited('tags:: friend');
+        expect(none, isNot(contains('tags::')));
+        expect(scanNote('notes/ana.typ', none).tags, contains('friend'));
+        expect(
+          scanNote('notes/ana.typ', none).tags,
+          isNot(contains('two-words')),
+        );
+      }
+    });
+
+    test('a line that says something else than the header stays', () {
+      const source = '${header}city:: Lagos\n\nText\n';
+      final note = scanNote('notes/ana.typ', source);
+      final lines = metadataLines(note, []);
+      expect(lines, contains('city:: Porto'));
+      final out = editMetadataLines(
+        source,
+        note,
+        lines.replaceFirst('Porto', 'Faro'),
+        [],
+      );
+      expect(out, source.replaceFirst('Porto', 'Faro'));
+    });
+  });
 }

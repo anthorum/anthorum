@@ -198,4 +198,54 @@ void main() {
     await tester.pumpAndSettle();
     onScreen(text, text.length);
   });
+
+  testWidgets('a change from elsewhere leaves the caret on its line', (
+    tester,
+  ) async {
+    final key = GlobalKey<VirtualPlainEditorState>();
+    var changed = '';
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: VirtualPlainEditor(
+            key: key,
+            source: 'one\nlast',
+            onChanged: (value) => changed = value,
+          ),
+        ),
+      ),
+    );
+    await tester.showKeyboard(find.byType(TextField).first);
+    // Enter was pressed: one field holds two lines.
+    tester.testTextInput.updateEditingValue(
+      const TextEditingValue(
+        text: 'one\nnew',
+        selection: TextSelection.collapsed(offset: 7),
+      ),
+    );
+    await tester.pump();
+    key.currentState!
+      ..flush()
+      ..takeSource('one, two\nnew\nlast');
+    await tester.pump();
+    TextEditingValue focused() => tester
+        .widget<EditableText>(
+          find.byWidgetPredicate(
+            (w) => w is EditableText && w.focusNode.hasFocus,
+          ),
+        )
+        .controller
+        .value;
+    expect(focused().text, 'new');
+    expect(focused().selection.extentOffset, 3);
+    // A key still pressed on the older text lands there too.
+    tester.testTextInput.updateEditingValue(
+      const TextEditingValue(
+        text: 'one\nnew!',
+        selection: TextSelection.collapsed(offset: 8),
+      ),
+    );
+    await tester.pump(const Duration(milliseconds: 320));
+    expect(changed, 'one, two\nnew!\nlast');
+  });
 }

@@ -654,6 +654,10 @@ class WorkspaceController extends ChangeNotifier {
   /// The save of the open page that is being written ([save]).
   ({Vault vault, String path, int revision, String value, Future<void> write})?
   _runningSave;
+
+  /// The file that a rename is deleting. A save of that page waits for it, or
+  /// the old file would be there again.
+  ({String path, Future<void> gone})? _leavingFile;
   int indexedRevision = 0;
 
   /// The exact text this controller last wrote to disk, and the note it

@@ -668,7 +668,8 @@ class _AnthorumRichEditorState extends State<AnthorumRichEditor>
         mentionItems: const [],
         commandItems: const [],
         taskItems: names,
-        highlighted: 0,
+        // Enter after a whole name is a new line; an arrow still picks.
+        highlighted: isDetailName(trigger.query, names) ? -1 : 0,
         loading: false,
       );
       _ensureOverlay();
