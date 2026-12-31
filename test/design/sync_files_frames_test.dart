@@ -3,10 +3,12 @@ import 'dart:io';
 
 import 'package:anthorum/settled_pages.dart';
 import 'package:anthorum/p2p/sync_history.dart';
+import 'package:anthorum/sync_review.dart';
 import 'package:anthorum/vault.dart';
 import 'package:anthorum_ui/ds/constants.dart';
 import 'package:anthorum/widgets/settings/sync_changes_page.dart';
 import 'package:anthorum/widgets/settings/sync_overview_page.dart';
+import 'package:anthorum/widgets/settings/sync_review_page.dart';
 import 'package:anthorum/widgets/settings/sync_versions_page.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -16,7 +18,8 @@ import 'support/frame_digest.dart';
 import 'support/screen_compare.dart';
 
 /// The file lists behind the Devices dashboard against their FigCraft frames:
-/// Activity, Waiting, Skipped files and Older versions with its sheet.
+/// Activity, Waiting, Skipped files, Older versions with its sheet and the list
+/// a big sync asks about.
 void _check(WidgetTester tester, String frame, Brightness brightness) {
   final spec =
       (jsonDecode(
@@ -115,6 +118,47 @@ final _changes = [
   ),
 ];
 
+const _titles = {
+  'notes/garden.typ': 'Garden plan',
+  'notes/reading.typ': 'Reading list',
+  'notes/recipes.typ': 'Recipes',
+  'notes/seeds.typ': 'Seeds',
+};
+
+SyncReviewPage _review(List<(String, SyncReviewAction, bool)> items) =>
+    SyncReviewPage(
+      review: SyncReview(
+        remote: null,
+        at: DateTime.utc(2025, 12, 20),
+        items: [
+          for (final (path, action, here) in items)
+            SyncReviewItem(
+              path: path,
+              action: action,
+              here: here,
+              from: action == SyncReviewAction.move ? 'notes/beans.typ' : null,
+            ),
+        ],
+      ),
+      remoteName: 'Nextcloud',
+      titleOf: (path) => _titles[path] ?? path.split('/').last,
+      onAnswer: (_) async => true,
+    );
+
+const _reviews = {
+  'sync_review_page': [
+    ('notes/garden.typ', SyncReviewAction.delete, false),
+    ('notes/reading.typ', SyncReviewAction.delete, false),
+    ('assets/map.png', SyncReviewAction.delete, true),
+    ('notes/recipes.typ', SyncReviewAction.change, true),
+  ],
+  'sync_review_changes': [
+    ('notes/recipes.typ', SyncReviewAction.change, true),
+    ('notes/reading.typ', SyncReviewAction.add, false),
+    ('notes/seeds.typ', SyncReviewAction.move, false),
+  ],
+};
+
 Future<Vault> _versionsVault() async {
   final root = await Directory.systemTemp.createTemp('sync-versions-frame-');
   addTearDown(() => deleteTempDir(root));
@@ -171,7 +215,15 @@ void main() {
       _check(tester, 'sync_changes_page', brightness);
     });
 
-    testWidgets('sync_waiting_page ${brightness.name} frame', (tester) async {
+    for (final MapEntry(key: frame, value: items) in _reviews.entries) {
+      testWidgets('$frame ${brightness.name} frame', (tester) async {
+        await _pump(tester, brightness, _review(items));
+        await tester.pumpAndSettle();
+        _check(tester, frame, brightness);
+      });
+    }
+
+    testWidgets('sync_waiting_page${brightness.name} frame', (tester) async {
       await _pump(
         tester,
         brightness,

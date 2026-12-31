@@ -56,6 +56,9 @@ Safety rules that look like "nothing happens" but are on purpose:
   first. After a day without it, or as soon as you type on the page, it asks you.
 - **"Your unsaved copy" is your own text.** The app was closed before it saved, and
   the page changed meanwhile. The newer page stays; tick what you want back.
+- **"Synced" needs a yes from the other device.** "Not confirmed yet" means that a sync did not
+  reach its end: keep both apps open for a moment. "Needs an app update" means that the
+  version there can't confirm; the files sync all the same.
 - **The other device can be off.** A conflict with a paired device is settled through
   Nextcloud when that device can't be reached. If Nextcloud has another text, Anthorum
   shows it first and asks again. If Nextcloud doesn't have the page, your choice is
@@ -69,6 +72,12 @@ Safety rules that look like "nothing happens" but are on purpose:
 - **Mass-wipe guard.** If the server folder no longer looks like an Anthorum vault, or lost
   more than half of the files, Anthorum refuses to mirror the deletions locally and
   restores instead. This is for server incidents such as a wiped folder or a wrong mount.
+- **A big sync asks first.** When a sync would delete more than 10 files that nobody
+  deleted in the app, or rewrite at least 50 files and half of the vault, it stops before it
+  moves anything. **Sync → Check this sync** lists what would be added, changed, moved and
+  deleted, and on which side. "Keep the files" puts the deleted ones back where they are
+  missing, "Delete" lets the sync go on, and until you choose, both sides stay as they are.
+  What you write meanwhile is still sent. New files alone never ask.
 - **Deleting a trip, project or book is not a mass wipe.** The device writes the files it
   deletes on purpose to `_system/removed/<device>.jsonl` (name and content as hashes). The
   guard does not count exactly those files. A file with other content than the deleted one

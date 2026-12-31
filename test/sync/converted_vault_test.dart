@@ -5,6 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:anthorum/nextcloud_sync.dart';
 import 'package:anthorum/vault.dart';
 import '../support/dav.dart';
+import 'support/big_sync.dart';
 
 /// One device converted its notes (`anthorum rename-helper`) while Nextcloud
 /// got newer versions of some under the old name, and a program keeps writing.
@@ -23,14 +24,18 @@ void main() {
     final phone = Vault(Directory('${tmp.path}/phone'));
     await mac.ensureCreated();
     await phone.ensureCreated();
-    Future<SyncResult> sync(Vault v) => NextcloudSync(
-      NextcloudConfig(
-        serverUrl:
-            'http://127.0.0.1:${d.port}/remote.php/dav/files/alice/TyLogVault',
-        username: 'alice',
-        password: 'x',
+    // The conversion rewrites every note, so the sync asks once.
+    Future<SyncResult> sync(Vault v) => syncSayingYes(
+      v,
+      () => NextcloudSync(
+        NextcloudConfig(
+          serverUrl:
+              'http://127.0.0.1:${d.port}/remote.php/dav/files/alice/TyLogVault',
+          username: 'alice',
+          password: 'x',
+        ),
       ),
-    ).sync(v);
+    );
 
     String news(int i, int version, {bool owner = false}) =>
         '#import "/_system/tylog.typ" as tylog\n\n'

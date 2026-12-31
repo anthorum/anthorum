@@ -48,6 +48,8 @@ class VaultDavServer {
     this.onExchanged,
     this.onBigFile,
     this.onConflicts,
+    this.onListed,
+    this.onConfirm,
     this.onNotify,
     this.onOffer,
     this.onUnpair,
@@ -149,11 +151,29 @@ class VaultDavServer {
 
   /// A paired device tells how many conflicts between the two it holds
   /// (`POST /anthorum-conflicts`, JSON `count`): only the side that runs the
-  /// sync records them. Changes nothing here but what the screen says.
-  final void Function(String from, int count)? onConflicts;
+  /// sync records them. `review`, which older versions leave out, is how many
+  /// changes wait there for a person's yes. Changes nothing here but what the
+  /// screen says.
+  final void Function(String from, int count, int review)? onConflicts;
 
   /// Path of [onConflicts].
   static const conflictsPath = '/anthorum-conflicts';
+
+  /// A paired device asked for the list of files: it runs a sync.
+  final void Function(String from)? onListed;
+
+  /// The device that runs the sync says when a run begins and, once every file
+  /// is where it belongs, when it ended (`POST /anthorum-confirm`). The answer
+  /// is JSON; null when this device can't confirm that run (409). Older
+  /// versions answer 404, and no screen then says "Synced".
+  final Future<Map<String, Object?>?> Function(
+    String from,
+    Map<String, Object?> message,
+  )?
+  onConfirm;
+
+  /// Path of [onConfirm].
+  static const confirmPath = '/anthorum-confirm';
 
   /// The peer asks this device to sync with it now (`POST /tylog-notify`).
   final void Function()? onNotify;
@@ -328,8 +348,26 @@ class VaultDavServer {
           response.statusCode = HttpStatus.badRequest;
           return;
         }
-        onConflicts!(from, count);
+        final review = (body as Map)['review'];
+        onConflicts!(from, count, review is int && review > 0 ? review : 0);
         response.statusCode = HttpStatus.noContent;
+        return;
+      }
+      if (request.method == 'POST' && request.uri.path == confirmPath) {
+        final body = await _message(request);
+        final from = _user(request) ?? '';
+        final handler = onConfirm;
+        if (body is! Map || handler == null || from.isEmpty) {
+          response.statusCode = HttpStatus.badRequest;
+          return;
+        }
+        final answer = await handler(from, body.cast<String, Object?>());
+        if (answer == null) {
+          response.statusCode = HttpStatus.conflict;
+          return;
+        }
+        response.headers.contentType = ContentType.json;
+        response.write(jsonEncode(answer));
         return;
       }
       if (request.method == 'POST' && request.uri.path == '/tylog-notify') {
@@ -359,6 +397,7 @@ class VaultDavServer {
       }
       switch (request.method) {
         case 'PROPFIND':
+          onListed?.call(_user(request) ?? '');
           await _propfind(request, path);
         case 'GET':
         case 'HEAD':

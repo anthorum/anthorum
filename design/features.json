@@ -646,7 +646,9 @@
         "lib/vault_trace.dart",
         "lib/widgets/nextcloud_connect_dialog.dart",
         "lib/workspace_sync.dart",
-        "packages/anthorum_core/lib/src/chunked_list.dart"
+        "packages/anthorum_core/lib/src/chunked_list.dart",
+        "lib/sync_review.dart",
+        "lib/widgets/settings/sync_review_page.dart"
       ]
     },
     "sync_conflicts": {
@@ -746,7 +748,8 @@
         "packages/typst_flutter/rust/src/p2p_stub.rs",
         "lib/widgets/settings/bluetooth_tiles.dart",
         "tool/bluetooth_two_phones.py",
-        "tool/two_emulators.sh"
+        "tool/two_emulators.sh",
+        "lib/vault_id.dart"
       ]
     },
     "sync_dash": {
@@ -1972,6 +1975,7 @@
         "tool/mac_build.sh",
         "tool/mac_integration.sh",
         "tool/mac_release.py",
+        "tool/plan_check.py",
         "tool/universe.py",
         "tool/release_check.py",
         "tool/mac_workers.py"

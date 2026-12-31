@@ -230,8 +230,12 @@ class _SyncOverviewPageState extends State<SyncOverviewPage> {
             ? null
             : () => unawaited(_answer(item.offer!));
       // Answered on the other device: there is nothing to open here.
+      case SyncAttentionKind.bigSync when item.nodeId != null:
       case SyncAttentionKind.conflicts when item.nodeId != null:
         return null;
+      case SyncAttentionKind.bigSync when !(vault?.active ?? false):
+        return vault == null ? null : () => unawaited(_openVault(vault));
+      case SyncAttentionKind.bigSync:
       case SyncAttentionKind.conflicts:
       case SyncAttentionKind.storage:
       case SyncAttentionKind.skippedNames:

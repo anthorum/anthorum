@@ -617,6 +617,7 @@ extension _WorkspaceSync on WorkspaceController {
         }
       }
       final conflicts = await loadSyncConflicts(opened);
+      final reviews = await waitingSyncReviews(opened.storage);
       if (!_owns(opened, generation)) return false;
       // Decoupled from the scan below: a peer's reading file is the whole
       // point of cross-device progress, but pulling it says nothing about the
@@ -686,6 +687,7 @@ extension _WorkspaceSync on WorkspaceController {
         _firstTransientFailureAt = null;
       }
       syncConflicts = conflicts;
+      syncReviews = reviews;
       settledPages = result.settled;
       final changed =
           result.uploaded +
@@ -699,6 +701,7 @@ extension _WorkspaceSync on WorkspaceController {
       // renders the whole dashboard as "Sync failed".
       status =
           conflicts.isNotEmpty ||
+              reviews.isNotEmpty ||
               concurrentConflict ||
               revisionConflicts.isNotEmpty
           ? 'Needs attention'
@@ -715,6 +718,30 @@ extension _WorkspaceSync on WorkspaceController {
         ),
       );
       return true;
+    } on SyncNeedsReview catch (waits) {
+      // Not a failure: no file moved, and the next poll looks again.
+      if (!_owns(opened, generation)) return false;
+      final reviews = await waitingSyncReviews(opened.storage);
+      if (!_owns(opened, generation)) return false;
+      syncReviews = reviews;
+      if (config.isPeer) {
+        peerSyncErrors.remove(config.peerId);
+      } else {
+        _pollNextAt = null;
+        _pollFailures = 0;
+        _transientFailures = 0;
+        _firstTransientFailureAt = null;
+      }
+      status = '$waits';
+      notifyListeners();
+      unawaited(
+        SyncNotices.instance.syncFinished(
+          vaultId: entry?.id ?? opened.storage.syncIdentity.toString(),
+          vault: vaultName,
+          waits: true,
+        ),
+      );
+      return false;
     } on SyncDeferred {
       if (!_owns(opened, generation)) return false;
       status = 'Sync deferred while editing';

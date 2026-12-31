@@ -153,6 +153,7 @@ class VaultPageFlow extends HomeFlow<VaultPageHost> {
       [entry],
       activeId: vaultRegistry!.activeId,
       pausedVaults: vaultRegistry!.pausedVaults,
+      waiting: null,
       cloudSyncAt: workspace.cloudSyncedAt,
     );
     return (
@@ -195,6 +196,7 @@ class VaultPageFlow extends HomeFlow<VaultPageHost> {
       error: workspace.syncError,
       conflicts: workspace.syncConflicts.length,
       result: workspace.lastSync,
+      reviews: workspace.syncReviews.length,
     );
     if (kind == SyncStatusKind.desktopManaged) return syncStatusTitle(kind);
     final at = workspace.lastSyncAt;

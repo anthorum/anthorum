@@ -13,6 +13,9 @@ enum SyncStatusKind {
   /// The last try failed and the next waits: shown as failed, because a pause
   /// is what a person sets on the Devices page.
   paused,
+
+  /// A big sync waits until the person has seen what it would do.
+  review,
   conflicts,
   ready,
   upToDate,
@@ -29,6 +32,7 @@ SyncStatusKind syncStatusKind({
   required int conflicts,
   required SyncResult? result,
   int pairedDevices = 0,
+  int reviews = 0,
 }) {
   if (!vaultOpen) return SyncStatusKind.vaultClosed;
   if (!storageHealthy) return SyncStatusKind.storageUnavailable;
@@ -39,6 +43,7 @@ SyncStatusKind syncStatusKind({
   // rendered at all. A failure the user cannot see is indistinguishable from a
   // button that did nothing.
   if (error != null) return SyncStatusKind.paused;
+  if (reviews > 0) return SyncStatusKind.review;
   // Two texts wait for the person: a running sync does not settle that, and
   // another program can cause it in a vault that syncs with nothing.
   if (conflicts > 0) return SyncStatusKind.conflicts;
@@ -71,6 +76,7 @@ String syncStatusTitle(
   SyncStatusKind.devicesOnly => 'Syncing with paired devices',
   SyncStatusKind.syncing => 'Syncing…',
   SyncStatusKind.paused => 'Sync failed',
+  SyncStatusKind.review => 'A big sync waits for you',
   SyncStatusKind.conflicts =>
     '$conflicts ${conflicts == 1 ? 'conflict needs' : 'conflicts need'} review',
   SyncStatusKind.ready => 'Ready to sync',
@@ -81,6 +87,7 @@ String syncStatusTitle(
 String? syncStatusAction(SyncStatusKind kind) => switch (kind) {
   SyncStatusKind.devicesOnly => 'Devices',
   SyncStatusKind.paused => 'Retry',
+  SyncStatusKind.review => 'Check',
   SyncStatusKind.conflicts => 'Review',
   SyncStatusKind.ready ||
   SyncStatusKind.upToDate ||
@@ -94,8 +101,8 @@ String? syncStatusAction(SyncStatusKind kind) => switch (kind) {
 String syncStatusBadge(SyncStatusKind kind, {int conflicts = 0}) =>
     switch (kind) {
       SyncStatusKind.notConfigured => 'Only on this device',
-      SyncStatusKind.devicesOnly => 'Synced with devices',
-      SyncStatusKind.upToDate || SyncStatusKind.synced => 'Synced',
+      SyncStatusKind.devicesOnly => 'Syncs with devices',
+      SyncStatusKind.upToDate || SyncStatusKind.synced => 'Saved to Nextcloud',
       SyncStatusKind.ready => 'Not synced yet',
       _ => syncStatusTitle(kind, conflicts: conflicts),
     };

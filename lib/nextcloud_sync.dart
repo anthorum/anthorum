@@ -40,6 +40,7 @@ import 'p2p/sync_history.dart';
 import 'p2p/vault_dav_server.dart' show VaultDavServer;
 import 'server_steps.dart';
 import 'sync_paths.dart';
+import 'sync_review.dart';
 import 'sync_versions.dart' show keepSyncVersion, keptOnDelete;
 import 'vault.dart';
 import 'package:anthorum_ui/vault_storage.dart';
@@ -58,6 +59,7 @@ export 'package:anthorum_core/maintenance.dart'
 export 'sync_paths.dart';
 export 'vault_trace.dart';
 
+part 'nextcloud_sync/big_sync.dart';
 part 'nextcloud_sync/capitals.dart';
 part 'nextcloud_sync/conflicts.dart';
 part 'nextcloud_sync/path_sync.dart';
@@ -460,11 +462,6 @@ class NextcloudSync {
   final _propfindMillis = <String, int>{};
   // Concurrent uploads into a new folder wait for the same MKCOL.
   final _ensuredParents = <String, Future<void>>{};
-
-  /// The files this remote and this device have both had, by the record of
-  /// their last sync; empty when there is none.
-  Future<Set<String>> syncedPaths(Vault vault) async =>
-      (await _loadSyncState(vault)).cursors.keys.toSet();
 
   void _recordLocalContentChange(String path) {
     if (!isDeviceScopedVaultPath(path)) {

@@ -133,7 +133,7 @@ class _SyncDevicePageState extends State<SyncDevicePage> {
     await guarded(context, 'sync with $_name', () async {
       final ok = await actions.syncNow!(device.nodeId);
       if (mounted) {
-        showSnack(context, ok ? 'Synced with $_name' : 'Sync failed');
+        showSnack(context, ok ? 'Sync with $_name finished' : 'Sync failed');
       }
       return true;
     });
@@ -207,9 +207,9 @@ class _SyncDevicePageState extends State<SyncDevicePage> {
             ? 'Last try failed: ${link.error}'
             : link.pending > 0
             ? changesWaiting(link.pending)
-            : link.lastSyncAt == null
-            ? 'Not synced yet'
-            : 'Synced ${syncAgo(link.lastSyncAt!)}${routeSuffix(link.route)}';
+            : link.syncedAt == null
+            ? linksState([link])
+            : '${linksState([link])}${routeSuffix(link.route)}';
     }
   }
 
@@ -539,7 +539,10 @@ class _SyncVaultPageState extends State<SyncVaultPage> {
     await guarded(context, 'sync ${vault.name}', () async {
       final ok = await widget.actions.syncVault!(vault.id);
       if (mounted) {
-        showSnack(context, ok ? 'Synced ${vault.name}' : 'Sync failed');
+        showSnack(
+          context,
+          ok ? 'Sync of ${vault.name} finished' : 'Sync failed',
+        );
       }
       return true;
     });

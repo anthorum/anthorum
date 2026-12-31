@@ -33,7 +33,7 @@ void main() {
 
   test('a file copied in with its old date waits', () {
     final files = [_file('notes/a.typ', -5), _file('assets/old.jpg', -500)];
-    expect(filesWaiting(files, lastSync: _sync, known: {'notes/a.typ'}), {
+    expect(filesWaiting(files, lastSync: _sync, known: {'notes/a.typ': null}), {
       'assets/old.jpg',
     });
   });
@@ -60,7 +60,7 @@ void main() {
     expect(waiting(_sync.add(const Duration(minutes: 4))), {'notes/a.typ'});
   });
 
-  test('a file deleted here waits; one the device deleted does not', () {
+  test('a file deleted here waits, also one it had taken before', () {
     Set<String> waiting(Map<String, DateTime> exchanged) => filesWaiting(
       const [],
       lastSync: _sync,
@@ -68,6 +68,10 @@ void main() {
       exchanged: exchanged,
     );
     expect(waiting(const {}), {'notes/gone.typ'});
-    expect(waiting({'notes/gone.typ': _sync}), isEmpty);
+    expect(waiting({'notes/gone.typ': _sync}), {'notes/gone.typ'});
+    // Deleted by another program: only the record of the last run knows.
+    expect(filesWaiting(const [], lastSync: _sync, known: {'notes/x.typ': 1}), {
+      'notes/x.typ',
+    });
   });
 }

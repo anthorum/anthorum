@@ -316,7 +316,7 @@ void main() {
   test('a vault without devices says when Nextcloud last had it', () {
     expect(
       _nextcloudLine(open: true, at: DateTime.now()),
-      'Open · synced just now',
+      'Open · saved to Nextcloud just now',
     );
     expect(_nextcloudLine(open: true), 'Open · not synced yet');
     // The computer's Nextcloud app keeps this folder.

@@ -54,14 +54,15 @@ void main() {
     );
     final items = syncAttention(
       data,
+      bigSyncs: const {'journal'},
       conflicts: const {'journal': 2},
       skippedNames: const ['a?.typ'],
       storageHealthy: false,
       now: _now,
     );
     expect(items.map((item) => item.kind), SyncAttentionKind.values);
-    expect(items.first.title, '2 conflicts in Journal');
-    expect(items[1].nodeId, 'c');
+    expect(items[1].title, '2 conflicts in Journal');
+    expect(items[2].nodeId, 'c');
     expect(items.last.nodeId, 'b');
   });
 
@@ -110,6 +111,30 @@ void main() {
       },
     );
     expect(data.devices.map((d) => d.pending), [1, 2]);
-    expect(data.filesWaiting, 2);
+    expect(data.filesWaiting(), 2);
+  });
+
+  test('a big sync comes first and says where to look', () {
+    final data = _data([_peer('a', 'Tablet', ago: const Duration(hours: 1))]);
+    final here = syncAttention(
+      data,
+      bigSyncs: const {'journal'},
+      conflicts: const {'journal': 2},
+      now: _now,
+    );
+    expect(here.first.kind, SyncAttentionKind.bigSync);
+    expect(here.first.title, 'A big sync waits in Journal');
+    expect(here.first.nodeId, isNull);
+    final there = syncAttention(
+      data,
+      peerReviews: const {
+        'journal': {'a': 1},
+      },
+      now: _now,
+    );
+    expect(
+      there.single.detail,
+      'Open Anthorum on Tablet to see what would change.',
+    );
   });
 }

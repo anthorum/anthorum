@@ -21,6 +21,7 @@ P2pService vaultP2pService(
   required void Function(String peerId, String name) onUnpaired,
   void Function(String path)? onPeerWrote,
   Future<LivePackage?> Function(String shareId)? sharePackage,
+  int Function(String peerId)? reviewCount,
 }) {
   VaultEntry current() => registry.entries.firstWhere(
     (item) => item.id == entry.id,
@@ -44,6 +45,7 @@ P2pService vaultP2pService(
     saveRecipients: (recipients) =>
         registry.setShareRecipients(entry.id, recipients),
     sharePackage: sharePackage,
+    reviewCount: reviewCount,
   );
 }
 

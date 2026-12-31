@@ -1,4 +1,5 @@
 import 'dart:io';
+import 'dart:math' show max;
 
 import '../sync_paths.dart' show isNextcloudManagedVault;
 import '../vault_registry.dart';
@@ -26,6 +27,9 @@ class DeviceLink {
     this.lastSyncAt,
     this.route,
     this.waiting = const {},
+    this.left = 0,
+    this.confirmedAt,
+    this.confirms,
     this.error,
     this.shares = const [],
   });
@@ -41,7 +45,23 @@ class DeviceLink {
 
   /// Changes on this device the other one has not taken yet.
   final Set<String> waiting;
-  int get pending => waiting.length;
+  int get pending => max(waiting.length, left);
+
+  /// Files the last sync left different on the two devices.
+  final int left;
+
+  /// When both devices last said that they hold the same, and whether the
+  /// other one's app can say so at all (null: not known yet).
+  final DateTime? confirmedAt;
+  final bool? confirms;
+
+  /// When both last held the same; null when nothing proves it. A package of
+  /// a share is whole when it arrives, so that needs no answer.
+  DateTime? get syncedAt => kind != DeviceLinkKind.sync
+      ? lastSyncAt
+      : confirms == false
+      ? null
+      : confirmedAt;
 
   /// The last sync failure with this device.
   final String? error;
@@ -142,6 +162,7 @@ class SyncOverview {
     required this.devices,
     this.offers = const [],
     this.cloudSyncAt = const {},
+    this.counted = true,
   });
 
   final List<OverviewVault> vaults;
@@ -154,6 +175,10 @@ class SyncOverview {
   /// knows it.
   final Map<String, DateTime> cloudSyncAt;
 
+  /// Whether the files that wait were counted. Without that nobody may say
+  /// that all is synced now, only when it last was.
+  final bool counted;
+
   /// The devices tagged [tag] that do not sync [vaultId] yet.
   List<OverviewDevice> lacking(String tag, String vaultId) => [
     for (final device in devices)
@@ -165,21 +190,51 @@ class SyncOverview {
         device,
   ];
 
-  /// Files some device that is not paused has not taken yet, each once
-  /// however many devices wait for it.
-  int get filesWaiting => {
-    for (final device in devices)
-      if (!device.paused)
-        for (final link in device.links)
-          for (final path in link.waiting) (link.vaultId, path),
-  }.length;
+  /// The links that sync now: neither the device nor the vault is paused. Of
+  /// [vaultId] or of every vault.
+  Iterable<(OverviewDevice, DeviceLink)> _live(String? vaultId) {
+    final resting = {
+      for (final vault in vaults)
+        if (vault.paused) vault.id,
+    };
+    return [
+      for (final device in devices)
+        if (!device.paused)
+          for (final link in device.links)
+            if (vaultId == null
+                ? !resting.contains(link.vaultId)
+                : link.vaultId == vaultId)
+              (device, link),
+    ];
+  }
 
-  /// The latest sync of [vaultId] with any device or with Nextcloud.
+  /// Files some device that is not paused has not taken yet, each once
+  /// however many devices wait for it; of [vaultId] or of every vault.
+  int filesWaiting([String? vaultId]) {
+    final links = _live(vaultId);
+    final paths = {
+      for (final (_, link) in links)
+        for (final path in link.waiting) (link.vaultId, path),
+    };
+    return links.fold(paths.length, (most, live) => max(most, live.$2.left));
+  }
+
+  /// The names of the devices that had contact with this one and did not
+  /// confirm that they hold the same; of [vaultId] or of every vault.
+  List<String> unconfirmed([String? vaultId]) => {
+    for (final (device, link) in _live(vaultId))
+      if (link.lastSyncAt != null && link.syncedAt == null) device.name,
+  }.toList();
+
+  /// When [vaultId] was last the same as on another device; for a vault with
+  /// no devices, when Nextcloud last had it.
   DateTime? lastSyncOf(String vaultId) {
-    var latest = cloudSyncAt[vaultId];
+    DateTime? latest;
+    var alone = true;
     for (final device in devices) {
       for (final link in device.links) {
-        final at = link.lastSyncAt;
+        if (link.vaultId == vaultId) alone = false;
+        final at = link.syncedAt;
         if (link.vaultId == vaultId &&
             at != null &&
             (latest == null || at.isAfter(latest))) {
@@ -187,7 +242,7 @@ class SyncOverview {
         }
       }
     }
-    return latest;
+    return alone ? cloudSyncAt[vaultId] : latest;
   }
 
   /// Every tag in use, sorted, for the filter row.
@@ -199,7 +254,7 @@ class SyncOverview {
     List<VaultEntry> entries, {
     required String activeId,
     Map<String, List<String>> tags = const {},
-    Map<String, Map<String, Set<String>>> waiting = const {},
+    Map<String, Map<String, Set<String>>>? waiting = const {},
     Map<String, Map<String, String>> errors = const {},
     List<PendingVaultOffer> offers = const [],
     List<String> pausedDevices = const [],
@@ -226,8 +281,11 @@ class SyncOverview {
           lastSyncAt: peer.lastSyncAt,
           route: peer.lastRoute,
           waiting: kind == DeviceLinkKind.sync
-              ? (waiting[vault.id]?[peer.nodeId] ?? const {})
+              ? (waiting?[vault.id]?[peer.nodeId] ?? const {})
               : const {},
+          left: kind == DeviceLinkKind.sync ? peer.left : 0,
+          confirmedAt: peer.confirmedAt,
+          confirms: peer.confirms,
           error: errors[vault.id]?[peer.nodeId],
           shares: peer.shares,
         ),
@@ -285,6 +343,7 @@ class SyncOverview {
       devices: devices,
       offers: offers,
       cloudSyncAt: {activeId: ?cloudSyncAt},
+      counted: waiting != null,
     );
   }
 }

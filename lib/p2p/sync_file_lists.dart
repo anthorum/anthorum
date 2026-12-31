@@ -6,7 +6,7 @@ import 'sync_files.dart';
 typedef SyncFileList = ({
   Vault vault,
   List<SyncFile>? files,
-  Map<String, Set<String>> known,
+  Map<String, Map<String, int?>> known,
 });
 
 /// The file lists behind the Devices page. The page asks again after every
@@ -29,7 +29,8 @@ class SyncFileLists {
 
   Future<void> _refresh(P2pService service) async {
     final syncs = [
-      for (final peer in service.peers()) '${peer.nodeId} ${peer.lastSyncAt}',
+      for (final peer in service.peers())
+        '${peer.nodeId} ${peer.lastSyncAt} ${peer.coversTo}',
     ].join('\n');
     final now = DateTime.now();
     final last = _lists[service.vaultId];
@@ -46,7 +47,7 @@ class SyncFileLists {
     });
     final known = service.knownFiles().catchError((Object _) {
       failed = true;
-      return <String, Set<String>>{};
+      return <String, Map<String, int?>>{};
     });
     final list = (vault: service.vault, files: await files, known: await known);
     _lists[service.vaultId] = (

@@ -113,7 +113,7 @@ class GroupFlow extends HomeFlow<GroupHost> {
   Future<void> setRole(GroupMember person, GroupRole role) async {
     final v = vault;
     if (v == null) return;
-    await setGroupRole(v.storage, person.id, role, now: DateTime.now());
+    await setGroupRole(v.markedStorage, person.id, role, now: DateTime.now());
     home.queueCloudSync();
   }
 
@@ -147,9 +147,9 @@ class GroupFlow extends HomeFlow<GroupHost> {
       final at = DateTime.now();
       _toldEnded = v;
       if (forEveryone) {
-        await endGroupSpace(v.storage, now: at);
+        await endGroupSpace(v.markedStorage, now: at);
       } else {
-        await markGroupLeft(v.storage, me, now: at);
+        await markGroupLeft(v.markedStorage, me, now: at);
       }
       if (!context.mounted) return null;
       final waiting = await withProgress(
@@ -221,7 +221,12 @@ class GroupFlow extends HomeFlow<GroupHost> {
         case GroupEndAnswer.remove:
           if (await saveToLeave()) await _remove(entry, null);
         case GroupEndAnswer.joinAgain:
-          await markGroupLeft(v.storage, me!, now: DateTime.now(), back: true);
+          await markGroupLeft(
+            v.markedStorage,
+            me!,
+            now: DateTime.now(),
+            back: true,
+          );
           _toldEnded = null;
           home.queueCloudSync();
         case null:

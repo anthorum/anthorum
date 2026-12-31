@@ -7,12 +7,14 @@ their history is in the commit log and the GitHub release notes.
 
 ### Added
 
+- A big sync asks first. When it would delete more than 10 files, or rewrite at least 50 files and half of the vault, it stops before anything moves and shows what would be added, changed, moved and deleted, and where. You can put the deleted files back, go on, or decide later. Things you delete in the app itself don't ask again, and new files never do.
 - Search finds the page for a whole question, such as "who did we meet at the harbour". Before, a page had to hold every word. Pages with only some of the words come after the others and say so, and a page found by its meaning says "similar meaning". A word also finds its other endings. Agents get the same with `search`, where such a page is marked `some_words`.
 - Extensions for VS Code and Zed: Typst errors as you type, completion and help, and in a vault links between notes with repairs for dead ones. In VS Code also live preview, PDF export, colours, today's page and a new note. Both download the Anthorum server themselves when it is not there. They are not in the stores yet; the guide for editors says how to add them.
 - A test version asks once whether it may send error reports. After Agree it sends crashes, errors, freezes, failed syncs and slow starts by itself, with the last screens and buttons as names from the code, versions, memory, space and the number of pages. Never pages, typed text, file names or sign-ins. Settings > About has the switch, the time of the last report and a short tester code; switching it off deletes what still waits. A build from the source has no address and never asks.
 
 ### Changed
 
+- "Synced" between two devices now means that the other device confirmed it. Until then the app says what is missing: "2 changes waiting", "Not confirmed by Pixel 8", or that the other device needs an app update. A device that was only reached for a moment, or stopped halfway, no longer counts as synced. A vault that only uses Nextcloud says "Saved to Nextcloud". Update every device: an older version can't confirm.
 - A decision that waits in Incoming says all of it: what was decided, why, your own words or the paragraph of your page it comes from, the day and who wrote it down, and what Accept and Reject lead to. Before, it was one line that was cut off. Agents can pass your words along with `remember` (`said`).
 
 ### Fixed
@@ -20,6 +22,7 @@ their history is in the commit log and the GitHub release notes.
 - `[[` in an editor that closes brackets itself no longer leaves `]]` behind the link.
 - Pages repair themselves also while Anthorum stays open in the background. Before, that happened only after you wrote something in the app yourself, and the background job stood back because the app was open.
 - A page you delete no longer comes back from a paired device that syncs before Nextcloud knows of the deletion. A page changed on the other device meanwhile is still kept. Update every device: both sides need this version.
+- Leaving or deleting a shared vault, or changing who may edit it, is told to a connected device at once, also when nothing else has changed.
 - The work note that is written when an agent's session ends names only the work of that session, not what others added meanwhile.
 
 ## 0.54.0+243

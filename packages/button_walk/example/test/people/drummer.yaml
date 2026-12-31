@@ -1,0 +1,6 @@
+# A person who uses the app. The roles of the package look at each page for them.
+id: drummer
+who: >-
+  Plays drums in a cover band, opens the app at rehearsal with one hand and has
+  no patience for menus.
+words_to_avoid: [sync, repository, entity]

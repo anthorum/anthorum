@@ -210,7 +210,7 @@ void main() {
         password: 'secret',
         onExchanged: (user, path, modified, {required fetched}) =>
             heard.add((path, modified != null, fetched)),
-        onConflicts: (from, count) => told.add((from, count)),
+        onConflicts: (from, count, _) => told.add((from, count)),
       );
       final port = await server.start();
       addTearDown(server.close);

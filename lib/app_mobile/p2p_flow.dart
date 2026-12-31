@@ -14,6 +14,7 @@ import '../live/live_session.dart';
 import '../live/live_setting.dart';
 import '../live/live_text.dart';
 import '../nextcloud_sync.dart';
+import '../sync_review.dart';
 import '../p2p/live_share.dart' show readLivePackage;
 import '../p2p/p2p_node.dart';
 import '../p2p/p2p_service.dart';
@@ -124,6 +125,9 @@ class P2pFlow extends HomeFlow<P2pHost> {
   /// The last sync failure of each closed vault, by vault id then node id.
   final _p2pClosedErrors = <String, Map<String, String>>{};
 
+  /// Closed vaults in which a big sync with a device waits for a yes.
+  final _p2pClosedReviews = <String, Set<String>>{};
+
   final _p2pSteps = SerialRunner();
 
   Timer? _p2pTimer;
@@ -208,6 +212,8 @@ class P2pFlow extends HomeFlow<P2pHost> {
       onPeerAsked: (id) => unawaited(service.syncWith(id)),
       onOffer: _receiveVaultOffer,
       onUnpaired: _peerUnpaired,
+      reviewCount: (id) =>
+          workspace.syncReviews.where((r) => r.remote == id).length,
       sharePackage: (id) async {
         final current = workspace.index;
         if (current == null || !identical(workspace.vault, opened)) {
@@ -244,7 +250,11 @@ class P2pFlow extends HomeFlow<P2pHost> {
     }
     List<String> waiting() => [
       for (final peer in service.peers())
-        if (!(peer.lastSyncAt?.isAfter(at) ?? false)) peer.name,
+        // One that can confirm has to: contact alone does not say it has all.
+        if (!((peer.confirms == true ? peer.coversTo : peer.lastSyncAt)
+                ?.isAfter(at) ??
+            false))
+          peer.name,
     ];
     final end = DateTime.now().add(limit);
     await service.syncAll().timeout(limit, onTimeout: () {});
@@ -379,6 +389,15 @@ class P2pFlow extends HomeFlow<P2pHost> {
             peerConflicts: {
               for (final service in _p2pServices)
                 service.vaultId: service.peerConflicts,
+            },
+            peerReviews: {
+              for (final service in _p2pServices)
+                service.vaultId: service.peerReviews,
+            },
+            bigSyncs: {
+              if (workspace.syncReviews.isNotEmpty) registry.activeId,
+              for (final MapEntry(:key, :value) in _p2pClosedReviews.entries)
+                if (value.isNotEmpty && key != registry.activeId) key,
             },
             skippedNames: workspace.lastSync?.skippedPaths ?? const [],
             storageHealthy: workspace.storageHealthy ?? true,
@@ -767,6 +786,8 @@ class P2pFlow extends HomeFlow<P2pHost> {
         onPeerAsked: (id) => unawaited(service.syncWith(id)),
         onOffer: _receiveVaultOffer,
         onUnpaired: _peerUnpaired,
+        reviewCount: (id) =>
+            (_p2pClosedReviews[entry.id]?.contains(id) ?? false) ? 1 : 0,
       );
       _p2pClosed[entry.id] = service;
       await service.start();
@@ -878,6 +899,7 @@ class P2pFlow extends HomeFlow<P2pHost> {
         },
       ).sync(vault, trigger: 'peer-closed', isCancelled: () => stopped());
       _p2pClosedErrors[entry.id]?.remove(config.peerId);
+      _p2pClosedReviews[entry.id]?.remove(config.peerId);
       unawaited(
         SyncNotices.instance.syncFinished(
           vaultId: entry.id,
@@ -888,6 +910,18 @@ class P2pFlow extends HomeFlow<P2pHost> {
         ),
       );
       return !stopped();
+    } on SyncNeedsReview {
+      _p2pClosedErrors[entry.id]?.remove(config.peerId);
+      (_p2pClosedReviews[entry.id] ??= {}).add(config.peerId!);
+      unawaited(
+        SyncNotices.instance.syncFinished(
+          vaultId: entry.id,
+          vault: entry.name,
+          source: source,
+          waits: true,
+        ),
+      );
+      return false;
     } on Object catch (error) {
       // An offline peer is normal, not a failure, and a handover or an edit
       // only puts the sync off: the last failure stays as it was.
