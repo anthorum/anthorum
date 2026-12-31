@@ -43,7 +43,7 @@
       "c": [
        {
         "t": "text",
-        "v": "\"Ada Lovelace\" will be removed from the vault. 3 pages link to it; those links will no longer open anything.",
+        "v": "\"Ada Lovelace\" will be removed from the vault. 3 pages link to it; those links will no longer open anything. It stays in Recently deleted for 30 days.",
         "style": "bodyMedium",
         "w": "fill"
        }

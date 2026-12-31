@@ -97,6 +97,7 @@ import 'editor_autocomplete.dart'
         detailNames,
         pagesForPart,
         partSuggestions,
+        tagSuggestions,
         wikiLinkPart;
 import 'package:anthorum_ui/graph.dart';
 import 'knowledge_screen.dart';

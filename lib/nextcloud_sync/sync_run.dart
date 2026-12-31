@@ -312,7 +312,12 @@ class _SyncRun {
       if (sync._isSyncInternal(path) || conflicted.contains(nfcPath(path))) {
         continue;
       }
-      await pushOne(path);
+      try {
+        await pushOne(path);
+      } catch (error) {
+        // Deleted while it was being sent: like one that was gone before.
+        if (_stopsWholeRun(error) || !await _isGone(path)) rethrow;
+      }
     }
     checkCancellation();
     return pushOnly && !pushRaced ? finishPush() : null;
@@ -1008,6 +1013,14 @@ class _SyncRun {
         if (_refused(error)) {
           skip++;
           completed++;
+        } else if (!_stopsWholeRun(error) && await _goneSince(path)) {
+          // Deleted, renamed or joined while it was being sent: no fault. The
+          // next run sees it gone, so it must not count as covered by this one.
+          coveredWrites.removeWhere(
+            (covered) => nfcPath(covered) == nfcPath(path),
+          );
+          skip++;
+          completed++;
         } else if (_stopsWholeRun(error) ||
             failedPaths.length + 1 >= maxFailedPathsPerRun) {
           firstError ??= error;
@@ -1020,6 +1033,22 @@ class _SyncRun {
       } finally {
         _inFlight.remove(path);
       }
+    }
+  }
+
+  /// Whether the file [path] was here at the start of the run and no longer is.
+  Future<bool> _goneSince(String path) async {
+    final entry = localEntries[path];
+    return entry != null && await _isGone(entry.path);
+  }
+
+  /// A storage that can't say counts as still having it.
+  Future<bool> _isGone(String path) async {
+    try {
+      return !await vault.storage.exists(path);
+    } catch (error, stack) {
+      unawaited(AppLog.instance?.record('sync looks for a page', error, stack));
+      return false;
     }
   }
 

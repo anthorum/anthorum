@@ -8,6 +8,7 @@ import 'package:anthorum_core/anthorum_core.dart' show AppPaths;
 import 'package:anthorum_ui/anthorum_home.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:path_provider/path_provider.dart';
+import 'package:path_provider_platform_interface/path_provider_platform_interface.dart';
 
 import '../support/temp_dir.dart';
 
@@ -50,6 +51,7 @@ void main() {
         final config =
             Platform.environment['XDG_CONFIG_HOME'] ?? '$home/.config';
 
+        PathProviderPlatform.instance = _NoDocuments();
         prepareAnthorumHome();
         expect(AnthorumHome.active, isTrue);
         expect(AnthorumHome.homeChoicePending, isTrue);
@@ -73,6 +75,12 @@ void main() {
         );
         expect((await early).path, endsWith('/data/My Anthorum/System'));
         expect((await appSupportDirectory()).existsSync(), isTrue);
+        if (Platform.isLinux) {
+          expect(
+            (await getApplicationDocumentsDirectory()).path,
+            endsWith('$home/Documents'),
+          );
+        }
         expect((await registryDirectory()).path, (await early).path);
         expect(
           (await getApplicationCacheDirectory()).path,
@@ -98,4 +106,10 @@ void main() {
         ? 'the folder is set from outside'
         : false,
   );
+}
+
+/// A small Linux without xdg-user-dirs.
+class _NoDocuments extends PathProviderPlatform {
+  @override
+  Future<String?> getApplicationDocumentsPath() async => null;
 }

@@ -32,11 +32,17 @@ Future<bool> confirmDeleteServer(BuildContext context) => showConfirmDialog(
   destructive: true,
 );
 
+/// How long a deleted page can be put back; null for one that can't.
+String _kept(int? days) => days == null
+    ? 'There is no recovery.'
+    : 'It stays in Recently deleted for $days days.';
+
 /// A page: says how many pages link to it, since those links stop working.
 Future<bool> confirmDeletePage(
   BuildContext context,
   String title, {
   int linking = 0,
+  int? keptDays,
 }) => showConfirmDialog(
   context,
   title: 'Delete page?',
@@ -45,6 +51,7 @@ Future<bool> confirmDeletePage(
     if (linking > 0)
       '$linking ${linking == 1 ? 'page links' : 'pages link'} to it; '
           'those links will no longer open anything.',
+    _kept(keptDays),
   ].join(' '),
   confirmLabel: 'Delete',
   destructive: true,
@@ -84,6 +91,7 @@ Future<bool> confirmDeleteLibraryItem(
   BuildContext context,
   String title, {
   required bool screenshot,
+  int? keptDays,
 }) => showConfirmDialog(
   context,
   title: 'Delete ${screenshot ? 'screenshot' : title}?',
@@ -91,7 +99,7 @@ Future<bool> confirmDeleteLibraryItem(
       // Another page or a whiteboard may show the picture.
       ? '"$title" and its picture will be removed from the vault. The picture '
             'stays if a page or a whiteboard shows it.'
-      : '"$title" will be removed from the vault. There is no recovery.',
+      : '"$title" will be removed from the vault. ${_kept(keptDays)}',
   confirmLabel: 'Delete',
   destructive: true,
 );
