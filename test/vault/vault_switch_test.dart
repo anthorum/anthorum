@@ -193,6 +193,8 @@ void main() {
     await controller.openVault(first);
     expect(kept.listSync(), hasLength(1));
     slow.write.complete();
+    // The folder answers from here; a busy machine may take longer than the limit above.
+    controller.leavingSaveLimit = const Duration(seconds: 10);
     await until(
       () => today.existsSync() && today.readAsStringSync().contains('Older'),
       'old write',

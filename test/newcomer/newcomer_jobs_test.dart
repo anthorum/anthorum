@@ -26,10 +26,14 @@ import '../support/newcomer_job.dart';
 import '../support/newcomer_network.dart';
 import '../support/newcomer_phone.dart';
 import '../support/notifications.dart';
+import '../support/temp_dir.dart';
 
 /// How a job's phone begins.
 /// The messy vault, written once; each job gets its own copy.
 late final Directory _messy;
+
+/// The phones of the jobs, deleted when all have run.
+final _boxes = <Directory>[];
 
 /// The invitation a friend sent to their shared trip.
 late final File _invitation;
@@ -174,10 +178,9 @@ void _job(
     await tester.runAsync(node.close);
     PartialFiles.folder = partial;
     app.system.release();
-    // A write that is still on its way keeps a folder.
-    try {
-      box.deleteSync(recursive: true);
-    } on FileSystemException catch (_) {}
+    // Not deleted here: the phone may still note that it served a sync, and
+    // that write would fail in a folder that is gone.
+    _boxes.add(box);
   }
 }, timeout: const Timeout(Duration(seconds: 90)));
 
@@ -211,7 +214,11 @@ void main() {
       },
     );
   });
-  tearDownAll(() => _messy.deleteSync(recursive: true));
+  tearDownAll(() async {
+    for (final folder in [_messy, ..._boxes]) {
+      await deleteTempDir(folder);
+    }
+  });
   setUp(() {
     HttpOverrides.global = ThisComputerOnly();
     FlutterSecureStorage.setMockInitialValues({});
