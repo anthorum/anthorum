@@ -137,10 +137,9 @@ Future<void> _newcomer(
   Map<String, Object?> settings,
 ) async {
   final newcomer = settings['newcomer'];
-  if (newcomer case {
-    'test': final String test,
-    'jobs': final String file,
-  } || {'test': final String test, 'role': final String file}) {
+  if (newcomer
+      case {'test': final String test, 'jobs': final String file} ||
+          {'test': final String test, 'role': final String file}) {
     final shared = await packageRoles();
     final role = readNewcomer(
       File(file),

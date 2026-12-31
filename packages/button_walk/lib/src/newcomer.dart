@@ -68,10 +68,7 @@ class NewcomerType {
     ],
     jobs: [
       for (final job in own['jobs'] as YamlList)
-        NewcomerJob(
-          job['id'] as String,
-          named((job['goal'] as String).trim()),
-        ),
+        NewcomerJob(job['id'] as String, named((job['goal'] as String).trim())),
     ],
   );
 }

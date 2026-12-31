@@ -92,9 +92,7 @@ Future<File> _client() async {
   final lib = await Isolate.resolvePackageUri(
     Uri.parse('package:button_walk/'),
   );
-  final file = File.fromUri(
-    lib!.resolve('../tool/model_client.py'),
-  );
+  final file = File.fromUri(lib!.resolve('../tool/model_client.py'));
   if (!file.existsSync()) throw FileSystemException('Not found', file.path);
   return file;
 }

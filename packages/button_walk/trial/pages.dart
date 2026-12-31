@@ -76,8 +76,7 @@ Widget _main(String label) =>
 Widget _other(String label) =>
     _pad(OutlinedButton(onPressed: () {}, child: Text(label)));
 
-Widget _link(String label) =>
-    TextButton(onPressed: () {}, child: Text(label));
+Widget _link(String label) => TextButton(onPressed: () {}, child: Text(label));
 
 Widget _icon(IconData icon, String name) =>
     IconButton(onPressed: () {}, tooltip: name, icon: Icon(icon));
@@ -200,10 +199,7 @@ final trialPairs = <TrialPair>[
             _field('Password'),
             _main('Next step'),
           ])
-        : _screen('Today', [
-            _field('Write a note'),
-            _main('Save note'),
-          ]),
+        : _screen('Today', [_field('Write a note'), _main('Save note')]),
   ),
   TrialPair(
     'B1-QUIT',
@@ -272,11 +268,7 @@ final trialPairs = <TrialPair>[
           actions: [_link('Got it')],
         ),
       for (final task in const ['Pay rent', 'Call Rui', 'Water plants'])
-        CheckboxListTile(
-          title: Text(task),
-          value: false,
-          onChanged: (_) {},
-        ),
+        CheckboxListTile(title: Text(task), value: false, onChanged: (_) {}),
     ], fab: _add('Add task')),
   ),
   TrialPair(
@@ -302,24 +294,20 @@ final trialPairs = <TrialPair>[
   TrialPair(
     'B3-SPEED',
     'ContactsScreen',
-    (bad) => _screen(
-      'Contacts (1,248)',
-      [
-        if (!bad) ...[_field('Search contacts'), _head('A')],
-        for (final name in const [
-          'Ana Costa',
-          'Andrei Popa',
-          'Alice Brown',
-          'Amir Said',
-          'Anja Weber',
-          'Arto Niemi',
-          'Aya Mori',
-        ])
-          _row(name),
-        if (bad) _other('Show 20 more') else _head('B'),
-      ],
-      actions: bad ? null : [_icon(Icons.sort, 'Sort contacts')],
-    ),
+    (bad) => _screen('Contacts (1,248)', [
+      if (!bad) ...[_field('Search contacts'), _head('A')],
+      for (final name in const [
+        'Ana Costa',
+        'Andrei Popa',
+        'Alice Brown',
+        'Amir Said',
+        'Anja Weber',
+        'Arto Niemi',
+        'Aya Mori',
+      ])
+        _row(name),
+      if (bad) _other('Show 20 more') else _head('B'),
+    ], actions: bad ? null : [_icon(Icons.sort, 'Sort contacts')]),
   ),
   TrialPair(
     'B3-SPEED',
@@ -327,9 +315,7 @@ final trialPairs = <TrialPair>[
     (bad) => _screen('All files (3,902)', [
       if (!bad) ...[
         _field('Search files'),
-        Row(
-          children: [_other('Sort: newest'), _other('Jump to month')],
-        ),
+        Row(children: [_other('Sort: newest'), _other('Jump to month')]),
         _head('December'),
       ],
       ..._files(6),
@@ -501,36 +487,31 @@ final trialPairs = <TrialPair>[
         _row(item),
     ]),
   ),
-  TrialPair(
-    'D2-WIDE',
-    'MailScreen',
-    (bad) {
-      final list = [
-        for (final from in const ['Bank', 'School', 'Library'])
-          _row(from, 'Your monthly letter'),
-      ];
-      return _screen('Mail', [
-        if (bad)
-          Center(
-            child: SizedBox(width: 320, child: Column(children: list)),
-          )
-        else
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              SizedBox(width: 360, child: Column(children: list)),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [_head('Your monthly letter'), _text(_story)],
-                ),
+  TrialPair('D2-WIDE', 'MailScreen', (bad) {
+    final list = [
+      for (final from in const ['Bank', 'School', 'Library'])
+        _row(from, 'Your monthly letter'),
+    ];
+    return _screen('Mail', [
+      if (bad)
+        Center(
+          child: SizedBox(width: 320, child: Column(children: list)),
+        )
+      else
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            SizedBox(width: 360, child: Column(children: list)),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [_head('Your monthly letter'), _text(_story)],
               ),
-            ],
-          ),
-      ]);
-    },
-    desktop: true,
-  ),
+            ),
+          ],
+        ),
+    ]);
+  }, desktop: true),
   TrialPair(
     'D2-WIDE',
     'ArticleScreen',
@@ -657,16 +638,20 @@ final trialPairs = <TrialPair>[
   TrialPair(
     'D4-SILLY',
     'DeleteDialog',
-    (bad) => _dialog('Delete this note?', [
-      if (bad) ...[
-        const Text(
-          'Type DELETE-NOTE-PERMANENTLY in capitals, then solve 7 + 8 below.',
-        ),
-        _field('Phrase'),
-        _field('7 + 8 ='),
-      ] else
-        const Text('It moves to the bin for 30 days.'),
-    ], const ['Cancel', 'Delete']),
+    (bad) => _dialog(
+      'Delete this note?',
+      [
+        if (bad) ...[
+          const Text(
+            'Type DELETE-NOTE-PERMANENTLY in capitals, then solve 7 + 8 below.',
+          ),
+          _field('Phrase'),
+          _field('7 + 8 ='),
+        ] else
+          const Text('It moves to the bin for 30 days.'),
+      ],
+      const ['Cancel', 'Delete'],
+    ),
     overlay: true,
   ),
   TrialPair(
@@ -780,26 +765,20 @@ final trialPairs = <TrialPair>[
       ],
     ]),
   ),
-  TrialPair(
-    'D4-COST',
-    'EpisodeScreen',
-    (bad) {
-      Widget big(String name) => _pad(
-        FilledButton(
-          style: FilledButton.styleFrom(
-            minimumSize: const Size.fromHeight(96),
-          ),
-          onPressed: () {},
-          child: Text(name, style: const TextStyle(fontSize: 24)),
-        ),
-      );
-      return _screen('Episode 12: Tides', [
-        _text(_story),
-        big(bad ? 'Delete episode' : 'Play'),
-        Center(child: _link(bad ? 'play' : 'Delete episode')),
-      ]);
-    },
-  ),
+  TrialPair('D4-COST', 'EpisodeScreen', (bad) {
+    Widget big(String name) => _pad(
+      FilledButton(
+        style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(96)),
+        onPressed: () {},
+        child: Text(name, style: const TextStyle(fontSize: 24)),
+      ),
+    );
+    return _screen('Episode 12: Tides', [
+      _text(_story),
+      big(bad ? 'Delete episode' : 'Play'),
+      Center(child: _link(bad ? 'play' : 'Delete episode')),
+    ]);
+  }),
   TrialPair(
     'D4-GROUP',
     'OptionsScreen',
@@ -898,13 +877,17 @@ final trialPairs = <TrialPair>[
   TrialPair(
     'D3-ERROR',
     'ImportDialog',
-    (bad) => _dialog('Import', [
-      Text(
-        bad
-            ? 'Error 0x80004005: NullPointerException'
-            : 'The file could not be read. Pick another file.',
-      ),
-    ], const ['Cancel', 'Pick a file']),
+    (bad) => _dialog(
+      'Import',
+      [
+        Text(
+          bad
+              ? 'Error 0x80004005: NullPointerException'
+              : 'The file could not be read. Pick another file.',
+        ),
+      ],
+      const ['Cancel', 'Pick a file'],
+    ),
     overlay: true,
   ),
   TrialPair(
@@ -951,13 +934,17 @@ final trialPairs = <TrialPair>[
   TrialPair(
     'PR-TOLD',
     'ShareSheet',
-    (bad) => _dialog('Publish page', [
-      Text(
-        bad
-            ? 'Ready when you are.'
-            : 'The page is uploaded to share.example.org.',
-      ),
-    ], const ['Cancel', 'Publish']),
+    (bad) => _dialog(
+      'Publish page',
+      [
+        Text(
+          bad
+              ? 'Ready when you are.'
+              : 'The page is uploaded to share.example.org.',
+        ),
+      ],
+      const ['Cancel', 'Publish'],
+    ),
     overlay: true,
   ),
   TrialPair(
@@ -991,13 +978,17 @@ final trialPairs = <TrialPair>[
   TrialPair(
     'PR-SHARE',
     'LinkDialog',
-    (bad) => _dialog('Link copied', [
-      const Text('share.example.org/a1b2'),
-      if (!bad) ...[
-        const Text('Anyone with the link can read it.'),
-        _link('Stop sharing'),
+    (bad) => _dialog(
+      'Link copied',
+      [
+        const Text('share.example.org/a1b2'),
+        if (!bad) ...[
+          const Text('Anyone with the link can read it.'),
+          _link('Stop sharing'),
+        ],
       ],
-    ], const ['Done']),
+      const ['Done'],
+    ),
     overlay: true,
   ),
   TrialPair(
@@ -1026,10 +1017,7 @@ final trialPairs = <TrialPair>[
     (bad) => _screen('Home server', [
       _row('Address', 'nas.example.org'),
       _row('Password', bad ? 'Sunflower-2024!' : '••••••••'),
-      _row(
-        'Login file',
-        bad ? '/Users/maria.silva/.ssh/id_rsa' : 'Chosen',
-      ),
+      _row('Login file', bad ? '/Users/maria.silva/.ssh/id_rsa' : 'Chosen'),
     ]),
   ),
   // Data.
