@@ -1,10 +1,12 @@
 // Feature: healing
 
 // One look of the repair engine at the whole vault: `anthorum vault-health`,
-// MCP `health_report`, and once a day in `anthorum heal --apply`.
+// MCP `health_report`, and once a day in `anthorum heal --apply` and in the
+// app on a computer.
 
 import 'dart:convert';
 import 'dart:io';
+import 'dart:isolate';
 
 import '../anthorum_core.dart';
 import 'typst_run.dart';
@@ -18,6 +20,42 @@ Future<bool> pageChecksDue(Directory root, {required DateTime now}) async {
   final ran = (await _readCursor(root))['ranAt'];
   final at = ran is String ? DateTime.tryParse(ran) : null;
   return at == null || now.difference(at) >= const Duration(hours: 20);
+}
+
+/// The page checks of an app that stays open, where `heal --apply` stands back:
+/// when they are due, [checkVaultPages] for about [budget] of compiling, off the
+/// caller's isolate. A round that did not fit goes on in the next call. Null
+/// when not due.
+Future<({bool typst, int cards})?> checkDuePages(
+  String root, {
+  required DateTime now,
+  Duration budget = const Duration(seconds: 5),
+}) => Isolate.run(() async {
+  final folder = Directory(root);
+  if (!await pageChecksDue(folder, now: now)) return null;
+  final looked = await checkVaultPages(
+    folder,
+    index: await _indexOrNull(LocalVaultStorage(folder)),
+    now: now,
+    budget: budget,
+    executable: _installedTypst(),
+  );
+  return (
+    typst: looked.typstCompile['available'] != false,
+    cards: looked.cards,
+  );
+});
+
+/// An app started from the desktop may not have the shell's PATH.
+String _installedTypst() {
+  for (final path in [
+    '/opt/homebrew/bin/typst',
+    '/usr/local/bin/typst',
+    '${Platform.environment['HOME']}/.cargo/bin/typst',
+  ]) {
+    if (File(path).existsSync()) return path;
+  }
+  return 'typst';
 }
 
 /// What the repair engine finds in the vault now, for a person or an agent to
@@ -142,6 +180,7 @@ checkVaultPages(
   required VaultIndex? index,
   required DateTime now,
   Duration? budget,
+  String executable = 'typst',
 }) async {
   final storage = LocalVaultStorage(root);
   final cards = <HealRecord>[];
@@ -246,7 +285,13 @@ checkVaultPages(
       );
     }
   }
-  final compiled = await _checkTypstBatch(root, noteFiles, now, budget: budget);
+  final compiled = await _checkTypstBatch(
+    root,
+    noteFiles,
+    now,
+    budget: budget,
+    executable: executable,
+  );
   for (final MapEntry(key: path, value: error) in compiled.failed.entries) {
     String? source;
     try {
@@ -331,6 +376,7 @@ Future<_Compiled> _checkTypstBatch(
   Map<String, File> noteFiles,
   DateTime now, {
   Duration? budget,
+  required String executable,
 }) async {
   final passed = <String>{};
   final failed = <String, ({int line, String message})?>{};
@@ -405,7 +451,7 @@ Future<_Compiled> _checkTypstBatch(
           'short',
           noteFiles[path]!.path,
           '${output.path}/$i.pdf',
-        ], workingDirectory: root.path);
+        ], executable: executable, workingDirectory: root.path);
         if (batch.contains(path)) checked++;
         if (run.exitCode == 0) {
           passed.add(path);

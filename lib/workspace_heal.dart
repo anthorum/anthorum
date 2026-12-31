@@ -229,6 +229,50 @@ extension _WorkspaceHeal on WorkspaceController {
         : await readHealer(opened.storage) == me;
     if (!mine) return 0;
     _lastHealRunAt = clock;
+    final fixed = await _repairTier1(opened, current, me, clock, onPhone);
+    // After the repairs: a card is tied to the text of its page.
+    if (!onPhone) await _checkPages(opened, clock);
+    return fixed;
+  }
+
+  /// Pages Typst can't compile, on a computer whose app stays open. Never while
+  /// the person types. Comes back by itself: an idle vault starts no run.
+  Future<void> _checkPages(Vault opened, DateTime clock) async {
+    final storage = opened.storage;
+    if (_disposed || storage is! LocalVaultStorage) return;
+    _pageCheckTimer?.cancel();
+    _pageCheckTimer = Timer(
+      const Duration(minutes: 16),
+      () => unawaited(healTier1IfDue().then<void>((_) {}, onError: (_, _) {})),
+    );
+    final edited = lastEditAt;
+    if (dirty ||
+        (edited != null &&
+            _now().difference(edited) < const Duration(minutes: 1))) {
+      return;
+    }
+    final paused = _pageChecksPausedUntil;
+    if (paused != null && clock.isBefore(paused)) return;
+    try {
+      final looked = await checkDuePages(storage.syncIdentity, now: clock);
+      if (looked == null || _disposed) return;
+      // No Typst here: not every page is read again each quarter of an hour.
+      if (!looked.typst) {
+        _pageChecksPausedUntil = clock.add(const Duration(hours: 20));
+      }
+      if (looked.cards > 0) lessonsChanged();
+    } catch (error, stack) {
+      AppLog.instance?.record('page check', error, stack);
+    }
+  }
+
+  Future<int> _repairTier1(
+    Vault opened,
+    VaultIndex current,
+    String me,
+    DateTime clock,
+    bool onPhone,
+  ) async {
     Future<void> logRun({
       int found = 0,
       int applied = 0,
