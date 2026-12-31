@@ -1,8 +1,11 @@
 import 'dart:async';
+import 'dart:io';
 
 import 'package:anthorum_core/anthorum_core.dart' show VaultIndex, scanNote;
 import 'package:anthorum/exit_request.dart';
+import 'package:anthorum/unsaved_text.dart';
 import 'package:anthorum/vault.dart' show Vault;
+import 'package:anthorum/vault_registry.dart' show VaultEntry;
 import 'package:anthorum_ui/table/database_screen.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -10,6 +13,19 @@ import 'package:material_ui/material_ui.dart';
 
 import '../support/journal_vault.dart';
 import 'support/home.dart';
+
+/// Holds the last kept text, without a file.
+class _Kept extends UnsavedTextStore {
+  _Kept() : super(Directory('unused'));
+
+  String? text;
+
+  @override
+  void keep(String vaultId, UnsavedText page) => text = page.text;
+
+  @override
+  void drop(String vaultId, String path) {}
+}
 
 void main() {
   testWidgets('what was typed in Source is there after Preview and Edit', (
@@ -220,6 +236,72 @@ void main() {
       ..handleAppLifecycleStateChanged(AppLifecycleState.inactive)
       ..handleAppLifecycleStateChanged(AppLifecycleState.resumed);
     await settle(tester);
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('words typed while the folder takes a detail stay with it', (
+    tester,
+  ) async {
+    final (home, storage) = await typing(tester, 'slow-folder');
+    final gate = Completer<void>();
+    storage.writeGate = gate.future;
+    await tester.testTextInput.receiveAction(TextInputAction.done);
+    await tester.pump();
+    final TextEditingController text = home.richController;
+    text.value = TextEditingValue(
+      text: text.text.replaceFirst('Hello', 'Hello there'),
+      selection: const TextSelection.collapsed(offset: 0),
+    );
+    await tester.pump();
+    gate.complete();
+    await settle(tester);
+    await home.workspace.save(syncAfter: false);
+    expect(
+      await storage.readText('notes/slow-folder.typ'),
+      allOf(contains('"Faro"'), contains('Hello there')),
+    );
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('a detail typed in is kept when the app ends in the background '
+      'before the folder answers', (tester) async {
+    final (home, storage) = await typing(tester, 'hangs');
+    final kept = _Kept();
+    home.workspace
+      ..entry = const VaultEntry(id: 'v', name: 'V', path: '')
+      ..unsavedStore = kept;
+    final gate = Completer<void>();
+    storage.writeGate = gate.future;
+    tester.binding
+      ..handleAppLifecycleStateChanged(AppLifecycleState.inactive)
+      ..handleAppLifecycleStateChanged(AppLifecycleState.hidden);
+    await tester.idle();
+    expect(kept.text, contains('"Faro"'));
+    gate.complete();
+    tester.binding
+      ..handleAppLifecycleStateChanged(AppLifecycleState.inactive)
+      ..handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+    await settle(tester);
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('a detail whose save fails is not said to be lost', (
+    tester,
+  ) async {
+    final (home, storage) = await typing(tester, 'refused');
+    storage.writeGate = Future<void>.error(
+      const FileSystemException('No space left on device'),
+    )..ignore();
+    await tester.testTextInput.receiveAction(TextInputAction.done);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 100));
+    expect(home.workspace.source, contains('"Faro"'));
+    expect(home.workspace.dirty, isTrue);
+    expect(find.textContaining('the vault changed'), findsNothing);
+    storage.writeGate = null;
+    await settle(tester);
+    await home.workspace.save(syncAfter: false);
+    expect(await storage.readText('notes/refused.typ'), contains('"Faro"'));
     await tester.pumpWidget(const SizedBox());
   });
 
