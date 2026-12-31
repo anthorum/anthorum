@@ -37,7 +37,7 @@ import 'nextcloud_sync/dav_xml.dart';
 import 'nextcloud_sync/line_merge.dart';
 import 'nfc.dart';
 import 'p2p/partial_files.dart';
-import 'p2p/reader_guard.dart' show mayPutPeople;
+import 'p2p/reader_guard.dart' show joinPeople, peopleListFits;
 import 'p2p/sync_history.dart';
 import 'p2p/sync_record.dart' show syncRecordPath;
 import 'p2p/vault_dav_server.dart' show VaultDavServer;

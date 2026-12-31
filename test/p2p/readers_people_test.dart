@@ -94,10 +94,24 @@ void main() {
     expect(space.member('teo')!.devices, hasLength(1));
     expect(space.people, hasLength(3));
     expect(space.ended, isFalse);
+    expect(space.toJson().keys, ['schema', 'id', 'name', 'rolesAt', 'members']);
+    expect(space.name, 'Trip');
+    expect(space.member('teo')!.name, 'teo');
+    expect(space.member('teo')!.transports, ['file']);
+    expect(space.member('teo')!.devices.values, ['Phone a']);
     expect(await teo.storage.readText(_note), 'Leave at noon');
     expect(await loadSyncConflicts(teo), isEmpty);
   }
 
+  final renames = <String, void Function(Map<String, Object?>)>{
+    'the name of the owner': (l) => member(l, 0)['name'] = 'Eve',
+    'the name of the vault': (l) => l['name'] = 'Not a trip',
+    'a field of a newer app': (l) => l['color'] = 'red',
+    'how to reach the owner': (l) => member(l, 0)['transports'] = ['github'],
+    'the name of a device': (l) =>
+        (member(l, 0)['devices']! as Map<String, Object?>)[groupDeviceId('a')] =
+            'Eve',
+  };
   final tries = <String, void Function(Map<String, Object?>)>{
     'its own role': (l) => member(l, 1)['role'] = 'edit',
     'its own role, as newer': (l) {
@@ -120,6 +134,7 @@ void main() {
     'that the owner left': (l) => member(l, 0)['leftAt'] = 9000000000000,
     'the end for everyone': (l) => l['endedAt'] = 9000000000000,
     'no list at all': (l) => l.clear(),
+    ...renames,
   };
   for (final MapEntry(key: what, value: how) in tries.entries) {
     test('a changed list is not fetched: $what', () async {
@@ -183,28 +198,116 @@ void main() {
     });
   }
 
+  /// The same pair with Ana's device in the lead.
+  Future<Future<void> Function()> anaLeads() async {
+    final server = VaultDavServer(
+      storage: teo.storage,
+      authorize: (_, password) => password == 'secret',
+      mayWrite: (user, _) async => !await peerOnlyReads(teo.storage, user),
+      mayPutPeople: (user, bytes) => mayPutPeople(teo.storage, user, bytes),
+    );
+    final port = await server.start();
+    addTearDown(server.close);
+    final back = NextcloudConfig(
+      serverUrl: 'http://127.0.0.1:$port${VaultDavServer.rootPath}',
+      username: 'b',
+      password: 'secret',
+      kind: 'peer',
+      peerId: 'a',
+    );
+    return () => NextcloudSync(back).sync(ana);
+  }
+
+  for (final MapEntry(key: what, value: how) in renames.entries) {
+    test('a changed list that is sent changes nothing: $what', () async {
+      final run = await anaLeads();
+      await run();
+      final before = (await readGroupSpace(teo.storage))!.toJson();
+      await change(how);
+      await run();
+      await run();
+      expect((await readGroupSpace(teo.storage))!.toJson(), before);
+    });
+  }
+
+  for (final readerLeads in [false, true]) {
+    test("a reader's own news arrives at an editor who is behind, the owner's "
+        'waits (${readerLeads ? 'reader' : 'editor'} leads)', () async {
+      final run = readerLeads ? await anaLeads() : sync;
+      await run();
+      await run();
+      // Rui's phone here; Ana met the owner first.
+      await writeGroupMe(teo.storage, 'rui');
+      await change((l) {
+        l['rolesAt'] = 9;
+        (l['members']! as List<Object?>).add(
+          person('eve', GroupRole.edit, ['e']).toJson(),
+        );
+        (member(l, 0)['devices']! as Map<String, Object?>)[groupDeviceId('f')] =
+            'Tablet';
+      });
+      await settleGroupRoles(
+        ana.storage,
+        device: (id: groupDeviceId('c'), name: 'Her tablet'),
+      );
+      await markGroupLeft(ana.storage, 'ana', now: DateTime.now());
+      await run();
+      await run();
+
+      final here = (await readGroupSpace(teo.storage))!;
+      expect(here.member('ana')!.left, isTrue);
+      expect(here.member('ana')!.devices.values, contains('Her tablet'));
+      expect(here.member('eve'), isNull);
+      expect(here.member('teo')!.devices, hasLength(1));
+      expect(here.rolesAt, 5);
+      // Nothing is lost there, and it settles.
+      final there = await ana.storage.readText(groupSpacePath);
+      final space = (await readGroupSpace(ana.storage))!;
+      expect(space.member('eve'), isNotNull);
+      expect(space.member('teo')!.devices, hasLength(2));
+      expect(space.member('ana')!.left, isTrue);
+      await run();
+      expect(await ana.storage.readText(groupSpacePath), there);
+      expect((await readGroupSpace(teo.storage))!.toJson(), here.toJson());
+
+      // The owner's news comes from the owner, and both agree.
+      final all = mergeGroupRecords(
+        await teo.storage.readBytes(groupSpacePath),
+        utf8.encode(there),
+      )!;
+      await teo.storage.writeBytes(groupSpacePath, all);
+      await run();
+      await run();
+      expect(
+        (await readGroupSpace(teo.storage))!.toJson(),
+        (await readGroupSpace(ana.storage))!.toJson(),
+      );
+      expect(await loadSyncConflicts(teo), isEmpty);
+      expect(await loadSyncConflicts(ana), isEmpty);
+    });
+  }
+
+  test("a reader's older list does not bring them back", () async {
+    await sync();
+    final old = await ana.storage.readText(groupSpacePath);
+    await markGroupLeft(ana.storage, 'ana', now: DateTime.now());
+    await sync();
+    await ana.storage.writeText(groupSpacePath, old);
+    await sync();
+    for (final vault in [teo, ana]) {
+      expect(
+        (await readGroupSpace(vault.storage))!.member('ana')!.left,
+        isTrue,
+      );
+    }
+  });
+
   for (final readerLeads in [false, true]) {
     test(
       'an honest reader who knows of the end first loses nothing and goes on '
       '(${readerLeads ? 'reader' : 'owner'} leads)',
       () async {
-        final server = VaultDavServer(
-          storage: teo.storage,
-          authorize: (_, password) => password == 'secret',
-          mayWrite: (user, _) async => !await peerOnlyReads(teo.storage, user),
-          mayPutPeople: (user, bytes) => mayPutPeople(teo.storage, user, bytes),
-        );
-        final port = await server.start();
-        addTearDown(server.close);
-        final back = NextcloudConfig(
-          serverUrl: 'http://127.0.0.1:$port${VaultDavServer.rootPath}',
-          username: 'b',
-          password: 'secret',
-          kind: 'peer',
-          peerId: 'a',
-        );
-        Future<void> run() =>
-            readerLeads ? NextcloudSync(back).sync(ana) : sync();
+        final run = readerLeads ? await anaLeads() : sync;
         Future<GroupSpace> list(Vault vault) async =>
             (await readGroupSpace(vault.storage))!;
         await run();

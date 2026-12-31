@@ -19,6 +19,7 @@ their history is in the commit log and the GitHub release notes.
 
 ### Fixed
 
+- In a shared vault, when a person who may only read leaves or adds a device, an editor's device now hears it also when that person's device already knows other news, such as a new person, that the editor's does not. Before, the whole list was refused. Such a device can also no longer change the names of other people, of their devices or of the vault.
 - In a shared vault, a device of a person who may only read can no longer add people, add a device to somebody else, say that somebody else left, or end the vault for everyone. A file of changes from that person can't either. Which devices they have and that they leave still counts; the rest is taken from the owner's or an editor's device.
 - A shared book that could not be kept, because saving failed or you may only read the open vault, stays with the phone also when you then close the reader. Before, it was forgotten.
 - A share that has just arrived is no longer lost when Anthorum ends before it asked you about it (Android).
