@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:anthorum/nextcloud_sync.dart';
+import 'package:anthorum/sync_review.dart';
 import 'package:anthorum/vault.dart';
 import '../support/temp_dir.dart';
 import 'support/webdav_server.dart';
@@ -55,7 +56,9 @@ void main() {
         modified: DateTime.now().toUtc(),
       );
       await vault.saveNote(path, source('- local line\n- one\n- gone\n- two'));
-      final result = await NextcloudSync(nextcloudConfig(server)).sync(Vault(root));
+      final result = await NextcloudSync(
+        nextcloudConfig(server),
+      ).sync(Vault(root));
 
       final merged = source('- local line\n- one\n- two\n- peer line');
       expect(await vault.storage.readText(path), merged);
@@ -68,9 +71,7 @@ void main() {
     'a pending delete conflict clears when both live sides disappear',
     () async {
       const path = 'notes/deleted.typ';
-      final remote = <String, RemoteFile>{
-        path: remoteText('original'),
-      };
+      final remote = <String, RemoteFile>{path: remoteText('original')};
       final server = await webDavServer(remote);
       addTearDown(() => server.close(force: true));
       final root = await Directory.systemTemp.createTemp('tylog-both-deleted-');
@@ -309,7 +310,7 @@ void main() {
 
     await expectLater(
       NextcloudSync(nextcloudConfig(server)).sync(vault),
-      throwsStateError,
+      throwsA(isA<SyncNeedsReview>()),
     );
     for (var i = 0; i < 20; i++) {
       expect(remote.containsKey('notes/note$i.typ'), isTrue);

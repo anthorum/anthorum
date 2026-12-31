@@ -51,6 +51,12 @@ class RoleBook {
   /// Verdicts by finding id: {"verdict": "real" | "false", "why", "date"}.
   final Map<String, Object?> known;
   final String about;
+
+  /// Whom [role] asks for. A shared role names people that another app may not
+  /// have: then it asks for all of this app's own.
+  List<String> personasOf(Role role) => role.personas.any(personas.containsKey)
+      ? role.personas
+      : personas.keys.toList();
 }
 
 /// The package's own roles/, found through the package config.

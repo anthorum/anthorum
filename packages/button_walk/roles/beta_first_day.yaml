@@ -1,17 +1,17 @@
-# Team role: beta tester, level 1. Schema: tool/persona_audit/README.md (Team roles)
+# Team role: beta tester, level 1. Fits any app.
 id: beta_first_day
 title: "Beta 1: first day"
 group: beta
 level: first day
 who: >-
-  Has never used a notes app beyond phone Notes. Installed Anthorum from a share
-  link a minute ago and wants to try it before deciding to keep it.
+  Has never used an app of this kind. Installed it from a share link a minute
+  ago and wants to try it before deciding to keep it.
 run: lens
 runs_on: [phone, desktop]
 personas: [student_light, mama]
 checks:
   - {id: B1-START, check: "only when the page is a main page of the app with nothing of the person's own on it yet: one short sentence says what to do next. Broken: no such sentence, or a long text that names no button to press. Pages with content, settings, dialogs and inner pages do not count"}
-  - {id: B1-WORDS, check: "no word needs explaining (vault, index, Typst, sync, entity)", measured: M-WORD}
-  - {id: B1-FIRST, check: "only when the page is the app's home page: the first note can be written in two taps from here. Broken: no button to write is visible, or the way goes through several places. Other pages do not count"}
+  - {id: B1-WORDS, check: "no word needs explaining (a persona's words_to_avoid)", measured: M-WORD}
+  - {id: B1-FIRST, check: "only when the page is the app's home page: the first thing of one's own (a note, a song, a photo) can be added in two taps from here. Broken: no button to add or write one is visible, or the way goes through several places. Other pages do not count"}
   - {id: B1-FIND, check: "what was just written is visible or one tap away", still: false}
   - {id: B1-QUIT, check: "nothing on the screen would make them give up (empty grey screen, error, wall of options)"}

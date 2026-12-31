@@ -65,6 +65,16 @@ flows:
     why: which files the other device does not have yet
     expect: Waiting for Pixel 8 · Journal
     on: [sync_waiting_page]
+  - id: DEV-REVIEW
+    verb: view
+    why: a big sync says what would change before a file moves
+    expect: Nothing in this list has happened yet.
+    on: [sync_review_page, sync_review_changes]
+  - id: DEV-REVIEW-KEEP
+    verb: undo
+    why: files deleted by mistake are put back instead of deleted everywhere
+    expect: Keep the 3 files
+    on: [sync_review_page]
   - id: DEV-RESTORE
     verb: undo
     why: sync replaced a file and I want the old text back

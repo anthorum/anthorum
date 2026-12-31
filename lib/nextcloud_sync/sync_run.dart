@@ -79,6 +79,12 @@ class _SyncRun {
   late final bool allowLocalDeletes;
   RemoteArchiveSnapshot? archiveSnapshot;
 
+  /// Pages with an open question, which this run leaves alone.
+  var unresolvedPaths = const <String>{};
+
+  /// The person has seen the deletions of this run and said yes.
+  var deletionsSeen = false;
+
   // The transfers.
 
   late final _RenameDetection renameDetection;
@@ -212,9 +218,11 @@ class _SyncRun {
 
   /// The full pass: lists both sides, compares every path and moves files.
   Future<SyncResult> syncAll() async {
+    await stopWhileWaiting();
     await listRemote();
     await checkRemote();
     await scanLocal();
+    await reviewBigSync();
     await findRenames();
     await prepareTransfers();
     await removeStarterNotes();
@@ -812,8 +820,8 @@ class _SyncRun {
     renamed += renameDetection.decisions.length;
     decisions.addAll(renameDetection.decisions);
     // ponytail: proportional guard against a flaky DocumentsProvider dropping
-    // listing entries; threshold max(10, 25%), add a confirmation flow if it
-    // ever fires on legitimate bulk deletes.
+    // listing entries; threshold max(10, 25%). The person's own files were
+    // asked about before ([reviewBigSync]); this holds for the app's.
     bool gone(String path) =>
         !localEntries.containsKey(path) && remote.containsKey(path);
     var plannedDeletions = syncState.keys.where(gone).length;
@@ -821,7 +829,7 @@ class _SyncRun {
     if (plannedDeletions > deletionLimit) {
       plannedDeletions -= _excused(await readRemoved(vault.storage), gone);
     }
-    if (plannedDeletions > deletionLimit) {
+    if (plannedDeletions > deletionLimit && !deletionsSeen) {
       throw StateError(
         'Refusing to propagate $plannedDeletions deletions '
         '(limit $deletionLimit); local listing may be incomplete.',
@@ -1176,6 +1184,9 @@ class _SyncRun {
       folders: freshFolders,
     );
     await saveSteps();
+    if (deletionsSeen) {
+      await dropSyncReview(vault.storage, sync.config.pendingKey);
+    }
     await pruneRevisions();
     // Only what this pass actually looked at. A save landing mid-pass stays
     // queued for the next one — the same contract the scan cache uses for
@@ -1253,14 +1264,21 @@ class _SyncRun {
         });
       }
     }
-    event(error is SyncCancelled ? 'cancelled' : 'failed', {
-      ...profile(),
-      'stage': stage,
-      'path': ?currentPath,
-      'errorType': error.runtimeType.toString(),
-      'errorMessage': _safeErrorMessage(error),
-      ...counts(),
-      'decisions': decisions.map((decision) => decision.toJson()).toList(),
-    });
+    event(
+      switch (error) {
+        SyncCancelled() => 'cancelled',
+        SyncNeedsReview() => 'waits-for-review',
+        _ => 'failed',
+      },
+      {
+        ...profile(),
+        'stage': stage,
+        'path': ?currentPath,
+        'errorType': error.runtimeType.toString(),
+        'errorMessage': _safeErrorMessage(error),
+        ...counts(),
+        'decisions': decisions.map((decision) => decision.toJson()).toList(),
+      },
+    );
   }
 }

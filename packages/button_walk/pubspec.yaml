@@ -1,6 +1,6 @@
 name: button_walk
 description: Presses every button of a Flutter app from inside a test, on a phone or without one, and reports what broke and what is left.
-version: 0.1.0
+version: 0.2.0
 publish_to: none
 
 environment:
@@ -12,8 +12,8 @@ dependencies:
     sdk: flutter
   flutter_test:
     sdk: flutter
+  material_ui: ^1.11.0
   yaml: ^3.1.3
 
 dev_dependencies:
   flutter_lints: ^6.0.0
-  material_ui: ^1.11.0

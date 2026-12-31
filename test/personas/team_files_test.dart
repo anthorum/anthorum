@@ -1,9 +1,11 @@
 // Team roles (test/personas/team/ and the shared packages/button_walk/roles/) are
 // data for the night runner (tool/persona_audit/night.py --team): this keeps them
 // loadable and complete.
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:button_walk/button_walk.dart';
+import 'package:crypto/crypto.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:yaml/yaml.dart';
 
@@ -115,16 +117,29 @@ void main() {
   );
 
   test('the newcomer gets no word of the app as a hint', () {
-    final role = readNewcomer(File('test/personas/team/newcomer.yaml'));
+    const shared = 'packages/button_walk/roles/newcomer.yaml';
+    final role = readNewcomer(
+      File('test/newcomer/jobs.yaml'),
+      shared: File(shared),
+      app: 'Anthorum',
+    );
+    // The text as it was when the kinds and the jobs were one file. A wanted
+    // change of a wording changes this too.
+    final text = jsonEncode([
+      for (final t in role.types) [t.id, t.who, t.steps, t.sees],
+      for (final j in role.jobs) [j.id, j.goal],
+    ]);
+    expect(
+      '${sha256.convert(utf8.encode(text))}',
+      'bc668595a686ab26c4d28bbfd7be39067eb7d917479f8d773a4fa2deff4aa3cb',
+    );
     final hints = RegExp(
       r'\b(vault|library|journal|extension|sync|pair|import|attach|note|page|'
       r'space|search tab|more tab|settings? (page|menu)|share)s?\b',
       caseSensitive: false,
     );
     expect(role.jobs.map((j) => j.id).toSet(), hasLength(role.jobs.length));
-    final yaml =
-        loadYaml(File('test/personas/team/newcomer.yaml').readAsStringSync())
-            as YamlMap;
+    final yaml = loadYaml(File(shared).readAsStringSync()) as YamlMap;
     final knowing = {
       for (final type in yaml['types'] as YamlList)
         if (type['knows'] == true) type['id'] as String,

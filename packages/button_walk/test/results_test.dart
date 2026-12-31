@@ -294,6 +294,39 @@ void main() {
     expect(now, isNot(contains('New errors')));
   });
 
+  test('an id, a time or a temporary folder does not make an error new', () {
+    Event error(String text) => {
+      'event': 'error',
+      'error': text,
+      'after': 'x',
+      'frames': const <String>[],
+    };
+    for (final (then, now) in const [
+      (
+        'No song 3f2504e0-4f89-41d3-9a0c-0305e82c3301',
+        'No song 7c9e6679-7425-40de-944b-e07fc1f90ae7',
+      ),
+      ('at 0x10f3a2b40', 'at 0x7ffee4c0'),
+      ('late since 2026-12-24 18:12:46.120', 'late since 2026-12-31T09:01:02Z'),
+      ('timer 1798000000123', 'timer 1798500000999'),
+      (
+        "Not found: '/var/folders/x1/T/walkAbC/song.json'",
+        "Not found: '/var/folders/x1/T/walkDeF/song.json'",
+      ),
+    ]) {
+      final report = RunResult([
+        error(now),
+      ]).report(before: RunResult([error(then)]));
+      expect(report, isNot(contains('New errors')), reason: now);
+    }
+    expect(
+      RunResult([
+        error('Only 4 songs'),
+      ]).report(before: RunResult([error('Only 3 songs')])),
+      contains('New errors'),
+    );
+  });
+
   group('after a page was built anew', () {
     Event press(String page, String button, {String result = 'typed'}) => {
       'event': 'done',

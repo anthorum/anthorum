@@ -64,6 +64,9 @@ class _Device {
   late _Node node;
   late P2pService service;
 
+  /// Changes that wait here for a person's yes.
+  int reviews = 0;
+
   /// What syncs, instead of the engine.
   Future<bool> Function(NextcloudConfig config)? engine;
 
@@ -84,6 +87,7 @@ class _Device {
         return true;
       },
       node: node,
+      reviewCount: (_) => reviews,
     );
   }
 
@@ -305,6 +309,30 @@ void main() {
     await a.vault.storage.writeText(vaultIdPath, '{');
     await ensureVaultId(a.vault.storage);
     expect(await readVaultId(a.vault.storage), hasLength(32));
+  });
+
+  test('a big sync that waits for a yes is told, and is not Synced', () async {
+    Future<void> told(int count) async {
+      for (
+        var i = 0;
+        i < 100 && (b.service.peerReviews['a'] ?? 0) != count;
+        i++
+      ) {
+        await Future<void>.delayed(const Duration(milliseconds: 20));
+      }
+      expect(b.service.peerReviews['a'] ?? 0, count);
+    }
+
+    a.engine = (_) async => false;
+    a.reviews = 1;
+    expect(await a.service.syncWith('b'), isFalse);
+    await told(1);
+    expect(b.other.confirmedAt, isNull);
+    a.engine = null;
+    a.reviews = 0;
+    await a.service.syncWith('b');
+    await told(0);
+    expect(b.other.confirmedAt, isNotNull);
   });
 
   test('another vault in its place is not confirmed', () async {

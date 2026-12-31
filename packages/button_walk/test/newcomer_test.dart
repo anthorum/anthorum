@@ -49,6 +49,44 @@ void main() {
     }
   });
 
+  test('the app adds its jobs and kinds to the shared ones', () {
+    final shared = File('${box.path}/shared.yaml')
+      ..writeAsStringSync('''
+player: You have {app}.
+steps: 30
+types:
+  - {id: hurried, how: Fast.}
+  - {id: careful, how: Slow., steps: 20}
+''');
+    final jobs = File('${box.path}/jobs.yaml')
+      ..writeAsStringSync('''
+types:
+  - {id: hurried, how: 'Fast in {app}.', sees: {words: 2}}
+  - {id: cook, how: Busy.}
+jobs:
+  - {id: note, goal: 'Write in {app}.'}
+''');
+    final role = readNewcomer(jobs, shared: shared, app: 'Lamp');
+    expect(
+      [for (final t in role.types) (t.id, t.who, t.steps)],
+      [
+        ('hurried', 'You have Lamp. Fast in Lamp.', 30),
+        ('careful', 'You have Lamp. Slow.', 20),
+        ('cook', 'You have Lamp. Busy.', 30),
+      ],
+    );
+    expect(role.types.first.sees, {'words': 2});
+    expect(role.jobs.single.goal, 'Write in Lamp.');
+    jobs.writeAsStringSync('''
+player: Mine, {app}.
+steps: 5
+jobs: []
+''');
+    final own = readNewcomer(jobs, shared: shared);
+    expect(own.types.first.who, 'Mine, the app. Fast.');
+    expect([for (final t in own.types) t.steps], [5, 20]);
+  });
+
   testWidgets('the player sees words, not names of buttons, and is counted', (
     tester,
   ) async {
