@@ -111,6 +111,31 @@ void main() {
     await tester.pumpWidget(const SizedBox());
   }, tags: 'extension');
 
+  testWidgets('Import highlights leads to its own switch', (tester) async {
+    final (home, _) = await openJournal(tester, days: {});
+    await _search(tester, 'import highlights');
+    await tester.tap(find.widgetWithText(ListTile, 'Import highlights'));
+    await tester.pumpAndSettle();
+    expect(find.text('Switch on Book highlights to use it.'), findsOneWidget);
+    await tester.tap(
+      find.byKey(const ValueKey('extensions-highlights-switch')),
+    );
+    await tester.pumpAndSettle();
+    expect(home.workspace.shows(Surface.bookHighlights), isTrue);
+    final picker = FilePickerPlatform.instance;
+    FilePickerPlatform.instance = _NoFile();
+    addTearDown(() => FilePickerPlatform.instance = picker);
+    await tester.tap(
+      find.byKey(const ValueKey('extensions-highlights-import')),
+    );
+    await tester.pumpAndSettle();
+    expect(
+      find.byKey(const ValueKey('extensions-highlights-switch')),
+      findsNothing,
+    );
+    await tester.pumpWidget(const SizedBox());
+  }, tags: 'extension');
+
   testWidgets('More has Help, and its rows open the places', (tester) async {
     final (home, _) = await openJournal(tester, days: {});
     await tester.tap(mainPlace('More'));
