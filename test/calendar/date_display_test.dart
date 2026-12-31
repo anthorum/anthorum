@@ -47,6 +47,44 @@ TableData _data(String value) => TableData(
 );
 
 void main() {
+  testWidgets('date picker preserves other updated lines', (tester) async {
+    final changes = <String>[];
+    Widget field(String value) => _app(PropertyField(
+      column: _date,
+      value: value,
+      lines: value.split(', '),
+      detail: true,
+      onChanged: changes.add,
+    ));
+    await tester.pumpWidget(field('2026-03-12, 2026-03-13'));
+    await tester.tap(find.text('12 Mar 2026'));
+    await tester.pumpAndSettle();
+    await tester.pumpWidget(field('2026-03-12, 2026-03-14'));
+    await tester.tap(find.text('20').last);
+    await tester.tap(find.text('OK'));
+    await tester.pumpAndSettle();
+    expect(changes.single, contains('2026-03-14'));
+    expect(changes.single, isNot(contains('2026-03-13')));
+  });
+
+  testWidgets('date picker ignores a removed line', (tester) async {
+    final changes = <String>[];
+    Widget field(String value) => _app(PropertyField(
+      column: _date,
+      value: value,
+      lines: value.split(', '),
+      detail: true,
+      onChanged: changes.add,
+    ));
+    await tester.pumpWidget(field('2026-03-12, 2026-03-13'));
+    await tester.tap(find.text('13 Mar 2026'));
+    await tester.pumpAndSettle();
+    await tester.pumpWidget(field('2026-03-12'));
+    await tester.tap(find.text('20').last);
+    await tester.tap(find.text('OK'));
+    await tester.pumpAndSettle();
+    expect(changes, isEmpty);
+  });
   testWidgets('date fields display a short human date and keep other text', (
     tester,
   ) async {
